@@ -1,5 +1,5 @@
 /* app/cap-period-year.js — the YEAR-CLOSE CHECKS capability: the checks of a year still open (every month locked, what else stands in the way, each with the tab that fixes it), the actions under them, the evidence of a closed year and Reopen; and the PRINTED RETURN (Print beside Copy figures, SPEC-DOC-GALLERY 8.1 gap 5) with the basis line. Split out of cap-period.js, code moved verbatim; every sentence and figure is the server's.
- * OWNS      peYearFix · peYearWhy · peYearWarnLines · peYearChecksHtml · peYearActionsHtml · peYearClosedEvidence · peYearReopenHtml · peMoreSum · peReturnNeedBand · peReturnNeedSee (ACC-290 B, the BAS "0% sales name no tax kind" band) · peReturnBasisHtml (the "Basis: cash / accrual" line, ONE helper for the screen and the print) · peReturnPrintRow · peReturnPrintTop · peReturnPrintHtml · peReturnPrint (the return on paper: no sum, no new box, every figure the answer already holds in PE_RET.r)
+ * OWNS      peYearFix · peYearWhy · peYearWarnLines · peYearChecksHtml · peYearActionsHtml · peYearClosedEvidence · peYearReopenHtml · peMoreSum · peReturnNeedBand · peReturnNeedSee · peReturnSeeWaiting · peReturnNoLines · peReturnPointLedgers (ACC-290 B, the BAS "0% sales name no tax kind" band) · peReturnBasisHtml (the "Basis: cash / accrual" line, ONE helper for the screen and the print) · peReturnPrintRow · peReturnPrintTop · peReturnPrintHtml · peReturnPrint (the return on paper: no sum, no new box, every figure the answer already holds in PE_RET.r)
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peYearStatus calls it at run time, peReturnPaint calls peReturnBasisHtml and the Print button calls peReturnPrint; its functions are global
  * FLOW      peYearStatus (cap-period.js) → peYearChecksHtml (→ peYearFix, peYearWhy, peYearWarnLines) → peYearActionsHtml (→ peYearReopenHtml) · closed: peYearClosedEvidence · Print button (pr-print) → peReturnPrint → peReturnPrintHtml(PE_RET.r) → body class ret-printing + #pr_print_sheet (accounts-page.css) → window.print
  * CARD      14-accounting/README
@@ -181,4 +181,32 @@ function peReturnPrint() {
   };
   window.addEventListener('afterprint', done);
   window.print();
+}
+/** BKS019 N3: the Day book narrowed to Evidence = No tax invoice, from the earliest period a waiting purchase was booked in (the server's own `original_period` per item, found in the return's period table) to today: the waiting purchases are among those rows, nothing is counted here */
+function peReturnSeeWaiting() {
+  const answer = PE_RET.r, books = globalThis.BK; /* the Books state (cap-books.js), read off the window: this file declares none */
+  if (!answer || !books) return;
+  const starts = ((answer.credit_waiting && answer.credit_waiting.items) || []).map((item) => ((answer.periods || []).find((period) => period.period === item.original_period) || {}).start).filter(Boolean).sort();
+  const fy = bkDbPeriod('fy');
+  books.dbp = starts.length && starts[0] < fy.from ? bkDbPeriod('custom', { from: starts[0], to: fy.to }) : fy;
+  books.dvPreset = { filt: { evidence: 'flag' } }; books.dvClaim = null; books.dvForm = answer.short || answer.form || '';
+  if (typeof show === 'function') show('daybook');
+}
+/** BKS019 N4: a box with no lines opens to ONE plain sentence, never to empty titles; '' when the box has lines (the table is drawn) */
+function peReturnNoLines(boxRow) {
+  if ((boxRow.accounts || []).length || boxRow.accounts_more_n) return '';
+  const said = boxRow.accounts_n === null ? tx('The ledgers behind this box could not be listed. The amount in the box is not changed by this.') : tx('No ledger adds to this box in this period.');
+  return '<div class="pe-note" data-testid="pr-ledgers-none-' + esc(boxRow.code) + '">' + esc(said) + '</div>';
+}
+/** the Ledgers page is pointed at the return's period and the one ledger a figure opens (null = the whole list); its Back says Back to the BAS */
+function peReturnPointLedgers(returnAnswer, period, code) {
+  const books = globalThis.BK;
+  books.backTo = { tab: 'gstclose', label: returnAnswer.short || returnAnswer.form, code: code == null ? null : String(code) }; /* ACC-357: the Ledgers head says Back to the BAS, and Back returns here */
+  books.lgp = { preset: 'custom', from: period.start, to: period.end };
+  if (code == null) return;
+  books.lgAcc = String(code);
+  if (!books.lt) return;
+  books.lt.sel = null;
+  books.lt.last = { code: String(code), party: null };
+  if (typeof bkLtPrefsSave === 'function') bkLtPrefsSave();
 }

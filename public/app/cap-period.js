@@ -940,16 +940,17 @@ function peReturnPaint(returnAnswer) {
 function peReturnClaim(r) {
   return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency), r.short || r.form) : null; /* api #1460: the figure is the server's claim on the purchases without a tax invoice (netted by their own returns); it can exceed the box, so the sentence names none */
 }
-const peReturnWaitingBand = (r) => (r.credit_waiting && r.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txf('{amount} of tax credit is waiting for a tax invoice on {n} purchases. Attach each invoice and the credit is claimed in the return that is still open.', { amount: peMoney(r.credit_waiting.tax_minor, r.credit_waiting.currency || r.currency), n: String(r.credit_waiting.count) })) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box; no figure is worked out here */
+/** the ONE "See them" chip of the two warning bands under the return (BKS016-B10): it opens the Day book on the named handler */
+const peSeeButton = (testId, handler, label) => '<button data-cbsid="BKS016-B10" type="button" class="optchip" data-testid="' + testId + '" onclick="' + handler + '()">' + esc(label) + '</button>';
+const peReturnWaitingBand = (answer) => (answer.credit_waiting && answer.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txn('{amount} of tax credit is waiting for a tax invoice on {count} purchase. Attach the invoice and the credit is claimed in the return that is still open.', '{amount} of tax credit is waiting for a tax invoice on {count} purchases. Attach each invoice and the credit is claimed in the return that is still open.', answer.credit_waiting.count, { amount: peMoney(answer.credit_waiting.tax_minor, answer.credit_waiting.currency || answer.currency) })) + ' ' + peSeeButton('pr-credit-waiting-see', 'peReturnSeeWaiting', tx('See these purchases')) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
   const claimed = peReturnClaim(answer); if (!claimed) return '';
   return (
     '<div class="ev-warnbox" role="status" data-testid="pr-claim">' +
     esc(claimed.text) +
-    ' <button data-cbsid="BKS016-B10" type="button" class="optchip" data-testid="pr-claim-see" onclick="peReturnSeeClaim()">' +
-    esc(claimed.see) +
-    '</button></div>'
+    ' ' + peSeeButton('pr-claim-see', 'peReturnSeeClaim', claimed.see) +
+    '</div>'
   );
 }
 /** a phone: the period words drop their months in brackets so the due date shows whole (shorten words, never clip) */
@@ -1077,14 +1078,14 @@ function peReturnList(returnAnswer) {
 }
 /** the panel under a box: its own header row, one line per ledger (largest first, the server's figures), "and n more" with what they add up to when the server cut the list; each ledger opens its entries for the period */
 function peReturnLedgers(answer, boxRow, taxColumns) {
+  const none = peReturnNoLines(boxRow);
+  if (none) return none;
   const currency = answer.currency,
     grey = 'color:var(--grey);font-size:var(--fs-1)',
     widths = taxColumns ? [130, 130] : [130],
-    money = (v) => (v == null ? peRetDash() : esc(peMoney(v, currency)));
-  const head = CBList.nextRow(
-    ['<span style="' + grey + '">' + esc(tx('Ledger')) + '</span>'].concat(taxColumns ? ['<span style="' + grey + '">' + esc(tx('Amount')) + '</span>', '<span style="' + grey + '">' + esc(peTaxWord()) + '</span>'] : ['<span style="' + grey + '">' + esc(tx('Amount')) + '</span>']),
-    widths
-  );
+    money = (minor) => (minor == null ? peRetDash() : esc(peMoney(minor, currency)));
+  const titles = [tx('Ledger'), tx('Amount')].concat(taxColumns ? [peTaxWord()] : []);
+  const head = CBList.nextRow(titles.map((title) => '<span style="' + grey + '">' + esc(title) + '</span>'), widths);
   const lines = (boxRow.accounts || []).map((item) =>
     CBList.nextRow(
       [
@@ -1103,16 +1104,7 @@ function peReturnOpen(code) {
   const returnAnswer = PE_RET.r,
     period = returnAnswer && returnAnswer.period;
   if (!period) return;
-  if (typeof BK !== 'undefined') {
-    BK.backTo = { tab: 'gstclose', label: returnAnswer.short || returnAnswer.form, code: code == null ? null : String(code) }; /* ACC-357: the Ledgers head says Back to the BAS, and Back returns here */
-    BK.lgp = { preset: 'custom', from: period.start, to: period.end };
-    if (BK.lt && code != null) {
-      BK.lt.sel = null;
-      BK.lt.last = { code: String(code), party: null };
-      if (typeof bkLtPrefsSave === 'function') bkLtPrefsSave();
-    }
-    if (code != null) BK.lgAcc = String(code);
-  }
+  if (typeof BK !== 'undefined') peReturnPointLedgers(returnAnswer, period, code);
   if (typeof show === 'function') show('ledgers');
 }
 /** the boxes as one block of text for the portal: code · label · amount (· VAT), plain digits — what a shopkeeper pastes box by box */

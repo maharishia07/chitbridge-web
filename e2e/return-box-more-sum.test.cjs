@@ -14,7 +14,7 @@ const cx = vm.createContext({
   peMoney: (minor, currency) => currency + ' ' + minor, peTaxWord: () => 'GST', peRetDash: () => '-',
   CBList: { nextRow: (cells) => '[' + cells.join(' | ') + ']' }
 });
-vm.runInContext(liftFns('public/app/cap-period-year.js', ['peMoreSum']), cx);
+vm.runInContext(liftFns('public/app/cap-period-year.js', ['peMoreSum', 'peReturnNoLines']), cx);
 vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLedgers']), cx);
 const box = (more) => Object.assign({ code: '1B', accounts: [{ code: '6010', name: 'Purchases', amount_minor: 5000, tax_minor: 500 }], accounts_n: 3, accounts_more_n: 2 }, more);
 const panel = (b, two) => cx.peReturnLedgers({ currency: 'AUD' }, b, two);
