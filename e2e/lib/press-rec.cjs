@@ -55,6 +55,9 @@ function PAGE_SCRIPT() {
   } catch (x) { /* swallowed */ }
 }
 
+/** the four ways a step may say it read a result (level 2): the popup closed · a Save read back its stored value · a refusal read by its error code · a figure compared with a known value */
+const CHECK_HOW = ['closed', 'saved-read-back', 'refusal-code', 'figure-equals'];
+
 /** one recorder per walk */
 function make(walkName) {
   const events = [], steps = {}, ctxs = []; let cur = null;
@@ -62,6 +65,9 @@ function make(walkName) {
     on: !OFF, events,
     /** the next events belong to this step */
     begin(id) { cur = id; },
+    /** LEVEL 2, "result checked" (Athi 15 Dec): the running step READ what a control or popup did. ref = the control's data-cbsid or the popup's data-pop code; how = one of CHECK_HOW.
+     *  It counts only inside a PASSED step (the same rule as a press); the feed credits it only for a unit that was also pressed or opened. */
+    check(how, ref) { try { if (cur && CHECK_HOW.indexOf(how) >= 0 && ref) events.push({ step: cur, k: 'check', how, ref: String(ref) }); } catch (_) { /* never */ } },
     /** the step ended: its verdict is what decides whether its presses count */
     /** the same as end() without the page drain: for the process-exit handler of hook() */
     endSync(id, ok) { steps[id] = !!ok; cur = null; },
@@ -112,4 +118,4 @@ function hookBrowser(browser, rec) {
   browser.newContext = async function () { const c = await open.apply(null, arguments); await rec.attach(c); return c; };
   return browser;
 }
-module.exports = { wordHash, make, hookBrowser, hook, PAGE_SCRIPT };
+module.exports = { CHECK_HOW, wordHash, make, hookBrowser, hook, PAGE_SCRIPT };

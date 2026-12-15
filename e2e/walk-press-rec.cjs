@@ -21,8 +21,8 @@ async function main() {
   const base = 'http://rec.test';
   await w.ctx.route(base + '/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: r.request().url().endsWith('/p2') ? PAGE2 : PAGE1 }));
   await w.page.goto(base + '/p1');
-  await w.step('P1', 'press one stamped button, it opens a popup, one button is left alone', async () => { await w.page.click('#a'); await w.page.fill('#f', 'secret memo text'); return { ok: true, saw: 'popup open' }; });
-  await w.step('P2', 'a step that FAILS after a press', async () => { await w.page.click('#w'); return { ok: false, saw: 'forced fail' }; });
+  await w.step('P1', 'press one stamped button, it opens a popup, one button is left alone', async () => { await w.page.click('#a'); await w.page.fill('#f', 'secret memo text'); w.checked('closed', 'POP999'); w.checked('saved-read-back', 'ZZZ001-B01'); w.checked('nonsense', 'ZZZ001-B02'); return { ok: true, saw: 'popup open' }; });
+  await w.step('P2', 'a step that FAILS after a press', async () => { await w.page.click('#w'); w.checked('refusal-code', 'ZZZ001-B02'); return { ok: false, saw: 'forced fail' }; });
   await w.step('P3', 'a press right before a page change', async () => { await w.page.click('#go'); await w.page.waitForURL('**/p2'); return { ok: true, saw: 'moved' }; });
   await w.step('P4', 'a press on the second page', async () => { await w.page.click('#c'); return { ok: true, saw: 'pressed' }; });
   const bad = await w.finish(); const results = w.results.map((r) => r.id + ':' + r.ok + ':' + r.saw).join('|');
@@ -40,6 +40,10 @@ async function main() {
   ok(SEEN(rec, (e) => e.sid === 'ZZZ002-B01').length === 1 && SEEN(rec, (e) => e.sid === 'ZZZ002-B01').every((e) => e.step === 'P4'), 'the press on the next page is on the next step');
   ok(SEEN(rec, (e) => e.k === 'fill').length === 1 && !/secret memo|Acme|Pay now|Close it|1,200/.test(raw), 'a fill is noted; no typed value and no visible words are in the file');
   const PR = require('./lib/press-rec.cjs'); let threw = false; try { PR.hook(null, 'x'); PR.hook({}, 'y'); } catch (_) { threw = true; }
+  const chk = (e) => e.k === 'check';
+  ok(SEEN(rec, (e) => chk(e) && e.step === 'P1' && e.ok === true).map((e) => e.how + ':' + e.ref).join('|') === 'closed:POP999|saved-read-back:ZZZ001-B01', 'P1: two checks recorded with their how and code; an unknown how is dropped');
+  ok(SEEN(rec, (e) => chk(e) && e.step === 'P2').length === 1 && SEEN(rec, (e) => chk(e) && e.step === 'P2').every((e) => e.ok === false), 'a check inside a FAILED step carries ok=false (counts 0)');
+  ok(!/Acme|secret memo/.test(JSON.stringify(SEEN(rec, chk))), 'a check holds a how and a code, no words');
   ok(!threw, 'a recorder that cannot start prints one line and never throws into the walk');
   const same = cp.spawnSync(process.execPath, [__filename], { env: Object.assign({}, process.env, { PRESS_REC: '0' }), encoding: 'utf8', windowsHide: true });
   const theirs = ((/RESULTS (.*)/.exec(same.stdout || '') || [])[1] || '').trim();
