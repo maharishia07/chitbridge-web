@@ -54,7 +54,8 @@ W.run('finance', async (w) => {
       const paged = { total: plain.parties.length, limit: 100, more: false, next: null, groups: { over: { count: 1, total_minor: 12000000 }, coll: { count: 2, total_minor: 5300000 } } };   /* PG-1: the page facts and the finance group heads, the WHOLE set's (hand: over = Sri Hardware 1,20,000; coll = Lakshmi 45,000 + Kumar 8,000 = 53,000) */
       return J(r0, 200, Object.assign({}, plain, paged, { parties: plain.parties.map((x) => Object.assign({}, x, { credit_limit_minor: extra[x.party_id].credit_limit_minor, credit_limit_from: extra[x.party_id].credit_limit_from, over_limit: extra[x.party_id].over_limit, interest_minor: extra[x.party_id].interest_minor, interest_state: extra[x.party_id].interest_state, last_remind: extra[x.party_id].last_remind, follow_up: extra[x.party_id].follow_up })), follow_up_total: S.total }));
     }
-    if (/\/pay(\/|-)preview$/.test(p)) return J(r, 200, { proposal: [], warnings: [] });   /* no open bill: Remind has nothing to remind about */
+    if (/\/pay(\/|-)preview$/.test(p)) return J(r, 200, { proposal: S.bill ? [{ against_ref: 'ev:bill-1', bill_no: 'B-77', due_minor: 12000000, due_date: '2026-07-01' }] : [], warnings: [], currency: 'INR', party: { name: 'Sri Hardware' } });
+    if (/^\/api\/crm\/parties\/[^/]+$/.test(p) && q.method() === 'GET') return J(r, 200, { party_id: 'pa', name: 'Sri Hardware', phone: '+91 98450 00001' });   /* no open bill: Remind has nothing to remind about */
     if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Fixture Shop', currency_code: 'INR' } });
     if (p === '/api/facts/rail') return J(r, 200, crmApi.railFacts({ suppliers: 1, customers: 3, in: 0, out: 0, stuck: 0 }));
     return J(r, 404, { error: 'not found' });
@@ -164,6 +165,26 @@ W.run('finance', async (w) => {
     const chips = await page.locator('[data-testid^="fin-age-"]').count(), age = await txt('[data-testid="fin-row-pa"] [data-b="age"]'), note = await page.locator('[data-testid="fin-set-terms"]').count();
     S.total = TOTAL; S.rows = ROWS; await open();
     return { ok: chips === 0 && age === '' && note === 0, saw: chips + ' chips; age "' + age + '"; note ' + note };
+  });
+  /* press-circle-1215 (level 2): the batch Remind. Select two parties -> Remind -> the queue sheet (finQueueSheet, POP107) -> Remind on one -> the reminder popup (bkRemindOpen, POP094) -> Close -> back on the sheet, the party marked Asked -> Close the sheet */
+  await w.step('F20', 'Collections -> select Sri Hardware and Lakshmi -> Remind -> the queue sheet lists both; Remind on one opens its reminder; Close brings the sheet back with that party Asked; Close ends the sheet', async () => {
+    S.bill = true; await open();
+    await page.click('[data-cbl-selmode]'); await page.locator('[data-selrow]').nth(0).check(); await page.locator('[data-selrow]').nth(1).check();
+    await page.click('[data-bulk="remind"]'); await page.waitForSelector('[data-testid="fin-queue-title"]', { timeout: 8000 });
+    const title = await txt('[data-testid="fin-queue-title"]'), goes = await page.locator('[data-testid^="fin-queue-go-"]').count();
+    if (goes !== 2) throw new Error('the queue sheet offers ' + goes + ' Remind buttons, not 2 (title "' + title + '")');
+    await page.locator('[data-testid^="fin-queue-go-"]').first().click(); await page.waitForSelector('[data-testid="remind_title"]', { timeout: 8000 });
+    const remindFor = await txt('[data-testid="remind_for"]'), noThread = await page.locator('[data-testid="remind_nothread"]').count();
+    if (!/B-77/.test(remindFor) || !/1,20,000/.test(remindFor)) throw new Error('the reminder names the wrong bill or amount: "' + remindFor + '"');
+    await page.getByRole('button', { name: /^(Close|Done)$/ }).last().click(); await page.waitForTimeout(500);
+    const back = await page.locator('[data-testid="fin-queue-title"]').count(), asked = /Asked/.test(await body());
+    if (!back) throw new Error('the queue sheet did not come back after the reminder was closed');
+    w.checked('closed', 'POP094');
+    await page.getByRole('button', { name: /^(Close|Done)$/ }).last().click(); await page.waitForTimeout(400);
+    const gone = (await page.locator('[data-testid="fin-queue-title"]').count()) === 0;
+    if (gone) w.checked('closed', 'POP107');
+    S.bill = false; await open();
+    return { ok: asked && gone && S.writes.length === 0, saw: title + '; reminder "' + remindFor + '" (' + (noThread ? 'no thread, said so' : 'thread') + '); sheet back, Asked ' + asked + '; sheet closed ' + gone + '; writes ' + S.writes.length };
   });
   for (const theme of ['cream', 'dark']) {
     for (const [width, height] of [[1366, 768], [390, 844]]) {
