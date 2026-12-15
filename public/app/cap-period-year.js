@@ -184,12 +184,12 @@ function peReturnPrint() {
 }
 /** BKS019 N3: the Day book narrowed to Evidence = No tax invoice, from the earliest period a waiting purchase was booked in (the server's own `original_period` per item, found in the return's period table) to today: the waiting purchases are among those rows, nothing is counted here */
 function peReturnSeeWaiting() {
-  const answer = PE_RET.r;
-  if (!answer || typeof BK === 'undefined') return;
+  const answer = PE_RET.r, books = globalThis.BK; /* the Books state (cap-books.js), read off the window: this file declares none */
+  if (!answer || !books) return;
   const starts = ((answer.credit_waiting && answer.credit_waiting.items) || []).map((item) => ((answer.periods || []).find((period) => period.period === item.original_period) || {}).start).filter(Boolean).sort();
   const fy = bkDbPeriod('fy');
-  BK.dbp = starts.length && starts[0] < fy.from ? bkDbPeriod('custom', { from: starts[0], to: fy.to }) : fy;
-  BK.dvPreset = { filt: { evidence: 'flag' } }; BK.dvClaim = null; BK.dvForm = answer.short || answer.form || '';
+  books.dbp = starts.length && starts[0] < fy.from ? bkDbPeriod('custom', { from: starts[0], to: fy.to }) : fy;
+  books.dvPreset = { filt: { evidence: 'flag' } }; books.dvClaim = null; books.dvForm = answer.short || answer.form || '';
   if (typeof show === 'function') show('daybook');
 }
 /** BKS019 N4: a box with no lines opens to ONE plain sentence, never to empty titles; '' when the box has lines (the table is drawn) */
@@ -200,12 +200,13 @@ function peReturnNoLines(boxRow) {
 }
 /** the Ledgers page is pointed at the return's period and the one ledger a figure opens (null = the whole list); its Back says Back to the BAS */
 function peReturnPointLedgers(returnAnswer, period, code) {
-  BK.backTo = { tab: 'gstclose', label: returnAnswer.short || returnAnswer.form, code: code == null ? null : String(code) }; /* ACC-357: the Ledgers head says Back to the BAS, and Back returns here */
-  BK.lgp = { preset: 'custom', from: period.start, to: period.end };
+  const books = globalThis.BK;
+  books.backTo = { tab: 'gstclose', label: returnAnswer.short || returnAnswer.form, code: code == null ? null : String(code) }; /* ACC-357: the Ledgers head says Back to the BAS, and Back returns here */
+  books.lgp = { preset: 'custom', from: period.start, to: period.end };
   if (code == null) return;
-  BK.lgAcc = String(code);
-  if (!BK.lt) return;
-  BK.lt.sel = null;
-  BK.lt.last = { code: String(code), party: null };
+  books.lgAcc = String(code);
+  if (!books.lt) return;
+  books.lt.sel = null;
+  books.lt.last = { code: String(code), party: null };
   if (typeof bkLtPrefsSave === 'function') bkLtPrefsSave();
 }
