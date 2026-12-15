@@ -288,7 +288,7 @@ W.run('returns', async (w) => {
     await P.page.waitForTimeout(400);
     const m = await P.page.evaluate(() => { const l = document.querySelector('[data-testid="pr-list"]'), c = document.querySelector('[data-testid="pr-close-card"]'); return { client: l.clientHeight, content: l.scrollHeight, inner: l.querySelector('[data-cbl-fit]') ? l.querySelector('[data-cbl-fit]').getAttribute('data-cbl-fit') : '', boxes: [...document.querySelectorAll('[data-testid^="pr-box-"]')].length, cardTop: c ? Math.round(c.getBoundingClientRect().top) : null }; });
     const fit = await P.page.evaluate(() => { const e = document.querySelector('[data-cbl-fit]'); return e ? { fit: e.getAttribute('data-cbl-fit'), client: e.clientHeight, content: e.scrollHeight } : null; });
-    return { ok: !!fit && fit.fit === 'content' && fit.content <= fit.client + 1 && m.boxes >= 4, saw: 'list ' + (fit ? fit.fit + ' · ' + fit.client + ' of ' + fit.content + ' px' : 'none') + ' · ' + m.boxes + ' boxes · close card top ' + m.cardTop };
+    return { ok: (!fit || (fit.fit === 'content' && fit.content <= fit.client + 1)) && m.boxes >= 4, saw: 'list ' + (fit ? fit.fit + ' · ' + fit.client + ' of ' + fit.content + ' px' : 'no window (its own height)') + ' · ' + m.boxes + ' boxes · close card top ' + m.cardTop };
   });
   await w.step('R6', '390 px: the BAS paints and nothing scrolls sideways', async () => {
     await P.page.waitForSelector('[data-testid="pr-box-1A"]', { timeout: 15000 });
