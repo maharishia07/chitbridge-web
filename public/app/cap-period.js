@@ -651,7 +651,7 @@ async function peGstCloseReturn(btn) {
 }
 /** BAS-CLOSE-SWEEP-1: the earlier open periods, oldest first, each with its own amount (the server's, from the close's own figures), and one button to close them all */
 function peGstPaintSweep(answer, period, picks) {
-  const rows = (answer.periods || []).map((item) => '<li>' + esc(item.label) + ' · ' + esc(peMoney(item.amount_minor, PE_RET.r && PE_RET.r.currency)) + '</li>').join('');
+  const rows = (answer.periods || []).map((item) => ['<li>', esc(item.label), ' · ', esc(peMoney(item.amount_minor, PE_RET.r && PE_RET.r.currency)), '</li>'].join('')).join('');
   peEl('pr_close_out').innerHTML = '<div class="pe-note" data-testid="pr-sweep">' + esc(tx('Earlier periods are still open. They close first, oldest first.')) + '</div><ul>' + rows + '</ul>' + peBtn('pr-sweep-confirm', 'Close them all', 'peGstSweepConfirm(this)');
   PE.sweep = { period: period.period, picks };
 }
@@ -1005,8 +1005,8 @@ function peReturnCloseSection(r) {
 function peReturnClosedCard(r) {
   const c = r.closed_state, label = r.period && r.period.label ? r.period.label : '';
   const paid = c.paid_minor > 0 ? txf('Paid {amount} on {day}', { amount: peMoney(c.paid_minor, r.currency), day: bkDate(c.paid_on) }) : tx('Closed. Nothing is paid yet');
-  const left = c.still_to_pay_minor > 0 ? ' · ' + txf('{amount} still to pay', { amount: peMoney(c.still_to_pay_minor, r.currency) }) : '';
-  return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc(paid + left) + '</div></div>';
+  const left = c.still_to_pay_minor > 0 ? txf('{amount} still to pay', { amount: peMoney(c.still_to_pay_minor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */
+  return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
 }
 /** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
 function peReturnBeforeBooksCard(period) {
