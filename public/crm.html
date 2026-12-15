@@ -56,7 +56,7 @@ const EP = {}; /* the Ledger's boot rows come from accounts-shell.js, the CRM's 
 let UI = { vp: 'lap', lw: 340, custs: [], sups: [] }; /* custs/sups: the rows cap-books.js's party editor reads (cap-crm.js fills them from the CRM list) */
 function signedOutHere() {
   signedOut('Your session ended. Please sign in again.');
-} /* api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10) */
+} window.go = signedOutHere; /* core.js api() calls the page's go('#/login') hook by that name on a 401; api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10) */
 </script>
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the themes the avatar applies (engines screen) -->
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): the showing this person chose — the switcher, the bell and the avatar's Edition choice follow it -->

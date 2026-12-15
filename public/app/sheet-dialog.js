@@ -274,6 +274,7 @@
     var code = (options && options.pop) || node.getAttribute('data-pop-base');
     if (code) node.setAttribute('data-pop', code);
   }
+  document.addEventListener('close', function (event) { if (event.target.hasAttribute && event.target.hasAttribute('data-pop-base')) setPop(event.target); }, true); /* a closed sheet is its own popup again */
   document.addEventListener('click', onClosePress, true);
   document.addEventListener('click', onBackdropPress, true);
   root.addEventListener('beforeunload', onLeavePage);

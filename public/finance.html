@@ -322,7 +322,7 @@ const EP = {};
 let UI = { vp: 'lap', lw: 340, custs: [], sups: [] }; /* the rows cap-books.js's party editor reads — empty here: Finance edits no party */
 function signedOutHere() {
   signedOut('Your session ended. Please sign in again.');
-}
+} window.go = signedOutHere; /* core.js api() calls the page's go('#/login') hook by that name on a 401 */
 </script>
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the themes the avatar applies (engines screen) -->
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): the showing this person chose — the switcher, the bell and the avatar's Edition choice follow it -->
