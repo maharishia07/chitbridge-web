@@ -48,7 +48,8 @@ assert.strictEqual(doors(ctx.partyBox(known('supplier', { line: { credit_minor: 
 assert.strictEqual(doors(ctx.partyBox(known('customer', { line: { debit_minor: 50037, credit_minor: 0 } }))), 0, 'a customer on a money-out line: no button');
 assert.strictEqual(doors(ctx.partyBox(known('customer', { entry: { id: 'E1' } }))), 0, 'a line that already has its entry: no button');
 assert.strictEqual(doors(ctx.partyBox(known('customer', { state: 'ready' }))), 0, 'a line that does not need you: no button');
-assert(/ paid this/.test(ctx.partyBox(known(null))) && doors(ctx.partyBox(known(null))) === 1, 'an unknown kind (null) fits: the engine proposed it, words by direction');
+const nullIn = known(null, { line: { credit_minor: 50037, debit_minor: 0 } });
+assert(/ paid this/.test(ctx.partyBox(nullIn)) && doors(ctx.partyBox(nullIn)) === 1, 'an unknown kind (null) fits: the engine proposed it, words by direction');
 assert(/This was paid to/.test(ctx.partyBox(known(null, { line: { debit_minor: 50037, credit_minor: 0 } }))), 'null kind on money out: the money-out words');
 const answeredCtx = { cfg: { controller: () => ({ answered: () => true }), currency: 'AUD' }, escapeHtml: globalThis.esc, dataKey: (key) => key, amountText: String, tag: (kind, words) => words };
 PARTS.build(answeredCtx);
