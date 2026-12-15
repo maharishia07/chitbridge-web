@@ -1328,13 +1328,13 @@
 
     /* l16 firm-dash: the practice answered and says this login is a firm: draw the areas again without the shop cards and read the facts of the cards that remain */
     root.addEventListener('cb-practice', function () {
-      if (mode !== 'home' || !S.manifest) return;
+      if (mode !== 'home' || !S.manifest || !facts.live()) return; /* HOME-FIN-CARD-1: a replaced mount draws nothing */
       paintAreas();
       facts.read();
     });
     /* the header lands after the tiles: a shop tile that was greyed for want of an id opens now */
     function reopenShopTile() {
-      if (mode !== 'home' || !S.manifest || !shopIdOf()) return;
+      if (mode !== 'home' || !S.manifest || !shopIdOf() || !facts.live()) return;
       greyedEntries(el, S.manifest).forEach(function (entry) {
         var tile = el.querySelector('.cbsh-box.off[data-id="' + String(entry.id).replace(/[^A-Za-z0-9_-]/g, '') + '"]'); if (tile) tile.outerHTML = card(entry); /* reviews11 GF-19: a tile redrawn meanwhile no longer aborts the rest */
         facts.read(entry.id);
@@ -1456,7 +1456,7 @@
         if (K.refresh) K.refresh();
       }
     }
-
+    /** one GET to the api (a path or a full address), with this mount's session token */
     function get(url) {
       var full = /^https?:/.test(url) ? url : base + url;
       return root.fetch(full, { headers: token ? { Authorization: 'Bearer ' + token } : {} }).then(function (reply) {
@@ -1608,7 +1608,7 @@
       .then(function () { S.loadingApps = false; watchUnready(S, doc, root); })
       .then(function () {
         paintEdition();
-        if (mode === 'home') {
+        if (mode === 'home' && facts.live()) {
           paintAreas();
           if (first !== 'home') go(first);
           facts.read();
