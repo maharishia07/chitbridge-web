@@ -177,7 +177,8 @@ W.run('home-after-signin', async (w) => {
       const sawStart = samples.find((text) => /Start here/.test(text)), sawNothing = samples.find((text) => /Nothing needs you/.test(text));
       if (sawStart) throw new Error('a shop with its business, books and statement saw Start here: ' + sawStart.slice(0, 160));
       if (sawNothing) throw new Error('Home said "Nothing needs you" while a read was out: ' + sawNothing.slice(0, 160));
-      return { ok: true, saw: name + ' (' + asks().length + ' card reads asked: ' + asks().sort().join(',') + '; ' + samples.length + ' looks, never Start here)' };
+      const drawn = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^="shell-facts-"]')).map((spot) => spot.getAttribute('data-testid').replace('shell-facts-', '') + '=' + (spot.getAttribute('data-read') || 'unread')).join(' ')).catch(() => '?'); /* the cards this seat's Home draws, and each one's read: box and CI are compared by this line */
+      return { ok: true, saw: name + ' (' + asks().length + ' card reads asked: ' + asks().sort().join(',') + '; ' + samples.length + ' looks, never Start here; drawn: ' + drawn + ')' };
     });
   }
 });

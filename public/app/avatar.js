@@ -522,7 +522,7 @@
           return reply.ok ? reply.json() : null;
         })
         .then(function (reply) {
-          if (!reply) return meNotAnswered();
+          if (!reply) return meNotAnswered(tok);
           var d = (reply && reply.data) || reply,
             e = (d && d.entity) || d || {};
           hydrate(e.ui_prefs);
@@ -535,19 +535,19 @@
           if (e.timezone && typeof shopZoneSet === 'function') shopZoneSet(e.timezone); /* E-F-06: the shop's own zone for every clock (helpers.js shopZoneInstall reads it) */
           announceShop(e, tok);
         })
-        .catch(meNotAnswered);
+        .catch(function () { meNotAnswered(tok); });
     } catch (failure) { meQuiet(failure); }
   }
   /* STD-COMPARE (2026-10-15): the SAME /me read tells the page the shop's country — `cb:me` on document, { country } — so a page that reads no API of its
      own (the Standards page's Compared with tab opens on the shop's country) asks here, never a second /me. shopCountry() answers a late reader. */
-  var SHOP_COUNTRY = null, SHOP_ME_FAILED = false, /* ME-FAILED-SILENT-1: the one /me read did not answer (a 404/401 ends the session instead): Home says it could not read, never "nothing started" */
+  var SHOP_COUNTRY = null, SHOP_ME_FAILED = '', /* ME-FAILED-SILENT-1: the token whose /me read did not answer (a 404/401 ends the session instead): Home says it could not read, never "nothing started"; another login's token is not it */
     SHOP_LEDGER_ON; /* l16 firmhome: /me's ledger_on (true | false); null = /me answered without it; undefined = /me not answered yet. Home asks GET /books/health only when it is not true/false */
   /** UX-221: what this seat may open is told to edition.js, which keeps it */
   function noteSeat(entity) {
     if (root.CBEdition) root.CBEdition.seatNote(entity && entity.seat);
   }
   function announceShop(entity, askedWith) {
-    noteSeat(entity); SHOP_ME_FAILED = false;
+    noteSeat(entity); SHOP_ME_FAILED = '';
     SHOP_COUNTRY = entity && entity.country ? String(entity.country).toUpperCase() : null;
     SHOP_LEDGER_ON = entity && typeof entity.ledger_on === 'boolean' ? entity.ledger_on : null;
     try {
@@ -557,7 +557,7 @@
     }
   }
   function shopCountry() { return SHOP_COUNTRY; }
-  function ledgerOn() { return SHOP_LEDGER_ON; } function meFailed() { return SHOP_ME_FAILED; } function meNotAnswered() { SHOP_ME_FAILED = true; } function meQuiet(failure) { if (root.cbQuiet) root.cbQuiet('avatar:me', failure); }
+  function ledgerOn() { return SHOP_LEDGER_ON; } function meFailed() { return !!SHOP_ME_FAILED && SHOP_ME_FAILED === tokenOf(); } function meNotAnswered(tok) { SHOP_ME_FAILED = tok || ''; } function meQuiet(failure) { if (root.cbQuiet) root.cbQuiet('avatar:me', failure); }
   function set(kind, value) {
     if (!has(KEY, kind) || !valid(kind, value)) return;
     if (OVERRIDE) return setFixed(kind, value);

@@ -101,13 +101,20 @@
     return '<span class="df-t q" data-testid="df-failed">' + root.esc(sayText('Some of Home could not be read. Nothing was changed.')) + '</span><button type="button" class="btn" style="' + RETRY_STYLE + '" data-cbsid="CMP009-B01" data-testid="df-retry">' + root.esc(sayText('Try again')) + '</button>';
   }
   if (root.document && root.document.addEventListener) root.document.addEventListener('click', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('[data-testid="df-retry"]')) root.location.reload(); });
+  /** the doors the cards' own facts raised, and when /me did not answer the failure line under them (no steps, no claim) */
+  function doorsOver(home, doors, meDown, doorsHTML) {
+    return (doors.length ? doorsHTML(home, doors) : '') + (meDown ? failedHTML() : '');
+  }
   /** what Do first writes. Start here depends ONLY on the reads its steps tick from; "Nothing needs you" claims about every card; a failed read puts its line in the place of the claim, a pending one says Still loading, never an empty space:
       doors (any needs) → the doors; fresh (nothing started): the steps, the failure line above them; else the quiet line only when every card answered ok */
   function html(home, doors, fresh, doorsHTML) {
     var all = states(home), loading = '<span class="df-t q">' + root.esc(sayText('Still loading')) + '</span>';
-    if (all.meDown) return failedHTML(); /* /me did not answer: no steps and no claim, only the failure line */
-    if (doors.length) return doorsHTML(home, doors);
-    if (all.waiting) return loading;
+    if (all.meDown || doors.length) return doorsOver(home, doors, all.meDown, doorsHTML);
+    if (all.waiting || (fresh && all.cards === 'pending')) return loading; /* "nothing started" is read from the cards: until they answer, a shop in use must not be drawn as new */
+    return afterReads(home, all, fresh, loading);
+  }
+  /** the reads are in: a new shop's steps (the failure line above them), else the failure line, else the claim */
+  function afterReads(home, all, fresh, loading) {
     if (fresh && (all.next || all.rows.some(function (row) { return row.unknown; }))) return (all.failed ? failedHTML() : '') + firstRunHTML(home);
     if (all.failed) return failedHTML();
     return all.cards === 'pending' ? loading : '<span class="df-t q">' + root.esc(sayText('Nothing needs you')) + '</span>';

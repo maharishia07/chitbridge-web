@@ -58,6 +58,14 @@ const check = async (name, fn) => { await fn(); ran++; console.log('  ok   ' + n
     assert.ok(/Start here/.test(out) && /could not be read/.test(out) && /Try again/.test(out));
     assert.ok(out.indexOf('could not be read') < out.indexOf('Start here'), 'the failure line stands above');
   });
+  await check('a shop in use whose practice answer is still out (cards not read, none painted; a step still open): Still loading, never Start here', async () => {
+    signedIn('a9');
+    const first = load({ shopCountry: () => 'AU', ledgerOn: () => false });
+    const h = home({ bank: 'ok', crm: 'ok' }, 'signed', false);
+    first.learn(h, () => {}); await later();
+    const out = first.html(h, doors, true, doorsHTML);
+    assert.ok(/Still loading/.test(out) && !/Start here|ix2-step/.test(out), 'nothing started is read from the cards: until they answer the shop is not drawn as new');
+  });
   await check('a new shop with the bank step failed: known steps drawn, the bank one "Could not be checked" with no tick and not Next', async () => {
     signedIn('a3');
     const first = load({ shopCountry: () => 'AU', ledgerOn: () => false });
@@ -68,14 +76,15 @@ const check = async (name, fn) => { await fn(); ran++; console.log('  ok   ' + n
     assert.ok(/Could not be checked/.test(out) && /ix2-step-bank"[^>]*class="unknown"/.test(out) && /could not be read/.test(out));
     assert.ok(!/Next: Add a bank/.test(out));
   });
-  await check('/me failed: no steps, only the failure line', async () => {
+  await check('/me failed: no steps, no claim; the doors stay above the failure line', async () => {
     signedIn('a4');
     const first = load({ shopCountry: () => null, ledgerOn: () => undefined, meFailed: () => true });
     const states = first.states(home({ bank: 'ok', crm: 'ok' }, 'none'));
     assert.deepStrictEqual([states.rows.length, states.waiting, states.failed, states.next], [0, false, true, null]);
     const out = first.html(home({ bank: 'ok' }), doors, true, doorsHTML);
     assert.ok(/could not be read/.test(out) && !/Start here|ix2-step|Nothing needs you/.test(out));
-    assert.ok(/could not be read/.test(first.html(home({ bank: 'ok' }), [{ t: 'door' }], false, doorsHTML)) && !/DOORS/.test(first.html(home({ bank: 'ok' }), [{ t: 'door' }], false, doorsHTML)), 'with /me down even a door gives way: only the failure line');
+    const withDoor = first.html(home({ bank: 'ok' }), [{ t: 'door' }], false, doorsHTML);
+    assert.ok(/DOORS/.test(withDoor) && /could not be read/.test(withDoor) && withDoor.indexOf('DOORS') < withDoor.indexOf('could not be read') && !/Start here|Nothing needs you/.test(withDoor), 'with /me down the doors the cards raised stay, the failure line under them; no steps, no claim');
   });
   await check('an old shop with one card failed never says Nothing needs you: the failure line stands in its place', async () => {
     signedIn('a5');

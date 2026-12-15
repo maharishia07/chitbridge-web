@@ -139,10 +139,10 @@
   function paintFacts(ctx, card, spot) {
     factsOnce(ctx, card.facts)
       .then(function (reply) {
-        spot.setAttribute('data-read', 'ok'); /* HOME-AFTER-SIGNIN-1: this card's facts have answered (Home's first sentence waits for every card) */
         var refused = noMoneyHTML(reply);
         if (refused) {
           spot.innerHTML = refused; /* AF-F-03: the books refuse this seat the figures: greyed with the server's sentence, no figure, no "Set up" invite */
+          spot.setAttribute('data-read', 'ok');
           return;
         }
         var lines = (reply && reply.lines) || [],
@@ -150,6 +150,7 @@
         ctx.paintBadges(ctx.el);
         spot.innerHTML = ctx.factsHTML(card, lines, state, ctx.lineHTML) + ctx.trendHTML(reply && reply.figures && reply.figures.trend);
         leadByData(ctx);
+        spot.setAttribute('data-read', 'ok'); /* HOME-AFTER-SIGNIN-1: this card's facts have answered AND are painted (its state is on the page): Home's first sentence waits for every card, and "nothing started" is read from these states */
       })
       .catch(function () {
         spot.setAttribute('data-read', 'failed');
