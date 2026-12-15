@@ -90,6 +90,7 @@ const NARRATIVE_CSV = 'Date,Narrative,Debit Amount,Credit Amount,Balance\n19/10/
       }
     }
   }
+  await answerEveryLine(browser, base);
   await browser.close();
   server.close();
   console.log(failed ? failed + ' FAILED' : 'all passed');
@@ -128,6 +129,57 @@ async function walkOne(browser, base, scheme, width, height, signedIn) {
   check((await page.textContent('#shell')).includes('Sign in'), tag + ': the product header is there and says "Sign in" (no person is made up)');
   if (!signedIn) await signedOutStates(page, tag, width, shot, fits);
   check(!seen.outside.length && !seen.calls.length && !seen.errors.length, tag + ': no request outside the page, no /api or manifest call, no console or CSP error ' + JSON.stringify(seen).slice(0, 300));
+  await context.close();
+}
+
+/**
+ * press-circle-1215 (BKS017, level 2): a FRESH page on the sample October file, every question the page asks is answered by pressing what it offers, one line at a time.
+ * Result read per press: the line leaves "need you" (the need count falls, a known value: n -> n-1) = figure-equals on that control; at the end the chips, the row icons and the Add button count the SAME ready lines.
+ * It runs once (light, 1366, signed out) in its own context so the numbers the main walk asserts are untouched. Which controls show depends on the lines of the sample file; the ones that never show stay listed by the feed as not pressed.
+ */
+const ANSWER_ACTS = ['inv[data-v=held]', 'feetax[data-v=tax]', 'kind', 'tick', 'taxuse', 'interest', 'pair', 'useacct', 'meant', 'receipt', 'billuse', 'supplier', 'curuse', 'invoicepick', 'liability', 'flowpick', 'addparty'];
+async function answerEveryLine(browser, base) {
+  const PR = require('./lib/press-rec.cjs');
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, colorScheme: 'light' });
+  for (const [name, file] of [['bank-entry', 'bank-entry-whatisthis.js'], ['bank-recon', 'bank-recon-batch-i.js'], ['bank-project', 'bank-project-batch-i.js']]) {
+    const fixture = path.join(__dirname, 'fixtures', file);
+    if (fs.existsSync(fixture)) await context.route('**/engine/' + name + '.js', (route) => route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(fixture, 'utf8') }));
+  }
+  const page = await context.newPage(), tag = 'answers (light 1366)';
+  await page.goto(base + '/bank-demo.html');
+  await page.waitForSelector('#bd_figs .lk-fig');
+  const needs = () => page.locator('#bd_list [data-row] [data-state="need"]').count();
+  /* Start again, then Load the sample: the statement comes back with its known closing figure */
+  await page.click('[data-testid=bd-reset]');
+  await page.waitForTimeout(300);
+  await page.click('[data-testid=bd-load]');
+  await page.waitForSelector('#bd_list [data-row]');
+  const back = await page.textContent('#bd_figs');
+  check(back.includes('18,280.75') && (await page.locator('#bd_list [data-row]').count()) === 12, tag + ': Start again then Load the sample brings the twelve lines and the statement figure 18,280.75 back');
+  if (back.includes('18,280.75')) PR.checked(browser, 'figure-equals', 'BKS017-B01');
+  const first = await needs();
+  let pressed = 0, moved = 0, guard = 0;
+  while ((await needs()) > 0 && guard++ < 40) {
+    const row = page.locator('#bd_list [data-row]', { has: page.locator('[data-state="need"]') }).first();
+    if (!(await row.evaluate((node) => node.classList.contains('cbl-open')))) await row.click();
+    await page.waitForSelector('#bd_list .bd-openrow');
+    let did = false;
+    for (const act of ANSWER_ACTS) {
+      const control = page.locator('#bd_list .bd-openrow [data-act=' + act + ']:visible').first();
+      if (!(await control.count())) continue;
+      const sid = await control.getAttribute('data-cbsid'), before = await needs();
+      await control.click({ timeout: 4000 }).catch(() => {});
+      await page.waitForTimeout(250);
+      pressed++; did = true;
+      if ((await needs()) === before - 1 && sid) { moved++; PR.checked(browser, 'figure-equals', sid); }
+      break;
+    }
+    if (!did) break;   /* a line whose offered control this driver does not know: stop, the count below says how many are left */
+  }
+  const left = await needs();
+  console.log('answers: ' + pressed + ' presses, ' + moved + ' lines moved off "need you", ' + left + ' of ' + first + ' still need you');
+  check(pressed > 0 && moved > 0, tag + ': pressing what each question offers moves lines off "need you" (' + moved + ' of ' + first + ')');
+  await countsAgree(page, tag, 'after answering every line it could');
   await context.close();
 }
 

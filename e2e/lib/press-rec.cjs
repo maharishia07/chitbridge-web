@@ -119,7 +119,7 @@ function hook(browser, name) {
   if (OFF) return browser;
   try {
     const rec = make(name);
-    hookBrowser(browser, rec); rec.begin('walk');
+    hookBrowser(browser, rec); rec.begin('walk'); try { browser.__pressRec = rec; } catch (_) { /* a browser that refuses the property just has no checked() */ }
     process.on('exit', (code) => { try { rec.endSync('walk', code === 0); rec.finish(null, { whole_walk: true }); } catch (_) { /* never */ } });
   } catch (e) { try { console.log('press recorder off for ' + name + ': ' + String(e && e.message || e).split('\n')[0].slice(0, 120)); } catch (_) { /* never */ } }
   return browser;
@@ -130,4 +130,6 @@ function hookBrowser(browser, rec) {
   browser.newContext = async function () { const c = await open.apply(null, arguments); await rec.attach(c); return c; };
   return browser;
 }
-module.exports = { CHECK_HOW, wordHash, make, hookBrowser, hook, PAGE_SCRIPT };
+/** LEVEL 2 for a walk that opened its own browser and has no w.step(): PR.checked(browser, how, code). It joins the one 'walk' step, so it counts only if the whole walk passes. Never throws. */
+function checked(browser, how, ref) { try { if (browser && browser.__pressRec) browser.__pressRec.check(how, ref); } catch (_) { /* never */ } }
+module.exports = { CHECK_HOW, wordHash, make, hookBrowser, hook, checked, PAGE_SCRIPT };

@@ -41,7 +41,7 @@ async function main() {
   ok(SEEN(rec, (e) => e.k === 'press' && e.sid === 'ZZZ001-B03').length === 1 && SEEN(rec, (e) => e.sid === 'ZZZ001-B03').every((e) => e.step === 'P3'), 'the press just before the page change stays on its own step');
   ok(SEEN(rec, (e) => e.sid === 'ZZZ002-B01').length === 1 && SEEN(rec, (e) => e.sid === 'ZZZ002-B01').every((e) => e.step === 'P4'), 'the press on the next page is on the next step');
   ok(SEEN(rec, (e) => e.k === 'fill').length === 1 && !/secret memo|Acme|Pay now|Close it|1,200/.test(raw), 'a fill is noted; no typed value and no visible words are in the file');
-  const PR = require('./lib/press-rec.cjs'); let threw = false; try { PR.hook(null, 'x'); PR.hook({}, 'y'); } catch (_) { threw = true; }
+  const PR = require('./lib/press-rec.cjs'); let threw = false; try { PR.hook(null, 'x'); PR.hook({}, 'y'); PR.checked(null, 'closed', 'x'); PR.checked({}, 'closed', 'x'); } catch (_) { threw = true; }
   ok(SEEN(rec, (e) => e.k === 'popup' && e.step === 'P5' && e.pop === 'POP998').length === 1, 'P5: a modal() popup (data-pop host) is recorded by the code of its popup-code tag, once');
   const chk = (e) => e.k === 'check';
   ok(SEEN(rec, (e) => chk(e) && e.step === 'P1' && e.ok === true).map((e) => e.how + ':' + e.ref).join('|') === 'closed:POP999|saved-read-back:ZZZ001-B01', 'P1: two checks recorded with their how and code; an unknown how is dropped');
