@@ -157,11 +157,16 @@
         spot.innerHTML = '<span class="f" title="' + esc(ctx.W.factsFailed) + '">—</span>';
       });
   }
+  /* HOME-FIN-CARD-1: ONE mount owns the Home element at a time. index.html mounts the shell again at an in-page sign-in, on the SAME element, while the signed-out mount's manifest read is still out;
+     that older mount then redrew the areas over the new mount's painted cards (empty spots, "Nothing needs you", never read again). A mount is live until the element is mounted again. */
+  function live(ctx) { return !ctx.el || ctx.el.cbMountNo === ctx.mountNo; }
   /** read every built card's facts (or one card's, onlyId), after the practice has answered; a firm's cards are read when they come into view */
   function readFacts(ctx, onlyId) {
+    if (!live(ctx)) return; /* HOME-FIN-CARD-1: a mount the page has since replaced reads and paints nothing */
     if (!onlyId && ctx.el && ctx.el.removeAttribute) ctx.el.removeAttribute('data-facts-pass'); /* a new full pass: what the last login's pass said is gone */
     if (!ctx.person || !ctx.S.manifest) return;
     (onlyId ? root.Promise.resolve() : practiceFirst()).then(function () {
+      if (!live(ctx)) return;
       var lazy = !onlyId && isFirm() && !!root.IntersectionObserver;
       ctx.shown().forEach(function (card) {
         if (!card || card.state !== 'built' || card.ready === false || !card.facts || (onlyId && card.id !== onlyId)) return;
@@ -319,11 +324,13 @@
 
   /** the one entry: shell.js hands over its page state and painters once per mount and gets back what it calls */
   function create(ctx) {
+    ctx.mountNo = ctx.el ? (ctx.el.cbMountNo = (ctx.el.cbMountNo || 0) + 1) : 0;
     ctx.queue = [];
     ctx.running = 0;
     ctx.cache = {};
     return {
       isFirm: isFirm,
+      live: function () { return live(ctx); },
       practiceFirst: practiceFirst,
       once: function (url) {
         var held = root.CBPractice && root.CBPractice.holding && root.CBPractice.holding(); /* HOME-AFTER-SIGNIN-1: Home's own asks (the bank step, Your work) wait for the practice answer or its ceiling like the cards do */
