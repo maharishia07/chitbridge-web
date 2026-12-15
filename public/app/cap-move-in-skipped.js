@@ -1,5 +1,5 @@
 /* app/cap-move-in-skipped.js — Move in's SKIPPED ROWS: the list of rows the import held or skipped (with the reason), its download as a file, and the start-again door. Split out of cap-move-in.js (file-size ratchet, batch 1129; capability split), code moved verbatim.
- * OWNS      the after-import skipped-rows view: miSkippedColumns · miPaintSkipped · miDownload · miAgain
+ * OWNS      the after-import skipped-rows view: miSkippedColumns · miPaintSkipped · miDownload · miAgain · the proof of a journals move-in: miProofHTML · miPaintProof
  * CALLED BY cap-move-in.js (miDoneHTML draws the mi_skipped box, miImport paints it; the Download and Start again buttons call miDownload / miAgain); loaded beside it by accounts.html (the movein late group)
  * FLOW      miImport → miDoneHTML → miPaintSkipped(rows) → CBList over miSkippedColumns · Download → miDownload (a .csv of the skipped rows) · Start again → miAgain
  * CARD      14-accounting/move-in-from-xero-quickbooks
@@ -97,6 +97,61 @@ function miPaintSkipped() {
       return [row.what, row.why].join(' ');
     },
     empty: { title: tx('Nothing was skipped') }
+  });
+}
+/* ── THE PROOF (proof_trial_balance, MOVEIN-JOURNALS-SCREEN-1): our books against THEIR closing trial balance, one row per ledger that differs ──
+   the server names the state and the reason as CODES (compare.state · explained_by); the words for them are here, nothing is added or compared in the page */
+var MI_PROOF_STATE = { matched: 'Our books match their trial balance, ledger by ledger.', explained: 'Our books differ from their trial balance, and every difference is explained.', unexplained: 'Our books differ from their trial balance, and some differences are not explained.' };
+var MI_PROOF_WHY = { suspense: 'Sits in Suspense until the rest arrives.', unexplained: 'Not explained yet.', unmapped_account: 'They have a ledger we do not: move the chart of accounts in first.' };
+/** the proof block of a finished run: the state in words, then the differences list (an empty box when nothing was compared) */
+function miProofHTML(done) {
+  if (!done || !done.compare) return '';
+  var compare = done.compare;
+  return (
+    '<div data-testid="mi-proof" style="margin:8px 0"><div data-testid="mi-proof-state" data-state="' + esc(compare.state) + '" style="font-weight:600;margin-bottom:6px">' +
+    esc(tx(MI_PROOF_STATE[compare.state] || 'The proof was read.')) +
+    '</div><div id="mi_proof" data-testid="mi-proof-list" style="min-height:' + ((compare.differences || []).length ? '160' : '0') + 'px"></div></div>'
+  );
+}
+/** the proof list's columns: ledger · theirs · ours · the difference (Dr/Cr words, M25) · why */
+function miProofColumns() {
+  var money = function (key) {
+    return function (row) {
+      return bkDrCr(row[key], bkCur());
+    };
+  };
+  return [
+    { key: 'ledger', label: tx('Ledger'), prio: 1, w: 220, cell: function (row) { return (row.code ? row.code + ' ' : '') + (row.name || ''); } },
+    { key: 'theirs', label: tx('Theirs'), prio: 2, num: true, w: 130, cell: money('theirs_minor') },
+    { key: 'ours', label: tx('Ours'), prio: 2, num: true, w: 130, cell: money('ours_minor') },
+    { key: 'difference', label: tx('Difference'), prio: 1, num: true, w: 130, cell: money('difference_minor') },
+    { key: 'why', label: tx('Why'), prio: 3, w: 300, cell: function (row) { return tx(MI_PROOF_WHY[row.explained_by] || ''); } }
+  ];
+}
+/** paint the proof's differences into their box (nothing when the books matched) */
+function miPaintProof() {
+  var el = document.getElementById('mi_proof'),
+    compare = MOVE_IN_VIEW.out && MOVE_IN_VIEW.out.compare;
+  if (!el || !compare || !(compare.differences || []).length) return;
+  CBList.reset('movein-proof');
+  CBList.mount(el, {
+    key: 'movein-proof',
+    t: tx,
+    rows: function () {
+      return compare.differences;
+    },
+    id: function (row) {
+      return row.code || row.name;
+    },
+    rowTid: function (row) {
+      return 'mi-proof-' + (row.code || row.name);
+    },
+    columns: miProofColumns(),
+    sorts: [{ key: 'ledger', label: tx('Ledger'), cmp: function (left, right) { return String(left.code || left.name).localeCompare(String(right.code || right.name)); } }],
+    search: function (row) {
+      return [row.code, row.name, row.explained_by].join(' ');
+    },
+    empty: { title: tx('No differences') }
   });
 }
 /* the skipped rows as a .csv (line · what · why) — the same three columns the server's skippedCsv writes */
