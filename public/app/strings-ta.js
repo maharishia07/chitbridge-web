@@ -794,7 +794,7 @@
     'CMP061.label': 'முதலெழுத்து சின்னம்',
     'Initials badge': 'முதலெழுத்து சின்னம்',
     'CMP064.label': 'நிலை ஐகான்',
-    'CMP065.label': 'வங்கி அறிக்கைப் பட்டை',
+    'CMP065.label': 'வங்கி அறிக்கைப் பட்டை', 'CMP069.label': 'பட்டியல் வரிசை',
     'CMP055.required': 'தேவை',
     'Required': 'தேவை',
     'CMP055.badnumber': 'இது எண் அல்ல. இலக்கங்கள் மட்டும் எழுதுங்கள், எ.கா. 1234.5',
@@ -894,7 +894,7 @@
 /* The worklist screen — the busiest surface, and the least covered because app.html runs --safe. */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var m = CBSTR.ta || (CBSTR.ta = {});
+  var target = CBSTR.ta || (CBSTR.ta = {});
   var pack = {
     'Mark paid': 'செலுத்தியதாகக் குறி',
     'Show QR': 'QR காட்டு',
@@ -935,7 +935,7 @@
     'Search chits, party, item': 'சீட்டு, தரப்பு, பொருள் தேடு',
     'Search my orders': 'என் ஆர்டர்களைத் தேடு'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) m[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -944,7 +944,7 @@
 /* The Tax month's left-out bills line (api #1180); the plural category is the gettext key (msgid, a separator, then the plural category). */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var m = CBSTR.ta || (CBSTR.ta = {});
+  var target = CBSTR.ta || (CBSTR.ta = {});
   var pack = {
     '{count} bill could not be read and is left out of this month\u0005one': '{count} பில்லைப் படிக்க முடியவில்லை, இந்த மாதத்திலிருந்து விடப்பட்டது',
     '{count} bill could not be read and is left out of this month\u0005other': '{count} பில்களைப் படிக்க முடியவில்லை, இந்த மாதத்திலிருந்து விடப்பட்டன',
@@ -1165,9 +1165,9 @@
     '{a} unexplained': '{a} விளக்கமில்லாதது',
     '{n} older statements kept': '{n} பழைய அறிக்கைகள் வைக்கப்பட்டுள்ளன',
     'Status icon': 'நிலை ஐகான்',
-    'Bank statement band': 'வங்கி அறிக்கைப் பட்டை'
+    'Bank statement band': 'வங்கி அறிக்கைப் பட்டை', 'List row': 'பட்டியல் வரிசை'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) m[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {
