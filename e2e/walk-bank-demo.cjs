@@ -150,9 +150,9 @@ async function answerEveryLine(browser, base) {
   await page.waitForSelector('#bd_figs .lk-fig');
   const needs = () => page.locator('#bd_list [data-row] [data-state="need"]').count();
   /* Start again, then Load the sample: the statement comes back with its known closing figure */
-  await page.click('[data-testid=bd-reset]');
+  await page.locator('[data-testid=bd-reset]:visible, [data-testid=bd-reset2]:visible').first().click();   /* the one of the two Start again buttons the page shows now */
   await page.waitForTimeout(300);
-  await page.click('[data-testid=bd-load]');
+  await page.locator('[data-testid=bd-load]:visible, [data-testid=bd-load2]:visible').first().click();
   await page.waitForSelector('#bd_list [data-row]');
   const back = await page.textContent('#bd_figs');
   check(back.includes('18,280.75') && (await page.locator('#bd_list [data-row]').count()) === 12, tag + ': Start again then Load the sample brings the twelve lines and the statement figure 18,280.75 back');
