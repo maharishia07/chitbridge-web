@@ -251,7 +251,9 @@ function regFormWhy(shop, name, email) {
 /** OWNER-LOCK L1: the lock step's html — two PIN boxes, Set PIN and Skip side by side in the same button class (skipping changes nothing else). The api route is POST /api/session/pin (a lock, never a sign-in) */
 function regLockHtml(state) {
   const pinBox = function (boxId, boxTestid, label) { return ui.field({ mount: 'SCR053-U07', kind: 'password', id: boxId, testid: boxTestid, label: tx(label), autocomplete: 'off', inputmode: 'numeric', maxlength: 6 }); };
-  const said = tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with Google or the code we e-mail you. You can skip this and add it later in Settings.');
+  const said = REG_LIVE.indexOf('google') >= 0 /* the sign-in window's own live-provider list */
+    ? tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with Google or the code we e-mail you. You can skip this and add it later in Settings.')
+    : tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with the code we e-mail you. You can skip this and add it later in Settings.');
   return '<div data-testid="reg-lock" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' +
     pinBox('r_lockpin', 'reg-lock-pin', 'Lock PIN (6 digits)') + pinBox('r_lockpin2', 'reg-lock-pin2', 'Type it again') +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
