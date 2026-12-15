@@ -640,10 +640,9 @@ async function peGstCloseReturn(btn) {
   await bkOnce('pe-gst-close', btn, async () => {
     try {
       const answer = (await api('perGstClose', { body: Object.assign({ period: period.period, client_ref: 'gstclose-' + period.period }, picks) })) || {};
-      PE.gst = Object.assign({ period: period.period, picks }, answer);
-      peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
-    } catch (e) {
-      peBad('pr_close_out', e);
+      peGstAfterClose(answer, period, picks); /* the server's answer: the earlier-periods list (BAS-CLOSE-SWEEP-1) or the finished close, cap-period-close.js */
+    } catch (failure) {
+      peBad('pr_close_out', failure);
       peEl('pr_close_res').innerHTML = '';
     }
   });
@@ -669,7 +668,7 @@ function peGstPayForm(closeAnswer) {
 }
 /** the payment posted: the heads the close named, the pack's reference; a month close (IN) sends fy · period · challan_no, a return close sends the period id · payment_ref · the picks */
 async function peGstPay(btn) {
-  const g = PE.gst || {},
+  const closeRead = PE.gst || {},
     amounts = {},
     rcm = {};
   const read = (id, into, key) => {
@@ -680,11 +679,11 @@ async function peGstPay(btn) {
     into[key + '_minor'] = m;
     return true;
   };
-  for (const k of peGstHeadsOf(g)) if (!read('pgp_' + k, amounts, k)) return peBad('pgp_out', tx('Each amount must be a number.'));
-  for (const k of peGstRcmHeadsOf(g)) if (!read('pgr_' + k, rcm, k)) return peBad('pgp_out', tx('Each amount must be a number.'));
+  for (const k of peGstHeadsOf(closeRead)) if (!read('pgp_' + k, amounts, k)) return peBad('pgp_out', tx('Each amount must be a number.'));
+  for (const k of peGstRcmHeadsOf(closeRead)) if (!read('pgr_' + k, rcm, k)) return peBad('pgp_out', tx('Each amount must be a number.'));
   const ref = peVal('pgp_ch');
-  if (!ref) return peBad('pgp_out', g.ref_label ? txf('Give the {what}.', { what: g.ref_label.toLowerCase() }) : tx('Give the challan number (the CPIN).'));
-  const body = Object.assign(g.form ? Object.assign({ period: g.period, payment_ref: ref }, g.picks || {}) : { fy: g.fy, period: g.period, challan_no: ref }, {
+  if (!ref) return peBad('pgp_out', closeRead.ref_label ? txf('Give the {what}.', { what: closeRead.ref_label.toLowerCase() }) : tx('Give the challan number (the CPIN).'));
+  const body = Object.assign(closeRead.form ? Object.assign({ period: closeRead.period, payment_ref: ref }, closeRead.picks || {}) : { fy: closeRead.fy, period: closeRead.period, challan_no: ref }, {
     amounts,
     bank: peVal('pgp_bank')
   });
@@ -974,14 +973,15 @@ const PE_RET_READ_ONLY = {
   declared_lodged: 'You said these returns were lodged outside ChitBridge when the year closed. You can read this period; nothing here can change it.',
   months_locked: "This period's months are locked. You can read it; nothing here can change it."
 };
-const peRetReadOnly = (r) => {
-  const cur = (r.periods || []).find((item) => r.period && item.period === r.period.period);
+/** the sentence that replaces the Close card when the period is read-only (locked or filed): from the period's own state, empty when the owner may close */
+const peRetReadOnly = (returnRead) => {
+  const cur = (returnRead.periods || []).find((item) => returnRead.period && item.period === returnRead.period.period);
   return (cur && PE_RET_READ_ONLY[cur.state]) || '';
 };
 /** ACC-229: the foot of the return — the owner gets the Close card; a reader who is not the owner (the shop's auditor) gets the sentence and no button */
-function peReturnCloseSection(r) {
-  if (peRetReadOnly(r)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(r))) + '</div></div>';
-  return CBMay.of('POST /gst/close').show ? peReturnCloseCard(r) : peNoOwner(peOwnerOnlyCloses()); /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
+function peReturnCloseSection(returnRead) {
+  if (peRetReadOnly(returnRead)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(returnRead))) + '</div></div>';
+  return returnRead.closed_state && returnRead.closed_state.closed ? peReturnClosedCard(returnRead) : CBMay.of('POST /gst/close').show ? peReturnCloseCard(returnRead) : peNoOwner(peOwnerOnlyCloses()); /* BAS-CLOSED-STATE-1: a closed period reads what was paid (cap-period-close.js) */ /* BAS-CLOSED-STATE-1: closed by its own close = what was paid and when, no Close button (cap-period-close.js) */ /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
 }
 /** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
 function peReturnBeforeBooksCard(period) {
