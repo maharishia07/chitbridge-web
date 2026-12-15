@@ -1165,7 +1165,7 @@
     '{a} unexplained': '{a} விளக்கமில்லாதது',
     '{n} older statements kept': '{n} பழைய அறிக்கைகள் வைக்கப்பட்டுள்ளன',
     'Status icon': 'நிலை ஐகான்',
-    'Bank statement band': 'வங்கி அறிக்கைப் பட்டை'
+    'Bank statement band': 'வங்கி அறிக்கைப் பட்டை', 'List row': 'பட்டியல் வரிசை'
   };
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) m[k] = pack[k];
   try {

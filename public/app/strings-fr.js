@@ -1168,7 +1168,7 @@
     '{a} unexplained': '{a} inexpliqué',
     '{n} older statements kept': '{n} relevés plus anciens conservés',
     'Status icon': 'Icône d’état',
-    'Bank statement band': 'Bandeau du relevé bancaire'
+    'Bank statement band': 'Bandeau du relevé bancaire', 'List row': 'Ligne de liste'
   };
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) m[k] = pack[k];
   try {
