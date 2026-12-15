@@ -18,16 +18,16 @@ function peGstAfterClose(answer, period, picks) {
 /** BAS-CLOSE-SWEEP-1: the earlier open periods, oldest first, each with its own amount (the server's, from the close's own figures), and one button to close them all */
 function peGstPaintSweep(answer, period, picks) {
   const rows = (answer.periods || []).map((item) => ['<li>', esc(item.label), ' · ', esc(peMoney(item.amount_minor, PE_RET.r && PE_RET.r.currency)), '</li>'].join('')).join('');
-  peEl('pr_close_out').innerHTML = '<div class="pe-note" data-testid="pr-sweep">' + esc(tx('Earlier periods are still open. They close first, oldest first.')) + '</div><ul>' + rows + '</ul>' + peBtn('pr-sweep-confirm', 'Close them all', 'peGstSweepConfirm(this)');
-  PE.sweep = { period: period.period, picks };
+  const changed = answer.code === 'BOOKS_CLOSE_CHANGED' ? '<div class="pe-note" data-testid="pr-sweep-changed">' + esc(answer.words || '') + '</div>' : ''; /* the server's own words: what moved since the list was shown */
+  peEl('pr_close_out').innerHTML = changed + '<div class="pe-note" data-testid="pr-sweep">' + esc(tx('Earlier periods are still open. They close first, oldest first.')) + '</div><ul>' + rows + '</ul>' + peBtn('pr-sweep-confirm', 'Close them all', 'peGstSweepConfirm(this)');
+  PE.sweep = { period: period.period, picks, previewed: (answer.periods || []).map((item) => ({ period: item.period, amount_minor: item.amount_minor })) }; /* the figures THIS list showed: the server closes only at these */
 }
 async function peGstSweepConfirm(btn) {
   const s = PE.sweep || {};
   await bkOnce('pe-gst-sweep', btn, async () => {
     try {
-      const answer = (await api('perGstClose', { body: Object.assign({ period: s.period, sweep: true, through: s.period, client_ref: 'gstclose-' + s.period }, s.picks) })) || {};
-      PE.gst = Object.assign({ period: s.period, picks: s.picks }, answer);
-      peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
+      const answer = (await api('perGstClose', { body: Object.assign({ period: s.period, sweep: true, through: s.period, previewed: s.previewed, client_ref: 'gstclose-' + s.period }, s.picks) })) || {};
+      peGstAfterClose(answer, { period: s.period }, s.picks); /* a changed figure comes back as a new list to confirm */
     } catch (e) { peBad('pr_close_out', e); }
   });
 }
