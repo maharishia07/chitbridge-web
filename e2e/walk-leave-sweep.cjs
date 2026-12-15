@@ -174,6 +174,8 @@ const ROSTER = [
   say(at('fixture-silent', 'esc').result === 'dropped' && at('fixture-silent', 'x').result === 'dropped', 'engine: the silent fixture is found dropped by Esc and by X');
   say(['asked', 'kept'].includes(at('fixture-right', 'x').result) && ['asked', 'kept'].includes(at('fixture-right', 'esc').result), 'engine: the right fixture is never called dropped (it asks, or stays open with its draft)');
   say(at('fixture-right', 'refresh').result === 'asked', 'engine: the right fixture asks before a refresh (beforeunload)');
+  /* UNSAVED-LEAVE-1 (15 Dec): the two popups whose way-out door is built (the day-book entry sheet and the Pay / Receive sheet) are never DROPPED by Esc, the X or a refresh */
+  for (const unit of ['daybook-entry', 'receive-popup']) for (const way of ['esc', 'x', 'refresh']) { const c = at(unit, way); say(c.result !== 'dropped', 'leave: ' + unit + ' · ' + way + ' → ' + c.result + (c.why ? ' (' + c.why + ')' : '')); }
   const known = [];
   for (const r of ROSTER) for (const [way, n] of Object.entries(r.known || {})) {
     const u = UNITS.find((x) => x.code === r.code), c = u ? at(u.id, way) : { result: 'not tried', why: 'no opener scripted yet' };
