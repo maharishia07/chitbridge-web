@@ -30,8 +30,8 @@ of file each thing is; this says what already does the job.
 | 116 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 116 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 111 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
-| 108 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
-| 107 | `again` | `signin-ui.js` |  |
+| 109 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
+| 109 | `again` | `signin-ui.js` |  |
 | 103 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 99 | `count` | `money-check.js` | the count /health reads |
 | 98 | `read` | `books-grant-asks.js` |  |
@@ -49,7 +49,7 @@ of file each thing is; this says what already does the job.
 | 87 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
 | 86 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 86 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
-| 82 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 83 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 82 | `account` | `home-facts.js` | OMITTED: |
 | 82 | `failed` | `service.js` | what every catch answers: |
 | 80 | `record` | `access-events.js` |  |
@@ -102,10 +102,10 @@ of file each thing is; this says what already does the job.
 | 52 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
 | 52 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
+| 50 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 50 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 50 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
-| 49 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
-| 48 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
+| 49 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 48 | `money` | `cart.js` |  |
 | 48 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 48 | `flags` | `cmdb.js` | the flags a record raises about itself — |
@@ -136,12 +136,12 @@ of file each thing is; this says what already does the job.
 | 40 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 40 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 39 | `ensureCap` | `app.html` |  |
+| 39 | `card` | `cap-shop.js` |  |
 | 39 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 39 | `control` | `period-pick.js` | the control: |
 | 39 | `panel` | `sides.js` |  |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
-| 38 | `card` | `cap-shop.js` |  |
 | 38 | `step` | `cart.js` |  |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 38 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
