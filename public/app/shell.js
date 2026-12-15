@@ -1347,6 +1347,7 @@
         else element.removeAttribute('aria-current');
       });
     }
+    /** open an area by name (an area this showing does not draw is Home); on a phone it is a tab */
     function go(id) {
       id = resolveArea(id, phone.matches, areasShown());
       if (mode !== 'home') {
@@ -1587,7 +1588,6 @@
       main.setAttribute('data-tab', firstTab);
       mark(firstTab);
     }
-
     var kuralP =
       mode !== 'bar' && o.kural !== false && root.CBKural && root.CBKural.mount
         ? root.CBKural.mount({ route: o.kural || 'planning', host: phone.matches && mode === 'home' ? $('.cbsh-pfoot') : $('.cbsh-foot') })
