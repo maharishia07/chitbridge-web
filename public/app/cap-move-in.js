@@ -71,6 +71,7 @@ function miFresh() {
   MOVE_IN_VIEW.dec = {};
   MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.err = '';
+  miStartForget();
 }
 /** the shop's own country (two letters): the session's, else the books' own (GET /health country, miKnowShop), or '' while unknown */
 function miShopCountry() {
@@ -134,6 +135,7 @@ function miBody() {
   if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at;
   body.source_country = MOVE_IN_VIEW.conn ? MOVE_IN_VIEW.conn.country : form.country;
   if (MOVE_IN_VIEW.conn && MOVE_IN_VIEW.conn.id) body.source_company = MOVE_IN_VIEW.conn.id;
+  if (form.kind === 'general_ledger' && MOVE_IN_VIEW.startAsk) body.books_start = 'earliest'; /* MOVEIN-PAST-YEAR-1: only when the owner ticked it */
   return body;
 }
 /* the country row: a connection says its company's country; a file asks, set to the shop's own, with the reason in one line */
@@ -326,6 +328,63 @@ function miColumnsStepHTML() {
     '</tbody></table>' + '</div>'
   );
 }
+/* ── start my books earlier (MOVEIN-PAST-YEAR-1): the SERVER says may / why / the sentence; the page only shows it and sends what was ticked ── */
+/** the page forgets a start day asked for (a new file, a changed field) */
+function miStartForget() {
+  MOVE_IN_VIEW.startAsk = false;
+  MOVE_IN_VIEW.startErr = null;
+}
+/** a day written out in full ("1 July 2025"), in the reader's language; the ISO day itself when no shop clock is on the page */
+function miDayLong(iso) {
+  try {
+    return CBShopTime.day(iso, { day: 'numeric', month: 'long', year: 'numeric' });
+  } catch (_) {
+    return String(iso);
+  }
+}
+/** does the preview answer offer an earlier start? — the server's words: it moves, or it was refused, and the file's earliest day is before the current start */
+function miStartOffered(offer) {
+  return !!(offer && offer.earliest && offer.current && offer.earliest < offer.current && (offer.moves || offer.may === false));
+}
+/** a refused start day, through the ONE failure card when the page has it (its code in data-cb-error-code), else the same facts bare */
+function miStartRefusedHTML(failure) {
+  var data = (failure && failure.data) || {};
+  if (typeof scrErr === 'function') return '<div data-testid="mi-start-refused">' + scrErr(failure, tx('moving your books start')) + '</div>';
+  return (
+    '<div data-testid="mi-start-refused" role="alert" data-cb-error-code="' + esc(data.code || '') + '" style="color:var(--warn-2);font-weight:600">' + esc(data.message || (failure && failure.message) || '') + '</div>'
+  );
+}
+/** the one row "Start my books on <day>": a tick with the server's sentence; refused, it is greyed with the server's reason */
+function miStartHTML(plan) {
+  var offer = plan.books_start;
+  if (!miStartOffered(offer) && !MOVE_IN_VIEW.startErr) return '';
+  var may = !offer || offer.may !== false,
+    day = offer && offer.earliest ? miDayLong(offer.earliest) : '';
+  return (
+    '<div data-testid="mi-start" data-may="' + (may ? 'yes' : 'no') + '" style="max-width:640px;margin:8px 0 12px">' +
+    '<label style="display:flex;gap:8px;align-items:center;margin:0;' + (may ? '' : 'color:var(--grey);') + '"><input data-cbsid="BKS024-I03" type="checkbox" id="mi-start-ask" data-testid="mi-start-ask"' +
+    (MOVE_IN_VIEW.startAsk ? ' checked' : '') + (may ? '' : ' disabled') + ' onchange="miStartTick(this.checked)"> ' +
+    esc(txf('Start my books on {day}', { day: day })) + '</label>' +
+    (may && offer && offer.sentence ? '<div data-testid="mi-start-sentence" style="font-size:var(--fs-1);margin-top:4px">' + esc(offer.sentence) + '</div>' : '') +
+    (!may ? '<div data-testid="mi-start-why" data-code="' + esc(offer.code || '') + '" style="color:var(--grey);font-size:var(--fs-1);margin-top:4px">' + esc(offer.why || '') + '</div>' : '') +
+    (MOVE_IN_VIEW.startErr ? '<div style="margin-top:6px">' + miStartRefusedHTML(MOVE_IN_VIEW.startErr) + '</div>' : '') +
+    '</div>'
+  );
+}
+/** the tick: asks the server again, with books_start 'earliest' while ticked, so the plan shows the journals the earlier start now holds */
+function miStartTick(on) {
+  MOVE_IN_VIEW.startAsk = !!on;
+  MOVE_IN_VIEW.startErr = null;
+  miRead('booksMoveInPreview', Object.assign(miBody(), { decisions: miDecisions() }), function (plan) {
+    MOVE_IN_VIEW.plan = plan;
+  });
+}
+/** after the import: the new first day in words, from the server's books_start_moved */
+function miStartMovedHTML(done) {
+  var moved = done.books_start_moved;
+  if (!moved || !moved.to) return '';
+  return '<div data-testid="mi-start-moved" style="font-weight:600;margin-bottom:6px">' + esc(txf('Your books now start on {day}', { day: miDayLong(moved.to) })) + '</div>';
+}
 /** step 3 — what the import will do, counted: add · merge · skip · held, with the server's notes and the row list slot */
 function miPreviewStepHTML() {
   if (MOVE_IN_VIEW.refused) return miRefusedHTML();
@@ -342,6 +401,7 @@ function miPreviewStepHTML() {
     miBigNumber(counts.skip, tx('will skip'), 'mi-n-skip') +
     (counts.hold ? miBigNumber(counts.hold, tx('held'), 'mi-n-hold') : '') +
     '</div>' +
+    miStartHTML(plan) +
     (plan.refusal ? '<div data-testid="mi-refusal" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(plan.refusal) + '</div>' : '') +
     (plan.notes || [])
       .map(function (item) {
@@ -414,6 +474,7 @@ function miFile(input) {
   miDropRead();
   MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.err = '';
+  miStartForget();
   var reader = new FileReader();
   if (/\.xlsx$/i.test(file.name)) {
     reader.onload = function () {
@@ -455,6 +516,7 @@ function miSet(field, value) {
   miDropRead();
   MOVE_IN_VIEW.err = '';
   MOVE_IN_VIEW.refused = null;
+  miStartForget();
   miRefresh();
 }
 function miPick(header, value) {
@@ -496,6 +558,12 @@ function miRead(endpoint, body, then) {
     function (e) {
       if (generation !== MOVE_IN_VIEW.gen) return;
       MOVE_IN_VIEW.busy = false;
+      if (/^BOOKS_START_/.test(String(((e && e.data) || {}).code || ''))) {
+        MOVE_IN_VIEW.startAsk = false; /* the server refused the asked day: the plan stays, the tick is cleared, the refusal is painted under it */
+        MOVE_IN_VIEW.startErr = e;
+        miRefresh();
+        return;
+      }
       MOVE_IN_VIEW.refused = miRefusal(e);
       MOVE_IN_VIEW.err = MOVE_IN_VIEW.refused ? '' : bkWhy(e, tx('Could not read the file'));
       miRefresh();
@@ -639,7 +707,7 @@ function miImport() {
   CBAction.run(
     btn,
     function () {
-      return api('booksMoveInImport', { body: Object.assign(miBody(), { decisions: miDecisions(), confirm: true }) });
+      return api('booksMoveInImport', { body: Object.assign(miBody(), { decisions: miDecisions(), confirm: true }, MOVE_IN_VIEW.startAsk ? { books_start_confirmed: true } : {}) });
     },
     {
       key: 'mi-import',
@@ -676,6 +744,7 @@ function miDoneHTML() {
     miBigNumber(done.skipped, tx('skipped'), 'mi-done-skip') +
     (done.held ? miBigNumber(done.held, tx('held'), 'mi-done-hold') : '') +
     '</div>' +
+    miStartMovedHTML(done) +
     (words ? '<div data-testid="mi-entry" style="margin-bottom:6px">' + esc(words) + '</div>' : '') +
     (done.notes || [])
       .map(function (item) {
