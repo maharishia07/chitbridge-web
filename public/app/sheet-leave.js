@@ -65,5 +65,12 @@
   document.addEventListener('click', onBackdropPress, true);
   root.addEventListener('beforeunload', onLeavePage);
   root.addEventListener('popstate', onBack);
+  /** the one place a small page's modal(html, wide, {pop}) names its popup: the option when given, else the sheet's own code (kept once in data-pop-base) */
+  function setPop(node, options) {
+    if (!node.hasAttribute('data-pop-base')) node.setAttribute('data-pop-base', node.getAttribute('data-pop') || '');
+    var code = (options && options.pop) || node.getAttribute('data-pop-base');
+    if (code) node.setAttribute('data-pop', code);
+  }
+  root.CBSheetPop = { set: setPop };
   root.CBSheetLeave = { movedPopup: movedPopup };
 })(typeof window !== 'undefined' ? window : this);

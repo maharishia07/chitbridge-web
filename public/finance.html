@@ -398,8 +398,8 @@ function openChit(id) {
 }
 const confirmAsk = CBConfirm;
 /* ── a sheet: the app's modal(html) / closeModal() signature on a native <dialog> (payOpen and Remind open here unchanged) ── */
-function modal(html) {
-  const node = $('fin_sheet');
+function modal(html, wide, options) {
+  const node = $('fin_sheet'); if (window.CBSheetPop) CBSheetPop.set(node, options); /* the {pop} option names the popup (POP217 and the rest), the sheet's own code otherwise */
   node.innerHTML = '<button data-cbsid="CMP005" class="mx" style="position:absolute;right:6px;top:6px" onclick="closeModal()" aria-label="Close" title="Close">✕</button>' + html;
   if (!node.open) {
     try {
