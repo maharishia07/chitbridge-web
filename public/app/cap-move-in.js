@@ -275,6 +275,29 @@ function miBigNumber(count, caption, testId) {
     '</div></div>'
   );
 }
+/** one row of the columns table: the header in the file, the field it is read as (to change), and the server's why when it was a guess */
+function miColumnRowHTML(item, opts) {
+  var chosen = MOVE_IN_VIEW.dec[item.incoming] || '';
+  return (
+    '<tr data-testid="mi-col-' +
+    esc(item.incoming) +
+    '"><td style="padding:4px 8px 4px 0;word-break:break-word"><b>' +
+    esc(item.incoming) +
+    '</b></td>' + '<td style="padding:4px 8px 4px 0"><select data-cbsid="BKS024-S02" class="inp" style="width:100%;max-width:100%" data-testid="mi-pick-' +
+    esc(item.incoming) +
+    '" onchange="miPick(' +
+    JSON.stringify(item.incoming).replace(/"/g, '&quot;') +
+    ', this.value)">' +
+    opts
+      .map(function (entry) {
+        return '<option value="' + esc(entry[0]) + '"' + (entry[0] === chosen ? ' selected' : '') + '>' + esc(entry[1]) + '</option>';
+      })
+      .join('') +
+    '</select></td>' + '<td style="padding:4px 0;color:var(--grey);font-size:var(--fs-1);word-break:break-word">' +
+    esc(item.how === 'known' || item.how === 'exact' ? '' : (item.field ? tx('A guess — check it') + ' · ' : '') + (item.why || '')) +
+    '</td></tr>'
+  );
+}
 /** step 2 — the columns of the file, each with the field the server guessed, to confirm or change */
 function miColumnsStepHTML() {
   if (!MOVE_IN_VIEW.pre)
@@ -288,26 +311,7 @@ function miColumnsStepHTML() {
   );
   var rows = (preflight.guess || [])
     .map(function (item) {
-      var chosen = MOVE_IN_VIEW.dec[item.incoming] || '';
-      return (
-        '<tr data-testid="mi-col-' +
-        esc(item.incoming) +
-        '"><td style="padding:4px 8px 4px 0;word-break:break-word"><b>' +
-        esc(item.incoming) +
-        '</b></td>' + '<td style="padding:4px 8px 4px 0"><select data-cbsid="BKS024-S02" class="inp" style="width:100%;max-width:100%" data-testid="mi-pick-' +
-        esc(item.incoming) +
-        '" onchange="miPick(' +
-        JSON.stringify(item.incoming).replace(/"/g, '&quot;') +
-        ', this.value)">' +
-        opts
-          .map(function (entry) {
-            return '<option value="' + esc(entry[0]) + '"' + (entry[0] === chosen ? ' selected' : '') + '>' + esc(entry[1]) + '</option>';
-          })
-          .join('') +
-        '</select></td>' + '<td style="padding:4px 0;color:var(--grey);font-size:var(--fs-1);word-break:break-word">' +
-        esc(item.how === 'known' || item.how === 'exact' ? '' : (item.field ? tx('A guess — check it') + ' · ' : '') + (item.why || '')) +
-        '</td></tr>'
-      );
+      return miColumnRowHTML(item, opts);
     })
     .join('');
   return (
