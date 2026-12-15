@@ -290,12 +290,12 @@ function crmFuCell(p) {
   return '<span style="white-space:nowrap">' + esc(crmWhen(p.next_followup_at)) + '</span>';
 }
 /** the party is ONE line: the name and its number — nothing stacked under it (role · connection · dues have their own columns); the name is the one shared reader, partyNameOf (helpers.js) */
-function crmPartyCell(party) {
+function crmPartyCell(p) {
   return (
     '<span class="pcell"><span class="l1">' +
-    (party.unread ? '<span class="udot" title="' + esc(crmPlural(party.unread, 'unread message', 'unread messages')) + '"></span>' : '') +
-    '<span class="nm" data-cbsid="CMP069-D01" data-testid="crm-name" title="' + esc(partyNameOf(party)) + '">' + esc(partyNameOf(party)) + '</span>' +
-    (party.party_no ? '<span class="pno" data-testid="crm-no">' + esc(party.party_no) + '</span>' : '') + '</span></span>'
+    (p.unread ? '<span class="udot" title="' + esc(crmPlural(p.unread, 'unread message', 'unread messages')) + '"></span>' : '') +
+    '<span class="nm" data-testid="crm-name" title="' + esc(partyNameOf(p)) + '">' + esc(partyNameOf(p)) + '</span>' +
+    (p.party_no ? '<span class="pno" data-testid="crm-no">' + esc(p.party_no) + '</span>' : '') + '</span></span>'
   );
 }
 /** Role, in the shop's own words: Customer / Supplier / Both / Staff — one word per party (the Group control and the heading filter say the same words) */

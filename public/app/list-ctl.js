@@ -2272,14 +2272,14 @@ ctx.limit = inst.limit;
   function rowAttrs(I, row, id) {
     var attributes = '',
       options = I.o,
-      own = options.rowAttrs
+      pageOwn = options.rowAttrs
         ? safe(function () {
             return options.rowAttrs(row);
           }, null)
         : null;
-    if (own)
-      Object.keys(own).forEach(function (name) {
-        if (/^[a-z][a-z0-9-]*$/i.test(name) && !/^on/i.test(name)) attributes += ' ' + name + '="' + esc(own[name]) + '"';
+    if (pageOwn)
+      Object.keys(pageOwn).forEach(function (name) {
+        if (/^[a-z][a-z0-9-]*$/i.test(name) && !/^on/i.test(name)) attributes += ' ' + name + '="' + esc(pageOwn[name]) + '"';
       });
     var testId = options.rowTid
       ? safe(function () {
