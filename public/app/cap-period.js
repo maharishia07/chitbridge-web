@@ -940,7 +940,17 @@ function peReturnPaint(returnAnswer) {
 function peReturnClaim(r) {
   return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency), r.short || r.form) : null; /* api #1460: the figure is the server's claim on the purchases without a tax invoice (netted by their own returns); it can exceed the box, so the sentence names none */
 }
-const peReturnWaitingBand = (r) => (r.credit_waiting && r.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txf('{amount} of tax credit is waiting for a tax invoice on {n} purchases. Attach each invoice and the credit is claimed in the return that is still open.', { amount: peMoney(r.credit_waiting.tax_minor, r.credit_waiting.currency || r.currency), n: String(r.credit_waiting.count) })) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box; no figure is worked out here */
+const peReturnWaitingBand = (r) => (r.credit_waiting && r.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txn('{amount} of tax credit is waiting for a tax invoice on {count} purchase. Attach the invoice and the credit is claimed in the return that is still open.', '{amount} of tax credit is waiting for a tax invoice on {count} purchases. Attach each invoice and the credit is claimed in the return that is still open.', r.credit_waiting.count, { amount: peMoney(r.credit_waiting.tax_minor, r.credit_waiting.currency || r.currency) })) + ' <button data-cbsid="BKS016-B17" type="button" class="optchip" data-testid="pr-credit-waiting-see" onclick="peReturnSeeWaiting()">' + esc(tx('Purchases without a tax invoice')) + '</button></div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
+/** BKS019 N3: the Day book narrowed to Evidence = No tax invoice, from the earliest period a waiting purchase was booked in (the server's own `original_period` per item, found in the return's period table) to today: the waiting purchases are among those rows, nothing is counted here */
+function peReturnSeeWaiting() {
+  const r = PE_RET.r;
+  if (!r || typeof BK === 'undefined') return;
+  const starts = ((r.credit_waiting && r.credit_waiting.items) || []).map((item) => ((r.periods || []).find((p) => p.period === item.original_period) || {}).start).filter(Boolean).sort();
+  const fy = bkDbPeriod('fy');
+  BK.dbp = starts.length && starts[0] < fy.from ? bkDbPeriod('custom', { from: starts[0], to: fy.to }) : fy;
+  BK.dvPreset = { filt: { evidence: 'flag' } }; BK.dvClaim = null; BK.dvForm = r.short || r.form || '';
+  if (typeof show === 'function') show('daybook');
+}
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
   const claimed = peReturnClaim(answer); if (!claimed) return '';
@@ -1085,6 +1095,7 @@ function peReturnLedgers(answer, boxRow, taxColumns) {
     ['<span style="' + grey + '">' + esc(tx('Ledger')) + '</span>'].concat(taxColumns ? ['<span style="' + grey + '">' + esc(tx('Amount')) + '</span>', '<span style="' + grey + '">' + esc(peTaxWord()) + '</span>'] : ['<span style="' + grey + '">' + esc(tx('Amount')) + '</span>']),
     widths
   );
+  if (!(boxRow.accounts || []).length && !boxRow.accounts_more_n) return '<div class="pe-note" data-testid="pr-ledgers-none-' + esc(boxRow.code) + '">' + esc(boxRow.accounts_n === null ? tx('The ledgers behind this box could not be listed. The amount in the box is not changed by this.') : tx('No ledger adds to this box in this period.')) + '</div>'; /* BKS019 N4: a box with no lines opens to one plain sentence, never to empty titles */
   const lines = (boxRow.accounts || []).map((item) =>
     CBList.nextRow(
       [
