@@ -26,18 +26,18 @@ const own = recon.match(dec, [nov], { window_days: 3, line_refs: ['bank:dec-fee-
 assert.strictEqual(own.matched.length, 1);
 ok('an entry made from THIS file\'s own line still pairs');
 
-/* FIN-116: the caller (public/app/cap-bank-sheet.js bkshInputCredit) hands the engine input_credit:false ONLY when the shop said it is not registered; the engine's own split (registered 330.00 -> GST 3000, net 30000; input_credit:false -> no tax, whole 33000)
+/* FIN-116: the caller (public/app/cap-bank-sheet.js bkshInputCredit) hands the engine input_credit:false unless the SERVER's word (tax.input_credit, FIN-116b) is true; the engine's own split (registered 330.00 -> GST 3000, net 30000; input_credit:false -> no tax, whole 33000)
    is proved in chitbridge-engines tests/bank-input-credit-fin116.test.js at v1.111.1, which this repo adopts */
 const vm = require('vm'), fs = require('fs');
 const sheet = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-sheet.js'), 'utf8');
 const at = sheet.indexOf('function bkshInputCredit'), end = sheet.indexOf(String.fromCharCode(10) + '}' + String.fromCharCode(10), at) + 3;
-const sb = { BKSH: { taxRegistered: false } };
+const sb = { BKSH: { inputCredit: false } };
 vm.createContext(sb);
 vm.runInContext(sheet.slice(at, end) + String.fromCharCode(10) + 'this.fn = bkshInputCredit;', sb);
 assert.deepStrictEqual({ ...sb.fn() }, { input_credit: false });
-ok('FIN-116: a shop that said it is not registered passes input_credit:false (no GST input claimed)');
-for (const answer of [true, null, 'unread']) { sb.BKSH.taxRegistered = answer; assert.deepStrictEqual({ ...sb.fn() }, {}); }
-ok('FIN-116: registered, unknown or unread passes nothing (the engine default claims the credit)');
+ok('FIN-116b: a shop the server says may not claim passes input_credit:false (no GST input claimed)');
+sb.BKSH.inputCredit = true; assert.deepStrictEqual({ ...sb.fn() }, {}); for (const answer of [null, undefined]) { sb.BKSH.inputCredit = answer; assert.deepStrictEqual({ ...sb.fn() }, { input_credit: false }); }
+ok('FIN-116b: only the server\'s true passes nothing (the engine default claims); unknown claims none');
 assert.ok(/gap_minor/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8')) && !/bank_balance_minor - worked/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8')));
 ok('the band reads worked.gap_minor, the browser subtracts nothing');
 

@@ -14,7 +14,7 @@ function bkbStatementCurrency(fileCurrency, confirmed) {
 }
 /** the currency the statement's bank account has on record: the account's own, else the ledger's; '' when neither is known (then the person is asked) */
 function bkbAcctCur() {
-  const ledger = (BKB.accts || []).filter((item) => String(item.code) === String(BKB.stmtAcct || BKB.acct))[0] || {};
+  const ledger = (BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.stmtAcct || BANK_PAGE.acct))[0] || {};
   return String(ledger.currency || bkCur() || '').toUpperCase();
 }
 /** B5-05: the file does not say its currency (and this device has no confirmation for it), so ask once; the statement is not read against the books until the person answers */
@@ -32,19 +32,19 @@ function bankCurrencyUse() {
   const chosen = String((bkbEl('bk_cur') || {}).value || '').trim().toUpperCase();
   if (!chosen) return toast(tx('Say which currency the statement is in first.'));
   if (typeof CBMoney !== 'undefined' && CBMoney.isIsoCurrency && !CBMoney.isIsoCurrency(chosen)) return toast(tx('That is not a currency code. Use three capital letters.'));
-  BKB.stmtCur = chosen;
-  if (BKB.curKey) bkbSave(BKB.curKey, chosen); /* asked once per file on this device */
+  BANK_PAGE.stmtCur = chosen;
+  if (BANK_PAGE.curKey) bkbSave(BANK_PAGE.curKey, chosen); /* asked once per file on this device */
   bankCurrencyRun().catch((failure) => bkQuiet('bank-currency', failure));
 }
 /** the statement's currency, asked when the file did not say: it must be the bank account's (nothing is converted), then the books are read */
 async function bankCurrencyRun() {
-  if (!BKB.stmtCur) return bankCurrencyAsk();
+  if (!BANK_PAGE.stmtCur) return bankCurrencyAsk();
   const accountCurrency = bkbAcctCur();
-  if (accountCurrency && BKB.stmtCur.toUpperCase() !== accountCurrency) {
-    BKB.parsed = null;
-    BKB.rows = [];
+  if (accountCurrency && BANK_PAGE.stmtCur.toUpperCase() !== accountCurrency) {
+    BANK_PAGE.parsed = null;
+    BANK_PAGE.rows = [];
     bkbEl('bk_res').innerHTML = '';
-    return peBad('bk_out', txf('This statement is in {a} but the bank account is in {b}. Nothing is converted.', { a: BKB.stmtCur, b: accountCurrency }));
+    return peBad('bk_out', txf('This statement is in {a} but the bank account is in {b}. Nothing is converted.', { a: BANK_PAGE.stmtCur, b: accountCurrency }));
   }
   bkbEl('bk_out').innerHTML = '';
   await bankRun();

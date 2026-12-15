@@ -8,17 +8,17 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const app = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8').split('\r\n').join('\n');
 const pick = (text, name) => { const at = text.indexOf('function ' + name + '('); assert.ok(at >= 0, name); return text.slice(at, text.indexOf('\n}\n', at) + 2); };
 const opening = app('cap-bank-opening.js'), bank = app('cap-bank.js'), offer = app('bank-opening-offer.js');
-const rowGroup = bank.slice(bank.indexOf('const bkbRowGroup = '), bank.indexOf('const bkbCount = '));
+const rowGroup = bank.slice(bank.indexOf('const bkbBeforeBooks = '), bank.indexOf('const bkbCount = '));
 assert.ok(rowGroup.length > 40, 'bkbRowGroup found');
 const lines = [['2026-12-03', 0, 110000], ['2026-12-04', 165000, 0], ['2026-12-05', 2200, 0], ['2026-12-06', 0, 1250], ['2026-12-07', 0, 33000]].map(([date, debit_minor, credit_minor]) => ({ date, debit_minor, credit_minor }));
 function world(start, status) {
   const ctx = {
-    BKB: { parsed: { lines }, rows: lines.map((line, i) => ({ i, status: (status && status[i]) || 'bank-only' })) }, CBBankOpening: require('../public/app/bank-opening-offer.js'),
+    BANK_PAGE: { parsed: { lines }, rows: lines.map((line, i) => ({ i, status: (status && status[i]) || 'bank-only' })) }, CBBankOpening: require('../public/app/bank-opening-offer.js'),
     booksStartOf: () => start, bkToday: () => '2026-12-10', bkDate: () => '10 Dec', bkbGroupOf: () => 'books',
     txn: (one, other, n, v) => (n === 1 ? one : other).replace('{count}', n).replace('{date}', v.date)
   };
   vm.createContext(ctx);
-  vm.runInContext(pick(opening, 'bankBeforeStart') + pick(opening, 'bankBeforeStartWords') + rowGroup + 'const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;this.api = { bankBeforeStart, bankBeforeStartWords, bkbCount };', ctx);
+  vm.runInContext(pick(opening, 'bankBeforeStart') + pick(opening, 'bankBeforeStartWords') + rowGroup + 'const bkbCount = (key) => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === key).length;this.api = { bankBeforeStart, bankBeforeStartWords, bkbCount };', ctx);
   return ctx.api;
 }
 /* CBLabKit.figure: the band draws its tiles and the go row beneath them only through the one label kit (bank-band.js tilesHtml); a minimal stand-in carries the label and the value */
@@ -54,6 +54,10 @@ ok('the band: one sentence per state, never "to go", never "Unexplained" beside 
 ok('no second copy: the date test lives only in the engine; the offer and the adjuster ask CBBankOpening.beforeStart', () => {
   assert.ok(!/dayOf\(item\.date\) < start/.test(offer), 'bank-opening-offer.js has its own before-start date test');
   assert.ok(!/\.slice\(0, 10\) < day/.test(opening), 'cap-bank-opening.js has its own before-start date test');
-  assert.ok(/CBBankOpening\.beforeStart\(parsed\.lines, day\)/.test(opening) && /beforeStart\(facts\.lines, start\)/.test(offer));
+  assert.ok(/CBBankOpening\.runningAt\(\{ lines: parsed\.lines/.test(opening), 'the adjuster asks the one running balance');
+  assert.ok(/beforeStart\(facts\.lines, start\)/.test(offer), 'the one running balance asks the engine classification');
 });
 console.log('\n' + pass + ' passed');
+
+/* ACC-510b · ACC-509b · FIN-26 (14 Dec 2026): the Bank statement screens' last P1 faults, proven in tests/bank-p1-web-1214.cases.cjs */
+require('./bank-p1-web-1214.cases.cjs');

@@ -38,19 +38,22 @@ const pageOf = (id) => (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(id) ? id +
 const moduleOf = (id) => (MAP.modules.find((item) => item.id === id) || { name: id }).name;
 
 /* ── one flow page ─────────────────────────────────────────────────────────────────────────────────────────────── */
+/** one step as a mermaid node: its number, name and module, flagged MISSING or ⚠ when it is not built clean */
+function diagramNode(item) {
+  const label =
+    item.n +
+    '. ' +
+    item.step +
+    '<br/><i>' +
+    moduleOf(item.module) +
+    '</i>' +
+    (item.status === 'missing' ? '<br/>MISSING' : item.status === 'warn' ? '<br/>⚠' : '');
+  return '  S' + item.n + '["' + label.replace(/"/g, "'") + '"]';
+}
+/** the mermaid picture of one flow: its steps in a row, coloured by status */
 function diagram(flow) {
   const out = ['```mermaid', 'flowchart LR'];
-  flow.steps.forEach((item) => {
-    const label =
-      item.n +
-      '. ' +
-      item.step +
-      '<br/><i>' +
-      moduleOf(item.module) +
-      '</i>' +
-      (item.status === 'missing' ? '<br/>MISSING' : item.status === 'warn' ? '<br/>⚠' : '');
-    out.push('  S' + item.n + '["' + label.replace(/"/g, "'") + '"]');
-  });
+  flow.steps.forEach((item) => out.push(diagramNode(item)));
   out.push('  ' + flow.steps.map((item) => 'S' + item.n).join(' --> '));
   out.push('  classDef ok fill:#e8f5e9,stroke:#2e7d32,color:#1b1b1b');
   out.push('  classDef warn fill:#fff8e1,stroke:#f9a825,color:#1b1b1b');
@@ -63,6 +66,28 @@ function diagram(flow) {
   return out.join('\n');
 }
 
+/** one table row of a flow page: the step with its screen, engine, route, chit, ledger entry, test and status */
+function stepRow(item) {
+  const status = ICON[item.status] + (item.note ? ' — ' + cell(item.note) : '');
+  return (
+    '| ' +
+    [
+      item.n,
+      cell(item.step),
+      moduleOf(item.module),
+      cell(item.who),
+      joinOr(item.screen, fileRef),
+      joinOr(item.engine, fileRef),
+      joinOr(item.route, routeRef),
+      cell(item.chit),
+      cell(item.ledger),
+      joinOr(item.test, code),
+      status
+    ].join(' | ') +
+    ' |'
+  );
+}
+/** the page for one flow: its picture, its step table and the backlog the map leaves */
 function flowPage(flow) {
   const list = [];
   list.push('# ' + flow.id + ' · ' + flow.name + ' — the process map from the code');
@@ -83,26 +108,7 @@ function flowPage(flow) {
   list.push('');
   list.push('| # | step | module | who | screen (file · function) | engine function | API route | chit kind | ledger entry | test | status |');
   list.push('|---|---|---|---|---|---|---|---|---|---|---|');
-  flow.steps.forEach((item) => {
-    const status = ICON[item.status] + (item.note ? ' — ' + cell(item.note) : '');
-    list.push(
-      '| ' +
-        [
-          item.n,
-          cell(item.step),
-          moduleOf(item.module),
-          cell(item.who),
-          joinOr(item.screen, fileRef),
-          joinOr(item.engine, fileRef),
-          joinOr(item.route, routeRef),
-          cell(item.chit),
-          cell(item.ledger),
-          joinOr(item.test, code),
-          status
-        ].join(' | ') +
-        ' |'
-    );
-  });
+  flow.steps.forEach((item) => list.push(stepRow(item)));
   list.push('');
   const missing = flow.steps.filter((item) => item.status !== 'ok');
   list.push('## The backlog this map leaves');
@@ -114,6 +120,30 @@ function flowPage(flow) {
 }
 
 /* ── the index: flows × modules ────────────────────────────────────────────────────────────────────────────────── */
+/** one row of the index's flow table: the flow, its SAP name, its steps and how many are ok, warned or missing */
+function flowRow(item) {
+  const countOf = (status) => item.steps.filter((entry) => entry.status === status).length;
+  return (
+    '| [' +
+    item.id +
+    '](' +
+    pageOf(item.id) +
+    ') | ' +
+    item.name +
+    ' | ' +
+    item.sap +
+    ' | ' +
+    item.steps.map((entry) => entry.step).join(' → ') +
+    ' | ' +
+    countOf('ok') +
+    ' | ' +
+    countOf('warn') +
+    ' | ' +
+    countOf('missing') +
+    ' |'
+  );
+}
+/** the INDEX page: every flow, the flows x modules grid, the modules, and the backlog */
 function indexPage() {
   const list = [];
   list.push('# ChitBridge process maps — flows × modules (the SAP SD / MM / FI picture)');
@@ -130,28 +160,7 @@ function indexPage() {
   list.push('');
   list.push('| flow | what it is | SAP | steps | ' + ICON.ok + ' | ' + ICON.warn + ' | ' + ICON.missing + ' |');
   list.push('|---|---|---|---|---|---|---|');
-  MAP.flows.forEach((item) => {
-    const c = (st) => item.steps.filter((entry) => entry.status === st).length;
-    list.push(
-      '| [' +
-        item.id +
-        '](' +
-        pageOf(item.id) +
-        ') | ' +
-        item.name +
-        ' | ' +
-        item.sap +
-        ' | ' +
-        item.steps.map((entry) => entry.step).join(' → ') +
-        ' | ' +
-        c('ok') +
-        ' | ' +
-        c('warn') +
-        ' | ' +
-        c('missing') +
-        ' |'
-    );
-  });
+  MAP.flows.forEach((item) => list.push(flowRow(item)));
   list.push('');
   list.push('## Flows × modules — which module owns which step');
   list.push('');
@@ -197,6 +206,19 @@ function indexPage() {
   return list.join('\n');
 }
 
+/** compare one page with its file: in --check mode report a difference, else write the file; true when the file differed in --check mode */
+function checkOrWrite(name, want) {
+  const pagePath = path.join(DIR, name);
+  const have = fs.existsSync(pagePath) ? fs.readFileSync(pagePath, 'utf8').replace(/\r\n/g, '\n') : null; /* a CRLF checkout compares equal */
+  if (have === want) return false;
+  if (!check) {
+    fs.writeFileSync(pagePath, want);
+    console.log('  wrote docs/process/' + name);
+    return false;
+  }
+  console.error('  ✗ docs/process/' + name + (have == null ? ' is missing' : ' differs from flows.json'));
+  return true;
+}
 /* ── write or check ────────────────────────────────────────────────────────────────────────────────────────────── */
 const pages = {};
 MAP.flows.forEach((item) => {
@@ -207,18 +229,7 @@ pages['INDEX.md'] = indexPage();
 const check = process.argv.includes('--check');
 let drift = 0;
 Object.keys(pages).forEach((name) => {
-  const p = path.join(DIR, name);
-  const want = pages[name];
-  const have = fs.existsSync(p) ? fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n') : null; /* a CRLF checkout compares equal */
-  if (check) {
-    if (have !== want) {
-      drift++;
-      console.error('  ✗ docs/process/' + name + (have == null ? ' is missing' : ' differs from flows.json'));
-    }
-  } else if (have !== want) {
-    fs.writeFileSync(p, want);
-    console.log('  wrote docs/process/' + name);
-  }
+  if (checkOrWrite(name, pages[name])) drift++;
 });
 if (check) {
   if (drift) {

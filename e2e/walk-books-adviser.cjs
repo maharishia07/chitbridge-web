@@ -68,7 +68,7 @@ W.run('books-adviser', async (w) => {
       return J(r, 200, { actions: rows, total: rows.length, page: 1, limit: 100 });
     }
     const row = list.filter((a) => a.action_id === id)[0];
-    if (m === 'GET') return J(r, 200, Object.assign({}, row, { steps: [{ step: 'prepared', actor_name: row.prepared.name, firm_name: 'Kumar and Co', role: 'preparer', reason: null, at: row.prepared.at }] }));
+    if (m === 'GET') return J(r, 200, Object.assign({}, row, { steps: [{ step: 'prepared', name: row.prepared.name, firm: 'Kumar and Co', role: 'preparer', reason: null, at: row.prepared.at }] }));
     const body = JSON.parse(q.postData() || '{}');
     if (S.fail.mismatch) { S.fail.mismatch = false; return refuse(r, 409, 'STORE_MISMATCH', 'This page is open on another store.'); }
     if (body.store_id !== store) return refuse(r, 409, 'STORE_MISMATCH', 'This page is open on another store.');
@@ -118,7 +118,7 @@ W.run('books-adviser', async (w) => {
       if (!firmOk(h) || asOwner(h)) return refuse(r, 403, 'BOOKS_GRANT_NONE', 'No access has been given for these books.');
       const cur = h['x-books-for'] === S2 ? 'AUD' : 'INR';
       if (p === '/api/books/trial-balance') { const ex = example('GET /api/books/trial-balance'); return J(r, 200, Object.assign(ex, { currency: cur, rows: [line(ex.rows[0], { code: '1000', name: 'Cash', group: 'Assets', dr_minor: 123400, cr_minor: 0 })], total_dr_minor: 123400, total_cr_minor: 123400, balanced: true })); }
-      const ex = example('GET ' + p); if ('currency' in ex) ex.currency = cur; ['entries', 'parties', 'periods'].forEach((k) => { if (Array.isArray(ex[k])) ex[k] = []; }); return J(r, 200, ex); /* only the keys the api's own example has (the owner's page the doors open also reads /health: X1) */
+      const ex = example('GET ' + p); if ('currency' in ex) ex.currency = cur; ['entries', 'parties', 'periods'].forEach((k) => { if (Array.isArray(ex[k])) ex[k] = []; }); if (Array.isArray(ex.parties) && ex.total != null) ex.total = 0; /* the emptied list says it holds none: Who owes whom is read to the end and checked against its total */ return J(r, 200, ex); /* only the keys the api's own example has (the owner's page the doors open also reads /health: X1) */
     }
     return J(r, 200, {});
   });
@@ -177,7 +177,7 @@ W.run('books-adviser', async (w) => {
   await w.step('F5', 'the firm · reviewing its own action is refused in a plain sentence and nothing changes', async () => {
     await pickRow(idOf(S1, 2)); await page.click(T('ba-review')); await confirmYes();
     const out = await txt(T('ba-out')), list = await txt(T('ba-list'));
-    return { ok: out === 'You prepared this, so a colleague has to review it. Nothing changed.' && /REF-12/.test(list), saw: out };
+    return { ok: out === 'You prepared this, so a colleague has to review it or send it back. Nothing changed.' && /REF-12/.test(list), saw: out };
   });
   await w.step('F6', 'the firm · Send back needs a reason: too short is said plainly; a reason sends it back with the store and the reason', async () => {
     await pickRow(idOf(S1, 2)); await page.click(T('ba-back-row')); await page.waitForSelector(T('ba-reason'), { timeout: 5000 });

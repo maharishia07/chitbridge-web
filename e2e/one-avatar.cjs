@@ -103,6 +103,16 @@ async function run(site, o) {
     await p.waitForTimeout(250);
     return p;
   }
+  /* wait for the page to apply the stored theme; a page that never does says so, with the time it waited and what it showed (a silent give-up hid the cause of a red walk, 15 Dec) */
+  async function themeApplied(q, key, ms, where) {
+    const t0 = Date.now();
+    try {
+      await q.waitForFunction((want) => document.documentElement.getAttribute('data-theme') === want, key, { timeout: ms });
+    } catch (_) {
+      const seen = await q.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), state: document.readyState, stored: localStorage.getItem('cb_theme') })).catch(() => ({}));
+      ok(false, 'theme · ' + where + ' did not apply data-theme=' + key + ' within ' + ms + ' ms (waited ' + (Date.now() - t0) + ' ms; data-theme=' + seen.theme + ', readyState=' + seen.state + ', cb_theme=' + seen.stored + ')');
+    }
+  }
   const btn = (p, pg) => p.locator('[data-testid="' + pg.testid + '"]');
   async function openMenu(p, pg) { if (!(await p.locator('[data-testid="avatar-menu"]').isVisible().catch(() => false))) await btn(p, pg).click(); await p.waitForSelector('[data-testid="avatar-menu"]', { timeout: 5000 }); }
   const cs = (p, sel, prop) => p.evaluate(([s, pr]) => getComputedStyle(document.querySelector(s))[pr], [sel, prop]);
@@ -159,7 +169,9 @@ async function run(site, o) {
       ok((await cs(p, 'body', 'backgroundColor')) === 'rgb(243, 237, 225)', 'theme · the index page itself is now Sand (' + await cs(p, 'body', 'backgroundColor') + ')');
       for (const pg of [PAGES[1], PAGES[0], PAGES[3]].filter(inScope)) {
         const q = await open(ctx, pg);
-        const bg = pg.id === 'app' ? await cs(q, 'body', 'backgroundColor') : await cs(q, 'body', 'backgroundColor');
+        /* wait for the thing itself: the page applies the stored theme when its own start-up has run (a slow runner read data-theme before that, #1180 CI 14 Dec); a page that never applies it still fails the checks below */
+        await themeApplied(q, 'sand', 10000, pg.id);
+        const bg = await cs(q, 'body', 'backgroundColor');
         ok((await html(q, 'data-theme')) === 'sand', 'theme · ' + pg.id + ' opens in Sand (data-theme)');
         if (pg.id !== 'app') ok(bg === 'rgb(243, 237, 225)', 'theme · ' + pg.id + '\'s own background follows the theme (' + bg + ')');
         await q.close();
@@ -240,7 +252,7 @@ async function run(site, o) {
       await ctx.close();
       S.ui = { theme: 'azure', fs: 'l', motion: 'reduce', font: 'wide', weight: 'bold' };
       const fresh = await profile(1366, 800), q = await open(fresh, idx);
-      await q.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'azure', null, { timeout: 5000 }).catch(() => {});
+      await themeApplied(q, 'azure', 5000, 'a fresh device');
       ok((await html(q, 'data-theme')) === 'azure' && (await q.evaluate(() => localStorage.getItem('cb_fs'))) === 'l' && (await html(q, 'data-motion')) === 'reduce', 'sync · a fresh device is dressed from the server (azure · large · less motion)');
       ok((await q.evaluate(() => localStorage.getItem('cb_font'))) === 'wide' && (await html(q, 'data-weight')) === 'bold', 'sync · CU3: …and in the reading font and bold the person chose elsewhere');
       await fresh.close(); S.ui = {};

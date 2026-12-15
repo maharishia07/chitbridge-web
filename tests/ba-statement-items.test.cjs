@@ -12,7 +12,9 @@ const ctx = { bankStoreState: { view: { brs, ledgerRaw: { opening_minor: 0, curr
 vm.createContext(ctx);
 /* the body reads its helpers (statement end, open-lines count, typed closing) from the same file: lift them with it */
 const pick = (name) => { const at = src.indexOf('function ' + name + '('); assert.ok(at > 0, name + ' not found'); return src.slice(at, src.indexOf('\n}\n', at) + 3); };
-vm.runInContext(['bankStoreStatementEnd', 'bankStoreOpenLines', 'bankStoreUnmatchedCount', 'bankStoreClosingTyped'].map(pick).join('') + src.slice(start, end) + '\nthis.__b = bankStoreBody();', ctx);
+const brsSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-brs.js'), 'utf8'); /* MSC-030: the net of the listed items is the engine's, read by bankStoreListedItems (cap-bank-brs.js) */
+const lineOf = (text, name) => text.slice(text.indexOf('const ' + name + ' ='), text.indexOf('\n', text.indexOf('const ' + name + ' =')) + 1);
+vm.runInContext(lineOf(src, 'bankStoreLinesUnread') + ['bankStoreStatementEnd', 'bankStoreOpenLines', 'bankStoreUnmatchedCount', 'bankStoreClosingTyped'].map(pick).join('') + brsSrc.slice(brsSrc.indexOf('function bankStoreListedItems('), brsSrc.indexOf('\n}\n', brsSrc.indexOf('function bankStoreListedItems(')) + 3) + src.slice(start, end) + '\nthis.__b = bankStoreBody();', ctx);
 const b = ctx.__b;
 assert.strictEqual(b.exceptions_minor, 150000); console.log('  ok  the body carries the listed items net: 150000');
 assert.strictEqual(b.closing_bank_minor - b.closing_books_minor - b.exceptions_minor, b.difference_minor); console.log('  ok  bank - books - items = difference (the sum the api checks)');

@@ -11,11 +11,11 @@ const line = (name) => { const at = text.indexOf('const ' + name + ' ='); return
 let ready = 0;
 const ctx = {
   tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
-  bkbE: (s) => s, BKB: { text: 'csv' }, bkbReadOnly: () => false, bkbMayAct: () => true, bkbSeatNoPrimary: () => '', bankOpeningFacts: () => null, bankSheetOpen: () => {},
+  bkbE: (s) => s, BANK_PAGE: { text: 'csv' }, bkbReadOnly: () => false, bkbMayAct: () => true, bkbSeatNoPrimary: () => '', bankOpeningFacts: () => null, bankSheetOpen: () => {},
   bkbCount: () => 4, bkbReadyCount: () => ready, bankStoreGreySign: () => ''
 };
 vm.createContext(ctx);
-vm.runInContext(fn('bankPrimaryHtml') + fn('bankPrimaryGreyed') + fn('bankAddButton') + fn('bankCanOpenSheet') + fn('bankSeatRefusal') + fn('bankAddBlocker') + fn('bankAddReadyHtml') + ';this.primary=bankPrimaryHtml;', ctx);
+vm.runInContext(fn('bankPrimaryHtml') + fn('bankPrimaryGreyed') + fn('bankAddButton') + fn('bankCanOpenSheet') + fn('bankSeatRefusal') + fn('bankCheckBlocker') + fn('bankAddBlocker') + fn('bankAddReadyHtml') + ';this.primary=bankPrimaryHtml;', ctx);
 let pass = 0;
 const ok = (name, f) => { f(); pass++; console.log('  ok   ' + name); };
 ok('4 to go, 0 ready: greyed, with the sentence, no "Add 4"', () => {

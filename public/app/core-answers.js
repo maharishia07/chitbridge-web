@@ -104,3 +104,14 @@ if (typeof document !== 'undefined') {
     if (FIX_MOVES[detail.action]) FIX_MOVES[detail.action](button && button.closest('[data-cbsid="CMP068"]'), button, detail);
   });
 }
+/** IN-new-5: where an answer carries the server's left-out note — GET /api/tax/ledger at the top level, GET /api/tax/gstr inside _cb → the note, or null (an older api sends none) */
+function taxLeftOutOf(reply) {
+  var body = reply || {};
+  return body.typed_not_in_return || (body._cb && body._cb.typed_not_in_return) || null;
+}
+/** IN-new-5: the warning a GST screen shows above its figures and downloads when some entries typed with tax are not in the return: the server's `words` exactly as sent, checked false or true alike; '' when there is no note. Nothing is counted here. */
+function taxLeftOutHtml(left) {
+  var words = left && typeof left === 'object' ? String(left.words || '').trim() : '';
+  if (!words) return '';
+  return '<div class="miswarn" role="status" data-testid="tax-left-out" data-checked="' + (left.checked === false ? 'no' : 'yes') + '" style="font-size:var(--fs-2,13px);border:1px solid var(--amber-b,var(--gold-line,#EFD39A));background:var(--amber-t,var(--gold-soft,#FDF3DC));color:var(--amber-i,var(--warn-2,#7A5205));border-radius:9px;padding:6px 9px;margin:9px 0">' + esc(words) + '</div>';
+}

@@ -93,9 +93,9 @@ const LOCKED_BY = (P, yearStartMonth) => {
   }
   return out;
 };
-const CLOSE_AU = (period) => { const P = AU_PERIODS.find((x) => x.period === period) || AU_PERIODS[6]; return { period: P.period, date: P.end, utilised: [{ from: 'gst', against: 'gst', amount_minor: 80000 }], payable_minor: { gst_minor: 15000 }, carried_minor: { gst_minor: 0 }, pay_total_minor: 15000, owed_before_payments_minor: { gst_minor: 15000 }, owed_before_payments_total_minor: 15000, paid_before_close_minor: {}, still_to_pay_minor: { gst_minor: 15000 }, still_to_pay_total_minor: 15000, excess_paid_minor: { gst_minor: 0 },
+const CLOSE_AU = (period) => { const P = AU_PERIODS.find((x) => x.period === period) || AU_PERIODS[6]; return { period: P.period, date: P.end, utilised: [{ from: 'gst', against: 'gst', amount_minor: 80000 }], payable_minor: { gst_minor: 15000 }, carried_minor: { gst_minor: 0 }, pay_total_minor: 15000, owed_before_payments_minor: { gst_minor: 15000 }, owed_before_payments_total_minor: 15000, paid_before_close_minor: {}, still_to_pay_minor: { gst_minor: 15000 }, still_to_pay_rcm_minor: {}, still_to_pay_total_minor: 15000, excess_paid_minor: { gst_minor: 0 },
   form: 'BAS', heads: ['gst'], return_period: RP(P), ref_label: 'Payment reference number', ref_hint: 'The payment reference number on the BAS', carried_word: 'GST refund due from the ATO', ok: true, entry_id: '00000000-0000-4000-8000-000000000130', entry_no: 'MJ/2026-27/000011', posting_date: P.end, doc_date: P.end, moved: false, lines: 2, items: 0, note: null, locked: LOCKED_BY(P, 7) }; };
-const CLOSE_AE = (period) => { const P = AE_PERIODS.find((x) => x.period === period) || AE_PERIODS[4]; return { period: P.period, date: P.end, utilised: [{ from: 'vat', against: 'vat', amount_minor: 280000 }], payable_minor: { vat_minor: 195000 }, carried_minor: { vat_minor: 0 }, pay_total_minor: 235000, owed_before_payments_minor: { vat_minor: 195000 }, owed_before_payments_total_minor: 235000, paid_before_close_minor: {}, still_to_pay_minor: { vat_minor: 195000 }, still_to_pay_total_minor: 235000, excess_paid_minor: { vat_minor: 0 }, rcm_minor: { vat: 40000 }, cash_minor: { vat: 235000 },
+const CLOSE_AE = (period) => { const P = AE_PERIODS.find((x) => x.period === period) || AE_PERIODS[4]; return { period: P.period, date: P.end, utilised: [{ from: 'vat', against: 'vat', amount_minor: 280000 }], payable_minor: { vat_minor: 195000 }, carried_minor: { vat_minor: 0 }, pay_total_minor: 235000, owed_before_payments_minor: { vat_minor: 195000 }, owed_before_payments_total_minor: 235000, paid_before_close_minor: {}, still_to_pay_minor: { vat_minor: 195000 }, still_to_pay_rcm_minor: { vat: 40000 }, still_to_pay_total_minor: 235000, excess_paid_minor: { vat_minor: 0 }, rcm_minor: { vat: 40000 }, cash_minor: { vat: 235000 },
   form: 'VAT201', heads: ['vat'], return_period: RP(P), ref_label: 'Payment reference', ref_hint: 'The EmaraTax payment reference', carried_word: 'VAT recoverable from the FTA', ok: true, entry_id: '00000000-0000-4000-8000-000000000130', entry_no: 'MJ/2026/000011', posting_date: P.end, doc_date: P.end, moved: false, lines: 2, items: 0, note: null, locked: LOCKED_BY(P, 1) }; };
 /** the stand-in for one shop: `kind` is 'IN' | 'AU' | 'AE'; every /api/books answer is checked against the contract (C.json) */
 async function stub(ctx, kind, S) {
@@ -283,6 +283,13 @@ W.run('returns', async (w) => {
 
   /* R6 · a phone */
   const P = await open(w, 'AU', 'Bondi Grocer', 'Australia/Sydney', { width: 390, height: 844 });
+  await w.step('R6b', '390 px (N6): the return list holds every box with no inner scroll, and the pinned Close card covers none', async () => {
+    await P.page.waitForSelector('[data-testid="pr-box-1A"]', { timeout: 15000 });
+    await P.page.waitForTimeout(400);
+    const m = await P.page.evaluate(() => { const l = document.querySelector('[data-testid="pr-list"]'), c = document.querySelector('[data-testid="pr-close-card"]'); return { client: l.clientHeight, content: l.scrollHeight, inner: l.querySelector('[data-cbl-fit]') ? l.querySelector('[data-cbl-fit]').getAttribute('data-cbl-fit') : '', boxes: [...document.querySelectorAll('[data-testid^="pr-box-"]')].length, cardTop: c ? Math.round(c.getBoundingClientRect().top) : null }; });
+    const fit = await P.page.evaluate(() => { const e = document.querySelector('[data-cbl-fit]'); return e ? { fit: e.getAttribute('data-cbl-fit'), client: e.clientHeight, content: e.scrollHeight } : null; });
+    return { ok: (!fit || (fit.fit === 'content' && fit.content <= fit.client + 1)) && m.boxes >= 4, saw: 'list ' + (fit ? fit.fit + ' · ' + fit.client + ' of ' + fit.content + ' px' : 'no window (its own height)') + ' · ' + m.boxes + ' boxes · close card top ' + m.cardTop };
+  });
   await w.step('R6', '390 px: the BAS paints and nothing scrolls sideways', async () => {
     await P.page.waitForSelector('[data-testid="pr-box-1A"]', { timeout: 15000 });
     await P.page.waitForTimeout(300);

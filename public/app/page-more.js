@@ -189,5 +189,46 @@
     });
   }
 
-  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, readAllChecked: readAllChecked, PAGE_LIMIT: PAGE_LIMIT };
+  /**
+   * readAllByPage(readPage, rowsKey, totalKey, maxPages): a list paged by page NUMBER whose answer carries the WHOLE count (`totalKey`): readPage(page) → Promise<answer>, page 1 first with no page named.
+   * The pages are read one after another while the rows held are fewer than the count (or the answer names its own `next` page number); an answer that already holds every row (an api that has not paged yet) is one read.
+   * Resolves to the FIRST answer (its totals are the whole set's, never re-added) with every page's rows joined, next null; `cut` is true when the rows still fall short of the count
+   * (the page limit, or an api that stopped answering rows), so a screen says "Showing N of M" and never presents a part as the whole.
+   */
+  function readAllByPage(readPage, rowsKey, totalKey, maxPages) {
+    var seenFirst = {}, rows = [], first = null, left = maxPages || 50;
+    function finish() {
+      var out = Object.assign({}, first); out[rowsKey] = rows; out.next = null;
+      out.cut = out[totalKey] != null && rows.length < Number(out[totalKey]);
+      return out;
+    }
+    function step(page) {
+      return Promise.resolve(readPage(page)).then(function (reply) {
+        if (!reply) return first ? finish() : reply;
+        var got = Array.isArray(reply[rowsKey]) ? reply[rowsKey] : [];
+        if (repeatsAPage(seenFirst, got)) return finish();
+        first = first || reply;
+        rows = rows.concat(got);
+        var onward = pageAfter(reply, page, got.length > 0 && rows.length < Number(reply[totalKey]));
+        return onward && --left > 0 ? step(onward) : finish();
+      });
+    }
+    return step(1);
+  }
+
+  /** repeatsAPage: true when this page opens with a row an earlier page opened with (an api that ignores `page`); a page's opening row is remembered in `seen`. */
+  function repeatsAPage(seen, got) {
+    if (!got.length) return false;
+    var mark = JSON.stringify(got[0]), again = !!seen[mark];
+    seen[mark] = true;
+    return again;
+  }
+
+  /** pageAfter: the page to read next. An answer that carries the key `next` is believed (null = the last page); one without it goes on while rows are still short of the count. */
+  function pageAfter(reply, page, shortOfCount) {
+    if (Object.prototype.hasOwnProperty.call(reply, 'next')) return reply.next == null ? null : Number(reply.next);
+    return shortOfCount ? page + 1 : null;
+  }
+
+  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, readAllChecked: readAllChecked, readAllByPage: readAllByPage, PAGE_LIMIT: PAGE_LIMIT };
 })(typeof window !== 'undefined' ? window : globalThis);

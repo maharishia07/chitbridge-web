@@ -23,6 +23,7 @@ function fnSource(src, name) {
 }
 const ctx = { tx: (s) => s, txf: (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => v[k]), bkDate: (d) => 'D(' + d + ')' };
 vm.createContext(ctx);
+vm.runInContext((shell.match(/^var CB_RAW_ID_SHAPES = .*;$/m) || ['var CB_RAW_ID_SHAPES = [];'])[0] + '\n', ctx); /* the id shapes cbIsRawId reads: one list in cb-words.js, taken from the same source */
 for (const [src, name] of [[shell, 'cbIsRawId'], [books, 'bkBillNo']]) {
   const s = fnSource(src, name);
   if (!s) { say(name + '() exists', false, 'not found'); continue; }
@@ -47,4 +48,32 @@ if (whoSource && ctx.cbIsRawId) {
 } else say('crmWho() exists', false, 'not found');
 say('CRM timeline: change row, stage move and history-of-changes "by" go through crmWho', (crm.match(/crmWho\((e|x)\.by\)/g) || []).length >= 3);
 say('crmIsRawId is gone (one test, not two)', !/function crmIsRawId/.test(crm) && !/crmIsRawId\(/.test(crm));
+/* FIN-173 / INV-new-1 / CRM-new-1 / DR-2 (circle walk 13 Dec): the same helpers on the other doors */
+const EV = 'ev:sale_invoice:web-mxlw15t8-608b1e8c6700c942';
+if (ctx.cbIsRawId && ctx.bkBillNo) {
+  say('FIN-173: a books event id (ev:sale_invoice:web-...) is a raw id', ctx.cbIsRawId(EV) === true);
+  say('FIN-173: no number + an ev: ref -> "Bill of D(...)", never the ev: id', ctx.bkBillNo('', EV, '2026-12-13') === 'Bill of D(2026-12-13)');
+}
+const remindSource = fnSource(books, 'bkRemindOpen') || '', targetSource = fnSource(books, 'bkRemindTarget') || '';
+say('INV-new-1: the Remind heading carries the bill number through bkBillNo, the draft through bkRemindWords', (remindSource.match(/bkBillNo\(target\.bill\.bill_no, target\.bill\.against_ref/g) || []).length === 1 && /bkRemindWords\(name, target\.bill/.test(remindSource) && !/bill_no \|\| ''/.test(remindSource));
+const wordsSource = fnSource(books, 'bkRemindWords');
+if (wordsSource && ctx.cbIsRawId) {
+  ctx.bkMoney = (n) => 'AED ' + n; vm.runInContext(wordsSource + '\nthis.bkRemindWords = bkRemindWords;', ctx);
+  const withNo = ctx.bkRemindWords('Harbour Cafe', { bill_no: 'INV-0042', against_ref: EV, due_date: '2026-12-13', due_minor: 100000 }, 'AED', false);
+  const noNo = ctx.bkRemindWords('Harbour Cafe', { bill_no: '', against_ref: EV, due_date: '2026-12-13', due_minor: 100000 }, 'AED', false);
+  say('INV-new-1: with a number the draft says "bill INV-0042 for"', /a reminder: bill INV-0042 for AED 100000 is due on D\(2026-12-13\)/.test(withNo), withNo);
+  say('INV-new-1: without one it says "your bill of D(...) for", never "bill Bill of"', /a reminder: your bill of D\(2026-12-13\) for AED/.test(noNo) && !/bill Bill/.test(noNo) && !/ev:/.test(noNo), noNo);
+} else say('bkRemindWords() exists', false, 'not found');
+say('INV-new-1: a books bill (ev:) is never read as a chit and gets no thread to fail', /isChit/.test(targetSource) && /target\.chit_id \? '<div id="remind_thread"/.test(remindSource));
+say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /row\.ref && !cbIsRawId\(row\.ref\)/.test(books) && /bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date\);\s*\}\),/.test(books));
+const crmMain = read('cap-crm.js'), pickSource = fnSource(crmMain, 'crmFuPicker') || '', candSource = fnSource(crmMain, 'crmFuCandidates');
+say('CRM-new-1: the follow-up picker searches the Parties list AND the leads (crmFuCandidates)', /crmFuCandidates\(\)/.test(pickSource) && !/CRM\.rows\s*\.filter/.test(pickSource) && !!candSource);
+if (candSource) {
+  const crmCtx = { CRM: { rows: [{ party_id: 'p1', display_name: 'Harbour Cafe' }] }, LEADS: { rows: [{ party_id: 'l1', display_name: 'Lead Anbu' }, { party_id: 'p1', display_name: 'Harbour Cafe' }] } };
+  vm.createContext(crmCtx); vm.runInContext(candSource + '\nthis.out = crmFuCandidates();', crmCtx);
+  say('CRM-new-1: a lead is a candidate, a party on both lists once', crmCtx.out.length === 2 && crmCtx.out.some((x) => x.party_id === 'l1'));
+}
+say('CRM-new-1: the picker loads the one leads read (crmLeadsEnsure), no second list', /crmLeadsEnsure\(\)/.test(crmMain));
+for (const f of ['bank-demo.js', 'bank-preview-ui-parts.js'])
+  say('DR-2: ' + f + ' reads the shop day (CBShopTime.today), the UTC cut only as a marked fallback', /CBShopTime\.today\(\)/.test(read(f)) && !/new Date\(\)\.toISOString\(\)\.slice\(0, 10\)(?![^\n]*utc-ok)/.test(read(f)));
 process.exit(bad ? 1 : 0);

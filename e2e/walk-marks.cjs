@@ -162,7 +162,7 @@ W.run('marks', async (w) => {
   await w.step('O1', 'the owner · accounts.html Day book: the same chips at once; the Query is there; he cannot set (no Check chip)', async () => {
     await page.goto(base + '/accounts.html#daybook'); await page.waitForSelector(T('acc-nav-daybook'), { timeout: 20000 });
     await page.waitForSelector('[data-mark] button[data-mk]', { timeout: 15000 });
-    const checked = await txt(chip(0)), query = await txt(chip(1)), ghosts = await page.locator('[data-mark] button[data-mk="check"]').count();
+    const checked = await txt(chip(0)), query = await page.locator(chip(1) + ' button[data-mk="open"]').first().getAttribute('aria-label').then((s) => s || '').catch(() => ''), ghosts = await page.locator('[data-mark] button[data-mk="check"]').count();
     await shot('06-owner-daybook-chips');
     return { ok: /Checked/.test(checked) && /Question from Harbour Audit/.test(query) && !/^Query/.test(query) && ghosts === 0, saw: checked + ' · ' + query + ' · check chips ' + ghosts };
   });

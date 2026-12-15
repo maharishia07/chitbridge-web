@@ -75,13 +75,20 @@ async function finDuesRead() {
   FIN.fu = (dues && dues.follow_up_total) || null; /* FIN-72: the server's follow-up total; absent = the old look */
   return dues;
 }
-
 /* SPEED (batch 1128): the tabs other than Collect have their code in type="cb-late" tags (finance.html); until it has run they wait, then run exactly as before */
 var FIN_LATE_TABS = { terms: 0, cash: 1, repeat: 1, pay: 1, cheques: 1, returns: 1, reports: 1 };
 function finLate() {
   return !!FIN_LATE_TABS[finTab()] && !!window.CBLate && !window.CBLate.isReady();
 }
 
+/** the dues read failed: keep the error; true when a refusal is painted (the server's own sentence says who may read), any other failure names its title for the list */
+function finKeepFailure(e) {
+  FIN.state = e && e.status === 403 ? 'denied' : 'error';
+  FIN.err = e;
+  if (finRefusalSaid(e, e && e.detail)) return true;
+  cbRefusalSaid(e, tx('Could not read who owes you.'));
+  return false;
+}
 /** the Collections read: handed to the open tab's loader when there is one, else the customers' dues read into FIN (a late answer is dropped) */
 async function finLoad(quiet) {
   if (finLate() && (await finLeftWhileLate())) return; /* no await at all when nothing is late: the tab's load starts in the same tick */
@@ -95,14 +102,13 @@ async function finLoad(quiet) {
     finKeepReply(dues);
   } catch (e) {
     if (generation !== FIN.gen) return;
-    if (finKeepFailure(e)) return;
+    if (finKeepFailure(e)) return; /* painted: no list refresh over it */
   }
   if (FIN.api) FIN.api.refresh();
 }
 function finRetry() {
   finLoad();
 }
-
 /** M212 - the Ledger is off (books answer 404): one sentence and the owner's switch (CBLedger, the same words, confirm and call as CB Accounts and Settings);
  *  anyone else sees it greyed with whom to ask - the server refuses a non-owner anyway. Both tabs (Collections, Terms) land here. */
 function finOff() {

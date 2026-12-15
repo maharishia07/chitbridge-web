@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.141.0 · bank-recon · sha256 8d700bf237bf688ee8735e822312a4f219a4c5e5a320f326c1fd989a51a39b6d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.149.0 · bank-recon · sha256 f9f06284ef59f628fcaa0ec6a6428d9628b18ea447a2876ef4892b0fdfb2bfe5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -19,7 +19,7 @@
    * no journal line is edited. (3) COMPUTE ONCE — amounts are read as written, in minor units (integers), never re-derived; a suggestion's
    * entry is composed by posting.post (the existing events, no new posting rule), so Dr = Cr to the minor unit by that engine's own check.
    *
-   *   parse(text, { format?, preset?, mapping?, bank? })  → { ok, account?, from?, to?, opening_minor?, closing_minor?, lines, warnings }
+   *   parse(text, { format?, preset?, mapping?, bank? })  → { ok, account?, from?, to?, opening_minor?, closing_minor?, credit_total_minor?, debit_total_minor?, lines, warnings }
    *   match(stmtLines, ledgerLines, { window_days? })      → { matched, unmatched_stmt, unmatched_ledger, ambiguous }
    *   suggest(stmtLine, { parties?, receipts?, rules?, bank? }) → { event, confidence, why, … }   a PROPOSAL
    *   brs({ asOf, bookBalance_minor, bankBalance_minor, unmatched_ledger, unmatched_stmt })     → the Bank Reconciliation Statement
@@ -224,19 +224,21 @@
     } else if (text[0] === '+') text = text.slice(1);
     return { text: text, side: side, negative: negative };
   }
+  /** the digits after the point, padded to the currency's minor unit; null when a decimal runs past it and is not zero (a decimal past the currency's minor unit is not a minor unit) */
+  function fractionOf_(printed, decimals) {
+    var frac = printed.padEnd(decimals, '0');
+    if (frac.length <= decimals) return frac;
+    return /[1-9]/.test(frac.slice(decimals)) ? null : frac.slice(0, decimals);
+  }
   /** the digits of an amount → its minor units, read as text and never through a float; null when they are not an amount or a decimal runs past the currency's minor unit */
   function minorOfDigits_(text, decimals) {
     if (/\.\d{3},/.test(text)) return null; /* 1.000,00 is dot-grouped with a decimal comma: refused, never read as a thousand times too small */
     text = text.replace(/,/g, '');
     if (!/^\d*\.?\d*$/.test(text) || !/\d/.test(text)) return null;
     var parts = text.split('.'),
-      whole = parts[0] || '0',
-      frac = (parts[1] || '').padEnd(decimals, '0');
-    if (frac.length > decimals) {
-      if (/[1-9]/.test(frac.slice(decimals))) return null;
-      frac = frac.slice(0, decimals);
-    } /* a decimal past the currency's minor unit that is not zero is not a minor unit */
-    var minor = parseInt(whole, 10) * Math.pow(10, decimals) + (decimals ? parseInt(frac, 10) : 0);
+      frac = fractionOf_(parts[1] || '', decimals);
+    if (frac === null) return null;
+    var minor = parseInt(parts[0] || '0', 10) * Math.pow(10, decimals) + (decimals ? parseInt(frac, 10) : 0);
     if (!isFinite(minor) || minor > Number.MAX_SAFE_INTEGER) return null;
     return minor;
   }
@@ -380,6 +382,7 @@
     if (ref) line.ref = ref;
     if (chequeNo) line.cheque_no = chequeNo;
     csvBalance_(cellOf, row, no, cols, ctx, line, warnings);
+    if (amounts.blank) line[line.balance_minor == null ? 'amount_missing' : 'amount_blank'] = true; /* both cells empty: missing when no balance is printed, else the running balance decides (settleBlank_) */
     line.row = no;
     return line;
   }
@@ -406,7 +409,7 @@
       var debitAmount = amountOf_(ctx, cellOf(row, 'debit')),
         creditAmount = amountOf_(ctx, cellOf(row, 'credit'));
       if (!debitAmount || !creditAmount) return null;
-      return { debit: debitAmount.minor, credit: creditAmount.minor };
+      return { debit: debitAmount.minor, credit: creditAmount.minor, blank: !!(debitAmount.empty && creditAmount.empty) };
     }
     var amount = amountOf_(ctx, cellOf(row, 'amount')),
       mark = cellOf(row, 'drcr');
@@ -453,17 +456,19 @@
     }
     return lines;
   }
+  /** does this cell hold an amount that can be read (not blank, not words)? */
+  function holdsAmount_(ctx, cellText) {
+    var amount = amountOf_(ctx, cellText);
+    return !!amount && !amount.empty;
+  }
   /** does one sample row fit a headerless layout: a date in the date cell, an amount in the amount cell, a description that is NOT itself an amount or a date, and an amount in the balance cell when the layout has one (so an unsigned Date, Debit, Credit, Balance file is never read as signed money) */
   function fitsHeaderless_(sample, layout, ctx) {
     var cell = function (field) {
       return sample[layout.map[field]];
     };
-    var amount = amountOf_(ctx, cell('amount')),
-      note = String(cell('narration') == null ? '' : cell('narration')).trim(),
-      noteAmount = amountOf_(ctx, note),
-      balance = layout.map.balance == null ? { empty: false } : amountOf_(ctx, cell('balance'));
-    var noteReadsAsData = !note || dateOf_(note) || (noteAmount && !noteAmount.empty);
-    return !!dateOf_(cell('date')) && !!amount && !amount.empty && !noteReadsAsData && !!balance && !balance.empty;
+    var note = String(cell('narration') == null ? '' : cell('narration')).trim(),
+      noteReadsAsData = !note || dateOf_(note) || holdsAmount_(ctx, note);
+    return !!dateOf_(cell('date')) && holdsAmount_(ctx, cell('amount')) && !noteReadsAsData && (layout.map.balance == null || holdsAmount_(ctx, cell('balance')));
   }
   /** FIN-115: the pack's preset that reads a file with NO header row, by column position (preset.headerless = { count, map: { field: index } }): the one asked for, else the one whose column count the first row has and whose date and amount cells read as a date and an amount; null when none fits */
   function headerlessPick_(rows, options, ctx) {
@@ -521,7 +526,7 @@
   /* ═══ parse ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
   /**
    * ⭐ parse(text, { format?: 'csv' | 'json' | 'auto', preset?: <a bank the pack knows>, mapping?, header?, account?, pack? })
-   *   → { ok, account, from, to, opening_minor?, closing_minor?, lines: [statement line + row], warnings: [text] }
+   *   → { ok, account, from, to, opening_minor?, closing_minor?, credit_total_minor?, debit_total_minor?, totals_missing? (money in and out over the kept lines, present when a currency is known; totals_missing [{ row, why, balance_moved_minor? (how far the balance moved on a line with no amount: to be confirmed by a person, never filled in) }] names what they leave out, so they are the whole statement only when it is empty), lines: [statement line + row], warnings: [text] }
    * `text` is the file's text (JSON may also be handed already parsed). Lines come out oldest first. A bad row is skipped WITH a
    * warning naming its row; a balance that does not follow from the line before is a warning naming the line. Never throws.
    */
@@ -539,7 +544,7 @@
       list.push('the statement was listed newest first — read oldest first');
     }
     var opening = checkRunningBalance_(lines, res.opening_minor, list, ctx);
-    return statementOut_(res, lines, list, opening);
+    return statementOut_(res, lines, list, opening, ctx.cur);
   }
   /** the statement's text (or an already parsed JSON document) read in its format → { ok: true, lines, warnings, … } or a refusal; never throws */
   function readStatement_(text, options, ctx) {
@@ -579,6 +584,19 @@
     }
     return bankJson_().parse(data, ctx);
   }
+  /** the words a bank prints on a row that only states the balance the statement starts from */
+  var OPENING_WORDS = /^\W*(?:opening|open\W*bal|b\W?f\b|brought\s+forward|balance\s+(?:b\W?f\b|brought|forward))/i;
+  /**
+   * a line whose two amount cells were empty beside a printed balance (amount_blank, taken off here). Nothing moved, a known nothing: the balance is the one before it, or it is the first line and its words say it states the opening.
+   * Else the amount is missing (amount_missing, named in totals_missing), never 0 and never filled in: `balance_moved_minor` carries how far the balance moved, for a person to confirm (Athi, 14 Dec 2026: ask and confirm)
+   */
+  function settleBlank_(line, before, isFirst) {
+    if (!line.amount_blank) return;
+    delete line.amount_blank;
+    if (before == null ? isFirst && OPENING_WORDS.test(line.narration || '') : before === line.balance_minor) return;
+    line.amount_missing = true;
+    if (before != null) line.balance_moved_minor = line.balance_minor - before;
+  }
   /** the running-balance check: each line's stated balance must follow the one before (prev + credit − debit); a break is a warning naming the line. Returns the opening balance — as given, else worked back from the first line's balance */
   function checkRunningBalance_(lines, openingGiven, list, ctx) {
     var prev = openingGiven != null ? openingGiven : null,
@@ -588,8 +606,9 @@
         prev = null;
         return;
       }
+      settleBlank_(item, prev, index === 0);
       if (prev == null) {
-        if (index === 0 && opening == null) opening = item.balance_minor - item.credit_minor + item.debit_minor;
+        if (index === 0 && opening == null && !item.amount_missing) opening = item.balance_minor - item.credit_minor + item.debit_minor;
       } else {
         var want = prev + item.credit_minor - item.debit_minor;
         if (want !== item.balance_minor)
@@ -624,19 +643,48 @@
       })
       .filter(Boolean);
   }
-  /** the parse result: the lines with the statement's account, its first and last day, and its opening and closing balance when known */
-  function statementOut_(res, lines, list, opening) {
-    var out = { ok: true, account: res.account || null, lines: lines, warnings: list, skipped: skippedOf_(list) };
-    if (lines.length) {
-      out.from = lines[0].date;
-      out.to = lines[lines.length - 1].date;
-      out.from = lines.reduce(function (total, item) {
-        return item.date < total ? item.date : total;
-      }, lines[0].date);
-      out.to = lines.reduce(function (total, item) {
-        return item.date > total ? item.date : total;
-      }, lines[0].date);
+  /** the statement's money in and out → { credit_total_minor, debit_total_minor, totals_missing }: every kept line added by money.sumMinor in the statement's own currency (ctx.cur); totals_missing names every row the two totals leave out: a row no reader could take, and a kept line whose amount the file never gave. {} plus a warning when no currency is known, no default is invented */
+  function totalsOf_(lines, currency, warnings) {
+    var moneyModule = money_();
+    if (!currency || !moneyModule || !moneyModule.sumMinor) {
+      warnings.push('the statement has no currency, so its money in and out totals are not worked out');
+      return {};
     }
+    var sideTotal = function (field) {
+      return moneyModule.sumMinor(lines, currency, function (item) {
+        return item[field];
+      });
+    };
+    try {
+      return { credit_total_minor: sideTotal('credit_minor'), debit_total_minor: sideTotal('debit_minor'), totals_missing: skippedOf_(warnings).concat(withoutAmount_(lines)) };
+    } catch (refused) {
+      warnings.push('the statement\'s money in and out totals could not be worked out: ' + refused.message);
+      return {};
+    }
+  }
+  /** the kept lines whose amount the file never gave (the reader marks them amount_missing) → [{ row, why, balance_moved_minor? }]: a missing amount is named, never counted as zero (Athi, 14 Dec 2026) */
+  function withoutAmount_(lines) {
+    return lines
+      .filter(function (item) {
+        return item.amount_missing;
+      })
+      .map(function (item) {
+        return Object.assign({ row: item.row, why: 'no amount on this line' }, item.balance_moved_minor == null ? {} : { balance_moved_minor: item.balance_moved_minor });
+      });
+  }
+  /** the first and last day the lines fall on ({} for no lines): the earliest and latest date, whatever order the file listed them in */
+  function spanOf_(lines) {
+    if (!lines.length) return {};
+    var days = lines.map(function (item) {
+      return item.date;
+    });
+    return { from: days.reduce(function (first, day) { return day < first ? day : first; }), to: days.reduce(function (last, day) { return day > last ? day : last; }) };
+  }
+  /** the parse result: the lines with the statement's account, its first and last day, and its opening and closing balance when known */
+  function statementOut_(res, lines, list, opening, currency) {
+    var out = { ok: true, account: res.account || null, lines: lines, warnings: list, skipped: skippedOf_(list) };
+    Object.assign(out, totalsOf_(lines, currency, list));
+    Object.assign(out, spanOf_(lines));
     if (opening != null) out.opening_minor = opening;
     var last = lines.length ? lines[lines.length - 1] : null;
     if (res.opening_worked_minor != null) out.opening_worked_minor = res.opening_worked_minor;
@@ -781,7 +829,7 @@
       event.amount = minor / Math.pow(10, decimals);
       if (ref) event.ref = String(ref);
       event.narration = 'Bank statement ' + date + ': ' + String(line.narration || '').slice(0, 120);
-      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, supplier: options.supplier, heads: options.heads, input_credit: options.input_credit });
+      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, supplier: options.supplier, heads: options.heads, supply: options.supply, place_of_supply: options.place_of_supply, shop_state: options.shop_state, input_credit: options.input_credit });
       return finish_(taxed.event, rule, confidence, reason, minor, Object.assign({ tax: taxed.tax, confirmed: !!options.confirmed }, extra), currency, bankRules.pack);
     };
     return { line: line, pack: bankRules.pack, options: options, rules: rules, debit: debit, credit: credit, out: out, minor: minor, text: text, base: base, none: none, currency: currency, decimals: decimals };
@@ -818,6 +866,15 @@
     var made = bankEntry_().eventOfAnswer({ kind: not.kind }, situation.out, situation.pack, situation.options);
     return made.event ? situation.base(made.event, 'not_a_party', 'medium', 'narration says "' + not.word + '"' + (not.kind === 'tax_payment' ? ' — tax paid to the tax office' : ' — card takings paid to the bank'), { what: not }) : null;
   }
+  /** what bank-entry's takings rule reads of a line: the pack, the figure, the shop's basis and whether it collects tax, and the sale's kind the owner NAMED; a sales return takes the original sale's kind and never asks (Athi 13 Dec 2026), so only a sale may ask */
+  function takingsCtx_(situation, more) {
+    var options = situation.options,
+      ctx = { pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: options.gst_basis, collects: options.input_credit !== false, sale_kind: options.sale_kind };
+    if (!more.return_sale) ctx.ask_kind = options.ask_sale_kind === true;
+    if (more.return_sale) Object.assign(ctx, { sale_kind: more.sale.kind, supply: more.sale.supply, rate_day: more.sale.day }); /* a return takes the kind, the supply and the rate day of the ORIGINAL sale only, never options.sale_kind */
+    if (more.party) ctx.party = more.party;
+    return ctx;
+  }
   /**
    * W-56: a card settlement is proposed as the SALES when the caller says the books hold no card takings to clear (options.card_sales, GET /bank/rail books.card_sales: [{ code, open_minor }]; opt-in, absent = the clearing proposal as before).
    * Less open than the line means nothing (or not enough) to clear, so Dr bank / Cr clearing would leave takings out of income and the return: the proposal is bank-entry.cardSales (walk-in sales, tax-inclusive through the one splitter) and it ASKS
@@ -830,7 +887,7 @@
       return sum + Math.max(0, Math.round(+(item && item.open_minor) || 0));
     }, 0);
     if (open > 0) return null; /* critic 3 Dec: a partial open amount keeps the clearing proposal (sales for the shortfall plus clearing is two events); only nothing open is the sales */
-    var sale = bankEntry_().cardSales({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: situation.options.gst_basis, collects: situation.options.input_credit !== false });
+    var sale = bankEntry_().cardSales(takingsCtx_(situation, {}));
     if (!sale) return null;
     return situation.base(sale.event, 'card_sales', 'low', 'narration says "' + not.word + '" — card takings, and your books hold no card sales to clear them against (the settlement is after card fees)', { what: not, tax: sale.tax, ask: bankEntry_().CARD_SALES_ASK });
   }
@@ -882,8 +939,8 @@
     if ((word = hasWord_(situation.text, situation.rules.cheque_return))) return chequeReturnSuggestion_(situation, word);
     if ((word = hasWord_(situation.text, situation.rules.atm)))
       return situation.base({ type: 'contra', from: 'bank', to: 'cash' }, 'atm', 'high', 'narration says "' + word + '" — cash drawn from the bank');
-    var fee = chargeWordOf_(situation);
-    if (fee) return situation.base({ type: 'expense', class: fee.class, paid_from: 'bank' }, 'charges', 'high', 'narration says "' + fee.word + '" — a bank charge');
+    var chargeWord = chargeWordOf_(situation);
+    if (chargeWord) return situation.base({ type: 'expense', class: chargeWord.class, paid_from: 'bank' }, 'charges', 'high', 'narration says "' + chargeWord.word + '" — a bank charge');
     return null;
   }
   /** money into the bank, by the words of the narration: cash paid in, interest credited; null when neither is named */
@@ -979,8 +1036,8 @@
   function openItemSuggestion_(situation) {
     var found = openCandidates_(situation);
     if (!found.length) return null;
-    var hit = partyIn_(situation.line.narration, situation.options.parties),
-      byParty = hit && hit !== 'many' ? found.filter(function (item) { return String(item.party) === String(hit.p.id || hit.p.name); }) : [],
+    var partyHit = partyIn_(situation.line.narration, situation.options.parties),
+      byParty = partyHit && partyHit !== 'many' ? found.filter(function (item) { return String(item.party) === String(partyHit.p.id || partyHit.p.name); }) : [],
       byDoc = found.filter(function (item) { return namesDocument_(situation.text, item.bill_no); });
     var pick = byDoc.length === 1 ? byDoc[0] : byDoc.length === 0 && byParty.length === 1 ? byParty[0] : null;
     if (!pick) return null;
@@ -1001,13 +1058,22 @@
       return item && item.side === 'customer' && String(item.party) === String(pid);
     });
     if (open) return null;
-    var sale = bankEntry_().customerSale({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: situation.options.gst_basis, collects: situation.options.input_credit !== false, party: pid });
+    var sale = bankEntry_().customerSale(takingsCtx_(situation, { party: pid }));
     if (!sale) return null;
     return situation.base(sale.event, 'customer_sale', 'low', 'a credit from ' + pid + ' and no open invoice of theirs: recorded as a new sale, numbered from your invoice series', { tax: sale.tax });
   }
+  var REFUND_NEEDS_SALE = 'REFUND_NEEDS_SALE', /* the api's own code for the same refusal (books-bank-return requireSale): one name, the host maps it */
+    NAME_THE_SALE = 'name the sale this refund returns: a refund of money to a customer is always of one sale';
+  /** the refusal when this refund cannot be of this sale (no sale named: REFUND_NEEDS_SALE; nothing to refund; the sale has no amount to cap it; more than the sale), in words; null when it can */
+  function refundRefusal_(minor, named, none) {
+    if (!named || !named.ref) return Object.assign(none(NAME_THE_SALE), { needs: REFUND_NEEDS_SALE });
+    if (!(minor > 0)) return none('the refund must be more than nothing');
+    if (!(+named.gross_minor > 0)) return none('the sale carries no amount: the host sends its gross (sale.gross_minor) so the refund can be capped');
+    return minor > +named.gross_minor ? none('the refund is more than the sale it returns (' + named.gross_minor + ', in minor units)') : null;
+  }
   /**
    * salesReturn(line, answers, opts) → the proposal for money OUT to a customer the owner calls a refund (whatIsThis 'sales_return', FIN-new-2): the existing `return` event with the bank as the refund, composed by posting.post, low confidence so the owner ticks it;
-   * { ok: false, why } with no customer, a credit line, or a pack that cannot split on one rate. answers { party: the customer's id }. Nothing is posted here.
+   * { ok: false, why } with no customer, a credit line, or a pack that cannot split on one rate. answers { party: the customer's id, sale: { ref, kind (the original sale's tax kind id), supply ('intra' | 'inter', a pack with several tax heads), gross_minor (the sale's cap, required), day? } }. Nothing is posted here.
    */
   function salesReturn(line, answers, opts) {
     var options = opts || {},
@@ -1019,8 +1085,11 @@
     var situation = situationOf_(line, options, bankRules, none);
     if (!situation.out) return none('a refund to a customer is money out of the bank, and this line is money in');
     if (!answers || !answers.party) return none('say which customer was paid back');
-    var sale = bankEntry_().salesReturn({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: line.date, basis: options.gst_basis, collects: options.input_credit !== false, party: answers.party });
-    if (!sale) return none('this country gives the tax back against the sale it came from: name the sale on the books door');
+    var named = answers.sale,
+      refused = refundRefusal_(situation.minor, named, none); /* 13 Dec 2026: a refund names its sale in every country; no flat proposal without one */
+    if (refused) return refused;
+    var sale = bankEntry_().salesReturn(takingsCtx_(situation, { party: answers.party, return_sale: true, sale: named })); /* Athi 13 Dec: a return takes the kind of the ORIGINAL SALE (answers.sale.kind, read from that sale) and never asks again: no ask_kind here */
+    if (!sale) return none("the sale's tax kind is not one this country lists, so its tax cannot be given back: check the sale's tax kind");
     return Object.assign({ ok: true, taught: null, learned: false }, situation.base(sale.event, 'sales_return', 'low', 'money paid back to ' + answers.party + ': a sales return, the sale and its tax both fall', { tax: sale.tax }));
   }
   /** a transfer naming a party: 'many' parties is no proposal; one party gives a received / paid proposal; null when the narration names none */

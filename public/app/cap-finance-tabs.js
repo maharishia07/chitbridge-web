@@ -83,19 +83,6 @@ function finKeepReply(dues) {
   FIN.err = null;
   ftNav(); /* the tabs' words again, now the language pack has had the boot to land */
 }
-/** a failed dues read kept in FIN; true when a door answered instead of the list (the Ledger is off: M212, or the person may not read it) */
-function finKeepFailure(failure) {
-  if (failure && failure.status === 404) {
-    finOff();
-    return true;
-  }
-  FIN.state = failure && failure.status === 403 ? 'denied' : 'error';
-  FIN.err = failure;
-  if (FIN.state === 'error') cbRefusalSaid(failure, tx('Could not read who owes you.')); /* the list's error title: the api's code rides on it */
-  if (FIN.state !== 'denied') return false;
-  finDenied();
-  return true;
-}
 /** the loud start of a read: the list shows its loading state */
 function finShowLoading() {
   FIN.state = 'loading';

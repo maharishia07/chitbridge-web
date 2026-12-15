@@ -1,0 +1,40 @@
+/* app/cap-period-close.js — the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what was paid (BAS-CLOSED-STATE-1).
+ * OWNS      peGstAfterClose · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
+ * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peGstCloseReturn and peReturnCloseSection call them at run time
+ * FLOW      POST /gst/close answers { needs_confirm, periods: [{ label, amount_minor }] } ──▶ peGstPaintSweep (the list, one button) ──▶ peGstSweepConfirm { sweep: true, through } ; GET /returns closed_state { paid_minor, paid_on, still_to_pay_minor } ──▶ peReturnClosedCard
+ * CARD      14-accounting/README
+ * ID        BKS016
+ * OWNER     cb-accounting
+ * RISK      money
+ * Nothing is worked out here: every figure is the server's (the amounts come from the close's own figures). Room is left for a "Lodged on …" line (Release B).
+ */
+'use strict';
+/** after POST /gst/close: a list of earlier open periods to confirm, or the finished close painted (the caller keeps its own try/catch) */
+function peGstAfterClose(answer, period, picks) {
+  if (answer.needs_confirm) { peGstPaintSweep(answer, period, picks); return; }
+  PE.gst = Object.assign({ period: period.period, picks }, answer);
+  peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
+}
+/** BAS-CLOSE-SWEEP-1: the earlier open periods, oldest first, each with its own amount (the server's, from the close's own figures), and one button to close them all */
+function peGstPaintSweep(answer, period, picks) {
+  const rows = (answer.periods || []).map((item) => ['<li>', esc(item.label), ' · ', esc(peMoney(item.amount_minor, PE_RET.r && PE_RET.r.currency)), '</li>'].join('')).join('');
+  const changed = answer.code === 'BOOKS_CLOSE_CHANGED' ? '<div class="pe-note" data-testid="pr-sweep-changed">' + esc(answer.words || '') + '</div>' : ''; /* the server's own words: what moved since the list was shown */
+  peEl('pr_close_out').innerHTML = changed + '<div class="pe-note" data-testid="pr-sweep">' + esc(tx('Earlier periods are still open. They close first, oldest first.')) + '</div><ul>' + rows + '</ul>' + peBtn('pr-sweep-confirm', 'Close them all', 'peGstSweepConfirm(this)');
+  PE.sweep = { period: period.period, picks, previewed: (answer.periods || []).map((item) => ({ period: item.period, amount_minor: item.amount_minor })) }; /* the figures THIS list showed: the server closes only at these */
+}
+async function peGstSweepConfirm(btn) {
+  const s = PE.sweep || {};
+  await bkOnce('pe-gst-sweep', btn, async () => {
+    try {
+      const answer = (await api('perGstClose', { body: Object.assign({ period: s.period, sweep: true, through: s.period, previewed: s.previewed, client_ref: 'gstclose-' + s.period }, s.picks) })) || {};
+      peGstAfterClose(answer, { period: s.period }, s.picks); /* a changed figure comes back as a new list to confirm */
+    } catch (e) { peBad('pr_close_out', e); }
+  });
+}
+/** BAS-CLOSED-STATE-1: a period closed (and paid) reads "Paid A$… on …" with no Close button; the figures above are the ones it was closed with. The numbers come from the server's closed_state, never worked out here */
+function peReturnClosedCard(r) {
+  const c = r.closed_state, label = r.period && r.period.label ? r.period.label : '';
+  const paid = c.paid_minor > 0 ? txf('Paid {amount} on {day}', { amount: peMoney(c.paid_minor, r.currency), day: bkDate(c.paid_on) }) : tx(c.paid_minor === 0 ? 'Closed. Nothing is paid yet' : 'Closed. What was paid could not be read.'); /* sum-ok: a presence test for the sentence; null = the server could not read the payments, never 'nothing paid' */
+  const left = c.still_to_pay_minor > 0 ? txf('{amount} still to pay', { amount: peMoney(c.still_to_pay_minor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
+  return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
+}

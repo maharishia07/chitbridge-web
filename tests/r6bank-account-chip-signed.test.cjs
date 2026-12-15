@@ -25,7 +25,7 @@ t('11 the chip counts what the list shows, one counter', () => {
   assert.ok(/✓ 3 · ✕ 1 · ○ 1/.test(h), h);
 });
 function page12() {
-  const ctx = { tx, txf, bksE: String, bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: String, BKB: { counts: { needs_you: 0 } }, BKST: { data: { signed_as_at: { accounts: [] } } } };
+  const ctx = { tx, txf, bksE: String, bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: String, BANK_PAGE: { counts: { needs_you: 0 } }, BKST: { data: { signed_as_at: { accounts: [] } } } };
   ctx.window = {}; ctx.document = { addEventListener() {} }; vm.createContext(ctx);
   vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-home.js'), 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx); /* the ONE sign-off order lives in cap-bank-home.js; the store reads it at call time */
   vm.runInContext(rd('cap-bank-store.js'), ctx);

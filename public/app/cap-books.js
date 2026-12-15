@@ -712,7 +712,7 @@ function bkIsShopName(n) {
 /** the bill's number as a link that opens the chit sheet, with its time — "Bill C2/26-27/0002 12:30" (the word is the caller's) */
 function bkBillPart(s, tid, noTime) {
   if (!s || !(s.ref || s.chit_id)) return '';
-  var no = s.ref ? '<span class="mono">' + esc(s.ref) + '</span>' : esc(tx('Open'));
+  var no = s.ref && !cbIsRawId(s.ref) ? '<span class="mono">' + esc(s.ref) + '</span>' : esc(tx('Open')); /* FIN-173: a machine id is never the bill's number */
   var link = s.chit_id
     ? '<a data-cbsid="CMP044-C02"' + bkMountAttribute('CMP044') + ' href="#" data-testid="' + esc(tid) + '" onclick="event.stopPropagation();openChitSheet(\'' + escJs(s.chit_id) + '\');return false">' + no + '</a>'
     : no;
@@ -1016,16 +1016,42 @@ var PAY = null;
 function payNameOf(rowName, prefill) {
   return rowName || (typeof prefill.name === 'string' ? prefill.name : '');
 }
-/** the Receive / Pay sheet's form: the amount, how it was paid, the reference, the cheque fields, the advance switch, then the empty bands the preview fills */
-function payOpenBodyHTML(offer) {
-  return (
+/**
+ * The third argument (every other door calls payOpen(kind, partyId) as before) is ONE of:
+ *   a name (string) — the Dues / CB Finance row's own name, for pages that load no party lists (WX-O2C);
+ *   pre — BR1's payment advice the Bank page read: { amount_minor, mode, reference, name, bills } (payPrefill);
+ *   opt (F4) — { offer, after }: offer = the server's early-pay offer for one bill (GET /dues?side=supplier&finance=1 → payable.early: { words,
+ *          pay_minor, record, gst_note, valid }) — its sentence sits under Amount, the amount starts at the server's pay_minor, and after Record the
+ *          discount is offered as the owner's journal (record.body, sent as given) beside a GST credit note button the server greys with its sentence.
+ *          Nothing here works out a discount. after = called when this form wrote something (a payment, a discount) — CB Finance re-reads its list.
+ */
+/** the state of one opened Receive / Pay form: who, a fresh ref, no acknowledgements yet, the offer and what follows it */
+function payFresh(kind, partyId, name, offer, opened) {
+  return { kind: kind, partyId: partyId, name: name, ref: bkRef(), seq: 0, ack: [], advice: false, preview: null, offer: offer, after: opened.after || null };
+}
+function payOpen(kind, partyId, pre) {
+  var r = partyRowOf(kind, partyId) || {};
+  /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
+     opened as "Pay ·" / "Receive · " — no name until the preview answered. The row that opened it holds the name: BK.dues (the one dues read), or
+     the name the Dues / Finance row hands (a string). A prefill object (bank rec) still carries its own name; the preview's party.name wins later. */
+  var d = (BK.dues && BK.dues[partyId]) || {}, nm = typeof pre === 'string' ? pre : '';
+  var o = pre && typeof pre === 'object' && ('offer' in pre || 'after' in pre) ? pre : {},
+    offer = o.offer && o.offer.valid ? o.offer : null;
+  nm = payNameOf(nm, o);
+  if (typeof pre === 'string' || o === pre) pre = null;
+  PAY = payFresh(kind, partyId, partyNameOf(r) || d.name || nm || '', offer, o); /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+  ui.dialog({
+    mount: bkDialogMount(3), pop: 'POP090', titleId: 'pay_title', titleTestid: 'pay_title', bodyId: 'pay_body',
+    titleText: (kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name,
+    bodyStyle: 'display:flex;flex-direction:column;gap:8px',
+    body:
       '<label>' +
       tx('Amount') +
       '' +
       bkMoneyInput({ id: 'pay_amt', on: 'payPreviewSoon()', minor: offer ? offer.pay_minor : null, extra: 'required data-required-msg="' + esc(tx('Type the amount')) + '"' }) +
       '</label>' +
       (offer ? '<div data-testid="pay_offer" style="font-size:var(--fs-1);color:var(--grey)">' + esc(offer.words) + '</div>' : '') +
-      '<label>' +
+      payDateField(kind) + '<label>' +
       tx('How') +
       '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp" id="pay_mode" data-testid="pay_mode" onchange="payModePaint()"><option value="cash">' +
       tx('Cash') +
@@ -1052,70 +1078,17 @@ function payOpenBodyHTML(offer) {
       '<div id="pay_band" data-testid="pay_band" role="alert" hidden class="payband" style="border:1px solid var(--warn-2);border-radius:6px;padding:8px;font-size:var(--fs-1)"></div>' +
       '<div data-testid="pay_left" id="pay_left" style="font-size:var(--fs-1)"></div>' +
       '<div id="pay_bills" data-testid="pay_bills"></div>' +
-      '<div id="pay_why" data-testid="pay_why" style="color:var(--warn-2);font-size:var(--fs-1)"></div>'
-  );
-}
-/** the Receive / Pay sheet's footer: Cancel, Record, and (a customer only) "Not paid yet — remind me" */
-function payOpenFootHTML(kind) {
-  return '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' onclick="closeModal()">' +
-    tx('Cancel') +
-    '</button><button data-cbsid="CMP042-B02"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_record" data-sheet-save onclick="payRecord()">' +
-    tx('Record') +
-    '</button>' +
-    (kind === 'supplier' ? '' : '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' data-testid="pay_remind" onclick="payRemind()">' + tx('Not paid yet — remind me') + '</button>');
-}
-/** payOpen's third argument when it is the { offer, after } object (CB Finance), else null */
-function payOfferArg(prefill) {
-  return prefill && typeof prefill === 'object' && ('offer' in prefill || 'after' in prefill) ? prefill : null;
-}
-/** reads payOpen's third argument: the name (a string, or an object's name), the early-pay offer when valid, the `after` callback, and the prefill left once those are taken out */
-function payOpenGiven(prefill) {
-  var offerState = payOfferArg(prefill) || {};
-  return {
-    name: payNameOf(typeof prefill === 'string' ? prefill : '', offerState),
-    offer: offerState.offer && offerState.offer.valid ? offerState.offer : null,
-    after: offerState.after || null,
-    prefill: typeof prefill === 'string' || payOfferArg(prefill) ? null : prefill
-  };
-}
-/**
- * The third argument (every other door calls payOpen(kind, partyId) as before) is ONE of:
- *   a name (string) — the Dues / CB Finance row's own name, for pages that load no party lists (WX-O2C);
- *   pre — BR1's payment advice the Bank page read: { amount_minor, mode, reference, name, bills } (payPrefill);
- *   opt (F4) — { offer, after }: offer = the server's early-pay offer for one bill (GET /dues?side=supplier&finance=1 → payable.early: { words,
- *          pay_minor, record, gst_note, valid }) — its sentence sits under Amount, the amount starts at the server's pay_minor, and after Record the
- *          discount is offered as the owner's journal (record.body, sent as given) beside a GST credit note button the server greys with its sentence.
- *          Nothing here works out a discount. after = called when this form wrote something (a payment, a discount) — CB Finance re-reads its list.
- */
-function payOpen(kind, partyId, prefill) {
-  var partyRow = partyRowOf(kind, partyId) || {};
-  /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
-     opened as "Pay ·" / "Receive · " — no name until the preview answered. The row that opened it holds the name: BK.dues (the one dues read), or
-     the name the Dues / Finance row hands (a string). A prefill object (bank rec) still carries its own name; the preview's party.name wins later. */
-  var duesRow = (BK.dues && BK.dues[partyId]) || {};
-  var given = payOpenGiven(prefill);
-  PAY = {
-    kind: kind,
-    partyId: partyId,
-    name: partyNameOf(partyRow) || duesRow.name || given.name || '',
-    ref: bkRef(),
-    seq: 0,
-    ack: [],
-    advice: false,
-    preview: null,
-    offer: given.offer,
-    after: given.after
-  }; /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
-  ui.dialog({
-    mount: bkDialogMount(3), pop: 'POP090', titleId: 'pay_title', titleTestid: 'pay_title', bodyId: 'pay_body',
-    titleText: (kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name,
-    bodyStyle: 'display:flex;flex-direction:column;gap:8px',
-    body: payOpenBodyHTML(given.offer),
-    footId: 'pay_foot',
-    footerHtml: payOpenFootHTML(kind)
+      '<div id="pay_why" data-testid="pay_why" style="color:var(--warn-2);font-size:var(--fs-1)"></div>' +
+      '',
+    footId: 'pay_foot', footerHtml: '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' onclick="closeModal()">' +
+      tx('Cancel') +
+      '</button><button data-cbsid="CMP042-B02"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_record" data-sheet-save onclick="payRecord()">' +
+      tx('Record') +
+      '</button>' +
+      (kind === 'supplier' ? '' : '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' data-testid="pay_remind" onclick="payRemind()">' + tx('Not paid yet — remind me') + '</button>')
   });
   payPaint();
-  payOpenFill(kind, duesRow, given.prefill, given.offer);
+  payOpenFill(kind, d, pre, offer);
 }
 /** after the first paint: a given prefill, else the dues figure the list already carries (opens FILLED, Bank first, the bills table at once), else the offered amount's bills */
 function payOpenFill(kind, due, pre, offer) {
@@ -1133,28 +1106,28 @@ function payOpenTotal(kind, due) {
  * own ledger), their reference and the bills the chit settles are placed — the person still presses Record, and the ONE books writer
  * (POST /payments) decides. pre = { amount_minor, mode, reference, name, bills: [{ ref_chit_id, applied_minor }] }
  */
-function payPrefill(prefill) {
-  PAY.pre = prefill;
-  if (!PAY.name && prefill.name) {
-    PAY.name = prefill.name;
+function payPrefill(pre) {
+  PAY.pre = pre;
+  if (!PAY.name && pre.name) {
+    PAY.name = pre.name;
     var node = document.getElementById('pay_title');
     if (node) node.textContent = (PAY.kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name;
   }
-  var amountField = document.getElementById('pay_amt');
-  if (amountField && prefill.amount_minor > 0) amountField.value = bkMinorText(prefill.amount_minor);
-  var modeField = document.getElementById('pay_mode');
-  if (modeField && prefill.mode) {
-    modeField.value = prefill.mode;
+  var a = document.getElementById('pay_amt');
+  if (a && pre.amount_minor > 0) a.value = bkMinorText(pre.amount_minor);
+  var m = document.getElementById('pay_mode');
+  if (m && pre.mode) {
+    m.value = pre.mode;
     payModePaint();
   }
-  var refField = document.getElementById('pay_ref');
-  if (refField && prefill.reference) refField.value = prefill.reference;
+  var f = document.getElementById('pay_ref');
+  if (f && pre.reference) f.value = pre.reference;
   payPreviewSoon(0);
 }
 /** the bills the advice names take the amounts it names; the others 0 — only when the advice's bills are among the open ones (else the server's proposal stands) */
-function payPreBills(preview) {
+function payPreBills(r) {
   var bills = (PAY.pre && PAY.pre.bills) || [],
-    rows = (preview && preview.proposal) || [];
+    rows = (r && r.proposal) || [];
   if (
     !bills.length ||
     !rows.some(function (item) {
@@ -1172,13 +1145,13 @@ function payPreBills(preview) {
   });
 }
 /** F4: the early-pay step under the Pay outcome — the owner's journal (the server's ready body, one client_ref) and the GST credit note the server greys */
-function payDiscHTML(offer) {
-  var rec = offer.record || { ok: false },
-    gstNote = offer.gst_note || { ok: false };
+function payDiscHTML(f) {
+  var rec = f.record || { ok: false },
+    gst = f.gst_note || { ok: false };
   return (
     '<div data-testid="pay_disc" style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line,#e6dcc6);padding-top:8px">' +
     '<span data-testid="pay_disc_words">' +
-    esc(offer.words) +
+    esc(f.words) +
     '</span>' +
     '<span style="display:flex;gap:8px;flex-wrap:wrap"><button data-cbsid="CMP042-B24"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' type="button" class="pri" data-testid="pay_disc_record" onclick="payDiscRecord(this)"' +
     (rec.ok ? '' : ' disabled aria-disabled="true"') +
@@ -1190,22 +1163,22 @@ function payDiscHTML(offer) {
     '</button></span>' +
     (rec.ok ? '' : '<span class="hint" data-testid="pay_disc_why_not">' + esc(rec.say || '') + '</span>') +
     '<span class="hint" data-testid="pay_gst_why">' +
-    esc(gstNote.say || '') +
+    esc(gst.say || '') +
     '</span>' +
     '<span id="pay_disc_out" data-testid="pay_disc_out" class="hint"></span></div>'
   );
 }
 /* record the early-pay discount the server offered, as its ready entry body */
 function payDiscRecord(btn) {
-  var offer = PAY && PAY.offer;
-  if (!offer || !offer.record || !offer.record.ok) return;
+  var f = PAY && PAY.offer;
+  if (!f || !f.record || !f.record.ok) return;
   return CBAction.run(
     btn,
     function () {
-      return api('booksEntryPost', { body: Object.assign({ date: bkToday() }, offer.record.body) });
+      return api('booksEntryPost', { body: Object.assign({ date: bkToday() }, f.record.body) });
     },
     {
-      key: 'pay-disc:' + offer.record.body.client_ref,
+      key: 'pay-disc:' + f.record.body.client_ref,
       out: 'pay_disc_out',
       failed: tx('Could not record the discount'),
       /* the outcome where it happened: the button becomes the fact (a second press would only replay the same client_ref) */
@@ -1247,6 +1220,23 @@ function payAdvToggle() {
   PAY.ack = [];
   payPreviewSoon(0);
 }
+/** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
+/** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
+function bkPayWindowWords() {
+  return tx('Only a payment recorded in the last 24 hours and dated today is checked. An older one is not.');
+}
+function payDateField(kind) {
+  return (
+    '<label>' + tx(kind === 'supplier' ? 'Date paid' : 'Date received') +
+    '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '" max="' + esc(bkToday()) + '" min="' + esc((typeof bkBooksStart === 'function' && bkBooksStart()) || '') + '"></label>' + (kind === 'supplier' ? '' : '<small class="hint" data-testid="pay_window">' + esc(bkPayWindowWords()) + '</small>')
+  );
+}
+/** true (and says why in the form) when the date field was cleared: a payment is never booked on a day nobody chose */
+function payDayMissing(node) {
+  if (payDay()) return false;
+  if (node) node.textContent = tx('Choose the date the money moved');
+  return true;
+}
 /**
  * ⭐⭐ THE ONE PLACE W1's TRIGGER LIVES (owner, 2026-10-08: W1 "nothing owed" fires ONLY when the payment carries an allocation — bills
  * chosen). The server asks the same question of the same body (lib/books.js duplicateWarnings: `allocating`), so what this returns
@@ -1264,12 +1254,12 @@ function payIntent(forRecord) {
         })
       : [];
   if (forRecord && shown && !rows.length) return { allocate: 'none' };
-  var allocation = { allocate: 'oldest_first' };
+  var o = { allocate: 'oldest_first' };
   if (rows.length)
-    allocation.allocations = rows.map(function (x) {
+    o.allocations = rows.map(function (x) {
       return { against_ref: x.against_ref, amount_minor: x.amount_minor };
     });
-  return allocation;
+  return o;
 }
 var payTimer = null;
 function payPreviewSoon(ms) {
@@ -1280,30 +1270,11 @@ function payPreviewSoon(ms) {
 function payChecksAsked() {
   return payDirection() === 'out' ? true : undefined;
 }
-/** say (or clear, with "") the line under the pay form's bills */
-function paySayWhy(words) {
-  var whyBox = document.getElementById('pay_why');
-  if (whyBox) whyBox.textContent = words;
-}
-/** the preview answered: keep it, the amount and the bills it names; a door that does not hold the party's list (the CRM record) learns the name from the server's own answer */
-function payPreviewKeep(reply, amountMinor) {
-  PAY.preview = reply;
-  PAY.ack = [];
-  PAY.amount = amountMinor;
-  payPreBills(reply);
-  if (!PAY.name && reply.party && reply.party.name) {
-    PAY.name = reply.party.name;
-    var node = document.getElementById('pay_title');
-    if (node) node.textContent = (PAY.kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name;
-  }
-  paySayWhy('');
-  payPaint();
-}
 /** the bills table, the line under it and the band all come from ONE read: /payments/preview (no write) */
 async function payPreview() {
   if (!PAY || PAY.done) return;
-  var amountMinor = bkMoneyRead('pay_amt');
-  if (!(amountMinor > 0)) {
+  var amt = bkMoneyRead('pay_amt');
+  if (!(amt > 0)) {
     PAY.preview = null;
     PAY.ack = [];
     payPaint();
@@ -1314,18 +1285,35 @@ async function payPreview() {
     return;
   }
   PAY.reading = true;
-  var sequence = ++PAY.seq,
-    payState = PAY;
+  var n = ++PAY.seq,
+    p = PAY;
   try {
-    var intent = payIntent(false),
+    var q = payIntent(false),
       reply = await api('booksPayPreview', {
-        body: { party_id: PAY.partyId, direction: payDirection(), amount_minor: amountMinor, currency: bkCur(), allocate: intent.allocate, checks: payChecksAsked() } /* W15-96: the bills' holds and tax-invoice flags ride with the bills */
+        body: { party_id: PAY.partyId, direction: payDirection(), amount_minor: amt, currency: bkCur(), allocate: q.allocate, checks: payChecksAsked() } /* W15-96: the bills' holds and tax-invoice flags ride with the bills */
       });
-    if (PAY === payState && sequence === PAY.seq) payPreviewKeep(reply, amountMinor);
+    if (PAY === p && n === PAY.seq) {
+      PAY.preview = reply;
+      PAY.ack = [];
+      PAY.amount = amt;
+      payPreBills(reply);
+      /* a door that does not hold the party's list (the CRM record) learns the name from the server's own answer */
+      if (!PAY.name && reply.party && reply.party.name) {
+        PAY.name = reply.party.name;
+        var node = document.getElementById('pay_title');
+        if (node) node.textContent = (PAY.kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name;
+      }
+      var w = document.getElementById('pay_why');
+      if (w) w.textContent = '';
+      payPaint();
+    }
   } catch (e) {
-    if (PAY === payState) paySayWhy(bkWhy(e, tx('Could not read the bills')));
+    if (PAY === p) {
+      var w2 = document.getElementById('pay_why');
+      if (w2) w2.textContent = bkWhy(e, tx('Could not read the bills'));
+    }
   }
-  if (PAY === payState) {
+  if (PAY === p) {
     PAY.reading = false;
     if (PAY.again) {
       PAY.again = false;
@@ -1384,62 +1372,59 @@ function payBandPaint(band, list) {
         '</button></div>';
   }
 }
-/** one bill row of the pay form's table: number (with dispute and flags), due, open, and the amount to apply */
-function payBillRowHTML(item, index) {
-  return (
-    '<tr data-testid="alloc-row-' +
-    index +
-    '"><td class="mono">' +
-    esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date)) +
-    (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx('In dispute') + '</span>' : '') +
-    bkBillFlags(item) +
-    '</td><td>' +
-    esc(bkDate(item.due_date)) +
-    '</td><td class="num">' +
-    (item.open_minor == null ? '<span class="sub" data-testid="alloc-hidden-' + index + '">' + esc(tx('hidden')) + '</span>' : esc(bkMoney(item.open_minor))) /* ⭐ RAIL-146n: the server sent cost_hidden — the bill's figure is not this login's to see; the cell says so, never ₹0 */ +
-    '</td>' +
-    '<td class="num">' +
-    bkMoneyInput({
-      id: 'alloc_' + index,
-      tid: 'alloc-' + index,
-      minor: item.apply_minor || null,
-      ph: '',
-      w: 'min(150px,30vw)',
-      on: 'payLeftPaint()',
-      extra: item.disputed ? 'disabled title="' + esc(tx('In dispute · settle it first')) + '"' : ''
-    }) +
-    '</td></tr>'
-  );
-}
-/** the pay form's bills table: the "oldest first" line and one row a bill, each amount editable */
-function payBillsHTML(rows) {
-  return (
-    '<div style="font-size:var(--fs-1);color:var(--grey)">' +
-    tx('Oldest bill first. Edit any amount') +
-    '</div>' +
-    '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
-    tx('Bill') +
-    '</th><th>' +
-    tx('Due') +
-    '</th><th class="num">' +
-    tx('Open') +
-    '</th><th class="num">' +
-    tx('Apply') +
-    '</th></tr></thead><tbody>' +
-    rows.map(payBillRowHTML).join('') +
-    '</tbody></table></div>'
-  );
-}
 /** paints the three things the preview decides: the bills table, the where-the-money-goes line, the band (and whether Record may be pressed) */
 function payPaint() {
-  var preview = PAY.preview,
-    rows = (preview && preview.proposal) || [],
+  var pv = PAY.preview,
+    rows = (pv && pv.proposal) || [],
     bills = document.getElementById('pay_bills'),
     band = document.getElementById('pay_band'),
     rec = document.querySelector('[data-testid="pay_record"]');
   var cheque = payMode() === 'cheque',
     hide = PAY.advice || cheque || !rows.length;
-  if (bills) bills.innerHTML = hide ? '' : payBillsHTML(rows);
+  if (bills)
+    bills.innerHTML = hide
+      ? ''
+      : '<div style="font-size:var(--fs-1);color:var(--grey)">' +
+        tx('Oldest bill first. Edit any amount') +
+        '</div>' +
+        '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
+        tx('Bill') +
+        '</th><th>' +
+        tx('Due') +
+        '</th><th class="num">' +
+        tx('Open') +
+        '</th><th class="num">' +
+        tx('Apply') +
+        '</th></tr></thead><tbody>' +
+        rows
+          .map(function (item, index) {
+            return (
+              '<tr data-testid="alloc-row-' +
+              index +
+              '"><td class="mono">' +
+              esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date)) +
+              (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx('In dispute') + '</span>' : '') +
+              bkBillFlags(item) +
+              '</td><td>' +
+              esc(bkDate(item.due_date)) +
+              '</td><td class="num">' +
+              (item.open_minor == null ? '<span class="sub" data-testid="alloc-hidden-' + index + '">' + esc(tx('hidden')) + '</span>' : esc(bkMoney(item.open_minor))) /* ⭐ RAIL-146n: the server sent cost_hidden — the bill's figure is not this login's to see; the cell says so, never ₹0 */ +
+              '</td>' +
+              '<td class="num">' +
+              bkMoneyInput({
+                id: 'alloc_' + index,
+                tid: 'alloc-' + index,
+                minor: item.apply_minor || null,
+                ph: '',
+                w: 'min(150px,30vw)',
+                on: 'payLeftPaint()',
+                extra: item.disputed ? 'disabled title="' + esc(tx('In dispute · settle it first')) + '"' : ''
+              }) +
+              '</td></tr>'
+            );
+          })
+          .join('') +
+        '</tbody></table></div>';
   payLeftPaint();
   var list = payOpenWarnings();
   if (band) payBandPaint(band, list);
@@ -1455,20 +1440,28 @@ function payAllocs() {
   });
 }
 /** F-20: what the money does to the bills it is set against: settles them, or (a part payment) pays part of them and says what is left open */
-function payAllocWords(list, used, n) {
-  var open = list.reduce(function (total, x) {
-    return total + (x.amount_minor > 0 && x.amount_minor < x.open_minor ? x.open_minor - x.amount_minor : 0);
-  }, 0);
-  if (!open) return txn('{amt} settles {count} bill', '{amt} settles {count} bills', n, { amt: bkMoney(used) });
-  return txn('{amt} part-pays {count} bill, {open} still open', '{amt} part-pays {count} bills, {open} still open', n, { amt: bkMoney(used), open: bkMoney(open) });
+function payAllocWords(sums) {
+  if (!sums.open) return txn('{amt} settles {count} bill', '{amt} settles {count} bills', sums.n, { amt: bkMoney(sums.used) });
+  return txn('{amt} part-pays {count} bill, {open} still open', '{amt} part-pays {count} bills, {open} still open', sums.n, { amt: bkMoney(sums.used), open: bkMoney(sums.open) });
+}
+/** MSC-019: the ONE reading of the allocation list the person typed → { used: the amounts applied, n: the bills they go to, open: what the part-paid bills still have open }; the words, the line under the table and the refusal all read this */
+function payAllocSums(list) {
+  var sums = { used: 0, n: 0, open: 0 };
+  list.forEach(function (alloc) {
+    if (!(alloc.amount_minor > 0)) return;
+    sums.used += alloc.amount_minor;
+    sums.n += 1;
+    if (alloc.amount_minor < alloc.open_minor) sums.open += alloc.open_minor - alloc.amount_minor;
+  });
+  return sums;
 }
 /** the line under the table — says where the money goes, and follows every edit */
 function payLeftPaint() {
   var box = document.getElementById('pay_left');
   if (!box) return;
-  var amountMinor = bkMoneyRead('pay_amt'),
-    preview = PAY.preview;
-  if (!(amountMinor > 0)) {
+  var amt = bkMoneyRead('pay_amt'),
+    pv = PAY.preview;
+  if (!(amt > 0)) {
     box.textContent = tx('Type the amount');
     box.style.color = 'var(--grey)';
     return;
@@ -1479,21 +1472,16 @@ function payLeftPaint() {
     return;
   }
   var list = payAllocs(),
-    used = list.reduce(function (total, x) {
-      return total + (x.amount_minor > 0 ? x.amount_minor : 0);
-    }, 0),
-    picked = list.filter(function (x) {
-      return x.amount_minor > 0;
-    }).length,
-    left = amountMinor - used, /* sum-ok: what is left of the typed amount after the bills picked: the form's own live sum, the server posts the allocation */
+    sums = payAllocSums(list),
+    left = amt - sums.used,
     parts = [];
-  if (picked) parts.push(payAllocWords(list, used, picked));
+  if (sums.n) parts.push(payAllocWords(sums));
   if (left > 0)
     parts.push(
       txf(PAY.kind === 'supplier' ? '{amt} stays with {name} as an advance' : '{amt} is kept as an advance from {name}', { amt: bkMoney(left), name: PAY.name })
     );
   if (left < 0) parts.push(txf('{amt} too much', { amt: bkMoney(Math.abs(left)) }));
-  box.textContent = parts.length ? parts.join(' · ') : (preview && preview.words) || '';
+  box.textContent = parts.length ? parts.join(' · ') : (pv && pv.words) || '';
   box.style.color = left < 0 ? 'var(--warn-2)' : 'var(--grey)';
 }
 /** Record (viaBand = true: the band's "Pay as advance", which is what acknowledges the warnings). One call; the outcome replaces the form.
@@ -1503,29 +1491,30 @@ function payRecord(viaBand) {
      in the form (pay_why), never a thrown error's text */
   if (!PAY || PAY.done || PAY.asking || PAY.writing) return; /* one question, one write: a press while either is up does nothing */
   var node = document.getElementById('pay_why'),
-    amountMinor = bkMoneyRead('pay_amt');
-  if (!(amountMinor > 0)) {
+    amt = bkMoneyRead('pay_amt');
+  if (!(amt > 0)) {
     if (node) node.textContent = tx('Type the amount');
     return;
   }
+  if (payDayMissing(node)) return;
   var open = payOpenWarnings();
   if (open.length && viaBand !== true) return; /* the band is up: only its own buttons record */
-  var refused = payRefusal(payAllocs(), amountMinor);
+  var refused = payRefusal(payAllocs(), amt);
   if (refused) {
     if (node) node.textContent = refused;
     return;
   }
-  var acknowledged =
+  var ack =
     viaBand === true
       ? open.map(function (item) {
           return item.code;
         })
       : PAY.ack;
-  if (viaBand === true) return payWrite(amountMinor, acknowledged, true);
+  if (viaBand === true) return payWrite(amt, ack, true);
   PAY.asking = true;
-  return payAsk(amountMinor).then(function (yes) {
+  return payAsk(amt).then(function (yes) {
     PAY.asking = false;
-    if (yes === true) return payWrite(amountMinor, acknowledged, false);
+    if (yes === true) return payWrite(amt, ack, false);
     if (node) node.textContent = yes === null ? tx('Nothing sent. This page cannot ask first.') : '';
   });
 }
@@ -1534,11 +1523,8 @@ function payRefusal(allocations, amount) {
   var bad = allocations.filter(function (x) {
     return x.amount_minor < 0 || !isFinite(x.amount_minor) || x.amount_minor > x.open_minor || (x.disputed && x.amount_minor > 0);
   })[0];
-  var used = allocations.reduce(function (total, x) {
-    return total + (x.amount_minor > 0 ? x.amount_minor : 0);
-  }, 0);
   if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('More than that bill has open');
-  if (used > amount) return tx('More applied than paid');
+  if (payAllocSums(allocations).used > amount) return tx('More applied than paid');
   return null;
 }
 /** W15-96: the bills this payment would settle that the auditor has put on hold — [{ no, by, note }] (the proposal rows' mark, the Day book's own); none when nothing is held */
@@ -1604,51 +1590,40 @@ function payAsk(amount) {
     );
   });
 }
-/** the body of the one payment write: who, which way, how much, how, the cheque fields when it is a cheque, and the bills it settles (as the preview proposed or the person edited them) */
-function payRecordBody(amount, acknowledged) {
-  var mode = payMode(),
-    intent = payIntent(true);
-  var body = {
-    party_id: PAY.partyId,
-    direction: payDirection(),
-    amount_minor: amount,
-    currency: bkCur(),
-    mode: mode,
-    reference: (document.getElementById('pay_ref') || {}).value || null,
-    received_at: bkToday(),
-    allocate: intent.allocate,
-    client_ref: PAY.ref,
-    cheque:
-      mode === 'cheque'
-        ? {
-            number: (document.getElementById('pay_chqno') || {}).value || null,
-            bank: (document.getElementById('pay_bank') || {}).value || null,
-            date: (document.getElementById('pay_chqdate') || {}).value || null
-          }
-        : null
-  };
-  if (intent.allocations) body.allocations = intent.allocations;
-  if (acknowledged.length) body.acknowledge = payAckList(acknowledged, PAY.preview && PAY.preview.warnings);
-  return body;
-}
-/** the write was refused: the server asked "Already paid?" (a warning the preview did not have) — nothing was written, the band takes its words; any other refusal is the line under the form */
-function payWriteFailed(w, e) {
-  if (e && e.status === 409 && e.data && e.data.warnings && e.data.warnings.length) {
-    PAY.preview = Object.assign({}, PAY.preview || {}, { warnings: e.data.warnings });
-    PAY.ack = [];
-    payPaint();
-    return;
-  }
-  var el = document.getElementById('pay_why');
-  if (el) el.textContent = w;
-}
 /** the ONE write: POST /payments through CBAction (busy · one call per press · the outcome painted in the form); PAY.writing holds a second press off while it is out */
+/** the day the money moved, as the person set it (today at first); a cleared date is refused in words by payRecord, never turned into today */
+function payDay() {
+  return ((document.getElementById('pay_date') || {}).value || '').trim();
+}
 function payWrite(amount, acknowledged, viaBand) {
   PAY.writing = true;
   return CBAction.run(
     document.querySelector('[data-testid="' + (viaBand === true ? 'pay_ack' : 'pay_record') + '"]'),
     async function () {
-      var reply = await api('booksPayRecord', { body: payRecordBody(amount, acknowledged) });
+      var mode = payMode(),
+        q = payIntent(true);
+      var body = {
+        party_id: PAY.partyId,
+        direction: payDirection(),
+        amount_minor: amount,
+        currency: bkCur(),
+        mode: mode,
+        reference: (document.getElementById('pay_ref') || {}).value || null,
+        received_at: payDay(),
+        allocate: q.allocate,
+        client_ref: PAY.ref,
+        cheque:
+          mode === 'cheque'
+            ? {
+                number: (document.getElementById('pay_chqno') || {}).value || null,
+                bank: (document.getElementById('pay_bank') || {}).value || null,
+                date: (document.getElementById('pay_chqdate') || {}).value || null
+              }
+            : null
+      };
+      if (q.allocations) body.allocations = q.allocations;
+      if (acknowledged.length) body.acknowledge = payAckList(acknowledged, PAY.preview && PAY.preview.warnings);
+      var reply = await api('booksPayRecord', { body: body });
       PAY.amount = amount;
       return reply;
     },
@@ -1656,7 +1631,17 @@ function payWrite(amount, acknowledged, viaBand) {
       key: 'pay',
       out: 'pay_why',
       failed: tx('Could not record it'),
-      onFail: payWriteFailed,
+      /* the server asked "Already paid?" (a warning the preview did not have): nothing was written — the band takes its words */
+      onFail: function (w, e) {
+        if (e && e.status === 409 && e.data && e.data.warnings && e.data.warnings.length) {
+          PAY.preview = Object.assign({}, PAY.preview || {}, { warnings: e.data.warnings });
+          PAY.ack = [];
+          payPaint();
+          return;
+        }
+        var el = document.getElementById('pay_why');
+        if (el) el.textContent = w;
+      },
       outcome: payOutcomePaint
     }
   ).finally(function () {
@@ -1667,83 +1652,66 @@ function payWrite(amount, acknowledged, viaBand) {
 function payHiddenNote(hidden) {
   return hidden ? '<p data-testid="pay_hidden" style="margin:0;color:var(--grey)">' + esc(tx('Amounts hidden')) + '</p>' : '';
 }
-/** ⭐ C3: a cheque counts on CLEARING — nothing to match yet; keep it with the cheque fields as typed, its steps are offered right in the outcome */
-function payChequeKeep(paymentId) {
-  var field = function (id) {
-    return (document.getElementById(id) || {}).value || null;
-  };
-  bkChequeKeep({
-    payment_id: paymentId,
-    party_id: PAY.partyId,
-    name: PAY.name,
-    amount_minor: PAY.amount,
-    cheque_no: field('pay_chqno'),
-    cheque_bank: field('pay_bank'),
-    cheque_date: field('pay_chqdate'),
-    status: 'received'
-  });
-}
-/** the outcome's second line: the balance the payment leaves and the entry it posted */
-function payBalanceHTML(outcome, outcomeAnswer) {
-  if (outcome.balance_minor == null) return '';
-  return (
-    '<p data-testid="pay_balance" style="margin:0;color:var(--grey)">' +
-    esc(txf('Balance: {bal}', { bal: bkOwes(outcome.balance_minor) })) +
-    (outcomeAnswer.posted && outcomeAnswer.posted.entry_no ? ' · <span class="mono">' + esc(outcomeAnswer.posted.entry_no) + '</span>' : '') +
-    '</p>'
-  );
-}
-/** the outcome's words: what happened, the bills settled, the balance, the cheque's steps, the advice slot */
-function payOutcomeHTML(outcomeAnswer, cheque) {
-  var outcome = outcomeAnswer.outcome || {},
-    bills = (outcome.settled || []).map(function (item) {
-      return item.bill_no || item.against_ref;
+/** the outcome IS the form's next state: what happened · what it means (the bills named, the balance) · Done */
+function payOutcomePaint(r) {
+  var node = document.getElementById('pay_body'),
+    pf = document.getElementById('pay_foot');
+  if (!node || !pf || !r || !r.payment) return;
+  PAY.done = true;
+  PAY.id = r.payment.payment_id;
+  var o = r.outcome || {},
+    bills = (o.settled || []).map(function (item) {
+      return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date);
     }),
+    cheque = r.payment.status === 'cheque_received',
     html = '';
+  if (cheque) {
+    /* ⭐ C3: a cheque counts on CLEARING — nothing to match yet; its steps are offered right here */
+    bkChequeKeep({
+      payment_id: PAY.id,
+      party_id: PAY.partyId,
+      name: PAY.name,
+      amount_minor: PAY.amount,
+      cheque_no: (document.getElementById('pay_chqno') || {}).value || null,
+      cheque_bank: (document.getElementById('pay_bank') || {}).value || null,
+      cheque_date: (document.getElementById('pay_chqdate') || {}).value || null,
+      status: 'received'
+    });
+  }
   html +=
-    '<p data-testid="pay_outcome" style="margin:0;font-weight:600">' + esc(outcome.words || (outcomeAnswer.payment.duplicate ? tx('Already recorded') : tx('Recorded'))) + '</p>' + payHiddenNote(outcomeAnswer.cost_hidden); /* ⭐ RAIL-146n: figures left out for a co-assist who may not see cost */
+    '<p data-testid="pay_outcome" style="margin:0;font-weight:600">' + esc(o.words || (r.payment.duplicate ? tx('Already recorded') : tx('Recorded'))) + '</p>' + payHiddenNote(r.cost_hidden); /* ⭐ RAIL-146n: figures left out for a co-assist who may not see cost */
   if (bills.length) html += '<p data-testid="pay_settled" style="margin:0">' + esc(txf('Settled: {bills}', { bills: bills.join(', ') })) + '</p>';
-  html += payBalanceHTML(outcome, outcomeAnswer);
+  if (o.balance_minor != null)
+    html +=
+      '<p data-testid="pay_balance" style="margin:0;color:var(--grey)">' +
+      esc(txf('Balance: {bal}', { bal: bkOwes(o.balance_minor) })) +
+      (r.posted && r.posted.entry_no ? ' · <span class="mono">' + esc(r.posted.entry_no) + '</span>' : '') +
+      '</p>';
   if (cheque)
     html +=
       '<div id="pay_chq_steps" data-testid="pay_chq_steps">' +
       bkChequeStepsHTML(BK.cheques[PAY.id]) +
       '</div><div id="chq_out" data-testid="chq_out" style="color:var(--warn-2);font-size:var(--fs-1)"></div>';
   /* M30: the advice line — "Advice sent to Tally Test ✓" / "Ravi Stores is not on ChitBridge — share the advice" — the unit, from the block the record answered (no second read) */
-  if (outcomeAnswer.advice) html += '<div id="pay_advice" data-testid="pay_advice"></div>';
-  return html;
-}
-/** the advice line under the outcome, mounted from the block the record answered */
-function payAdviceMount(outcomeAnswer) {
-  if (!outcomeAnswer.advice || typeof CBAdvice === 'undefined') return;
-  CBAdvice.mount(document.getElementById('pay_advice'), {
-    payment_id: PAY.id,
-    advice: outcomeAnswer.advice,
-    party: PAY.name,
-    context: { host: typeof ACCOUNTS_PAGE !== 'undefined' ? 'accounts' : 'crm' },
-    onDone: function (res) {
-      bkAdviceFlip(PAY.id, res, null);
-    }
-  });
-}
-/** the outcome IS the form's next state: what happened · what it means (the bills named, the balance) · Done */
-function payOutcomePaint(outcomeAnswer) {
-  var node = document.getElementById('pay_body'),
-    footNode = document.getElementById('pay_foot');
-  if (!node || !footNode || !outcomeAnswer || !outcomeAnswer.payment) return;
-  PAY.done = true;
-  PAY.id = outcomeAnswer.payment.payment_id;
-  var cheque = outcomeAnswer.payment.status === 'cheque_received';
-  if (cheque) payChequeKeep(PAY.id);
-  node.innerHTML = payOutcomeHTML(outcomeAnswer, cheque);
-  payAdviceMount(outcomeAnswer);
+  if (r.advice) html += '<div id="pay_advice" data-testid="pay_advice"></div>';
+  node.innerHTML = html;
+  if (r.advice && typeof CBAdvice !== 'undefined')
+    CBAdvice.mount(document.getElementById('pay_advice'), {
+      payment_id: PAY.id,
+      advice: r.advice,
+      party: PAY.name,
+      context: { host: typeof ACCOUNTS_PAGE !== 'undefined' ? 'accounts' : 'crm' },
+      onDone: function (res) {
+        bkAdviceFlip(PAY.id, res, null);
+      }
+    });
   if (PAY.offer) node.insertAdjacentHTML('beforeend', payDiscHTML(PAY.offer)); /* F4: the discount is the owner's next step, never automatic */
-  footNode.innerHTML = '<button data-cbsid="CMP004-B01"' + bkMountAttribute('CMP004') + ' class="pri" data-testid="pay_done" onclick="closeModal()">' + tx('Done') + '</button>';
-  booksAfterPay(outcomeAnswer);
+  pf.innerHTML = '<button data-cbsid="CMP004-B01"' + bkMountAttribute('CMP004') + ' class="pri" data-testid="pay_done" onclick="closeModal()">' + tx('Done') + '</button>';
+  booksAfterPay(r);
   if (PAY.after) PAY.after(); /* the statement, the dues chip and the record's header repaint now, behind the outcome */
 }
 /* after a payment is recorded: drop the stale statement, repaint the balance and chip from the answer */
-function booksAfterPay(answer) {
+function booksAfterPay(r) {
   var pid = PAY && PAY.partyId;
   if (PAY) {
     delete BK.stmt[PAY.partyId];
@@ -1751,10 +1719,10 @@ function booksAfterPay(answer) {
   }
   /* M30-1c: repaint LOCALLY from the answer - the balance the record just returned is the party's balance now (same sign as the dues read: + they owe you) */
   try {
-    var outcome = answer && answer.outcome;
-    if (pid && outcome && outcome.balance_minor != null) {
+    var o = r && r.outcome;
+    if (pid && o && o.balance_minor != null) {
       BK.dues = BK.dues || {};
-      BK.dues[pid] = Object.assign({}, BK.dues[pid], { balance_minor: outcome.balance_minor });
+      BK.dues[pid] = Object.assign({}, BK.dues[pid], { balance_minor: o.balance_minor });
     }
   } catch (failure) {
     bkQuiet('pay-balance', failure);
@@ -1845,9 +1813,18 @@ function bkTabMark(open) {
   var tabs = document.getElementById('bk_tabs');
   if (tabs) Array.prototype.forEach.call(tabs.children, function (el) { el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + open); });
 }
+/** THE one reader of the day the books start (api GET /periods books_start, kept by bkPeriodsLoad in BK.lk): undefined = not read yet · null = the books have no start · 'YYYY-MM-DD'. Every screen asks here (a source guard fails a second store or reader). */
+function bkBooksStart() {
+  return Object(BK.lk).booksStart;
+}
+/** the month key ('YYYY-MM') of the books' start, null when unread or none */
+function bkBooksStartMonth() {
+  var day = bkBooksStart();
+  return day ? String(day).slice(0, 7) : null;
+}
 /** does this view open on the books' start, so it waits once for its one read (bkPeriodsLoad)? PATTERN-A (W-51): the Day book, the P&L and the Ledgers (its "With activity" count asks the same window: a firm opening Ledgers first counted the opening-only equity ledger as moved) wait; an older api or a refused read opens them on the year's first day */
 function bkTabWaitsForBooksStart(tabName) {
-  return ['daybook', 'pl', 'ledgers'].indexOf(tabName) >= 0 && Object(BK.lk).booksStart === undefined;
+  return ['daybook', 'pl', 'ledgers'].indexOf(tabName) >= 0 && bkBooksStart() === undefined;
 }
 /* open one Ledger tab (day book, ledgers, trial balance and so on), telling a host page which tab opened */
 function bkTab(tabName, silent) {
@@ -2347,13 +2324,14 @@ function bkDvNext(entry, currency, asLines, noParty, mine) {
     entryNo +
     '">' +
     (asLines ? '' : '<div data-testid="db-gist-' + entryNo + '" style="color:var(--grey);font-size:var(--fs-1);padding:2px 0 4px">' + gist + '</div>') +
+    bkPostedByHTML(entry) /* R8-11: the opened entry says who made it (the one sentence), nothing for the owner's own */ +
     '<div style="' +
     grey +
     '">' +
     CBList.nextRow([esc(tx('Code')) + ' · ' + esc(tx('Ledger')), esc(tx('Debit')), esc(tx('Credit'))], [110, 110]) +
     '</div>' +
     bkDvJournalLines(entry, currency, noParty, mine) +
-    bkDvJournalTotal(entry, currency) +
+    bkDvJournalTotal(entry, currency) + bkBankLineHTML(entry) +
     '</div>'
   );
 }
@@ -2376,7 +2354,7 @@ function bkDvJournalTotal(entry, currency) {
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
 function bkDbPeriod(preset, custom) {
   var today = bkToday(), year = bkFyFrom(),
-    fy = [year, Object(BK.lk).booksStart || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
+    fy = [year, bkBooksStart() || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
   if (preset === 'today') return { preset: 'today', from: today, to: today };
   if (preset === 'month') return { preset: 'month', from: today.slice(0, 7) + '-01', to: today };
   if (preset === 'custom' && custom && custom.from && custom.to) return { preset: 'custom', from: custom.from, to: custom.to };
@@ -2532,10 +2510,6 @@ function bkDvHead() {
     slot: bkDvStepSlot(period, dayRange)
   };
 }
-/** the Day book rows to show: all, narrowed by the Ledger filter */
-function bkDvRowsShown(all) {
-  return window.CBDayView ? window.CBDayView.rows(all) : all; /* the Ledger filter of the View-as line (cap-daybook-view.js) */
-}
 /** the Evidence state of an entry (CBEvidence.stateOf, the chip's own): flag · none · nodoc · held; null when the server sent none */
 /** R8 (R5 #3): a purchase return the BAS netted off the claim (unsupported_input.returned_items, the server's) is listed with the purchases behind See them */
 function bkDvClaimReturn(e) {
@@ -2630,24 +2604,24 @@ function bkDvNeeds() {
     extra: function () { return !bkSeatChores().day ? [] : ((BK.dv && BK.dv.r && BK.dv.r.day_close) || []).map(function (item) { return { entry_no: 'close:' + item.counter + ':' + item.day, close: item }; }); }, /* a missed day close is a thing that needs you: Next steps onto it */
     quiet: function () {
       var quiet = BK.dv && BK.dv.r && BK.dv.r.quiet;
-      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file', '{count} entries have no file', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
+      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file or receipt', '{count} entries have no file or receipt', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
     },
     count: function () {
       var asks = BK.dv && BK.dv.r && BK.dv.r.needs;
       return typeof asks === 'number' ? asks : null; /* the api's one count (absent: nothing is drawn, never 0) */
     },
-    match: function (e) {
-      var st = bkDvEvState(e);
-      return !!((st && st.key === 'flag') || (BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open'));
+    match: function (entry) {
+      var held = bkDvEvState(entry);
+      return !!((held && held.key === 'flag') || (BK.mk && BK.mk.row(entry.entry_id) && BK.mk.row(entry.entry_id).class === 'open'));
     },
-    rank: function (e) {
-      return BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open' ? 2 : 1;
+    rank: function (entry) {
+      return BK.mk && BK.mk.row(entry.entry_id) && BK.mk.row(entry.entry_id).class === 'open' ? 2 : 1;
     },
-    onNext: function (e) {
-      if (e.close) { if (typeof navTo === 'function') navTo('counter'); return; }
-      var open = BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open';
-      if (open) BK.mk.sheet(e.entry_id, {});
-      else if (BK.ev) BK.ev.sheet(e, {});
+    onNext: function (entry) {
+      if (entry.close) { if (typeof navTo === 'function') navTo('counter'); return; }
+      var open = BK.mk && BK.mk.row(entry.entry_id) && BK.mk.row(entry.entry_id).class === 'open';
+      if (open) BK.mk.sheet(entry.entry_id, {});
+      else if (BK.ev) BK.ev.sheet(entry, {});
     }
   };
 }
@@ -2761,6 +2735,7 @@ function bkDvGroup(dayLib, currency) {
 function bkDvMount(el) {
   var dayView = BK.dv,
     currency = dayView.r.currency, dayLib = window.CBDayView,
+    filters = bkDvFilters(dayView.r.entries).concat(dayLib ? [dayLib.filter(dayView.r.entries)] : []), /* the Classification filter (cap-daybook-view.js) stands beside Kind, Tender, Counter, Person */
     cols = dayLib ? dayLib.tableCols(bkDvColumns(currency), currency) : bkDvColumns(currency),
     preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
   BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
@@ -2771,7 +2746,7 @@ function bkDvMount(el) {
     needs: bkDvNeeds(),
     t: tx,
     view: dayLib ? dayLib.view() : 'lines' /* the Table is the grid (wide default), Words/List/Accounts read as a line a record (Athi, 2026-10-02) */,
-    rows: () => bkDvRowsShown(dayView.r.entries || []),
+    rows: () => (dayLib ? dayLib.rows(dayView.r.entries || []) : dayView.r.entries || []), /* the paint mark that lets the classification strip follow (cap-daybook-view.js) */
     rowClass: (e) => (BK.mk && BK.mk.state().may ? BK.mk.rowClass(e.entry_id) : ''),
     id: (e) => e.entry_no,
     head: bkDvHead,
@@ -2787,7 +2762,7 @@ function bkDvMount(el) {
       return bkDvNextCell(e, currency, ctx); /* CMP062 S1: the chip on every posted entry in Lines too, so a no-source entry can take a receipt */
     },
     group: bkDvGroup(dayLib, currency),
-    filters: bkDvFilters(dayView.r.entries),
+    filters: filters,
     search: (e) => bkDvText(e, currency),
     searchHint: tx('Search party, bill, amount'),
     loadAll: { incomplete: bkDvIncomplete, run: bkDvLoadAll },
@@ -3244,7 +3219,7 @@ async function bkLtLoad() {
       answer = await api('booksStatement', { params: { id: selection.party } });
       BK.stmt[selection.party] = answer;
     } else {
-      var reads = await Promise.all([api('booksLedger', { params: { account: selection.code }, query: Object.assign({ limit: BK_PAGE }, bkRange('lg')) }), ctrl ? booksDuesLoad(true) : null]); /* 5-YEAR GROWTH: a page of the period, oldest first (its running balance runs from the opening); "Next" reads the following page */
+      var reads = await Promise.all([api('booksLedger', { params: { account: selection.code }, query: Object.assign({ limit: BK_PAGE }, bkRange('lg'), ctrl ? { parties_check: 1 } : {}) }), ctrl ? booksDuesLoad(true) : null]); /* MSC-002: a control account asks the server's own parties check (GET /ledger/:account?parties_check=1) */ /* 5-YEAR GROWTH: a page of the period, oldest first (its running balance runs from the opening); "Next" reads the following page */
       answer = reads[0];
       if (ctrl) bkLtTreePaint();
     }
@@ -3558,8 +3533,8 @@ function bkLgActions() {
 }
 /**
  * ⭐ THE ONE FIGURES LINE (2026-10-03: the closing was shown three times with changing signs): "Opening ₹x Cr · Closing ₹y Cr", or "Balance ₹x Cr" once when they are the same,
- * and for a control account "✓ parties agree". Every figure is the server's. The parties check reads the API's `parties_check` when it sends one; until it does the page makes the
- * one comparison it always made — the parties' balances (the one /dues read) against the ledger's closing (listed in the PR as an API field).
+ * and for a control account "✓ parties agree". Every figure is the server's. The parties check is the API's `parties_check` (asked with ?parties_check=1); when the server sends none the page says nothing
+ * about the parties: it never compares the two itself (MSC-002).
  */
 function bkLgFigs(ledgerReply, currency, selection) {
   var opening = Number(ledgerReply.opening_minor || 0),
@@ -3574,12 +3549,6 @@ function bkLgFigs(ledgerReply, currency, selection) {
       }).length;
     if (partiesCheck && typeof partiesCheck.agree === 'boolean')
       check = partiesCheck.agree ? { agree: true } : { agree: false, amount: Number(partiesCheck.amount_minor || 0), n: partiesCheck.entries != null ? Number(partiesCheck.entries) : none };
-    else {
-      var total = bkLtParties(selection.code).reduce(function (sum, item) {
-        return sum + Number(item.balance_minor || 0);
-      }, 0);
-      check = total === closing ? { agree: true } : { agree: false, amount: closing - total, n: none };
-    }
   }
   return { text: parts.join(' · ') + (check && check.agree ? ' · ' + tx('✓ parties agree') : ''), same: same, check: check };
 }
@@ -4110,7 +4079,7 @@ async function bkTB(body) {
         return bkTbRowHTML(row, reply, monthly ? null : comparison, currency, asOf, monthly ? bkTbMonthCells(row, reply, comparison, currency) : '');
       })
       .join('');
-    var ok = Number(reply.total_dr_minor) === Number(reply.total_cr_minor);
+    var ok = !!reply.balanced; /* DUP-A8: the server's own verdict (routes/books.js /trial-balance balanced), never a browser compare of the two totals */
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
       bkTbBarHTML(asOf, ok, bkShownAsAt(reply), currency) +
@@ -4572,9 +4541,9 @@ function bkBsNoYear(comparison) {
   var empty = !comparison.year || !!comparison.year.before_books;
   return { cls: empty ? ' bk-noyear' : '', css: empty ? '<style>.bk-noyear th:nth-child(4),.bk-noyear td:nth-child(4){display:none}</style>' : '' };
 }
-/** the server's own balanced verdict (routes/books.js balanced); the two totals compared only for an older reply */
+/** DUP-A9: the server's own balanced verdict (routes/books.js /balance-sheet balanced), never a compare in the browser */
 function bkBsBalanced(reply) {
-  return reply.balanced != null ? !!reply.balanced : Number(reply.total_assets_minor) === Number(reply.total_liab_equity_minor);
+  return !!reply.balanced;
 }
 /** the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
@@ -4641,6 +4610,10 @@ function bkSideHalf(item, who) {
 function bkDuesAdvance(p) {
   return bkDuesSide(p) === 'pay' && Number(p.balance_minor) > 0;
 }
+/** a customer who paid ahead (a minus balance on the customer side: the shop owes THEM) is not counted among those who owe and is never reminded (DUES-CREDIT-SIDE-1; the api's side_groups.cadv) */
+function bkDuesCustomerCredit(p) {
+  return bkDuesSide(p) === 'rcv' && Number(p.balance_minor) < 0;
+}
 function bkDuesSide(p) {
   if (p.side === 'supplier') return 'pay';
   if (p.side === 'customer') return 'rcv';
@@ -4659,7 +4632,8 @@ function bkDuesDueCell(p, currency) {
     esc(bkMoney(Math.abs(Number(p.balance_minor || 0)), currency)) +
     '</b>' +
     bkDuesForeign(p) +
-    (bkDuesAdvance(p) ? ' <span data-b="advance" style="color:var(--grey)">· ' + esc(tx('advance paid — they owe you')) + '</span>' : '')
+    (bkDuesAdvance(p) ? ' <span data-b="advance" style="color:var(--grey)">· ' + esc(tx('advance paid — they owe you')) + '</span>' : '') +
+    (bkDuesCustomerCredit(p) ? ' <span data-b="credit" style="color:var(--grey)">· ' + esc(tx('paid in advance — you owe them')) + '</span>' : '')
   );
 }
 /** the Dues grid's Oldest-due cell: the oldest due date with its age word, or a dash */
@@ -4727,7 +4701,7 @@ function bkDuesActs(party) {
     ')">' +
     esc(tx(bkDuesAdvance(party) ? 'Get back' : receivable && Number(party.balance_minor) < 0 ? 'Adjust' : receivable ? 'Receive' : 'Pay')) +
     '</button>' +
-    (receivable
+    (receivable && !bkDuesCustomerCredit(party)
       ? '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="dues-remind-' +
         id +
         '" onclick="event.stopPropagation();bkRemind(\'' +
@@ -4762,26 +4736,33 @@ async function bkRemindTarget(pid) {
   })[0];
   if (!bill) throw new Error('nothing open');
   bill = Object.assign({}, bill, { due_minor: dueOf(bill) });
-  var line = null,
-    acts = null;
+  var isChit = !/^ev:/i.test(String(bill.against_ref || '')); /* INV-new-1: a bill keyed in the books (ev:…) has no chit, so no chit read and no thread to read */
+  var chit = isChit ? await bkRemindChit(bill.against_ref) : { line: null, acts: null };
+  var reach = await bkRemindReach(pid);
+  return { chit_id: isChit ? bill.against_ref : '', line_id: chit.line, actions: chit.acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
+}
+/** the chit behind a bill: its actions and its first live line; a failed read says so once and the reminder goes without them */
+async function bkRemindChit(chitId) {
   try {
-    var chitReply = await api('chit', { params: { id: bill.against_ref } });
-    acts = chitReply && chitReply.actions;
+    var chitReply = await api('chit', { params: { id: chitId } });
     var liveLines = ((chitReply && chitReply.live_set) || []).filter(function (e) { return e && !e.removed && e.line_id; });
-    line = liveLines.length ? liveLines[0].line_id : null;
+    return { acts: chitReply && chitReply.actions, line: liveLines.length ? liveLines[0].line_id : null };
   } catch (failure) {
     bkFailedRead('bill-line', failure, tx("Could not read the bill's details, so the reminder goes without them."), {});
+    return { line: null, acts: null };
   }
-  /* can the reminder reach anyone? a party with no phone, no e-mail and not on the network is told the truth (null = not known: the old words stand) */
-  var reach = null;
+}
+/** can the reminder reach anyone? a party with no phone, no e-mail and not on the network is told the truth (null = not known: the old words stand) */
+async function bkRemindReach(pid) {
   try {
     var rec = await api('crmParty', { params: { id: pid } });
-    if (rec) reach = !!(rec.phone || rec.email || rec.on_chitbridge);
+    return rec ? !!(rec.phone || rec.email || rec.on_chitbridge) : null;
   } catch (failure) {
     bkFailedRead('remind-reach', failure, tx('Could not check whether they can be reached.'), {});
+    return null;
   }
-  return { chit_id: bill.against_ref, line_id: line, actions: acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
 }
+
 var bkRemindBtnId = null; /** FIN-171: the testid of the Remind button that opened the box; Esc and Close both come to bkRemindClose and put the focus back on it */
 function bkRemindClose() {
   closeModal();
@@ -4803,17 +4784,22 @@ function bkRemind(pid, btn) {
     { key: 'remind:' + pid, failed: tx('No open bill to remind about'), outcome: bkRemindOpen }
   );
 }
+/** the reminder's words: a bill with a number says "bill INV-0042", one without says "your bill of 13 Dec 2026" (never "bill Bill of …"); the due or was-due verb follows the day */
+function bkRemindWords(name, bill, currency, late) {
+  var number = bill.bill_no || (bill.against_ref && !cbIsRawId(bill.against_ref) ? bill.against_ref : '');
+  var what = number ? txf('bill {no}', { no: number }) : txf('your bill of {date}', { date: bkDate(bill.due_date) });
+  return txf(
+    late ? 'Hello {name}, a reminder: {what} for {amt} was due on {date}. Please pay when you can.' : 'Hello {name}, a reminder: {what} for {amt} is due on {date}. Please pay by then.',
+    { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: bkDate(bill.due_date) }
+  );
+}
 /* open the reminder thread for one bill with the reminder words already written */
 function bkRemindOpen(target) {
   var name = target.party || '';
   /* R73: a bill not yet late IS due, not WAS due — the day decides the sentence (bkToday: the shop's day, never UTC) */
   var late = !!(target.bill.due_date && target.bill.due_date < bkToday());
-  var text = txf(
-    late
-      ? 'Hello {name}, a reminder: bill {no} for {amt} was due on {date}. Please pay when you can.'
-      : 'Hello {name}, a reminder: bill {no} for {amt} is due on {date}. Please pay by then.',
-    { name: name, no: target.bill.bill_no || '', amt: bkMoney(target.bill.due_minor, target.currency), date: bkDate(target.bill.due_date) }
-  );  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+  var text = bkRemindWords(name, target.bill, target.currency, late);
+  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(4),
     pop: 'POP094',
@@ -4821,9 +4807,9 @@ function bkRemindOpen(target) {
     titleTestid: 'remind_title',
     body:
       '<div data-testid="remind_for" style="font-size:var(--fs-1);margin-bottom:8px">' +
-      esc((target.bill.bill_no || '') + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkDate(target.bill.due_date)) +
+      esc(bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date) + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkDate(target.bill.due_date)) +
       '</div>' +
-      '<div id="remind_thread" data-testid="remind_thread"></div>',
+      (target.chit_id ? '<div id="remind_thread" data-testid="remind_thread"></div>' : '<div data-testid="remind_nothread"><p>' + esc(tx('This bill has no message thread, so nothing can be sent from here. Ring them, or add a follow-up.')) + '</p><p class="sub" data-testid="remind_draft">' + esc(text) + '</p></div>'),
     footerHtml: '<button data-cbsid="CMP005-B01"' + bkMountAttribute('CMP005') + ' onclick="bkRemindClose()">' + tx('Close') + '</button>'
   });
   CBThread.mount('remind_thread', {
@@ -4995,7 +4981,7 @@ async function bkNeedDo(pid, ref, button) {
   else if (row.action === 'answer') bkNeedAnswer(row, button);
 }
 function bkBillTitle(row) {
-  return [row.bill_no || row.ref, row.date ? bkDate(row.date) : ''].filter(Boolean).join(' · ');
+  return [row.bill_no || (row.ref && !cbIsRawId(row.ref) ? row.ref : ''), row.date ? bkDate(row.date) : ''].filter(Boolean).join(' · ');
 }
 /** who holds a bill and since when, from the hold's own fields (mark.by_name, mark.at); says nothing about an attachment */
 function bkHeldBy(m) {
@@ -5082,7 +5068,7 @@ function bkPbTableHTML(pid, pbState, answer, currency) {
   var sortable = on !== 'needs';
   var spec = [
     { k: 'date', label: 'Date', w: 92, sort: sortable, ln: 1, cell: function (row) { return esc(bkDate(row.date)); } },
-    { k: 'bill', label: 'Bill', w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id }, 'bills-' + pid + '-' + index, true); } },
+    { k: 'bill', label: 'Bill', w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true); } },
     { k: 'status', label: on === 'needs' ? 'Why' : 'Status', w: 200, ln: 1, cell: function (row) { return bkBillStatus(row, on); } },
     { k: 'due', label: 'Due date', w: 104, sort: sortable, ln: 2, cell: function (row) { return row.no_terms && row.status !== 'paid' ? '<span data-b="no-due-date" style="color:var(--grey)">' + esc(tx('No due date')) + '</span>' : row.due_date ? esc(bkDate(row.due_date)) : '—'; } },
     { k: 'days', label: 'Days overdue', w: 96, r: true, sort: sortable, ln: 2, cell: function (row) { return row.status === 'paid' ? '—' : row.days_overdue == null ? (row.no_terms ? '—' : esc(tx('not due'))) : row.days_overdue === 0 ? esc(tx('due today')) : esc(String(row.days_overdue)); } },
@@ -5229,17 +5215,23 @@ function bkBillStatus(row, onTab) {
   if (parts.length > 1 && row.status === 'unpaid') parts.shift(); /* "Unpaid" is every open bill: said only when nothing else is */
   return '<span class="bk-st" style="display:inline-flex;gap:4px;flex-wrap:nowrap">' + parts.join(' ') + '</span>';
 }
-/** its next level (W15-108): an info strip (the age bands — each one a filter —, what has no due date, what is disputed) and then the bills as a real sub-table under its own header. The bands and every figure are the server's (GET /party/:id/bills); `list` = the CBList key that asked (R76: Collections is 'fin-collect'; the bills read repaints THAT list) */
-function bkDuesNext(party, currency, list) {
+/** the words under a Collections / Payables row, each from the server's row: no due date (aged from the bill date) · disputed · FIN-15b an advance not yet used against a bill (why the ages and the balance differ) */
+function bkDuesNotes(party, currency) {
   var follow = party.follow_up || null,
     money = function (value) {
       return esc(bkMoney(Math.abs(Number(value)), currency));
     };
-  var notes =
+  return (
     (follow && Number(follow.no_terms_minor)
       ? '<span data-b="no-due-date">' + esc(txf('{amt} has no due date — aged from the bill date', { amt: bkMoney(Number(follow.no_terms_minor), currency) })) + '</span>'
       : '') +
-    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx('Disputed')) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '');
+    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx('Disputed')) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '') +
+    (Number(party.advance_minor) > 0 ? '<span data-b="advance">' + esc(txf('{amt} paid in advance is not yet used against a bill', { amt: bkMoney(Number(party.advance_minor), currency) })) + '</span>' : '')
+  );
+}
+/** its next level (W15-108): an info strip (the age bands — each one a filter —, what has no due date, what is disputed) and then the bills as a real sub-table under its own header. The bands and every figure are the server's (GET /party/:id/bills); `list` = the CBList key that asked (R76: Collections is 'fin-collect'; the bills read repaints THAT list) */
+function bkDuesNext(party, currency, list) {
+  var notes = bkDuesNotes(party, currency);
   return (
     '<div data-testid="dues-next-' + esc(party.party_id) + '">' +
     (notes ? '<div class="cbl-nstrip" data-b="dues-notes">' + notes + '</div>' : '') +
@@ -5303,28 +5295,35 @@ function bkDuesNeeds() {
     }
   };
 }
+/** the server's whole-set head for one Dues group (GET /dues side_groups { rcv, adv, pay } → { count, total_minor }), or null: an older api, or a seat the figures are hidden from */
+function bkDuesServerHead(key) {
+  var heads = BK.duesRaw && BK.duesRaw.side_groups, head = heads && heads[key];
+  if (heads && !('cadv' in heads)) return null; /* an older api: its To collect head still holds the customers paid ahead, so no server head is believed and the page's own rows say it (DUES-CREDIT-SIDE-1) */
+  return head && typeof head.count === 'number' && typeof head.total_minor === 'number' ? head : null;
+}
+/** DUES-CREDIT-SIDE-1: the heads are To collect and Customers paid ahead, and the big figure the shop knew (the debtors' control, the trial balance) is their NET: when a customer has paid ahead the page says all three, from the server's whole-set heads (never added here), so no number stands unexplained */
+function bkDuesNetLine(reply, currency) {
+  var heads = reply && reply.side_groups, paid = heads && heads.cadv, owed = heads && heads.rcv;
+  if (!paid || !owed || !paid.count || typeof reply.total_minor !== 'number') return '';
+  return txf('To collect {owed} · Customers paid ahead {paid} · net, what customers owe you: {net}', { owed: bkMoney(owed.total_minor, currency), paid: bkMoney(Math.abs(paid.total_minor), currency), net: bkMoney(reply.total_minor, currency) });
+}
 /** They owe you / You owe: one head each, the customers first, with the party count and the net beside it */
 function bkDuesGroup(currency) {
   return {
     default: 'side',
-    order: ['rcv', 'adv', 'pay'],
+    order: ['rcv', 'cadv', 'adv', 'pay'],
     by: function (p) {
       if (bkDuesAdvance(p)) return [tx('Advance paid'), 'adv'];
+      if (bkDuesCustomerCredit(p)) return [tx('Customers paid ahead'), 'cadv'];
       var s = bkDuesSide(p);
       return [tx(s === 'rcv' ? 'To collect' : 'To pay'), s];
     },
-    /* the group line: how many parties, and what they owe in all */
-    fig: function (rows) {
-      return (
-        txn('{count} party', '{count} parties', rows.length) +
-        ' · ' +
-        bkOwes(
-          rows.reduce(function (total, item) {
-            return total + Number(item.balance_minor || 0);
-          }, 0),
-          currency
-        )
-      );
+    /* the group line: how many parties, and what they owe in all — the server's whole-set head (side_groups); a narrowed list says "n of m parties" and no money */
+    fig: function (rows, mode, key) {
+      var head = bkDuesServerHead(key);
+      if (head && rows.length !== head.count) return txf('{n} of {m} parties', { n: rows.length, m: head.count });
+      if (head) return txn('{count} party', '{count} parties', head.count) + ' · ' + bkOwes(head.total_minor, currency);
+      return txn('{count} party', '{count} parties', rows.length) + ' · ' + bkOwes(rows.reduce(function (total, item) { return total + Number(item.balance_minor || 0); }, 0), currency); /* an older api sends no side_groups: the page's own sum, as before */
     },
     headTid: function (k) {
       return 'dues-side-' + k;
@@ -5437,8 +5436,10 @@ async function bkDues(body, onlySide) {
       },
       empty: { title: tx(bkDuesEmptyWord(onlySide)) }
     }); bkDuesPatternBox(onlySide, body, reply);
+    var netLine = onlySide === 'pay' ? '' : bkDuesNetLine(reply, currency), netHost = document.getElementById('bkl_dues');
+    if (netLine && netHost) netHost.insertAdjacentHTML('beforebegin', '<div data-testid="dues-net" class="muted" style="padding:4px 12px">' + esc(netLine) + '</div>');
   } catch (failure) {
-    body.innerHTML = bkErr(failure);
+    body.innerHTML = scrErr(failure, tx('what parties owe')); /* the ONE failure card: the api's code and words, never a private sentence */
   }
 }
 /**
@@ -5485,20 +5486,17 @@ function bkFyPrev(fy) {
 }
 /** the year and month a day falls in — the server's own row first (GET /periods start_date…end_date), the shop's year start when the month has no row yet */
 function bkPeriodOfDay(dayKey, lockState) {
-  var text = Object.keys((lockState && lockState.info) || {}).filter(function (item) {
-    var x = lockState.info[item];
-    return x.start_date && x.end_date && String(x.start_date).slice(0, 10) <= dayKey && dayKey <= String(x.end_date).slice(0, 10) && Number(x.period) >= 1;
-  })[0];
-  if (text) return { fy: text.split('|')[0], p: Number(text.split('|')[1]) };
+  var held = bkPeriodHolding(Object.values((lockState && lockState.info) || {}), dayKey); /* DUP-7: the one "which month holds this day" */
+  if (held) return { fy: String(held.fiscal_year), p: Number(held.period) };
   var startMonth = bkYearStart(),
     month = Number(dayKey.slice(5, 7)),
-    y = month >= startMonth ? Number(dayKey.slice(0, 4)) : Number(dayKey.slice(0, 4)) - 1;
-  return { fy: bkFyName(y), p: ((month - startMonth + 12) % 12) + 1 };
+    firstYear = month >= startMonth ? Number(dayKey.slice(0, 4)) : Number(dayKey.slice(0, 4)) - 1;
+  return { fy: bkFyName(firstYear), p: ((month - startMonth + 12) % 12) + 1 };
 }
 /** "This FY (Jul–Jun)" / "Whole year (Jul–Jun)" — the word with the shop's own months, ONE catalogue sentence (CX2) */
-function bkFyWord(w) {
-  var m = bkMonths();
-  return txf((w || 'This FY') + ' ({a}–{b})', { a: tx(m[0]), b: tx(m[11]) });
+function bkFyWord(word) {
+  var months = bkMonths();
+  return txf((word || 'This FY') + ' ({a}–{b})', { a: tx(months[0]), b: tx(months[11]) });
 }
 /** the period's status is a server enum — it becomes a word through CBLockWords.stateWord (ONE word per state, E13), never shown raw */
 /** W15-71: the seat that only READS the client's books (an auditor under a grant): every write control is left out, not greyed; the server refuses the writes too */

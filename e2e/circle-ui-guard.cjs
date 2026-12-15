@@ -8,13 +8,13 @@ const fs = require('fs'), path = require('path');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', file), 'utf8');
 let bad = 0;
 const check = (name, ok) => { console.log((ok ? 'ok   ' : 'FAIL ') + name); if (!ok) bad++; };
-const shell = read('shell.js'), home = read('home2.js'), fx = read('cap-fx.js');
+const shell = read('shell.js'), home = read('home2.js'), first = read('home2-first.js'), fx = read('cap-fx.js'); /* the Start here card is drawn by home2-first.js (firstRunHTML moved there, HOME-AFTER-SIGNIN-1) */
 const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const hint = (shell.match(/\.cbsh-hint\{[^}]*\}/) || [''])[0];
 check('W-40 the not-ready chip has no ellipsis and does not shrink', hint && !/text-overflow:ellipsis/.test(hint) && /flex:none/.test(hint));
 check('W-48 no fixed rate example in the Add-rate form', !/placeholder="83\.25"/.test(fx) && /function fxExample\(/.test(fx));
 check('W-61 not-ready cards sit behind one Coming soon line (home2 paintSoon + .ix-soon-item)', /function paintSoon\(/.test(home) && /ix-soon-item/.test(index));
-check('W-61 Start here carries one primary Next', /df-next/.test(home) && /\.df-next\{/.test(index));
+check('W-61 Start here carries one primary Next', /df-next/.test(first) && /\.df-next\{/.test(index));
 check('spacing: the shell has the one gap scale --sh-sp-1..6 and index.html the --sp scale', /--sh-sp-6:var\(--sp-6,32px\)/.test(shell) && /--sp-6:32px/.test(index));
 check('spacing: the not-ready chip margin is a step of the scale', /\.cbsh-hint\{display:inline-block;margin-left:var\(--sh-sp-2\)/.test(shell));
 const sides = read('sides.js');

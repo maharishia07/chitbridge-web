@@ -91,7 +91,7 @@ jobs:
       - name: Firm-connect web 1138 (UX-215/216/220; every mutant must be killed)
         run: node tests/firm-connect-web.test.cjs --mutants
       - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
-        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs
+        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
       - name: AU R6 quarter sign-off P2-7/8/13 (BAS opens on the overdue quarter, Checked names its quarter, one line reading for every seat)
@@ -100,8 +100,14 @@ jobs:
         run: node tests/misfix-1121-web.test.cjs
       - name: PATTERN-A (W-15) the Bank sign-off grid leaves out the months before the books start
         run: node tests/books-start-bank-grid.test.cjs
+      - name: MSC-028 the Bank side reads the day the books start in one place
+        run: node tests/msc028-books-start-one-reader.test.cjs
+      - name: BANK-UNDO-1 a reversal needs a reason the person typed
+        run: node tests/bank-undo-1-reverse-needs-reason.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
+      - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
+        run: node tests/books-dup-1211.test.cjs
       - name: PRINT guard (a print page holds no money threshold and asks the pack for the buyer identity)
         run: node tests/print-no-threshold.test.cjs
       - name: "SCREEN = API (Athi 11 Dec) the screen figure reader and its join to the api figures - equal ok, a planted line-sum or profit = sales is a SCREEN-DIFF, an unknown figure is listed"
@@ -112,6 +118,8 @@ jobs:
         run: node tests/test-files-parse.test.cjs
       - name: ACC-512 pattern (a confirm hands its dialog's values to onOk, read before the dialog goes; source guard)
         run: node tests/confirm-values-before-close.test.cjs
+      - name: ACC-509 bank home and statement header (month words, level chart labels, Focus corner, one trail, Right account in More)
+        run: node tests/acc509-bank-home-screen.test.cjs
       - name: 1206 repaired test - bank card-sales ask
         if: ${{ !cancelled() }}
         run: node e2e/bank-card-sales-ask.test.cjs
@@ -220,11 +228,14 @@ jobs:
           node e2e/bankr7-asat.test.cjs
           node e2e/outside-state.test.cjs
           node e2e/network-browse-failed.test.cjs
+          node e2e/screrr-screen-fallback.test.cjs
+          node e2e/pe-return-period-unknown.test.cjs
           node e2e/cap-network-theme.test.cjs
           node e2e/lab-pages-static.test.cjs
           node e2e/ctr-212-recheck-setup.cjs
           node e2e/dues-ageing-one-answer.test.cjs
           node e2e/return-box-more-sum.test.cjs
+          node e2e/return-closed-card.test.cjs
           node e2e/crm-both-sides-halves.test.cjs
           node e2e/reviews5-csv-overnote.test.cjs
           node e2e/reviews6-books-money.test.cjs
@@ -444,6 +455,8 @@ jobs:
           node e2e/ui-dialog-widen.test.cjs
           node e2e/shell-identity.test.cjs
           node e2e/ui-codes.test.cjs
+          node e2e/cause-j-readers.test.cjs
+          node e2e/host-go-hook.test.cjs
           node e2e/ui-codes-tasks.test.cjs
           node e2e/ui-codes-listctl-dispute.test.cjs
           node e2e/ui-codes-offer-lab.test.cjs
@@ -480,6 +493,7 @@ jobs:
           node e2e/g1-tax-registration.test.cjs
           node e2e/g1-catalogue-tax-fields.test.cjs
           node e2e/g1-accounts-tax-ledgers.test.cjs
+          node e2e/w3-01-register-keeps-typing.test.cjs
           node e2e/walks-register-email-code.test.cjs
           node e2e/walks-bell-popup-inside.test.cjs
           node e2e/walks-sides-count.test.cjs
@@ -542,6 +556,12 @@ jobs:
           node e2e/tx-key.test.cjs
           node e2e/unwrap-siblings.test.cjs
           node e2e/list-cut-not-paged.test.cjs
+          node e2e/paged-circle-reads.test.cjs
+          node e2e/mis-tax-ledger-paged.test.cjs
+          node e2e/paged-tasks-bell-reads.test.cjs
+          node e2e/price-sign-neutral.test.cjs
+          node e2e/fin-denied-sentence.test.cjs
+          node e2e/dues-credit-side.test.cjs
           node e2e/list-figure-whole.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
@@ -631,6 +651,9 @@ jobs:
           node tests/daybook-journal-total.test.cjs
           node tests/aw07-accounts-door.test.cjs
           node tests/aw06-first-steps-ready.test.cjs
+          node tests/home1-first-waits-for-reads.test.cjs
+          node tests/home-card-stale-mount.test.cjs
+          node tests/me-failed-per-login-1215.test.cjs
           node tests/circle-small-1210.test.cjs
           node tests/ui-copy-inline.test.cjs
           node tests/aw17-need-rules.test.cjs
@@ -772,6 +795,7 @@ jobs:
             tests/acc486-party-find-best.test.cjs \
             tests/accfix-1121-yearclose.test.cjs \
             tests/accw2-disabled-close.test.cjs \
+            tests/acting-marks-write.test.cjs \
             tests/actions-queue-every-page-1203.test.cjs \
             tests/add-staff-label-line.test.cjs \
             tests/ae-f03-setup-asks.test.cjs \
@@ -802,6 +826,7 @@ jobs:
             tests/bs-compare-dropdown.test.cjs \
             tests/bs-prev-today.test.cjs \
             tests/cap-definitions-words.test.cjs \
+            tests/cap-mark-ep-lexical.test.cjs \
             tests/cap-quotes-rounds.test.cjs \
             tests/catalogue-import-rejects.test.cjs \
             tests/catalogue-mine-follows-pages.test.cjs \
@@ -835,6 +860,7 @@ jobs:
             tests/fw44-switcher-name-1130.test.cjs \
             tests/fw46-guide-grey-1130.test.cjs \
             tests/g3-figure-basis.test.cjs \
+            tests/helpers-generator.test.cjs \
             tests/home-assign-popup.test.cjs \
             tests/home-bits-1129.test.cjs \
             tests/home-phone-bar.test.cjs \
@@ -866,6 +892,8 @@ jobs:
             tests/period-pick-quarters.test.cjs \
             tests/pr-ready.test.cjs \
             tests/r6bank-account-chip-signed.test.cjs \
+            tests/r8-04-day-book-opened-entry-names-line.test.cjs \
+            tests/r8-01-sheet-unsigned-open-line.test.cjs \
             tests/r8-06-made-by-one-sentence.test.cjs \
             tests/r8-10-ledger-line-entry-no.test.cjs \
             tests/r8-11-door-made-by.test.cjs \
@@ -888,6 +916,16 @@ jobs:
             tests/rw3ux-1130.test.cjs \
             tests/screens-fit-1130.test.cjs \
             tests/script-tag-globals.test.cjs \
+            tests/msc-001-dues-group-head.test.cjs \
+            tests/msc-002-parties-check.test.cjs \
+            tests/msc-013-crm-late-count.test.cjs \
+            tests/msc-019-pay-alloc-one-reading.test.cjs \
+            tests/msc011-015-money-reads.test.cjs \
+            tests/msc003-rcm-still.test.cjs \
+            tests/msc005-006-bank-keys.test.cjs \
+            tests/msc007-030-recon-totals.test.cjs \
+            tests/bank-pick-party-1214.test.cjs \
+            tests/gst-left-out-in5.test.cjs \
             tests/sec-117-auditor-source-link.test.cjs \
             tests/sec-200-no-personal-email.test.cjs \
             tests/set87-registered-on-form.test.cjs \
@@ -912,9 +950,16 @@ jobs:
             tests/work-queue.test.cjs \
             e2e/bank-before-books-start.test.cjs \
             e2e/bank-opening-offer.test.cjs \
+            e2e/r811-opened-entry-made-by.test.cjs \
             e2e/bank-sure-match.test.cjs \
+            e2e/bank-keep-on-account-1214.test.cjs \
+            e2e/bank-same-again-1215.test.cjs \
+            e2e/bank-known-party-1215.test.cjs \
             e2e/bank-tax-kind-list.test.cjs \
             e2e/bb-p1-2-propose.test.cjs \
+            e2e/acc447-screen.test.cjs \
+            e2e/acc447b-waiting.test.cjs \
+            e2e/acc527-step-names.test.cjs \
             e2e/books-start-dialog-removed.test.cjs \
             e2e/circle-ui-guard.cjs \
             e2e/guard-xss-handler-payloads.cjs \

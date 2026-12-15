@@ -29,10 +29,12 @@ ok(todayAt('2026-11-21T22:00:00Z', 'Asia/Kolkata') === '2026-11-22', 'UTC+5:30 b
 ok(DAY.test(todayAt('2026-11-21T22:00:00Z', 'Asia/Kolkata')) && DAY.test(todayAt('2026-11-21T20:00:00Z', 'Australia/Brisbane')), 'both are a bare day');
 ok(DAY.test(todayAt('2026-11-21T20:00:00Z', 'Not/AZone')), 'an unknown zone falls back to the browser day, still a bare day');
 
-/* the pay body: received_at is bkToday(), never toISOString */
+/* the pay body: received_at is the day in the form's date field (it starts at bkToday()), never toISOString */
 const src = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-books.js'), 'utf8');
-const pay = src.slice(src.indexOf('function payRecordBody('), src.indexOf('function payRecordBody(') + 1800);
-ok(/received_at: bkToday\(\)/.test(pay) && !/received_at: new Date/.test(pay), 'payWrite sends received_at: bkToday()');
+const pay = src.slice(src.indexOf('function payWrite('), src.indexOf('function payWrite(') + 1800);
+const dayFn = src.slice(src.indexOf('function payDay('), src.indexOf('function payDay(') + 300);
+ok(/received_at: payDay\(\)/.test(pay) && !/received_at: new Date/.test(pay) && /pay_date/.test(dayFn) && !/toISOString/.test(dayFn), 'payWrite sends received_at: payDay(), the day in the date field (a bare day)');
+ok(/id="pay_date"[^>]*type="date"[^>]*value="' \+ esc\(bkToday\(\)\)/.test(src), 'the Receive form starts the date at bkToday()');
 
 /* the stand-in refuses a timestamp like the real api */
 const iso = books.dayRefusal('received_at', new Date().toISOString());

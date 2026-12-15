@@ -13,7 +13,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html
 const taxSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-country-tax.js'), 'utf8');
 const fn = (src, head) => { const i = src.indexOf(head); assert.ok(i >= 0, head + ' not found'); let d = 0; const j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
 const SETUP_AU = { done: false, tax: { registered: null }, asks: [{ key: 'period', label: 'BAS period' }, { key: 'basis', label: 'How GST is reported' }], asked: {} };
-const HEADS = ['function countryRead(', 'function setupItems(', 'function itemsFromMissing(', 'function switchButtonHTML(', 'function setupItemHTML(', 'function stepsHTML(', 'function offCard(', 'function offCardChecked(', 'function switchOnRun(', 'function switchFailed('];
+const HEADS = ['function countryRead(', 'function setupItems(', 'function itemsFromMissing(', 'function switchButtonHTML(', 'function setupItemHTML(', 'function stepsHTML(', 'function offCard(', 'function setupPendingNow(', 'function offCardChecked(', 'function switchOnRun(', 'function switchFailed('];
 function page(src, answer) {
   const painted = { html: '' }, toasts = [], seen = { run: null, starts: 0, asked: 0 }, node = {};
   const ctx = vm.createContext({
@@ -59,6 +59,25 @@ const steps = (p) => /data-testid="acc-steps"/.test(p.painted.html);
     await p.seen.run.failed({ status: 422, data: { code: 'COUNTRY_SETUP_PENDING', message: 'm', missing: [{ label: 'tax registration' }, { label: 'bas period' }] } });
     assert.ok(steps(p)); assert.ok(/Tax registration/.test(p.painted.html) && /Bas period/.test(p.painted.html)); assert.strictEqual(p.toasts.length, 0);
   });
+  /* SWITCH-ON-SILENT-1 (14 Dec 2026): sign-up stamps Country setup DONE (SET-38) while tax registration is still unanswered, so the page read done:true, drew the live button, and the switch's
+     422 COUNTRY_SETUP_PENDING (with its list) was answered with the SAME plain card again: nothing said. The refusal outranks the done mark; with no list its sentence and the Country setup button show. */
+  const SIGNED_UP = { done: true, tax: { registered: null }, asks: SETUP_AU.asks, asked: {} };
+  const SAID = 'Answer these before the books switch on: tax registration, bas period, how gst is reported. Open Country setup.';
+  await ok('SWITCH-ON-SILENT-1 a new shop (setup stamped done, tax unanswered): Switch on is refused WITH its list: the checklist is drawn, not the plain card again', async () => {
+    const p = page(html, SIGNED_UP); await vm.runInContext('offCardChecked()', p.ctx); assert.ok(!steps(p), 'the page offers the switch first'); p.node.onclick();
+    await p.seen.run.failed({ status: 422, message: SAID, data: { code: 'COUNTRY_SETUP_PENDING', message: SAID, missing: [{ label: 'tax registration' }, { label: 'bas period' }, { label: 'how gst is reported' }] } });
+    assert.ok(steps(p), 'silent: the plain card came back'); assert.ok(/Tax registration/.test(p.painted.html) && /Bas period/.test(p.painted.html) && /How gst is reported/.test(p.painted.html));
+    assert.ok(/Open Country setup/.test(p.painted.html) && /id="switchOn" disabled/.test(p.painted.html)); assert.strictEqual(p.toasts.length, 0);
+  });
+  await ok('SWITCH-ON-SILENT-1 the refusal carries NO list: the server\'s own sentence and the Country setup button are shown, never silence', async () => {
+    const p = page(html, SIGNED_UP); await vm.runInContext('offCardChecked()', p.ctx); p.node.onclick();
+    await p.seen.run.failed({ status: 422, message: SAID, data: { code: 'COUNTRY_SETUP_PENDING', message: SAID } });
+    assert.ok(steps(p), 'silent: the plain card came back'); assert.ok(p.painted.html.includes(SAID), 'the server sentence is shown'); assert.ok(/data-testid="acc-country-setup"/.test(p.painted.html));
+  });
+  await ok('SWITCH-ON-SILENT-1 a read that failed AND a refusal with no list: still the sentence and the button', async () => {
+    const p = page(html, new Error('x')); vm.runInContext('offCard({})', p.ctx); p.node.onclick();
+    await p.seen.run.failed({ status: 422, data: { code: 'COUNTRY_SETUP_PENDING' } }); assert.ok(steps(p)); assert.ok(/data-testid="acc-country-setup"/.test(p.painted.html));
+  });
   await ok('any other failure is still the toast', async () => {
     const p = page(html, {}); vm.runInContext('offCard({})', p.ctx); p.node.onclick();
     await p.seen.run.failed({ status: 500, data: {} }); assert.strictEqual(p.toasts.length, 1); assert.ok(!steps(p));
@@ -78,7 +97,7 @@ const steps = (p) => /data-testid="acc-steps"/.test(p.painted.html);
     assert.ok(!/if \(switchOn\) switchOn\.onclick = \(\) => offCardChecked\(undefined, true\)/.test(html.replace('offCardChecked(undefined, true); /* ask', 'offCard(); /* ask')));
   });
   await ok('MUTATION: no up-front read (the answer ignored) → no checklist, so the checks above go red', async () => {
-    const p = page(html.replace('pending = answer ? answer.done === false :', 'pending = false ? answer.done === false :'), SETUP_AU); await vm.runInContext('offCardChecked()', p.ctx); assert.ok(!steps(p));
+    const p = page(html.replace('return !!answer && answer.done === false;', 'return false;'), SETUP_AU); await vm.runInContext('offCardChecked()', p.ctx); assert.ok(!steps(p));
   });
   console.log(checks.length + ' checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
 })();

@@ -97,6 +97,7 @@ function frPaintRail(node) {
       '</h2><p>' +
       esc(tx('Read from the rail. Check in the offline tool before filing.')) +
       '</p>' +
+      '<div id="fr_left" data-testid="fr-left-out"></div>' + /* IN-new-5: the server's left-out warning, above the month, the figures and both downloads */
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600">' +
       esc(tx('Month')) +
       '<select data-cbsid="FIN007-S01" class="inp" id="fr_month" data-testid="fr-month" onchange="frShow()">' +
@@ -234,6 +235,11 @@ function frViewHTML(reply) {
     '<p class="hint" data-testid="fr-view-note">' + esc(txf('A preview from your bills of the month, credit used in this order: {order}. Nothing is posted; the tax close opens when the month has ended.', { order: [heads[2], heads[0], heads[1]].map(function (h) { return h.name; }).join(', ') })) + '</p>'
   );
 }
+/** the server's left-out warning for the answer in hand, above everything else on the screen (tax-left-out.js; nothing is counted here; none in the answer = none drawn) */
+function frLeftOut(reply) {
+  var slot = document.getElementById('fr_left');
+  if (slot) slot.innerHTML = taxLeftOutHtml(taxLeftOutOf(reply));
+}
 /** the month chosen, on screen: the server's GSTR-3B read, painted by frViewHTML (a late answer for another month is dropped) */
 async function frShow() {
   var select = document.getElementById('fr_month'),
@@ -246,8 +252,10 @@ async function frShow() {
     var reply = await api('taxGstr', { query: { month: month, form: 'gstr3b' } });
     if (seen !== RETURNS_TAB.viewGen) return;
     box.innerHTML = frViewHTML(reply);
+    frLeftOut(reply);
   } catch (e) {
     if (seen !== RETURNS_TAB.viewGen) return;
+    frLeftOut(null);
     box.innerHTML = '<div data-testid="fr-view-failed">' + scrErr(e && e.code ? e : { message: tx('Could not read this month.') }, tx('this month'), 'frShow()') + '</div>'; /* DW-01b: a refusal (422 GSTR_REFUSED: no GSTIN, not India, composition) is painted by the ONE error card with the api's sentence, next step and code (data-cb-error-code), never our own words over it */
   }
 }
@@ -330,7 +338,7 @@ function frGet(form, btn) {
   return CBAction.run(
     btn,
     function () {
-      return gstrDownload(month, form, function (reply) { cb = reply && reply._cb; });
+      return gstrDownload(month, form, function (reply) { cb = reply && reply._cb; if (cb && cb.typed_not_in_return) frLeftOut(reply); });
     },
     {
       key: 'fr-' + form,

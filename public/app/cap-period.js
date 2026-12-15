@@ -570,13 +570,13 @@ function peGstStillMinor(answer) {
 function peGstStillTotal(answer) {
   return typeof answer.still_to_pay_total_minor === 'number' ? answer.still_to_pay_total_minor : answer.pay_total_minor || 0;
 }
-/** ACC-336: the reverse-charge amount to prefill per head. The server sends no per-head still for reverse charge, only still_to_pay_total_minor, so what is left of that total after the forward heads is handed out head by head, never more than the head owes; an older server (no total) leaves the owed figure as it was */
+/** ACC-336 / MSC-003: the reverse-charge amount still to pay per head. The server's own still_to_pay_rcm_minor when it sends the key (a month with no reverse charge sends { head: 0 }: a known nothing). An older server sends no key: what is left of still_to_pay_total_minor after the forward heads is handed out head by head, never more than the head owes. */
 function peGstRcmStill(answer) {
-  const owed = answer.rcm_minor || {};
+  if (answer.still_to_pay_rcm_minor && typeof answer.still_to_pay_rcm_minor === 'object') return answer.still_to_pay_rcm_minor;
+  const owed = answer.rcm_minor || {}, still = {};
   if (typeof answer.still_to_pay_total_minor !== 'number') return owed;
   const forward = peGstStillMinor(answer);
   let left = answer.still_to_pay_total_minor - peGstHeadsOf(answer).reduce((sum, item) => sum + (forward[item + '_minor'] || 0), 0);
-  const still = {};
   Object.keys(owed).forEach((item) => {
     still[item] = Math.max(0, Math.min(owed[item] || 0, left));
     left -= still[item];
@@ -640,10 +640,9 @@ async function peGstCloseReturn(btn) {
   await bkOnce('pe-gst-close', btn, async () => {
     try {
       const answer = (await api('perGstClose', { body: Object.assign({ period: period.period, client_ref: 'gstclose-' + period.period }, picks) })) || {};
-      PE.gst = Object.assign({ period: period.period, picks }, answer);
-      peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
-    } catch (e) {
-      peBad('pr_close_out', e);
+      peGstAfterClose(answer, period, picks); /* the server's answer: the earlier-periods list (BAS-CLOSE-SWEEP-1) or the finished close, cap-period-close.js */
+    } catch (failure) {
+      peBad('pr_close_out', failure);
       peEl('pr_close_res').innerHTML = '';
     }
   });
@@ -718,7 +717,7 @@ function peRetRemember() {
         simpler: PE_RET.q.simpler || null
       })
     );
-  } catch (_) { cbQuiet('peRetRecall.store', _); }
+  } catch (failure) { cbQuiet('peRetRecall.store', failure); }
 }
 /** read this device's remembered return picks (owner only) */
 function peRetRecall() {
@@ -746,7 +745,7 @@ function peReturnQuery() {
   return query;
 }
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
-async function peReturnLoad() {
+async function peReturnLoad(retried) {
   const query = peReturnQuery();
   /* TOUR-FIX1: the server ANSWERS a shop whose return is not read from the ledgers — 200 { form: null, code: RETURN_FROM_RAIL, why } — and the
      page says `why` above its GST close (the 422 is still read for a server from before) */
@@ -756,9 +755,10 @@ async function peReturnLoad() {
     if (reply && (reply.form || reply.needs === 'registration')) return reply; /* G1 NW-15: the no-return answer has no form; the server's flag decides, never the page */
     PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
     return null;
-  } catch (e) {
-    if (peReturnNotFromLedgers(e)) return null;
-    throw e;
+  } catch (failure) {
+    if (peReturnNotFromLedgers(failure)) return null;
+    if (!retried && peReturnForget(failure)) return peReturnLoad(true); /* an unknown remembered period: one more read without it */
+    throw failure;
   }
 }
 /** a refusal that means "this shop's return is not read from the ledgers": the route is missing (404) or says RETURN_FROM_RAIL (422) */
@@ -993,14 +993,15 @@ const PE_RET_READ_ONLY = {
   declared_lodged: 'You said these returns were lodged outside ChitBridge when the year closed. You can read this period; nothing here can change it.',
   months_locked: "This period's months are locked. You can read it; nothing here can change it."
 };
-const peRetReadOnly = (r) => {
-  const cur = (r.periods || []).find((item) => r.period && item.period === r.period.period);
+/** the sentence that replaces the Close card when the period is read-only (locked or filed): from the period's own state, empty when the owner may close */
+const peRetReadOnly = (returnRead) => {
+  const cur = (returnRead.periods || []).find((item) => returnRead.period && item.period === returnRead.period.period);
   return (cur && PE_RET_READ_ONLY[cur.state]) || '';
 };
 /** ACC-229: the foot of the return — the owner gets the Close card; a reader who is not the owner (the shop's auditor) gets the sentence and no button */
-function peReturnCloseSection(r) {
-  if (peRetReadOnly(r)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(r))) + '</div></div>';
-  return CBMay.of('POST /gst/close').show ? peReturnCloseCard(r) : peNoOwner(peOwnerOnlyCloses()); /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
+function peReturnCloseSection(returnRead) {
+  if (peRetReadOnly(returnRead)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(returnRead))) + '</div></div>';
+  return returnRead.closed_state && returnRead.closed_state.closed ? peReturnClosedCard(returnRead) : CBMay.of('POST /gst/close').show ? peReturnCloseCard(returnRead) : peNoOwner(peOwnerOnlyCloses()); /* BAS-CLOSED-STATE-1: a closed period reads what was paid (cap-period-close.js) */ /* BAS-CLOSED-STATE-1: closed by its own close = what was paid and when, no Close button (cap-period-close.js) */ /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
 }
 /** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
 function peReturnBeforeBooksCard(period) {
@@ -1067,8 +1068,8 @@ function peReturnList(returnAnswer) {
     key: 'return',
     t: tx,
     rows: () => rows,
-    id: (b) => String(b.code),
-    rowTid: (b) => 'pr-box-' + b.code, columns: cols,
+    id: (box) => String(box.code),
+    rowTid: (box) => 'pr-box-' + box.code, columns: cols, fill: !peNarrow() /* N6: on a phone the list takes its own height, the page scrolls */,
     bottom: 150 /* the notes line and the Close bar sit under the list: the list leaves them their room, so the page ends at the screen */,
     defaultCols: cols.map((x) => x.key) /* a return is read whole: every column shown (CBList's default keeps three); ⚙ still chooses */,
     next: (b) => peReturnLedgers(returnAnswer, b, hasTaxColumn) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */

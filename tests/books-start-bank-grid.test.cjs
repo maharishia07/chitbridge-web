@@ -5,9 +5,9 @@
    A month before the start that DOES hold a kept statement still shows it. Run: node tests/books-start-bank-grid.test.cjs */
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const src = fs.readFileSync(__dirname + '/../public/app/cap-bank-home.js', 'utf8');
-const from = src.indexOf('const bkhBeforeBooks'), to = src.indexOf('/** the count of each state over some accounts');
+const from = src.indexOf('const bkhBooksStartDay'), to = src.indexOf('/** the count of each state over some accounts');
 assert(from > 0 && to > from, 'the state helpers are found');
-const dueAt = src.indexOf('const bkhMonthsDue'), dueEnd = src.indexOf('\n', dueAt);
+const dueAt = src.indexOf('const bkhMonthsDueHere'), dueEnd = src.indexOf('\n', src.indexOf('const bkhMonthsDue =')); /* MSC-006: the count made here (older server) and the one-line door that prefers the server's months_due */
 assert(dueAt > 0, 'bkhMonthsDue is found');
 const ctx = { BKST: { data: { books_start: '2026-12-02' } }, BANK_HOME: { known: true, signed: {} }, bkhSignedIn: () => false, bkhThisMonth: () => '2026-12', bkhTally: () => ({ signed: 0, unfiled: 0 }) };
 vm.createContext(ctx);
@@ -27,7 +27,7 @@ console.log('  ok  the sign-off grid: months before the books start are "before"
    Hand: a bank ledger (role 'bank') and a user's own bank ledger (no role) with no statement: Oct is missing. The card ledger: Oct is not_asked (never missing, never counted);
    once a statement is kept for it (a cell) or signed (a sign-off), its gaps are missing again. A month before the books start stays 'before' for every ledger. */
 ctx.BKST.data = { books_start: '2026-08-01', cells: [] };
-ctx.BKB = { accts: [{ code: '1500', role: 'bank' }, { code: '1505', role: null }, { code: '1520', role: 'card' }] };
+ctx.BANK_PAGE = { accts: [{ code: '1500', role: 'bank' }, { code: '1505', role: null }, { code: '1520', role: 'card' }] };
 const bank = { account_id: 'b', code: '1500' }, own = { account_id: 'o', code: '1505' }, card = { account_id: 'c', code: '1520' };
 assert.strictEqual(ctx.state(bank, '2026-10', undefined), 'missing', 'a bank ledger with no statement for Oct: missing');
 assert.strictEqual(ctx.state(own, '2026-10', undefined), 'missing', "a user's own bank ledger (no role) is still asked");
