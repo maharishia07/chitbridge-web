@@ -18,6 +18,7 @@
  *   CBAvatar.hydrate(prefs)                                the server's per-person appearance — the truth; absent = default unless pending (true if something changed)
  *   CBAvatar.set(kind, value)                              kind: theme · font · fs · weight · motion · stripes · edition — saves, applies, syncs
  *   CBAvatar.get() · .themeKey() · .close() · .signOut() · .THEMES · .FONTS · .TEXT_SIZES · .FS_BASE
+ *   CBAvatar.meFailed()                                     true when the one /me read did not answer (ME-FAILED-SILENT-1): Home says it could not read
  *   CBAvatar.shopCountry()                                 the shop's country from the one /me read (null until it lands); `cb:me` on document announces it — STD-COMPARE
  *
  * ⭐ ONE FILE, ONE GLOBAL, NO IMPORTS, NO BUILD STEP, NO NETWORK NEEDED — so the counter can load it as it loads /engine/screen.js.
@@ -521,7 +522,7 @@
           return reply.ok ? reply.json() : null;
         })
         .then(function (reply) {
-          if (!reply) return;
+          if (!reply) return meNotAnswered();
           var d = (reply && reply.data) || reply,
             e = (d && d.entity) || d || {};
           hydrate(e.ui_prefs);
@@ -530,33 +531,33 @@
              page, not en-IN by default. One read for both; a page with pull:false hydrates itself. */
           try {
             if (root.CBLocale && root.CBLocale.hydrate) root.CBLocale.hydrate(e.locale_prefs || {}, { country: e.country || null, locale: e.locale || null });
-          } catch (_) {}
+          } catch (failure) { meQuiet(failure); }
           if (e.timezone && typeof shopZoneSet === 'function') shopZoneSet(e.timezone); /* E-F-06: the shop's own zone for every clock (helpers.js shopZoneInstall reads it) */
-          announceShop(e);
+          announceShop(e, tok);
         })
-        .catch(function () {});
-    } catch (_) {}
+        .catch(meNotAnswered);
+    } catch (failure) { meQuiet(failure); }
   }
   /* STD-COMPARE (2026-10-15): the SAME /me read tells the page the shop's country — `cb:me` on document, { country } — so a page that reads no API of its
      own (the Standards page's Compared with tab opens on the shop's country) asks here, never a second /me. shopCountry() answers a late reader. */
-  var SHOP_COUNTRY = null,
+  var SHOP_COUNTRY = null, SHOP_ME_FAILED = false, /* ME-FAILED-SILENT-1: the one /me read did not answer (a 404/401 ends the session instead): Home says it could not read, never "nothing started" */
     SHOP_LEDGER_ON; /* l16 firmhome: /me's ledger_on (true | false); null = /me answered without it; undefined = /me not answered yet. Home asks GET /books/health only when it is not true/false */
   /** UX-221: what this seat may open is told to edition.js, which keeps it */
   function noteSeat(entity) {
     if (root.CBEdition) root.CBEdition.seatNote(entity && entity.seat);
   }
-  function announceShop(entity) {
-    noteSeat(entity);
+  function announceShop(entity, askedWith) {
+    noteSeat(entity); SHOP_ME_FAILED = false;
     SHOP_COUNTRY = entity && entity.country ? String(entity.country).toUpperCase() : null;
     SHOP_LEDGER_ON = entity && typeof entity.ledger_on === 'boolean' ? entity.ledger_on : null;
     try {
-      root.document.dispatchEvent(new CustomEvent('cb:me', { detail: { country: SHOP_COUNTRY, ledger_on: SHOP_LEDGER_ON, is_practice: entity && typeof entity.is_practice === 'boolean' ? entity.is_practice : null } }));
+      root.document.dispatchEvent(new CustomEvent('cb:me', { detail: { country: SHOP_COUNTRY, ledger_on: SHOP_LEDGER_ON, token: askedWith || null, is_practice: entity && typeof entity.is_practice === 'boolean' ? entity.is_practice : null } }));
     } catch (e) {
       if (root.console) root.console.warn('avatar: cb:me not announced', e);
     }
   }
   function shopCountry() { return SHOP_COUNTRY; }
-  function ledgerOn() { return SHOP_LEDGER_ON; }
+  function ledgerOn() { return SHOP_LEDGER_ON; } function meFailed() { return SHOP_ME_FAILED; } function meNotAnswered() { SHOP_ME_FAILED = true; } function meQuiet(failure) { if (root.cbQuiet) root.cbQuiet('avatar:me', failure); }
   function set(kind, value) {
     if (!has(KEY, kind) || !valid(kind, value)) return;
     if (OVERRIDE) return setFixed(kind, value);
@@ -1247,6 +1248,6 @@
     FS_BASE: FS_BASE,
     fontStack: fontStack,
     shopCountry: shopCountry,
-    ledgerOn: ledgerOn
+    ledgerOn: ledgerOn, meFailed: meFailed
   };
 })(typeof window !== 'undefined' ? window : this);

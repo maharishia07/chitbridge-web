@@ -75,6 +75,7 @@ const check = async (name, fn) => { await fn(); ran++; console.log('  ok   ' + n
     assert.deepStrictEqual([states.rows.length, states.waiting, states.failed, states.next], [0, false, true, null]);
     const out = first.html(home({ bank: 'ok' }), doors, true, doorsHTML);
     assert.ok(/could not be read/.test(out) && !/Start here|ix2-step|Nothing needs you/.test(out));
+    assert.ok(/could not be read/.test(first.html(home({ bank: 'ok' }), [{ t: 'door' }], false, doorsHTML)) && !/DOORS/.test(first.html(home({ bank: 'ok' }), [{ t: 'door' }], false, doorsHTML)), 'with /me down even a door gives way: only the failure line');
   });
   await check('an old shop with one card failed never says Nothing needs you: the failure line stands in its place', async () => {
     signedIn('a5');
@@ -114,6 +115,11 @@ const check = async (name, fn) => { await fn(); ran++; console.log('  ok   ' + n
     const h = home({ bank: 'ok', crm: 'pending' }, 'signed');
     first.learn(h, () => {}); await later();
     assert.ok(/Nothing needs you/.test(first.html(h, doors, false, doorsHTML)));
+  });
+  await check('the read pass: removed at the start of every FULL pass (a second sign-in inherits nothing), set only by a full pass (one card\'s refresh says nothing about the rest)', async () => {
+    const facts = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'shell-facts.js'), 'utf8');
+    assert.ok(/if \(!onlyId && ctx\.el && ctx\.el\.removeAttribute\) ctx\.el\.removeAttribute\('data-facts-pass'\)/.test(facts), 'removed at the start of a full pass');
+    assert.ok(/if \(!onlyId && ctx\.el && ctx\.el\.setAttribute\) ctx\.el\.setAttribute\('data-facts-pass', '1'\)/.test(facts), 'set only by a full pass');
   });
   await check('user 2 after user 1 with a statement: user 2 starts with the bank step unread, and user 1\'s late answer is dropped', async () => {
     signedIn('user-one');

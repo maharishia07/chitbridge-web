@@ -81,7 +81,7 @@
       var unknown = (step.id === 'bank' && reads.bank === 'failed');
       return { step: step, done: !unknown && stepDone(step.id), unknown: unknown };
     });
-    return { rows: rows, waiting: !meDown && (reads.me === 'pending' || reads.bank === 'pending'), failed: meDown || reads.bank === 'failed' || cards === 'failed', cards: cards,
+    return { rows: rows, meDown: meDown, waiting: !meDown && (reads.me === 'pending' || reads.bank === 'pending'), failed: meDown || reads.bank === 'failed' || cards === 'failed', cards: cards,
       next: rows.filter(function (row) { return !row.done && !row.unknown; })[0] || null };
   }
   var RETRY_STYLE = 'font:inherit;font-weight:700;min-height:36px;padding:6px 16px;border:1px solid currentColor;border-radius:18px;background:var(--card,#fff);color:inherit;cursor:pointer';
@@ -105,6 +105,7 @@
       doors (any needs) → the doors; fresh (nothing started): the steps, the failure line above them; else the quiet line only when every card answered ok */
   function html(home, doors, fresh, doorsHTML) {
     var all = states(home), loading = '<span class="df-t q">' + root.esc(sayText('Still loading')) + '</span>';
+    if (all.meDown) return failedHTML(); /* /me did not answer: no steps and no claim, only the failure line */
     if (doors.length) return doorsHTML(home, doors);
     if (all.waiting) return loading;
     if (fresh && (all.next || all.rows.some(function (row) { return row.unknown; }))) return (all.failed ? failedHTML() : '') + firstRunHTML(home);

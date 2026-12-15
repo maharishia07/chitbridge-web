@@ -451,7 +451,7 @@
   /* api #1378: /me says whether this shop is a practice, for every seat (employees too), so Home knows at once: a shop paints without waiting for the practice read */
   root.document.addEventListener('cb:me', function (ev) {
     var says = ev && ev.detail && ev.detail.is_practice;
-    if (typeof says !== 'boolean') return;
+    if (typeof says !== 'boolean' || (ev.detail.token && ev.detail.token !== token())) return; /* the answer of a login that is gone says nothing about this one (ME-FAILED-SILENT-1) */
     meSays = says; hint(says);
     if (!says) { release(); if (settleNow) settleNow(false); } /* /me said "a shop": the cards need no practice answer */
   });

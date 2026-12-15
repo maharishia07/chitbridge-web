@@ -158,6 +158,7 @@
   }
   /** read every built card's facts (or one card's, onlyId), after the practice has answered; a firm's cards are read when they come into view */
   function readFacts(ctx, onlyId) {
+    if (!onlyId && ctx.el && ctx.el.removeAttribute) ctx.el.removeAttribute('data-facts-pass'); /* a new full pass: what the last login's pass said is gone */
     if (!ctx.person || !ctx.S.manifest) return;
     (onlyId ? root.Promise.resolve() : practiceFirst()).then(function () {
       var lazy = !onlyId && isFirm() && !!root.IntersectionObserver;
@@ -171,7 +172,7 @@
           });
         else paintFacts(ctx, card, spot);
       });
-      if (ctx.el && ctx.el.setAttribute) ctx.el.setAttribute('data-facts-pass', '1'); /* every drawn card has been asked (or queued for its view): a card with no spot after this is not on Home (Home's claims read this) */
+      if (!onlyId && ctx.el && ctx.el.setAttribute) ctx.el.setAttribute('data-facts-pass', '1'); /* the FULL pass only: one card's refresh says nothing about the others */ /* every drawn card has been asked (or queued for its view): a card with no spot after this is not on Home (Home's claims read this) */
     });
   }
 

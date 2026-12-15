@@ -33,7 +33,7 @@ const SHOP = { clients: [], own_trade: true };
 const FIRM = { clients: [{ entity_id: 'cl-1', display_name: 'Client One', name: 'Client One', currency: 'AUD', country: 'AU' }], own_trade: false, total: 1, page: 1, limit: 50, has_more: false };
 /* [name, how the practice read answers, viewport] */
 const CASES = [
-  ['held 30 s (a shop)', { wait: 30000, body: SHOP }, 1366],
+  ['held 30 s (a shop)', { wait: 30000, body: SHOP, slow: true }, 1366],
   ['answers at 2 s: a shop', { wait: 2000, body: SHOP }, 1366],
   ['answers at 2 s: a firm', { wait: 2000, body: FIRM }, 1366],
   ['firm answer at 12 s', { wait: 12000, body: FIRM }, 1366],
@@ -41,7 +41,8 @@ const CASES = [
   ['offline', { abort: true }, 1366],
   ['held 30 s (a shop), phone', { wait: 30000, body: SHOP }, 390],
   ['a new shop, one unrelated card at 500: Start here stays, the failure line above', { wait: 0, body: SHOP, fresh: true, failCard: '/api/facts/crm' }, 1366],
-  ['two sign-ins in one page: user 1 is a firm and answers late', { byUser: { 1: { wait: 16000, body: FIRM }, 2: { wait: 0, body: SHOP } }, twice: true }, 1366],
+  ['/me fails (500): no steps, only the failure line, never Start here or Nothing needs you', { wait: 0, body: SHOP, meStatus: 500 }, 1366],
+  ['two sign-ins in one page: user 1 is a firm and answers late', { byUser: { 1: { wait: 16000, body: FIRM }, 2: { wait: 0, body: SHOP } }, twice: true, slow: true }, 1366],
 ];
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const token = (who) => b64({ alg: 'none' }) + '.' + b64({ iat: 1, exp: Math.floor(Date.now() / 1000) + 3600, /* clock-ok: a token's expiry, not a business date */ identity_id: 'ent-fx', identity_type: 'entity', display_name: 'Fixture Cafe', bridge_id: 'CB-FX-' + who + '-' + who + who }) + '.x' + who;
@@ -52,9 +53,9 @@ W.run('home-after-signin', async (w) => {
   const S = { how: null, who: 0, facts: [], all: [] };
   /* SLOWNESS ON PURPOSE (so a slow machine fails here on a fast box too): the cards' manifest is held, and the browser's processor is throttled, in every case */
   const HOLD_MANIFEST_MS = Number(process.env.HOLD_MANIFEST_MS || 9000), CPU_RATE = Number(process.env.CPU_RATE || 10);
-  await ctx.route('**/app/manifest.json', async (r) => { await new Promise((done) => setTimeout(done, HOLD_MANIFEST_MS)); return r.continue(); });
+  await ctx.route('**/app/manifest.json', async (r) => { if (S.how && S.how.slow) await new Promise((done) => setTimeout(done, HOLD_MANIFEST_MS)); return r.continue(); }); /* only the cases marked slow: the whole walk must stay short */
   const cdp = await ctx.newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
+  const throttle = (slow) => cdp.send('Emulation.setCPUThrottlingRate', { rate: slow ? CPU_RATE : 1 });
   await ctx.addInitScript(() => { try { localStorage.setItem('cb_api_base', location.origin); } catch (_) {} }); /* the page's api is this stand-in's own origin (no cross-origin preflight) */
   await ctx.route('**/api/**', async (r) => {
     const q = r.request(), p = new URL(q.url()).pathname;
@@ -65,9 +66,10 @@ W.run('home-after-signin', async (w) => {
       return C.json(r, 200, { token: token(++S.who), identity: { identity_id: 'ent-fx', display_name: 'Fixture Cafe', user_id: 'fxcafe', identity_type: 'entity', bridge_id: 'CB-FX', entity_id: 'ent-fx' } });
     }
     S.all.push(p);
+    if (p === '/api/entities/me' && S.how && S.how.meStatus) return C.json(r, S.how.meStatus, { error: 'Server error' });
     if (p === '/api/entities/me') return C.json(r, 200, { entity: { display_name: 'Fixture Cafe', country: 'AU', currency_code: 'AUD', ledger_on: !(S.how && S.how.fresh) } });
     if (/^\/api\/books-grants\/practice/.test(p)) {
-      const asked = /x(\d)$/.exec(String(q.headers().authorization || ''));
+      const asked = /x(\d+)$/.exec(String(q.headers().authorization || ''));
       const how = (S.how && S.how.byUser && asked && S.how.byUser[asked[1]]) || S.how || { wait: 0, body: SHOP };
       if (how.abort) return r.abort('failed');
       if (how.wait) await new Promise((done) => setTimeout(done, how.wait));
@@ -98,14 +100,17 @@ W.run('home-after-signin', async (w) => {
   };
   const freshForm = async () => {
     await page.goto(base + '/index.html', { waitUntil: 'commit', timeout: 60000 });
-    await page.evaluate(() => { try { localStorage.removeItem('cb_sess'); } catch (_) {} }).catch(() => {});
+    await page.evaluate(() => { try { localStorage.removeItem('cb_sess'); localStorage.removeItem('cb_practice_hint'); } catch (_) {} }).catch(() => {}); /* the last case's hint (per token tail) is not this case's */
     await page.goto(base + '/index.html', { waitUntil: 'commit', timeout: 60000 });
   };
   const until = (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 30000, polling: 250 });
   const ONLY = process.env.HOLDIDX ? [CASES[Number(process.env.HOLDIDX)]] : CASES;
   for (const [name, how, width] of ONLY) {
     await w.step('H-' + name, name + ': after the in-page sign-in', async () => {
+      await throttle(how.slow);
       await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
+      S.who = 0; /* user numbers count from 1 in every case (the stand-in tells user 1 from user 2 by it) */
+      S.how = how; /* before the page loads: the slow cases hold the manifest from the first request */
       await freshForm();
       const samples = [];
       const sampler = setInterval(() => { body().then((text) => samples.push(text)).catch(() => {}); }, 300);
@@ -127,9 +132,14 @@ W.run('home-after-signin', async (w) => {
           await until(() => /Start here/.test(document.body.innerText) && /could not be read/.test(document.body.innerText), null, 30000).catch(async () => { throw new Error('a new shop with one card at 500 lost Start here or its failure line: ' + (await body()).slice(0, 240)); });
           if (/Nothing needs you/.test(await body())) throw new Error('a failed card was covered by Nothing needs you');
           await shoot(name);
-          return { ok: true, saw: name };
+          return { ok: true, saw: name + ' (cards asked: ' + asks().sort().join(',') + ')' };
         }
-        const shopHome = !!how.status || !!how.abort || (how.body === SHOP) || how.twice;
+        if (how.meStatus) {
+          await until(() => /could not be read/.test(document.body.innerText), null, 30000).catch(async () => { throw new Error('/me 500, page says: ' + (await body()).slice(0, 150)); });
+          if (await page.evaluate(() => !!document.querySelector('[data-testid^="ix2-step-"]'))) throw new Error('a failed /me still drew steps');
+          await shoot(name);
+        }
+        const shopHome = !how.meStatus && (!!how.status || !!how.abort || how.body === SHOP || how.twice);
         if (shopHome) {
           const t2 = nowMs();
           await until((asked) => !!document.querySelector('[data-facts-pass="1"]') && Array.from(document.querySelectorAll('[data-testid^="shell-facts-"]')).filter((spot) => asked.indexOf(spot.getAttribute('data-testid').replace('shell-facts-', '')) >= 0).every((spot) => /^(ok|failed)$/.test(spot.getAttribute('data-read') || '')), asks().map((url) => url.replace(/^facts\//, '').replace(/\/facts$/, '')), 60000).catch(() => { throw new Error('the cards asked were never all answered (a state, not a count): ' + asks().join(' ')); });
@@ -167,7 +177,7 @@ W.run('home-after-signin', async (w) => {
       const sawStart = samples.find((text) => /Start here/.test(text)), sawNothing = samples.find((text) => /Nothing needs you/.test(text));
       if (sawStart) throw new Error('a shop with its business, books and statement saw Start here: ' + sawStart.slice(0, 160));
       if (sawNothing) throw new Error('Home said "Nothing needs you" while a read was out: ' + sawNothing.slice(0, 160));
-      return { ok: true, saw: name + ' (' + asks().length + ' card reads asked, ' + samples.length + ' looks, never Start here)' };
+      return { ok: true, saw: name + ' (' + asks().length + ' card reads asked: ' + asks().sort().join(',') + '; ' + samples.length + ' looks, never Start here)' };
     });
   }
 });
