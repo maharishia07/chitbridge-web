@@ -26,6 +26,7 @@ W.run('held-accept', async (w) => {
     if (m === 'POST' && /^\/api\/books-actions\//.test(p)) {
       S.posts.push({ path: p, body: JSON.parse(q.postData() || '{}'), idem: q.headers()['idempotency-key'] || null });
       if (/\/accept$/.test(p)) { S.heldOpen = false; return C.json(r, 200, { action: { action_id: ACTION, state: 'accepted', entry_id: ENTRY }, entry: { entry_id: ENTRY, entry_no: 'MJ/2026-27/000009' } }); }
+      if (String((JSON.parse(q.postData() || '{}')).reason || '').trim().length < 3) return C.json(r, 422, { code: 'REASON_TOO_SHORT', message: 'Say why in at least 3 characters.', detail: 'Say why in at least 3 characters.', status: 422 });
       S.heldOpen = false; return C.json(r, 200, { action: { action_id: ACTION, state: 'returned' } });
     }
     if (p === '/api/books/todo') return C.json(r, 200, { items: todo() });
@@ -60,7 +61,32 @@ W.run('held-accept', async (w) => {
     const sent = S.posts.filter((x) => /\/return$/.test(x.path));
     if (sent.length !== 1) throw new Error('expected exactly 1 return, saw ' + sent.length);
     if (sent[0].body.reason !== 'Please check the amount' || sent[0].body.body_hash !== 'hash-58bc') throw new Error('return body wrong: ' + JSON.stringify(sent[0].body));
-    return { ok: true, saw: 'one return with the note' };
+    if (await page.locator(T('held-return-form')).count()) throw new Error('the Return popup is still open after a saved return');
+    w.checked('saved-read-back', 'BKS001-B10');   /* the stored note was read back off the request the stand-in kept */
+    return { ok: true, saw: 'one return with the note, popup closed' };
+  });
+  /* press-circle-1215 (level 2): the Return popup (POP217) is opened, left by Cancel, opened again and refused for a too-short note; each step READS the result */
+  S.posts.length = 0; S.heldOpen = true; await open();
+  await w.step('R2', 'owner To do: Return opens the note popup and Cancel closes it, with nothing sent', async () => {
+    await page.click(T('held-return-' + ACTION)); await page.waitForSelector(T('held-reason'), { timeout: 5000 });
+    await page.click(T('held-cancel')); await page.waitForTimeout(400);
+    if (await page.locator(T('held-return-form')).count()) throw new Error('the Return popup is still open after Cancel');
+    if (S.posts.length) throw new Error('Cancel sent ' + S.posts.length + ' request(s)');
+    if (!(await page.locator(T('held-return-' + ACTION)).count())) throw new Error('the held row vanished after Cancel');
+    w.checked('closed', 'POP217'); w.checked('closed', 'BKS001-B11');
+    return { ok: true, saw: 'popup closed, nothing sent, row still listed' };
+  });
+  await w.step('R3', 'owner To do: Return with a too-short note is refused in the popup, with the server words and its error code, nothing returned', async () => {
+    await page.click(T('held-return-' + ACTION)); await page.waitForSelector(T('held-reason'), { timeout: 5000 });
+    await page.fill(T('held-reason'), 'x'); await page.click(T('held-send')); await page.waitForTimeout(900);
+    if (!(await page.locator(T('held-return-form')).count())) throw new Error('the popup closed on a refusal');
+    const coded = await page.locator('[data-cb-error-code="REASON_TOO_SHORT"]').count();
+    const words = ((await page.locator(T('held-out')).innerText()) || '').trim();
+    if (!/short|why|characters/i.test(words)) throw new Error('the refusal shows no words in the popup: "' + words + '"');
+    if (!coded) throw new Error('the refusal shows its words but not through the one renderer (no data-cb-error-code="REASON_TOO_SHORT" on the page): "' + words + '"');
+    w.checked('refusal-code', 'BKS001-B10');
+    await page.click(T('held-cancel'));
+    return { ok: true, saw: 'refused in the popup: "' + words + '" (code REASON_TOO_SHORT)' };
   });
   await w.step('E1', 'an endpoint name the page never registered is said to the error log (CBERRS, sent with an incident), not only to the person ("Not posted" hid a programming fault)', async () => {
     const said = await page.evaluate(async () => { try { await api('noSuchEndpointForPin'); return 'resolved'; } catch (e) { return String((e && e.message) || e); } });
