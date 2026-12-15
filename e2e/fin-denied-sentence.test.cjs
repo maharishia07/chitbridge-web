@@ -14,7 +14,7 @@ const SERVER = 'Only the owner, the shop\'s accountant or bookkeeper, or the sho
 async function paint(failure) {
   const node = { className: '', innerHTML: '' };
   const c = vm.createContext({ Promise, document: { getElementById: (id) => (id === 'screen' ? node : null) }, esc: String, tx: (x) => x, FIN: { gen: 0, api: null }, finLate: () => false, finTabLoader: () => null,
-    finDuesRead: () => Promise.reject(failure), finKeepDues: () => {}, SESSION: {}, ftNav: () => {}, cbRefusalSaid: () => '', finOff: () => { node.innerHTML = 'LEDGER-OFF'; }, FIN_OWNER_ONLY: 'Only the owner may see collections.' });
+    finDuesRead: () => Promise.reject(failure), finKeepDues: () => {}, finKeepReply: () => {}, finShowLoading: () => {}, SESSION: {}, ftNav: () => {}, cbRefusalSaid: () => '', finOff: () => { node.innerHTML = 'LEDGER-OFF'; }, FIN_OWNER_ONLY: 'Only the owner may see collections.' });
   vm.runInContext(deniedSrc + refusalSrc + keepSrc + loadSrc + ';this.run = finLoad;', c);
   await c.run(false);
   return node.innerHTML;
