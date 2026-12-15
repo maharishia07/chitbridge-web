@@ -48,7 +48,19 @@ function PAGE_SCRIPT() {
           opener: performance.now() - lastPress.at < 3000 ? lastPress.id : '', url: location.pathname + location.hash });
       } catch (x) { /* swallowed */ }
     };
-    var scan = function (n) { if (!n || n.nodeType !== 1) return; note(n); try { var l = n.querySelectorAll(POP); for (var i = 0; i < l.length; i++) note(l[i]); } catch (x) { /* swallowed */ } };
+    /* a dialog opened by the page's modal() carries data-pop="host" (not its code); its code is the text of the popup-code tag modalStamp adds a moment later (POP217, a trailing middle dot when ambiguous) */
+    var coded = new WeakSet();
+    var noteCode = function (n) {
+      try {
+        var tags = n.matches && n.matches('[data-testid="popup-code"]') ? [n] : (n.querySelectorAll ? Array.prototype.slice.call(n.querySelectorAll('[data-testid="popup-code"]')) : []);
+        for (var i = 0; i < tags.length; i++) {
+          var host = tags[i].closest && tags[i].closest('[data-pop="host"],[role=dialog],dialog'); var code = String(tags[i].textContent || '').replace(/[^A-Z0-9]/g, '');
+          if (!host || !/^POP[0-9]+$/.test(code) || coded.has(host)) continue; coded.add(host);
+          send({ k: 'popup', pop: code, testid: host.getAttribute('data-testid') || '', words: '', opener: performance.now() - lastPress.at < 3000 ? lastPress.id : '', url: location.pathname + location.hash });
+        }
+      } catch (x) { /* swallowed */ }
+    };
+    var scan = function (n) { if (!n || n.nodeType !== 1) return; note(n); noteCode(n); try { var l = n.querySelectorAll(POP); for (var i = 0; i < l.length; i++) note(l[i]); } catch (x) { /* swallowed */ } };
     var mo = new MutationObserver(function (ms) { try { for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (m.type === 'attributes') { scan(m.target); } else for (var j = 0; j < m.addedNodes.length; j++) scan(m.addedNodes[j]); } } catch (x) { /* swallowed */ } });
     var start = function () { try { mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'data-pop', 'aria-modal', 'role'] }); scan(document.documentElement); } catch (x) { /* swallowed */ } };
     if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);

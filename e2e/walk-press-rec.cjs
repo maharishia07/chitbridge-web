@@ -14,7 +14,8 @@ const W = require('./lib/walk.cjs');
 const PAGE1 = '<!doctype html><title>t</title><button data-cbsid="ZZZ001-B01" id="a">Pay Acme 1,200</button><button data-cbsid="ZZZ001-B02" id="b">Left alone</button><button id="w">Close it</button>'
   + '<input id="f" name="memo"><a id="go" href="/p2" data-cbsid="ZZZ001-B03">Next</a>'
   + '<script>document.getElementById("a").onclick=function(){var d=document.createElement("div");d.setAttribute("role","dialog");d.setAttribute("data-pop","POP999");d.setAttribute("aria-label","Pay now");document.body.appendChild(d)}</script>';
-const PAGE2 = '<!doctype html><title>t2</title><button data-cbsid="ZZZ002-B01" id="c">Second page</button>';
+const PAGE2 = '<!doctype html><title>t2</title><button data-cbsid="ZZZ002-B01" id="c">Second page</button><button id="m">Open modal</button>'
+  + '<script>document.getElementById("m").onclick=function(){var d=document.createElement("div");d.setAttribute("role","dialog");d.setAttribute("data-pop","host");d.innerHTML="<h3>Return</h3>";document.body.appendChild(d);setTimeout(function(){var t=document.createElement("span");t.setAttribute("data-testid","popup-code");t.textContent="POP998·";d.appendChild(t)},30)}</script>';
 const SEEN = (rec, f) => rec.events.filter(f);
 async function main() {
   const w = await W.start('walk-press-rec');
@@ -25,6 +26,7 @@ async function main() {
   await w.step('P2', 'a step that FAILS after a press', async () => { await w.page.click('#w'); w.checked('refusal-code', 'ZZZ001-B02'); return { ok: false, saw: 'forced fail' }; });
   await w.step('P3', 'a press right before a page change', async () => { await w.page.click('#go'); await w.page.waitForURL('**/p2'); return { ok: true, saw: 'moved' }; });
   await w.step('P4', 'a press on the second page', async () => { await w.page.click('#c'); return { ok: true, saw: 'pressed' }; });
+  await w.step('P5', 'a modal() dialog (data-pop host) is credited by the code its popup-code tag shows', async () => { await w.page.click('#m'); await w.page.waitForSelector('[data-testid="popup-code"]'); return { ok: true, saw: 'modal open' }; });
   const bad = await w.finish(); const results = w.results.map((r) => r.id + ':' + r.ok + ':' + r.saw).join('|');
   await w.close();
   const f = path.join(__dirname, 'shots', 'press-walk-press-rec.json');
@@ -40,6 +42,7 @@ async function main() {
   ok(SEEN(rec, (e) => e.sid === 'ZZZ002-B01').length === 1 && SEEN(rec, (e) => e.sid === 'ZZZ002-B01').every((e) => e.step === 'P4'), 'the press on the next page is on the next step');
   ok(SEEN(rec, (e) => e.k === 'fill').length === 1 && !/secret memo|Acme|Pay now|Close it|1,200/.test(raw), 'a fill is noted; no typed value and no visible words are in the file');
   const PR = require('./lib/press-rec.cjs'); let threw = false; try { PR.hook(null, 'x'); PR.hook({}, 'y'); } catch (_) { threw = true; }
+  ok(SEEN(rec, (e) => e.k === 'popup' && e.step === 'P5' && e.pop === 'POP998').length === 1, 'P5: a modal() popup (data-pop host) is recorded by the code of its popup-code tag, once');
   const chk = (e) => e.k === 'check';
   ok(SEEN(rec, (e) => chk(e) && e.step === 'P1' && e.ok === true).map((e) => e.how + ':' + e.ref).join('|') === 'closed:POP999|saved-read-back:ZZZ001-B01', 'P1: two checks recorded with their how and code; an unknown how is dropped');
   ok(SEEN(rec, (e) => chk(e) && e.step === 'P2').length === 1 && SEEN(rec, (e) => chk(e) && e.step === 'P2').every((e) => e.ok === false), 'a check inside a FAILED step carries ok=false (counts 0)');
