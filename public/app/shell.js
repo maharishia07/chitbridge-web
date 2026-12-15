@@ -59,7 +59,7 @@
   root.cbRateWords = rateWords;
   /* a page that did not load shell-facts.js (promo.html is a till copy, bar mode): no cards to read, nothing to lead */
   var NO_FACTS = {
-    create: function (ctx) { return { isFirm: function () { return false; }, read: function () {}, once: ctx.get }; },
+    create: function (ctx) { return { isFirm: function () { return false; }, live: function () { return true; }, read: function () {}, once: ctx.get }; },
     painters: function () { var none = function () { return ''; }; return { cardState: none, factsHTML: none, trendHTML: none, lineHTML: none }; }
   };
   var W = {
@@ -1666,7 +1666,7 @@
       } /* N18: the Home page reads the manifest's top-level `rail` from the one copy the shell fetched — never a second fetch; AX1: the edition's entries only */,
       edition: edition,
       facts: function (url) { return facts.once(url); } /* l16 firmhome: the Home page's Your work read shares the card's one ask (and its retry on SERVER_BUSY) */,
-      sides: sidesApi,
+      sides: sidesApi, live: function () { return facts.live(); }, /* HOME-FIN-CARD-2: Home 2 of a replaced mount asks this before it adopts */
       ready: Promise.all([manP, hdrP, kuralP, sidesApi ? sidesApi.ready : null]).then(function () {
         return api;
       })

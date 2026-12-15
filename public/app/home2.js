@@ -342,8 +342,11 @@
     });
     [].forEach.call(home.host.querySelectorAll('.ix-fw'), function (button) { button.hidden = !home.out && !cardsOf(home.panels[button.getAttribute('data-pillar')]).length; });
   }
+  /** HOME-FIN-CARD-2: a Home 2 whose shell mount the page has replaced (the in-page sign-in re-mounts the shell on the same element) is dead: its cb:me and resize listeners would still take the NEW mount's cards into its own detached rows */
+  function replaced(shell) { return !!shell && typeof shell.live === 'function' && !shell.live(); }
   /** take the shell's cards into their rows, then repaint the rows and the Do-first row */
   function adopt(home) {
+    if (replaced(home.shell)) return;
     adoptCards(home);
     repaintGroups(home);
     doFirst(home);
@@ -486,5 +489,5 @@
     if (live && live.setWork) live.setWork(figures);
     else pending = figures;
   }
-  root.CBHome2 = { mount: mountAndKeep, setWork: setWork, headline: headline, firstSteps: function (home) { return root.CBHome2First.firstSteps(home); }, firstRunHTML: function (home) { return root.CBHome2First.firstRunHTML(home); } };
+  root.CBHome2 = { replaced: replaced, mount: mountAndKeep, setWork: setWork, headline: headline, firstSteps: function (home) { return root.CBHome2First.firstSteps(home); }, firstRunHTML: function (home) { return root.CBHome2First.firstRunHTML(home); } };
 })(window);
