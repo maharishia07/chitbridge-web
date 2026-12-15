@@ -2285,7 +2285,7 @@ ctx.limit = inst.limit;
           return o.rowTid(row);
         }, '')
       : '';
-    return (tid ? ' data-testid="' + esc(tid) + '"' : '') + a;
+    return (tid ? ' data-cbsid="CMP069-D01" data-testid="' + esc(tid) + '"' : '') + a; /* M12 (15 Dec): ONE code for every list row that carries a test id (CMP069-D01, "a row opens its detail"): the one place rows are drawn, so the counted run credits them all */
   }
   /** rowHTML, step 1 of 3 (part 1, lines 2416-2430 of the one function): runs on, nothing here ends the call */
   function rowHTMLStep1(inst, entry, cols, tpl, zebra, ctx) {
@@ -2325,7 +2325,7 @@ var o = inst.o;
           esc(index === 0 || item.cardAct || item.nl ? '' : item.label || '') +
           '" role="gridcell"' +
           (item.tid
-            ? ' data-testid="' +
+            ? ' data-cbsid="CMP069-D02" data-testid="' + /* M12: one code for a row's cell that carries a test id (CMP069-D02) */
               esc(
                 safe(function () {
                   return item.tid(ctx.row);
