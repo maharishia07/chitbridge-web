@@ -183,7 +183,7 @@ function bkshController() {
     currency: String(bkCur() || '').toUpperCase(),
     account: bkshRefAccount(),
     ledger: bkshLedger,
-    post: CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf, sendChit: (v) => CBChitSend.send(v) /* the ONE construct that mints a chit (app.html): a bank sale is sent through it, quiet */ }),
+    post: CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf, statementCode: () => bkshStatementAccount().code, sendChit: (v) => CBChitSend.send(v) /* the ONE construct that mints a chit (app.html): a bank sale is sent through it, quiet */ }),
     afterParse: (parsed) => (typeof bankOpeningAfterParse === 'function' ? bankOpeningAfterParse(parsed) : parsed), lockedMonth: (date) => CBBankLock.lockedOf(bkshMonthRows(), date) /* the months the server says are locked (GET /periods): said before any work, on the band and on each line */,
     lateOf: bkshLateOf,
     statementCurrency: () => bkshBook().stmtCur || null,
@@ -280,8 +280,8 @@ function bkshNothingSent(done) {
 }
 /** what the Add press says it did: the lines added, the ones refused, and (BB-P1-2, owner_approves) the ones sent to the owner to approve; a press that only sent lines to the owner says only that, never "0 added" */
 function bkshAddedWords(done) {
-  const added = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : done.added || !done.held ? txf('{a} added to your books.', { a: done.added }) : '';
-  return [added, done.held ? bankHeldWords(done.held) : ''].filter(Boolean).join(' ');
+  const added = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : done.added || !(done.held || done.asking) ? txf('{a} added to your books.', { a: done.added }) : '';
+  return [added, done.asking ? txf('{n} may already be recorded: choose Same money or A second payment on each.', { n: done.asking }) : '', done.held ? bankHeldWords(done.held) : ''].filter(Boolean).join(' ');
 }
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {

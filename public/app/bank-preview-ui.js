@@ -177,6 +177,8 @@
       change: function (key) { return cfg.controller().changeAnswer(key); }, /* W-13: an answered line can be answered again */
       billuse: function (key) { return cfg.controller().useBill(key, true); },
       billno: function (key) { return cfg.controller().useBill(key, false); },
+      dupsame: function (key) { return cfg.controller().sameMoney(key); },
+      dupsecond: function (key) { return cfg.controller().secondPayment(key); },
       similar: function (key) { return useSimilar(cfg, offers, key); },
       taxuse: useTax,
       interest: function (key) { return useInterest(cfg, chosenFor, key); },
