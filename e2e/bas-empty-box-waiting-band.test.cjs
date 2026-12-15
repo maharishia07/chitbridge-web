@@ -7,7 +7,7 @@
  * MUTATION: with the empty-box line removed from peReturnLedgers the first check goes red (the empty titles come back).
  */
 'use strict';
-const vm = require('vm');
+const vm = require('vm'), fs = require('fs');
 const { liftFns } = require('./lib/lift-fn.cjs');
 let failed = 0;
 const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what); if (!cond) failed++; };
@@ -21,7 +21,10 @@ const cx = vm.createContext({
   BK: {}, bkDbPeriod: (preset, custom) => (custom ? { preset, from: custom.from, to: custom.to } : { preset: 'fy', from: '2026-07-01', to: '2026-12-16' }), show: (name) => { shown.name = name; }
 });
 vm.runInContext(liftFns('public/app/cap-period-year.js', ['peReturnNoLines', 'peReturnSeeWaiting']), cx);
-vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLedgers', 'peReturnWaitingBand']), cx);
+vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLedgers']), cx);
+/* the band is an arrow constant: lifted by its own line, as var */
+const source = fs.readFileSync('public/app/cap-period.js', 'utf8').split('\n');
+vm.runInContext(['peSeeButton', 'peReturnWaitingBand'].map((name) => source.find((line) => line.startsWith('const ' + name + ' =')).replace('const ', 'var ')).join('\n'), cx);
 const panel = (b) => cx.peReturnLedgers({ currency: 'AUD' }, b, false);
 ok(/pr-ledgers-none-W1">No ledger adds to this box in this period\.</.test(panel({ code: 'W1', accounts: [], accounts_n: 0, accounts_more_n: 0 })) && !/Amount/.test(panel({ code: 'W1', accounts: [], accounts_n: 0, accounts_more_n: 0 })), 'a box with no lines opens to one sentence and no empty titles');
 ok(/could not be listed/.test(panel({ code: 'G1', accounts: [], accounts_n: null, accounts_more_n: null })), 'lines the server could not tie (accounts_n null) say so, and that the box is unchanged');

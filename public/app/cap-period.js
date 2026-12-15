@@ -940,16 +940,17 @@ function peReturnPaint(returnAnswer) {
 function peReturnClaim(r) {
   return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency), r.short || r.form) : null; /* api #1460: the figure is the server's claim on the purchases without a tax invoice (netted by their own returns); it can exceed the box, so the sentence names none */
 }
-const peReturnWaitingBand = (answer) => (answer.credit_waiting && answer.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txn('{amount} of tax credit is waiting for a tax invoice on {count} purchase. Attach the invoice and the credit is claimed in the return that is still open.', '{amount} of tax credit is waiting for a tax invoice on {count} purchases. Attach each invoice and the credit is claimed in the return that is still open.', answer.credit_waiting.count, { amount: peMoney(answer.credit_waiting.tax_minor, answer.credit_waiting.currency || answer.currency) })) + ' <button data-cbsid="BKS016-B10" type="button" class="optchip" data-testid="pr-credit-waiting-see" onclick="peReturnSeeWaiting()">' + esc(tx('Purchases without a tax invoice')) + '</button></div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
+/** the ONE "See them" chip of the two warning bands under the return (BKS016-B10): it opens the Day book on the named handler */
+const peSeeButton = (testId, handler, label) => '<button data-cbsid="BKS016-B10" type="button" class="optchip" data-testid="' + testId + '" onclick="' + handler + '()">' + esc(label) + '</button>';
+const peReturnWaitingBand = (answer) => (answer.credit_waiting && answer.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txn('{amount} of tax credit is waiting for a tax invoice on {count} purchase. Attach the invoice and the credit is claimed in the return that is still open.', '{amount} of tax credit is waiting for a tax invoice on {count} purchases. Attach each invoice and the credit is claimed in the return that is still open.', answer.credit_waiting.count, { amount: peMoney(answer.credit_waiting.tax_minor, answer.credit_waiting.currency || answer.currency) })) + ' ' + peSeeButton('pr-credit-waiting-see', 'peReturnSeeWaiting', tx('Purchases without a tax invoice')) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
   const claimed = peReturnClaim(answer); if (!claimed) return '';
   return (
     '<div class="ev-warnbox" role="status" data-testid="pr-claim">' +
     esc(claimed.text) +
-    ' <button data-cbsid="BKS016-B10" type="button" class="optchip" data-testid="pr-claim-see" onclick="peReturnSeeClaim()">' +
-    esc(claimed.see) +
-    '</button></div>'
+    ' ' + peSeeButton('pr-claim-see', 'peReturnSeeClaim', claimed.see) +
+    '</div>'
   );
 }
 /** a phone: the period words drop their months in brackets so the due date shows whole (shorten words, never clip) */
