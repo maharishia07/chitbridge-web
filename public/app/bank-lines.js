@@ -225,8 +225,16 @@
   function scrollPanelIntoView(host) {
     setTimeout(function () {
       var panel = host && host.querySelector ? host.querySelector('.cbl-next:not([hidden])') : null; /* a test's stand-in host has no DOM */
-      if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
+      var question = invoiceQuestionOf(panel), list = question && question.closest ? question.closest('.cbl-list') : null;
+      if (list) list.scrollTop += question.getBoundingClientRect().top - list.getBoundingClientRect().top; /* only the question of which invoice, only the list moves (a phone's list is a sliver under the band), never the page */
+      else if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
     }, 60);
+  }
+  /** the words "Which invoice did they pay?" of an open panel, or null when this line asks something else */
+  function invoiceQuestionOf(panel) {
+    var pick = panel && panel.querySelector ? panel.querySelector('[data-testid="bd-invoice-pick"]') : null,
+      ask = pick && pick.previousElementSibling;
+    return ask && ask.className.indexOf('bd-ask') >= 0 ? ask : null;
   }
   /** a press on a line (the list opens its answers) brings the answers into view */
   function keepOpenPanelInView(host) {

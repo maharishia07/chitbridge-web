@@ -71,7 +71,7 @@
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key];
   }
   /** ACC-518: the per-line answer maps (the person's own words about a line, keyed by the line's ref: fingerprint + occurrence, so a ref survives other lines being left out); the statement-wide answers are read again, never carried */
-  var LINE_ANSWERS = ['partyEdits', 'resolved', 'taught', 'ticks', 'invoice', 'feeTax', 'interest', 'loan', 'receipt', 'pairs', 'notMatch', 'billPick', 'paidSales', 'notBill', 'moved', 'supplier', 'heads'];
+  var LINE_ANSWERS = ['partyEdits', 'resolved', 'taught', 'ticks', 'invoice', 'feeTax', 'interest', 'loan', 'receipt', 'pairs', 'notMatch', 'billPick', 'keep', 'paidSales', 'notBill', 'moved', 'supplier', 'heads'];
   function carryAnswers(preview) {
     var kept = {};
     LINE_ANSWERS.forEach(function (name) { kept[name] = Object.assign({}, preview[name]); });
