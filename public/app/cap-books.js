@@ -739,8 +739,8 @@ function bkSourceParts(s, tid, cur, lead, entry) {
   if (s.kind === 'day') {
     if (s.count != null) out.push(bkDayBillsLink(s, tid));
   } else if (s.ref || s.chit_id) out.push((text && !said ? esc(text) + ' ' : '') + bkBillPart(s, tid));
-  var how = bkHowPart(s, tid, cur);
-  if (how) out.push(how);
+  var howPaid = bkHowPart(s, tid, cur);
+  if (howPaid) out.push(howPaid);
   if (s.counter) out.push(esc(counterWord(s.counter)));
   var rung = bkRungPart(s, entry);
   if (rung) out.push(rung);
@@ -2658,24 +2658,24 @@ function bkDvNeeds() {
     extra: function () { return !bkSeatChores().day ? [] : ((BK.dv && BK.dv.r && BK.dv.r.day_close) || []).map(function (item) { return { entry_no: 'close:' + item.counter + ':' + item.day, close: item }; }); }, /* a missed day close is a thing that needs you: Next steps onto it */
     quiet: function () {
       var quiet = BK.dv && BK.dv.r && BK.dv.r.quiet;
-      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file', '{count} entries have no file', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
+      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file or receipt', '{count} entries have no file or receipt', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
     },
     count: function () {
       var asks = BK.dv && BK.dv.r && BK.dv.r.needs;
       return typeof asks === 'number' ? asks : null; /* the api's one count (absent: nothing is drawn, never 0) */
     },
-    match: function (e) {
-      var st = bkDvEvState(e);
-      return !!((st && st.key === 'flag') || (BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open'));
+    match: function (entry) {
+      var held = bkDvEvState(entry);
+      return !!((held && held.key === 'flag') || (BK.mk && BK.mk.row(entry.entry_id) && BK.mk.row(entry.entry_id).class === 'open'));
     },
-    rank: function (e) {
-      return BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open' ? 2 : 1;
+    rank: function (entry) {
+      return BK.mk && BK.mk.row(entry.entry_id) && BK.mk.row(entry.entry_id).class === 'open' ? 2 : 1;
     },
-    onNext: function (e) {
-      if (e.close) { if (typeof navTo === 'function') navTo('counter'); return; }
-      var open = BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open';
-      if (open) BK.mk.sheet(e.entry_id, {});
-      else if (BK.ev) BK.ev.sheet(e, {});
+    onNext: function (entry) {
+      if (entry.close) { if (typeof navTo === 'function') navTo('counter'); return; }
+      var open = BK.mk && BK.mk.row(entry.entry_id) && BK.mk.row(entry.entry_id).class === 'open';
+      if (open) BK.mk.sheet(entry.entry_id, {});
+      else if (BK.ev) BK.ev.sheet(entry, {});
     }
   };
 }
