@@ -1,6 +1,6 @@
 /* app/cap-move-in-class.js — Move in's CLASS SWITCH: the two-option switch on a preview row of the chart of accounts that can land under more than one class (expense / reduces fixed assets), and the person's pick sent back as a decision. Split out of cap-move-in.js (file size).
- * OWNS      the switch on a preview row (miClassSwitch) · the pick kept per line (miClassPick) · the picks as the api's per-row answers (miClassAnswers)
- * CALLED BY cap-move-in.js (the preview list's Action column paints the switch; miDecisions adds the answers; a file or column change empties the picks); loaded beside it by accounts.html (the movein late group)
+ * OWNS      the switch on a preview row (miClassSwitch) · the Action column that wears it (miActionColumn) · the pick kept per line (miClassPick) · the picks as the api's per-row answers (miClassAnswers)
+ * CALLED BY cap-move-in.js (miRowColumns takes miActionColumn from here; miDecisions adds the answers; a file or column change empties the picks); loaded beside it by accounts.html (the movein late group)
  * FLOW      preview row carries data.choices [{ group, label, chosen }] → ui.choice (the shared segmented choice) → a press → miClassPick → the preview is read again → the row repainted under the class picked
  * CARD      14-accounting/move-in-from-xero-quickbooks
  * ID        BKS024
@@ -61,4 +61,31 @@ function miClassAnswers() {
     var pick = MOVE_IN_VIEW.picks[line];
     return { line: Number(line), ref: pick.ref, action: 'group', value: pick.value };
   });
+}
+/** the preview list's Action column: the chip of what the import will do with the row, and the class switch when the row has one */
+function miActionColumn() {
+  return {
+    key: 'action',
+    label: tx('Action'),
+    prio: 2,
+    sort: 'action',
+    w: 240,
+    html: true,
+    hfilter: 'action',
+    /** One step cell of the move-in table. */
+    cell: function (row) {
+      return (
+        '<span class="step ' +
+        (MI_TONE[row.action] || '') +
+        '" data-testid="mi-act-' +
+        esc(row.line) +
+        '" data-action="' +
+        esc(row.action) +
+        '">' +
+        esc(tx(MI_ACTION[row.action] || row.action)) +
+        '</span>' +
+        miClassSwitch(row)
+      );
+    }
+  };
 }

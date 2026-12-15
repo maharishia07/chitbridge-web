@@ -399,9 +399,9 @@ function miFile(input) {
   form.xlsx = null;
   MOVE_IN_VIEW.pre = MOVE_IN_VIEW.out = null; /* CON-163: a new file never sits under the last run's result */
   MOVE_IN_VIEW.dec = {};
-  MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.plan = null;
   miDropRead();
+  MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.err = '';
   var reader = new FileReader();
   if (/\.xlsx$/i.test(file.name)) {
@@ -518,33 +518,6 @@ function miRefusedHTML() {
     (refusal.why ? '<div data-testid="mi-refused-why" style="color:var(--grey);font-size:var(--fs-1)">' + esc(refusal.why) + '</div>' : '') +
     '</div>'
   );
-}
-/** the preview list's Action column: the chip of what the import will do with the row, and the class switch when the row has one */
-function miActionColumn() {
-  return {
-    key: 'action',
-    label: tx('Action'),
-    prio: 2,
-    sort: 'action',
-    w: 240,
-    html: true,
-    hfilter: 'action',
-    /** One step cell of the move-in table. */
-    cell: function (row) {
-      return (
-        '<span class="step ' +
-        (MI_TONE[row.action] || '') +
-        '" data-testid="mi-act-' +
-        esc(row.line) +
-        '" data-action="' +
-        esc(row.action) +
-        '">' +
-        esc(tx(MI_ACTION[row.action] || row.action)) +
-        '</span>' +
-        miClassSwitch(row)
-      );
-    }
-  };
 }
 /** the preview list's columns: line · what · action chip · why */
 function miRowColumns() {
