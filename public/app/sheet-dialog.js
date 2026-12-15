@@ -11,7 +11,7 @@
  *           4   Enter in a one-line field presses the sheet's save button: the button marked data-sheet-save (a textarea keeps its Enter; a <form> keeps its own).
  *           5   the save button (data-sheet-save) with a [required] field empty does not run: the focus goes to the first empty field, marked aria-invalid, with its sentence
  *               in the line under it (aria-describedby) through ui.field.error; the sentence is the field's data-required-msg, else "Required".
- *           8   Escape on a sheet whose fields moved from what was painted asks "Unsaved changes ... Discard / Stay" (CBConfirm; CBUnsaved.domDirty is the test); no moved field, no question.
+ *           8   Escape on a sheet whose fields moved from what was painted asks "Unsaved changes ... Discard / Stay" (CBConfirm; CBUnsaved.domDirty is the test); no moved field, no question. The corner X, a click on the backdrop, the browser Back and a refresh ask the same way (UNSAVED-LEAVE-1, 15 Dec; the red test is e2e/walk-leave-sweep.cjs); CBSheetPop.set names a small page's popup from modal(html, wide, {pop}).
  * CALLED BY catalogue.html, crm.html, employees.html, finance.html, tasks.html (one script tag, after accounts-shell.js and ui-field.js). A sheet with no data-sheet-save and no [required] gets 1b 2c 8 only.
  * FLOW      UX-6 (14 Nov 2026), docs PM/PROOF-RUNS/sit-grund-2026-11-14/FAILS.md. Pairs with sheet-keys.js (the same contract for a sheet drawn into a host div, shop.html).
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
@@ -226,5 +226,58 @@
   document.addEventListener('keydown', onEnter);
   document.addEventListener('cancel', onCancel, true);
   new MutationObserver(onOpenChange).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'], attributeOldValue: true });
-  root.CBSheetDialog = { firstTarget: firstTarget, refuse: refuse, ask: askDiscard }; var leave = document.createElement('script'); leave.src = '/app/sheet-leave.js'; document.head.appendChild(leave); /* UNSAVED-LEAVE-1: the other ways out ask through the same door (app/sheet-leave.js) */
+  /* ── UNSAVED-LEAVE-1 (15 Dec 2026): the other ways out of a popup ask through the same door ── */
+  var POPUP = 'dialog.sheet,dialog[data-pop]'; /* the same pair as SHEET */
+  var CLOSE_BUTTON = '.mx,[aria-label="Close"],[data-testid$="-close"],[data-close]';
+  /** the open popup whose fields moved, or null: the one question every way out shares */
+  function movedPopup() {
+    var open = document.querySelectorAll('dialog[open]');
+    for (var index = 0; index < open.length; index += 1) {
+      if (open[index].matches(POPUP) && hasMoved(open[index])) return open[index];
+    }
+    return null;
+  }
+  /** hold the page's own close and ask, when this popup holds typed words; false when nothing was asked */
+  function holdAndAsk(event, dialog) {
+    if (!dialog || !dialog.matches(POPUP) || dialog.id === 'cb_confirm' || !hasMoved(dialog) || typeof CBConfirm !== 'function') return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    askDiscard(dialog);
+    return true;
+  }
+  /** the X or a Close button of a popup: ask first when it moved */
+  function onClosePress(event) {
+    var button = event.target && event.target.closest ? event.target.closest(CLOSE_BUTTON) : null;
+    if (button) holdAndAsk(event, button.closest('dialog[open]'));
+  }
+  /** a click on the dimmed area: the dialog element itself, outside its box */
+  function onBackdropPress(event) {
+    var dialog = event.target;
+    if (dialog && dialog.tagName === 'DIALOG' && dialog.open) holdAndAsk(event, dialog);
+  }
+  /** a refresh or a closed tab: the browser's own question, only while a popup holds typed words */
+  function onLeavePage(event) {
+    if (!movedPopup()) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
+  /** the browser Back: put the page back where it was and ask once */
+  function onBack() {
+    var dialog = movedPopup();
+    if (!dialog) return;
+    root.history.pushState(root.history.state, '', root.location.href);
+    askDiscard(dialog);
+  }
+  /** the one place a small page's modal(html, wide, {pop}) names its popup: the option when given, else the sheet's own code (kept once in data-pop-base) */
+  function setPop(node, options) {
+    if (!node.hasAttribute('data-pop-base')) node.setAttribute('data-pop-base', node.getAttribute('data-pop') || '');
+    var code = (options && options.pop) || node.getAttribute('data-pop-base');
+    if (code) node.setAttribute('data-pop', code);
+  }
+  document.addEventListener('click', onClosePress, true);
+  document.addEventListener('click', onBackdropPress, true);
+  root.addEventListener('beforeunload', onLeavePage);
+  root.addEventListener('popstate', onBack);
+  root.CBSheetPop = { set: setPop };
+  root.CBSheetDialog = { firstTarget: firstTarget, refuse: refuse };
 })(typeof window !== 'undefined' ? window : this);

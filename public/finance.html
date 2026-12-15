@@ -320,7 +320,7 @@ const CFG = {
 let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: null };
 const EP = {};
 let UI = { vp: 'lap', lw: 340, custs: [], sups: [] }; /* the rows cap-books.js's party editor reads — empty here: Finance edits no party */
-function go() {
+function signedOutHere() {
   signedOut('Your session ended. Please sign in again.');
 }
 </script>
@@ -399,12 +399,12 @@ function openChit(id) {
 const confirmAsk = CBConfirm;
 /* ── a sheet: the app's modal(html) / closeModal() signature on a native <dialog> (payOpen and Remind open here unchanged) ── */
 function modal(html, wide, options) {
-  const node = $('fin_sheet'); if (window.CBSheetPop) CBSheetPop.set(node, options); /* the {pop} option names the popup (POP217 and the rest), the sheet's own code otherwise */
+  const node = $('fin_sheet'); CBSheetPop.set(node, options); /* the {pop} option names the popup (POP217 and the rest), the sheet's own code otherwise */
   node.innerHTML = '<button data-cbsid="CMP005" class="mx" style="position:absolute;right:6px;top:6px" onclick="closeModal()" aria-label="Close" title="Close">✕</button>' + html;
   if (!node.open) {
     try {
       node.showModal();
-    } catch (_) {
+    } catch (notModal) {
       node.setAttribute('open', '');
     }
   }
