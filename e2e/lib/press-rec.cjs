@@ -48,12 +48,27 @@ function PAGE_SCRIPT() {
           opener: performance.now() - lastPress.at < 3000 ? lastPress.id : '', url: location.pathname + location.hash });
       } catch (x) { /* swallowed */ }
     };
-    var scan = function (n) { if (!n || n.nodeType !== 1) return; note(n); try { var l = n.querySelectorAll(POP); for (var i = 0; i < l.length; i++) note(l[i]); } catch (x) { /* swallowed */ } };
+    /* a dialog opened by the page's modal() carries data-pop="host" (not its code); its code is the text of the popup-code tag modalStamp adds a moment later (POP217, a trailing middle dot when ambiguous) */
+    var coded = new WeakSet();
+    var noteCode = function (n) {
+      try {
+        var tags = n.matches && n.matches('[data-testid="popup-code"]') ? [n] : (n.querySelectorAll ? Array.prototype.slice.call(n.querySelectorAll('[data-testid="popup-code"]')) : []);
+        for (var i = 0; i < tags.length; i++) {
+          var host = tags[i].closest && tags[i].closest('[data-pop="host"],[role=dialog],dialog'); var code = String(tags[i].textContent || '').replace(/[^A-Z0-9]/g, '');
+          if (!host || !/^POP[0-9]+$/.test(code) || coded.has(host)) continue; coded.add(host);
+          send({ k: 'popup', pop: code, testid: host.getAttribute('data-testid') || '', words: '', opener: performance.now() - lastPress.at < 3000 ? lastPress.id : '', url: location.pathname + location.hash });
+        }
+      } catch (x) { /* swallowed */ }
+    };
+    var scan = function (n) { if (!n || n.nodeType !== 1) return; note(n); noteCode(n); try { var l = n.querySelectorAll(POP); for (var i = 0; i < l.length; i++) note(l[i]); } catch (x) { /* swallowed */ } };
     var mo = new MutationObserver(function (ms) { try { for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (m.type === 'attributes') { scan(m.target); } else for (var j = 0; j < m.addedNodes.length; j++) scan(m.addedNodes[j]); } } catch (x) { /* swallowed */ } });
     var start = function () { try { mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'data-pop', 'aria-modal', 'role'] }); scan(document.documentElement); } catch (x) { /* swallowed */ } };
     if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
   } catch (x) { /* swallowed */ }
 }
+
+/** the four ways a step may say it read a result (level 2): the popup closed · a Save read back its stored value · a refusal read by its error code · a figure compared with a known value */
+const CHECK_HOW = ['closed', 'saved-read-back', 'refusal-code', 'figure-equals'];
 
 /** one recorder per walk */
 function make(walkName) {
@@ -62,6 +77,9 @@ function make(walkName) {
     on: !OFF, events,
     /** the next events belong to this step */
     begin(id) { cur = id; },
+    /** LEVEL 2, "result checked" (Athi 15 Dec): the running step READ what a control or popup did. ref = the control's data-cbsid or the popup's data-pop code; how = one of CHECK_HOW.
+     *  It counts only inside a PASSED step (the same rule as a press); the feed credits it only for a unit that was also pressed or opened. */
+    check(how, ref) { try { if (cur && CHECK_HOW.indexOf(how) >= 0 && ref) events.push({ step: cur, k: 'check', how, ref: String(ref) }); } catch (_) { /* never */ } },
     /** the step ended: its verdict is what decides whether its presses count */
     /** the same as end() without the page drain: for the process-exit handler of hook() */
     endSync(id, ok) { steps[id] = !!ok; cur = null; },
@@ -101,7 +119,7 @@ function hook(browser, name) {
   if (OFF) return browser;
   try {
     const rec = make(name);
-    hookBrowser(browser, rec); rec.begin('walk');
+    hookBrowser(browser, rec); rec.begin('walk'); try { browser.__pressRec = rec; } catch (_) { /* a browser that refuses the property just has no checked() */ }
     process.on('exit', (code) => { try { rec.endSync('walk', code === 0); rec.finish(null, { whole_walk: true }); } catch (_) { /* never */ } });
   } catch (e) { try { console.log('press recorder off for ' + name + ': ' + String(e && e.message || e).split('\n')[0].slice(0, 120)); } catch (_) { /* never */ } }
   return browser;
@@ -112,4 +130,6 @@ function hookBrowser(browser, rec) {
   browser.newContext = async function () { const c = await open.apply(null, arguments); await rec.attach(c); return c; };
   return browser;
 }
-module.exports = { wordHash, make, hookBrowser, hook, PAGE_SCRIPT };
+/** LEVEL 2 for a walk that opened its own browser and has no w.step(): PR.checked(browser, how, code). It joins the one 'walk' step, so it counts only if the whole walk passes. Never throws. */
+function checked(browser, how, ref) { try { if (browser && browser.__pressRec) browser.__pressRec.check(how, ref); } catch (_) { /* never */ } }
+module.exports = { CHECK_HOW, wordHash, make, hookBrowser, hook, checked, PAGE_SCRIPT };
