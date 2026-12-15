@@ -165,7 +165,7 @@ async function route(S, r) {
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
-  const b = await chromium.launch(), threw = [], offHost = [];
+  const b = await chromium.launch(), threw = [], offHost = []; require('./lib/press-rec.cjs').hook(b, 'payments');
   let CUR = null, OPENED = null;   /* the stand-in of the popup now open: type() waits on ITS preview */
   async function open(url, S) {
     CUR = S;   /* type() waits on the stand-in of the page now open */

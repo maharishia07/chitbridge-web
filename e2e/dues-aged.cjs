@@ -31,6 +31,7 @@ const DUES = { currency: 'AUD', asOf: '2026-11-16', total_minor: 65000, parties:
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'dues-aged');   /* MAP-new-1: the press recorder, one line */
   const G = { grant_id: 'g1', grantor_entity: CLIENT, grantor_name: NAME, preset: 'auditor', state: 'live', revoked_at: null, ended_at: null };
   async function open(width, height, hash) {
     const ctx = await b.newContext({ viewport: { width, height }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });

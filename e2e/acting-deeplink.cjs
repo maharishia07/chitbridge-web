@@ -26,6 +26,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'acting-deeplink');   /* MAP-new-1: the press recorder, one line */
   async function open(grants, query, hash, wait) {
     const S = { reqs: [], bad: [] };
     const ctx = await b.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
