@@ -166,11 +166,23 @@
     if (!item.what && /^no rule matched$/i.test(item.why || '')) return 'Nothing here says who or what this is.';
     return String(item.why || '').replace(/^narration says "[^"]*" — /i, 'Looks like ');
   }
+  /** does a party's kind fit the direction of a line? money in does not come from a supplier, money out does not go to a customer; an unknown kind fits (the engine proposed it). The one reader of this rule (also the add sheet's wrongSide). */
+  function sideFits(kind, line) {
+    var moneyIn = !!(line && line.credit_minor);
+    return !(moneyIn && kind === 'supplier') && !(!moneyIn && kind === 'customer');
+  }
   /** a new party, and the account a line nothing explained is given; each function lands on the one shared `ctx` */
   function addParties(ctx) {
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, chartOf = ctx.chartOf, optionsOf = ctx.optionsOf;
+    /** BANK-KNOWN-PARTY-1: a party the engine already knows is the label, and (on a line still needing you) ONE button that gives the line to it: the `resolve` act = resolveLine(key), the call the add sheet ends with; nothing is posted by the press */
+    function existingPartyBox(item, party) {
+      var label = '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>', controller = cfg.controller();
+      if (item.state !== 'needs_you' || item.entry || !sideFits(party.kind, item.line) || (controller.answered && controller.answered(item.key))) return label;
+      return label + ' <button data-cbsid="BKS017-B57" type="button" class="bd-btn" data-act="resolve" data-testid="bd-use-party" data-key="' + escapeHtml(item.key) + '">Use this party</button>';
+    }
     function partyBox(item) {
       var party = item.party;
+      if (party && party.status === 'existing') return existingPartyBox(item, party);
       if (!party || party.status !== 'new') return party ? '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>' : '';
       var meant = (item.didYouMean || [])
         .map(function (one) {
@@ -413,6 +425,6 @@
     addCheck(ctx);
   }
 
-  root.CBBankPreviewUIParts = { build: build, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
+  root.CBBankPreviewUIParts = { build: build, sideFits: sideFits, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIParts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
