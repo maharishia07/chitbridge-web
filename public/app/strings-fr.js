@@ -894,7 +894,7 @@
 /* The worklist screen — the busiest surface, and the least covered because app.html runs --safe. */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var m = CBSTR.fr || (CBSTR.fr = {});
+  var target = CBSTR.fr || (CBSTR.fr = {});
   var pack = {
     'Mark paid': 'Marquer payé',
     'Show QR': 'Afficher le QR',
@@ -935,7 +935,7 @@
     'Search chits, party, item': 'Rechercher chits, parties, articles',
     'Search my orders': 'Rechercher mes commandes'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) m[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -944,7 +944,7 @@
 /* The Tax month's left-out bills line (api #1180); the plural category is the gettext key (msgid, a separator, then the plural category). */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var m = CBSTR.fr || (CBSTR.fr = {});
+  var target = CBSTR.fr || (CBSTR.fr = {});
   var pack = {
     '{count} bill could not be read and is left out of this month\u0005one': '{count} facture illisible, exclue de ce mois',
     '{count} bill could not be read and is left out of this month\u0005other': '{count} factures illisibles, exclues de ce mois',
@@ -1168,9 +1168,9 @@
     '{a} unexplained': '{a} inexpliqué',
     '{n} older statements kept': '{n} relevés plus anciens conservés',
     'Status icon': 'Icône d’état',
-    'Bank statement band': 'Bandeau du relevé bancaire'
+    'Bank statement band': 'Bandeau du relevé bancaire', 'List row': 'Ligne de liste'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) m[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {

@@ -941,7 +941,7 @@
 /* The worklist screen — the busiest surface, and the least covered because app.html runs --safe. */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var m = CBSTR.hi || (CBSTR.hi = {});
+  var target = CBSTR.hi || (CBSTR.hi = {});
   var pack = {
     'Mark paid': 'भुगतान हुआ चिह्नित करें',
     'Show QR': 'QR दिखाएँ',
@@ -982,7 +982,7 @@
     'Search chits, party, item': 'चिट, पक्ष, आइटम खोजें',
     'Search my orders': 'मेरे ऑर्डर खोजें'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) m[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -991,7 +991,7 @@
 /* The Tax month's left-out bills line (api #1180); the plural category is the gettext key (msgid, a separator, then the plural category). */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var m = CBSTR.hi || (CBSTR.hi = {});
+  var target = CBSTR.hi || (CBSTR.hi = {});
   var pack = {
     '{count} bill could not be read and is left out of this month\u0005one': '{count} बिल पढ़ा नहीं जा सका और इस महीने से बाहर रखा गया है',
     '{count} bill could not be read and is left out of this month\u0005other': '{count} बिल पढ़े नहीं जा सके और इस महीने से बाहर रखे गए हैं',
@@ -1222,9 +1222,9 @@
     '{a} unexplained': '{a} अस्पष्ट',
     '{n} older statements kept': '{n} पुराने विवरण रखे गए',
     'Status icon': 'स्थिति आइकन',
-    'Bank statement band': 'बैंक विवरण पट्टी'
+    'Bank statement band': 'बैंक विवरण पट्टी', 'List row': 'सूची की पंक्ति'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) m[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {
