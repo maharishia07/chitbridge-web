@@ -1,5 +1,5 @@
 /* app/sheet-leave.js — EVERY WAY OUT OF A POPUP ASKS BEFORE IT THROWS AWAY WHAT WAS TYPED (UNSAVED-LEAVE-1, 15 Dec 2026)
- * OWNS      the ways out beyond Esc: the corner X (and any Close button), a click on the backdrop, the browser Back button and a refresh or closed tab, for a native <dialog> sheet or popup
+ * OWNS      the ways out beyond Esc: the corner X (and any Close button), a click on the backdrop, the browser Back button and a refresh or closed tab, for a native dialog-element sheet or popup
  *           (dialog.sheet and dialog[data-pop], so the day-book entry sheet counts) whose fields moved from what was painted. One door: sheet-dialog.js askDiscard (Discard / Stay).
  * CALLED BY app/sheet-dialog.js (loads this file once, after itself); accounts.html loads sheet-dialog.js with one script tag
  * FLOW      press X / backdrop → a field of the open popup moved (CBUnsaved.domDirty) → the page's own close is held → "Unsaved changes — Discard / Stay" → Discard runs the page's own cancel
