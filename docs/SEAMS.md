@@ -15,7 +15,7 @@ of file each thing is; this says what already does the job.
 | 225 | `words` | `variant.browser.js` |  |
 | 186 | `answer` | `availability.js` | from March; then nearest. |
 | 172 | `withEntity` | `books-hooks.js` |  |
-| 164 | `item` | `bank-band.js` |  |
+| 165 | `item` | `bank-band.js` |  |
 | 160 | `money` | `bill-privacy.js` | the api's line money: |
 | 157 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 148 | `list` | `cap-flag.js` |  |
@@ -26,8 +26,8 @@ of file each thing is; this says what already does the job.
 | 125 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 123 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 121 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
+| 118 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 118 | `next` | `dayopen.js` | the next thing to do — |
-| 117 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 116 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 112 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 110 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
