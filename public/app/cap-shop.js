@@ -844,6 +844,24 @@ var CBShop = (function () {
     badge.textContent = '✓ ' + tx('Saved');
     el.parentNode.insertBefore(badge, el.nextSibling);
   }
+  /** the shop fields that moved: one PATCH of just those; the header re-reads (SET-REG-26) and each field says Saved */
+  async function saveShopFields(shopEls, profileErr) {
+    var body = {};
+    shopEls.forEach(function (el) {
+      var pair = SHOP_FIELDS.filter(function (candidate) { return candidate[0] === el.id; })[0], value = val(el.id);
+      if (value !== '') body[pair[1]] = value;
+    });
+    if (!Object.keys(body).length) return;
+    if (profileErr) profileErr.textContent = '';
+    try {
+      await api('saveProfile', { body: body });
+      if (typeof UI !== 'undefined') { UI._me = null; UI._party = undefined; }
+      shopEls.forEach(said);
+      if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged();
+    } catch (failure) {
+      if (profileErr) profileErr.textContent = CBAction.words(failure, tx('Could not save'));
+    }
+  }
   /** one pass: the shop fields that moved (one PATCH of just those), then the vault if any row moved; each outcome said beside its field */
   async function saveNow(moved) {
     var shopEls = moved.filter(function (el) {
@@ -856,30 +874,7 @@ var CBShop = (function () {
       });
     var profileErr = document.getElementById('pf_err_profile'),
       vaultErr = document.getElementById('vault_err');
-    if (shopEls.length) {
-      var body = {};
-      shopEls.forEach(function (el) {
-        var pair = SHOP_FIELDS.filter(function (candidate) {
-            return candidate[0] === el.id;
-          })[0],
-          value = val(el.id);
-        if (value !== '') body[pair[1]] = value;
-      });
-      if (Object.keys(body).length) {
-        if (profileErr) profileErr.textContent = '';
-        try {
-          await api('saveProfile', { body: body });
-          if (typeof UI !== 'undefined') {
-            UI._me = null;
-            UI._party = undefined;
-          }
-          shopEls.forEach(said);
-          if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged(); /* SET-REG-26: the header shows the new name now */
-        } catch (failure) {
-          if (profileErr) profileErr.textContent = CBAction.words(failure, tx('Could not save'));
-        }
-      }
-    }
+    if (shopEls.length) await saveShopFields(shopEls, profileErr);
     if (vaultEls.length) {
       if (vaultErr) vaultErr.textContent = '';
       try {
