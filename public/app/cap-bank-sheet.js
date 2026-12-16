@@ -42,7 +42,14 @@ function bkshParties() {
 /** the shop's own bank-group ledgers other than this statement's (a savings account it added): the 'moved between my own accounts' answer may name them; the engine knows the pack's own already */
 function bkshOwnAccounts() {
   const own = String(bkshStatementAccount().code || bkshBook().acct);
-  return bkbBanks(bkshBook().accts || []).filter((item) => String(item.code) !== own).map((item) => ({ code: String(item.code), name: item.name }));
+  return bkbBanks(bkshBook().accts || []).filter((item) => String(item.code) !== own).map((item) => ({ code: String(item.code), name: item.name })).concat(bkshOwnLedgers());
+}
+/** bank flow row 40: the shop's OWN expense and income ledgers (no pack role: moved in or added), each with the name of the group it sits under; the engine lists them as answers (bank-entry own_accounts kind) */
+function bkshOwnLedgers() {
+  const accts = bkshBook().accts || [], groupName = {}, groupNature = {};
+  accts.forEach((item) => { if (item.is_group) { groupName[String(item.code)] = item.name; groupNature[String(item.code)] = item.nature; } });
+  return accts.filter((item) => !item.is_group && item.active !== false && !item.role && (item.nature === 'expense' || item.nature === 'income') && (!groupNature[String(item.parent_code)] || groupNature[String(item.parent_code)] === item.nature)) /* a ledger under a tax or equity group is not a cost or an income of the business */
+    .map((item) => ({ code: String(item.code), name: item.name, kind: item.nature, group_name: groupName[String(item.parent_code)] || '' }));
 }
 /** the ledger account that already has this name — the same name twice would be refused: the one that is there is the one meant; undefined when none */
 function bkshAccountNamed(known, name) {

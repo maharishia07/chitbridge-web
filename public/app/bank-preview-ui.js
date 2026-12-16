@@ -318,6 +318,21 @@
     if (both) return 'useacct';
     return action === 'taxkind1' && chosenFor('taxkind1', key) ? 'taxuse' : '';
   }
+  /** the account search: hides the options (and groups) of the list beside the box that do not contain the typed words; nothing is chosen or answered by typing */
+  function filterAccounts(event) {
+    var field = event.target;
+    if (!field.getAttribute || field.getAttribute('data-act') !== 'acctfilter') return;
+    var words = String(field.value || '').toLowerCase().trim(),
+      select = field.parentNode && field.parentNode.querySelector('select[data-act="acct"]');
+    if (!select) return;
+    Array.prototype.forEach.call(select.querySelectorAll('option'), function (option) {
+      if (!option.value) return;
+      var show = !words || option.textContent.toLowerCase().indexOf(words) >= 0 || (option.parentNode.label || '').toLowerCase().indexOf(words) >= 0;
+      option.hidden = !show;
+      option.disabled = !show;
+    });
+    Array.prototype.forEach.call(select.querySelectorAll('optgroup'), function (group) { group.hidden = !Array.prototype.some.call(group.querySelectorAll('option'), function (option) { return !option.hidden; }); });
+  }
   /** the change handler of the host: an account pick, or the account + tax kind answer once both are chosen */
   function changeHandler(cfg, chosenFor, pressing) {
     /* one delegated listener for the selects and inputs: an account pick, or a ready answer */
@@ -370,6 +385,7 @@
     }
     host.addEventListener('click', onClick);
     host.addEventListener('change', changeHandler(cfg, chosenFor, pressing));
+    host.addEventListener('input', filterAccounts); /* bank flow row 40: the search box narrows the account list under it as the person types */
     wayOut(host, paintLines.state, pressing);
     return {
       paint: function (model) {

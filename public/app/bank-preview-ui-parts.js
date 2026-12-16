@@ -89,11 +89,20 @@
       if (!pack) return { expense: [], income: [], taxKinds: [] };
       var entry = root.CBBankEntry, day = typeof bkToday === 'function' ? bkToday() : root.CBShopTime ? root.CBShopTime.today() : new Date().toISOString().slice(0, 10); /* utc-ok: only when the shop clock is not loaded */
       var listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, day) : []; /* FIN-new-1 + W-67: the engine's ONE list (a rated pack adds its dated rates); an engine without it offers none (the sheet says so), never the pack's zero kinds alone: that list had no taxable kind for India */
-      return { expense: pack.expense_classes || [], income: pack.income_classes || [], taxKinds: listed.map(function (one) { return { id: one.id, name: one.name }; }) };
+      /* bank flow row 40: the shop's OWN expense and income ledgers (moved in or added) are answers too, grouped under their own parent group; their value is the ledger code (the engine lists them: bank-entry own_accounts kind) */
+      /* an engine older than bank-entry v1.154 does not list them (a posted answer would be refused), so none is offered until the adopted engine can */
+      var engineHas = !!(entry && typeof entry.whatIsThis === 'function' && ((entry.whatIsThis({ country: cfg.country, own_accounts: [{ code: '__probe__', name: 'probe', kind: 'expense' }] }).items || []).filter(function (item) { return item.id === 'expense'; })[0] || { accounts: [] }).accounts.some(function (one) { return one.code === '__probe__'; }));
+      var own = function (kind) { return !engineHas ? [] : (cfg.ownAccounts ? cfg.ownAccounts() : []).filter(function (one) { return one.kind === kind; }).map(function (one) { return { role: one.code, code: one.code, name: one.name, group: one.group_name || 'Other' }; }); };
+      return { expense: (pack.expense_classes || []).concat(own('expense')), income: (pack.income_classes || []).concat(own('income')), taxKinds: listed.map(function (one) { return { id: one.id, name: one.name }; }) };
     }
     /** `picked` (optional): the value shown selected; the owner still presses the button, nothing is answered by it */
     function optionsOf(list, valueOf, nameOf, picked) {
-      return '<option value="">Choose</option>' + list.map(function (one) { return '<option value="' + escapeHtml(valueOf(one)) + '"' + (picked && picked === valueOf(one) ? ' selected' : '') + '>' + escapeHtml(nameOf(one)) + '</option>'; }).join('');
+      var option = function (one) { return '<option value="' + escapeHtml(valueOf(one)) + '"' + (picked && picked === valueOf(one) ? ' selected' : '') + '>' + escapeHtml(nameOf(one)) + '</option>'; };
+      var groups = [];
+      list.forEach(function (one) { if (one.group && groups.indexOf(one.group) < 0) groups.push(one.group); });
+      /* an item that names a group (the shop's own ledgers) is listed under "Your ledgers · <group>"; the pack's own classes and every other list stay flat, as before */
+      return '<option value="">Choose</option>' + list.filter(function (one) { return !one.group; }).map(option).join('') +
+        groups.map(function (name) { return '<optgroup label="' + escapeHtml('Your ledgers · ' + name) + '">' + list.filter(function (one) { return one.group === name; }).map(option).join('') + '</optgroup>'; }).join('');
     }
     /** W-18: the pack's SUGGESTION of the tax kind for a line, from its words (the engine's one matcher, CBBankEntry.suggestTaxKind, over the pack's own bank.suggest rows); null when the engine or the pack has none. A suggestion only: it is shown selected with its reason, never answered for the owner. */
     function suggestionOf(item) {
@@ -201,7 +210,7 @@
         key = escapeHtml(item.key),
         none = '<option value="' + NOT_INCOME_OR_EXPENSE + '">' + (out ? 'Not an expense (tax, loan, drawings, transfer)' : 'Not income (loan, capital, transfer)') + '</option>';
       return (
-        '<span class="bd-party"><b>Or an account:</b> <select data-cbsid="BKS017-S05" class="bd-inp" aria-label="Account" data-act="acct" data-key="' + key + '">' +
+        '<span class="bd-party"><b>Or an account:</b> ' + (chart.expense.concat(chart.income).some(function (one) { return one.group; }) ? '<input data-cbsid="BKS017-I04" class="bd-inp" type="search" aria-label="Search your ledgers" placeholder="Search your ledgers" data-act="acctfilter" data-testid="bd-acct-search" data-key="' + key + '"> ' : '') + '<select data-cbsid="BKS017-S05" class="bd-inp" aria-label="Account" data-act="acct" data-key="' + key + '">' +
         optionsOf(out ? chart.expense : chart.income, function (one) { return one.role; }, function (one) { return one.name; }, (ctx.picks[item.key] || {}).account).replace('</option>', '</option>' + none) + '</select> ' +
         '<select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + optionsOf(chart.taxKinds, function (one) { return one.id; }, function (one) { return one.name; }, (ctx.picks[item.key] || {}).tax_kind) + '</select> ' +
         '<button data-cbsid="BKS017-B08" type="button" class="bd-btn" data-act="useacct" data-key="' + key + '">Use this account</button></span>'
