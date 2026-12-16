@@ -12,7 +12,7 @@
 const bkshBook = () => BANK_PAGE;
 /** the shop's own login (the page's isOwner: a co-assist is not the owner); false where the page has none */
 const bkshIsOwner = () => typeof isOwner === 'function' && isOwner() && !(typeof bkReadOnlySeat === 'function' && bkReadOnlySeat()); /* W15-71: an auditor's seat never reads as the owner */
-const BKSH = { regSaid: '', ctl: null, ui: null, row: null, key: '', taxRegistered: null, inputCredit: null, gstBasis: null, posting: false, said: null, refs: null };
+const BKSH = { regSaid: '', answersSaid: '', ctl: null, ui: null, row: null, key: '', taxRegistered: null, inputCredit: null, gstBasis: null, posting: false, said: null, refs: null };
 /** the statement the answers belong to: the account and the file's hash; the controller (and every answer on it) is kept for this key, so closing the sheet never loses them */
 const bkshKey = () => String(bkshBook().stmtAcct || bkshBook().acct) + ':' + ((bkshBook().file && bkshBook().file.hash) || '');
 /** the engine parts the sheet needs, or null when the page did not load them */
@@ -42,7 +42,7 @@ function bkshParties() {
 /** the shop's own bank-group ledgers other than this statement's (a savings account it added): the 'moved between my own accounts' answer may name them; the engine knows the pack's own already */
 function bkshOwnAccounts() {
   const own = String(bkshStatementAccount().code || bkshBook().acct);
-  return bkbBanks(bkshBook().accts || []).filter((item) => String(item.code) !== own).map((item) => ({ code: String(item.code), name: item.name }));
+  return bkbBanks(bkshBook().accts || []).filter((item) => String(item.code) !== own).map((item) => ({ code: String(item.code), name: item.name })).concat(bkshOwnLedgers());
 }
 /** the ledger account that already has this name — the same name twice would be refused: the one that is there is the one meant; undefined when none */
 function bkshAccountNamed(known, name) {
@@ -195,7 +195,7 @@ function bkshController() {
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,
     loanNeed: CBBankPost.loanNeed /* the ONE test of what a loan line still lacks (cap-bank-post.js): the sheet and the press read the same */,
-    suggestOpts: Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules(), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, open_items: bkbOpenItems() }, 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
+    suggestOpts: Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules().concat(bkaRules()), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, open_items: bkbOpenItems() }, 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
     parseOpts: { country, currency: bkshBook().stmtCur || undefined, preset: bkshBook().preset || undefined }
   });
 }
@@ -407,7 +407,7 @@ function bkshFirstWords(said, registration) {
   if (!said.ok) return said.why;
   if (registration === null) return txf('The shop has not said whether it is registered for {tax}, so each charge is added whole with no {tax} credit. Answer it in Country setup to claim the {tax} on a charge.', { tax: packWord('taxName') });
   const unread = registration === 'unread'; if (!unread && BKSH.inputCredit !== true) return BKSH.inputCredit === false ? txf('The shop may not claim {tax} credit (the server says so), so each charge is added whole.', { tax: packWord('taxName') }) : txf('Whether the shop may claim {tax} credit is not known, so each charge is added whole with no credit.', { tax: packWord('taxName') });
-  return unread ? BKSH.regSaid || txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') }) : '';
+  const first = unread ? BKSH.regSaid || txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') }) : ''; return first || BKSH.answersSaid || ''; /* a failed read of the books' answers: a quiet line */
 }
 /** the controller's key of one bank row (its client_ref, one to one by occurrence), '' when the row is not on this statement */
 function bkshKeyOfRow(row) {
@@ -421,7 +421,7 @@ function bkshKeyOfRow(row) {
 async function bkshPrime() {
   if (!bkbBound() || !bkshReady()) return;
   if (BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread') BKSH.taxRegistered = await bkshRegistered();
-  await bkshReadMonths();
+  BKSH.answersSaid = (await Promise.all([bkshReadMonths(), bkaLoad()]))[1]; /* the first words say when the books' answers could not be read */
   if (!BKSH.ctl || BKSH.key !== bkshKey()) {
     BKSH.ctl = bkshController();
     BKSH.key = bkshKey();
@@ -470,7 +470,7 @@ async function bankSheetOpen(row) {
   if (!bkshReady()) return toast(tx('Load the statement file again to add its lines.'));
   BKSH.row = row;
   BKSH.taxRegistered = await bkshRegistered();
-  await bkshReadMonths();
+  await Promise.all([bkshReadMonths(), bkaLoad()]);
   BANK_PAGE.receipts = await bkshReceipts();
   BKSH.refs = null;
   const kept = !!BKSH.ctl && BKSH.key === bkshKey();

@@ -37,7 +37,7 @@ function bkcRead(account, from, to) {
   if (BANK_CHART.data !== BKST.data) Object.assign(BANK_CHART, { data: BKST.data, reads: {} }); /* a reloaded box is a new answer: nothing carried */
   const key = account.code + '|' + from + '|' + to;
   if (!BANK_CHART.reads[key]) {
-    BANK_CHART.reads[key] = CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: String(account.code) }, query: Object.assign({ from, to, limit }, after ? { after } : {}) }));
+    BANK_CHART.reads[key] = CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: String(account.code) }, query: Object.assign({ from, to, limit }, after ? { after } : {}) }).catch((failure) => { throw Object.assign(failure || new Error('read'), { message: cbRefusalSaid(failure, tx('Could not read your books')) }); /* the api's code rides on the words; bkcFill and the hub paint them */ }));
   }
   return BANK_CHART.reads[key];
 }

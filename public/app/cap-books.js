@@ -298,19 +298,19 @@ bkCss();
 
 /* ── money and dates: through the engines, never by hand ── */
 /* the ledger's currency and its decimals: the money field's own (app/ui-money.js, CMP055-I05) — N1: none known -> undefined, never INR */
-function bkCur(c) {
-  return CBUiMoney.currency(c);
+function bkCur(currency) {
+  return CBUiMoney.currency(currency);
 }
-function bkDec(c) {
-  return CBUiMoney.decimals(c);
+function bkDec(currency) {
+  return CBUiMoney.decimals(currency);
 }
 /** a minor-unit amount as the shop's money (A$1,234.50): the ONE formatter, fmtMoney with the currency's own decimals */
-function bkMoney(minor, c) {
-  var n = Number(minor || 0) / Math.pow(10, bkDec(c));
+function bkMoney(minor, currency) {
+  var major = Number(minor || 0) / Math.pow(10, bkDec(currency));
   try {
-    return fmtMoney(n, bkCur(c));
+    return fmtMoney(major, bkCur(currency));
   } catch (_) {
-    return n.toFixed(bkDec(c));
+    return major.toFixed(bkDec(currency));
   }
 }
 /** BF-F-01: ONE wording of what the api's dues balance says, for Unpaid bills and Payables alike. The api's sign: + they owe you, - you owe them. Read, never recomputed:
@@ -356,6 +356,10 @@ function bkToMinor(v, c) {
  */
 function bkMinorText(minor, c) {
   return CBUiMoney.minorText(minor, c);
+}
+/** MSC: an amount as PLAIN decimal text ("." mark, no symbol, no grouping) for a CSV cell or a search string: string arithmetic in CBUiMoney, never a divide and toFixed */
+function bkPlainMinor(minor, currency) {
+  return CBUiMoney.minorText(minor, currency, { mark: "." });
 }
 function bkMoneyClamp(el) {
   return CBUiMoney.clamp(el);
@@ -1106,22 +1110,22 @@ function payOpenTotal(kind, due) {
  * own ledger), their reference and the bills the chit settles are placed — the person still presses Record, and the ONE books writer
  * (POST /payments) decides. pre = { amount_minor, mode, reference, name, bills: [{ ref_chit_id, applied_minor }] }
  */
-function payPrefill(pre) {
-  PAY.pre = pre;
-  if (!PAY.name && pre.name) {
-    PAY.name = pre.name;
+function payPrefill(offer) {
+  PAY.pre = offer;
+  if (!PAY.name && offer.name) {
+    PAY.name = offer.name;
     var node = document.getElementById('pay_title');
     if (node) node.textContent = (PAY.kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name;
   }
-  var a = document.getElementById('pay_amt');
-  if (a && pre.amount_minor > 0) a.value = bkMinorText(pre.amount_minor);
-  var m = document.getElementById('pay_mode');
-  if (m && pre.mode) {
-    m.value = pre.mode;
+  var amountBox = document.getElementById('pay_amt');
+  if (amountBox && offer.amount_minor > 0) amountBox.value = bkMinorText(offer.amount_minor);
+  var modeBox = document.getElementById('pay_mode');
+  if (modeBox && offer.mode) {
+    modeBox.value = offer.mode;
     payModePaint();
   }
-  var f = document.getElementById('pay_ref');
-  if (f && pre.reference) f.value = pre.reference;
+  var refBox = document.getElementById('pay_ref');
+  if (refBox && offer.reference) refBox.value = offer.reference;
   payPreviewSoon(0);
 }
 /** the bills the advice names take the amounts it names; the others 0 — only when the advice's bills are among the open ones (else the server's proposal stands) */
@@ -2048,8 +2052,8 @@ function bkDvGroupOf(date, mode) {
   return { key: dayKey, label: bkDvFmt(dayKey, { weekday: 'short', day: '2-digit', month: 'short' }) };
 }
 /** one CSV cell: a cell that starts like a formula is quoted as text (a plain number, negative too, stays a number), a cell with a comma, quote or line break is wrapped (the one reader: Day book and the bank's BRS) */
-function bkCsvCell(v) {
-  var text = String(v == null ? '' : v);
+function bkCsvCell(value) {
+  var text = String(value == null ? '' : value);
   if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = "'" + text;
   return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
 }
@@ -2092,9 +2096,8 @@ function bkDvCsvRow(entry, currency, decimalText) {
 }
 /** the shown rows as a CSV — client-side, one line per row; a cell that starts like a formula is quoted as text */
 function bkDvCsv(list, currency) {
-  var scale = Math.pow(10, bkDec(currency)),
-    amountText = function (m) {
-      return (Number(m || 0) / scale).toFixed(bkDec(currency));
+  var amountText = function (minor) {
+      return bkPlainMinor(minor, currency);
     };
   var cell = bkCsvCell;
   var rows = [['date', 'no', 'kind', 'party', 'ref', 'how', 'counter', 'by', 'made_by', 'currency', 'dr', 'cr', 'gist']]; /* H-h2-008/009: who made the entry and the money's currency ride every line */
@@ -2124,16 +2127,15 @@ function bkDvDownload(rows) {
 }
 /** what the search looks in: the entry, its bill, its party (by name AND by number — "P0007"), its lines, and its amounts the way they are read */
 function bkDvText(entry, currency) {
-  var total = dayBookTotal(entry) || 0,
-    scale = Math.pow(10, bkDec(currency));
+  var total = dayBookTotal(entry) || 0;
   return [entry.entry_no, entry.source && entry.source.ref, entry.narration, bkDvParty(entry), dayBookKind(entry)]
     .concat(
       (entry.lines || []).map(function (item) {
         return [item.name, item.party_name, bkPartyLabel(item.party_id, item.party_name)].join(' ');
       }),
-      [(total / scale).toFixed(bkDec(currency)), String(Math.floor(total / scale)), bkMoney(total, currency)], /* sum-ok: the entry's ONE stored total written as search text (major units), not a figure shown or added */
+      [bkPlainMinor(total, currency), bkPlainMinor(total, currency).split(".")[0], bkMoney(total, currency)], /* sum-ok: the entry's ONE stored total written as search text (major units), not a figure shown or added */
       bkDvGist(entry).map(function (part) {
-        return (part.amt / scale).toFixed(bkDec(currency));
+        return bkPlainMinor(part.amt, currency);
       })
     )
     .join(' ');
@@ -3510,7 +3512,7 @@ function bkLgSearchText(line, currency) {
     source.how,
     source.counter,
     source.by,
-    (Number(line.dr_minor || line.cr_minor || 0) / Math.pow(10, bkDec(currency))).toFixed(bkDec(currency))
+    bkPlainMinor(line.dr_minor || line.cr_minor || 0, currency)
   ].join(' ');
 }
 /** the ledger's sorts, OLDEST first by default: a ledger reads down with its running balance, and the Date header's ▲ (aria-sort ascending) is then true; ▼ reverses it (W15-87) */
@@ -3647,9 +3649,8 @@ function bkLgHead() {
 }
 /* the open ledger's lines as CSV text, amounts in whole currency units */
 function bkLgCsv(rows, currency) {
-  var unitSize = Math.pow(10, bkDec(currency)),
-    wholeUnits = function (minor) {
-      return (Number(minor || 0) / unitSize).toFixed(bkDec(currency));
+  var wholeUnits = function (minor) {
+      return bkPlainMinor(minor, currency);
     };
   var cell = bkCsvCell; /* the one CSV cell writer (formula guard, quoting) */
   var out = [['date', 'details', 'party', 'entry_no', 'dr', 'cr', 'balance', 'balance_side']];
@@ -5360,12 +5361,12 @@ function bkDuesGroup(currency) {
   };
 }
 /** the text a Dues row is found by: party no · name · the label · the balance as the shop writes it */
-function bkDuesSearchText(p, c) {
+function bkDuesSearchText(party, currency) {
     return [
-      p.party_no,
-      p.name,
-      bkPartyLabel(p.party_id, p.name),
-      p.balance_minor ? (Math.abs(p.balance_minor) / Math.pow(10, bkDec(c))).toFixed(bkDec(c)) : ''
+      party.party_no,
+      party.name,
+      bkPartyLabel(party.party_id, party.name),
+      party.balance_minor ? bkPlainMinor(Math.abs(party.balance_minor), currency) : ''
     ].join(' ');
 }
 /** the Dues list's sorts: party no · name · total due · oldest due · needs */

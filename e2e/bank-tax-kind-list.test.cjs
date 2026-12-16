@@ -15,7 +15,7 @@ const chartOf = (file) => { const s = src(file), at = s.indexOf('function chartO
 
 for (const file of ['app/bank-preview-ui-parts.js', 'app/bank-demo.js']) {
   const body = chartOf(file);
-  assert.ok(/entry\.taxKinds\(pack, day\)/.test(body), file + ': the kinds come from CBBankEntry.taxKinds');
+  assert.ok(/entry\.taxKinds\(pack, (day|dayText)\)/.test(body), file + ': the kinds come from CBBankEntry.taxKinds');
   assert.ok(!/Object\.keys\(kinds\)|supplyKinds/.test(body), file + ': no fallback list of the pack\'s own kinds');
 }
 ok('the sheet and the demo page list tax kinds from the engine\'s one reader only; no fallback of the pack\'s zero kinds');
