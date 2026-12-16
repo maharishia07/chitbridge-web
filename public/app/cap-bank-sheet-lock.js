@@ -1,5 +1,5 @@
 /* app/cap-bank-sheet-lock.js — the Bank view's LOCKED MONTH capability: the notice under the band for each locked month, Post in the next open month, Reopen with a reason. Split out of cap-bank-sheet.js, code moved verbatim; nothing is worked out here, the month rows and who may are the server's.
- * OWNS      bkshMonthRows · bkshReadMonths · bkshLockGroups · bkshLockNotice · bkshLockRepaint · bkshLockMove · bkshReopen · bkshReopenGo · (ACC-461) bkshAfterPost · bkshGuessAdd · bkshGuessPost
+ * OWNS      bkshMonthRows · bkshReadMonths · bkshLockGroups · bkshLockNotice · bkshLockRepaint · bkshLockMove · bkshReopen · bkshReopenGo · (ACC-461) bkshAfterPost · bkshGuessAdd · bkshPostLine (the ONE single-line post) · bkshGuessPost
  * CALLED BY public/accounts.html (script tag, before cap-bank-sheet.js); cap-bank-sheet.js and cap-bank.js call it at run time (bkshLockNotice, bkshReadMonths, bkshAfterPost, bkshGuessAdd); its functions are global
  * FLOW      bankSheetOpen (cap-bank-sheet.js) → bkshReadMonths → bkshLockNotice (the band's notice) → bkshReopen / bkshLockMove → bkshLockRepaint
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -97,24 +97,30 @@ function bkshGuessItem(key) {
   const model = BKSH.ctl ? BKSH.ctl.view() : { items: [], results: {} };
   return { item: (model.items || []).filter((one) => one.key === key)[0] || null, result: (model.results || {})[key] };
 }
-/** the one add, after the owner said yes: only this line, the sheet's own postReady, the sheet's own follow-ups; the sheet's previous single-line setting comes back */
+/** ONE line posted through the sheet's own postReady (the Add button's call): only this key, no follow-ups; the previous single-line setting comes back. The caller holds the BKSH.posting guard. Returns postReady's answer. Every add (Add as guessed, a group Yes) goes through this and nowhere else */
+async function bkshPostLine(key) {
+  const before = BKSH.ctl.only();
+  BKSH.ctl.only(key);
+  try {
+    return await BKSH.ctl.postReady(() => {});
+  } finally {
+    BKSH.ctl.only(before);
+  }
+}
+/** the one add, after the owner said yes: only this line, the sheet's own postReady, the sheet's own follow-ups */
 async function bkshGuessPost(key) {
   const found = bkshGuessItem(key);
   if (BKSH.posting || !CBBankPreviewUIAsks.sureOf(found.item, found.result)) return;
-  const before = BKSH.ctl.only();
   BKSH.posting = true;
   bkshPaint();
-  BKSH.ctl.only(key);
   try {
-    const done = await BKSH.ctl.postReady(() => {});
+    const done = await bkshPostLine(key);
     if (bkshNothingSent(done)) return;
     await bkshAfterPost();
     bkshSay(bkshAddedWords(done), !done.failed);
   } catch (failure) {
     bkQuiet('bank-sheet-guess-add', failure);
     bkshSayAddFailed();
-  } finally {
-    BKSH.ctl.only(before);
   }
   BKSH.posting = false;
   bkshPaint();

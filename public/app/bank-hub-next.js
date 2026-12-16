@@ -1,0 +1,78 @@
+/* app/bank-hub-next.js — the Bank hub's ONE next action per account and its month strip, from the months' states the page already holds (bank flow slice 1, items D and E, 16 Dec 2026)
+ * OWNS      bhnStrip (the words under each month) · bhnNext (the ONE next action and the tab it opens) · bhnWhere (which account a statement is for, from the file's number, else the books' balance, else one question)
+ * CALLED BY bank-hub-card.js (the card), bank-hub-tabs.js (the Statements and Months tabs); tests e2e/bank-hub-next.test.cjs
+ * FLOW      the page's own months (bankHomeStateOf, the api's cells and the sign-off log) ──▶ words here ──▶ the card and the tabs. NOTHING is summed, subtracted or re-derived: a gap is the api's 'missing' cell, a signed month the log's.
+ * ONE ORDER the leaders' order (Xero: bank accounts, then what needs doing): nothing kept · a month with no statement · lines that need you · a month to sign off · all done. Same sentence on the card and in the tab.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (reads only: nothing posts from here)
+ */
+'use strict';
+/** the strip's word for a month state of bankHomeState: signed (and unfiled) · statement (kept, not signed) · none (no statement, due) · '' (before the books, not begun, not asked: nothing is said) */
+function bhnKind(row) {
+  if (row.lapsed) return 'check';
+  if (row.state === 'signed' || row.state === 'unfiled') return 'signed';
+  if (row.state === 'open' || row.state === 'kept') return 'statement';
+  return row.state === 'missing' ? 'none' : '';
+}
+const BHN_WORDS = { signed: 'Signed', statement: 'Statement', none: 'No statement', check: 'Check' };
+/** rows [{ month, state, lapsed }] → [{ month, kind, words }] in month order */
+function bhnStrip(rows, say) {
+  const word = say || ((text) => text);
+  return (rows || []).map((row) => ({ month: row.month, kind: bhnKind(row), words: bhnKind(row) ? word(BHN_WORDS[bhnKind(row)]) : '' }));
+}
+/** the first row of a kind, or undefined */
+const bhnFirst = (rows, kind) => rows.filter((row) => bhnKind(row) === kind)[0];
+/** the page's words for one sentence: { say, fill, name } with plain defaults, so the same rules run in a test */
+const bhnTools = (input) => ({ say: input.say || ((text) => text), fill: input.fill || ((text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key])), name: input.monthName || String });
+/** one answer of the next action */
+const bhnAnswer = (tab, words, month) => ({ tab, words, month: month || '', done: false });
+/** the rules in THE ONE ORDER; each answers or says nothing (null) and the next is tried */
+const BHN_RULES = [
+  (input, tools, rows) => (!input.files && !bhnFirst(rows, 'statement') && !bhnFirst(rows, 'signed') ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.say(input.mayAdd ? 'Waiting for its first statement: use "Add a statement"' : 'Waiting for its first statement'), (bhnFirst(rows, 'none') || {}).month) : null),
+  (input, tools, rows) => { const gap = bhnFirst(rows, 'none'); return gap ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.fill(tools.say(input.mayAdd ? 'Add the {month} statement' : 'Waiting for the {month} statement'), { month: tools.name(gap.month) }), gap.month) : null; },
+  (input, tools) => (input.toAnswer > 0 ? bhnAnswer('needs', tools.fill(tools.say(input.toAnswer === 1 ? '{n} line needs you' : '{n} lines need you'), { n: input.toAnswer })) : null),
+  (input, tools, rows) => { const lapsed = bhnFirst(rows, 'check'); return lapsed ? bhnAnswer('months', tools.fill(tools.say('Check {month}: the books changed after it was signed'), { month: tools.name(lapsed.month) }), lapsed.month) : null; },
+  (input, tools, rows) => { const kept = bhnFirst(rows, 'statement'); return kept ? bhnAnswer('months', tools.fill(tools.say('Sign off {month}'), { month: tools.name(kept.month) }), kept.month) : null; }
+];
+/**
+ * the ONE next action: input { rows, files (kept files of the account, a count), toAnswer (lines to answer when counted, else 0), mayAdd, monthName(month) → 'September 2026' }
+ * → { tab: 'add' | 'needs' | 'months' | 'statements', words, month, done }. `tab` is where the card sends the person.
+ */
+function bhnNext(input) {
+  const tools = bhnTools(input), rows = input.rows || [];
+  let answer = null;
+  BHN_RULES.some((rule) => (answer = rule(input, tools, rows)));
+  return answer || { tab: 'statements', words: tools.say('All up to date'), month: '', done: true };
+}
+/** the file's number against the accounts that hold one: a match { how: 'number', code }, 'other' when every account is numbered and none is it, else null (nothing to compare) */
+function bhnByNumber(input, accounts) {
+  const held = accounts.filter((one) => one.held);
+  if (!input.number || !held.length) return null;
+  const engineAnswer = input.checkAccount(input.number, held);
+  if (engineAnswer && engineAnswer.how === 'matched') return { how: 'number', code: String(engineAnswer.id), options: accounts };
+  return held.length === accounts.length ? 'other' : null; /* a number that none of the shop's numbered accounts holds is a different account: never settled by the books' balance */
+}
+/** the file's opening against each account's books the day before: one equal account is the answer, none or several say null */
+async function bhnByBooks(input, accounts) {
+  if (input.opening === null || input.opening === undefined || !input.booksAt) return null;
+  const hits = [];
+  for (const one of accounts) if ((await input.booksAt(one.code)) === input.opening) hits.push(one);
+  return hits.length === 1 ? { how: 'books', code: String(hits[0].code), options: accounts } : null;
+}
+/**
+ * which of the shop's bank accounts a file is for → { how: 'number' | 'books' | 'only' | 'ask', code, options }.
+ * input { number (the file's account number, may be ''), opening (the file's opening in minor units or null), accounts: [{ code, name, held (the last four the device holds, or '') }], checkAccount (the engine's check, injected), booksAt(code) → minor|null (the books' balance the day before the file starts) }
+ * The number is compared by the ENGINE's own check (CBBankStatementCheck.check: masked numbers meet by their last four); continuity is an equality of the file's opening with the books' own balance; one match decides, none or several ask. Never a guess.
+ */
+async function bhnWhere(input) {
+  const accounts = input.accounts || [], question = { how: 'ask', code: '', options: accounts };
+  if (!accounts.length) return question;
+  const byNumber = bhnByNumber(input, accounts);
+  if (byNumber === 'other') return question;
+  if (byNumber) return byNumber;
+  if (accounts.length === 1) return { how: 'only', code: String(accounts[0].code), options: accounts };
+  return (await bhnByBooks(input, accounts)) || question;
+}
+if (typeof module !== 'undefined') module.exports = { bhnKind, bhnStrip, bhnNext, bhnWhere, BHN_WORDS };

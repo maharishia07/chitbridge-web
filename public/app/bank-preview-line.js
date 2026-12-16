@@ -180,7 +180,8 @@
       allocateRefusal: proposalField_(proposal, 'allocate_refusal'),
       onAccount: +proposalField_(proposal, 'on_account_minor') || 0,
       sure: !!(proposal && proposal.sure === true), /* ACC-461: the engine's one sure match (open_item); a pick the owner made later never sets it */
-      event: proposalField_(proposal, 'event')
+      event: proposalField_(proposal, 'event'),
+      source: proposalField_(proposal, 'source') /* the rule's own source (a taught or books-history rule): the reason a Likely line shows */
     };
   }
   /** the statement line (index i) joined to what the engine said about it, ready to paint and to post */
