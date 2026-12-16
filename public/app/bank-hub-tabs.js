@@ -1,5 +1,5 @@
 /* app/bank-hub-tabs.js — one bank account's page: the tabs Statements · Guessed · Needs you · All lines · Months (bank flow slice 1, item E)
- * OWNS      BANK_HUB (the place: account, tab, month) · bankHubShow / bankHubBack (open and leave the page; "← Bank" keeps the place) · bankHubPageHtml (the page) · bhtStatementsHtml (history, gaps in amber, Read, Download) · bhtMonthsHtml (sign-off state per month, Re-open with a reason) · bhtLinesHtml (the line tabs)
+ * OWNS      bankHubDrawn (the host takes the page) · BANK_HUB (the place: account, tab, month) · bankHubShow / bankHubBack (open and leave the page; "← Bank" keeps the place) · bankHubPageHtml (the page) · bhtStatementsHtml (history, gaps in amber, Read, Download) · bhtMonthsHtml (sign-off state per month, Re-open with a reason) · bhtLinesHtml (the line tabs)
  * CALLED BY cap-bank-statements.js bankStmtPaint (one line: a page open on an account is drawn instead of the home); bank-hub-card.js bankHubOpen; tests e2e/bank-hub-next.test.cjs, e2e/bank-hub-wiring.test.cjs
  * FLOW      BKST.data (GET /bank/statement-files: the files and the month cells) + BANK_HOME.signed (GET /bank/log: the sign-offs) ──▶ words here. Sign-off and Re-open are the EXISTING doors (the reader's Sign off with its difference rule, bankHomeReopen with a reason, the api's 409 in its own words); a file is read or downloaded by the existing presses.
  * ⭐ READS ONLY: a gap is the api's missing cell, signed is the log's; nothing is summed or compared here. The line tabs open the account's newest kept statement in the existing reader (bankStmtReadFile), whose line list is the one place lines are answered; counts on those tabs are left out until a line projection is on the page (a stale count is never shown).
@@ -13,9 +13,9 @@
 const BANK_HUB = { acct: null, tab: 'statements', month: '' };
 const BHT_TABS = [['statements', 'Statements'], ['guessed', 'Guessed'], ['needs', 'Needs you'], ['all', 'All lines'], ['months', 'Months']];
 /** open an account's page at a tab (and a month), with a browser history entry of its own */
-function bankHubShow(code, tab, month) {
+function bankHubShow(code, tabName, month) {
   BANK_HUB.acct = String(code);
-  BANK_HUB.tab = BHT_TABS.some((one) => one[0] === tab) ? tab : 'statements';
+  BANK_HUB.tab = BHT_TABS.some((one) => one[0] === tabName) ? tabName : 'statements';
   BANK_HUB.month = month || '';
   try {
     history.pushState({ bh: 1 }, '', '#bank-acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + BANK_HUB.tab);
@@ -90,6 +90,15 @@ function bhtMonthRow(account, row) {
 }
 /** Months: one row per month with what is owed on it */
 const bhtMonthsHtml = (account) => bhcRows(BKST.data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
+/** draw the account page into the host when one is open: true when it did (the home is then not drawn) */
+function bankHubDrawn(host) {
+  const html = bankHubPageHtml();
+  if (html) {
+    host.style.display = '';
+    host.innerHTML = html;
+  }
+  return !!html;
+}
 /** the page: ← Bank, the account's name, the tabs, the open tab, and the slot every message of the existing doors is said in */
 function bankHubPageHtml() {
   const account = bhtAccount();

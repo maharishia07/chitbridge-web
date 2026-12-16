@@ -22,20 +22,44 @@ function bhnStrip(rows, say) {
   const word = say || ((text) => text);
   return (rows || []).map((row) => ({ month: row.month, kind: bhnKind(row), words: bhnKind(row) ? word(BHN_WORDS[bhnKind(row)]) : '' }));
 }
+/** the first row of a kind, or undefined */
+const bhnFirst = (rows, kind) => rows.filter((row) => bhnKind(row) === kind)[0];
+/** the page's words for one sentence: { say, fill, name } with plain defaults, so the same rules run in a test */
+const bhnTools = (input) => ({ say: input.say || ((text) => text), fill: input.fill || ((text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key])), name: input.monthName || String });
+/** one answer of the next action */
+const bhnAnswer = (tab, words, month) => ({ tab, words, month: month || '', done: false });
+/** the rules in THE ONE ORDER; each answers or says nothing (null) and the next is tried */
+const BHN_RULES = [
+  (input, tools, rows) => (!input.files && !bhnFirst(rows, 'statement') && !bhnFirst(rows, 'signed') ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.say(input.mayAdd ? 'Waiting for its first statement: use "Add a statement"' : 'Waiting for its first statement'), (bhnFirst(rows, 'none') || {}).month) : null),
+  (input, tools, rows) => { const gap = bhnFirst(rows, 'none'); return gap ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.fill(tools.say(input.mayAdd ? 'Add the {month} statement' : 'Waiting for the {month} statement'), { month: tools.name(gap.month) }), gap.month) : null; },
+  (input, tools) => (input.toAnswer > 0 ? bhnAnswer('needs', tools.fill(tools.say(input.toAnswer === 1 ? '{n} line needs you' : '{n} lines need you'), { n: input.toAnswer })) : null),
+  (input, tools, rows) => { const lapsed = bhnFirst(rows, 'check'); return lapsed ? bhnAnswer('months', tools.fill(tools.say('Check {month}: the books changed after it was signed'), { month: tools.name(lapsed.month) }), lapsed.month) : null; },
+  (input, tools, rows) => { const kept = bhnFirst(rows, 'statement'); return kept ? bhnAnswer('months', tools.fill(tools.say('Sign off {month}'), { month: tools.name(kept.month) }), kept.month) : null; }
+];
 /**
  * the ONE next action: input { rows, files (kept files of the account, a count), toAnswer (lines to answer when counted, else 0), mayAdd, monthName(month) → 'September 2026' }
  * → { tab: 'add' | 'needs' | 'months' | 'statements', words, month, done }. `tab` is where the card sends the person.
  */
 function bhnNext(input) {
-  const rows = input.rows || [], name = input.monthName || String, say = input.say || ((text) => text), fill = input.fill || ((text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]));
-  const due = rows.filter((row) => bhnKind(row) !== '');
-  const missing = due.filter((row) => bhnKind(row) === 'none')[0], check = due.filter((row) => bhnKind(row) === 'check')[0], open = due.filter((row) => bhnKind(row) === 'statement')[0];
-  if (!input.files && !open && !due.some((row) => bhnKind(row) === 'signed')) return { tab: input.mayAdd ? 'add' : 'statements', words: say(input.mayAdd ? 'Waiting for its first statement: use "Add a statement"' : 'Waiting for its first statement'), month: missing ? missing.month : '', done: false };
-  if (missing) return { tab: input.mayAdd ? 'add' : 'statements', words: fill(say(input.mayAdd ? 'Add the {month} statement' : 'Waiting for the {month} statement'), { month: name(missing.month) }), month: missing.month, done: false };
-  if (input.toAnswer > 0) return { tab: 'needs', words: fill(say(input.toAnswer === 1 ? '{n} line needs you' : '{n} lines need you'), { n: input.toAnswer }), month: '', done: false };
-  if (check) return { tab: 'months', words: fill(say('Check {month}: the books changed after it was signed'), { month: name(check.month) }), month: check.month, done: false };
-  if (open) return { tab: 'months', words: fill(say('Sign off {month}'), { month: name(open.month) }), month: open.month, done: false };
-  return { tab: 'statements', words: say('All up to date'), month: '', done: true };
+  const tools = bhnTools(input), rows = input.rows || [];
+  let answer = null;
+  BHN_RULES.some((rule) => (answer = rule(input, tools, rows)));
+  return answer || { tab: 'statements', words: tools.say('All up to date'), month: '', done: true };
+}
+/** the file's number against the accounts that hold one: a match { how: 'number', code }, 'other' when every account is numbered and none is it, else null (nothing to compare) */
+function bhnByNumber(input, accounts) {
+  const held = accounts.filter((one) => one.held);
+  if (!input.number || !held.length) return null;
+  const engineAnswer = input.checkAccount(input.number, held);
+  if (engineAnswer && engineAnswer.how === 'matched') return { how: 'number', code: String(engineAnswer.id), options: accounts };
+  return held.length === accounts.length ? 'other' : null; /* a number that none of the shop's numbered accounts holds is a different account: never settled by the books' balance */
+}
+/** the file's opening against each account's books the day before: one equal account is the answer, none or several say null */
+async function bhnByBooks(input, accounts) {
+  if (input.opening === null || input.opening === undefined || !input.booksAt) return null;
+  const hits = [];
+  for (const one of accounts) if ((await input.booksAt(one.code)) === input.opening) hits.push(one);
+  return hits.length === 1 ? { how: 'books', code: String(hits[0].code), options: accounts } : null;
 }
 /**
  * which of the shop's bank accounts a file is for → { how: 'number' | 'books' | 'only' | 'ask', code, options }.
@@ -43,19 +67,12 @@ function bhnNext(input) {
  * The number is compared by the ENGINE's own check (CBBankStatementCheck.check: masked numbers meet by their last four); continuity is an equality of the file's opening with the books' own balance; one match decides, none or several ask. Never a guess.
  */
 async function bhnWhere(input) {
-  const accounts = input.accounts || [], ask = { how: 'ask', code: '', options: accounts };
-  if (!accounts.length) return ask;
-  if (input.number && accounts.some((one) => one.held)) {
-    const got = input.checkAccount(input.number, accounts.filter((one) => one.held));
-    if (got && got.how === 'matched') return { how: 'number', code: String(got.id), options: accounts };
-    if (accounts.every((one) => one.held)) return ask; /* a number that none of the shop's numbered accounts holds is a different account: never settled by the books' balance */
-  }
+  const accounts = input.accounts || [], question = { how: 'ask', code: '', options: accounts };
+  if (!accounts.length) return question;
+  const byNumber = bhnByNumber(input, accounts);
+  if (byNumber === 'other') return question;
+  if (byNumber) return byNumber;
   if (accounts.length === 1) return { how: 'only', code: String(accounts[0].code), options: accounts };
-  if (input.opening !== null && input.opening !== undefined && input.booksAt) {
-    const hits = [];
-    for (const one of accounts) if ((await input.booksAt(one.code)) === input.opening) hits.push(one);
-    if (hits.length === 1) return { how: 'books', code: String(hits[0].code), options: accounts };
-  }
-  return ask;
+  return (await bhnByBooks(input, accounts)) || question;
 }
 if (typeof module !== 'undefined') module.exports = { bhnKind, bhnStrip, bhnNext, bhnWhere, BHN_WORDS };

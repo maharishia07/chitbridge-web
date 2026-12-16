@@ -54,27 +54,33 @@ function bhdAskHtml(options) {
 }
 /** keep the file for an account: say how it was found, then the existing checks and the keep */
 async function bhdKeep(file, text, code, how) {
-  const bank = bkstBanks().filter((one) => one.code === String(code))[0] || { name: code }, found = bkstEl('bhd_found'), ask = bkstEl('bhd_ask');
-  if (ask) ask.innerHTML = '';
+  const bank = bkstBanks().filter((one) => one.code === String(code))[0] || { name: code }, found = bkstEl('bhd_found'), questionSlot = bkstEl('bhd_ask');
+  if (questionSlot) questionSlot.innerHTML = '';
   if (found) found.innerHTML = how ? '<div class="pe-note" data-testid="bank-hub-found-say">' + bkstE(how(bank.name)) + '</div>' : '';
   const checked = await bkstChecked(text, code);
   if (!checked.ok) return peBad('bks_out', checked.why);
   return bkstKeep('bks_out', code, file, text, checked);
 }
+/** the chosen file read by the ONE reader → { file, text, parsed }, or a sentence (string) saying why not */
+async function bhdRead() {
+  const file = ((bkstEl('bhd_file') || {}).files || [])[0], refusal = bkstAddRefusal('x', file);
+  if (refusal) return refusal;
+  const text = await bkstFileText(file);
+  if (text === null) return CBBankWords.say('unreadable');
+  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: BANK_PAGE.preset || undefined, country: bkbCountry() });
+  return parsed && parsed.ok ? { file, text, parsed } : (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement');
+}
 /** Add a statement pressed: read it, find the account, keep it (or ask once) */
 async function bankHubAddGo() {
   if (BKST.busy) return;
-  const file = ((bkstEl('bhd_file') || {}).files || [])[0], refusal = bkstAddRefusal('x', file);
-  if (refusal) return peBad('bks_out', refusal);
-  const text = await bkstFileText(file);
-  if (text === null) return peBad('bks_out', CBBankWords.say('unreadable'));
-  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: BANK_PAGE.preset || undefined, country: bkbCountry() });
-  if (!parsed || !parsed.ok) return peBad('bks_out', (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement'));
+  const read = await bhdRead();
+  if (typeof read === 'string') return peBad('bks_out', read);
+  const { file, text, parsed } = read;
   const found = await bhdFind(parsed);
   if (found.code) return bhdKeep(file, text, found.code, (name) => bhdHowWords(found, name));
   BANK_HUB_ADD.pending = { file, text };
-  const ask = bkstEl('bhd_ask');
-  if (ask) ask.innerHTML = bhdAskHtml(found.options);
+  const questionSlot = bkstEl('bhd_ask');
+  if (questionSlot) questionSlot.innerHTML = bhdAskHtml(found.options);
 }
 /** the answer to the one question: keep the waiting file for the account chosen */
 async function bankHubAddPick() {

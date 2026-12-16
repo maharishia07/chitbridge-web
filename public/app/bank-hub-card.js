@@ -1,6 +1,7 @@
 /* app/bank-hub-card.js — the Bank hub: one CARD per bank account (name · what the books hold · ONE next action · month strip), and the press that opens an account's tab (bank flow slice 1, item D)
  * OWNS      bankHubCardsHtml (the cards; replaces the old figure block of cap-bank-chart.js, the chart stays the one chart below) · bhcRows (an account's months as the page already knows them) · bankHubOpen (a card's press → the account page at a tab)
  * CALLED BY cap-bank-statements.js bkstHomeHtml (one call, where bkcHeroHtml was); bank-hub-tabs.js; tests e2e/bank-hub-next.test.cjs (the words), e2e/bank-hub-wiring.test.cjs (the wiring)
+ * FLOW      bankStmtPaint → bkstHomeHtml → bankHubCardsHtml (a card per account) → a press → bankHubOpen → the Add box, or bankHubShow (bank-hub-tabs.js)
  * ACC-459 (FROZEN, Athi 6 Dec): ONE figure and ONE chart. Kept: the figure inside the card IS cap-bank-chart.js's own figure block (bkcHeroHtml, filled by the same ledger read: no second balance), the chart below is unchanged. Added: words and a strip, never a grid.
  * ⭐ NO NEW READ, NO NEW SUM: the months' states are bankHomeStateOf (the api's cells and the sign-off log); "N lines need you" appears only when the device counted them for this account (bkcToAnswer), never a stale figure.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -31,14 +32,14 @@ function bhcCardHtml(data, account) {
 /** the cards of every bank account the box lists */
 const bankHubCardsHtml = (data) => data.accounts.map((account) => bhcCardHtml(data, account)).join('');
 /** a press on a card: 'add' opens the one Add a statement box; any other tab opens the account's page at that tab (and month) */
-function bankHubOpen(code, tab, month) {
-  if (tab === 'add') {
+function bankHubOpen(code, tabName, month) {
+  if (tabName === 'add') {
     BKST.open = true;
     bankStmtPaint();
     const box = document.querySelector('[data-testid="bank-hub-add"]');
     if (box && box.scrollIntoView) box.scrollIntoView({ block: 'center' });
     return;
   }
-  bankHubShow(code, tab, month);
+  bankHubShow(code, tabName, month);
 }
 if (typeof module !== 'undefined') module.exports = { bhcRows };

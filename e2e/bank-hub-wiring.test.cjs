@@ -72,7 +72,7 @@ ok('the line tabs open the newest kept statement in the existing reader, with no
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const home = read('public/app/cap-bank-statements.js'), add = read('public/app/cap-bank-statements-add.js'), html = read('public/accounts.html');
-assert.ok(home.includes('bankHubCardsHtml(BKST.data)') && home.includes('bankHubPageHtml()'));
+assert.ok(home.includes('bankHubCardsHtml(BKST.data)') && home.includes('bankHubDrawn(host)'));
 assert.ok(home.split('\n').length < 500, 'the 500-line file stays under its line');
 assert.ok(add.includes('bankHubAddHtml()') && add.includes("'ALREADY_IN_BOX'") && add.includes('Already in your books'));
 ['bank-hub-next', 'bank-hub-card', 'bank-hub-add', 'bank-hub-tabs'].forEach((name) => assert.ok(html.includes('/app/' + name + '.js'), name + ' is loaded by accounts.html'));
