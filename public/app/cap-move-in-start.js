@@ -19,6 +19,10 @@ function miDayLong(iso) {
     return String(iso);
   }
 }
+/** a sentence from the server with its ISO days (2025-07-01) written out in the reader's words (1 July 2025); the rest of the sentence is left as the server said it */
+function miSaid(text) {
+  return String(text == null ? '' : text).replace(/\b\d{4}-\d\d-\d\d\b/g, miDayLong);
+}
 /** does the preview answer offer an earlier start? — the server's words: it moves, or it was refused, and the file's earliest day is before the current start */
 function miStartOffered(offer) {
   return !!(offer && offer.earliest && offer.current && offer.earliest < offer.current && (offer.moves || offer.may === false));

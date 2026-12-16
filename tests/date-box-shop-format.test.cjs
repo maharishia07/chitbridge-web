@@ -41,7 +41,7 @@ ok('ui.field date is the date box: it carries data-cbdate and no echo line', () 
   const html = world({ cb_locale: 'en-AU' }).ui.field({ mount: 'SHP001-U10', kind: 'date', label: 'Date', id: 'd1' });
   assert.ok(/type="date"/.test(html) && /data-cbdate="1"/.test(html) && html.indexOf('-x"') < 0);
 });
-const CIRCLE = ['cap-books.js', 'list-ctl.js', 'cap-entry.js', 'cap-opening.js', 'cap-opening-bills.js', 'cap-move-in.js', 'cap-fx.js', 'cap-country-tax.js', 'books-grant-reports.js'];
+const CIRCLE = ['cap-books.js', 'list-ctl.js', 'cap-entry.js', 'cap-opening.js', 'cap-opening-bills.js', 'cap-move-in.js', 'cap-move-in-file.js', 'cap-fx.js', 'cap-country-tax.js', 'books-grant-reports.js'];
 const RAW_BASELINE = 32; // raw type="date" boxes outside the circle on 3 Dec 2026 (follow-up list in the PR); lower it with every swap, never raise it
 function walk(dir, out) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) { if (e.name !== 'vendor') walk(p, out); } else if (/\.(js|html)$/.test(e.name)) out.push(p); } return out; }
 ok('GUARD: the auditor-circle files hold no raw date box, and the raw count outside only falls', () => {

@@ -380,6 +380,7 @@ jobs:
           node tests/country-first-form.test.cjs
           node tests/move-in-journals-screen.test.cjs
           node tests/move-in-past-year.test.cjs
+          node tests/move-in-ui-1216.test.cjs
           node tests/period-handled-outside.test.cjs
           node e2e/ctr-13-hour-group-wording.test.cjs
           node e2e/till-walkaa-1129.test.cjs

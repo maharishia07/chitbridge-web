@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (147)
+## Capabilities (148)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -121,6 +121,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-mis-trend.js` | — | CB FINANCE › REPORTS › TREND: sales by week, month, quarter and year, each beside the same period last year (RPT2, 2026-10-17) |
 | `cap-mis.js` | — | CB FINANCE › REPORTS: the rail measured, by the server, as one list (T3-P4-ACCOUNT, 2026-10-14) |
 | `cap-move-in-class.js` | — | Move in's CLASS SWITCH: the two-option switch on a preview row of the chart of accounts that can land under more than one class (expense / reduces fix |
+| `cap-move-in-file.js` | — | Move in's FILE STEP: the form that picks the file, which export, which system, the country, the list and the move date, and the reader of the file. Sp |
 | `cap-move-in-skipped.js` | — | Move in's SKIPPED ROWS: the list of rows the import held or skipped (with the reason), its download as a file, and the start-again door. Split out of |
 | `cap-move-in-start.js` | — | Move in's START-MY-BOOKS-EARLIER row (MOVEIN-PAST-YEAR-1, web twin of api #1874). Split out of cap-move-in.js (file size) |
 | `cap-move-in.js` | — | cap-move-in.js — MOVE IN FROM XERO / QUICKBOOKS (IM1, 2026-10-12): CB Accounts › Setup › Move in. One entry for the five exports a practice |
@@ -362,7 +363,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 144 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 145 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 70 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 20 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 31 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -409,4 +410,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*320 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*321 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

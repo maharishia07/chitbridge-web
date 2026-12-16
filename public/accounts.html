@@ -123,7 +123,7 @@ window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CB
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-own-ledgers.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-answers.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet-lock.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet.js"></script>   <!-- the Add to your books sheet over the Bank view -->
 <script type="cb-late" data-late-group="bank" src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
 <script type="cb-late" data-late-group="movein" src="/app/step-flow.js"></script>   <!-- CBSteps: the one step flow (rail · guard with a reason · footer) the Move in screen composes on -->
-<script type="cb-late" data-late-group="movein" src="/app/cap-move-in-class.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in-skipped.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in-start.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in.js"></script>   <!-- Move in from Xero / QuickBooks (IM1): CBSteps file → columns → preview → import; CBList rows; CBAction for the one write -->
+<script type="cb-late" data-late-group="movein" src="/app/cap-move-in-class.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in-file.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in-skipped.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in-start.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in.js"></script>   <!-- Move in from Xero / QuickBooks (IM1): CBSteps file → columns → preview → import; CBList rows; CBAction for the one write -->
 <script type="cb-late" data-late-group="overview" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="overview" src="/app/chart-draw-views.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-rows.js"></script><script type="cb-late" data-late-group="overview" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="overview" src="/app/cap-books-overview.js"></script>   <!-- How we are doing (REP-26): the owner's overview, one read -->
 <script type="cb-late" data-late-group="compare" src="/app/cap-compare.js"></script>   <!-- Parallel run (PR1): their Tally / Xero period beside ours — CBSteps to load a snapshot, CBList lines (differences first), CBAction for the one write -->
 <script type="cb-late" data-late-group="people" src="/app/cap-employees-copy.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees-give.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-fx.js"></script>   <!-- Rates (FX1): exchange rates (CBList), add / import through CBAction; Month lock's foreign balances line -->
@@ -606,6 +606,8 @@ const TODO_SCREEN = {
 };
 /* the API's screens that live in another small app: the counter is the till page, the catalogue answers its own kinds (supply kind: the 0% slabs and products that wait for their kind, one tap each) */
 const TODO_HOME = { catalogue: 'catalogue', till: 'counter' };
+/* a row whose button the api sends to the typed opening balances but whose job is a past year coming in: Bring the figures in opens Move in (walk 16 Dec row 25) */
+const TODO_KIND_SCREEN = { books_start_outside: 'movein' };
 /** todoTab(screen) → the tab a To do row opens: a listed one, else any screen the api names that is already a tab here (gstclose, todo), so a new tab needs no second list; null = no page yet */
 function todoTab(screen) {
   return TODO_SCREEN[screen] || (MENU_VIEWS.some((entry) => entry[0] === screen) ? screen : null);
@@ -616,7 +618,7 @@ const todoOff = (item) => item && (item.status === 503 || item.not_migrated === 
 function todoGo(i) {
   const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
   if (!todoItem) return;
-  const screen = (todoItem.action || {}).screen;
+  const screen = TODO_KIND_SCREEN[todoItem.kind] || (todoItem.action || {}).screen;
   if (TODO_HOME[screen]) {
     navTo(TODO_HOME[screen]);
     return;
