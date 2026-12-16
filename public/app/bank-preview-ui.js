@@ -392,6 +392,7 @@
         host.innerHTML = paintLines.linesHtml(model);
       },
       skipBox: paintLines.skipBox,
+      chartOf: paintLines.chartOf,
       /** the open row's html for one controller item (the host's list draws the row; this is what opens under it) */
       panel: paintLines.panelHtml,
       flowDraws: function (item, result) { return paintLines.state.flowDraws(item, result); },
