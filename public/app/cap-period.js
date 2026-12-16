@@ -456,6 +456,28 @@ async function peDepRun(btn) {
 /* ═══ 4 · GST CLOSE & PAY ═══════════════════════════════════════════════════════════════════════════════════════════════
    POST /gst/close { fy, period } → { utilised: [{ from, against, amount_minor }], payable_minor{cgst_minor…}, rcm_minor?, cash_minor?, carried_minor, pay_total_minor, entry_no }
    POST /gst/pay { fy, period, amounts, rcm, bank, challan_no } — a slip of the finger is caught by the server against what is owed. */
+async function peGstMonthForm(body) { /* India's close-and-pay by month (no return of the shop's own): the year and month pickers with Close the month */
+  let periodsLoaded;
+  try {
+    periodsLoaded = await bkPeriodsLoad();
+  } catch (e) {
+    body.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
+    return;
+  }
+  /* last month, in the shop's year (WX-R2R: the server's period row, else its year start — never an April of this file's own) */
+  const lastPeriod = bkPeriodOfDay(peMonthEnd(1), periodsLoaded), lastP = lastPeriod.p, lastFy = lastPeriod.fy;
+  const years = periodsLoaded.years.slice();
+  if (years.indexOf(lastFy) < 0) years.push(lastFy);
+  years.sort().reverse();
+  body.innerHTML =
+    (PE_RET.why ? '<div class="pe-note" data-testid="pg-rail-why">' + esc(tx(PE_RET.why)) + '</div>' : '') +
+    '<div class="pe-card" data-testid="pg-form"><div class="pe-form">' +
+    peField('pg_fy', 'Financial year', peSel('pg_fy', years.map((y) => [y, y]), lastFy)) +
+    peField('pg_p', 'Month', peSel('pg_p', bkMonths().map((item, index) => [String(index + 1), item]), String(lastP))) +
+    '</div><div class="supacts">' +
+    peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
+    '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';
+}
 async function peGstView(body) {
   /* ACC-229: the server decides who READS the return (the owner or the shop's auditor; any other login is refused in words, shown below). Closing and paying stay the owner's:
      a reader who is not the owner sees the return and the sentence, never the Close card or the close form. */
@@ -482,29 +504,7 @@ async function peGstView(body) {
     body.innerHTML = (PE_RET.why ? '<div class="pe-note" data-testid="pg-rail-why">' + esc(tx(PE_RET.why)) + '</div>' : '') + peNoOwner(peOwnerOnlyCloses());
     return;
   }
-  let periodsLoaded;
-  try {
-    periodsLoaded = await bkPeriodsLoad();
-  } catch (e) {
-    body.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
-    return;
-  }
-  /* last month, in the shop's year (WX-R2R: the server's period row, else its year start — never an April of this file's own) */
-  const last = peMonthEnd(1),
-    lastPeriod = bkPeriodOfDay(last, periodsLoaded),
-    lastP = lastPeriod.p,
-    lastFy = lastPeriod.fy;
-  const years = periodsLoaded.years.slice();
-  if (years.indexOf(lastFy) < 0) years.push(lastFy);
-  years.sort().reverse();
-  body.innerHTML =
-    (PE_RET.why ? '<div class="pe-note" data-testid="pg-rail-why">' + esc(tx(PE_RET.why)) + '</div>' : '') +
-    '<div class="pe-card" data-testid="pg-form"><div class="pe-form">' +
-    peField('pg_fy', 'Financial year', peSel('pg_fy', years.map((y) => [y, y]), lastFy)) +
-    peField('pg_p', 'Month', peSel('pg_p', bkMonths().map((item, index) => [String(index + 1), item]), String(lastP))) +
-    '</div><div class="supacts">' +
-    peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
-    '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';
+  await peGstMonthForm(body);
 }
 /** the heads this close answered — the pack's (the server's `heads`); an older server answered India alone, so its four heads stand in */
 const peGstHeadsOf = (answer) => (answer && Array.isArray(answer.heads) && answer.heads.length ? answer.heads : peHeads);
