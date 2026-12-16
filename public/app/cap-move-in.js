@@ -71,6 +71,7 @@ function miFresh() {
   MOVE_IN_VIEW.dec = {};
   MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.err = '';
+  MOVE_IN_VIEW.startAsk = MOVE_IN_VIEW.startErr = null; /* MOVEIN-PAST-YEAR-1: a new form asks nothing earlier */
 }
 /** the shop's own country (two letters): the session's, else the books' own (GET /health country, miKnowShop), or '' while unknown */
 function miShopCountry() {
@@ -130,12 +131,15 @@ function miBody() {
     body = { kind: form.kind, source: form.source };
   if (form.xlsx) body.xlsx = form.xlsx;
   else body.csv = form.csv || '';
-  if (miNeedsSide(form.kind)) body.side = form.kind === 'contacts' ? form.side : form.side === 'supplier' ? 'payable' : 'receivable';
+  if (miNeedsSide(form.kind)) body.side = miSideWord(form);
   if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at;
   body.source_country = MOVE_IN_VIEW.conn ? MOVE_IN_VIEW.conn.country : form.country;
   if (MOVE_IN_VIEW.conn && MOVE_IN_VIEW.conn.id) body.source_company = MOVE_IN_VIEW.conn.id;
+  if (miAsksEarlierStart(form)) body.books_start = 'earliest'; /* MOVEIN-PAST-YEAR-1: only when the owner ticked it */
   return body;
 }
+/** the side the api reads: contacts keep customer / supplier, open bills say receivable / payable */
+function miSideWord(form) { return form.kind === 'contacts' ? form.side : form.side === 'supplier' ? 'payable' : 'receivable'; }
 /* the country row: a connection says its company's country; a file asks, set to the shop's own, with the reason in one line */
 function miCountryRow() {
   if (MOVE_IN_VIEW.conn) return miRow(tx('Books from'), '<span data-testid="mi-country-read">' + esc(miCountryName(MOVE_IN_VIEW.conn.country)) + '</span>');
@@ -341,7 +345,7 @@ function miPreviewStepHTML() {
     miBigNumber(counts.merge, tx('will merge'), 'mi-n-merge') +
     miBigNumber(counts.skip, tx('will skip'), 'mi-n-skip') +
     (counts.hold ? miBigNumber(counts.hold, tx('held'), 'mi-n-hold') : '') +
-    '</div>' +
+    '</div>' + miStartHTML(plan) +
     (plan.refusal ? '<div data-testid="mi-refusal" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(plan.refusal) + '</div>' : '') +
     (plan.notes || [])
       .map(function (item) {
@@ -442,6 +446,7 @@ function miRefresh() {
 function miDropRead() {
   MOVE_IN_VIEW.gen++;
   MOVE_IN_VIEW.busy = false;
+  MOVE_IN_VIEW.startAsk = MOVE_IN_VIEW.startErr = null; /* and so is a start day asked for: the plan it was asked about is gone */
 }
 /** Stores one typed field of the move-in form. */
 function miSet(field, value) {
@@ -496,6 +501,7 @@ function miRead(endpoint, body, then) {
     function (e) {
       if (generation !== MOVE_IN_VIEW.gen) return;
       MOVE_IN_VIEW.busy = false;
+      if (miStartRefused(e)) return; /* the server refused the asked start day: the plan stays, the tick clears, the refusal is painted under it */
       MOVE_IN_VIEW.refused = miRefusal(e);
       MOVE_IN_VIEW.err = MOVE_IN_VIEW.refused ? '' : bkWhy(e, tx('Could not read the file'));
       miRefresh();
@@ -639,7 +645,7 @@ function miImport() {
   CBAction.run(
     btn,
     function () {
-      return api('booksMoveInImport', { body: Object.assign(miBody(), { decisions: miDecisions(), confirm: true }) });
+      return api('booksMoveInImport', { body: Object.assign(miBody(), { decisions: miDecisions(), confirm: true }, MOVE_IN_VIEW.startAsk ? { books_start_confirmed: true } : {}) });
     },
     {
       key: 'mi-import',
@@ -675,7 +681,7 @@ function miDoneHTML() {
     miBigNumber(done.merged, tx('merged'), 'mi-done-merge') +
     miBigNumber(done.skipped, tx('skipped'), 'mi-done-skip') +
     (done.held ? miBigNumber(done.held, tx('held'), 'mi-done-hold') : '') +
-    '</div>' +
+    '</div>' + miStartMovedHTML(done) +
     (words ? '<div data-testid="mi-entry" style="margin-bottom:6px">' + esc(words) + '</div>' : '') +
     (done.notes || [])
       .map(function (item) {
