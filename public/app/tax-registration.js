@@ -102,7 +102,7 @@
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
       var style = root.document.createElement('style');
-      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 0 auto;max-width:100%}@media (max-width:700px){.bv-band .ba-reg{order:6;flex:1 1 100%;white-space:normal;font-size:12px;line-height:12px;margin:-4px 0 -1px}}';
+      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;max-width:100%}.ba-crumbs .ba-reg{margin-left:6px;flex:0 1 auto;min-width:0}.ba-crumbs .ba-reg:before{content:"\\00b7  "}'; /* W19: the chip rides the crumbs line (one line, cut with an ellipsis, the full words in its title), on a phone too: never a row of its own */
       root.document.head.appendChild(style);
     }
     var chip = band.querySelector('[data-testid="ba-registration"]');
@@ -111,7 +111,9 @@
       chip.className = 'ba-reg';
       chip.setAttribute('data-testid', 'ba-registration');
       chip.setAttribute('title', wordOf('Tax registration, read only: the owner keeps it'));
-      band.insertBefore(chip, band.querySelector('.bv-slot'));
+      var crumbs = band.querySelector('.ba-crumbs');
+      if (crumbs) crumbs.appendChild(chip);
+      else band.insertBefore(chip, band.querySelector('.bv-slot'));
     }
     readAnswer().then(function (answer) {
       chip.textContent = bandWords(answer);

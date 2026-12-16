@@ -19,7 +19,7 @@ const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (
 let calls = 0, reply = null, failRead = false;
 const slot = { name: 'slot' };
 function makeBand() {
-  const band = { chip: null, querySelector(sel) { return /ba-registration/.test(sel) ? band.chip : /bv-slot/.test(sel) ? slot : null; }, insertBefore(node) { band.chip = node; } };
+  const band = { chip: null, querySelector(sel) { return /ba-registration/.test(sel) ? band.chip : /ba-crumbs/.test(sel) ? band.crumbs : /bv-slot/.test(sel) ? slot : null; }, crumbs: { appendChild(node) { band.chip = node; } }, insertBefore(node) { band.chip = node; } };
   return band;
 }
 let band = makeBand();
