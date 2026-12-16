@@ -20,7 +20,7 @@ const ok = (name, cond, why) => { if (cond) { pass++; console.log('   ok   ' + n
 const money = (minor) => (Number(minor) / 100).toFixed(2);
 const ctx = { esc: (x) => String(x), tx: (x) => String(x), ovMoney: money, bkMoney: money, fpColsKey: () => '', FP: { state: 'ready', total: 125000, heldMinor: 40000, books: 0, cur: 'INR' } };
 vm.createContext(ctx);
-vm.runInContext(slice(read('app/cap-books-overview.js'), 'ovHeldNote') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpHead') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepTotals') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedOwed') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedWords') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpEmptyWords'), ctx);
+vm.runInContext(slice(read('app/cap-books-overview.js'), 'ovHeldNote') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpHead') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepTotals') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepBooks') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedOwed') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedWords') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpEmptyWords'), ctx);
 
 ok('Overview To pay says what it includes: 400.00 held in dispute', ctx.ovHeldNote({ minor: 165000, held_minor: 40000, held_bills: 1 }) === 'includes 400.00 held in dispute');
 ok('no held bills: no note (nothing to explain)', ctx.ovHeldNote({ minor: 165000, held_minor: 0, held_bills: 0 }) === '' && ctx.ovHeldNote({ minor: 165000 }) === '' && ctx.ovHeldNote(null) === '');

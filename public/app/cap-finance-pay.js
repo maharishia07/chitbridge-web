@@ -59,7 +59,11 @@ function fpKeepTotals(reply) {
   FP.sets = (reply && reply.payables && reply.payables.sets) || null;
   if (!(FP.sets && FP.sets[FP.view])) FP.view = 'due';
   FP.remount = FP.remount || before !== fpColsKey(); /* the server's sets changed the age columns or the toggle: fpPaint draws the frame again */
-  FP.heldMinor = reply && reply.payables ? Number(reply.payables.held_minor) || 0 : 0; /* drift 8: the held (disputed) bills the total leaves out, the server's one held reader */
+  fpKeepBooks(reply);
+}
+/** the figures beside the list, the server's as they came: the held (disputed) bills the total leaves out (drift 8), the books' supplier balance, and what no supplier was named for */
+function fpKeepBooks(reply) {
+  FP.heldMinor = reply && reply.payables ? Number(reply.payables.held_minor) || 0 : 0;
   FP.books = reply ? Number(reply.total_minor) || 0 : 0;
   FP.unnamed = fpUnnamedOwed(reply);
 }
