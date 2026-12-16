@@ -53,4 +53,11 @@ ok(!/id="pf_gstn"/.test(shopSrc) && !/\['pf_gstn'/.test(shopSrc), 'Your business
 const taxHome = (word, number) => new Function('esc', 'tx', fn(shopSrc, 'taxHomeHTML') + '; return taxHomeHTML;')((x) => String(x), (x) => x)(word, number, 'pf-tax-id', 'ACC002-I04');
 ok(/<b>51824753556<\/b>/.test(taxHome('ABN', '51824753556')) && /Change in Country setup/.test(taxHome('ABN', '')) && /href="\/settings\.html#\/country"/.test(taxHome('ABN', '')), 'the number is shown read-only with the way to Country setup');
 ok(/type === 'identity' && row\.tag === 'gstin' \? taxHomeHTML\(/.test(shopSrc), 'the identity vault tax row is the same read-only text');
+/* Athi 16 Dec: no PATCH /entities/profile caller sends a gstn key (api refuses a differing one: 422 TAX_NUMBER_AT_COUNTRY_SETUP) */
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? (['engine', 'till', 'node_modules'].includes(d.name) ? [] : walk(path.join(dir, d.name))) : /\.(js|html)$/.test(d.name) && !/^strings-/.test(d.name) ? [path.join(dir, d.name)] : []);
+const sources = walk(path.join(__dirname, '..', 'public')).map((file) => [file, fs.readFileSync(file, 'utf8')]);
+const sends = sources.filter(([, text]) => /api\('saveProfile', \{ body: [^\n]*gstn/.test(text) || /\['pf_\w+', 'gstn'\]/.test(text));
+ok(sends.length === 0, 'no api(saveProfile) call and no field list carries a gstn key' + sends.map(([file]) => ' ' + file).join(''));
+const adminSrc = src('app/cap-admin.js');
+ok(/Object\.assign\(_b, profFieldsBody\(PROF_FIELDS\[item\]\)\)/.test(adminSrc) && !/gstn/.test(fn(adminSrc, 'saveProfile')), 'the workshop saveProfile builds its body only from PROF_FIELDS (no gstn)');
 console.log(ran + ' checks passed');
