@@ -313,8 +313,10 @@ function csuWarningsHTML(edit) {
     lines = ((question && question.warnings) || []).filter(function (warning) {
       return !(picked && warning.code === 'cash_basis_ground_missing');
     });
-  if (!lines.length) return '';
+  var note = CSU.openNote ? '<div class="hint" role="status" data-testid="cs-open-note">' + esc(CSU.openNote) + '</div>' : ''; /* P2-SETUP row 12: saved, but answers the books need are open */
+  if (!lines.length) return note;
   return (
+    note +
     '<div class="hint" role="status" data-testid="cs-warning-box">' +
     lines
       .map(function (warning) {

@@ -171,10 +171,6 @@ function regFormatSample(locale, currency) {
   var sample = formatSample(currency, locale);
   return { money: '<bdi dir="auto">' + esc(sample.money) + '</bdi>', date: '<bdi dir="auto">' + esc(sample.date) + '</bdi>' };
 }
-/** the tax's display name the api sends (countries[].tax.name: Consumption tax, not JCT), else its scheme */
-function taxNameOf(countryRow) {
-  return countryRow.tax && (countryRow.tax.name || countryRow.tax.scheme);
-}
 /** where the picked country came from, in the panel's words: not picked yet · the installation's · the browser's · chosen */
 function regCountrySource(c, inst, name) {
   var g = govCtx();
@@ -192,15 +188,6 @@ function regZoneRow(packRow, zone) {
     from: asksCity || (!zone.value && zoneList.length > 1) ? '' : zone.from,
     known: !!(asksCity || zone.value || zoneList.length > 1)
   };
-}
-/** the pack's three facts a registrant checks besides the country: money, year starts, tax (with its return) */
-function regPackFacts(pack) {
-  var year = pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : '';
-  return [
-    { key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency },
-    { key: 'year', what: tx('Year starts'), value: esc(year), from: '', known: !!pack.fy_start_month },
-    { key: 'tax', what: tx('Tax'), value: esc(taxNameOf(pack) || ''), from: regTaxAskedNext(pack), known: !!taxNameOf(pack) } /* P2-SETUP row 2: the scheme only; registered, the number and cash or accrual are the person's answers, asked in Country setup */
-  ];
 }
 /** the pack's formats and language, as rows (they fold behind "More details") */
 function regFormatFacts(pack) {

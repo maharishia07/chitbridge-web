@@ -36,7 +36,8 @@ function cbQuietLog(){ return QUIET.slice(); }
 function cbLang() {
   try {
     return localStorage.getItem('cb_lang') || 'en';
-  } catch (_) {
+  } catch (failure) {
+    cbQuiet('lang: the saved language could not be read, English is used', failure);
     return 'en';
   }
 }
@@ -108,7 +109,8 @@ function tx(english, context) {
 function bidiWrap(v) {
   try {
     if (document.documentElement.getAttribute('dir') !== 'rtl') return String(v);
-  } catch (_) {
+  } catch (failure) {
+    cbQuiet('bidi: the page direction could not be read, the text is left as typed', failure);
     return String(v);
   }
   return '⁨' + String(v) + '⁩';

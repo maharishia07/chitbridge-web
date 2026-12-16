@@ -137,7 +137,8 @@ function csuCurrencies(country) {
 function csuPack(code) {
   try {
     return (window.CBRegulation && code && CBRegulation.packFor(String(code).toUpperCase())) || null;
-  } catch (_) {
+  } catch (failure) {
+    cbQuiet('country: the regulation pack could not be read, none is shown', failure);
     return null;
   }
 }
@@ -887,7 +888,6 @@ function csuBodyHTML(edit, answer) {
     '</div>' +
     (noPack ? '<div class="hint" data-testid="cs-nopack" style="color:var(--warn-2)">' + esc(answer.pack.why) + '</div>' : '') +
     (CSU.readErr ? '<div class="hint" data-testid="cs-readerr">' + esc(tx('Saved values not read — showing this device’s.')) + '</div>' : '') +
-    (CSU.openNote ? '<div class="hint" role="status" data-testid="cs-open-note">' + esc(CSU.openNote) + '</div>' : '') +
     (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') + csuWarningsHTML(edit) +
     action +
     /* WALK-REG R14: what locks is the 🔒 on the Country and Money rows (its ⓘ says when, or why once fixed) — no paragraph here */
