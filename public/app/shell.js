@@ -509,7 +509,7 @@
       (frame.person
         ? '<button type="button" class="cbsh-who" data-cbsid="CMP033-B01" data-testid="shell-shop" aria-expanded="false" aria-controls="' +
           frame.sheetId +
-          '"><b data-testid="shop-name"></b><span class="chev" aria-hidden="true">▼</span></button>'
+          '"><b data-testid="shop-name"></b><span class="chev" aria-hidden="true">▾</span></button>'
         : '') +
       (frame.mode === 'app'
         ? '<div class="cbsh-sw"><button type="button" class="cbsh-swb" data-cbsid="CMP033-B01" data-testid="shell-switcher" aria-haspopup="true" aria-expanded="false"></button><div class="cbsh-swpop" data-testid="shell-switcher-menu" data-pop="POP116" hidden></div></div>'
@@ -1408,7 +1408,7 @@
         glyph(icon) +
         '</span><span class="sn">' +
         esc(T(name)) +
-        '</span><span class="chev" aria-hidden="true">▼</span>'; /* through the catalogue: an area is a word (walk-locale) */
+        '</span><span class="chev" aria-hidden="true">▾</span>'; /* through the catalogue: an area is a word (walk-locale) */
       element.setAttribute('title', T(name));
       element.setAttribute('aria-label', W.switcher);
       target.innerHTML = shellChip('POP116', 'align-self:flex-end;margin:2px 4px') + areasShown()

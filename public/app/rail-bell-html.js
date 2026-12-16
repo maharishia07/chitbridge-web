@@ -205,6 +205,8 @@
       '" aria-label="' +
       esc(bellText(bellKit.BELL_WORDS.aria)) +
       (shown ? ' (' + shown + ')' : '') +
+      '" title="' +
+      esc(bellText(bellKit.BELL_WORDS.aria)) +
       '">🔔' +
       countDot +
       '</button>'
