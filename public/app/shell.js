@@ -829,6 +829,12 @@
       '</span></div>'
     );
   }
+  /* Athi 16 Dec (supersedes W-49 on owner screens): an owner (or a visitor) never sees "Not ready yet": an entry the manifest marks `ready:false` is left out of the shell's copy,
+     unless a sub-view of it is ready (`ready_for`). A firm or admin seat keeps them; the roadmap reads the manifest itself and lists them all. */
+  function manifestFor(manifest, person) {
+    if (person && !person.owner) return manifest;
+    return Object.assign({}, manifest, { entries: (manifest.entries || []).filter(function (entry) { return entry.ready !== false || (entry.ready_for || []).length; }) });
+  }
   /* READY-GREY: the manifest entry a typed address belongs to — the most specific route that matches the path (and its #hash or ?query, when the route has one) */
   function entryOfAddress(entries, where) {
     var best = null, bestLen = -1;
@@ -1598,7 +1604,7 @@
     var manP = loadManifest()
       .then(
         function (reply) {
-          S.manifest = reply && reply.entries ? reply : { entries: [] };
+          S.manifest = manifestFor(reply && reply.entries ? reply : { entries: [] }, person);
           if (root.CBEdition) root.CBEdition.use(S.manifest);
         },
         function () {

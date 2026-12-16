@@ -35,4 +35,10 @@ ok(/\$\{esc\(regShopHint\(\)\)\}/.test(reg), 'the form paints the hint through r
 const choices = src('app/register-country.js');
 ok(/form\.country = regFirstCountry\(\);/.test(choices) && !/form\.country = '';\s*\n\s*form\.choicesErr/.test(choices), 'the suggested country (a real signal) is picked when the list arrives');
 ok(/regSolo\(host\)/.test(reg) && /#side,\[data-testid="signin-door"\]\{display:none !important\}/.test(choices), 'registration in the small app\'s pane draws no side rail and no header Sign in');
+/* Athi 16 Dec: "Not ready yet" entries are hidden from owners (and visitors); a firm or admin seat keeps them */
+const man = { entries: [{ id: 'a' }, { id: 'b', ready: false }, { id: 'c', ready: false, ready_for: ['view=x'] }, { id: 'd', ready: true }] };
+const forSeat = (person) => new Function('Object', fn(shell, 'manifestFor') + '; return manifestFor;')(Object)(man, person).entries.map((e) => e.id).join('');
+ok(forSeat({ owner: true }) === 'acd' && forSeat(null) === 'acd', 'an owner or a visitor sees no not-ready entry (a host page with a ready sub-view stays)');
+ok(forSeat({ owner: false }) === 'abcd', 'a firm or admin seat keeps them');
+ok(/S\.manifest = manifestFor\(/.test(shell), 'the shell reads the manifest only through manifestFor');
 console.log(ran + ' checks passed');
