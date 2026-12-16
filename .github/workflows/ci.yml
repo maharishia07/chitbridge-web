@@ -635,6 +635,7 @@ jobs:
           node tests/lint-ratchet.test.cjs
           node tests/move-in-render.test.cjs
           node tests/move-in-class-switch.test.cjs
+          node tests/move-in-group-select.test.cjs
           node tests/offline-409.test.cjs
           node tests/repeat-supply-render.test.cjs
           node tests/rewards-pane.test.cjs
