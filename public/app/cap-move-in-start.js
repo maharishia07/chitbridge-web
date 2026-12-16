@@ -13,7 +13,8 @@
 /** a day written out in full ("1 July 2025"), in the reader's language; the ISO day itself when no shop clock is on the page */
 function miDayLong(iso) {
   try {
-    return CBShopTime.day(iso, { day: 'numeric', month: 'long', year: 'numeric' });
+    var long = { day: 'numeric', month: 'long', year: 'numeric' };
+    return typeof CBLocale !== 'undefined' && CBLocale.date ? CBLocale.date(iso, long) || String(iso) : CBShopTime.day(iso, long); /* the locale date helper first (the same one bkDate speaks through), in words */
   } catch (_) {
     return String(iso);
   }
@@ -34,7 +35,7 @@ function miStartRefusedHTML(failure) {
 function miStartTickHTML(offer, allowed) {
   var dayWords = offer && offer.earliest ? miDayLong(offer.earliest) : '';
   return (
-    '<label style="display:flex;gap:8px;align-items:center;margin:0;' + (allowed ? '' : 'color:var(--grey);') + '"><input data-cbsid="BKS024-I03" type="checkbox" id="mi-start-ask" data-testid="mi-start-ask"' +
+    '<label style="display:inline-flex;flex-direction:row;gap:8px;align-items:center;margin:0;' + (allowed ? '' : 'color:var(--grey);') + '"><input data-cbsid="BKS024-I03" type="checkbox" id="mi-start-ask" data-testid="mi-start-ask"' +
     (MOVE_IN_VIEW.startAsk ? ' checked' : '') + (allowed ? '' : ' disabled') + ' onchange="miStartTick(this.checked)"> ' +
     esc(txf('Start my books on {day}', { day: dayWords })) + '</label>'
   );

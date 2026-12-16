@@ -799,6 +799,11 @@ async function peReturnPick(k, pickedValue) {
     peBad('pr_out', e, tx('Could not be read'));
   }
 }
+/** the words after a period's name in the picker: a period handled outside ChitBridge (MOVEIN-PAST-YEAR-2) says so and no due/open/overdue; any other says its due day and where it stands */
+function peRetPickTail(item) {
+  if (item.handled_outside) return ' · ' + tx('handled outside');
+  return ' · ' + tx('due') + ' ' + bkDate(item.due) + (item.ended ? (item.overdue ? ' · ' + tx('overdue') : '') : ' · ' + tx('open')) + peRetStateWord(item.state); /* YE-F-07: an ended, unclosed period past its due day says so */
+}
 /** the Period picker: the latest first, the one to prepare now on top; nothing when the server sent no period */
 function peReturnPeriodField(returnAnswer) {
   const period = returnAnswer.period,
@@ -810,7 +815,7 @@ function peReturnPeriodField(returnAnswer) {
           'Period',
           (typeof cbPickWrap === 'function' ? cbPickWrap : (field) => field)(peSel(
             'pr_p',
-            periods.map((item) => [item.period, (peNarrow() ? item.label.replace(/\s*\([^)]*\)/, '') : item.label) + ' · ' + tx('due') + ' ' + bkDate(item.due) + (item.ended ? (item.overdue ? ' · ' + tx('overdue') : '') : ' · ' + tx('open')) + peRetStateWord(item.state)]), /* YE-F-07: an ended, unclosed period past its due day says so */
+            periods.map((item) => [item.period, (peNarrow() ? item.label.replace(/\s*\([^)]*\)/, '') : item.label) + peRetPickTail(item)]), /* YE-F-07: an ended, unclosed period past its due day says so */
             period ? period.period : '',
             ' onchange="peReturnPick(\'period\', this.value)"'
           ), 'pr_p', { earlier: 'BKS016-B15', later: 'BKS016-B16' }, true)
@@ -1001,8 +1006,15 @@ const peRetReadOnly = (returnRead) => {
 };
 /** ACC-229: the foot of the return — the owner gets the Close card; a reader who is not the owner (the shop's auditor) gets the sentence and no button */
 function peReturnCloseSection(returnRead) {
+  if (peRetOutside(returnRead)) return peReturnOutsideCard(returnRead); /* MOVEIN-PAST-YEAR-2: handled outside wins over before_books and every state: figures stay, no Close */
   if (peRetReadOnly(returnRead)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(returnRead))) + '</div></div>';
   return returnRead.closed_state && returnRead.closed_state.closed ? peReturnClosedCard(returnRead) : CBMay.of('POST /gst/close').show ? peReturnCloseCard(returnRead) : peNoOwner(peOwnerOnlyCloses()); /* BAS-CLOSED-STATE-1: a closed period reads what was paid (cap-period-close.js) */ /* BAS-CLOSED-STATE-1: closed by its own close = what was paid and when, no Close button (cap-period-close.js) */ /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
+}
+/** MOVEIN-PAST-YEAR-2 (Athi 16 Dec): a period before the live day came in from the old books: read-only, figures shown, the server's one sentence, no Close */
+const peRetOutside = (returnRead) => !!(returnRead && returnRead.period && returnRead.period.handled_outside);
+function peReturnOutsideCard(returnRead) {
+  return '<div class="pe-card" data-testid="pr-outside"><div class="pe-sub">' + esc(tx('Handled outside ChitBridge')) + '</div>' +
+    '<div class="pe-note" data-testid="pr-outside-why">' + esc(returnRead.outside_words || '') + '</div></div>';
 }
 /** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
 function peReturnBeforeBooksCard(period) {
@@ -1219,6 +1231,7 @@ async function peYearStatus() {
     refs = yearStatus.refusals || [];
   let checksHtml = '<div class="pe-card" data-testid="py-checks">';
   if (yearStatus.closed) checksHtml += '<div class="pe-ok" data-testid="py-closed">✓ ' + esc(txf('{fy} is closed', { fy: fyWord })) + '</div>' + peYearClosedEvidence(yearStatus);
+  else if (yearStatus.handled_outside) checksHtml += peYearOutsideHtml(yearStatus); /* MOVEIN-PAST-YEAR-2: one sentence in place of the list */
   else checksHtml += peYearChecksHtml(yearStatus, months, refs);
   checksHtml += '</div>';
   checksHtml += peYearActionsHtml(yearStatus);
@@ -1278,6 +1291,7 @@ function peYearClose(btn) {
       bkOnce('pe-year-' + fyWord, btn, async () => {
         try {
           const r = (await api('perYearClose', { params: { fy: fyWord }, body: lodged ? { returns_lodged: true } : {} })) || {};
+          if (r.ok === false) { peBad('py_out', String(((r.refusals || [])[0] || {}).why || peYearOutsideWords(PE.year))); return; } /* the server may refuse a close in words (handled_outside) */
           peOk('py_out', esc(txf('{fy} closed · carried to {next}', { fy: fyWord, next: r.next || '' })));
           const node = document.querySelector('[data-testid="py-close"]');
           if (node) node.remove();

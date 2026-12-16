@@ -341,7 +341,7 @@ function miPreviewStepHTML() {
     '<div data-testid="mi-preview-step">' +
     (MOVE_IN_VIEW.err ? '<div data-testid="mi-error" role="alert" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '') /* CON-162: a failed Import says so here, where the press was */ +
     '<div style="display:flex;gap:22px;flex-wrap:wrap;margin:4px 0 10px">' +
-    miBigNumber(counts.add, tx('will add'), 'mi-n-add') +
+    miBigNumber(counts.add, tx(MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.kind === 'proof_trial_balance' ? 'will compare' : 'will add'), 'mi-n-add') /* the proof writes nothing: its rows are compared, not added */ +
     miBigNumber(counts.merge, tx('will merge'), 'mi-n-merge') +
     miBigNumber(counts.skip, tx('will skip'), 'mi-n-skip') +
     (counts.hold ? miBigNumber(counts.hold, tx('held'), 'mi-n-hold') : '') +
@@ -399,10 +399,15 @@ function miGuard(stepKey) {
     if (!MOVE_IN_VIEW.plan) return MOVE_IN_VIEW.err || tx('Preview first');
     if (MOVE_IN_VIEW.plan.refusal) return MOVE_IN_VIEW.plan.refusal;
     var counts = MOVE_IN_VIEW.plan.counts || {};
-    if (!(Number(counts.add) + Number(counts.merge))) return tx('Nothing to import — every row is skipped');
+    if (!(Number(counts.add) + Number(counts.merge))) return miNothingWhy(counts);
     return null;
   }
   return null;
+}
+/** why Import is greyed when nothing would be written: every row held (with the way out) or every row skipped */
+function miNothingWhy(counts) {
+  if (Number(counts.hold) > 0 && !Number(counts.skip)) return tx(MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.kind === 'general_ledger' ? 'Every journal is held, so nothing can be imported. Start your books earlier or fix the reasons shown in the list.' : 'Every row is held, so nothing can be imported. Fix the reasons shown in the list.');
+  return tx('Nothing to import — every row is skipped');
 }
 /* the one reader of the file: text for a .csv, base64 for an .xlsx — nothing leaves the browser until a step asks the server */
 function miFile(input) {
@@ -437,6 +442,9 @@ function miFile(input) {
   }
 }
 function miRefresh() {
+  /* a focused field inside the body or foot is let go BEFORE they are repainted: its focusout (ui-field settle) then runs on a live node, not inside the innerHTML swap ("Failed to set the 'innerHTML' property ... blur handler") */
+  var held = typeof document !== 'undefined' && document.activeElement;
+  if (held && held.blur && held.closest && held.closest('#mi_body,#mi_foot')) held.blur();
   if (MOVE_IN_VIEW.st) {
     MOVE_IN_VIEW.st.paintBody();
     MOVE_IN_VIEW.st.paintFoot();
