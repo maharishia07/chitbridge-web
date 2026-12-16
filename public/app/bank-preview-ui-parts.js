@@ -83,17 +83,24 @@
         .join(' · ');
       return '<span class="bd-why bd-entry">' + escapeHtml(legs + '.' + taxWordsOf(item.tax)) + '</span> ';
     }
+    /**
+     * bank flow row 40: the shop's OWN expense or income ledgers (moved in or added) as answers, grouped under their own parent group; the value of one is its ledger code (the engine lists it: bank-entry own_accounts kind).
+     * An engine older than bank-entry v1.154 does not list them (a posted answer would be refused), so none is offered until the adopted engine can.
+     */
+    function ownLedgersOf(kind) {
+      var engine = root.CBBankEntry,
+        probe = engine && typeof engine.whatIsThis === 'function' ? engine.whatIsThis({ country: cfg.country, own_accounts: [{ code: '__probe__', name: 'probe', kind: 'expense' }] }).items || [] : [],
+        listsOwn = probe.some(function (item) { return item.id === 'expense' && item.accounts.some(function (one) { return one.code === '__probe__'; }); });
+      if (!listsOwn) return [];
+      return (cfg.ownAccounts ? cfg.ownAccounts() : []).filter(function (one) { return one.kind === kind; }).map(function (one) { return { role: one.code, code: one.code, name: one.name, group: one.group_name || 'Other' }; });
+    }
     /** the chart the owner may pick from, read from the country pack (never a new account): expense and income classes, and the tax kinds */
     function chartOf() {
       var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country });
       if (!pack) return { expense: [], income: [], taxKinds: [] };
-      var entry = root.CBBankEntry, day = typeof bkToday === 'function' ? bkToday() : root.CBShopTime ? root.CBShopTime.today() : new Date().toISOString().slice(0, 10); /* utc-ok: only when the shop clock is not loaded */
-      var listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, day) : []; /* FIN-new-1 + W-67: the engine's ONE list (a rated pack adds its dated rates); an engine without it offers none (the sheet says so), never the pack's zero kinds alone: that list had no taxable kind for India */
-      /* bank flow row 40: the shop's OWN expense and income ledgers (moved in or added) are answers too, grouped under their own parent group; their value is the ledger code (the engine lists them: bank-entry own_accounts kind) */
-      /* an engine older than bank-entry v1.154 does not list them (a posted answer would be refused), so none is offered until the adopted engine can */
-      var engineHas = !!(entry && typeof entry.whatIsThis === 'function' && ((entry.whatIsThis({ country: cfg.country, own_accounts: [{ code: '__probe__', name: 'probe', kind: 'expense' }] }).items || []).filter(function (item) { return item.id === 'expense'; })[0] || { accounts: [] }).accounts.some(function (one) { return one.code === '__probe__'; }));
-      var own = function (kind) { return !engineHas ? [] : (cfg.ownAccounts ? cfg.ownAccounts() : []).filter(function (one) { return one.kind === kind; }).map(function (one) { return { role: one.code, code: one.code, name: one.name, group: one.group_name || 'Other' }; }); };
-      return { expense: (pack.expense_classes || []).concat(own('expense')), income: (pack.income_classes || []).concat(own('income')), taxKinds: listed.map(function (one) { return { id: one.id, name: one.name }; }) };
+      var entry = root.CBBankEntry, dayText = typeof bkToday === 'function' ? bkToday() : root.CBShopTime ? root.CBShopTime.today() : new Date().toISOString().slice(0, 10); /* utc-ok: only when the shop clock is not loaded */
+      var listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, dayText) : []; /* FIN-new-1 + W-67: the engine's ONE list (a rated pack adds its dated rates); an engine without it offers none (the sheet says so), never the pack's zero kinds alone: that list had no taxable kind for India */
+      return { expense: (pack.expense_classes || []).concat(ownLedgersOf('expense')), income: (pack.income_classes || []).concat(ownLedgersOf('income')), taxKinds: listed.map(function (one) { return { id: one.id, name: one.name }; }) };
     }
     /** `picked` (optional): the value shown selected; the owner still presses the button, nothing is answered by it */
     function optionsOf(list, valueOf, nameOf, picked) {
