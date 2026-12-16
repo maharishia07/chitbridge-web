@@ -107,6 +107,6 @@ function bankHubPageHtml() {
   const account = bhtAccount();
   if (!account) return '';
   const body = BANK_HUB.tab === 'statements' ? bhtStatementsHtml(account) : BANK_HUB.tab === 'months' ? bhtMonthsHtml(account) : bhtLinesHtml(account);
-  return '<nav class="bkh-trail" data-testid="bank-hub-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-btn bkh-back" data-testid="bank-hub-back" onclick="bankHubBack()">← ' + bkstE(tx('Bank')) + '</button></nav><h3>' + bkstE(bkstAccountName(account)) + '</h3>' +
+  return '<nav class="bkh-trail" data-testid="bank-hub-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-btn bkh-back" data-testid="bank-hub-back" onclick="bankHubBack()">← ' + bkstE(tx('Bank')) + '</button>' + (typeof bhlLinksHtml === 'function' ? bhlLinksHtml() : '') + '</nav><h3>' + bkstE(bkstAccountName(account)) + '</h3>' +
     bhtTabsHtml(account) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div><div data-testid="bank-hub-tab-body">' + body + '</div>';
 }

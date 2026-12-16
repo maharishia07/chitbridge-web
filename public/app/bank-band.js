@@ -71,6 +71,16 @@
     if (parsed && typeof parsed.balance_breaks === 'number') return parsed.balance_breaks; /* the reader's own count, when it carries one (an engines ask: the English match below is the fallback) */
     return ((parsed && parsed.warnings) || []).filter(function (words) { return /does not follow from the line before/.test(words); }).length;
   }
+  /** control c (bank flow v2): WHERE the running balance first breaks, from the reader's own warning ('line 14 (row 15) 2026-11-03: the balance ... does not follow'): { line, date } or null. Read, never recomputed. */
+  function firstBreak(parsed) {
+    var found = null;
+    ((parsed && parsed.warnings) || []).some(function (words) {
+      var hit = /^line (\d+)(?: \(row \d+\))? (\S+): the balance .*does not follow from the line before/.exec(words);
+      if (hit) found = { line: +hit[1], date: hit[2] };
+      return !!hit;
+    });
+    return found;
+  }
   /** AU4-01: an OFX file states no opening; it works out to the closing in the file less the lines. Said so, and set against the books like a stated one */
   function workedOpeningFact(fact, parsed, check, books) {
     var said = sayText('Opening works out to') + ' ' + fact.fmt(parsed.opening_worked_minor);
@@ -93,7 +103,7 @@
     var carry = (parsed.lines || []).filter(function (line) { return line.balance_minor != null; }).length,
       breaks = balanceBreaks(parsed);
     if (!carry) return item('running', 'none', sayText('The file has no running balance to check'));
-    if (breaks) return item('running', 'bad', sayText('Balance breaks on') + ' ' + many(breaks, 'line', 'lines') + ' ' + sayText('of') + ' ' + carry + ' (' + sayText('a line may be missing') + ')');
+    if (breaks) return item('running', 'bad', sayText('Balance breaks on') + ' ' + many(breaks, 'line', 'lines') + ' ' + sayText('of') + ' ' + carry + (firstBreak(parsed) ? ', ' + sayText('first at line') + ' ' + firstBreak(parsed).line + ' (' + firstBreak(parsed).date + ')' : '') + ' (' + sayText('a line may be missing') + ')');
     return item('running', 'ok', sayText('Balance adds up on') + ' ' + carry + ' ' + sayText('of') + ' ' + carry + ' ' + sayText('lines'));
   }
   /** 3 · the currency */
@@ -133,6 +143,8 @@
   function rightAccount(fact) {
     var parsed = fact.parsed || {},
       rest = [runningFact(parsed), currencyFact(fact, parsed), numberFact(fact, fact.check), previousFact(fact, fact.check)];
+    if (fact.transferHints && fact.transferHints.length) rest.push(item('transfer', 'none', fact.transferHints.length + ' ' + sayText(fact.transferHints.length === 1 ? 'line looks like a transfer with' : 'lines look like transfers with') + ' ' + fact.transferHints[0].account + ': ' + sayText('answer a transfer once, the other statement then matches it'))); /* control b */
+    if (parsed.overlap_dropped) rest.push(item('overlap', 'ok', parsed.overlap_dropped + ' ' + sayText(parsed.overlap_dropped === 1 ? 'line is already in an earlier statement and is not listed again' : 'lines are already in an earlier statement and are not listed again'))); /* bank flow v2: overlap keeps only the new lines */
     /* W-50: when the page asks "is it the right account?" about the opening in ITS one question card (f.skipOpening), the facts here do not say the opening again */
     return fact.skipOpening ? rest : [openingFact(fact, parsed, fact.check, fact.booksOpening_minor)].concat(rest);
   }
@@ -331,6 +343,6 @@
       shift = rect.left < left ? left - rect.left : rect.right > right ? right - rect.right : 0;
     if (shift) pop.style.transform = 'translateX(' + Math.round(shift) + 'px)';
   }
-  root.CBBankBand = { RIGHT_SLOT: RIGHT_SLOT, html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, reconDifference: reconDifference, goWords: goWords, progressHtml: progressHtml, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
+  root.CBBankBand = { RIGHT_SLOT: RIGHT_SLOT, html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, reconDifference: reconDifference, goWords: goWords, progressHtml: progressHtml, rightAccount: rightAccount, firstBreak: firstBreak, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankBand;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

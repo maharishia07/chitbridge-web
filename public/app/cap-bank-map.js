@@ -32,6 +32,8 @@ async function bankMapRead() {
   const named = CBBankDemoAsk.mapping();
   if (!bkMapKept || !Object.keys(named).length) return toast(tx('Say which column is which first.'));
   BANK_PAGE.mapping = named;
+  BANK_PAGE.mapUsed = named; /* kept past this one read, so the keep can remember the layout (bank-layout.js) */
+  BANK_PAGE.mapUsedFor = String(BANK_PAGE.acct);
   try {
     await bankTake(bkMapKept.text, bkMapKept.name, false);
   } finally {

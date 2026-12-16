@@ -1844,6 +1844,7 @@ function bkTab(tabName, silent) {
     if (node) node.classList.add('showdetail');
   }
   bkTabMark(tabName);
+  if (typeof bhlBarPaint === 'function') bhlBarPaint(tabName); /* bank flow v2: the return bar over Receivables / Payables / Cheques, opened from a bank account's page */
   var body = document.getElementById('bk_body');
   if (!body) return;
   body.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + tx('Reading…') + '</div>';
@@ -1855,7 +1856,7 @@ function bkTab(tabName, silent) {
       tb: bkTB,
       pl: bkPL,
       bs: bkBS,
-      dues: bkDues,
+      dues: function (target) { var side = BK.duesPick; BK.duesPick = null; return bkDues(target, side || undefined); }, /* bank flow v2: Receivables or Payables, as the bank page's link asked */
       cheques: bkChequesView,
       waiting: bkWaitingView,
       lock: bkLockView,
