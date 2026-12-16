@@ -1623,7 +1623,7 @@
         .then(function () { paintBar(); paintSheet(); paintMoneyGlyphs(doc, S.header); reopenShopTile(); });
     };
     var hdrP = person ? readHeader() : Promise.resolve();
-    if (person) doc.addEventListener('cb:header', readHeader);
+    doc.addEventListener('cb:header', readHeader); /* a signed-out page never raises it */
     doc.addEventListener('cb:me', function () {
       paintCountryWords(doc);
     }); /* NAMES-1: the shop's country landed — Stock becomes Inventory for a US shop */
