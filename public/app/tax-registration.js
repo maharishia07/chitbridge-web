@@ -10,7 +10,7 @@
  * ⭐ ONE READ: one GET /api/governance/country-setup a minute for the whole page (the answer is shared by every caller); a failed read is not remembered; reset() after the owner saves the Tax row.
  * Host globals (accounts.html · finance.html · catalogue pages): api (EP.countrySetup from app/accounts-shell.js).
 
- * OWNS      CBTaxReg { read · creditOf · known · showsTaxWords · reset }
+ * OWNS      CBTaxReg { read · readAnswer · bandWords · paintBand · creditOf · known · showsTaxWords · reset }
  * CALLED BY accounts.html (the return's menu entry) · app/cap-opening.js (the tax ledgers offered) · app/cap-books-overview.js (Income, tax out) · further tax-word screens as they move (e2e/g1-tax-word-readers.test.cjs lists who is still to move)
  * FLOW      read() → api('countrySetup') → answer.tax.registered (boolean | absent) → true | false | null → showsTaxWords(state)
  */
@@ -18,9 +18,10 @@
 (function (root) {
   var HOLD_MS = 60000;
   var held = null; /* { at, promise } */
+  var bandWired = false;
   var lastAnswer = null; /* the newest answered state, for a menu that cannot wait: true · false · null */
-  /** the shop's registration: true · false · null (unknown); never throws, never caches a failure */
-  function read() {
+  /** the whole answer of the ONE read (a firm seat gets the cut one: country, tax.registered, tax.number, asked.basis); null when it failed; never throws, never caches a failure */
+  function readAnswer() {
     var now = Date.now();
     if (held && now - held.at < HOLD_MS) return held.promise;
     var mine = { at: now, promise: null };
@@ -31,7 +32,7 @@
       .then(function (answer) {
         var flag = answer && answer.tax && answer.tax.registered;
         lastAnswer = typeof flag === 'boolean' ? flag : null;
-        return lastAnswer;
+        return answer || null;
       })
       .catch(function () {
         if (held === mine) held = null; /* a failed read is asked again next time */
@@ -39,6 +40,12 @@
       });
     held = mine;
     return mine.promise;
+  }
+  /** the shop's registration: true · false · null (unknown); never throws, never caches a failure */
+  function read() {
+    return readAnswer().then(function () {
+      return lastAnswer;
+    });
   }
   /** FIN-116b: may this shop claim input credit, as the SERVER says it (answer.tax.input_credit): true · false · null (key absent or a read that failed is unknown, never yes) */
   function creditOf(answer) {
@@ -58,5 +65,59 @@
     held = null;
     lastAnswer = null;
   }
-  root.CBTaxReg = { read: read, creditOf: creditOf, known: known, showsTaxWords: showsTaxWords, reset: reset };
+  /** one word through the page's translator when it has one */
+  function wordOf(text) {
+    return typeof root.tx === 'function' ? root.tx(text) : text;
+  }
+  /** does the country's pack offer a choice of basis (pack.tax.timing.bases holds two or more: Australia's cash or accrual)? false where it holds one (India, the UAE) and when no pack is known */
+  function offersBasis(code) {
+    var pack = typeof root.shopReg === 'function' ? root.shopReg(code) : null,
+      bases = pack && pack.tax && pack.tax.timing && pack.tax.timing.bases;
+    return !!bases && bases.length > 1;
+  }
+  /** the basis the owner stated (cash or accrual); else "basis not known" only where the pack offers the choice, and nothing where it does not (the question would not exist) */
+  function basisWords(answer) {
+    var basis = (answer && answer.asked && answer.asked.basis) || '';
+    if (basis === 'cash' || basis === 'accrual') return wordOf(basis + ' basis');
+    return offersBasis(answer && answer.country && answer.country.code) ? wordOf('basis not known') : '';
+  }
+  /** the tax number with the pack's own word (GSTIN · ABN · TRN), else the word and "not known" */
+  function numberWords(answer) {
+    var code = answer && answer.country && answer.country.code,
+      word = typeof root.taxIdWord === 'function' ? root.taxIdWord(code) : wordOf('Tax number');
+    return word + ' ' + ((answer.tax && answer.tax.number) || wordOf('not known'));
+  }
+  /** ACC-449: the client's registration in words for a firm seat, read only: what the server sent, and "not known" for what it did not (never blank, never 0) */
+  function bandWords(answer) {
+    var registered = answer && answer.tax && answer.tax.registered;
+    if (registered === false) return wordOf('Not registered for tax');
+    if (registered !== true) return wordOf('Tax registration not known');
+    return [wordOf('Tax registered'), numberWords(answer), basisWords(answer)].filter(Boolean).join(' · ');
+  }
+  /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
+  function paintBand(host) {
+    var band = host && host.querySelector && host.querySelector('#ba_band');
+    if (!band || !root.CBBooksActing || !root.CBBooksActing.isFirm()) return; /* a firm seat only: the owner has Country setup */
+    if (!bandWired) {
+      bandWired = true;
+      root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
+      var style = root.document.createElement('style');
+      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;max-width:100%}.ba-crumbs .ba-reg{margin-left:6px;flex:0 1 auto;min-width:0}.ba-crumbs .ba-reg:before{content:"\\00b7  "}'; /* W19: the chip rides the crumbs line (one line, cut with an ellipsis, the full words in its title), on a phone too: never a row of its own */
+      root.document.head.appendChild(style);
+    }
+    var chip = band.querySelector('[data-testid="ba-registration"]');
+    if (!chip) {
+      chip = root.document.createElement('span');
+      chip.className = 'ba-reg';
+      chip.setAttribute('data-testid', 'ba-registration');
+      chip.setAttribute('title', wordOf('Tax registration, read only: the owner keeps it'));
+      var crumbs = band.querySelector('.ba-crumbs');
+      if (crumbs) crumbs.appendChild(chip);
+      else band.insertBefore(chip, band.querySelector('.bv-slot'));
+    }
+    readAnswer().then(function (answer) {
+      chip.textContent = bandWords(answer);
+    });
+  }
+  root.CBTaxReg = { read: read, readAnswer: readAnswer, bandWords: bandWords, paintBand: paintBand, creditOf: creditOf, known: known, showsTaxWords: showsTaxWords, reset: reset };
 })(typeof window !== 'undefined' ? window : globalThis);
