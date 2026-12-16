@@ -20,7 +20,7 @@ const sb = {
 };
 sb.window = sb;
 const cx = vm.createContext(sb);
-for (const f of ['cap-move-in-skipped.js', 'cap-move-in-start.js', 'cap-move-in.js']) vm.runInContext(read(f), cx);
+for (const f of ['cap-move-in-class.js', 'cap-move-in-skipped.js', 'cap-move-in-start.js', 'cap-move-in.js']) vm.runInContext(read(f), cx);
 const run = (code) => vm.runInContext(code, cx);
 const tick = () => new Promise((r) => setTimeout(r, 5));
 const offer = (o) => Object.assign({ current: '2026-07-01', to: '2025-07-01', moves: true, may: true, why: null, code: null, sentence: "This moves your books' first day from 2026-07-01 to 2025-07-01 and cannot be raised later.", chits: 0, earliest: '2025-07-01', asked: false }, o);
