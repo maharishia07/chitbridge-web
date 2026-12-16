@@ -48,11 +48,11 @@ function bgtGroupsOf(items, results, phraseOf, sureOf, skip) {
   });
   return out;
 }
+/** how many LINES a list of groups holds */
+const bgtLinesIn = (list) => [].concat(...list.map((one) => one.keys)).length;
 /** how many LINES each tab holds, counted from the groups once: guessed (sure + likely), needs, done, all */
 function bgtCountsOf(groups) {
-  const lines = (list) => list.reduce((n, one) => n + one.keys.length, 0); /* sum-ok: a count of lines, not money */
-  const sure = lines(groups.sure), likely = lines(groups.likely), needs = lines(groups.needs), done = lines(groups.done);
-  return { sure, likely, guessed: sure + likely, needs, done, all: sure + likely + needs + done }; /* sum-ok: counts of lines, not money */
+  return { sure: bgtLinesIn(groups.sure), likely: bgtLinesIn(groups.likely), guessed: bgtLinesIn(groups.sure.concat(groups.likely)), needs: bgtLinesIn(groups.needs), done: bgtLinesIn(groups.done), all: bgtLinesIn(groups.sure.concat(groups.likely, groups.needs, groups.done)) };
 }
 /** a failure the person need not see, noted where the page notes them (nothing in a plain node run) */
 const bgtQuietly = (what, failure) => (typeof bkQuiet === 'function' ? bkQuiet(what, failure) : undefined);

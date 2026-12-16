@@ -27,10 +27,15 @@ const bghPlace = (account) => String(account.code);
 const bghLater = (account) => bgtLaterSet(window.localStorage, bghPlace(account));
 /** the ledger's name from the chart the page holds, else its code */
 const bghLedgerName = (code) => { const hit = (BANK_PAGE.accts || []).filter((one) => String(one.code) === String(code))[0]; return hit ? hit.name : String(code).replace(/^party:/, ''); };
-/** one line of a group or a list: date, words, the carried amount, the reason, and the tax it carries */
+/** the small print of a line: its carried amount, the tax it carries, the reason */
+function bghSmallPrint(item) {
+  const line = item.line || {}, minor = line.debit_minor > 0 ? line.debit_minor : line.credit_minor, hasTax = item.tax && item.tax.tax_minor > 0;
+  return [bkbFig(minor), hasTax ? txf('{t} {n}', { t: packWord('taxName'), n: bkbFig(item.tax.tax_minor) }) : '', bgtReasonOf(item) ? tx(bgtReasonOf(item)) : ''].filter(Boolean).join(' · ');
+}
+/** one line of a group or a list: date, words, the small print, and what the caller adds (a button or a tier word) */
 function bghLineHtml(item, extra) {
-  const line = item.line || {}, minor = line.debit_minor > 0 ? line.debit_minor : line.credit_minor, tax = item.tax && item.tax.tax_minor > 0 ? ' · ' + txf('{t} {n}', { t: packWord('taxName'), n: bkbFig(item.tax.tax_minor) }) : '';
-  return '<div class="bht-row" data-testid="bank-line-' + bkstE(item.key) + '"><span class="grow"><b>' + bkstE(bkDate(line.date) + ' · ' + String(line.narration || '').slice(0, 80)) + '</b><br><small>' + bkstE(bkbFig(minor) + tax + (bgtReasonOf(item) ? ' · ' + tx(bgtReasonOf(item)) : '')) + '</small></span>' + (extra || '') + '</div>';
+  const line = item.line || {};
+  return '<div class="bht-row" data-testid="bank-line-' + bkstE(item.key) + '"><span class="grow"><b>' + bkstE(bkDate(line.date) + ' · ' + String(line.narration || '').slice(0, 80)) + '</b><br><small>' + bkstE(bghSmallPrint(item)) + '</small></span>' + (extra || '') + '</div>';
 }
 /** a group of lines: its words, how many, where they go, a tick box (Sure tier) and its own Yes */
 function bghGroupHtml(group, tick) {
@@ -46,12 +51,20 @@ function bghGuessedHtml(groups) {
   const likely = groups.likely.length ? '<h4>' + bkstE(tx('Likely')) + '</h4><div class="pe-note">' + bkstE(tx('Guessed from words you or your books have used before. A Yes adds the line as it is shown.')) + '</div>' + groups.likely.map((one) => bghGroupHtml(one, false)).join('') : '';
   return sure + likely || '<div class="pe-note" data-testid="bank-guess-none">' + bkstE(tx('Nothing is guessed on this statement.')) + '</div>';
 }
+/** the buttons of a Needs you line: Answer, and Ask me later (or Put back on the list for a line already asked later) */
+function bghNeedButtons(item, asked) {
+  const key = bkstE(item.key), ref = bkstE(item.ref);
+  const answer = '<button data-cbsid="BKS014-B100" type="button" class="bks-btn" data-testid="bank-line-answer" data-key="' + key + '" onclick="bghAnswerPress(this)">' + bkstE(tx('Answer')) + '</button>';
+  const later = '<button data-cbsid="BKS014-B101" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Ask me later')) + '</button>';
+  const back = '<button data-cbsid="BKS014-B102" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Put back on the list')) + '</button>';
+  return answer + (asked ? back : later);
+}
 /** the Needs you tab: each line with its reason, Answer (the existing dialog) and Ask me later; the lines asked about later are folded below */
 function bghNeedsHtml(account, groups) {
   const later = bghLater(account), items = [].concat(...groups.needs.map((one) => one.items)), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
-  const row = (item, said) => bghLineHtml(item, '<button data-cbsid="BKS014-B100" type="button" class="bks-btn" data-testid="bank-line-answer" data-key="' + bkstE(item.key) + '" onclick="bghAnswerPress(this)">' + bkstE(tx('Answer')) + '</button><button data-cbsid="BKS014-B101" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + bkstE(item.ref) + '" onclick="bghLaterPress(this)">' + bkstE(tx(said)) + '</button>');
-  return (now.map((item) => row(item, 'Ask me later')).join('') || '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>') +
-    (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, 'Put back on the list')).join('') + '</details>' : '');
+  const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked));
+  return (now.map((item) => row(item, false)).join('') || '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>') +
+    (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
 }
 /** All lines: every line with where it stands */
 function bghAllHtml(groups) {

@@ -68,7 +68,7 @@ async function bghYesRun(keys) {
 function bghYesGroups(groups) {
   const keys = [].concat(...groups.map((one) => one.keys)), where = groups.map((one) => one.label).join(', ');
   if (!keys.length || BKSH.posting) return;
-  if (typeof confirmAsk !== 'function') return toast(tx('This starts after an update.'));
+  if (typeof confirmAsk !== 'function') return toast(tx('Adding from this list is not ready yet.'));
   confirmAsk(tx('Add these lines as guessed?'), '<p>' + bkbE(txf('Adds {n} lines to your books, each as its own entry: {where}. This is what the Add button does for lines that are ready.', { n: keys.length, where })) + '</p>', tx('Yes, add them'), () => bghYesRun(keys));
 }
 const bghBeforeStart = (item) => typeof bankBeforeStart === 'function' && !!bankBeforeStart().at[item.i];
