@@ -921,7 +921,7 @@
     if (!P) {
       /* ⭐ M14: a page that mounts CBSignin (index · CB Accounts · CB CRM) gives onSignIn — the door opens the one sign-in window IN PLACE.
          Without it the door is a link to the INDEX, the front door (Athi 2026-10-09: a customer never lands in the workshop's #/login). */
-      el.innerHTML =
+      el.innerHTML = o.noDoor ? '' : /* SET-REG-27: registration is itself the way in: no "Sign in" door */
         typeof o.onSignIn === 'function'
           ? '<span class="cbav"><button type="button" class="cbav-signin" data-cbsid="CMP052-B01"' + avatarMount('CMP052') + ' data-testid="signin-door" data-av="signin">Sign in</button></span>'
           : '<span class="cbav"><a class="cbav-signin" data-cbsid="CMP052-B01"' + avatarMount('CMP052') + ' data-testid="signin-door" href="' + esc(o.signInHref || '/') + '">Sign in</a></span>';

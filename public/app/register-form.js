@@ -315,6 +315,8 @@ function regCodeStep(regState, who) {
      ${regState.err ? `<div class="err" role="alert">${esc(regState.err)}</div>` : ''}`;
   return form + `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${regState.busy || !regState.agreed ? 'disabled' : ''}>${regState.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
 }
+/** SET-REG-27: the Business-name hint; "Printed on every bill" is true of a shop, not of a declared firm */
+function regShopHint() { return (REG.verticals || []).some((item) => item.key === REG.constitution && item.declares_firm) ? tx('You can change it any time') : tx('Printed on every bill · you can change it any time'); }
 /** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
   const regState = REG;
@@ -326,7 +328,7 @@ function renderRegister() {
        acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
     const door = regProviderDoor(regState);
     form = `${door.top}${door.said}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: regState.shop })}
-       <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
+       <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(regShopHint())}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: regState.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
          <span data-testid="reg-name-why" tabindex="0" style="cursor:help" title="${esc(tx('No spaces, no @ . ~ (kept for staff, network stores and suppliers). The User ID is only for signing in; your business name is the line above.'))}">ⓘ</span></div>

@@ -1616,25 +1616,14 @@
         if (mode === 'app') paintSwitcher();
       });
 
-    var hdrP = person
-      ? get('/api/entities/header')
-          .then(
-            function (reply) {
-              S.header = reply || null;
-              S.headerState = reply ? 'ok' : 'none';
-            },
-            function (err) {
-              S.header = null;
-              S.headerState = 'none'; S.headerWhy = (err && err.words) || '';
-            }
-          )
-          .then(function () {
-            paintBar();
-            paintSheet();
-            paintMoneyGlyphs(doc, S.header);
-            reopenShopTile();
-          })
-      : Promise.resolve();
+    /** the header read, painted: on mount and on `cb:header` (a Settings save that changes its words or the Trade-ready ticks) */
+    var readHeader = function () {
+      return get('/api/entities/header')
+        .then(function (reply) { S.header = reply || null; S.headerState = reply ? 'ok' : 'none'; }, function (err) { S.header = null; S.headerState = 'none'; S.headerWhy = (err && err.words) || ''; })
+        .then(function () { paintBar(); paintSheet(); paintMoneyGlyphs(doc, S.header); reopenShopTile(); });
+    };
+    var hdrP = person ? readHeader() : Promise.resolve();
+    if (person) doc.addEventListener('cb:header', readHeader);
     doc.addEventListener('cb:me', function () {
       paintCountryWords(doc);
     }); /* NAMES-1: the shop's country landed — Stock becomes Inventory for a US shop */
@@ -1761,6 +1750,7 @@
     readFailed: readFailed,
     busySentence: busySentence,
     mount: mount,
+    headerChanged: function () { doc.dispatchEvent(new root.Event('cb:header')); },
     apiBase: apiBase,
     WORDS: W,
     AREAS: AREAS.slice(),

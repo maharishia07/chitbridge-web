@@ -874,6 +874,7 @@ var CBShop = (function () {
             UI._party = undefined;
           }
           shopEls.forEach(said);
+          if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged(); /* SET-REG-26: the header shows the new name now */
         } catch (failure) {
           if (profileErr) profileErr.textContent = CBAction.words(failure, tx('Could not save'));
         }
@@ -972,6 +973,7 @@ function shopSave(btn) {
         toast(tx('Shop details saved.'));
         if (typeof UI !== 'undefined') UI._me = null;
         UI._party = undefined;
+        if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged(); /* SET-REG-26 */
         CBShop.refresh();
       },
       onFail: function (words) {

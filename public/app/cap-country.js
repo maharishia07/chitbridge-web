@@ -665,7 +665,7 @@ var CSU_SEL_NAME = {
   'cs-timezone': 'Time zone',
   'cs-supplies': 'What you sell',
   'cs-tax-reg': 'Registered',
-  'cs-tax-scheme': 'Regular', 'cs-warn-pick': 'Why the cash basis may be used'
+  'cs-tax-scheme': 'Regular'
 };
 /** a select for one registration field: options are { v, t, title, off }, the current value is selected, a change goes to csuSet */
 function csuSel(id, k, opts, current) {
@@ -989,6 +989,7 @@ function csuSave() {
         CSU.touched = false;
         CSU.p = saved || CSU.p;
         if (saved && saved.pack) SESSION.booksOn = false;
+        if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged(); /* SET-REG-26: the Trade-ready ABN / GST ticks follow the save */
         /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
         if (saved && saved.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(saved.rederived.to) }));
         else if (first) toast(tx('Country set.'));

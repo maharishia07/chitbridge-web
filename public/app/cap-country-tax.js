@@ -302,8 +302,7 @@ function csuAskOptions(setupAsk, current) {
 }
 /**
  * CTRY-149 (walk 17, C02): the warnings the save's answer put on its basis_ground question (asks[].warnings: AU cash basis with no stated ground, or sales over
- * a limit). A warning is a notice, never the error card: no data-cb-error-code (refusals only), its code rides as data-cb-warning-code. ONE inline control
- * picks the ground, the same ask field the question row draws (csuSet ask:basis_ground); once a ground is picked the missing-ground line goes quiet.
+ * a limit). A warning is a notice, never the error card: no data-cb-error-code (refusals only), its code rides as data-cb-warning-code. The ground is picked in the question's own row (csuAskRows, field ask:basis_ground), never a second control here; once a ground is picked the missing-ground line goes quiet.
  */
 function csuWarningsHTML(edit) {
   var question = ((CSU.p && CSU.p.asks) || []).filter(function (ask) {
@@ -321,7 +320,6 @@ function csuWarningsHTML(edit) {
         return '<div data-testid="cs-warning" data-cb-warning-code="' + esc(warning.code) + '">' + esc(warning.words) + '</div>';
       })
       .join('') +
-    csuSel('cs-warn-pick', 'ask:basis_ground', csuAskOptions(question, picked), picked) +
-    '</div>'
+    '</div>' /* SET-REG-26: the pick is the question's own row (csuAskRows, ask:basis_ground), asked ONCE; this box only says what is missing */
   );
 }
