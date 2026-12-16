@@ -467,11 +467,7 @@ dialog.sheet .nw-acts{position:sticky;bottom:-16px;z-index:1;background:var(--su
 
 /* RW3-14 (walk 3, 26 Nov): a Move in row's controls never run past the card: the select fills ITS cell and no more; at 390 the label sits above the control */
 .mi-row .mi-val select,.mi-row .mi-val input:not([type=checkbox]):not([type=radio]){width:100%;max-width:100%;min-width:0;box-sizing:border-box}
-/* Move in (walk 16 Dec rows 21): the native file control is hidden behind one button and one name; the chosen class is plain to see (accent fill + tick), not only a shade */
-.mi-file{position:relative}
-.mi-file input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
-.cbui-choice.mi-class-sw button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink);font-weight:800}
-.cbui-choice.mi-class-sw button[aria-checked="true"]::before{content:"\2713\00a0"}
+.mi-file{position:relative}.mi-file input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}.cbui-choice.mi-class-sw button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink);font-weight:800}.cbui-choice.mi-class-sw button[aria-checked="true"]::before{content:"\2713\00a0"} /* Move in (walk 16 Dec row 21): the file control hides behind one button and one name; the chosen class is filled and ticked */
 @media (max-width:620px){.mi-row{grid-template-columns:minmax(0,1fr)!important;gap:2px!important}}
 
 /* FIRST-ROW (batch 1138, w19-first-data-top on the owner's screens): a firm seat (the acting band is up) reading the trial balance, P&L or balance sheet must show FIGURES in the first look: the data row starts by 22% (TB, BS) / 25% (P&L) of 1366x768 and 30% of 390x844.
