@@ -254,7 +254,6 @@ function go() {
     deepLink: true, /* T3: an ended session shows the plain sign-in window, no register door */
     work: host,
     signin: isNew ? false : undefined,
-    avatar: isNew ? { noDoor: true } : undefined, /* SET-REG-27: no "Sign in" in the header while registering */
     /* W-45: a visitor registering is not in Settings — the page, the bar's name and the side's name say "Register" (an empty manifest: the settings entry would name it again) */
     title: isNew ? { icon: '＋', name: 'Register' } : undefined,
     manifest: isNew ? { entries: [] } : undefined,
@@ -266,10 +265,7 @@ function go() {
       onSection: paint
     }
   });
-  if (isNew) {
-    document.getElementById('side').style.display = 'none'; /* SET-REG-27: registration is one screen: no side rail */
-    return paint('new');
-  }
+  if (isNew) return paint('new');
   var sess = frame.session;
   /* Athi 16 Oct ("sign in above … not properly aligned"): the shell's one sign-in window is the screen — no second "Sign in above" beside it.
      Only when no window was drawn (signin-ui.js not loaded) does the pane say it, centred. */

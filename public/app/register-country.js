@@ -86,6 +86,14 @@ function regSuggestedWords(code) {
   var name = regCountryName(code);
   return txf('Suggested: {c}', { c: name }) + ' · ' + regCountrySource(code, regInstCountry(), name);
 }
+/** SET-REG-27: registration in a small app's pane is one screen: no side rail, and no header "Sign in" (the form is the way in) */
+function regSolo(host) {
+  if (!host || document.getElementById('cb-reg-solo')) return;
+  const style = document.createElement('style');
+  style.id = 'cb-reg-solo';
+  style.textContent = '#side,[data-testid="signin-door"]{display:none !important}';
+  document.head.appendChild(style);
+}
 /** step 1 of the form: the country, first. The select holds the server's list only; "Pick one" stays until a country is chosen (nothing is preselected) */
 function regCountryField(form) {
   if (!form.spin && !form.loading && !form.choicesErr) regLoadChoices(form); /* the first paint starts the one fetch */

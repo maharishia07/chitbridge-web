@@ -488,7 +488,7 @@ function regContact() {
 
 var CBRegistration = {
   mount: function (host, onDone) {
-    REG_AT.host = host || null;
+    REG_AT.host = host || null; regSolo(host);
     REG_AT.onDone = onDone || null;
     regReset(); /* W-47: opening the form (the sidebar's New shop, a new visit) starts fresh — a pending code is never carried over */
   }
