@@ -237,6 +237,27 @@
     return custom || 'Next: ' + (stepAt(s, s.i + 1).n || '') + ' →';
   }
   /**
+   * The primary button and, beside it, the reason it is greyed. A flow that has finished (its result is on screen) may take its primary
+   * away: hidePrimary() true leaves only Back. ⚠️ The reason rides on `title` too: a dead button that will not say why is what this guard exists to avoid.
+   */
+  function primaryHTML(flow, flowKey, last, blocked, buttonId) {
+    if (call(flow, 'hidePrimary', null, false)) return '';
+    var button =
+      '<button data-cbsid="SCR039-B03" type="button" class="pri" data-testid="' +
+      esc(buttonId) +
+      '"' +
+      (blocked ? ' disabled title="' + esc(blocked) + '"' : '') +
+      ' onclick="CBSteps.' +
+      (last ? 'send' : 'next') +
+      "('" +
+      escJs(flowKey) +
+      '\')">' +
+      esc(nextLabel(flow)) +
+      '</button>';
+    // …and it is said in words too, because a title only appears if you hover, and nobody hovers on a phone.
+    return button + (blocked ? '<span class="cbst-why" data-testid="step-why-' + esc(flowKey) + '">' + esc(blocked) + '</span>' : '');
+  }
+  /**
    * ⚠️ A SCREEN MAY OWN ITS BUTTON'S TEST ID, and Compose does. `chit-send` is addressed by four specs and by the
    * shared composeSelfChit fixture; renaming it to `step-next-cbsteps-2` because the wizard now draws the button
    * would remove a published hook and leave every one of them hunting for an element that no longer exists. That
@@ -278,22 +299,7 @@
         esc(opt(s, 'draftLabel')) +
         '</button>';
     }
-    // ⚠️ The reason rides on `title`. A dead button that will not say why is the thing this guard exists to avoid.
-    out +=
-      '<button data-cbsid="SCR039-B03" type="button" class="pri" data-testid="' +
-      esc(tidPri) +
-      '"' +
-      (blocked ? ' disabled title="' + esc(blocked) + '"' : '') +
-      ' onclick="CBSteps.' +
-      (last ? 'send' : 'next') +
-      "('" +
-      escJs(ns) +
-      '\')">' +
-      esc(nextLabel(s)) +
-      '</button>';
-    // …and it is said in words too, because a title only appears if you hover, and nobody hovers on a phone.
-    if (blocked) out += '<span class="cbst-why" data-testid="step-why-' + esc(ns) + '">' + esc(blocked) + '</span>';
-    return out + '</div>';
+    return out + primaryHTML(s, ns, last, blocked, tidPri) + '</div>';
   }
 
   function bodyHTML(ns) {

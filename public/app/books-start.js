@@ -34,7 +34,7 @@ var CBBooksStart = (function () {
       '<div style="margin-top:10px">' +
       startBoxHTML() +
       '<div style="font-size:var(--fs-1);color:var(--muted)">' +
-      esc(tx('Leave it empty to start today, or pick an earlier day this financial year to bring in trading you already did. Bills your till recorded from that day come in; do not key them again.')) +
+      esc(tx('Leave it empty to start today, or pick an earlier day this financial year to bring in trading you already did. Bills your till recorded from that day come in; do not key them again. A past year from Xero or QuickBooks: use Move in, under Setup.')) +
       '</div></div>'
     );
   }
