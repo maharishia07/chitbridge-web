@@ -1,5 +1,5 @@
 /* app/bank-hub-undo.js — "Undo this statement": the press on a kept file of the Statements tab, the sheet that names what it will take back, and the one POST (bank flow slice 3, 17 Dec 2026)
- * OWNS      bhuListHtml (pure: the dry run → the sheet's list, amounts through the one amount reader) · bhuRefusal (pure: a refusal code → what the person does next) · bankHubUndo (the press: reads the dry run, opens the sheet) · bankHubUndoGo (the confirm: POST with the dry run's list as it came) · BHU (the guard)
+ * OWNS      bhuListHtml (pure: the dry run → the sheet's list, amounts through the one amount reader) · bhuRefusal (pure: a refusal code → what the person does next) · bankHubUndo (the press: reads the dry run, opens the sheet) · bankHubUndoGo (the confirm: POST with the dry run's list as it came) · UNDO_STATE (the guard)
  * CALLED BY bank-hub-tabs.js bhtStatementsHtml (the Undo button of each kept file); test e2e/bank-hub-undo.test.cjs
  * FLOW      press ──▶ GET /bank/statements/:file_id/undo (the api's dry run: live entries, those it cannot take back, may + why) ──▶ sheet (all or nothing; Reason) ──▶ POST { entry_ids: the dry run's list unchanged, reason } ──▶ the box and the books are read again.
  * ⭐ NO SECOND MATCHER, NO SUM: which entries belong to the file, which are undoable and every refusal are the api's; the list sent is the one the api returned, never built or filtered here; nothing is added up here. A refused undo changes nothing (one transaction).
@@ -16,7 +16,7 @@ if (typeof EP !== 'undefined') {
     booksStmtUndo: { m: 'POST', p: '/api/books/bank/statements/:file_id/undo' }
   });
 }
-const BHU = { reading: false, writing: false, plan: null };
+const UNDO_STATE = { reading: false, writing: false, plan: null };
 const BHU_NOT_LINKED = { payment: 'a receipt or payment', bill: 'a bill raised from a line', before_undo: 'made before Undo existed' };
 /** what the person does after a refusal, by its code; '' when the api's own words already say it */
 const BHU_NEXT = { UNDO_MONTH_SIGNED: 'Re-open the sign-off on the Months tab, then undo.', UNDO_ENTRY_SETTLED: 'Take back the later entry first.', UNDO_APPROVAL_HELD: 'Approve or withdraw the waiting entry first.', UNDO_ENTRY_FROM_CHIT: 'Reverse it from the bill.' };
@@ -30,38 +30,38 @@ function bhuListHtml(plan, money, say, esc) {
 }
 /** the press on a kept file: the api's dry run, then the sheet (a greyed confirm with the api's sentence when it may not) */
 async function bankHubUndo(fileId) {
-  if (BHU.reading || BHU.writing) return;
-  BHU.reading = true;
+  if (UNDO_STATE.reading || UNDO_STATE.writing) return;
+  UNDO_STATE.reading = true;
   try {
-    BHU.plan = await api('booksStmtUndoPlan', { params: { file_id: fileId } });
+    UNDO_STATE.plan = await api('booksStmtUndoPlan', { params: { file_id: fileId } });
   } catch (failure) {
-    BHU.reading = false;
+    UNDO_STATE.reading = false;
     return peBad('bks_out', failure, tx('Undo could not be read. Nothing was changed.'));
   }
-  BHU.reading = false;
-  const plan = BHU.plan, count = (plan.live || []).length, may = plan.may === true && count > 0, money = (minor) => bkMinorText(minor, bkCur());
+  UNDO_STATE.reading = false;
+  const plan = UNDO_STATE.plan, count = (plan.live || []).length, mayUndo = plan.may === true && count > 0, money = (minor) => bkMinorText(minor, bkCur());
   ui.dialog({
     mount: 'BKS014-U06', pop: 'POP092', titleText: tx('Undo this statement?'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
-    body: bhuListHtml(plan, money, tx, bkbE) + (may ? '' : '<div class="pe-warn" data-testid="bank-undo-why" role="note">' + bkbE(bhuRefusal(plan.why, tx) || tx('Nothing of this statement can be undone.')) + '</div>') +
+    body: bhuListHtml(plan, money, tx, bkbE) + (mayUndo ? '' : '<div class="pe-warn" data-testid="bank-undo-why" role="note">' + bkbE(bhuRefusal(plan.why, tx) || tx('Nothing of this statement can be undone.')) + '</div>') +
       peField('bhu_why', 'Reason', peInput('bhu_why', '', tx('Why is this statement being undone?'), 'text', ' maxlength="200" autocomplete="off"')) + '<div id="bhu_out" class="pe-slot" role="alert"></div>',
-    footerHtml: '<button data-cbsid="BKS014-B34" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B35" type="button" class="pri" data-testid="bank-undo-go"' + (may ? '' : ' disabled') + ' data-file="' + bkbE(fileId) + '" onclick="bankHubUndoGo(this.dataset.file)">' + bkbE(txf('Undo these {n} entries', { n: count })) + '</button>'
+    footerHtml: '<button data-cbsid="BKS014-B34" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B35" type="button" class="pri" data-testid="bank-undo-go"' + (mayUndo ? '' : ' disabled') + ' data-file="' + bkbE(fileId) + '" onclick="bankHubUndoGo(this.dataset.file)">' + bkbE(txf('Undo these {n} entries', { n: count })) + '</button>'
   });
 }
 /** the confirm: the reason typed, the dry run's own list sent as it came, one press at a time */
 async function bankHubUndoGo(fileId) {
   const out = bkbEl('bhu_out'), reason = String(peVal('bhu_why') || '').trim();
-  if (BHU.writing || !BHU.plan) return;
+  if (UNDO_STATE.writing || !UNDO_STATE.plan) return;
   if (reason.length < 3) return void (out && (out.textContent = tx('Say why (at least 3 letters): the reason is kept with the reversals.')));
-  BHU.writing = true;
+  UNDO_STATE.writing = true;
   try {
-    const done = await api('booksStmtUndo', { params: { file_id: fileId }, body: { entry_ids: BHU.plan.live.map((row) => row.entry_id), reason } });
+    const done = await api('booksStmtUndo', { params: { file_id: fileId }, body: { entry_ids: UNDO_STATE.plan.live.map((row) => row.entry_id), reason } });
     closeModal();
     toast(done.words);
   } catch (failure) {
-    BHU.writing = false;
+    UNDO_STATE.writing = false;
     return bhuFailed(failure, fileId, out);
   }
-  BHU.writing = false;
+  UNDO_STATE.writing = false;
   await bhuReread();
 }
 /** a refusal: already undone (calm), a changed list (the sheet again with the new list), or the api's words in the sheet */

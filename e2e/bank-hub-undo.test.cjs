@@ -33,7 +33,7 @@ const ctx = vm.createContext({
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'bank-hub-undo.js'), 'utf8'), ctx, { filename: 'bank-hub-undo.js' });
 const run = (code) => vm.runInContext(code, ctx);
 const sheet = () => dialogs.filter((d) => typeof d === 'object').pop();
-const reset = () => { calls.length = toasts.length = dialogs.length = reads.length = 0; out.textContent = ''; run('BHU.writing = false; BHU.reading = false;'); };
+const reset = () => { calls.length = toasts.length = dialogs.length = reads.length = 0; out.textContent = ''; run('UNDO_STATE.writing = false; UNDO_STATE.reading = false;'); };
 
 (async () => {
   await run("bankHubUndo('f1')");
