@@ -16,7 +16,7 @@ function bankHubAddHtml() {
   return (
     '<div class="bhd-box" data-testid="bank-hub-add"><b>' + bkstE(tx('Add a statement')) + '</b>' +
     '<p class="pe-note">' + bkstE(tx('Any account. We match the file to the right account. If we cannot, we ask.')) + '</p>' +
-    peField('bhd_file', CBBankWords.say('fileLabel'), '<input data-cbsid="BKS014-I20" class="inp" type="file" id="bhd_file" data-testid="bank-hub-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json">') +
+    peField('bhd_file', CBBankWords.say('fileLabel'), '<input data-cbsid="BKS014-I30" class="inp" type="file" id="bhd_file" data-testid="bank-hub-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json">') +
     peBtn('bank-hub-add-go', 'Add a statement', 'bankHubAddGo()') +
     '<div id="bhd_found" class="pe-slot" data-testid="bank-hub-found"></div><div id="bhd_ask" class="pe-slot" data-testid="bank-hub-ask"></div></div>'
   );
@@ -50,7 +50,7 @@ function bhdFind(parsed) {
 const bhdHowWords = (found, name) => txf(found.how === 'number' ? 'For {a}: the account number matches.' : found.how === 'books' ? 'For {a}: the opening balance matches.' : 'For {a}: your only bank account.', { a: name });
 /** the one question: a list of bank accounts only, nothing chosen for the person */
 function bhdAskHtml(options) {
-  return '<div class="pe-warn" role="status"><p>' + bkstE(tx('Which account is this?')) + '</p>' + peSel('bhd_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name])), '', ' data-cbsid="BKS014-I21" data-testid="bank-hub-pick"') + ' ' + peBtn('bank-hub-pick-go', 'Use this account', 'bankHubAddPick()') + '</div>';
+  return '<div class="pe-warn" role="status"><p>' + bkstE(tx('Which account is this?')) + '</p>' + peSel('bhd_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name])), '', ' data-cbsid="BKS014-I31" data-testid="bank-hub-pick"') + ' ' + peBtn('bank-hub-pick-go', 'Use this account', 'bankHubAddPick()') + '</div>';
 }
 /** keep the file for an account: say how it was found, then the existing checks and the keep */
 async function bhdKeep(file, text, code, how) {
