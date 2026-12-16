@@ -67,7 +67,7 @@ function peYearChecksHtml(year, months, refs) {
   if (!refs.length) html += '<div class="pe-check ok" data-testid="py-rest"><span>✓</span><span>' + esc(tx('Nothing else stands in the way')) + '</span></div>';
   return html;
 }
-/** MOVEIN-PAST-YEAR-2: a year handled outside ChitBridge: the server's ONE sentence, no month/bank/refusal list */
+/** MOVEIN-PAST-YEAR-2: a year handled in the earlier system: the server's ONE sentence, no month/bank/refusal list */
 const peYearOutsideWords = (yearState) => String((yearState && yearState.handled_outside) || '');
 function peYearOutsideHtml(yearState) {
   return '<div class="pe-note" data-testid="py-outside">' + esc(peYearOutsideWords(yearState)) + '</div>';
