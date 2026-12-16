@@ -4,6 +4,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public/app', f), 'utf8');
+global.esc = global.esc || ((s) => String(s));
 const lift = (code, win) => new Function('window', code.replace(/\}\)\(typeof window[^\n]*$/, '})(window);'))(win);
 
 /** mount the asks card with one waiting request, run `key` on it, finish the confirm; say which requests were handed to Give access */
