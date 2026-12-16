@@ -185,6 +185,7 @@
         resetLimit(inst);
         paintAll(inst);
       },
+      /** the list's state, read back: what a page may ask without reaching into the instance */
       state: function () {
         return {
           cols: inst.s.cols.slice(),
@@ -2311,6 +2312,8 @@ var o = inst.o;
       (ctx.row && ctx.row._total ? ' cbl-total' : '') /* P1-2: a total line the page appends stays in view at the foot of the window */ +
       (entry.g != null ? ' ing' : '');
   }
+  /** the word of a row's expander, escaped: Collapse when the row is open, Expand when shut (its aria-label and its tooltip) */
+  function expandWord(inst, open) { return esc(T(inst, open ? 'Collapse' : 'Expand')); }
   /** a figure cell's classes: the pinned action column strong and right, numbers and money right in mono, every figure a fig (never wrapped, W-70) */
   function figureClasses(item) { return item.pin === 'end' ? ' r mono strong amt fig' : figCol(item) ? ' r mono fig' : ''; }
   /** the extra classes of a body cell: the first one, the pinned action column strong and right, numbers and money right in mono, mono, the line a card gives an action */
@@ -2342,9 +2345,9 @@ var o = inst.o;
           '>' +
           (index === 0 && ctx.nx
             ? '<span class="cbl-tw" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' data-caret role="button" aria-label="' +
-              esc(T(inst, ctx.open ? 'Collapse' : 'Expand')) +
+              expandWord(inst, ctx.open) +
               '" title="' +
-              esc(T(inst, ctx.open ? 'Collapse' : 'Expand')) +
+              expandWord(inst, ctx.open) +
               '" aria-expanded="' +
               !!ctx.open +
               '">▸</span>'
@@ -2454,7 +2457,7 @@ ctx.pin = cols.filter(function (item) {
       .join('');
   }
   /** lineHTML, step 3 of 5 (part 3, lines 2545-2550 of the one function): runs on, nothing here ends the call */
-  function lineHTMLStep3(inst, it, cols, zb, ctx) {
+  function lineHTMLStep3(inst, entry, cols, zebra, ctx) {
     ctx.gist = ctx.o.gist || ctx.o.gistHtml
       ? safe(function () {
           return ctx.o.gistHtml ? ctx.o.gistHtml(ctx.row) : ctx.o.gist(ctx.row); /* gistHtml: an optional row template, trusted markup the caller has already escaped (Day book View as A) */
@@ -2480,7 +2483,7 @@ ctx.pin = cols.filter(function (item) {
       '><div class="cbl-lline" role="gridcell">' +
       ctx.lead +
       (ctx.nx
-        ? '<span class="cbl-tw" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' data-caret role="button" aria-label="' + esc(T(inst, ctx.open ? 'Collapse' : 'Expand')) + '" title="' + esc(T(inst, ctx.open ? 'Collapse' : 'Expand')) + '" aria-expanded="' + !!ctx.open + '">▸</span>'
+        ? '<span class="cbl-tw" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' data-caret role="button" aria-label="' + expandWord(inst, ctx.open) + '" title="' + expandWord(inst, ctx.open) + '" aria-expanded="' + !!ctx.open + '">▸</span>'
         : '') +
       '<span class="cbl-lflow">' +
       ctx.flow +

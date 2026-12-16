@@ -1003,7 +1003,6 @@
       root.CBScreenId.here(appId || 'home');
       $('.cbsh-sid').appendChild(root.CBScreenId.chip()), stampMounts(node); /* the chip names the screen: now the bar's coded buttons get their mount */
     }
-
     /* ── the bar ── */
     function paintBar() {
       if (who) {
@@ -1028,7 +1027,6 @@
           '</span></button>'
         : '';
     }
-
     /* ── the edition: a chip in the bar naming the view (absent on the full app) — the chip look the licence uses, never a new one ── */
     function edition() {
       return root.CBEdition && S.manifest ? root.CBEdition.info(S.manifest) : null;
@@ -1045,7 +1043,6 @@
         line.hidden = !(ed && ed.line);
       }
     }
-
     function glyph(icon) {
       return moneyGlyph(icon, S.header);
     } /* the module-level moneyGlyph, with this shell's header */
@@ -1248,6 +1245,7 @@
         '</span></span>'
       );
     }
+    /** the area tabs of the bar (phone: the five), with the one the page sits in marked */
     function paintAreas() {
       var box = $('.cbsh-areas');
       if (!box) return;
@@ -1372,6 +1370,7 @@
       if (element) main.scrollTo({ top: id === 'home' ? 0 : element.offsetTop - 6 });
       mark(id);
     }
+    /** the scroll-spy: on Home the area whose section is in view takes the mark (a phone bar only) */
     function spy() {
       if (phone.matches || mode !== 'home') return;
       if (S.pin && Date.now() < S.pinUntil) return;
@@ -1395,6 +1394,7 @@
       var word = String(doc.title).split(/\s[·|–—-]\s/)[0].trim();
       return word && word.toLowerCase() !== String(W.areas.home).toLowerCase() ? word : '';
     }
+    /** the area switcher button (the current area's picture and name, ▾) and its list of areas */
     function paintSwitcher() {
       var element = $('.cbsh-swb'),
         target = $('.cbsh-swpop');
