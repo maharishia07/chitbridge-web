@@ -48,7 +48,7 @@ async function bkstFileText(file) {
 }
 /** the checks before a statement is kept: the reader's parse, the period and currency it names, the file's fingerprint → { ok: true, period, currency, hash } or { ok: false, why } */
 async function bkstChecked(text, code) {
-  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: bankLayoutPreset(), mapping: bankLayoutMapping(), country: bkbCountry() }); /* the ONE reader: its period and currency, nothing parsed here */
+  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: (typeof bankLayoutPreset === 'function' ? bankLayoutPreset() : BANK_PAGE.preset) || undefined, mapping: typeof bankLayoutMapping === 'function' ? bankLayoutMapping() : BANK_PAGE.mapping, country: bkbCountry() }); /* the ONE reader: its period and currency, nothing parsed here */
   if (!parsed || !parsed.ok) return { ok: false, why: (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement') };
   const period = bkstPeriod(parsed);
   if (!period) return { ok: false, why: tx('We could not tell which dates this statement covers, so it cannot be kept. Check it is a bank statement.') };
@@ -72,7 +72,7 @@ async function bkstKeep(out, code, file, text, checked) {
   BKST.busy = true;
   BKST.open = true; /* the person is adding: the form stays open for the next file */
   try {
-    const kept = await api('booksStmtAdd', { body: { account: code, label: String((bkstEl('bks_label') || {}).value || '').trim() || undefined, period_from: period.from, period_to: period.to, currency, sha256: hash, name: file.name, text, layout: typeof blLayoutOf === 'function' ? blLayoutOf(bankLayoutPreset(), bankLayoutMapping()) || undefined : undefined, closing_minor: Number.isSafeInteger(checked.closing) ? checked.closing : undefined } }); /* REQ-STATEMENT-CLOSING: the file's own closing, so a later sign-off can be compared to it (a typed figure is never sent here) */
+    const kept = await api('booksStmtAdd', { body: { account: code, label: String((bkstEl('bks_label') || {}).value || '').trim() || undefined, period_from: period.from, period_to: period.to, currency, sha256: hash, name: file.name, text, layout: typeof blLayoutOf === 'function' ? blLayoutOf(BANK_PAGE.preset || bankLayoutPreset(), BANK_PAGE.mapping || bankLayoutMapping()) || undefined : undefined, closing_minor: Number.isSafeInteger(checked.closing) ? checked.closing : undefined } }); /* REQ-STATEMENT-CLOSING: the file's own closing, so a later sign-off can be compared to it (a typed figure is never sent here) */
     BKST.pickAcct = code;
     await bankStmtLoad();
     const slot = bkstEl(out);

@@ -22,14 +22,19 @@ function bankLinkOut(kind) {
   const view = BHL_VIEWS[kind];
   if (!view) return;
   BANK_RETURN.place = bhlPlaceOf(BANK_HUB);
-  if (view.tab === 'dues') BK.duesPick = kind;
+  if (view.tab === 'dues') bhlDuesOn(kind);
   bkTab(view.tab);
+}
+/** the Ledger's Dues view opens on ONE side (Receivables or Payables) for the next paint only: the view's own painter is swapped in through BK.views and put back as it runs */
+function bhlDuesOn(side) {
+  const was = BK.views;
+  BK.views = Object.assign({}, was, { dues: (target) => { BK.views = was; return bkDues(target, side); } });
 }
 /** the bar's words: "Back to Bank · Everyday · Needs you", the account named by `nameOf(code)` and the tab by `tabWords` */
 function bhlBarHtml(place, nameOf, tabWords) {
   if (!place) return '';
   const where = [tx('Bank'), nameOf(place.acct), tabWords[place.tab] ? tx(tabWords[place.tab]) : ''].filter(Boolean).join(' · ');
-  return '<button data-cbsid="BKS014-B100" type="button" class="bks-btn" data-testid="bank-return" onclick="bankLinkBack()">← ' + bkstE(tx('Back to')) + ' ' + bkstE(where) + '</button>';
+  return '<button data-cbsid="BKS014-B81" type="button" class="bks-btn" data-testid="bank-return" onclick="bankLinkBack()">← ' + bkstE(tx('Back to')) + ' ' + bkstE(where) + '</button>';
 }
 const BHL_TAB_WORDS = { statements: 'Statements', guessed: 'Guessed', needs: 'Needs you', all: 'All lines', months: 'Months' };
 /** called by bkTab for every view opened: the bar shows over Receivables, Payables and Cheques while there is a place to return to, and goes away on any other view */
@@ -60,5 +65,14 @@ function bankLinkBack() {
   BANK_HUB.tab = place.tab;
   BANK_HUB.month = place.month;
   bkTab('bank');
+}
+/** the Ledger's bkTab also paints the return bar: wrapped once here, so the Ledger's own file is untouched */
+if (typeof bkTab === 'function' && !bkTab.bhlWrapped) {
+  const bkTabOwn = bkTab;
+  bkTab = function bkTabWithBar(tabName, silent) {
+    bhlBarPaint(tabName);
+    return bkTabOwn(tabName, silent);
+  };
+  bkTab.bhlWrapped = true;
 }
 if (typeof module !== 'undefined') module.exports = { bhlPlaceOf, bhlBarHtml, BHL_VIEWS };

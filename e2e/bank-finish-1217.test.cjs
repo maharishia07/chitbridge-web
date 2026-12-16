@@ -72,8 +72,8 @@ const bar = K.bhlBarHtml({ acct: '1100', tab: 'needs', month: '' }, () => 'Every
 assert.ok(/Back to Bank · Everyday · Needs you/.test(bar), bar);
 assert.strictEqual(K.bhlBarHtml(null, String, {}), '');
 ok('links: three views (Receivables and Payables open Dues on their side, Cheques opens Cheques); the bar names the account and the tab you left');
-assert.ok(/bhlBarPaint\(tabName\)/.test(src('cap-books.js')) && /BK\.duesPick/.test(src('cap-books.js')) && /bhlLinksHtml/.test(src('bank-hub-tabs.js')));
-ok('links: the Ledger bkTab paints the bar and reads the Dues side, and the account page draws the links');
+assert.ok(/bkTabOwn\(tabName, silent\)/.test(src('bank-hub-links.js')) && /bkDues\(target, side\)/.test(src('bank-hub-links.js')) && /bhlLinksHtml/.test(src('bank-hub-tabs.js')));
+ok('links: the Ledger bkTab is wrapped to paint the bar and Dues opens on the side asked, and the account page draws the links');
 
 /* controls */
 const Match = eng('bank-recon-match.js');
