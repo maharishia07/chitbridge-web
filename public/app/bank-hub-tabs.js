@@ -2,8 +2,8 @@
  * OWNS      bankHubDrawn (the host takes the page) · BANK_HUB (the place: account, tab, month) · bankHubShow / bankHubBack (open and leave the page; "← Bank" keeps the place) · bankHubPageHtml (the page) · bhtStatementsHtml (history, gaps in amber, Read, Download) · bhtMonthsHtml (sign-off state per month, Re-open with a reason) · bhtLinesHtml (the line tabs)
  * CALLED BY cap-bank-statements.js bankStmtPaint (one line: a page open on an account is drawn instead of the home); bank-hub-card.js bankHubOpen; tests e2e/bank-hub-next.test.cjs, e2e/bank-hub-wiring.test.cjs
  * FLOW      BKST.data (GET /bank/statement-files: the files and the month cells) + BANK_HOME.signed (GET /bank/log: the sign-offs) ──▶ words here. Sign-off and Re-open are the EXISTING doors (the reader's Sign off with its difference rule, bankHomeReopen with a reason, the api's 409 in its own words); a file is read or downloaded by the existing presses.
- * ⭐ READS ONLY: a gap is the api's missing cell, signed is the log's; nothing is summed or compared here. The line tabs open the account's newest kept statement in the existing reader (bankStmtReadFile), whose line list is the one place lines are answered; counts on those tabs are left out until a line projection is on the page (a stale count is never shown).
- * NOT YET   Undo this statement (slice 2: needs the entry-to-line link and a reverse route), Download the reconciliation (slice 2).
+ * ⭐ READS ONLY: a gap is the api's missing cell, signed is the log's; nothing is summed or compared here. The line tabs open the account's newest kept statement in the existing reader (bankStmtReadFile), whose line list is the one place lines are answered; the tab bodies and counts come from bank-guess-tabs.js once the controller holds the lines (a stale count is never shown).
+ * NOT YET   Undo this statement (slice 2: needs the entry-to-line link and a reverse route).
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
  * OWNER     cb-finance
@@ -55,7 +55,7 @@ const bhtAccount = () => (BANK_HUB.acct && BKST.data ? bkhAccountByCode(BANK_HUB
 function bhtTabsHtml(account) {
   const next = bhcNextOf(BKST.data, account).tab, owed = bhcToAnswer(BKST.data, account);
   return '<div class="bht-tabs" role="tablist">' + BHT_TABS.map((one) => {
-    const on = BANK_HUB.tab === one[0], count = one[0] === 'needs' && owed ? ' (' + owed + ')' : '';
+    const on = BANK_HUB.tab === one[0], known = bghCountOf(account, one[0]), count = known !== '' ? ' (' + known + ')' : one[0] === 'needs' && owed ? ' (' + owed + ')' : '';
     return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="bank-hub-tab-' + one[0] + '" onclick="bankHubTab(\'' + one[0] + '\')">' + (next === one[0] || (next === 'add' && one[0] === 'statements') ? '<i>' + bkstE(tx('next')) + '</i>' : '') + bkstE(tx(one[1]) + count) + '</button>';
   }).join('') + '</div>';
 }
@@ -74,11 +74,10 @@ function bhtStatementsHtml(account) {
 }
 /** the newest kept file of the account (the box lists newest first), or null */
 const bhtNewestFile = (account) => BKST.data.files.filter((file) => file.account_id === account.account_id)[0] || null;
-/** Guessed, Needs you, All lines: the lines live in the reader of a kept statement; one press opens the newest */
+/** Guessed, Needs you, All lines: the tiers and groups from the page's controller (bank-guess-tabs.js); before the lines are read, one press reads the newest file */
 function bhtLinesHtml(account) {
-  const file = bhtNewestFile(account), say = { guessed: 'Guessed lines wait for your Yes.', needs: 'Lines we could not guess wait for you.', all: 'Every line and its answer.' }[BANK_HUB.tab];
-  if (!file) return '<div class="pe-note">' + bkstE(tx('Add a statement to see its lines.')) + '</div>';
-  return '<div class="pe-note" data-testid="bank-hub-lines-say">' + bkstE(tx(say)) + '</div><button data-cbsid="BKS014-B95" type="button" class="bks-btn" data-testid="bank-hub-lines-open" data-file="' + bkstE(file.id) + '" onclick="bankStmtRead(this)">' + bkstE(txf('Open {f}', { f: file.name })) + '</button>';
+  const file = bhtNewestFile(account);
+  return file ? bghTabHtml(account, file, BANK_HUB.tab) : '<div class="pe-note">' + bkstE(tx('Add a statement to see its lines.')) + '</div>';
 }
 /** one month of the Months tab: its state in words, Open (the reader, where the sign-off is made with its difference rule) and Re-open (with a reason) */
 function bhtMonthRow(account, row) {

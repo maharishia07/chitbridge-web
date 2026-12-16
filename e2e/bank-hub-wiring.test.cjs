@@ -34,7 +34,7 @@ const ctx = vm.createContext({
   BKST: { data, open: false }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankStmtPaint: () => painted.push(1),
   history: { pushState: (s, t, hash) => pushed.push(hash), replaceState() {} }, location: { hash: '' }, window: { addEventListener() {} }
 });
-['bank-hub-next.js', 'bank-hub-card.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
+['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
 const run = (code) => vm.runInContext(code, ctx);
 
 const card = run('bankHubCardsHtml(BKST.data)');
@@ -76,7 +76,7 @@ const home = read('public/app/cap-bank-statements.js'), add = read('public/app/c
 assert.ok(home.includes('bankHubCardsHtml(BKST.data)') && home.includes('bankHubDrawn(host)'));
 assert.ok(home.split('\n').length < 500, 'the 500-line file stays under its line');
 assert.ok(add.includes('bankHubAddHtml()') && add.includes("'ALREADY_IN_BOX'") && add.includes('Already in your books'));
-['bank-hub-next', 'bank-hub-card', 'bank-hub-add', 'bank-hub-tabs'].forEach((name) => assert.ok(html.includes('/app/' + name + '.js'), name + ' is loaded by accounts.html'));
+['bank-hub-next', 'bank-hub-card', 'bank-hub-add', 'bank-hub-tabs', 'bank-guess-tiers', 'bank-guess-yes', 'bank-guess-tabs'].forEach((name) => assert.ok(html.includes('/app/' + name + '.js'), name + ' is loaded by accounts.html'));
 assert.ok(html.includes('/app/bank-hub.css'));
 ok('the three old files carry only their one-line calls; accounts.html loads the four new files and the css');
 console.log(ran + ' checks passed');
