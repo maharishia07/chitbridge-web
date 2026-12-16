@@ -50,8 +50,8 @@ async function bkaLoad() {
   if (!code || BANK_ANSWERS.rows[code] !== undefined) return;
   BANK_ANSWERS.rows[code] = [];
   try {
-    const got = await api('booksBankAnswers', { query: { account: code } });
-    BANK_ANSWERS.rows[code] = (got && got.answers) || [];
+    const reply = await api('booksBankAnswers', { query: { account: code } });
+    BANK_ANSWERS.rows[code] = (reply && reply.answers) || [];
     BANK_ANSWERS.said = '';
   } catch (failure) {
     BANK_ANSWERS.said = cbRefusalSaid(failure, tx('Past answers could not be read; guesses from them are off.')); /* the sheet's first words say it, with the api's code */
