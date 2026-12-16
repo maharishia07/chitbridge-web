@@ -207,5 +207,5 @@ of file each thing is; this says what already does the job.
 | 30 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 29 | `pick` | `scalecode.js` | pull out the digits one letter marks, as a string, in order |
+| 28 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
 | 28 | `current` | `assign.js` | to "no line assignment on this chit" rather than erroring — |
-| 28 | `textOf` | `bank-statement-file.js` | the file's text: |
