@@ -44,6 +44,7 @@
   <main class="main scroll">
     <div id="shell" data-testid="acc-shell"></div>   <!-- THE ONE HEADER (CBFrame → CBShell, SHELL-ONE): mark · CB Accounts · chip · ⌂ Home · bell · avatar -->
     <div class="titlebar">
+      <button type="button" class="act quiet acc-phone-menu" id="phoneMenu" data-testid="acc-phone-menu" aria-expanded="false" aria-controls="side">Menu</button>   <!-- walk P2 row 22: on a phone the rail is icons only, this button opens it WITH its words (hidden from 761 px) -->
       <div class="titles">
         <h1 id="title">Accounts</h1>
         <div class="summary" id="summary"></div>
@@ -323,6 +324,8 @@ $('nav').addEventListener('click', (event) => {
   if (navButton && navButton.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
   if (navButton) show(navButton.dataset.view);
 });
+$('phoneMenu').addEventListener('click', () => { const on = document.body.classList.toggle('nav-words'); $('phoneMenu').setAttribute('aria-expanded', String(on)); }); /* row 22: Menu opens the rail with its words, a tap on a menu item or outside shuts it */
+document.addEventListener('click', (e) => { if (document.body.classList.contains('nav-words') && !e.target.closest('#phoneMenu') && (e.target.closest('#nav .nav-btn') || !e.target.closest('#side'))) { document.body.classList.remove('nav-words'); $('phoneMenu').setAttribute('aria-expanded', 'false'); } });
 $('toggleNav').addEventListener('click', () => {
   if (document.body.classList.contains('lg-on') && window.matchMedia('(min-width:761px)').matches) return lgNamesToggle(); /* ACC-511: on Ledgers the toggle opens the folded menu with its words */
   const open = $('side').classList.toggle('collapsed') === false;
@@ -617,11 +620,20 @@ function todoTab(screen) {
 }
 /* an item the server could not check (503 · not migrated yet) is not a task: it says so, and its button waits */
 const todoOff = (item) => item && (item.status === 503 || item.not_migrated === true || item.migrated === false || item.available === false);
+/** the owner's waiting entries sit under their To do row (CBBooksHeldOk): bring them into view with the focus on the first Accept; false when none is drawn (the caller opens the Day book as before) */
+function todoShowWaiting() {
+  const first = document.querySelector('.held-list [data-testid^="held-accept-"]');
+  if (!first) return false;
+  first.closest('.held-row').scrollIntoView({ block: 'center' });
+  first.focus();
+  return true;
+}
 /** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */
 function todoGo(i) {
   const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
   if (!todoItem) return;
   const screen = TODO_KIND_SCREEN[todoItem.kind] || (todoItem.action || {}).screen;
+  if (todoItem.kind === 'entries_to_ok' && todoShowWaiting()) return; /* walk P2 row 24: the button lands ON the waiting entries, not on the whole Day book */
   if (TODO_HOME[screen]) {
     navTo(TODO_HOME[screen]);
     return;

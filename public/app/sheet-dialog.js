@@ -88,6 +88,7 @@
   /** a sheet went from closed to open */
   function onOpened(dialog) {
     dialog.__opener = opener;
+    markHistory(dialog);
     placeFocus(dialog);
     watchRepaint(dialog);
   }
@@ -100,6 +101,7 @@
   }
   /** a sheet went from open to closed */
   function onClosed(dialog) {
+    unmarkHistory(dialog);
     if (repaintWatch) repaintWatch.disconnect();
     repaintWatch = null;
     giveBack(dialog);
@@ -263,12 +265,44 @@
     event.preventDefault();
     event.returnValue = '';
   }
-  /** the browser Back: put the page back where it was and ask once */
+  /** the browser Back: a popup with typed words puts the page back and asks once; a popup with none closes (Back closes the popup and stays, walk rows 11 and 25) */
   function onBack() {
+    if (skipPops > 0) { skipPops -= 1; return; }
     var dialog = movedPopup();
-    if (!dialog) return;
-    root.history.pushState(root.history.state, '', root.location.href);
-    askDiscard(dialog);
+    if (dialog) {
+      root.history.pushState({ cbPop: dialog.__cbMark || 0 }, '', root.location.href);
+      askDiscard(dialog);
+      return;
+    }
+    var open = openMarked();
+    if (open) { open.__cbMark = 0; open.close(); }
+  }
+  /* POPUP-BACK-1 (17 Dec 2026): an opened popup pushes one history step, so the browser Back pops that step and closes the popup instead of leaving the page */
+  var markCount = 0;
+  var skipPops = 0;
+  /** the newest open popup that holds a history step */
+  function openMarked() {
+    var open = document.querySelectorAll('dialog[open]');
+    for (var index = open.length - 1; index >= 0; index -= 1) {
+      if (open[index].__cbMark && open[index].matches(POPUP) && open[index].id !== 'cb_confirm') return open[index];
+    }
+    return null;
+  }
+  /** a popup opened: one history step with the same address (so the hash routers hear nothing) */
+  function markHistory(dialog) {
+    if (dialog.id === 'cb_confirm' || !root.history || !root.history.pushState) return;
+    markCount += 1;
+    dialog.__cbMark = markCount;
+    root.history.pushState({ cbPop: markCount }, '', root.location.href);
+  }
+  /** a popup closed by its own buttons: take its step back, unless the page moved on since */
+  function unmarkHistory(dialog) {
+    var mark = dialog.__cbMark;
+    dialog.__cbMark = 0;
+    if (!mark || !root.history.state || root.history.state.cbPop !== mark) return;
+    skipPops += 1;
+    root.history.back();
+    setTimeout(function () { skipPops = 0; }, 600);
   }
   /** the one place a small page's modal(html, wide, {pop}) names its popup: the option when given, else the sheet's own code (kept once in data-pop-base) */
   function setPop(node, options) {

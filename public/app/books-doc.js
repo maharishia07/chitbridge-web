@@ -142,6 +142,7 @@ var CBBooksDoc = (function () {
     var people = peopleOf(info.side, held.party, held.everyone);
     return (
       select('ACC002-U05', 'bd_party', info.party, held.chosenId, [{ value: '', label: 'Pick one', words: true }].concat(people)) +
+      '<button type="button" class="act quiet" id="bd_newparty" data-testid="doc-new-party">+ ' + esc(tx(info.side === 'customer' ? 'New customer' : 'New supplier')) + '</button>' +
       ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: 'Date', value: bkToday() }) +
       '<label for="bd_amount">' + esc(tx('Amount')) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() }) +
       (held.taxes.length ? select('ACC002-U07', 'bd_tax', 'Tax', defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, held.chosenId, '')), held.taxes) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>' : '') +
@@ -301,6 +302,15 @@ var CBBooksDoc = (function () {
       actions: [{ name: 'cancel', options: { mount: 'ACC002-U14' } }, { name: 'command', options: { mount: 'ACC002-U15', label: tx(info.saveLabel), verb: 'SAVE', tone: 'primary', effect: 'commit', confirmedBy: 'page', testid: 'doc-save', onPress: save } }]
     });
   }
+  /** walk P2 row 57: "+ New customer" in the form - the ONE add-a-party sheet (CBPartyAdd, loaded with the Bank group), then the form opens again with the new party chosen, so a shop with no customers is never stuck on "Pick one" */
+  async function addPartyHere(kind, info) {
+    if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
+    if (typeof CBPartyAdd === 'undefined') return toast(tx('This starts after an update'));
+    var tab = held.tab;
+    closeModal();
+    var again = function (added) { open(kind, tab, added && added.id ? { id: added.id, name: added.name || '' } : null); };
+    CBPartyAdd.open({ role: info.side === 'customer' ? 'customer' : 'supplier', roles: [info.side === 'customer' ? 'customer' : 'supplier'], found: false, onCancel: function () { closeModal(); open(kind, tab, null); }, onAdded: again, onPick: again });
+  }
   /** open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) */
   async function open(kind, listTab, party) {
     if (typeof cbSelectReady === 'function') await cbSelectReady(); /* FIN-168: ui.select is there before the first pick-one list is drawn */
@@ -315,6 +325,8 @@ var CBBooksDoc = (function () {
       held.states = await stateChoices();
       Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
+      var newParty = document.getElementById('bd_newparty');
+      if (newParty) newParty.onclick = function () { addPartyHere(kind, info); };
       watchStart(kind);
     } catch (failure) {
       toast(bkWhy(failure, tx('Could not open the form.')));
