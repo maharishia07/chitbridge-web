@@ -49,11 +49,11 @@ async function bkaLoad() {
   const code = String(bkshStatementAccount().code || '');
   if (!code || BANK_ANSWERS.rows[code] !== undefined) return;
   BANK_ANSWERS.rows[code] = [];
-  try { const got = await api('booksBankAnswers', { query: { account: code } }); BANK_ANSWERS.rows[code] = (got && got.answers) || []; } catch (failure) { BANK_ANSWERS.said = String((failure && failure.message) || ''); BANK_ANSWERS.rows[code] = []; /* the page works from the device's own rules */ }
+  try { const got = await api('booksBankAnswers', { query: { account: code } }); BANK_ANSWERS.rows[code] = (got && got.answers) || []; BANK_ANSWERS.said = ''; } catch (failure) { BANK_ANSWERS.said = cbRefusalSaid(failure, tx('Past answers could not be read; guesses from them are off.')); /* the sheet's first words say it, with the api's code */ bkQuiet('bank-answers', failure); BANK_ANSWERS.rows[code] = []; /* the page works from the device's own rules */ }
 }
 /** the rules the books' answers give the open statement's account */
 function bkaRules() {
   const rows = BANK_ANSWERS.rows[String(bkshStatementAccount().code || '')] || [];
   return rows.length && typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? bkaRulesOf(rows, CBBankRecon.phrase) : [];
 }
-if (typeof module !== 'undefined') module.exports = { bkaRulesOf, bkaGroupsOf, bkaLeaderOf, bkaEventOf, BKA_MIN_N, BKA_MIN_SHARE };
+if (typeof module !== 'undefined') module.exports = { bkaLoad, BANK_ANSWERS, bkaRulesOf, bkaGroupsOf, bkaLeaderOf, bkaEventOf, BKA_MIN_N, BKA_MIN_SHARE };

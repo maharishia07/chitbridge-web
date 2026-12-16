@@ -30,4 +30,12 @@ assert(!rules.some((r) => r.has === 'CLEAN CO')); ok('3 of 4 = 75%: no rule');
 assert.deepStrictEqual(by('out:books:FUEL_STOP').event, { type: 'expense', class: '6350', paid_from: 'bank' }); ok('out = expense event, no tax kind');
 assert(by('in:books:FUEL_STOP') && by('in:books:FUEL_STOP').event.type === 'other_income' && by('in:books:FUEL_STOP').side === 'in'); ok('the same words on the other side stay apart');
 assert.strictEqual(A.bkaRulesOf([], phrase).length, 0); assert.strictEqual(A.bkaRulesOf(null, phrase).length, 0); ok('no answers: no rules');
-console.log(ran + ' ok');
+/* a failed read of the books' answers is PAINTED (the sheet's first words, with the api's code), never swallowed; the screen goes on with no guesses (circle-errors guard, 17 Dec) */
+(async () => {
+  Object.assign(global, { bkshStatementAccount: () => ({ code: '1010' }), tx: (w) => w, bkQuiet: () => {}, cbRefusalSaid: (f, w) => w + ' [' + (f && f.code) + ']', api: async () => { throw Object.assign(new Error('boom'), { code: 'books_down' }); } });
+  await A.bkaLoad();
+  assert(/Past answers could not be read; guesses from them are off\. \[books_down\]/.test(A.BANK_ANSWERS.said)); assert.deepStrictEqual(A.BANK_ANSWERS.rows['1010'], []); ok('failed read of the answers: painted with its code, no guesses, no crash');
+  global.api = async () => ({ answers: rows }); A.BANK_ANSWERS.rows = {}; await A.bkaLoad();
+  assert.strictEqual(A.BANK_ANSWERS.said, ''); assert.strictEqual(A.BANK_ANSWERS.rows['1010'].length, rows.length); ok('a good read clears the line');
+  console.log(ran + ' ok');
+})().catch((e) => { console.error(e); process.exit(1); });
