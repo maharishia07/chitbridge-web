@@ -1,8 +1,8 @@
 /* app/bank-place.js — WHERE A BANK LINE'S MONEY IN WAS SUPPLIED (a state-split pack, India): the shop's own state, the person's pick, the words and the picker for it.
- * OWNS      CBBankPlace.postedHtml(place) (what the api kept, said from its own answer) · CBBankPlace.warm(api) (reads the shop's state at each open, from the api's own profile answer, and loads the state table) · shopOpt() → { shop_state } for the engine's options · placeOf(picked) → the place the engine is handed
+ * OWNS      CBBankPlace.ratedOutputKeysOf(item) (the output-tax keys of a money-in line on a pack with several tax heads, with the place; moved here from cap-bank-post.js, which may not grow past 500) · CBBankPlace.postedHtml(place) (what the api kept, said from its own answer) · CBBankPlace.warm(api) (reads the shop's state at each open, from the api's own profile answer, and loads the state table) · shopOpt() → { shop_state } for the engine's options · placeOf(picked) → the place the engine is handed
  *           ({ state, source: 'given' } for a person's pick; { state, source: 'shop', assumed: true } for the shop's own state; undefined when neither is known: the line waits) · askHtml(item) (the words of a line that waits for the shop's own state) / noteHtml(item) (the plain words and the picker).
  *           The state LIST is CBStatePick's (one list); nothing here works out a tax: the engine splits CGST + SGST or IGST, the api checks and tags the place it stores.
- * CALLED BY app/cap-bank-sheet.js (warm, shopOpt, the controller's place option) · app/bank-preview-ui-parts.js (noteHtml) · app/bank-preview-ui-asks.js (askHtml)
+ * CALLED BY app/cap-bank-post.js (ratedOutputKeysOf) · app/cap-bank-sheet.js (warm, shopOpt, the controller's place option) · app/bank-preview-ui-parts.js (noteHtml) · app/bank-preview-ui-asks.js (askHtml)
  * FLOW      sheet opens → warm(api) → profile state_code kept → each line: placeOf(picked) → engine options { shop_state, place_of_supply } → the tax record echoes place_of_supply { state, source, assumed } → noteHtml says it
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BNK127
@@ -80,7 +80,27 @@
       words = place.assumed === true ? wordsOf('Recorded as a sale in') + ' ' + name + ' ' + wordsOf('(your own state, taken because no other was given).') : wordsOf('Recorded as a sale in') + ' ' + name + '.';
     return '<span class="bd-note" data-testid="bd-place-posted">' + escapedText(words) + '</span>';
   }
-  var api = { postedHtml: postedHtml, warm: warm, shopOpt: shopOpt, placeOf: placeOf, askHtml: askHtml, noteHtml: noteHtml };
+  /** a major-unit figure of the engine in the currency's own minor units, through the one money unit */
+  function minorOf(amount, currency) {
+    return (root.CBMoney || (typeof require === 'function' ? require('../engine/money.js') : null)).toMinor(amount, currency);
+  }
+  /**
+   * money in on a pack with several tax heads, as the api's door reads it (lib/books-bank-tax.js ratedOutputTaxOf): the whole tax as output_tax_minor, the engine's own heads as output_tax_heads_minor ({ cgst, sgst } or { igst }, minor units), the rate as tax_rate (a percent above 0)
+   * and the place of supply (the state code) when a person or the customer's record gave it. A place the engine only ASSUMED (the shop's own state) is left out: the api stores any state it is sent as given, and fills in and tags the assumed one itself (api #1814).
+   * Nothing is worked out here: the api checks that the heads fit the supply and add up.
+   */
+  function ratedOutputKeysOf(item) {
+    var taxRecord = item.tax,
+      place = taxRecord.place_of_supply,
+      heads = {}, rate = Number(taxRecord.rate || (taxRecord.heads || {}).rate);
+    Object.keys(taxRecord.heads || {}).forEach(function (head) {
+      if (head !== 'rate') heads[head] = minorOf(taxRecord.heads[head], item.currency);
+    });
+    var keys = Object.assign({ output_tax_minor: taxRecord.tax_minor, output_tax_heads_minor: heads }, rate > 0 ? { tax_rate: String(rate) } : {}); /* the api checks the tax is this percent of the amount (api #1841); undefined is not sent */
+    if (place && place.state && place.assumed !== true) keys.place_of_supply = String(place.state);
+    return keys;
+  }
+  var api = { ratedOutputKeysOf: ratedOutputKeysOf, postedHtml: postedHtml, warm: warm, shopOpt: shopOpt, placeOf: placeOf, askHtml: askHtml, noteHtml: noteHtml };
   root.CBBankPlace = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

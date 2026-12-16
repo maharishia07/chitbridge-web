@@ -11,6 +11,7 @@
 (function (root) {
   'use strict';
   var Words = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* the one writer of the Bank page's repeated sentences */
+  var Place = root.CBBankPlace || (typeof require === 'function' ? require('./bank-place.js') : null); /* where the money in was supplied (ratedOutputKeysOf) */
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
 
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
@@ -111,30 +112,10 @@
   var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN, SALE_BILL, 'return']); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
   /** the output tax inside a bank figure, as POST /events takes it: other income the GST collected INSIDE the bank figure, the engine's own split: amount is the NET · W-56 card takings as sales: the GST INSIDE the bank figure and the rate it was worked at, the engine's own split; amount is the NET */
   function outputTaxKeysOf(event, taxRecord, item) {
-    if (event.type === 'other_income' && taxRecord.door === 'supply') return ratedOutputKeysOf(item); /* a pack whose output tax goes by head (the engine's record says so, never the country) */
+    if (event.type === 'other_income' && taxRecord.door === 'supply') return Place.ratedOutputKeysOf(item); /* a pack whose output tax goes by head (the engine's record says so, never the country) */
     if (event.type === 'other_income') return { output_tax_minor: taxRecord.tax_minor };
     if (event.type === 'walkin_day') return { output_tax_minor: taxRecord.tax_minor, tax_rate: String(taxRecord.rate) };
     return {};
-  }
-  /** a major-unit figure of the engine in the currency's own minor units, through the one money unit */
-  function minorOf(amount, currency) {
-    return (root.CBMoney || (typeof require === 'function' ? require('../engine/money.js') : null)).toMinor(amount, currency);
-  }
-  /**
-   * money in on a pack with several tax heads, as the api's door reads it (lib/books-bank-tax.js ratedOutputTaxOf): the whole tax as output_tax_minor, the engine's own heads as output_tax_heads_minor ({ cgst, sgst } or { igst }, minor units), the rate as tax_rate (a percent above 0)
-   * and the place of supply (the state code) when a person or the customer's record gave it. A place the engine only ASSUMED (the shop's own state) is left out: the api stores any state it is sent as given, and fills in and tags the assumed one itself (api #1814).
-   * Nothing is worked out here: the api checks that the heads fit the supply and add up.
-   */
-  function ratedOutputKeysOf(item) {
-    var taxRecord = item.tax,
-      place = taxRecord.place_of_supply,
-      heads = {}, rate = Number(taxRecord.rate || (taxRecord.heads || {}).rate);
-    Object.keys(taxRecord.heads || {}).forEach(function (head) {
-      if (head !== 'rate') heads[head] = minorOf(taxRecord.heads[head], item.currency);
-    });
-    var keys = Object.assign({ output_tax_minor: taxRecord.tax_minor, output_tax_heads_minor: heads }, rate > 0 ? { tax_rate: String(rate) } : {}); /* the api checks the tax is this percent of the amount (api #1841); undefined is not sent */
-    if (place && place.state && place.assumed !== true) keys.place_of_supply = String(place.state);
-    return keys;
   }
   /** FIN-new-1: a purchase line of a RATED pack (India) the person gave the supplier's number for: it goes down the Books Pay-expense door (rate + supplier_gstin, the whole bank figure), and the BOOKS split the tax (CGST + SGST or IGST) as the preview showed */
   function billDoorOf(item) {
