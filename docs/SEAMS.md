@@ -30,8 +30,8 @@ of file each thing is; this says what already does the job.
 | 118 | `next` | `dayopen.js` | the next thing to do — |
 | 116 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 112 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
+| 111 | `again` | `signin-ui.js` |  |
 | 110 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
-| 110 | `again` | `signin-ui.js` |  |
 | 103 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 100 | `read` | `books-grant-asks.js` |  |
 | 100 | `count` | `money-check.js` | the count /health reads |
@@ -144,13 +144,13 @@ of file each thing is; this says what already does the job.
 | 39 | `panel` | `sides.js` |  |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
+| 38 | `start` | `app.html` |  |
+| 38 | `form` | `accounts-shell-unsaved.js` |  |
 | 38 | `bkDate` | `cap-books.js` |  |
 | 38 | `next` | `cap-stock.js` | the next level: |
 | 38 | `step` | `cart.js` |  |
 | 38 | `plan` | `books-missed-years.js` |  |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
-| 37 | `start` | `app.html` |  |
-| 37 | `form` | `accounts-shell-unsaved.js` |  |
 | 37 | `more` | `lab-kit.js` | idKey: |
 | 37 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 37 | `rail` | `home-facts.js` | action greyed with `say`; it branches on `why`, never on the words. |
@@ -163,6 +163,7 @@ of file each thing is; this says what already does the job.
 | 36 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
 | 36 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
+| 35 | `done` | `attach-ui.js` |  |
 | 35 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 35 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
 | 35 | `chart` | `fx-rates.js` |  |
@@ -172,7 +173,6 @@ of file each thing is; this says what already does the job.
 | 35 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 35 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 35 | `allowed` | `trips.js` | let _idsFrom = null, |
-| 34 | `done` | `attach-ui.js` |  |
 | 34 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
 | 34 | `post` | `books-manual.js` | POST /events — |
 | 34 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
