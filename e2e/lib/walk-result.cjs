@@ -5,7 +5,7 @@
    It only RECORDS: it never changes what a walk tests or how a step passes. The docs collector (toolset/coverage/walk-feed.cjs) turns a PASS that cites a shot into "proven by walk".
    CALLED BY: e2e/walk-circle-fresh.cjs, e2e/firm-parity-connect.cjs.  SHAs: env WALK_API_SHA / WALK_WEB_SHA (the box runners pass them); the collector checks them against develop, the script never claims "develop". */
 const fs = require('fs'), path = require('path');
-const ISO = () => new Date().toISOString();
+const ISO = () => new Date().toISOString(); /* clock-ok: run timestamps and step durations, not the shop day */
 /** "GET https://x/api/books/entries/123e4567-...?x=1" -> "GET /api/books/entries/:id" (the register's own key shape) */
 function endpointKey(method, url) {
   let p = String(url).replace(/^https?:\/\/[^/]+/, '').split('?')[0].split('#')[0];
@@ -36,7 +36,7 @@ function create({ dir, name, base, box, country, seat }) {
         });
       } catch (_) {}
     },
-    begin(id, text) { cur = { id, text: String(text).slice(0, 240), t0: Date.now(), api: {}, shots0: new Map(listPng()) }; },
+    begin(id, text) { cur = { id, text: String(text).slice(0, 240), t0: Date.now(), api: {}, shots0: new Map(listPng()) }; }, /* clock-ok: run timestamps and step durations, not the shop day */
     /** verdict: 'PASS' | 'FAIL' | 'NOTE'; route = the page/view the map knows (e.g. accounts.html#bank) */
     async end(verdict, saw, route) {
       if (!cur) return; const c = cur; cur = null; let clicks = [];
@@ -45,7 +45,7 @@ function create({ dir, name, base, box, country, seat }) {
       let url = ''; try { url = page ? page.url() : ''; } catch (_) {}
       run.steps.push({ id: c.id, text: c.text, verdict, saw: String(saw || '').slice(0, 300), route: route || routeOf(url, run.base), url: routeOf(url, run.base),
         testids: [...new Set(clicks.map((x) => x[0]).filter(Boolean))], labels: [...new Set(clicks.map((x) => x[1]).filter(Boolean))].slice(0, 60),
-        endpoints: Object.entries(c.api).map(([k, s]) => ({ key: k, status: s })), shots, secs: Math.round((Date.now() - c.t0) / 1000) });
+        endpoints: Object.entries(c.api).map(([k, s]) => ({ key: k, status: s })), shots, secs: Math.round((Date.now() - c.t0) / 1000) }); /* clock-ok: run timestamps and step durations, not the shop day */
     },
     /** a step that records without a browser page of its own (a script that drives several contexts) */
     row(id, text, verdict, saw, o) { run.steps.push(Object.assign({ id, text: String(text).slice(0, 240), verdict, saw: String(saw || '').slice(0, 300), route: '', url: '', testids: [], labels: [], endpoints: [], shots: [], secs: 0 }, o || {})); },
