@@ -15,8 +15,8 @@ const lift = (src, name) => { const at = src.indexOf('function ' + name + '('); 
 const kind = read('day-book-kind.js');
 const ctx = { Number }; vm.createContext(ctx); vm.runInContext(lift(kind, 'bkBooksMonths'), ctx);
 const periods = [{ period: 0 }, { period: 1, before_books: true }, { period: 2 }, { period: 3 }];
-assert.deepStrictEqual(ctx.bkBooksMonths(periods).map((p) => p.period), [2, 3], 'opening period and before-books months are not months of the books');
-assert.deepStrictEqual(ctx.bkBooksMonths(undefined), [], 'no periods, no months');
+assert.strictEqual(JSON.stringify(ctx.bkBooksMonths(periods).map((p) => p.period)), '[2,3]', 'opening period and before-books months are not months of the books');
+assert.strictEqual(JSON.stringify(ctx.bkBooksMonths(undefined)), '[]', 'no periods, no months');
 for (const f of ['books-grant-reports.js', 'books-grant-list.js']) {
   const code = strip(read(f));
   assert.ok(/root\.bkBooksMonths\(/.test(code), f + ' reads the months through bkBooksMonths');
