@@ -131,12 +131,21 @@ function miBody() {
     body = { kind: form.kind, source: form.source };
   if (form.xlsx) body.xlsx = form.xlsx;
   else body.csv = form.csv || '';
-  if (miNeedsSide(form.kind)) body.side = form.kind === 'contacts' ? form.side : form.side === 'supplier' ? 'payable' : 'receivable';
+  if (miNeedsSide(form.kind)) body.side = miSideWord(form);
   if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at;
   body.source_country = MOVE_IN_VIEW.conn ? MOVE_IN_VIEW.conn.country : form.country;
   if (MOVE_IN_VIEW.conn && MOVE_IN_VIEW.conn.id) body.source_company = MOVE_IN_VIEW.conn.id;
-  if (form.kind === 'general_ledger' && MOVE_IN_VIEW.startAsk) body.books_start = 'earliest'; /* MOVEIN-PAST-YEAR-1: only when the owner ticked it */
+  if (miAsksEarlierStart(form)) body.books_start = 'earliest'; /* MOVEIN-PAST-YEAR-1: only when the owner ticked it */
   return body;
+}
+/** the side the api reads: contacts keep customer/supplier, open bills say receivable/payable */
+function miSideWord(form) {
+  if (form.kind === 'contacts') return form.side;
+  return form.side === 'supplier' ? 'payable' : 'receivable';
+}
+/** true when this is a general-ledger file and the owner ticked "Start my books on <earliest day>" */
+function miAsksEarlierStart(form) {
+  return form.kind === 'general_ledger' && !!MOVE_IN_VIEW.startAsk;
 }
 /* the country row: a connection says its company's country; a file asks, set to the shop's own, with the reason in one line */
 function miCountryRow() {
@@ -354,19 +363,29 @@ function miStartRefusedHTML(failure) {
     '<div data-testid="mi-start-refused" role="alert" data-cb-error-code="' + esc(data.code || '') + '" style="color:var(--warn-2);font-weight:600">' + esc(data.message || (failure && failure.message) || '') + '</div>'
   );
 }
+/** the tick and its words: "Start my books on <day>" (greyed and disabled when the server refused) */
+function miStartTickHTML(offer, allowed) {
+  var dayWords = offer && offer.earliest ? miDayLong(offer.earliest) : '';
+  return (
+    '<label style="display:flex;gap:8px;align-items:center;margin:0;' + (allowed ? '' : 'color:var(--grey);') + '"><input data-cbsid="BKS024-I03" type="checkbox" id="mi-start-ask" data-testid="mi-start-ask"' +
+    (MOVE_IN_VIEW.startAsk ? ' checked' : '') + (allowed ? '' : ' disabled') + ' onchange="miStartTick(this.checked)"> ' +
+    esc(txf('Start my books on {day}', { day: dayWords })) + '</label>'
+  );
+}
+/** under the tick: the server's confirm sentence when it may, else the server's reason with its code */
+function miStartUnderHTML(offer, allowed) {
+  if (allowed) return offer && offer.sentence ? '<div data-testid="mi-start-sentence" style="font-size:var(--fs-1);margin-top:4px">' + esc(offer.sentence) + '</div>' : '';
+  return '<div data-testid="mi-start-why" data-code="' + esc(offer.code || '') + '" style="color:var(--grey);font-size:var(--fs-1);margin-top:4px">' + esc(offer.why || '') + '</div>';
+}
 /** the one row "Start my books on <day>": a tick with the server's sentence; refused, it is greyed with the server's reason */
 function miStartHTML(plan) {
   var offer = plan.books_start;
   if (!miStartOffered(offer) && !MOVE_IN_VIEW.startErr) return '';
-  var may = !offer || offer.may !== false,
-    day = offer && offer.earliest ? miDayLong(offer.earliest) : '';
+  var allowed = !offer || offer.may !== false;
   return (
-    '<div data-testid="mi-start" data-may="' + (may ? 'yes' : 'no') + '" style="max-width:640px;margin:8px 0 12px">' +
-    '<label style="display:flex;gap:8px;align-items:center;margin:0;' + (may ? '' : 'color:var(--grey);') + '"><input data-cbsid="BKS024-I03" type="checkbox" id="mi-start-ask" data-testid="mi-start-ask"' +
-    (MOVE_IN_VIEW.startAsk ? ' checked' : '') + (may ? '' : ' disabled') + ' onchange="miStartTick(this.checked)"> ' +
-    esc(txf('Start my books on {day}', { day: day })) + '</label>' +
-    (may && offer && offer.sentence ? '<div data-testid="mi-start-sentence" style="font-size:var(--fs-1);margin-top:4px">' + esc(offer.sentence) + '</div>' : '') +
-    (!may ? '<div data-testid="mi-start-why" data-code="' + esc(offer.code || '') + '" style="color:var(--grey);font-size:var(--fs-1);margin-top:4px">' + esc(offer.why || '') + '</div>' : '') +
+    '<div data-testid="mi-start" data-may="' + (allowed ? 'yes' : 'no') + '" style="max-width:640px;margin:8px 0 12px">' +
+    miStartTickHTML(offer, allowed) +
+    miStartUnderHTML(offer || {}, allowed) +
     (MOVE_IN_VIEW.startErr ? '<div style="margin-top:6px">' + miStartRefusedHTML(MOVE_IN_VIEW.startErr) + '</div>' : '') +
     '</div>'
   );
