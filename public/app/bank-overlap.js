@@ -53,7 +53,7 @@ function boWords(result, say) {
   const word = say || ((text) => text);
   if (!result || !result.dropped) return '';
   const was = word(boPlural(result.dropped, 'line is', 'lines are')) + ' ' + word('already in an earlier statement and not listed again'); /* sum-ok: words, no money */
-  return [result.dropped, was + ';', result.kept, word(boPlural(result.kept, 'new line is', 'new lines are')), word('listed') + '.'].join(' ');
+  return [result.dropped, was + ';', result.kept, word(boPlural(result.kept, 'new line is', 'new lines are')), word('listed') + '.'].join(' '); /* sum-ok: words, no money */
 }
 /** the lines of each earlier file read by the page's reader (a file that cannot be read is skipped) */
 async function boEarlierLines(files, tools) {
@@ -96,13 +96,15 @@ function boTransferHints(lines, accounts, ownCode) {
   });
   return out;
 }
+/** true when nothing can be compared: no account in the box list, no period, or no fingerprint in the engine copy, or no lines */
+const boCannot = (account, period, engine, parsed) => !account || !period || !engine || !engine.project || !engine.project.fingerprintOf || !parsed.lines || !parsed.lines.length;
 /** bankTake's one call: the page's globals handed to boApply; the lines stay whole when the box is not on the page or the engine's fingerprint is missing */
 async function bankOverlapRun(parsed, name) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null,
     account = data && (data.accounts || []).filter((item) => String(item.code) === String(BANK_PAGE.acct))[0],
     engine = typeof bkshEngine === 'function' ? bkshEngine() : null,
     period = typeof bkstPeriod === 'function' ? bkstPeriod(parsed) : null;
-  if (!account || !period || !engine || !engine.project || !engine.project.fingerprintOf || !parsed.lines || !parsed.lines.length) return { parsed, words: '' };
+  if (boCannot(account, period, engine, parsed)) return { parsed, words: '' };
   const key = String(BANK_PAGE.acct);
   return boApply(parsed, account, { name, from: period.from, to: period.to }, data, {
     textOf: async (file) => { const res = await bkstFetchFile(file.id, 'read'); return res.ok ? res.text() : null; },
@@ -119,5 +121,5 @@ async function bankOverlapApply(parsed, name) {
   if (done.words) BANK_PAGE.parsed = done.parsed;
 }
 /** the band's transfer hint for the lines on the page: this page's accounts with the last four digits the device holds for each */
-const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (BANK_PAGE.accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), BANK_PAGE.acct);
+const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (BANK_PAGE.accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), BANK_PAGE.acct); /* sum-ok: a storage key, no money */
 if (typeof module !== 'undefined') module.exports = { boNewOnly, boEarlierFiles, boWords, boApply, boTransferHints };
