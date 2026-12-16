@@ -30,6 +30,7 @@ const CASES = {
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'dues-tieout');   /* MAP-new-1: the press recorder, one line */
   const G = { grant_id: 'g1', grantor_entity: CLIENT, grantor_name: NAME, preset: 'auditor', state: 'live', revoked_at: null, ended_at: null };
   for (const name of Object.keys(CASES)) {
     const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });

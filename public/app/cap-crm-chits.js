@@ -344,25 +344,34 @@ function chitsListOptions(openTab) {
     actions: chitsRowActions()
   });
 }
+/** tear down the list a previous visit mounted; a failed teardown is recorded and the new list mounts anyway */
+function chitsDestroyOld() {
+  if (!(CHITS.api && CHITS.api.destroy)) return;
+  try {
+    CHITS.api.destroy();
+  } catch (failure) {
+    cbQuiet('chits: the old list was not torn down, the new one mounts anyway', failure);
+  }
+}
+/** the tab a link asks for (stuck, in, out, orders), or null for the list's own default */
+function chitsTabOf(params) {
+  return params && /^(stuck|in|out|orders)$/.test(params.tab || '') ? params.tab : null;
+}
+/** O4: the Home bell sends a pressed row here (crm.html#/chits?open=<chit>) - the order opens to act on, over the list */
+function chitsOpenFromLink(params) {
+  if (params && /^[0-9a-f-]{36}$/i.test(params.open || '') && typeof openChitSheet === 'function') openChitSheet(params.open);
+}
 /** the #/chits screen: mounts the list (preset to the tab in the link) and loads it; ?open=<id> opens that chit's sheet over it */
 function chitsHome(params, frame) {
   crmBar('<strong>' + esc(tx('Chits')) + '</strong>', '', true);
   var node = document.getElementById('screen');
   node.className = 'screen flush';
   node.innerHTML = '<div id="chits_list" data-testid="chits-list"></div>';
-  if (CHITS.api && CHITS.api.destroy) {
-    try {
-      CHITS.api.destroy();
-    } catch (failure) {
-      cbQuiet('chits: the old list was not torn down, the new one mounts anyway', failure);
-    }
-  }
-  var openTab = params && /^(stuck|in|out|orders)$/.test(params.tab || '') ? params.tab : null;
-  CHITS.api = CBList.mount(document.getElementById('chits_list'), chitsListOptions(openTab));
+  chitsDestroyOld();
+  CHITS.api = CBList.mount(document.getElementById('chits_list'), chitsListOptions(chitsTabOf(params)));
   if (frame) return;
   chitsLoad();
-  /* O4: the Home bell sends a pressed row here (crm.html#/chits?open=<chit>) - the order opens to act on, over the list */
-  if (params && /^[0-9a-f-]{36}$/i.test(params.open || '') && typeof openChitSheet === 'function') openChitSheet(params.open);
+  chitsOpenFromLink(params);
 }
 
 /* ═══ THE CHIT PAGE (CRM2, 2026-10-13) — crm.html#/chit/<id>: where the sheet's "Open page" lands, never the workshop (docs/design/INDEX-NOT-APP.md).

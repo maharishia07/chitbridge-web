@@ -162,9 +162,9 @@ const bankStoreUnreadWords = () => tx('The lines are not read on this page yet. 
 function bankStoreStatementEnd() {
   return String((bankStoreState.view.parsed && bankStoreState.view.parsed.to) || bankStoreState.view.to || '').slice(0, 10);
 }
-/** walk A06: the open-lines count the sign-off carries */
+/** walk A06: the open-lines count the sign-off carries; undefined when the lines cannot be counted */
 function bankStoreUnmatchedCount() {
-  return typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0;
+  return typeof bankStoreOpenLines === 'function' && !bankStoreLinesUnread() ? bankStoreOpenLines() : undefined; /* MSC-030: lines not counted = not known: the key is left out of the body (never 0), and the sign-off is closed on the same word */
 }
 /** the file's own closing for the server (the stated row, else the last line's balance: the same two readings as bkbBankClosing), or null; a typed figure is NEVER sent as a file's closing */
 function bankStoreFileClosing(parsed) {
@@ -181,6 +181,8 @@ function bankStoreClosingTyped() {
   const typed = bankStoreState.view.parsed ? bankStoreTypedClosing(bankStoreState.view.parsed) : null;
   return typed == null ? undefined : typed;
 }
+/** MSC-030: the words why the sign-off is closed while listed lines have no amount (brs().exceptions_missing), '' when none; the lines are named, the figure is never worked as if they were 0 */
+const bankStoreMissingWords = (missing = ((bankStoreState.view && bankStoreState.view.brs) || {}).exceptions_missing || []) => (missing.length ? txf('{n} listed lines have no amount ({names}): give the amount first, then sign off', { n: missing.length, names: missing.map((item) => item.name || item.id || item.date).join(', ') }) : '');
 /** the statement the page carries: the BRS figures as the Statement tab shows them */
 function bankStoreBody() {
   const worked = bankStoreState.view.brs,
@@ -194,7 +196,7 @@ function bankStoreBody() {
     closing_books_minor: worked.book_balance_minor,
     statement_end: bankStoreStatementEnd(), /* walk AU-R5: the statement's OWN last day (the one parser's `to`), so the api refuses a sign-off that claims a later day */
     unmatched_lines: bankStoreUnmatchedCount(), /* walk A06: equal and opposite unmatched lines cancel in the figures; the count says so, the api refuses a month above 0 */
-    exceptions_minor: Number(worked.computed_bank_minor) - Number(worked.book_balance_minor), /* BA-F-07: the net of the listed items, so the server can add the figures up itself and decide "tied" */
+    exceptions_minor: bankStoreListedItems(worked).minor, /* BA-F-07 / MSC-030: the engine's own net of the listed items (brs().exceptions_minor), sent as returned; left out when it is not known, and the server then asks for it */
     difference_minor: worked.difference_minor,
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
     file_hash: bankStoreState.view.file && bankStoreState.view.file.hash,
@@ -416,10 +418,12 @@ const bankStoreGreySign = (fig) => (fig && !fig.nil && !(typeof bkbReadOnly === 
 /** the Sign off button's disabled attribute: why it cannot be pressed yet, or '' */
 function bankStoreSignDisabled(notReady, signed) {
   if (notReady) return ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"';
-  const gap = bankStoreDifferenceWords();
-  if (gap) return ' disabled aria-disabled="true" title="' + bksE(gap) + '"';
+  const differenceWords = bankStoreDifferenceWords();
+  if (differenceWords) return ' disabled aria-disabled="true" title="' + bksE(differenceWords) + '"';
   if (signed && !bankStoreSignedStale()) return ' disabled title="' + bksE(tx('This month is already signed off')) + '"'; /* R6-12: a signed month is not offered again unless the books moved */
   if (bankStoreLinesUnread()) return ' disabled aria-disabled="true" title="' + bksE(bankStoreUnreadWords()) + '"';
+  const unread = bankStoreMissingWords();
+  if (unread) return ' disabled aria-disabled="true" title="' + bksE(unread) + '"'; /* MSC-030: a listed line with no amount is not agreed, whatever the figures say */
   const open = bankStoreOpenLines();
   return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
 }

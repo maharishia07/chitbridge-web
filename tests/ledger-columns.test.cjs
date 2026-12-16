@@ -74,12 +74,12 @@ it('W15-88 · Spent shows the credit, Received the debit, no Dr/Cr word; Amount 
   assert.strictEqual(textOf(amount.cell(out)), 'M500 Cr');
 });
 it('W15-87 · the first Date sort is oldest first, so the default ▲ (ascending) matches the order', () => {
-  assert(/key: 'date',\s*label: tx\('Oldest first'\),\s*cmp: function \(a, b\) \{\s*return String\(a\.date\)\.localeCompare\(String\(b\.date\)\)/.test(src));
+  assert(/key: 'date',\s*label: tx\('Oldest first'\),\s*cmp: \(a, b\) => String\(a\.date\)\.localeCompare\(String\(b\.date\)\)/.test(src));
   assert(!/label: tx\('Newest first'\)/.test(src));
 });
 it('W15-89 · the Details line has no time and no recorded note; the opened entry has both', () => {
   const d = fn('bkLgDetails');
-  assert(!/bkRecordedHTML/.test(d) && /bkBillPart\(s, tid, true\)/.test(d));
+  assert(!/bkRecordedHTML/.test(d) && /bkBillPart\(source, testId, true\)/.test(d));
   const n = fn('bkLgNext') + fn('bkLgFacts');
   assert(/bkRecordedHTML\(line/.test(n) && /bkTime\(source\.doc_at\)/.test(n));
   assert(/function bkBillPart\(s, tid, noTime\)/.test(src) && /s\.doc_at && !noTime/.test(src));

@@ -147,7 +147,7 @@ function bkTbCsvMoney(minor, currency) {
 }
 /** the trial balance on screen as CSV text: code, ledger, debit, credit, then what the compare drew (the server's own figures) */
 function bkTbCsv(reply) {
-  var cur = reply.currency, comparison = reply.compare, monthly = bkTbMonthly(comparison),
+  var cur = reply.currency, comparison = bkTbComparison(reply), monthly = bkTbMonthly(comparison), /* the screen's one reader: "No comparison" exports no compare columns either */
     heads = ['code', 'ledger', 'debit', 'credit'].concat(bkTbExtraHeads(reply, comparison).map(function (head) { return String(head.t).replace(/&[a-z]+;/g, ''); }).filter(Boolean));
   var lines = [heads].concat(bkTbMoved(reply, comparison).rows.map(function (row) {
     var extra = monthly ? (row.months_minor || []).map(function (value) { return bkTbCsvMoney(value, cur); }) : comparison ? [bkTbCsvMoney(row.prior_net_minor, cur), bkTbCsvMoney(row.change_minor, cur), row.change_bp == null ? '' : String(row.change_bp / 100)] : [];

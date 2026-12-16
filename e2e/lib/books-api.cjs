@@ -24,7 +24,7 @@ const health = (o) => { const h = only({ enabled: true, currency: 'INR', country
   if (!(o && 'total' in o)) h.total = c.total; if (!(o && 'todo' in o)) h.todo = c.todo; return h; };
 /** GET /api/books/party/:id/statement */
 /* M29: every line also names its entry (entry_id · entry_no · event_type), its reversal (reverses_entry_id · reversed_by · reversed_why) and, on a payment line, payment_id · unapplied_minor · advice — null = not a payment / not reversed */
-const statement = (partyId, o) => { const s = Object.assign({ currency: 'INR', party_id: partyId, from: '2026-04-01', to: '2026-10-03', code: '1300', opening_minor: 0, closing_minor: 0, lines: [] }, o || {}); s.lines = s.lines.map((l) => Object.assign({ made_by: null, recorded_at: String(l.date || DAY).slice(0, 10) + 'T05:00:00.000Z', ref: null, source_chit_id: null, entry_id: null, entry_no: null, event_type: null, reverses_entry_id: null, reversed_by: null, reversed_why: null, payment_id: null, unapplied_minor: null, advice: null }, l, { source: l.source ? Object.assign({ chit_id: null, ref: null, kind: 'bill', counter: null, by: null, count: null, how: null, how_ref: null, split: null, doc_at: null, recorded_at: '2026-10-03T05:00:00.000Z' }, l.source) : null })); return s; };
+const statement = (partyId, o) => { const s = Object.assign({ currency: 'INR', party_id: partyId, from: '2026-04-01', to: '2026-10-03', code: '1300', opening_minor: 0, closing_minor: 0, payee_entries: [], payee_count: 0, lines: [] }, o || {}); s.lines = s.lines.map((l) => Object.assign({ made_by: null, recorded_at: String(l.date || DAY).slice(0, 10) + 'T05:00:00.000Z', ref: null, source_chit_id: null, entry_id: null, entry_no: null, event_type: null, reverses_entry_id: null, reversed_by: null, reversed_why: null, payment_id: null, unapplied_minor: null, advice: null }, l, { source: l.source ? Object.assign({ chit_id: null, ref: null, kind: 'bill', counter: null, by: null, count: null, how: null, how_ref: null, split: null, doc_at: null, recorded_at: '2026-10-03T05:00:00.000Z' }, l.source) : null })); return s; };
 /** one row of GET /api/books/dues (balance_minor: + they owe you) */
 /* balance_words: the api adds the standing in words to each row (routes/books.js withBalanceWords → owesWords); a row that names its own keeps it */
 /* the one ageing (W15-94): a stand-in row carries follow_up like the api; unless the case names one, the money not 'not_due' is put in 31–60 days */
@@ -34,11 +34,11 @@ const noNeeds = () => ({ parties: 0, bills: 0, disputed: 0, query: 0, held: 0, n
 const dueRow = (o) => { const row = Object.assign({ party_no: 'P-00001', name: 'Party', party_id: 'pid', side: 'customer', balance_minor: 0, oldest_due: null, disputed_minor: 0, advance_minor: 0 }, o || {}, { buckets: Object.assign({ not_due: 0, y1_2: 0, y2_3: 0, gt_3y: 0 }, (o && o.side === 'supplier') ? { lt_1y: 0 } : { lt_6m: 0, m6_1y: 0 }, (o && o.buckets) || {}) }); if (row.follow_up === undefined) row.follow_up = followOf(row.buckets); if (row.balance_words === undefined) row.balance_words = owesWords(row.balance_minor); if (row.needs === undefined) row.needs = noNeeds(); return row; };
 /** the flag the api puts on each row (lib/books-dues.js owesAsCustomer): a customer's half that holds a positive balance or a disputed amount; a supplier row never does */
 const owesNowOf = (row) => row.side !== 'supplier' && ((row.balance_minor || 0) > 0 || (row.disputed_minor || 0) > 0);
-/** which head of the plain list a row sits under (lib/books-dues.js sideKeyOf): To collect · Advance paid · To pay */
-const sideHeadOf = (row) => { const net = row.balance_minor || 0; if (row.side === 'supplier') return net > 0 ? 'adv' : 'pay'; return row.side !== 'customer' && net < 0 ? 'pay' : 'rcv'; };
+/** which head of the plain list a row sits under (lib/books-dues.js sideKeyOf): To collect · Customers paid ahead · Advance paid · To pay */
+const sideHeadOf = (row) => { const net = row.balance_minor || 0; if (row.side === 'supplier') return net > 0 ? 'adv' : 'pay'; if (row.side === 'customer') return net < 0 ? 'cadv' : 'rcv'; return net < 0 ? 'pay' : 'rcv'; };
 /** the heads over the whole set, every key present (lib/books-dues.js sideGroups) */
 const sideGroupsOf = (rows) => rows.reduce((heads, row) => { const head = heads[sideHeadOf(row)]; head.count++; head.total_minor += row.balance_minor || 0; return heads; },
-  { rcv: { count: 0, total_minor: 0 }, adv: { count: 0, total_minor: 0 }, pay: { count: 0, total_minor: 0 } });
+  { rcv: { count: 0, total_minor: 0 }, cadv: { count: 0, total_minor: 0 }, adv: { count: 0, total_minor: 0 }, pay: { count: 0, total_minor: 0 } });
 /** GET /api/books/dues */
 const dues = (parties, o) => Object.assign({ currency: 'INR', asOf: '2026-10-03', needs: { customer: noNeeds(), supplier: noNeeds() }, side_groups: sideGroupsOf((parties || []).map(dueRow)),
   parties: (parties || []).map(dueRow).map((row) => Object.assign({ owes_now: owesNowOf(row) }, row)), total: (parties || []).length, limit: 100, more: false, next: null, total_minor: (parties || []).reduce((t, p) => t + (p.balance_minor || 0), 0), aged_totals: { customer: { not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok', balance_minor: 0 }, supplier: null } }, o || {});
@@ -124,7 +124,8 @@ const enable = (o) => Object.assign({ ok: true, accounts_added: 80, fiscal_year:
 /** one account of GET /api/books/accounts */
 const accountRow = (o) => Object.assign({ account_id: 'acc', code: '1000', name: 'Account', is_group: false, tally_group: 'Group', nature: 'asset', role: null, parent_code: null, active: true }, o || {});
 /* GET /api/books/cheques (T3-P1-MONEY shape): the cheques in hand, the post-dated reminders and the owner's switch — the contract's keys, asOf = the one injected today */
-const cheques = (o) => Object.assign({ currency: 'INR', asOf: DAY, cheques: [], pdc_reminders: [], remind: { on: true, lead_days: 7, from: null, may_set: true, why_not: null } }, o || {});
+/* the api pages the list (routes/books.js GET /cheques): total = how many there are, page 1, limit 200 (its default), next null when the whole list is here */
+const cheques = (o) => { const a = Object.assign({ currency: 'INR', asOf: DAY, cheques: [], pdc_reminders: [], remind: { on: true, lead_days: 7, from: null, may_set: true, why_not: null } }, o || {}); return Object.assign({ total: a.cheques.length, page: 1, limit: 200, next: null }, a); };
 Object.assign(module.exports, { waitingRow, trialBalance, pl, bs, enable, accountRow, cheques });
 
 /* ── payments (M26, chitbridge-api #57): the preview, the one-call record, the 409 ── */

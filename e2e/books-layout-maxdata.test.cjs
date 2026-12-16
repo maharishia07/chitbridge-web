@@ -33,7 +33,7 @@ assert.ok(/#bk_lt \.cbl-title h1\{white-space:nowrap/.test(books), 'the ledger t
 ok('W-83: the caret does not sit over the date and the ledger title does not wrap to three lines');
 
 /* W-84 */
-assert.ok(/w: 200,\n\s+html: true,\n\s+cell: function \(l\) \{\n\s+return l\.entry_no \|\| l\.ref \? '<span class="mono" style="white-space:nowrap">'/.test(books), 'the Entry no. cell is no-wrap in a 200 px column');
+assert.ok(/var entryCell = \(l\) => \(l\.entry_no \|\| l\.ref \? '<span class="mono" style="white-space:nowrap">'/.test(books) && /key: 'entry', label: tx\('Entry no\.'\), prio: 2, sort: 'entry', w: 200, html: true, cell: entryCell/.test(books), 'the Entry no. cell is no-wrap in a 200 px column (the cell is the named entryCell since the readability split)');
 ok('W-84: the Entry no. stays on one line');
 
 console.log('\n' + ran + ' passed');

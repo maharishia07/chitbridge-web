@@ -2,7 +2,7 @@
  * ID        DTL006
  * OWNER     cb-orders
  * RISK      money
- * OWNS      REPRICE_STATE · c2RepricePreview · c2RepriceScope · c2RepricePaint · c2RepriceApply
+ * OWNS      REPRICE_STATE · c2RepriceRefusedHtml · c2RepriceRefusedWords · c2RepricePreview · c2RepriceScope · c2RepricePaint · c2RepriceApply
  * CALLED BY app.html CAP_WITH (chit2: loaded with cap-chit2.js, ensureCap('chit2')); cap-chit2.js (the Order tab's Price from catalogue button) calls it at run time; its functions are global
  * FLOW      the Order tab → c2RepricePreview → POST c2Reprice { preview: true } → c2RepricePaint (the overlay) → c2RepriceApply → POST c2Reprice → loadChit2 (cap-chit2.js)
  * CARD      06-orders/README
@@ -18,6 +18,18 @@
    ⚠️ AND IT IS AN OVERLAY, not an inline expansion, so the page does not jump under the reader's thumb. */
 var REPRICE_STATE = { plan: null, busy: false, only_unpriced: false };
 
+/** the Order tab's Price-from-catalogue control (ACC-323): when the server says on the chit that it cannot be done (actions.reprice = { ok: false, code, say }) its own sentence, with its code, stands in the button's place and no press is offered; '' when absent or ok, so the button stays (an order with no prices keeps it) */
+function c2RepriceRefusedHtml(chit) {
+  var claim = chit && chit.actions && chit.actions.reprice;
+  if (!claim || claim.ok !== false) return '';
+  return '<span data-testid="c2-reprice-why" data-cb-error-code="' + esc(claim.code || '') + '" style="font-size:var(--fs-2);color:var(--grey)">' + esc(c2RepriceRefusedWords(claim)) + '</span>';
+}
+/** the words of a refused price-from-catalogue: the server's own `say`, else the registered sentence of its code (a seat that may not see prices: COST_BLIND, CBRoles.refusal('costs')), else the shared general refusal sentence; never the machine word `why`, never empty */
+function c2RepriceRefusedWords(claim) {
+  if (claim.say) return claim.say;
+  return CBRoles.refusal(claim.code === 'COST_BLIND' ? 'costs' : 'any');
+}
+
 /** open the overlay, ask the server for the plan (nothing is written) and paint it; a failed read is painted as words */
 async function c2RepricePreview() {
   REPRICE_STATE.busy = true;
@@ -25,7 +37,7 @@ async function c2RepricePreview() {
   try {
     REPRICE_STATE.plan = await api('c2Reprice', { params: { id: C2.id }, body: { preview: true, only_unpriced: REPRICE_STATE.only_unpriced } });
   } catch (e) {
-    REPRICE_STATE.plan = { error: (e && e.message) || 'Could not read the catalogue.' };
+    REPRICE_STATE.plan = { error: (e && e.message) || 'Could not read the catalogue.', code: (e && e.code) || '' }; /* a refusal (a 409) keeps its code: the overlay paints words and code together */
   }
   REPRICE_STATE.busy = false;
   c2RepricePaint();
@@ -113,12 +125,17 @@ function c2RepriceNeedHtml(need) {
       .join('')
   );
 }
+/** the shop's own currency sign and a space for the Price from catalogue words (the one helper curSym over myCur); nothing when the shop's currency is not known */
+function c2PriceSign() {
+  var cur = typeof myCur === 'function' ? myCur() : null;
+  return cur && typeof curSym === 'function' ? curSym(cur) + ' ' : '';
+}
 /** the overlay for a plan that read fine: the scope chips, what will change, what needs a price, then Cancel and Apply */
 function c2RepricePlanHtml(plan) {
   var will = plan.will_price || [],
     need = plan.needs_price || [];
   return (
-    '<h3 style="margin:0 0 4px">₹ Price from catalogue</h3>' +
+    '<h3 style="margin:0 0 4px">' + c2PriceSign() + 'Price from catalogue</h3>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);margin-bottom:12px">Nothing is written until you confirm. Each change is recorded as an amendment — the old price stays struck through.</div>' +
     c2RepriceScopeChipsHtml() +
     c2RepriceWillHtml(will) +
@@ -135,12 +152,12 @@ function c2RepricePlanHtml(plan) {
 function c2RepricePaint() {
   if (REPRICE_STATE.busy && !REPRICE_STATE.plan)
     return modal(
-      '<h3 style="margin:0 0 10px">₹ Price from catalogue</h3><div style="color:var(--grey);font-size:var(--fs-2)"><span class="spin"></span> checking the catalogue…</div>', false, { pop: 'POP020' }
+      '<h3 style="margin:0 0 10px">' + c2PriceSign() + 'Price from catalogue</h3><div style="color:var(--grey);font-size:var(--fs-2)"><span class="spin"></span> checking the catalogue…</div>', false, { pop: 'POP020' }
     );
   var plan = REPRICE_STATE.plan || {};
   if (plan.error)
     return modal(
-      '<h3 style="margin:0 0 10px">₹ Price from catalogue</h3><div style="color:var(--disp);font-size:var(--fs-2)">' +
+      '<h3 style="margin:0 0 10px">' + c2PriceSign() + 'Price from catalogue</h3><div data-testid="c2-reprice-error" data-cb-error-code="' + esc(plan.code || '') + '" style="color:var(--disp);font-size:var(--fs-2)">' +
         esc(plan.error) +
         '</div><button data-cbsid="CMP005" class="btn" style="width:100%;margin-top:12px" onclick="closeModal()">' +
         tx('Close') +
@@ -149,7 +166,7 @@ function c2RepricePaint() {
 
   if (!plan.has_catalogue) {
     return modal(
-      '<h3 style="margin:0 0 6px">₹ Price from catalogue</h3>' +
+      '<h3 style="margin:0 0 6px">' + c2PriceSign() + 'Price from catalogue</h3>' +
         '<div style="font-size:var(--fs-2);color:var(--grey);margin-bottom:12px">' +
         txf('You have no catalogue yet, so there are no prices to pull. Add items under {cat}', { cat: '<b>' + tx('Catalogue') + '</b>' }) +
         ' and this will fill them in.</div>' +

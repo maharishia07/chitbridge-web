@@ -24,7 +24,7 @@ assert.ok(!ctx.peReturnPrintHtml(Object.assign({}, r, { tax_basis: undefined }))
 assert.ok(!html.includes('<th>GST</th>'), 'no tax column when the answer has none');
 assert.ok(ctx.peReturnPrintHtml(Object.assign({}, r, { columns: ['tax'], boxes: [{ code: '1A', label: 'x', amount_minor: 1, tax_minor: 2 }] })).includes('<th>GST</th>'), 'tax column when present');
 assert.ok(/peBtn\('pr-print', 'Print', 'peReturnPrint\(\)'/.test(screen), 'the Print button beside Copy figures');
-assert.ok(/peReturnBasisHtml\(r\)/.test(screen), 'the screen shows the basis through the same helper');
+assert.ok(/peReturnBasisHtml\(returnAnswer\)/.test(screen), 'the screen shows the basis through the same helper');
 assert.ok(!/Basis: |'Basis'/.test(screen), 'the screen does not write its own basis words');
 assert.ok(/ret-printing/.test(read('public/app/accounts-page.css')), 'print stylesheet');
 console.log('  ok   bas print layout');

@@ -95,18 +95,11 @@ async function finLoad(quiet) {
   var tabLoader = finTabLoader();
   if (tabLoader) return tabLoader(quiet);
   var generation = ++FIN.gen;
-  if (!quiet) {
-    FIN.state = 'loading';
-    if (FIN.api) FIN.api.refresh();
-  }
+  if (!quiet) finShowLoading();
   try {
     var dues = await finDuesRead();
     if (generation !== FIN.gen) return;
-    finKeepDues(FIN, dues);
-    if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = dues.currency; /* CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
-    FIN.state = 'ready';
-    FIN.err = null;
-    ftNav(); /* the tabs' words again, now the language pack has had the boot to land */
+    finKeepReply(dues);
   } catch (e) {
     if (generation !== FIN.gen) return;
     if (finKeepFailure(e)) return; /* painted: no list refresh over it */

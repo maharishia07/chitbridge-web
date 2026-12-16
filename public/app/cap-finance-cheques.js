@@ -12,7 +12,7 @@
  * ⭐ ONE CALCULATION (rule 2): no money or date is worked out here. Each cheque's `next` steps, each reminder's `state` (deposit_today ·
  * overdue_for_deposit · not_yet) and `asOf` are the SERVER's (engines receivables.pdcReminders · itemsOfCheque); a row paints them. A group's figure is
  * its row count — no sum.
- * ⭐ NEW PATHS (rule 4): FQ (this tab's state) · fqReminderSheet / fqSave (the switch: on/off + days ahead — no screen had one; it saves through
+ * ⭐ NEW PATHS (rule 4): CHEQUES_TAB (this tab's state) · fqReminderSheet / fqSave (the switch: on/off + days ahead — no screen had one; it saves through
  * booksTermsSet) · fqRemindMe (Remind me: the follow-up's body comes from the cheque the server listed — party, day, sum — so there is nothing to type;
  * CRM's sheet lives in cap-crm.js, which this page does not load).
  * ⚠️ Never error.message on a screen: a failure says what happened and offers Try again. Finance SUGGESTS: the steps are the owner's to press.
@@ -23,55 +23,55 @@
  */
 'use strict';
 
-var FQ = { gen: 0, r: null, rows: [], pdc: {}, fu: {}, state: 'loading', api: null };
+var CHEQUES_TAB = { gen: 0, r: null, rows: [], pdc: {}, fu: {}, state: 'loading', api: null };
 var FQ_STATE = { deposit_today: 'Deposit today', overdue_for_deposit: 'Overdue for deposit', not_yet: 'Post-dated' }; /* the server's codes, worded */
 var FQ_SEE = 'Only the owner may see cheques.';
 var FQ_NOT_YET = 'Arrives after the next update.'; /* the server predates the switch: `remind` is absent from its answer */
 
 function fqCur() {
-  return bkCur(FQ.r && FQ.r.currency);
+  return bkCur(CHEQUES_TAB.r && CHEQUES_TAB.r.currency);
 }
 /** the switch as the server last said it; `known` false until the api answers `remind` (the twin PR) */
 function fqRemind() {
-  var rm = FQ.r && FQ.r.remind;
+  var rm = CHEQUES_TAB.r && CHEQUES_TAB.r.remind;
   return rm ? Object.assign({ known: true }, rm) : { known: false, on: true, lead_days: 7, from: null, may_set: false, why_not: FQ_NOT_YET };
 }
 
-/** keep one answer of the cheques read in FQ: the whole answer, each post-dated cheque's reminder by payment, and the rows in the server's order */
+/** keep one answer of the cheques read in CHEQUES_TAB: the whole answer, each post-dated cheque's reminder by payment, and the rows in the server's order */
 function fqKeepLoaded(loaded) {
-  FQ.r = loaded || {};
-  FQ.pdc = {};
+  CHEQUES_TAB.r = loaded || {};
+  CHEQUES_TAB.pdc = {};
   ((loaded && loaded.pdc_reminders) || []).forEach(function (x) {
-    FQ.pdc[x.payment_id] = x;
+    CHEQUES_TAB.pdc[x.payment_id] = x;
   });
   /* the server's rows, in its order — never this session's leftovers (bkChequeList keeps a cleared one until the page reloads) */
-  FQ.rows = ((loaded && loaded.cheques) || [])
+  CHEQUES_TAB.rows = ((loaded && loaded.cheques) || [])
     .map(function (item) {
       return BK.cheques[item.payment_id] || bkChequeKeep(item);
     })
     .filter(Boolean);
 }
-/** the Cheques page's read: the workshop's cheques kept in FQ with each post-dated one's reminder state; a late answer is dropped, and Ledger-off or not-allowed is said in the page's own words */
+/** the Cheques page's read: the workshop's cheques kept in CHEQUES_TAB with each post-dated one's reminder state; a late answer is dropped, and Ledger-off or not-allowed is said in the page's own words */
 async function fqLoad(quiet) {
-  var generation = ++FQ.gen;
+  var generation = ++CHEQUES_TAB.gen;
   if (!quiet) {
-    FQ.state = 'loading';
-    if (FQ.api) FQ.api.refresh();
+    CHEQUES_TAB.state = 'loading';
+    if (CHEQUES_TAB.api) CHEQUES_TAB.api.refresh();
   }
   try {
     var loaded = await bkChequesLoad(); /* the workshop's own read: GET /api/books/cheques, each row kept in BK.cheques (the steps read it there) */
-    if (generation !== FQ.gen) return;
+    if (generation !== CHEQUES_TAB.gen) return;
     fqKeepLoaded(loaded);
-    FQ.state = 'ready';
+    CHEQUES_TAB.state = 'ready';
     ftNav();
   } catch (e) {
-    if (generation !== FQ.gen) return;
+    if (generation !== CHEQUES_TAB.gen) return;
     if (finRefusalSaid(e, FQ_SEE, 'Cheques')) return; /* Ledger off (M212), or the server said who may see it */
-    FQ.state = 'error';
+    CHEQUES_TAB.state = 'error';
     cbRefusalSaid(e, tx('Could not read the cheques.')); /* the list's error title: the api's code rides on it */
   }
   fqPaintTop();
-  if (FQ.api) FQ.api.refresh();
+  if (CHEQUES_TAB.api) CHEQUES_TAB.api.refresh();
 }
 function fqRetry() {
   fqLoad();
@@ -176,11 +176,11 @@ function fqSave(btn) {
 /* ── Remind me: a follow-up on the party, due on the cheque's date (overdue: due today), through CB CRM's own route ── */
 function fqRemindMe(id, btn) {
   var cheque = BK.cheques[id],
-    postDated = FQ.pdc[id];
+    postDated = CHEQUES_TAB.pdc[id];
   if (!cheque || !postDated || !cheque.party_id) return;
   var what =
     tx('Deposit cheque') + ' ' + (cheque.cheque_no || '') + ' · ' + bkMoney(cheque.amount_minor, cheque.currency || fqCur()) + ' · ' + bkPartyLabel(cheque.party_id, cheque.name);
-  var dueAt = postDated.state === 'not_yet' ? postDated.cheque_date : (FQ.r && FQ.r.asOf) || postDated.cheque_date;
+  var dueAt = postDated.state === 'not_yet' ? postDated.cheque_date : (CHEQUES_TAB.r && CHEQUES_TAB.r.asOf) || postDated.cheque_date;
   return CBAction.run(
     btn,
     function () {
@@ -192,7 +192,7 @@ function fqRemindMe(id, btn) {
       failed: tx('Could not set the reminder'),
       done: tx('Reminder set'),
       outcome: function (r) {
-        FQ.fu[id] = (r && r.followup) || { due_at: dueAt };
+        CHEQUES_TAB.fu[id] = (r && r.followup) || { due_at: dueAt };
         fqRepaint(id);
       }
     }
@@ -208,12 +208,12 @@ function fqRepaint(id) {
 
 /* ── the columns: the workshop's (party · cheque · dated · amount · status with the steps) plus the reminder — every word the server's ── */
 function fqDueCell(cheque) {
-  var postDated = FQ.pdc[cheque.payment_id],
+  var postDated = CHEQUES_TAB.pdc[cheque.payment_id],
     dash = '<span style="color:var(--grey)">—</span>';
   if (!postDated) return cheque.direction === 'out' ? '<span class="sub" data-b="written">' + esc(tx('Written by you')) + '</span>' : dash;
   /* the state as WORDS in the page's text colours (.late / .late.red carry AA in every theme — the Collections' Age words); a tinted chip read 3.5:1 in Dark */
   var stateClass = postDated.state === 'overdue_for_deposit' ? 'late red' : postDated.state === 'deposit_today' ? 'due' : 'sub',
-    followUp = FQ.fu[cheque.payment_id]; /* today: bold ink (.due), amber read 3.8:1 in Dark */
+    followUp = CHEQUES_TAB.fu[cheque.payment_id]; /* today: bold ink (.due), amber read 3.8:1 in Dark */
   return (
     '<span class="' +
     stateClass +
@@ -259,8 +259,8 @@ function fqCols() {
 /** what is said on top: the post-dated cheques past or on their day (the server's states; counted, never summed) */
 function fqHead() {
   var notices = [];
-  if (FQ.state === 'ready' && FQ.r) {
-    var dueRows = (FQ.r.pdc_reminders || []).filter(function (x) {
+  if (CHEQUES_TAB.state === 'ready' && CHEQUES_TAB.r) {
+    var dueRows = (CHEQUES_TAB.r.pdc_reminders || []).filter(function (x) {
       return x.state !== 'not_yet';
     });
     if (dueRows.length)
@@ -269,13 +269,84 @@ function fqHead() {
         tid: 'fq-pdc',
         text: txn('{count} cheque to deposit', '{count} cheques to deposit', dueRows.length),
         onOpen: function () {
-          if (FQ.api) FQ.api.refresh();
+          if (CHEQUES_TAB.api) CHEQUES_TAB.api.refresh();
         }
       });
   }
   return { title: tx('Cheques'), notices: notices };
 }
-/** the Cheques screen: its frame, the notices on top and the list over FQ.rows */
+/** the Cheques list's sort choices: to deposit (overdue first), dated, party, cheque, amount, status */
+function fqSorts(by, rank) {
+  return [
+    {
+      key: 'due',
+      label: tx('To deposit'),
+      cmp: function (a, b) {
+        var pa = CHEQUES_TAB.pdc[a.payment_id],
+          pb = CHEQUES_TAB.pdc[b.payment_id];
+        return (pa ? rank[pa.state] : 9) - (pb ? rank[pb.state] : 9) || String(a.cheque_date || '').localeCompare(String(b.cheque_date || ''));
+      }
+    },
+    {
+      key: 'dated',
+      label: tx('Dated'),
+      cmp: by(function (c) {
+        return c.cheque_date || '';
+      })
+    },
+    {
+      key: 'party',
+      label: tx('Party'),
+      cmp: by(function (c) {
+        return c.name;
+      })
+    },
+    {
+      key: 'cheque',
+      label: tx('Cheque'),
+      cmp: by(function (c) {
+        return c.cheque_no;
+      })
+    },
+    {
+      key: 'amount',
+      label: tx('Amount'),
+      cmp: function (a, b) {
+        return Number(a.amount_minor || 0) - Number(b.amount_minor || 0);
+      }
+    },
+    {
+      key: 'status',
+      label: tx('Status'),
+      cmp: by(function (c) {
+        return c.status;
+      })
+    }
+  ];
+}
+/** the Cheques list's Show filter: every cheque, to deposit, post-dated, or one status */
+function fqFilters() {
+  return [
+    {
+      key: 'show',
+      label: tx('Show'),
+      all: tx('Every cheque'),
+      options: [
+        { v: 'due', label: tx('To deposit') },
+        { v: 'pdc', label: tx('Post-dated') }
+      ].concat(
+        Object.keys(BK_CHQ_WORD).map(function (item) {
+          return { v: item, label: tx(BK_CHQ_WORD[item]) };
+        })
+      ),
+      match: function (c, v) {
+        var p = CHEQUES_TAB.pdc[c.payment_id];
+        return v === 'due' ? !!(p && p.state !== 'not_yet') : v === 'pdc' ? !!(p && p.state === 'not_yet') : c.status === v;
+      }
+    }
+  ];
+}
+/** the Cheques screen: its frame, the notices on top and the list over CHEQUES_TAB.rows */
 function fqMount(frame) {
   var node = document.getElementById('screen');
   if (!node) return;
@@ -289,11 +360,11 @@ function fqMount(frame) {
     };
   };
   var rank = { overdue_for_deposit: 0, deposit_today: 1, not_yet: 2 };
-  FQ.api = CBList.mount(document.getElementById('fq_list'), {
+  CHEQUES_TAB.api = CBList.mount(document.getElementById('fq_list'), {
     key: 'fin-cheques',
     t: tx,
     rows: function () {
-      return FQ.rows;
+      return CHEQUES_TAB.rows;
     },
     id: function (c) {
       return c.payment_id;
@@ -307,7 +378,7 @@ function fqMount(frame) {
     fill: false,
     head: fqHead,
     state: function () {
-      return FQ.state;
+      return CHEQUES_TAB.state;
     },
     error: function () {
       return { title: tx('Could not read the cheques.'), sub: tx('Nothing was lost. Try again.') };
@@ -330,71 +401,8 @@ function fqMount(frame) {
     search: function (c) {
       return [c.name, c.cheque_no, c.cheque_bank, c.status, bkMoney(c.amount_minor, c.currency || fqCur())].join(' ');
     },
-    sorts: [
-      {
-        key: 'due',
-        label: tx('To deposit'),
-        cmp: function (a, b) {
-          var pa = FQ.pdc[a.payment_id],
-            pb = FQ.pdc[b.payment_id];
-          return (pa ? rank[pa.state] : 9) - (pb ? rank[pb.state] : 9) || String(a.cheque_date || '').localeCompare(String(b.cheque_date || ''));
-        }
-      },
-      {
-        key: 'dated',
-        label: tx('Dated'),
-        cmp: by(function (c) {
-          return c.cheque_date || '';
-        })
-      },
-      {
-        key: 'party',
-        label: tx('Party'),
-        cmp: by(function (c) {
-          return c.name;
-        })
-      },
-      {
-        key: 'cheque',
-        label: tx('Cheque'),
-        cmp: by(function (c) {
-          return c.cheque_no;
-        })
-      },
-      {
-        key: 'amount',
-        label: tx('Amount'),
-        cmp: function (a, b) {
-          return Number(a.amount_minor || 0) - Number(b.amount_minor || 0);
-        }
-      },
-      {
-        key: 'status',
-        label: tx('Status'),
-        cmp: by(function (c) {
-          return c.status;
-        })
-      }
-    ],
-    filters: [
-      {
-        key: 'show',
-        label: tx('Show'),
-        all: tx('Every cheque'),
-        options: [
-          { v: 'due', label: tx('To deposit') },
-          { v: 'pdc', label: tx('Post-dated') }
-        ].concat(
-          Object.keys(BK_CHQ_WORD).map(function (item) {
-            return { v: item, label: tx(BK_CHQ_WORD[item]) };
-          })
-        ),
-        match: function (c, v) {
-          var p = FQ.pdc[c.payment_id];
-          return v === 'due' ? !!(p && p.state !== 'not_yet') : v === 'pdc' ? !!(p && p.state === 'not_yet') : c.status === v;
-        }
-      }
-    ],
+    sorts: fqSorts(by, rank),
+    filters: fqFilters(),
     /* its next level is the party's bills — the workshop's own (the statement route, read once on the first open) */
     next: function (cheque) {
       return (
@@ -408,5 +416,5 @@ function fqMount(frame) {
       );
     }
   });
-  if (!frame) fqLoad(FQ.rows.length > 0);
+  if (!frame) fqLoad(CHEQUES_TAB.rows.length > 0);
 }

@@ -54,9 +54,9 @@ const CFG = {
 let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: null };
 const EP = {}; /* the Ledger's boot rows come from accounts-shell.js, the CRM's from cap-crm.js */
 let UI = { vp: 'lap', lw: 340, custs: [], sups: [] }; /* custs/sups: the rows cap-books.js's party editor reads (cap-crm.js fills them from the CRM list) */
-function go() {
+function signedOutHere() {
   signedOut('Your session ended. Please sign in again.');
-} /* api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10) */
+} window.go = signedOutHere; /* core.js api() calls the page's go('#/login') hook by that name on a 401; api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10) */
 </script>
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the themes the avatar applies (engines screen) -->
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): the showing this person chose — the switcher, the bell and the avatar's Edition choice follow it -->
@@ -146,13 +146,13 @@ function openChit(id) {
 const confirmAsk = CBConfirm; /* the page's own confirm, as CB Accounts uses it */
 
 /* ── a sheet: the app's modal(html) / closeModal() signature on a native <dialog>, so cap-books.js's partyEditOpen opens here unchanged ── */
-function modal(html) {
-  const node = $('crm_sheet');
+function modal(html, wide, options) {
+  const node = $('crm_sheet'); CBSheetPop.set(node, options); /* the {pop} option names the popup (POP217 and the rest), the sheet's own code otherwise */
   node.innerHTML = '<button data-cbsid="CMP005" class="mx" style="position:absolute;right:6px;top:6px" onclick="closeModal()" aria-label="Close" title="Close">✕</button>' + html;
   if (!node.open) {
     try {
       node.showModal();
-    } catch (_) {
+    } catch (notModal) {
       node.setAttribute('open', '');
     }
   }
@@ -201,22 +201,34 @@ if (railMq.addEventListener) railMq.addEventListener('change', railFit);
 railFit();
 /* SHELL-ONE: the frame, mounted once per session change (the shell mounts the bell and the avatar itself); signed out, the avatar's door scrolls to the sign-in card */
 let FRAME = null;
+/** the words after the shop's name for a login's level: nothing for the owner, else editor or view-only */
+function crmLevelWords(role) {
+  if (role === 'owner') return '';
+  return role === 'editor' ? 'editor' : 'view-only';
+}
+/** the avatar's Sign in: bring the sign-in card to the middle of the screen */
+function signinScrollIntoView() {
+  const signinHost = $('signin-host');
+  if (signinHost && signinHost.scrollIntoView) signinHost.scrollIntoView({ block: 'center' });
+}
+/** the page frame already shows this sign-in at this level: nothing to paint again */
+function frameIsCurrent(sessionToken, level) {
+  if (!FRAME) return false;
+  return (FRAME.session ? FRAME.session.token : null) === sessionToken && FRAME.level === level;
+}
 /** put the page frame (avatar, Home, bell) on the shell once per sign-in; the same token twice changes nothing */
 function whoPaint() {
   const sessionToken = SESS ? SESS.token : null,
     role = typeof crmRole === 'function' ? crmRole() : 'owner';
   /* a login's LEVEL in the server's own words (lib/access: editor · view-only), after the shop's name — never the internal word "co-assist" on screen (ai-eye E-8) */
-  const level = role === 'owner' ? '' : role === 'editor' ? 'editor' : 'view-only';
-  if (FRAME && (FRAME.session ? FRAME.session.token : null) === sessionToken && FRAME.level === level) return;
+  const level = crmLevelWords(role);
+  if (frameIsCurrent(sessionToken, level)) return;
   const frameOpts = {
     host: $('shell'),
     signin: false,
     level,
     avatar: {
-      onSignIn: () => {
-        const signinHost = $('signin-host');
-        if (signinHost && signinHost.scrollIntoView) signinHost.scrollIntoView({ block: 'center' });
-      }
+      onSignIn: signinScrollIntoView
     }
   };
   FRAME = FACE ? CBFrame.mount({ app: 'marketing', ...frameOpts }) : CBFrame.mount({ app: 'crm', ...frameOpts });
@@ -292,25 +304,29 @@ async function readLedgerSwitch() {
     CRM.ledger = await api('booksHealth').then(() => true, () => false);
   }
 }
+/** the page's SESSION object from the stored sign-in and the one-person check */
+function crmSessionOf(stored, mine) {
+  return Object.assign(
+    { token: null },
+    {
+      entityId: mine && mine.ent,
+      token: stored.token,
+      role: stored.role,
+      name: stored.name,
+      entity: stored.entity,
+      bridgeId: stored.bridgeId,
+      duty: stored.duty,
+      hat: stored.hat,
+      shop: stored.shop
+    }
+  );
+}
 /** Starts the page: session, one-person check, then the first read. */
 async function start() {
   SESS = session();
   if (!SESS) return signedOut('');
   MINE = CBOnePerson.who(SESS);
-  SESSION = Object.assign(
-    { token: null },
-    {
-      entityId: MINE && MINE.ent,
-      token: SESS.token,
-      role: SESS.role,
-      name: SESS.name,
-      entity: SESS.entity,
-      bridgeId: SESS.bridgeId,
-      duty: SESS.duty,
-      hat: SESS.hat,
-      shop: SESS.shop
-    }
-  );
+  SESSION = crmSessionOf(SESS, MINE);
   const generation = ++CRM.gen;
   whoPaint();
   /* ⭐ UI9: the WHOLE frame at once — menu, title, toolbar, header and skeleton rows, the kural's room — and nothing is read yet; only the rows change when the data arrives.

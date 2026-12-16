@@ -1,5 +1,5 @@
 /* cap-crm-timeline.js — CB CRM: a party's whole history, answered 50 at a time by the server (the record's Timeline tab).
- * OWNS      the When cell (crmWhenCell, crmDocDay, crmDocWord) · the ledger entry's line (crmLedgerLine) · the failed-read state (crmTimelineFailure) · the timeline's kind filter (CRM_TAB_KINDS, crmTlWant) · the paged read (crmTlLoad) · its Filters (crmTlFilters) · the CBList mount (crmTimelineView); moved out of cap-crm-record.js (2026-11-17, size ratchet; behaviour unchanged)
+ * OWNS      the entry fillers (crmEntryWord · crmEntryFillers · crmFill*, moved from cap-crm-record.js for the file-size ratchet) · the When cell (crmWhenCell, crmDocDay, crmDocWord) · the ledger entry's line (crmLedgerLine) · the failed-read state (crmTimelineFailure) · the timeline's kind filter (CRM_TAB_KINDS, crmTlWant) · the paged read (crmTlLoad) · its Filters (crmTlFilters) · the CBList mount (crmTimelineView); moved out of cap-crm-record.js (2026-11-17, size ratchet; behaviour unchanged)
  * CALLED BY crm.html (<script src>, after cap-crm-record.js) · cap-crm-record.js (crmRecordPaint → crmTimelineView; the click door → crmTlLoad)
  * FLOW      crmTimelineView(party, token) → CBList mount → crmTlLoad(more) reads the next page (crmTimeline) → rows are drawn by crmEntryFrom / crmTlCols (cap-crm-record.js)
  * CARD      11-crm-and-marketing/crm-record
@@ -237,4 +237,92 @@ function crmTimelineView(party, token) {
     crmTlLoad(false);
   });
   crmTlLoad(false);
+}
+/** a timeline entry's words: an api status or category as a sentence ("not_paid" reads "Not paid"), empty for nothing */
+function crmEntryWord(text) {
+  text = String(text || '').replace(/_/g, ' ');
+  return text ? tx(text.charAt(0).toUpperCase() + text.slice(1)) : '';
+}
+/** WHO and by which door: the party placed it ("athi · online shop"), or you did */
+function crmChitBy(entryRow, e) {
+  var party = CRMR.p,
+    whoName = party ? partyNameOf(party) : '',
+    channelWords = entryRow.theirs && /order/i.test(e.purpose || '') ? CRM_CHANNEL[CRMR.added] : '';
+  return entryRow.theirs ? whoName + (channelWords ? ' · ' + tx(channelWords) : '') : tx('You');
+}
+/** a chit row: its title or bill number, status, value (major units) and who placed it */
+function crmFillChit(entryRow, e) {
+  var word = crmEntryWord;
+  entryRow.kind = e.doc_kind === 'bill' ? 'bill' : 'chit';
+  entryRow.src = 'chit';
+  entryRow.purpose = e.purpose || '';
+  entryRow.line = crmNoDate(e.title) || e.bill_no || word(e.purpose) || tx('Chit');
+  if (e.status) entryRow.state = { word: word(e.status) };
+  if (e.value != null) {
+    entryRow.amount_minor = bkToMinor(e.value, e.currency);
+    entryRow.currency = e.currency;
+  } // summary_json total_value is in MAJOR units, not minor
+  entryRow.theirs = e.direction === 'in';
+  entryRow.by = crmChitBy(entryRow, e);
+}
+/** a message row: its text and who sent it */
+function crmFillMessage(entryRow, e) {
+  entryRow.line = e.text || '';
+  entryRow.by = e.who || '';
+}
+/** a dispute row: its category and status */
+function crmFillDispute(entryRow, e) {
+  entryRow.line = tx('Dispute') + (e.category ? ' · ' + crmEntryWord(e.category) : '');
+  if (e.status) entryRow.state = { word: crmEntryWord(e.status), tone: 'red' };
+}
+/** a ledger row: bill or payment, its amount and day, and the ledger line words */
+function crmFillLedger(entryRow, e) {
+  entryRow.kind = e.ledger_kind === 'bill' ? 'bill' : 'payment';
+  entryRow.src = 'ledger';
+  entryRow.amount_minor = e.amount_minor;
+  entryRow.currency = e.currency;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(e.doc_date || ''))) entryRow.doc_date = e.doc_date; /* a day the wire cut short ("Thu Oct 08") is not kept: the When cell then shows the entry's own moment */
+  entryRow.line = crmLedgerLine(e, entryRow.kind);
+}
+/** a call, visit, WhatsApp or note: its body and direction */
+function crmFillInteraction(entryRow, e) {
+  var interactionKind = e.interaction_kind;
+  entryRow.kind = interactionKind === 'message' ? 'whatsapp' : CRM_KIND[interactionKind] ? interactionKind : 'note';
+  entryRow.line = e.body || '';
+  entryRow.direction = e.direction || '';
+}
+/** a follow-up row: what it is about */
+function crmFillFollowup(entryRow, e) {
+  entryRow.line = e.what || '';
+}
+/** a done follow-up row: "Done" and what it was about */
+function crmFillFollowupDone(entryRow, e) {
+  entryRow.kind = 'followup';
+  entryRow.line = tx('Done') + ' · ' + (e.what || '');
+}
+/** a change row: the change's words and who made it */
+function crmFillChange(entryRow, e) {
+  entryRow.line = crmChangeLine(e, crmEntryWord);
+  entryRow.by = crmWho(e.by); /* R109: a change row never says who by a shop id */
+}
+/** a stage move: who · when · from → to (the server's memberships row; the words are the Leads module's CRM_STAGE) */
+function crmFillStage(entryRow, e) {
+  var stageWords = typeof CRM_STAGE === 'object' ? CRM_STAGE : {},
+    to = tx(stageWords[e.stage] || e.stage || '');
+  entryRow.line = e.from ? txf('Moved to {to} · from {from}', { to: to, from: tx(stageWords[e.from] || e.from) }) : txf('Added as {to}', { to: to });
+  entryRow.by = crmWho(e.by);
+}
+/** how each kind of timeline row fills the page's entry (kind · line · by · state · amount): kind → the function that changes the entry in place */
+function crmEntryFillers() {
+  return {
+    chit: crmFillChit,
+    message: crmFillMessage,
+    dispute: crmFillDispute,
+    ledger: crmFillLedger,
+    interaction: crmFillInteraction,
+    followup: crmFillFollowup,
+    followup_done: crmFillFollowupDone,
+    change: crmFillChange,
+    stage: crmFillStage
+  };
 }

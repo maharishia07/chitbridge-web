@@ -15,7 +15,7 @@ const fn = (text, name) => { const i = text.indexOf(NL + 'function ' + name + '(
 const scan = (text) => {
   const out = [], head = fn(text, 'bkDvGroupSummary'), reader = fn(text, 'bkDvGroupDrCr');
   if (!reader || !/drcr_by_day/.test(reader)) out.push('no bkDvGroupDrCr reading drcr_by_day');
-  if (!/bkDvGroupDrCr\(mode, key\)/.test(text.slice(text.indexOf('group: {'), text.indexOf('group: {') + 600))) out.push('the group head does not read bkDvGroupDrCr');
+  if (!/bkDvGroupDrCr\(mode, key\)/.test(text.slice(text.indexOf('function bkDvGroup('), text.indexOf('function bkDvGroup(') + 600))) out.push('the group head does not read bkDvGroupDrCr');
   if (/dr\s*\+=|cr\s*\+=|dr_minor|cr_minor/.test(head)) out.push('the head adds Dr or Cr from the page');
   return out;
 };

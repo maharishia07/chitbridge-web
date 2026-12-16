@@ -1,5 +1,5 @@
 /* app/cap-finance-tabs.js — CB Finance: which tab loads and mounts, and the wait for the late scripts. Split out of cap-finance.js (file-size ratchet, batch 1128), code moved verbatim.
- * ALSO      the page's read helpers moved here so cap-finance.js does not grow (file-size ratchet): finRefusalSaid · finKeepDues
+ * ALSO      the page's read helpers moved here so cap-finance.js does not grow (file-size ratchet): finRefusalSaid · finKeepDues · finKeepCurrency · finKeepReply · finKeepFailure · finShowLoading
  * OWNS      the tab dispatch of the Finance page: finLeftWhileLate · finTabLoader · finMountWhenReady · finTabMounter
  * CALLED BY public/finance.html (script tag, after cap-finance.js); finLoad and finMount in cap-finance.js call these when they run, so load order is free
  * FLOW      finLoad / finMount → finTabLoader / finTabMounter (the tab's own file) → that tab's load or mount; a late tab first waits for CBLate
@@ -70,4 +70,21 @@ function finTabMounter() {
     unknown: function () { return finUnknownMount(); } /* BF-F-07 */
   };
   return mounters[finTab()] || null;
+}
+/** CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
+function finKeepCurrency(dues) {
+  if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = dues.currency;
+}
+/** a good dues read kept in FIN: the rows, the currency, ready */
+function finKeepReply(dues) {
+  finKeepDues(FIN, dues);
+  finKeepCurrency(dues);
+  FIN.state = 'ready';
+  FIN.err = null;
+  ftNav(); /* the tabs' words again, now the language pack has had the boot to land */
+}
+/** the loud start of a read: the list shows its loading state */
+function finShowLoading() {
+  FIN.state = 'loading';
+  if (FIN.api) FIN.api.refresh();
 }

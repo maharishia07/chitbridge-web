@@ -9,10 +9,10 @@
  * RISK      plain
  */
 function paintSteps() {
-  var n = nPicked();
+  var pickedCount = nPicked();
   var names = [
-    ['Choose', n ? n + ' chosen from ' + LIST.label : 'what this shop sells'],
-    ['Price & shelf', n ? 'set what you charge' : 'after you have chosen']
+    ['Choose', pickedCount ? pickedCount + ' chosen from ' + LIST.label : 'what this shop sells'],
+    ['Price & shelf', pickedCount ? 'set what you charge' : 'after you have chosen']
   ];
   /* ⚠️ step 2 is not reachable by clicking it with nothing chosen — a step that opens empty is a dead end */
   document.getElementById('steps').innerHTML = names
@@ -26,7 +26,7 @@ function paintSteps() {
         '" data-testid="pl-step-' +
         at +
         '"' +
-        (at === 2 && !n ? ' disabled' : '') +
+        (at === 2 && !pickedCount ? ' disabled' : '') +
         ' onclick="goStep(' +
         at +
         ')">' +

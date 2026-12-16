@@ -34,7 +34,7 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var MOVE_IN_VIEW = { st: null, f: null, pre: null, dec: {}, plan: null, out: null, err: '', busy: false, gen: 0 };
+var MOVE_IN_VIEW = { st: null, f: null, pre: null, dec: {}, picks: {}, plan: null, out: null, err: '', busy: false, gen: 0 };
 var MI_SOURCES = [
   ['xero', 'Xero'],
   ['qbo', 'QuickBooks Online'],
@@ -45,8 +45,15 @@ var MI_KINDS = [
   ['contacts', 'Contacts'],
   ['items', 'Items'],
   ['trial_balance', 'Trial balance'],
-  ['open_bills', 'Open invoices or bills']
+  ['open_bills', 'Open invoices or bills'],
+  ['general_ledger', 'General ledger (the year\'s journals)'] /* MOVEIN-JOURNALS-SCREEN-1: the api's own kinds (lib/move-in-ledger), through the same preview */,
+  ['proof_trial_balance', 'Their trial balance, to check ours against'] /* proof only: writes nothing, names every difference */
 ];
+/* the label of the date each kind needs: journals run UP TO a day (the api holds a journal after it), the others are read AS AT a day */
+var MI_DATE_LABEL = { general_ledger: 'Journals up to and including', proof_trial_balance: 'Their trial balance as at' };
+function miDateLabel(kind) {
+  return MI_DATE_LABEL[kind] || 'As at';
+}
 var MI_ACTION = { add: 'Will add', merge: 'Will merge', skip: 'Will skip', hold: 'Held' };
 var MI_TONE = { add: 'green', merge: 'blue', skip: '', hold: 'amber' };
 /* the country refusals (api lib/move-in-gate codes) in our words — the server's own sentence is shown under the line.
@@ -62,6 +69,7 @@ function miFresh() {
   MOVE_IN_VIEW.f = { source: 'xero', kind: 'accounts', side: '', as_at: '', name: '', csv: null, xlsx: null, country: miShopCountry() };
   MOVE_IN_VIEW.pre = MOVE_IN_VIEW.plan = MOVE_IN_VIEW.out = MOVE_IN_VIEW.refused = null;
   MOVE_IN_VIEW.dec = {};
+  MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.err = '';
 }
 /** the shop's own country (two letters): the session's, else the books' own (GET /health country, miKnowShop), or '' while unknown */
@@ -114,7 +122,7 @@ function miNeedsSide(kind) {
   return kind === 'contacts' || kind === 'open_bills';
 }
 function miNeedsDate(kind) {
-  return kind === 'trial_balance' || kind === 'open_bills';
+  return kind === 'trial_balance' || kind === 'open_bills' || kind === 'general_ledger' || kind === 'proof_trial_balance';
 }
 /** the body every move-in call carries: the file, which export, which system, the side, the move date */
 function miBody() {
@@ -149,7 +157,8 @@ function miDecisions() {
     })
     .map(function (item) {
       return { incoming: item, field: MOVE_IN_VIEW.dec[item] };
-    });
+    })
+    .concat(miClassAnswers()); /* + the class picks, the api's per-row answers */
 }
 /* ── the view (BK.views.movein) ── */
 function miView(body) {
@@ -234,7 +243,7 @@ function miFileStepHTML(form) {
     (miNeedsSide(form.kind) ? miRow(tx('Which list'), miSel('mi-side', 'side', [['', tx('Choose which list…'), true]].concat(sides), form.side), 'mi-side') : '') +
     (miNeedsDate(form.kind)
       ? miRow(
-          tx('As at'),
+          tx(miDateLabel(form.kind)),
           '<input data-cbsid="BKS024-I01" class="inp" type="date" data-cbdate id="mi-asat" data-testid="mi-asat" value="' +
             esc(form.as_at) +
             '" onchange="miSet(\'as_at\', this.value)" style="width:auto">',
@@ -248,7 +257,7 @@ function miFileStepHTML(form) {
       'mi-file'
     ) +
     '<div style="color:var(--grey);font-size:var(--fs-1);margin-top:8px">' +
-    esc(tx('Order: chart, contacts, items, then balances.')) +
+    esc(tx('Order: chart, contacts, items, balances or journals, then the proof.')) +
     '</div>' +
     (MOVE_IN_VIEW.err ? '<div class="err" data-testid="mi-err" style="color:var(--warn-2);margin-top:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '') +
     '</div>'
@@ -266,6 +275,29 @@ function miBigNumber(count, caption, testId) {
     '</div></div>'
   );
 }
+/** one row of the columns table: the header in the file, the field it is read as (to change), and the server's why when it was a guess */
+function miColumnRowHTML(item, opts) {
+  var chosen = MOVE_IN_VIEW.dec[item.incoming] || '';
+  return (
+    '<tr data-testid="mi-col-' +
+    esc(item.incoming) +
+    '"><td style="padding:4px 8px 4px 0;word-break:break-word"><b>' +
+    esc(item.incoming) +
+    '</b></td>' + '<td style="padding:4px 8px 4px 0"><select data-cbsid="BKS024-S02" class="inp" style="width:100%;max-width:100%" data-testid="mi-pick-' +
+    esc(item.incoming) +
+    '" onchange="miPick(' +
+    JSON.stringify(item.incoming).replace(/"/g, '&quot;') +
+    ', this.value)">' +
+    opts
+      .map(function (entry) {
+        return '<option value="' + esc(entry[0]) + '"' + (entry[0] === chosen ? ' selected' : '') + '>' + esc(entry[1]) + '</option>';
+      })
+      .join('') +
+    '</select></td>' + '<td style="padding:4px 0;color:var(--grey);font-size:var(--fs-1);word-break:break-word">' +
+    esc(item.how === 'known' || item.how === 'exact' ? '' : (item.field ? tx('A guess — check it') + ' · ' : '') + (item.why || '')) +
+    '</td></tr>'
+  );
+}
 /** step 2 — the columns of the file, each with the field the server guessed, to confirm or change */
 function miColumnsStepHTML() {
   if (!MOVE_IN_VIEW.pre)
@@ -279,26 +311,7 @@ function miColumnsStepHTML() {
   );
   var rows = (preflight.guess || [])
     .map(function (item) {
-      var chosen = MOVE_IN_VIEW.dec[item.incoming] || '';
-      return (
-        '<tr data-testid="mi-col-' +
-        esc(item.incoming) +
-        '"><td style="padding:4px 8px 4px 0;word-break:break-word"><b>' +
-        esc(item.incoming) +
-        '</b></td>' + '<td style="padding:4px 8px 4px 0"><select data-cbsid="BKS024-S02" class="inp" style="width:100%;max-width:100%" data-testid="mi-pick-' +
-        esc(item.incoming) +
-        '" onchange="miPick(' +
-        JSON.stringify(item.incoming).replace(/"/g, '&quot;') +
-        ', this.value)">' +
-        opts
-          .map(function (entry) {
-            return '<option value="' + esc(entry[0]) + '"' + (entry[0] === chosen ? ' selected' : '') + '>' + esc(entry[1]) + '</option>';
-          })
-          .join('') +
-        '</select></td>' + '<td style="padding:4px 0;color:var(--grey);font-size:var(--fs-1);word-break:break-word">' +
-        esc(item.how === 'known' || item.how === 'exact' ? '' : (item.field ? tx('A guess — check it') + ' · ' : '') + (item.why || '')) +
-        '</td></tr>'
-      );
+      return miColumnRowHTML(item, opts);
     })
     .join('');
   return (
@@ -351,7 +364,7 @@ function miRender(stepKey) {
 function miFileGuard(form) {
   if (!form.csv && !form.xlsx) return tx('Pick the file first');
   if (!MOVE_IN_VIEW.conn && !form.country) return tx('Pick the country these books are from');
-  if (miNeedsDate(form.kind) && !form.as_at) return tx('Pick the move date');
+  if (miNeedsDate(form.kind) && !form.as_at) return tx(form.kind === 'general_ledger' ? 'Pick the last day of the journals' : 'Pick the move date');
   if (miNeedsSide(form.kind) && !form.side) return tx('Pick which list this file is for'); /* W-45: no customer/supplier flag in a Xero contacts file */
   return null;
 }
@@ -399,6 +412,7 @@ function miFile(input) {
   MOVE_IN_VIEW.dec = {};
   MOVE_IN_VIEW.plan = null;
   miDropRead();
+  MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.err = '';
   var reader = new FileReader();
   if (/\.xlsx$/i.test(file.name)) {
@@ -445,6 +459,7 @@ function miSet(field, value) {
 }
 function miPick(header, value) {
   MOVE_IN_VIEW.dec[header] = value || '';
+  MOVE_IN_VIEW.picks = {}; /* another column reading, other rows: the class picks start again */
   MOVE_IN_VIEW.plan = null;
   if (MOVE_IN_VIEW.st) MOVE_IN_VIEW.st.paintFoot();
 }
@@ -539,29 +554,7 @@ function miRowColumns() {
         return row.what || '';
       }
     },
-    {
-      key: 'action',
-      label: tx('Action'),
-      prio: 2,
-      sort: 'action',
-      w: 130,
-      html: true,
-      hfilter: 'action',
-      /** One step cell of the move-in table. */
-      cell: function (row) {
-        return (
-          '<span class="step ' +
-          (MI_TONE[row.action] || '') +
-          '" data-testid="mi-act-' +
-          esc(row.line) +
-          '" data-action="' +
-          esc(row.action) +
-          '">' +
-          esc(tx(MI_ACTION[row.action] || row.action)) +
-          '</span>'
-        );
-      }
-    },
+    miActionColumn(),
     {
       key: 'why',
       label: tx('Why'),
@@ -656,6 +649,7 @@ function miImport() {
         toast(tx('Moved in.'));
         MOVE_IN_VIEW.st.paint();
         miPaintSkipped();
+        miPaintProof();
       },
       onFail: function (words) {
         MOVE_IN_VIEW.err = words;
@@ -688,6 +682,7 @@ function miDoneHTML() {
         return '<div data-testid="mi-note" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:6px">' + esc(item) + '</div>';
       })
       .join('') +
+    miProofHTML(done) +
     '<div class="supacts" style="margin:8px 0">' +
     ((done.rows || []).length
       ? '<button data-cbsid="BKS024-B01" type="button" data-testid="mi-download" onclick="miDownload()">' + esc(tx('Download rows not moved in')) + '</button>'

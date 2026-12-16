@@ -4,7 +4,7 @@
  * CALLED BY cap-crm.js (crmAddOpen: crm.html's Add party) · cap-bank-sheet.js (a Bank line's "Add as supplier / customer": the same sheet, prefilled with the line's name and kind).
  *           crm.html loads it after cap-crm.js; accounts.html loads it with the Bank group. It reads only the page's api, ui.dialog, tx, esc and toast.
  * FLOW      open({ q, role, ... }) → search (server) → Add → api(custAdd | supAdd) → contact rest → closeModal → toast → opts.onAdded({ made, id, role, name }).
- *           opts: q (the name) · role customer|supplier|both · roles (the choices offered; default all three) · rows() the page's loaded parties to match meanwhile · normalize(list) · chips(item) ·
+ *           opts: onPick({ id, name, role }) (a host that takes a party that already exists: each "Already your party" row then has Use this party) · q (the name) · role customer|supplier|both · roles (the choices offered; default all three) · rows() the page's loaded parties to match meanwhile · normalize(list) · chips(item) ·
  *           icon(name) · onOpen(item) (a result's Open; none = the row is only shown) · onAdded(result) · onCancel() · found:false skips the network look (a Bank line is a name, not a handle).
  * CARD      11-crm-and-marketing/crm-parties
  * ID        CRM001
@@ -109,6 +109,14 @@
     toast(catalogueText(doneWords(role)) + ': ' + name);
     if (STATE.opts.onAdded) await STATE.opts.onAdded({ made: made, id: id, role: role, first: first, name: name });
   }
+  /** BANK-PICK-PARTY-1: the host takes a party that already exists: the sheet closes, nothing is added, the host gets { id, name, role } (the party's own role, else the one the sheet was opened for) */
+  async function pickIt(item) {
+    var id = item && String(item.party_id || '');
+    if (!id || STATE.busy) return;
+    STATE.busy = true;
+    closeModal();
+    await STATE.opts.onPick({ id: id, name: partyNameOf(item), role: item.role || item.kind || STATE.role });
+  }
   function badEmail() {
     toast(catalogueText('That e-mail does not look right.'));
     STATE.busy = false;
@@ -154,21 +162,28 @@
     var rows = STATE.mine || (STATE.opts.rows ? STATE.opts.rows() : []).filter(function (item) { return matches(item, lowered); });
     return rows.slice(0, 4);
   }
+  /** BANK-PICK-PARTY-1: a host that takes an existing party (the Bank line) gets a button that picks them; none for a host that does not */
+  function pickHtml(item) {
+    return STATE.opts.onPick
+      ? '<button data-cbsid="CRM001-B14" type="button" class="act sm" data-pa="pick" data-k="' + esc(item.party_id || '') + '" data-testid="crm-add-pick">' + esc(catalogueText('Use this party')) + '</button>'
+      : '';
+  }
   function mineHtml(item) {
     var chips = STATE.opts.chips ? STATE.opts.chips(item) : '';
     var open = STATE.opts.onOpen
       ? '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-pa="open" data-k="' + esc(item.party_id || '') + '">' + esc(catalogueText('Open')) + '</button>'
       : '';
-    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
-      esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + '</div>';
+    var pick = pickHtml(item);
+    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span> <b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
+      esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + pick + '</div>';
   }
   function foundHtml(entry, index) {
-    return '<div class="result" data-testid="crm-add-found"><span><span class="k">' + esc(catalogueText('On the network — is this them?')) + '</span><b>' + esc(entry.display_name) + '</b><br><span class="mono hint">' +
+    return '<div class="result" data-testid="crm-add-found"><span><span class="k">' + esc(catalogueText('On the network — is this them?')) + '</span> <b>' + esc(entry.display_name) + '</b><br><span class="mono hint">' +
       esc(entry.user_id || '') + '</span><span class="hint">' + (entry.city ? ' · ' + esc(entry.city) : '') + '</span></span>' +
       '<button data-cbsid="CMP007" type="button" class="act sm" data-pa="found" data-i="' + index + '" data-testid="crm-add-this">' + esc(catalogueText('Add')) + '</button></div>';
   }
   function localHtml(text, alone) {
-    return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(catalogueText('Not on the network')) + '</span><b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
+    return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(catalogueText('Not on the network')) + '</span> <b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
       '</b><br><span class="hint">' + esc(catalogueText('Bills are yours only until they join.')) + '</span></span>' +
       '<button data-cbsid="CRM001-B11" type="button" class="act sm ghost" data-pa="local" data-testid="crm-add-local-go"' + (alone ? ' data-sheet-save' : '') + '>' + esc(catalogueText('Add as local')) + '</button></div>';
   }
@@ -228,7 +243,7 @@
   function chooseRole(value) {
     STATE.role = value;
     document.querySelectorAll('[data-pa="role"]').forEach(function (item) {
-      item.setAttribute('aria-pressed', String(item.getAttribute('data-v') === value));
+      item.checked = item.getAttribute('data-v') === value;
     });
   }
   /** one delegated press on the sheet: a role, a found party, the local add, or Open */
@@ -246,7 +261,12 @@
     if (action === 'role') chooseRole(control.getAttribute('data-v'));
     else if (action === 'found') addIt('found', (STATE.found || [])[+control.getAttribute('data-i')]);
     else if (action === 'local') addIt('local');
-    else if (action === 'open' && STATE.opts.onOpen) STATE.opts.onOpen(openedParty(control.getAttribute('data-k')));
+    else handOver(action, openedParty(control.getAttribute('data-k')));
+  }
+  /** Open and Use this party hand the row's party to the host that asked for them (a host with neither does nothing) */
+  function handOver(action, party) {
+    var take = { open: STATE.opts.onOpen, pick: STATE.opts.onPick ? pickIt : null }[action];
+    if (take) take(party);
   }
   /** Enter in the one field (rule 4): read what was typed now, not after the pause, then press the one way forward when there is exactly one (Add as local); with matches to choose from nothing is added for them */
   function onEnter(event) {
@@ -265,15 +285,16 @@
     timer = setTimeout(search, 250);
     paintResults();
   }
-  /** the role choices, one literal button each (an element has ONE code, written where it is drawn) */
+  /** the role choices, one literal radio each with its word AFTER it (walk 14 Dec, Athi: the radio stands before its word); an element has ONE code, written where it is drawn */
   function roleButtons(roles) {
-    var pressed = function (one) {
-      return ' aria-pressed="' + (one === STATE.role) + '"';
+    var rowStyle = 'display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 14px 0 0;white-space:nowrap';
+    var checked = function (one) {
+      return one === STATE.role ? ' checked' : '';
     };
     var all = {
-      customer: '<button data-cbsid="CRM001-B08" type="button" data-pa="role" data-v="customer"' + pressed('customer') + ' data-testid="crm-add-role-customer">' + esc(catalogueText('Customer')) + '</button>',
-      supplier: '<button data-cbsid="CRM001-B09" type="button" data-pa="role" data-v="supplier"' + pressed('supplier') + ' data-testid="crm-add-role-supplier">' + esc(catalogueText('Supplier')) + '</button>',
-      both: '<button data-cbsid="CRM001-B10" type="button" data-pa="role" data-v="both"' + pressed('both') + ' data-testid="crm-add-role-both">' + esc(catalogueText('Both')) + '</button>'
+      customer: '<label class="rolechoice" style="' + rowStyle + '"><input data-cbsid="CRM001-B08" type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="customer"' + checked('customer') + ' data-testid="crm-add-role-customer"> ' + esc(catalogueText('Customer')) + '</label>',
+      supplier: '<label class="rolechoice" style="' + rowStyle + '"><input data-cbsid="CRM001-B09" type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="supplier"' + checked('supplier') + ' data-testid="crm-add-role-supplier"> ' + esc(catalogueText('Supplier')) + '</label>',
+      both: '<label class="rolechoice" style="' + rowStyle + '"><input data-cbsid="CRM001-B10" type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="both"' + checked('both') + ' data-testid="crm-add-role-both"> ' + esc(catalogueText('Both')) + '</label>'
     };
     return roles
       .map(function (one) {

@@ -8,7 +8,7 @@ const crm = read('cap-crm.js'), rec = read('cap-crm-record.js'), win = read('cap
 const helpers = read('helpers.js');
 assert(/function partyNameOf\(party, opt\) \{ return party \? \(\(opt && opt\.for === 'document' \? \[party\.name, party\.display_name, party\.nickname\] : \[party\.name, party\.nickname, party\.display_name\]\)\.find\(Boolean\) \|\| ''\) : ''; \}/.test(helpers), 'one name reader (helpers.js): screen form and document form');
 assert(/esc\(partyNameOf\(p\)\) \+\s*'<\/span>'/.test(crm), 'the Parties cell paints it');
-assert(/<h1 data-testid="crm-rec-name">' \+\s*esc\(partyNameOf\(p\)\)/.test(rec), 'the record header paints it');
+assert(/<h1 data-testid="crm-rec-name">' \+\s*esc\(partyNameOf\(party\)\)/.test(rec), 'the record header paints it');
 assert(/esc\(partyNameOf\(item\)\)/.test(win) && /esc\(partyNameOf\(party\)\)/.test(win), 'the Groups window paints it');
 assert(!/esc\(p\.display_name\)/.test(crm.replace(/function partyNameOf[\s\S]*?\n\}/, '')), 'no cell paints display_name by itself');
 assert(/applies to new bills/.test(read('cap-finance-terms.js')) && /applies to new bills/.test(read('cap-books-party.js')), 'the credit-days fields say it applies to new bills');

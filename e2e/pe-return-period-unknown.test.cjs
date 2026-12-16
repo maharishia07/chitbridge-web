@@ -18,7 +18,7 @@ const cut = (from, to, text) => {
   if (i < 0 || j < 0) throw new Error('block not found: ' + from);
   return t.slice(i, j);
 };
-const code = cut('const peRetKey = ', '/** read this device') + cut('/** the return for the current picks;', '/** the menu and the title say') + cut('/** true when the read was refused as 422', null, stock);
+const code = cut('const peRetKey = ', '/** read this device') + cut('/** the picks the return is asked with', '/** the menu and the title say') + cut('/** true when the read was refused as 422', null, stock);
 let failed = 0;
 const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what); if (!cond) failed++; };
 const make = (answers) => {

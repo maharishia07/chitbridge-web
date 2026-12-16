@@ -113,6 +113,8 @@ async function start(name, opts) {
       console.log(id + ' · ' + pathText + ' · ' + (ok ? 'PASS' : 'FAIL') + ' (' + saw + ')');
       if (SHOW) await page.waitForTimeout(ok ? 1400 : 2600);
     },
+    /** LEVEL 2: inside a step, say it READ a result: w.checked('closed'|'saved-read-back'|'refusal-code'|'figure-equals', '<data-cbsid or data-pop code>'). Counts only if the step passes. */
+    checked(how, ref) { rec.check(how, ref); },
     /** a path that is not testable yet - printed, never silent */
     note(id, pathText, why) { results.push({ id, path: pathText, ok: true, saw: why, note: true }); console.log(id + ' · ' + pathText + ' · NOTE (' + why + ')'); },
     /** the end: print the verdict, in show mode leave a results page open, then close and exit */

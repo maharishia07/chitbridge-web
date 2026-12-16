@@ -17,11 +17,12 @@ const cx = vm.createContext({
   bkDate: (d) => 'D' + d,
   bkDuesForeign: () => '',
   bkDuesAdvance: () => false,
+  bkDuesCustomerCredit: () => false,
   bkDuesAge: (p) => (p.buckets && p.buckets.m6_1y ? '6–12 m' : ''),
   bkDuesActs: () => '<button>Pay</button>',
   bkNeedChips: (p) => (p.needs && p.needs.bills ? '<chips>' : '')
 });
-vm.runInContext(liftFns('public/app/cap-books.js', ['bkDuesCols']) + '\nthis.bkDuesCols = bkDuesCols;', cx);
+vm.runInContext(liftFns('public/app/cap-books.js', ['bkDuesCols', 'bkDuesPartyCell', 'bkDuesDueCell', 'bkDuesOldestCell', 'bkLgDash']) + '\nthis.bkDuesCols = bkDuesCols;', cx);
 
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) bad++; };

@@ -49,7 +49,7 @@ function stand(over) {
 }
 const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from: 'igst', against: 'igst', amount_minor: 1000000 }, { from: 'igst', against: 'cgst', amount_minor: 500000 }, { from: 'cgst', against: 'cgst', amount_minor: 300000 }],
   payable_minor: { cgst_minor: 0, sgst_minor: 420000, igst_minor: 0, cess_minor: 0 }, carried_minor: { cgst_minor: 0, sgst_minor: 0, igst_minor: 250000, cess_minor: 0 }, rcm_minor: { cgst: 90000, sgst: 90000, igst: 0 },
-  cash_minor: { cgst: 90000, sgst: 510000, igst: 0 }, pay_total_minor: 600000, owed_before_payments_minor: { cgst_minor: 0, sgst_minor: 420000, igst_minor: 0, cess_minor: 0 }, owed_before_payments_total_minor: 600000, paid_before_close_minor: {}, still_to_pay_minor: { cgst_minor: 0, sgst_minor: 420000, igst_minor: 0, cess_minor: 0 }, still_to_pay_total_minor: 600000, excess_paid_minor: { cgst_minor: 0, sgst_minor: 0, igst_minor: 0, cess_minor: 0 }, ok: true, entry_id: 'e21', entry_no: 'JV/26-27/0021', posting_date: '2026-09-30', doc_date: '2026-09-30', moved: false, lines: 4, items: 0, note: null };
+  cash_minor: { cgst: 90000, sgst: 510000, igst: 0 }, pay_total_minor: 600000, owed_before_payments_minor: { cgst_minor: 0, sgst_minor: 420000, igst_minor: 0, cess_minor: 0 }, owed_before_payments_total_minor: 600000, paid_before_close_minor: {}, still_to_pay_minor: { cgst_minor: 0, sgst_minor: 420000, igst_minor: 0, cess_minor: 0 }, still_to_pay_rcm_minor: { cgst: 90000, sgst: 90000, igst: 0 }, still_to_pay_total_minor: 600000, excess_paid_minor: { cgst_minor: 0, sgst_minor: 0, igst_minor: 0, cess_minor: 0 }, ok: true, entry_id: 'e21', entry_no: 'JV/26-27/0021', posting_date: '2026-09-30', doc_date: '2026-09-30', moved: false, lines: 4, items: 0, note: null };
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -63,6 +63,7 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'period-end');   /* MAP-new-1: the press recorder, one line */
   const threw = [], offHost = [];
 
   async function open(S, hash, who, vp) {
