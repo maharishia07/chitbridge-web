@@ -27,6 +27,13 @@
     if (!listsOwn) return [];
     return (cfg.ownAccounts ? cfg.ownAccounts() : []).filter(function (one) { return one.kind === kind; }).map(function (one) { return { role: one.code, code: one.code, name: one.name, group: one.group_name || 'Other' }; });
   }
+  /** the options of a list: an item that names a group (the shop's own ledgers) is listed under "Your ledgers · <group>"; the pack's own classes and every other list stay flat, as before */
+  function groupedOptions(list, option, escapeHtml) {
+    var groups = [];
+    list.forEach(function (one) { if (one.group && groups.indexOf(one.group) < 0) groups.push(one.group); });
+    return list.filter(function (one) { return !one.group; }).map(option).join('') +
+      groups.map(function (name) { return '<optgroup label="' + escapeHtml('Your ledgers · ' + name) + '">' + list.filter(function (one) { return one.group === name; }).map(option).join('') + '</optgroup>'; }).join('');
+  }
   /** a line already in the books: who put it there and when, in the check's words; '' for any other line */
   var NOT_BANK_WORDS = 'That receipt was not recorded to the bank, so this line stays open. If it was cash you then paid into the bank, record it as cash banked.';
   function alreadyNote(item, escapeHtml) {
@@ -105,11 +112,7 @@
     /** `picked` (optional): the value shown selected; the owner still presses the button, nothing is answered by it */
     function optionsOf(list, valueOf, nameOf, picked) {
       var option = function (one) { return '<option value="' + escapeHtml(valueOf(one)) + '"' + (picked && picked === valueOf(one) ? ' selected' : '') + '>' + escapeHtml(nameOf(one)) + '</option>'; };
-      var groups = [];
-      list.forEach(function (one) { if (one.group && groups.indexOf(one.group) < 0) groups.push(one.group); });
-      /* an item that names a group (the shop's own ledgers) is listed under "Your ledgers · <group>"; the pack's own classes and every other list stay flat, as before */
-      return '<option value="">Choose</option>' + list.filter(function (one) { return !one.group; }).map(option).join('') +
-        groups.map(function (name) { return '<optgroup label="' + escapeHtml('Your ledgers · ' + name) + '">' + list.filter(function (one) { return one.group === name; }).map(option).join('') + '</optgroup>'; }).join('');
+      return '<option value="">Choose</option>' + groupedOptions(list, option, escapeHtml);
     }
     /** W-18: the pack's SUGGESTION of the tax kind for a line, from its words (the engine's one matcher, CBBankEntry.suggestTaxKind, over the pack's own bank.suggest rows); null when the engine or the pack has none. A suggestion only: it is shown selected with its reason, never answered for the owner. */
     function suggestionOf(item) {
