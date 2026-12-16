@@ -297,9 +297,6 @@ function bankKeepRead(text, name, hash, parsed) {
   const dates = parsed.lines.map((item) => item.date).sort();
   Object.assign(BANK_PAGE, { bal: '', from: parsed.from || dates[0], to: parsed.to || dates[dates.length - 1] }); bkbKeptSpan();
 }
-/** the preset / column map this account's file is read with: the page's own choice, else the one its last kept file used (bank-layout.js) */
-const bankLayoutPreset = () => (typeof blPresetFor === 'function' ? blPresetFor(BANK_PAGE, typeof BKST !== 'undefined' ? BKST.data : null, BANK_PAGE.acct) : BANK_PAGE.preset || undefined);
-const bankLayoutMapping = () => (typeof blMappingFor === 'function' ? blMappingFor(BANK_PAGE, typeof BKST !== 'undefined' ? BKST.data : null, BANK_PAGE.acct) : BANK_PAGE.mapping);
 /** a statement's text on screen: read, remembered on this device (never uploaded), then the currency and the books. `remembered` = it came back from this device, not from the file picker */
 async function bankTake(text, name, remembered) {
   const hash = await bkbHash(text);
@@ -307,9 +304,7 @@ async function bankTake(text, name, remembered) {
   const parsed = CBBankRecon.parse(text, { format: 'auto', preset: bankLayoutPreset(), mapping: bankLayoutMapping(), country: bkbCountry() }); /* BANK_PAGE.mapping: the column map's answer, for this one read (cap-bank-map.js) */
   if (!parsed || !parsed.ok) return bankRefused(parsed, text, name, remembered);
   if (!remembered) bkbSave('stmt:' + BANK_PAGE.acct, { name, text }); /* the page opens on the latest statement of this account next time; only this device keeps it */
-  const overlap = typeof bankOverlapRun === 'function' ? await bankOverlapRun(parsed, name) : { parsed, words: '' }; /* bank flow v2: a file whose lines are in an earlier statement lists only its new lines */
-  bankKeepRead(text, name, hash, parsed);
-  if (overlap.words) { BANK_PAGE.parsed = overlap.parsed; BANK_PAGE.overlapWords = overlap.words; } else BANK_PAGE.overlapWords = '';
+  bankKeepRead(text, name, hash, parsed); if (typeof bankOverlapApply === 'function') await bankOverlapApply(parsed, name); /* bank flow v2: a file whose lines are in an earlier statement lists only its new lines */
   if (!parsed.lines.length) return peBad('bk_out', tx('There are no transactions in that file.'));
   await bankCurrencyRun();
 }
@@ -796,8 +791,7 @@ function bankBandCore() {
     actions: acts,
     right: CBBankBand.rightAccount({
       skipOpening: !!bankOpeningFacts(), parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BANK_PAGE.stmtCur,
-      booksOpening_minor: bankBooksOpeningMinor(), accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement(),
-      transferHints: typeof boTransferHints === 'function' ? boTransferHints(parsed.lines, (BANK_PAGE.accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), BANK_PAGE.acct) : []
+      booksOpening_minor: bankBooksOpeningMinor(), accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement(), transferHints: typeof bankTransferHints === 'function' ? bankTransferHints(parsed) : []
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,

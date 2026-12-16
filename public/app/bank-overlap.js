@@ -14,13 +14,13 @@ function boNewOnly(lines, earlier, fpOf) {
   const have = {};
   (earlier || []).forEach((list) => {
     const mine = {};
-    (list || []).forEach((line) => { const fp = fpOf(line); mine[fp] = (mine[fp] || 0) + 1; });
+    (list || []).forEach((line) => { const fp = fpOf(line); mine[fp] = (mine[fp] || 0) + 1; }); /* sum-ok: a count of lines, no money */
     Object.keys(mine).forEach((fp) => { have[fp] = Math.max(have[fp] || 0, mine[fp]); });
   });
   let dropped = 0;
   const kept = (lines || []).filter((line) => {
     const fp = fpOf(line);
-    if (have[fp] > 0) { have[fp] -= 1; dropped += 1; return false; }
+    if (have[fp] > 0) { have[fp] -= 1; dropped += 1; return false; } /* sum-ok: counts of lines, no money */
     return true;
   });
   return { lines: kept, dropped, kept: kept.length };
@@ -85,4 +85,12 @@ async function bankOverlapRun(parsed, name) {
     quiet: bkQuiet
   });
 }
+/** after the file is read onto the page: the page lists only the NEW lines and says how many were already in an earlier statement (BANK_PAGE.parsedRaw keeps the whole parse) */
+async function bankOverlapApply(parsed, name) {
+  const done = await bankOverlapRun(parsed, name);
+  BANK_PAGE.overlapWords = done.words;
+  if (done.words) BANK_PAGE.parsed = done.parsed;
+}
+/** the band's transfer hint for the lines on the page: this page's accounts with the last four digits the device holds for each */
+const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (BANK_PAGE.accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), BANK_PAGE.acct);
 if (typeof module !== 'undefined') module.exports = { boNewOnly, boEarlierFiles, boWords, boApply, boTransferHints };

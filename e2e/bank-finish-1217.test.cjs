@@ -57,7 +57,7 @@ ok('overlap: two earlier files that both hold the same coffee count it once');
 const files = [{ name: 'a.csv', account_id: 'x', period_from: '2026-10-01', period_to: '2026-11-10', added_at: '2026-11-11' }, { name: 'b.csv', account_id: 'x', period_from: '2026-11-01', period_to: '2026-11-30', added_at: '2026-12-01' }, { name: 'c.csv', account_id: 'y', period_from: '2026-11-01', period_to: '2026-11-30', added_at: '2026-11-01' }];
 assert.deepStrictEqual(O.boEarlierFiles(files, 'x', { name: 'b.csv', from: '2026-11-01', to: '2026-11-30' }).map((f) => f.name), ['a.csv']);
 ok('overlap: only this account files that cross the period and were added before this one count as earlier');
-assert.ok(/bankOverlapRun\(parsed, name\)/.test(src('cap-bank.js')));
+assert.ok(/bankOverlapApply\(parsed, name\)/.test(src('cap-bank.js')));
 ok('overlap: bankTake asks for the new lines only after the file is read');
 
 /* 3 · links */

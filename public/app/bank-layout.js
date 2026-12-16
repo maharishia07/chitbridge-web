@@ -36,4 +36,7 @@ function blMappingFor(page, data, code) {
   if (page && page.preset) return undefined;
   return (blStoredFor(data, code) || {}).columns || undefined;
 }
+/** the preset / column map the Bank page reads THIS account's file with (the page's own choice, else the remembered one) */
+const bankLayoutPreset = () => blPresetFor(BANK_PAGE, typeof BKST !== 'undefined' ? BKST.data : null, BANK_PAGE.acct);
+const bankLayoutMapping = () => blMappingFor(BANK_PAGE, typeof BKST !== 'undefined' ? BKST.data : null, BANK_PAGE.acct);
 if (typeof module !== 'undefined') module.exports = { blLayoutOf, blStoredFor, blPresetFor, blMappingFor };
