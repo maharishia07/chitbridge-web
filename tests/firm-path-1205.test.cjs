@@ -20,7 +20,7 @@ async function strip() {
   const section = { querySelector: (sel) => (sel === '#bp_waiting' ? host : null) };
   const answers = {};
   const win = {
-    esc, tx: (s) => s, CBBooksGrantAsks: { refusal: (f) => f, answerText: { netApprove: { title: 'Accept?' }, netDecline: { title: 'Refuse?' } } }, CBPracticeKit: { practiceState: { data: { clients: [] } } }, CB_API: 'http://api',
+    esc, tx: (s) => s, CBBooksGrantAsks: { refusal: (f) => f, answerBody: (t) => t.body, answerText: { netApprove: { title: 'Accept?' }, netDecline: { title: 'Refuse?' } } }, CBPracticeKit: { practiceState: { data: { clients: [] } } }, CB_API: 'http://api',
     localStorage: { getItem: () => JSON.stringify({ token: 't' }) },
     fetch: (url, init) => { calls.push((init && init.method) + ' ' + url); const a = answers[url] || { status: 200, body: {} }; return Promise.resolve({ ok: a.status < 300, status: a.status, json: () => Promise.resolve(a.body) }); }
   };
