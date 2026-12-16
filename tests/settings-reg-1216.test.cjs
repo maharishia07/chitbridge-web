@@ -41,4 +41,16 @@ const forSeat = (person) => new Function('Object', fn(shell, 'manifestFor') + ';
 ok(forSeat({ owner: true }) === 'acd' && forSeat(null) === 'acd', 'an owner or a visitor sees no not-ready entry (a host page with a ready sub-view stays)');
 ok(forSeat({ owner: false }) === 'abcd', 'a firm or admin seat keeps them');
 ok(/S\.manifest = manifestFor\(/.test(shell), 'the shell reads the manifest only through manifestFor');
+/* Athi 16 Dec ABN-HOME: the tax number has ONE home, Country setup (api: the answer's tax_id_registers; PATCH profile refuses a differing gstn) */
+const taxSrc = src('app/cap-country-tax.js');
+const body = (kept, edit) => new Function('CSU', fn(taxSrc, 'csuKeepsNumber') + fn(taxSrc, 'csuTaxBody') + '; return csuTaxBody;')({ p: { tax_id_registers: kept } })(edit);
+const au = { registered: false, number: '51824753556', scheme: 'regular' };
+ok(body(false, au).number === '51824753556' && body(false, Object.assign({}, au, { registered: null })).registered === null, 'a business-number pack (tax_id_registers false) sends the number whether or not registered, and never forces the answer');
+ok(body(true, au).number === null && body(true, Object.assign({}, au, { registered: true })).number === '51824753556', 'a registration-number pack keeps the old rule: number only when registered');
+ok(/if \(!e\.registered && !csuKeepsNumber\(\)\) return '';/.test(fn(taxSrc, 'csuTaxNumberInput')), 'the box shows for a business-number pack whether or not registered');
+const shopSrc = src('app/cap-shop.js');
+ok(!/id="pf_gstn"/.test(shopSrc) && !/\['pf_gstn'/.test(shopSrc), 'Your business has no tax-number input and SHOP_FIELDS never sends gstn (pf_gstn is gone)');
+const taxHome = (word, number) => new Function('esc', 'tx', fn(shopSrc, 'taxHomeHTML') + '; return taxHomeHTML;')((x) => String(x), (x) => x)(word, number, 'pf-tax-id', 'ACC002-I04');
+ok(/<b>51824753556<\/b>/.test(taxHome('ABN', '51824753556')) && /Change in Country setup/.test(taxHome('ABN', '')) && /href="\/settings\.html#\/country"/.test(taxHome('ABN', '')), 'the number is shown read-only with the way to Country setup');
+ok(/type === 'identity' && row\.tag === 'gstin' \? taxHomeHTML\(/.test(shopSrc), 'the identity vault tax row is the same read-only text');
 console.log(ran + ' checks passed');

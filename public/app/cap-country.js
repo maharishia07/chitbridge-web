@@ -573,7 +573,7 @@ function csuSet(field, typed) {
   CSU.src[CSU_SOURCE_KEY[field]] = tx('you chose');
   var row = CSU_ROW_OF[field] || field;
   /* R49: a number the checker refuses keeps the row OPEN with the reason on it; any other change to the row re-reads the held number */
-  if (row === 'tax') CSU.taxErr = (CSU.edit.registered && CSU.edit.number ? csuTaxIdWhy(CSU.edit.country, CSU.edit.number) : '') || (CSU.edit.registered ? csuRegisteredOnWhy(CSU.edit.registeredOn) : '');
+  if (row === 'tax') CSU.taxErr = csuTaxWhy(CSU.edit);
   if (field === 'country') CSU.taxErr = '';
   csuSettleRow(row);
   CSU.touched = true; /* W24: something moved since the read */

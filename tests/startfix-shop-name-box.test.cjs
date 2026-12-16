@@ -17,5 +17,5 @@ const pair = vm.runInContext("SHOP_FIELDS.filter(function (p) { return p[0] === 
 ok(pair && pair[1] === 'display_name', 'Save sends the box as display_name (the same field Print setup writes)');
 nodes.pf_shopname = { value: 'Walk A Coffee Supplies' }; nodes.pf_gstn = { value: '12345679016' };
 const body = vm.runInContext('profFieldsBody(SHOP_FIELDS)', sb);
-ok(body.display_name === 'Walk A Coffee Supplies' && body.gstn === '12345679016', 'the body carries the name and the ABN together');
+ok(body.display_name === 'Walk A Coffee Supplies' && body.gstn === undefined, 'the body carries the name and NEVER the tax number (ABN-HOME: Country setup is its one writer)');
 console.log(n + ' passed');
