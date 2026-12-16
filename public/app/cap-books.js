@@ -357,6 +357,10 @@ function bkToMinor(v, c) {
 function bkMinorText(minor, c) {
   return CBUiMoney.minorText(minor, c);
 }
+/** MSC: an amount as PLAIN decimal text ("." mark, no symbol, no grouping) for a CSV cell or a search string: string arithmetic in CBUiMoney, never a divide and toFixed */
+function bkPlainMinor(minor, c) {
+  return CBUiMoney.minorText(minor, c, { mark: "." });
+}
 function bkMoneyClamp(el) {
   return CBUiMoney.clamp(el);
 }
@@ -2092,9 +2096,8 @@ function bkDvCsvRow(entry, currency, decimalText) {
 }
 /** the shown rows as a CSV — client-side, one line per row; a cell that starts like a formula is quoted as text */
 function bkDvCsv(list, currency) {
-  var scale = Math.pow(10, bkDec(currency)),
-    amountText = function (m) {
-      return (Number(m || 0) / scale).toFixed(bkDec(currency));
+  var amountText = function (m) {
+      return bkPlainMinor(m, currency);
     };
   var cell = bkCsvCell;
   var rows = [['date', 'no', 'kind', 'party', 'ref', 'how', 'counter', 'by', 'made_by', 'currency', 'dr', 'cr', 'gist']]; /* H-h2-008/009: who made the entry and the money's currency ride every line */
@@ -2124,16 +2127,15 @@ function bkDvDownload(rows) {
 }
 /** what the search looks in: the entry, its bill, its party (by name AND by number — "P0007"), its lines, and its amounts the way they are read */
 function bkDvText(entry, currency) {
-  var total = dayBookTotal(entry) || 0,
-    scale = Math.pow(10, bkDec(currency));
+  var total = dayBookTotal(entry) || 0;
   return [entry.entry_no, entry.source && entry.source.ref, entry.narration, bkDvParty(entry), dayBookKind(entry)]
     .concat(
       (entry.lines || []).map(function (item) {
         return [item.name, item.party_name, bkPartyLabel(item.party_id, item.party_name)].join(' ');
       }),
-      [(total / scale).toFixed(bkDec(currency)), String(Math.floor(total / scale)), bkMoney(total, currency)], /* sum-ok: the entry's ONE stored total written as search text (major units), not a figure shown or added */
+      [bkPlainMinor(total, currency), bkPlainMinor(total, currency).split(".")[0], bkMoney(total, currency)], /* sum-ok: the entry's ONE stored total written as search text (major units), not a figure shown or added */
       bkDvGist(entry).map(function (part) {
-        return (part.amt / scale).toFixed(bkDec(currency));
+        return bkPlainMinor(part.amt, currency);
       })
     )
     .join(' ');
@@ -3486,7 +3488,7 @@ function bkLgSearchText(line, currency) {
     source.how,
     source.counter,
     source.by,
-    (Number(line.dr_minor || line.cr_minor || 0) / Math.pow(10, bkDec(currency))).toFixed(bkDec(currency))
+    bkPlainMinor(line.dr_minor || line.cr_minor || 0, currency)
   ].join(' ');
 }
 /** the ledger's sorts, OLDEST first by default: a ledger reads down with its running balance, and the Date header's ▲ (aria-sort ascending) is then true; ▼ reverses it (W15-87) */
@@ -3623,9 +3625,8 @@ function bkLgHead() {
 }
 /* the open ledger's lines as CSV text, amounts in whole currency units */
 function bkLgCsv(rows, currency) {
-  var unitSize = Math.pow(10, bkDec(currency)),
-    wholeUnits = function (minor) {
-      return (Number(minor || 0) / unitSize).toFixed(bkDec(currency));
+  var wholeUnits = function (minor) {
+      return bkPlainMinor(minor, currency);
     };
   var cell = bkCsvCell; /* the one CSV cell writer (formula guard, quoting) */
   var out = [['date', 'details', 'party', 'entry_no', 'dr', 'cr', 'balance', 'balance_side']];
@@ -5336,7 +5337,7 @@ function bkDuesSearchText(p, c) {
       p.party_no,
       p.name,
       bkPartyLabel(p.party_id, p.name),
-      p.balance_minor ? (Math.abs(p.balance_minor) / Math.pow(10, bkDec(c))).toFixed(bkDec(c)) : ''
+      p.balance_minor ? bkPlainMinor(Math.abs(p.balance_minor), c) : ''
     ].join(' ');
 }
 /** the Dues list's sorts: party no · name · total due · oldest due · needs */
