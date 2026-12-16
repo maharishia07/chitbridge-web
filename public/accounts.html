@@ -334,6 +334,7 @@ function lgNamesToggle(force) {
   const names = typeof force === 'boolean' ? (document.body.classList.toggle('lg-names', force), force) : document.body.classList.toggle('lg-names');
   $('toggleNav').setAttribute('aria-expanded', String(names));
   $('toggleNav').setAttribute('aria-label', names ? 'Collapse sidebar' : 'Expand sidebar');
+  $('toggleNav').title = names ? 'Collapse sidebar' : 'Expand sidebar';
 }
 /* ONE frame at every width (Round U): between 761 and 1100 px the sidebar is the icon rail, so the list's tool row has the room it needs and fits one line; the toggle still opens it */
 const railMq = window.matchMedia('(min-width:761px) and (max-width:1100px)');
