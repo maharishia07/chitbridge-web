@@ -296,12 +296,15 @@ function fpEmptyWords() {
   if (FP.unnamed > 0) return { title: tx('No supplier is named'), sub: bkMoney(FP.unnamed, FP.cur) + ' ' + fpUnnamedWords() + '.' };
   return { title: tx('You owe no supplier'), sub: FP.books > 0 ? bkDuesWords('supplier', FP.books, FP.cur) + '.' : '' };
 }
+/** the Payables head: the title and the chips the server's figures make (To pay · held · not named · supplier credit); no chips until the read is ready */
 function fpHead() {
-  var chips = [];
-  if (FP.state === 'ready' && FP.total != null) chips.push({ tid: 'fp-total', text: tx('To pay') + ' ' + bkMoney(FP.total, FP.cur) });
-  if (FP.state === 'ready' && FP.heldMinor > 0) chips.push({ tid: 'fp-held', text: tx('Held in dispute, not in To pay') + ' ' + bkMoney(FP.heldMinor, FP.cur) });
-  if (FP.state === 'ready' && FP.unnamed > 0) chips.push({ tid: 'fp-unnamed', text: bkMoney(FP.unnamed, FP.cur) + ' ' + fpUnnamedWords() });
-  if (FP.state === 'ready' && FP.books > 0) chips.push({ tid: 'fp-credit', text: bkDuesWords('supplier', FP.books, FP.cur) });
+  var ready = FP.state === 'ready';
+  var chips = [
+    [FP.total != null, 'fp-total', function () { return tx('To pay') + ' ' + bkMoney(FP.total, FP.cur); }],
+    [FP.heldMinor > 0, 'fp-held', function () { return tx('Held in dispute, not in To pay') + ' ' + bkMoney(FP.heldMinor, FP.cur); }],
+    [FP.unnamed > 0, 'fp-unnamed', function () { return bkMoney(FP.unnamed, FP.cur) + ' ' + fpUnnamedWords(); }],
+    [FP.books > 0, 'fp-credit', function () { return bkDuesWords('supplier', FP.books, FP.cur); }]
+  ].filter(function (chip) { return ready && chip[0]; }).map(function (chip) { return { tid: chip[1], text: chip[2]() }; });
   return { title: tx('Payables'), chips: chips };
 }
 /** the parties the list shows, a row's id and test id, and the list's state */
