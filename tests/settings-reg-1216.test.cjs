@@ -34,7 +34,6 @@ ok(!/bill/.test(hint([{ key: 'f', declares_firm: true }], 'f')), 'a declared fir
 ok(/\$\{esc\(regShopHint\(\)\)\}/.test(reg), 'the form paints the hint through regShopHint');
 const choices = src('app/register-country.js');
 ok(/form\.country = regFirstCountry\(\);/.test(choices) && !/form\.country = '';\s*\n\s*form\.choicesErr/.test(choices), 'the suggested country (a real signal) is picked when the list arrives');
-ok(/solo: isNew/.test(src('settings.html')) && /avatar: isNew \? \{ noDoor: true \}/.test(src('settings.html')), 'registration asks for no side rail and no header Sign in');
-ok(/if \(sk\.solo\) side\.style\.display = 'none'/.test(src('app/page-frame.js')), 'the frame honours solo');
+ok(/avatar: isNew \? \{ noDoor: true \}/.test(src('settings.html')) && /if \(isNew\) \{\s*document\.getElementById\('side'\)\.style\.display = 'none'/.test(src('settings.html')), 'registration draws no side rail and no header Sign in');
 ok(/el\.innerHTML = o\.noDoor \? ''/.test(src('app/avatar.js')), 'the avatar honours noDoor');
 console.log(ran + ' checks passed');

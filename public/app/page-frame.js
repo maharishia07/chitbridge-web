@@ -15,7 +15,7 @@
  * by CBOnePerson.who) is simply used: the page reads FRAME.token and never asks for a code.
  *
  *   CBFrame.mount({ app: 'kyb', surface: 'kyb', work: <element the page draws in> }) → { token, session, shell }
- *   skeleton: { name, icon, sections, active, onSection, solo? } (solo: a one-screen page, no side rail) draws the standard sidebar + main pane around the page (link /app/page-skeleton.css).
+ *   skeleton: { name, icon, sections, active, onSection } draws the standard sidebar + main pane around the page (link /app/page-skeleton.css).
  *   kural: a route of app/kurals.json draws the foldable footer band (load /app/kural.js); left out, no band.
  *   screen code: load /app/screen-id.js and the header carries this screen's name · code (CBScreenId; the section on show, SCREEN-ID).
  *   Load first: /engine/screen.js · (/app/edition.js: the person's edition, AX1) · /app/avatar.js · /engine/signin.js · /app/signin-ui.js · /app/one-person.js · /app/accounts-shell.js · /app/rail-bell.js · /app/shell.js
@@ -223,7 +223,6 @@
     doc.body.insertBefore(app, doc.body.firstChild);
     var side = app.querySelector('#side'),
       node = app.querySelector('#toggleNav');
-    if (sk.solo) side.style.display = 'none'; /* SET-REG-27: a page of ONE screen (registration) draws no side rail */
     function fit(collapsed) {
       side.classList.toggle('collapsed', collapsed);
       node.setAttribute('aria-expanded', String(!collapsed));
