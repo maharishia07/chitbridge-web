@@ -422,9 +422,9 @@
     node.textContent = CSS;
     (doc.head || doc.documentElement).appendChild(node);
   }
+  var FONTS_HREF = '/fonts/cb-fonts.css';
   /* SHELL-ONE: the type SYSTEM.md §2 names (Bricolage Grotesque · IBM Plex Sans · IBM Plex Mono · Source Serif 4) is SELF-HOSTED: ONE sheet, /fonts/cb-fonts.css (OFL), no third-party call.
      A page links it in its head (so the first paint has it); the frame adds it only when the page forgot (guard: tests/font-faces-guard.test.cjs). */
-  var FONTS_HREF = '/fonts/cb-fonts.css';
   function addFonts(options) {
     if (!doc || !doc.head || (options && options.fonts === false)) return;
     var hasFontLink = [].some.call(doc.querySelectorAll('link[rel="stylesheet"]'), function (nestedLink) {
@@ -787,7 +787,7 @@
   }
   /* NAV-MAP 8: a tile that needs THIS shop's id and has none is greyed with its sentence (show the action, say why) - never a link to a blank page */
   function greyedTileHTML(entry, iconHTML, signedIn) {
-    var unfinished = entry.ready === false; /* READY-GREY (Athi 21 Nov): the manifest's `ready` — the same grey tile, a different sentence */
+    var unfinished = !readyAt(entry, {}); /* READY-GREY (Athi 21 Nov): the manifest's `ready` — the same grey tile, a different sentence */
     return (
       '<div class="cbsh-box off" aria-disabled="true"' +
       (unfinished ? ' data-cbsid="HOM001-B01" data-ready="no"' : '') +
@@ -825,8 +825,8 @@
   }
   /* AT-02 / FW-01: readiness is per ADDRESS. A not-ready host page can carry a ready sub-view: the entry's `ready_for` lists the query pieces that are ready (network.html?open=<client>&view=… is the client's books, which work). ONE reader, for the cover and for the grey links. */
   function readyAt(entry, where) {
-    if (!entry || entry.ready !== false) return true;
-    return (entry.ready_for || []).some(function (piece) { return String(where.search || '').indexOf(piece) >= 0; });
+    if (!entry || entry.ready !== false || (entry.ready_firm === true && !!root.CBPractice && root.CBPractice.isFirm())) return true; /* row 16 (walk 16 Dec): `ready_firm` = ready for a PRACTICE seat (People: adding works), the same reader for the tile and the link */
+    return (entry.ready_for || []).some(function (piece) { return (String(where.search || '') + String(where.hash || '')).indexOf(piece) >= 0; }); /* row 11: a #door of the page (network.html#add) is an address too */
   }
   /* READY-HINT (Athi, 25 Nov, replaces the page-wide cover): EVERY page and tab opens. A thing that is not ready is marked AT ITS OWN ELEMENT with one small hint
      ("Being finished"), through THIS one control; the element stays visible and pressable, nothing else on the page is blocked, and a half-built action says so itself. */
@@ -1071,7 +1071,7 @@
       }
       var b = h.business || {},
         lics = h.licences || [],
-        w = worstOf(lics),
+        worstLicence = worstOf(lics),
         tr = h.trade_ready || {},
         checks = tr.checks || [];
       var biz =
@@ -1083,7 +1083,7 @@
         (b.phone ? '<div class="cbsh-ln mono">' + esc(b.phone) + '</div>' : '');
       var rows = lics
         .map(function (item) {
-          var isW = w && item === w,
+          var isW = worstLicence && item === worstLicence,
             btn = '';
           if (isW && item.renew_url)
             btn =
@@ -1110,7 +1110,7 @@
           );
         })
         .join('');
-      var why = w && w.note ? '<span class="why ' + w.band + '">' + esc(w.note) + '</span>' : '';
+      var why = worstLicence && worstLicence.note ? '<span class="why ' + worstLicence.band + '">' + esc(worstLicence.note) + '</span>' : '';
       var got = checks.filter(function (item) {
         return item && item.done;
       }).length;
@@ -1199,15 +1199,15 @@
       return bid ? text.replace('{bridge_id}', encodeURIComponent(bid)) : text.split('?')[0];
     }
     /* one tile of the home grid: a link to the entry's page with its glyph, name, "not ready" hint and short line (a greyed tile when the shop id is not known yet) */
-    function card(e) {
-      if (String(e.route || '').indexOf('{bridge_id}') >= 0 && !shopIdOf()) return greyedTileHTML(e, glyph(e.icon), !!person);
+    function card(entry) {
+      if (String(entry.route || '').indexOf('{bridge_id}') >= 0 && !shopIdOf()) return greyedTileHTML(entry, glyph(entry.icon), !!person);
       return (
-        '<a class="cbsh-box" data-cbsid="HOM001-B01" href="' + esc(routeOf(e)) + '" data-testid="shell-card-' + esc(e.id) + '" data-id="' + esc(e.id) + '">' +
-        '<span class="arw" aria-hidden="true">›</span><span class="g" aria-hidden="true">' + glyph(e.icon) + '</span><h4>' + entryName(e) + '</h4>' +
-        (e.ready === false ? readyHintHTML(e.id, false, e) : '') +
-        (e.what ? '<p class="what" title="' + esc(T(e.what)) + '">' + esc(T(e.what)) + '</p>' : '') +
+        '<a class="cbsh-box" data-cbsid="HOM001-B01" href="' + esc(routeOf(entry)) + '" data-testid="shell-card-' + esc(entry.id) + '" data-id="' + esc(entry.id) + '">' +
+        '<span class="arw" aria-hidden="true">›</span><span class="g" aria-hidden="true">' + glyph(entry.icon) + '</span><h4>' + entryName(entry) + '</h4>' +
+        (!readyAt(entry, {}) ? readyHintHTML(entry.id, false, entry) : '') +
+        (entry.what ? '<p class="what" title="' + esc(T(entry.what)) + '">' + esc(T(entry.what)) + '</p>' : '') +
         '<span class="facts" data-testid="shell-facts-' +
-        esc(e.id) +
+        esc(entry.id) +
         '"></span></a>'
       );
     }
