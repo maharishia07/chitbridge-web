@@ -90,5 +90,11 @@
     select.onchange = show;
     show();
   }
-  root.CBEmployeesCopy = { watchLevel: watchLevel, watchKey: watchKey, signInName: signInName, nameWithCopy: nameWithCopy, peopleCount: peopleCount, wireCopy: wireCopy };
+  /** row 16 (walk 16 Dec): a code that was NOT delivered (the e-mail failed, or none on file) is said in the warning colour, never the green of a good word: the one tone wherever the delivery sentence shows */
+  function codeTone(reply) { return reply && (reply.delivery === 'failed' || reply.delivery === 'none') ? 'error' : ''; }
+  function sayDelivery(el, sentence, reply) {
+    el.textContent = sentence;
+    if (codeTone(reply)) el.setAttribute('data-tone', 'error'); else el.removeAttribute('data-tone');
+  }
+  root.CBEmployeesCopy = { sayDelivery: sayDelivery, codeTone: codeTone, watchLevel: watchLevel, watchKey: watchKey, signInName: signInName, nameWithCopy: nameWithCopy, peopleCount: peopleCount, wireCopy: wireCopy };
 })(typeof window !== 'undefined' ? window : this);
