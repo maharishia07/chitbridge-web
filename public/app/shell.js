@@ -710,6 +710,27 @@
     });
   }
 
+  /** the Trade-ready column's body: each check ticked or not, and "Finish" while one is open (the header's trade_ready answer) */
+  function tradeChecksHTML(checks, tr) {
+    var got = checks.filter(function (item) {
+      return item && item.done;
+    }).length;
+    return (
+      '<div class="cbsh-checks">' +
+      checks
+        .map(function (item) {
+          return (
+            '<div class="cbsh-chk ' + (item.done ? 'y' : 'n') + '" data-testid="shell-check"><span class="m" aria-hidden="true">' + (item.done ? '✓' : '') + '</span>' + esc(item.label) + '</div>'
+          );
+        })
+        .join('') +
+      '</div>' +
+      (checks.length && got < checks.length
+        ? '<a class="cbsh-btn" data-cbsid="CMP010-B01"' + shellMount('CMP010') + ' data-testid="shell-finish" href="' + esc(tr.fix_url || '/know-your-business.html') + '">' + esc(W.finish) + '</a>'
+        : '')
+    );
+  }
+
   /* Home's "Needs you" strip: only the cards whose state is needs_you, each a door; hidden when none (every tile stays below it). Returns the state. */
   var needsByCard = {};
   function noteNeeds(card, state, routeOf) {
@@ -1111,28 +1132,7 @@
         })
         .join('');
       var why = w && w.note ? '<span class="why ' + w.band + '">' + esc(w.note) + '</span>' : '';
-      var got = checks.filter(function (item) {
-        return item && item.done;
-      }).length;
-      var chk =
-        '<div class="cbsh-checks">' +
-        checks
-          .map(function (item) {
-            return (
-              '<div class="cbsh-chk ' +
-              (item.done ? 'y' : 'n') +
-              '" data-testid="shell-check"><span class="m" aria-hidden="true">' +
-              (item.done ? '✓' : '') +
-              '</span>' +
-              esc(item.label) +
-              '</div>'
-            );
-          })
-          .join('') +
-        '</div>' +
-        (checks.length && got < checks.length
-          ? '<a class="cbsh-btn" data-cbsid="CMP010-B01"' + shellMount('CMP010') + ' data-testid="shell-finish" href="' + esc(tr.fix_url || '/know-your-business.html') + '">' + esc(W.finish) + '</a>'
-          : '');
+      var chk = tradeChecksHTML(checks, tr);
       sheet.innerHTML =
         shellChip('POP115', CHIP_CORNER) + '<div class="cbsh-sin" data-testid="shell-sheet-full">' + col(W.business, biz) + col(W.licences, rows, why) + col(W.trade, chk) + '</div>';
     }
