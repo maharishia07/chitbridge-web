@@ -1,0 +1,81 @@
+'use strict';
+// @type: unit
+/**
+ * bank-hub-wiring.test.cjs - bank flow slice 1 (16 Dec 2026), items C, D and E: the hub card and the account tabs are drawn from the months the page already holds, and the three old files carry only their one-line calls.
+ *
+ * OWNS      the proof that (1) a card shows the account's name, the chart's OWN figure block (not a second balance), ONE next sentence with its button, and a strip chip for each month that has a state (4 months: 2 signed, 1 no statement, 1 kept = 4 chips),
+ *           (2) the Statements tab lists the kept files newest first with Read and Download, and an amber row (with Add it) for the month with no statement, and offers no Undo (slice 2), (3) the Months tab says what each month owes and opens the reader to sign off only where a statement is kept,
+ *           (4) cap-bank-statements.js draws the cards and the page through the new files, the Add box is the new one, a 409 ALREADY_IN_BOX says "Already in your books", and accounts.html loads the four new files.
+ * HAND FIGURES  made-up account Everyday (code 1100): months Jul and Aug signed, Sep no statement, Oct kept; two kept files (Jul to Aug, Oct).
+ * CALLED BY ci.yml (the unit checks): node e2e/bank-hub-wiring.test.cjs
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ */
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const app = (name) => path.join(__dirname, '..', 'public', 'app', name);
+let ran = 0;
+const ok = (name) => console.log('ok  ' + name) || ran++;
+const account = { account_id: 'a1', code: '1100', name: 'Everyday' };
+const files = [
+  { id: 'f-oct', account_id: 'a1', name: 'oct.csv', period_from: '2026-10-01', period_to: '2026-10-31', by_name: 'Anna', overlaps: false },
+  { id: 'f-jul', account_id: 'a1', name: 'jul-aug.csv', period_from: '2026-07-01', period_to: '2026-08-31', by_name: 'Anna', overlaps: false }
+];
+const states = { '2026-07': 'signed', '2026-08': 'signed', '2026-09': 'missing', '2026-10': 'open' };
+const data = { accounts: [account], files, months: Object.keys(states), older: 0 };
+const painted = [];
+const pushed = [];
+const ctx = vm.createContext({
+  console, String, Number, Object, Array, Math, RegExp, JSON,
+  tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]),
+  bkhE: String, bkstE: String, bkDate: String, bkQuiet() {}, bkstFileBy: (file) => file.by_name,
+  bkhMonthLong: (month) => 'Month ' + month, bkstMonth: (month) => month.slice(5), bkstAccountName: (one) => one.name,
+  bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true,
+  bkcHeroHtml: (d) => '<HERO ' + d.accounts[0].account_id + '>', bkhReopenHtml: () => '',
+  bkhAccountByCode: (code) => (code === '1100' ? account : null), bkhCellOf: (one, month) => ({ missing: states[month] === 'missing' }),
+  BKST: { data, open: false }, bankStmtPaint: () => painted.push(1),
+  history: { pushState: (s, t, hash) => pushed.push(hash), replaceState() {} }, location: { hash: '' }, window: { addEventListener() {} }
+});
+['bank-hub-next.js', 'bank-hub-card.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
+const run = (code) => vm.runInContext(code, ctx);
+
+const card = run('bankHubCardsHtml(BKST.data)');
+assert.ok(card.includes('data-testid="bank-hub-card-a1"') && card.includes('Everyday'));
+assert.ok(card.includes('<HERO a1>'), 'the figure is the chart\'s own block, no second balance');
+assert.ok(card.includes('>Add the Month 2026-09 statement<'), 'ONE next sentence: the month with no statement');
+assert.strictEqual((card.match(/data-testid="bank-hub-go-/g) || []).length, 1, 'ONE next button');
+assert.strictEqual((card.match(/data-testid="bank-hub-chip-/g) || []).length, 4, 'a chip for each month that has a state');
+assert.ok(card.includes('<small>No statement</small>') && card.includes('<small>Signed</small>') && card.includes('<small>Statement</small>'));
+ok('the card: name, the chart\'s own figure, one next action, a strip of 4 months in words');
+
+run("bankHubShow('1100', 'statements', '')");
+assert.deepStrictEqual(pushed, ['#bank-acct/1100/statements']);
+assert.strictEqual(painted.length, 1);
+const stmts = run('bankHubPageHtml()');
+assert.ok(stmts.indexOf('bank-hub-file-f-oct') > 0 && stmts.indexOf('bank-hub-file-f-oct') < stmts.indexOf('bank-hub-file-f-jul'), 'newest file first');
+assert.ok(stmts.indexOf('bank-hub-gap-2026-09') > stmts.indexOf('bank-hub-file-f-oct') && stmts.indexOf('bank-hub-gap-2026-09') < stmts.indexOf('bank-hub-file-f-jul'), 'the gap sits between the two files by its month');
+assert.ok(stmts.includes('class="bht-row gap"') && stmts.includes('No statement for Month 2026-09') && stmts.includes('>Add it<'));
+assert.strictEqual((stmts.match(/>Download</g) || []).length, 2);
+assert.ok(!/Undo/.test(stmts), 'Undo is slice 2 (no reverse route yet)');
+assert.ok(stmts.includes('data-testid="bank-hub-tab-months"') && stmts.includes('data-testid="bank-hub-tab-needs"') && stmts.includes('id="bks_out"'));
+ok('the Statements tab: two files newest first with Read and Download, an amber row for September, no Undo');
+
+run("bankHubShow('1100', 'months', '2026-10')");
+const months = run('bankHubPageHtml()');
+assert.strictEqual((months.match(/data-testid="bank-hub-month-2026/g) || []).length, 4);
+assert.ok(months.includes('>Open and sign off<') && !months.includes('bank-hub-month-open-2026-09'), 'a month with no statement offers no Open');
+assert.strictEqual((months.match(/>Open</g) || []).length, 2, 'the two signed months say Open');
+ok('the Months tab: four months, sign off only where a statement is kept');
+
+run("bankHubShow('1100', 'needs', '')");
+assert.ok(run('bankHubPageHtml()').includes('bank-hub-lines-open'));
+assert.ok(!run('bankHubPageHtml()').includes('(0)'), 'no count is shown that was not counted');
+ok('the line tabs open the newest kept statement in the existing reader, with no invented count');
+
+const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+const home = read('public/app/cap-bank-statements.js'), add = read('public/app/cap-bank-statements-add.js'), html = read('public/accounts.html');
+assert.ok(home.includes('bankHubCardsHtml(BKST.data)') && home.includes('bankHubPageHtml()'));
+assert.ok(home.split('\n').length < 500, 'the 500-line file stays under its line');
+assert.ok(add.includes('bankHubAddHtml()') && add.includes("'ALREADY_IN_BOX'") && add.includes('Already in your books'));
+['bank-hub-next', 'bank-hub-card', 'bank-hub-add', 'bank-hub-tabs'].forEach((name) => assert.ok(html.includes('/app/' + name + '.js'), name + ' is loaded by accounts.html'));
+assert.ok(html.includes('/app/bank-hub.css'));
+ok('the three old files carry only their one-line calls; accounts.html loads the four new files and the css');
+console.log(ran + ' checks passed');

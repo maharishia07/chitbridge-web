@@ -243,7 +243,7 @@ function bkstBodyHtml(open) {
 /** the home's page: the bar, the figure (cap-bank-chart.js), the sign-off line with the statement's figure and (when the box is ready) the lines owed, the chart, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(open, ready) {
   return (
-    '<div class="bks-bar">' + bkstBarInner(open, ready) + '</div>' + (ready && BKST.data && BKST.data.accounts.length ? bkcHeroHtml(BKST.data) : '') + (ready && BKST.data && BKH.known ? bkstBalanceHtml() : '') +
+    '<div class="bks-bar">' + bkstBarInner(open, ready) + '</div>' + (ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '') + (ready && BKST.data && BKH.known ? bkstBalanceHtml() : '') +
     (ready ? bkstBodyHtml(open) : '')
   );
 }
@@ -267,6 +267,7 @@ function bankStmtPaint() {
     return;
   }
   bankHomeClass();
+  if (typeof bankHubPageHtml === 'function' && bankHubPageHtml()) { host.style.display = ''; host.innerHTML = bankHubPageHtml(); return; } /* bank flow slice 1: an account's page (bank-hub-tabs.js) */
   const hasFiles = !!(BKST.data && (BKST.fileTotal || BKST.data.older)),
     open = BKST.open === null ? !hasFiles : BKST.open; /* open on a bare page; folded once there is a grid to read */
   host.style.display = '';

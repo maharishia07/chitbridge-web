@@ -9,6 +9,7 @@
 'use strict';
 /* ── Add statement ── */
 function bkstAddHtml() {
+  if (typeof bankHubAddHtml === 'function') return bankHubAddHtml(); /* bank flow slice 1: the one box, the account found from the file (bank-hub-add.js) */
   const banks = bkstBanks();
   return (
     '<div class="bks-add" data-testid="bank-stmts-add">' +
@@ -61,6 +62,8 @@ async function bkstChecked(text, code) {
 function bkstKeptSay(kept) {
   return '<div class="pe-' + (kept && kept.overlaps && kept.overlaps.length ? 'warn' : 'ok') + '" data-testid="bank-stmts-kept-say" role="status">' + bkstE((kept && kept.words) || tx('Kept.')) + '</div>';
 }
+/** the api said this exact file is already kept for the account (409 ALREADY_IN_BOX) */
+const bkstAlready = (failure) => !!failure && Number(failure.status) === 409 && String((failure.data || {}).code || failure.code || '') === 'ALREADY_IN_BOX';
 /** keep the checked statement on our server, read the box again and say what the server said */
 async function bkstKeep(out, code, file, text, checked) {
   const period = checked.period,
@@ -75,7 +78,8 @@ async function bkstKeep(out, code, file, text, checked) {
     const slot = bkstEl(out);
     if (slot) slot.innerHTML = bkstKeptSay(kept);
   } catch (failure) {
-    peBad(out, failure, tx('The statement could not be kept'));
+    if (bkstAlready(failure)) peOk(out, bkstE(tx('Already in your books'))); /* the api's 409 ALREADY_IN_BOX: the same file is kept for this account */
+    else peBad(out, failure, tx('The statement could not be kept'));
   } finally {
     BKST.busy = false;
   }

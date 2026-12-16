@@ -1,0 +1,44 @@
+/* app/bank-hub-card.js — the Bank hub: one CARD per bank account (name · what the books hold · ONE next action · month strip), and the press that opens an account's tab (bank flow slice 1, item D)
+ * OWNS      bankHubCardsHtml (the cards; replaces the old figure block of cap-bank-chart.js, the chart stays the one chart below) · bhcRows (an account's months as the page already knows them) · bankHubOpen (a card's press → the account page at a tab)
+ * CALLED BY cap-bank-statements.js bkstHomeHtml (one call, where bkcHeroHtml was); bank-hub-tabs.js; tests e2e/bank-hub-next.test.cjs (the words), e2e/bank-hub-wiring.test.cjs (the wiring)
+ * ACC-459 (FROZEN, Athi 6 Dec): ONE figure and ONE chart. Kept: the figure inside the card IS cap-bank-chart.js's own figure block (bkcHeroHtml, filled by the same ledger read: no second balance), the chart below is unchanged. Added: words and a strip, never a grid.
+ * ⭐ NO NEW READ, NO NEW SUM: the months' states are bankHomeStateOf (the api's cells and the sign-off log); "N lines need you" appears only when the device counted them for this account (bkcToAnswer), never a stale figure.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (reads only)
+ */
+'use strict';
+const bhcE = (text) => (typeof bkhE === 'function' ? bkhE(text) : String(text));
+/** an account's months as bhnStrip / bhnNext read them: [{ month, state, lapsed }] */
+const bhcRows = (data, account) => data.months.map((month) => ({ month, state: bankHomeStateOf(data, account, month), lapsed: bankHomeLapsed(data, account, month) }));
+/** the lines the device counted to answer for this account (bkcToAnswer is per month: at most one month holds the count) */
+const bhcToAnswer = (data, account) => data.months.reduce((sum, month) => sum + bkcToAnswer(account, month), 0); /* sum-ok: a count of lines, not money */
+/** the kept files of this account the page holds, or older ones the box says exist */
+const bhcFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */
+/** the words and tab of an account's ONE next action */
+function bhcNextOf(data, account) {
+  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcToAnswer(data, account), mayAdd: bankHomeMayAdd(), monthName: bkhMonthLong, say: tx, fill: txf });
+}
+/** one card */
+function bhcCardHtml(data, account) {
+  const id = bhcE(account.account_id), next = bhcNextOf(data, account), strip = bhnStrip(bhcRows(data, account), tx);
+  const chips = strip.filter((chip) => chip.kind).map((chip) => '<button data-cbsid="BKS014-B81" type="button" class="bhc-chip k-' + chip.kind + '" data-testid="bank-hub-chip-' + id + '-' + chip.month + '" title="' + bhcE(bkhMonthLong(chip.month) + ': ' + chip.words) + '" onclick="bankHubOpen(\'' + bhcE(account.code) + '\',\'months\',\'' + chip.month + '\')"><b>' + bhcE(bkstMonth(chip.month)) + '</b><small>' + bhcE(chip.words) + '</small></button>').join('');
+  return '<div class="bhc" data-testid="bank-hub-card-' + id + '"><div class="bhc-head"><b>' + bhcE(bkstAccountName(account)) + '</b>' + bkcHeroHtml({ accounts: [account] }) + '</div>' +
+    '<div class="bhc-next"><span data-testid="bank-hub-next-' + id + '">' + bhcE(next.words) + '</span>' + (next.done ? '' : '<button data-cbsid="BKS014-B80" type="button" class="bhc-go" data-testid="bank-hub-go-' + id + '" onclick="bankHubOpen(\'' + bhcE(account.code) + '\',\'' + next.tab + '\',\'' + bhcE(next.month) + '\')">' + bhcE(next.tab === 'add' ? tx('Add a statement') : tx('Open')) + '</button>') + '</div>' +
+    (chips ? '<div class="bhc-strip" data-testid="bank-hub-strip-' + id + '">' + chips + '</div>' : '') + '</div>';
+}
+/** the cards of every bank account the box lists */
+const bankHubCardsHtml = (data) => data.accounts.map((account) => bhcCardHtml(data, account)).join('');
+/** a press on a card: 'add' opens the one Add a statement box; any other tab opens the account's page at that tab (and month) */
+function bankHubOpen(code, tab, month) {
+  if (tab === 'add') {
+    BKST.open = true;
+    bankStmtPaint();
+    const box = document.querySelector('[data-testid="bank-hub-add"]');
+    if (box && box.scrollIntoView) box.scrollIntoView({ block: 'center' });
+    return;
+  }
+  bankHubShow(code, tab, month);
+}
+if (typeof module !== 'undefined') module.exports = { bhcRows };

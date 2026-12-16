@@ -1,0 +1,100 @@
+/* app/bank-hub-tabs.js — one bank account's page: the tabs Statements · Guessed · Needs you · All lines · Months (bank flow slice 1, item E)
+ * OWNS      BANK_HUB (the place: account, tab, month) · bankHubShow / bankHubBack (open and leave the page; "← Bank" keeps the place) · bankHubPageHtml (the page) · bhtStatementsHtml (history, gaps in amber, Read, Download) · bhtMonthsHtml (sign-off state per month, Re-open with a reason) · bhtLinesHtml (the line tabs)
+ * CALLED BY cap-bank-statements.js bankStmtPaint (one line: a page open on an account is drawn instead of the home); bank-hub-card.js bankHubOpen; tests e2e/bank-hub-next.test.cjs, e2e/bank-hub-wiring.test.cjs
+ * FLOW      BKST.data (GET /bank/statement-files: the files and the month cells) + BANK_HOME.signed (GET /bank/log: the sign-offs) ──▶ words here. Sign-off and Re-open are the EXISTING doors (the reader's Sign off with its difference rule, bankHomeReopen with a reason, the api's 409 in its own words); a file is read or downloaded by the existing presses.
+ * ⭐ READS ONLY: a gap is the api's missing cell, signed is the log's; nothing is summed or compared here. The line tabs open the account's newest kept statement in the existing reader (bankStmtReadFile), whose line list is the one place lines are answered; counts on those tabs are left out until a line projection is on the page (a stale count is never shown).
+ * NOT YET   Undo this statement (slice 2: needs the entry-to-line link and a reverse route), Download the reconciliation (slice 2).
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (reads; the sign-off itself stays in the reader)
+ */
+'use strict';
+const BANK_HUB = { acct: null, tab: 'statements', month: '' };
+const BHT_TABS = [['statements', 'Statements'], ['guessed', 'Guessed'], ['needs', 'Needs you'], ['all', 'All lines'], ['months', 'Months']];
+/** open an account's page at a tab (and a month), with a browser history entry of its own */
+function bankHubShow(code, tab, month) {
+  BANK_HUB.acct = String(code);
+  BANK_HUB.tab = BHT_TABS.some((one) => one[0] === tab) ? tab : 'statements';
+  BANK_HUB.month = month || '';
+  try {
+    history.pushState({ bh: 1 }, '', '#bank-acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + BANK_HUB.tab);
+  } catch (failure) {
+    bkQuiet('bank-hub-history', failure);
+  }
+  bankStmtPaint();
+}
+/** a press on a tab of the page already open */
+function bankHubTab(tab) {
+  bankHubShow(BANK_HUB.acct, tab, '');
+}
+/** "← Bank": the page is left and the hub is drawn again (the place stays: the box is not read again) */
+function bankHubBack() {
+  BANK_HUB.acct = null;
+  try {
+    if (/^#bank-acct\//.test(location.hash)) history.replaceState(null, '', '#bank');
+  } catch (failure) {
+    bkQuiet('bank-hub-history', failure);
+  }
+  bankStmtPaint();
+}
+/** the browser's Back and Forward over the page's own addresses */
+function bankHubRoute() {
+  const route = /^#bank-acct\/([^/]+)\/([a-z]+)$/.exec(location.hash || '');
+  if (route && bkhAccountByCode(decodeURIComponent(route[1]))) {
+    BANK_HUB.acct = decodeURIComponent(route[1]);
+    BANK_HUB.tab = route[2];
+    return bankStmtPaint();
+  }
+  if (BANK_HUB.acct && !/^#bank\//.test(location.hash || '')) bankHubBack();
+}
+window.addEventListener('popstate', bankHubRoute);
+/** the account the page is open on, or null when it is not on the box's list (then the hub is drawn) */
+const bhtAccount = () => (BANK_HUB.acct && BKST.data ? bkhAccountByCode(BANK_HUB.acct) : null);
+/** the tabs: the one the card named as next carries the word "next"; counts only where they are known */
+function bhtTabsHtml(account) {
+  const next = bhcNextOf(BKST.data, account).tab, owed = bhcToAnswer(BKST.data, account);
+  return '<div class="bht-tabs" role="tablist">' + BHT_TABS.map((one) => {
+    const on = BANK_HUB.tab === one[0], count = one[0] === 'needs' && owed ? ' (' + owed + ')' : '';
+    return '<button data-cbsid="BKS014-B83" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="bank-hub-tab-' + one[0] + '" onclick="bankHubTab(\'' + one[0] + '\')">' + (next === one[0] || (next === 'add' && one[0] === 'statements') ? '<i>' + bkstE(tx('next')) + '</i>' : '') + bkstE(tx(one[1]) + count) + '</button>';
+  }).join('') + '</div>';
+}
+/** Statements: every kept file, newest first, and where a month has no statement an amber row with its "Add it" */
+function bhtStatementsHtml(account) {
+  const data = BKST.data, files = data.files.filter((file) => file.account_id === account.account_id).map((file) => ({ at: String(file.period_to), file }));
+  const gaps = bhcRows(data, account).filter((row) => bhnKind(row) === 'none').map((row) => ({ at: row.month + '-99', gap: row.month }));
+  const rows = files.concat(gaps).sort((a, b) => b.at.localeCompare(a.at)).map((row) => {
+    if (row.gap) return '<div class="bht-row gap" data-testid="bank-hub-gap-' + row.gap + '"><span class="grow">' + bkstE(txf('No statement for {m}', { m: bkhMonthLong(row.gap) })) + '</span>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B84" type="button" class="bks-btn" data-testid="bank-hub-gap-add-' + row.gap + '" onclick="bankHubOpen(\'' + bkstE(account.code) + '\',\'add\',\'\')">' + bkstE(tx('Add it')) + '</button>' : '') + '</div>';
+    const file = row.file, id = bkstE(file.id);
+    return '<div class="bht-row" data-testid="bank-hub-file-' + id + '"><span class="grow"><b>' + bkstE(bkDate(file.period_from) + ' – ' + bkDate(file.period_to)) + '</b><br><small>' + bkstE(file.name + ' · ' + bkstFileBy(file)) + (file.overlaps ? ' · ' + bkstE(tx('crosses another statement')) : '') + '</small></span>' +
+      '<button data-cbsid="BKS014-B42" type="button" class="bks-btn" data-testid="bank-hub-read-' + id + '" data-file="' + id + '" onclick="bankStmtRead(this)">' + bkstE(tx('Read')) + '</button>' +
+      '<button data-cbsid="BKS014-B43" type="button" class="bks-btn" data-testid="bank-hub-download-' + id + '" data-file="' + id + '" onclick="bankStmtDownload(this)">' + bkstE(tx('Download')) + '</button></div>';
+  }).join('');
+  return rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet. Use "Add a statement" on the Bank page.')) + '</div>';
+}
+/** the newest kept file of the account (the box lists newest first), or null */
+const bhtNewestFile = (account) => BKST.data.files.filter((file) => file.account_id === account.account_id)[0] || null;
+/** Guessed, Needs you, All lines: the lines live in the reader of a kept statement; one press opens the newest */
+function bhtLinesHtml(account) {
+  const file = bhtNewestFile(account), say = { guessed: 'Guessed lines wait for your Yes.', needs: 'Lines we could not guess wait for you.', all: 'Every line and its answer.' }[BANK_HUB.tab];
+  if (!file) return '<div class="pe-note">' + bkstE(tx('Add a statement to see its lines.')) + '</div>';
+  return '<div class="pe-note" data-testid="bank-hub-lines-say">' + bkstE(tx(say)) + '</div><button data-cbsid="BKS014-B85" type="button" class="bks-btn" data-testid="bank-hub-lines-open" data-file="' + bkstE(file.id) + '" onclick="bankStmtRead(this)">' + bkstE(txf('Open {f}', { f: file.name })) + '</button>';
+}
+/** one month of the Months tab: its state in words, Open (the reader, where the sign-off is made with its difference rule) and Re-open (with a reason) */
+function bhtMonthRow(account, row) {
+  const kind = bhnKind(row), words = { signed: 'Signed', statement: 'Not signed', none: 'No statement', check: 'Books changed after signing' }[kind];
+  if (!words) return '';
+  const cell = bkhCellOf(account, row.month), mine = BANK_HUB.month === row.month;
+  const open = cell && !cell.missing ? '<button data-cbsid="BKS014-B86" type="button" class="bks-btn" data-testid="bank-hub-month-open-' + row.month + '" onclick="bankHomeOpen(bkhAccountByCode(\'' + bkstE(account.code) + '\'),\'' + row.month + '\')">' + bkstE(kind === 'signed' ? tx('Open') : tx('Open and sign off')) + '</button>' : '';
+  return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow"><b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
+}
+/** Months: one row per month with what is owed on it */
+const bhtMonthsHtml = (account) => bhcRows(BKST.data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
+/** the page: ← Bank, the account's name, the tabs, the open tab, and the slot every message of the existing doors is said in */
+function bankHubPageHtml() {
+  const account = bhtAccount();
+  if (!account) return '';
+  const body = BANK_HUB.tab === 'statements' ? bhtStatementsHtml(account) : BANK_HUB.tab === 'months' ? bhtMonthsHtml(account) : bhtLinesHtml(account);
+  return '<nav class="bkh-trail" data-testid="bank-hub-trail"><button data-cbsid="BKS014-B82" type="button" class="bks-btn bkh-back" data-testid="bank-hub-back" onclick="bankHubBack()">← ' + bkstE(tx('Bank')) + '</button></nav><h3>' + bkstE(bkstAccountName(account)) + '</h3>' +
+    bhtTabsHtml(account) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div><div data-testid="bank-hub-tab-body">' + body + '</div>';
+}
