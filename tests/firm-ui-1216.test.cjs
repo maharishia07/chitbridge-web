@@ -87,7 +87,7 @@ const MUTANTS = [
   ['row 14 hint kept', 'member', "$('bg_out').textContent = ''; /*", '/*'],
   ['row 16 shell tag back', 'shell', 'entry.ready_firm === true && ', 'false && '],
   ['row 16 green failure', 'copy', "reply.delivery === 'failed' || ", ''],
-  ['row 11 hash ignored', 'shell', "String(where.hash || '')", "''"],
+  ['row 11 hash ignored', 'shell', " + String(where.hash || '')).indexOf(piece)", " + '').indexOf(piece)"],
   ['row 9 words back', 'practice', "'Add your first client'", "'No clients yet'"],
   ['row 19 unstyled again', 'modal', '#modalhost .mfoot button{min-height', '#modalhost .mfootX button{min-height']
 ];
