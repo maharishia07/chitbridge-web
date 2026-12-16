@@ -203,7 +203,7 @@
         columns: [
           { key: 'status', label: sayText('Status'), prio: 1, keep: true, w: 44, sort: 'status', html: true, cell: function (row) { var icon = labKit.statusIcon({ status: row.status, name: sayText(STATUS[row.status]) }); return extra.wrapStatus ? extra.wrapStatus(row, icon) : icon; } },
           { key: 'date', label: sayText('Date'), prio: 2, w: 112, sort: 'date', cell: function (row) { return root.CBBankPreview.dateText(row.date); } },
-          { key: 'payee', label: sayText('Payee or note'), prio: 3, w: 380, html: true, cell: function (row) { return '<span class="bl-pay" data-testid="bank-payee">' + root.esc(row.narration) + '</span>'; } },
+          { key: 'payee', label: sayText('Payee or note'), prio: 3, w: 380, html: true, cell: function (row) { return '<span class="bl-pay" data-cbsid="CMP069-D01" data-testid="bank-payee">' + root.esc(row.narration) + '</span>'; } },
           { key: 'out', label: sayText('Out'), prio: 4, keep: true, num: true, w: 140, sort: 'amount', html: true, cell: amountCell(true) },
           { key: 'in', label: sayText('In'), prio: 4, keep: true, num: true, w: 140, html: true, cell: amountCell(false) }
         ].concat(extra.columns || []),
@@ -225,8 +225,16 @@
   function scrollPanelIntoView(host) {
     setTimeout(function () {
       var panel = host && host.querySelector ? host.querySelector('.cbl-next:not([hidden])') : null; /* a test's stand-in host has no DOM */
-      if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
+      var question = invoiceQuestionOf(panel), list = question && question.closest ? question.closest('.cbl-list') : null;
+      if (list) list.scrollTop += question.getBoundingClientRect().top - list.getBoundingClientRect().top; /* only the question of which invoice, only the list moves (a phone's list is a sliver under the band), never the page */
+      else if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
     }, 60);
+  }
+  /** the words "Which invoice did they pay?" of an open panel, or null when this line asks something else */
+  function invoiceQuestionOf(panel) {
+    var pick = panel && panel.querySelector ? panel.querySelector('[data-testid="bd-invoice-pick"]') : null,
+      ask = pick && pick.previousElementSibling;
+    return ask && ask.className.indexOf('bd-ask') >= 0 ? ask : null;
   }
   /** a press on a line (the list opens its answers) brings the answers into view */
   function keepOpenPanelInView(host) {

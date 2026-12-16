@@ -41,7 +41,7 @@ function bkshLockRepaint() {
   const slot = bkbEl('bk_bandslot');
   if (slot) slot.innerHTML = bankFinish();
   if (typeof bkshTodo === 'function') bkshTodo();
-  if (BKB.lines) BKB.lines.refresh();
+  if (BANK_PAGE.lines) BANK_PAGE.lines.refresh();
   if (BKSH.ui && bkshEl('bks_lines')) bkshPaint();
 }
 /** "Post in October instead" (on) or take it back (off) */

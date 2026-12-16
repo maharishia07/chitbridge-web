@@ -190,7 +190,7 @@ async function regSecondCall(path, method, body) {
 /** the second-contact step's html: ONE optional mobile box. No code is sent (Athi 10 Dec: phone optional, no SMS, none wired): Save keeps the number as a contact, Not now goes on to Home */
 function regSecondHtml(state) {
   if (state.second && state.second.phase === 'lock') return regLockHtml(state);
-  const box = ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number (optional)'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20 });
+  const box = ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number (optional)'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20, value: state.mobile || '' });
   const said = tx('Add a mobile number so we can reach you. It is for contact only, not for signing in, until text messages are offered. Sign in with your e-mail or User ID.');
   return '<div data-testid="reg-second" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' + box +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
@@ -201,6 +201,7 @@ function regSecondHtml(state) {
 async function regSecondGo(state) {
   if (state.second && state.second.phase === 'lock') return regLockGo(state);
   const typed = String(val('r_mobile') || '').trim();
+  state.mobile = typed; /* W3-01: a refusal repaints the step from the state, so the number stays as typed */
   state.err = typed ? '' : tx('Type your mobile number, with the country code.');
   if (!typed) return renderRegister();
   state.busy = true;
@@ -251,7 +252,9 @@ function regFormWhy(shop, name, email) {
 /** OWNER-LOCK L1: the lock step's html — two PIN boxes, Set PIN and Skip side by side in the same button class (skipping changes nothing else). The api route is POST /api/session/pin (a lock, never a sign-in) */
 function regLockHtml(state) {
   const pinBox = function (boxId, boxTestid, label) { return ui.field({ mount: 'SCR053-U07', kind: 'password', id: boxId, testid: boxTestid, label: tx(label), autocomplete: 'off', inputmode: 'numeric', maxlength: 6 }); };
-  const said = tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with Google or the code we e-mail you. You can skip this and add it later in Settings.');
+  const said = REG_LIVE.indexOf('google') >= 0 /* the sign-in window's own live-provider list */
+    ? tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with Google or the code we e-mail you. You can skip this and add it later in Settings.')
+    : tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with the code we e-mail you. You can skip this and add it later in Settings.');
   return '<div data-testid="reg-lock" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' +
     pinBox('r_lockpin', 'reg-lock-pin', 'Lock PIN (6 digits)') + pinBox('r_lockpin2', 'reg-lock-pin2', 'Type it again') +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +

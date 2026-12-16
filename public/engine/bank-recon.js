@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.148.0 · bank-recon · sha256 61eb4e665afb604ed9a229770b219becd4421ee0da5e5022c93f795a1d4304ee — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.149.0 · bank-recon · sha256 f9f06284ef59f628fcaa0ec6a6428d9628b18ea447a2876ef4892b0fdfb2bfe5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -19,7 +19,7 @@
    * no journal line is edited. (3) COMPUTE ONCE — amounts are read as written, in minor units (integers), never re-derived; a suggestion's
    * entry is composed by posting.post (the existing events, no new posting rule), so Dr = Cr to the minor unit by that engine's own check.
    *
-   *   parse(text, { format?, preset?, mapping?, bank? })  → { ok, account?, from?, to?, opening_minor?, closing_minor?, lines, warnings }
+   *   parse(text, { format?, preset?, mapping?, bank? })  → { ok, account?, from?, to?, opening_minor?, closing_minor?, credit_total_minor?, debit_total_minor?, lines, warnings }
    *   match(stmtLines, ledgerLines, { window_days? })      → { matched, unmatched_stmt, unmatched_ledger, ambiguous }
    *   suggest(stmtLine, { parties?, receipts?, rules?, bank? }) → { event, confidence, why, … }   a PROPOSAL
    *   brs({ asOf, bookBalance_minor, bankBalance_minor, unmatched_ledger, unmatched_stmt })     → the Bank Reconciliation Statement
@@ -382,6 +382,7 @@
     if (ref) line.ref = ref;
     if (chequeNo) line.cheque_no = chequeNo;
     csvBalance_(cellOf, row, no, cols, ctx, line, warnings);
+    if (amounts.blank) line[line.balance_minor == null ? 'amount_missing' : 'amount_blank'] = true; /* both cells empty: missing when no balance is printed, else the running balance decides (settleBlank_) */
     line.row = no;
     return line;
   }
@@ -408,7 +409,7 @@
       var debitAmount = amountOf_(ctx, cellOf(row, 'debit')),
         creditAmount = amountOf_(ctx, cellOf(row, 'credit'));
       if (!debitAmount || !creditAmount) return null;
-      return { debit: debitAmount.minor, credit: creditAmount.minor };
+      return { debit: debitAmount.minor, credit: creditAmount.minor, blank: !!(debitAmount.empty && creditAmount.empty) };
     }
     var amount = amountOf_(ctx, cellOf(row, 'amount')),
       mark = cellOf(row, 'drcr');
@@ -455,17 +456,19 @@
     }
     return lines;
   }
+  /** does this cell hold an amount that can be read (not blank, not words)? */
+  function holdsAmount_(ctx, cellText) {
+    var amount = amountOf_(ctx, cellText);
+    return !!amount && !amount.empty;
+  }
   /** does one sample row fit a headerless layout: a date in the date cell, an amount in the amount cell, a description that is NOT itself an amount or a date, and an amount in the balance cell when the layout has one (so an unsigned Date, Debit, Credit, Balance file is never read as signed money) */
   function fitsHeaderless_(sample, layout, ctx) {
     var cell = function (field) {
       return sample[layout.map[field]];
     };
-    var amount = amountOf_(ctx, cell('amount')),
-      note = String(cell('narration') == null ? '' : cell('narration')).trim(),
-      noteAmount = amountOf_(ctx, note),
-      balance = layout.map.balance == null ? { empty: false } : amountOf_(ctx, cell('balance'));
-    var noteReadsAsData = !note || dateOf_(note) || (noteAmount && !noteAmount.empty);
-    return !!dateOf_(cell('date')) && !!amount && !amount.empty && !noteReadsAsData && !!balance && !balance.empty;
+    var note = String(cell('narration') == null ? '' : cell('narration')).trim(),
+      noteReadsAsData = !note || dateOf_(note) || holdsAmount_(ctx, note);
+    return !!dateOf_(cell('date')) && holdsAmount_(ctx, cell('amount')) && !noteReadsAsData && (layout.map.balance == null || holdsAmount_(ctx, cell('balance')));
   }
   /** FIN-115: the pack's preset that reads a file with NO header row, by column position (preset.headerless = { count, map: { field: index } }): the one asked for, else the one whose column count the first row has and whose date and amount cells read as a date and an amount; null when none fits */
   function headerlessPick_(rows, options, ctx) {
@@ -523,7 +526,7 @@
   /* ═══ parse ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
   /**
    * ⭐ parse(text, { format?: 'csv' | 'json' | 'auto', preset?: <a bank the pack knows>, mapping?, header?, account?, pack? })
-   *   → { ok, account, from, to, opening_minor?, closing_minor?, lines: [statement line + row], warnings: [text] }
+   *   → { ok, account, from, to, opening_minor?, closing_minor?, credit_total_minor?, debit_total_minor?, totals_missing? (money in and out over the kept lines, present when a currency is known; totals_missing [{ row, why, balance_moved_minor? (how far the balance moved on a line with no amount: to be confirmed by a person, never filled in) }] names what they leave out, so they are the whole statement only when it is empty), lines: [statement line + row], warnings: [text] }
    * `text` is the file's text (JSON may also be handed already parsed). Lines come out oldest first. A bad row is skipped WITH a
    * warning naming its row; a balance that does not follow from the line before is a warning naming the line. Never throws.
    */
@@ -541,7 +544,7 @@
       list.push('the statement was listed newest first — read oldest first');
     }
     var opening = checkRunningBalance_(lines, res.opening_minor, list, ctx);
-    return statementOut_(res, lines, list, opening);
+    return statementOut_(res, lines, list, opening, ctx.cur);
   }
   /** the statement's text (or an already parsed JSON document) read in its format → { ok: true, lines, warnings, … } or a refusal; never throws */
   function readStatement_(text, options, ctx) {
@@ -581,6 +584,19 @@
     }
     return bankJson_().parse(data, ctx);
   }
+  /** the words a bank prints on a row that only states the balance the statement starts from */
+  var OPENING_WORDS = /^\W*(?:opening|open\W*bal|b\W?f\b|brought\s+forward|balance\s+(?:b\W?f\b|brought|forward))/i;
+  /**
+   * a line whose two amount cells were empty beside a printed balance (amount_blank, taken off here). Nothing moved, a known nothing: the balance is the one before it, or it is the first line and its words say it states the opening.
+   * Else the amount is missing (amount_missing, named in totals_missing), never 0 and never filled in: `balance_moved_minor` carries how far the balance moved, for a person to confirm (Athi, 14 Dec 2026: ask and confirm)
+   */
+  function settleBlank_(line, before, isFirst) {
+    if (!line.amount_blank) return;
+    delete line.amount_blank;
+    if (before == null ? isFirst && OPENING_WORDS.test(line.narration || '') : before === line.balance_minor) return;
+    line.amount_missing = true;
+    if (before != null) line.balance_moved_minor = line.balance_minor - before;
+  }
   /** the running-balance check: each line's stated balance must follow the one before (prev + credit − debit); a break is a warning naming the line. Returns the opening balance — as given, else worked back from the first line's balance */
   function checkRunningBalance_(lines, openingGiven, list, ctx) {
     var prev = openingGiven != null ? openingGiven : null,
@@ -590,8 +606,9 @@
         prev = null;
         return;
       }
+      settleBlank_(item, prev, index === 0);
       if (prev == null) {
-        if (index === 0 && opening == null) opening = item.balance_minor - item.credit_minor + item.debit_minor;
+        if (index === 0 && opening == null && !item.amount_missing) opening = item.balance_minor - item.credit_minor + item.debit_minor;
       } else {
         var want = prev + item.credit_minor - item.debit_minor;
         if (want !== item.balance_minor)
@@ -626,19 +643,48 @@
       })
       .filter(Boolean);
   }
-  /** the parse result: the lines with the statement's account, its first and last day, and its opening and closing balance when known */
-  function statementOut_(res, lines, list, opening) {
-    var out = { ok: true, account: res.account || null, lines: lines, warnings: list, skipped: skippedOf_(list) };
-    if (lines.length) {
-      out.from = lines[0].date;
-      out.to = lines[lines.length - 1].date;
-      out.from = lines.reduce(function (total, item) {
-        return item.date < total ? item.date : total;
-      }, lines[0].date);
-      out.to = lines.reduce(function (total, item) {
-        return item.date > total ? item.date : total;
-      }, lines[0].date);
+  /** the statement's money in and out → { credit_total_minor, debit_total_minor, totals_missing }: every kept line added by money.sumMinor in the statement's own currency (ctx.cur); totals_missing names every row the two totals leave out: a row no reader could take, and a kept line whose amount the file never gave. {} plus a warning when no currency is known, no default is invented */
+  function totalsOf_(lines, currency, warnings) {
+    var moneyModule = money_();
+    if (!currency || !moneyModule || !moneyModule.sumMinor) {
+      warnings.push('the statement has no currency, so its money in and out totals are not worked out');
+      return {};
     }
+    var sideTotal = function (field) {
+      return moneyModule.sumMinor(lines, currency, function (item) {
+        return item[field];
+      });
+    };
+    try {
+      return { credit_total_minor: sideTotal('credit_minor'), debit_total_minor: sideTotal('debit_minor'), totals_missing: skippedOf_(warnings).concat(withoutAmount_(lines)) };
+    } catch (refused) {
+      warnings.push('the statement\'s money in and out totals could not be worked out: ' + refused.message);
+      return {};
+    }
+  }
+  /** the kept lines whose amount the file never gave (the reader marks them amount_missing) → [{ row, why, balance_moved_minor? }]: a missing amount is named, never counted as zero (Athi, 14 Dec 2026) */
+  function withoutAmount_(lines) {
+    return lines
+      .filter(function (item) {
+        return item.amount_missing;
+      })
+      .map(function (item) {
+        return Object.assign({ row: item.row, why: 'no amount on this line' }, item.balance_moved_minor == null ? {} : { balance_moved_minor: item.balance_moved_minor });
+      });
+  }
+  /** the first and last day the lines fall on ({} for no lines): the earliest and latest date, whatever order the file listed them in */
+  function spanOf_(lines) {
+    if (!lines.length) return {};
+    var days = lines.map(function (item) {
+      return item.date;
+    });
+    return { from: days.reduce(function (first, day) { return day < first ? day : first; }), to: days.reduce(function (last, day) { return day > last ? day : last; }) };
+  }
+  /** the parse result: the lines with the statement's account, its first and last day, and its opening and closing balance when known */
+  function statementOut_(res, lines, list, opening, currency) {
+    var out = { ok: true, account: res.account || null, lines: lines, warnings: list, skipped: skippedOf_(list) };
+    Object.assign(out, totalsOf_(lines, currency, list));
+    Object.assign(out, spanOf_(lines));
     if (opening != null) out.opening_minor = opening;
     var last = lines.length ? lines[lines.length - 1] : null;
     if (res.opening_worked_minor != null) out.opening_worked_minor = res.opening_worked_minor;

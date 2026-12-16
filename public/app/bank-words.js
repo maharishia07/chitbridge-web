@@ -24,10 +24,10 @@
     afterUpdate: 'This starts after an update'
   };
   /** the sentence of that name, through tx() when the page has it (the English is the key) */
-  function say(name) {
+  function sentenceOf(name) {
     var sentence = WORDS[name];
     return typeof root.tx === 'function' ? root.tx(sentence) : sentence;
   }
-  root.CBBankWords = { say: say, W: WORDS };
+  root.CBBankWords = { say: sentenceOf, W: WORDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWords;
 })(typeof window !== 'undefined' ? window : globalThis);

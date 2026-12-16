@@ -41,6 +41,24 @@
  */
 function testMenuTree(cases, last) {
   var lastRun = last || {};
+  var filed = testMenuGroups(cases),
+    byGroup = filed.byGroup,
+    order = filed.order,
+    count = filed.count;
+
+  var groups = testMenuRows(byGroup, order, lastRun);
+
+  var doors = groups.reduce(function (sum, item) {
+    return sum + item.doors.length;
+  }, 0);
+  var total = groups.reduce(function (t, item) {
+    return t + item.total;
+  }, 0);
+  return { groups: groups, offMenu: count, total: total, doors: doors };
+}
+
+/** the cases filed under their menu group and door (first-seen order), and how many sit on no menu */
+function testMenuGroups(cases) {
   var byGroup = {},
     order = [],
     count = 0;
@@ -64,51 +82,7 @@ function testMenuTree(cases, last) {
     }
     groupEntry.doors[door].cases.push(item);
   });
-
-  /**
-   * ⭐ WHAT A BRANCH HAS ACTUALLY BEEN RUN FOR, and the three numbers are deliberately separate:
-   *   run    a result exists — ⚠️ NOT that it passed. [[the board's standing distinction]]
-   *   bad    the latest result is a fail or a blocked
-   *   gen    the case was SWEPT from the menu and carries no expectation a person decided on
-   * ⚠️ `gen` is what stops a door of green ticks reading as proof. A generated pass says the control did
-   * something; nobody has yet written what it should do.
-   */
-  function evidence(list) {
-    var e = { total: list.length, run: 0, bad: 0, gen: 0 };
-    list.forEach(function (item) {
-      var l = lastRun[item.case_key];
-      if (l) e.run++;
-      if (l && (l.status === 'fail' || l.status === 'blocked')) e.bad++;
-      if (item.generated) e.gen++;
-    });
-    return e;
-  }
-
-  var groups = order.map(function (item) {
-    var groupEntry = byGroup[item];
-    var nestedDoors = groupEntry.order.map(function (entry) {
-      var D = groupEntry.doors[entry];
-      var e = evidence(D.cases);
-      /* ⭐ sorted by key so a tester walking a door twice walks it in the same order both times */
-      D.cases.sort(function (first, second) {
-        return (first.case_key || '') < (second.case_key || '') ? -1 : 1;
-      });
-      return { name: D.name, cases: D.cases, total: e.total, run: e.run, bad: e.bad, gen: e.gen };
-    });
-    var flat = nestedDoors.reduce(function (sum, entry) {
-      return sum.concat(entry.cases);
-    }, []);
-    var groupEvidence = evidence(flat);
-    return { name: groupEntry.name, doors: nestedDoors, total: groupEvidence.total, run: groupEvidence.run, bad: groupEvidence.bad, gen: groupEvidence.gen };
-  });
-
-  var doors = groups.reduce(function (sum, item) {
-    return sum + item.doors.length;
-  }, 0);
-  var total = groups.reduce(function (t, item) {
-    return t + item.total;
-  }, 0);
-  return { groups: groups, offMenu: count, total: total, doors: doors };
+  return { byGroup: byGroup, order: order, count: count };
 }
 
 /**
@@ -124,3 +98,42 @@ var TEST_MENU_RETIRED_NOTE =
   'without anybody adding it — and one that is removed stops being swept, which retires its case at the ' +
   'next load. Retired is not deleted: the case and every result recorded against it stay on the record. ' +
   '⚠ A load carrying less than 90% of what the board already holds retires nothing and says so.';
+
+/**
+ * ⭐ WHAT A BRANCH HAS ACTUALLY BEEN RUN FOR, and the three numbers are deliberately separate:
+ *   run    a result exists — ⚠️ NOT that it passed. [[the board's standing distinction]]
+ *   bad    the latest result is a fail or a blocked
+ *   gen    the case was SWEPT from the menu and carries no expectation a person decided on
+ * ⚠️ `gen` is what stops a door of green ticks reading as proof. A generated pass says the control did
+ * something; nobody has yet written what it should do.
+ */
+function testMenuEvidence(list, lastRun) {
+  var e = { total: list.length, run: 0, bad: 0, gen: 0 };
+  list.forEach(function (item) {
+    var l = lastRun[item.case_key];
+    if (l) e.run++;
+    if (l && (l.status === 'fail' || l.status === 'blocked')) e.bad++;
+    if (item.generated) e.gen++;
+  });
+  return e;
+}
+/** one row per menu group with its doors and the run / bad / generated counts of each */
+function testMenuRows(byGroup, order, lastRun) {
+  return order.map(function (item) {
+    var groupEntry = byGroup[item];
+    var nestedDoors = groupEntry.order.map(function (entry) {
+      var D = groupEntry.doors[entry];
+      var e = testMenuEvidence(D.cases, lastRun);
+      /* ⭐ sorted by key so a tester walking a door twice walks it in the same order both times */
+      D.cases.sort(function (first, second) {
+        return (first.case_key || '') < (second.case_key || '') ? -1 : 1;
+      });
+      return { name: D.name, cases: D.cases, total: e.total, run: e.run, bad: e.bad, gen: e.gen };
+    });
+    var flat = nestedDoors.reduce(function (sum, entry) {
+      return sum.concat(entry.cases);
+    }, []);
+    var groupEvidence = testMenuEvidence(flat, lastRun);
+    return { name: groupEntry.name, doors: nestedDoors, total: groupEvidence.total, run: groupEvidence.run, bad: groupEvidence.bad, gen: groupEvidence.gen };
+  });
+}

@@ -32,27 +32,27 @@ function ctLearnRegistration(onChange) {
 function _cfPick(input) {
   var picked = input && input.files && input.files[0];
   if (!picked) return;
-  var rd = new FileReader(),
+  var reader = new FileReader(),
     name = document.getElementById('cf_file_name'),
     isBook = /\.xlsx?$/i.test(picked.name || '');
   UI._cfXlsx = null;
   if (isBook) {
-    rd.onload = function () {
-      var s = String(rd.result || '');
+    reader.onload = function () {
+      var s = String(reader.result || '');
       UI._cfXlsx = s.slice(s.indexOf(',') + 1);
       var el = document.getElementById('cf_text');
       if (el) el.value = '';
       if (name) name.textContent = tx('Workbook') + ': ' + picked.name;
     };
-    rd.readAsDataURL(picked);
+    reader.readAsDataURL(picked);
     return;
   }
-  rd.onload = function () {
+  reader.onload = function () {
     var el = document.getElementById('cf_text');
-    if (el) el.value = String(rd.result || '').replace(/^﻿/, '');
+    if (el) el.value = String(reader.result || '').replace(/^﻿/, '');
     if (name) name.textContent = picked.name;
   };
-  rd.readAsText(picked);
+  reader.readAsText(picked);
 }
 /** what the preflight and the import send: the workbook when one was picked, else the csv text — ONE place, so both halves read the same file */
 function _cfBody(text) {

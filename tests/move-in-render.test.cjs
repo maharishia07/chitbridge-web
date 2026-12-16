@@ -14,6 +14,7 @@ const cx = vm.createContext({
 });
 cx.window = cx;
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-move-in.js', 'utf8'), cx);
+vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-move-in-class.js', 'utf8'), cx); /* the class switch, loaded beside it */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-move-in-skipped.js', 'utf8'), cx); /* the skipped-rows capability, loaded beside it */
 const run = (code) => vm.runInContext(code, cx);
 

@@ -17,5 +17,5 @@ ok(cx.bkbStatementCurrency('USD', '') === 'USD', 'the file says USD: USD');
 ok(cx.bkbStatementCurrency('', '') === '' && cx.bkbStatementCurrency(undefined, undefined) === '', 'the file is silent, nothing confirmed: asked (empty), not the account\'s');
 ok(cx.bkbStatementCurrency('', 'usd') === 'USD', 'confirmed once for this file: not asked again');
 ok(cx.bkbStatementCurrency('EUR', 'USD') === 'EUR', 'the file wins over a confirmation');
-ok(!/BKB\.stmtCur = parsed\.currency \|\| bkbAcctCur\(\)/.test(bankText), 'the account default is gone from bankTake');
+ok(!/BANK_PAGE\.stmtCur = parsed\.currency \|\| bkbAcctCur\(\)/.test(bankText), 'the account default is gone from bankTake');
 console.log(n + ' ok');

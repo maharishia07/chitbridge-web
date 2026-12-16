@@ -8,8 +8,8 @@
  * IDS       BKS014-U03 (the sheet) · BKS014-B16 (Add) · BKS014-B17 (Close) · BKS014-B18 (the Add button in the band, drawn by cap-bank.js bankPrimaryHtml). CARD 16-finance/bank-reconciliation-and-bank-rail
  */
 'use strict';
-/** the Bank view's own state (cap-bank.js declares BKB; this file reads it through one door) */
-const bkshBook = () => BKB;
+/** the Bank view's own state (cap-bank.js declares BANK_PAGE; this file reads it through one door) */
+const bkshBook = () => BANK_PAGE;
 /** the shop's own login (the page's isOwner: a co-assist is not the owner); false where the page has none */
 const bkshIsOwner = () => typeof isOwner === 'function' && isOwner() && !(typeof bkReadOnlySeat === 'function' && bkReadOnlySeat()); /* W15-71: an auditor's seat never reads as the owner */
 const BKSH = { regSaid: '', ctl: null, ui: null, row: null, key: '', taxRegistered: null, inputCredit: null, gstBasis: null, posting: false, said: null, refs: null };
@@ -183,7 +183,7 @@ function bkshController() {
     currency: String(bkCur() || '').toUpperCase(),
     account: bkshRefAccount(),
     ledger: bkshLedger,
-    post: CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf, sendChit: (v) => CBChitSend.send(v) /* the ONE construct that mints a chit (app.html): a bank sale is sent through it, quiet */ }),
+    post: CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf, statementCode: () => bkshStatementAccount().code, sendChit: (v) => CBChitSend.send(v) /* the ONE construct that mints a chit (app.html): a bank sale is sent through it, quiet */ }),
     afterParse: (parsed) => (typeof bankOpeningAfterParse === 'function' ? bankOpeningAfterParse(parsed) : parsed), lockedMonth: (date) => CBBankLock.lockedOf(bkshMonthRows(), date) /* the months the server says are locked (GET /periods): said before any work, on the band and on each line */,
     lateOf: bkshLateOf,
     statementCurrency: () => bkshBook().stmtCur || null,
@@ -218,7 +218,7 @@ function bkshStrip() {
   const fig = typeof bankFigures === 'function' ? bankFigures() : null; /* P2-10: currency on every figure of the month page */
   if (!fig || BKSH.ctl.only()) return '';
   const count = bkshCounts();
-  return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAdd), ready: count.ready, needs: count.needs }) + ' · ' + bkshFigures(fig) + (BKB.to ? ' · ' + txf('as at {date}', { date: bkDate(BKB.to) }) : '');
+  return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAdd), ready: count.ready, needs: count.needs }) + ' · ' + bkshFigures(fig) + (BANK_PAGE.to ? ' · ' + txf('as at {date}', { date: bkDate(BANK_PAGE.to) }) : '');
 }
 function bkshFigures(fig) { /* one line answered: that line alone, the statement's figures stay on the page */
   return txf('Statement {s} · Books {b} · Difference {d} · Unexplained {u}', {
@@ -280,8 +280,8 @@ function bkshNothingSent(done) {
 }
 /** what the Add press says it did: the lines added, the ones refused, and (BB-P1-2, owner_approves) the ones sent to the owner to approve; a press that only sent lines to the owner says only that, never "0 added" */
 function bkshAddedWords(done) {
-  const added = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : done.added || !done.held ? txf('{a} added to your books.', { a: done.added }) : '';
-  return [added, done.held ? bankHeldWords(done.held) : ''].filter(Boolean).join(' ');
+  const added = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : done.added || !(done.held || done.asking) ? txf('{a} added to your books.', { a: done.added }) : '';
+  return [added, done.asking ? txf('{n} may already be recorded: choose Same money or A second payment on each.', { n: done.asking }) : '', done.held ? bankHeldWords(done.held) : ''].filter(Boolean).join(' ');
 }
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {
@@ -321,7 +321,7 @@ function bkshEntryPreset(item, key) {
 /** W-26: a line's new party is added through the CRM add sheet (CBPartyAdd, the ONE party form), prefilled with the line's name and kind; done() matches the line to the saved party. From the sheet it comes back kept (as after the entry step); opened a tick later so the press that asked is answered first. */
 function bkshAddParty(prefill, done) {
   const inSheet = !!bkshEl('bks_lines'), row = BKSH.row, back = () => (inSheet ? bankSheetOpen(row) : undefined);
-  Promise.resolve().then(() => CBPartyAdd.open({ q: prefill.name, role: prefill.kind, roles: ['supplier', 'customer'], found: false, onCancel: () => { closeModal(); return back(); }, onAdded: async (added) => { await back(); done(added); } }));
+  Promise.resolve().then(() => CBPartyAdd.open({ q: prefill.name, role: prefill.kind, roles: ['supplier', 'customer'], found: false, onCancel: () => { closeModal(); return back(); }, onAdded: async (added) => { await back(); done(added); }, onPick: async (picked) => { await back(); done(Object.assign({ picked: true }, picked)); } /* BANK-PICK-PARTY-1: a party that already exists answers the line the same way a new one does (id and name) */ }));
 }
 /** the one step on a line the sheet cannot finish (a tax payment, a loan, a transfer): the ＋ Entry opens for that line, the sheet stays kept behind it. The entry is pre-filled by bankEntryPreset when the bank-match build provides it; else the date, amount and words of the line */
 function bkshEntry(key) {
@@ -459,9 +459,9 @@ function bkshPageUi(host, changed, only) {
 }
 /** BB-P1-1: the books' cleared customer receipts a returned-cheque line can reverse, read from the bank ledger from 90 days before the statement; a failure is quiet and leaves none (the line then asks, nothing is guessed) */
 async function bkshReceipts() {
-  const days = bkbReadOnly() ? null : CBBankPost.receiptWindow(BKB.from, (BKB.keptPeriod && BKB.keptPeriod.to) || BKB.to);
+  const days = bkbReadOnly() ? null : CBBankPost.receiptWindow(BANK_PAGE.from, (BANK_PAGE.keptPeriod && BANK_PAGE.keptPeriod.to) || BANK_PAGE.to);
   const read = (account) => CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: account }, query: Object.assign({}, days, { limit }, after ? { after } : {}) })).catch((failure) => bkQuiet('bank-receipts', failure)); /* REQ-1133: every line of the 90 days, an explicit whole-range read (a returned cheque can reverse any of them) */
-  const [bank, debtors] = days ? await Promise.all([read(BKB.acct), read('debtors')]) : [null, null]; /* the bank line carries no party: the debtors ledger's line of the same entry does */
+  const [bank, debtors] = days ? await Promise.all([read(BANK_PAGE.acct), read('debtors')]) : [null, null]; /* the bank line carries no party: the debtors ledger's line of the same entry does */
   return CBBankPost.receiptsOf(bank && bank.lines, debtors && debtors.lines);
 }
 /** open the sheet for the statement on screen, or for ONE line of it (Add missing on a line: that line alone): read the books it needs, keep the answers of the same statement, mount the lines */
@@ -471,7 +471,7 @@ async function bankSheetOpen(row) {
   BKSH.row = row;
   BKSH.taxRegistered = await bkshRegistered();
   await bkshReadMonths();
-  BKB.receipts = await bkshReceipts();
+  BANK_PAGE.receipts = await bkshReceipts();
   BKSH.refs = null;
   const kept = !!BKSH.ctl && BKSH.key === bkshKey();
   if (!kept) {

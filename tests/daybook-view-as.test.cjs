@@ -9,7 +9,7 @@ const ctx = {
   console, window: undefined, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } },
   BK: { dv: { range: { from: '2026-04-01', to: '2026-12-10' }, r: { entries: [] }, api: { refresh: () => { ctx.refreshed++; } } } }, refreshed: 0,
   esc: (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), bkDvParty: () => '', bkMountAttribute: () => '', tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (_, k) => o[k]), bkMoney: (m) => 'M' + m, bkDrCr: (m) => 'DR' + m,
-  bkQuiet: () => {}, bkCur: () => 'AUD', bkDec: () => 2, dayBookTotal: (e) => (typeof e.total_minor === 'number' ? e.total_minor : null), CBLocale: { number: (n, o) => n.toFixed(o.minimumFractionDigits) }, bkPostedByText: (e) => (e.posted_by && e.posted_by.role !== 'owner' ? 'Made by ' + e.posted_by.name : ''),
+  bkQuiet: () => {}, bkCur: () => 'AUD', bkDec: () => 2, dayBookTotal: (e) => (typeof e.total_minor === 'number' ? e.total_minor : null), CBLocale: { number: (n, o) => n.toFixed(o.minimumFractionDigits) }, CBBooksActing: { madeByWho: (e) => (e.posted_by ? e.posted_by.name + ' (' + e.posted_by.role + ')' : '') }, bkPostedByText: (e) => (e.posted_by && e.posted_by.role !== 'owner' ? 'Made by ' + e.posted_by.name : ''),
   bkDvGist: (e) => (e.lines || []).map((l) => ({ name: l.name, amt: l.cr_minor || l.dr_minor, cr: l.cr_minor ? 1 : -1 })),
   api: async (name, o) => { calls.push([name, o]); return { account: { name: 'Rent' }, closing_minor: 4200, currency: 'NZD' }; }
 };
@@ -29,7 +29,7 @@ const cell = (key, e) => cols.find((c) => c.key === key).cell(e);
 assert(/>123\.45</.test(cell('debit', sale)) && !/\$|A\$/.test(cell('debit', sale)), 'Debit is the api total_minor, no currency symbol');
 assert(/><\/span>/.test(cell('credit', { entry_no: 'J2', lines: sale.lines })), 'no total_minor from the api: nothing is drawn, never a sum of the lines');
 const maker = Object.assign({ posted_by: { role: 'staff', name: 'Mia Lee' } }, sale);
-assert(cell('desc', maker).includes('data-testid="db-made-by"') && cell('desc', maker).includes('>ML<'), 'Made by: initials when not the owner');
+assert(cell('desc', maker).includes('data-testid="db-made-by"') && cell('desc', maker).includes('>Mia Lee (staff)<'), 'Made by: the person in words (name and role) when not the owner, never initials alone (R8-11)');
 assert(!cell('desc', Object.assign({ posted_by: { role: 'owner', name: 'O' } }, sale)).includes('db-made-by'), 'Made by: nothing when the owner made it');
 assert.strictEqual(V.dayFig({ dr: 500, cr: 500 }, 'NZD'), '5.00', 'the day heading says one total');
 assert.strictEqual(V.dayFig(null, 'NZD'), '', 'no server total: the page\'s own line stands');
@@ -99,7 +99,7 @@ setTimeout(() => {
   assert(/balance at the end of this range: DR4200/.test(host._q['[data-testid="db-ledger-strip"]'].textContent), 'the strip says the server\'s closing balance');
   // wiring pins: CBList's gist and rows go through the module; the page loads it
   const books = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');
-  assert(books.includes('CBDayView.gist(e, currency, bkDvGistText)') && books.includes('day.filter(book.r.entries)') && books.includes('CBDayView.mount('), 'cap-books.js plugs the module into CBList');
+  assert(books.includes('CBDayView.gist(e, currency, bkDvGistText)') && books.includes('dayLib.filter(dayView.r.entries)') && books.includes('CBDayView.mount('), 'cap-books.js plugs the module into CBList');
   assert(fs.readFileSync(__dirname + '/../public/app/accounts-start.js', 'utf8').includes('/app/cap-daybook-view.js'), 'accounts-start.js loads it');
   assert(fs.readFileSync(__dirname + '/../public/app/cap-daybook-view.js', 'utf8').includes('w: 240, keep: true'), 'the Mark column is never left out for width: the owner must reach the question chip (walk-marks O1/O2/K1)');
   // ACC-467 coordinator note: the question shows once (a row with the ask line keeps only the chip's symbol) and a chip never runs out of its cell

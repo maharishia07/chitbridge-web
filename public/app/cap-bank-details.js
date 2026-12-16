@@ -21,7 +21,7 @@ const bkbBranchWords = () => {
   const rule = bkbBranchRule();
   return rule ? [rule.word, rule.hint] : ['Branch code', 'the branch code, if your bank has one'];
 };
-const bkbDetails = () => bkbLoad('acctdetails:' + (BKB.stmtAcct || BKB.acct), {}) || {};
+const bkbDetails = () => bkbLoad('acctdetails:' + (BANK_PAGE.stmtAcct || BANK_PAGE.acct), {}) || {};
 /** the account number the books hold for this bank account, masked ('****1234'), or '' when none is held */
 function bkbHeldNumber() {
   const held = bkbDetails();
@@ -58,7 +58,7 @@ function bankDetailsSave() {
   const refuse = (words) => out && (out.innerHTML = '<div class="pe-bad" role="alert" data-testid="bank-details-bad">' + bkbE(tx(words)) + '</div>');
   const refusal = bankDetailsRefusal(branch, last4);
   if (refusal) return refuse(refusal);
-  bkbSave('acctdetails:' + (BKB.stmtAcct || BKB.acct), { bank, branch, last4 });
+  bkbSave('acctdetails:' + (BANK_PAGE.stmtAcct || BANK_PAGE.acct), { bank, branch, last4 });
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* the statement is checked again with the number */
   closeModal();
   if (typeof bkshPrime === 'function') bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-details', failure));

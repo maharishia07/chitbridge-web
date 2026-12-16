@@ -4,20 +4,20 @@
  * RISK      money
  * OWNS      what the Bank screen does when the one reader (CBBankRecon.parse) cannot tell which column is which: it shows the SAME column-map card bank-demo uses (CBBankDemoAsk.mapCard), and reads the file again with the person's mapping.
  * CALLED BY public/app/cap-bank.js bankTake (a refused parse → bankRefused), the card's button (bankMapRead)
- * FLOW      refusal about the header / columns → card in #bk_out → Read the file → bankMapRead → BKB.mapping → bankTake (parse takes it once) → lines. Any other refusal is said in words, as before.
+ * FLOW      refusal about the header / columns → card in #bk_out → Read the file → bankMapRead → BANK_PAGE.mapping → bankTake (parse takes it once) → lines. Any other refusal is said in words, as before.
  * ⭐ NO SECOND PARSER AND NO GUESS: the reader and the card are the engine's and the demo's; this file only joins them. The mapping lives for one read.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 let bkMapKept = null; /* { text, name } of the refused file, for the Read press */
 /** a refused statement: the columns case offers the map; every other refusal is said as it always was (and a remembered file that no longer reads is forgotten) */
 function bankRefused(parsed, text, name, remembered) {
-  BKB.parsed = null;
-  BKB.rows = [];
+  BANK_PAGE.parsed = null;
+  BANK_PAGE.rows = [];
   bkbEl('bk_res').innerHTML = '';
   bankLayout(false, false);
-  if (remembered) bkbSave('stmt:' + BKB.acct, null);
+  if (remembered) bkbSave('stmt:' + BANK_PAGE.acct, null);
   const reason = (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement');
-  if (!remembered && !BKB.mapping && /header|column|mapping|preset/i.test(reason) && typeof CBBankDemoAsk !== 'undefined') {
+  if (!remembered && !BANK_PAGE.mapping && /header|column|mapping|preset/i.test(reason) && typeof CBBankDemoAsk !== 'undefined') {
     const card = CBBankDemoAsk.mapCard(text, 'bankMapRead()');
     if (card) {
       bkMapKept = { text, name };
@@ -31,10 +31,10 @@ function bankRefused(parsed, text, name, remembered) {
 async function bankMapRead() {
   const named = CBBankDemoAsk.mapping();
   if (!bkMapKept || !Object.keys(named).length) return toast(tx('Say which column is which first.'));
-  BKB.mapping = named;
+  BANK_PAGE.mapping = named;
   try {
     await bankTake(bkMapKept.text, bkMapKept.name, false);
   } finally {
-    BKB.mapping = undefined;
+    BANK_PAGE.mapping = undefined;
   }
 }

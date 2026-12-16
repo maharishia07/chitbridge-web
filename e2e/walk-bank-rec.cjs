@@ -112,30 +112,34 @@ function stand() {
       if (p === '/api/books/payments' && m === 'POST') return J(r, 200, books.payRecorded(S.bills[body.party_id] || [], body, 'Kumar & Sons', { entry_no: 'PY/2026-27/000007' }));
       if (p === '/api/chits/send' && m === 'POST') return J(r, 200, { chit_id: 'q-' + S.bodies.filter((x) => x.p === p).length, status: 'sent' });
       if (/^\/api\/chits\/[^/]+$/.test(p)) { S.opened.push(p.split('/').pop()); return J(r, 404, { error: 'Not found', message: 'stand-in' }); }
-      if (p === '/api/books/dues') return J(r, 200, books.dues([]));
+      if (p === '/api/books/ledger/debtors') return J(r, 200, books.ledger('debtors', 'Sundry debtors', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 }));   /* the line screen's Add asks for the party's account; the stand-in used to answer {} */
+      if (p === '/api/books/dues')return J(r, 200, books.dues([]));
       return J(r, 200, {});
     });
     const seed = 'try { if (!sessionStorage.getItem("w")) { sessionStorage.setItem("w","1"); localStorage.setItem("cb_sess", ' + JSON.stringify(JSON.stringify(o.who || OWNER)) + '); '
       + (o.theme ? 'localStorage.setItem("cb_theme", ' + JSON.stringify(o.theme) + '); ' : '') + (o.keep ? '' : 'Object.keys(localStorage).filter(function (k) { return /^cb_bankrec:/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); ') + '} } catch (_) {}';
     await ctx.addInitScript({ content: seed });
     const pg = await ctx.newPage();
+    if (process.env.WALK_CPU_SLOW) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.WALK_CPU_SLOW) });   /* WALK_CPU_SLOW=6: a slow runner on purpose (the #1194 race) */
     pg.on('pageerror', (e) => threw.push(e.message));
     await pg.goto(base + '/accounts.html#' + (o.hash || 'bank'));
     if ((o.hash || 'bank') === 'bank') await pg.waitForSelector('[data-testid="bank-file"]', { timeout: 15000 });
     return { ctx, p: pg };
   }
   const hash16 = (t) => require('crypto').createHash('sha256').update(t).digest('hex').slice(0, 16);
-  const load = async (pg, csv) => { if (await pg.locator('[data-testid="bank-change"]').isVisible() && !(await pg.locator('#bk_preset').isVisible())) await pg.click('[data-testid="bank-change"]'); /* the form folds once a statement is on screen */ await pg.selectOption('#bk_preset', 'hdfc'); await pg.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(csv || CSV) }); await pg.waitForFunction((h) => typeof BKB !== 'undefined' && BKB.file && BKB.file.hash === h, hash16(csv || CSV), { timeout: 10000 }); /* the file is read (its hash is async): until then the PREVIOUS statement's list still shows and the next wait passes on it, before the currency question appears (a race that fails on a slower runner) */ await pg.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); if (await pg.locator('[data-testid="bank-currency"]').count()) { await pg.fill('[data-testid="bank-currency"]', 'INR'); await pg.click('[data-testid="bank-currency-go"]'); } await seeAll(pg); };
+  const load = async (pg, csv) => { if (await pg.locator('[data-testid="bank-change"]').isVisible() && !(await pg.locator('#bk_preset').isVisible())) await pg.click('[data-testid="bank-change"]'); /* the form folds once a statement is on screen */ await pg.selectOption('#bk_preset', 'hdfc'); await pg.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(csv || CSV) }); await pg.waitForFunction((h) => typeof BANK_PAGE !== 'undefined' && BANK_PAGE.file && BANK_PAGE.file.hash === h, hash16(csv || CSV), { timeout: 10000 }); /* the file is read (its hash is async): until then the PREVIOUS statement's list still shows and the next wait passes on it, before the currency question appears (a race that fails on a slower runner) */ await pg.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); if (await pg.locator('[data-testid="bank-currency"]').count()) { await pg.fill('[data-testid="bank-currency"]', 'INR'); await pg.click('[data-testid="bank-currency-go"]'); } await seeAll(pg); };
   const st = (pg, s) => pg.locator('[data-testid="bank-list"] [data-status="' + s + '"]').count();
   const rowOf = (i) => '[data-testid="bank-row-s' + i + '"]';
-  const openRow = async (pg, i) => { await pg.click(rowOf(i) + ' [data-caret]'); await pg.waitForSelector('[data-testid="bank-next-s' + i + '"]', { timeout: 5000 }); };
+  /* the page works for a while after a statement loads or the form toggles (matching, the opening read, a resize repaint): a press made in that time is handled late, so wait until the main thread is idle, not for a longer limit (web #1194 failed here on a loaded runner: 6x slower CPU shows the first press 0.75 s late) */
+  const settle = (pg) => pg.evaluate(() => new Promise((r) => requestIdleCallback(() => requestIdleCallback(() => r(true), { timeout: 3000 }), { timeout: 3000 })));
+  const openRow = async (pg, i) => { await settle(pg); await pg.click(rowOf(i) + ' [data-caret]'); await pg.waitForSelector('[data-testid="bank-next-s' + i + '"]', { timeout: 5000 }); };
   const statusOf = (pg, i) => pg.getAttribute('[data-testid="bank-chip-s' + i + '"]', 'data-status');
 
   const S = stand();
   let { ctx, p } = await open(S);
   await load(p);
 
-  if (process.env.DEBUG_BR) { console.log(JSON.stringify(await p.evaluate(() => ({ rail: BKB.rail && { n: (BKB.rail.chits || []).length, failed: BKB.rail.failed, keys: Object.keys(BKB.rail) }, ep: !!EP.booksBankRail }))), JSON.stringify(S.bodies).slice(0, 300)); }
+  if (process.env.DEBUG_BR) { console.log(JSON.stringify(await p.evaluate(() => ({ rail: BANK_PAGE.rail && { n: (BANK_PAGE.rail.chits || []).length, failed: BANK_PAGE.rail.failed, keys: Object.keys(BANK_PAGE.rail) }, ep: !!EP.booksBankRail }))), JSON.stringify(S.bodies).slice(0, 300)); }
   /* ── B1 ── */
   const c = {}; for (const k of ['settled', 'told', 'matched', 'suggested', 'bank-only']) c[k] = await st(p, k);
   ok('B1', c.settled === 1 && c.told === 2 && c.matched === 1 && c.suggested === 1 && c['bank-only'] === 1, 'settled 1 · told 2 · matched 1 · suggested 1 · needs you 1 ' + JSON.stringify(c));
@@ -217,7 +221,7 @@ function stand() {
   ok('B6', (await statusOf(p, 5)) === 'told' && /Unknown Traders/.test(n5) && /U-7/.test(n5), 'their answer (their advice with our ref) settles the line: Party told us, bill U-7 — for both books');
   await openRow(p, 6);
   const n6 = await p.textContent('[data-testid="bank-next-s6"]');
-  ok('B6', (await statusOf(p, 6)) === 'suggested' && /you said a line with "KUMAR SONS" was Kumar & Sons/.test(n6) && /Learned from/.test(n6), 'a new Kumar line with no chit is SUGGESTED by the rule learned in B4, with its source');
+  ok('B6', (await statusOf(p, 6)) === 'suggested' && /you said a line with "KUMAR SONS" was Kumar & Sons/i.test(n6) && /Learned from/.test(n6), 'a new Kumar line with no chit is SUGGESTED by the rule learned in B4, with its source');
   await p.click('[data-next="s6"] [data-testid="bank-forget"]');
   await p.waitForFunction(() => { const e = document.querySelector('[data-testid="bank-chip-s6"]'); return e && e.getAttribute('data-status') === 'bank-only'; }, null, { timeout: 5000 }).catch(() => {});
   ok('B6', (await statusOf(p, 6)) === 'bank-only', 'Forget this rule → the line needs you again (a rule is only ever a suggestion)');
@@ -318,6 +322,68 @@ function stand() {
   await p.click('[data-testid="bank-tab-lines"]').catch(() => {});
   await p.waitForSelector('[data-testid="bank-list"]', { timeout: 5000 }).catch(() => {});
   ok('B11', (await p.locator('[data-testid="bank-list"]').count()) === 1 && (await p.locator('[data-testid="bank-brs-print"]').count()) === 0, 'B22: Back to the lines shows the lines again and leaves the reconciliation');
+  await ctx.close();
+
+  /* ── B12 · the summary and the line-by-line screen, each button pressed for what it must do (MAP-new-1, slice 2) ──
+     page selectors only (testids), no page object: the page files are another lane's */
+  ({ ctx, p } = await open(S, {}));
+  await load(p);
+  const sel = (t) => '[data-testid="' + t + '"]';
+  const ofWords = async () => ((await p.locator(sel('bank-line-of')).count()) ? (await p.textContent(sel('bank-line-of'))).trim() : '');
+  const listN = () => p.locator(sel('bank-list') + '.cbl [data-status]').count();
+  const nAll = await listN();
+  await p.click(sel('bank-all-summary'));   /* B79 */
+  await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 }).catch(() => {});
+  ok('B12', (await p.locator(sel('bank-summary-answer')).count()) === 1 && (await listN()) === 0, 'B79: "Summary" leaves the list and shows the summary with its one button (' + nAll + ' lines were listed)');
+  await p.click(sel('bank-summary-details-open'));   /* B73 */
+  const dOpen = await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded');
+  const dTotals = (await p.locator(sel('bank-summary-totals')).isVisible()) ? (await p.textContent(sel('bank-summary-totals'))).trim() : '';
+  ok('B12', dOpen === 'true' && dTotals.length > 5, 'B73: Details opens the totals under the summary ("' + dTotals.replace(/[0-9]/g, '#').slice(0, 50) + '")');
+  await p.click(sel('bank-summary-details-open'));
+  ok('B12', (await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded')) === 'false' && !(await p.locator(sel('bank-summary-totals')).isVisible()), 'B73: Details again folds them');
+  await p.click(sel('bank-summary-all'));   /* B74 */
+  await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 6000 }).catch(() => {});
+  ok('B12', (await listN()) === nAll && nAll >= 6, 'B74: "See all lines" lists every line again (' + (await listN()) + ' of ' + nAll + ')');
+  await p.click(sel('bank-all-summary'));
+  await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 });
+  await p.click(sel('bank-summary-answer'));   /* B72 */
+  await p.waitForSelector(sel('bank-line-screen'), { timeout: 6000 }).catch(() => {});
+  const first = await ofWords();
+  ok('B12', /\b1\b/.test(first) && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B72: "Answer the lines" opens the first line (' + first + ') with Previous held');
+  await p.click(sel('bank-line-next'));   /* B77 */
+  const second = await ofWords();
+  ok('B12', second !== first && /\b2\b/.test(second) && (await p.locator(sel('bank-line-prev')).isEnabled()), 'B77: Next moves to the second line (' + second + ') and frees Previous');
+  await p.click(sel('bank-line-prev'));   /* B76 */
+  ok('B12', (await ofWords()) === first && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B76: Previous returns to the first line (' + (await ofWords()) + ')');
+  /* the Add button is held until the line has an answer ready: step on to the first line that has one */
+  for (let i = 0; i < 3 && !(await p.locator(sel('bank-line-add')).isEnabled()); i++) await p.click(sel('bank-line-next'));
+  const was = await ofWords();
+  ok('B12', await p.locator(sel('bank-line-add')).isEnabled(), 'B78: a line with its answer ready has Add this line live (' + was + ')');
+  const wr = writes().length;
+  await p.click(sel('bank-line-add'), { timeout: 5000 }).catch(() => {});   /* B78: a held button fails the check above, not the whole walk */
+  await p.waitForFunction(() => /Not added:/.test((document.querySelector('[data-testid="bank-line-host"]') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => {});
+  /* this line is the bank-only one (no party yet): the owner's Add is refused with the words that say why, and nothing is written (the refusal sentence only: no row words in the log) */
+  const said = (await p.locator(sel('bank-line-host')).count()) ? (((await p.textContent(sel('bank-line-host'))).match(/Not added: [^.]*\./) || [''])[0]) : '';
+  ok('B12', said.length > 12 && writes().length === wr, 'B78: "Add this line" with no party picked is refused with its words and writes nothing ("' + said + '")');
+  await p.click(sel('bank-line-back')).catch(() => {});   /* B75 */
+  await p.waitForSelector(sel('bank-summary-answer') + ',' + sel('bank-summary-all'), { timeout: 6000 }).catch(() => {});
+  ok('B12', (await p.locator(sel('bank-line-screen')).count()) === 0 && (await p.locator(sel('bank-summary-all')).count()) === 1, 'B75: "Summary" leaves the line screen for the summary');
+  /* B18 Add to your books opens the sheet (POP092) · B17 Close keeps the page and writes nothing */
+  await p.click(sel('bank-summary-all'));
+  await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 6000 });
+  const sheetBtn = p.locator(sel('bank-sheet-open'));
+  const w1 = writes().length;
+  if (await sheetBtn.count() && await sheetBtn.isEnabled()) {
+    await sheetBtn.click();   /* B18 */
+    await p.waitForSelector(sel('bank-sheet-title'), { timeout: 6000 }).catch(() => {});
+    ok('B12', (await p.locator('dialog[open]').count()) === 1 && /Add to your books/.test(await p.locator('dialog[open]').innerText()), 'B18: "Add to your books" opens the sheet');
+    await p.click(sel('bank-sheet-close'));   /* B17 */
+    await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 }).catch(() => {});
+    await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 10000 }).catch(() => {});   /* closing the sheet reads the statement again: the rows are back when it is done, not at the instant the dialog goes */
+    ok('B12', (await p.locator('dialog[open]').count()) === 0 && writes().length === w1 && (await listN()) >= 6, 'B17: Close on the sheet closes it, the list stays, nothing is written');
+  } else {
+    ok('B12', false, 'B18: the Add to your books button is on the list and live (' + (await sheetBtn.count()) + ' found)');
+  }
   await ctx.close();
 
   /* ── B9 · rule 13 ── */

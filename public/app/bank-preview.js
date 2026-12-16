@@ -165,7 +165,7 @@
     if (loan) return loan;
     if (type === 'payment_made' && !(proposal.against && proposal.against.length)) return 'which_account'; /* BB-P1-3: a party alone settles no bill, so it is not ready until the owner says which account the money was for (a payment against an open bill stays ready) */
     if (opts.taxRegistered === true && type === 'expense' && !proposal.tax) return 'tax_kind';
-    return null;
+    return Line.invoiceHold(proposal, type, preview, ref);
   }
   /** the host cannot post this proposal: its kind is not on the host's list (a taxed receipt is posted since l16-bankmatch-fix: POST /events other_income carries output_tax_minor) */
   function cannotPostHere_(proposal, type, opts) {
@@ -203,7 +203,8 @@
     preview.projection = out;
     preview.refusal = null;
     preview.items = out.lines.map(function (projected, index) {
-      var item = lineOf_(projected, preview.parsed.lines[index], preview.proposals[index], opts.lockedMonth, out.parties_to_create || [], preview.moved);
+      var item = lineOf_(projected, preview.parsed.lines[index], preview.proposals[index], opts.lockedMonth, out.parties_to_create || [], preview.moved, preview.keep);
+      item.why = Line.plainWhy(item.why, (item.party && item.party.name) || Line.partyNameOf(opts, item), item.event && item.event.party); /* the engine's reason names a party by its key: say its name */
       item.resolveWhy = preview.resolveRefusal[projected.ref] || null;
       item.tillAsked = !!(item.ask && item.ask.answers && item.ask.answers.length === 2 && !preview.ticks[projected.ref]); /* W-58: the till question (card takings already in the till?) is still unanswered: it comes BEFORE the cash-or-accrual question */
       item.alreadyWhy = alreadyOf_(preview, index, opts, projected.ref);
@@ -216,7 +217,7 @@
   async function postReady(opts, preview, onLine) {
     var owed = root.CBBankPreviewCheck ? root.CBBankPreviewCheck.pendingCodes(preview.check) : [];
     if (owed.length) return { tried: 0, added: 0, failed: 0, blocked: 'Answer the questions about this statement first.' };
-    var todo = markTwins_(readyItems(preview));
+    var todo = markTwins_(readyItems(preview), preview);
     var batch = !!(opts.post && typeof opts.post.many === 'function' && typeof opts.post.batchable === 'function'); /* the adapter can send plain-entry lines many to a call (POST /events/batch) */
     var position = 0;
     while (position < todo.length) {
@@ -235,7 +236,7 @@
       return !preview.results[item.key].ok;
     });
     var held = todo.filter(function (item) { return preview.results[item.key].ok && preview.results[item.key].held; }).length; /* BB-P1-2: sent to the owner to approve, not in the books yet */
-    var sum = { tried: todo.length, added: todo.length - failed.length - held, failed: failed.length };
+    var sum = Post.tally(preview, todo, failed, held);
     if (held) sum.held = held; /* the key appears only when something was held, so every earlier caller reads the same shape */
     return sum;
   }
@@ -254,7 +255,7 @@
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
-    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, place: {}, confirmed: [], chosenAccount: null, check: null });
+    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, place: {}, confirmed: [], chosenAccount: null, check: null });
     var read = readText(opts, text);
     if (!read.refusal) {
       Object.assign(preview, { parsed: read.parsed, name: name || '' });
@@ -272,7 +273,7 @@
     var clean = picked ? { status: 'existing', id: edit.id, name: edit.name } : { status: 'new', name: String((edit && edit.name) || '').trim(), kind: edit && edit.kind };
     if (clean.status === 'new' && !clean.name) return { ok: false, why: 'Give the new party a name.' };
     preview.partyEdits[key] = clean;
-    delete preview.resolveRefusal[key]; /* the owner changed this line: the old refusal no longer applies */
+    delete preview.resolveRefusal[key], delete preview.keep[key], delete preview.dupAck[key]; /* the owner changed this line: the old refusal and "keep on account" for the old party no longer stand */
     projectAgain(opts, preview);
     return { ok: true };
   }
@@ -301,7 +302,8 @@
       return one.key === key;
     })[0];
     var read = item ? answersOf(item, key, given) : { why: 'This line is not on the statement.' };
-    delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
+    delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key], delete preview.keep[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
+    delete preview.dupAck[key]; /* a new answer for the line: the second-payment choice was for the old one */
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key]; /* the api asked a question of this line (nothing was posted): the new answer lets it be tried again */
     if (read.answers) {
       delete preview.supplier[key]; /* a new answer (another rate or account) voids the number and the books' split laid for the old one */
@@ -412,8 +414,8 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, place: {} };
-    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), {
+    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
+    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), Post.dupMethods(opts, preview, projectAgain), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);
       },
@@ -435,9 +437,6 @@
       carry: function () { return Reach.carryAnswers(preview); }, adopt: function (kept) { Reach.adoptAnswers(preview, kept); projectAgain(opts, preview); }, /* ACC-518: the answers by line ref survive a re-read of the statement (the opening recorded) */
       answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
       changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
-      /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
-      pickBill: function (key, ref) { var said = Line.pickBill(preview, key, ref); if (said.ok) projectAgain(opts, preview); return said; } /* Which invoice did they pay? */,
-      useBill: function (key, yes) { return useBill(opts, preview, key, yes); },
       answer: function (name, value) {
         answerOne_(opts, preview, name, value);
       },
@@ -450,6 +449,14 @@
         return viewOf_(preview);
       }
     });
+  }
+  /** the three answers about which invoice a receipt settles (BB-P1-3: the api said one open bill is for exactly this amount; yes settles THAT bill on the next Add, never silently, no asks which account) · Which invoice did they pay? · keep it on the customer's account */
+  function billMethods(opts, preview) {
+    return {
+      keepOnAccount: function (key) { preview.keep[key] = true; projectAgain(opts, preview); return { ok: true }; },
+      pickBill: function (key, ref) { var said = Line.pickBill(preview, key, ref); if (said.ok) projectAgain(opts, preview); return said; },
+      useBill: function (key, yes) { return useBill(opts, preview, key, yes); }
+    };
   }
   /** the words of the confirm popup for what a press would reach; null when it reaches nothing */
   function confirmTextOf_(opts, preview) {
@@ -477,21 +484,12 @@
     delete preview.results[key];
     projectAgain(opts, preview);
   }
-  /** the owner said no: an expense is posted as a new one (not_this_bill, noted by the api); a payment asks which account instead */
-  function billNo_(preview, key, asked) {
-    if (asked.via !== 'event') {
-      preview.results[key] = { ok: false, why: BankWords.say('whichAccount'), needs: 'which_account', bill: null };
-      return;
-    }
-    preview.notBill[key] = true; /* "no, it is a new expense": the next Add sends not_this_bill and the api posts it, noting it */
-    delete preview.results[key];
-  }
   /** BB-P1-3: the answer to the api's "one open bill of this party is for exactly this amount": yes settles THAT bill on the next Add, no is a new expense or asks which account (never silent) */
   function useBill(opts, preview, key, yes) {
     var asked = preview.results[key];
     if (!asked || asked.needs !== 'which_bill' || !asked.bill) return { ok: false, why: 'This line is not asking about a bill.' };
     if (yes) billYes_(opts, preview, key, asked);
-    else billNo_(preview, key, asked);
+    else Line.billNo(preview, key, asked);
     return { ok: true };
   }
   /**
@@ -511,7 +509,7 @@
    * The demo's chips and bar, the owner's page rows and the sheet's counts all read THIS, from the controller's own items, so one file never shows two splits.
    */
   function standing(item, result) {
-    if (result) return result.ok ? 'posted' : 'failed';
+    if (result) return result.same ? 'in' : result.ok ? 'posted' : result.needs === 'same_again' ? 'need' : 'failed';
     if (item.state === 'closed') return 'closed';
     if (item.state === 'in_books') return 'in';
     if (item.state === 'proposed') return item.ready ? 'ready' : item.needs === 'gst_basis' ? 'wait' : 'need';

@@ -135,7 +135,7 @@ function frPaintError(node, failure) {
   node.className = 'screen';
   node.innerHTML = frCard(scrErr(failure, tx('your country'), 'frRetry()'), 'fr-error');
 }
-/** no country set: the one card that sends the person to Settings › Country */
+/** no country is set: the one card that sends the owner to Settings to choose it */
 function frPaintNoCountry(node) {
   node.innerHTML = frCard(
     '<h2>' +

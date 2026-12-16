@@ -47,6 +47,13 @@
         });
     return cache;
   }
+  /** the one sentence an area row says: works, not yet (and what), or n of m work (and what comes next) */
+  function areaLine(item) {
+    if (item.state === 'ok') return words('Works');
+    if (item.state === 'missing') return item.line ? wordsWith('Not yet: {what}', { what: item.line }) : words('Not yet');
+    if (item.line) return wordsWith('{works} of {of} work · next: {what}', { works: item.works, of: item.of, what: item.line });
+    return wordsWith('{works} of {of} work', { works: item.works, of: item.of });
+  }
   function view(data, countryCode, countryName) {
     var entry = data && data.countries && data.countries[String(countryCode || '').toUpperCase()];
     var name = countryName || countryCode;
@@ -61,21 +68,11 @@
     var packText = entry.pack;
     var rows = (entry.areas || [])
       .map(function (item) {
-        var line =
-          item.state === 'ok'
-            ? words('Works')
-            : item.state === 'missing'
-              ? item.line
-                ? wordsWith('Not yet: {what}', { what: item.line })
-                : words('Not yet')
-              : item.line
-                ? wordsWith('{works} of {of} work · next: {what}', { works: item.works, of: item.of, what: item.line })
-                : wordsWith('{works} of {of} work', { works: item.works, of: item.of });
         return {
           state: item.state,
           sym: SYMBOLS[item.state] || '',
           area: words(item.area),
-          line: line
+          line: areaLine(item)
         }; /* the area's name is a catalogue word too (INT5b: walk-locale country-lab) */
       })
       .concat(

@@ -2268,24 +2268,25 @@ ctx.limit = inst.limit;
     if (v == null) v = '';
     return c.html ? String(v) : esc(v);
   }
+  /** the attributes of one row: the page's own (rowAttrs) and its test id, with the one element code every list row carries (CMP069-D01) */
   function rowAttrs(I, row, id) {
-    var a = '',
-      o = I.o,
-      at = o.rowAttrs
+    var attributes = '',
+      options = I.o,
+      pageOwn = options.rowAttrs
         ? safe(function () {
-            return o.rowAttrs(row);
+            return options.rowAttrs(row);
           }, null)
         : null;
-    if (at)
-      Object.keys(at).forEach(function (item) {
-        if (/^[a-z][a-z0-9-]*$/i.test(item) && !/^on/i.test(item)) a += ' ' + item + '="' + esc(at[item]) + '"';
+    if (pageOwn)
+      Object.keys(pageOwn).forEach(function (name) {
+        if (/^[a-z][a-z0-9-]*$/i.test(name) && !/^on/i.test(name)) attributes += ' ' + name + '="' + esc(pageOwn[name]) + '"';
       });
-    var tid = o.rowTid
+    var testId = options.rowTid
       ? safe(function () {
-          return o.rowTid(row);
+          return options.rowTid(row);
         }, '')
       : '';
-    return (tid ? ' data-testid="' + esc(tid) + '"' : '') + a;
+    return (testId ? ' data-cbsid="CMP069-D01" data-testid="' + esc(testId) + '"' : '') + attributes; /* M12 (15 Dec): ONE code for every list row that carries a test id, drawn in this one place, so the counted run credits them all */
   }
   /** rowHTML, step 1 of 3 (part 1, lines 2416-2430 of the one function): runs on, nothing here ends the call */
   function rowHTMLStep1(inst, entry, cols, tpl, zebra, ctx) {
@@ -2325,7 +2326,7 @@ var o = inst.o;
           esc(index === 0 || item.cardAct || item.nl ? '' : item.label || '') +
           '" role="gridcell"' +
           (item.tid
-            ? ' data-testid="' +
+            ? ' data-cbsid="CMP069-D02" data-testid="' + /* M12: one code for a row's cell that carries a test id (CMP069-D02) */
               esc(
                 safe(function () {
                   return item.tid(ctx.row);

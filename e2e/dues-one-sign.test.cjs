@@ -15,7 +15,7 @@ const cx = vm.createContext({
   bkPartyLabel: (id, n) => n, bkBillNo: () => '', bkNoWrap: (s) => s, bkDuesPaid: () => ''
 });
 vm.runInContext(
-  liftFns('public/app/cap-books.js', ['bkCur', 'bkDec', 'bkMoney', 'bkOwes', 'bkDuesSide', 'bkDuesAdvance', 'bkDuesForeign', 'bkDuesCols', 'bkHeldBy']) + '\n' +
+  liftFns('public/app/cap-books.js', ['bkCur', 'bkDec', 'bkMoney', 'bkOwes', 'bkDuesSide', 'bkDuesAdvance', 'bkDuesCustomerCredit', 'bkDuesForeign', 'bkDuesCols', 'bkDuesPartyCell', 'bkDuesDueCell', 'bkDuesOldestCell', 'bkLgDash', 'bkHeldBy']) + '\n' +
   liftFns('public/app/cap-crm-dues.js', ['crmMoneyWord', 'crmNothingDueCell', 'crmDueLate', 'crmDueCell']) +
   '\nthis.f = { bkMoney, bkOwes, bkDuesCols, crmDueCell, bkHeldBy };', cx);
 const f = cx.f;

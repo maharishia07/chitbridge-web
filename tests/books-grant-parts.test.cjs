@@ -123,6 +123,12 @@ t('queryOf: the since view reads the person\'s own check point, no date range, c
   state({ since: true, period: { from: '2026-07-01', to: '2026-09-30' } });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(kit.queryOf(report('daybook')))), { since: 'mine', limit: 500 });
 });
+t('figure: Who owes whom, a customer who paid ahead (-900) says the amount and "paid ahead", never a bare minus; a customer who owes (900) and a supplier owed (-900) keep their figures (DUES-CREDIT-SIDE-1)', () => {
+  state({});
+  const col = ['balance_minor', 'Total', kit.MONEY], say = (row) => kit.figure(row, col).replace('«', '').replace('»', '');
+  assert.ok(/900/.test(say({ side: 'customer', balance_minor: '-900' })) && /paid ahead/.test(say({ side: 'customer', balance_minor: '-900' })) && !/-/.test(say({ side: 'customer', balance_minor: '-900' })), say({ side: 'customer', balance_minor: '-900' }));
+  assert.ok(!/paid ahead/.test(say({ side: 'customer', balance_minor: '900' })) && !/paid ahead/.test(say({ side: 'supplier', balance_minor: '-900' })));
+});
 t('figure: money is the server\'s minor units in the answer\'s currency; a nil debit is blank', () => {
   state({});
   const col = ['dr_minor', 'Debit', kit.MONEY];

@@ -17,6 +17,7 @@
   /** the choice that says a line is neither an income nor an expense (a tax payment, a loan, drawings, a transfer between own accounts): it has no account here, the owner adds it with + Entry */
   var NOT_INCOME_OR_EXPENSE = '__other__';
   /** a line already in the books: who put it there and when, in the check's words; '' for any other line */
+  var NOT_BANK_WORDS = 'That receipt was not recorded to the bank, so this line stays open. If it was cash you then paid into the bank, record it as cash banked.';
   function alreadyNote(item, escapeHtml) {
     return item.state === 'in_books' && item.alreadyWhy ? '<span class="bd-why">' + escapeHtml(String(item.alreadyWhy).replace(/\s*\((?:ref )?bank:[^)]*\)/g, '').replace(/\s*\(\s*\)/g, '')) + '</span>' : ''; /* the line's internal reference is not for the reader */
   }
@@ -103,10 +104,25 @@
     Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') });
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
+  /**
+   * BANK-TICK-SAME-AGAIN-1: the api asked "Already paid?" (nothing was posted): its own words, then the person's answers. "Same money" is offered ONLY when the api says the earlier receipt went to the bank
+   * (result.onBank); a cash, cheque or unknown receipt is never "already recorded": the line stays open and says why in one sentence, because the bank would stay short of the statement.
+   */
+  function alreadyPaidBox(ctx, item, result) {
+    var words = (result.warnings || []).map(function (one) { return one.words || ''; }).filter(Boolean).join(' ');
+    var key = ' data-key="' + ctx.escapeHtml(item.key) + '"';
+    var same = result.onBank ? '<button data-cbsid="BKS017-B55" type="button" class="bd-btn" data-testid="bd-same-money" data-act="dupsame"' + key + '>Same money</button> ' : '<span class="bd-why" data-testid="bd-not-bank">' + ctx.escapeHtml(NOT_BANK_WORDS) + '</span> ';
+    return (
+      '<span class="bd-ask" data-testid="bd-already-paid">' + ctx.escapeHtml(words || result.why) + '</span> ' + same +
+      '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + key + '>A second payment</button>'
+    );
+  }
   function resultNote(ctx, item, result) {
     if (result.needs === 'which_bill' && result.bill) return ctx.whichBillBox(item, result);
     if (result.needs === 'which_account') return ctx.whichAccountBox(item);
-    if (result.ok) return result.held ? ctx.tag('ok', 'Sent to the owner to approve') : ctx.placePosted ? ctx.placePosted(result) : ''; /* W-57: the line's state tag already says "Added" (STATE_WORDS.posted): said once, never twice */
+    if (result.needs === 'same_again') return alreadyPaidBox(ctx, item, result);
+    if (result.same) return ctx.tag('plain', result.why);
+    if (result.ok) return result.held ? ctx.tag('ok', 'Sent to the owner to approve') : ''; /* W-57: the line's state tag already says "Added" (STATE_WORDS.posted): said once, never twice */
     return ctx.tag('bad', 'Not added: ' + result.why);
   }
   /** the note under a line: the message of a line the sheet cannot finish, the line's note and the engine's own sentence; each function lands on the one shared `ctx` */
@@ -155,11 +171,23 @@
     if (!item.what && /^no rule matched$/i.test(item.why || '')) return 'Nothing here says who or what this is.';
     return String(item.why || '').replace(/^narration says "[^"]*" — /i, 'Looks like ');
   }
+  /** does a party's kind fit the direction of a line? money in does not come from a supplier, money out does not go to a customer; an unknown kind fits (the engine proposed it). The one reader of this rule (also the add sheet's wrongSide). */
+  function sideFits(kind, line) {
+    var moneyIn = !!(line && line.credit_minor);
+    return !(moneyIn && kind === 'supplier') && !(!moneyIn && kind === 'customer');
+  }
   /** a new party, and the account a line nothing explained is given; each function lands on the one shared `ctx` */
   function addParties(ctx) {
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, chartOf = ctx.chartOf, optionsOf = ctx.optionsOf;
+    /** BANK-KNOWN-PARTY-1: a party the engine already knows is the label, and (on a line still needing you) ONE button that gives the line to it: the `resolve` act = resolveLine(key), the call the add sheet ends with; nothing is posted by the press */
+    function existingPartyBox(item, party) {
+      var label = '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>', controller = cfg.controller();
+      if (item.state !== 'needs_you' || item.entry || !sideFits(party.kind, item.line) || (controller.answered && controller.answered(item.key))) return label;
+      return label + ' <button data-cbsid="BKS017-B57" type="button" class="bd-btn" data-act="resolve" data-testid="bd-use-party" data-key="' + escapeHtml(item.key) + '">Use this party</button>';
+    }
     function partyBox(item) {
       var party = item.party;
+      if (party && party.status === 'existing') return existingPartyBox(item, party);
       if (!party || party.status !== 'new') return party ? '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>' : '';
       var meant = (item.didYouMean || [])
         .map(function (one) {
@@ -256,7 +284,7 @@
     var cfg = ctx.cfg;
     /** the state a row is painted in: what happened to it when added, else its state; a proposal something still holds back is never painted "Ready to add" */
     function stateKeyOf(item, result) {
-      if (result) return result.ok ? 'posted' : 'failed';
+      if (result) return result.same ? 'in_books' : result.ok ? 'posted' : result.needs === 'same_again' ? 'check' : 'failed'; /* "Same money": already in the books; the api's question: needs the person */
       return item.state === 'proposed' && ctx.lineHeld(item) ? 'check' : item.state;
     }
     /** a line still waiting for a person: no result yet, not in the books, and not a proposal ready to post */
@@ -402,6 +430,6 @@
     addCheck(ctx);
   }
 
-  root.CBBankPreviewUIParts = { build: build, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE };
+  root.CBBankPreviewUIParts = { build: build, sideFits: sideFits, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIParts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

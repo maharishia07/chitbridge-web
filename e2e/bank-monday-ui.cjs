@@ -56,6 +56,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'bank-monday-ui');   /* MAP-new-1: the press recorder, one line */
   const threw = (globalThis.__threw = []);
   async function open(vp, who) {
     const ctx = await b.newContext({ viewport: vp, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });

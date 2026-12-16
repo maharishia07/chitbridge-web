@@ -21,6 +21,26 @@
     if (root.CBPreviewKey) root.CBPreviewKey.hand(o.shopId); /* the preview frame reads only this hand-off key (CUSTOMER-DELINK) */
     return (o.origin || '') + '/shop.html?s=' + encodeURIComponent(o.shopId) + '&preview=1&showcase=' + encodeURIComponent(name);
   }
+  /** one template button of the picker: its name and look, pressed when chosen, greyed with the reason when the picker is locked */
+  function pickButton(templateDef, item, on, options, translate) {
+    var reason = options.why || '';
+    return (
+      '<button data-cbsid="SCR061-B01" type="button" class="' +
+      safeText(on ? options.clsOn || 'btn primary' : options.cls || 'btn') +
+      '" data-testid="sc-pick" data-name="' +
+      safeText(item) +
+      '" data-sc-pick="' +
+      safeText(item) +
+      '" aria-pressed="' +
+      on +
+      '"' +
+      (reason ? ' disabled aria-disabled="true" title="' + safeText(reason) + '"' : '') +
+      '>' +
+      safeText(translate(templateDef.vertical.charAt(0).toUpperCase() + templateDef.vertical.slice(1)) + ' · ' + translate(WORD[templateDef.template] || templateDef.template)) +
+      (on ? ' ✓' : '') +
+      '</button>'
+    );
+  }
   function html(options) {
     options = options || {};
     var showcase = root.CBShowcase;
@@ -35,24 +55,7 @@
       reason = options.why || '';
     var btn = Object.keys(showcase.TEMPLATES)
       .map(function (item) {
-        var templateDef = showcase.TEMPLATES[item],
-          on = item === chosen;
-        return (
-          '<button data-cbsid="SCR061-B01" type="button" class="' +
-          safeText(on ? options.clsOn || 'btn primary' : options.cls || 'btn') +
-          '" data-testid="sc-pick" data-name="' +
-          safeText(item) +
-          '" data-sc-pick="' +
-          safeText(item) +
-          '" aria-pressed="' +
-          on +
-          '"' +
-          (reason ? ' disabled aria-disabled="true" title="' + safeText(reason) + '"' : '') +
-          '>' +
-          safeText(translate(templateDef.vertical.charAt(0).toUpperCase() + templateDef.vertical.slice(1)) + ' · ' + translate(WORD[templateDef.template] || templateDef.template)) +
-          (on ? ' ✓' : '') +
-          '</button>'
-        );
+        return pickButton(showcase.TEMPLATES[item], item, item === chosen, options, translate);
       })
       .join(' ');
     return (

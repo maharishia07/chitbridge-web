@@ -59,7 +59,7 @@
   root.cbRateWords = rateWords;
   /* a page that did not load shell-facts.js (promo.html is a till copy, bar mode): no cards to read, nothing to lead */
   var NO_FACTS = {
-    create: function (ctx) { return { isFirm: function () { return false; }, read: function () {}, once: ctx.get }; },
+    create: function (ctx) { return { isFirm: function () { return false; }, live: function () { return true; }, read: function () {}, once: ctx.get }; },
     painters: function () { var none = function () { return ''; }; return { cardState: none, factsHTML: none, trendHTML: none, lineHTML: none }; }
   };
   var W = {
@@ -1328,13 +1328,13 @@
 
     /* l16 firm-dash: the practice answered and says this login is a firm: draw the areas again without the shop cards and read the facts of the cards that remain */
     root.addEventListener('cb-practice', function () {
-      if (mode !== 'home' || !S.manifest) return;
+      if (mode !== 'home' || !S.manifest || !facts.live()) return; /* HOME-FIN-CARD-1: a replaced mount draws nothing */
       paintAreas();
       facts.read();
     });
     /* the header lands after the tiles: a shop tile that was greyed for want of an id opens now */
     function reopenShopTile() {
-      if (mode !== 'home' || !S.manifest || !shopIdOf()) return;
+      if (mode !== 'home' || !S.manifest || !shopIdOf() || !facts.live()) return;
       greyedEntries(el, S.manifest).forEach(function (entry) {
         var tile = el.querySelector('.cbsh-box.off[data-id="' + String(entry.id).replace(/[^A-Za-z0-9_-]/g, '') + '"]'); if (tile) tile.outerHTML = card(entry); /* reviews11 GF-19: a tile redrawn meanwhile no longer aborts the rest */
         facts.read(entry.id);
@@ -1347,6 +1347,7 @@
         else element.removeAttribute('aria-current');
       });
     }
+    /** open an area by name (an area this showing does not draw is Home); on a phone it is a tab */
     function go(id) {
       id = resolveArea(id, phone.matches, areasShown());
       if (mode !== 'home') {
@@ -1456,7 +1457,7 @@
         if (K.refresh) K.refresh();
       }
     }
-
+    /** one GET to the api (a path or a full address), with this mount's session token */
     function get(url) {
       var full = /^https?:/.test(url) ? url : base + url;
       return root.fetch(full, { headers: token ? { Authorization: 'Bearer ' + token } : {} }).then(function (reply) {
@@ -1587,7 +1588,6 @@
       main.setAttribute('data-tab', firstTab);
       mark(firstTab);
     }
-
     var kuralP =
       mode !== 'bar' && o.kural !== false && root.CBKural && root.CBKural.mount
         ? root.CBKural.mount({ route: o.kural || 'planning', host: phone.matches && mode === 'home' ? $('.cbsh-pfoot') : $('.cbsh-foot') })
@@ -1608,7 +1608,7 @@
       .then(function () { S.loadingApps = false; watchUnready(S, doc, root); })
       .then(function () {
         paintEdition();
-        if (mode === 'home') {
+        if (mode === 'home' && facts.live()) {
           paintAreas();
           if (first !== 'home') go(first);
           facts.read();
@@ -1666,7 +1666,7 @@
       } /* N18: the Home page reads the manifest's top-level `rail` from the one copy the shell fetched — never a second fetch; AX1: the edition's entries only */,
       edition: edition,
       facts: function (url) { return facts.once(url); } /* l16 firmhome: the Home page's Your work read shares the card's one ask (and its retry on SERVER_BUSY) */,
-      sides: sidesApi,
+      sides: sidesApi, live: function () { return facts.live(); }, /* HOME-FIN-CARD-2: Home 2 of a replaced mount asks this before it adopts */
       ready: Promise.all([manP, hdrP, kuralP, sidesApi ? sidesApi.ready : null]).then(function () {
         return api;
       })

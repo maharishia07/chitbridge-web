@@ -195,7 +195,7 @@
   /**
    * the body POST /payments takes for a line the bank shows as money in from / out to a party: the statement line's own figure (minor units, never worked out here), the statement
    * account's mode, the line's own client_ref (a replay answers the first payment). allocate 'none': the receipt waits on account and Dues settles it against bills; the owner decides, nothing is allocated here.
-   * acknowledge same_again: a line the owner ticked, or a second identical line on the SAME statement (item.twin), is a real second payment the bank itself shows, so the server's "Already paid?" is answered.
+   * acknowledge same_again: a second identical line on the SAME statement whose running balance is printed on both (item.twin) is a real second payment the bank itself shows, so the server's "Already paid?" is answered; a tick answers nothing.
    */
   /** the statement line's own figure in minor units, whichever side it is on (nothing is worked out) */
   function lineFigure(line) {
@@ -205,10 +205,10 @@
   function statementMode(modeOf, event) {
     return (modeOf && modeOf({ paid_from: 'bank' }).paid_from) || event.mode || 'bank';
   }
-  /** the server's acknowledgements this line answers: "same_again" for a ticked or twin line; "excess" when the owner ticked a proposal that says A$X stays on the customer's account, answered and never without the tick */
+  /** the server's acknowledgements this line answers: "same_again" only for a real twin (two identical lines on THIS statement); the warnings the person SAW and chose to go on with (item.ack, { code, over_minor }); "excess" when the owner ticked a proposal that says A$X stays on the customer's account. A tick alone answers no question nobody asked */
   function acknowledgementsOf(item) {
-    var said = [];
-    if (item.ticked || item.twin) said.push('same_again');
+    var said = (item.ack || []).map(function (one) { return one.over_minor === undefined ? one.code : { code: one.code, over_minor: one.over_minor }; });
+    if (item.twin) said.push('same_again');
     if (item.ticked && item.onAccount > 0) said.push('excess');
     return said;
   }
@@ -478,8 +478,26 @@
     var needs = needsNameOf(failure, data);
     return needs ? { needs: needs, bill: needs === 'which_bill' && data.bill ? data.bill : null } : null;
   }
-  /** the line's question when POST /payments asked "which bill?" or "which account?" (nothing posted); any other failure is thrown again unchanged */
-  function paymentQuestion(failure) {
+  /** the api's own "Already paid?" (409 ALREADY_PAID, nothing written): its warnings with their words, entry number and figure, read as they are sent; null for any other failure */
+  function alreadyPaidOf(failure, deps) {
+    var warnings = alreadyWarnings(failure);
+    return warnings ? { ok: false, needs: 'same_again', warnings: warnings, onBank: onThisBank(warnings, deps), why: warnings[0].words || 'This may already be recorded.' } : null;
+  }
+  /** "the same money" only when the earlier receipt went to THIS statement's own ledger: the api names the ledger (account_code) and the mode; unknown is not the same money */
+  function onThisBank(warnings, deps) {
+    var mine = deps && typeof deps.statementCode === 'function' ? String(deps.statementCode() || '') : '';
+    return !!mine && warnings.every(function (one) { return one.mode === 'bank' && one.account_code != null && String(one.account_code) === mine; });
+  }
+  /** the 409 ALREADY_PAID warnings of a failure (the code from the body or the error), or null when it is any other failure */
+  function alreadyWarnings(failure) {
+    var data = (failure && failure.data) || {};
+    var named = (data.code || (failure && failure.code)) === 'ALREADY_PAID';
+    return failure && failure.status === 409 && named && Array.isArray(data.warnings) && data.warnings.length ? data.warnings : null;
+  }
+  /** the line's question when POST /payments asked "which bill?", "which account?" or "already paid?" (nothing posted); any other failure is thrown again unchanged */
+  function paymentQuestion(failure, deps) {
+    var already = alreadyPaidOf(failure, deps);
+    if (already) return already;
     var asked = needsOf(failure);
     if (!asked || (asked.needs === 'which_bill' && !asked.bill)) throw failure;
     return Object.assign({ ok: false, why: asked.needs === 'which_bill' ? 'Same amount as an open bill. Use it?' : CBBankWords.say('whichAccount') }, asked);
@@ -490,7 +508,7 @@
     try {
       reply = await deps.api('booksPayRecord', { body: paymentBodyOf(item, partyId, deps.modeOf) });
     } catch (failure) {
-      return paymentQuestion(failure);
+      return paymentQuestion(failure, deps);
     }
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }

@@ -68,7 +68,7 @@ W.run('books-adviser', async (w) => {
       return J(r, 200, { actions: rows, total: rows.length, page: 1, limit: 100 });
     }
     const row = list.filter((a) => a.action_id === id)[0];
-    if (m === 'GET') return J(r, 200, Object.assign({}, row, { steps: [{ step: 'prepared', actor_name: row.prepared.name, firm_name: 'Kumar and Co', role: 'preparer', reason: null, at: row.prepared.at }] }));
+    if (m === 'GET') return J(r, 200, Object.assign({}, row, { steps: [{ step: 'prepared', name: row.prepared.name, firm: 'Kumar and Co', role: 'preparer', reason: null, at: row.prepared.at }] }));
     const body = JSON.parse(q.postData() || '{}');
     if (S.fail.mismatch) { S.fail.mismatch = false; return refuse(r, 409, 'STORE_MISMATCH', 'This page is open on another store.'); }
     if (body.store_id !== store) return refuse(r, 409, 'STORE_MISMATCH', 'This page is open on another store.');

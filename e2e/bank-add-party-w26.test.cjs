@@ -78,7 +78,7 @@ function setup(kind, withSheet, calls, reply) {
   let t = setup('supplier', true, calls, reply);
   t.press('addparty');
   assert(t.page.dialog && t.page.dialog.testid === 'crm-add-sheet', 'the CRM add sheet opened');
-  assert(/value="ORIGIN ENERGY"/.test(t.page.dialog.body) && /data-v="supplier" aria-pressed="true"/.test(t.page.dialog.body), 'prefilled: the name from the narration, supplier for money out');
+  assert(/value="ORIGIN ENERGY"/.test(t.page.dialog.body) && /data-v="supplier" checked/.test(t.page.dialog.body), 'prefilled: the name from the narration, supplier for money out');
   ok('the press opens the CRM add sheet, prefilled with the line\'s name and kind (money out: supplier)');
 
   /* 3 · Add as local: the one party door, then the line is matched to the new party */
@@ -93,7 +93,7 @@ function setup(kind, withSheet, calls, reply) {
   calls.length = 0;
   t = setup('customer', true, calls, reply);
   t.press('addparty');
-  assert(/data-v="customer" aria-pressed="true"/.test(t.page.dialog.body), 'money in: customer');
+  assert(/data-v="customer" checked/.test(t.page.dialog.body), 'money in: customer');
   t.page.pressLocal();
   await tick();
   await tick();

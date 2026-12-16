@@ -90,7 +90,7 @@ window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CB
 <script src="/app/ui.js"></script><script src="/app/sheet-keys.js"></script>   <!-- ui.action: the standard action set (UX-137); chit-sheet.js draws its Try again with it; AFTER accounts-shell (tx, CBAction) and helpers (esc) -->
 <script src="/app/chit-sheet-sample.js"></script><script src="/app/chit-doc-head.js"></script><script src="/app/chit-sheet.js"></script>   <!-- THE CHIT SHEET: the same popup the app opens (a bill number here opens it) -->
 <script src="/app/cap-folders-metrics.js"></script><script src="/app/cap-folders.js"></script>
-<script src="/app/ui-field.js"></script><script src="/app/ui-date-face.js"></script>   <!-- CMP055 Field: the money field reads its marks and number reader from it -->
+<script src="/app/ui-field.js"></script><script src="/app/sheet-dialog.js"></script><script src="/app/ui-date-face.js"></script>   <!-- CMP055 Field: the money field reads its marks and number reader from it -->
 <script src="/app/ui-money.js"></script>   <!-- CMP055-I05 the money field: cap-books.js bkMoneyInput and its readers live here -->
 <script src="/app/bank-tb-line.js"></script><script src="/app/page-more.js"></script><script src="/app/page-more-nav.js"></script><script src="/app/page-more-ui.js"></script><script src="/app/books-suspense-list.js"></script><script src="/app/tb-change.js"></script>
 <script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>
@@ -106,7 +106,7 @@ window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CB
 <script type="cb-late" data-late-group="engines" src="/engine/chart.js"></script><script type="cb-late" data-late-group="engines" src="/engine/accounts-packs.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-voucher.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-bad-debt.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-rcm-base.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-depreciation.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-entry.js"></script>   <!-- engines bank-recon 1.96.0 reads CBPosting and CBBankEntry (chart + accounts-packs first) -->
 <script type="cb-late" data-late-group="engines" src="/engine/bank-json.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-brs.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-files.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-recon-match.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-recon.js"></script>   <!-- CBBankRecon: the bank statement is read, matched and reconciled HERE, on this device (DECISIONS: Bank reconciliation runs on the shop's device) -->
 <script src="/app/books-held-ok.js"></script><script src="/app/cap-entry-lines.js"></script><script src="/app/cap-entry.js"></script><script src="/app/cap-entry-preview.js"></script>   <!-- ＋ Entry on the Day book: four plain steps, the server's events and preview (docs/design/manual-entry) -->
-<script type="cb-late" data-late-group="period" src="/app/cap-period-year.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-stock.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-accruals.js"></script>   <!-- Month & year end: Closing stock · Assets & depreciation · Accruals & recurring · GST close & pay · Year close -->
+<script type="cb-late" data-late-group="period" src="/app/cap-period-close.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-year.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-stock.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-accruals.js"></script>   <!-- Month & year end: Closing stock · Assets & depreciation · Accruals & recurring · GST close & pay · Year close -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-words.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-demo-ask.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-details.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-opening-offer.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-opening.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-brs.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-currency.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-map.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-rows.js"></script>   <!-- Bank: the statement file is parsed in the browser and NEVER uploaded -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-home.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-chart.js"></script>   <!-- Bank home (l16 W15-84): the page the menu always opens on, the months grid, the trail and Back -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-statements.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-statements-add.js"></script>   <!-- Bank Statements box (l16): kept statements by account and month, Read into the one reader; api b872 -->
@@ -115,7 +115,7 @@ window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CB
 <script type="cb-late" data-late-group="bank" src="/engine/bank-statement-check.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-check.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-place.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-line.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-reach.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-post.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview.js"></script>   <!-- CBBankPreview: statement → match → proposals → preview → confirm, the one module the no-login demo also runs -->
 <script type="cb-late" data-late-group="bank" src="/app/lab-kit.js"></script>   <!-- CBLabKit.figure · statusIcon: the band's tiles and the lines' status icons -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-lock.js"></script>   <!-- CBBankLock: a line in a locked month, said first; the two ways on -->
-<script type="cb-late" data-late-group="bank" src="/app/bank-band.js"></script>   <!-- CBBankBand: the band over the lines, the same the public demo paints -->
+<script type="cb-late" data-late-group="bank" src="/app/bank-waiting.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-band.js"></script>   <!-- CBBankBand: the band over the lines, the same the public demo paints -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-lines.js"></script>   <!-- CBBankLines: the one row control of a statement's lines (status icon, chips, Filters, one open row) -->
 <script src="/app/chit-send.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-asks.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-parts.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui.js"></script>   <!-- CBBankPreviewUI: the one painter of the lines and their questions -->
 <script type="cb-late" data-late-group="bank" src="/app/party-id.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-crm-add.js"></script>   <!-- CBPartyAdd: the ONE add-a-party sheet (crm.html's own); a Bank line adds its new supplier / customer through it (W-26) -->
@@ -123,7 +123,7 @@ window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CB
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet-lock.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet.js"></script>   <!-- the Add to your books sheet over the Bank view -->
 <script type="cb-late" data-late-group="bank" src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
 <script type="cb-late" data-late-group="movein" src="/app/step-flow.js"></script>   <!-- CBSteps: the one step flow (rail · guard with a reason · footer) the Move in screen composes on -->
-<script type="cb-late" data-late-group="movein" src="/app/cap-move-in-skipped.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in.js"></script>   <!-- Move in from Xero / QuickBooks (IM1): CBSteps file → columns → preview → import; CBList rows; CBAction for the one write -->
+<script type="cb-late" data-late-group="movein" src="/app/cap-move-in-class.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in-skipped.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in.js"></script>   <!-- Move in from Xero / QuickBooks (IM1): CBSteps file → columns → preview → import; CBList rows; CBAction for the one write -->
 <script type="cb-late" data-late-group="overview" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="overview" src="/app/chart-draw-views.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-rows.js"></script><script type="cb-late" data-late-group="overview" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="overview" src="/app/cap-books-overview.js"></script>   <!-- How we are doing (REP-26): the owner's overview, one read -->
 <script type="cb-late" data-late-group="compare" src="/app/cap-compare.js"></script>   <!-- Parallel run (PR1): their Tally / Xero period beside ours — CBSteps to load a snapshot, CBList lines (differences first), CBAction for the one write -->
 <script type="cb-late" data-late-group="people" src="/app/cap-employees-copy.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees-give.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-fx.js"></script>   <!-- Rates (FX1): exchange rates (CBList), add / import through CBAction; Month lock's foreign balances line -->
@@ -381,14 +381,14 @@ function openChit(id) {
 /* the page's own confirm — the same <dialog> the index tile uses (accounts-shell.js); cap-books.js asks through this name */
 const confirmAsk = CBConfirm;
 /* a sheet: the app's modal(html) / closeModal() signature on a native <dialog> (as crm.html), so cap-books.js's Pay and Remind open here unchanged */
-function modal(html, wide) {
-  const node = document.getElementById('acc_sheet');
+function modal(html, wide, options) {
+  const node = document.getElementById('acc_sheet'); CBSheetPop.set(node, options); /* the {pop} option names the popup (POP217 and the rest), the sheet's own code otherwise */
   node.classList.toggle('wide', !!wide); /* ui.dialog({ wide }): a sheet that takes the screen (the Bank view's Add to your books) */
   node.innerHTML = '<button data-cbsid="CMP005" class="mx" style="position:absolute;right:6px;top:6px" onclick="closeModal()" aria-label="Close" title="Close">✕</button>' + html;
   if (!node.open) {
     try {
       node.showModal();
-    } catch (_) {
+    } catch (notModal) {
       node.setAttribute('open', '');
     }
   }
@@ -839,7 +839,7 @@ function switchOnRun(node) {
 }
 /** the switch was refused (only when the setup changed after the page read it): a country setup still to do is the checklist, never a toast; anything else is said in a toast and the button comes back */
 function switchFailed(e, node) {
-  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCardChecked(itemsFromMissing(e.data.missing));
+  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCardChecked(itemsFromMissing(e.data.missing), false, e.message || e.data.message || tx('Answer the Country setup questions first.'));
   node.disabled = false;
   node.textContent = 'Switch on';
   toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
@@ -936,10 +936,16 @@ async function ledgerProfile(acting) {
   return acting || fresh ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
 }
 /** the off card, after the server was asked whether the country setup is still to do (W-05) */
-async function offCardChecked(refusedItems, pressed) {
+/** is the country setup still to do? the switch's own refusal outranks the setup's done mark (sign-up stamps done while tax registration is unanswered); an unread answer stays quiet */
+function setupPendingNow(answer, listed, refusal) {
+  if (refusal || listed) return true;
+  return !!answer && answer.done === false;
+}
+async function offCardChecked(refusedItems, pressed, refusal) {
   const answer = await countryRead();
-  const pending = answer ? answer.done === false : !!(refusedItems && refusedItems.length); /* an unread answer: believe the switch's own refusal, else stay quiet */
-  offCard({ setupPending: pending, items: pending && answer ? setupItems(answer) : refusedItems });
+  const listed = refusedItems && refusedItems.length ? refusedItems : null;
+  const pending = setupPendingNow(answer, listed, refusal);
+  offCard({ setupPending: pending, items: listed || (answer ? setupItems(answer) : []), why: refusal }); /* no list from the server: its own sentence and the Country setup button, never silence */
   const node = $('switchOn');
   if (pressed && !pending && node) switchOnRun(node); /* the press on To do's Switch on asks the question now: the card it draws is not a second button to find */
 }

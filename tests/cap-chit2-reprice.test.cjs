@@ -20,6 +20,8 @@ function page(reply) {
     api: async (key, request) => { calls.push({ key, request }); if (reply instanceof Error) throw reply; return reply; }
   };
   vm.createContext(context);
+  context.window = context; /* role-names.js hangs CBRoles on the page's global (root) */
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'role-names.js'), 'utf8'), context, { filename: 'role-names.js' }); /* the page's one refusal map (CBRoles), as app.html loads it */
   vm.runInContext(source, context, { filename: FILE });
   return { context, shown, toasts, calls };
 }
@@ -56,6 +58,44 @@ function page(reply) {
     const body = source.split('\n').filter((line) => !/^\s*(\/\*|\*|\/\/)/.test(line)).join('\n');
     assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(body), 'no hex colour');
     assert.ok(/background:var\(--blue\);color:var\(--on-accent\)/.test(body), 'accent background carries the on-accent text colour');
+  });
+  await step('ACC-323 · the control: absent or ok true says nothing (the button stays; so for an order with no prices); ok false gives the server sentence and code, nothing to press', async () => {
+    const view = page({});
+    const chit = (actions) => ({ live_set: [{ particulars: 'Rice', price: null }], actions });
+    for (const actions of [undefined, {}, { reprice: { ok: true } }]) assert.strictEqual(view.context.c2RepriceRefusedHtml(chit(actions)), '', 'no refusal: ' + JSON.stringify(actions));
+    const locked = view.context.c2RepriceRefusedHtml(chit({ reprice: { ok: false, why: 'invoice_issued', code: 'INVOICE_MONEY_LOCKED', say: 'An invoice was issued, so the prices are fixed.' } }));
+    assert.doesNotMatch(locked, /c2RepricePreview|<button/, 'no press is offered');
+    assert.match(locked, /An invoice was issued, so the prices are fixed\./);
+    assert.match(locked, /data-cb-error-code="INVOICE_MONEY_LOCKED"/);
+  });
+  await step('ACC-323 · a refusal with no `say` is said in the registered words of its code, never the machine word: COST_BLIND (no say) reads the cost-blind sentence, an unknown code the general one, `say` still wins', async () => {
+    const view = page({});
+    const chit = (reprice) => ({ live_set: [{ particulars: 'Rice', price: null }], actions: { reprice } });
+    const blind = view.context.c2RepriceRefusedHtml(chit({ ok: false, why: 'cost_blind', code: 'COST_BLIND' }));
+    assert.match(blind, /Your seat cannot see costs\. Ask the owner\./);
+    assert.doesNotMatch(blind, /cost_blind/);
+    assert.match(blind, /data-cb-error-code="COST_BLIND"/);
+    const unknown = view.context.c2RepriceRefusedHtml(chit({ ok: false, why: 'some_machine_word', code: 'SOMETHING_NEW' }));
+    assert.match(unknown, /Your seat cannot open this\. Ask the owner\./);
+    assert.doesNotMatch(unknown, /some_machine_word/);
+    const noCode = view.context.c2RepriceRefusedHtml(chit({ ok: false, why: 'x' }));
+    assert.match(noCode, />Your seat cannot open this\. Ask the owner\.</);
+    const said = view.context.c2RepriceRefusedHtml(chit({ ok: false, why: 'cost_blind', code: 'COST_BLIND', say: 'Prices are for the owner.' }));
+    assert.match(said, /Prices are for the owner\./);
+    assert.doesNotMatch(said, /Your seat cannot see costs/);
+  });
+  await step('ACC-323 · the Order tab draws the refusal in the button\'s place, or the button', async () => {
+    const page2 = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-chit2.js'), 'utf8');
+    assert.ok(/out \+= c2RepriceBarHtml\(d\);/.test(page2) && /\(c2RepriceRefusedHtml\(d\) \|\| '<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview\(\)">/.test(page2), 'the Order tab draws the bar; the refusal first, else the button');
+  });
+  await step('ACC-323 · a 409 from the preview is painted in the overlay with the server words and its code', async () => {
+    const refused = Object.assign(new Error('An invoice was issued, so the prices are fixed.'), { code: 'INVOICE_MONEY_LOCKED', status: 409 });
+    const view = page(refused);
+    await view.context.c2RepricePreview();
+    const sheet = view.shown[view.shown.length - 1];
+    assert.match(sheet, /An invoice was issued, so the prices are fixed\./);
+    assert.match(sheet, /data-cb-error-code="INVOICE_MONEY_LOCKED"/);
+    assert.match(sheet, /Close/);
   });
   console.log('cap-chit2-reprice: ' + steps + ' steps passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });

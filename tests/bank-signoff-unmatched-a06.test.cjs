@@ -7,11 +7,12 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 function page(open) {
   const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)), bksE: (s) => String(s), bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: (n) => String(n),
-    BKB: open === undefined ? {} : { counts: { needs_you: open } }, toasts: [], pressed: 0, bkbBound: () => true, bkbFig: (m) => String(m), toast: (m) => ctx.toasts.push(m), CBAction: { run: () => { ctx.pressed += 1; } } }; /* open undefined = the lines are not read on this page yet */
+    BANK_PAGE: open === undefined ? {} : { counts: { needs_you: open } }, toasts: [], pressed: 0, bkbBound: () => true, bkbFig: (m) => String(m), toast: (m) => ctx.toasts.push(m), CBAction: { run: () => { ctx.pressed += 1; } } }; /* open undefined = the lines are not read on this page yet */
   ctx.window = {}; ctx.document = { addEventListener() {} };
   vm.createContext(ctx);
   vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-home.js'), 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx); /* the ONE sign-off order lives in cap-bank-home.js; the store reads it at call time */
   vm.runInContext(src, ctx, { filename: 'cap-bank-store.js' });
+  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-brs.js'), 'utf8'), ctx, { filename: 'cap-bank-brs.js' }); /* the page loads cap-bank-brs.js beside the store: bankStoreListedItems (MSC-030) lives there */
   vm.runInContext("bankStoreState.view = { brs: { ok: true, bank_balance_minor: 2082250, book_balance_minor: 2082250, computed_bank_minor: 2082250, difference_minor: 0 }, ledgerRaw: { opening_minor: 0, currency: 'AUD' }, from: '2026-07-01', to: '2026-09-30', acct: '1500', file: { hash: 'h1' }, tab: 'statement' }; bankStoreState.mode = 'server';", ctx);
   return ctx;
 }

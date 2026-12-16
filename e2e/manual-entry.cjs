@@ -118,7 +118,7 @@ async function route(S, r) {
   if (p === '/api/books/dues') return J(r, 200, books.dues([
     { party_id: 'c1', party_no: 'P-00001', name: 'Ravi Stores', side: 'customer', balance_minor: 300000, oldest_due: '2026-08-01', buckets: { not_due: 0, lt_6m: 300000, m6_1y: 0, y1_2: 0, y2_3: 0, gt_3y: 0 } },
     { party_id: 's1', party_no: 'P-00003', name: 'Agro Mills', side: 'supplier', balance_minor: -150000, oldest_due: '2026-09-03', buckets: { not_due: -150000, lt_1y: 0, y1_2: 0, y2_3: 0, gt_3y: 0 } }], { asOf: TODAY }));
-  if (p === '/api/books/cheques') return J(r, 200, { currency: 'INR', asOf: TODAY, cheques: [], pdc_reminders: [], remind: { on: true, lead_days: 7, from: null, may_set: true, why_not: null } });
+  if (p === '/api/books/cheques') return J(r, 200, books.cheques({ asOf: TODAY })); /* the one cheques builder (the api's paging keys included) */
   if (p === '/api/books/periods') return J(r, 200, books.periods([]));
   return J(r, 404, { error: 'no stand-in for ' + p });
 }
@@ -136,6 +136,7 @@ async function route(S, r) {
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch(process.env.PW_EXE ? { executablePath: process.env.PW_EXE } : {});
+  require('./lib/press-rec.cjs').hook(b, 'manual-entry');   /* MAP-new-1: the press recorder, one line */
   const threw = [], offHost = [];
   const tokFor = (c) => { const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return b64({ alg: 'none' }) + '.' + b64(Object.assign({ exp: Math.floor(Date.now() / 1000) + 3600 }, c)) + '.x'; };
   const OWNER = { token: tokFor({ identity_id: 'ent-M', identity_type: 'entity' }), role: 'entity', name: 'Mayur', entity: 'Mayur Bhavan' };
@@ -211,7 +212,7 @@ async function route(S, r) {
       await flow(p, ev, { shot: ev.kind === 'expense', tag: 'laptop' });
       const rows = await p.$$eval('[data-testid^="en-pline-"]', (e) => e.map((x) => x.innerText));
       ok(rows.length === 2 && rows.every((r) => /\d{4}/.test(r)), ev.kind + ': the preview shows two lines, each with its code and ledger (' + rows.length + ')');
-      ok(rows.every((r) => r.includes('1,500.00')) && rows.filter((r) => r.includes('1,500.00')).length === 2, ev.kind + ': every figure is the one the server sent (₹1,500.00 on each line)');
+      ok(rows.every((r) => r.includes('1,500.00')) && rows.filter((r) => r.includes('1,500.00')).length === 2, ev.kind + ': every figure is the one the server sent (₹1,500.00 on each line)'); if (rows.filter((r) => r.includes('1,500.00')).length === 2) require('./lib/press-rec.cjs').checked(b, 'figure-equals', 'SCR022-B02');   /* level 2: the tile's preview carries the one figure the server sent on each line */
       ok(await p.$$eval('[data-testid^="en-ptype-"]', (e) => e.length === 2 && e.every((x) => /personal|real|nominal/.test(x.textContent))), ev.kind + ': every line names its type (personal / real / nominal)');
       ok(await p.$$eval('[data-testid^="en-prule-"]', (e) => e.length === 2 && e.every((x) => /(Dr|Cr) (the|what|expenses|incomes)/.test(x.textContent))), ev.kind + ': every line names the golden rule that placed it');
       const vt = await t(p, 'en-voucher').innerText();
@@ -221,7 +222,7 @@ async function route(S, r) {
       const n0 = S.saves.length; await t(p, 'en-save').click(); await t(p, 'en-saved').waitFor();
       ok(S.saves.length === n0 + 1 && S.saves[S.saves.length - 1].path === '/api/books/events', ev.kind + ': Save posted once to POST /api/books/events');
       const sv = S.saves[S.saves.length - 1].body;
-      ok(sv.event === ev.kind && sv.amount_minor === 150000 && /^web-/.test(sv.client_ref || ''), ev.kind + ': the body carries the event, the amount in minor units (150000) and one client_ref');
+      ok(sv.event === ev.kind && sv.amount_minor === 150000 && /^web-/.test(sv.client_ref || ''), ev.kind + ': the body carries the event, the amount in minor units (150000) and one client_ref'); if (sv.event === ev.kind && sv.amount_minor === 150000) require('./lib/press-rec.cjs').checked(b, 'saved-read-back', 'CMP001');   /* level 2: Save's body read (a stand-in: the body sent, not a stored value) */
       if (ev.kind === 'expense') await shot(p, 'saved', 'laptop');
       ok(/MJ\/2026-27\//.test(await t(p, 'en-saved-no').innerText()), ev.kind + ': the saved entry shows its MJ number');
       await t(p, 'en-done').click();
@@ -332,7 +333,9 @@ async function route(S, r) {
     await t(p, 'confirm').waitFor();
     ok(/Reverse this entry\?/.test(await t(p, 'confirm').innerText()) && S.reverses.length === 0, 'a plain confirm asks first; nothing is posted yet');
     await t(p, 'confirm-ok').click(); await p.waitForTimeout(600);
-    ok(S.reverses.length === 1 && S.reverses[0].id === 'mj9' && /^web-/.test(S.reverses[0].body.client_ref || '') && String(S.reverses[0].body.reason || '').length > 3, 'Reverse posts the mirror once, to /entries/mj9/reverse, with a client_ref AND a reason (the API refuses a reversal without one: 422)');
+    ok(S.reverses.length === 0 && /needs a reason/i.test(await p.evaluate(() => document.body.innerText)) && await t(p, 'confirm').count() === 1, 'BANK-UNDO-1: Reverse with the Reason box empty sends nothing, says a reversal needs a reason, and the question opens again (the page never makes a reason up)');
+    await t(p, 'en-reason').fill('Entered twice'); await t(p, 'confirm-ok').click(); await p.waitForTimeout(600);
+    ok(S.reverses.length === 1 && S.reverses[0].id === 'mj9' && /^web-/.test(S.reverses[0].body.client_ref || '') && S.reverses[0].body.reason === 'Entered twice', 'Reverse posts the mirror once, to /entries/mj9/reverse, with a client_ref AND exactly the reason that was typed (the API refuses a reversal without one: 422)');
     ok(await p.evaluate(() => /MJ\/2026-27\/000010/.test(document.body.innerText)), 'the new entry number is told');
     await ctx.close();
   }

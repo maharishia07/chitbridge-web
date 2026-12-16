@@ -27,6 +27,7 @@ const ACCOUNTS = [{ code: 'G-BANK', name: 'Bank accounts', is_group: true, role:
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch(), threw = [];
+  require('./lib/press-rec.cjs').hook(b, 'bank-cost-blind-wrap');   /* MAP-new-1: the press recorder, one line */
   for (const [tag, w, h] of [['phone', 390, 844], ['laptop', 1366, 768]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());

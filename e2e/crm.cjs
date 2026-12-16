@@ -911,7 +911,7 @@ async function route(S, r) {
       await p.click('[data-testid="crm-add"]'); await p.waitForSelector('[data-testid="crm-addq"]');
       ok(await p.locator('[data-testid="crm-add-role-both"]').count() === 1 && /Both/.test(await text(p, '[data-testid="crm-add-role-both"]')), 'C13: Add party offers As: Customer · Supplier · Both');
       await p.fill('[data-testid="crm-addq"]', 'Zed Traders'); await p.waitForTimeout(400);
-      await p.click('[data-testid="crm-add-role-both"]'); ok(await p.getAttribute('[data-testid="crm-add-role-both"]', 'aria-pressed') === 'true', 'C13: Both is pressed');
+      await p.click('[data-testid="crm-add-role-both"]'); ok(await p.isChecked('[data-testid="crm-add-role-both"]'), 'C13: Both is chosen');
       await p.click('[data-testid="crm-add-local-go"]'); await p.waitForTimeout(800);
       ok(S.added.length === 2 && S.added[0].role === 'customer' && S.added[1].role === 'supplier' && S.added.every((a) => a.body.name === 'Zed Traders'), 'C13: Both calls the two existing adds (customer, then supplier) with the same name (' + S.added.map((a) => a.role).join(',') + ')');
       ok(/#\/party\/P-0099/.test(p.url()), 'C13: ...and opens the one record');

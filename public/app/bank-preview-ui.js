@@ -177,9 +177,12 @@
       change: function (key) { return cfg.controller().changeAnswer(key); }, /* W-13: an answered line can be answered again */
       billuse: function (key) { return cfg.controller().useBill(key, true); },
       billno: function (key) { return cfg.controller().useBill(key, false); },
+      dupsame: function (key) { return cfg.controller().sameMoney(key); },
+      dupsecond: function (key) { return cfg.controller().secondPayment(key); },
       similar: function (key) { return useSimilar(cfg, offers, key); },
       taxuse: useTax,
       interest: function (key) { return useInterest(cfg, chosenFor, key); },
+      invoicekeep: function (key) { return cfg.controller().keepOnAccount(key); },
       invoicepick: function (key) { var ref = chosenFor('invoicefield', key); return ref ? cfg.controller().pickBill(key, ref) : { ok: false, line: true, why: root.CBBankWords.say('pickInvoice') }; } /* the receipt settles the invoice picked */,
       receipt: function (key) { var ref = chosenFor('receiptfield', key); return ref ? cfg.controller().receipt(key, ref) : { ok: false, line: true, why: 'Choose which receipt the bank sent back.' }; } /* BB-P1-1: the returned cheque's receipt */,
       liability: function (key, target) { return useLiability(cfg, key, target); },
@@ -289,13 +292,22 @@
    * W-26: a new party is added through the CRM's own sheet (cfg.addParty → CBPartyAdd), prefilled with the line's words and kind; the sheet saves into the one party list and answers the new party's id,
    * which then matches the line (the same edit as "Did you mean"). A page with no party list (the no-login demo) has no sheet: the party the line proposes is used as it stands.
    */
+  /** a party that already exists but is the wrong side for the line (a supplier for money in, a customer for money out): one sentence, nothing is changed on the line */
+  function wrongSide(found, added) {
+    var moneyIn = !!(found.line && found.line.credit_minor);
+    if (parts.sideFits(added.role, found.line)) return '';
+    if (moneyIn) return added.name + ' is a supplier, and this line is money coming in. Pick a customer, or make ' + added.name + ' a customer as well.';
+    return added.name + ' is a customer, and this line is money going out. Pick a supplier, or make ' + added.name + ' a supplier as well.';
+  }
   function addPartyFor(cfg, key) {
     var found = cfg.controller().view().items.filter(function (one) { return one.key === key; })[0],
       party = found && found.party;
     if (!party) return { ok: false, why: 'That line is gone.' };
     if (!cfg.addParty) return cfg.controller().resolveLine(key);
     cfg.addParty({ name: preview.asWritten(found) || party.name, kind: party.kind === 'customer' ? 'customer' : 'supplier' }, function (added) {
-      var said = added.id ? cfg.controller().editParty(key, { status: 'existing', id: added.id, name: added.name }) : { ok: false, why: added.name + ' was added, but the list did not say which one. Pick it from the list and try again.' };
+      var wrong = added.picked && wrongSide(found, added);
+      var said = wrong ? { ok: false, why: wrong } : added.id ? cfg.controller().editParty(key, { status: 'existing', id: added.id, name: added.name }) : { ok: false, why: added.name + ' was added, but the list did not say which one. Pick it from the list and try again.' };
+      if (said.ok && added.picked) said = cfg.controller().resolveLine(key); /* BANK-PICK-PARTY-1: a party that already exists is the whole answer (the engine proposes the receipt or payment with that party, and the open bills); a new party still waits for its account */
       if (!said.ok) cfg.say(said.why);
       cfg.changed(key, 'answered');
     });
