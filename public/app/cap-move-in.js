@@ -404,11 +404,6 @@ function miGuard(stepKey) {
   }
   return null;
 }
-/** why Import is greyed when nothing would be written: every row held (with the way out) or every row skipped */
-function miNothingWhy(counts) {
-  if (Number(counts.hold) > 0 && !Number(counts.skip)) return tx(MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.kind === 'general_ledger' ? 'Every journal is held, so nothing can be imported. Start your books earlier or fix the reasons shown in the list.' : 'Every row is held, so nothing can be imported. Fix the reasons shown in the list.');
-  return tx('Nothing to import — every row is skipped');
-}
 /* the one reader of the file: text for a .csv, base64 for an .xlsx — nothing leaves the browser until a step asks the server */
 function miFile(input) {
   var file = input && input.files && input.files[0];
@@ -442,13 +437,8 @@ function miFile(input) {
   }
 }
 function miRefresh() {
-  /* a focused field inside the body or foot is let go BEFORE they are repainted: its focusout (ui-field settle) then runs on a live node, not inside the innerHTML swap ("Failed to set the 'innerHTML' property ... blur handler") */
-  var held = typeof document !== 'undefined' && document.activeElement;
-  if (held && held.blur && held.closest && held.closest('#mi_body,#mi_foot')) held.blur();
-  if (MOVE_IN_VIEW.st) {
-    MOVE_IN_VIEW.st.paintBody();
-    MOVE_IN_VIEW.st.paintFoot();
-  }
+  miLetGo(); /* a focused field is let go BEFORE the repaint (see cap-move-in-start.js) */
+  if (MOVE_IN_VIEW.st) { MOVE_IN_VIEW.st.paintBody(); MOVE_IN_VIEW.st.paintFoot(); }
 }
 /** a read still in flight answers a form that has changed: its answer is dropped, and the form is not left busy */
 function miDropRead() {

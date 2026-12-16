@@ -1,5 +1,5 @@
 /* app/cap-move-in-start.js — Move in's START-MY-BOOKS-EARLIER row (MOVEIN-PAST-YEAR-1, web twin of api #1874). Split out of cap-move-in.js (file size).
- * OWNS      the one row "Start my books on <day>" under the preview counts (miStartHTML) · the tick that asks the server again (miStartTick) · the refusal under it (miStartRefusedHTML) · "Your books now start on <day>" after the import (miStartMovedHTML)
+ * OWNS      miLetGo (the focused field let go before a repaint) · miNothingWhy (why Import is greyed when every row is held or skipped) · the one row "Start my books on <day>" under the preview counts (miStartHTML) · the tick that asks the server again (miStartTick) · the refusal under it (miStartRefusedHTML) · "Your books now start on <day>" after the import (miStartMovedHTML)
  * CALLED BY cap-move-in.js (miPreviewStepHTML paints the row; miBody asks miAsksEarlierStart; miImport adds the confirm; miDoneHTML says the new day; a changed file or field clears the ask); loaded beside it by accounts.html (the movein late group)
  * FLOW      preview answer books_start { current, to, moves, may, why, code, sentence, earliest } → row (tick + the server's sentence, or greyed with its why) → tick → preview again with books_start 'earliest' → Import sends books_start_confirmed:true
  * CARD      14-accounting/move-in-from-xero-quickbooks
@@ -83,4 +83,14 @@ function miStartRefused(failure) {
   MOVE_IN_VIEW.startErr = failure;
   miRefresh();
   return true;
+}
+/** a focused field inside the Move in body or foot is let go BEFORE they are repainted: its focusout (ui-field settle) then runs on a live node, not inside the innerHTML swap ("Failed to set the 'innerHTML' property ... blur handler") */
+function miLetGo() {
+  var held = typeof document !== 'undefined' && document.activeElement;
+  if (held && held.blur && held.closest && held.closest('#mi_body,#mi_foot')) held.blur();
+}
+/** why Import is greyed when nothing would be written: every row held (with the way out) or every row skipped */
+function miNothingWhy(counts) {
+  if (Number(counts.hold) > 0 && !Number(counts.skip)) return tx(MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.kind === 'general_ledger' ? 'Every journal is held, so nothing can be imported. Start your books earlier or fix the reasons shown in the list.' : 'Every row is held, so nothing can be imported. Fix the reasons shown in the list.');
+  return tx('Nothing to import — every row is skipped');
 }

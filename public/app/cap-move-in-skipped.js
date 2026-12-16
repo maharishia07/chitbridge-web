@@ -107,7 +107,7 @@ var MI_PROOF_WHY = { suspense: 'Sits in Suspense until the rest arrives.', unexp
 function miProofCountHTML(compare) {
   var total = Number(compare.compared);
   if (!(total > 0)) return '';
-  var match = Math.max(0, total - (compare.differences || []).length);
+  var match = Math.max(0, total - (compare.differences || []).length); /* sum-ok: a count of ledgers, not money; the server sends compared and the differences */
   return '<div data-testid="mi-proof-count" style="margin-bottom:6px">' + esc(txn('{match} of {count} account matches', '{match} of {count} accounts match', total, { match: match })) + '</div>';
 }
 /** the proof block of a finished run: the state in words, then the differences list (an empty box when nothing was compared) */
