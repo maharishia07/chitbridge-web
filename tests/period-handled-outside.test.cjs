@@ -50,7 +50,7 @@ ok('year close: one sentence in place of the list, Close greyed with it', () => 
   const body = A.peYearOutsideHtml(st), acts = A.peYearActionsHtml(st);
   assert.ok(body.includes(WORDS) && body.includes('py-outside'));
   assert.ok(!/not locked|reconciled/.test(body));
-  assert.ok(/data-testid="py-close" disabled title="These periods were kept.test(acts), 'Close greyed and titled with the sentence');
+  assert.ok(/data-testid="py-close" disabled title="These periods were kept/.test(acts), 'Close greyed and titled with the sentence');
 });
 ok('year close: the paint chooses the sentence over the checks, and a refused close is said in its words', () => {
   const card = pick(period, 'function peYearCardHtml(');

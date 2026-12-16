@@ -1011,12 +1011,10 @@ function peReturnCloseSection(returnRead) {
   return returnRead.closed_state && returnRead.closed_state.closed ? peReturnClosedCard(returnRead) : CBMay.of('POST /gst/close').show ? peReturnCloseCard(returnRead) : peNoOwner(peOwnerOnlyCloses()); /* BAS-CLOSED-STATE-1: a closed period reads what was paid (cap-period-close.js) */ /* BAS-CLOSED-STATE-1: closed by its own close = what was paid and when, no Close button (cap-period-close.js) */ /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
 }
 /** MOVEIN-PAST-YEAR-2 (Athi 16 Dec): a period before the live day came in from the old books: read-only, figures shown, the server's one sentence, no Close */
-/** the ONE label of a period or year handled in the earlier system (Athi 16 Dec: screens never say the product name here) */
-const peOutsideLabel = () => tx('Handled in your earlier system');
+const peOutsideLabel = () => tx('Handled in your earlier system'); /* the ONE label (Athi 16 Dec: no product name on screen) */
 const peRetOutside = (returnRead) => !!(returnRead && returnRead.period && returnRead.period.handled_outside);
 function peReturnOutsideCard(returnRead) {
-  return '<div class="pe-card" data-testid="pr-outside"><div class="pe-sub">' + esc(peOutsideLabel()) + '</div>' +
-    '<div class="pe-note" data-testid="pr-outside-why">' + esc(returnRead.outside_words || '') + '</div></div>';
+  return '<div class="pe-card" data-testid="pr-outside"><div class="pe-sub">' + esc(peOutsideLabel()) + '</div><div class="pe-note" data-testid="pr-outside-why">' + esc(returnRead.outside_words || '') + '</div></div>';
 }
 /** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
 function peReturnBeforeBooksCard(period) {
