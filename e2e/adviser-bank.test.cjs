@@ -15,7 +15,7 @@ const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (
 const fill = (s, h) => Object.keys(h || {}).reduce((t, k) => t.split('{' + k + '}').join(h[k]), s);
 const box = { tx: (s) => s, txf: fill, esc: (s) => String(s), console };
 box.window = box; box.globalThis = box; vm.createContext(box);
-for (const f of ['books-grant-api.js', 'books-acting.js', 'cap-bank-post.js']) vm.runInContext(read(f), box, { filename: f });
+for (const f of ['books-grant-api.js', 'books-acting.js', 'bank-words.js', 'cap-bank-post.js']) vm.runInContext(read(f), box, { filename: f });
 const A = box.CBBooksActing, G = box.CBBooksGrantApi, P = box.CBBankPost;
 const BAYSIDE = 'Bayside Bookkeeping - demo';
 
