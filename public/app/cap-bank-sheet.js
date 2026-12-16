@@ -407,8 +407,7 @@ function bkshFirstWords(said, registration) {
   if (!said.ok) return said.why;
   if (registration === null) return txf('The shop has not said whether it is registered for {tax}, so each charge is added whole with no {tax} credit. Answer it in Country setup to claim the {tax} on a charge.', { tax: packWord('taxName') });
   const unread = registration === 'unread'; if (!unread && BKSH.inputCredit !== true) return BKSH.inputCredit === false ? txf('The shop may not claim {tax} credit (the server says so), so each charge is added whole.', { tax: packWord('taxName') }) : txf('Whether the shop may claim {tax} credit is not known, so each charge is added whole with no credit.', { tax: packWord('taxName') });
-  const first = unread ? BKSH.regSaid || txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') }) : '';
-  return first || BANK_ANSWERS.said || ''; /* a failed read of the books' answers: a quiet line, the sheet works without guesses */
+  const first = unread ? BKSH.regSaid || txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') }) : ''; return first || BANK_ANSWERS.said || ''; /* a failed read of the books' answers: a quiet line */
 }
 /** the controller's key of one bank row (its client_ref, one to one by occurrence), '' when the row is not on this statement */
 function bkshKeyOfRow(row) {
