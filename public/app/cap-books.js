@@ -1033,6 +1033,7 @@ function payNameOf(rowName, prefill) {
 function payFresh(kind, partyId, name, offer, opened) {
   return { kind: kind, partyId: partyId, name: name, ref: bkRef(), seq: 0, ack: [], advice: false, preview: null, offer: offer, after: opened.after || null };
 }
+/** open the payment sheet for a party: its kind, who it is, and the amount the page pre-fills */
 function payOpen(kind, partyId, pre) {
   var r = partyRowOf(kind, partyId) || {};
   /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
@@ -4218,7 +4219,7 @@ function bkPeriodBar(options) {
     );
   };
   var btn = function (tid, glyph, label, step, off) {
-    return '<button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="' + tid + '" aria-label="' + esc(tx(label)) + '"' + (off ? ' disabled' + (options.offWhy ? ' title="' + esc(tx(options.offWhy)) + '"' : '') : '') + ' onclick="' + options.step + '(' + step + ')">' + glyph + '</button>';
+    return '<button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="' + tid + '" aria-label="' + esc(tx(label)) + '" title="' + esc(tx(off && options.offWhy ? options.offWhy : label)) + '"' + (off ? ' disabled' : '') + ' onclick="' + options.step + '(' + step + ')">' + glyph + '</button>';
   };
   return (
     '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px;flex-wrap:wrap" data-testid="' + options.tid + '-bar">' +
