@@ -1220,9 +1220,9 @@ async function peYearStatus() {
   let yearStatus;
   try {
     yearStatus = (await api('perYearStatus', { params: { fy: fyWord } })) || {};
-  } catch (e) {
-    const refusal = peWhy(e, tx('Could not be read'));
-    if (e && e.status === 403) { host.innerHTML = bkRefused(e, 'Year close'); return; } /* STAFF-BOOKS: the server's sentence in the one refused state */
+  } catch (problem) {
+    const refusal = peWhy(problem, tx('Could not be read'));
+    if (problem && problem.status === 403) { host.innerHTML = bkRefused(problem, 'Year close'); return; } /* STAFF-BOOKS: the server's sentence in the one refused state */
     host.innerHTML = '<div class="' + (refusal.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (refusal.calm ? '⏳ ' : '') + esc(refusal.text) + '</div>';
     return;
   }
@@ -1295,8 +1295,8 @@ function peYearClose(btn) {
           peOk('py_out', esc(txf('{fy} closed · carried to {next}', { fy: fyWord, next: closed.next || '' })));
           const node = document.querySelector('[data-testid="py-close"]');
           if (node) node.remove();
-        } catch (e) {
-          peBad('py_out', e);
+        } catch (problem) {
+          peBad('py_out', problem);
         }
       });
     },

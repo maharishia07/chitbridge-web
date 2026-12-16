@@ -97,6 +97,7 @@ const prep = (kind) => run('miFresh(); MOVE_IN_VIEW.f.kind = ' + JSON.stringify(
   html = run('miPreviewStepHTML()');
   ok(html.includes('will compare') && !html.includes('will add'), 'the proof preview counts "57 will compare", never "will add"');
   prep('general_ledger');
+  run(planWith(offer()));
   ok(run('miPreviewStepHTML()').includes('will add'), 'another kind still says will add');
   run('MOVE_IN_VIEW.out = { added: 0, merged: 0, skipped: 0, held: 0, rows: [], notes: [], compare: { state: "matched", differences: [], compared: 57 } }');
   ok(run('miDoneHTML()').includes('57 of 57 accounts match'), 'the done screen prints "57 of 57 accounts match" from compared and differences');

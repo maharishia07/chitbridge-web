@@ -55,6 +55,6 @@ ok('year close: one sentence in place of the list, Close greyed with it', () => 
 ok('year close: the paint chooses the sentence over the checks, and a refused close is said in its words', () => {
   const status = pick(period, 'async function peYearStatus(');
   assert.ok(status.indexOf('yearStatus.closed') < status.indexOf('yearStatus.handled_outside') && status.indexOf('yearStatus.handled_outside') < status.indexOf('peYearChecksHtml'));
-  assert.ok(/r\.ok === false/.test(pick(period, 'function peYearClose(')), 'the ok:false refusal branch');
+  assert.ok(/closed\.ok === false/.test(pick(period, 'function peYearClose(')), 'the ok:false refusal branch');
 });
 console.log('\n' + n + ' passed');
