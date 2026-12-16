@@ -29,7 +29,7 @@ const bghLater = (account) => bgtLaterSet(window.localStorage, bghPlace(account)
 const bghLedgerName = (code) => { const hit = (BANK_PAGE.accts || []).filter((one) => String(one.code) === String(code))[0]; return hit ? hit.name : String(code).replace(/^party:/, ''); };
 /** the small print of a line: its carried amount, the tax it carries, the reason */
 function bghSmallPrint(item) {
-  const line = item.line || {}, minor = line.debit_minor > 0 ? line.debit_minor : line.credit_minor, hasTax = item.tax && item.tax.tax_minor > 0;
+  const line = item.line || {}, minor = line.debit_minor > 0 ? line.debit_minor : line.credit_minor, hasTax = item.tax && item.tax.tax_minor > 0; /* sum-ok: signs of carried figures, nothing is added */
   return [bkbFig(minor), hasTax ? txf('{t} {n}', { t: packWord('taxName'), n: bkbFig(item.tax.tax_minor) }) : '', bgtReasonOf(item) ? tx(bgtReasonOf(item)) : ''].filter(Boolean).join(' · ');
 }
 /** one line of a group or a list: date, words, the small print, and what the caller adds (a button or a tier word) */
@@ -54,10 +54,11 @@ function bghGuessedHtml(groups) {
 /** the buttons of a Needs you line: Answer, and Ask me later (or Put back on the list for a line already asked later) */
 function bghNeedButtons(item, asked) {
   const key = bkstE(item.key), ref = bkstE(item.ref);
-  const answer = '<button data-cbsid="BKS014-B100" type="button" class="bks-btn" data-testid="bank-line-answer" data-key="' + key + '" onclick="bghAnswerPress(this)">' + bkstE(tx('Answer')) + '</button>';
-  const later = '<button data-cbsid="BKS014-B101" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Ask me later')) + '</button>';
-  const back = '<button data-cbsid="BKS014-B102" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Put back on the list')) + '</button>';
-  return answer + (asked ? back : later);
+  return '<span class="bht-btns">' +
+    '<button data-cbsid="BKS014-B100" type="button" class="bks-btn" data-testid="bank-line-answer" data-key="' + key + '" onclick="bghAnswerPress(this)">' + bkstE(tx('Answer')) + '</button>' +
+    (asked
+      ? '<button data-cbsid="BKS014-B102" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Put back on the list')) + '</button>'
+      : '<button data-cbsid="BKS014-B101" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Ask me later')) + '</button>') + '</span>';
 }
 /** the Needs you tab: each line with its reason, Answer (the existing dialog) and Ask me later; the lines asked about later are folded below */
 function bghNeedsHtml(account, groups) {

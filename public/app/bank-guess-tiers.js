@@ -23,7 +23,7 @@ function bgtTierOf(item, result, sureOf, skip) {
   return bgtStandsOpen(item, result) && bgtOnlyTick(item) ? 'likely' : 'needs';
 }
 /** the way money moves on a line: 'out' (a payment) or 'in' */
-const bgtSideOf = (item) => (item.line && item.line.debit_minor > 0 ? 'out' : 'in');
+const bgtSideOf = (item) => (item.line && item.line.debit_minor > 0 ? 'out' : 'in'); /* sum-ok: the sign of a carried figure, nothing is added */
 /** where the proposal puts the money: the ledger code of its event, or the party it settles; '' when it names none */
 function bgtLedgerOf(item) {
   const event = item.event || {};
