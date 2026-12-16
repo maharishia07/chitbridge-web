@@ -44,7 +44,7 @@ const rail = (country) => {
     packRegForm: (cc) => ({ railReturn: cc === 'IN' }), peReturnQuery: () => ({}), peReturnNotFromLedgers: () => false, peReturnForget: () => false,
     api: async (name) => { railCalls.push(name + ':' + country); return { form: { boxes: [] } }; }
   });
-  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnFromRail', 'peReturnLoad']), env);
+  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLoad']) + liftFns('public/app/cap-period-close.js', ['peReturnFromRail', 'peReturnWhyOf']), env);
   return env;
 };
 (async () => {
@@ -58,5 +58,4 @@ const rail = (country) => {
   ok(sent.length === 1 && sent[0].sweep === true && sent[0].through === '2026-11' && JSON.stringify(sent[0].previewed) === JSON.stringify(cy.PE.sweep && [{ period: '2026-10', amount_minor: 10000 }, { period: '2026-11', amount_minor: 10000 }]), 'the confirm sends the figures the person saw: ' + JSON.stringify(sent[0]));
   ok(/pr-sweep-changed/.test(html.pr_close_out) && /nothing was closed/.test(html.pr_close_out) && /AUD 20000/.test(html.pr_close_out) && cy.PE.sweep.previewed[0].amount_minor === 20000, 'a changed figure repaints the NEW list with the server words and keeps the new figures for the next confirm');
   process.exit(failed ? 1 : 0);
-})();
-
+});

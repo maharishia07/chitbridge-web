@@ -1,5 +1,5 @@
 /* app/cap-period-close.js — the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what was paid (BAS-CLOSED-STATE-1).
- * OWNS      peGstAfterClose · peGstSweepAsk · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
+ * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peGstCloseReturn and peReturnCloseSection call them at run time
  * FLOW      POST /gst/close refuses 409 BOOKS_CLOSE_ORDER | BOOKS_CLOSE_CHANGED { periods: [{ label, amount_minor }] } (an older server answered 200 { needs_confirm, periods }, still read) ──▶ peGstSweepAsk ──▶ peGstPaintSweep (the list, one button) ──▶ peGstSweepConfirm { sweep: true, through } ; GET /returns closed_state { paid_minor, paid_on, still_to_pay_minor } ──▶ peReturnClosedCard
  * CARD      14-accounting/README
@@ -21,6 +21,21 @@ function peGstSweepAsk(failure, period, picks) {
   if (!body || (body.code !== 'BOOKS_CLOSE_ORDER' && body.code !== 'BOOKS_CLOSE_CHANGED') || !Array.isArray(body.periods)) return false;
   peGstPaintSweep(body, period, picks);
   return true;
+}
+/** a refused return close: the list to confirm when the server asks for one, else the refusal's sentence in the slot and an empty result */
+function peGstCloseFailed(failure, period, picks) {
+  if (peGstSweepAsk(failure, period, picks)) return;
+  peBad('pr_close_out', failure);
+  peEl('pr_close_res').innerHTML = '';
+}
+/** the pack's own word that this shop's return is read from the rail, not from the ledgers (India: pack.tax.registrationForm.railReturn, the ONE reader packRegForm); GET /returns is then not asked */
+const PE_RAIL_WHY = "Your GSTR-1 and GSTR-3B are made from your bills, not from these books. Close and pay the month's GST here."; /* the sentence GET /returns answers for India */
+function peReturnFromRail() {
+  return typeof SESSION !== 'undefined' && !!SESSION && !!SESSION.country && packRegForm(SESSION.country).railReturn === true;
+}
+/** the sentence the GST page shows above its close when GET /returns answered a shop whose return is not read from the ledgers (200 { form: null, code: RETURN_FROM_RAIL, why }) */
+function peReturnWhyOf(reply) {
+  return reply && reply.code === 'RETURN_FROM_RAIL' && reply.why ? reply.why : '';
 }
 /** BAS-CLOSE-SWEEP-1: the earlier open periods, oldest first, each with its own amount (the server's, from the close's own figures), and one button to close them all */
 function peGstPaintSweep(answer, period, picks) {

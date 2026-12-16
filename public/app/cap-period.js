@@ -642,9 +642,7 @@ async function peGstCloseReturn(btn) {
       const answer = (await api('perGstClose', { body: Object.assign({ period: period.period, client_ref: 'gstclose-' + period.period }, picks) })) || {};
       peGstAfterClose(answer, period, picks); /* the server's answer: the finished close, cap-period-close.js */
     } catch (failure) {
-      if (peGstSweepAsk(failure, period, picks)) return; /* 409 BOOKS_CLOSE_ORDER: the earlier periods to confirm (BAS-CLOSE-SWEEP-1), cap-period-close.js */
-      peBad('pr_close_out', failure);
-      peEl('pr_close_res').innerHTML = '';
+      peGstCloseFailed(failure, period, picks); /* 409 BOOKS_CLOSE_ORDER: the earlier periods to confirm (BAS-CLOSE-SWEEP-1); any other refusal: its sentence in the slot (cap-period-close.js) */
     }
   });
 }
@@ -745,11 +743,6 @@ function peReturnQuery() {
   });
   return query;
 }
-/** the pack's own word that this shop's return is read from the rail, not from the ledgers (India: pack.tax.registrationForm.railReturn, the ONE reader packRegForm) */
-const PE_RAIL_WHY = "Your GSTR-1 and GSTR-3B are made from your bills, not from these books. Close and pay the month's GST here."; /* the sentence GET /returns answers for India */
-function peReturnFromRail() {
-  return typeof SESSION !== 'undefined' && !!SESSION && !!SESSION.country && packRegForm(SESSION.country).railReturn === true;
-}
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
 async function peReturnLoad(retried) {
   if (peReturnFromRail()) { PE_RET.why = tx(PE_RAIL_WHY); return null; } /* the pack says its return is read from the rail: no GET /returns is made, so no request is answered for nothing (ERROR ROUND 17 Dec; the server still answers 200 form:null, TOUR-FIX1, to an older page) */
@@ -760,7 +753,7 @@ async function peReturnLoad(retried) {
   try {
     const reply = await api('perReturn', { query });
     if (reply && (reply.form || reply.needs === 'registration')) return reply; /* G1 NW-15: the no-return answer has no form; the server's flag decides, never the page */
-    PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
+    PE_RET.why = peReturnWhyOf(reply);
     return null;
   } catch (failure) {
     if (peReturnNotFromLedgers(failure)) return null;
