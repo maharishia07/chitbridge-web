@@ -290,7 +290,7 @@ function bkbWiden(have, kept, low) {
 }
 /** what the page keeps of a statement just read: the text (memory only, for the Add sheet, never sent), the file and its parse (W-06: the file as read, read through the saved opening later), the account it belongs to (B5-07), its currency (FW-37 a KEPT statement is never asked again; FIN-111 the file's own, else the one confirmed on this device, else asked) and the span of its dates */
 function bankKeepRead(text, name, hash, parsed) {
-  Object.assign(BANK_PAGE, { text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct }); /* a new statement asks the opening-balance question afresh */
+  Object.assign(BANK_PAGE, { text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct, fileId: BANK_PAGE.kept ? BANK_PAGE.keptId || null : null }); /* fileId: the kept file this text was read from (its posts carry it, api b942); a file from the device has none */ /* a new statement asks the opening-balance question afresh */
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
   BANK_PAGE.curKey = 'cur:' + BANK_PAGE.acct + ':' + BANK_PAGE.file.hash;
   BANK_PAGE.stmtCur = bkbStatementCurrency(parsed.currency, bkbLoad(BANK_PAGE.curKey, '') || (BANK_PAGE.kept ? bkbAcctCur() : ''));

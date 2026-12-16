@@ -247,6 +247,11 @@
       return ((whole && whole.bills) || []).map(function (bill) { return { ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor }; });
     };
   }
+  /** the body of an entry posted from a KEPT statement carries that file's id (statement_file_id, api b942) so "Undo this statement" can find it; a file read from the device carries none. Only the entry doors take it: POST /payments and the bill send do not, by decision */
+  function stampedFor(deps, body) {
+    var fileId = typeof deps.statementFileId === 'function' ? deps.statementFileId() : null;
+    return fileId ? Object.assign({}, body, { statement_file_id: fileId }) : body;
+  }
   /**
    * adapter({ api, who?, modeOf? }) → async post(item)
    *   api     the page's api(key, { body }) (core.js)            who  { role } of the signed-in person
@@ -273,7 +278,7 @@
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
     post.many = async function (items) {
       var bodies = items.map(function (item) {
-        return bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf);
+        return stampedFor(deps, bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf));
       });
       var out;
       try {
@@ -350,7 +355,7 @@
   async function postEntry(deps, item, partyId) {
     var reply;
     try {
-      reply = await deps.api('booksEventPost', { body: entryBodyOf(item, partyId, deps.modeOf) });
+      reply = await deps.api('booksEventPost', { body: stampedFor(deps, entryBodyOf(item, partyId, deps.modeOf)) });
     } catch (failure) {
       return eventQuestion(failure);
     }
@@ -492,6 +497,6 @@
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
 
-  root.CBBankPost = { saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
+  root.CBBankPost = { stampedFor: stampedFor, saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
