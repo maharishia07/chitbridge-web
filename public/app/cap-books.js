@@ -1340,6 +1340,14 @@ function payOpenWarnings() {
     return PAY.ack.indexOf(item.code) < 0;
   });
 }
+/** the question under an advance warning (walk 14 Dec row 38): "again" is true only when this money was recorded before (nothing_owed names the voucher); a first payment above what is open is not "again" */
+function payAdvanceQuestion(list, out) {
+  var repeat = list.some(function (item) {
+    return item.code === 'nothing_owed';
+  });
+  if (repeat) return out ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
+  return out ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
+}
 /** the band under the bills: the warnings in the server's words and the yes/no that answers them (empty when there is nothing to say) */
 function payBandPaint(band, list) {
   if (band) {
@@ -1358,9 +1366,7 @@ function payBandPaint(band, list) {
             return esc(item.words);
           })
           .join(' ') +
-        (asAdvance
-          ? ' ' + esc(txf(PAY.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?', { amt: bkMoney(PAY.amount) }))
-          : '') +
+        (asAdvance ? ' ' + esc(txf(payAdvanceQuestion(list, PAY.kind === 'supplier'), { amt: bkMoney(PAY.amount) })) : '') +
         '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_ack" onclick="payRecord(true)">' +
         esc(
           asAdvance

@@ -159,6 +159,23 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   ok('the open-row panel (other lists) draws the same flow');
 }
 
+/* 3b · P1-CLOSE-1217 (walk 14 Dec row 39): a kind the books cannot take from a bank line (A loan received) ends at a sentence that says why, never at a grey button with 'Press the Add button' */
+{
+  const lineSrc = fs.readFileSync(pub('app/bank-preview-line.js'), 'utf8'), notHere = (lineSrc.match(/not_here: '([^']+)'/) || [])[1];
+  assert.ok(notHere && /record it in Books/.test(notHere), 'the one sentence for a line the host cannot post is in NEEDS_WORDS');
+  globalThis.CBBankPreview.NEEDS_WORDS = { not_here: notHere };
+  const t = setup();
+  t.item.what = { kind: 'loan_taken' };
+  t.press('flowpick', 'r1', { 'data-kind': 'loan_taken' });
+  t.item.needs = 'not_here'; t.item.ready = false; t.item.state = 'needs_you'; t.item.entry = { lines: [{ account: 'bank', dr_minor: 69000, cr_minor: 0 }, { account: 'loan1', dr_minor: 0, cr_minor: 69000 }] };
+  t.press('kind', 'r1', { 'data-kind': 'loan_taken', 'data-acct': 'loan1' });
+  const html = t.host.innerHTML;
+  assert.ok(html.indexOf(notHere.replace(/&/g, '&amp;')) >= 0, 'step 3 says why the line cannot be added from here: ' + html.slice(html.indexOf('data-step="3"')));
+  assert.ok(!/Press the Add button/.test(html) && !/Ready to add/.test(html) && /Not added from here yet/.test(html), 'a held loan is never called ready and never points at a button that stays grey');
+  globalThis.CBBankPreview.NEEDS_WORDS = {};
+  ok('a loan received (not postable from a bank line) says why on step 3, never Ready to add / Press the Add button');
+}
+
 /* 6 · the guard: every answer the engine can list has its meaning line */
 {
   const words = require(pub('app/bank-preview-ui-asks.js'));
