@@ -2991,5 +2991,5 @@ ctx.pin = cols.filter(function (item) {
   root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
 
-  root.CBList = { isPhone: isPhone, onPhoneChange: onPhoneChange, textHas: textHas, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager };
+  root.CBList = { textHas: textHas, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager };
 })(typeof window !== 'undefined' ? window : this);
