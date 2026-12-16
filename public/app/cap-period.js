@@ -614,9 +614,9 @@ async function peGstClose(btn) {
     period = Number(peVal('pg_p'));
   await bkOnce('pe-gst-close', btn, async () => {
     try {
-      const r = (await api('perGstClose', { body: { fy: fyWord, period, client_ref: 'gstclose-' + fyWord + '-' + period } })) || {};
-      PE.gst = Object.assign({ fy: fyWord, period }, r);
-      peGstPaintClose(r, 'pg_res', 'pg_out');
+      const closed = (await api('perGstClose', { body: { fy: fyWord, period, client_ref: 'gstclose-' + fyWord + '-' + period } })) || {};
+      PE.gst = Object.assign({ fy: fyWord, period }, closed);
+      peGstPaintClose(closed, 'pg_res', 'pg_out');
     } catch (e) {
       peBad('pg_out', e);
       peEl('pg_res').innerHTML = '';
@@ -690,8 +690,8 @@ async function peGstPay(btn) {
   if (Object.keys(rcmSettings).length) body.rcm = rcmSettings;
   await bkOnce('pe-gst-pay', btn, async () => {
     try {
-      const r = (await api('perGstPay', { body })) || {};
-      peOk('pgp_out', esc(txf('Paid · {no}', { no: r.entry_no || '' })));
+      const paid = (await api('perGstPay', { body })) || {};
+      peOk('pgp_out', esc(txf('Paid · {no}', { no: paid.entry_no || '' })));
     } catch (e) {
       peBad('pgp_out', e);
     }
