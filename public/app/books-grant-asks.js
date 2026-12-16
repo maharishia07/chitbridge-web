@@ -156,13 +156,13 @@
         confirm: { title: words(text.title), body: '<b>' + esc(whoLine(request)) + '</b><br>' + esc(words(answerBody(text, request))), yes: words(text.yes), danger: !!text.danger },
         failed: words(text.failed),
         done: words(text.done),
-        outcome: function () { reload(); if (root.CBBell && root.CBBell.refreshAll) root.CBBell.refreshAll(); /* the dot reads the waiting count again */ }
+        outcome: function () { if (key === 'netApprove' && request.i_am === 'shop' && panel.o.afterAccept) return panel.o.afterAccept(request); /* Accept and choose access: one yes, then the Give access sheet on this firm */ reload(); if (root.CBBell && root.CBBell.refreshAll) root.CBBell.refreshAll(); /* the dot reads the waiting count again */ }
       }
     );
   }
   /** the words of the two answers, the ONE set: this view and the practice Home strip (the Home "Waiting for you" strip) both read it */
   var ANSWER_TEXT = {
-    netApprove: { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', bodyFirm: 'You are connected. You cannot see their books until they give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' },
+    netApprove: { title: 'Accept?', body: 'You are connected. Next you choose what they may see.', /* shop end: the Give access sheet opens at once; the firm's end below says it waits */ bodyFirm: 'You are connected. You cannot see their books until they give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' },
     netDecline: { title: 'Refuse?', body: 'Nothing is connected. They can ask again after an hour.', yes: 'Refuse', failed: "Couldn't refuse", done: 'Request refused.', danger: true }
   };
   /** the sentence of an answer for the end the reader is on: the server says i_am ('firm' = the parent, the one waiting to see books); the shop end keeps `body` */
