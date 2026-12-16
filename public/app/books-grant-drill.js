@@ -239,13 +239,13 @@
   /* ── a journal entry ── */
   /** entry = one Day book entry (lines carry code, name, party_name, dr_minor, cr_minor) · back = how to return to the ledger it was opened from (or null) */
   function openEntry(ctx, entry, currency, back) {
-    var shown = currency || ctx.currency, total = root.dayBookTotal(entry), madeBy = entryMadeBy(entry);
+    var shown = currency || ctx.currency, total = root.dayBookTotal(entry), totalText = total == null ? '' : root.CBBooksActing.figure(total, shown), madeBy = entryMadeBy(entry);
     var reversal = entry.reversed_by ? '<div class="nw-why" role="status" data-testid="bd-reversed">' + esc(words('Reversed by') + ' ' + entry.reversed_by) + '</div>' : '';
     show(ctx,
       (back ? backButton('bd_back', 'bd-back', words('Back to the ledger')) : '') +
       '<h2 data-testid="bd-title">' + esc(entry.entry_no) + '</h2><p class="sub">' + esc(root.shopDay(entry.posting_date) + ' · ' + entry.narration) + '</p>' +
       (madeBy ? '<p class="sub" data-testid="bd-who">' + esc(madeBy) + '</p>' : '') + bankLineLine(entry) + reversal + sourceLink(entry) + evidenceLine(ctx, entry) + markLine(ctx, entry) +
-      '<div class="nw-acts" data-testid="bd-facts">' + fact('Amount', total == null ? '' : root.CBBooksActing.figure(total, shown), 'amount') + fact('Total debit', total == null ? '' : root.CBBooksActing.figure(total, shown), 'dr') + fact('Total credit', total == null ? '' : root.CBBooksActing.figure(total, shown), 'cr') +
+      '<div class="nw-acts" data-testid="bd-facts">' + fact('Amount', totalText, 'amount') + fact('Total debit', totalText, 'dr') + fact('Total credit', totalText, 'cr') +
       (entry.balanced !== false ? '' : '<span class="tag" data-testid="bd-unbalanced">' + esc(words('Debit and credit differ')) + '</span>') + '</div>' +
       '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>');
     if ($('bd_back')) $('bd_back').onclick = back;
