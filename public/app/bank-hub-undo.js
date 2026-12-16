@@ -25,7 +25,8 @@ const bhuRefusal = (why, say) => (why ? why.words + (BHU_NEXT[why.code] ? ' ' + 
 function bhuListHtml(plan, money, say, esc) {
   const rows = (plan.live || []).map((row) => '<li data-testid="bank-undo-row"><b>' + esc(row.entry_no) + '</b> · ' + esc(String(row.date).slice(0, 10)) + ' · ' + esc(money(row.total_minor)) + (row.narration ? ' · ' + esc(row.narration) : '') + '</li>').join('');
   const left = (plan.not_linked || []).map((row) => '<li data-testid="bank-undo-left">' + esc(row.entry_no) + ' · ' + esc(say(BHU_NOT_LINKED[row.why] || row.why)) + '</li>').join('');
-  return '<p data-testid="bank-undo-all">' + esc(say('All or nothing: if one entry cannot be taken back, none is. Nothing is deleted; each is reversed on its own day.')) + '</p><ul class="bhu-list" data-testid="bank-undo-list">' + rows + '</ul>' +
+  const takes = rows ? '<p data-testid="bank-undo-all">' + esc(say('All or nothing: if one entry cannot be taken back, none is. Nothing is deleted; each is reversed on its own day.')) + '</p><ul class="bhu-list" data-testid="bank-undo-list">' + rows + '</ul>' : '';
+  return takes +
     (left ? '<p data-testid="bank-undo-stay">' + esc(say('These stay in your books. Undo these yourself:')) + '</p><ul class="bhu-list">' + left + '</ul>' : '');
 }
 /** the press on a kept file: the api's dry run, then the sheet (a greyed confirm with the api's sentence when it may not) */
@@ -44,7 +45,7 @@ async function bankHubUndo(fileId) {
     mount: 'BKS014-U06', pop: 'POP092', titleText: tx('Undo this statement?'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
     body: bhuListHtml(plan, money, tx, bkbE) + (mayUndo ? '' : '<div class="pe-warn" data-testid="bank-undo-why" role="note">' + bkbE(bhuRefusal(plan.why, tx) || tx('Nothing of this statement can be undone.')) + '</div>') +
       peField('bhu_why', 'Reason', peInput('bhu_why', '', tx('Why is this statement being undone?'), 'text', ' maxlength="200" autocomplete="off"')) + '<div id="bhu_out" class="pe-slot" role="alert"></div>',
-    footerHtml: '<button data-cbsid="BKS014-B34" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B35" type="button" class="pri" data-testid="bank-undo-go"' + (mayUndo ? '' : ' disabled') + ' data-file="' + bkbE(fileId) + '" onclick="bankHubUndoGo(this.dataset.file)">' + bkbE(txf('Undo these {n} entries', { n: count })) + '</button>'
+    footerHtml: '<button data-cbsid="BKS014-B34" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B35" type="button" class="pri" data-testid="bank-undo-go"' + (mayUndo ? '' : ' disabled') + ' data-file="' + bkbE(fileId) + '" onclick="bankHubUndoGo(this.dataset.file)">' + bkbE(count ? txf('Undo these {n} entries', { n: count }) : tx('Undo')) + '</button>'
   });
 }
 /** the confirm: the reason typed, the dry run's own list sent as it came, one press at a time */

@@ -92,5 +92,9 @@ const reset = () => { calls.length = toasts.length = dialogs.length = reads.leng
   await run("bankHubUndoGo('f1')");
   assert.strictEqual(out.textContent, 'Undo is not switched on yet. Nothing was changed.');
   ok('a 409 shows the api\'s words and the next step; a 503 says not switched on yet');
+  reset(); plans = [{ live: [], not_linked: [], may: false, why: { code: 'UNDO_NOTHING_LEFT', words: 'Nothing of this statement is left to undo.' } }];
+  await run("bankHubUndo('f1')");
+  assert.ok(!sheet().body.includes('All or nothing') && sheet().body.includes('Nothing of this statement is left to undo.') && / disabled/.test(sheet().footerHtml) && sheet().footerHtml.includes('>Undo<'));
+  ok('an empty list: no all-or-nothing line, the api sentence, a greyed Undo');
   console.log(ran + ' checks passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });
