@@ -26,7 +26,7 @@
  * period, what a row opens to (`next`), row actions and bulk operations. WHAT THE UNIT OWNS, FOR EVERY LIST, AND NO LIST
  * CAN OPT OUT OF: the three-row head, ADJUSTABLE COLUMNS (drag, touch, ← → in 8 px, double-click resets, never narrower than
  * the label, remembered), ONLY THE ROWS SCROLL (the head is fixed, the rows fill the rest of the window, the column header
- * is sticky inside the one scroller), the ‖ chooser (Shown / Available / Reset), ▤ grid / ≡ lines, ⇣ / ⇡ expand all (when
+ * is sticky inside the one scroller), the ▥ chooser (Shown / Available / Reset), ▤ grid / ≡ lines, ⇣ / ⇡ expand all (when
  * the list has a next level), phone cards (a container query, not the page width), lazy rows (50 at a time, the count is the
  * true one), the four states (loading under a kept header · empty · no match + Clear · could not load + Try again),
  * keyboard (↑ ↓ Enter · Esc · ← → on a column edge) and ARIA.
@@ -1185,7 +1185,7 @@ ctx.toolsHtml = '';
       esc(T(list, 'Choose columns')) +
       '" aria-haspopup="dialog" aria-expanded="' +
       (list.pop === 'cols') +
-      '">‖' +
+      '">▥' +
       '<span class="cbl-w"> ' + esc(T(list, 'Columns')) + '</span>' + leftOutCue(list, keyText) + '</button>' +
       (list.pop === 'cols' ? colsPop(list) : '') +
       '</span>';

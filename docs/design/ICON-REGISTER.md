@@ -28,25 +28,25 @@ Measured by `e2e/scan-icon-clash.cjs` (a browser, on a SIT box): the first measu
 | ⋯ | More | ui.js more | More |
 | ⌂ | Home (no area wears it) | CMP023 | Home |
 | 💬 | Assistant | CMP024 | Assistant |
-| 🔔 | Activity: what needs you | CMP030 | Activity |
 | ↘ | Send to the background | CMP031 | Background |
 | ▾ | Opens a menu or a list | CMP033 openers, area switcher, Filters, View | the opener's word |
 | ▸ | Expand a row (it turns to open) | CMP034 | Expand / Collapse |
 | ⇣ ⇡ | Expand all / collapse all | CMP034 | Expand all / Collapse all |
 | ⇅ | Sort by this column | CMP039 | the column's name |
-| ‖ | Choose the columns | CMP033 | Columns |
+| ▥ | Choose the columns | CMP033 | Columns |
 | ☐ | Select rows | CMP034 | Select |
 | ⤢ | Open this box large | CMP069 | Focus |
 | ∥ | Parallel run (their books beside ours) | manifest:compare | Parallel run |
-| ∿ | Trend | manifest:trend | Trend |
+| ⌒ | Trend | manifest:trend | Trend |
 | ⇥ | Delivery (out) | manifest:delivery | Delivery |
 | ⇤ | Suppliers (in) | manifest:suppliers | Suppliers |
-| ◧ | Sell and the Till | manifest:sell manifest:till | Sell / Till |
+| ◨ | Sell and the Till | manifest:sell manifest:till | Sell / Till |
 | ◒ | People and Employees | manifest:people manifest:employees | People / Employees |
 | ◩ | Combo Lab | manifest:combo-lab | Combo Lab |
 | ◪ | Product Lab | manifest:product-lab | Product Lab |
 | ◎ | Network Lab | manifest:network-lab | Network Lab |
 | ◲ | Conversion Lab | manifest:conversion-lab | Conversion Lab |
+| ▧ | Reports | manifest:reports | Reports |
 | ▨ | Operations | manifest:operations | Operations |
 | ◰ | Your business (the shop's details) | manifest:shop | Your business |
 | ▩ | Policy | manifest:governance | Policy |
@@ -54,18 +54,18 @@ Measured by `e2e/scan-icon-clash.cjs` (a browser, on a SIT box): the first measu
 | ≈ | Compatibility | manifest:compatibility | Compatibility |
 | ⊡ | Connectors | manifest:connectors | Connectors |
 
-Rows in ICON-MAP.md that the app also uses, by their one meaning: ✕ dismiss (close, cancel, clear, remove from a list) · ☰ Menu · 🔑 what they can do (Capabilities in the top bar) · ↻ read again / try again · ⚙ Settings (the Setup area) · ≡ names / lines view · ☑ To do (the Tasks area) · ▤ Grid view · ▦ the Catalogue's products · 🔒 Lock · 🗑 clear / delete.
+Rows in ICON-MAP.md that the app also uses, by their one meaning: ✕ dismiss (close, cancel, clear, remove from a list) · ☰ Menu · 🔑 what they can do (Capabilities in the top bar) · ↻ read again / try again · ⚙ Settings (the Setup area) · ≡ names / lines view · ☑ To do (the Tasks area) · ▤ Grid view · ▦ the Catalogue's products · 🔒 Lock · 🗑 clear / delete · 🔔 notifications / Activity.
 
 ## Clashes found on 16 Dec 2026 and how this resolves them
 | was | now |
 |---|---|
 | ☰ meant Menu (top bar), Lines (list view) and People / Employees (Home) | Menu keeps ☰; Lines becomes ≡; People and Employees become ◒ |
-| ⚙ meant Settings, Columns (every list) and Operations | Settings keeps ⚙; Columns becomes ‖; Operations becomes ▨ |
-| ▤ meant Grid (every list) and Sell / Till (Home) | Grid keeps ▤; Sell and Till become ◧ |
+| ⚙ meant Settings, Columns (every list) and Operations | Settings keeps ⚙; Columns becomes ▥; Operations becomes ▨ |
+| ▤ meant Grid (every list) and Sell / Till (Home) | Grid keeps ▤; Sell and Till become ◨ |
 | ⌂ meant Home and "Your business" (Settings, in the switcher) | Home keeps ⌂; Your business becomes ◰ |
 | ☑ meant To do (Tasks) and Select (every list) | To do keeps ☑; Select becomes ☐ |
 | ⇅ meant Sort (every header) and Conversion Lab | Sort keeps ⇅; Conversion Lab becomes ◲ |
-| ↗ meant Open (library) and Trend | Open keeps ↗; Trend becomes ∿ |
+| ↗ meant Open (library) and Trend | Open keeps ↗; Trend becomes ⌒ |
 | ⇆ meant Trade network and Parallel run; ⇄ meant Connectors and Arrange keys | Trade keeps ⇆; Parallel run becomes ∥; Connectors becomes ⊡ |
 | ◈ Labs and Product Lab; ▣ Buy and Combo Lab; ⌾ Network and Network Lab; ⚑ Policy and Raise dispute | Labs, Buy, Network keep theirs; the lab and the Policy take ◪ ◩ ◎ ▩ |
 | ▼ and ▾ both drew "opens" (and ▼ also means sorted descending) | the switchers draw ▾ |
