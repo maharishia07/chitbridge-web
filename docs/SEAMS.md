@@ -74,9 +74,9 @@ of file each thing is; this says what already does the job.
 | 70 | `note` | `dbwatch.js` |  |
 | 69 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 67 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
+| 66 | `name` | `role-names.js` | the one word for the role |
 | 66 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 65 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
-| 65 | `name` | `role-names.js` | the one word for the role |
 | 65 | `live` | `receivables.js` | the allocations that still count: |
 | 64 | `statement` | `books-practice.js` | SPECBAL G2: |
 | 62 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
@@ -189,12 +189,12 @@ of file each thing is; this says what already does the job.
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `kinds` | `move-in-ledger.js` | the two kinds this file adds to the move-in's KINDS; `trialFields` are the trial balance kind's own (their clo |
 | 32 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
+| 31 | `side` | `books-grant-reports.js` |  |
 | 31 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 31 | `shows` | `edition.js` |  |
 | 31 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 31 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
 | 31 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
-| 30 | `side` | `books-grant-reports.js` |  |
 | 30 | `label` | `books-grant-who.js` | one firm as the box shows it: |
 | 30 | `account` | `cap-settings.js` |  |
 | 30 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
