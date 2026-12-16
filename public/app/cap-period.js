@@ -1211,6 +1211,13 @@ async function peYearView(body) {
     '<div id="py_res" data-testid="py-res"></div>';
   peYearStatus();
 }
+/** the card of a year's checks: closed (with its evidence), handled outside ChitBridge (the server's one sentence), or the checks still standing */
+function peYearCardHtml(yearStatus, fyWord) {
+  const open = '<div class="pe-card" data-testid="py-checks">';
+  if (yearStatus.closed) return open + '<div class="pe-ok" data-testid="py-closed">✓ ' + esc(txf('{fy} is closed', { fy: fyWord })) + '</div>' + peYearClosedEvidence(yearStatus) + '</div>';
+  if (yearStatus.handled_outside) return open + peYearOutsideHtml(yearStatus) + '</div>'; /* MOVEIN-PAST-YEAR-2: one sentence in place of the list */
+  return open + peYearChecksHtml(yearStatus, yearStatus.months || [], yearStatus.refusals || []) + '</div>';
+}
 /** show whether the chosen year can be closed */
 async function peYearStatus() {
   const fyWord = peVal('py_fy'),
@@ -1227,13 +1234,7 @@ async function peYearStatus() {
     return;
   }
   PE.year = yearStatus;
-  const months = yearStatus.months || [],
-    refs = yearStatus.refusals || [];
-  let checksHtml = '<div class="pe-card" data-testid="py-checks">';
-  if (yearStatus.closed) checksHtml += '<div class="pe-ok" data-testid="py-closed">✓ ' + esc(txf('{fy} is closed', { fy: fyWord })) + '</div>' + peYearClosedEvidence(yearStatus);
-  else if (yearStatus.handled_outside) checksHtml += peYearOutsideHtml(yearStatus); /* MOVEIN-PAST-YEAR-2: one sentence in place of the list */
-  else checksHtml += peYearChecksHtml(yearStatus, months, refs);
-  checksHtml += '</div>';
+  let checksHtml = peYearCardHtml(yearStatus, fyWord);
   checksHtml += peYearActionsHtml(yearStatus);
   checksHtml += '<div id="py_out" class="pe-slot"></div>';
   host.innerHTML = checksHtml;

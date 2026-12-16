@@ -53,8 +53,8 @@ ok('year close: one sentence in place of the list, Close greyed with it', () => 
   assert.ok(/data-testid="py-close" disabled title="Handled outside ChitBridge/.test(acts), 'Close greyed and titled with the sentence');
 });
 ok('year close: the paint chooses the sentence over the checks, and a refused close is said in its words', () => {
-  const status = pick(period, 'async function peYearStatus(');
-  assert.ok(status.indexOf('yearStatus.closed') < status.indexOf('yearStatus.handled_outside') && status.indexOf('yearStatus.handled_outside') < status.indexOf('peYearChecksHtml'));
+  const card = pick(period, 'function peYearCardHtml(');
+  assert.ok(card.indexOf('yearStatus.closed') < card.indexOf('yearStatus.handled_outside') && card.indexOf('yearStatus.handled_outside') < card.indexOf('peYearChecksHtml'));
   assert.ok(/closed\.ok === false/.test(pick(period, 'function peYearClose(')), 'the ok:false refusal branch');
 });
 console.log('\n' + n + ' passed');
