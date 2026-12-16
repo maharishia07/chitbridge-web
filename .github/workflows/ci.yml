@@ -932,6 +932,7 @@ jobs:
             tests/msc-002-parties-check.test.cjs \
             tests/msc-013-crm-late-count.test.cjs \
             tests/msc-019-pay-alloc-one-reading.test.cjs \
+            tests/msc-acc-1216-plain-minor-entry-total.test.cjs \
             tests/msc011-015-money-reads.test.cjs \
             tests/msc003-rcm-still.test.cjs \
             tests/msc005-006-bank-keys.test.cjs \
