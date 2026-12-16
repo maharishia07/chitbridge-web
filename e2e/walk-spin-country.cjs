@@ -155,7 +155,7 @@ const walk = async (w) => {
       await o.page.screenshot({ path: path.join(OUT, 'walk-spin-country-C1.png'), fullPage: true });
       const sent = (await accept(o)).context || {}, stored = REAL ? await readStored(o.email) : null;
       const okStored = !REAL || (stored && stored.country === 'AE' && stored.source === 'chosen' && stored.currency_code === 'AED' && stored.timezone === 'Asia/Dubai');
-      return { ok: unticked && greyed && /you chose it/.test(row) && /VAT · TRN/.test(tax) && sent.country === 'AE' && sent.country_source === 'chosen' && okStored,
+      return { ok: unticked && greyed && /you chose it/.test(row) && /VAT/.test(tax) && /TRN/.test(tax) && !/VAT · TRN/.test(tax) && sent.country === 'AE' && sent.country_source === 'chosen' && okStored,
         saw: 'unticked ' + unticked + ' · Verify greyed ' + greyed + ' · "' + row + '" · "' + tax + '" · sent ' + sent.country + '/' + sent.country_source + (REAL ? ' · stored ' + JSON.stringify(stored) : '') };
     } finally { await o.ctx.close(); }
   });

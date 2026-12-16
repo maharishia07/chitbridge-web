@@ -325,3 +325,15 @@ function csuWarningsHTML(edit) {
     '</div>'
   );
 }
+
+/** P2-SETUP row 12: how many answers the books need are still open on this screen: Tax registered or not (null = unknown) and every required question of the pack with no choice. The server's COUNTRY_SETUP_PENDING rule (lib/country-setup-missing.js) reads the same two things. */
+function csuOpenAnswers(edit) {
+  var asks = ((CSU.p && CSU.p.asks) || []).filter(function (setupAsk) {
+    return setupAsk.required && !((edit && edit.asked) || {})[setupAsk.key];
+  });
+  return asks.length + (edit && edit.registered === null ? 1 : 0);
+}
+/** the sentence that replaces "Saved ✓" while answers are open */
+function csuOpenWords(count) {
+  return txf('Saved. {n} answers still open: the books cannot switch on until you answer them.', { n: count });
+}

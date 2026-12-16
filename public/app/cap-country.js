@@ -887,6 +887,7 @@ function csuBodyHTML(edit, answer) {
     '</div>' +
     (noPack ? '<div class="hint" data-testid="cs-nopack" style="color:var(--warn-2)">' + esc(answer.pack.why) + '</div>' : '') +
     (CSU.readErr ? '<div class="hint" data-testid="cs-readerr">' + esc(tx('Saved values not read — showing this device’s.')) + '</div>' : '') +
+    (CSU.openNote ? '<div class="hint" role="status" data-testid="cs-open-note">' + esc(CSU.openNote) + '</div>' : '') +
     (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') + csuWarningsHTML(edit) +
     action +
     /* WALK-REG R14: what locks is the 🔒 on the Country and Money rows (its ⓘ says when, or why once fixed) — no paragraph here */
@@ -958,6 +959,7 @@ function csuSave() {
   if (!edit) return;
   var first = csuFirstSetup();
   CSU.err = '';
+  CSU.openNote = '';
   CSU.saved = false;
   /* SET-49: Tax the owner opened or touched needs an answer before it is sent; Tax left alone goes as null (unknown), never false */
   if (csuTaxNeedsPick(edit)) {
@@ -993,8 +995,9 @@ function csuSave() {
         if (saved && saved.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(saved.rederived.to) }));
         else if (first) toast(tx('Country set.'));
         /* WALK-REG R16: the first setup moves on; a later save stays here and says so on the page */
-        if (first) return csuDone();
-        CSU.saved = true;
+        CSU.openNote = csuOpenAnswers(edit) ? csuOpenWords(csuOpenAnswers(edit)) : ''; /* P2-SETUP row 12: no "Saved ✓" and no moving on while the books' answers are open */
+        if (first && !CSU.openNote) return csuDone();
+        CSU.saved = !CSU.openNote;
         CSU.open = {};
         renderCountrySetup();
       },

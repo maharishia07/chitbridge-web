@@ -79,6 +79,7 @@
     either: 'Enter your PIN or the code we sent.',
     setTitle: 'Choose a PIN',
     setWhy: 'Four digits, for next time.',
+    pinLost: 'You were choosing a PIN. Sign in again with a new code to finish.',
     pin1: 'Your new PIN',
     pin2: 'Type it again',
     save: 'Save PIN',
@@ -215,6 +216,19 @@
     return c.why ? String(c.why) : root.CBFrame && root.CBFrame.endedNote ? root.CBFrame.endedNote() : '';
   }
 
+  /** P2-SETUP row 30: only the FACT that the Choose-a-PIN step was reached is kept in this tab (never the token, the PIN or the code), so a refresh says where the person was */
+  var PIN_PENDING_KEY = 'cb_pin_pending';
+  function pinPending(next) {
+    try {
+      var store = root.sessionStorage;
+      if (next === true) store.setItem(PIN_PENDING_KEY, '1');
+      else if (next === false) store.removeItem(PIN_PENDING_KEY);
+      else return store.getItem(PIN_PENDING_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+    return next === true;
+  }
   /** the sentence for a refused call: the page's words for the known codes, else the server's own sentence, else the shared refusal wording */
   function refusalWords(words, failed) {
     var said = failed.body || {}, code = said.code;
@@ -222,6 +236,7 @@
     if (failed.status === 429) return words.tooMany;
     if (code === 'PIN_ALREADY_SET') return words.pinSet; /* 409: a first-PIN write on a person who has one — the change-PIN door (PUT /api/actors/change-pin, current PIN) is the way */
     if (code === 'SESSION_EXPIRED') return words.expired;
+    if (code === 'INVALID_INPUT' && said.detail) return String(said.detail); /* P2-SETUP row 30: the api's Problem sentence ("Choose a PIN that is not easy to guess…"), not the legacy "Validation failed" */
     /* a NAMED refusal (DEVICE_REVOKED, AMBIGUOUS_NAME, …) already carries the sentence the server chose — say that, not "wrong code" */
     if (code && said.message) return String(said.message);
     return E.refusal({ status: failed.status, message: said.message || said.error });
@@ -272,7 +287,7 @@
       resolved: '',
       sent: null,
       choices: [],
-      why: endedWhy(c),
+      why: endedWhy(c) || (pinPending() ? W.pinLost : ''),
       said: '',
       busy: false,
       token: null,
@@ -426,6 +441,7 @@
         S.sent = null; /* ⚠️ the code is spent: nothing here asks for it again */
         S.answer = answer; /* the verify body as it came — handed to onIn beside the session */
         if (S.connect && answer.requires_pin_setup === true) providerDoors.spendTicket(s); /* the proof is done: the ticket is spent now, not after the PIN */
+        if (answer.requires_pin_setup === true) pinPending(true);
         if (answer.requires_pin_setup === true) return set({ busy: false, at: 'setpin', localPin: false, token: answer.token, session: s, said: W.setWhy });
         return signedIn(s, answer);
       });
@@ -462,6 +478,7 @@
     }
     function signedIn(session, answer) {
       keep(c, session, io.store);
+      pinPending(false);
       set({ busy: false, at: 'in', session: session, token: session.token, local: null, viaLine: false, said: W.signedIn(session.name || session.person.id || '') });
       /* P1b: the ticket is spent BEFORE the host moves on; a refusal is said on this screen first (the host leaves after a moment) */
       if (S.connect) providerDoors.spendTicket(session, function () { handOn(c, session, answer); });

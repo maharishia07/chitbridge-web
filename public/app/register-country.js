@@ -280,3 +280,48 @@ async function regLockGo(state) {
   }
   return renderRegister();
 }
+
+/** P2-SETUP row 2: what the pack's tax row does NOT state: the person's own answers (registered or not, the tax number, cash or accrual) are asked next, in Country setup, never ticked here as right */
+function regTaxAskedNext(pack) {
+  var idWord = (pack && pack.tax && pack.tax.id) || '';
+  return idWord ? txf('We ask if you are registered, your {id} and cash or accrual next.', { id: idWord }) : tx('We ask if you are registered and cash or accrual next.');
+}
+
+/* P2-SETUP rows 4 and 7: step two (the code step) keeps what was typed. Only the fields of step one are kept (this tab, never the code, a token or a PIN). */
+var REG_KEPT_KEY = 'cb_reg_step2';
+/** row 4: the code typed so far is held in REG before every repaint of the code step, so picking a city never empties it */
+function regKeepTypedCode(state) {
+  if (state.step !== 'otp' || typeof document === 'undefined' || !document.getElementById('r_otp')) return;
+  state.otp = val('r_otp');
+}
+/** row 7: step one's fields are kept in this tab once the code was sent */
+function regRememberStepTwo(state) {
+  try {
+    window.sessionStorage.setItem(REG_KEPT_KEY, JSON.stringify({ shop: state.shop, name: state.name, email: state.email, country: state.country || '' }));
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('register: this tab could not keep step one, a refresh starts empty', failure);
+  }
+}
+/** row 7: the registration finished or was left on purpose: nothing is kept */
+function regForgetStepTwo() {
+  try {
+    window.sessionStorage.removeItem(REG_KEPT_KEY);
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('register: the kept step one could not be cleared', failure);
+  }
+}
+/** row 7: a refresh in step two opens step one filled with what was typed (a pending code is never carried over: W-47), and REG.resumed says so */
+function regResumeStepTwo(state) {
+  try {
+    var kept = JSON.parse(window.sessionStorage.getItem(REG_KEPT_KEY) || 'null');
+    if (!kept || !kept.name) return;
+    Object.assign(state, { shop: kept.shop || '', name: kept.name, email: kept.email || '', resumed: kept.shop || kept.name });
+    if (kept.country) state.country = kept.country;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('register: the kept step one could not be read, the form starts empty', failure);
+  }
+}
+/** row 7: the one line over the refilled form */
+function regResumedLine(state) {
+  return state.resumed ? '<div class="hint" role="status" data-testid="reg-resumed">' + esc(txf('You were registering {name}. Press Register for a new code.', { name: state.resumed })) + '</div>' : '';
+}

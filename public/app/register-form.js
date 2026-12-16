@@ -47,6 +47,7 @@ function regReset() {
     REG.name = String((held.suggestions && held.suggestions[0]) || '');
     REG.shop = '';
   }
+  if (!held) regResumeStepTwo(REG);
   regAskProviders();
   renderRegister();
 }
@@ -62,6 +63,7 @@ function regHoldOnExisting(state, reply) { const words = regExistingWords(reply)
 function regLaterStep(state) { return state.step === 'second' ? regSecondGo(state) : regContinue(state); }
 /** the code is right: the provider is linked (P1b: the mailbox proof of this very form is the proof of the account, once), then an existing sign-in is said, or the second contact is asked of EVERY new owner, e-mail code or provider alike (C10), or the host's next step runs (app.html's regIn: the session · a paired counter · #/country; CB Settings': keep the session, open Home) */
 async function regAfterProof(state, reply) {
+  regForgetStepTwo();
   await regSpendTicket(reply);
   if (regHoldOnExisting(state, reply)) return renderRegister();
   if (reply && reply.token) { Object.assign(state, { step: 'second', reply: reply, second: { phase: 'number' }, err: '' }); return renderRegister(); }
@@ -74,6 +76,7 @@ function regContinue(state) {
 }
 function regBack() {
   REG.step = 'form';
+  REG.otp = '';
   REG.agreed = false;
   REG.busy = false;
   REG.err = '';
@@ -192,11 +195,11 @@ function regZoneRow(packRow, zone) {
 }
 /** the pack's three facts a registrant checks besides the country: money, year starts, tax (with its return) */
 function regPackFacts(pack) {
-  var list = [taxNameOf(pack), pack.tax && pack.tax.id].filter(Boolean).join(' · '), year = pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : '';
+  var year = pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : '';
   return [
     { key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency },
     { key: 'year', what: tx('Year starts'), value: esc(year), from: '', known: !!pack.fy_start_month },
-    { key: 'tax', what: tx('Tax'), value: esc(list), from: pack.tax && pack.tax.return ? txf('returns: {r}', { r: pack.tax.return }) : '', known: !!list }
+    { key: 'tax', what: tx('Tax'), value: esc(taxNameOf(pack) || ''), from: regTaxAskedNext(pack), known: !!taxNameOf(pack) } /* P2-SETUP row 2: the scheme only; registered, the number and cash or accrual are the person's answers, asked in Country setup */
   ];
 }
 /** the pack's formats and language, as rows (they fold behind "More details") */
@@ -311,13 +314,14 @@ function regCodeStep(regState, who) {
   let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(regState.existingWords)}</div>` : `<div ${who}>${regState.shop ? esc(regState.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(regState.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
      ${regVerticalChooser()}
      ${govPanel()}
-     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: regState.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
+     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: regState.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320, value: regState.otp || '' })}
      ${regState.err ? `<div class="err" role="alert">${esc(regState.err)}</div>` : ''}`;
   return form + `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${regState.busy || !regState.agreed ? 'disabled' : ''}>${regState.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
 }
 /** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
   const regState = REG;
+  regKeepTypedCode(regState); /* P2-SETUP row 4: a repaint (city pick, terms tick) never empties the code box */
   const who = 'style="font-size:var(--fs-2);color:var(--grey);margin-bottom:8px"';
   let form = '';
   if (regState.step === 'form') {
@@ -325,7 +329,7 @@ function renderRegister() {
        The banned characters are the namespace grammar, which is why the hint names them: acmetraders = an ENTITY (what you register here) · ravi@acmetraders = an EMPLOYEE ·
        acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
     const door = regProviderDoor(regState);
-    form = `${door.top}${door.said}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: regState.shop })}
+    form = `${door.top}${door.said}${regResumedLine(regState)}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: regState.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: regState.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
@@ -398,6 +402,10 @@ async function doRegister() {
     typedName = val('r_name'),
     typedEmail = val('r_email'),
     typedCode = val('r_otp');
+  if (regState.step === 'otp' && !String(typedCode || '').trim()) {
+    regState.err = tx('Type the 6-digit code.'); /* P2-SETUP row 4: an empty code is refused in plain words, no call is made */
+    return renderRegister();
+  }
   if (regState.step === 'form' && regFormRefused(regState, typedShop, typedName, typedEmail)) return renderRegister();
   regState.err = '';
   regState.busy = true;
@@ -413,6 +421,7 @@ async function doRegister() {
       regState.email = (response && response.email) || regState.email;
       regState.busy = false;
       regState.step = 'otp';
+      regRememberStepTwo(regState);
       return renderRegister();
     }
     /**
