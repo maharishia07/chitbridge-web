@@ -24,7 +24,7 @@ vm.runInContext([
   line(period, 'const peRetStateWord = '), pick(period, 'function peRetPickTail('),
   line(period, 'const peRetOutside = '), pick(period, 'function peReturnOutsideCard('),
   pick(period, 'function peReturnBeforeBooksCard('), pick(period, 'function peReturnCloseCard('), pick(period, 'function peReturnCloseSection('),
-  line(year, 'const peYearOutsideWords = '), pick(year, 'function peYearOutsideHtml('), pick(year, 'function peYearActionsHtml(')
+  line(year, 'const peYearOutsideWords = '), pick(year, 'function peYearOutsideHtml('), pick(year, "function peYearCloseButton("), pick(year, "function peYearActionsHtml(")
 ].join('\n') + '\nthis.api = { peRetPickTail, peReturnCloseSection, peYearOutsideHtml, peYearActionsHtml };', ctx);
 const A = ctx.api;
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };

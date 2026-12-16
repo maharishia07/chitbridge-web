@@ -88,7 +88,7 @@ const prep = (kind) => run('miFresh(); MOVE_IN_VIEW.f.kind = ' + JSON.stringify(
 
   console.log('\n== MOVEIN-PAST-YEAR-2: one start day, the tick inline, a compare says compare, all-held says why ==');
   prep('general_ledger');
-  run(planWith(offer({ current: '2025-07-01', sentence: "This moves your books' first day from 1 Jul 2026 to 1 Jul 2025 and cannot be raised later." })));
+  run(planWith(offer({ sentence: "This moves your books' first day from 1 Jul 2026 to 1 Jul 2025 and cannot be raised later." })));
   html = run('miPreviewStepHTML()');
   ok(html.includes('from 1 Jul 2026 to 1 Jul 2025') && !/\d{4}-\d{2}-\d{2}/.test(html.replace(/data-[a-z-]+="[^"]*"/g, '')), "the server's sentence is shown as is and the page prints no ISO day of its own (one start day)");
   ok(/<label style="display:inline-flex;flex-direction:row;/.test(html), 'the tick sits inline with its label (the page label rule is column)');

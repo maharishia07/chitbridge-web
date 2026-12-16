@@ -1290,9 +1290,9 @@ function peYearClose(btn) {
     () => {
       bkOnce('pe-year-' + fyWord, btn, async () => {
         try {
-          const r = (await api('perYearClose', { params: { fy: fyWord }, body: lodged ? { returns_lodged: true } : {} })) || {};
-          if (r.ok === false) { peBad('py_out', String(((r.refusals || [])[0] || {}).why || peYearOutsideWords(PE.year))); return; } /* the server may refuse a close in words (handled_outside) */
-          peOk('py_out', esc(txf('{fy} closed · carried to {next}', { fy: fyWord, next: r.next || '' })));
+          const closed = (await api('perYearClose', { params: { fy: fyWord }, body: lodged ? { returns_lodged: true } : {} })) || {};
+          if (closed.ok === false) { peBad('py_out', String(((closed.refusals || [])[0] || {}).why || peYearOutsideWords(PE.year))); return; } /* the server may refuse a close in words (handled_outside) */
+          peOk('py_out', esc(txf('{fy} closed · carried to {next}', { fy: fyWord, next: closed.next || '' })));
           const node = document.querySelector('[data-testid="py-close"]');
           if (node) node.remove();
         } catch (e) {
