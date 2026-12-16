@@ -17,7 +17,7 @@ const cx = vm.createContext({
 });
 cx.window = cx;
 const dir = __dirname + '/../public/app/';
-for (const f of ['cap-move-in.js', 'cap-move-in-class.js', 'cap-move-in-skipped.js']) if (fs.existsSync(dir + f)) vm.runInContext(fs.readFileSync(dir + f, 'utf8'), cx);
+for (const f of ['cap-move-in.js', 'cap-move-in-class.js', 'cap-move-in-skipped.js', 'cap-move-in-start.js']) if (fs.existsSync(dir + f)) vm.runInContext(fs.readFileSync(dir + f, 'utf8'), cx);
 const run = (code) => vm.runInContext(code, cx);
 const choices = (chosen) => [{ group: 'operating_expenses', label: 'expense', chosen: chosen === 'operating_expenses' }, { group: 'non_current_assets', label: 'reduces fixed assets', chosen: chosen === 'non_current_assets' }];
 const addRow = { line: 3, what: 'Depreciation', action: 'add', why: 'Under Operating expenses.', data: { name: 'Depreciation', source_code: '416', choices: choices('operating_expenses') } };
