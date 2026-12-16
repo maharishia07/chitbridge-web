@@ -17,7 +17,7 @@ ok('customer +100 is owed to you; -100 is a customer credit', () => { assert.str
 ok('zero says nothing', () => assert.strictEqual(w('supplier', 0), ''));
 const bills = read('accounts.html') + read('app/accounts-bills.js'), pay = read('app/cap-finance-pay.js');
 ok('Unpaid bills words the api total by its sign (no abs() figure with a fixed direction)', () => { assert(/bkDuesWords\(supplierSide \? 'supplier' : 'customer', owed\.total_minor/.test(bills)); assert(!/is owed to suppliers in your books'\) : tx\('is owed to you/.test(bills)); });
-ok('Payables reads the same api balance and the same words', () => { assert(/FP\.books = reply \? Number\(reply\.total_minor\)/.test(pay)); assert(/bkDuesWords\('supplier', FP\.books, FP\.cur\)/.test(pay)); });
+ok('Payables reads the same api balance and the same words', () => { assert(/PAYABLES_TAB\.books = reply \? Number\(reply\.total_minor\)/.test(pay)); assert(/bkDuesWords\('supplier', PAYABLES_TAB\.books, PAYABLES_TAB\.cur\)/.test(pay)); });
 // BF-F-07: finTab
 const terms = read('app/cap-finance-terms.js');
 const tab = (hash) => { const c = { location: { hash }, FIN_TABS: null }; vm.createContext(c); vm.runInContext(terms.slice(terms.indexOf('var FIN_TABS'), terms.indexOf('function ftNav')), c); return vm.runInContext('finTab()', c); };

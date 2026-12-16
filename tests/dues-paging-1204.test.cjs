@@ -30,7 +30,7 @@ ok('no dues caller adds a *_minor figure (reduce / +=): the group heads read the
   ['public/app/cap-finance.js', 'public/app/cap-finance-pay.js', 'public/app/accounts-bills.js'].forEach((file) => {
     assert(!/\.reduce\([^\n]*_minor|\+=\s*Number\([^)]*_minor|total \+ Number\([^)]*_minor/.test(strip(read(file))), file + ' sums a money figure in the browser');
   });
-  assert(/FIN\.groups/.test(read('public/app/cap-finance.js')) && /FP\.groups/.test(read('public/app/cap-finance-pay.js')));
+  assert(/FIN\.groups/.test(read('public/app/cap-finance.js')) && /PAYABLES_TAB\.groups/.test(read('public/app/cap-finance-pay.js')));
 });
 ok('bkDuesPages: the one helper, the first page\'s asOf on later pages, the join checked against total', () => {
   const books = read('public/app/cap-books.js');
