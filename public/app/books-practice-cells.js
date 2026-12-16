@@ -174,7 +174,7 @@
     var A = root.CBBooksActing, fy = r.year_end && r.year_end.fy;
     if (!A || !fy) return '';
     var carry = '&fy=' + encodeURIComponent(fy), store = { id: r.entity_id };
-    return view === 'bank' ? A.auditAddressOf(store, 'bank', carry) : A.clientAddress(store, '&view=' + encodeURIComponent(view) + carry);
+    return view === 'bank' ? A.auditAddressOf(store, 'bank', carry, r.role) : A.clientAddress(store, '&view=' + encodeURIComponent(view) + carry);
   }
   function sheetLine(r, key, label, value, view) {
     var href = sheetAddress(r, view), text = '<b>' + value + '</b>';
