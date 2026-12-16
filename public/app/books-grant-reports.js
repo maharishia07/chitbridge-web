@@ -46,7 +46,7 @@
   /** the months of the books the way the owner reads them: the month's name, a plain state, no index numbers (the opening balance row, period 0, is not a month) */
   function monthRows(answer) {
     var today = (root.CBShopTime && root.CBShopTime.today ? root.CBShopTime.today() : new Date().toISOString().slice(0, 10) /* utc-ok: the shop clock is not loaded */); /* DRIFT 7 (walk R4 P2-1): every month that has STARTED, the running one too, labelled "to date": the list reads the same periods as the P&L's month profits, which run to the as-at day (the profits then add up to the P&L; before, November was left out and 1,802.50 sat beside the P&L's 1,807.50). The locks and the year box still count only months that are over (W4-13: those are the work to lock) */
-    return ((answer && answer.periods) || []).filter(function (p) { return Number(p.period) >= 1 && !p.before_books && p.start_date && String(p.start_date).slice(0, 10) <= today; }).map(function (p) {
+    return root.bkBooksMonths(answer && answer.periods).filter(function (p) { return p.start_date && String(p.start_date).slice(0, 10) <= today; }).map(function (p) {
       var at = String(p.start_date).slice(0, 10), names = typeof root.monthNames === 'function' ? root.monthNames('long') : [];
       var running = !(p.end_date && String(p.end_date).slice(0, 10) < today);
       var who = root.CBLockWords ? root.CBLockWords.whoOf(p, p.status) : { line: '', note: '', all: [] }; /* W15-97: who locked it and when, who opened it again and why: the server's trail, read only */
