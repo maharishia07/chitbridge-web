@@ -190,7 +190,7 @@
 
   /* ── the screen ── */
   /** a phone (the header's 700 px rule) holds the screen pick as ONE select, not seven buttons */
-  function phone() { return typeof root.matchMedia === 'function' && root.matchMedia('(max-width: 700px)').matches; }
+  function phone() { return !!(root.CBList && root.CBList.isPhone()); } /* DUP-8: the one phone width, CBList.isPhone */
   grantKit.phone = phone;
   /** ONEP-1: the client's tax return is the OWNER's screen (accounts.html, tab gstclose), opened in this seat: this view fetches no return of its own. The word is the client's pack's (GET /periods return_name), the neutral Tax return when it names none */
   function returnWord() {
@@ -294,10 +294,9 @@
   /** the screen pick changes form at the phone width: repaint once when the width crosses it (bound once per page) */
   var breakpointBound = false;
   function followBreakpoint() {
-    if (breakpointBound || typeof root.matchMedia !== 'function') return;
+    if (breakpointBound || !root.CBList) return;
     breakpointBound = true;
-    var query = root.matchMedia('(max-width: 700px)'), again = function () { if (grantKit.viewState.host && grantKit.viewState.host.isConnected && grantKit.viewState.report) paint(); };
-    if (query.addEventListener) query.addEventListener('change', again);
+    root.CBList.onPhoneChange(function () { if (grantKit.viewState.host && grantKit.viewState.host.isConnected && grantKit.viewState.report) paint(); });
   }
   function paint() {
     followBreakpoint();

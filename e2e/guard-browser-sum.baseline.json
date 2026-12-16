@@ -2,7 +2,7 @@
  "_": "screen-calculation hits per file (AST pass, e2e/guard-browser-sum.cjs). Dated 2026-12-11. files = own money; notmoney_files = counts, date windows, non-money reduce, qty-only; helper_files = arithmetic inside a fmt*/format*/money function; copy_files = adopted / vendored. Each count may only FALL. Each file belongs to its area queue (PM/area-queue).",
  "dated": "2026-12-11",
  "files": {
-  "public/app.html": 53,
+  "public/app.html": 50,
   "public/app/accounts-bills.js": 8,
   "public/app/bank-band.js": 7,
   "public/app/bank-demo-ask.js": 1,
@@ -23,10 +23,9 @@
   "public/app/books-suspense-list.js": 1,
   "public/app/cap-admin.js": 1,
   "public/app/cap-attention.js": 1,
-  "public/app/cap-bank-opening.js": 6,
+  "public/app/cap-bank-opening.js": 3,
   "public/app/cap-bank-post.js": 5,
   "public/app/cap-bank-sheet.js": 1,
-  "public/app/cap-bank-store.js": 1,
   "public/app/cap-bank.js": 3,
   "public/app/cap-books-cheques.js": 3,
   "public/app/cap-books-overview.js": 1,
@@ -35,7 +34,7 @@
   "public/app/cap-books-tbline.js": 3,
   "public/app/cap-books-tree.js": 2,
   "public/app/cap-books-waiting-cells.js": 2,
-  "public/app/cap-books.js": 50,
+  "public/app/cap-books.js": 39,
   "public/app/cap-catalogue.js": 2,
   "public/app/cap-chit2.js": 5,
   "public/app/cap-country.js": 1,
@@ -68,7 +67,7 @@
   "public/app/cap-testing.js": 15,
   "public/app/cap-traceability.js": 1,
   "public/app/cap-worklist.js": 2,
-  "public/app/cart.js": 22,
+  "public/app/cart.js": 19,
   "public/app/chit-price-moved.js": 2,
   "public/app/chit-sheet.js": 2,
   "public/app/country-compare.js": 1,
@@ -194,7 +193,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 504,
+ "total": 483,
  "total_notmoney": 226,
  "total_helper": 17,
  "total_copy": 254

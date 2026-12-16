@@ -1,5 +1,5 @@
 /**
- * OWNS      window.CBList: mount (a list: toolbar · header · rows · columns chooser · paging) · nextRow · get · reset · every (reads every page of a server-paged list) · pager (the Previous / Next pair, CMP037 B06 and B07), and the Task table drawing (tbl*).
+ * OWNS      window.CBList: isPhone · onPhoneChange (DUP-8: the one phone width, 700 px) · mount (a list: toolbar · header · rows · columns chooser · paging) · nextRow · get · reset · every (reads every page of a server-paged list) · pager (the Previous / Next pair, CMP037 B06 and B07), and the Task table drawing (tbl*).
  * CALLED BY every page that loads it with <script src>: accounts.html · app.html (the Task table) · catalogue.html · crm.html · employees.html · finance.html · list-lab.html · network.html · offer-lab-next.html · operations.html · settings.html · standards.html · tasks.html · testing.html; cap-attach.js loads it with loadScript when CBList is not there yet (CBList.mount · CBList.every · CBList.pager).
  * FLOW      a page loads the script → CBList.mount(el, opts) draws the toolbar, header and rows from the rows the page hands it (nothing is read from the page) → a press on search, sort, filter or ⚙ columns repaints the list in place → a server-paged page asks CBList.every or draws CBList.pager and keeps what each press does.
  * CARD 29-qa-test-tooling-ux-locale-and-design-system/list-control
@@ -683,11 +683,11 @@
       if (needsOn(I) && !safe(function () { return I.o.needs.match(row); }, false)) return false;
       if (q && !textHas(searchText(I, row), q)) return false;
       for (var index = 0; index < fl.length; index++) {
-        var v = R.filt[fl[index].key];
+        var picked = R.filt[fl[index].key];
         if (
-          v &&
+          picked &&
           !safe(function () {
-            return fl[index].match ? fl[index].match(row, v) : row[fl[index].key] === v;
+            return fl[index].match ? fl[index].match(row, picked) : row[fl[index].key] === picked;
           }, true)
         )
           return false;
@@ -696,9 +696,9 @@
     });
     var srt = sortOf(I);
     if (srt) {
-      var d = srt.dir;
+      var direction = srt.dir;
       out = out.slice().sort(function (first, second) {
-        return srt.cmp(first, second) * d;
+        return srt.cmp(first, second) * direction;
       });
     } else if (needsOn(I) && typeof I.o.needs.rank === 'function')
       out = out.slice().sort(function (first, second) {
@@ -1127,6 +1127,11 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   /** a phone: the standard's one breakpoint (ui.js SIZE_CSS, 700 px), the same number the CSS below is written with */
   function isPhone() {
     return root.matchMedia ? root.matchMedia('(max-width: ' + PHONE_MAX + 'px)').matches : root.innerWidth <= PHONE_MAX;
+  }
+  /** DUP-8: every other screen's "is this a phone" asks this (CBList.isPhone) and its change listener (CBList.onPhoneChange); no screen writes 700 px a second time */
+  function onPhoneChange(again) {
+    var query = root.matchMedia ? root.matchMedia('(max-width: ' + PHONE_MAX + 'px)') : null;
+    if (query && query.addEventListener) query.addEventListener('change', again);
   }
   /** a phone folds the head (one View chip, one notices chip); a page may ask for the same fold at any width (foldHead: true: the Ledgers head, which must stay within 20% of a laptop) */
   function foldsHead(list) {
@@ -2986,5 +2991,5 @@ ctx.pin = cols.filter(function (item) {
   root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
 
-  root.CBList = { textHas: textHas, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager };
+  root.CBList = { textHas: textHas, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager };
 })(typeof window !== 'undefined' ? window : this);
