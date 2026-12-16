@@ -1,0 +1,88 @@
+/* app/bank-hub-undo.js — "Undo this statement": the press on a kept file of the Statements tab, the sheet that names what it will take back, and the one POST (bank flow slice 3, 17 Dec 2026)
+ * OWNS      bhuListHtml (pure: the dry run → the sheet's list, amounts through the one amount reader) · bhuRefusal (pure: a refusal code → what the person does next) · bankHubUndo (the press: reads the dry run, opens the sheet) · bankHubUndoGo (the confirm: POST with the dry run's list as it came) · BHU (the guard)
+ * CALLED BY bank-hub-tabs.js bhtStatementsHtml (the Undo button of each kept file); test e2e/bank-hub-undo.test.cjs
+ * FLOW      press ──▶ GET /bank/statements/:file_id/undo (the api's dry run: live entries, those it cannot take back, may + why) ──▶ sheet (all or nothing; Reason) ──▶ POST { entry_ids: the dry run's list unchanged, reason } ──▶ the box and the books are read again.
+ * ⭐ NO SECOND MATCHER, NO SUM: which entries belong to the file, which are undoable and every refusal are the api's; the list sent is the one the api returned, never built or filtered here; nothing is added up here. A refused undo changes nothing (one transaction).
+ *   UNDO_NOTHING_LEFT reads "already undone" (no red); UNDO_LIST_CHANGED opens the sheet again with the new list (never resent by itself). The button is always drawn; a seat that may not undo is told in the api's words when the sheet opens.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (reverses entries; every number shown is the api's)
+ */
+'use strict';
+if (typeof EP !== 'undefined') {
+  Object.assign(EP, {
+    booksStmtUndoPlan: { m: 'GET', p: '/api/books/bank/statements/:file_id/undo' },
+    booksStmtUndo: { m: 'POST', p: '/api/books/bank/statements/:file_id/undo' }
+  });
+}
+const BHU = { reading: false, writing: false, plan: null };
+const BHU_NOT_LINKED = { payment: 'a receipt or payment', bill: 'a bill raised from a line', before_undo: 'made before Undo existed' };
+/** what the person does after a refusal, by its code; '' when the api's own words already say it */
+const BHU_NEXT = { UNDO_MONTH_SIGNED: 'Re-open the sign-off on the Months tab, then undo.', UNDO_ENTRY_SETTLED: 'Take back the later entry first.', UNDO_APPROVAL_HELD: 'Approve or withdraw the waiting entry first.', UNDO_ENTRY_FROM_CHIT: 'Reverse it from the bill.' };
+const bhuRefusal = (why, say) => (why ? why.words + (BHU_NEXT[why.code] ? ' ' + say(BHU_NEXT[why.code]) : '') : '');
+/** the sheet's list: one row per entry the undo takes back (amount through `money`), then the entries it leaves with why; every figure as the api sent it */
+function bhuListHtml(plan, money, say, esc) {
+  const rows = (plan.live || []).map((row) => '<li data-testid="bank-undo-row"><b>' + esc(row.entry_no) + '</b> · ' + esc(String(row.date).slice(0, 10)) + ' · ' + esc(money(row.total_minor)) + (row.narration ? ' · ' + esc(row.narration) : '') + '</li>').join('');
+  const left = (plan.not_linked || []).map((row) => '<li data-testid="bank-undo-left">' + esc(row.entry_no) + ' · ' + esc(say(BHU_NOT_LINKED[row.why] || row.why)) + '</li>').join('');
+  return '<p data-testid="bank-undo-all">' + esc(say('All or nothing: if one entry cannot be taken back, none is. Nothing is deleted; each is reversed on its own day.')) + '</p><ul class="bhu-list" data-testid="bank-undo-list">' + rows + '</ul>' +
+    (left ? '<p data-testid="bank-undo-stay">' + esc(say('These stay in your books. Undo these yourself:')) + '</p><ul class="bhu-list">' + left + '</ul>' : '');
+}
+/** the press on a kept file: the api's dry run, then the sheet (a greyed confirm with the api's sentence when it may not) */
+async function bankHubUndo(fileId) {
+  if (BHU.reading || BHU.writing) return;
+  BHU.reading = true;
+  try {
+    BHU.plan = await api('booksStmtUndoPlan', { params: { file_id: fileId } });
+  } catch (failure) {
+    BHU.reading = false;
+    return peBad('bks_out', failure, tx('Undo could not be read. Nothing was changed.'));
+  }
+  BHU.reading = false;
+  const plan = BHU.plan, count = (plan.live || []).length, may = plan.may === true && count > 0, money = (minor) => bkMinorText(minor, bkCur());
+  ui.dialog({
+    mount: 'BKS014-U06', pop: 'POP092', titleText: tx('Undo this statement?'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
+    body: bhuListHtml(plan, money, tx, bkbE) + (may ? '' : '<div class="pe-warn" data-testid="bank-undo-why" role="note">' + bkbE(bhuRefusal(plan.why, tx) || tx('Nothing of this statement can be undone.')) + '</div>') +
+      peField('bhu_why', 'Reason', peInput('bhu_why', '', tx('Why is this statement being undone?'), 'text', ' maxlength="200" autocomplete="off"')) + '<div id="bhu_out" class="pe-slot" role="alert"></div>',
+    footerHtml: '<button data-cbsid="BKS014-B34" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B35" type="button" class="pri" data-testid="bank-undo-go"' + (may ? '' : ' disabled') + ' data-file="' + bkbE(fileId) + '" onclick="bankHubUndoGo(this.dataset.file)">' + bkbE(txf('Undo these {n} entries', { n: count })) + '</button>'
+  });
+}
+/** the confirm: the reason typed, the dry run's own list sent as it came, one press at a time */
+async function bankHubUndoGo(fileId) {
+  const out = bkbEl('bhu_out'), reason = String(peVal('bhu_why') || '').trim();
+  if (BHU.writing || !BHU.plan) return;
+  if (reason.length < 3) return void (out && (out.textContent = tx('Say why (at least 3 letters): the reason is kept with the reversals.')));
+  BHU.writing = true;
+  try {
+    const done = await api('booksStmtUndo', { params: { file_id: fileId }, body: { entry_ids: BHU.plan.live.map((row) => row.entry_id), reason } });
+    closeModal();
+    toast(done.words);
+  } catch (failure) {
+    BHU.writing = false;
+    return bhuFailed(failure, fileId, out);
+  }
+  BHU.writing = false;
+  await bhuReread();
+}
+/** a refusal: already undone (calm), a changed list (the sheet again with the new list), or the api's words in the sheet */
+async function bhuFailed(failure, fileId, out) {
+  const code = failure && failure.code;
+  if (code === 'UNDO_NOTHING_LEFT') {
+    closeModal();
+    toast(tx('Already undone. Nothing more to take back.'));
+    return bhuReread();
+  }
+  if (code === 'UNDO_LIST_CHANGED') {
+    closeModal();
+    await bankHubUndo(fileId);
+    return void toast(tx('The statement changed while you looked. Check the list and press Undo again.'));
+  }
+  if (out) out.textContent = code === 'BOOKS_NOT_MIGRATED' ? tx('Undo is not switched on yet. Nothing was changed.') : bhuRefusal({ code, words: cbRefusalSaid(failure, (failure && failure.message) || tx('Undo was refused. Nothing was changed.')) }, tx);
+}
+/** after an undo: the books and the box are read again so the lines show as not yet in the books */
+async function bhuReread() {
+  await bankRun();
+  if (typeof BKSH !== 'undefined' && BKSH.ctl) BKSH.ctl.answer('ledger_read', Date.now());
+  await bankStmtLoad();
+}
+if (typeof module !== 'undefined') module.exports = { bhuListHtml, bhuRefusal, BHU_NEXT, BHU_NOT_LINKED };
