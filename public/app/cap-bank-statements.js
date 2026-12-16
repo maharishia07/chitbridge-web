@@ -429,7 +429,7 @@ async function bkstOpenInReader(target, text) {
   if (out) out.innerHTML = '';
   BANK_PAGE.to = String(to || '').slice(0, 10); /* the trail's month is the file's, before the reader answers */
   BANK_PAGE.kept = true;
-  BANK_PAGE.keptId = target.id || null; /* the kept file's id: bankKeepRead keeps it as BANK_PAGE.fileId so the sheet's posts name the file (Undo this statement) */
+  BANK_PAGE.keptId = target.id; /* the kept file's id: bankKeepRead keeps it as BANK_PAGE.fileId so the sheet's posts name the file (Undo this statement) */
   try {
     await bankTake(text, name || 'statement.csv', false);
   } finally {

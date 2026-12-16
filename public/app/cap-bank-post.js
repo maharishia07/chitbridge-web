@@ -11,6 +11,8 @@
 (function (root) {
   'use strict';
   var Words = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* the one writer of the Bank page's repeated sentences */
+  /** the body of an entry from a KEPT statement names that file (api b942): the sheet's stampBody adds statement_file_id; no stamp, no change */
+  function stampedFor(deps, body) { return deps.stampBody ? deps.stampBody(body) : body; }
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
 
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
@@ -246,11 +248,6 @@
       }, 'bills', { idKey: 'ref' });
       return ((whole && whole.bills) || []).map(function (bill) { return { ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor }; });
     };
-  }
-  /** the body of an entry posted from a KEPT statement carries that file's id (statement_file_id, api b942) so "Undo this statement" can find it; a file read from the device carries none. Only the entry doors take it: POST /payments and the bill send do not, by decision */
-  function stampedFor(deps, body) {
-    var fileId = typeof deps.statementFileId === 'function' ? deps.statementFileId() : null;
-    return fileId ? Object.assign({}, body, { statement_file_id: fileId }) : body;
   }
   /**
    * adapter({ api, who?, modeOf? }) → async post(item)
