@@ -20,7 +20,7 @@
     try { saved = root.localStorage.getItem(KEY) || ''; } catch (failure) { root.console.warn('day book view: the saved choice could not be read', failure); }
     return MODES.some(function (item) { return item[0] === saved; }) ? saved : (phone() ? 'B' : 'A');
   }
-  function phone() { return !!(root.matchMedia && root.matchMedia('(max-width: 700px)').matches); }
+  function phone() { return !!(root.CBList && root.CBList.isPhone()); } /* DUP-8: the one phone width, CBList.isPhone */
   /** the list's own view for the mode: the Table is CBList's grid, the others read as lines under the gist row */
   function view() { return mode() === 'A' ? 'grid' : 'lines'; }
   function setMode(value) {
