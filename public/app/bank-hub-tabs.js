@@ -49,11 +49,13 @@ function bankHubRoute() {
   if (BANK_HUB.acct && !/^#bank\//.test(location.hash || '')) bankHubBack();
 }
 window.addEventListener('popstate', bankHubRoute);
+/** the page's shared BKST object, read through one door */
+const bhtBankState = () => BKST;
 /** the account the page is open on, or null when it is not on the box's list (then the hub is drawn) */
-const bhtAccount = () => (BANK_HUB.acct && BKST.data ? bkhAccountByCode(BANK_HUB.acct) : null);
+const bhtAccount = () => (BANK_HUB.acct && bhtBankState().data ? bkhAccountByCode(BANK_HUB.acct) : null);
 /** the tabs: the one the card named as next carries the word "next"; counts only where they are known */
 function bhtTabsHtml(account) {
-  const next = bhcNextOf(BKST.data, account).tab, owed = bhcToAnswer(BKST.data, account);
+  const next = bhcNextOf(bhtBankState().data, account).tab, owed = bhcToAnswer(bhtBankState().data, account);
   return '<div class="bht-tabs" role="tablist">' + BHT_TABS.map((one) => {
     const on = BANK_HUB.tab === one[0], known = bghCountOf(account, one[0]), count = known !== '' ? ' (' + known + ')' : one[0] === 'needs' && owed ? ' (' + owed + ')' : '';
     return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="bank-hub-tab-' + one[0] + '" onclick="bankHubTab(\'' + one[0] + '\')">' + (next === one[0] || (next === 'add' && one[0] === 'statements') ? '<i>' + bkstE(tx('next')) + '</i>' : '') + bkstE(tx(one[1]) + count) + '</button>';
@@ -61,7 +63,7 @@ function bhtTabsHtml(account) {
 }
 /** Statements: every kept file, newest first, and where a month has no statement an amber row with its "Add it" */
 function bhtStatementsHtml(account) {
-  const data = BKST.data, files = data.files.filter((file) => file.account_id === account.account_id).map((file) => ({ at: String(file.period_to), file }));
+  const data = bhtBankState().data, files = data.files.filter((file) => file.account_id === account.account_id).map((file) => ({ at: String(file.period_to), file }));
   const gaps = bhcRows(data, account).filter((row) => bhnKind(row) === 'none').map((row) => ({ at: row.month + '-99', gap: row.month }));
   const rows = files.concat(gaps).sort((a, b) => b.at.localeCompare(a.at)).map((row) => {
     if (row.gap) return '<div class="bht-row gap" data-testid="bank-hub-gap-' + row.gap + '"><span class="grow">' + bkstE(txf('No statement for {m}', { m: bkhMonthLong(row.gap) })) + '</span>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B94" type="button" class="bks-btn" data-testid="bank-hub-gap-add-' + row.gap + '" onclick="bankHubOpen(\'' + bkstE(account.code) + '\',\'add\',\'\')">' + bkstE(tx('Add it')) + '</button>' : '') + '</div>';
@@ -73,7 +75,7 @@ function bhtStatementsHtml(account) {
   return rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet. Use "Add a statement" on the Bank page.')) + '</div>';
 }
 /** the newest kept file of the account (the box lists newest first), or null */
-const bhtNewestFile = (account) => BKST.data.files.filter((file) => file.account_id === account.account_id)[0] || null;
+const bhtNewestFile = (account) => bhtBankState().data.files.filter((file) => file.account_id === account.account_id)[0] || null;
 /** Guessed, Needs you, All lines: the tiers and groups from the page's controller (bank-guess-tabs.js); before the lines are read, one press reads the newest file */
 function bhtLinesHtml(account) {
   const file = bhtNewestFile(account);
@@ -90,7 +92,7 @@ function bhtMonthRow(account, row) {
 /** the press that hands the signed months over as a file, drawn only when the account has a sign-off */
 const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || []).length ? '<button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-recon-download" onclick="bankHubDownloadRecon()">' + bkstE(tx('Download the reconciliation')) + '</button>' : '');
 /** Months: one row per month with what is owed on it */
-const bhtMonthsHtml = (account) => bhtDownloadHtml(account) + bhcRows(BKST.data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
+const bhtMonthsHtml = (account) => bhtDownloadHtml(account) + bhcRows(bhtBankState().data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
 /** draw the account page into the host when one is open: true when it did (the home is then not drawn) */
 function bankHubDrawn(host) {
   const html = bankHubPageHtml();

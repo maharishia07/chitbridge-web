@@ -21,6 +21,8 @@ function bghSettled(deps, key, ledger) {
   const next = deps.item(key);
   return !next.item || bghHasQuestion(next, ledger, deps) ? { why: 'A question is still open on this line. Use the answer under it.' } : { ok: true };
 }
+/** the page's shared BKSH object, read through one door */
+const bghSheetOf = () => BKSH;
 /** one line of a Yes: the line is read again, ticked when it only waits for the tick, read again, then posted through deps.post; the counts and the skipped list are added to */
 async function bghYesLine(key, deps, out) {
   const first = bghStillGuess(deps, key);
@@ -49,25 +51,25 @@ function bghYesOf(res) {
 }
 /** the Yes after the owner agreed: the lines one after another through the one post, the books read once, the words said */
 async function bghYesRun(keys) {
-  BKSH.posting = true;
+  bghSheetOf().posting = true;
   bkshPaint();
   try {
     const tier = (item, result) => bgtTierOf(item, result, CBBankPreviewUIAsks.sureOf, bghBeforeStart);
-    const res = await bghRunYes(keys, { item: bkshGuessItem, tier, tick: (key) => BKSH.ctl.tick(key), post: bkshPostLine, ledger: bgtLedgerOf });
+    const res = await bghRunYes(keys, { item: bkshGuessItem, tier, tick: (key) => bghSheetOf().ctl.tick(key), post: bkshPostLine, ledger: bgtLedgerOf });
     await bkshAfterPost();
     bkshSay(bghYesOf(res), !res.failed);
   } catch (failure) {
     bkQuiet('bank-guess-yes', failure);
     bkshSayAddFailed();
   }
-  BKSH.posting = false;
+  bghSheetOf().posting = false;
   bkshPaint();
   bankStmtPaint();
 }
 /** the press: the owner is asked with the count and the ledger, then each line is added one after another */
 function bghYesGroups(groups) {
   const keys = [].concat(...groups.map((one) => one.keys)), where = groups.map((one) => one.label).join(', ');
-  if (!keys.length || BKSH.posting) return;
+  if (!keys.length || bghSheetOf().posting) return;
   if (typeof confirmAsk !== 'function') return toast(tx('Adding from this list is not ready yet.'));
   confirmAsk(tx('Add these lines as guessed?'), '<p>' + bkbE(txf('Adds {n} lines to your books, each as its own entry: {where}. This is what the Add button does for lines that are ready.', { n: keys.length, where })) + '</p>', tx('Yes, add them'), () => bghYesRun(keys));
 }

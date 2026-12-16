@@ -10,11 +10,13 @@
  */
 'use strict';
 const BANK_GUESS_GROUPS = { groups: {} };
+/** the page's shared BKSH object, read through one door */
+const bghSheet = () => BKSH;
 /** the controller holds the lines of THIS account's page */
-const bghPrimed = (account) => !!(typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() && String(bkshStatementAccount().code || '') === String(account.code));
+const bghPrimed = (account) => !!(typeof BKSH !== 'undefined' && bghSheet().ctl && bghSheet().key === bkshKey() && String(bkshStatementAccount().code || '') === String(account.code));
 /** the page's groups, made from the controller once per paint */
 function bghGroups() {
-  const model = BKSH.ctl.view();
+  const model = bghSheet().ctl.view();
   return bgtGroupsOf(model.items, model.results, (words) => (typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? CBBankRecon.phrase(words) : String(words || '')), CBBankPreviewUIAsks.sureOf, bghBeforeStart);
 }
 /** the number on a tab, or '' when the lines are not on the page */
