@@ -29,8 +29,8 @@ function bkaGroupsOf(rows, phraseOf) {
 }
 /** the ledger that holds 80%+ of a group's entries: { code, name, n, last } or null */
 function bkaLeaderOf(group) {
-  const best = Object.keys(group.ledgers).sort((a, b) => group.ledgers[b].n - group.ledgers[a].n)[0];
-  return best && group.ledgers[best].n / group.total >= BKA_MIN_SHARE ? Object.assign({ code: best }, group.ledgers[best]) : null;
+  const best = Object.keys(group.ledgers).sort((a, b) => group.ledgers[b].n - group.ledgers[a].n)[0]; /* sum-ok: a count of entries, not money */
+  return best && group.ledgers[best].n / group.total >= BKA_MIN_SHARE ? Object.assign({ code: best }, group.ledgers[best]) : null; /* sum-ok: a share of entry counts, not money */
 }
 /** the answer rows -> suggestion rules (the shape bank-recon learn() makes): only words seen 2+ times with one clear ledger; a words seen once is left out (a hint, never a pre-selection) */
 function bkaRulesOf(rows, phraseOf) {
