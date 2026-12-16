@@ -193,8 +193,8 @@ async function peAssetsList() {
   let assetsAnswer;
   try {
     assetsAnswer = await api('perAssets');
-  } catch (e) {
-    const refusal = peWhy(e, tx('Could not be read'));
+  } catch (problem) {
+    const refusal = peWhy(problem, tx('Could not be read'));
     host.innerHTML = '<div class="' + (refusal.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (refusal.calm ? '⏳ ' : '') + esc(refusal.text) + '</div>'; return;
   }
   PE.assets = (assetsAnswer && assetsAnswer.assets) || [];
@@ -456,6 +456,28 @@ async function peDepRun(btn) {
 /* ═══ 4 · GST CLOSE & PAY ═══════════════════════════════════════════════════════════════════════════════════════════════
    POST /gst/close { fy, period } → { utilised: [{ from, against, amount_minor }], payable_minor{cgst_minor…}, rcm_minor?, cash_minor?, carried_minor, pay_total_minor, entry_no }
    POST /gst/pay { fy, period, amounts, rcm, bank, challan_no } — a slip of the finger is caught by the server against what is owed. */
+async function peGstMonthForm(body) { /* India's close-and-pay by month (no return of the shop's own): the year and month pickers with Close the month */
+  let periodsLoaded;
+  try {
+    periodsLoaded = await bkPeriodsLoad();
+  } catch (e) {
+    body.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
+    return;
+  }
+  /* last month, in the shop's year (WX-R2R: the server's period row, else its year start — never an April of this file's own) */
+  const lastPeriod = bkPeriodOfDay(peMonthEnd(1), periodsLoaded), lastP = lastPeriod.p, lastFy = lastPeriod.fy;
+  const years = periodsLoaded.years.slice();
+  if (years.indexOf(lastFy) < 0) years.push(lastFy);
+  years.sort().reverse();
+  body.innerHTML =
+    (PE_RET.why ? '<div class="pe-note" data-testid="pg-rail-why">' + esc(tx(PE_RET.why)) + '</div>' : '') +
+    '<div class="pe-card" data-testid="pg-form"><div class="pe-form">' +
+    peField('pg_fy', 'Financial year', peSel('pg_fy', years.map((y) => [y, y]), lastFy)) +
+    peField('pg_p', 'Month', peSel('pg_p', bkMonths().map((item, index) => [String(index + 1), item]), String(lastP))) +
+    '</div><div class="supacts">' +
+    peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
+    '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';
+}
 async function peGstView(body) {
   /* ACC-229: the server decides who READS the return (the owner or the shop's auditor; any other login is refused in words, shown below). Closing and paying stay the owner's:
      a reader who is not the owner sees the return and the sentence, never the Close card or the close form. */
@@ -482,29 +504,7 @@ async function peGstView(body) {
     body.innerHTML = (PE_RET.why ? '<div class="pe-note" data-testid="pg-rail-why">' + esc(tx(PE_RET.why)) + '</div>' : '') + peNoOwner(peOwnerOnlyCloses());
     return;
   }
-  let periodsLoaded;
-  try {
-    periodsLoaded = await bkPeriodsLoad();
-  } catch (e) {
-    body.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
-    return;
-  }
-  /* last month, in the shop's year (WX-R2R: the server's period row, else its year start — never an April of this file's own) */
-  const last = peMonthEnd(1),
-    lastPeriod = bkPeriodOfDay(last, periodsLoaded),
-    lastP = lastPeriod.p,
-    lastFy = lastPeriod.fy;
-  const years = periodsLoaded.years.slice();
-  if (years.indexOf(lastFy) < 0) years.push(lastFy);
-  years.sort().reverse();
-  body.innerHTML =
-    (PE_RET.why ? '<div class="pe-note" data-testid="pg-rail-why">' + esc(tx(PE_RET.why)) + '</div>' : '') +
-    '<div class="pe-card" data-testid="pg-form"><div class="pe-form">' +
-    peField('pg_fy', 'Financial year', peSel('pg_fy', years.map((y) => [y, y]), lastFy)) +
-    peField('pg_p', 'Month', peSel('pg_p', bkMonths().map((item, index) => [String(index + 1), item]), String(lastP))) +
-    '</div><div class="supacts">' +
-    peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
-    '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';
+  await peGstMonthForm(body);
 }
 /** the heads this close answered — the pack's (the server's `heads`); an older server answered India alone, so its four heads stand in */
 const peGstHeadsOf = (answer) => (answer && Array.isArray(answer.heads) && answer.heads.length ? answer.heads : peHeads);
@@ -614,9 +614,9 @@ async function peGstClose(btn) {
     period = Number(peVal('pg_p'));
   await bkOnce('pe-gst-close', btn, async () => {
     try {
-      const r = (await api('perGstClose', { body: { fy: fyWord, period, client_ref: 'gstclose-' + fyWord + '-' + period } })) || {};
-      PE.gst = Object.assign({ fy: fyWord, period }, r);
-      peGstPaintClose(r, 'pg_res', 'pg_out');
+      const closed = (await api('perGstClose', { body: { fy: fyWord, period, client_ref: 'gstclose-' + fyWord + '-' + period } })) || {};
+      PE.gst = Object.assign({ fy: fyWord, period }, closed);
+      peGstPaintClose(closed, 'pg_res', 'pg_out');
     } catch (e) {
       peBad('pg_out', e);
       peEl('pg_res').innerHTML = '';
@@ -690,8 +690,8 @@ async function peGstPay(btn) {
   if (Object.keys(rcmSettings).length) body.rcm = rcmSettings;
   await bkOnce('pe-gst-pay', btn, async () => {
     try {
-      const r = (await api('perGstPay', { body })) || {};
-      peOk('pgp_out', esc(txf('Paid · {no}', { no: r.entry_no || '' })));
+      const paid = (await api('perGstPay', { body })) || {};
+      peOk('pgp_out', esc(txf('Paid · {no}', { no: paid.entry_no || '' })));
     } catch (e) {
       peBad('pgp_out', e);
     }
@@ -799,9 +799,9 @@ async function peReturnPick(k, pickedValue) {
     peBad('pr_out', e, tx('Could not be read'));
   }
 }
-/** the words after a period's name in the picker: a period handled outside ChitBridge (MOVEIN-PAST-YEAR-2) says so and no due/open/overdue; any other says its due day and where it stands */
+/** the words after a period's name in the picker: a period handled in the earlier system (MOVEIN-PAST-YEAR-2) says so and no due/open/overdue; any other says its due day and where it stands */
 function peRetPickTail(item) {
-  if (item.handled_outside) return ' · ' + tx('handled outside');
+  if (item.handled_outside) return ' · ' + peOutsideLabel().toLowerCase();
   return ' · ' + tx('due') + ' ' + bkDate(item.due) + (item.ended ? (item.overdue ? ' · ' + tx('overdue') : '') : ' · ' + tx('open')) + peRetStateWord(item.state); /* YE-F-07: an ended, unclosed period past its due day says so */
 }
 /** the Period picker: the latest first, the one to prepare now on top; nothing when the server sent no period */
@@ -1011,10 +1011,10 @@ function peReturnCloseSection(returnRead) {
   return returnRead.closed_state && returnRead.closed_state.closed ? peReturnClosedCard(returnRead) : CBMay.of('POST /gst/close').show ? peReturnCloseCard(returnRead) : peNoOwner(peOwnerOnlyCloses()); /* BAS-CLOSED-STATE-1: a closed period reads what was paid (cap-period-close.js) */ /* BAS-CLOSED-STATE-1: closed by its own close = what was paid and when, no Close button (cap-period-close.js) */ /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
 }
 /** MOVEIN-PAST-YEAR-2 (Athi 16 Dec): a period before the live day came in from the old books: read-only, figures shown, the server's one sentence, no Close */
+const peOutsideLabel = () => tx('Handled in your earlier system'); /* the ONE label (Athi 16 Dec: no product name on screen) */
 const peRetOutside = (returnRead) => !!(returnRead && returnRead.period && returnRead.period.handled_outside);
 function peReturnOutsideCard(returnRead) {
-  return '<div class="pe-card" data-testid="pr-outside"><div class="pe-sub">' + esc(tx('Handled outside ChitBridge')) + '</div>' +
-    '<div class="pe-note" data-testid="pr-outside-why">' + esc(returnRead.outside_words || '') + '</div></div>';
+  return '<div class="pe-card" data-testid="pr-outside"><div class="pe-sub">' + esc(peOutsideLabel()) + '</div><div class="pe-note" data-testid="pr-outside-why">' + esc(returnRead.outside_words || '') + '</div></div>';
 }
 /** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
 function peReturnBeforeBooksCard(period) {
@@ -1211,7 +1211,7 @@ async function peYearView(body) {
     '<div id="py_res" data-testid="py-res"></div>';
   peYearStatus();
 }
-/** the card of a year's checks: closed (with its evidence), handled outside ChitBridge (the server's one sentence), or the checks still standing */
+/** the card of a year's checks: closed (with its evidence), handled in the earlier system (the server's one sentence), or the checks still standing */
 function peYearCardHtml(yearStatus, fyWord) {
   const open = '<div class="pe-card" data-testid="py-checks">';
   if (yearStatus.closed) return open + '<div class="pe-ok" data-testid="py-closed">✓ ' + esc(txf('{fy} is closed', { fy: fyWord })) + '</div>' + peYearClosedEvidence(yearStatus) + '</div>';
