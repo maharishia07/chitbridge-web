@@ -1281,8 +1281,7 @@
       "why": null,
       "may_reverse": true,
       "total_minor": 0,
-      "posted_by": null,
-      "balanced": true
+      "posted_by": null
      }
     ],
     "count": 5,
@@ -2780,7 +2779,6 @@
     "asked.stagger",
     "credit_waiting",
     "emirates",
-    "moved_in",
     "needs",
     "payg_payable_minor",
     "period.closed",
