@@ -34,7 +34,7 @@ const box = (extra) => { const sb = Object.assign({ console, tx: (t) => t, txf, 
     const typed = {}, painted = [], calls = [], store = {};
     const host = { set innerHTML(html) { painted.push(html); }, get innerHTML() { return painted[painted.length - 1] || ''; } };
     const sb = box({
-      failWords: (e, f) => f, val: (id) => typed[id] || '', api: (name) => { calls.push(name); return Promise.reject(new Error('stop')); },
+      failWords: (e, f) => f, cblog() {}, cbQuiet() {}, val: (id) => typed[id] || '', api: (name) => { calls.push(name); return Promise.reject(new Error('stop')); },
       CBAction: { run: () => Promise.resolve() }, CBGov: { read: () => ({}), rows: () => [], payload: () => ({}) },
       document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: (id) => (id === 'r_otp' ? {} : null) },
       sessionStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } }
