@@ -7,7 +7,7 @@
    Run: node tests/crm-one-lead-test.test.cjs */
 const assert = require('assert'), fs = require('fs');
 const read = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
-const crm = read('cap-crm.js'), rec = read('cap-crm-record.js'), mi = read('cap-move-in.js');
+const crm = read('cap-crm.js'), rec = read('cap-crm-record.js'), mi = read('cap-move-in.js') + read('cap-move-in-file.js');
 assert(/crmNav\(crmIsLead\(party\) \? 'leads' : 'parties'\)/.test(rec), 'the record tab is read off crmIsLead');
 assert(/if \(customerSide && !crmIsLead\(record\)\) secs\.push\(crmCustomerSec\(/.test(rec) && /function crmCustomerSec\(/.test(crm), 'the Customer section is not drawn for a live lead');
 assert(!/crmNav\(p\.lead \?/.test(rec), 'no second lead test on the record');

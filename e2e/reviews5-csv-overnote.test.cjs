@@ -18,9 +18,10 @@ const cx = vm.createContext({
   esc: (s) => String(s), tx: (s) => s,
   dayBookKind: () => 'Sale', bkDvTenders: () => ['Cash'], dayBookTotal: () => 123456, bkDvGist: () => [],
   bkDvParty: (e) => e.party,
+  CBUiMoney: { minorText: (m, c, marks) => { const p = c === 'jpy' ? 0 : 2, w = Math.trunc(Number(m || 0)), sg = w < 0 ? '-' : '', x = String(Math.abs(w)); if (!p) return sg + x; const y = x.padStart(p + 1, '0'); return sg + y.slice(0, -p) + marks.mark + y.slice(-p); } } /* MSC 16 Dec: the real one is app/ui-money.js (string arithmetic) */,
   bkPostedByText: () => '' /* V2-03: the made-by column is the one formatter's (CBBooksActing.madeByWords), its own tests cover it */
 });
-vm.runInContext(liftFns('public/app/cap-books.js', ['bkCsvCell', 'bkDvCsv', 'bkDvCsvRow', 'bkLgCsv', 'bkOverNote']) + '\nthis.f = { bkCsvCell, bkDvCsv, bkLgCsv, bkOverNote };', cx);
+vm.runInContext(liftFns('public/app/cap-books.js', ['bkPlainMinor', 'bkCsvCell', 'bkDvCsv', 'bkDvCsvRow', 'bkLgCsv', 'bkOverNote']) + '\nthis.f = { bkPlainMinor, bkCsvCell, bkDvCsv, bkLgCsv, bkOverNote };', cx);
 const f = cx.f;
 const entry = (party, ref) => ({ posting_date: '2026-11-20', entry_no: 7, party, source: { ref }, lines: [{ cr_minor: 123456 }], made_by: 'x' });
 

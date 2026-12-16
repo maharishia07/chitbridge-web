@@ -117,7 +117,10 @@ function scanJs(code) {
   const THROUGH = /(?:CBMoney|[Mm]oney)\.(?:add|subtract|sub|times|split|compare|round|format|sum|lineTotal)\s*\(|figure\s*\(/;
   const skipped = { helper: 0, exempt: 0, sort: 0 };
   /* shape N (NOT money): a shown count, a date window, or arithmetic / reduce / compare / round with no money name under it once qty is not a money name */
-  const notMoney = (node, kind) => kind === 'COUNT' || kind === 'DATEWIN' || !deepNames(node).some(isStrictMoneyName);
+  /* a sign / zero test (x_minor > 0, === 0): a comparison of a figure with the literal 0 judges presence or sign, it is not arithmetic on money */
+  const isZeroLit = (n) => !!n && n.type === 'Literal' && n.value === 0;
+  const isSignTest = (node, kind) => kind === 'CMPMONEY' && node.type === 'BinaryExpression' && (isZeroLit(node.left) || isZeroLit(node.right));
+  const notMoney = (node, kind) => kind === 'COUNT' || kind === 'DATEWIN' || isSignTest(node, kind) || !deepNames(node).some(isStrictMoneyName);
   const add = (node, kind, ctx) => {
     if (ctx.sort) { skipped.sort++; return; }
     const line = node.loc.start.line;
@@ -340,6 +343,8 @@ function selfTest() {
   cls('a qty-only reduce is not money', 'var n = rows.reduce(function (t, r) { return t + r.qty; }, 0);', 'N:ARITH,N:REDUCE');
   cls('a reduce over a money key is money', 'var n = rows.reduce(function (t, r) { return t + r.amount_minor; }, 0);', 'M:ARITH,M:REDUCE');
   cls('a shown count is not money', 'var n = rows.filter(function (r) { return r.open; }).length;', 'N:COUNT');
+  cls('a sign or zero test of a figure is not money', 'var s = r.owed_minor > 0 && r.paid_minor === 0;', 'N:CMPMONEY,N:CMPMONEY');
+  cls('a compare of two figures is still money', 'var s = a.total_minor === b.total_minor;', 'M:CMPMONEY');
   cls('a date window is not money', 'var w = r.date >= from;', 'N:DATEWIN');
   cls('arithmetic moved into fmtX still counts (HELPER)', 'function fmtShare(r) { return r.total - r.paid_minor; }', 'H:ARITH');
   cls('arithmetic moved into formatY still counts (HELPER)', 'var formatTotals = function (r) { return r.tax + r.total; };', 'H:ARITH');

@@ -38,6 +38,7 @@ function miClassSwitch(row) {
       label: txf('Class for line {n}', { n: row.line }),
       value: value,
       size: 'compact',
+      cls: 'mi-class-sw', /* the chosen class wears a fill and a tick (accounts-page.css), not only a shade */
       testid: 'mi-class-sw-' + row.line,
       items: choices.map(function (item) {
         return { value: item.group, label: item.label };

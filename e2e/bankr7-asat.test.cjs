@@ -74,3 +74,12 @@ const chart = fs.readFileSync(path.join(root, 'app', 'cap-bank-chart.js'), 'utf8
 assert(home.includes('function bkhOvertakenIn') && chart.includes('bankHomeLapsed(BKST.data, account, month)') && home.includes('bankHomeLapsed(data, account, month)') && home.includes('function bankHomeLapsed') && chart.includes("tx('Check')"));
 ok('R7-09: a month signed off and then overtaken wears its own words on the chart');
 console.log(ran + ' checks');
+/* a failed ledger read is said in the api's words with its code, never swallowed (circle-errors guard, 17 Dec) */
+(async () => {
+  const a = chart.indexOf('function bkcRead'), z = chart.indexOf('\n}', a) + 2;
+  const box = { BANK_CHART: { data: 1, reads: {} }, BKST: { data: 1 }, tx: (t) => t, cbRefusalSaid: (f, w) => w + ' [' + f.code + ']', api: async () => { throw Object.assign(new Error('x'), { code: 'ledger_down' }); }, CBPageMore: { readAllPages: (read) => read(null, 50) } };
+  vm.createContext(box); vm.runInContext(chart.slice(a, z) + '\nthis.f = bkcRead;', box);
+  let said = ''; await box.f({ code: '1010' }, '2026-10-01', '2026-10-31').catch((e) => { said = e.message; });
+  assert.strictEqual(said, 'Could not read your books [ledger_down]'); ok('a failed ledger read of the chart carries the api words and code');
+  console.log(ran + ' checks (async)');
+})().catch((e) => { console.error(e); process.exit(1); });

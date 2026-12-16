@@ -553,25 +553,25 @@
     return (reply && reply.delivery_note) || T('A new code is ready.');
   }
 
-  function resetPin(p, btn) {
+  function resetPin(person, btn) {
     ask(
-      { title: T('Reset code?'), body: esc(p.name) + ' ' + esc(T('will sign in with a new code.')), yes: T('Reset'), danger: false },
+      { title: T('Reset code?'), body: esc(person.name) + ' ' + esc(T('will sign in with a new code.')), yes: T('Reset'), danger: false },
       function () {
-        return call('DELETE', '/api/actors/' + encodeURIComponent(p.id) + '/pin');
+        return call('DELETE', '/api/actors/' + encodeURIComponent(person.id) + '/pin');
       },
       btn,
       {
-        key: 'emp-pin-' + p.id,
+        key: 'emp-pin-' + person.id,
         failed: T("Couldn't reset the code"),
         out: 'emp_out',
         onFail: failInto('emp_out'),
-        outcome: function (r) {
-          var shown = !!(r && r.show_code);
-          $('emp_out').textContent = shown ? '' : codeSentence(r);
+        outcome: function (reply) {
+          var shown = !!(reply && reply.show_code);
+          if (shown) $('emp_out').textContent = ''; else Copy.sayDelivery($('emp_out'), codeSentence(reply), reply);
           var box = function () {
-            paintCodeBox(p.name, r);
+            paintCodeBox(person.name, reply);
           };
-          changed(p.id).then(box, box);
+          changed(person.id).then(box, box);
         }
       }
     );
@@ -591,7 +591,7 @@
       failed: turningOn ? T("Couldn't switch on") : T("Couldn't switch off"),
       out: 'emp_out',
       outcome: function (r) {
-        $('emp_out').textContent = turningOn ? codeSentence(r) : T('Switched off.');
+        if (turningOn) Copy.sayDelivery($('emp_out'), codeSentence(r), r); else $('emp_out').textContent = T('Switched off.');
         changed(p.id);
       }
     };
@@ -838,7 +838,7 @@
     var name = (person && person.name) || (reply.actor && reply.actor.display_name) || '';
     var codePart = reply.show_code
       ? '<div id="emp_code" data-testid="emp-code-slot"></div>'
-      : '<div class="emp-out" data-testid="emp-added-code">' + esc(codeSentence(reply)) + '</div>';
+      : '<div class="emp-out" data-testid="emp-added-code"' + (Copy.codeTone(reply) ? ' data-tone="error"' : '') + '>' + esc(codeSentence(reply)) + '</div>';
     return (
       '<h2 data-testid="emp-added">' + esc(T('Added')) + '</h2><div class="emp-sub"><b>' + esc(name) + '</b></div>' +
       '<div>' + Copy.nameWithCopy((person && person.sign_in_as) || (reply.actor && reply.actor.login_format), 'emp-added-id', 'mono') + '</div>' +
