@@ -82,7 +82,7 @@ function miActionColumn() {
         '" data-action="' +
         esc(row.action) +
         '">' +
-        esc(tx(MI_ACTION[row.action] || row.action)) +
+        esc(tx(row.action === 'add' && MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.kind === 'proof_trial_balance' ? 'Will compare' : MI_ACTION[row.action] || row.action)) +
         '</span>' +
         miClassSwitch(row)
       );

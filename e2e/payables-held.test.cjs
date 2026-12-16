@@ -18,19 +18,29 @@ const slice = (src, name) => {
 let pass = 0, fail = 0;
 const ok = (name, cond, why) => { if (cond) { pass++; console.log('   ok   ' + name); } else { fail++; console.log('   FAIL ' + name + (why ? '\n          ' + why : '')); } };
 const money = (minor) => (Number(minor) / 100).toFixed(2);
-const ctx = { esc: (x) => String(x), tx: (x) => String(x), ovMoney: money, bkMoney: money, fpColsKey: () => '', FP: { state: 'ready', total: 125000, heldMinor: 40000, books: 0, cur: 'INR' } };
+const ctx = { esc: (x) => String(x), tx: (x) => String(x), ovMoney: money, bkMoney: money, fpColsKey: () => '', PAYABLES_TAB: { state: 'ready', total: 125000, heldMinor: 40000, books: 0, cur: 'INR' } };
 vm.createContext(ctx);
-vm.runInContext(slice(read('app/cap-books-overview.js'), 'ovHeldNote') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpHead') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepTotals'), ctx);
+vm.runInContext(slice(read('app/cap-books-overview.js'), 'ovHeldNote') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpHead') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpTotalWords') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepTotals') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepBooks') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedOwed') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedWords') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpEmptyWords'), ctx);
 
 ok('Overview To pay says what it includes: 400.00 held in dispute', ctx.ovHeldNote({ minor: 165000, held_minor: 40000, held_bills: 1 }) === 'includes 400.00 held in dispute');
 ok('no held bills: no note (nothing to explain)', ctx.ovHeldNote({ minor: 165000, held_minor: 0, held_bills: 0 }) === '' && ctx.ovHeldNote({ minor: 165000 }) === '' && ctx.ovHeldNote(null) === '');
 const chips = ctx.fpHead().chips.map((chip) => chip.tid + ':' + chip.text);
 ok('Payables head: To pay 1250.00 and the held line 400.00 beside it', chips.join('|') === 'fp-total:To pay 1250.00|fp-held:Held in dispute, not in To pay 400.00', chips.join('|'));
-ctx.FP.heldMinor = 0;
+ctx.PAYABLES_TAB.heldMinor = 0;
 ok('Payables head: no held bills, no held chip', ctx.fpHead().chips.map((chip) => chip.tid).join() === 'fp-total');
 ctx.fpKeepTotals({ payables: { total_minor: 125000, held_minor: 40000, held_bills: 1 }, total_minor: 0 });
-ok('the head keeps the server held line as it came (no arithmetic on the page)', ctx.FP.heldMinor === 40000 && ctx.FP.total === 125000);
+ok('the head keeps the server held line as it came (no arithmetic on the page)', ctx.PAYABLES_TAB.heldMinor === 40000 && ctx.PAYABLES_TAB.total === 125000);
 ctx.fpKeepTotals({ payables: { total_minor: 125000 }, total_minor: 0 });
-ok('an older api without the key reads as no held line, never NaN', ctx.FP.heldMinor === 0);
+ok('an older api without the key reads as no held line, never NaN', ctx.PAYABLES_TAB.heldMinor === 0);
+/* 16 Dec 2026: what the old books did not name a supplier for (api tb_control.supplier.unnamed_minor, signed: a credit is negative). Made-up numbers: 1,000.00 owed unnamed, 250.00 named in the list */
+ctx.fpKeepTotals({ payables: { total_minor: 25000 }, total_minor: 0, tb_control: { supplier: { unnamed_minor: -100000 } } });
+ok('unnamed supplier balance 1000.00 is read from the server figure, as an amount owed', ctx.PAYABLES_TAB.unnamed === 100000);
+ctx.PAYABLES_TAB.heldMinor = 0; ctx.PAYABLES_TAB.books = 0;
+ok('Payables head: To pay named suppliers 250.00 and the unnamed line 1000.00 beside it', ctx.fpHead().chips.map((chip) => chip.tid + ':' + chip.text).join('|') === 'fp-total:To pay named suppliers 250.00|fp-unnamed:1000.00 owed to suppliers not named in your old books', ctx.fpHead().chips.map((chip) => chip.text).join('|'));
+ctx.PAYABLES_TAB.total = 0;
+ok('walk 16 Dec row 33: only unnamed owed: no "To pay 0.00" chip, the unnamed line alone', ctx.fpHead().chips.map((chip) => chip.tid).join() === 'fp-unnamed', ctx.fpHead().chips.map((chip) => chip.text).join('|'));
+ok('an empty list with only unnamed owed says so, never "You owe no supplier"', ctx.fpEmptyWords().title === 'No supplier is named' && /1000\.00 owed to suppliers not named/.test(ctx.fpEmptyWords().sub));
+ctx.fpKeepTotals({ payables: { total_minor: 0 }, total_minor: 0, tb_control: { supplier: { unnamed_minor: 50000 } } });
+ok('a debit (an advance) or an older api without the key is no owed line', ctx.PAYABLES_TAB.unnamed === 0);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

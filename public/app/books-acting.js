@@ -48,6 +48,7 @@
     showWorking();
   }
   function current() { return context; }
+  function isFirm() { return !!context && context.role !== 'owner'; } /* a firm seat (adviser or auditor) works in a client's books: the one question for a screen that shows the client's own facts read only (ACC-449) */
   /** the headers of a request into the store's books: the firm names the store and the role; the owner and nobody else sends none */
   function headers() {
     var out = {};
@@ -103,7 +104,7 @@
   /** W15-71: the auditor's way to the client's Bank (and Month lock) on the books page: the same page, the auditor's seat, read only */
   /** UX-223: `role` is the seat the firm HOLDS for this client ('adviser' = a grant that acts for the shop); the page enters that seat, never an auditor seat the firm has no grant for (that answered "You do not have access") */
   function auditAddressOf(store, tab, carry, role) {
-    return '/accounts.html?acting=' + encodeURIComponent(store.id) + '&role=' + (role === 'adviser' ? 'adviser' : 'auditor') + (carry || '') + '#/' + (tab || 'bank');
+    return '/accounts.html?acting=' + encodeURIComponent(store.id) + (role === 'adviser' || role === 'auditor' ? '&role=' + role : '') + (carry || '') + '#/' + (tab || 'bank'); /* walk 16 Dec row 3: no role → no &role, the grant gives the seat (a default auditor refused an Accountant grant) */
   }
   /** E10: the screen and the period the firm was reading ride the address to Bank and back (&view= and &fy= or &from=&to=), so the way back returns to the same year, not the year under review */
   function carriedOf(search) {
@@ -178,8 +179,8 @@
     if (role === 'auditor') return AUDITOR_TABS.indexOf(tab) >= 0; /* the auditor's other reads are the network's own books view; here only what needs the books page, read only: the Bank, the Month lock and the tax return (F-73: GET /returns is on the grant's read list, peGstView shows a reader the return and never the Close card) */
     return TABS.indexOf(tab) >= 0 || ((tab === 'bank' || tab === 'gstclose') && role === 'adviser'); /* ONEP-1: the adviser reads the return on the owner's screen too (GET /returns is on the grant's read list; the close form stays the owner's) */
   }
-  /** CON-165: a firm seat reads the client's party list and one record (exactly these GETs: the CRM list and record and the two relationships picker lists, never the prefix /api/crm); the server decides, this only keeps the other CRM tabs from sending the header to routes that are closed */
-  var PARTY_READS = [/^\/api\/crm\/parties\/?(\?.*)?$/, /^\/api\/crm\/parties\/(:id|[0-9a-f-]{36})\/?(\?.*)?$/i, /^\/api\/relationships\/(customers|suppliers)\/?(\?.*)?$/];
+  /** ACC-449 (api #1834): the FIRST address below is the client's tax registration, read only (GET, the server cuts it to the country, registered, number and basis; no write is ever let through here). CON-165: a firm seat reads the client's party list and one record (exactly these GETs: the CRM list and record and the two relationships picker lists, never the prefix /api/crm); the server decides, this only keeps the other CRM tabs from sending the header to routes that are closed */
+  var PARTY_READS = [/^\/api\/governance\/country-setup\/?(\?.*)?$/, /^\/api\/crm\/parties\/?(\?.*)?$/, /^\/api\/crm\/parties\/(:id|[0-9a-f-]{36})\/?(\?.*)?$/i, /^\/api\/relationships\/(customers|suppliers)\/?(\?.*)?$/];
   /** SEC-117 (P1-3): the SOURCE DOCUMENT of an entry, read only: exactly GET /api/chits/<uuid> or the sheet's own address /api/chits/:id (guard() sees the address before the id is filled in; walk AU-R5 P1-4) and its ?with=; the server decides whether this chit is one of the granted books' sources, this only keeps every other chits path from carrying the header */
   var SOURCE_READ = /^\/api\/chits\/(:id|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(\?.*)?$/i;
   /** 14 Dec 2026 (circle P1): the Day book's mark control (CBMark, acc.audit) reads and writes through exactly /api/marks and a mark's thread (GET, POST); the server decides who may set which mark. */
@@ -329,6 +330,7 @@
       box.onchange = function () {
         o.onSwitch(box.value, box.options[box.selectedIndex].text.replace(/ \([^)]*\)$/, ''));
       };
+    if (root.CBTaxReg && root.CBTaxReg.paintBand) root.CBTaxReg.paintBand(host); /* ACC-449: the client's registration, read only, in the band */
   }
 
   /** this page acts for a store as the adviser */
@@ -494,5 +496,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, madeByWho: madeByWho, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, madeByWho: madeByWho, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -341,7 +341,7 @@ function miPreviewStepHTML() {
     '<div data-testid="mi-preview-step">' +
     (MOVE_IN_VIEW.err ? '<div data-testid="mi-error" role="alert" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '') /* CON-162: a failed Import says so here, where the press was */ +
     '<div style="display:flex;gap:22px;flex-wrap:wrap;margin:4px 0 10px">' +
-    miBigNumber(counts.add, tx('will add'), 'mi-n-add') +
+    miBigNumber(counts.add, tx(MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.kind === 'proof_trial_balance' ? 'will compare' : 'will add'), 'mi-n-add') /* the proof writes nothing: its rows are compared, not added */ +
     miBigNumber(counts.merge, tx('will merge'), 'mi-n-merge') +
     miBigNumber(counts.skip, tx('will skip'), 'mi-n-skip') +
     (counts.hold ? miBigNumber(counts.hold, tx('held'), 'mi-n-hold') : '') +
@@ -399,7 +399,7 @@ function miGuard(stepKey) {
     if (!MOVE_IN_VIEW.plan) return MOVE_IN_VIEW.err || tx('Preview first');
     if (MOVE_IN_VIEW.plan.refusal) return MOVE_IN_VIEW.plan.refusal;
     var counts = MOVE_IN_VIEW.plan.counts || {};
-    if (!(Number(counts.add) + Number(counts.merge))) return tx('Nothing to import — every row is skipped');
+    if (!(Number(counts.add) + Number(counts.merge))) return miNothingWhy(counts);
     return null;
   }
   return null;
@@ -437,10 +437,8 @@ function miFile(input) {
   }
 }
 function miRefresh() {
-  if (MOVE_IN_VIEW.st) {
-    MOVE_IN_VIEW.st.paintBody();
-    MOVE_IN_VIEW.st.paintFoot();
-  }
+  miLetGo(); /* a focused field is let go BEFORE the repaint (see cap-move-in-start.js) */
+  if (MOVE_IN_VIEW.st) { MOVE_IN_VIEW.st.paintBody(); MOVE_IN_VIEW.st.paintFoot(); }
 }
 /** a read still in flight answers a form that has changed: its answer is dropped, and the form is not left busy */
 function miDropRead() {

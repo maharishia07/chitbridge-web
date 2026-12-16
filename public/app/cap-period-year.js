@@ -1,5 +1,5 @@
 /* app/cap-period-year.js — the YEAR-CLOSE CHECKS capability: the checks of a year still open (every month locked, what else stands in the way, each with the tab that fixes it), the actions under them, the evidence of a closed year and Reopen; and the PRINTED RETURN (Print beside Copy figures, SPEC-DOC-GALLERY 8.1 gap 5) with the basis line. Split out of cap-period.js, code moved verbatim; every sentence and figure is the server's.
- * OWNS      peYearFix · peYearWhy · peYearWarnLines · peYearChecksHtml · peYearActionsHtml · peYearClosedEvidence · peYearReopenHtml · peMoreSum · peReturnNeedBand · peReturnNeedSee · peReturnSeeWaiting · peReturnNoLines · peReturnPointLedgers (ACC-290 B, the BAS "0% sales name no tax kind" band) · peReturnBasisHtml (the "Basis: cash / accrual" line, ONE helper for the screen and the print) · peReturnPrintRow · peReturnPrintTop · peReturnPrintHtml · peReturnPrint (the return on paper: no sum, no new box, every figure the answer already holds in PE_RET.r)
+ * OWNS      peYearFix · peYearOutsideHtml · peYearCloseButton · peYearWhy · peYearWarnLines · peYearChecksHtml · peYearActionsHtml · peYearClosedEvidence · peYearReopenHtml · peMoreSum · peReturnNeedBand · peReturnNeedSee · peReturnSeeWaiting · peReturnNoLines · peReturnPointLedgers (ACC-290 B, the BAS "0% sales name no tax kind" band) · peReturnBasisHtml (the "Basis: cash / accrual" line, ONE helper for the screen and the print) · peReturnPrintRow · peReturnPrintTop · peReturnPrintHtml · peReturnPrint (the return on paper: no sum, no new box, every figure the answer already holds in PE_RET.r)
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peYearStatus calls it at run time, peReturnPaint calls peReturnBasisHtml and the Print button calls peReturnPrint; its functions are global
  * FLOW      peYearStatus (cap-period.js) → peYearChecksHtml (→ peYearFix, peYearWhy, peYearWarnLines) → peYearActionsHtml (→ peYearReopenHtml) · closed: peYearClosedEvidence · Print button (pr-print) → peReturnPrint → peReturnPrintHtml(PE_RET.r) → body class ret-printing + #pr_print_sheet (accounts-page.css) → window.print
  * CARD      14-accounting/README
@@ -67,19 +67,29 @@ function peYearChecksHtml(year, months, refs) {
   if (!refs.length) html += '<div class="pe-check ok" data-testid="py-rest"><span>✓</span><span>' + esc(tx('Nothing else stands in the way')) + '</span></div>';
   return html;
 }
+/** MOVEIN-PAST-YEAR-2: a year handled in the earlier system: the server's ONE sentence, no month/bank/refusal list */
+const peYearOutsideWords = (yearState) => String((yearState && yearState.handled_outside) || '');
+function peYearOutsideHtml(yearState) {
+  return '<div class="pe-note" data-testid="py-outside">' + esc(peYearOutsideWords(yearState)) + '</div>';
+}
+/** the Close the year button: greyed unless the server says can_close, titled with the handled-outside sentence when that is why */
+function peYearCloseButton(yearState) {
+  const outside = peYearOutsideWords(yearState);
+  return (
+    '<div class="supacts">' +
+    '<button data-cbsid="BKS016-B09" type="button" class="supact-pri" data-testid="py-close"' +
+    (yearState.can_close ? '' : ' disabled') + (outside ? ' title="' + esc(outside) + '"' : '') +
+    ' onclick="peYearClose(this)">' +
+    esc(tx(yearState.reclosing ? 'Close the year again' : 'Close the year')) + /* ACC-380: reopened, the server says reclosing */
+    '</button></div>'
+  );
+}
 /** under the checks: the lodged tick (owner, when the server allows closing once lodged), Close the year (owner), or why a non-owner cannot */
 function peYearActionsHtml(yearState) {
   let html = '';
   const isOwner = peOwner(); /* asked once: the one owner test (bkIsOwner) */
   if (!yearState.closed && isOwner && yearState.can_close_if_lodged) html += peYearLodgedTick();
-  if (!yearState.closed && isOwner)
-    html +=
-      '<div class="supacts">' +
-      '<button data-cbsid="BKS016-B09" type="button" class="supact-pri" data-testid="py-close"' +
-      (yearState.can_close ? '' : ' disabled') +
-      ' onclick="peYearClose(this)">' +
-      esc(tx(yearState.reclosing ? 'Close the year again' : 'Close the year')) + /* ACC-380: reopened, the server says reclosing */
-      '</button></div>';
+  if (!yearState.closed && isOwner) html += peYearCloseButton(yearState);
   html += peYearReopenHtml(yearState);
   if (!yearState.closed && !isOwner) html += peNote('pe-readonly', 'Only the owner can close the year');
   return html;

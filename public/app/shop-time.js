@@ -141,7 +141,7 @@
         })
         .then(function (answer) {
           node.usePacks(answer && answer.countries);
-          return true;
+          return Array.isArray(answer && answer.countries); /* a firm seat's cut answer (ACC-449) has no pack list: nothing was taught, so the page is not repainted for it */
         })
         .catch(function (failure) {
           packsLoading = null;

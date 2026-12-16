@@ -9,7 +9,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public/app', f),
 const calls = [], runs = [];
 let answer = () => ({});
 const sb = {
-  console, tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o || {})[k] || ''),
+  console, txn: (one, other, c, o) => String(c === 1 ? one : other).replace(/\{(\w+)\}/g, (_, k) => (k === 'count' ? c : (o || {})[k])), tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o || {})[k] || ''),
   esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   bkCur: () => 'AUD', bkMoney: (v) => String(v), bkDrCr: (v) => String(v), SESSION: { country: 'AU' }, cblog() {}, setTimeout, Intl,
   document: { getElementById: () => null, querySelector: () => ({}) }, CBList: { reset() {}, mount() {} },
@@ -85,5 +85,36 @@ const prep = (kind) => run('miFresh(); MOVE_IN_VIEW.f.kind = ' + JSON.stringify(
   ok(run('miDoneHTML()').includes('Your books now start on 1 July 2025'), 'the done screen says it');
   run('MOVE_IN_VIEW.out = { added: 5, merged: 0, skipped: 0, held: 0, rows: [], notes: [] }');
   ok(!run('miDoneHTML()').includes('mi-start-moved'), 'not moved: nothing said');
+
+  console.log('\n== MOVEIN-PAST-YEAR-2: one start day, the tick inline, a compare says compare, all-held says why ==');
+  prep('general_ledger');
+  run(planWith(offer({ sentence: "This moves your books' first day from 1 Jul 2026 to 1 Jul 2025 and cannot be raised later." })));
+  html = run('miPreviewStepHTML()');
+  ok(html.includes('from 1 Jul 2026 to 1 Jul 2025') && !/\d{4}-\d{2}-\d{2}/.test(html.replace(/data-[a-z-]+="[^"]*"/g, '')), "the server's sentence is shown as is and the page prints no ISO day of its own (one start day)");
+  ok(/<label style="display:inline-flex;flex-direction:row;/.test(html), 'the tick sits inline with its label (the page label rule is column)');
+  prep('proof_trial_balance');
+  run("MOVE_IN_VIEW.plan = { counts: { add: 57, merge: 0, skip: 0, hold: 0 }, notes: [], rows: [], books_start: null }");
+  html = run('miPreviewStepHTML()');
+  ok(html.includes('will compare') && !html.includes('will add'), 'the proof preview counts "57 will compare", never "will add"');
+  prep('general_ledger');
+  run(planWith(offer()));
+  ok(run('miPreviewStepHTML()').includes('will add'), 'another kind still says will add');
+  run('MOVE_IN_VIEW.out = { added: 0, merged: 0, skipped: 0, held: 0, rows: [], notes: [], compare: { state: "matched", differences: [], compared: 57 } }');
+  ok(run('miDoneHTML()').includes('57 of 57 accounts match'), 'the done screen prints "57 of 57 accounts match" from compared and differences');
+  run('MOVE_IN_VIEW.out = { added: 0, merged: 0, skipped: 0, held: 0, rows: [], notes: [], compare: { state: "explained", differences: [{ code: "2900", explained_by: "suspense" }], compared: 3 } }');
+  ok(run('miDoneHTML()').includes('2 of 3 accounts match'), 'a difference is not counted as a match');
+  prep('general_ledger');
+  run('MOVE_IN_VIEW.plan = { counts: { add: 0, merge: 0, skip: 0, hold: 1675 }, notes: [], rows: [], books_start: null }');
+  ok(/^Every journal is held, so nothing can be imported\. Start your books earlier or fix the reasons/.test(run("miGuard('preview')")), 'every journal held: Import is greyed WITH that sentence');
+  run('MOVE_IN_VIEW.plan = { counts: { add: 0, merge: 0, skip: 2, hold: 0 }, notes: [], rows: [], books_start: null }');
+  ok(run("miGuard('preview')") === 'Nothing to import — every row is skipped', 'every row skipped keeps its own sentence');
+  console.log('\n== the preview paint lets go of a focused field first (the blur handler error) ==');
+  let blurred = 0; sb.document.activeElement = { blur() { blurred++; }, closest: (sel) => (/mi_body/.test(sel) ? {} : null) };
+  run('MOVE_IN_VIEW.st = { paintBody() {}, paintFoot() {} }'); run('miRefresh()');
+  ok(blurred === 1, 'a field inside the body is blurred BEFORE the body is replaced');
+  sb.document.activeElement = { blur() { blurred++; }, closest: () => null }; run('miRefresh()');
+  ok(blurred === 1, 'a control outside the Move in body is left alone');
+  const skippedSrc = read('cap-move-in-skipped.js');
+  ok(/label: tx\('Line'\),\s*prio: 4/.test(skippedSrc) && /label: tx\('Why'\),\s*prio: 3/.test(skippedSrc), 'the skipped list drops the Line before the Why (the Why was squeezed out: a Skipped row with no reason)');
   console.log('\n' + n + ' checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -326,6 +326,7 @@ jobs:
           node e2e/network-guard.cjs
           node e2e/acc-176-books-grant-ui.test.cjs
           node e2e/acc-176b-adviser-ui.test.cjs
+          node e2e/acc449-adviser-registration.test.cjs
           node e2e/offer-nudge-gap.cjs
           node e2e/offers-combined.test.cjs
           node e2e/offers-kinds.test.cjs
@@ -383,6 +384,7 @@ jobs:
           node tests/country-first-form.test.cjs
           node tests/move-in-journals-screen.test.cjs
           node tests/move-in-past-year.test.cjs
+          node tests/period-handled-outside.test.cjs
           node e2e/ctr-13-hour-group-wording.test.cjs
           node e2e/till-walkaa-1129.test.cjs
           node e2e/ctr-146-counter-name.test.cjs

@@ -7,7 +7,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert'), path =
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public/app', f), 'utf8');
 const sb = {
-  console, tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o || {})[k] || ''),
+  console, txn: (one, other, c, o) => String(c === 1 ? one : other).replace(/\{(\w+)\}/g, (_, k) => (k === 'count' ? c : (o || {})[k])), tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o || {})[k] || ''),
   esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
   bkCur: () => 'AUD', bkMoney: (v) => 'A$' + (v / 100).toFixed(2), bkDrCr: (v) => 'A$' + (Math.abs(v) / 100).toFixed(2) + (v > 0 ? ' Dr' : v < 0 ? ' Cr' : ''),
   SESSION: { country: 'AU' }, document: { getElementById: () => null }, cblog() {}, setTimeout, Intl,

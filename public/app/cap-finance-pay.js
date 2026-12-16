@@ -7,7 +7,7 @@
  * ledger-off card and the owner-only sentence) · ftNav (the tab switch).
  * ⭐ ONE CALCULATION (rule 2): this file computes NO money and no date. The bills, the ageing buckets, day 45, the risk, the group, pay_by, the offer and its
  * words are the server's (lib/books-payables.view — F3's own outgoing dues, so this tab and Cash agree). A group head adds its rows, as Collections' does.
- * ⭐ NEW PATHS (rule 4): FP (this tab's state) · fpCols / fpNext (what a supplier row shows and opens to) · fpPay (Pay with the row's offer) ·
+ * ⭐ NEW PATHS (rule 4): PAYABLES_TAB (this tab's state) · fpCols / fpNext (what a supplier row shows and opens to) · fpPay (Pay with the row's offer) ·
  *   R106 (OPS-60, 2026-10-24): fpHold / fpRelease (the books' own hold, POST /parties/:id/dispute — party_status disputed / undisputed, the server's
  *   `words` painted) · fpHeld (a held bill leaves payable.bills[], so it is read from the pay sheet's one open-bills reader, POST /payments/preview,
  *   when the row opens) · fpNoteDiff (a rate difference = a DEBIT NOTE through the ＋ Entry door, cap-entry.js enOpen kind debit_note). Each is a
@@ -17,7 +17,7 @@
  */
 /* OWNS CB Finance, Pay: what the shop owes its suppliers
  * CALLED BY finance.html (after cap-finance.js)
- * FLOW GET the payables -> FP.cur from the reply, else the books money -> bkMoney for every figure; a row opens -> its bills (+ the held ones, read once) -> Hold · Release · Note a difference ask first
+ * FLOW GET the payables -> PAYABLES_TAB.cur from the reply, else the books money -> bkMoney for every figure; a row opens -> its bills (+ the held ones, read once) -> Hold · Release · Note a difference ask first
  * CARD 16-finance/payables */
 'use strict';
 if (typeof EP !== 'undefined') {
@@ -26,81 +26,96 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var FP = { groups: null, gen: 0, rows: [], cur: null, total: null, heldMinor: 0, books: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
+var PAYABLES_TAB = { groups: null, gen: 0, rows: [], cur: null, total: null, heldMinor: 0, books: 0, unnamed: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
 var FP_HELD_WORD = 'Held — in dispute with you'; /* the books' word for a held bill (api routes/books.js STATUS_WORDS) — the dispute answer says it; the held list paints the same */
 var FP_OWNER_ONLY = 'Only the owner may see what you owe.';
 /* RC11: the age buckets are the SERVER's — payables.sets { due, <the shop pack's extra sets> } each { title, keys: [{ key, label }] } and every row's payable.buckets / buckets_<name>; the web holds no key, edge or label of its own.
-   FP.view is the name of the set painted: 'due' (by the due date, every shop) or a pack's (an India shop's "MSME (45-day)", from the bill date). */
+   PAYABLES_TAB.view is the name of the set painted: 'due' (by the due date, every shop) or a pack's (an India shop's "MSME (45-day)", from the bill date). */
 function fpSet() {
-  return (FP.sets && FP.sets[FP.view]) || (FP.sets && FP.sets.due) || { title: '', keys: [] };
+  return (PAYABLES_TAB.sets && PAYABLES_TAB.sets[PAYABLES_TAB.view]) || (PAYABLES_TAB.sets && PAYABLES_TAB.sets.due) || { title: '', keys: [] };
 }
 /** the figures of one supplier row in the painted set */
 function fpFigures(party) {
-  return (party.payable && party.payable[FP.view === 'due' ? 'buckets' : 'buckets_' + FP.view]) || {};
+  return (party.payable && party.payable[PAYABLES_TAB.view === 'due' ? 'buckets' : 'buckets_' + PAYABLES_TAB.view]) || {};
 }
 /**
  * PG-1: a group head. The money is the SERVER's group figure (reply.groups, over the whole set); the browser adds nothing. While a search shows only some of the group's rows the head says the count alone.
  */
 function fpGroupFig(rows) {
-  var group = FP.groups && FP.groups[rows.length ? rows[0].payable.group : ''];
+  var group = PAYABLES_TAB.groups && PAYABLES_TAB.groups[rows.length ? rows[0].payable.group : ''];
   var words = txn('{count} supplier', '{count} suppliers', rows.length);
-  return group && Number(group.count) === rows.length ? words + ' · ' + bkMoney(Number(group.total_minor), FP.cur) : words;
+  return group && Number(group.count) === rows.length ? words + ' · ' + bkMoney(Number(group.total_minor), PAYABLES_TAB.cur) : words;
 }
 /** a bill's key in the painted set */
 function fpBillKey(bill) {
-  return bill[FP.view === 'due' ? 'bucket' : 'bucket_' + FP.view];
+  return bill[PAYABLES_TAB.view === 'due' ? 'bucket' : 'bucket_' + PAYABLES_TAB.view];
 }
 var FP_GROUPS = { overdue: 'Overdue', msme: 'MSME at risk', week: 'Due this week', later: 'Later' };
 
 /** the two totals of a Payables read: To pay (payables) and the api's own supplier balance (BF-F-01: + = a supplier credit; worded by bkDuesWords, the same sentence Unpaid bills reads) */
 function fpKeepTotals(reply) {
   var before = fpColsKey();
-  FP.total = reply && reply.payables ? reply.payables.total_minor : null;
-  FP.sets = (reply && reply.payables && reply.payables.sets) || null;
-  if (!(FP.sets && FP.sets[FP.view])) FP.view = 'due';
-  FP.remount = FP.remount || before !== fpColsKey(); /* the server's sets changed the age columns or the toggle: fpPaint draws the frame again */
-  FP.heldMinor = reply && reply.payables ? Number(reply.payables.held_minor) || 0 : 0; /* drift 8: the held (disputed) bills the total leaves out, the server's one held reader */
-  FP.books = reply ? Number(reply.total_minor) || 0 : 0;
+  PAYABLES_TAB.total = reply && reply.payables ? reply.payables.total_minor : null;
+  PAYABLES_TAB.sets = (reply && reply.payables && reply.payables.sets) || null;
+  if (!(PAYABLES_TAB.sets && PAYABLES_TAB.sets[PAYABLES_TAB.view])) PAYABLES_TAB.view = 'due';
+  PAYABLES_TAB.remount = PAYABLES_TAB.remount || before !== fpColsKey(); /* the server's sets changed the age columns or the toggle: fpPaint draws the frame again */
+  fpKeepBooks(reply);
+}
+/** the figures beside the list, the server's as they came: the held (disputed) bills the total leaves out (drift 8), the books' supplier balance, and what no supplier was named for */
+function fpKeepBooks(reply) {
+  PAYABLES_TAB.heldMinor = reply && reply.payables ? Number(reply.payables.held_minor) || 0 : 0;
+  PAYABLES_TAB.books = reply ? Number(reply.total_minor) || 0 : 0;
+  PAYABLES_TAB.unnamed = fpUnnamedOwed(reply);
+}
+/** what is owed to suppliers the old books did not name (a moved-in Trade Payables with no contact on its lines): the server's own figure (tb_control.supplier.unnamed_minor, signed like the trial balance: a credit is negative), as a positive amount owed; an advance or none is 0 */
+function fpUnnamedOwed(reply) {
+  var side = reply && reply.tb_control && reply.tb_control.supplier;
+  var owed = side ? -(Number(side.unnamed_minor) || 0) : 0;
+  return owed > 0 ? owed : 0;
+}
+/** the words beside that figure (shopkeeper words: what it is, and that the list above leaves it out) */
+function fpUnnamedWords() {
+  return tx('owed to suppliers not named in your old books');
 }
 /** PG-1: the group heads' figures are the server's, over the whole set (reply.groups); the browser adds nothing */
 function fpKeepGroups(reply) {
-  FP.groups = (reply && reply.groups) || null;
+  PAYABLES_TAB.groups = (reply && reply.groups) || null;
 }
 /** the ledger's currency: the page's own for the rows, and the session's so Pay opens in it (finance.html sets none) */
 function fpKeepCurrency(reply) {
-  FP.cur = (reply && reply.currency) || bkCur();
+  PAYABLES_TAB.cur = (reply && reply.currency) || bkCur();
   if (reply && reply.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = reply.currency;
 }
-/** the Payables read: the suppliers' payable rows kept in FP (a late answer is dropped; Ledger-off and not-allowed are said in the page's words) */
+/** the Payables read: the suppliers' payable rows kept in PAYABLES_TAB (a late answer is dropped; Ledger-off and not-allowed are said in the page's words) */
 async function fpLoad(quiet) {
-  var generation = ++FP.gen;
+  var generation = ++PAYABLES_TAB.gen;
   if (!quiet) {
-    FP.state = 'loading';
-    if (FP.api) FP.api.refresh();
+    PAYABLES_TAB.state = 'loading';
+    if (PAYABLES_TAB.api) PAYABLES_TAB.api.refresh();
   }
   try {
-    var reply = await bkDuesPages(function (more) { return api('booksDues', { query: Object.assign({ asOf: bkToday(), side: 'supplier', finance: '1' }, more) }); });
-    if (generation !== FP.gen) return;
+    var reply = await bkDuesPages(function (more) { return api('booksDues', { query: Object.assign({ asOf: bkToday(), side: 'supplier', finance: '1', control: '1' }, more) }); });
+    if (generation !== PAYABLES_TAB.gen) return;
     bkDuesStore(reply);
     fpKeepCurrency(reply);
-    FP.rows = ((reply && reply.parties) || []).filter(fpKeeps);
-    FP.held = {}; /* the held bills are read again when a row opens: the hold may have moved */
+    PAYABLES_TAB.rows = ((reply && reply.parties) || []).filter(fpKeeps);
+    PAYABLES_TAB.held = {}; /* the held bills are read again when a row opens: the hold may have moved */
     fpKeepTotals(reply);
     fpKeepGroups(reply);
-    FP.state = 'ready';
+    PAYABLES_TAB.state = 'ready';
   } catch (e) {
-    if (generation !== FP.gen) return;
+    if (generation !== PAYABLES_TAB.gen) return;
     if (finRefusalSaid(e, FP_OWNER_ONLY, 'Payables')) return; /* Ledger off (M212), or the server said who may see it */
-    FP.state = 'error';
+    PAYABLES_TAB.state = 'error';
     cbRefusalSaid(e, tx('Could not read what you owe.')); /* the list's error title: the api's code rides on it */
   }
   fpPaint();
 }
-/** show what FP holds: the list refreshes, or the whole frame is drawn again when the sets moved */
+/** show what PAYABLES_TAB holds: the list refreshes, or the whole frame is drawn again when the sets moved */
 function fpPaint() {
-  if (!FP.api) return;
-  if (!FP.remount) return FP.api.refresh();
-  FP.remount = false;
+  if (!PAYABLES_TAB.api) return;
+  if (!PAYABLES_TAB.remount) return PAYABLES_TAB.api.refresh();
+  PAYABLES_TAB.remount = false;
   fpMount(true);
 }
 function fpRetry() {
@@ -115,7 +130,7 @@ function fpPartyCell(party) {
   return (
     esc(bkPartyLabel(party.party_id, party.name)) +
     (party.payable.msme ? ' <span class="tag" data-b="msme">' + esc(tx('MSME')) + '</span>' : '') +
-    (Number(party.disputed_minor) ? ' <span class="tag amber" data-b="held">' + esc(tx('Held')) + ' ' + esc(bkMoney(Math.abs(Number(party.disputed_minor)), FP.cur)) + '</span>' : '')
+    (Number(party.disputed_minor) ? ' <span class="tag amber" data-b="held">' + esc(tx('Held')) + ' ' + esc(bkMoney(Math.abs(Number(party.disputed_minor)), PAYABLES_TAB.cur)) + '</span>' : '')
   );
 }
 /** the tab's frame: the outcome line (R106: the hold's and the release's word) over the one list */
@@ -128,28 +143,28 @@ function fpFrameHTML() {
 }
 /** a key of the columns' shape: the toggle and the age columns are redrawn only when this moves */
 function fpColsKey() {
-  return FP.sets ? fpSet().keys.map(function (item) { return item.key; }).join() + '|' + Object.keys(FP.sets).join() : '';
+  return PAYABLES_TAB.sets ? fpSet().keys.map(function (item) { return item.key; }).join() + '|' + Object.keys(PAYABLES_TAB.sets).join() : '';
 }
 /** the toggle between the server's sets — drawn only when the server sent more than one (an India shop: "By due date" · "MSME (45-day)"); the names and titles are the server's */
 function fpViewHTML() {
-  if (!FP.sets || Object.keys(FP.sets).length < 2) return '';
+  if (!PAYABLES_TAB.sets || Object.keys(PAYABLES_TAB.sets).length < 2) return '';
   var pill = function (which) {
     return (
-      '<button data-cbsid="FIN002-B04" type="button" class="tab" aria-pressed="' + (FP.view === which ? 'true' : 'false') + '" data-testid="fp-view-' + which + '" onclick="fpView(&quot;' + which + '&quot;)">' +
-      esc(tx(FP.sets[which].title)) + '</button>'
+      '<button data-cbsid="FIN002-B04" type="button" class="tab" aria-pressed="' + (PAYABLES_TAB.view === which ? 'true' : 'false') + '" data-testid="fp-view-' + which + '" onclick="fpView(&quot;' + which + '&quot;)">' +
+      esc(tx(PAYABLES_TAB.sets[which].title)) + '</button>'
     );
   };
-  return '<div class="tabs" role="group" aria-label="' + esc(tx('How to age what you owe')) + '" style="margin:0 20px 6px">' + Object.keys(FP.sets).map(pill).join('') + '</div>';
+  return '<div class="tabs" role="group" aria-label="' + esc(tx('How to age what you owe')) + '" style="margin:0 20px 6px">' + Object.keys(PAYABLES_TAB.sets).map(pill).join('') + '</div>';
 }
 /** switch the painted set: the figures are already on every row, so nothing is read again */
 function fpView(which) {
-  if (!(FP.sets && FP.sets[which])) return;
-  FP.view = which;
+  if (!(PAYABLES_TAB.sets && PAYABLES_TAB.sets[which])) return;
+  PAYABLES_TAB.view = which;
   fpMount(true);
 }
 function fpRow(pid) {
   return (
-    FP.rows.filter(function (item) {
+    PAYABLES_TAB.rows.filter(function (item) {
       return item.party_id === pid;
     })[0] || null
   );
@@ -176,14 +191,14 @@ function fpAgeCol(k, label, prio) {
     html: true,
     cell: function (p) {
       var v = Number(fpFigures(p)[k] || 0);
-      return v ? '<span data-b="' + k + '">' + esc(bkMoney(v, FP.cur)) + '</span>' : '<span style="color:var(--grey)">—</span>';
+      return v ? '<span data-b="' + k + '">' + esc(bkMoney(v, PAYABLES_TAB.cur)) + '</span>' : '<span style="color:var(--grey)">—</span>';
     }
   };
 }
 var FP_DASH = '<span style="color:var(--grey)">—</span>'; /* the cell that has nothing to show */
 /** the To pay cell: what is payable to this supplier */
 function fpCellToPay(p) {
-  return '<b data-b="topay">' + esc(bkMoney(Number(p.payable.total_minor), FP.cur)) + '</b>';
+  return '<b data-b="topay">' + esc(bkMoney(Number(p.payable.total_minor), PAYABLES_TAB.cur)) + '</b>';
 }
 /** the Pay by cell: the date to pay by, with a Day 45 tag when the supplier is at MSME risk */
 function fpCellPayBy(p) {
@@ -260,7 +275,7 @@ function fpBillRow(party, item, currency) {
 }
 /** what a supplier row opens to: its ages (the server's buckets), then its bills as the server listed them — the MSME sentence and the offer under the bill they belong */
 function fpNext(party) {
-  var currency = FP.cur,
+  var currency = PAYABLES_TAB.cur,
     bills = (party.payable && party.payable.bills) || [],
     ages = fpAgeRows(fpFigures(party), currency);
   /* the bill's line is a nextRow (its date | amount — short, so a phone card stays inside the screen); its age, due day and sentences sit UNDER it on their own
@@ -282,18 +297,27 @@ function fpNext(party) {
 }
 /** the empty list's words: no supplier is owed, and the supplier credit the books hold when there is one */
 function fpEmptyWords() {
-  return { title: tx('You owe no supplier'), sub: FP.books > 0 ? bkDuesWords('supplier', FP.books, FP.cur) + '.' : '' };
+  if (PAYABLES_TAB.unnamed > 0) return { title: tx('No supplier is named'), sub: bkMoney(PAYABLES_TAB.unnamed, PAYABLES_TAB.cur) + ' ' + fpUnnamedWords() + '.' };
+  return { title: tx('You owe no supplier'), sub: PAYABLES_TAB.books > 0 ? bkDuesWords('supplier', PAYABLES_TAB.books, PAYABLES_TAB.cur) + '.' : '' };
 }
+/** the To pay chip's words: 'To pay named suppliers' when some of what is owed was not named in the old books (the two chips are read apart, never added on the page) */
+function fpTotalWords() {
+  return tx(PAYABLES_TAB.unnamed > 0 ? 'To pay named suppliers' : 'To pay') + ' ' + bkMoney(PAYABLES_TAB.total, PAYABLES_TAB.cur);
+}
+/** the Payables head: the title and the chips the server's figures make (To pay · held · not named · supplier credit); no chips until the read is ready */
 function fpHead() {
-  var chips = [];
-  if (FP.state === 'ready' && FP.total != null) chips.push({ tid: 'fp-total', text: tx('To pay') + ' ' + bkMoney(FP.total, FP.cur) });
-  if (FP.state === 'ready' && FP.heldMinor > 0) chips.push({ tid: 'fp-held', text: tx('Held in dispute, not in To pay') + ' ' + bkMoney(FP.heldMinor, FP.cur) });
-  if (FP.state === 'ready' && FP.books > 0) chips.push({ tid: 'fp-credit', text: bkDuesWords('supplier', FP.books, FP.cur) });
+  var ready = PAYABLES_TAB.state === 'ready';
+  var chips = [
+    [PAYABLES_TAB.total != null && !(PAYABLES_TAB.unnamed > 0 && !PAYABLES_TAB.total), 'fp-total', fpTotalWords], /* walk 16 Dec row 33: no 'To pay A$0.00' beside what the old books left unnamed */
+    [PAYABLES_TAB.heldMinor > 0, 'fp-held', function () { return tx('Held in dispute, not in To pay') + ' ' + bkMoney(PAYABLES_TAB.heldMinor, PAYABLES_TAB.cur); }],
+    [PAYABLES_TAB.unnamed > 0, 'fp-unnamed', function () { return bkMoney(PAYABLES_TAB.unnamed, PAYABLES_TAB.cur) + ' ' + fpUnnamedWords(); }],
+    [PAYABLES_TAB.books > 0, 'fp-credit', function () { return bkDuesWords('supplier', PAYABLES_TAB.books, PAYABLES_TAB.cur); }]
+  ].filter(function (chip) { return ready && chip[0]; }).map(function (chip) { return { tid: chip[1], text: chip[2]() }; });
   return { title: tx('Payables'), chips: chips };
 }
 /** the parties the list shows, a row's id and test id, and the list's state */
 function fpRows() {
-  return FP.rows;
+  return PAYABLES_TAB.rows;
 }
 function fpRowId(p) {
   return p.party_id;
@@ -302,7 +326,7 @@ function fpRowTid(p) {
   return 'fp-row-' + p.party_id;
 }
 function fpState() {
-  return FP.state;
+  return PAYABLES_TAB.state;
 }
 /** the words on the list when the payables could not be read */
 function fpErrorWords() {
@@ -383,7 +407,7 @@ function fpMount(frame) {
   ftNav();
   node.className = 'screen flush';
   node.innerHTML = fpFrameHTML();
-  FP.api = CBList.mount(document.getElementById('fp_list'), {
+  PAYABLES_TAB.api = CBList.mount(document.getElementById('fp_list'), {
     key: 'fin-pay',
     t: tx,
     rows: fpRows,
@@ -404,5 +428,5 @@ function fpMount(frame) {
     filters: fpFilters(),
     next: fpNext
   });
-  if (!frame) fpLoad(FP.rows.length > 0);
+  if (!frame) fpLoad(PAYABLES_TAB.rows.length > 0);
 }

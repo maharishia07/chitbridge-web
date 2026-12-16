@@ -20,7 +20,9 @@ const win = { URLSearchParams, encodeURIComponent, document: {}, location: { sea
 vm.runInNewContext(read('public/app/books-acting.js'), win);
 const A = win.CBBooksActing;
 ok(/&role=adviser#\/bank$/.test(A.auditAddressOf({ id: 's1' }, 'bank', '', 'adviser')), 'an adviser firm opens Bank on the adviser seat');
-ok(/&role=auditor#\/bank$/.test(A.auditAddressOf({ id: 's1' }, 'bank', '')), 'no role given: the auditor seat, as before');
+ok(/&role=auditor#\/bank$/.test(A.auditAddressOf({ id: 's1' }, 'bank', '', 'auditor')), 'an auditor firm opens Bank on the auditor seat');
+ok(A.auditAddressOf({ id: 's1' }, 'bank', '').indexOf('&role=') < 0, 'walk 16 Dec row 3: no role given → no seat in the address, the page takes the seat the grant gives (an Accountant grant was sent to the auditor seat: "You do not have access")');
+ok(read('public/app/books-practice-cells.js').indexOf("auditAddressOf(store, 'bank', carry, r.role)") > 0, 'the practice list Bank link passes the client row\'s own seat');
 ok(read('public/app/books-grant-view.js').indexOf("'bank', carry, grantKit.viewState.o.member.role)") > 0 || read('public/app/books-grant-view.js').indexOf('grantKit.viewState.o.member.role') > 0, 'the Bank door passes the own role of the firm (the trial-balance Bank line moved to the owner screen with ONEP-2, so only one door is left)');
 ok(/phrase\('no month has ended yet'\)/.test(read('public/app/period-pick.js')), 'the year line never says 0 of 0 months locked');
 console.log(n + ' checks passed');

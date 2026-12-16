@@ -30,7 +30,7 @@ function fpBillActs(party, item) {
 function fpHeldHTML(party, sectionHTML, lineHTML) {
   if (!Number(party.disputed_minor)) return '';
   var pid = esc(party.party_id),
-    held = FP.held[party.party_id],
+    held = PAYABLES_TAB.held[party.party_id],
     grey = 'color:var(--grey);font-size:var(--fs-1)';
   if (!held) {
     fpHeldRead(party.party_id);
@@ -50,7 +50,7 @@ function fpHeldRow(pid, item, lineHTML) {
   return (
     CBList.nextRow([
       '<span data-b="held-bill">' + esc(item.bill_no || bkDate(item.due_date)) + '</span>',
-      '<span class="due give">' + esc(bkMoney(item.open_minor, FP.cur)) + '</span>'
+      '<span class="due give">' + esc(bkMoney(item.open_minor, PAYABLES_TAB.cur)) + '</span>'
     ]) +
     lineHTML('held', tx(FP_HELD_WORD)) +
     '<div class="fp-acts" data-b="acts" style="padding:2px 0 6px"><button data-cbsid="FIN002-B03" type="button" class="cbl-tbtn" data-testid="fp-release-' + ref + '" data-pid="' + pid + '" data-ref="' + ref + '" onclick="event.stopPropagation();fpRelease(this.dataset.pid,this.dataset.ref,this)">' +
@@ -60,18 +60,18 @@ function fpHeldRow(pid, item, lineHTML) {
 }
 /** the one read behind fpHeldHTML; the list paints again when it lands (or says why it could not) */
 async function fpHeldRead(pid) {
-  FP.held[pid] = { bills: [], reading: true };
+  PAYABLES_TAB.held[pid] = { bills: [], reading: true };
   try {
-    var reply = await api('booksPayPreview', { body: { party_id: pid, direction: 'out', amount_minor: 1, currency: FP.cur || bkCur(), allocate: 'none' } });
-    FP.held[pid] = {
+    var reply = await api('booksPayPreview', { body: { party_id: pid, direction: 'out', amount_minor: 1, currency: PAYABLES_TAB.cur || bkCur(), allocate: 'none' } });
+    PAYABLES_TAB.held[pid] = {
       bills: ((reply && reply.proposal) || []).filter(function (item) {
         return item.disputed && Number(item.open_minor) > 0;
       })
     };
   } catch (e) {
-    FP.held[pid] = { bills: [], error: bkWhy(e, tx('Could not read the held bills')) };
+    PAYABLES_TAB.held[pid] = { bills: [], error: bkWhy(e, tx('Could not read the held bills')) };
   }
-  if (FP.api) FP.api.refresh();
+  if (PAYABLES_TAB.api) PAYABLES_TAB.api.refresh();
 }
 /** the supplier's name as the row shows it, for a question */
 function fpWho(pid) {
@@ -91,7 +91,7 @@ function fpBill(pid, ref) {
 function fpHoldDone(pid, reply) {
   var out = document.getElementById('fp_out');
   if (out) out.textContent = (reply && reply.words) || tx('Done');
-  FP.held = {};
+  PAYABLES_TAB.held = {};
   fpLoad(true);
 }
 /**
@@ -101,23 +101,23 @@ function fpHoldDone(pid, reply) {
 function fpHold(pid, ref, btn) {
   var bill = fpBill(pid, ref);
   if (!bill) return;
-  FP.note = '';
+  PAYABLES_TAB.note = '';
   return CBAction.run(
     btn,
     function () {
       var body = { against_ref: ref, side: 'supplier', disputed: true };
-      if (FP.note) body.note = FP.note.slice(0, 300);
+      if (PAYABLES_TAB.note) body.note = PAYABLES_TAB.note.slice(0, 300);
       return api('booksDispute', { params: { id: pid }, body: body });
     },
     {
       key: 'fp-hold-' + ref,
       confirm: {
-        title: txf('Hold {amt} from {who}?', { who: fpWho(pid), amt: bkMoney(bill.open_minor, FP.cur) }),
+        title: txf('Hold {amt} from {who}?', { who: fpWho(pid), amt: bkMoney(bill.open_minor, PAYABLES_TAB.cur) }),
         body:
           esc(tx('It leaves what you owe and the cash view until you release it.')) +
           '<label class="fl" for="fp_hold_note" style="display:block;margin-top:8px">' +
           esc(tx('Why? (optional)')) +
-          '</label><input data-cbsid="FIN002-I01" class="inp" id="fp_hold_note" data-testid="fp-hold-note" maxlength="300" autocomplete="off" oninput="FP.note=this.value">',
+          '</label><input data-cbsid="FIN002-I01" class="inp" id="fp_hold_note" data-testid="fp-hold-note" maxlength="300" autocomplete="off" oninput="PAYABLES_TAB.note=this.value">',
         yes: tx('Hold this bill'),
         danger: false
       },
@@ -132,7 +132,7 @@ function fpHold(pid, ref, btn) {
 }
 /** "Release": the same door with disputed false — asked first; the bill is payable again (the answer's word) */
 function fpRelease(pid, ref, btn) {
-  var held = FP.held[pid],
+  var held = PAYABLES_TAB.held[pid],
     bill = ((held && held.bills) || []).filter(function (item) {
       return String(item.against_ref) === String(ref);
     })[0];
@@ -145,7 +145,7 @@ function fpRelease(pid, ref, btn) {
     {
       key: 'fp-release-' + ref,
       confirm: {
-        title: txf('Release {amt} from {who}?', { who: fpWho(pid), amt: bkMoney(bill.open_minor, FP.cur) }),
+        title: txf('Release {amt} from {who}?', { who: fpWho(pid), amt: bkMoney(bill.open_minor, PAYABLES_TAB.cur) }),
         body: esc(tx('It is payable again.')),
         yes: tx('Release'),
         danger: false
