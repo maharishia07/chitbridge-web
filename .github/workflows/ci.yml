@@ -382,6 +382,7 @@ jobs:
           node tests/grey-setup.test.cjs
           node tests/country-first-form.test.cjs
           node tests/move-in-journals-screen.test.cjs
+          node tests/move-in-past-year.test.cjs
           node e2e/ctr-13-hour-group-wording.test.cjs
           node e2e/till-walkaa-1129.test.cjs
           node e2e/ctr-146-counter-name.test.cjs
