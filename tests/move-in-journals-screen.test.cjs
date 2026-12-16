@@ -16,6 +16,7 @@ const sb = {
 sb.window = sb;
 const cx = vm.createContext(sb);
 vm.runInContext(read('cap-move-in-skipped.js'), cx);
+vm.runInContext(read('cap-move-in-start.js'), cx);
 vm.runInContext(read('cap-move-in.js'), cx);
 const run = (code) => vm.runInContext(code, cx);
 

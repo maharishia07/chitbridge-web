@@ -16,6 +16,7 @@ cx.window = cx;
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-move-in.js', 'utf8'), cx);
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-move-in-class.js', 'utf8'), cx); /* the class switch, loaded beside it */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-move-in-skipped.js', 'utf8'), cx); /* the skipped-rows capability, loaded beside it */
+vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-move-in-start.js', 'utf8'), cx); /* the start-earlier row, loaded beside it */
 const run = (code) => vm.runInContext(code, cx);
 
 run("miFresh(); MOVE_IN_VIEW.f.csv = 'a,b'; MOVE_IN_VIEW.f.country = 'IN'; MOVE_IN_VIEW.f.kind = 'open_bills'; MOVE_IN_VIEW.f.side = 'supplier'; MOVE_IN_VIEW.f.as_at = '2026-04-01';");
