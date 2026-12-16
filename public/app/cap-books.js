@@ -2355,13 +2355,37 @@ function bkDvJournalTotal(entry, currency) {
   return '<div data-testid="db-jtotal-' + esc(entry.entry_no) + '" style="font-weight:600;border-top:1px dashed var(--line,#ddd)">' + CBList.nextRow(cells, [110, 110]) + '</div>';
 }
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
+/** the financial years that hold entries, newest first, from the month rows GET /periods answers: [{ fy, from, to }]; a row with no `entries` count (an older api) adds nothing */
+function bkEntryYearsOf(rows) {
+  var byYear = {};
+  (rows || []).forEach(function (row) {
+    if (!(Number(row.entries) > 0) || !(Number(row.period) >= 1)) return;
+    var held = byYear[row.fiscal_year] || (byYear[row.fiscal_year] = { fy: row.fiscal_year, from: '9999', to: '' }), start = String(row.start_date || '').slice(0, 10), end = String(row.end_date || '').slice(0, 10);
+    if (start && start < held.from) held.from = start;
+    if (end && end > held.to) held.to = end;
+  });
+  return Object.keys(byYear).map(function (key) { return byYear[key]; }).filter(function (year) { return year.to && year.from < '9999'; }).sort(function (a, b) { return a.to < b.to ? 1 : -1; });
+}
+/**
+ * THE ONE "last year with entries" (walk 16 Dec, row 23): after a move-in the books hold a PAST year and nothing in this one, so a report that opens on "this year" read A$0.00 and -100 %.
+ * The year a default window opens on when the running financial year holds no entry yet: the newest year that does ({ fy, from, to }), else null (this year has entries, or none has: the running year stays).
+ * Every default period asks here through bkDbPeriod('fy') (Day book · Ledgers · Profit and loss), never a second reader of the periods.
+ */
+function bkLastYearWithEntries() {
+  var held = (BK.lk && BK.lk.entryYears) || [];
+  if (!held.length) return null;
+  var now = String(bkFyNow());
+  return held.some(function (year) { return String(year.fy) === now; }) ? null : held[0];
+}
 function bkDbPeriod(preset, custom) {
   var today = bkToday(), year = bkFyFrom(),
-    fy = [year, bkBooksStart() || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
+    opensOn = [year, bkBooksStart() || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
   if (preset === 'today') return { preset: 'today', from: today, to: today };
   if (preset === 'month') return { preset: 'month', from: today.slice(0, 7) + '-01', to: today };
   if (preset === 'custom' && custom && custom.from && custom.to) return { preset: 'custom', from: custom.from, to: custom.to };
-  return { preset: 'fy', from: fy, to: today, year: year };
+  var past = bkLastYearWithEntries();
+  if (past) return { preset: 'fy', from: past.from, to: past.to, year: past.from, past: true }; /* this year holds nothing yet: open on the last year that does */
+  return { preset: 'fy', from: opensOn, to: today, year: year };
 }
 /** the period one step back (dir -1) or forward (+1) from the Day book's: a day, a month, a financial year, or the same span of a custom range; never past today. null when there is nowhere to go. */
 function bkDbStep(period, dir) {
@@ -2393,10 +2417,10 @@ function bkDbStep(period, dir) {
   if (isoOf(first) > today) return null;
   return { preset: period.preset, from: isoOf(first), to: isoOf(last) > today ? today : isoOf(last) };
 }
-function bkDbPeriodLabel(q, preset) {
-  var o = { day: 'numeric', month: 'short' },
-    oy = { day: 'numeric', month: 'short', year: 'numeric' };
-  return preset === 'today' ? bkDvFmt(q.to, oy) : bkDvFmt(q.from, o) + ' – ' + bkDvFmt(q.to, oy);
+function bkDbPeriodLabel(range, preset) {
+  var dayMonth = { day: 'numeric', month: 'short' },
+    dayMonthYear = { day: 'numeric', month: 'short', year: 'numeric' };
+  return preset === 'today' ? bkDvFmt(range.to, dayMonthYear) : bkDvFmt(range.from, dayMonth) + ' – ' + bkDvFmt(range.to, dayMonthYear);
 }
 /**
  * SEAT RULE (P2-6): which of the owner's chores this seat is shown. Closing the day is the owner's, on the owner's counter: a seat inside a client's books gets no such notice (its link would leave the client for the firm's own till).
@@ -2499,7 +2523,7 @@ function bkDvHead() {
       presets: [
         ['today', tx('Today')],
         ['month', tx('This month')],
-        ['fy', bkFyWord('This FY')],
+        ['fy', period.past ? tx('Last year with entries') : bkFyWord('This FY')],
         ['custom', tx('Custom')]
       ],
       onPick: function (v, range) {
@@ -3456,7 +3480,7 @@ function bkLgPeriodHead() {
     presets: [
       ['today', tx('Today')],
       ['month', tx('This month')],
-      ['fy', bkFyWord('This FY')],
+      ['fy', period.past ? tx('Last year with entries') : bkFyWord('This FY')],
       ['custom', tx('Custom')]
     ],
     onPick: function (v, range) {
@@ -4316,10 +4340,15 @@ function bkPlWindow(from, to) {
 }
 /** HELD (batch auditor-1129b): the P&L foot (Profit row), the one-date-line change and the no-comparison note of web #843 move the accountant's P&L first row past its W19 ceiling (198px = 25.8% against 25% at 1366; 304px = 36% against 30% at 390; walk-books-adviser W19). Switch on when the first data row fits the budget again. The "Profit and loss" word is not held. */
 var BK_PL_FOOT_ON = false;
+/** row 31 (walk 16 Dec): the range line names the period that was PICKED ("Last year · 1 Jul 2025 – 30 Jun 2026"), the server's own preset label; never the running year's words once another is chosen. '' for custom dates (the picker shows them) */
+function bkPlPickedWords(reply, custom) {
+  var picked = custom ? null : (reply.presets || []).filter(function (item) { return item.id === BK_PL.preset; })[0];
+  return picked && picked.label ? tx(picked.label) + ' · ' : '';
+}
 /** the P&L's range line: a range running past today is read to the day the server says (period.through, F-67), with "year to date", never the year to come */
 function bkPlRangeHTML(reply, period, comparison, custom) {
   var days = custom && BK_PL_FOOT_ON ? '' : bkSpan(reply.from, period.through || reply.to); /* P2-13: with the custom dates showing in the picker the days are said ONCE, there; the line keeps only what the picker cannot say */
-  return days + (period.through ? (days ? ' · ' : '') + tx('year to date') : '') + (comparison ? ' · ' + tx('against') + ' ' + bkSpan(comparison.from, comparison.to) : '');
+  return bkPlPickedWords(reply, custom) + days + (period.through ? (days ? ' · ' : '') + tx('year to date') : '') + (comparison ? ' · ' + tx('against') + ' ' + bkSpan(comparison.from, comparison.to) : '');
 }
 /** what the P&L asks the server: the compare mode and either the custom dates or the preset and its step back */
 function bkPlQuery() {
@@ -5529,6 +5558,25 @@ function bkIsBookkeeper() {
   return bkSessionRole() === 'actor' && !bkReadOnlySeat() && BK_SEAT.write;
 }
 var BK_PERIOD_SYM = { open: '○', soft_locked: '🔒', hard_locked: '⛔' };
+/** the month rows of GET /periods keyed 'fiscal_year|month' → { rows: status, info: the row, years: the fiscal years held }; a row with no month 1-12 (the opening period) is left out */
+function bkPeriodRowsIndex(periods) {
+  var index = { rows: {}, info: {}, years: {} };
+  (periods || []).forEach(function (periodRow) {
+    var month = Number(periodRow.period);
+    if (month < 1 || month > 12) return;
+    index.rows[periodRow.fiscal_year + '|' + month] = periodRow.status;
+    index.info[periodRow.fiscal_year + '|' + month] = periodRow;
+    index.years[periodRow.fiscal_year] = 1;
+  });
+  return index;
+}
+/** the two single facts of the periods answer: the books' start day (W-16: until the api's one books' start #1629 is read from /bank/statement-files, the first month holding an entry) and the server's one count of months to lock (W4-13) */
+function bkPeriodsFacts(reply) {
+  return {
+    booksStart: (reply && reply.books_start && reply.books_start.start_date) || null,
+    toLock: reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null
+  };
+}
 /**
  * ⭐ ONE READ of the twelve months: GET /api/books/periods (no fy) answers every month of every year the data holds, with its
  * status. BK.lk = { rows: { 'fy|p': status }, years: [newest first], fy: the year on screen }. A month with no row is open (the
@@ -5536,25 +5584,18 @@ var BK_PERIOD_SYM = { open: '○', soft_locked: '🔒', hard_locked: '⛔' };
  */
 async function bkPeriodsLoad() {
   var reply = await api('booksPeriods'),
-    rows = {},
-    info = {},
-    years = {};
-  ((reply && reply.periods) || []).forEach(function (periodRow) {
-    var month = Number(periodRow.period);
-    if (month >= 1 && month <= 12) {
-      rows[periodRow.fiscal_year + '|' + month] = periodRow.status;
-      info[periodRow.fiscal_year + '|' + month] = periodRow;
-      years[periodRow.fiscal_year] = 1;
-    }
-  });
-  years[bkFyNow()] = 1;
-  var lockState = (BK.lk = BK.lk || {});
-  lockState.rows = rows;
-  lockState.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
-  lockState.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
-  lockState.info = info;
-  lockState.years = Object.keys(years).sort().reverse();
-  if (!lockState.fy || !years[lockState.fy]) lockState.fy = bkFyNow();
+    periods = (reply && reply.periods) || [],
+    index = bkPeriodRowsIndex(periods),
+    facts = bkPeriodsFacts(reply),
+    lockState = (BK.lk = BK.lk || {});
+  index.years[bkFyNow()] = 1;
+  lockState.rows = index.rows;
+  lockState.booksStart = facts.booksStart;
+  lockState.toLock = facts.toLock;
+  lockState.info = index.info;
+  lockState.entryYears = bkEntryYearsOf(periods);
+  lockState.years = Object.keys(index.years).sort().reverse();
+  if (!lockState.fy || !index.years[lockState.fy]) lockState.fy = bkFyNow();
   return lockState;
 }
 /** the newest hard-locked month in the periods list the screen already holds, as 'fy|month' ('' when none): only it may be reopened (the server refuses the rest in words) */
