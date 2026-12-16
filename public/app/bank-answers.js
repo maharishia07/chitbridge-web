@@ -22,7 +22,7 @@ function bkaGroupsOf(rows, phraseOf) {
     const words = phraseOf(row.narration), key = words + '|' + row.side;
     if (!words) return;
     const group = groups[key] || (groups[key] = { phrase: words, side: row.side, total: 0, ledgers: {} }), seen = group.ledgers[row.account_code] || (group.ledgers[row.account_code] = { n: 0, name: row.account_name, last: '' });
-    group.total += Number(row.n); seen.n += Number(row.n);
+    group.total += Number(row.n); seen.n += Number(row.n); /* sum-ok: a count of entries, not money */
     if (String(row.last_date) > seen.last) seen.last = String(row.last_date);
   });
   return Object.keys(groups).map((key) => groups[key]);
@@ -43,17 +43,17 @@ function bkaRulesOf(rows, phraseOf) {
   });
   return rules;
 }
-const BKA = { rows: {}, said: '' };
+const BANK_ANSWERS = { rows: {}, said: '' };
 /** the books' answers of the open statement's account, read once per account on this page; a failed read leaves none (the page works as before) */
 async function bkaLoad() {
   const code = String(bkshStatementAccount().code || '');
-  if (!code || BKA.rows[code] !== undefined) return;
-  BKA.rows[code] = [];
-  try { const got = await api('booksBankAnswers', { query: { account: code } }); BKA.rows[code] = (got && got.answers) || []; } catch (failure) { BKA.said = String((failure && failure.message) || ''); BKA.rows[code] = []; /* the page works from the device's own rules */ }
+  if (!code || BANK_ANSWERS.rows[code] !== undefined) return;
+  BANK_ANSWERS.rows[code] = [];
+  try { const got = await api('booksBankAnswers', { query: { account: code } }); BANK_ANSWERS.rows[code] = (got && got.answers) || []; } catch (failure) { BANK_ANSWERS.said = String((failure && failure.message) || ''); BANK_ANSWERS.rows[code] = []; /* the page works from the device's own rules */ }
 }
 /** the rules the books' answers give the open statement's account */
 function bkaRules() {
-  const rows = BKA.rows[String(bkshStatementAccount().code || '')] || [];
+  const rows = BANK_ANSWERS.rows[String(bkshStatementAccount().code || '')] || [];
   return rows.length && typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? bkaRulesOf(rows, CBBankRecon.phrase) : [];
 }
 if (typeof module !== 'undefined') module.exports = { bkaRulesOf, bkaGroupsOf, bkaLeaderOf, bkaEventOf, BKA_MIN_N, BKA_MIN_SHARE };
