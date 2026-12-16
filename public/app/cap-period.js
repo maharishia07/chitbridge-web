@@ -193,8 +193,8 @@ async function peAssetsList() {
   let assetsAnswer;
   try {
     assetsAnswer = await api('perAssets');
-  } catch (e) {
-    const refusal = peWhy(e, tx('Could not be read'));
+  } catch (problem) {
+    const refusal = peWhy(problem, tx('Could not be read'));
     host.innerHTML = '<div class="' + (refusal.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (refusal.calm ? '⏳ ' : '') + esc(refusal.text) + '</div>'; return;
   }
   PE.assets = (assetsAnswer && assetsAnswer.assets) || [];
