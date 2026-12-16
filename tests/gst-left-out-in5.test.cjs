@@ -83,7 +83,7 @@ function returnsPage(replyFor) {
     gstrDownload: async (month, form, onReply) => { onReply(replyFor(form)); return form + '-' + month + '.json'; },
     api: async (name, o) => replyFor(o.query.form) });
   ctx.nodes.fr_left = slot; ctx.nodes.fr_view = view; ctx.nodes.fr_out = out; ctx.nodes.fr_month = { value: '2026-11' };
-  vm.runInContext(part(returns, 'frLeftOut') + part(returns, 'frShow') + part(returns, 'frGet'), ctx);
+  vm.runInContext(part(returns, 'frWarnWords') + part(returns, 'frWarningsHtml') + part(returns, 'frLeftOut') + part(returns, 'frShow') + part(returns, 'frGet'), ctx);
   return { ctx, slot, view, out };
 }
 const gstr = (note) => () => ({ sup_details: {}, _cb: Object.assign({ setoff: null }, note ? { typed_not_in_return: note } : {}) });

@@ -16,9 +16,9 @@
   function wordsOf(words) {
     return typeof root.tx === 'function' ? root.tx(words) : words;
   }
-  /** text made safe for an HTML attribute or body */
+  /** text made safe for an HTML attribute or body: the page's one esc (app/helpers.js) */
   function escapedText(text) {
-    return String(text).replace(/[&<>"]/g, function (char) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]; });
+    return root.esc(text);
   }
   /** load the state table once (the picker's names): the page loads it on first need, as the invoice form does */
   function tableLoaded() {

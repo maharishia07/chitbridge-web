@@ -18,6 +18,7 @@ const WEB = path.join(__dirname, '..', 'public');
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 globalThis.tx = (words) => words;
+globalThis.esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); /* the page's one esc (app/helpers.js), as the page has it */
 const engine = (name) => vm.runInThisContext(fs.readFileSync(path.join(WEB, 'engine', name + '.js'), 'utf8'), { filename: name });
 require(path.join(WEB, 'app/shop-time.js'));
 ['money', 'locale', 'govcontext', 'tax', 'profilemap', 'jurisdiction', 'chart', 'accounts-packs', 'posting-voucher', 'posting-bad-debt', 'posting-rcm-base', 'posting', 'bank-files', 'bank-json', 'bank-recon-match', 'bank-brs', 'bank-recon', 'bank-project', 'bank-entry'].forEach(engine);
