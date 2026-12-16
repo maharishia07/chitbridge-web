@@ -153,7 +153,7 @@
       function () { return callEndpoint(key, { params: { id: request.edge_id }, body: {} }); },
       {
         key: 'ba-' + key + '-' + request.edge_id,
-        confirm: { title: words(text.title), body: '<b>' + esc(whoLine(request)) + '</b><br>' + esc(words(text.body)), yes: words(text.yes), danger: !!text.danger },
+        confirm: { title: words(text.title), body: '<b>' + esc(whoLine(request)) + '</b><br>' + esc(words(answerBody(text, request))), yes: words(text.yes), danger: !!text.danger },
         failed: words(text.failed),
         done: words(text.done),
         outcome: function () { reload(); if (root.CBBell && root.CBBell.refreshAll) root.CBBell.refreshAll(); /* the dot reads the waiting count again */ }
@@ -162,9 +162,11 @@
   }
   /** the words of the two answers, the ONE set: this view and the practice Home strip (the Home "Waiting for you" strip) both read it */
   var ANSWER_TEXT = {
-    netApprove: { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' },
+    netApprove: { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', bodyFirm: 'You are connected. You cannot see their books until they give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' },
     netDecline: { title: 'Refuse?', body: 'Nothing is connected. They can ask again after an hour.', yes: 'Refuse', failed: "Couldn't refuse", done: 'Request refused.', danger: true }
   };
+  /** the sentence of an answer for the end the reader is on: the server says i_am ('firm' = the parent, the one waiting to see books); the shop end keeps `body` */
+  function answerBody(text, request) { return request && request.i_am === 'firm' && text.bodyFirm ? text.bodyFirm : text.body; }
   function askAccept(request) { answer(request, 'netApprove', ANSWER_TEXT.netApprove); }
   function askRefuse(request) { answer(request, 'netDecline', ANSWER_TEXT.netDecline); }
   function askCancel(request) {
@@ -300,5 +302,5 @@
       return { reload: reload };
     });
   }
-  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
+  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, answerBody: answerBody, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
 })(typeof window !== 'undefined' ? window : globalThis);

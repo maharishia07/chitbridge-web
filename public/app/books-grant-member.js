@@ -239,19 +239,19 @@
   }
 
   /* ── Give access: the consent, then a confirm that names the reach ── */
-  /** the Give access form: who, why, until, costs, the consent words and the yes */
+  /** the Give access form: role, who posts (adviser only: right under the role, above the long consent words, so it is never below the fold), who, why, until, costs, the consent words and the yes */
   function giveForm(parents) {
     return (
       '<h2>' + esc(words('Give access to your books')) + '</h2><div class="bg-form" data-testid="bg-form">' +
       '<label class="sub" for="bg_preset">' + esc(words('Role')) + '</label><select data-cbsid="NET004-S02" id="bg_preset" class="inp" data-testid="bg-preset">' +
       Object.keys(ROLE).map(function (k) { return '<option value="' + k + '">' + esc(words(ROLE[k])) + '</option>'; }).join('') + '</select>' +
+      '<div id="bg_posting" class="bg-consent" role="group" hidden data-testid="bg-posting"></div>' +
       '<label class="sub" for="bg_who_q">' + esc(words('Who')) + '</label>' + root.CBBooksGrantWho.searchBox() + '<select data-cbsid="NET004-S01" id="bg_who" class="inp" data-testid="bg-who">' +
       root.CBBooksGrantWho.options(parents, '', '') + '</select>' +
       '<label class="sub" for="bg_purpose">' + esc(words('Why (optional)')) + '</label><input data-cbsid="NET004-I01" id="bg_purpose" class="inp" maxlength="300" data-testid="bg-purpose" autocomplete="off" placeholder="' + esc(words('For example: year-end audit')) + '">' +
       '<label class="sub" for="bg_until">' + esc(words('Until')) + '</label><input data-cbsid="NET004-I02" id="bg_until" class="inp" type="date" value="' + inAYear() + '" data-testid="bg-until">' +
       '<label class="bg-tick"><input data-cbsid="NET004-I03" id="bg_costs" type="checkbox" checked data-testid="bg-costs"> ' + esc(words('They can see my costs and margins')) + '</label>' +
       '<div id="bg_consent" class="bg-consent" role="status" data-testid="bg-consent"><span class="spin"></span></div>' +
-      '<div id="bg_posting" class="bg-consent" role="group" hidden data-testid="bg-posting"></div>' +
       '<div class="bg-foot" data-testid="bg-foot" style="position:sticky;bottom:0;background:var(--card,#fff);padding-top:6px;border-top:1px solid var(--line,#DDD6C6)">' + /* W-20: the yes, the button and the refusal stay in view however long the consent words are */
       '<label class="bg-tick"><input data-cbsid="NET004-I04" id="bg_yes" type="checkbox" data-testid="bg-yes"> ' + esc(words('I have read this, and I say yes')) + '</label>' +
       '<div class="nw-out" id="bg_out" data-testid="bg-out" role="status"></div>' +
@@ -287,7 +287,7 @@
   }
   /** Give access is held until yes is ticked */
   function tickYes() {
-    var go = $('bg_go');
+    var go = $('bg_go'); $('bg_out').textContent = ''; /* an earlier hint ("Say who posts, then tick yes") is stale once the form changes: sayInSheet says it AFTER this */
     var yes = $('bg_yes').checked;
     var picked = !!$('bg_who').value && ($('bg_preset').value !== 'adviser' || !!pickedPosting('bg_post'));
     go.disabled = !(yes && picked);
@@ -319,7 +319,7 @@
     var box = $('bg_posting');
     var choices = (consent && consent.posting_choices) || [];
     box.hidden = !choices.length;
-    box.innerHTML = choices.length ? postingHtml(choices, 'bg_post') : '';
+    box.innerHTML = choices.length ? postingHtml(choices, 'bg_post', pickedPosting('bg_post')) : ''; /* a costs tick re-reads the words: the pick already made stays */
     Array.prototype.forEach.call(box.querySelectorAll('input'), function (radio) { radio.onchange = tickYes; });
     tickYes();
   }
@@ -355,9 +355,9 @@
   /** say a refusal where the person is looking: in the open sheet, in view, and the button back to what the yes allows */
   function sayInSheet(said) {
     var out = $('bg_out');
+    tickYes();
     out.textContent = said;
     out.setAttribute('data-tone', 'error');
-    tickYes();
     if (out.scrollIntoView) out.scrollIntoView({ block: 'nearest' });
   }
   /** send the grant once the owner confirms who, which role, until when and what that role may do */

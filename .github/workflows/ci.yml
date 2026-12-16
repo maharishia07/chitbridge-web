@@ -864,6 +864,7 @@ jobs:
             tests/fin127-set-terms-once.test.cjs \
             tests/firm-home-budget.test.cjs \
             tests/firm-path-1205.test.cjs \
+            tests/firm-ui-1216.test.cjs \
             tests/folders-thread-lists-follow-pages.test.cjs \
             tests/font-faces-guard.test.cjs \
             tests/fw2-p1-period-1132.test.cjs \
