@@ -437,6 +437,7 @@ jobs:
           node e2e/proof/read-failures.test.cjs
           node e2e/gov-zone-first.test.cjs
           node e2e/icon-map-guard.cjs
+          node e2e/icon-register-guard.cjs
           node e2e/index-not-app.cjs
           node e2e/declutter-ratchet.cjs
           node e2e/money-sign-one.test.cjs
