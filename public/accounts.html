@@ -413,7 +413,9 @@ document.getElementById('acc_sheet').addEventListener('click', (e) => {
 
 /* ── which view, and its chrome ── */
 /** the PAGE the address names: the first segment of the # (`#bank/B-1100/2026-03` is the Bank page; the rest belongs to that page, cap-bank-home.js bankHomeRoute reads it) */
-const hashPageOf = () => (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+/* row 23: the return is known by its own name (#bas, #gst, #vat) as well as by the menu's key: one alias list, read by every reader of the address */
+const HASH_ALIAS = { bas: 'gstclose', gst: 'gstclose', vat: 'gstclose' };
+const hashPageOf = () => { const page = (location.hash || '').replace(/^#\/?/, '').split('/')[0]; return HASH_ALIAS[page] || page; };
 let chromeSeen = false;
 let FRESH_LEDGER = false; /* W-10: set by a successful Switch on — the next start() reads the server, not the avatar's cached ledger_on */
 /** inside a client's books (an adviser seat, not the owner's own) a screen change after the first paint is a real history entry */
