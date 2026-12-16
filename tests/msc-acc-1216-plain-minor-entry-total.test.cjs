@@ -16,7 +16,7 @@ assert.strictEqual(plain(123456, 'INR'), '1234.56');
 assert.strictEqual(plain(5, 'INR'), '0.05');
 assert.strictEqual(plain(500, 'JPY'), '500');
 assert.strictEqual(plain(-250, 'INR'), '-2.50');
-assert.ok(/CBUiMoney\.minorText\(minor, c, \{ mark: "\." \}\)/.test(books.slice(at, at + 200)), 'the helper reads the one minorText');
+assert.ok(/CBUiMoney\.minorText\(minor, currency, \{ mark: "\." \}\)/.test(books.slice(at, at + 200)), 'the helper reads the one minorText');
 assert.ok(!/\.toFixed\(bkDec/.test(books.replace(/function bkMoney\([\s\S]*?\n}\n/, '')), 'no toFixed(bkDec(..)) left in cap-books.js outside bkMoney');
 assert.ok(!/function (drOf|crOf)\(/.test(drill) && !/\.reduce\(/.test(drill), 'books-grant-drill.js adds no lines');
 assert.ok(/fact\('Total debit', total == null/.test(drill) && /fact\('Total credit', total == null/.test(drill), 'both totals are the api total_minor');
