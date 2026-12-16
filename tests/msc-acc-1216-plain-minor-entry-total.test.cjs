@@ -19,6 +19,6 @@ assert.strictEqual(plain(-250, 'INR'), '-2.50');
 assert.ok(/CBUiMoney\.minorText\(minor, currency, \{ mark: "\." \}\)/.test(books.slice(at, at + 200)), 'the helper reads the one minorText');
 assert.ok(!/\.toFixed\(bkDec/.test(books.replace(/function bkMoney\([\s\S]*?\n}\n/, '')), 'no toFixed(bkDec(..)) left in cap-books.js outside bkMoney');
 assert.ok(!/function (drOf|crOf)\(/.test(drill) && !/\.reduce\(/.test(drill), 'books-grant-drill.js adds no lines');
-assert.ok(/fact\('Total debit', total == null/.test(drill) && /fact\('Total credit', total == null/.test(drill), 'both totals are the api total_minor');
+assert.ok(/fact\('Total debit', totalText/.test(drill) && /fact\('Total credit', totalText/.test(drill) && /totalText = total == null \? '' : root\.CBBooksActing\.figure\(total, shown\)/.test(drill) && /total = root\.dayBookTotal\(entry\)/.test(drill), 'both totals are the api total_minor');
 assert.ok(/entry\.balanced !== false/.test(drill), 'the differ tag follows the api flag');
 console.log('msc-acc-1216-plain-minor-entry-total ok');
