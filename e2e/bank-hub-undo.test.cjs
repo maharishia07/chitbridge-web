@@ -45,7 +45,7 @@ const reset = () => { calls.length = toasts.length = dialogs.length = reads.leng
   ok('the sheet lists 2 entries with 12.50 and 99.00, says all or nothing, names MJ/3 as one to undo yourself');
 
   await run("bankHubUndoGo('f1')");
-  assert.deepStrictEqual(calls[1][1].body, { entry_ids: ['e1', 'e2'], reason: 'Wrong file' });
+  assert.strictEqual(JSON.stringify(calls[1][1].body), JSON.stringify({ entry_ids: ['e1', 'e2'], reason: 'Wrong file' }));
   assert.strictEqual(calls[1][1].params.file_id, 'f1');
   assert.ok(toasts[0].startsWith('Undone: 2 entries') && reads.includes('run') && reads.includes('load'));
   ok('the POST carries the dry run\'s two ids unchanged and the reason; the books are read again');
