@@ -421,7 +421,7 @@ function bkshKeyOfRow(row) {
 async function bkshPrime() {
   if (!bkbBound() || !bkshReady()) return;
   if (BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread') BKSH.taxRegistered = await bkshRegistered();
-  await Promise.all([bkshReadMonths(), bkaLoad()]); BKSH.answersSaid = BANK_ANSWERS.said; /* the first words say when the books' answers could not be read */
+  BKSH.answersSaid = (await Promise.all([bkshReadMonths(), bkaLoad()]))[1]; /* the first words say when the books' answers could not be read */
   if (!BKSH.ctl || BKSH.key !== bkshKey()) {
     BKSH.ctl = bkshController();
     BKSH.key = bkshKey();

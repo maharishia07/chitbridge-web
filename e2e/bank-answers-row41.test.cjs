@@ -33,8 +33,8 @@ assert.strictEqual(A.bkaRulesOf([], phrase).length, 0); assert.strictEqual(A.bka
 /* a failed read of the books' answers is PAINTED (the sheet's first words, with the api's code), never swallowed; the screen goes on with no guesses (circle-errors guard, 17 Dec) */
 (async () => {
   Object.assign(global, { bkshStatementAccount: () => ({ code: '1010' }), tx: (w) => w, bkQuiet: () => {}, cbRefusalSaid: (f, w) => w + ' [' + (f && f.code) + ']', api: async () => { throw Object.assign(new Error('boom'), { code: 'books_down' }); } });
-  await A.bkaLoad();
-  assert(/Past answers could not be read; guesses from them are off\. \[books_down\]/.test(A.BANK_ANSWERS.said)); assert.deepStrictEqual(A.BANK_ANSWERS.rows['1010'], []); ok('failed read of the answers: painted with its code, no guesses, no crash');
+  const said = await A.bkaLoad();
+  assert.strictEqual(said, A.BANK_ANSWERS.said); assert(/Past answers could not be read; guesses from them are off\. \[books_down\]/.test(A.BANK_ANSWERS.said)); assert.deepStrictEqual(A.BANK_ANSWERS.rows['1010'], []); ok('failed read of the answers: painted with its code, no guesses, no crash');
   global.api = async () => ({ answers: rows }); A.BANK_ANSWERS.rows = {}; await A.bkaLoad();
   assert.strictEqual(A.BANK_ANSWERS.said, ''); assert.strictEqual(A.BANK_ANSWERS.rows['1010'].length, rows.length); ok('a good read clears the line');
   console.log(ran + ' ok');

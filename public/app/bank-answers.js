@@ -47,7 +47,7 @@ const BANK_ANSWERS = { rows: {}, said: '' };
 /** the books' answers of the open statement's account, read once per account on this page; a failed read leaves none (the page works as before) */
 async function bkaLoad() {
   const code = String(bkshStatementAccount().code || '');
-  if (!code || BANK_ANSWERS.rows[code] !== undefined) return;
+  if (!code || BANK_ANSWERS.rows[code] !== undefined) return BANK_ANSWERS.said;
   BANK_ANSWERS.rows[code] = [];
   try {
     const reply = await api('booksBankAnswers', { query: { account: code } });
@@ -58,6 +58,7 @@ async function bkaLoad() {
     bkQuiet('bank-answers', failure);
     BANK_ANSWERS.rows[code] = []; /* the page works from the device's own rules */
   }
+  return BANK_ANSWERS.said; /* '' when read, else the quiet line the sheet shows */
 }
 /** the rules the books' answers give the open statement's account */
 function bkaRules() {
