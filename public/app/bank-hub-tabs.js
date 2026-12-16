@@ -88,8 +88,10 @@ function bhtMonthRow(account, row) {
   const open = cell && !cell.missing ? '<button data-cbsid="BKS014-B96" type="button" class="bks-btn" data-testid="bank-hub-month-open-' + row.month + '" onclick="bankHomeOpen(bkhAccountByCode(\'' + bkstE(account.code) + '\'),\'' + row.month + '\')">' + bkstE(kind === 'signed' ? tx('Open') : tx('Open and sign off')) + '</button>' : '';
   return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow"><b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
 }
+/** the press that hands the signed months over as a file, drawn only when the account has a sign-off */
+const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || []).length ? '<button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-recon-download" onclick="bankHubDownloadRecon()">' + bkstE(tx('Download the reconciliation')) + '</button>' : '');
 /** Months: one row per month with what is owed on it */
-const bhtMonthsHtml = (account) => bhcRows(BKST.data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
+const bhtMonthsHtml = (account) => bhtDownloadHtml(account) + bhcRows(BKST.data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
 /** draw the account page into the host when one is open: true when it did (the home is then not drawn) */
 function bankHubDrawn(host) {
   const html = bankHubPageHtml();

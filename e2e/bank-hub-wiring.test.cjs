@@ -31,7 +31,7 @@ const ctx = vm.createContext({
   bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true,
   bkcHeroHtml: (d) => '<HERO ' + d.accounts[0].account_id + '>', bkhReopenHtml: () => '',
   bkhAccountByCode: (code) => (code === '1100' ? account : null), bkhCellOf: (one, month) => ({ missing: states[month] === 'missing' }),
-  BKST: { data, open: false }, bankStmtPaint: () => painted.push(1),
+  BKST: { data, open: false }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankStmtPaint: () => painted.push(1),
   history: { pushState: (s, t, hash) => pushed.push(hash), replaceState() {} }, location: { hash: '' }, window: { addEventListener() {} }
 });
 ['bank-hub-next.js', 'bank-hub-card.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
@@ -61,6 +61,7 @@ ok('the Statements tab: two files newest first with Read and Download, an amber 
 run("bankHubShow('1100', 'months', '2026-10')");
 const months = run('bankHubPageHtml()');
 assert.strictEqual((months.match(/data-testid="bank-hub-month-2026/g) || []).length, 4);
+assert.ok(months.includes('data-testid="bank-hub-recon-download"'), 'the account has a sign-off: the download is offered');
 assert.ok(months.includes('>Open and sign off<') && !months.includes('bank-hub-month-open-2026-09'), 'a month with no statement offers no Open');
 assert.strictEqual((months.match(/>Open</g) || []).length, 2, 'the two signed months say Open');
 ok('the Months tab: four months, sign off only where a statement is kept');
