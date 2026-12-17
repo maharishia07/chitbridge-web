@@ -145,7 +145,7 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
     say(await h.page.evaluate(() => window.saved) === 1 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a', 'C screen typed · side menu · Save saves, then goes on');
     await h.ctx.close(); }
   { const h = await open(); await h.page.click('#menu_b'); await settle(h.page); await h.page.click('#sf'); await h.page.keyboard.type(MARK); await h.page.click('#menu_a'); await settle(h.page);
-    await h.page.click('[data-testid="confirm-cancel"]'); await settle(h.page);
+    await h.page.click('[data-testid="confirm-discard"]'); await settle(h.page);
     say(await h.page.evaluate(() => window.saved) === 0 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a' && await questions(h.page) === 0, 'C screen typed · side menu · Discard goes on without saving'); await h.ctx.close(); }
   { const h = await open(); await h.page.click('#menu_b'); await settle(h.page); await h.page.click('#sf'); await h.page.keyboard.type(MARK);
     const before = await h.page.evaluate(() => routed.length);
