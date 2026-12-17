@@ -22,6 +22,7 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
 {
   const sandbox = { console }; sandbox.window = sandbox; vm.createContext(sandbox);
   vm.runInContext(src('engine/tax.js'), sandbox); globalThis.CBRegulation = sandbox.CBRegulation;
+  vm.runInContext(src('engine/posting.js'), sandbox); globalThis.CBPosting = sandbox.CBPosting; /* the composed entry is what makes a line stand open */
   vm.runInContext(src('engine/bank-entry.js'), sandbox); globalThis.CBBankEntryRated = sandbox.CBBankEntryRated; globalThis.CBBankEntryTakings = sandbox.CBBankEntryTakings; globalThis.CBBankEntry = sandbox.CBBankEntry || require(pub('engine/bank-entry.js'));
 }
 const BR = require(pub('engine/bank-recon.js')), A = require(pub('app/bank-answers.js')), L = require(pub('app/bank-preview-line.js')), T = require(pub('app/bank-guess-tiers.js'));
