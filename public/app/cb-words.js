@@ -372,17 +372,18 @@ function cbDialogField(values, field) {
 var CONFIRM_BACKDROP_GRACE_MS = 600;
 /**
  * The step back that takes the question's own history entry away is not a person pressing Back: the popstate it fires is stopped before any other listener (a sheet that closes on Back,
- * a router) sees it. Armed just before that history.back(); gone after one popstate or one second.
+ * a router) sees it. The one listener is added when this file loads, ahead of every page's own (listeners on the window run in the order they were added); a flag armed just before
+ * that history.back() lets exactly one popstate through to nobody, and it clears itself after one second.
  */
-function cbSwallowOwnBack() {
-  var swallow = function (event) {
-    window.removeEventListener('popstate', swallow, true);
+var cbOwnBackUntil = 0;
+if (typeof window !== 'undefined')
+  window.addEventListener('popstate', function (event) {
+    if (Date.now() > cbOwnBackUntil) return;
+    cbOwnBackUntil = 0;
     event.stopImmediatePropagation();
-  };
-  window.addEventListener('popstate', swallow, true);
-  setTimeout(function () {
-    window.removeEventListener('popstate', swallow, true);
-  }, 1000);
+  });
+function cbSwallowOwnBack() {
+  cbOwnBackUntil = Date.now() + 1000;
 }
 /**
  * P2-SETUP row 11 (walk 14 Dec, SCR045-B03): while a confirm is open the browser Back must close it, not leave the page. One history entry is pushed when the question opens;
