@@ -14,6 +14,8 @@ const BR_SAME_QUESTION = ['opening_not_books', 'opening_not_last_closing'];
 const brKey = (account, hash) => 'right:' + account + ':' + hash;
 /** the pending check codes that are this same question (a pending entry is a code or { code }) */
 const brOpeningCodes = (pending) => (pending || []).map((one) => (one && one.code) || one).filter((code) => BR_SAME_QUESTION.indexOf(code) >= 0);
+/** walk row 28: how far apart the statement's opening and the books' balance are, in minor units (a compare of two carried figures, said in the red bar; nothing is posted) */
+const brApart = (statementMinor, booksMinor) => Math.abs(Number(statementMinor) - Number(booksMinor)); /* sum-ok: the distance between two carried figures, never added into a total */
 /** the press: the page is answered, the answer is kept, the twin check question is ticked, the page paints */
 function bankRightAnswer() {
   BANK_PAGE.openingOk = true;
@@ -31,4 +33,4 @@ function bankRightApply() {
   const check = typeof bkbCheck === 'function' ? bkbCheck() : null;
   brOpeningCodes(check && check.pending).forEach((code) => BKSH.ctl.confirmCheck(code));
 }
-if (typeof module !== 'undefined') module.exports = { brKey, brOpeningCodes };
+if (typeof module !== 'undefined') module.exports = { brKey, brOpeningCodes, brApart };

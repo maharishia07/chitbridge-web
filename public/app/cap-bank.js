@@ -715,7 +715,7 @@ function bankOpeningFacts() {
   const stated = bankStatedOpening(),
     books = bankBooksOpening();
   if (BANK_PAGE.openingOk || stated.minor == null || books == null || Number(stated.minor) === Number(books)) return null;
-  return Object.assign({ worked: stated.worked, statement: bkbFig(stated.minor, undefined), books: bkbFig(books, undefined) }, typeof bankOpeningOffer === 'function' && !stated.worked ? bankOpeningOffer(stated.minor, books) : {}); /* a worked-out opening is never offered as the books' opening */
+  return Object.assign({ worked: stated.worked, statement: bkbFig(stated.minor, undefined), books: bkbFig(books, undefined), apart: bkbFig(brApart(stated.minor, books), undefined) }, typeof bankOpeningOffer === 'function' && !stated.worked ? bankOpeningOffer(stated.minor, books) : {}); /* a worked-out opening is never offered as the books' opening */
 }
 /** "Choose another account": the load form opens again over the lines */
 function bankChangeOpen() {
@@ -728,7 +728,7 @@ function bankOpeningHtml() {
   if (!facts) return '';
   return (
     '<div class="pe-bad bk-wrong" role="alert" data-testid="bank-opening-check"><span>' +
-    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) +
+    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) + ' ' + bkbE(txf('The difference is {d}.', { d: facts.apart })) +
     '</span><span class="bk-wrong-acts">' + (typeof bankOpeningAnswer === 'function' ? bankOpeningAnswer(facts) : '') + bkbWrongAccountButton('bank-opening-other', 'Choose another account') +
     '<button data-cbsid="BKS014-B24" type="button" class="act" data-testid="bank-opening-go" onclick="bankRightAnswer()">' +
     bkbE(tx('It is right, go on')) +

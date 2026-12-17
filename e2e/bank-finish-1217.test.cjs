@@ -130,6 +130,8 @@ const R = app('bank-right.js');
 assert.strictEqual(R.brKey('1100', 'abc'), 'right:1100:abc');
 assert.deepStrictEqual(R.brOpeningCodes(['future_dated_lines', { code: 'opening_not_books' }, 'opening_not_last_closing']), ['opening_not_books', 'opening_not_last_closing']);
 assert.deepStrictEqual(R.brOpeningCodes(['future_dated_lines']), []);
+assert.strictEqual(R.brApart(2149100, 2141600), 7500);
+assert.ok(/The difference is \{d\}\./.test(src('cap-bank.js')) && /apart: bkbFig\(brApart\(/.test(src('cap-bank.js')));
 assert.ok(/onclick="bankRightAnswer\(\)"/.test(src('cap-bank.js')) && /bankRightRestore\(\)/.test(src('cap-bank.js')) && /bankRightApply\(\)/.test(src('cap-bank-opening.js')));
 ok('right account: the answer is kept per account and file, and ticks only the check\'s own twin question (a future-dated line still asks)');
 const B = app('bank-line-beside.js');
