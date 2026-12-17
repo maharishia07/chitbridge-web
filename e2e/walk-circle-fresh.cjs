@@ -396,7 +396,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       if (!(await btn.count())) break; await btn.click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-open-lines-' + go);
     }
     if (!made.opening) await recordOpening('line list');
-    const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).first();
+    const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).filter({ hasNotText: /CATERING/i }).first(); /* 17 Dec: a wrapper holding all rows also matched, and its first caret opened the CATERING line */
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
     const cardNames = () => page.evaluate(() => { const q = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter((x) => x && !/^Collapse$/.test(x)); });
