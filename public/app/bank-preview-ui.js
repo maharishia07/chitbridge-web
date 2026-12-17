@@ -24,6 +24,7 @@
     ctx.dataKey = function (item) { return ' data-key="' + ctx.escapeHtml(item.key) + '"'; };
     ctx.similarFor = function (key) { return sameAccountLines(cfg, key); };
     parts.build(ctx);
+    ctx.ruleFitHtml = function (item, result) { return ruleFitHtml(ctx, item, result); }; /* the sheet row asks for the same dialog the panel draws: one dialog */
     return {
       says: ctx.says,
       opened: ctx.opened,

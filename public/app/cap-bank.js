@@ -62,6 +62,8 @@ const bkbGroupOf = (status) => (BKB_GROUPS.filter((item) => item.states.indexOf(
 /* ── ON THIS DEVICE: the marks (accept · note · file) of a bank account, and the rules learned — keyed by the shop, never uploaded ── */
 const bkbShop = () => {
   try {
+    const acting = typeof CBBooksActing !== 'undefined' && CBBooksActing.current && CBBooksActing.current(); /* a firm seat's session id is the adviser's own for every client: the book worked in is the acting store (books-acting.js, the one helper) */
+    if (acting && acting.role !== 'owner' && acting.store && acting.store.id) return 'for-' + acting.store.id;
     return (typeof SESSION !== 'undefined' && SESSION && SESSION.entityId) || 'shop';
   } catch (failure) {
     if (typeof cbQuiet === 'function') cbQuiet('bank: the shop id was not readable', failure);
