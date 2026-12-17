@@ -21,12 +21,14 @@ const bhcFiles = (data, account) => data.files.filter((file) => file.account_id 
 function bhcNextOf(data, account) {
   return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcToAnswer(data, account), guessed: Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, mayAdd: bankHomeMayAdd(), monthName: bkhMonthLong, say: tx, fill: txf });
 }
+/** the sentence only repeats a button that names the same act (Add July 2026, Sign off November): it stays for a screen reader */
+const bhcSaysTwice = (next) => !!next.go && /^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0];
 /** one card */
 function bhcCardHtml(data, account) {
   const id = bhcE(account.account_id), next = bhcNextOf(data, account), strip = bhnStrip(bhcRows(data, account), tx);
   const chips = strip.filter((chip) => chip.kind).map((chip) => '<button data-cbsid="BKS014-B91" type="button" class="bhc-chip k-' + chip.kind + '" data-testid="bank-hub-chip-' + id + '-' + chip.month + '" title="' + bhcE(bkhMonthLong(chip.month) + ': ' + chip.words) + '" onclick="bankHubOpen(\'' + bhcE(account.code) + '\',\'months\',\'' + chip.month + '\')"><b>' + bhcE(bkstMonth(chip.month)) + '</b><small>' + bhcE(chip.words) + '</small></button>').join('');
   return '<div class="bhc" data-testid="bank-hub-card-' + id + '"><div class="bhc-head"><b>' + bhcE(bkstAccountName(account)) + '</b>' + bkcHeroHtml({ accounts: [account] }) + '</div>' +
-    '<div class="bhc-next"><span data-testid="bank-hub-next-' + id + '">' + bhcE(next.words) + '</span>' + (next.done || !next.go ? '' : '<button data-cbsid="BKS014-B90" type="button" class="bhc-go" data-testid="bank-hub-go-' + id + '" onclick="bankHubOpen(\'' + bhcE(account.code) + '\',\'' + next.tab + '\',\'' + bhcE(next.month) + '\')">' + bhcE(next.go) + '</button>') + '</div>' +
+    '<div class="bhc-next"><span' + (bhcSaysTwice(next) ? ' class="sr-only"' : '') + ' data-testid="bank-hub-next-' + id + '">' + bhcE(next.words) + '</span>' + (next.done || !next.go ? '' : '<button data-cbsid="BKS014-B90" type="button" class="bhc-go" data-testid="bank-hub-go-' + id + '" onclick="bankHubOpen(\'' + bhcE(account.code) + '\',\'' + next.tab + '\',\'' + bhcE(next.month) + '\')">' + bhcE(next.go) + '</button>') + '</div>' +
     (chips ? '<div class="bhc-strip" data-testid="bank-hub-strip-' + id + '">' + chips + '</div>' : '') + '</div>';
 }
 /** the cards of every bank account the box lists */
