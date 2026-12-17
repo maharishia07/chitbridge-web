@@ -7,24 +7,30 @@ const read = (f) => fs.readFileSync(path.join(app, f), 'utf8').replace(/\r\n/g, 
 const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8').replace(/\r\n/g, '\n');
 let ran = 0; const ok = (what) => { ran++; console.log('ok  ' + what); };
 
-/* rows 11 + 25 · the browser Back closes an open popup that holds nothing typed, and stays on the page (behaviour, run in a vm with a small fake page) */
+/* rows 11 + 25 · the browser Back closes an open popup that holds nothing typed, and stays on the page (behaviour, run in a vm with a small fake page).
+   ONE helper holds the history step: cbConfirmHoldBack in cb-words.js (CBConfirm uses it too); sheet-dialog.js calls it and has no popstate of its own. */
 {
+  const words = read('cb-words.js'), at = words.indexOf('function cbConfirmHoldBack(');
+  assert.ok(at > 0, 'cb-words.js owns cbConfirmHoldBack'); assert.strictEqual(words.split('function cbConfirmHoldBack(').length, 2, 'one copy of the helper');
+  let depth = 0, end = words.indexOf('{', at); for (; end < words.length; end++) { if (words[end] === '{') depth++; else if (words[end] === '}' && --depth === 0) break; }
+  const sheet = read('sheet-dialog.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/popstate|pushState/.test(sheet), 'sheet-dialog.js holds no history step of its own: it calls cbConfirmHoldBack');
   const listeners = {}, observers = [], pushes = [];
   const dialog = { id: 'acc_sheet', open: true, _cbTouched: false, closed: 0, matches: () => true, hasAttribute: () => true, querySelector: () => null, querySelectorAll: () => [], contains: () => false, close() { this.open = false; this.closed++; } };
   const document = { activeElement: null, body: {}, documentElement: {}, addEventListener: (n, f) => { listeners[n] = f; }, querySelectorAll: (sel) => (sel === 'dialog[open]' && dialog.open ? [dialog] : []), getElementById: () => null };
-  const win = { document, history: { state: null, pushState(s) { pushes.push(s); this.state = s; }, back() {} }, location: { href: 'http://x/accounts.html#todo' }, addEventListener: (n, f) => { listeners['w:' + n] = f; }, setTimeout, tx: (t) => t };
+  const win = { document, history: { state: null, pushState(s) { pushes.push(s); this.state = s; }, back() {} }, location: { href: 'http://x/accounts.html#todo' }, addEventListener: (n, f) => { listeners['w:' + n] = f; }, removeEventListener: () => {}, setTimeout, tx: (t) => t };
   win.MutationObserver = function (cb) { observers.push(cb); this.observe = () => {}; this.disconnect = () => {}; };
   win.window = win;
   const ctx = vm.createContext(win);
+  vm.runInContext(words.slice(at, end + 1), ctx);
   vm.runInContext(read('sheet-dialog.js'), ctx);
   observers[0]([{ target: dialog, oldValue: null }]); /* the popup opened */
   assert.strictEqual(pushes.length, 1, 'opening a popup takes one history step');
-  assert.ok(pushes[0] && pushes[0].cbPop, 'the step is the popup\'s');
   listeners['w:popstate']();
   assert.strictEqual(dialog.closed, 1, 'Back closes the popup that holds nothing typed');
   assert.strictEqual(pushes.length, 1, 'and takes no new step (the page stays)');
 }
-ok('11/25: Back closes an open, untouched popup (vm run of sheet-dialog.js)');
+ok('11/25: Back closes an open, untouched popup through the one helper cbConfirmHoldBack');
 
 /* row 25 · a refused Return keeps the focus in the box */
 assert.ok(/reason\.length < 3[\s\S]{0,300}box\.focus\(\)/.test(read('books-held-ok.js')), 'a short reason is refused in the page and the focus goes back to the text box');
@@ -62,6 +68,22 @@ ok('49: the shared list no longer traps the wheel (overscroll chains)');
   assert.ok(/NEW_PARTY, label: .\+ /.test(code) && /CBPartyAdd\.open\(/.test(code) && /onAdded: again/.test(code), 'the form has + New customer, through the one add-party sheet, and reopens with the new party');
 }
 ok('57: + New customer inside the invoice / bill form');
+
+/* row 53 · Work to approve: the name keeps its words, the amount stays in Total; "event" is not a word on screen */
+{
+  const code = read('books-actions-view.js');
+  assert.ok(/function withoutAmount\(text, totalMinor\)/.test(code) && /return withoutAmount\(String\(body\.narration/.test(code), 'nameOf drops the amount the Total column already says');
+  assert.ok(/KIND = \{ event: 'Entry'/.test(code), 'an entry kind has a word');
+}
+ok('53: Work to approve names the entry without repeating its amount');
+
+/* row 54 · Delegate work: the radio sits left of the role name, the chosen role is in view, Save is sticky */
+{
+  const css = read('cap-employees.css');
+  assert.ok(/\.emp-opt\{display:grid;grid-template-columns:auto minmax\(0,1fr\)/.test(css) && /\.emp-panel>#emp_access_go\{position:sticky/.test(css), 'role rows are radio-left and Save is sticky');
+  assert.ok(/chosen\.scrollIntoView/.test(read('cap-employees.js')), 'the current role is scrolled into view');
+}
+ok('54: Delegate work role list is radio-left, current role in view, Save in view');
 
 /* realbooks 17 · Home Customers = CRM, never Marketing (did not reproduce: pinned) */
 {
