@@ -130,8 +130,7 @@
     return (
       '<div class="ix-hero" data-cbsid="HOM001-P20" data-testid="ix2-hero"><b>' + esc(sayText('One shop, one set of numbers')) + '</b>' +
       '<span class="ix-hd"><button type="button" class="ix-door pri" data-door="in" data-cbsid="HOM001-B24" data-testid="ix2-door-signin">' + esc(sayText('Sign in')) + '</button>' +
-      '<button type="button" class="ix-door" disabled aria-disabled="true" title="' + esc(sayText('The guided tour is coming')) + '" data-cbsid="HOM001-B25" data-testid="ix2-door-tour">' + esc(sayText('See it work')) +
-      ' · ' + esc(sayText('coming')) + '</button></span></div>'
+      '</span></div>'
     );
   }
   function hostHTML(cfg, out) {
@@ -139,7 +138,7 @@
       (out ? heroHTML() : '<div class="df" data-cbsid="HOM001-P18" data-testid="ix2-dofirst"></div>') + '<div class="ix-list">' +
       cfg.pillars.map(function (group) { return pillarHTML(group, out); }).join('') +
       '</div><div class="ix-foot" data-testid="ix2-foot">' +
-      cfg.foundation.map(footWordHTML).join('') +
+      (out ? '' : cfg.foundation.map(footWordHTML).join('')) + /* SET-REG-27: Labs · Standards · Setup are for a signed-in shop; signed out shows the door and the pillars only */
       '<span class="ix-fs"></span></div>' +
       '<dialog class="ix-sheet" data-pop="POP216" data-cbsid="HOM001-P19" data-testid="ix2-sheet" aria-labelledby="ix2-sheet-title"><div class="ix-sh-h"><b id="ix2-sheet-title"></b><button type="button" class="ix-x" data-cbsid="HOM001-B08" aria-label="' +
       esc(sayText('Close')) + '">✕</button></div><div class="ix-sh-b"></div></dialog>'

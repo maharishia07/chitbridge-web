@@ -99,6 +99,7 @@ function stand() {
       const u = new URL(r.request().url()), p = u.pathname, m = r.request().method();
       let body = null; try { body = r.request().postDataJSON(); } catch (_) {} if (m !== 'GET') S.bodies.push({ m, p, body });
       if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
+      if (/^\/api\/books\/entries\/[^/]+\/reverse$/.test(p) && m === 'POST') return J(r, 200, { ok: true, entry_id: 'rev-1', entry_no: 'MJ/26-27/0099', posting_date: '2026-09-01', moved: false, reverses: 'MJ/26-27/0001', reverses_entry_id: decodeURIComponent(p.split('/')[4]), items: 0, reopened: [], words: 'Reversed MJ/26-27/0001 by MJ/26-27/0099.' }); /* the line Undo reverses the entry (walk row 48) */
       if (p === '/api/books/health') return J(r, 200, books.health());
       if (p === '/api/books/todo') return J(r, 200, []);
       if (p === '/api/books/daybook') return J(r, 200, books.daybook([], { from: u.searchParams.get('from') || '2026-04-01', to: u.searchParams.get('to') || '2026-12-14', currency: 'INR', country: 'IN' }));   /* the page asks for the Day book on some runs (a race with the Bank tab); the stand-in used to answer {} and the contract check B0 failed on a box where it was asked: the same answer every other books walk gives */
@@ -172,6 +173,7 @@ function stand() {
   ok('B3', (await statusOf(p, 0)) === 'accepted', 'one tap: ✓ Accept with a note open — the note does not block it');
   if (!(await p.locator('[data-testid="bank-next-s0"]').count())) await openRow(p, 0);
   await p.click('[data-next="s0"] [data-testid="bank-undo"]');
+  await p.waitForSelector('[data-testid="en-reason"]', { timeout: 4000 }).catch(() => {}); await p.fill('[data-testid="en-reason"]', 'Wrong line').catch(() => {}); await p.click('dialog[open] [data-testid="confirm-ok"]').catch(() => {}); /* Undo asks first: the Day book's Reverse question with its reason (walk row 48) */
   await p.waitForFunction(() => { const e = document.querySelector('[data-testid="bank-chip-s0"]'); return e && e.getAttribute('data-status') === 'settled'; }, null, { timeout: 5000 }).catch(() => {});
   if (!(await p.locator('[data-testid="bank-next-s0"]').count())) await openRow(p, 0);
   ok('B3', (await statusOf(p, 0)) === 'settled' && /Ravi paid two bills at once/.test(await p.textContent('[data-testid="bank-next-s0"]')), '↶ Undo takes the accept back and KEEPS the note');

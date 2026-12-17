@@ -2,6 +2,7 @@
  * OWNS      bankHubAddHtml (the box) · bankHubAddGo (the press) · bankHubAddPick (the one question when the account is not found) · bhdFind (the evidence: number, then the books' balance, then ask)
  * CALLED BY cap-bank-statements-add.js bkstAddHtml (one line: the box replaces the account-first form); tests e2e/bank-hub-next.test.cjs (bhnWhere), e2e/bank-hub-wiring.test.cjs
  * FLOW      file ──▶ the ONE reader (CBBankRecon.parse) ──▶ bhnWhere: the file's number against the last four the device holds per account (the ENGINE's CBBankStatementCheck.check), else the file's opening against each account's books the day before (the chart's own reader bkcRead/bkcBalanceAt), else one question ──▶ the existing keep (bkstChecked + bkstKeep: period, currency, fingerprint, POST /bank/statement-files)
+ * LAYOUT   the file is read with the page's preset, else the layout an account remembers (bank-layout.js); the keep then re-reads it with the CHOSEN account's own layout (bkstChecked).
  * ⭐ NEVER A GUESS: one match decides and is SAID ("found from the account number"); none or several ask, listing only bank accounts. The account numbers are the device's (cap-bank-details.js keeps the last four); a device with none says "not compared" and goes on to the books.
  * ⭐ NOTHING POSTS: this keeps a file and reads the books. A 409 ALREADY_IN_BOX is "Already in your books" (cap-bank-statements-add.js).
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -61,13 +62,28 @@ async function bhdKeep(file, text, code, how) {
   if (!checked.ok) return peBad('bks_out', checked.why);
   return bkstKeep('bks_out', code, file, text, checked);
 }
+/** the layouts the box remembers for the accounts, each once: [{ preset?, mapping? }]; the file's account is not known yet, so each is tried after the page's own choice (bank flow v2: read with the account's layout, not only the preset) */
+function bhdRemembered() {
+  const seen = {}, data = bhtBankState().data;
+  return ((data && data.accounts) || []).map((one) => blStoredFor(data, one.code)).filter((layout) => layout && !seen[JSON.stringify(layout)] && (seen[JSON.stringify(layout)] = true)).map((layout) => ({ preset: layout.preset, mapping: layout.columns }));
+}
+/** the file read by the ONE reader: with the page's own preset first, then each remembered layout until one reads it */
+function bhdParse(text) {
+  const tries = [{ preset: BANK_PAGE.preset || undefined, mapping: undefined }].concat(bhdRemembered());
+  let parsed = null;
+  for (const one of tries) {
+    parsed = CBBankRecon.parse(text, { format: 'auto', preset: one.preset, mapping: one.mapping, country: bkbCountry() });
+    if (parsed && parsed.ok) return parsed;
+  }
+  return parsed;
+}
 /** the chosen file read by the ONE reader → { file, text, parsed }, or a sentence (string) saying why not */
 async function bhdRead() {
   const file = ((bkstEl('bhd_file') || {}).files || [])[0], refusal = bkstAddRefusal('x', file);
   if (refusal) return refusal;
   const text = await bkstFileText(file);
   if (text === null) return CBBankWords.say('unreadable');
-  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: BANK_PAGE.preset || undefined, country: bkbCountry() });
+  const parsed = bhdParse(text);
   return parsed && parsed.ok ? { file, text, parsed } : (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement');
 }
 /** Add a statement pressed: read it, find the account, keep it (or ask once) */

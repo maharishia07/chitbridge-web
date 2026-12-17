@@ -93,7 +93,7 @@ const walk = async (w) => {
     const ret = await full(page, 'returns'), led = await full(page, 'ledgers');
     const ok = Object.keys(v).length === 16 && Object.entries(v).every(([k, x]) => x === (k === 'voucher' ? 'Same' : 'Changes'))   /* CTRY-39: six more rows; IN and AU share one voucher shape */
       && /INR/.test(cur) && /AUD/.test(cur) && /April/.test(fy) && /July/.test(fy) && /split by state/.test(sch) && /border/.test(sch) && /heads gst/.test(sch)
-      && /none in the pack/.test(ret) && /no returns member/.test(ret) && /BAS/.test(ret) && /9 boxes/.test(ret)   /* reg-au adopted in v1.97.0 (4f0bda0a) carries nine BAS boxes, not eight */ && /added/.test(led) && /renamed/.test(led);
+      && /monthly or quarterly/.test(ret) && /BAS/.test(ret) && /9 boxes/.test(ret)   /* reg-au adopted in v1.97.0 (4f0bda0a) carries nine BAS boxes, not eight */ && /added/.test(led) && /renamed/.test(led);
     return { ok, saw: Object.keys(v).length + ' rows · ' + Object.values(v).filter((x) => x === 'Changes').length + ' different (voucher numbers the same) · ' + ret.slice(0, 400) + ' · ledgers ' + led.slice(0, 200) + ' · scheme ' + sch.slice(0, 200) };
   });
 

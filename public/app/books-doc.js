@@ -184,11 +184,9 @@ var CBBooksDoc = (function () {
     if (kind === 'supplier_bill') billExtras(body);
     return body;
   }
-  /** ACC-524: the states a customer can be in, from the ONE state table (CBProfileMap.STATE_NAMES, loaded here when the page has not): [{ value: '29', label: '29 Karnataka' }]; [] when the table is not there */
-  async function stateChoices() {
+  /** loads the one state table (CBProfileMap) when the page has not, before the state picker is filled */
+  async function loadStateTable() {
     if (typeof CBProfileMap === 'undefined' && typeof document.createElement === 'function') await new Promise(function (done) { var tag = document.createElement('script'); tag.src = '/engine/profilemap.js'; tag.onload = done; tag.onerror = done; document.head.appendChild(tag); });
-    var names = (typeof CBProfileMap !== 'undefined' && CBProfileMap.STATE_NAMES) || {};
-    return Object.keys(names).sort().map(function (code) { return { value: code, label: code + ' ' + names[code] }; });
   }
   /** the state question the server asked (PARTY_STATE_MISSING: no tax number, no saved state): the picker shows, the server's sentence stays under the button */
   function askStateOf(failure) {
@@ -199,21 +197,12 @@ var CBBooksDoc = (function () {
   async function preselectShopState() {
     var code = '';
     try {
-      code = await shopStateCode();
+      code = await CBStatePick.shopCode(api);
     } catch (failure) {
       return sayAfterRefusal(bkWhy(failure, tx("The shop's own state could not be read. Pick the customer's state."))); /* the picker stays on Pick one */
     }
     var box = document.getElementById('bd_state');
-    if (box && !box.value && stateListed(code)) box.value = code;
-  }
-  /** the shop's own state code from its profile (invoice_party.state_code), '' when the profile holds none */
-  async function shopStateCode() {
-    var profile = (await api('profileGet')) || {};
-    return (profile.invoice_party && profile.invoice_party.state_code) || '';
-  }
-  /** is this code one of the picker's states */
-  function stateListed(code) {
-    return (held.states || []).some(function (item) { return item.value === code; });
+    if (box && !box.value && CBStatePick.listed(held.states, code)) box.value = code;
   }
   /** a reason added after the refusal sentence already under the button (the sentence stays) */
   function sayAfterRefusal(words) {
@@ -312,7 +301,8 @@ var CBBooksDoc = (function () {
       if (post && post.ok === false) return toast(post.why || tx('This seat cannot post.'));
       held = heldOf(read[0], kind, listTab);
       held.everyone = read[2];
-      held.states = await stateChoices();
+      await loadStateTable();
+      held.states = CBStatePick.choices();
       Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
       watchStart(kind);

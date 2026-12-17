@@ -119,7 +119,7 @@
       var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country }), entry = root.CBBankEntry;
       return pack && entry && typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, item && item.line ? item.line.narration : '') : null;
     }
-    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf });
+    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') }); /* placePosted: the sale's state the api kept, from ITS answer after the post (an assumed one says so) */
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   /**
@@ -176,9 +176,10 @@
       if (done) return done;
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
-      return entryNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      return entryNote(item) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
-    Object.assign(ctx, { sayBox, lineNote, sentenceOf: lineSentenceOf });
+    const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
+    Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
   }
   /** the engine's own reason for a proposal as one sentence ("narration says \"X\" — card takings paid to the bank" is the engine's; a line it could not read says what to do) */
   function lineSentenceOf(item) {
@@ -189,6 +190,10 @@
   function sideFits(kind, line) {
     var moneyIn = !!(line && line.credit_minor);
     return !(moneyIn && kind === 'supplier') && !(!moneyIn && kind === 'customer');
+  }
+  /** walk row 47: a line in a locked month offers no party to add (the lock is said on the line): its party, if any, is only named */
+  function closedPartyBox(item, escapeHtml) {
+    return item.party ? '<span class="bd-why">Party: ' + escapeHtml(item.party.name) + '</span>' : '';
   }
   /** a new party, and the account a line nothing explained is given; each function lands on the one shared `ctx` */
   function addParties(ctx) {
@@ -213,8 +218,8 @@
       );
     }
     /** B5-04: for a line nothing explained: money out goes to an expense class, money in to an income class, and BOTH name their tax kind (the pack's, never a default); the answer goes through resolve() */
-    function accountBox(item) {
-      if (item.state !== 'needs_you' || item.entry) return '';
+    function accountBox(item, force) {
+      if (!force && (item.state !== 'needs_you' || item.entry)) return ''; /* force: a rule check's Change opens the same boxes on a proposed line (bank P1) */
       var out = item.line.debit_minor > 0,
         chart = chartOf(),
         key = escapeHtml(item.key),
@@ -226,7 +231,7 @@
         '<button data-cbsid="BKS017-B08" type="button" class="bd-btn" data-act="useacct" data-key="' + key + '">Use this account</button></span>'
       );
     }
-    Object.assign(ctx, { partyBox, accountBox });
+    Object.assign(ctx, { partyBox: (item) => (item.state === 'closed' ? closedPartyBox(item, escapeHtml) : partyBox(item)), accountBox });
   }
   /** one choice of "What is this?" and the box that adds an own account; each function lands on the one shared `ctx` */
   function addChoices(ctx) {

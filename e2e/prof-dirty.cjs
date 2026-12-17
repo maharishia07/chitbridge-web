@@ -74,9 +74,9 @@ fields.pf_name.value = 'mystorex2';
 eq('unchanged value stays clean', ctx.profDirtySections(), []);
 
 console.log('\n── a disabled control is never sent ──');
-mk('pf_gstn', '27AAAAA0000A1Z5'); fields.pf_gstn.disabled = true;
+mk('pf_addr', '1 Main Road'); fields.pf_addr.disabled = true;
 ctx.profSnapshot();
-fields.pf_gstn.value = '27BBBBB0000B1Z5';
+fields.pf_addr.value = '2 Main Road';
 eq('a capped/disabled field still reports dirty (it IS different)…', ctx.profDirtySections(), ['profile']);
 /* …but saveProfile skips disabled controls, which is the half that matters — a capped value must never be
    sent back as though the person chose it. Asserted at the call boundary rather than here. */

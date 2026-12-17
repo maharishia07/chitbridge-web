@@ -132,6 +132,12 @@ jobs:
       - name: 1206 repaired test - bank sale send door
         if: ${{ !cancelled() }}
         run: node e2e/bank-sale-send-door.test.cjs
+      - name: IN-new-4 - bank money-in body, output tax by head
+        if: ${{ !cancelled() }}
+        run: node e2e/bank-income-place-of-supply-1213.test.cjs
+      - name: IN-new-4 - bank sheet hands the engine the state, India income carries its tax by head
+        if: ${{ !cancelled() }}
+        run: node e2e/bank-income-state-1214.test.cjs
       - name: 1206 repaired test - bank preview build calls
         if: ${{ !cancelled() }}
         run: node tests/bank-preview-build-calls.test.cjs
@@ -254,6 +260,7 @@ jobs:
           node e2e/reviews12-screens.test.cjs
           node e2e/reviews5-price-typed.test.cjs
           node e2e/reviews5-unsaved-guard.test.cjs
+          node e2e/unsaved-inventory-guard.test.cjs
           node e2e/cap-admin-guard-minimums.test.cjs
           node e2e/cap-register-impact-minimums.test.cjs
           node e2e/cap-readiness-ai-minimums.test.cjs
@@ -518,6 +525,7 @@ jobs:
           node tests/startfix-country-save-once.test.cjs
           node tests/ctry-149-cash-warnings.test.cjs
           node tests/ctry-149-warning-card.test.cjs
+          node tests/settings-reg-1216.test.cjs
           node tests/readab-adopted-bundle-head.test.cjs
           node tests/startfix-shop-name-box.test.cjs
           node e2e/ui-codes-w2-net.test.cjs
@@ -977,9 +985,16 @@ jobs:
             e2e/bank-keep-on-account-1214.test.cjs \
             e2e/bank-own-ledgers-row40.test.cjs \
             e2e/bank-answers-row41.test.cjs \
+            e2e/bank-answers-history.test.cjs \
+            e2e/bank-p1-1217.test.cjs \
             e2e/bank-hub-next.test.cjs \
+            e2e/bank-finish-1217.test.cjs \
+            e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \
             e2e/bank-hub-recon.test.cjs \
+            e2e/bank-statement-stamp.test.cjs \
+            e2e/bank-hub-undo.test.cjs \
+            e2e/bank-line-undo-row48.test.cjs \
             e2e/bank-hub-add-find.test.cjs \
             e2e/adviser-bank.test.cjs \
             e2e/bank-guess-tiers.test.cjs \

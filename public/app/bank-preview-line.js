@@ -34,12 +34,13 @@
     which_loan: 'Which loan?',
     no_loan: 'No loan in your books to pay: add the loan in Books first, then load the statement again',
     which_receipt: 'Which receipt did the bank send back?',
+    place_of_supply: 'Which state is the sale in?',
     which_invoice: BankWords.say('whichInvoice'),
     interest_too_big: 'Interest is more than the payment',
     no_entry: 'Needs you'
   };
   /** the blockers a person answers on the line, in the order they are asked (is it new at all? then the tax, then the tick); every other blocker is only shown */
-  var ASKED_ = ['may_be_in_books', 'tax_kind', 'supplier_gstin', 'tax_heads', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_invoice', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
+  var ASKED_ = ['may_be_in_books', 'tax_kind', 'place_of_supply', 'supplier_gstin', 'tax_heads', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_invoice', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
   /** the plain sentence the ENGINE gives a blocker (bank-project BLOCKER_WORDS, the one register); '' when this engine copy has none, so the short label shows alone and no sentence is written here */
   function sentenceOf(code) {
     var words = root.CBBankProject && root.CBBankProject.BLOCKER_WORDS;
@@ -105,6 +106,12 @@
     var paid = Math.min(+pick.amount_minor || 0, +proposal.amount_minor || 0); /* a receipt settles the invoice up to what is open; the rest stays on the customer's account (the existing excess acknowledge), never auto-split */
     return Object.assign({}, proposal, { against: [{ against_ref: pick.against_ref, bill_no: pick.bill_no || null, amount_minor: paid }], on_account_minor: Math.max(0, (+proposal.amount_minor || 0) - paid) });
   }
+  /** bank P1: a guess made from a past answer carries that answer's word on the tax invoice (rule.tax_invoice): when the line waits only for that word and the owner has not said it, the same line is read again with the rule's word, so the rule's whole answer (ledger, tax kind, invoice) lands once; the engine stays the one calculation */
+  function withRuleInvoice(proposal, recon, line, suggestOpts, said) {
+    if (said || !proposal || proposal.needs !== 'tax_invoice' || !proposal.learned_id) return proposal;
+    var rule = (suggestOpts.learned || []).filter(function (one) { return one.id === proposal.learned_id; })[0];
+    return rule && rule.tax_invoice ? recon.suggest(line, Object.assign({}, suggestOpts, { tax_invoice: rule.tax_invoice })) : proposal;
+  }
   /** BANK-PICK-PARTY-1: money in from a named customer who has open bills settles none of them until the owner says which, or says to keep it on account (never silent, never spread by a guess) */
   function invoiceHold(proposal, type, preview, ref) {
     var asking = type === 'payment_received' && proposal.open_bills && proposal.open_bills.length && !(proposal.against && proposal.against.length);
@@ -148,6 +155,10 @@
     if (event && event.type === 'contra' && event.to === 'bank' && proposal.amount_minor > 0 && proposal.what && proposal.what.kind === 'card_settlement') preview.cardUsed = (preview.cardUsed || 0) + proposal.amount_minor;
     return proposal;
   }
+  /** the place of supply the host settles for one line of a state-split pack (opts.place: the person's pick, else the shop's own state tagged assumed); undefined when the host settles none */
+  function placeFor(opts, preview, ref) {
+    return opts.place ? opts.place(preview.place[ref]) : undefined;
+  }
   /** the card takings still open for THIS line: the books' open takings less what the lines before it settled (one entry summing the rest; the engine reads only the sum) */
   function cardSalesLeft(shown, used) {
     if (!Array.isArray(shown) || !used) return shown;
@@ -180,6 +191,7 @@
       allocateRefusal: proposalField_(proposal, 'allocate_refusal'),
       onAccount: +proposalField_(proposal, 'on_account_minor') || 0,
       sure: !!(proposal && proposal.sure === true), /* ACC-461: the engine's one sure match (open_item); a pick the owner made later never sets it */
+      currency: proposalField_(proposal, 'currency') /* the currency the engine worked the line in: the post adapter turns the tax heads to its minor units */,
       event: proposalField_(proposal, 'event'),
       source: proposalField_(proposal, 'source') /* the rule's own source (a taught or books-history rule): the reason a Likely line shows */
     };
@@ -295,6 +307,7 @@
     MATCH_WINDOW_DAYS: MATCH_WINDOW_DAYS,
     lockHold: lockHold,
     withBillPick: withBillPick,
+    withRuleInvoice: withRuleInvoice,
     invoiceHold: invoiceHold,
     plainWhy: plainWhy,
     billNo: billNo,
@@ -303,7 +316,8 @@
     billsUsed: billsUsed,
     cardUsed: cardUsed,
     cardSalesLeft: cardSalesLeft,
-    supplierAnswer: supplierAnswer
+    supplierAnswer: supplierAnswer,
+    placeFor: placeFor
   };
   root.CBBankPreviewLine = lineKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = lineKit;

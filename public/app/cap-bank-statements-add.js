@@ -48,7 +48,7 @@ async function bkstFileText(file) {
 }
 /** the checks before a statement is kept: the reader's parse, the period and currency it names, the file's fingerprint → { ok: true, period, currency, hash } or { ok: false, why } */
 async function bkstChecked(text, code) {
-  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: BANK_PAGE.preset || undefined, country: bkbCountry() }); /* the ONE reader: its period and currency, nothing parsed here */
+  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: blPresetFor(BANK_PAGE, BKST.data, code), mapping: blMappingFor(BANK_PAGE, BKST.data, code), country: bkbCountry() }); /* the ONE reader: its period and currency, nothing parsed here */
   if (!parsed || !parsed.ok) return { ok: false, why: (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement') };
   const period = bkstPeriod(parsed);
   if (!period) return { ok: false, why: tx('We could not tell which dates this statement covers, so it cannot be kept. Check it is a bank statement.') };
@@ -56,7 +56,12 @@ async function bkstChecked(text, code) {
   if (!currency) return { ok: false, why: CBBankWords.say('whichCurrency') };
   const hash = await bkbHash(text);
   if (!/^[0-9a-f]{64}$/.test(hash)) return { ok: false, why: tx('This page cannot fingerprint the file here. Open ChitBridge over its secure address to keep statements.') };
-  return { ok: true, period, currency, hash, closing: bankStoreFileClosing(parsed) };
+  return { ok: true, period, currency, hash, closing: bankStoreFileClosing(parsed), account: bkstMaskedAccount(parsed.account) };
+}
+/** the file's own account number as its last four ('****1234'), or undefined when the file names none: the server compares it with the account number in the book's vault (REQ-FIRM-SEAT-WRONG-DOCUMENT) and refuses another account for every seat */
+function bkstMaskedAccount(number) {
+  const mask = typeof CBBankStatementCheck !== 'undefined' && number ? CBBankStatementCheck.maskAccount(number) : '';
+  return mask || undefined;
 }
 /** what the server said about the statement it kept: the words it sent (or "Kept."), amber when it overlaps another kept statement */
 function bkstKeptSay(kept) {
@@ -72,7 +77,7 @@ async function bkstKeep(out, code, file, text, checked) {
   BKST.busy = true;
   BKST.open = true; /* the person is adding: the form stays open for the next file */
   try {
-    const kept = await api('booksStmtAdd', { body: { account: code, label: String((bkstEl('bks_label') || {}).value || '').trim() || undefined, period_from: period.from, period_to: period.to, currency, sha256: hash, name: file.name, text, closing_minor: Number.isSafeInteger(checked.closing) ? checked.closing : undefined } }); /* REQ-STATEMENT-CLOSING: the file's own closing, so a later sign-off can be compared to it (a typed figure is never sent here) */
+    const kept = await api('booksStmtAdd', { body: { account: code, label: String((bkstEl('bks_label') || {}).value || '').trim() || undefined, period_from: period.from, period_to: period.to, currency, sha256: hash, name: file.name, text, layout: blLayoutOf(blPresetFor(BANK_PAGE, BKST.data, code), blMappingFor(BANK_PAGE, BKST.data, code)) || undefined, closing_minor: Number.isSafeInteger(checked.closing) ? checked.closing : undefined, statement_account: checked.account } }); /* REQ-STATEMENT-CLOSING: the file's own closing, so a later sign-off can be compared to it (a typed figure is never sent here) */
     BKST.pickAcct = code;
     await bankStmtLoad();
     const slot = bkstEl(out);

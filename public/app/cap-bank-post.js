@@ -11,6 +11,8 @@
 (function (root) {
   'use strict';
   var Words = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* the one writer of the Bank page's repeated sentences */
+  var Place = root.CBBankPlace || (typeof require === 'function' ? require('./bank-place.js') : null); /* where the money in was supplied (ratedOutputKeysOf) */
+  function stampedFor(deps, body) { return deps.stampBody ? deps.stampBody(body) : body; } /* an entry from a KEPT statement names that file (api b942): the sheet's stampBody adds statement_file_id; no stamp, no change */
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
 
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
@@ -110,7 +112,8 @@
   var SALE_BILL = 'sale_bill'; /* B2: a credit from an existing customer with no open invoice, sent through the send door as a counter bill */
   var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN, SALE_BILL, 'return']); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
   /** the output tax inside a bank figure, as POST /events takes it: other income the GST collected INSIDE the bank figure, the engine's own split: amount is the NET · W-56 card takings as sales: the GST INSIDE the bank figure and the rate it was worked at, the engine's own split; amount is the NET */
-  function outputTaxKeysOf(event, taxRecord) {
+  function outputTaxKeysOf(event, taxRecord, item) {
+    if (event.type === 'other_income' && taxRecord.door === 'supply') return Place.ratedOutputKeysOf(item); /* a pack whose output tax goes by head (the engine's record says so, never the country) */
     if (event.type === 'other_income') return { output_tax_minor: taxRecord.tax_minor };
     if (event.type === 'walkin_day') return { output_tax_minor: taxRecord.tax_minor, tax_rate: String(taxRecord.rate) };
     return {};
@@ -136,7 +139,7 @@
       /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
       return taxRecord.invoice_answer === 'held' ? { input_tax_minor: taxRecord.tax_minor, tax_invoice: 'held' } : { input_tax_minor: taxRecord.tax_minor };
     }
-    if (taxRecord.direction === 'output') return outputTaxKeysOf(event, taxRecord);
+    if (taxRecord.direction === 'output') return outputTaxKeysOf(event, taxRecord, item);
     if (event.type === 'contra' && event.fee != null) return { fee_tax_minor: taxRecord.tax_minor }; /* a card settlement net of its fee: the taxRecord inside the fee, the engine's own figure; fee is the NET of it */
     return {};
   }
@@ -273,7 +276,7 @@
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
     post.many = async function (items) {
       var bodies = items.map(function (item) {
-        return bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf);
+        return stampedFor(deps, bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf));
       });
       var out;
       try {
@@ -334,7 +337,7 @@
     var why = loanEmiRefusal(item);
     if (why) return { ok: false, why: why };
     var reply = await deps.api('booksLoanEmi', { params: { ref: item.loanRef }, body: loanEmiBody(item, deps.modeOf) });
-    return { ok: true, duplicate: !!(reply && reply.duplicate), entry_no: (reply && (reply.entry_no || reply.no)) || null, posting_date: (reply && reply.posting_date) || null };
+    return { ok: true, duplicate: !!(reply && reply.duplicate), entry_no: (reply && (reply.entry_no || reply.no)) || null, posting_date: (reply && reply.posting_date) || null, place_of_supply: (reply && reply.place_of_supply) || null }; /* the state the api kept with the entry: the sheet says it from THIS answer */
   }
   /** BB-P1-2: a line the server HELD for the owner (a 202 under owner_approves: the held action, nothing posted) is ok and `held`, never an entry */
   function heldOf(reply) {
@@ -350,7 +353,7 @@
   async function postEntry(deps, item, partyId) {
     var reply;
     try {
-      reply = await deps.api('booksEventPost', { body: entryBodyOf(item, partyId, deps.modeOf) });
+      reply = await deps.api('booksEventPost', { body: stampedFor(deps, entryBodyOf(item, partyId, deps.modeOf)) });
     } catch (failure) {
       return eventQuestion(failure);
     }
@@ -362,7 +365,7 @@
   }
   /** the entry POST /events made, as the preview keeps it (a repeat says duplicate) */
   function entryOf(reply) {
-    var one = reply || {};
+    var one = reply || {}; if (one.reversed === true || (one.duplicate && /since been reversed/.test(String(one.note || '')))) return { ok: false, why: 'This line was added and then undone, and it cannot be added again yet. Record it in the Day book.' }; /* never "added" for an entry the books reversed (the api posts a fresh one once b947 has run) */
     return { ok: true, duplicate: !!one.duplicate, entry_no: one.entry_no || one.no || null, posting_date: one.posting_date || null };
   }
   /** the line's question when POST /events asked "which bill?" (nothing posted); any other failure is thrown again unchanged */
@@ -492,6 +495,6 @@
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
 
-  root.CBBankPost = { saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
+  root.CBBankPost = { stampedFor: stampedFor, saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -4,9 +4,9 @@
  * ID        NET004
  * OWNER     cb-network
  * RISK      personal-data
- * OWNS      the asks card: requests waiting for my answer (Accept · Refuse) and requests I made (Cancel) as one grouped CBList, each with the other business's name, bridge id and country; Ask to connect (find, pick, confirm); Invite by email; every refusal in a plain sentence
+ * OWNS      the asks card: requests waiting for my answer (Accept · Refuse), requests I made and the e-mail invitations I sent (Cancel) as one grouped CBList, each with the other business's name, bridge id and country; Ask to connect (find, pick, confirm); Invite by email; every refusal in a plain sentence
  * CALLED BY books-grant-member.js (the Requests view); network-app.js hands the sheet and the list mount
- * FLOW      mount(host, o) → GET /api/network/asks → paint → Ask to connect → GET /api/entities/search → POST /api/network/connections; Accept / Refuse → POST …/approve | …/decline; Cancel → …/decline; Invite → POST /api/network/firm-invites
+ * FLOW      mount(host, o) → GET /api/network/asks → paint → Ask to connect → GET /api/entities/search → POST /api/network/connections; Accept / Refuse → POST …/approve | …/decline; Cancel → …/decline; Invite → POST /api/network/firm-invites; GET /api/network/firm-invites (the sent invitations, Waiting) → Cancel invitation → POST …/firm-invites/:id/cancel
  * CARD      04-network/connections-and-invitations
  *
  * The server decides who may (the owner only) and the direction (the firm is always the parent): a refusal is greyed with its sentence, never worked out here. Accepting alone gives the firm NO access: the owner gives access himself afterwards.
@@ -22,7 +22,9 @@
     netConnect: { m: 'POST', p: '/api/network/connections' } /* the shop asks its firm { parentHandle, type } or the firm asks a shop { childBridgeId, type } */,
     netApprove: { m: 'POST', p: '/api/network/connections/:id/approve' },
     netDecline: { m: 'POST', p: '/api/network/connections/:id/decline' } /* Refuse, and Cancel of my own request */,
-    netInvite: { m: 'POST', p: '/api/network/firm-invites' } /* { email } → { sent, delivered, message } */,
+    netInvite: { m: 'POST', p: '/api/network/firm-invites' } /* { email } → { sent, delivered, message, invite_id } */,
+    netInvites: { m: 'GET', p: '/api/network/firm-invites' } /* { invites[] }: invite_id · hint (masked address) · sent_at */,
+    netInviteCancel: { m: 'POST', p: '/api/network/firm-invites/:id/cancel' } /* the row stays on the server and still counts toward the caps */,
     entitySearch: { m: 'GET', p: '/api/entities/search' }
   };
   /** every refusal of the ask doors in a plain sentence (what happened · what it means · what to do); a code not listed keeps the server's own words */
@@ -32,12 +34,14 @@
     ASK_LIMIT: 'Too many requests. Nothing was sent. Try again tomorrow.',
     ASK_COOLING_OFF: 'They refused a short while ago. Ask again in an hour.',
     INVITE_LIMIT: 'Too many invitations, or already invited this week. Nothing was sent.',
+    INVITE_NOT_FOUND: 'That invitation is not waiting any more.',
+    INVITE_NOT_MIGRATED: 'Invitations by email are not ready yet. Tell them your sign-in name yourself.',
     OWNER_ONLY: 'Only the owner sends and answers requests. Ask your owner.',
     CHILD_NOT_FOUND: 'Business not found. Check the name or bridge id.',
     PARENT_NOT_FOUND: 'Business not found. Check the name or bridge id.',
     SELF: 'That is your own business. Nothing was sent.'
   };
-  var panel = { host: null, o: {}, to_me: [], by_me: [], why: null };
+  var panel = { host: null, o: {}, to_me: [], by_me: [], invites: [], invitesFailed: false, why: null };
 
   function words(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
@@ -72,11 +76,23 @@
   /** the two groups, the one waiting for me first */
   var GROUP = { me: 'Waiting for your answer', them: 'Waiting for their answer' };
   function rows() {
-    return panel.to_me.map(function (a) { return Object.assign({ g: 'me' }, a); }).concat(panel.by_me.map(function (a) { return Object.assign({ g: 'them' }, a); }));
+    return panel.to_me.map(function (a) { return Object.assign({ g: 'me' }, a); }).concat(panel.by_me.map(function (a) { return Object.assign({ g: 'them' }, a); })).concat(panel.invites.map(inviteRow));
+  }
+  /** a sent e-mail invitation as a row of the same list: the masked address in the name column, no bridge id yet (they are not on ChitBridge), Waiting for their answer */
+  function inviteRow(invite) {
+    return { g: 'them', kind: 'invite', edge_id: invite.invite_id, name: invite.hint, bridge_id: null, country: null, asked_at: invite.sent_at };
+  }
+  function isInvite(a) {
+    return a.kind === 'invite';
   }
 
   /* ── the reads ── */
   function read() {
+    panel.invitesFailed = false;
+    var sent = callEndpoint('netInvites').then(
+      function (reply) { return (reply && reply.invites) || []; },
+      function () { panel.invitesFailed = true; return []; } /* the list says so in words; the requests still show */
+    );
     return callEndpoint('netAsks').then(
       function (answer) {
         panel.why = null;
@@ -89,7 +105,7 @@
         panel.to_me = [];
         panel.by_me = [];
       }
-    );
+    ).then(function () { return sent; }).then(function (invites) { panel.invites = panel.why ? [] : invites; });
   }
   function paint() {
     panel.host.innerHTML =
@@ -97,6 +113,7 @@
       '<div class="nw-acts" data-testid="ba-head"><button data-cbsid="NET004-B20" type="button" class="act" id="ba_ask" data-testid="ba-ask">' + esc(words('Ask to connect')) + '</button>' +
       '<button data-cbsid="NET004-B21" type="button" class="act quiet" id="ba_invite" data-testid="ba-invite">' + esc(words('Invite by email')) + '</button></div>' +
       '<div class="sub" data-testid="ba-note">' + esc(words('Connecting gives no access. You give access later.')) + '</div>' +
+      (panel.invitesFailed && !panel.why ? '<div class="nw-why" id="ba_iwhy" role="status" data-testid="ba-iwhy">' + esc(words("Couldn't read your sent invitations.")) + '</div>' : '') +
       (panel.why ? '<div class="nw-why" id="ba_why" role="status" data-testid="ba-why">' + esc(panel.why) + '</div>' : '') +
       '<div class="nw-list" id="ba_list" data-testid="ba-list"></div>';
     if ($('ba_back')) $('ba_back').onclick = panel.o.onBack;
@@ -118,18 +135,19 @@
       key: 'books-asks',
       rows: rows,
       id: function (a) { return a.edge_id; },
-      rowTid: function (a) { return 'ba-ask-' + a.g; },
+      rowTid: function (a) { return isInvite(a) ? 'ba-invite-row' : 'ba-ask-' + a.g; },
       group: { default: 'on', tid: 'ba', order: ['me', 'them'], by: function (a) { return [words(GROUP[a.g]), a.g]; } },
       columns: [
         col('name', words('Business'), 1, 230, function (a) { return a.name; }),
-        col('bridge', words('Bridge id'), 1, 150, function (a) { return a.bridge_id; }),
+        col('bridge', words('Bridge id'), 1, 150, function (a) { return a.user_id || a.bridge_id || '—'; }),
         col('country', words('Country'), 2, 110, function (a) { return a.country || '—'; }),
         col('asked', words('Asked'), 2, 130, function (a) { return dayWords(a.asked_at); }, function (a) { return a.asked_at || ''; })
       ],
       actions: [
         { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: forMe, run: askAccept },
         { id: 'refuse', tid: 'ba-refuse', label: words('Refuse'), when: forMe, run: askRefuse },
-        { id: 'cancel', tid: 'ba-cancel', label: words('Cancel request'), when: function (a) { return a.g === 'them'; }, run: askCancel }
+        { id: 'cancel', tid: 'ba-cancel', label: words('Cancel request'), when: function (a) { return a.g === 'them' && !isInvite(a); }, run: askCancel },
+        { id: 'cancel-invite', tid: 'ba-cancel-invite', label: words('Cancel invitation'), when: isInvite, run: inviteCancel }
       ],
       search: whoLine,
       empty: { title: words('No requests'), body: words('Ask to connect, then give access.') }
@@ -176,6 +194,11 @@
   function askRefuse(request) { answer(request, 'netDecline', ANSWER_TEXT.netDecline); }
   function askCancel(request) {
     answer(request, 'netDecline', { title: 'Cancel request?', body: 'You can ask again.', yes: 'Cancel request', failed: "Couldn't cancel", done: 'Request cancelled.', danger: true });
+  }
+
+  /** take a sent invitation off the list: the e-mail already went out and the address stays counted for the week, said before the yes */
+  function inviteCancel(request) {
+    answer(request, 'netInviteCancel', { title: 'Cancel invitation?', body: 'The email already went out. That address cannot be invited again this week.', yes: 'Cancel invitation', failed: "Couldn't cancel", done: 'Invitation cancelled.', danger: true });
   }
 
   /* ── Ask to connect: say who asks, find the business, pick it, confirm ── */
@@ -288,6 +311,7 @@
         outcome: function (reply) {
           $('ba_iout').textContent = inviteSaid(reply);
           $('ba_iout').setAttribute('data-tone', reply && reply.sent === false ? 'error' : 'ok');
+          if (reply && reply.sent !== false) reload(); /* the invitation appears as Waiting behind the sheet */
         }
       }
     );
