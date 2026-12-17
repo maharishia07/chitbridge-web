@@ -24,7 +24,7 @@ const sandbox = { console, BANK_PAGE: { acct: 'a1' }, SESSION: { entityId: 'ADVI
 sandbox.window = sandbox; sandbox.root = sandbox; vm.createContext(sandbox);
 vm.runInContext(src('app/books-acting.js'), sandbox);
 vm.runInContext(bank.slice(from, to) + '\nthis.bkbRules = bkbRules; this.bkbSave = bkbSave;', sandbox);
-const rulesNow = () => { sandbox.BANK_PAGE.rules = null; return sandbox.bkbRules(); }; /* the page forgets its memory copy at each statement load (cap-bank.js bankStoreLoad) */
+const rulesNow = () => { sandbox.BANK_PAGE.rules = null; return Array.from(sandbox.bkbRules()); }; /* the page forgets its memory copy at each statement load (cap-bank.js bankStoreLoad) */
 const teach = (id) => { sandbox.BANK_PAGE.rules = null; sandbox.bkbSave('rules', sandbox.bkbRules().concat([{ id, has: 'CITY FUEL' }])); };
 const Acting = sandbox.CBBooksActing;
 
