@@ -55,6 +55,12 @@
   function isCloser(node) {
     return node.classList.contains('mx') || CLOSE_WORDS.test(String(node.getAttribute('aria-label') || node.textContent || ''));
   }
+  /** the first field a person can type in, or null */
+  function firstFieldOf(dialog) {
+    return Array.prototype.filter.call(dialog.querySelectorAll(FIELD), function (node) {
+      return shown(node) && !node.readOnly && !node.disabled;
+    })[0] || null;
+  }
   /** 1b: where a new sheet puts the focus - [autofocus], else the first field, else the first action that is not the X */
   function firstTarget(dialog) {
     var mark = dialog.querySelector('[autofocus]');
@@ -68,11 +74,12 @@
     });
     return actions[0] || null;
   }
-  /** 1b: move the focus unless the page already put it on a field of this sheet */
+  /** 1b: move the focus unless the page already put it on a field or an action (not the X) of this sheet */
   function placeFocus(dialog) {
     var active = document.activeElement;
     var onField = active && dialog.contains(active) && active.matches(FIELD);
-    if (onField) return;
+    var onChosenAction = active && dialog.contains(active) && active !== dialog && active.matches(ACTION) && !isCloser(active) && !firstFieldOf(dialog); /* a question with no field: the page's own primary button keeps the focus */
+    if (onField || onChosenAction) return;
     var target = firstTarget(dialog);
     if (target) target.focus();
   }
