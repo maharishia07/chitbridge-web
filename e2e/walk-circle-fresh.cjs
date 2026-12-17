@@ -75,7 +75,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const txt = (sel) => page.locator(sel).first().innerText({ timeout: 4000 }).then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const body = () => page.evaluate(() => (document.getElementById('content') || document.body).innerText.replace(/[ \t]+/g, ' ').trim()).catch(() => '');
   const has = (sel) => page.locator(sel).first().isVisible().catch(() => false);
-  const settle = async () => { await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 25000 }).catch(() => {}); await page.waitForFunction(() => { const t = ((document.getElementById('content') || document.body).innerText || ''); return /\d[\d,]*\.\d{2}/.test(t) || /\b(No |Nothing|none yet|empty|0 lines|Nothing to)/i.test(t); }, null, { timeout: 3500 }).catch(() => {}); await page.waitForTimeout(200); /* 17 Dec r3: paint-wait = an amount or a stated empty (was a fixed 900 ms) */ };
+  const quiet = require('./lib/circle-quiet.cjs')(page); const settle = async () => { await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 25000 }).catch(() => {}); await page.waitForFunction(() => { const t = ((document.getElementById('content') || document.body).innerText || ''); return /\d[\d,]*\.\d{2}/.test(t) || /\b(No |Nothing|none yet|empty|0 lines|Nothing to)/i.test(t); }, null, { timeout: 3500 }).catch(() => {}); await page.waitForTimeout(200); /* 17 Dec r3: paint-wait = an amount or a stated empty (was a fixed 900 ms) */ };
 
   /* the panel: docked right 25%, the app 75% on the left; every caption, PASS/FAIL and what it saw goes in the panel (the skeleton's banner is hidden) */
      /* C24/C25 measure the app alone at 390: the panel must not come back after a navigation */
@@ -133,15 +133,15 @@ W.run('circle-fresh', Object.assign(async (w) => {
   };
   const goApp = async (href, pillar) => {
     href = '/' + String(href).replace(/^\/+/, '');
-    await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 }); await page.waitForTimeout(3500);
+    await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 }); await quiet();
     const p1 = await page.evaluate((p) => { const e = Array.from(document.querySelectorAll('[aria-expanded]')).find((x) => (x.innerText || '').indexOf(p) >= 0); if (!e) return false; if (e.getAttribute('aria-expanded') !== 'true') e.click(); return true; }, pillar);
     if (!p1) { findings.push('NAV: Home has no pillar row "' + pillar + '" (looked for [aria-expanded] holding it)'); return ''; }
-    await page.waitForTimeout(2500); await snap('goapp-' + pillar);
+    await quiet(); await snap('goapp-' + pillar);
     const find = () => page.evaluate((hh) => { const a = Array.from(document.querySelectorAll('a[href]')).find((x) => x.getAttribute('href') === hh && x.getBoundingClientRect().width > 0); if (a) { a.click(); return true; } return false; }, href);
     let ok = await find(), via = 'pillar ' + pillar + ' > tile';
-    if (!ok) { await page.evaluate(() => { Array.from(document.querySelectorAll('button, a, summary, [role="button"]')).filter((e) => /^(Coming|All of)/.test((e.innerText || '').trim())).forEach((e) => e.click()); }); await page.waitForTimeout(2500); await snap('goapp-' + pillar + '-all'); ok = await find(); via = 'pillar ' + pillar + ' > All of / Coming > tile'; }
+    if (!ok) { await page.evaluate(() => { Array.from(document.querySelectorAll('button, a, summary, [role="button"]')).filter((e) => /^(Coming|All of)/.test((e.innerText || '').trim())).forEach((e) => e.click()); }); await quiet(); await snap('goapp-' + pillar + '-all'); ok = await find(); via = 'pillar ' + pillar + ' > All of / Coming > tile'; }
     if (!ok) { findings.push('NAV: after opening ' + pillar + ' and its All of / Coming buttons no visible a[href="' + href + '"] on Home'); return ''; }
-    await page.waitForTimeout(2500); await settle(); return via;
+    await quiet(); await settle(); return via;
   };
   /** the bill / invoice form's own Tax select (books-doc.js bd_tax): the pack's one taxed rate is the default (AU, AE, NZ); India lists several, so the person picks; says what the form offered */
   const pickDocTax = async (which) => {
@@ -188,22 +188,22 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (await link().count()) { await link().click(); return finish('link'); }
     /* the app switcher in the top bar (the button that names the app you are in) */
     const sw = page.locator('header button:visible, [class*=top] button:visible, [class*=bar] button:visible').filter({ hasText: /Accounts|CRM|Finance|Customers|Settings|Counter/ }).first();
-    if (await sw.count()) { await sw.click().catch(() => {}); await page.waitForTimeout(800); if (await link().count()) { await link().click(); return finish('switcher link'); } const item = page.locator('[role=menuitem]:visible, [role=option]:visible, li:visible, a:visible, button:visible').filter({ hasText: words }).first(); if (await item.count()) { await item.click(); await page.waitForTimeout(1500); if (here() || await link().count() === 0) return finish('switcher'); } await page.keyboard.press('Escape').catch(() => {}); }
+    if (await sw.count()) { await sw.click().catch(() => {}); await page.waitForTimeout(800); if (await link().count()) { await link().click(); return finish('switcher link'); } const item = page.locator('[role=menuitem]:visible, [role=option]:visible, li:visible, a:visible, button:visible').filter({ hasText: words }).first(); if (await item.count()) { await item.click(); await quiet(); if (here() || await link().count() === 0) return finish('switcher'); } await page.keyboard.press('Escape').catch(() => {}); }
     /* Home: the area groups (Sell · Customers · Buy & stock · Money ...) open, the app's own links sit inside */
     const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first();
     {
-      if (await home.count()) { await home.click(); await page.waitForTimeout(1800); } await settle();
+      if (await home.count()) { await home.click(); await quiet(); } await settle();
       const grp = /crm/.test(hrefPart) ? 'Customers' : /finance/.test(hrefPart) ? 'Money' : /accounts/.test(hrefPart) ? 'Money' : 'Customers';
       const head = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\\s*' + grp + '\\b') }).first();
-      if (await head.count()) { await head.click().catch(() => {}); await page.waitForTimeout(1800); }
+      if (await head.count()) { await head.click().catch(() => {}); await quiet(); }
       await page.getByText(new RegExp('^\s*All of ' + grp)).first().waitFor({ timeout: 8000 }).catch(() => {});
       await snap('open-' + grp);
       { const panelText = await page.evaluate(() => [...document.querySelectorAll('.ix-panel:not([hidden])')].map((p) => (p.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 260)).join(' || ')); findings.push('PANEL of ' + grp + ' (open): ' + panelText);
         const pl = page.locator('.ix-panel:not([hidden]) a:visible, .ix-panel:not([hidden]) .cbsh-box:visible, .ix-panel:not([hidden]) .cbsh-sc:visible').filter({ hasText: words }).first();
-        if (await pl.count()) { await pl.click({ timeout: 6000 }).catch(() => {}); await page.waitForTimeout(2500); await settle(); if (here()) return finish('Home panel card'); const inner = page.locator('a[href$="' + hrefPart + '"]:visible').first(); if (await inner.count()) { await inner.click(); return finish('Home panel card then link'); } } }
+        if (await pl.count()) { await pl.click({ timeout: 6000 }).catch(() => {}); await quiet(); await settle(); if (here()) return finish('Home panel card'); const inner = page.locator('a[href$="' + hrefPart + '"]:visible').first(); if (await inner.count()) { await inner.click(); return finish('Home panel card then link'); } } }
       const allWords = page.getByText(new RegExp('^\\s*All of ' + grp)).first();
-      if (await allWords.count()) { await allWords.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight + 2) { p.scrollTop = p.scrollHeight; } p = p.parentElement; } }).catch(() => {}); await page.waitForTimeout(600); const popup = w.ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null); await allWords.click({ timeout: 8000 }).catch(() => {}); const np = await popup; if (np) { await np.waitForLoadState('domcontentloaded').catch(() => {}); const u = np.url(); await np.close().catch(() => {}); if (u && u !== 'about:blank') { findings.push('NOTE: the Home door All of ' + grp + ' opened a NEW TAB (' + u.replace(BASE, '') + '); followed in this tab'); await page.goto(u); } } await page.waitForTimeout(2500); await settle();
-        if (!here() && !(await page.locator('dialog[open]').count())) { await allWords.evaluate((el) => { const c = el.closest('a,button,[role=button],[onclick]') || el; c.click(); }).catch(() => {}); await page.waitForTimeout(2500); await settle(); }
+      if (await allWords.count()) { await allWords.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight + 2) { p.scrollTop = p.scrollHeight; } p = p.parentElement; } }).catch(() => {}); await page.waitForTimeout(600); const popup = w.ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null); await allWords.click({ timeout: 8000 }).catch(() => {}); const np = await popup; if (np) { await np.waitForLoadState('domcontentloaded').catch(() => {}); const u = np.url(); await np.close().catch(() => {}); if (u && u !== 'about:blank') { findings.push('NOTE: the Home door All of ' + grp + ' opened a NEW TAB (' + u.replace(BASE, '') + '); followed in this tab'); await page.goto(u); } } await quiet(); await settle();
+        if (!here() && !(await page.locator('dialog[open]').count())) { await allWords.evaluate((el) => { const c = el.closest('a,button,[role=button],[onclick]') || el; c.click(); }).catch(() => {}); await quiet(); await settle(); }
         if (here()) return finish('Home group "All of ' + grp + '"');
         await snap('all-of-' + grp);
         const dlg = page.locator('dialog[open]').first();
@@ -213,11 +213,11 @@ W.run('circle-fresh', Object.assign(async (w) => {
           const inSheet = (await dlg.locator('a[href$="' + hrefPart + '"]:visible').count()) ? dlg.locator('a[href$="' + hrefPart + '"]:visible').first() : dlg.locator('a[href*="' + hrefPart + '"]:visible').first();
           if (await inSheet.count()) { await inSheet.click(); return finish('sheet link'); }
           const card = dlg.locator('.cbsh-box:visible, .cbsh-sc:visible, a:visible, button:visible').filter({ hasText: words }).first();
-          if (await card.count()) { await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); await settle(); if (here()) return finish('sheet card'); const inner = page.locator('a[href*="' + hrefPart + '"]:visible').first(); if (await inner.count()) { await inner.click(); return finish('sheet card then link'); } }
+          if (await card.count()) { await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click({ timeout: 8000 }).catch(() => {}); await quiet(); await settle(); if (here()) return finish('sheet card'); const inner = page.locator('a[href*="' + hrefPart + '"]:visible').first(); if (await inner.count()) { await inner.click(); return finish('sheet card then link'); } }
         } }
       if (await link().count()) { await link().click(); return finish('Home group link'); }
       const tile = page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: words }).first();
-      if (await tile.count()) { await tile.click(); await page.waitForTimeout(1500); if (here()) return finish('Home tile'); }
+      if (await tile.count()) { await tile.click(); await quiet(); if (here()) return finish('Home tile'); }
     }
     try { await reachDump('openApp-failed-' + hrefPart); } catch (_) {}
     try {
@@ -249,14 +249,14 @@ W.run('circle-fresh', Object.assign(async (w) => {
   }
   /* 1 ── THE INDEX PAGE, then Register as a new owner would */
   await screen('C01', 'Open the site Index page, press Register / Start, register "' + BIZ + '" (' + CC + ') as ' + EMAIL + ' -> verify', async () => {
-    await page.goto(BASE + '/'); await page.waitForTimeout(2500); await dock();
+    await page.goto(BASE + '/'); await quiet(); await dock();
     const door = async () => page.locator('a:visible, button:visible').filter({ hasText: /register|get started|start|new shop|create (a |an )?(shop|entity|account|business)|new here/i }).first();
     let how = 'Index door';
     if (!(await (await door()).count())) { const av = page.locator('[data-testid=icon-avatar], [data-testid*=avatar], button:visible:text("Sign in"), a:visible:text("Sign in")').first(); if (await av.count()) { await av.click(); await page.waitForTimeout(1200); how = 'avatar Sign in, then link'; } }
     const d = await door();
     if (await d.count()) { const label = (await d.innerText().catch(() => '')).trim().slice(0, 40); await d.click(); how += ' "' + label + '"'; }
     else { findings.push('C01: the Index page offers no Register / Start door (looked for register, get started, new shop, create ..., new here; also the avatar Sign in) — went to /app.html#/welcome'); await page.goto(BASE + '/app.html#/welcome'); how = 'NO DOOR on the Index page; opened /app.html#/welcome'; }
-    await page.waitForTimeout(1500);
+    await quiet();
     if (!(await has('[data-testid=onb-getstarted]')) && !(await has('[data-testid=reg-country]'))) { const c = page.getByText('Create an entity').first(); if (await c.count()) await c.click(); }
     if (await has('[data-testid=onb-getstarted]')) await page.getByTestId('onb-getstarted').click();
     if (await has('[data-testid=onb-role-business]')) { await page.getByTestId('onb-role-business').click(); await page.locator('[data-testid^="onb-bp-"]').first().click(); await page.getByTestId('onb-continue').click(); }
@@ -267,20 +267,20 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const agree = page.getByTestId('reg-agree'); if (await agree.count() && !(await agree.isChecked().catch(() => true))) await agree.check();
     await otp.fill(testerCode()); await page.getByTestId('reg-submit').click();
     if (await page.getByText(/already has a ChitBridge sign-in/).first().isVisible({ timeout: 6000 }).catch(() => false)) { findings.push('SCRIPT: this seat email already existed (same minute as an earlier probe); pressed Continue'); await page.getByRole('button', { name: /Continue/ }).click().catch(() => {}); }
-    { const later = page.getByTestId('reg-second-later'); if (await later.waitFor({ state: 'visible', timeout: 12000 }).then(() => true).catch(() => false)) { findings.push('C01: the second-contact step (mobile number, ATHI-DECISIONS bf8e9752f phone optional) shows; pressed Not now (reg-second-later). Page said: ' + (await txt('[data-testid=reg-second]')).slice(0, 160)); await snap('c01-second-contact'); await later.click(); await page.waitForTimeout(1500); } }
-    { const skip = page.getByTestId('reg-lock-skip'); if (await skip.waitFor({ state: 'visible', timeout: 12000 }).then(() => true).catch(() => false)) { findings.push('C01: the lock-PIN step (OWNER-LOCK L1, testid reg-lock-skip) shows after the second-contact step; pressed Skip (the script predates it, 17 Dec patch)'); await snap('c01-lock-pin'); await skip.click(); await page.waitForTimeout(1500); } }
+    { const later = page.getByTestId('reg-second-later'); if (await later.waitFor({ state: 'visible', timeout: 12000 }).then(() => true).catch(() => false)) { findings.push('C01: the second-contact step (mobile number, ATHI-DECISIONS bf8e9752f phone optional) shows; pressed Not now (reg-second-later). Page said: ' + (await txt('[data-testid=reg-second]')).slice(0, 160)); await snap('c01-second-contact'); await later.click(); await quiet(); } }
+    { const skip = page.getByTestId('reg-lock-skip'); if (await skip.waitFor({ state: 'visible', timeout: 12000 }).then(() => true).catch(() => false)) { findings.push('C01: the lock-PIN step (OWNER-LOCK L1, testid reg-lock-skip) shows after the second-contact step; pressed Skip (the script predates it, 17 Dec patch)'); await snap('c01-lock-pin'); await skip.click(); await quiet(); } }
     await page.waitForFunction(() => /#\/(app|country)/.test(location.hash) || /Start here|Add your business/.test((document.body || { innerText: '' }).innerText), null, { timeout: 25000 });
     return { ok: true, saw: how + ' · registered ' + EMAIL + ', landed on ' + page.url().replace(BASE, '') };
   });
 
   /* 2 ── COUNTRY SETUP */
   await screen('C02', 'Country setup: ' + CC + ' · ' + T.taxWord + ' registered' + (T.basis ? ' · ' + T.basis + ' basis' : ' · pack-default basis') + (T.period ? ' · ' + T.period + ' ' + T.retWord : '') + ' · year from ' + new Date(2026, T.fyMonth - 1, 1).toLocaleString('en', { month: 'long' }), async () => {
-    if (!(await has('[data-testid=cs-rows]'))) { const add = page.locator('button:visible, a:visible').filter({ hasText: /Add your business/ }).first(); if (await add.count()) { await add.click(); await page.waitForTimeout(2000); } }
+    if (!(await has('[data-testid=cs-rows]'))) { const add = page.locator('button:visible, a:visible').filter({ hasText: /Add your business/ }).first(); if (await add.count()) { await add.click(); await quiet(); } }
     await page.waitForFunction(() => !/^\s*(Skip to content\s*)?Loading/i.test((document.body || { innerText: '' }).innerText) , null, { timeout: 20000 }).catch(() => {}); await settle();
-    if (!(await has('[data-testid=cs-rows]'))) { const c = page.locator('nav button:visible, nav a:visible, button:visible, a:visible').filter({ hasText: /^\s*Country\s*$/ }).first(); await c.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {}); if (await c.count()) { await c.click(); await page.waitForTimeout(2500); } }
+    if (!(await has('[data-testid=cs-rows]'))) { const c = page.locator('nav button:visible, nav a:visible, button:visible, a:visible').filter({ hasText: /^\s*Country\s*$/ }).first(); await c.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {}); if (await c.count()) { await c.click(); await quiet(); } }
     if (!(await has('[data-testid=cs-rows]'))) return { ok: false, saw: 'no country step after pressing Add your business; on ' + page.url().replace(BASE, '') + ' · ' + (await body()).slice(0, 160) };
     await page.getByTestId('cs-rows').waitFor({ state: 'visible', timeout: 20000 });
-    const pickBy = async (re) => { const sels = page.locator('[data-testid=cs-rows] select'); const k = await sels.count(); for (let i = 0; i < k; i++) { const sel = sels.nth(i); const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const hit = opts.find((o) => re.test(o[1])); if (hit) { await sel.selectOption(hit[0], { timeout: 5000 }); await page.waitForTimeout(1500); return hit[1]; } } return 'no option like ' + re; };
+    const pickBy = async (re) => { const sels = page.locator('[data-testid=cs-rows] select'); const k = await sels.count(); for (let i = 0; i < k; i++) { const sel = sels.nth(i); const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const hit = opts.find((o) => re.test(o[1])); if (hit) { await sel.selectOption(hit[0], { timeout: 5000 }); await quiet(); return hit[1]; } } return 'no option like ' + re; };
     const said = [];
     said.push('country ' + (await txt('[data-testid=cs-rows]')).slice(-70));
     { const sl = await page.evaluate(() => [...document.querySelectorAll('[data-testid=cs-rows] select')].map((x) => [...x.options].map((o) => o.textContent.trim()).join('/')).join(' || ')); findings.push('NOTE C02 selects the form offers (' + CC + '): ' + sl); }
@@ -292,7 +292,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const saved = page.waitForResponse((r) => /country-setup/.test(r.url()) && r.request().method() === 'PUT', { timeout: 30000 }).catch(() => null);
     await page.getByTestId('cs-save').click(); const res = await saved;
     if (res && res.status() === 503) await page.getByTestId('cs-open').click();
-    await page.waitForTimeout(1500); const ready = page.locator('[data-testid=cs-ready-link],[data-testid=cs-open]').first(); if (/#\/country/.test(page.url()) && await ready.isVisible().catch(() => false)) { said.push('pressed ' + (await ready.innerText().catch(() => 'the open link'))); await ready.click(); }
+    await quiet(); const ready = page.locator('[data-testid=cs-ready-link],[data-testid=cs-open]').first(); if (/#\/country/.test(page.url()) && await ready.isVisible().catch(() => false)) { said.push('pressed ' + (await ready.innerText().catch(() => 'the open link'))); await ready.click(); }
     await page.waitForURL(/#\/app/, { timeout: 20000 }).catch(() => said.push('STAYED on ' + page.url().replace(BASE, '') + ' after Saved (no way on from this step)'));
     return { ok: !!res && res.status() < 400, saw: 'set ' + said.join(', ') + ' · saved ' + (res && res.status()) + ' · form said: ' + shot.slice(0, 140) };
   });
@@ -307,27 +307,27 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const shot = (n) => page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-diag-' + n + '.png') }).catch(() => {});
     const me = await page.evaluate(async () => { try { const t = JSON.parse(localStorage.cb_sess).token; const h = { authorization: 'Bearer ' + t }; const out = {}; for (const p of ['/api/governance/country-setup', '/api/books/status', '/api/books/accounts']) { const r = await fetch(p, { headers: h }); out[p] = r.status + ' ' + (await r.text()).slice(0, 160); } return out; } catch (e) { return String(e); } });
     console.log('DIAG state before: ' + JSON.stringify(me));
-    await page.goto(BASE + '/accounts.html'); await page.waitForTimeout(4000); await shot('1-accounts');
+    await page.goto(BASE + '/accounts.html'); await quiet(); await shot('1-accounts');
     console.log('DIAG page: ' + (await body()).slice(0, 200));
     const sw = page.locator('button:visible').filter({ hasText: /^Switch on$/ }).first();
     console.log('DIAG switch buttons: ' + (await sw.count()));
-    if (await sw.count()) { await sw.click(); await page.waitForTimeout(3000); await shot('2-after-click'); console.log('DIAG dialog/after click: ' + (await txt('[role=dialog], dialog, .modal, .sheet, .ui-dialog')).slice(0, 300) + ' || page: ' + (await body()).slice(0, 200)); const cf = page.locator('[role=dialog] button:visible, dialog button:visible, .modal button:visible, .sheet button:visible, .ui-dialog button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue|OK)/i }).last(); console.log('DIAG confirm buttons: ' + (await cf.count())); if (await cf.count()) { await cf.click(); await page.waitForTimeout(8000); await shot('3-after-confirm'); } }
+    if (await sw.count()) { await sw.click(); await quiet(); await shot('2-after-click'); console.log('DIAG dialog/after click: ' + (await txt('[role=dialog], dialog, .modal, .sheet, .ui-dialog')).slice(0, 300) + ' || page: ' + (await body()).slice(0, 200)); const cf = page.locator('[role=dialog] button:visible, dialog button:visible, .modal button:visible, .sheet button:visible, .ui-dialog button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue|OK)/i }).last(); console.log('DIAG confirm buttons: ' + (await cf.count())); if (await cf.count()) { await cf.click(); await quiet(); await shot('3-after-confirm'); } }
     console.log('DIAG page after: ' + (await body()).slice(0, 200));
     console.log('DIAG calls:\n' + log.join('\n'));
     return;
   }
   await screen('C03', 'Home › Switch on your books (then Accounts opens)', async () => {
     const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first();
-    if (await home.count()) { await home.click(); await page.waitForTimeout(2000); await settle(); }
+    if (await home.count()) { await home.click(); await quiet(); await settle(); }
     const tile = page.locator('button:visible, a:visible, [role=button]:visible').filter({ hasText: /Switch on your books/ }).first();
     let how = 'Home tile';
-    if (await tile.count()) { await tile.click(); await page.waitForTimeout(2000); }
+    if (await tile.count()) { await tile.click(); await quiet(); }
     else { how = 'no Start-here tile; Accounts door'; await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); }
     const sw = page.locator('button:visible, [data-testid=todo-switch-on]').filter({ hasText: /^Switch on$/ }).first();
     await page.evaluate(() => { window.__clicks = []; document.addEventListener('click', (e) => { window.__clicks.push((e.target && e.target.tagName) + ' ' + ((e.target && (e.target.innerText || e.target.id)) || '').slice(0, 30)); }, true); }).catch(() => {});
     page.on('request', (q) => { if (q.method() === 'POST' && q.url().includes('/api/books/enable')) enableBody = String(q.postData() || '').slice(0, 200); });
     const apiBefore = ST.W_.bad.length, consBefore = ST.W_.cons.length;
-    if (await sw.count()) { await sw.click(); await page.waitForTimeout(1800); }
+    if (await sw.count()) { await sw.click(); await quiet(); }
     const dateBox = page.locator('[data-testid=ledger-start-date], #' + 'bk_start_day, input[type=date]:visible').first();
     let opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
     for (let again = 0; !opened && again < 2; again++) { /* the button can be pressed before the page is ready (3 runs in 4 opened first time): press it again */
@@ -341,7 +341,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const dtxt = await txt('[role=dialog], .modal, .sheet, dialog, .ui-dialog') || await page.evaluate(() => { const d = document.querySelector('[data-testid=ledger-start-date]'); const c = d && d.closest('div[class],section,form'); return c ? c.parentElement.innerText.replace(/\s+/g, ' ').slice(0, 200) : ''; });
     const confirm = page.locator('button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue|OK)/i }).last();
     if (await confirm.count()) await confirm.click(); else if (dtxt) findings.push('C03: a dialog showed but no confirm button was found: ' + dtxt.slice(0, 120));
-    await page.waitForTimeout(1500); const refusal = await page.evaluate(() => { const e = document.querySelector('[data-cb-error-code],[role=alert],.pe-bad'); return e ? e.innerText.replace(/\s+/g, ' ').slice(0, 160) : ''; }); if (refusal) how += ' · screen said: ' + refusal;
+    await quiet(); const refusal = await page.evaluate(() => { const e = document.querySelector('[data-cb-error-code],[role=alert],.pe-bad'); return e ? e.innerText.replace(/\s+/g, ' ').slice(0, 160) : ''; }); if (refusal) how += ' · screen said: ' + refusal;
     let up = await page.waitForSelector('[data-testid="acc-nav-todo"]', { timeout: 20000 }).then(() => true).catch(() => false);
     if (!up) { await openApp('accounts.html', /Accounts|Books|Ledger/i).catch(() => {}); up = await page.waitForSelector('[data-testid="acc-nav-todo"]', { timeout: 15000 }).then(() => true).catch(() => false); how += ' + opened Accounts'; }
     await settle();
@@ -366,7 +366,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   await screen('C06', 'Bank: add a 5-line statement (example narrations)', async () => {
     if (!(await has('[data-testid=bank-file]'))) { const add = page.getByTestId('bank-stmts-add'); if (await add.count()) await add.click().catch(() => {}); await page.waitForTimeout(800); }
     await page.waitForSelector('[data-testid=bank-file]', { state: 'attached', timeout: 15000 });
-    await page.setInputFiles('[data-testid=bank-file]', csv); await page.waitForTimeout(3000);
+    await page.setInputFiles('[data-testid=bank-file]', csv); await quiet();
     if (await has('[data-testid=bank-currency]')) { await page.fill('[data-testid=bank-currency]', T.cur); await page.click('[data-testid=bank-currency-go]'); }
     await page.waitForSelector('[data-testid^=bank-row-],[data-testid=bank-line],[data-testid=bank-list]', { timeout: 30000 }).catch(() => {}); await settle();
     const rows = await page.locator('[data-testid^=bank-row-],[data-testid=bank-line]').count(); const b = await body();
@@ -388,29 +388,29 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const rec = page.locator('[data-testid=bank-opening-record]:visible').first();
       if (!(await rec.count())) return false;
       findings.push('C07 owner order: ' + why + ', recording the opening balance first: "' + (await rec.innerText()).replace(/\s+/g, ' ').slice(0, 80) + '"');
-      await rec.click().catch(() => {}); await page.waitForTimeout(1500);
+      await rec.click().catch(() => {}); await quiet();
       const ok = page.locator('[data-testid=confirm-ok]:visible').first(); if (await ok.count()) await ok.click().catch(() => {});
-      await page.waitForTimeout(4000); made.opening = true; await snap('c07-opening-recorded'); return true;
+      await quiet(); made.opening = true; await snap('c07-opening-recorded'); return true;
     };
     await recordOpening('summary page');
     for (let go = 0; go < 3 && !(await page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).count()); go++) {
       const btn = page.locator('button:visible, a:visible').filter({ hasText: /^\s*See all \d+ lines/ }).first();
       findings.push('C07 summary buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 50).slice(0, 14).join(' | '))));
-      if (!(await btn.count())) break; await btn.click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-open-lines-' + go);
+      if (!(await btn.count())) break; await btn.click().catch(() => {}); await quiet(); await snap('c07-open-lines-' + go);
     }
     if (!made.opening) await recordOpening('line list');
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).filter({ hasNotText: /CATERING/i }).first(); /* 17 Dec: a wrapper holding all rows also matched, and its first caret opened the CATERING line */
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const rowId = await row.getAttribute('data-testid'); const panelState = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^=bank-row-]')].map((r) => r.getAttribute('data-testid') + '[' + (r.innerText || '').replace(/\s+/g, ' ').slice(0, 24) + ']' + (r.getAttribute('aria-expanded') === 'true' ? ' EXPANDED' : '')).join(' ; '));
-    findings.push('RR-1 PROOF before any click on the fee row: rows with an open Pick-one panel -> ' + (await panelState()));
+    findings.push('RR-1 PROOF before any click on the fee row: rows with an open Pick-one panel -> ' + (await panelState())); findings.push('R3-2 evidence at first paint, panels open (before any click): ' + (await require('./lib/circle-fee-panel.cjs').openPanels(page)).join(' ; ') + ' (none = no line open)');
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await settle();
     findings.push('RR-1 PROOF after pressing the caret of ' + rowId + ' (the fee row): ' + (await panelState()) + ' | next sibling: ' + (await page.evaluate((id) => { const r = document.querySelector('[data-testid="' + id + '"]'); const n = r && r.nextElementSibling; return n ? n.tagName + '.' + String(n.className).slice(0, 30) + ' role=' + n.getAttribute('role') + ' "' + (n.innerText || '').replace(/\s+/g, ' ').slice(0, 50) + '"' : 'none'; }, rowId)));
-    const ROOT = '[data-testid="' + rowId + '"] + :not([role=row])';   /* 17 Dec r3: every card read and click is scoped to the fee row own element */
+    const FP = require('./lib/circle-fee-panel.cjs'), fctx = { page, findings, snap, quiet, T, picked: [], rowId }; await FP.dump(fctx, 'opened'); await FP.drive(fctx); await FP.dump(fctx, 'after-drive'); const ROOT = FP.panelOf(rowId);   /* 17 Dec r3: every card read and click is scoped to the fee row own element */
     const cardNames = () => page.evaluate((root) => { const scope = document.querySelector(root); if (!scope) return []; const q = [...scope.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...scope.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter((x) => x && !/^Collapse$/.test(x)); }, ROOT);
     const saveBtn = () => page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add \d+ lines?|Add$|Post|Done)/ }).first();
-    const names = [], picked = [];
+    const names = [], picked = fctx.picked;
     /* 17 Dec: FIN-116 (public/app/bank-preview-ui-asks.js taxKindBox): a money-out line carries no tax until the owner says what kind; the question reads 'Does this carry <VAT|GST>? Say what kind it is.' with a select (data-act=taxkind1, options = the pack's kinds) and 'Use this'. The pack's pick is answered from T.feeKind; the hand figures (input tax on the fee) assume the fee is taxed at the pack rate. */
-    const answerTaxKind = async () => { const sel = page.locator('select[data-act=taxkind1]:visible').first(); if (!(await sel.count())) return false; const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const want = T.feeKind && opts.find((o) => T.feeKind.test(o[1])); if (want) await sel.selectOption(want[0]).catch(() => {}); findings.push('C07 tax-kind question (FIN-116) offered: ' + opts.map((o) => o[1]).join(' / ') + ' · answered ' + (want ? want[1] : 'the pack suggestion already selected')); const use = page.locator('button[data-act=taxuse]:visible').first(); if (await use.count()) { await use.click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-taxkind'); picked.push('tax kind ' + (want ? want[1] : 'suggested')); return true; } return false; };
+    const answerTaxKind = async () => { const sel = page.locator('select[data-act=taxkind1]:visible').first(); if (!(await sel.count())) return false; const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const want = T.feeKind && opts.find((o) => T.feeKind.test(o[1])); if (want) await sel.selectOption(want[0]).catch(() => {}); findings.push('C07 tax-kind question (FIN-116) offered: ' + opts.map((o) => o[1]).join(' / ') + ' · answered ' + (want ? want[1] : 'the pack suggestion already selected')); const use = page.locator('button[data-act=taxuse]:visible').first(); if (await use.count()) { await use.click().catch(() => {}); await quiet(); await snap('c07-taxkind'); picked.push('tax kind ' + (want ? want[1] : 'suggested')); return true; } return false; };
     await answerTaxKind();
     for (let round = 0; round < 5 && !(await saveBtn().count()); round++) {
       await answerTaxKind();
@@ -434,7 +434,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!(await saveBtn().count())) {
       const nm = page.locator('button:visible').filter({ hasText: /^\s*Name the party or account yourself/ }).first();
       if (await nm.count()) {
-        await nm.scrollIntoViewIfNeeded().catch(() => {}); await nm.click().catch(() => {}); await page.waitForTimeout(1500); await snap('c07-name-open');
+        await nm.scrollIntoViewIfNeeded().catch(() => {}); await nm.click().catch(() => {}); await quiet(); await snap('c07-name-open');
         const sels = page.locator('select:visible').filter({ has: page.locator('option', { hasText: /^Choose/ }) });
         const nSel = await sels.count(); findings.push('C07 account selects visible: ' + nSel);
         if (nSel >= 2) {
@@ -446,15 +446,15 @@ W.run('circle-fresh', Object.assign(async (w) => {
           const a2 = (CC !== 'AU' && !FEE_NORATE && o2.find((t) => new RegExp('^' + T.taxWord + ' ' + T.rate + '(\.0+)?%$', 'i').test(t))) || o2.find((t) => /bank (fees?|charges?)|bank/i.test(t)) || o2.find((t) => /fees?|charges?/i.test(t)) || o2.find((t) => t && !/^Choose/.test(t));
           if (a2) { await s2.selectOption({ label: a2 }).catch(() => {}); await page.waitForTimeout(1000); picked.push(g + ' > ' + a2); }
           await snap('c07-account-chosen');
-          const use = page.locator('button:visible').filter({ hasText: /^\s*Use this account/ }).first(); if (await use.count()) { await use.click().catch(() => {}); await page.waitForTimeout(2500); await snap('c07-used'); }
+          const use = page.locator('button:visible').filter({ hasText: /^\s*Use this account/ }).first(); if (await use.count()) { await use.click().catch(() => {}); await quiet(); await snap('c07-used'); }
         }
       }
     }
     if (!(await saveBtn().count())) {
       const am = page.locator('button:visible').filter({ hasText: /^\s*Add missing/ }).first();
-      if (await am.count()) { await am.scrollIntoViewIfNeeded().catch(() => {}); await am.click().catch(() => {}); await page.waitForTimeout(2500); await snap('c07-add-missing'); picked.push('Add missing'); findings.push('C07 after Add missing, buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button, [role=button]')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 60).slice(0, 30).join(' | ')))); }
+      if (await am.count()) { await am.scrollIntoViewIfNeeded().catch(() => {}); await am.click().catch(() => {}); await quiet(); await snap('c07-add-missing'); picked.push('Add missing'); findings.push('C07 after Add missing, buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button, [role=button]')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 60).slice(0, 30).join(' | ')))); }
     }
-    const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if ((await more.count()) && !/Press the Add button/.test(await body())) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
+    const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if ((await more.count()) && !/Press the Add button/.test(await body())) { await more.click().catch(() => {}); await quiet(); }
     const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add \d+ lines?|Add$|Post|Done)/ }).first();
     const domDump = async (tag) => {
       const d = await page.evaluate(() => {
@@ -475,23 +475,23 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await domDump('before-banner');
     if (!(await save.count())) {
       const rec = page.locator('[data-testid=bank-opening-record]:visible').first();
-      if (await rec.count()) { findings.push('C07: Add not enabled; banner present, pressing "' + (await rec.innerText()).replace(/\s+/g, ' ').slice(0, 80) + '" as an owner would'); await rec.click().catch(() => {}); await page.waitForTimeout(1500); { const ok = page.locator('[data-testid=confirm-ok]:visible').first(); if (await ok.count()) { findings.push('C07: confirm dialog pressed (confirm-ok)'); await ok.click().catch(() => {}); } } await page.waitForTimeout(4000); await domDump('after-banner'); }
+      if (await rec.count()) { findings.push('C07: Add not enabled; banner present, pressing "' + (await rec.innerText()).replace(/\s+/g, ' ').slice(0, 80) + '" as an owner would'); await rec.click().catch(() => {}); await quiet(); { const ok = page.locator('[data-testid=confirm-ok]:visible').first(); if (await ok.count()) { findings.push('C07: confirm dialog pressed (confirm-ok)'); await ok.click().catch(() => {}); } } await quiet(); await domDump('after-banner'); }
     }
     findings.push('C07 enabled buttons before save: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/s+/g, ' ').trim().slice(0, 40)).filter(Boolean).join(' | '))));
     if (!(await save.count())) { await reachDump('C07-no-save'); await snap('c07-no-save'); }
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
     if (!(await save.count())) return { ok: false, saw: 'picked ' + JSON.stringify(picked) + ' but no enabled save; questions seen: ' + names.join(' // ') + ' · the fee line now reads: ' + ((await txt('[data-testid=bank-list]')).split('ACCOUNT SERVICING FEE')[1] || '').slice(0, 320) + ' · list: ' + said };
-    await save.click(); await page.waitForTimeout(4500);
+    await save.click(); await quiet();
     let finalPressed = '';
     { const fin = page.locator('button:visible:not([disabled])').filter({ hasText: /^\s*Add this line to your books\s*$/ }).first();
-      if (await fin.count()) { finalPressed = (await fin.innerText()).replace(/\s+/g, ' ').trim(); await snap('c07-final-add'); await fin.click().catch(() => {}); await page.waitForTimeout(5000); await snap('c07-after-final-add'); findings.push('C07: second press in the Add to your books sheet: "' + finalPressed + '"'); }
+      if (await fin.count()) { finalPressed = (await fin.innerText()).replace(/\s+/g, ' ').trim(); await snap('c07-final-add'); await fin.click().catch(() => {}); await quiet(); await snap('c07-after-final-add'); findings.push('C07: second press in the Add to your books sheet: "' + finalPressed + '"'); }
       const still = await page.locator('button:visible').filter({ hasText: /^\s*Add this line to your books/ }).count(); if (still) { findings.push('C07: the sheet still shows its final Add button after pressing it'); return { ok: false, saw: 'final Add pressed but the sheet is still open' }; } }
     { const cl = page.locator('[role=dialog] button:visible, dialog button:visible, .modal button:visible, button:visible').filter({ hasText: /^\s*Close\s*$/ }).last(); if (await cl.count()) { await cl.click().catch(() => {}); await page.waitForTimeout(1200); findings.push('C07: closed the Add to your books sheet (it stays open after the add: 1 added, other lines still need answers)'); } }
-    made.fee = true;
+    { const want = m2(T.fee).replace(/,/g, ''); const seen = await page.waitForFunction((f) => document.body.innerText.replace(/,/g, '').indexOf(f) >= 0, want, { timeout: 12000 }).then(() => true).catch(() => false); findings.push('C07 booked amount ' + want + ' painted on the page after the add: ' + seen); } /* r4: paint-wait for the booked fee */ made.fee = true;
     return { ok: true, saw: 'picked ' + JSON.stringify(picked) + ', saved · list now: ' + (await body()).slice(0, 120) };
   });
 
-  await require('./lib/circle-tail.cjs')({ fs, path, now, BASE, CC, T, taxOf, m2, FEE_NORATE, hhmm, TZ, SHOTS, testerCode, page, t0, findings, txt, body, settle, dock, n, made, screen, snap, reachDump, pickDocTax, typeName, menu, openApp, w, ST });
+  await require('./lib/circle-tail.cjs')({ fs, path, now, BASE, CC, T, taxOf, m2, FEE_NORATE, hhmm, TZ, SHOTS, testerCode, page, t0, findings, txt, body, settle, dock, n, made, screen, snap, reachDump, pickDocTax, typeName, menu, openApp, w, ST, quiet });
   if (menuByScript.length) findings.push('APP (ACC-511): menu items covered by the ledger tree, pressed through the page onclick: ' + menuByScript.join(' '));
   { const sc0 = page.setContent.bind(page); page.setContent = (html, o) => sc0(String(html).replace('</table>', () => '</table>' + ST.matrixHTML), o); }
   const secs = Math.round((Date.now() - t0) / 1000); // clock-ok: elapsed time / log stamp, not a business date

@@ -1,0 +1,35 @@
+/**
+ * e2e/lib/circle-fee-panel.cjs — C07 of the circle walk: read and drive the open panel of the bank FEE row (17 Dec 2026, r4).
+ * OWNS     panelOf(rowId) (the panel is the row's NEXT SIBLING, class cbl-next: list-ctl.js, rows are a grid) · dump (shot + outerHTML + controls) · the proposal driver (answer the tax kind, accept "Looks like a bank charge").
+ * CALLED BY e2e/walk-circle-fresh.cjs C07. Words come from the live DOM; nothing is typed that the panel does not offer.
+ * @type: helper
+ */
+'use strict';
+const panelOf = (rowId) => '[data-testid="' + rowId + '"] + .cbl-next';
+/** which panels are open right now, named by the row each follows (R3-2: is line 1 open at first paint?) */
+const openPanels = (page) => page.evaluate(() => [...document.querySelectorAll('.cbl-next')].filter((n) => n.offsetParent && !n.hidden).map((n) => { const r = n.previousElementSibling; return (r && (r.getAttribute('data-testid') || '') + ' "' + (r.innerText || '').replace(/\s+/g, ' ').slice(0, 30) + '"') || '?'; }));
+const controls = (page, root) => page.evaluate((sel) => { const p = document.querySelector(sel); if (!p) return { html: 'NO PANEL', btns: [], sels: [] }; const vis = (e) => e.offsetParent !== null; return { html: p.outerHTML.replace(/\s+/g, ' ').slice(0, 5000), btns: [...p.querySelectorAll('button')].filter(vis).map((b) => (b.getAttribute('data-act') || '-') + '|' + (b.getAttribute('data-testid') || '-') + '|' + (b.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50) + (b.disabled ? '|disabled' : '')), sels: [...p.querySelectorAll('select')].filter(vis).map((s) => (s.getAttribute('data-act') || '-') + ':' + [...s.options].map((o) => o.textContent.trim()).join('/').slice(0, 120)) }; }, root);
+async function dump(ctx, tag) {
+  const { page, findings, snap, rowId } = ctx; const root = panelOf(rowId); const c = await controls(page, root);
+  findings.push('C07 PANEL ' + tag + ' outerHTML: ' + c.html); findings.push('C07 PANEL ' + tag + ' buttons: ' + c.btns.join(' ; ') + ' · selects: ' + c.sels.join(' ; ')); await snap('c07-panel-' + tag); return c;
+}
+/** accept the proposal: answer the tax kind when asked, press the button that says it is a bank fee/charge, until the panel offers nothing more to answer */
+async function drive(ctx) {
+  const { page, findings, quiet, T, picked, rowId } = ctx; const root = panelOf(rowId);
+  for (let round = 0; round < 6; round++) {
+    const sel = page.locator(root + ' select[data-act=taxkind1]:visible, select[data-act=taxkind1]:visible').first();
+    if (await sel.count()) {
+      const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const want = T.feeKind && opts.find((o) => T.feeKind.test(o[1]));
+      if (want) await sel.selectOption(want[0]).catch(() => {});
+      const use = page.locator('button[data-act=taxuse]:visible').first();
+      if (await use.count()) { findings.push('C07 proposal: tax kind answered ' + (want ? want[1] : 'as suggested') + ' of ' + opts.map((o) => o[1]).join(' / ')); await use.click().catch(() => {}); picked.push('tax kind ' + (want ? want[1] : 'suggested')); await quiet(); findings.push('R3-2 evidence after the tax-kind Use this, panels open: ' + (await openPanels(page)).join(' ; ')); continue; }
+    }
+    const c = await controls(page, root); const b = c.btns.map((x) => x.split('|')).filter((x) => !/disabled/.test(x[3] || ''));
+    const pick = b.find((x) => /bank (fee|charge|cost)|^(a )?(fee|charge)|merchant fee/i.test(x[2])) || b.find((x) => /^(yes|use this|that.?s right|accept|looks right|add)\b/i.test(x[2]) && !/something else|someone/i.test(x[2]));
+    if (!pick) { findings.push('C07 proposal: nothing more to press in the panel (buttons: ' + c.btns.join(' ; ') + ')'); break; }
+    findings.push('C07 proposal: pressing "' + pick[2] + '" (' + pick[0] + ')'); picked.push(pick[2]);
+    const el = pick[1] !== '-' ? page.locator(root + ' [data-testid="' + pick[1] + '"]:visible').first() : page.locator(root + ' button:visible').filter({ hasText: pick[2] }).first();
+    await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click().catch(() => {}); await quiet();
+  }
+}
+module.exports = { panelOf, openPanels, dump, drive };
