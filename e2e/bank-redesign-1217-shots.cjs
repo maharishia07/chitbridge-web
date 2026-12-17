@@ -185,7 +185,8 @@ function stand() {
     await shot('06-add-done');
     await p.click('[data-testid="bank-add-guesses"]'); await p.waitForSelector('[data-testid="bank-hub-tab-body"]', { timeout: 8000 });
     ok(/#bank-acct\/1500\/guessed$/.test(await p.evaluate(() => location.hash)), tag + ' it ends on the account\'s Guessed tab');
-    ok((await p.locator('#title_act [data-testid="bank-hub-primary"]').count()) === 1 || (await p.locator('#title_act button').count()) === 0, tag + ' the account page has at most ONE primary, in the title row');
+    ok((await p.locator('#title_act button').count()) === 1 && /Read the lines/.test(await p.textContent('#title_act')), tag + ' the account page has ONE primary in the title row (Read the lines, the lines are not read yet)');
+    ok((await p.locator('[data-testid="bank-hub-lines-open"]').count()) === 1 && (await p.locator('[data-testid="bank-hub-links"] summary').count()) === 1 && (await p.locator('[data-testid="bank-hub-tab-body"] button').count()) === 0, tag + ' one Read the lines, the three links sit behind a "..." menu, no second button in the body');
     await shot('08-account-page');
     await p.goBack(); await p.waitForTimeout(400);
     ok(await p.evaluate(() => !!document.querySelector('[data-testid="bank-add-page"]') || /#bank/.test(location.hash)), tag + ' the browser Back works after Done');
