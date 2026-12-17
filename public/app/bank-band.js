@@ -234,7 +234,7 @@
   function headHtml(fact, prefix, hasTiles, curHtml) {
     return (
       '<div class="bb-head"><h2 class="bb-name" data-testid="' + root.esc(prefix) + '-account">' + root.esc(fact.account || '') + '</h2>' +
-      '<span class="bb-period" data-testid="' + root.esc(prefix) + '-period">' + root.esc(periodText(fact.from, fact.to)) + (fact.count != null ? ' · ' + root.esc(many(fact.count, 'line', 'lines')) : '') + '</span>' +
+      '<span class="bb-period" data-testid="' + root.esc(prefix) + '-period">' + root.esc(periodText(fact.from, fact.to)) + (fact.count != null ? ' · ' + root.esc(many(fact.count, 'line', 'lines')) : '') + (fact.booksOnly ? ' + ' + root.esc(many(fact.booksOnly, 'entry', 'entries') + ' ' + sayText('in your books, not on the statement')) : '') + '</span>' + /* walk row 32: the list's extra rows are told in words, not by an icon */
       (fact.totalsLine ? '<span class="bb-totals" data-testid="' + root.esc(prefix) + '-totals">' + root.esc(fact.totalsLine) + '</span>' : '') +
       (fact.change || '') + (fact.compact ? '' : toggleHtml(fact.right, prefix)) +
       (hasTiles ? '' : curHtml) +
