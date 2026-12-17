@@ -79,7 +79,7 @@ async function bkaLoad() {
 function bkaKindOf(rate) {
   const pack = typeof CBRegulation !== 'undefined' && CBRegulation.resolve({ country: bkbCountry() }), entry = typeof CBBankEntry !== 'undefined' ? CBBankEntry : null;
   const list = pack && entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, typeof bkToday === 'function' ? bkToday() : '') : [];
-  const hits = list.filter((one) => Number(one.rate) === Number(rate));
+  const hits = list.filter((one) => Number(one.rate) === Number(rate)); /* sum-ok: a tax rate in percent, not money */
   return hits.length === 1 ? hits[0].id : '';
 }
 /** the rules the books' answers give the open statement's account */
