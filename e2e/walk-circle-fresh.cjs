@@ -67,14 +67,16 @@ const PANEL_CODE = 'window.__walkPaint=function(){(function(fetch){' + PANEL_SRC
 W.run('circle-fresh', Object.assign(async (w) => {
   const { page } = w, t0 = Date.now(), findings = []; // clock-ok: elapsed time / log stamp, not a business date
   /* the watch: everything the page said since the step began */
+  const CONSOLE_ALL = []; let CUR_STEP = '';
   const ST = { W_: { cons: [], bad: [], pe: 0 }, NODOCK: false, matrixHTML: '' };   /* state the tail file (e2e/lib/circle-tail.cjs) shares with this one */
-  page.on('console', (m) => { if (m.type() === 'error') ST.W_.cons.push(m.text().slice(0, 160)); });
+  page.on('console', (m) => { if (m.type() === 'error') { const loc = (m.location() && m.location().url || '').replace(BASE, '').slice(0, 80); ST.W_.cons.push(m.text().slice(0, 160) + (loc ? ' @ ' + loc : '')); CONSOLE_ALL.push((CUR_STEP || '-') + ' ' + m.text().slice(0, 140) + (loc ? ' @ ' + loc : '')); } });
+  await page.addInitScript(() => { /* RR-5: who opens the New entry sheet? remember the last click/key and log the moment the text What happened? appears */ window.__lastAct = { t: 0, what: '' }; window.__sheetLog = []; const rec = (e) => { const el = e.target && e.target.closest ? (e.target.closest('button,a,[role=button],[data-testid]') || e.target) : null; window.__lastAct = { t: Date.now(), what: e.type + ' on ' + (el ? ((el.getAttribute && el.getAttribute('data-testid')) || el.tagName) + ' "' + String(el.innerText || '').replace(/\s+/g, ' ').slice(0, 30) + '"' : '?'), trusted: e.isTrusted }; }; addEventListener('click', rec, true); addEventListener('keydown', rec, true); let was = false; const mo = new MutationObserver(() => { const t = (document.body && document.body.innerText) || ''; const now = /What happened\?/.test(t); if (now && !was) window.__sheetLog.push({ at: Date.now(), since: Date.now() - window.__lastAct.t, last: window.__lastAct.what, hash: location.hash, path: location.pathname }); was = now; }); const go = () => document.body ? mo.observe(document.body, { childList: true, subtree: true, characterData: true }) : setTimeout(go, 50); go(); });
   page.on('response', (r) => { const u = r.url(); if (r.status() === 422 && u.includes('/api/crm/parties')) r.text().then((t) => findings.push('CRM422 ' + new Date().toISOString().slice(11, 19) + ' ' + u.replace(BASE, '') + ' body: ' + t.slice(0, 500) + ' · script state: ' + (() => { try { return JSON.stringify(made); } catch (_) { return 'before the steps ran'; } })())).catch(() => {}); if (u.includes('/api/') && !u.includes('/events/stream') && r.status() >= 400) ST.W_.bad.push(r.status() + ' ' + r.request().method() + ' ' + u.replace(BASE, '').slice(0, 90)); }); // clock-ok: elapsed time / log stamp, not a business date
   page.on('requestfailed', (q) => { if (q.url().includes('/api/') && !q.url().includes('/events/stream')) ST.W_.bad.push('NETFAIL ' + q.method() + ' ' + q.url().replace(BASE, '').slice(0, 90)); });
   const txt = (sel) => page.locator(sel).first().innerText({ timeout: 4000 }).then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const body = () => page.evaluate(() => (document.getElementById('content') || document.body).innerText.replace(/[ \t]+/g, ' ').trim()).catch(() => '');
   const has = (sel) => page.locator(sel).first().isVisible().catch(() => false);
-  const settle = async () => { await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 25000 }).catch(() => {}); await page.waitForTimeout(900); };
+  const settle = async () => { await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 25000 }).catch(() => {}); await page.waitForFunction(() => { const t = ((document.getElementById('content') || document.body).innerText || ''); return /\d[\d,]*\.\d{2}/.test(t) || /\b(No |Nothing|none yet|empty|0 lines|Nothing to)/i.test(t); }, null, { timeout: 3500 }).catch(() => {}); await page.waitForTimeout(200); /* 17 Dec r3: paint-wait = an amount or a stated empty (was a fixed 900 ms) */ };
 
   /* the panel: docked right 25%, the app 75% on the left; every caption, PASS/FAIL and what it saw goes in the panel (the skeleton's banner is hidden) */
      /* C24/C25 measure the app alone at 390: the panel must not come back after a navigation */
@@ -96,11 +98,13 @@ W.run('circle-fresh', Object.assign(async (w) => {
   async function screen(id, text, fn, allow) {
     if (PROVE_ONLY && !/^C(0[123]b?|06b?|2[345])$/.test(id)) return;
     if (READY && Number(id.slice(1)) < (FROM || 5)) return;   /* --ready-shop: C01-C04 were done by api */
-    ST.W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
+    ST.W_ = { cons: [], bad: [], pe: w.errs.length }; n++; CUR_STEP = id;
     await say('Step ' + n + ' · ' + id + '\n' + text);
     await w.step(id, text, async () => {
       let r, thrown = '';
       try { r = await fn(); } catch (e) { thrown = String(e && e.message || e).split('\n')[0].slice(0, 200); r = { ok: false, saw: 'script stopped: ' + thrown }; }
+      { const sl = await page.evaluate(() => { const l = window.__sheetLog || []; window.__sheetLog = []; return l; }).catch(() => []); for (const s of sl) findings.push('RR-5 PROBE ' + id + ': the text "What happened?" appeared on ' + s.path + s.hash + ' ' + s.since + ' ms after the last page event (' + s.last + ') -> ' + (s.since > 4000 || !s.last ? 'NO user event shortly before: the APP opened it' : 'follows a script click: check that control')); }
+      { const ce = ST.W_.cons.slice(); if (ce.length) findings.push('CONSOLE ' + id + ' (' + ce.length + '): ' + ce.slice(0, 4).join(' || ')); }
       const t = await body(), why = [];
       const card = await page.locator('[data-cb-error-code]').first().getAttribute('data-cb-error-code').catch(() => null);
       if (card && /^cash_basis_/.test(card)) findings.push('NOTE ' + id + ': a cash-basis eligibility WARNING (' + card + ', AU pack 1.0.9, never a block, saved 200) is drawn with the error-card attribute data-cb-error-code: ' + (await txt('[data-cb-error-code]')).slice(0, 200));
@@ -399,8 +403,13 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!made.opening) await recordOpening('line list');
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).filter({ hasNotText: /CATERING/i }).first(); /* 17 Dec: a wrapper holding all rows also matched, and its first caret opened the CATERING line */
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
-    const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
-    const cardNames = () => page.evaluate(() => { const q = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter((x) => x && !/^Collapse$/.test(x)); });
+    const rowId = await row.getAttribute('data-testid');
+    const panelState = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^=bank-row-]')].filter((r) => !r.querySelector('[data-testid^=bank-row-]')).map((r) => ({ id: r.getAttribute('data-testid'), t: (r.innerText || '').replace(/\s+/g, ' ').slice(0, 24), open: [...r.querySelectorAll('*')].some((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent) })).map((r) => r.id + '[' + r.t + ']' + (r.open ? ' OPEN' : '')).join(' ; '));
+    findings.push('RR-1 PROOF before any click on the fee row: rows with an open Pick-one panel -> ' + (await panelState()));
+    const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await settle();
+    findings.push('RR-1 PROOF after pressing the caret of ' + rowId + ' (the fee row): ' + (await panelState()));
+    const ROOT = '[data-testid="' + rowId + '"]';   /* 17 Dec r3: every card read and click is scoped to the fee row own element */
+    const cardNames = () => page.evaluate((root) => { const scope = document.querySelector(root) || document; const q = [...scope.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...scope.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter((x) => x && !/^Collapse$/.test(x)); }, ROOT);
     const saveBtn = () => page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add \d+ lines?|Add$|Post|Done)/ }).first();
     const names = [], picked = [];
     /* 17 Dec: FIN-116 (public/app/bank-preview-ui-asks.js taxKindBox): a money-out line carries no tax until the owner says what kind; the question reads 'Does this carry <VAT|GST>? Say what kind it is.' with a select (data-act=taxkind1, options = the pack's kinds) and 'Use this'. The pack's pick is answered from T.feeKind; the hand figures (input tax on the fee) assume the fee is taxed at the pack rate. */
@@ -411,18 +420,18 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const here = await cardNames(); names.push(here.join(' | '));
       const pick = here.find((n) => /fee|charge|cost/i.test(n)) || here.find((n) => /something else|other/i.test(n)) || here.find((n) => !/^(Moved between|Cash taken|Tax paid|A loan repayment|Back|Cancel)/i.test(n));
       if (!pick) break;
-      picked.push(pick); const card = page.locator('button:visible').filter({ hasText: pick }).first(); await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-after-' + pick);
+      picked.push(pick); const card = page.locator(ROOT + ' button:visible').filter({ hasText: pick }).first(); await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click().catch(() => {}); await settle(); await snap('c07-after-' + pick);
     }
     for (let extra = 0; extra < 3 && !(await saveBtn().count()); extra++) {
       const next = (await cardNames()).find((n) => !/^(Moved between|Cash taken|Tax paid|A loan repayment|Something else|Back|Cancel)/i.test(n));
-      if (next) { picked.push(next); await page.locator('button:visible').filter({ hasText: next }).first().click().catch(() => {}); await page.waitForTimeout(2000); } else break;
+      if (next) { picked.push(next); await page.locator(ROOT + ' button:visible').filter({ hasText: next }).first().click().catch(() => {}); await settle(); } else break;
     }
     for (let q2 = 0; q2 < 3 && !(await saveBtn().count()); q2++) {
-      const btns = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^=bank-row-] button, [data-testid=bank-list] button, [data-testid=bank-list] [role=button]')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 90));
+      const btns = await page.evaluate((root) => Array.from(document.querySelectorAll(root + ' button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 90), ROOT);
       findings.push('C07 round ' + q2 + ' buttons: ' + btns.slice(0, 24).join(' | '));
       const want = btns.find((t) => /bank fee|fee|charge|bank cost|expense|cost/i.test(t) && !/something else|speak|^back|cancel/i.test(t)) || btns.find((t) => /^(I paid|Money paid|A payment|I bought|A purchase)/i.test(t));
       if (!want) break;
-      picked.push(want); await page.locator('button:visible').filter({ hasText: want }).first().click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-q2-' + q2);
+      picked.push(want); await page.locator(ROOT + ' button:visible').filter({ hasText: want }).first().click().catch(() => {}); await settle(); await snap('c07-q2-' + q2);
     }
     await answerTaxKind();
     if (!(await saveBtn().count())) {

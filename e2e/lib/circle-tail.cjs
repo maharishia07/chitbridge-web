@@ -56,7 +56,7 @@ module.exports = async function circleTail(ctx) {
     await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); await menu('payables', 'Payables');
     await page.getByTestId('en-door-supplier_bill').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
     const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
-    if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Supplies/ }).first().click().catch(() => {}); }
+    if (tag === 'SELECT') { const opts = await party.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const hit = opts.find((o) => o[1].indexOf(T.sup) >= 0); findings.push('C18 supplier chosen BY NAME ' + T.sup + ': ' + (hit ? 'found option "' + hit[1] + '"' : 'NOT in the list (' + opts.map((o) => o[1]).join(' / ').slice(0, 160) + ')')); if (hit) await party.selectOption(hit[0]).catch(() => {}); } else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Supplies/ }).first().click().catch(() => {}); }
     await pickDocTax('C18'); await snap('c18-bill-form'); await page.getByTestId('doc-amount').fill(m2(T.bill)); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000);
     let said = await txt('[data-testid=doc-said]'); let b = await body();
