@@ -42,7 +42,7 @@ function boNewOnly(lines, earlier, fpOf) {
 }
 /** the kept files of this account that cross the period and were added before this one (this one found by name and period, else every crossing file counts) */
 function boEarlierFiles(files, accountId, current) {
-  const mine = (files || []).filter((file) => file.account_id === accountId && file.period_from <= current.to && file.period_to >= current.from);
+  const mine = (files || []).filter((file) => file.account_id === accountId && file.period_from <= current.to && file.period_to >= current.from); /* sum-ok: a window of days, no money */
   const self = mine.filter((file) => file.name === current.name && file.period_from === current.from && file.period_to === current.to)[0];
   return mine.filter((file) => file !== self && (!self || String(file.added_at) <= String(self.added_at)));
 }
