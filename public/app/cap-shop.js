@@ -415,10 +415,10 @@ function vaultRungBadge(row) {
 }
 /* One row: the name the USER gives it, and the value. The tag rides along invisibly when the name is one we know. */
 function vaultRowHTML(row, i, j, type) {
-  return type === 'identity' && row.tag === 'gstin' ? taxHomeHTML(row.name, row.value, 'vault-tax-home', 'ACC002-I03') : vaultRowBody(row, i, j, type);
+  return type === 'identity' && row.tag === 'gstin' ? taxHomeHTML(row.name, row.value, 'vault-tax-home', 'ACC002-I03') : vaultRowFieldsHTML(row, i, j, type);
 }
 /** an ordinary vault row: the name box, the value (a list for a coded tag), the trust badge, its buttons */
-function vaultRowBody(row, i, j, type) {
+function vaultRowFieldsHTML(row, i, j, type) {
   var tag = row.tag || '', hint = vaultRowHint(tag), enums = VAULT_ENUM[tag], valueHtml;
   if (enums) {
     /* ⚠️ Blank stays FIRST and selectable — these are defaults, not answers. An unrecognised stored value is kept
