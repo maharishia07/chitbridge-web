@@ -74,12 +74,15 @@
     });
     return actions[0] || null;
   }
-  /** 1b: move the focus unless the page already put it on a field or an action (not the X) of this sheet */
+  /** the page already put the focus where it wants it: on a field, or (for a question with no field) on its own primary button; the X never counts */
+  function pageChoseFocus(dialog, active) {
+    if (!active || !dialog.contains(active) || active === dialog) return false;
+    if (active.matches(FIELD)) return true;
+    return active.matches(ACTION) && !isCloser(active) && !firstFieldOf(dialog);
+  }
+  /** 1b: move the focus unless the page already chose it */
   function placeFocus(dialog) {
-    var active = document.activeElement;
-    var onField = active && dialog.contains(active) && active.matches(FIELD);
-    var onChosenAction = active && dialog.contains(active) && active !== dialog && active.matches(ACTION) && !isCloser(active) && !firstFieldOf(dialog); /* a question with no field: the page's own primary button keeps the focus */
-    if (onField || onChosenAction) return;
+    if (pageChoseFocus(dialog, document.activeElement)) return;
     var target = firstTarget(dialog);
     if (target) target.focus();
   }
