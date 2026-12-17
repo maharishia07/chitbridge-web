@@ -3,16 +3,16 @@
 /**
  * e2e/unsaved-inventory-guard.test.cjs - the RATCHET of the unsaved-leave measure (Athi 2026-08-20 "ask before you lose what you typed"; 17 Dec 2026 "how many such areas, how many closed").
  *
- * OWNS      two things: (1) the scanner tools/unsaved-inventory.cjs is proven on made-up files first, FALSE POSITIVES before anything else (a search box, a hidden field, a read-only
+ * OWNS      two things: (1) the scanner e2e/lib/unsaved-inventory.cjs is proven on made-up files first, FALSE POSITIVES before anything else (a search box, a hidden field, a read-only
  *           screen, a form that already asks must not be flagged; a form with a Save and no helper must be);
  *           (2) the product is scanned and compared with e2e/fixtures/unsaved-baseline.json: a NEW form unit that no helper guards fails ("a new form screen without the helper"),
  *           a unit that was guarded on an exit and no longer is fails, and the guarded count per exit may not fall.
  * CALLED BY .github/workflows/ci.yml (offline guards); by hand: node e2e/unsaved-inventory-guard.test.cjs
  * FIX       a new form: register it (CBUnsaved.form({dirty, save}) or open it as a dialog.sheet on a page that loads sheet-dialog.js). After you CLOSED screens:
- *           node tools/unsaved-inventory.cjs --baseline   (the baseline moves up, never down).
+ *           node e2e/lib/unsaved-inventory.cjs --baseline   (the baseline moves up, never down).
  */
 const fs = require('fs'), path = require('path');
-const inv = require('../tools/unsaved-inventory.cjs');
+const inv = require('./lib/unsaved-inventory.cjs');
 let pass = 0, fail = 0;
 const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ok  ' + name); } else { fail++; console.error('  FAIL ' + name + (more ? '\n       ' + more : '')); } };
 
@@ -46,7 +46,7 @@ const known = new Set([...base.guarded_ids, ...base.unguarded_ids]);
 const fresh = now.units.filter((u) => !known.has(u.id));
 const newUnguarded = fresh.filter((u) => !u.guarded);
 ok('no NEW form screen without the helper (' + fresh.length + ' new, ' + newUnguarded.length + ' unguarded)', newUnguarded.length === 0,
-  newUnguarded.slice(0, 12).map((u) => u.id + ' (' + u.kind + ')').join('\n       ') + '\n       Register it with CBUnsaved.form({dirty, save}) or open it as a dialog.sheet; see tools/unsaved-inventory.cjs header. If it is NOT a form (a false positive), say so in the PR and run: node tools/unsaved-inventory.cjs --baseline');
+  newUnguarded.slice(0, 12).map((u) => u.id + ' (' + u.kind + ')').join('\n       ') + '\n       Register it with CBUnsaved.form({dirty, save}) or open it as a dialog.sheet; see e2e/lib/unsaved-inventory.cjs header. If it is NOT a form (a false positive), say so in the PR and run: node e2e/lib/unsaved-inventory.cjs --baseline');
 const exitsOf = (units) => { const o = {}; units.forEach((u) => Object.keys(u.exits).forEach((e) => { o[u.id + '|' + e] = u.exits[e]; })); return o; };
 const nowE = exitsOf(now.units);
 const lost = base.yes_exits.filter((k) => nowE[k] !== undefined && nowE[k] !== 'yes');
@@ -57,7 +57,7 @@ for (const set of ['circle', 'whole']) {
   ok(set + ': units guarded on every exit ' + n.all_exits_guarded + ' >= baseline ' + b.all_exits_guarded, n.all_exits_guarded >= b.all_exits_guarded);
 }
 const stale = base.unguarded_ids.filter((id) => { const u = now.units.find((x) => x.id === id); return u && u.guarded; });
-ok('the baseline lists no unit that is guarded now (tighten it: node tools/unsaved-inventory.cjs --baseline)', stale.length === 0, stale.slice(0, 10).join('\n       '));
+ok('the baseline lists no unit that is guarded now (tighten it: node e2e/lib/unsaved-inventory.cjs --baseline)', stale.length === 0, stale.slice(0, 10).join('\n       '));
 
 console.log('\nunsaved-inventory-guard: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
