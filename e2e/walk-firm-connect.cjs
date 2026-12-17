@@ -20,7 +20,7 @@ const ASK = (id, name, bridge, country, iAm) => ({ edge_id: id, kind: 'firm', i_
 
 W.run('firm-connect', async (w) => {
   const { page, ctx, base } = w;
-  const S = { writes: [], staff: false, refuse: null, costs503: false, get asks() { return this.to_me.length; }, invite: { sent: false, delivered: false, message: 'That address could not be reached.' },
+  const S = { writes: [], staff: false, refuse: null, costs503: false, get asks() { return this.to_me.length; }, invites: [{ invite_id: '9b2f3c1e-0000-4000-8000-00000000a001', hint: 'j***@firm.example', sent_at: '2026-12-15T10:00:00.000Z' }], invite: { sent: false, delivered: false, message: 'That address could not be reached.' },
     to_me: [ASK('e1', 'Acme Books Pty Ltd', 'CB0ACME001', 'AU', 'shop'), ASK('e2', 'Birch Audit', 'CB0BIRCH02', null, 'shop')], by_me: [ASK('e3', 'Cedar Partners', 'CB0CEDAR03', 'AU', 'shop')],
     given: [{ grant_id: GRANT, grantor_entity: MEMBER, grantee_entity: FIRM, grantee_name: 'Acme Books Pty Ltd', preset: 'adviser', posting: 'owner_approves', can_see_costs: false, purpose: 'Year-end books', granted_at: DAY(-5), expires_at: DAY(200), state: 'live' }] };
   const J = (r, status, body) => C.json(r, status, body);
@@ -37,7 +37,8 @@ W.run('firm-connect', async (w) => {
     if (p === '/api/network/asks') return S.staff ? problem(r, 403, 'OWNER_ONLY', 'Only the owner sends and answers requests.') : J(r, 200, { to_me: S.to_me, by_me: S.by_me });
     if (p === '/api/network/connections' && m === 'POST') return S.refuse ? problem(r, S.refuse.status, S.refuse.code, S.refuse.message) : J(r, 200, { id: 'e9', state: 'requested' });
     if (/\/api\/network\/connections\/[^/]+\/(approve|decline)$/.test(p)) { const id = p.split('/')[4]; S.to_me = S.to_me.filter((a) => a.edge_id !== id); S.by_me = S.by_me.filter((a) => a.edge_id !== id); return J(r, 200, { id, ok: true }); }
-    if (p === '/api/network/firm-invites') return J(r, 200, S.invite);
+    if (/\/api\/network\/firm-invites\/[^/]+\/cancel$/.test(p)) { const id = p.split('/')[4]; S.invites = S.invites.filter((a) => a.invite_id !== id); return J(r, 200, { cancelled: true, message: 'Taken off your list.' }); }
+    if (p === '/api/network/firm-invites') return J(r, 200, m === 'GET' ? { invites: S.invites } : S.invite);
     if (p === '/api/entities/search') return J(r, 200, { results: [{ bridge_id: 'CB0ACME001', display_name: 'Acme Books Pty Ltd', user_id: 'acme', kind: 'business' }], count: 1, answers: [] });
     if (p === '/api/books-grants/consent') return J(r, 200, { headline: 'Let your firm see your costs and margins', can_read: ['your trial balance'], cannot: ['change anything'], costs: 'It will see your costs and margins.', rights: 'You can hide them again any time.', posting_choices: [{ value: 'owner_approves', words: 'You approve each post' }, { value: 'adviser_posts', words: 'Your accountant posts for you' }] });
     if (p === '/api/books-grants/log') return J(r, 200, { looks: [], visits: [{ grant_id: GRANT, grantee_entity: FIRM, actor_identity_id: 'p1', actor_name: 'Priya Nair', actor_entity_name: 'Acme Books Pty Ltd', preset: 'adviser', from: DAY(-1), to: DAY(-1), pages: 3, refused: 1, pages_list: [{ route_pattern: 'GET /trial-balance', count: 2 }, { route_pattern: 'GET /pl', count: 1 }] }] });
@@ -123,6 +124,14 @@ W.run('firm-connect', async (w) => {
     const said = await txt(T('ba-iout'));
     await page.click(T('ba-icancel'));
     return { ok: wrote(/firm-invites .*firm@example.com/).length === 1 && /Not sent/.test(said) && /could not be reached/.test(said), saw: said };
+  });
+  await w.step('F8b', 'a sent e-mail invitation is listed as Waiting for their answer with its masked address, and Cancel invitation says the address stays counted, then sends the one cancel', async () => {
+    await open('#asks'); await page.waitForSelector(T('ba-invite-row'), { timeout: 15000 });
+    const list = await txt(T('ba-list'));
+    await pickRow('ba-invite-row', 'ba-cancel-invite');
+    const said = await confirmYes();
+    await page.waitForTimeout(400);
+    return { ok: /Waiting for their answer/i.test(list) && /j\*\*\*@firm\.example/.test(list) && /cannot be invited again this week/i.test(said) && wrote(/POST \/api\/network\/firm-invites\/[^/]+\/cancel/).length === 1 && !(await has(T('ba-invite-row'))), saw: list + ' | ' + said };
   });
   await w.step('F9', 'a staff seat sees the owner\'s card greyed with the server\'s sentence, no second read', async () => {
     S.staff = true; await open('#asks'); await page.waitForSelector(T('ba-why'), { timeout: 15000 });
