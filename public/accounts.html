@@ -44,7 +44,6 @@
   <main class="main scroll">
     <div id="shell" data-testid="acc-shell"></div>   <!-- THE ONE HEADER (CBFrame → CBShell, SHELL-ONE): mark · CB Accounts · chip · ⌂ Home · bell · avatar -->
     <div class="titlebar">
-      <button data-cbsid="BKS001-B01" type="button" class="act quiet acc-phone-menu" id="phoneMenu" data-testid="acc-phone-menu" aria-expanded="false" aria-controls="side">Menu</button>   <!-- walk P2 row 22: on a phone the rail is icons only, this button opens it WITH its words (hidden from 761 px) -->
       <div class="titles">
         <h1 id="title">Accounts</h1>
         <div class="summary" id="summary"></div>
@@ -324,9 +323,13 @@ $('nav').addEventListener('click', (event) => {
   if (navButton && navButton.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
   if (navButton) show(navButton.dataset.view);
 });
-$('phoneMenu').addEventListener('click', () => { const on = document.body.classList.toggle('nav-words'); $('phoneMenu').setAttribute('aria-expanded', String(on)); }); /* row 22: Menu opens the rail with its words, a tap on a menu item or outside shuts it */
-document.addEventListener('click', (e) => { if (document.body.classList.contains('nav-words') && !e.target.closest('#phoneMenu') && (e.target.closest('#nav .nav-btn') || !e.target.closest('#side'))) { document.body.classList.remove('nav-words'); $('phoneMenu').setAttribute('aria-expanded', 'false'); } });
+/* walk P2 row 22: on a phone the one toggle is the Menu button (its word under its icon); it opens the rail with every name, a tap on a menu item or outside shuts it */
+const phoneMq = window.matchMedia('(max-width:760px)');
+function menuWord() { $('toggleNav').querySelector('.label').textContent = tx(phoneMq.matches ? 'Menu' : 'Collapse'); }
+if (phoneMq.addEventListener) phoneMq.addEventListener('change', menuWord);
+document.addEventListener('click', (e) => { if (document.body.classList.contains('nav-words') && !e.target.closest('#toggleNav') && (e.target.closest('#nav .nav-btn') || !e.target.closest('#side'))) { document.body.classList.remove('nav-words'); $('toggleNav').setAttribute('aria-expanded', 'false'); } });
 $('toggleNav').addEventListener('click', () => {
+  if (phoneMq.matches) { const on = document.body.classList.toggle('nav-words'); $('toggleNav').setAttribute('aria-expanded', String(on)); return; }
   if (document.body.classList.contains('lg-on') && window.matchMedia('(min-width:761px)').matches) return lgNamesToggle(); /* ACC-511: on Ledgers the toggle opens the folded menu with its words */
   const open = $('side').classList.toggle('collapsed') === false;
   $('toggleNav').setAttribute('aria-expanded', String(open));
@@ -350,7 +353,7 @@ function railFit() {
   t.setAttribute('aria-label', open ? 'Collapse sidebar' : 'Expand sidebar');
 }
 if (railMq.addEventListener) railMq.addEventListener('change', railFit);
-railFit();
+railFit(); menuWord();
 /* the frame: mounted once per session change (the shell mounts the bell and the avatar itself); signed out, the avatar's door scrolls to the sign-in card */
 function whoPaint() {
   const sessionToken = SESS ? SESS.token : null;

@@ -30,13 +30,13 @@ ok('11/25: Back closes an open, untouched popup (vm run of sheet-dialog.js)');
 assert.ok(/reason\.length < 3[\s\S]{0,300}box\.focus\(\)/.test(read('books-held-ok.js')), 'a short reason is refused in the page and the focus goes back to the text box');
 ok('25: Return with a short reason says why and focuses the box');
 
-/* row 22 · a phone has a Menu button with a word, and the rail opens with its names */
-assert.ok(/id="phoneMenu"[^>]*>Menu</.test(page), 'accounts.html has the Menu button');
-assert.ok(/nav-words/.test(page), 'the button toggles body.nav-words');
+/* row 22 · a phone has a Menu button with a word (the one toggle), and the rail opens with its names */
+assert.ok(/tx\(phoneMq\.matches \? 'Menu' : 'Collapse'\)/.test(page), 'the toggle says Menu on a phone');
+assert.ok(/if \(phoneMq\.matches\) \{ const on = document\.body\.classList\.toggle\('nav-words'\)/.test(page), 'on a phone the toggle opens the rail with its words');
 {
   const css = read('accounts-page.css');
   assert.ok(/body\.nav-words \.side\{[^}]*position:fixed/.test(css) && /body\.nav-words \.side \.label\{display:inline\}/.test(css), 'nav-words shows the names');
-  assert.ok(/@media \(min-width:761px\)\{\.acc-phone-menu\{display:none\}/.test(css), 'the button is for phones only');
+  assert.ok(/\.side \.label\{display:none\}#toggleNav\{display:flex/.test(css), 'the toggle stays visible on the phone rail');
 }
 ok('22: phone Menu button opens the rail with its words');
 

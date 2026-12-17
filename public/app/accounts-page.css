@@ -369,13 +369,13 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
 /* the sidebar is an icon rail below 760px, as designed; a table becomes one card per row below 620px (SYSTEM rule 8) */
 @media (max-width:760px){
   .side{width:64px}
-  .side .label,#toggleNav{display:none}
+  .side .label{display:none}#toggleNav{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:auto;min-height:44px}#toggleNav .label{display:block;font-size:11px}
   .nav-grp{display:none}.nav-sec:has(>.nav-grp)::before{content:"";display:block;height:1px;margin:8px 10px;background:var(--line-3)}.nav-gchev{display:none}.nav-sec.shut .nav-btn{display:flex}
   .brand{padding:0 15px}
   .titlebar,.content{padding-left:16px;padding-right:16px}
   .nav-btn .n{position:absolute;margin:0;transform:translate(12px,-12px);padding:0 5px}
   .nav-btn{position:relative}
-}/* walk P2 row 22: the Menu button (words) opens the rail with every name */@media (max-width:760px){.acc-phone-menu{display:inline-flex;align-items:center;min-height:40px;margin:0 0 6px;flex:none}body.nav-words .side{position:fixed;inset:0 auto 0 0;width:min(280px,85vw);z-index:60;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}body.nav-words .side .label{display:inline}body.nav-words .nav-grp{display:block}body.nav-words .nav-sec:has(>.nav-grp)::before{display:none}body.nav-words .nav-gchev{display:inline-block}body.nav-words .brand{padding:0 20px}}@media (min-width:761px){.acc-phone-menu{display:none}}
+}/* walk P2 row 22: the Menu button (words) opens the rail with every name */@media (max-width:760px){body.nav-words .side{position:fixed;inset:0 auto 0 0;width:min(280px,85vw);z-index:60;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}body.nav-words .side .label{display:inline}body.nav-words .nav-grp{display:block}body.nav-words .nav-sec:has(>.nav-grp)::before{display:none}body.nav-words .nav-gchev{display:inline-block}body.nav-words .brand{padding:0 20px}}
 @media (max-width:620px){
   .titlebar{padding-top:14px;gap:12px}
   h1{font-size:24px}
