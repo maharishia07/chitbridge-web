@@ -24,7 +24,7 @@
   "public/app/cap-books-cheques.js": 2,
   "public/app/cap-books-tree.js": 2,
   "public/app/cap-books-waiting-cells.js": 1,
-  "public/app/cap-books.js": 19,
+  "public/app/cap-books.js": 20,
   "public/app/cap-catalogue.js": 2,
   "public/app/cap-chit2.js": 5,
   "public/app/cap-country.js": 1,
@@ -194,7 +194,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 399,
+ "total": 400,
  "total_notmoney": 294,
  "total_helper": 17,
  "total_copy": 254
