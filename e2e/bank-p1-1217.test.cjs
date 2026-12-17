@@ -133,4 +133,28 @@ fs.readdirSync(pub('app')).filter((name) => /^(bank-|cap-bank)/.test(name) && /\
 });
 assert.deepStrictEqual(bad, [], 'a bare lowercase <i>word</i> on the Bank page reads as an icon name: use a labelled pill');
 ok('the Bank page draws no bare <i>word</i> label (the tab pill is labelled)');
-console.log(ran + ' passed');
+
+/* 5 - Undo line, then add it again: an entry the books reversed is never "added"; the line goes again under its derived reference (api: one entry per reference, ever) */
+{
+  const POST = require(pub('app/cap-bank-post.js'));
+  const REF = 'bank:0123456789abcdef01234567-5';
+  assert.strictEqual(POST.derivedRef(REF), 'bank:0123456789abcdef01234567-1005');
+  assert.strictEqual(POST.derivedRef('bank:0123456789abcdef01234567-1005'), 'bank:0123456789abcdef01234567-2005');
+  assert.strictEqual(POST.derivedRef('manual:bank:somefilehash:7'), null);
+  const sent = [];
+  const apiOf = (answers) => async (name, opts) => { sent.push(opts.body.client_ref); return answers.shift(); };
+  const item = { ref: REF, event: { type: 'expense', class: '6350', date: '2026-11-04', amount: 50, narration: 'CITY FUEL', paid_from: 'bank' }, line: { debit_minor: 5500, credit_minor: 0, date: '2026-11-04' }, tax: { tax_minor: 500, direction: 'input', credit: true } };
+  const reply = async (answers) => POST.adapter({ api: apiOf(answers), who: { role: 'owner' }, modeOf: (b) => b })(item);
+  return (async () => {
+    let said = await reply([{ ok: true, duplicate: true, reversed: true, entry_no: 'MJ/7', reversal_entry_no: 'MJ/8' }, { ok: true, entry_no: 'MJ/9', posting_date: '2026-11-04' }]);
+    assert.deepStrictEqual(sent, [REF, 'bank:0123456789abcdef01234567-1005'], 'the second send carries the derived reference');
+    assert.ok(said.ok && !said.duplicate && said.entry_no === 'MJ/9', 'a fresh entry is posted, not the reversed one answered back as added');
+    sent.length = 0;
+    said = await reply(Array(10).fill({ ok: true, duplicate: true, reversed: true, entry_no: 'MJ/7' }));
+    assert.strictEqual(said.ok, false, 'a line that keeps answering reversed is never said to be added');
+    const text = fs.readFileSync(pub('app/cap-bank-post.js'), 'utf8');
+    assert.ok(/reversed === true \? await postEntry/.test(text), 'the one-call batch sends a reversed row again too');
+    ok('Undo line then re-add: a reversed duplicate is posted again under the derived reference (-5 then -1005); never "added" while nothing posted');
+    console.log(ran + ' passed');
+  })();
+}
