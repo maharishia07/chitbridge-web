@@ -154,6 +154,8 @@ ok('the Bank page draws no bare <i>word</i> label (the tab pill is labelled)');
     said = await reply([{ ok: true, duplicate: true, reversed: true, entry_no: 'MJ/7', reversal_entry_no: 'MJ/8' }]);
     assert.strictEqual(said.ok, false, 'a reply that still says reversed is never said to be added');
     assert.ok(/Day book/.test(said.why), 'and says what to do in words');
+    said = await reply([{ ok: true, duplicate: true, entry_no: 'MJ/7', note: 'Entry MJ/7 was posted under this reference and has since been reversed (MJ/8). The reference cannot post again.' }]);
+    assert.strictEqual(said.ok, false, 'POST /events passes the note only: that reads as reversed too');
     ok('Undo line then re-add: one reference, the fresh entry is added; a reversed reply is never "added"');
     console.log(ran + ' passed');
   })();

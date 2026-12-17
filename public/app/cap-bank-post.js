@@ -364,7 +364,7 @@
   }
   /** the entry POST /events made, as the preview keeps it (a repeat says duplicate) */
   function entryOf(reply) {
-    var one = reply || {}; if (one.reversed === true) return { ok: false, why: 'This line was added and then undone, and it cannot be added again yet. Record it in the Day book.' }; /* never "added" for an entry the books reversed (the api posts a fresh one once b947 has run) */
+    var one = reply || {}; if (one.reversed === true || (one.duplicate && /since been reversed/.test(String(one.note || '')))) return { ok: false, why: 'This line was added and then undone, and it cannot be added again yet. Record it in the Day book.' }; /* never "added" for an entry the books reversed (the api posts a fresh one once b947 has run) */
     return { ok: true, duplicate: !!one.duplicate, entry_no: one.entry_no || one.no || null, posting_date: one.posting_date || null };
   }
   /** the line's question when POST /events asked "which bill?" (nothing posted); any other failure is thrown again unchanged */
