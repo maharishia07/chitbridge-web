@@ -20,6 +20,9 @@ const DAY = (n) => new Date(W.nowMs() + n * 86400000).toISOString();
 const NAMES = { [A]: ['Store Alpha', '123'], [B]: ['Store Beta', '456'] };
 const grant = (id, n) => ({ grant_id: 'c0000000-0000-4000-8000-00000000000' + n, grantor_entity: id, grantor_name: NAMES[id][0], grantor_country: 'AU', grantor_tax_tail: NAMES[id][1], grantee_entity: OWN, preset: 'adviser', state: 'live', expires_at: DAY(200) });
 
+/** two css colours far enough apart to be told apart at a glance (sum of the channel gaps) */
+const far = (one, two) => one.match(/\d+/g).slice(0, 3).reduce((gap, v, at) => gap + Math.abs(Number(v) - Number(two.match(/\d+/g)[at])), 0) > 60;
+
 W.run('client-badge', async (w) => {
   const { page, ctx, base } = w;
   const S = { calls: [] };
@@ -60,7 +63,7 @@ W.run('client-badge', async (w) => {
     await page.goto(base + '/network.html'); await page.waitForSelector(T('nw-books-' + B), { timeout: 20000 });
     await page.click(T('nw-books-' + B)); await page.waitForFunction((n) => { const el = document.querySelector('[data-testid="shell-working"] b'); return el && el.textContent === n; }, 'Store Beta', { timeout: 20000 });
     b = await header();
-    return { ok: b.name === 'Store Beta' && /456$/.test(b.tax) && b.client === B && b.badges === 1 && b.colour !== a.colour && (await page.locator('[data-client="' + A + '"]').count()) === 0 && !/123/.test(b.tax), saw: JSON.stringify(b) };
+    return { ok: b.name === 'Store Beta' && /456$/.test(b.tax) && b.client === B && b.badges === 1 && far(a.colour, b.colour) && (await page.locator('[data-client="' + A + '"]').count()) === 0 && !/123/.test(b.tax), saw: JSON.stringify(b) };
   });
   await w.step('B3b', 'the same switch on the books screen itself (Prepare opens accounts.html for Beta): the header there is Beta too, no Alpha badge', async () => {
     await page.goto(base + '/accounts.html?acting=' + B + '&role=adviser#/daybook'); await page.waitForSelector(T('shell-working-badge'), { timeout: 20000 });
@@ -74,7 +77,7 @@ W.run('client-badge', async (w) => {
   await w.step('B5', 'the same client has the same colour on a fresh load (stable), and Alpha still differs from Beta', async () => {
     await page.goto(base + '/accounts.html?acting=' + A + '&role=adviser#/daybook'); await page.waitForSelector(T('shell-working-badge'), { timeout: 20000 });
     const again = await header();
-    return { ok: again.colour === a.colour && again.colour !== b.colour, saw: again.colour + ' vs ' + b.colour };
+    return { ok: again.colour === a.colour && again.colour !== b.colour, saw: again.colour + ' vs ' + b.colour + ' (Alpha, again, vs Beta)' };
   });
   await w.step('B6', 'at 390 px the header with the badge and the number still ends inside the screen', async () => {
     await page.setViewportSize(NARROW); await page.waitForTimeout(400);

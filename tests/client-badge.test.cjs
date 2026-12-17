@@ -25,7 +25,9 @@ const lum = (hsl) => { const [r, g, b] = rgbOf(hsl).map((v) => (v <= 0.03928 ? v
 const contrast = (one, two) => { const x = lum(one), y = lum(two); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 t('the same client always gets the same badge', () => assert.deepStrictEqual(badge.badgeOf(A), badge.badgeOf({ id: A.id, name: A.name })));
+const hueOf = (colour) => Number(colour.match(/\d+/)[0]);
 t('two clients get different colours and their own initial', () => { assert.notStrictEqual(badge.badgeOf(A).color, badge.badgeOf(B).color); assert.strictEqual(badge.badgeOf(B).initial, 'B'); });
+t('ids that differ in one character are far apart on the colour wheel (at least 20 degrees), for twenty neighbours', () => { const ids = Array.from({ length: 20 }, (_, n) => 'a0000000-0000-4000-8000-0000000000' + String(10 + n)); let close = 0; ids.forEach((id, n) => { if (n && Math.min(Math.abs(hueOf(badge.badgeOf({ id: id }).color) - hueOf(badge.badgeOf({ id: ids[n - 1] }).color)), 360 - Math.abs(hueOf(badge.badgeOf({ id: id }).color) - hueOf(badge.badgeOf({ id: ids[n - 1] }).color))) < 20) close++; }); assert.ok(close <= 2, close + ' of 19 neighbours are within 20 degrees'); });
 t('every hue reads dark ink on its colour at 4.5:1 or better', () => { for (let hue = 0; hue < 360; hue++) assert.ok(contrast('hsl(' + hue + ',70%,86%)', 'hsl(' + hue + ',60%,16%)') >= 4.5, 'hue ' + hue); const b = badge.badgeOf(A); assert.ok(contrast(b.color, b.ink) >= 4.5); });
 t('the tax number is its last three only, with the country word', () => {
   badge.remember(A.id, { grantor_tax_tail: '123', grantor_country: 'au' });
