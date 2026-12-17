@@ -29,7 +29,7 @@ function bankUndo(line) {
       bankExplain();
       bankPaint();
     } catch (failure) {
-      peBad('bk_out', failure, tx('Could not read the bank ledger'));
+      peBad('bk_out', failure, tx('Could not read the books again after the undo'));
     }
   });
 }
