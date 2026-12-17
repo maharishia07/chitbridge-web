@@ -162,7 +162,7 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
   const at = (needle) => app.indexOf(needle);
   say(at('accounts-shell-unsaved.js') > 0 && at('cb-words.js') > 0 && at('/app/sheet-dialog.js') > at('/app/ui-field.js') && at('/app/modal-leave.js') > at('accounts-shell-unsaved.js') && at('/app/modal-leave.js') > at('cb-words.js'), 'app.html loads cb-words.js, accounts-shell-unsaved.js, sheet-dialog.js (after ui-field.js) and modal-leave.js in that order');
   say(/function navTo\(k\) \{\s*(?:\/\*[\s\S]*?\*\/\s*)?if \(window\.CBUnsaved && CBUnsaved\.isDirty\(\)\) return CBUnsaved\.leave\(/.test(app), 'app.html navTo asks CBUnsaved.leave first');
-  say(/id="modalhost"/.test(app) && /class="mover" onclick="modalBackdrop\(\)"/.test(app) && /class="modal\$\{wide/.test(app) && /class="mx" onclick="closeModal\(\)"/.test(fs.readFileSync(path.join(PUB, 'app', 'ui.js'), 'utf8')), 'app.html modal() draws #modalhost > .mover > .modal and ui.js its .mx X: the markup modal-leave.js reads');
+  say(/id="modalhost"/.test(app) && /class="mover" onclick="modalBackdrop\(\)"/.test(app) && /class="modal\$\{wide/.test(app) && /class="mx" onclick="closeModal\(\)"/.test(app), 'app.html modal() draws #modalhost > .mover > .modal with its .mx X: the markup modal-leave.js reads');
 
   await browser.close(); srv.close();
   console.log('\nwalk-leave-shell: ' + pass + ' passed, ' + fail + ' failed');
