@@ -22,8 +22,15 @@ function bankUndo(line) {
   if (!entries.length) return bankUndoMark(line, tx('Accept taken back. Your notes stay.'));
   if (entries.length > 1 || typeof enReverse !== 'function') return void toast(tx('This line is in your books as more than one entry. Reverse each in the Day book.'));
   enReverse(entries[0].entry_id, entries[0].entry_no, false, async (reply) => {
-    await bankRun();
+    /* the accept is taken back FIRST (the notes stay: they live with the marks), then only the ledger is read again so the line sees its entry reversed; the notes and rules are not reloaded */
     bankUndoMark(line, txf('Undone: {no} reversed by {rev}. Your notes stay.', { no: entries[0].entry_no, rev: (reply && (reply.entry_no || reply.no)) || '' }));
+    try {
+      BANK_PAGE.ledger = await bankLedger();
+      bankExplain();
+      bankPaint();
+    } catch (failure) {
+      bkQuiet('bank-undo-reread', failure);
+    }
   });
 }
 /** the accept taken back on this device (the mark), the lines painted again, and what was done said */

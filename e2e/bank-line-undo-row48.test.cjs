@@ -28,7 +28,7 @@ const sandbox = {
   BANK_PAGE, console, tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]), bkSymbol: () => '', bkCur: () => 'AUD',
   toast: (text) => log.toasts.push(text),
   bkbStep: (action) => { log.marks.push(action); return true; }, bankExplain: () => undefined, bankPaint: () => undefined,
-  bankRun: async () => { log.reread++; },
+  bankLedger: async () => { log.reread++; return []; }, bkQuiet: () => undefined,
   enReverse: (id, no, fromSheet, done) => { log.asked.push([id, no]); answer = async () => { /* the api's reversal: a mirror entry, the original marked reversed */ const original = shop.entries.find((row) => row.entry_id === id); original.reversed_by = 'MJ/2026-27/000002'; shop.entries.push({ entry_id: 'u-2', ref: 'MJ/2026-27/000002', dr_minor: 0, cr_minor: 500000, reverses_entry_id: id }); await done({ entry_no: 'MJ/2026-27/000002' }, 'Added by mistake'); }; }
 };
 const out = vm.runInNewContext(src, sandbox);
