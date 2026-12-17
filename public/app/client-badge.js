@@ -5,6 +5,7 @@
    FLOW      books-acting (enter, the grants list) remembers the client's tail and country ──▶ showWorking asks part(store) for the open client ──▶ the shell paints before/after the name; nothing else draws a client badge
    CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
    RISK      security (a person must always see whose book they are in)
+   NEEDS     helpers.js `esc` (loaded on every page that loads this file)
    CALLED BY books-acting.js (showWorking, enterSeat, clientStores); loaded by accounts.html, network.html and index.html before books-acting.js
    The server sends only the last three characters of the number (GET /api/books-grants, grantor_tax_tail); the whole number never reaches the page. */
 (function (root) {
@@ -34,15 +35,12 @@
     var fact = known[String(id)];
     return fact && fact.tail ? (TAX_WORD[fact.country] || 'Tax no.') + ' ••• ' + fact.tail : '';
   }
-  function escaped(text) {
-    return String(text).replace(/[&<>"]/g, function (char) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]; });
-  }
   /** what the shell paints for the open client (a store { id, name }): { before (badge), after (masked number), said (for the label) } */
   function part(store) {
     var badge = badgeOf(store), tax = maskedTax(store.id);
     return {
-      before: '<i class="cbsh-wbadge" data-testid="shell-working-badge" data-client="' + escaped(badge.id) + '" aria-hidden="true" style="background:' + escaped(badge.color) + ';color:' + escaped(badge.ink) + ';border:' + (badge.pattern.indexOf('thick') > 0 ? 4 : 2) + 'px ' + badge.pattern.split(' ')[0] + ' ' + escaped(badge.edge) + '">' + escaped(badge.initial) + '</i>',
-      after: tax ? '<small class="cbsh-wtax" data-testid="shell-working-tax">' + escaped(tax) + '</small>' : '',
+      before: '<i class="cbsh-wbadge" data-testid="shell-working-badge" data-client="' + esc(badge.id) + '" aria-hidden="true" style="background:' + esc(badge.color) + ';color:' + esc(badge.ink) + ';border:' + (badge.pattern.indexOf('thick') > 0 ? 4 : 2) + 'px ' + badge.pattern.split(' ')[0] + ' ' + esc(badge.edge) + '">' + esc(badge.initial) + '</i>',
+      after: tax ? '<small class="cbsh-wtax" data-testid="shell-working-tax">' + esc(tax) + '</small>' : '',
       said: tax ? ', ' + tax : ''
     };
   }

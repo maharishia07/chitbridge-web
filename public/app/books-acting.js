@@ -383,7 +383,7 @@
    *  W4-14: a test shop never shows to a firm (the server's grantor_is_test; the client open now stays, so the list never loses where you are); each name carries its country beside it; one order (by name) */
   function clientStores(stores, held, openId) {
     return stores.filter(function (s) { var g = held[String(s.entity_id)]; return g && (g.grantor_is_test !== 'true' || String(s.entity_id) === String(openId)); }).map(function (s) {
-      var g = held[String(s.entity_id)]; if (root.CBClientBadge) root.CBClientBadge.remember(s.entity_id, g);
+      var g = held[String(s.entity_id)]; if (typeof CBClientBadge !== 'undefined') CBClientBadge.remember(s.entity_id, g);
       return { id: s.entity_id, name: g.grantor_name || s.name, country: g.grantor_country || '', role: roleOf(held, s.entity_id) };
     }).sort(function (x, y) { return String(x.name).localeCompare(String(y.name)); });
   }
