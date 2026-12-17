@@ -59,10 +59,10 @@ const BKB_GROUPS = [
 ];
 /** the group a row's state belongs to; a state nobody listed lands in "Missing in your books", where a person looks at it */
 const bkbGroupOf = (status) => (BKB_GROUPS.filter((item) => item.states.indexOf(status) >= 0)[0] || BKB_GROUPS[0]).key;
-/* ── ON THIS DEVICE: the marks (accept · note · file) of a bank account, and the rules learned — keyed by the shop, never uploaded ── */
+/* ── ON THIS DEVICE: the marks (accept · note · file) of a bank account, and the rules learned — keyed by the book worked in, never uploaded ── */
 const bkbShop = () => {
   try {
-    return (typeof SESSION !== 'undefined' && SESSION && SESSION.entityId) || 'shop';
+    return (typeof CBBooksActing !== 'undefined' && CBBooksActing.isFirm() && 'for-' + CBBooksActing.current().store.id) || (typeof SESSION !== 'undefined' && SESSION && SESSION.entityId) || 'shop'; /* a firm seat's session id is the adviser's own for every client: the book worked in is the acting store (the one helper, books-acting.js) */
   } catch (failure) {
     if (typeof cbQuiet === 'function') cbQuiet('bank: the shop id was not readable', failure);
     return 'shop';

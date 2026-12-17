@@ -343,7 +343,7 @@
       var hint = hintHtml(item, open, result);
       if (hint) return hint;
       if (!open && !result) return '';
-      var flowed = open && item.needs !== 'which_liability' ? ctx.flowHtml(item, result) : ''; /* W-116: the open line asks one question at a time; the old boxes and notes are the flow's steps now */
+      var flowed = open && item.needs !== 'which_liability' ? ctx.flowHtml(item, result) || (ctx.ruleFitHtml ? ctx.ruleFitHtml(item, result) : '') : ''; /* W-116: the open line asks one question at a time; the old boxes and notes are the flow's steps now. A rule that only part fits ends in Use it anyway · Change · Back on the sheet row too, never a lone Close (bank-show finding 3) */
       if (flowed) return '<div class="bd-sub">' + flowed + '</div>';
       return '<div class="bd-sub">' + (open ? openBoxes(item) : '') + lineNote(item, result) + '</div>';
     }
