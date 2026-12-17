@@ -49,3 +49,6 @@
 .bka-acts{padding-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:auto}
 .bka-ok,.bka-warn{margin:0;display:flex;gap:8px}.bka-ok span{color:var(--green,#1E8E4E);font-weight:700}.bka-warn{padding:6px 10px;border-radius:8px;background:var(--amber-bg,#FFF6E0)}.bka-warn span{color:var(--amber,#B97A00);font-weight:700}
 @media (max-width:700px){#bk_body .bka .bkp-pri{min-height:44px}.bka-steps li{font-size:12px}.bka-card{padding:14px;min-height:350px}}
+/* step 4: the summary page's three labelled figures (mock 04) */
+.bsf{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px 0}.bsf-cell{display:flex;flex-direction:column;gap:2px}.bsf-cell small{color:var(--muted-2);font-size:12px}.bsf-cell b{font-size:22px;font-variant-numeric:tabular-nums}.bsf-warn b{color:var(--amber,#B97A00)}
+@media (max-width:700px){.bsf{grid-template-columns:1fr;gap:6px}.bsf-cell{flex-direction:row;justify-content:space-between;align-items:baseline}.bsf-cell b{font-size:18px}}

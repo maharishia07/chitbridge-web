@@ -303,7 +303,7 @@ function bankSummaryDetailsHtml(figures) {
 /** the two chips of the summary: where the statement stands (before the books start · in progress · matched) and whether the account looks right */
 function bankSummaryChipsHtml(before, mismatch) {
   const toGo = bkbCount('books'), waits = bkbCount('waiting'), status = before && !toGo ? 'Before your books start' : toGo ? 'In progress' : waits ? 'Waiting for the owner' : CBBankWaiting.state() === 'unknown' ? 'Not known' : 'Matched'; /* ACC-447b: Matched only when nothing waits and the waiting list was read */
-  return '<div class="bkt-chips"><span class="bkt-chip" data-testid="bank-summary-status">' + bkbE(tx(status)) + '</span><span class="bkt-chip" data-testid="bank-summary-account-ok">' + bkbE((mismatch ? '○ ' : '✓ ') + tx(mismatch ? 'Check the account' : 'Right account')) + '</span></div>';
+  return '<div class="bkt-chips"><span class="bkt-chip' + (status === 'In progress' || status === 'Matched' ? ' sr-only' : '') + '" data-testid="bank-summary-status">' + bkbE(tx(status)) + '</span>' + (mismatch ? '<span class="bkt-chip" data-testid="bank-summary-account-ok">○ ' + bkbE(tx('Check the account')) + '</span>' : '') + '</div>';
 }
 /** screen 1: the account and period, opens to closes, the status, ONE sentence, ONE button, and the two ways on */
 function bankSummaryHtml(figures) {
@@ -314,20 +314,15 @@ function bankSummaryHtml(figures) {
     (facts && !bankSummaryRecord() ? bankOpeningHtml() : '') + /* the opening question stays asked (Add is held until it is answered) unless this summary's own button answers it */
     '<div class="bkt-sum card" data-testid="bank-summary"><h2 class="bkt-name" data-testid="bank-summary-account">' + bkbE(bkbAcctName() || BANK_PAGE.stmtAcct) + '</h2>' +
     '<div class="bkt-period" data-testid="bank-summary-period">' + bkbE(CBBankBand.periodText(parsed.from, parsed.to) + ' · ' + txn('{count} line', '{count} lines', parsed.lines.length)) + '</div>' +
-    '<div class="bkt-big" data-testid="bank-summary-range">' + bkbE(bankStatedRangeWords(figures)) + '</div>' +
+    (typeof bankSummaryFiguresHtml === 'function' ? bankSummaryFiguresHtml(figures) : '') + /* mock 04: three LABELLED figures, no unlabelled range */
     bankSummaryChipsHtml(before, mismatch) +
     '<p class="bkt-say" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
     (bkbCount('matched') ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bkbCount('matched') }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
     '<div class="bkt-acts">' + bankSummaryButtonHtml(figures, keys) +
-    '<button data-cbsid="BKS014-B73" type="button" class="act" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>' +
-    '<button data-cbsid="BKS014-B74" type="button" class="act" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(txn('See the {count} line', 'See all {count} lines', parsed.lines.length)) + '</button>' +
+    '<button data-cbsid="BKS014-B73" type="button" class="bks-link" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>' +
+    '<button data-cbsid="BKS014-B74" type="button" class="bks-link" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(txn('See the {count} line', 'See all {count} lines', parsed.lines.length)) + '</button>' +
     bankMoreHtml(BANK_PAGE.brs, BANK_PAGE.tab !== 'brs', '') + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'
   );
-}
-/** "A$5,000.00 → A$4,770.50": what the statement opens and closes at (the statement's own two figures, as the page reads them) */
-function bankStatedRangeWords(figures) {
-  const opening = bankStatedOpening().minor;
-  return (opening == null ? '' : bkbFig(opening, undefined) + ' → ') + figures.statement;
 }
 /** screen 2: ONE line with its answer card (the shared painter on this page's host), Previous · Next › · Add this line */
 function bankLineScreenHtml(keys, at) {

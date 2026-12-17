@@ -191,6 +191,14 @@ function stand() {
     await p.goBack(); await p.waitForTimeout(400);
     ok(await p.evaluate(() => !!document.querySelector('[data-testid="bank-add-page"]') || /#bank/.test(location.hash)), tag + ' the browser Back works after Done');
     await ctx.close();
+    /* ── step 4: the month's summary page has three LABELLED figures and one primary ── */
+    const SU = stand(); SU.files.push(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPN)); const su = await open(SU, { width: w, height: h });
+    await su.p.goto(base + '/accounts.html#bank/1500/2026-11'); await su.p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 });
+    ok((await su.p.locator('[data-testid="bank-summary-closes"] small').textContent()) === 'Statement closes' && (await su.p.locator('[data-testid="bank-summary-books"] small').textContent()) === 'Your books say' && (await su.p.locator('[data-testid="bank-summary-explain"] small').textContent()) === 'Still to explain', tag + ' the summary has three labelled figures');
+    ok((await su.p.locator('[data-testid="bank-summary-range"]').count()) === 0 && (await su.p.locator('.bkt-chip:visible').count()) <= 1, tag + ' no unlabelled range, no chip unless something is wrong');
+    ok((await su.p.locator('[data-testid="bank-summary"] .pri:visible').count()) === 1, tag + ' ONE primary on the summary');
+    await su.p.screenshot({ path: path.join(SHOTS, '09-summary-' + tag + '.png') });
+    await su.ctx.close();
     /* one bank account: the account is not asked; the file goes straight to Checks */
     const O = stand(); const o1 = await open(O, { width: w, height: h });
     await o1.p.click('[data-testid="bank-stmts-toggle"]'); await o1.p.waitForSelector('[data-testid="bank-add-file"]', { state: 'attached', timeout: 8000 });
