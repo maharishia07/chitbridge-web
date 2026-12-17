@@ -79,7 +79,7 @@ const WEB = process.env.WEB_PUBLIC || '/web/public';
     let b = null; try { b = await r.json(); } catch (_) { b = null; }
     return { status: r.status, body: b };
   };
-  await withEntity(B.id, (h) => require(path.join(API, 'lib', 'country-setup.js')).save(h, B.id, { country: 'IN', currency: 'INR', fy_start_month: 4, tax: { registered: true, number: '33AAAAA0000A1Z9', scheme: 'regular' }, source: { tax: 'typed' } }, B.id));
+  await withEntity(B.id, (h) => require(path.join(API, 'lib', 'country-setup.js')).save(h, B.id, { country: 'IN', particulars: { period: 'monthly' }, currency: 'INR', fy_start_month: 4, tax: { registered: true, number: '33AAAAA0000A1Z9', scheme: 'regular' }, source: { tax: 'typed' } }, B.id));
   console.log('enable', (await call('OB', 'POST', '/api/books/enable', { body: {} })).status);
   console.log('grants', (await call('OB', 'POST', '/api/books-grants', { body: { grantee: F2.id, purpose: 'audit of the books', consent: true } })).status, (await call('OB', 'POST', '/api/books-grants', { body: { grantee: F1.id, purpose: 'adviser of the books', consent: true, preset: 'adviser', posting: 'owner_approves' } })).status);
   const acc = (await call('OB', 'GET', '/api/books/accounts')).body, list = acc.accounts || acc.rows || acc || [];

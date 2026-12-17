@@ -67,7 +67,7 @@ async function ensureBuyer(id) {
   /* a Tamil Nadu GSTIN whose check digit passes (the api's own rule, lib/profile-map.gstinChecksum) */
   const PM = require(path.join(__dirname, '..', '..', 'chitbridge-api', 'lib', 'profile-map'));
   let gstn = null; for (const d of '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') { if (PM.gstinChecksum('33AAACW1234B1Z' + d).ok) { gstn = '33AAACW1234B1Z' + d; break; } }
-  await http('/api/governance/country-setup', 'PUT', { country: 'IN', currency: 'INR', fy_start_month: 4, tax: gstn ? { registered: true, number: gstn, scheme: 'regular' } : { registered: false }, source: { country: 'walk', currency: 'the pack', fy_start_month: 'the pack', tax: 'walk' } }, tok);
+  await http('/api/governance/country-setup', 'PUT', { country: 'IN', particulars: gstn ? { period: 'monthly' } : undefined, currency: 'INR', fy_start_month: 4, tax: gstn ? { registered: true, number: gstn, scheme: 'regular' } : { registered: false }, source: { country: 'walk', currency: 'the pack', fy_start_month: 'the pack', tax: 'walk' } }, tok);
   await http('/api/entities/profile', 'PATCH', { address: '4 Market Road, Madurai' }, tok);
   await w('/api/books/enable', {});
   const chart = (await http('/api/books/accounts', 'GET', null, tok)).b, accounts = (chart && chart.accounts) || [];

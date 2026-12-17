@@ -48,7 +48,7 @@ async function person(biz, tag, name, level) {
   const web = await S.serve(), stack = await R.up({ webBase: web.url('') }), api = stack.api;
   const call = async (token, method, route, body) => R.j(api + route, { method, token, body });
   const cOwner = ownerOf(C);
-  await withEntity(C.id, (h) => require(path.join(API_DIR, 'lib', 'country-setup.js')).save(h, C.id, { country: 'IN', currency: 'INR', fy_start_month: 4, tax: { registered: true, number: '33AAAAA0000A1Z9', scheme: 'regular' }, source: { tax: 'typed' } }, C.id));
+  await withEntity(C.id, (h) => require(path.join(API_DIR, 'lib', 'country-setup.js')).save(h, C.id, { country: 'IN', particulars: { period: 'monthly' }, currency: 'INR', fy_start_month: 4, tax: { registered: true, number: '33AAAAA0000A1Z9', scheme: 'regular' }, source: { tax: 'typed' } }, C.id));
   const on = await call(cOwner.token, 'POST', '/api/books/enable', {});
   const gA = await call(cOwner.token, 'POST', '/api/books-grants', { grantee: P.id, purpose: 'audit of the books', consent: true });
   const gV = await call(cOwner.token, 'POST', '/api/books-grants', { grantee: P.id, purpose: 'adviser of the books', consent: true, preset: 'adviser', posting: 'owner_approves' });
