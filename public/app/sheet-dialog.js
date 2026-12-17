@@ -265,44 +265,22 @@
     event.preventDefault();
     event.returnValue = '';
   }
-  /** the browser Back: a popup with typed words puts the page back and asks once; a popup with none closes (Back closes the popup and stays, walk rows 11 and 25) */
-  function onBack() {
-    if (skipPops > 0) { skipPops -= 1; return; }
-    var dialog = movedPopup();
-    if (dialog) {
-      root.history.pushState({ cbPop: dialog.__cbMark || 0 }, '', root.location.href);
-      askDiscard(dialog);
-      return;
-    }
-    var open = openMarked();
-    if (open) { open.__cbMark = 0; open.close(); }
-  }
-  /* POPUP-BACK-1 (17 Dec 2026): an opened popup pushes one history step, so the browser Back pops that step and closes the popup instead of leaving the page */
-  var markCount = 0;
-  var skipPops = 0;
-  /** the newest open popup that holds a history step */
-  function openMarked() {
-    var open = document.querySelectorAll('dialog[open]');
-    for (var index = open.length - 1; index >= 0; index -= 1) {
-      if (open[index].__cbMark && open[index].matches(POPUP) && open[index].id !== 'cb_confirm') return open[index];
-    }
-    return null;
-  }
-  /** a popup opened: one history step with the same address (so the hash routers hear nothing) */
+  /* POPUP-BACK-1 (17 Dec 2026): an opened popup holds ONE history step through the one helper, cbConfirmHoldBack (cb-words.js, shared with CBConfirm), so the browser Back answers the popup instead of leaving the page */
+  /** a popup opened: take the step; Back closes an untouched popup, and puts the step back and asks first when words were typed */
   function markHistory(dialog) {
-    if (dialog.id === 'cb_confirm' || !root.history || !root.history.pushState) return;
-    markCount += 1;
-    dialog.__cbMark = markCount;
-    root.history.pushState({ cbPop: markCount }, '', root.location.href);
+    if (dialog.id === 'cb_confirm' || typeof cbConfirmHoldBack !== 'function') return;
+    dialog.__hold = cbConfirmHoldBack(function () {
+      dialog.__hold = null;
+      if (!hasMoved(dialog)) { dialog.close(); return; }
+      markHistory(dialog);
+      askDiscard(dialog);
+    });
   }
-  /** a popup closed by its own buttons: take its step back, unless the page moved on since */
+  /** a popup closed by its own buttons: give the step back (the helper leaves it when the page already moved on) */
   function unmarkHistory(dialog) {
-    var mark = dialog.__cbMark;
-    dialog.__cbMark = 0;
-    if (!mark || !root.history.state || root.history.state.cbPop !== mark) return;
-    skipPops += 1;
-    root.history.back();
-    setTimeout(function () { skipPops = 0; }, 600);
+    var hold = dialog.__hold;
+    dialog.__hold = null;
+    if (hold) hold.release(false);
   }
   /** the one place a small page's modal(html, wide, {pop}) names its popup: the option when given, else the sheet's own code (kept once in data-pop-base) */
   function setPop(node, options) {
@@ -314,7 +292,6 @@
   document.addEventListener('click', onClosePress, true);
   document.addEventListener('click', onBackdropPress, true);
   root.addEventListener('beforeunload', onLeavePage);
-  root.addEventListener('popstate', onBack);
   root.CBSheetPop = { set: setPop };
   root.CBSheetDialog = { firstTarget: firstTarget, refuse: refuse };
 })(typeof window !== 'undefined' ? window : this);

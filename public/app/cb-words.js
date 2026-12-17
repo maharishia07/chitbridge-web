@@ -369,22 +369,30 @@ function cbDialogField(values, field) {
 /** how long a tap on the backdrop is ignored after the question opens (milliseconds) */
 var CONFIRM_BACKDROP_GRACE_MS = 600;
 /**
- * ⭐ THE CONFIRM FOR A PAGE THAT IS NOT THE APP — one native <dialog>, used by accounts.html (it is that page's confirmAsk)
- * and by the index tile's Switch on. Same signature as the app's confirmAsk(title, bodyHtml, okLabel, onOk, danger, onCancel);
- * bodyHtml is raw HTML (escape dynamic parts in the caller). The app keeps its own modal host — confirmAsk there is bound to
- * the app's modal system — so this is the page-level twin, not a second copy of the app's.
- * Cancel, Escape and a click on the backdrop all dismiss, and all call onCancel; a backdrop tap in the first
- * CONFIRM_BACKDROP_GRACE_MS is ignored, so the second tap of a double tap on Record does not close the question (UX-115).
+ * P2-SETUP row 11 (walk 14 Dec, SCR045-B03): while a confirm is open the browser Back must close it, not leave the page. One history entry is pushed when the question opens;
+ * Back (popstate) answers it No; a No by button, Esc or backdrop takes the entry away again with one history.back(); a Yes leaves it (the action may navigate). Returns { release } to call once the question is answered.
  */
-function CBConfirm(title, bodyHtml, okLabel, onOk, danger, onCancel) {
-  var old = document.getElementById('cb_confirm');
-  if (old) old.remove();
-  var node = document.createElement('dialog');
-  node.id = 'cb_confirm';
-  node.setAttribute('data-testid', 'confirm');
-  node.style.cssText =
-    'border:1px solid var(--line,#DDD6C6);border-radius:14px;padding:0;max-width:min(420px,92vw);width:100%;background:var(--card,#fff);color:var(--ink,#1D1B16);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif';
-  node.innerHTML =
+function cbConfirmHoldBack(onBack) {
+  var hist = typeof window !== 'undefined' ? window.history : null;
+  if (!hist || typeof hist.pushState !== 'function') return { release: function () {} };
+  var gone = false;
+  var onPop = function () {
+    gone = true;
+    window.removeEventListener('popstate', onPop);
+    onBack();
+  };
+  hist.pushState({ cbConfirm: true }, '', window.location.href);
+  window.addEventListener('popstate', onPop);
+  return {
+    release: function (yes) {
+      window.removeEventListener('popstate', onPop);
+      if (!gone && !yes && hist.state && hist.state.cbConfirm) hist.back();
+    }
+  };
+}
+/** the confirm's inside: title, the caller's HTML, Cancel and the one main button (red when danger) */
+function cbConfirmMarkup(title, bodyHtml, okLabel, danger) {
+  return (
     '<form method="dialog" style="margin:0;padding:20px 20px 16px;display:flex;flex-direction:column;gap:12px">' +
     '<div style="font-weight:700;font-size:18px">' +
     esc(title) +
@@ -403,7 +411,31 @@ function CBConfirm(title, bodyHtml, okLabel, onOk, danger, onCancel) {
     ';color:#fff;font:inherit;font-weight:700;cursor:pointer">' +
     esc(okLabel || tx('Confirm')) +
     '</button>' +
-    '</div></form>';
+    '</div></form>'
+  );
+}
+/** the confirm's dialog element: its frame, then its inside (not yet on the page) */
+function cbConfirmNode(title, bodyHtml, okLabel, danger) {
+  var node = document.createElement('dialog');
+  node.id = 'cb_confirm';
+  node.setAttribute('data-testid', 'confirm');
+  node.style.cssText =
+    'border:1px solid var(--line,#DDD6C6);border-radius:14px;padding:0;max-width:min(420px,92vw);width:100%;background:var(--card,#fff);color:var(--ink,#1D1B16);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif';
+  node.innerHTML = cbConfirmMarkup(title, bodyHtml, okLabel, danger);
+  return node;
+}
+/**
+ * ⭐ THE CONFIRM FOR A PAGE THAT IS NOT THE APP — one native <dialog>, used by accounts.html (it is that page's confirmAsk)
+ * and by the index tile's Switch on. Same signature as the app's confirmAsk(title, bodyHtml, okLabel, onOk, danger, onCancel);
+ * bodyHtml is raw HTML (escape dynamic parts in the caller). The app keeps its own modal host — confirmAsk there is bound to
+ * the app's modal system — so this is the page-level twin, not a second copy of the app's.
+ * Cancel, Escape and a click on the backdrop all dismiss, and all call onCancel; a backdrop tap in the first
+ * CONFIRM_BACKDROP_GRACE_MS is ignored, so the second tap of a double tap on Record does not close the question (UX-115).
+ */
+function CBConfirm(title, bodyHtml, okLabel, onOk, danger, onCancel) {
+  var old = document.getElementById('cb_confirm');
+  if (old) old.remove();
+  var node = cbConfirmNode(title, bodyHtml, okLabel, danger);
   document.body.appendChild(node);
   var done = false;
   /** answer once: read the fields, take the dialog away, then call onOk(values) or onCancel */
