@@ -139,7 +139,7 @@
       group: { default: 'on', tid: 'ba', order: ['me', 'them'], by: function (a) { return [words(GROUP[a.g]), a.g]; } },
       columns: [
         col('name', words('Business'), 1, 230, function (a) { return a.name; }),
-        col('bridge', words('Bridge id'), 1, 150, function (a) { return a.bridge_id || '—'; }),
+        col('bridge', words('Bridge id'), 1, 150, function (a) { return a.user_id || a.bridge_id || '—'; }),
         col('country', words('Country'), 2, 110, function (a) { return a.country || '—'; }),
         col('asked', words('Asked'), 2, 130, function (a) { return dayWords(a.asked_at); }, function (a) { return a.asked_at || ''; })
       ],
