@@ -43,7 +43,7 @@ assert.strictEqual(run('bghCountOf(' + JSON.stringify(account) + ', "all")'), 6)
 ok('the tab counts are guessed 3, needs 2, all 6');
 ctx.BKSH.ctl = null;
 assert.strictEqual(run('bghCountOf(' + JSON.stringify(account) + ', "guessed")'), '');
-assert.ok(run('bghTabHtml(' + JSON.stringify(account) + ', ' + JSON.stringify(file) + ', "guessed")').includes('bank-hub-lines-open'));
+assert.ok(run('bghTabHtml(' + JSON.stringify(account) + ', ' + JSON.stringify(file) + ', "guessed")').includes('bank-hub-lines-say'));
 ok('with no controller a tab shows no count and offers Read the lines');
 ctx.BKSH.ctl = { view: () => ({ items, results: {} }) };
 

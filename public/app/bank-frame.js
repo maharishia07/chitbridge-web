@@ -46,9 +46,11 @@ function bkstStartHtml(ready) {
   const empty = ready && bankHomeMayAdd() && !bhtBankState().fileTotal && !(bhtBankState().data && bhtBankState().data.older);
   return empty ? '<div class="bkh-start" data-testid="bank-start"><p class="bka-q">' + bkstE(tx('No statement yet.')) + '</p><p class="pe-note">' + bkstE(tx('Add your first one: we read it and guess what each line is.')) + '</p></div><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' : '';
 }
+/** the kept / missing sentence is said by the month chips already: it stays for a screen reader and shows only when something is wrong (a refusal, a blind seat, nothing kept) */
+const bkstQuietSum = (ready) => ready && BKST.mode === 'server' && !!BKST.fileTotal && !bkstFailedLine();
 /** the one quiet line under the title: what the box holds (the gap to fix); for a seat the server refuses, its sentence */
 function bkstLineHtml(ready) {
-  return '<div class="bkh-line"><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(bkstSummary()) + '</span>' + (ready && !bankHomeMayAdd() && bkbSeatNo('write') ? '<span class="pe-note" data-testid="bank-stmts-why">' + bkstE(bkbSeatNo('write')) + '</span>' : '') + '</div>';
+  return '<div class="bkh-line"><span class="bks-sum' + (bkstQuietSum(ready) ? ' sr-only' : '') + '" data-testid="bank-stmts-sum">' + bkstE(bkstSummary()) + '</span>' + (ready && !bankHomeMayAdd() && bkbSeatNo('write') ? '<span class="pe-note" data-testid="bank-stmts-why">' + bkstE(bkbSeatNo('write')) + '</span>' : '') + '</div>';
 }
 /** FIN-169: Escape leaves the Add statement page through the one helper (CBSheetKeys.exitWhen), by the same bankAddLeave the "← Bank" button runs; open = the page (#bank/add) is on screen */
 if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('bk_stmts', function () { bankAddLeave(); }, function () { return typeof BANK_ADD !== 'undefined' && BANK_ADD.on; });

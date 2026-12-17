@@ -32,13 +32,14 @@ const bhnAnswer = (tab, words, month, go) => ({ tab, words, month: month || '', 
 const BHN_RULES = [
   (input, tools, rows) => (!input.files && !bhnFirst(rows, 'statement') && !bhnFirst(rows, 'signed') ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.say(input.mayAdd ? 'No statement yet' : 'Waiting for its first statement'), (bhnFirst(rows, 'none') || {}).month, input.mayAdd ? tools.say('Add statement') : '') : null),
   (input, tools, rows) => { const gap = bhnFirst(rows, 'none'); return gap ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.fill(tools.say(input.mayAdd ? 'Add the {month} statement' : 'Waiting for the {month} statement'), { month: tools.name(gap.month) }), gap.month, input.mayAdd ? tools.fill(tools.say('Add {month}'), { month: tools.name(gap.month) }) : '') : null; },
+  (input, tools) => (input.guessed > 0 ? bhnAnswer('guessed', tools.fill(tools.say(input.guessed === 1 ? '{n} guess to check' : '{n} guesses to check'), { n: input.guessed }), '', tools.say('Check the guesses')) : null),
   (input, tools) => (input.toAnswer > 0 ? bhnAnswer('needs', tools.fill(tools.say(input.toAnswer === 1 ? '{n} line needs you' : '{n} lines need you'), { n: input.toAnswer }), '', tools.fill(tools.say(input.toAnswer === 1 ? 'Answer {n} line' : 'Answer {n} lines'), { n: input.toAnswer })) : null),
   (input, tools, rows) => { const lapsed = bhnFirst(rows, 'check'); return lapsed ? bhnAnswer('months', tools.fill(tools.say('Check {month}: the books changed after it was signed'), { month: tools.name(lapsed.month) }), lapsed.month, tools.fill(tools.say('Check {month}'), { month: tools.name(lapsed.month) })) : null; },
   (input, tools, rows) => { const kept = bhnFirst(rows, 'statement'); return kept ? bhnAnswer('months', tools.fill(tools.say('Sign off {month}'), { month: tools.name(kept.month) }), kept.month, tools.fill(tools.say('Sign off {month}'), { month: tools.name(kept.month) })) : null; }
 ];
 /**
  * the ONE next action: input { rows, files (kept files of the account, a count), toAnswer (lines to answer when counted, else 0), mayAdd, monthName(month) → 'September 2026' }
- * → { tab: 'add' | 'needs' | 'months' | 'statements', words, month, done }. `tab` is where the card sends the person.
+ * → { tab: 'add' | 'guessed' | 'needs' | 'months' | 'statements', words, month, done }. `tab` is where the card sends the person.
  */
 function bhnNext(input) {
   const tools = bhnTools(input), rows = input.rows || [];

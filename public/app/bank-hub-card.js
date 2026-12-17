@@ -19,7 +19,7 @@ const bhcToAnswer = (data, account) => data.months.reduce((sum, month) => sum + 
 const bhcFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */
 /** the words and tab of an account's ONE next action */
 function bhcNextOf(data, account) {
-  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcToAnswer(data, account), mayAdd: bankHomeMayAdd(), monthName: bkhMonthLong, say: tx, fill: txf });
+  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcToAnswer(data, account), guessed: Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, mayAdd: bankHomeMayAdd(), monthName: bkhMonthLong, say: tx, fill: txf });
 }
 /** one card */
 function bhcCardHtml(data, account) {

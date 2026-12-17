@@ -68,7 +68,7 @@ assert.strictEqual((months.match(/>Open</g) || []).length, 2, 'the two signed mo
 ok('the Months tab: four months, sign off only where a statement is kept');
 
 run("bankHubShow('1100', 'needs', '')");
-assert.ok(run('bankHubPageHtml()').includes('bank-hub-lines-open'));
+assert.ok(run('bankHubPageHtml()').includes('bank-hub-lines-say'));
 assert.ok(!run('bankHubPageHtml()').includes('(0)'), 'no count is shown that was not counted');
 ok('the line tabs open the newest kept statement in the existing reader, with no invented count');
 

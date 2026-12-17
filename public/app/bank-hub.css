@@ -20,7 +20,7 @@
 .bkp-pri{min-height:40px;min-width:168px;padding:0 20px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 .bkp-pri:disabled{background:var(--sub);border:1px dashed var(--line);color:var(--muted-2);cursor:not-allowed}
 .bkp-sk{width:168px;height:40px;border-radius:10px}
-.bkh-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:22px;margin:0 0 10px}
+.bkh-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:0;margin:0 0 4px}
 .bhc{min-height:var(--bhc-h)}
 .bhc-sk{display:flex;flex-direction:column;gap:10px}
 .bkc{min-height:var(--bkc-h)}
@@ -30,6 +30,11 @@
 .bhc .bkc-hero{min-height:58px}/* the figure's slot keeps its height whether the ledger answered or refused */
 @media (max-width:700px){.pe-bank{--bhc-h:293px}.bhc .bkc-hero{min-height:72px}}/* months wrap to rows on a phone */
 .bkh-start{max-width:560px;margin:24px auto;text-align:center}.bkh-start .bhd-box{border:1px solid var(--line);border-style:solid;padding:24px 20px}/* nothing kept yet: ONE centred card, the Add box, no cards, no chart (designer, 17 Dec) */
+/* step 4: the account page's head is ONE row: ← Bank link, the account's name, a "…" menu holding Receivables · Payables · Cheques */
+.bkh-trail .bkh-acct{margin:0;font-size:17px;font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
+.bhl-menu{position:relative}.bhl-menu summary{cursor:pointer;list-style:none;padding:0 8px;font-size:20px;line-height:24px}.bhl-menu summary::-webkit-details-marker{display:none}
+.bhl-menu .bhl-links{position:absolute;right:0;top:100%;z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.12);min-width:160px}
+#bk_body .bkh-trail .bkh-back{border:0;background:none;padding:0;height:auto;min-height:24px;color:var(--blue,#2468BD)}
 /* ⭐ bank-redesign-1218 step 3: Add a statement is its own page (#bank/add). One card per step, the SAME minimum height, so nothing moves between steps. */
 .bka{width:100%;max-width:640px;margin:0 auto}#bk_body .bka .bkp-pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}#bk_body .bka .bkp-pri:disabled{background:var(--sub);border:1px dashed var(--line);color:var(--muted-2)}
 .bka-steps{display:flex;gap:8px;list-style:none;margin:8px 0 14px;padding:0;counter-reset:bka}

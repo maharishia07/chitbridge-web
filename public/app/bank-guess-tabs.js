@@ -76,7 +76,7 @@ function bghAllHtml(groups) {
 }
 /** the body of one line tab, or the way to read the lines when the page has none */
 function bghTabHtml(account, file, tabName) {
-  if (!bghPrimed(account)) return '<div class="pe-note" data-testid="bank-hub-lines-say">' + bkstE(tx('Read the lines to see them here.')) + '</div><button data-cbsid="BKS014-B95" type="button" class="bks-btn" data-testid="bank-hub-lines-open" data-file="' + bkstE(file.id) + '" onclick="bghLoad(this)">' + bkstE(tx('Read the lines')) + '</button>';
+  if (!bghPrimed(account)) return '<div class="pe-note" data-testid="bank-hub-lines-say">' + bkstE(tx('Read the lines to see them here.')) + '</div>';
   const groups = bghGroups();
   return tabName === 'guessed' ? bghGuessedHtml(groups) : tabName === 'needs' ? bghNeedsHtml(account, groups) : bghAllHtml(groups);
 }
