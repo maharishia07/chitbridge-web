@@ -14,6 +14,7 @@
   var ATTENTION_WORDS = {
     title: 'Needs attention',
     ok: '✓ all evidence in place',
+    noentries: 'No entries in this period, so nothing to check',
     flag: 'no tax invoice',
     none: 'no file',
     nodoc: 'no receipt', /* R7-12: the same name as the Evidence chip (CBEvidence.words.nodoc) */
@@ -79,7 +80,8 @@
         '<span aria-hidden="true">' + item[1] + '</span> <b>' + esc(String(n)) + '</b> ' + esc(item[3] === 'query' && typeof root.txn === 'function' ? root.txn('open query', 'open queries', n) : translate(item[3] === 'flag' ? 'flag' : item[3] === 'none' ? 'none' : item[3] === 'nodoc' ? 'nodoc' : 'query')) + '</button>'
       );
     }).filter(Boolean).join(' · ');
-    var body = total === 0 ? '<span class="attn-ok" data-b="attn-ok" data-testid="attn-ok">' + esc(translate('ok')) + '</span>' : chips;
+    var emptyRange = counts.total === 0; /* row 23: a range with no entry holds no evidence to be "in place" (the server's own `total`); an older answer without it keeps the old line */
+    var body = total === 0 ? (emptyRange ? '<span class="attn-empty" data-b="attn-empty" data-testid="attn-empty">' + esc(translate('noentries')) + '</span>' : '<span class="attn-ok" data-b="attn-ok" data-testid="attn-ok">' + esc(translate('ok')) + '</span>') : chips;
     var title = total === 0 ? '' : '<b class="attn-t">' + esc(translate('title')) + '</b> '; /* W-13b: nothing needs attention: the strip says only "✓ all evidence in place", never under a "Needs attention" title */
     host.innerHTML = '<div class="attn-strip" role="status" data-testid="attn-strip">' + title + body + '</div>' + (slot.list ? listHTML(host, slot) : '');
   }
@@ -122,7 +124,7 @@
       '.attn-strip{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;padding:4px 12px;margin:0 0 6px;min-height:32px;border:1px solid var(--line,#d9d9d9);border-radius:10px;background:var(--card,#fff);font-size:var(--fs-1,13px)}' +
       '.attn-t{text-transform:uppercase;letter-spacing:.04em;font-size:11px;color:var(--grey,#666)}' +
       '.attn-strip button.attn-chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;gap:4px;align-items:center;min-height:24px;padding:0 8px;border-radius:6px;font:inherit}.attn-strip button.attn-chip:hover{background:var(--hov,#f1f1f1)}.attn-strip button.attn-chip:focus-visible{outline:2px solid var(--blue,#2563eb)}' +
-      '.attn-chip[aria-pressed="true"]{background:var(--blue-t,#e0e9ff);font-weight:700}.attn-ok{color:var(--ok-3,#1a7f3c);font-weight:600}' +
+      '.attn-chip[aria-pressed="true"]{background:var(--blue-t,#e0e9ff);font-weight:700}.attn-ok{color:var(--ok-3,#1a7f3c);font-weight:600}.attn-empty{color:var(--grey,#666)}' +
       '.attn-col{display:block}.attn-flex{display:flex;flex-direction:column;height:100%;min-height:0}.attn-flex>#bk_lt{flex:1 1 0;min-height:0;height:auto}' +
       '.lt-attn{flex:0 0 auto;max-height:45%;overflow:auto;padding:4px 8px 0}.lt-attn .attn-strip{margin:0 0 4px;min-height:28px}' +
       '.attn-list{margin:0 0 10px}.attn-pager{display:flex;gap:8px;align-items:center;padding:6px 0}';

@@ -509,7 +509,7 @@
       (frame.person
         ? '<button type="button" class="cbsh-who" data-cbsid="CMP033-B01" data-testid="shell-shop" aria-expanded="false" aria-controls="' +
           frame.sheetId +
-          '"><b data-testid="shop-name"></b><span class="chev" aria-hidden="true">▼</span></button>'
+          '"><b data-testid="shop-name"></b><span class="chev" aria-hidden="true">▾</span></button>'
         : '') +
       (frame.mode === 'app'
         ? '<div class="cbsh-sw"><button type="button" class="cbsh-swb" data-cbsid="CMP033-B01" data-testid="shell-switcher" aria-haspopup="true" aria-expanded="false"></button><div class="cbsh-swpop" data-testid="shell-switcher-menu" data-pop="POP116" hidden></div></div>'
@@ -1003,7 +1003,6 @@
       root.CBScreenId.here(appId || 'home');
       $('.cbsh-sid').appendChild(root.CBScreenId.chip()), stampMounts(node); /* the chip names the screen: now the bar's coded buttons get their mount */
     }
-
     /* ── the bar ── */
     function paintBar() {
       if (who) {
@@ -1028,7 +1027,6 @@
           '</span></button>'
         : '';
     }
-
     /* ── the edition: a chip in the bar naming the view (absent on the full app) — the chip look the licence uses, never a new one ── */
     function edition() {
       return root.CBEdition && S.manifest ? root.CBEdition.info(S.manifest) : null;
@@ -1045,7 +1043,6 @@
         line.hidden = !(ed && ed.line);
       }
     }
-
     function glyph(icon) {
       return moneyGlyph(icon, S.header);
     } /* the module-level moneyGlyph, with this shell's header */
@@ -1248,6 +1245,7 @@
         '</span></span>'
       );
     }
+    /** the area tabs of the bar (phone: the five), with the one the page sits in marked */
     function paintAreas() {
       var box = $('.cbsh-areas');
       if (!box) return;
@@ -1372,6 +1370,7 @@
       if (element) main.scrollTo({ top: id === 'home' ? 0 : element.offsetTop - 6 });
       mark(id);
     }
+    /** the scroll-spy: on Home the area whose section is in view takes the mark (a phone bar only) */
     function spy() {
       if (phone.matches || mode !== 'home') return;
       if (S.pin && Date.now() < S.pinUntil) return;
@@ -1395,6 +1394,7 @@
       var word = String(doc.title).split(/\s[·|–—-]\s/)[0].trim();
       return word && word.toLowerCase() !== String(W.areas.home).toLowerCase() ? word : '';
     }
+    /** the area switcher button (the current area's picture and name, ▾) and its list of areas */
     function paintSwitcher() {
       var element = $('.cbsh-swb'),
         target = $('.cbsh-swpop');
@@ -1408,7 +1408,7 @@
         glyph(icon) +
         '</span><span class="sn">' +
         esc(T(name)) +
-        '</span><span class="chev" aria-hidden="true">▼</span>'; /* through the catalogue: an area is a word (walk-locale) */
+        '</span><span class="chev" aria-hidden="true">▾</span>'; /* through the catalogue: an area is a word (walk-locale) */
       element.setAttribute('title', T(name));
       element.setAttribute('aria-label', W.switcher);
       target.innerHTML = shellChip('POP116', 'align-self:flex-end;margin:2px 4px') + areasShown()
