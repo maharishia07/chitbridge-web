@@ -35,7 +35,7 @@ function pageWorld() {
   world.esc = (text) => String(text);
   world.ui = { field: (options) => { world.handlers = { input: options.onInput, change: options.onChange }; world.alive = true; return '<input id="' + options.id + '">'; } };
   world.document = { createElement: () => ({}), head: { appendChild() {} }, getElementById: (id) => (id === 'cbledger-start' && world.alive ? { value: world.typed || '' } : null) };
-  world.confirmAsk = (title, body, okLabel, onOk) => { world.ok = () => { world.alive = false; return onOk(); }; }; /* the box is gone before onOk */
+  world.confirmAsk = (title, body, okLabel, onOk) => { world.ok = () => { const box = world.document.getElementById('cbledger-start'), values = box ? { 'cbledger-start': box.value } : {}; world.alive = false; return onOk(values); }; }; /* the box is gone before onOk */
   world.api = async (key, opts) => { world.sent.push([key, JSON.stringify(opts || null)]); return { words: 'moved', enabled: true, start_day: '2026-12-11' }; };
   world.toast = (said) => world.toasts.push(said);
   world.friendlyErr = (failure) => failure.message;
