@@ -87,7 +87,7 @@ function bkaAccountHtml() {
   const options = BANK_ADD.options;
   if (!options.length) return bkaCard('bank-add-account-step', '<p class="bka-q">' + bkstE(tx('There is no bank account to keep this for yet.')) + '</p>' + bkaNot() + '');
   return bkaCard('bank-add-account-step',
-    '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p><p class="pe-note">' + bkstE(BANK_ADD.file.name) + '</p>' +
+    '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p><p class="pe-note">' + bkstE(BANK_ADD.file.name + ' · ' + txf('{n} lines', { n: BANK_ADD.parsed.lines.length })) + '</p>' +
     peSel('bka_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name])), '', '') +
     '<div class="bka-acts"><button data-cbsid="BKS014-B84" type="button" class="bkp-pri" data-testid="bank-add-pick-go" onclick="bankAddPick()">' + bkstE(tx('Check it')) + '</button>' + bkaNot() + '</div>');
 }
@@ -107,7 +107,7 @@ function bkaChecksHtml() {
 function bkaDoneHtml() {
   const kept = BANK_ADD.kept || {};
   return bkaCard('bank-add-done-step',
-    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(kept.words || tx('Kept.')) + '</p><p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You say Yes to the guesses next.')) + '</p>' +
+    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(tx('Kept.')) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You say Yes to the guesses next.')) + '</p>' +
     '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()">' + bkstE(tx('Check the guesses')) + '</button></div>');
 }
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */
@@ -182,7 +182,7 @@ async function bankAddPick() {
   BANK_ADD.busy = true;
   bkaPaint();
   try {
-    await bkaToChecks(code, (name) => txf('For {a}: the one you chose.', { a: name }));
+    await bkaToChecks(code, null);
   } finally {
     BANK_ADD.busy = false;
     bkaPaint();

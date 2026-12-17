@@ -44,7 +44,7 @@ function bkstFrameEnd(body, html) {
 /** nothing kept yet (and the person may add): the quiet line and ONE centred sentence, the title row's button is the one door (#bank/add), no account cards, no chart (mock 01, third state); '' when something is kept */
 function bkstStartHtml(ready) {
   const empty = ready && bankHomeMayAdd() && !bhtBankState().fileTotal && !(bhtBankState().data && bhtBankState().data.older);
-  return empty ? bkstLineHtml(ready) + '<div class="bkh-start" data-testid="bank-start"><p class="bka-q">' + bkstE(tx('No statement yet.')) + '</p><p class="pe-note">' + bkstE(tx('Add your first one: we read it and guess what each line is.')) + '</p></div><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' : '';
+  return empty ? '<div class="bkh-start" data-testid="bank-start"><p class="bka-q">' + bkstE(tx('No statement yet.')) + '</p><p class="pe-note">' + bkstE(tx('Add your first one: we read it and guess what each line is.')) + '</p></div><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' : '';
 }
 /** the one quiet line under the title: what the box holds (the gap to fix); for a seat the server refuses, its sentence */
 function bkstLineHtml(ready) {
