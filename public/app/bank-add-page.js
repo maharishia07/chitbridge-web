@@ -134,21 +134,26 @@ function bankAddDrop(event) {
   event.preventDefault();
   bankAddChoose(((event.dataTransfer || {}).files || [])[0]);
 }
+/** the chosen file read by the ONE reader → { text, parsed }, or a sentence (string) saying why not */
+async function bkaRead(file) {
+  const refusal = bkstAddRefusal('x', file);
+  if (refusal) return refusal;
+  const text = await bkstFileText(file);
+  if (text === null) return CBBankWords.say('unreadable');
+  const parsed = bhdParse(text);
+  return parsed && parsed.ok ? { text, parsed } : (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement');
+}
 /** a file chosen or dropped: read it, find the account, then Account (when not sure) or Checks */
 async function bankAddChoose(file) {
   if (BANK_ADD.busy) return;
-  const refusal = bkstAddRefusal('x', file);
-  if (refusal) return peBad('bks_out', refusal);
   BANK_ADD.busy = true;
   BANK_ADD.file = file;
   bkaPaint();
   try {
-    const text = await bkstFileText(file);
-    if (text === null) return bkaBack(CBBankWords.say('unreadable'));
-    const parsed = bhdParse(text);
-    if (!parsed || !parsed.ok) return bkaBack((parsed && parsed.why) || CBBankWords.say('unreadableAsStatement'));
-    Object.assign(BANK_ADD, { text, parsed });
-    const found = await bhdFind(parsed);
+    const read = await bkaRead(file);
+    if (typeof read === 'string') return bkaBack(read);
+    Object.assign(BANK_ADD, read);
+    const found = await bhdFind(read.parsed);
     if (found.code) return await bkaToChecks(found.code, (name) => bhdHowWords(found, name));
     Object.assign(BANK_ADD, { step: 2, options: found.options || [], how: null });
   } catch (failure) {

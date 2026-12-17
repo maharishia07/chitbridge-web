@@ -76,7 +76,7 @@ const home = read('public/app/cap-bank-statements.js'), add = read('public/app/c
 assert.ok(home.includes('bankHubCardsHtml(BKST.data)') && home.includes('bankHubDrawn(host)'));
 assert.ok(home.split('\n').length < 500, 'the 500-line file stays under its line');
 const page = read('public/app/bank-add-page.js');
-assert.ok(page.includes('bankAddOpen()') && page.includes('bkstKeep(') && home.includes('bankAddDrawn(host)'), 'Add a statement is its own page, drawn by bankStmtPaint');
+assert.ok(page.includes('bankAddOpen()') && page.includes('bkstKeep(') && read('public/app/bank-hub-tabs.js').includes('bankAddDrawn(host)'), 'Add a statement is its own page, drawn by bankStmtPaint');
 assert.ok(add.includes("'ALREADY_IN_BOX'") && add.includes('Already in your books'));
 ['bank-hub-next', 'bank-hub-card', 'bank-hub-add', 'bank-add-page', 'bank-hub-tabs', 'bank-guess-tiers', 'bank-guess-yes', 'bank-guess-tabs'].forEach((name) => assert.ok(html.includes('/app/' + name + '.js'), name + ' is loaded by accounts.html'));
 assert.ok(html.includes('/app/bank-hub.css'));
