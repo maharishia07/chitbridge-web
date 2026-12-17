@@ -9,6 +9,8 @@
  * RISK      reads (an answer kept on this device; nothing posts)
  */
 'use strict';
+const brPage = () => BANK_PAGE;
+const brSheet = () => (typeof BKSH === 'undefined' ? null : BKSH);
 const BR_SAME_QUESTION = ['opening_not_books', 'opening_not_last_closing'];
 /** the device key of one statement's answer: the account and the file's own fingerprint */
 const brKey = (account, hash) => 'right:' + account + ':' + hash;
@@ -18,19 +20,19 @@ const brOpeningCodes = (pending) => (pending || []).map((one) => (one && one.cod
 const brApart = (statementMinor, booksMinor) => Math.abs(Number(statementMinor) - Number(booksMinor)); /* sum-ok: the distance between two carried figures, never added into a total */
 /** the press: the page is answered, the answer is kept, the twin check question is ticked, the page paints */
 function bankRightAnswer() {
-  BANK_PAGE.openingOk = true;
-  if (BANK_PAGE.file) bkbSave(brKey(BANK_PAGE.acct, BANK_PAGE.file.hash), true);
+  brPage().openingOk = true;
+  if (brPage().file) bkbSave(brKey(brPage().acct, brPage().file.hash), true);
   bankRightApply();
   bankPaint();
 }
 /** a statement just read: answered when this device kept the answer for this account and file */
 function bankRightRestore() {
-  BANK_PAGE.openingOk = !!BANK_PAGE.file && bkbLoad(brKey(BANK_PAGE.acct, BANK_PAGE.file.hash), false) === true;
+  brPage().openingOk = !!brPage().file && bkbLoad(brKey(brPage().acct, brPage().file.hash), false) === true;
 }
 /** tick the check's twin question once the page is answered (the controller reads the statement again; nothing left to tick = nothing done) */
 function bankRightApply() {
-  if (!BANK_PAGE.openingOk || typeof BKSH === 'undefined' || !BKSH.ctl || !BKSH.ctl.confirmCheck) return;
+  if (!brPage().openingOk || !brSheet() || !brSheet().ctl || !brSheet().ctl.confirmCheck) return;
   const check = typeof bkbCheck === 'function' ? bkbCheck() : null;
-  brOpeningCodes(check && check.pending).forEach((code) => BKSH.ctl.confirmCheck(code));
+  brOpeningCodes(check && check.pending).forEach((code) => brSheet().ctl.confirmCheck(code));
 }
 if (typeof module !== 'undefined') module.exports = { brKey, brOpeningCodes, brApart };

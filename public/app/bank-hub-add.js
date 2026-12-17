@@ -64,8 +64,8 @@ async function bhdKeep(file, text, code, how) {
 }
 /** the layouts the box remembers for the accounts, each once: [{ preset?, mapping? }]; the file's account is not known yet, so each is tried after the page's own choice (bank flow v2: read with the account's layout, not only the preset) */
 function bhdRemembered() {
-  const seen = {};
-  return ((BKST.data && BKST.data.accounts) || []).map((one) => blStoredFor(BKST.data, one.code)).filter((layout) => layout && !seen[JSON.stringify(layout)] && (seen[JSON.stringify(layout)] = true)).map((layout) => ({ preset: layout.preset, mapping: layout.columns }));
+  const seen = {}, data = bhtBankState().data;
+  return ((data && data.accounts) || []).map((one) => blStoredFor(data, one.code)).filter((layout) => layout && !seen[JSON.stringify(layout)] && (seen[JSON.stringify(layout)] = true)).map((layout) => ({ preset: layout.preset, mapping: layout.columns }));
 }
 /** the file read by the ONE reader: with the page's own preset first, then each remembered layout until one reads it */
 function bhdParse(text) {

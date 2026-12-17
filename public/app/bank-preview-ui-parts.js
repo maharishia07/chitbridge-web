@@ -199,9 +199,16 @@
       if (item.state !== 'needs_you' || item.entry || !sideFits(party.kind, item.line) || (controller.answered && controller.answered(item.key))) return label;
       return label + ' <button data-cbsid="BKS017-B57" type="button" class="bd-btn" data-act="resolve" data-testid="bd-use-party" data-key="' + escapeHtml(item.key) + '">Use this party</button>';
     }
+    /** walk row 47: a line in a locked month offers no party to add (the lock is said on the line): its party, if any, is only named */
+    function closedPartyBox(item) {
+      return item.party ? '<span class="bd-why">Party: ' + escapeHtml(item.party.name) + '</span>' : '';
+    }
+    /** the party of a line: named when the month is locked, else the buttons that fit what the engine knows */
     function partyBox(item) {
+      return item.state === 'closed' ? closedPartyBox(item) : partyBoxOpen(item);
+    }
+    function partyBoxOpen(item) {
       var party = item.party;
-      if (item.state === 'closed') return party ? '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>' : ''; /* walk row 47: a line in a locked month offers no party to add; the lock is said on the line */
       if (party && party.status === 'existing') return existingPartyBox(item, party);
       if (!party || party.status !== 'new') return party ? '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>' : '';
       var meant = (item.didYouMean || [])

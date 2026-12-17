@@ -9,6 +9,7 @@
  * RISK      money (decides which lines are offered; never posts)
  */
 'use strict';
+const boPage = () => BANK_PAGE; /* the page's one state, read through one door */
 /** how many times each fingerprint appears in one list of lines → { fingerprint: count } */
 function boCountsOf(list, fpOf) {
   const counts = {};
@@ -101,14 +102,14 @@ const boCannot = (account, period, engine, parsed) => !account || !period || !en
 /** bankTake's one call: the page's globals handed to boApply; the lines stay whole when the box is not on the page or the engine's fingerprint is missing */
 async function bankOverlapRun(parsed, name) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null,
-    account = data && (data.accounts || []).filter((item) => String(item.code) === String(BANK_PAGE.acct))[0],
+    account = data && (data.accounts || []).filter((item) => String(item.code) === String(boPage().acct))[0],
     engine = typeof bkshEngine === 'function' ? bkshEngine() : null,
     period = typeof bkstPeriod === 'function' ? bkstPeriod(parsed) : null;
   if (boCannot(account, period, engine, parsed)) return { parsed, words: '' };
-  const key = String(BANK_PAGE.acct);
+  const key = String(boPage().acct);
   return boApply(parsed, account, { name, from: period.from, to: period.to }, data, {
     textOf: async (file) => { const res = await bkstFetchFile(file.id, 'read'); return res.ok ? res.text() : null; },
-    parse: (text) => CBBankRecon.parse(text, { format: 'auto', preset: blPresetFor(BANK_PAGE, data, BANK_PAGE.acct), mapping: blMappingFor(BANK_PAGE, data, BANK_PAGE.acct), country: bkbCountry() }),
+    parse: (text) => CBBankRecon.parse(text, { format: 'auto', preset: blPresetFor(BANK_PAGE, data, boPage().acct), mapping: blMappingFor(BANK_PAGE, data, boPage().acct), country: bkbCountry() }),
     fpOf: (line) => engine.project.fingerprintOf(line, key),
     say: tx,
     quiet: bkQuiet
@@ -117,9 +118,9 @@ async function bankOverlapRun(parsed, name) {
 /** after the file is read onto the page: the page lists only the NEW lines and says how many were already in an earlier statement (BANK_PAGE.parsedRaw keeps the whole parse) */
 async function bankOverlapApply(parsed, name) {
   const done = await bankOverlapRun(parsed, name);
-  BANK_PAGE.overlapWords = done.words;
-  if (done.words) BANK_PAGE.parsed = done.parsed;
+  boPage().overlapWords = done.words;
+  if (done.words) boPage().parsed = done.parsed;
 }
 /** the band's transfer hint for the lines on the page: this page's accounts with the last four digits the device holds for each */
-const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (BANK_PAGE.accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), BANK_PAGE.acct); /* sum-ok: a storage key, no money */
+const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (boPage().accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), boPage().acct); /* sum-ok: a storage key, no money */
 if (typeof module !== 'undefined') module.exports = { boNewOnly, boEarlierFiles, boWords, boApply, boTransferHints };

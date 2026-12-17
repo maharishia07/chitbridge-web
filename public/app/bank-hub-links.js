@@ -27,8 +27,8 @@ function bankLinkOut(kind) {
 }
 /** the Ledger's Dues view opens on ONE side (Receivables or Payables) for the next paint only: the view's own painter is swapped in through BK.views and put back as it runs */
 function bhlDuesOn(side) {
-  const was = BK.views;
-  BK.views = Object.assign({}, was, { dues: (target) => { BK.views = was; return bkDues(target, side); } });
+  const book = BK, was = book.views;
+  book.views = Object.assign({}, was, { dues: (target) => { book.views = was; return bkDues(target, side); } });
 }
 /** the bar's words: "Back to Bank · Everyday · Needs you", the account named by `nameOf(code)` and the tab by `tabWords` */
 function bhlBarHtml(place, nameOf, tabWords) {
@@ -61,9 +61,10 @@ function bankLinkBack() {
   const place = BANK_RETURN.place;
   BANK_RETURN.place = null;
   if (!place) return bkTab('bank');
-  BANK_HUB.acct = place.acct;
-  BANK_HUB.tab = place.tab;
-  BANK_HUB.month = place.month;
+  const hub = BANK_HUB;
+  hub.acct = place.acct;
+  hub.tab = place.tab;
+  hub.month = place.month;
   bkTab('bank');
 }
 /** the Ledger's bkTab also paints the return bar: wrapped once here, so the Ledger's own file is untouched */
