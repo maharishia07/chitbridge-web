@@ -17,7 +17,7 @@ const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (
 const fill = (s, h) => Object.keys(h || {}).reduce((t, k) => t.split('{' + k + '}').join(h[k]), s);
 const box = { tx: (s) => s, txf: fill, esc: (s) => String(s), console };
 box.window = box; box.globalThis = box; vm.createContext(box);
-for (const f of ['books-grant-api.js', 'books-acting.js', 'bank-words.js', 'cap-bank-post.js']) /* bank-words.js: the one writer of the adviser-cannot-post sentence since e2c5a4e22 (1 Dec) */ vm.runInContext(read(f), box, { filename: f });
+for (const f of ['books-grant-api.js', 'books-acting.js', 'bank-words.js', 'bank-post-again.js', 'cap-bank-post.js']) /* bank-words.js: the one writer of the adviser-cannot-post sentence since e2c5a4e22 (1 Dec) */ vm.runInContext(read(f), box, { filename: f });
 const A = box.CBBooksActing, P = box.CBBankPost;
 (async () => {
   A.enter({ id: 'c1', name: 'Client' }, 'adviser', 'owner_approves');
