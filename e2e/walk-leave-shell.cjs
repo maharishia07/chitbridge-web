@@ -150,7 +150,7 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
   { const h = await open(); await h.page.click('#menu_b'); await settle(h.page); await h.page.click('#sf'); await h.page.keyboard.type(MARK);
     const before = await h.page.evaluate(() => routed.length);
     await h.page.goBack(); await settle(h.page);
-    say(await questions(h.page) === 1 && await h.page.evaluate(() => routed.slice(before).indexOf('a')) === -1 && await value(h.page, '#sf') === MARK, 'C screen typed · browser Back · asks once, the router does not paint the other screen, the words stay', 'questions=' + await questions(h.page) + ' routed=' + await h.page.evaluate(() => routed.join()));
+    say(await questions(h.page) === 1 && await h.page.evaluate((from) => routed.slice(from).indexOf('a'), before) === -1 && await value(h.page, '#sf') === MARK, 'C screen typed · browser Back · asks once, the router does not paint the other screen, the words stay', 'questions=' + await questions(h.page) + ' routed=' + await h.page.evaluate(() => routed.join()));
     await h.page.click('[data-testid="confirm-ok"]'); await settle(h.page);
     say(await h.page.evaluate(() => window.saved) === 1 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a', 'C screen typed · browser Back · Save saves and then goes back');
     await h.ctx.close(); }

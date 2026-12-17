@@ -20,6 +20,7 @@
  * Also the browser's own leave (beforeunload) while something moved — the browser's sentence, since ours cannot be shown there.
  */
 var CBUnsaved = (function () {
+  var CONFIRM_SETTLE_MS = 150;
   var pending = { forms: [] };
   var IGNORED_TYPES = ['hidden', 'button', 'submit'];
   function reset() {
@@ -109,7 +110,8 @@ var CBUnsaved = (function () {
       false,
       function () {
         reset();
-        goOn();
+        /* the question gives its history entry back on this answer (cbConfirmHoldBack): going on in the same tick would be undone by that step */
+        setTimeout(goOn, CONFIRM_SETTLE_MS);
       }
     );
     var cancel = document.querySelector('#cb_confirm [data-testid="confirm-cancel"]');
