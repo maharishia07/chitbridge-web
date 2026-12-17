@@ -179,10 +179,7 @@
         others = otherNeeds(item, tag, escapeHtml);
       return entryNote(item) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
-    /** where a money-in line of a state-split pack is supplied, in words (the shop's own state is only assumed, and says so); '' for any other line */
-    function placeNote(item) {
-      return root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : '';
-    }
+    const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
   }
   /** the engine's own reason for a proposal as one sentence ("narration says \"X\" — card takings paid to the bank" is the engine's; a line it could not read says what to do) */
