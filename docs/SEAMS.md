@@ -72,8 +72,8 @@ of file each thing is; this says what already does the job.
 | 71 | `lines` | `cart.js` |  |
 | 71 | `write` | `junitresults.js` | control characters are not legal XML at all — |
 | 70 | `note` | `dbwatch.js` |  |
+| 69 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 69 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
-| 68 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 68 | `name` | `role-names.js` | the one word for the role |
 | 67 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 67 | `statement` | `books-practice.js` | SPECBAL G2: |
@@ -207,5 +207,5 @@ of file each thing is; this says what already does the job.
 | 30 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 29 | `pick` | `scalecode.js` | pull out the digits one letter marks, as a string, in order |
+| 28 | `pick` | `assign-bar.js` | open the person popover (ui.dialog, the library popup) → done({ id·null, note }) on a press; nothing when it i |
 | 28 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
-| 28 | `current` | `assign.js` | to "no line assignment on this chit" rather than erroring — |

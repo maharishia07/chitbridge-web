@@ -70,7 +70,7 @@ async function regLoadChoices(form) {
     /* GOV-SPIN: the installation's country and the packs a registrant may choose; the installation's and the browser's are only a suggestion */
     if (window.CBShopTime) CBShopTime.usePacks(answer.countries); /* engines v1.114.0: the regions are taught from the list the page fetched, BEFORE anything reads CBLocale.REGIONS or CBGov */
     form.spin = { installation: answer.installation || null, allowed: answer.allowed_countries || null, countries: answer.countries };
-    form.country = '';
+    form.country = regFirstCountry(); /* SET-REG-27 (guess first): a REAL signal (the installation's country, or the browser's the server serves) is picked, not just named; none → "Pick one" */
     form.choicesErr = '';
   } catch (e) {
     cblog('warn', 'register: the country list was not loaded — ' + (e && e.message));
@@ -85,6 +85,14 @@ async function regLoadChoices(form) {
 function regSuggestedWords(code) {
   var name = regCountryName(code);
   return txf('Suggested: {c}', { c: name }) + ' · ' + regCountrySource(code, regInstCountry(), name);
+}
+/** SET-REG-27: registration in a small app's pane is one screen: no side rail, and no header "Sign in" (the form is the way in) */
+function regSolo(host) {
+  if (!host || !document.head || document.getElementById('cb-reg-solo')) return; /* no head = no page to style (a unit run with a fake document) */
+  const style = document.createElement('style');
+  style.id = 'cb-reg-solo';
+  style.textContent = '#side,[data-testid="signin-door"]{display:none !important}';
+  document.head.appendChild(style);
 }
 /** step 1 of the form: the country, first. The select holds the server's list only; "Pick one" stays until a country is chosen (nothing is preselected) */
 function regCountryField(form) {

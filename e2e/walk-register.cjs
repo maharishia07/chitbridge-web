@@ -65,7 +65,7 @@ const walk = async (w) => {
     const url = page.url().replace(base, ''), side = await txt('[data-testid="skel-side"]'), win = await page.locator('.cbsh-signin [data-testid="signin-id"]').count();
     return { ok: /settings\.html#\/new$/.test(url) && /New shop/.test(side) && !/Your shop|Country/.test(side) && win === 0, saw: url + ' · sidebar "' + side + '" · sign-in fields ' + win };
   });
-  await w.step('R4', 'New shop -> the Country first, from the server list (nothing preselected) -> User ID + e-mail -> Create -> one register call carrying the country; the code step with the gov panel; Verify greyed until "These are right" is ticked', async () => {
+  await w.step('R4', 'New shop -> the Country first, from the server list (the suggested one is picked, the user changes it) -> User ID + e-mail -> Create -> one register call carrying the country; the code step with the gov panel; Verify greyed until "These are right" is ticked', async () => {
     await page.waitForSelector('[data-testid="reg-country"]', { timeout: 20000 });
     const preselected = await page.locator('[data-testid="reg-country"]').inputValue();
     await page.selectOption('[data-testid="reg-country"]', 'AU');
@@ -74,7 +74,7 @@ const walk = async (w) => {
     await page.waitForSelector('[data-testid="reg-otp"]', { timeout: 15000 });
     const reg = wrote(/POST \/api\/entities\/register/), gov = await page.locator('[data-testid="reg-gov"]').count();
     const greyed = await page.locator('[data-testid="reg-submit"]').isDisabled();
-    return { ok: preselected === '' && reg.length === 1 && /"context"/.test(reg[0]) && /"country":"AU"/.test(reg[0]) && gov === 1 && greyed, saw: 'preselected "' + preselected + '" · ' + reg.length + ' register' + (reg[0] ? ' ' + (reg[0].match(/"country":"[A-Z]+"/) || ['no country'])[0] : '') + ' · gov panel ' + gov + ' · Verify greyed ' + greyed };
+    return { ok: /^[A-Z]{2}$/.test(preselected) /* SET-REG-27: the suggested country, a real signal, is picked */ && reg.length === 1 && /"context"/.test(reg[0]) && /"country":"AU"/.test(reg[0]) && gov === 1 && greyed, saw: 'preselected "' + preselected + '" · ' + reg.length + ' register' + (reg[0] ? ' ' + (reg[0].match(/"country":"[A-Z]+"/) || ['no country'])[0] : '') + ' · gov panel ' + gov + ' · Verify greyed ' + greyed };
   });
   /* rule 13 on the code step BEFORE it is used (verify moves on) — and on the first step after (e2e/lib/rule13.cjs, shared with walk-spin-country) */
   const rule13 = (id, label) => require('./lib/rule13.cjs').rule13(w, id, label, 'set');

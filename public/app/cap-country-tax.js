@@ -209,9 +209,18 @@ function csuTaxInputMode(country) {
     shape = pack && pack.tax && pack.tax.id_shape;
   return shape && shape.numeric ? ' inputmode="numeric" autocomplete="off"' : '';
 }
-/** the tax number box; empty unless registered */
+/** ABN-HOME (Athi 16 Dec): the pack's number is a BUSINESS number kept whether or not the shop is registered (the answer's top-level tax_id_registers === false, AU's ABN) — read from the answer, never the country code */
+function csuKeepsNumber() {
+  return !!(CSU.p && CSU.p.tax_id_registers === false);
+}
+/** why the tax row is refused now: the typed number's check (kept or registered), then a registration day in the future; '' when it passes */
+function csuTaxWhy(e) {
+  var numberWhy = (e.registered || csuKeepsNumber()) && e.number ? csuTaxIdWhy(e.country, e.number) : '';
+  return numberWhy || (e.registered ? csuRegisteredOnWhy(e.registeredOn) : '');
+}
+/** the tax number box; empty unless registered, or the pack keeps a business number whatever the answer */
 function csuTaxNumberInput(e) {
-  if (!e.registered) return '';
+  if (!e.registered && !csuKeepsNumber()) return '';
   return (
     '<label for="cs-tax-number" data-testid="cs-tax-number-label" style="font-size:.9em">' + esc(taxIdWord(e.country)) + '</label>' + /* the pack's own word (ABN · GST/IRD number · GSTIN · TRN), never a country in code */
     '<input data-cbsid="ACC002-I06" class="inp" id="cs-tax-number" data-testid="cs-tax-number"' +
@@ -250,7 +259,7 @@ function csuTaxSinceSkip(e) {
 }
 /** the tax number's error line; empty unless registered and one is held */
 function csuTaxErrorLine(e) {
-  if (!e.registered) return '';
+  if (!e.registered && !csuKeepsNumber()) return '';
   return '<span id="cs-tax-error" data-testid="cs-tax-error" role="alert" style="color:var(--red,#b3261e);font-size:.9em">' + esc(CSU.taxErr || '') + '</span>';
 }
 /** the Tax row painted: the registered pick (no default), India's scheme, and the number once registered */
@@ -271,7 +280,7 @@ function csuTaxRowHTML(e, sources, india, summary) {
 }
 /** the tax answer of the write: registered, number, scheme, and the registration day only when one is held (SET-87; an absent day leaves the stored one alone) */
 function csuTaxBody(e) {
-  var tax = { registered: e.registered, number: e.registered ? e.number : null, scheme: e.registered ? e.scheme : null };
+  var tax = { registered: e.registered, number: e.registered || csuKeepsNumber() ? e.number || null : null, scheme: e.registered ? e.scheme : null };
   if (e.registered && e.registeredOn) tax.registered_on = e.registeredOn;
   return tax;
 }
@@ -290,7 +299,7 @@ function csuDeregisterConfirm() {
 }
 /** SET-49: Tax is unanswered (null) yet the owner opened or touched its row — Save asks instead of sending */
 function csuTaxNeedsPick(e) {
-  return e.registered === null && !!(CSU.open.tax || CSU.answered.tax);
+  return e.registered === null && !(csuKeepsNumber() && e.number) && !!(CSU.open.tax || CSU.answered.tax); /* a business number alone is a complete answer to the number; registration stays unknown */
 }
 /** one setup question's choices as the select's options: Pick one first, a choice the books cannot read yet is shown, not takeable (W-06) */
 function csuAskOptions(setupAsk, current) {
@@ -302,8 +311,7 @@ function csuAskOptions(setupAsk, current) {
 }
 /**
  * CTRY-149 (walk 17, C02): the warnings the save's answer put on its basis_ground question (asks[].warnings: AU cash basis with no stated ground, or sales over
- * a limit). A warning is a notice, never the error card: no data-cb-error-code (refusals only), its code rides as data-cb-warning-code. ONE inline control
- * picks the ground, the same ask field the question row draws (csuSet ask:basis_ground); once a ground is picked the missing-ground line goes quiet.
+ * a limit). A warning is a notice, never the error card: no data-cb-error-code (refusals only), its code rides as data-cb-warning-code. The ground is picked in the question's own row (csuAskRows, field ask:basis_ground), never a second control here; once a ground is picked the missing-ground line goes quiet.
  */
 function csuWarningsHTML(edit) {
   var question = ((CSU.p && CSU.p.asks) || []).filter(function (ask) {
@@ -321,7 +329,6 @@ function csuWarningsHTML(edit) {
         return '<div data-testid="cs-warning" data-cb-warning-code="' + esc(warning.code) + '">' + esc(warning.words) + '</div>';
       })
       .join('') +
-    csuSel('cs-warn-pick', 'ask:basis_ground', csuAskOptions(question, picked), picked) +
-    '</div>'
+    '</div>' /* SET-REG-26: the pick is the question's own row (csuAskRows, ask:basis_ground), asked ONCE; this box only says what is missing */
   );
 }
