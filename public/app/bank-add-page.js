@@ -78,7 +78,7 @@ function bkaFileHtml() {
     '<span class="pe-note">' + bkstE(tx('CSV, OFX or QIF from your bank. Any account: we find which one it is.')) + '</span>' +
     '<span class="bkp-pri bka-choose">' + bkstE(tx('Choose a file')) + '</span>' +
     '<input data-cbsid="BKS014-I30" class="bka-input" type="file" id="bka_file" data-testid="bank-add-file" aria-label="' + bkstE(tx(CBBankWords.say('fileLabel'))) + '" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankAddChoose((this.files||[])[0])"></label>' +
-    '<p class="pe-note">' + bkstE(tx('Only read it here, keep nothing?')) + ' <button data-cbsid="BKS014-B82" type="button" class="bks-link" data-testid="bank-add-justread" onclick="bankAddJustRead()">' + bkstE(tx('Just read a file')) + '</button></p>');
+    '<p class="pe-note">' + bkstE(tx('Only read it here, keep nothing?')) + ' <button data-cbsid="BKS014-B45" type="button" class="bks-link" data-testid="bank-add-justread" onclick="bankAddJustRead()">' + bkstE(tx('Just read a file')) + '</button></p>');
 }
 /** the skeleton of a card while the file is read: three lines of the card's own height */
 const bkaWaitHtml = () => bkaCard('bank-add-wait', '<span class="bkh-sk" style="height:22px;width:60%" aria-hidden="true"></span><span class="bkh-sk" style="height:18px;width:90%" aria-hidden="true"></span><span class="bkh-sk" style="height:40px;width:40%" aria-hidden="true"></span>');
@@ -113,13 +113,13 @@ function bkaDoneHtml() {
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */
 function bankAddPageHtml() {
   const body = BANK_ADD.busy && BANK_ADD.step !== 3 ? bkaWaitHtml() : [bkaFileHtml, bkaAccountHtml, bkaChecksHtml, bkaDoneHtml][BANK_ADD.step - 1]();
-  return '<div class="bka" data-testid="bank-add-page"><nav class="bkh-trail"><button data-cbsid="BKS014-B81" type="button" class="bks-btn bkh-back" data-testid="bank-add-back" onclick="bankAddLeave()">← ' + bkstE(tx('Bank')) + '</button></nav>' +
+  return '<div class="bka" data-testid="bank-add-page"><nav class="bkh-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-btn bkh-back" data-testid="bank-add-back" onclick="bankAddLeave()">← ' + bkstE(tx('Bank')) + '</button></nav>' +
     '<h3>' + bkstE(tx('Add a statement')) + '</h3>' + bkaStepsHtml() + body + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div></div>';
 }
 /** the host takes the page when #bank/add is open (and the person may add); false = the Bank page is drawn */
 function bankAddDrawn(host) {
   if (!BANK_ADD.on) return false;
-  if (!bkaMay()) {
+  if (BKST.mode !== 'server' || !bkaMay()) {
     BANK_ADD.on = false;
     return false;
   }
@@ -187,28 +187,35 @@ async function bankAddPick() {
 async function bkaToChecks(code, how) {
   Object.assign(BANK_ADD, { code, how, step: 3, check: await bankAddCheck(BANK_ADD.parsed, code) });
 }
+/** the engine's input for this file and account: the file's own figures, the account the person chose, the books' opening and the signed statements the log holds */
+function bkaCheckInput(parsed, code, period, opening) {
+  const account = bkhAccountByCode(code) || {}, held = bhdHeld(code), currency = bkstCurrency(parsed, code);
+  return {
+    currency, today: bkToday(),
+    statement: { account: parsed.account, from: period.from, to: period.to, opening_minor: parsed.opening_minor, closing_minor: parsed.closing_minor, currency },
+    lines: parsed.lines, accounts: [{ id: String(code), name: account.name || null, number: held ? '****' + held : null }], chosen_account_id: String(code),
+    books: { opening_minor: opening }, log: { statements: (BANK_HOME.signed[account.account_id] || []).slice() }
+  };
+}
 /** the ENGINE's checks (account · opening against the books and the last statement · overlap and gap · dates) as the lines the page shows: { rows: [{ good, words }], refused } — its words, nothing recomputed here */
 async function bankAddCheck(parsed, code) {
-  const period = bkstPeriod(parsed) || { from: '', to: '' }, account = bkhAccountByCode(code) || {}, held = bhdHeld(code), currency = bkstCurrency(parsed, code);
+  const period = bkstPeriod(parsed) || { from: '', to: '' }, opening = period.from ? await bhdBooksAt(code, period.from) : null;
   const rows = [{ good: true, words: txf('Read: {n} lines, {a} to {b}.', { n: parsed.lines.length, a: bkDate(period.from), b: bkDate(period.to) }) }];
-  const opening = period.from ? await bhdBooksAt(code, period.from) : null;
   let result = null;
   try {
-    result = CBBankStatementCheck.check({
-      currency, today: bkToday(), zone: undefined,
-      statement: { account: parsed.account, from: period.from, to: period.to, opening_minor: parsed.opening_minor, closing_minor: parsed.closing_minor, currency },
-      lines: parsed.lines, accounts: [{ id: String(code), name: account.name || null, number: held ? '****' + held : null }], chosen_account_id: String(code),
-      books: { opening_minor: opening }, log: { statements: (BANK_HOME.signed[account.account_id] || []).slice() }
-    });
+    result = CBBankStatementCheck.check(bkaCheckInput(parsed, code, period, opening));
   } catch (failure) {
     bkQuiet('bank-add-check', failure);
   }
   if (!result || result.ok === false) return { rows: rows.concat([{ good: false, words: (result && result.why) || tx('This file could not be checked.') }]), refused: true };
-  const items = result.items || [], has = (codes) => items.some((one) => codes.indexOf(one.code) >= 0);
-  items.filter((one) => one.level !== 'info').forEach((one) => rows.push({ good: false, words: one.why }));
-  if (opening !== null && parsed.opening_minor != null && !has(['opening_not_books', 'opening_not_last_closing'])) rows.push({ good: true, words: tx('Opens where your books are.') });
-  if (!has(['period_repeat', 'period_overlap', 'period_gap'])) rows.push({ good: true, words: tx('No gap, no overlap with the files kept.') });
-  return { rows, refused: result.verdict === 'refuse' };
+  return { rows: rows.concat(bkaItemRows(result.items || [], opening !== null && parsed.opening_minor != null)), refused: result.verdict === 'refuse' };
+}
+/** the engine's items as lines: each warning in its words, then the ticks for what held (opening, then gap and overlap) */
+function bkaItemRows(items, openingKnown) {
+  const named = (codes) => items.some((item) => codes.indexOf(item.code) >= 0), rows = items.filter((item) => item.level !== 'info').map((item) => ({ good: false, words: item.why }));
+  if (openingKnown && !named(['opening_not_books', 'opening_not_last_closing'])) rows.push({ good: true, words: tx('Opens where your books are.') });
+  if (!named(['period_repeat', 'period_overlap', 'period_gap'])) rows.push({ good: true, words: tx('No gap, no overlap with the files kept.') });
+  return rows;
 }
 /** Keep it pressed: the existing keep (period, currency, fingerprint, POST); done = step 4 */
 async function bankAddKeep() {

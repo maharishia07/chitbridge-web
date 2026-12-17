@@ -97,6 +97,7 @@ const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || [
 const bhtMonthsHtml = (account) => bhtDownloadHtml(account) + bhcRows(bhtBankState().data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
 /** draw the account page into the host when one is open: true when it did (the home is then not drawn) */
 function bankHubDrawn(host) {
+  if (typeof bankAddDrawn === 'function' && bankAddDrawn(host)) return true; /* bank-redesign-1218 step 3: Add a statement is its own page (#bank/add) */
   const html = bankHubPageHtml();
   if (html) {
     host.style.display = '';

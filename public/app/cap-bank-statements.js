@@ -261,7 +261,6 @@ function bankStmtPaint() {
     return;
   }
   bankHomeClass();
-  if (typeof bankAddDrawn === 'function' && ready && bankAddDrawn(host)) return bkstPrimaryPaint('none', false); /* bank-redesign-1218 step 3: Add a statement is its own page (#bank/add) */
   if (typeof bankHubDrawn === 'function' && bankHubDrawn(host)) return bkstPrimaryPaint('none', false); /* bank flow slice 1: an account's page (bank-hub-tabs.js) */
   host.style.display = '';
   host.innerHTML = bkstHomeHtml(ready);
