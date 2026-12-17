@@ -24,7 +24,9 @@ const run = (code) => vm.runInContext(code, cx);
 console.log('\n== the two kinds are on the one screen ==');
 const kinds = run('MI_KINDS.map(function (k) { return k[0]; })');
 ok(['general_ledger', 'proof_trial_balance'].every((k) => kinds.includes(k)), 'MI_KINDS offers general_ledger and proof_trial_balance');
-ok(kinds.length === 7, 'and nothing else was added (7 kinds: the five and the two)');
+ok(kinds.length === 8 && kinds[7] === 'payment_links', 'and one more, the payment links (8 kinds: the five, the two, the payment links)');
+run('miFresh(); MOVE_IN_VIEW.f.kind = "payment_links"; MOVE_IN_VIEW.f.csv = "a,b"; MOVE_IN_VIEW.f.side = "supplier";');
+ok(run('miBody()').side === 'payable' && /Payment links/.test(run('MI_KINDS[7][1]')), 'MOVEIN-PAYLINKS-1217: the payment links file asks which list and sends it as receivable / payable');
 
 console.log('\n== the date: journals run UP TO a day, the proof is read AS AT a day; the api gets it as as_at ==');
 for (const kind of ['general_ledger', 'proof_trial_balance']) {

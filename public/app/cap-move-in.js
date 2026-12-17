@@ -48,7 +48,8 @@ var MI_KINDS = [
   ['trial_balance', 'Trial balance'],
   ['open_bills', 'Open invoices or bills'],
   ['general_ledger', 'General ledger (the year\'s journals)'] /* MOVEIN-JOURNALS-SCREEN-1: the api's own kinds (lib/move-in-ledger), through the same preview */,
-  ['proof_trial_balance', 'Their trial balance, to check ours against'] /* proof only: writes nothing, names every difference */
+  ['proof_trial_balance', 'Their trial balance, to check ours against'] /* proof only: writes nothing, names every difference */,
+  ['payment_links', 'Payment links (Xero Invoice Detail / QuickBooks payments)'] /* MOVEIN-PAYLINKS-1217: which invoice or bill each payment paid; the api's lib/move-in-pay-links, same preview; the side is asked like the open invoices file */
 ];
 /* the label of the date each kind needs: journals run UP TO a day (the api holds a journal after it), the others are read AS AT a day */
 var MI_DATE_LABEL = { general_ledger: 'Journals up to and including', proof_trial_balance: 'Their trial balance as at' };
@@ -122,7 +123,7 @@ function miConnect(company) {
   MOVE_IN_VIEW.conn = company && company.country ? { country: String(company.country).toUpperCase(), id: company.id || null } : null;
 }
 function miNeedsSide(kind) {
-  return kind === 'contacts' || kind === 'open_bills';
+  return kind === 'contacts' || kind === 'open_bills' || kind === 'payment_links';
 }
 function miNeedsDate(kind) {
   return kind === 'trial_balance' || kind === 'open_bills' || kind === 'general_ledger' || kind === 'proof_trial_balance';
