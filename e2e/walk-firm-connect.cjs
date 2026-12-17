@@ -20,7 +20,7 @@ const ASK = (id, name, bridge, country, iAm) => ({ edge_id: id, kind: 'firm', i_
 
 W.run('firm-connect', async (w) => {
   const { page, ctx, base } = w;
-  const S = { writes: [], staff: false, refuse: null, costs503: false, get asks() { return this.to_me.length; }, invites: [{ invite_id: '9b2f3c1e-0000-4000-8000-00000000a001', hint: 'j***@firm.example', sent_at: new Date().toISOString() }], invite: { sent: false, delivered: false, message: 'That address could not be reached.' },
+  const S = { writes: [], staff: false, refuse: null, costs503: false, get asks() { return this.to_me.length; }, invites: [{ invite_id: '9b2f3c1e-0000-4000-8000-00000000a001', hint: 'j***@firm.example', sent_at: '2026-12-15T10:00:00.000Z' }], invite: { sent: false, delivered: false, message: 'That address could not be reached.' },
     to_me: [ASK('e1', 'Acme Books Pty Ltd', 'CB0ACME001', 'AU', 'shop'), ASK('e2', 'Birch Audit', 'CB0BIRCH02', null, 'shop')], by_me: [ASK('e3', 'Cedar Partners', 'CB0CEDAR03', 'AU', 'shop')],
     given: [{ grant_id: GRANT, grantor_entity: MEMBER, grantee_entity: FIRM, grantee_name: 'Acme Books Pty Ltd', preset: 'adviser', posting: 'owner_approves', can_see_costs: false, purpose: 'Year-end books', granted_at: DAY(-5), expires_at: DAY(200), state: 'live' }] };
   const J = (r, status, body) => C.json(r, status, body);
