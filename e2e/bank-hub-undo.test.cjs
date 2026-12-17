@@ -110,5 +110,17 @@ const reset = () => { calls.length = toasts.length = dialogs.length = reads.leng
   await run("bankHubUndo('f1')");
   assert.ok(!sheet().body.includes('<input>') && !sheet().body.includes('Reason'), 'nothing to undo: no Reason box');
   ok('F3/F4: nothing to undo or not allowed: no Reason box; the unstamped-entry sentence names both causes');
+  /* walk row 48: Undo on a second shop's statement id (a file of another shop, or one pasted from another tab): the api answers 404 and the screen opens no sheet, sends no POST, and says it in words */
+  reset(); const before = dialogs.length; plans = [planOk];
+  const wasApi = ctx.api;
+  ctx.api = async (key) => { calls.push([key]); throw Object.assign(new Error('No such statement in this shop.'), { code: 'NOT_FOUND' }); };
+  await run("bankHubUndo('another-shops-file')");
+  assert.deepStrictEqual(calls.map((one) => one[0]), ['booksStmtUndoPlan'], 'a 404 on the dry run: nothing else is asked');
+  assert.ok(!sheet() && dialogs.includes('BAD:NOT_FOUND'), 'no sheet opens; the refusal is shown (peBad), nothing is undone');
+  ctx.api = wasApi;
+  reset(); plans = [planOk]; post = async () => { throw Object.assign(new Error('No such statement in this shop.'), { code: 'NOT_FOUND' }); };
+  await run("bankHubUndo('f1')"); await run("bankHubUndoGo('f1')");
+  assert.ok(out.textContent.includes('No such statement in this shop.') && !reads.length, 'a 404 on the POST: the api words in the sheet, the books are not read again');
+  ok('row 48: another shop\'s statement id answers 404; no sheet on the dry run, the api words on the POST, nothing undone');
   console.log(ran + ' checks passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });
