@@ -40,7 +40,7 @@ got = next([row('2026-07', 'signed'), row('2026-08', 'unfiled'), row('2026-11', 
 assert.deepStrictEqual([got.done, got.tab, got.words], [true, 'statements', 'All up to date']);
 ok('every month signed (a signed month with no file counts): all up to date, no button');
 got = next([row('2026-07', 'missing')], { files: 0 });
-assert.strictEqual(got.words, 'Waiting for its first statement: use "Add a statement"');
+assert.strictEqual(got.words, 'No statement yet');
 assert.strictEqual(next([row('2026-07', 'missing')], { files: 0, mayAdd: false }).tab, 'statements');
 ok('nothing kept: waiting for the first statement');
 

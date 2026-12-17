@@ -156,6 +156,9 @@ function stand() {
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), tag + ' nothing scrolls sideways');
     ok((await p.locator('#title_act [data-testid="bank-stmts-toggle"]').count()) === 1 && /Add a statement/.test(await p.textContent('#title_act')), tag + ' "Add a statement" is ONE button, in the title row');
     ok((await p.locator('button:visible', { hasText: 'Add a statement' }).count()) === 1, tag + ' ONE "Add a statement" button on the loaded home (the title row); the cards repeat none');
+    /* ── bank-redesign-1218 step 4: every card has ONE next-action button worded for what it does; no card says "Add a statement" in a sentence ── */
+    ok((await p.locator('.bhc .bhc-go').count()) === (await p.locator('.bhc').count()) && (await p.locator('.bhc .bhc-go').count()) >= 2, tag + ' each card has its next-action button (' + (await p.locator('.bhc .bhc-go').count()) + ' of ' + (await p.locator('.bhc').count()) + ')');
+    ok((await p.locator('.bhc .bhc-go', { hasText: /^Open$/ }).count()) === 0 && !/use "Add a statement"/.test(await p.textContent('.bhc')), tag + ' no card button says Open, no card sentence repeats "Add a statement"');
     /* ── bank-redesign-1218 step 3: Add a statement is its own page (#bank/add) with a four-word stepper ── */
     await p.click('[data-testid="bank-stmts-toggle"]'); await p.waitForSelector('[data-testid="bank-add-page"]', { timeout: 5000 });
     ok(/#bank\/add$/.test(await p.evaluate(() => location.hash)), tag + ' Add opens its own address #bank/add');
@@ -182,6 +185,8 @@ function stand() {
     await shot('06-add-done');
     await p.click('[data-testid="bank-add-guesses"]'); await p.waitForSelector('[data-testid="bank-hub-tab-body"]', { timeout: 8000 });
     ok(/#bank-acct\/1500\/guessed$/.test(await p.evaluate(() => location.hash)), tag + ' it ends on the account\'s Guessed tab');
+    ok((await p.locator('#title_act [data-testid="bank-hub-primary"]').count()) === 1 || (await p.locator('#title_act button').count()) === 0, tag + ' the account page has at most ONE primary, in the title row');
+    await shot('08-account-page');
     await p.goBack(); await p.waitForTimeout(400);
     ok(await p.evaluate(() => !!document.querySelector('[data-testid="bank-add-page"]') || /#bank/.test(location.hash)), tag + ' the browser Back works after Done');
     await ctx.close();

@@ -261,7 +261,7 @@ function bankStmtPaint() {
     return;
   }
   bankHomeClass();
-  if (typeof bankHubDrawn === 'function' && bankHubDrawn(host)) return bkstPrimaryPaint('none', false); /* bank flow slice 1: an account's page (bank-hub-tabs.js) */
+  if (typeof bankHubDrawn === 'function' && bankHubDrawn(host)) return bhtPrimaryPaint(); /* bank flow slice 1: an account's page (bank-hub-tabs.js) */
   host.style.display = '';
   host.innerHTML = bkstHomeHtml(ready);
   bkstPrimaryPaint(ready ? 'ready' : 'none', false);

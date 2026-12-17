@@ -74,14 +74,14 @@ function bhtStatementsHtml(account) {
       '<button data-cbsid="BKS014-B42" type="button" class="bks-btn" data-testid="bank-hub-read-' + id + '" data-file="' + id + '" onclick="bankStmtRead(this)">' + bkstE(tx('Read')) + '</button>' +
       '<button data-cbsid="BKS014-B43" type="button" class="bks-btn" data-testid="bank-hub-download-' + id + '" data-file="' + id + '" onclick="bankStmtDownload(this)">' + bkstE(tx('Download')) + '</button>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B33" type="button" class="bks-btn" data-testid="bank-hub-undo-' + id + '" onclick="bankHubUndo(\'' + id + '\')">' + bkstE(tx('Undo')) + '</button>' : '') + '</div>';
   }).join('');
-  return rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet. Use "Add a statement" on the Bank page.')) + '</div>';
+  return rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet.')) + '</div>';
 }
 /** the newest kept file of the account (the box lists newest first), or null */
 const bhtNewestFile = (account) => bhtBankState().data.files.filter((file) => file.account_id === account.account_id)[0] || null;
 /** Guessed, Needs you, All lines: the tiers and groups from the page's controller (bank-guess-tabs.js); before the lines are read, one press reads the newest file */
 function bhtLinesHtml(account) {
   const file = bhtNewestFile(account);
-  return file ? bghTabHtml(account, file, BANK_HUB.tab) : '<div class="pe-note">' + bkstE(tx('Add a statement to see its lines.')) + '</div>';
+  return file ? bghTabHtml(account, file, BANK_HUB.tab) : '<div class="pe-note">' + bkstE(tx('No statement yet, so no lines.')) + '</div>';
 }
 /** one month of the Months tab: its state in words, Open (the reader, where the sign-off is made with its difference rule) and Re-open (with a reason) */
 function bhtMonthRow(account, row) {
@@ -104,6 +104,12 @@ function bankHubDrawn(host) {
     host.innerHTML = html;
   }
   return !!html;
+}
+/** the title row's ONE primary on an account page: the same next action the card shows (its words are the button), nothing when all is done or the seat may not act; empty when no account page is open */
+function bhtPrimaryPaint() {
+  const slot = document.getElementById('title_act'), account = bhtAccount(), next = account ? bhcNextOf(bhtBankState().data, account) : null;
+  if (!slot) return;
+  slot.innerHTML = next && !next.done && next.go ? '<button data-cbsid="BKS014-B90" type="button" class="bkp-pri" data-testid="bank-hub-primary" title="' + bkstE(next.words) + '" onclick="bankHubOpen(\'' + bkstE(account.code) + '\',\'' + next.tab + '\',\'' + bkstE(next.month) + '\')">' + bkstE(next.go) + '</button>' : '';
 }
 /** the page: ← Bank, the account's name, the tabs, the open tab, and the slot every message of the existing doors is said in */
 function bankHubPageHtml() {
