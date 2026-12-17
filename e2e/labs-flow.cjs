@@ -282,8 +282,7 @@ function route(S, r) {
       await p.goto(base + '/');
       await settle(p);
       await p.click('[data-testid="ix2-foot-labs"]', { timeout: 3000 }).catch(() => {}); await p.waitForTimeout(300);   /* 1128: the one Home keeps Labs behind its foot word: the sheet holds the chip (signed out: the showcase line, "Coming") */
-      const tax = await p.locator(st.signedOut ? '[data-testid="ix2-show-rail-lab"]' : '[data-testid="shell-chip-rail-lab"]').first();
-      const taxHidden = !(await tax.count()); /* Athi 16 Dec (manifestFor): a not-ready Lab is left out for an owner and a visitor, so no chip is drawn */
+      const tax = await p.locator(st.signedOut ? '[data-testid="ix2-show-rail-lab"]' : '[data-testid="shell-chip-rail-lab"]').first(), taxHidden = !(await tax.count()); /* Athi 16 Dec (manifestFor): a not-ready Lab is left out for an owner and a visitor, so no chip is drawn */
       const taxTag = taxHidden ? '?' : await tax.evaluate((el) => el.tagName).catch(() => '?'), taxHref = taxHidden ? null : await tax.getAttribute('href').catch(() => null);
       const taxText = taxHidden ? '' : (st.signedOut ? await tax.locator('i').textContent().catch(() => '') : await tax.locator('.tag').textContent().catch(() => '')) || '';
       ok('index', taxTag !== 'A' && !taxHref, 'Dispute Lab chip is not a link (' + label + ')', 'tagName=' + taxTag + ' href=' + taxHref);
