@@ -266,6 +266,7 @@ function bkshLoadStatement() {
   const said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
   if (BKSH.carried && BKSH.ctl.adopt) BKSH.ctl.adopt(BKSH.carried);
   BKSH.carried = null;
+  if (typeof bankRightApply === 'function') bankRightApply(); /* the right-account answer already given ticks the check's twin question */
   return said;
 }
 /** ACC-518: the blocker for the shared row painter (cfg.addBlocker): its words and the Record button; null when nothing holds Add */
@@ -333,7 +334,7 @@ function bankLineScreenHtml(keys, at) {
   return (
     '<div class="bkt-line" data-testid="bank-line-screen"><div class="bkt-top"><button data-cbsid="BKS014-B75" type="button" class="act" data-testid="bank-line-back" onclick="bankTraverseGo(\'summary\')">← ' + bkbE(tx('Summary')) + '</button>' +
     '<span class="bkt-of" data-testid="bank-line-of">' + bkbE(txf('Line {n} of {m}', { n: at + 1, m: keys.length })) + '</span></div>' +
-    '<div id="bkt_host" data-testid="bank-line-host"></div>' +
+    '<div class="bkt-pair"><div id="bkt_host" data-testid="bank-line-host"></div>' + (typeof bankLineBesideHtml === 'function' ? bankLineBesideHtml() : '') + '</div>' + /* walk row 31: the statement beside the question, the open line marked */
     '<div class="bkt-foot"><button data-cbsid="BKS014-B76" type="button" class="act" data-testid="bank-line-prev" onclick="bankTraverseStep(-1)"' + (at ? '' : ' disabled') + '>‹ ' + bkbE(tx('Previous')) + '</button>' +
     '<button data-cbsid="BKS014-B77" type="button" class="act" data-testid="bank-line-next" onclick="bankTraverseStep(1)"' + (at < keys.length - 1 ? '' : ' disabled') + '>' + bkbE(tx('Next')) + ' ›</button>' +
     '<button data-cbsid="BKS014-B78" type="button" class="pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button></div></div>'
@@ -344,8 +345,14 @@ function bankTraverseCard() {
   const host = bkbEl('bkt_host');
   if (!host || !BANK_PAGE.ui || !BKSH.ctl) return;
   BANK_PAGE.ui.paint(BKSH.ctl.view());
-  const add = bkbEl('bkt_add');
-  if (add) add.disabled = !BKSH.ctl.readyCount();
+  const add = bkbEl('bkt_add'), closed = bankLineClosedWhy();
+  if (add) add.disabled = !!closed || !BKSH.ctl.readyCount();
+  if (add && closed) { add.textContent = tx('Month closed'); add.title = closed; } /* walk row 47: a line in a locked month offers no Add; the lock's own words are its title */
+}
+/** the lock's words when the open line sits in a locked month, else '' */
+function bankLineClosedWhy() {
+  const items = (BKSH.ctl && BKSH.ctl.view().items) || [], line = items.filter((item) => item.key === BANK_PAGE.lineKey)[0];
+  return line && line.state === 'closed' ? String(line.why || tx('This month is locked.')) : '';
 }
 /** the answers on this page changed (the shared painter's `changed`): the card and the Add button read the controller again */
 function bankTraverseChanged() {
