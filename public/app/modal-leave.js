@@ -59,8 +59,12 @@
     event.stopPropagation();
     askDiscard(discardPopup);
   }
+  /** a native dialog (a sheet, a price question, a confirm) is open over the popup: its own Escape answer wins */
+  function anotherDialogOpen() {
+    return !!document.querySelector('dialog[open]');
+  }
   function onKey(event) {
-    if (event.key !== 'Escape' || !moved() || document.getElementById('cb_confirm')) return;
+    if (event.key !== 'Escape' || !moved() || document.getElementById('cb_confirm') || anotherDialogOpen()) return; /* a question or sheet drawn over the popup answers Escape itself */
     event.preventDefault();
     event.stopImmediatePropagation();
     askDiscard(discardPopup);

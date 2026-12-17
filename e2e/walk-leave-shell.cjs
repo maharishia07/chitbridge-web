@@ -159,6 +159,26 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
   { const h = await open(); await h.page.click('#menu_b'); await settle(h.page); await h.page.click('#sf'); await h.page.keyboard.type(MARK); await h.page.reload(); await settle(h.page);
     say(h.seen.unload >= 1, 'C screen typed · refresh · the browser asks (beforeunload)', 'prompts=' + h.seen.unload); await h.ctx.close(); }
 
+  /* ---- D: what already worked keeps working (false positives): a dialog drawn over a typed popup answers its own Escape; a question answered No never reaches a sheet's or router's Back ---- */
+  { const h = await popupTyped();
+    await h.page.evaluate(() => { window.ownCancel = 0; var d = document.createElement('dialog'); d.id = 'over'; d.innerHTML = '<button>ok</button>'; d.addEventListener('cancel', function (e) { e.preventDefault(); window.ownCancel++; d.close(); }); document.body.appendChild(d); d.showModal(); });
+    await h.page.keyboard.press('Escape'); await settle(h.page);
+    say(await h.page.evaluate(() => window.ownCancel) === 1 && await questions(h.page) === 0 && await modalOpen(h.page), 'D dialog over a typed popup · Escape answers the dialog (no leave question, the popup stays)', 'own=' + await h.page.evaluate(() => window.ownCancel) + ' questions=' + await questions(h.page)); await h.ctx.close(); }
+  for (const answer of ['confirm-cancel', 'confirm-ok']) {
+    const h = await open();
+    await h.page.evaluate(() => { window.pops = 0; window.addEventListener('popstate', function () { window.pops++; }); CBConfirm('Sure?', 'x', 'Yes', function () {}, false, function () {}); });
+    await h.page.click('[data-testid="' + answer + '"]'); await settle(h.page);
+    say(await h.page.evaluate(() => window.pops) === 0 && await questions(h.page) === 0, 'D a question answered ' + (answer === 'confirm-ok' ? 'Yes' : 'No') + ' · no Back reaches the sheet or router listening for popstate', 'pops=' + await h.page.evaluate(() => window.pops)); await h.ctx.close();
+  }
+  { const h = await open();
+    await h.page.evaluate(() => { window.pops = 0; window.addEventListener('popstate', function () { window.pops++; }); CBConfirm('Sure?', 'x', 'Yes', function () {}, false, function () {}); });
+    await h.page.keyboard.press('Escape'); await settle(h.page);
+    say(await h.page.evaluate(() => window.pops) === 0 && await questions(h.page) === 0, 'D a question answered by Escape · no Back reaches the sheet or router', 'pops=' + await h.page.evaluate(() => window.pops)); await h.ctx.close(); }
+  { const h = await open();
+    await h.page.evaluate(() => { window.pops = 0; window.addEventListener('popstate', function () { window.pops++; }); CBConfirm('Sure?', 'x', 'Yes', function () {}, false, function () {}); });
+    await h.page.goBack(); await settle(h.page);
+    say(await h.page.evaluate(() => window.pops) >= 1 && await questions(h.page) === 0, "D a question and the person's own Back · Back still answers No and is seen once", 'pops=' + await h.page.evaluate(() => window.pops)); await h.ctx.close(); }
+
   /* ---- the real app.html carries what the made-up page stands for ---- */
   const app = fs.readFileSync(path.join(PUB, 'app.html'), 'utf8');
   const at = (needle) => app.indexOf(needle);

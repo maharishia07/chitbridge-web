@@ -371,6 +371,20 @@ function cbDialogField(values, field) {
 /** how long a tap on the backdrop is ignored after the question opens (milliseconds) */
 var CONFIRM_BACKDROP_GRACE_MS = 600;
 /**
+ * The step back that takes the question's own history entry away is not a person pressing Back: the popstate it fires is stopped before any other listener (a sheet that closes on Back,
+ * a router) sees it. Armed just before that history.back(); gone after one popstate or one second.
+ */
+function cbSwallowOwnBack() {
+  var swallow = function (event) {
+    window.removeEventListener('popstate', swallow, true);
+    event.stopImmediatePropagation();
+  };
+  window.addEventListener('popstate', swallow, true);
+  setTimeout(function () {
+    window.removeEventListener('popstate', swallow, true);
+  }, 1000);
+}
+/**
  * P2-SETUP row 11 (walk 14 Dec, SCR045-B03): while a confirm is open the browser Back must close it, not leave the page. One history entry is pushed when the question opens;
  * Back (popstate) answers it No; a No by button, Esc or backdrop takes the entry away again with one history.back(); a Yes leaves it (the action may navigate). Returns { release } to call once the question is answered.
  */
@@ -388,7 +402,10 @@ function cbConfirmHoldBack(onBack) {
   return {
     release: function (yes) {
       window.removeEventListener('popstate', onPop);
-      if (!gone && !yes && hist.state && hist.state.cbConfirm) hist.back();
+      if (!gone && !yes && hist.state && hist.state.cbConfirm) {
+        cbSwallowOwnBack();
+        hist.back();
+      }
     }
   };
 }
