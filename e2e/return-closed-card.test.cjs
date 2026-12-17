@@ -42,7 +42,7 @@ cy.api = async (name, o) => { sent.push(o.body); throw refusedWith('BOOKS_CLOSE_
 const railCalls = [];
 const rail = (country) => {
   const env = vm.createContext({
-    tx: (x) => x, SESSION: { country }, PE_RET: { why: '' }, PE_RAIL_WHY: 'Your GSTR-1 and GSTR-3B are made from your bills, not from these books.',
+    tx: (x) => x, CBAvatar: { shopCountry: () => country }, PE_RET: { why: '' }, PE_RAIL_WHY: 'Your GSTR-1 and GSTR-3B are made from your bills, not from these books.',
     packRegForm: (cc) => ({ railReturn: cc === 'IN' }), peReturnQuery: () => ({}), peReturnNotFromLedgers: () => false, peReturnForget: () => false,
     api: async (name) => { railCalls.push(name + ':' + country); return { form: { boxes: [] } }; }
   });

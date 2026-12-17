@@ -31,7 +31,8 @@ function peGstCloseFailed(failure, period, picks, outId, resId) {
 /** the pack's own word that this shop's return is read from the rail, not from the ledgers (India: pack.tax.registrationForm.railReturn, the ONE reader packRegForm); GET /returns is then not asked */
 const PE_RAIL_WHY = "Your GSTR-1 and GSTR-3B are made from your bills, not from these books. Close and pay the month's GST here."; /* the sentence GET /returns answers for India */
 function peReturnFromRail() {
-  return typeof SESSION !== 'undefined' && !!SESSION && !!SESSION.country && packRegForm(SESSION.country).railReturn === true;
+  const country = typeof CBAvatar !== 'undefined' && CBAvatar.shopCountry ? CBAvatar.shopCountry() : ''; /* the ONE shop-country reader (avatar.js), not SESSION */
+  return !!country && packRegForm(country).railReturn === true;
 }
 /** the sentence the GST page shows above its close when GET /returns answered a shop whose return is not read from the ledgers (200 { form: null, code: RETURN_FROM_RAIL, why }) */
 function peReturnWhyOf(reply) {
