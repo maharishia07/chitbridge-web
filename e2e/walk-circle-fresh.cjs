@@ -390,7 +390,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       findings.push('C07 owner order: ' + why + ', recording the opening balance first: "' + (await rec.innerText()).replace(/\s+/g, ' ').slice(0, 80) + '"');
       await rec.click().catch(() => {}); await quiet();
       const ok = page.locator('[data-testid=confirm-ok]:visible').first(); if (await ok.count()) await ok.click().catch(() => {});
-      await quiet(); made.opening = true; await snap('c07-opening-recorded'); return true;
+      await quiet(); made.opening = true; PRE.bankText = (PRE.bankText || '') + ' ' + (await body()); await snap('c07-opening-recorded'); return true;
     };
     await recordOpening('summary page');
     for (let go = 0; go < 3 && !(await page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).count()); go++) {
@@ -491,7 +491,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return { ok: true, saw: 'picked ' + JSON.stringify(picked) + ', saved · list now: ' + (await body()).slice(0, 120) };
   });
 
-  await require('./lib/circle-tail.cjs')({ fs, path, now, BASE, CC, T, taxOf, m2, FEE_NORATE, hhmm, TZ, SHOTS, testerCode, page, t0, findings, txt, body, settle, dock, n, made, screen, snap, reachDump, pickDocTax, typeName, menu, openApp, w, ST, quiet });
+  await require('./lib/circle-tail.cjs')({ fs, path, now, BASE, CC, T, taxOf, m2, FEE_NORATE, hhmm, TZ, SHOTS, testerCode, page, t0, findings, txt, body, settle, dock, n, made, screen, snap, reachDump, pickDocTax, typeName, menu, openApp, w, ST, quiet, PRE });
   if (menuByScript.length) findings.push('APP (ACC-511): menu items covered by the ledger tree, pressed through the page onclick: ' + menuByScript.join(' '));
   { const sc0 = page.setContent.bind(page); page.setContent = (html, o) => sc0(String(html).replace('</table>', () => '</table>' + ST.matrixHTML), o); }
   const secs = Math.round((Date.now() - t0) / 1000); // clock-ok: elapsed time / log stamp, not a business date

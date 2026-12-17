@@ -5,7 +5,7 @@
 */
 'use strict';
 module.exports = async function circleTail(ctx) {
-  const { fs, path, now, BASE, CC, T, taxOf, m2, FEE_NORATE, hhmm, TZ, SHOTS, testerCode, page, t0, findings, txt, body, settle, dock, n, made, screen, snap, reachDump, pickDocTax, typeName, menu, openApp, w, ST, quiet } = ctx;
+  const { fs, path, now, BASE, CC, T, taxOf, m2, FEE_NORATE, hhmm, TZ, SHOTS, testerCode, page, t0, findings, txt, body, settle, dock, n, made, screen, snap, reachDump, pickDocTax, typeName, menu, openApp, w, ST, quiet, PRE } = ctx;
   /* 8 ── THE BOOKS VIEWS, by the left menu */
   let DAYBOOK_DEFAULT_OK = true;
   const pickDaybookView = async () => {
