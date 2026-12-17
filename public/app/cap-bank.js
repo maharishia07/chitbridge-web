@@ -292,7 +292,7 @@ function bkbWiden(have, kept, low) {
 function bankKeepRead(text, name, hash, parsed) {
   Object.assign(BANK_PAGE, { text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct }); /* a new statement asks the opening-balance question afresh */
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
-  BANK_PAGE.curKey = 'cur:' + BANK_PAGE.acct + ':' + BANK_PAGE.file.hash;
+  BANK_PAGE.curKey = 'cur:' + BANK_PAGE.acct + ':' + BANK_PAGE.file.hash; if (typeof bankRightRestore === 'function') bankRightRestore(); /* the right-account answer kept on this device for this file */
   BANK_PAGE.stmtCur = bkbStatementCurrency(parsed.currency, bkbLoad(BANK_PAGE.curKey, '') || (BANK_PAGE.kept ? bkbAcctCur() : ''));
   const dates = parsed.lines.map((item) => item.date).sort();
   Object.assign(BANK_PAGE, { bal: '', from: parsed.from || dates[0], to: parsed.to || dates[dates.length - 1] }); bkbKeptSpan();
@@ -714,7 +714,7 @@ function bankOpeningFacts() {
   const stated = bankStatedOpening(),
     books = bankBooksOpening();
   if (BANK_PAGE.openingOk || stated.minor == null || books == null || Number(stated.minor) === Number(books)) return null;
-  return Object.assign({ worked: stated.worked, statement: bkbFig(stated.minor, undefined), books: bkbFig(books, undefined) }, typeof bankOpeningOffer === 'function' && !stated.worked ? bankOpeningOffer(stated.minor, books) : {}); /* a worked-out opening is never offered as the books' opening */
+  return Object.assign({ worked: stated.worked, statement: bkbFig(stated.minor, undefined), books: bkbFig(books, undefined), apart: bkbFig(brApart(stated.minor, books), undefined) }, typeof bankOpeningOffer === 'function' && !stated.worked ? bankOpeningOffer(stated.minor, books) : {}); /* a worked-out opening is never offered as the books' opening */
 }
 /** "Choose another account": the load form opens again over the lines */
 function bankChangeOpen() {
@@ -727,9 +727,9 @@ function bankOpeningHtml() {
   if (!facts) return '';
   return (
     '<div class="pe-bad bk-wrong" role="alert" data-testid="bank-opening-check"><span>' +
-    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) +
+    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) + ' ' + bkbE(txf('The difference is {d}.', { d: facts.apart })) +
     '</span><span class="bk-wrong-acts">' + (typeof bankOpeningAnswer === 'function' ? bankOpeningAnswer(facts) : '') + bkbWrongAccountButton('bank-opening-other', 'Choose another account') +
-    '<button data-cbsid="BKS014-B24" type="button" class="act" data-testid="bank-opening-go" onclick="BANK_PAGE.openingOk=true;bankPaint()">' +
+    '<button data-cbsid="BKS014-B24" type="button" class="act" data-testid="bank-opening-go" onclick="bankRightAnswer()">' +
     bkbE(tx('It is right, go on')) +
     '</button></span></div>'
   );
@@ -785,7 +785,7 @@ function bankBandCore() {
   return CBBankBand.html({
     tid: 'bank-finish', compact: true, skipOpening: !!bankOpeningFacts(),
     account: bkbAcctName() || BANK_PAGE.stmtAcct,
-    from: parsed.from, to: parsed.to, count: parsed.lines.length, currency: code,
+    from: parsed.from, to: parsed.to, count: parsed.lines.length, booksOnly: bkbBooksOnlyCount(), currency: code,
     change: bankBandChangeHtml(),
     rightAct: bankBandRightActHtml(),
     actions: acts,
