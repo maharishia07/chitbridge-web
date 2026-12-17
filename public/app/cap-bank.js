@@ -301,10 +301,10 @@ function bankKeepRead(text, name, hash, parsed) {
 async function bankTake(text, name, remembered) {
   const hash = await bkbHash(text);
   if (bkbNoCountryWords()) return peBad('bk_out', bkbNoCountryWords());
-  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: BANK_PAGE.preset || undefined, mapping: BANK_PAGE.mapping, country: bkbCountry() }); /* BANK_PAGE.mapping: the column map's answer, for this one read (cap-bank-map.js) */
+  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: (typeof bankLayoutPreset === 'function' ? bankLayoutPreset() : BANK_PAGE.preset) || undefined, mapping: typeof bankLayoutMapping === 'function' ? bankLayoutMapping() : BANK_PAGE.mapping, country: bkbCountry() }); /* BANK_PAGE.mapping: the column map's answer, for this one read (cap-bank-map.js) */
   if (!parsed || !parsed.ok) return bankRefused(parsed, text, name, remembered);
   if (!remembered) bkbSave('stmt:' + BANK_PAGE.acct, { name, text }); /* the page opens on the latest statement of this account next time; only this device keeps it */
-  bankKeepRead(text, name, hash, parsed);
+  bankKeepRead(text, name, hash, parsed); if (typeof bankOverlapApply === 'function') await bankOverlapApply(parsed, name); /* bank flow v2: a file whose lines are in an earlier statement lists only its new lines */
   if (!parsed.lines.length) return peBad('bk_out', tx('There are no transactions in that file.'));
   await bankCurrencyRun();
 }
@@ -791,7 +791,7 @@ function bankBandCore() {
     actions: acts,
     right: CBBankBand.rightAccount({
       skipOpening: !!bankOpeningFacts(), parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BANK_PAGE.stmtCur,
-      booksOpening_minor: bankBooksOpeningMinor(), accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
+      booksOpening_minor: bankBooksOpeningMinor(), accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement(), transferHints: typeof bankTransferHints === 'function' ? bankTransferHints(parsed) : []
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,
