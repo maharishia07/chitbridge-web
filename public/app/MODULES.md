@@ -169,7 +169,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (182)
+## Shared (184)
 
 | file | loading | what it is |
 |---|---|---|
@@ -198,6 +198,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-hub-next.js` | — | the Bank hub's ONE next action per account and its month strip, from the months' states the page already holds (bank flow slice 1, items D and E, 16 D |
 | `bank-hub-recon.js` | — | "Download the reconciliation": the signed months of one bank account as a CSV, for the owner and the auditor (bank flow slice 2, 16 Dec 2026) |
 | `bank-hub-tabs.js` | — | one bank account's page: the tabs Statements · Guessed · Needs you · All lines · Months (bank flow slice 1, item E) |
+| `bank-line-beside.js` | — | the statement beside the line you are answering (bank flow v2, walk rows 31 and 32) |
 | `bank-lines.js` | — | bank-lines.js — THE LINES of a bank statement: ONE row control, shared by the no-login demo, the owner's Bank page, the Add sheet and the adviser's se |
 | `bank-lock.js` | — | bank-lock.js — A STATEMENT LINE IN A LOCKED MONTH: say it before any work, and offer the two ways out (W15-85) |
 | `bank-opening-offer.js` | — |  |
@@ -209,6 +210,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-preview-ui-parts.js` | — | bank-preview-ui-parts.js — the BUILDERS behind bank-preview-ui.js: the words, questions, boxes and rows of a statement line, each landing on one share |
 | `bank-preview-ui.js` | — | bank-preview-ui.js — the ONE painter of the Bank-to-books statement lines (shared by the no-login demo and the in-app Bank sheet) |
 | `bank-preview.js` | — | bank-preview.js — BANK STATEMENT → BOOKS, the ONE module: load → match → proposals → preview → confirm with reach → post |
+| `bank-right.js` | — | "Is it the right bank account?" is asked ONCE per statement and the answer is kept (bank flow v2, walk rows 28, 32, 42) |
 | `bank-tb-line.js` | — | bank-tb-line.js — RANK 9: the bank agreement under the trial balance, drawn by ONE function for all three seats (the auditor's and adviser's books vie |
 | `bank-waiting.js` | — |  |
 | `bank-words.js` | — |  |
@@ -373,7 +375,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 155 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 157 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 70 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 20 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 31 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -420,4 +422,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*331 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*333 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
