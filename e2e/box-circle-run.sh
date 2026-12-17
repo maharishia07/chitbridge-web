@@ -5,7 +5,7 @@
 BOXNAME=${BOXNAME:-sit-au}; COUNTRY=${COUNTRY:-AU}
 HOST=$(node C:/dev/toolset/sit-servers.cjs ip $BOXNAME); KEY=$HOME/.ssh/sit_oracle; SSH="ssh -o ConnectTimeout=15 -i $KEY ubuntu@$HOST"
 WEB=${WEB:-C:/dev/.wt/showwalk-web}; PANEL=C:/dev/toolset/walk-mocks/walk-panel.js; W=/home/ubuntu/circlewalk
-{ [ "$BOXNAME" = sit-au ] && [ "$COUNTRY" = AU ]; } || W=/home/ubuntu/circlewalk-$COUNTRY
+{ [ "$BOXNAME" = sit-au ] && [ "$COUNTRY" = AU ]; } || W=/home/ubuntu/circlewalk-$COUNTRY-r3
 $SSH "mkdir -p $W/e2e/shots $W/e2e/lib $W/public && rm -f $W/e2e/shots/*" || exit 1
 tar -C $WEB -cf - e2e/lib e2e/walk-circle-fresh.cjs public/config.js | $SSH "tar -C $W -xf -" || exit 1
 cat $PANEL | $SSH "cat > $W/e2e/walk-panel.js" || exit 1
