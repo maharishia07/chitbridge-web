@@ -34,7 +34,8 @@ const kindOf = (rate) => { const hit = kinds.filter((one) => Number(one.rate) ==
 
 /* 1 - the hand expectation: what the books hold after statement 1 (the api rows), then statement 2 on the real engine */
 const row = (narration, code, name, rate, n) => ({ narration, account_code: code, account_name: name, side: 'out', source: 'bank_line', tax_rate: rate, n, last_date: '2026-11-20' });
-const rows = [row('CITY FUEL 4411', '6350', 'Fuel and oils', 10, 2), row('BLUE ROOF CLEANING 88', '6420', 'Cleaning', 10, 2), row('WATER RATES 3', '6500', 'Rates', null, 2)];
+const classes = pack.expense_classes.map((one) => one.role || one.code); /* the pack's own expense classes (the shop's own ledgers post through the same path): the first three stand in for fuel, cleaning and rates */
+const rows = [row('CITY FUEL 4411', classes[0], 'Fuel and oils', 10, 2), row('BLUE ROOF CLEANING 88', classes[1], 'Cleaning', 10, 2), row('WATER RATES 3', classes[2], 'Rates', null, 2)];
 const rules = A.bkaRulesOf(rows, phrase, kindOf);
 const ruleOf = (words) => rules.filter((one) => one.has === words)[0];
 assert.strictEqual(ruleOf('CITY FUEL').event.tax_kind, 'taxable', 'the rule carries the SAME answer\'s tax kind');
