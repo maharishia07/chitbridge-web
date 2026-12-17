@@ -18,7 +18,7 @@ of file each thing is; this says what already does the job.
 | 169 | `item` | `bank-band.js` |  |
 | 161 | `money` | `bill-privacy.js` | the api's line money: |
 | 157 | `problem` | `problem.js` | problem(req, res, spec) — |
-| 151 | `list` | `cap-flag.js` |  |
+| 152 | `list` | `cap-flag.js` |  |
 | 148 | `entry` | `books-store.js` |  |
 | 144 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 130 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
@@ -74,8 +74,8 @@ of file each thing is; this says what already does the job.
 | 70 | `note` | `dbwatch.js` |  |
 | 69 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 68 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
+| 68 | `name` | `role-names.js` | the one word for the role |
 | 67 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
-| 67 | `name` | `role-names.js` | the one word for the role |
 | 66 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 65 | `live` | `receivables.js` | the allocations that still count: |
 | 64 | `statement` | `books-practice.js` | SPECBAL G2: |
