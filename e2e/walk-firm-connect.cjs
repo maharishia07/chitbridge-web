@@ -42,7 +42,7 @@ W.run('firm-connect', async (w) => {
     if (p === '/api/books-grants/consent') return J(r, 200, { headline: 'Let your firm see your costs and margins', can_read: ['your trial balance'], cannot: ['change anything'], costs: 'It will see your costs and margins.', rights: 'You can hide them again any time.', posting_choices: [{ value: 'owner_approves', words: 'You approve each post' }, { value: 'adviser_posts', words: 'Your accountant posts for you' }] });
     if (p === '/api/books-grants/log') return J(r, 200, { looks: [], visits: [{ grant_id: GRANT, grantee_entity: FIRM, actor_identity_id: 'p1', actor_name: 'Priya Nair', actor_entity_name: 'Acme Books Pty Ltd', preset: 'adviser', from: DAY(-1), to: DAY(-1), pages: 3, refused: 1, pages_list: [{ route_pattern: 'GET /trial-balance', count: 2 }, { route_pattern: 'GET /pl', count: 1 }] }] });
     if (/\/api\/books-grants\/[^/]+$/.test(p) && m === 'PATCH') return S.costs503 ? problem(r, 503, 'BOOKS_GRANT_NOT_SWITCHED_ON', 'not yet') : J(r, 200, { grant_id: GRANT });
-    if (p === '/api/books-grants' && m === 'GET') return J(r, 200, { given: S.given, received: [] });
+    if (p === '/api/books-grants' && m === 'GET') return J(r, 200, { given: S.given, received: [], parents: S.noFirm ? [] : [{ entity_id: FIRM, name: 'Acme Books Pty Ltd', bridge_id: 'CB0ACME001' }] });
     if (p === '/api/notifications') return J(r, 200, u.searchParams.get('count') === '1' ? { count: 1 + S.asks, asks: S.asks, total: 1, seen_at: null } : { notifications: [], count: 0, total: 0, page: 1, limit: 30, seen_at: null });
     if (p === '/api/notifications/seen') return J(r, 200, { ok: true });
     if (p === '/api/facts/network') { S.factsAsked = true; } if (p === '/api/facts/network') return J(r, 200, { lines: [{ text: S.asks + ' requests to connect', value: S.asks, tone: 'dn' }], figures: { requests: S.asks, waiting: 1 }, state: 'needs_you' });
@@ -67,13 +67,17 @@ W.run('firm-connect', async (w) => {
     const list = await txt(T('ba-list')), pressed = await page.getAttribute(T('bg-seg-asks'), 'aria-pressed');
     return { ok: pressed === 'true' && /Waiting for your answer/i.test(list) && /Acme Books Pty Ltd/.test(list) && /CB0ACME001/.test(list) && /AU/.test(list) && /Waiting for their answer/i.test(list) && /Cedar Partners/.test(list) && !/network parent/i.test(list), saw: list.slice(0, 200) };
   });
-  await w.step('F2', 'Accept asks first (names the firm), sends the one approve, and says Accept alone gives no access', async () => {
+  await w.step('F2', 'Accept asks first (names the firm), sends the one approve, then opens Give access on that firm and says connected, no access yet', async () => {
     const dot0 = await txt(T('bell-dot'));
     await pickRow('ba-ask-me', 'ba-accept');
     const said = await confirmYes();
     await page.waitForTimeout(500);
     const dot1 = await txt(T('bell-dot'));
-    return { ok: dot0 === '3' && dot1 === '2' && wrote(/POST \/api\/network\/connections\/e1\/approve/).length === 1 && /Acme Books/.test(said) && /cannot see your books until you give access/i.test(said), saw: said.slice(0, 160) };
+    await page.waitForSelector(T('bg-form'), { timeout: 5000 }); /* one yes: Accept hands over to the Give access sheet */
+    const picked = await page.locator(T('bg-who')).evaluate((el) => el.options[el.selectedIndex] && el.options[el.selectedIndex].text), notice = await txt(T('bg-notice')), granted = wrote(/POST \/api\/books-grants /).length;
+    await page.click(T('bg-cancel')); /* closed unfinished: nothing is given */
+    await open('#asks'); /* Accept moved the screen to Who can see my books: back to the Requests for the next steps */
+    return { ok: dot0 === '3' && dot1 === '2' && wrote(/POST \/api\/network\/connections\/e1\/approve/).length === 1 && /Acme Books/.test(said) && /choose what they may see/i.test(said) && /Acme Books/.test(picked) && /Connected, no access yet/.test(notice) && granted === 0, saw: said.slice(0, 100) + ' | ' + picked + ' | ' + notice };
   });
   await w.step('F3', 'Refuse asks first and sends the one decline for that request', async () => {
     await pickRow('ba-ask-me', 'ba-refuse');
@@ -127,7 +131,7 @@ W.run('firm-connect', async (w) => {
     return { ok: /Only the owner sends and answers requests/.test(why) && askOff === 'true' && invOff === 'true', saw: why };
   });
   await w.step('F10', 'Give access with no firm says "Connect your bookkeeper or auditor first." and Find your firm opens the finder', async () => {
-    S.given = []; await open('#books'); await page.waitForSelector(T('bg-give'), { timeout: 15000 });
+    S.given = []; S.noFirm = true; await open('#books'); await page.waitForSelector(T('bg-give'), { timeout: 15000 });
     await page.click(T('bg-give')); await page.waitForSelector(T('bg-noparent'), { timeout: 5000 });
     const said = await txt(T('bg-noparent'));
     await page.click(T('bg-findfirm')); await page.waitForSelector(T('ba-form'), { timeout: 8000 });

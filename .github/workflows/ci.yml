@@ -870,6 +870,7 @@ jobs:
             tests/fin127-set-terms-once.test.cjs \
             tests/firm-home-budget.test.cjs \
             tests/firm-path-1205.test.cjs \
+            tests/firm-one-yes-1217.test.cjs \
             tests/firm-ui-1216.test.cjs \
             tests/folders-thread-lists-follow-pages.test.cjs \
             tests/font-faces-guard.test.cjs \
@@ -976,6 +977,7 @@ jobs:
             e2e/bank-answers-row41.test.cjs \
             e2e/bank-hub-next.test.cjs \
             e2e/bank-finish-1217.test.cjs \
+            e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \
             e2e/bank-hub-recon.test.cjs \
             e2e/bank-hub-add-find.test.cjs \
