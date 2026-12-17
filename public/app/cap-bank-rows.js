@@ -15,6 +15,8 @@ function bkbRowStanding(status, group) {
   if (group === 'bank') return 'books';
   return status === 'need' && signed && signed.open_lines === 0 ? 'signed' : status;
 }
+/** walk row 32: how many rows of the list are entries only in the books (not on the statement): the heading says them in words next to the statement's own line count */
+const bkbBooksOnlyCount = () => BANK_PAGE.rows.filter((found) => bkbGroupOf(found.status) === 'bank').length; /* sum-ok: a count of rows the list already holds, no figure */
 /** the page's rows for the shared list (bank-lines.js). A statement line takes the ONE standing the Add sheet's controller gives it (bkshItemOf: Ready to add or Needs you, the same split on every page); the rail's own state stays on `raw`.
  *  A line already in the books is "In your books", one only in the books is "Not on the statement". */
 function bkbLineRows() {
@@ -195,12 +197,6 @@ function bankAccept(line, quiet, deferPaint) {
     bankPaint();
   } /* deferPaint: the caller accepts many lines, then explains and paints ONCE */
   if (!quiet) toast(tx('Accepted. Undo keeps your notes.'));
-}
-function bankUndo(line) {
-  if (!bkbStep({ act: 'undo', key: line.key })) return;
-  bankExplain();
-  bankPaint();
-  toast(tx('Accept taken back. Your notes stay.'));
 }
 function bankForget(line) {
   const id = line.sugg && line.sugg.learned_id;

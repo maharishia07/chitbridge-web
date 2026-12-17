@@ -9,7 +9,7 @@ const from = src.indexOf('function enReverseBody('), end = src.indexOf('function
 assert(from > 0 && to > from, 'enReverse is found');
 const calls = [], toasts = [], asked = [];
 const ctx = {
-  EN: { rev: {}, why: '' }, esc: (text) => String(text), tx: (text) => text, txf: (text) => text, bkRef: () => 'ref-1',
+  EN: { rev: {} }, esc: (text) => String(text), tx: (text) => text, txf: (text) => text, bkRef: () => 'ref-1',
   confirmAsk: (title, body, label, onOk) => asked.push({ title, onOk }),
   bkOnce: (key, x, run) => run(), toast: (text) => toasts.push(text), bkWhy: () => 'failed', enReverseHeld: () => false, enClose: () => {},
   api: async (name, args) => { calls.push({ name, args }); return { entry_no: 'MJ/2' }; }
@@ -19,13 +19,11 @@ vm.runInContext(src.slice(from, to) + '\nthis.enReverse = enReverse;', ctx);
 (async () => {
   ctx.enReverse('e1', 'MJ/1', false);
   assert.strictEqual(asked.length, 1, 'the question opens');
-  ctx.EN.why = '   ';
-  await asked[0].onOk();
+  await asked[0].onOk({ en_reason: '   ' });
   assert.strictEqual(calls.length, 0, 'a blank reason sends nothing to the server');
   assert(toasts.some((text) => /reason/i.test(text)), 'a sentence says a reason is needed: ' + toasts);
   assert.strictEqual(asked.length, 2, 'the question opens again');
-  ctx.EN.why = 'Duplicate sale';
-  await asked[1].onOk();
+  await asked[1].onOk({ en_reason: 'Duplicate sale' });
   assert.strictEqual(calls.length, 1, 'a typed reason is sent once');
   assert.strictEqual(calls[0].args.body.reason, 'Duplicate sale');
   console.log('  ok  Reverse needs a typed reason: blank refused in words, typed reason sent');

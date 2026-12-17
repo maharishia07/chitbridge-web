@@ -51,7 +51,7 @@
     if (!request || !root.CBAction) return;
     root.CBAction.run(button, function () { return askCall('POST', '/api/network/connections/' + encodeURIComponent(id) + '/' + key); }, {
       key: 'bp-' + key + '-' + id,
-      confirm: { title: words(text.title), body: '<b>' + root.esc(request.name || '') + '</b><br>' + root.esc(words(text.body)), yes: words(text.yes), danger: !!text.danger },
+      confirm: { title: words(text.title), body: '<b>' + root.esc(request.name || '') + '</b><br>' + root.esc(words(root.CBBooksGrantAsks.answerBody(text, request))), yes: words(text.yes), danger: !!text.danger },
       failed: words(text.failed),
       done: words(text.done),
       outcome: function () {

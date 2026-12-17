@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (147)
+## Capabilities (150)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -30,8 +30,10 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-bank-currency.js` | — | CB ACCOUNTS · BANK: the currency of a statement: what the file says, what the person confirmed, the question asked once when it says nothing, and the |
 | `cap-bank-details.js` | — | the BANK DETAILS capability of a bank account: bank, branch code and the last four digits of the account number, asked once, kept on this device. Spli |
 | `cap-bank-home.js` | — | cap-bank-home.js — the BANK HOME and the way back to it (l16, W15-84; Athi 16 Nov: "you always need to land on one page when you press the bank") |
+| `cap-bank-line-undo.js` | — | the "↶ Undo" of one accepted Bank line: it TAKES THE ENTRY BACK (walk row 48, 14 Dec 2026) |
 | `cap-bank-map.js` | — | cap-bank-map.js — the column map on the Bank screen (FIN-115) |
 | `cap-bank-opening.js` | — | cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rul |
+| `cap-bank-own-ledgers.js` | — | the shop's OWN expense and income ledgers, as the Bank line's answers list wants them (bank flow row 40, 16 Dec 2026) |
 | `cap-bank-post.js` | — | cap-bank-post.js — the IN-APP post adapter for public/app/bank-preview.js: one confirmed bank line becomes one POST /events (series MJ) or one POST /p |
 | `cap-bank-rows.js` | — | cap-bank-rows.js — BANK on CB Accounts: the lines of the statement on screen and what a person does with one line (accept · undo · forget · note · rec |
 | `cap-bank-sheet-lock.js` | — | the Bank view's LOCKED MONTH capability: the notice under the band for each locked month, Post in the next open month, Reopen with a reason. Split out |
@@ -121,6 +123,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-mis-trend.js` | — | CB FINANCE › REPORTS › TREND: sales by week, month, quarter and year, each beside the same period last year (RPT2, 2026-10-17) |
 | `cap-mis.js` | — | CB FINANCE › REPORTS: the rail measured, by the server, as one list (T3-P4-ACCOUNT, 2026-10-14) |
 | `cap-move-in-class.js` | — | Move in's CLASS SWITCH: the two-option switch on a preview row of the chart of accounts that can land under more than one class (expense / reduces fix |
+| `cap-move-in-file.js` | — | Move in's FILE STEP: the form that picks the file, which export, which system, the country, the list and the move date, and the reader of the file. Sp |
 | `cap-move-in-skipped.js` | — | Move in's SKIPPED ROWS: the list of rows the import held or skipped (with the reason), its download as a file, and the start-again door. Split out of |
 | `cap-move-in-start.js` | — | Move in's START-MY-BOOKS-EARLIER row (MOVEIN-PAST-YEAR-1, web twin of api #1874). Split out of cap-move-in.js (file size) |
 | `cap-move-in.js` | — | cap-move-in.js — MOVE IN FROM XERO / QUICKBOOKS (IM1, 2026-10-12): CB Accounts › Setup › Move in. One entry for the five exports a practice |
@@ -167,7 +170,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (173)
+## Shared (190)
 
 | file | loading | what it is |
 |---|---|---|
@@ -181,15 +184,29 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `assign-bar.js` | eager |  |
 | `attach-ui.js` | eager | ATTACH + VIEW, as a helper any screen can reuse. (classic script, shared global scope) |
 | `avatar.js` | eager |  |
+| `bank-answers.js` | — | what the BOOKS already hold, turned into the Bank line's pre-selected answer (bank flow row 41a, 16 Dec 2026) |
 | `bank-band.js` | — | bank-band.js — THE BAND over a bank statement's lines: the ONE painter shared by the no-login demo, the owner's Bank page and the adviser's seat of th |
 | `bank-demo-ask.js` | — | bank-demo-ask.js — the confirm popup's lines and the column map of public/bank-demo.html (split from bank-demo.js) |
 | `bank-demo-files.js` | — | bank-demo-files.js — a file the visitor loads into public/bank-demo.html, and the one question it needs first: which currency is it in? (B5-05) |
 | `bank-demo-report.js` | — | bank-demo-report.js — the books-after table, the bank reconciliation statement and the three cards (nothing loaded yet, lines added, a file that could |
 | `bank-demo-sample.js` | — | bank-demo-sample.js — the sample of public/bank-demo.html: Harbour Plumbing Pty Ltd, October 2026, twelve statement lines and the books they are check |
 | `bank-demo.js` | — | bank-demo.js — the page script of public/bank-demo.html (the no-login Bank-to-books showcase). External, because the page's CSP allows no inline scrip |
+| `bank-guess-tabs.js` | — | the bodies of Guessed, Needs you and All lines on a bank account's page (bank flow slice 2, 17 Dec 2026) |
+| `bank-guess-tiers.js` | — | which lines of a statement are Sure, Likely, Needs you or Already in your books, and the groups of lines that say the same (bank flow slice 2, 17 Dec |
+| `bank-guess-yes.js` | — | ONE Yes for a group of lines that say the same (bank flow slice 2, 17 Dec 2026) |
+| `bank-hub-add.js` | — | the ONE "Add a statement" box of the Bank hub: drop a file, we find the account (bank flow slice 1, item C) |
+| `bank-hub-card.js` | — | the Bank hub: one CARD per bank account (name · what the books hold · ONE next action · month strip), and the press that opens an account's tab (bank |
+| `bank-hub-links.js` | — | links OUT of a bank account's page to Receivables, Payables and Cheques, and the return bar that brings you BACK to the same place (bank flow v2, 17 D |
+| `bank-hub-next.js` | — | the Bank hub's ONE next action per account and its month strip, from the months' states the page already holds (bank flow slice 1, items D and E, 16 D |
+| `bank-hub-recon.js` | — | "Download the reconciliation": the signed months of one bank account as a CSV, for the owner and the auditor (bank flow slice 2, 16 Dec 2026) |
+| `bank-hub-tabs.js` | — | one bank account's page: the tabs Statements · Guessed · Needs you · All lines · Months (bank flow slice 1, item E) |
+| `bank-hub-undo.js` | — | "Undo this statement": the press on a kept file of the Statements tab, the sheet that names what it will take back, and the one POST (bank flow slice |
+| `bank-layout.js` | — | the file layout an account's statements are read with, remembered per account (bank flow v2, 17 Dec 2026) |
+| `bank-line-beside.js` | — | the statement beside the line you are answering (bank flow v2, walk rows 31 and 32) |
 | `bank-lines.js` | — | bank-lines.js — THE LINES of a bank statement: ONE row control, shared by the no-login demo, the owner's Bank page, the Add sheet and the adviser's se |
 | `bank-lock.js` | — | bank-lock.js — A STATEMENT LINE IN A LOCKED MONTH: say it before any work, and offer the two ways out (W15-85) |
 | `bank-opening-offer.js` | — |  |
+| `bank-overlap.js` | — | a statement whose lines are already in an earlier statement keeps only its NEW lines, and says how many (bank flow v2, 17 Dec 2026) |
 | `bank-preview-check.js` | — | bank-preview-check.js — THE STATEMENT CHECK for public/app/bank-preview.js: "is this the right statement?" asked BEFORE any line is worked |
 | `bank-preview-line.js` | — | bank-preview-line.js — BANK STATEMENT → BOOKS: the words and the shape of ONE statement line for public/app/bank-preview.js |
 | `bank-preview-post.js` | — | bank-preview-post.js — BANK STATEMENT → BOOKS: how a press hands the ready lines to the host's post adapter, for public/app/bank-preview.js |
@@ -198,6 +215,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-preview-ui-parts.js` | — | bank-preview-ui-parts.js — the BUILDERS behind bank-preview-ui.js: the words, questions, boxes and rows of a statement line, each landing on one share |
 | `bank-preview-ui.js` | — | bank-preview-ui.js — the ONE painter of the Bank-to-books statement lines (shared by the no-login demo and the in-app Bank sheet) |
 | `bank-preview.js` | — | bank-preview.js — BANK STATEMENT → BOOKS, the ONE module: load → match → proposals → preview → confirm with reach → post |
+| `bank-right.js` | — | "Is it the right bank account?" is asked ONCE per statement and the answer is kept (bank flow v2, walk rows 28, 32, 42) |
+| `bank-signoff-why.js` | — | why a month was not signed off, kept for the Months row (bank flow v2 control g, 17 Dec 2026) |
 | `bank-tb-line.js` | — | bank-tb-line.js — RANK 9: the bank agreement under the trial balance, drawn by ONE function for all three seats (the auditor's and adviser's books vie |
 | `bank-waiting.js` | — |  |
 | `bank-words.js` | — |  |
@@ -276,6 +295,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `mis-charts.js` | — | the owner's MIS pictures: the data ADAPTERS from the server's answers to CBDraw's shapes (MISCH, 2026-11-17) |
 | `modal-dialog.js` | eager | THE DIALOG PATTERN for every shop popup: a name, focus in, Tab kept inside |
 | `modal-host.js` | — |  |
+| `modal-leave.js` | eager | a popup drawn by modal() into #modalhost (app.html) asks before it throws away what the person typed or chose in it |
 | `network-app.js` | — |  |
 | `network-books.js` | — |  |
 | `network-lab-check.js` | — | the Network Lab's CHECK: post the sketch to the server's validate and show what would break or be made. Split out of network-design.html (file-size ra |
@@ -306,7 +326,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `sample-set.js` | — | public/app/sample-set.js — CBSample: the one place the web keeps SAMPLE data per country (CBSample.forCountry(cc)) |
 | `screen-id.js` | — | .html index.html); CBScreenId.here / chip / popupChip / mountAttr are called by the shell, |
 | `screens.js` | eager | public/app/screens.js — the six-character code of every screen, generated from the register (GENERATED by screens.cjs, DO NOT EDIT: run `node screens |
-| `sheet-dialog.js` | — |  |
+| `sheet-dialog.js` | eager |  |
 | `sheet-keys.js` | — |  |
 | `shell-facts.js` | — |  |
 | `shell.js` | — | .html public/app/ |
@@ -362,8 +382,8 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 144 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
-| `app.html` | 70 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
+| `accounts.html` | 163 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `app.html` | 72 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 20 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 31 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 4 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
@@ -409,4 +429,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*320 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*340 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

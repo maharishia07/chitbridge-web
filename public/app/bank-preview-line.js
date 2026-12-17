@@ -186,7 +186,8 @@
       onAccount: +proposalField_(proposal, 'on_account_minor') || 0,
       sure: !!(proposal && proposal.sure === true), /* ACC-461: the engine's one sure match (open_item); a pick the owner made later never sets it */
       currency: proposalField_(proposal, 'currency') /* the currency the engine worked the line in: the post adapter turns the tax heads to its minor units */,
-      event: proposalField_(proposal, 'event')
+      event: proposalField_(proposal, 'event'),
+      source: proposalField_(proposal, 'source') /* the rule's own source (a taught or books-history rule): the reason a Likely line shows */
     };
   }
   /** the statement line (index i) joined to what the engine said about it, ready to paint and to post */

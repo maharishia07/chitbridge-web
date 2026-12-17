@@ -141,7 +141,7 @@ test.describe('IAM', () => {
 
     await page.getByTestId('iam-sec-profile').click();
     await expect(page.getByTestId('iam-sec-profile')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#pf_gstn')).toBeVisible();
+    await expect(page.getByTestId('pf-tax-id')).toBeVisible();
 
     // ⚠️ the toggle writes to UI and re-renders; a naive implementation loses the state on the next paint
     await page.evaluate(() => { renderApp(); try { _capShowDetail(); loadProfile(); } catch (_) {} });

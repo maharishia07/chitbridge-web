@@ -39,10 +39,10 @@ The guard reads the table below: **an icon in two rows, or a meaning with two ic
 | Switches | ⚡ | till bar, phone menu chip | Switches |
 | Quick keys (count) | ⊞ | till quick bar | Quick keys |
 | All products as tiles | ▦ | till quick bar | Show all as tiles |
-| Capability grid view | ▤ | till line dialog | Grid |
+| Grid view (a list as cards; the till line dialog) | ▤ | list control (CMP034), till line dialog | Grid |
 | Arrange keys | ⇄ | till quick bar | Arrange |
 | Pictures view | 🖼 | till keys, bill | Pictures |
-| Names view | ≡ | till keys, bill | Names |
+| Names view | ≡ | till keys, bill; the app lists (Lines) | Names |
 | Park the bill | ⏸ | till bill foot | Park the bill |
 | Clear the bill | 🗑 | till bill, receive, despatch foot | Clear the bill |
 | Send to the kitchen (count) | the word "Kitchen" (🍳 renders as a purple circle that reads like 🔍 at this size) | till order bar | Kitchen |

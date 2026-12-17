@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.149.0 · bank-recon · sha256 f9f06284ef59f628fcaa0ec6a6428d9628b18ea447a2876ef4892b0fdfb2bfe5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.155.0 · bank-recon · sha256 94b65917f96bb82fead3ff6c57fef2b445540dc075644f4a2ed61439ab1466be — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -852,7 +852,7 @@
   function ruleSuggestion_(situation) {
     var taught = withOpenInvoice_(situation, learnedSuggestion_(situation));
     if (taught && taught.rule_flag) taught = openItemSuggestion_(situation) || taught; /* a taught rule that only part-fits never outranks an exact open-item match */
-    return taught || openItemSuggestion_(situation) || withOpenInvoice_(situation, partySuggestion_(situation)) || (situation.out ? debitWordSuggestion_(situation) : creditWordSuggestion_(situation)) || notAPartySuggestion_(situation);
+    return taught || openItemSuggestion_(situation) || withOpenInvoice_(situation, partySuggestion_(situation)) || (situation.out ? debitWordSuggestion_(situation) : creditWordSuggestion_(situation)) || notAPartySuggestion_(situation) || openAmountSuggestion_(situation);
   }
   /**
    * l16-bank-rules: a narration the pack's own words call a tax-office payment or a card settlement is no supplier or customer: it is PROPOSED as that answer of bank-entry.whatIsThis (tax paid against the tax head, card takings into the card account),
@@ -899,7 +899,8 @@
       ? JSON.parse(JSON.stringify(learnedRule.event))
       : { type: situation.out ? 'payment_made' : 'payment_received', mode: 'bank', party: learnedRule.party };
     var flag = ruleFlagOf_(learnedRule, situation);
-    return situation.base(learnedEvent, 'learned', flag ? 'low' : 'medium', learnedReason_(learnedRule) + (flag ? ' — but ' + flag : ''), { source: learnedRule.source || null, learned_id: learnedRule.id || null, rule_flag: flag });
+    var fromBooks = learnedRule.from_books === true; /* the books' own past entries (moved-in history included), not a rule this owner taught: a guess, so it waits for the tick */
+    return situation.base(learnedEvent, 'learned', flag || fromBooks ? 'low' : 'medium', learnedReason_(learnedRule) + (flag ? ' — but ' + flag : ''), { source: learnedRule.source || null, learned_id: learnedRule.id || null, rule_flag: flag, from_books: fromBooks });
   }
   /**
    * bank rules slice 1: why a taught rule may NOT be trusted for THIS line, in words, or null. A flagged proposal can never be ready (bank-project blocker 'rule_check'), a tick does not clear it:
@@ -1033,6 +1034,42 @@
     rows.sort(function (left, right) { return String(left.due_date || left.date || '').localeCompare(String(right.due_date || right.date || '')); });
     return Object.assign({}, proposal, { open_bills: rows.map(function (item) { return { ref: item.ref, bill_no: item.bill_no || null, open_minor: +item.open_minor, date: item.date || null, due_date: item.due_date || null }; }) });
   }
+  /** the window of the amount-only open-balance guess: days either side of the document's due or issue day (Athi 17 Dec 2026, a leader default to revisit) */
+  var OPEN_AMOUNT_WINDOW_DAYS = 45;
+  /** whole days from one 'YYYY-MM-DD' to another (UTC, no clock); null when either is not a day */
+  function daysApart_(from, to) {
+    var a = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(from || '')),
+      b = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(to || ''));
+    if (!a || !b) return null;
+    return Math.round((Date.UTC(+b[1], +b[2] - 1, +b[3]) - Date.UTC(+a[1], +a[2] - 1, +a[3])) / 86400000);
+  }
+  /** the nearer of a document's due day and issue day to the line's day: { days, what } or null when it has neither */
+  function nearestDay_(item, day) {
+    var found = [['due', item.due_date], ['issued', item.date]].map(function (pair) {
+      var gap = daysApart_(pair[1], day);
+      return gap === null ? null : { days: Math.abs(gap), what: pair[0] };
+    }).filter(Boolean);
+    return found.sort(function (left, right) { return left.days - right.days; })[0] || null;
+  }
+  /**
+   * the Likely open-balance guess (bank flow slice 2, 17 Dec 2026): the amount is EXACTLY one open invoice (bill) of this side and currency, and the narration names no party at all.
+   * The ONE matcher widened, never a second: it comes after every rule that reads words (a taught rule, a named party, the bank's own words), and the Sure tier stays openItemSuggestion_ (amount AND name).
+   * Exactly ONE open document of the amount must exist at all (a look-alike outside the window blocks it: round amounts coincide); then it must lie within OPEN_AMOUNT_WINDOW_DAYS of the line's day.
+   * Low confidence, basis 'words': it waits for the owner's tick, never sure. A narration naming a party (or several) is no guess here: that party's own rules speak.
+   */
+  function openAmountSuggestion_(situation) {
+    var found = openCandidates_(situation);
+    if (found.length !== 1) return null;
+    if (partyIn_(situation.line.narration, situation.options.parties)) return null; /* names a party (or 'many'): not this rule's */
+    var pick = found[0],
+      near = nearestDay_(pick, situation.line.date);
+    if (!near || near.days > OPEN_AMOUNT_WINDOW_DAYS) return null;
+    var event = { type: situation.out ? 'payment_made' : 'payment_received', mode: 'bank', party: pick.party },
+      answer = situation.base(event, 'open_amount', 'low', 'the amount is exactly the open ' + (situation.out ? 'bill ' : 'invoice ') + (pick.bill_no || pick.ref) + ', ' + near.days + ' day' + (near.days === 1 ? '' : 's') + ' from its ' + (near.what === 'due' ? 'due' : 'issue') + ' day; the narration does not name who. Check it');
+    answer.against = [{ against_ref: pick.ref, bill_no: pick.bill_no || null, amount_minor: situation.minor }];
+    answer.tier = 'likely';
+    return answer;
+  }
   function openItemSuggestion_(situation) {
     var found = openCandidates_(situation);
     if (!found.length) return null;
@@ -1153,7 +1190,7 @@
   }
   /** the proposal: the event, composed by posting.post so it carries the entry that would be posted */
   function finish_(event, rule, confidence, reason, minor, extra, currency, pack) {
-    var res = { event: event, confidence: confidence, why: reason, rule: rule, basis: basisOf_(rule), confirmed: !!(extra && extra.confirmed), proposal: true, needs_confirm: true, amount_minor: minor, currency: currency };
+    var res = { event: event, confidence: confidence, why: reason, rule: rule, basis: extra && extra.from_books ? 'words' : basisOf_(rule), confirmed: !!(extra && extra.confirmed), proposal: true, needs_confirm: true, amount_minor: minor, currency: currency };
     if (extra && extra.tax) {
       res.tax = extra.tax;
       var needs = taxNeedOf_(extra.tax);
@@ -1729,6 +1766,12 @@
       })
       .join(' ');
   }
+  /**
+   * phrase(narration) → the words a rule is keyed on (the ONE phrase function: learn() keys on it, the books' answers table is keyed on it, a statement line is matched on it). A narration an entry kept as the Bank sheet wrote it ("Bank statement <date>: <line>") is read without that prefix, so the books and the statement meet on the line's own words.
+   */
+  function phraseOfBooked_(narration) {
+    return phraseOf_(String(narration || '').replace(/^Bank statement [^:]*:\s*/i, ''));
+  }
   function learnedFor_(line, rules, out) {
     if (!rules || !rules.length) return null;
     var lower = String(line.narration || '').toLowerCase(),
@@ -1874,6 +1917,7 @@
     lineKey: lineKey,
     ask: askWhichBill,
     learn: learn,
+    phrase: phraseOfBooked_,
     step: step
   }; /* the last two are the default pack's tables, unchanged */
 

@@ -6,6 +6,7 @@
  * CALLED BY public/accounts.html (script tag; BK.views movein: miView) · public/app/cap-compare.js (miRow) · public/app/cap-fx.js (miRow). The practice door (CA1) will call miConnect with a company's country
  * FLOW      pick a source and file → columns guessed by the server and confirmed → the dry-run preview → Import through CBAction.run → the outcome and the skipped rows said in place (MVI steps 1–4, docs/process/flows.json)
  * CARD      14-accounting/move-in-from-xero-quickbooks
+ * SPLIT     the File step and the reader of the file live in cap-move-in-file.js; the Another-file reset keeps the system the last file came from
  *
  * ── WHAT IS REUSED (CLAUDE.md rule 1) ────────────────────────────────────────────────────────────────────────────────────────────
  *   · the steps ARE CBSteps (app/step-flow.js): the rail, the guard-with-a-reason, the footer, focus — this file supplies only what each step renders
@@ -66,7 +67,8 @@ var MI_REFUSED = {
   MOVE_IN_COMPANY: 'Not moved in: this shop already took books from another company.'
 };
 function miFresh() {
-  MOVE_IN_VIEW.f = { source: 'xero', kind: 'accounts', side: '', as_at: '', name: '', csv: null, xlsx: null, country: miShopCountry() };
+  var last = MOVE_IN_VIEW.f || {}; /* Another file: the same system and country, the owner moves a whole book in one file after another */
+  MOVE_IN_VIEW.f = { source: last.source || 'xero', kind: 'accounts', side: '', as_at: '', name: '', csv: null, xlsx: null, country: last.country || miShopCountry() };
   MOVE_IN_VIEW.pre = MOVE_IN_VIEW.plan = MOVE_IN_VIEW.out = MOVE_IN_VIEW.refused = null;
   MOVE_IN_VIEW.dec = {};
   MOVE_IN_VIEW.picks = {};
@@ -125,6 +127,12 @@ function miNeedsSide(kind) {
 function miNeedsDate(kind) {
   return kind === 'trial_balance' || kind === 'open_bills' || kind === 'general_ledger' || kind === 'proof_trial_balance';
 }
+/** which country the books are from (a connection states its own, with its company; a file, the owner's pick) → into the call body */
+function miSourceInto(body, form) {
+  var conn = MOVE_IN_VIEW.conn;
+  body.source_country = conn ? conn.country : form.country;
+  if (conn && conn.id) body.source_company = conn.id;
+}
 /** the body every move-in call carries: the file, which export, which system, the side, the move date */
 function miBody() {
   var form = MOVE_IN_VIEW.f,
@@ -133,8 +141,7 @@ function miBody() {
   else body.csv = form.csv || '';
   if (miNeedsSide(form.kind)) body.side = miSideWord(form);
   if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at;
-  body.source_country = MOVE_IN_VIEW.conn ? MOVE_IN_VIEW.conn.country : form.country;
-  if (MOVE_IN_VIEW.conn && MOVE_IN_VIEW.conn.id) body.source_company = MOVE_IN_VIEW.conn.id;
+  miSourceInto(body, form);
   if (miAsksEarlierStart(form)) body.books_start = 'earliest'; /* MOVEIN-PAST-YEAR-1: only when the owner ticked it */
   return body;
 }
@@ -168,6 +175,7 @@ function miDecisions() {
 function miView(body) {
   if (!MOVE_IN_VIEW.f || MOVE_IN_VIEW.out) miFresh(); /* CON-163: a finished run's result is shown once; opening Move in again starts a new file */
   miKnowShop();
+  miKnowBooksStart();
   body.innerHTML =
     '<div data-testid="mi-steps"><div id="mi_rail"></div><div id="mi_sub" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:8px"></div>' +
     '<div id="mi_body"></div><div id="mi_foot" style="margin-top:12px"></div></div>';
@@ -187,6 +195,9 @@ function miView(body) {
     onStep: miOnStep,
     onSend: miImport,
     sendLabel: tx('Import'),
+    hidePrimary: function () {
+      return !!MOVE_IN_VIEW.out; /* imported: the result stands alone, Import is not offered again */
+    },
     nextLabel: function (stepKey) {
       return stepKey === 'file' ? tx('Read the file') + ' →' : stepKey === 'columns' ? tx('Preview') + ' →' : null;
     },
@@ -225,46 +236,6 @@ function miRow(label, html, forId) {
     '<span class="mi-val" style="min-width:0;overflow:hidden">' +
     html +
     '</span></div>'
-  );
-}
-/** step 1: the file, which export, which system, which country, the side and move date (what/why: every choice the server needs before it can read the file) */
-function miFileStepHTML(form) {
-  var sides =
-    form.kind === 'contacts'
-      ? [
-          ['customer', 'Customers'],
-          ['supplier', 'Suppliers']
-        ]
-      : [
-          ['customer', 'Invoices (customers owe you)'],
-          ['supplier', 'Bills (you owe suppliers)']
-        ];
-  return (
-    '<div data-testid="mi-file-step" style="max-width:640px">' +
-    miRow(tx('From'), miSel('mi-source', 'source', MI_SOURCES, form.source), 'mi-source') +
-    miCountryRow() +
-    miRow(tx('Which export'), miSel('mi-kind', 'kind', MI_KINDS, form.kind), 'mi-kind') +
-    (miNeedsSide(form.kind) ? miRow(tx('Which list'), miSel('mi-side', 'side', [['', tx('Choose which list…'), true]].concat(sides), form.side), 'mi-side') : '') +
-    (miNeedsDate(form.kind)
-      ? miRow(
-          tx(miDateLabel(form.kind)),
-          '<input data-cbsid="BKS024-I01" class="inp" type="date" data-cbdate id="mi-asat" data-testid="mi-asat" value="' +
-            esc(form.as_at) +
-            '" onchange="miSet(\'as_at\', this.value)" style="width:auto">',
-          'mi-asat'
-        )
-      : '') +
-    miRow(
-      tx('File'),
-      '<input data-cbsid="BKS024-I02" type="file" id="mi-file" data-testid="mi-file" accept=".csv,.xlsx,text/csv" onchange="miFile(this)" style="max-width:100%;min-width:0;font-size:var(--fs-1)">' +
-        (form.name ? '<div data-testid="mi-file-name" style="font-size:var(--fs-1);margin-top:4px">' + esc(form.name) + '</div>' : ''),
-      'mi-file'
-    ) +
-    '<div style="color:var(--grey);font-size:var(--fs-1);margin-top:8px">' +
-    esc(tx('Order: chart, contacts, items, balances or journals, then the proof.')) +
-    '</div>' +
-    (MOVE_IN_VIEW.err ? '<div class="err" data-testid="mi-err" style="color:var(--warn-2);margin-top:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '') +
-    '</div>'
   );
 }
 /** one big figure with its caption under it (the preview counts and the result counts share it) */
@@ -346,10 +317,10 @@ function miPreviewStepHTML() {
     miBigNumber(counts.skip, tx('will skip'), 'mi-n-skip') +
     (counts.hold ? miBigNumber(counts.hold, tx('held'), 'mi-n-hold') : '') +
     '</div>' + miStartHTML(plan) +
-    (plan.refusal ? '<div data-testid="mi-refusal" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(plan.refusal) + '</div>' : '') +
+    (plan.refusal ? '<div data-testid="mi-refusal" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(miSaid(plan.refusal)) + '</div>' : '') +
     (plan.notes || [])
       .map(function (item) {
-        return '<div data-testid="mi-note" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:6px">' + esc(item) + '</div>';
+        return '<div data-testid="mi-note" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:6px">' + esc(miSaid(item)) + '</div>';
       })
       .join('') +
     '<div id="mi_rows" data-testid="mi-rows" style="min-height:240px"></div>' + '</div>'
@@ -364,77 +335,34 @@ function miRender(stepKey) {
   if (stepKey === 'preview') return miPreviewStepHTML();
   return '';
 }
-/** why Read the file is greyed, or null: no file, no country (a connection states its own) or no move date */
-function miFileGuard(form) {
-  if (!form.csv && !form.xlsx) return tx('Pick the file first');
-  if (!MOVE_IN_VIEW.conn && !form.country) return tx('Pick the country these books are from');
-  if (miNeedsDate(form.kind) && !form.as_at) return tx(form.kind === 'general_ledger' ? 'Pick the last day of the journals' : 'Pick the move date');
-  if (miNeedsSide(form.kind) && !form.side) return tx('Pick which list this file is for'); /* W-45: no customer/supplier flag in a Xero contacts file */
-  return null;
+/** the Columns step's reason: which required column has no pick yet, or null */
+function miColumnsGuard() {
+  if (!MOVE_IN_VIEW.pre) return MOVE_IN_VIEW.err || tx('Read the file first');
+  var picked = miDecisions().map(function (item) {
+    return item.field;
+  });
+  var miss = (MOVE_IN_VIEW.pre.fields || []).filter(function (x) {
+    return x.required && picked.indexOf(x.key) < 0;
+  });
+  var names = miss.map(function (x) {
+    return x.label;
+  });
+  return miss.length ? txf('Pick the column for {f}', { f: names.join(', ') }) : null;
+}
+/** the Preview step's reason: a refusal, no plan yet, the plan's own refusal, or nothing that would be written; null when Import may go */
+function miPreviewGuard() {
+  if (MOVE_IN_VIEW.refused) return miRefusedWhy(MOVE_IN_VIEW.refused);
+  if (!MOVE_IN_VIEW.plan) return MOVE_IN_VIEW.err || tx('Preview first');
+  if (MOVE_IN_VIEW.plan.refusal) return miSaid(MOVE_IN_VIEW.plan.refusal);
+  var counts = MOVE_IN_VIEW.plan.counts || {};
+  return Number(counts.add) + Number(counts.merge) ? null : miNothingWhy(counts);
 }
 /** The reason a move-in step cannot go on yet, or null when it can. */
 function miGuard(stepKey) {
   if (MOVE_IN_VIEW.out) return null;
   if (stepKey === 'file') return miFileGuard(MOVE_IN_VIEW.f);
-  if (stepKey === 'columns') {
-    if (!MOVE_IN_VIEW.pre) return MOVE_IN_VIEW.err || tx('Read the file first');
-    var picked = miDecisions().map(function (item) {
-      return item.field;
-    });
-    var miss = (MOVE_IN_VIEW.pre.fields || []).filter(function (x) {
-      return x.required && picked.indexOf(x.key) < 0;
-    });
-    return miss.length
-      ? txf('Pick the column for {f}', {
-          f: miss
-            .map(function (x) {
-              return x.label;
-            })
-            .join(', ')
-        })
-      : null;
-  }
-  if (stepKey === 'preview') {
-    if (MOVE_IN_VIEW.refused) return miRefusedWhy(MOVE_IN_VIEW.refused);
-    if (!MOVE_IN_VIEW.plan) return MOVE_IN_VIEW.err || tx('Preview first');
-    if (MOVE_IN_VIEW.plan.refusal) return MOVE_IN_VIEW.plan.refusal;
-    var counts = MOVE_IN_VIEW.plan.counts || {};
-    if (!(Number(counts.add) + Number(counts.merge))) return miNothingWhy(counts);
-    return null;
-  }
-  return null;
-}
-/* the one reader of the file: text for a .csv, base64 for an .xlsx — nothing leaves the browser until a step asks the server */
-function miFile(input) {
-  var file = input && input.files && input.files[0];
-  if (!file) return;
-  var form = MOVE_IN_VIEW.f;
-  form.name = file.name;
-  form.csv = null;
-  form.xlsx = null;
-  MOVE_IN_VIEW.pre = MOVE_IN_VIEW.out = null; /* CON-163: a new file never sits under the last run's result */
-  MOVE_IN_VIEW.dec = {};
-  MOVE_IN_VIEW.plan = null;
-  miDropRead();
-  MOVE_IN_VIEW.picks = {};
-  MOVE_IN_VIEW.err = '';
-  var reader = new FileReader();
-  if (/\.xlsx$/i.test(file.name)) {
-    reader.onload = function () {
-      var bytes = new Uint8Array(reader.result),
-        binary = '';
-      for (var index = 0; index < bytes.length; index++) binary += String.fromCharCode(bytes[index]);
-      form.xlsx = btoa(binary);
-      miRefresh();
-    };
-    reader.readAsArrayBuffer(file);
-  } else {
-    reader.onload = function () {
-      form.csv = String(reader.result || '');
-      miRefresh();
-    };
-    reader.readAsText(file);
-  }
+  if (stepKey === 'columns') return miColumnsGuard();
+  return stepKey === 'preview' ? miPreviewGuard() : null;
 }
 function miRefresh() {
   miLetGo(); /* a focused field is let go BEFORE the repaint (see cap-move-in-start.js) */
@@ -449,6 +377,8 @@ function miDropRead() {
 /** Stores one typed field of the move-in form. */
 function miSet(field, value) {
   MOVE_IN_VIEW.f[field] = String(value || '');
+  if (field === 'side') MOVE_IN_VIEW.f.sideRead = false;
+  if (field === 'kind') miGuessInto(MOVE_IN_VIEW.f); /* contacts → open bills: the same file name still says which list */
   if (field !== 'as_at') {
     MOVE_IN_VIEW.pre = null;
     MOVE_IN_VIEW.dec = {};
@@ -501,7 +431,7 @@ function miRead(endpoint, body, then) {
       MOVE_IN_VIEW.busy = false;
       if (miStartRefused(e)) return; /* the server refused the asked start day: the plan stays, the tick clears, the refusal is painted under it */
       MOVE_IN_VIEW.refused = miRefusal(e);
-      MOVE_IN_VIEW.err = MOVE_IN_VIEW.refused ? '' : bkWhy(e, tx('Could not read the file'));
+      MOVE_IN_VIEW.err = MOVE_IN_VIEW.refused ? '' : miSaid(bkWhy(e, tx('Could not read the file')));
       miRefresh();
     }
   );
@@ -510,7 +440,7 @@ function miRead(endpoint, body, then) {
 function miRefusal(e) {
   var data = (e && e.data) || {},
     code = String(data.code || '');
-  return /^MOVE_IN_(COUNTRY|FOREIGN|COMPANY)/.test(code) ? { code: code, why: data.message || (e && e.message) || '' } : null;
+  return /^MOVE_IN_(COUNTRY|FOREIGN|COMPANY)/.test(code) ? { code: code, why: miSaid(data.message || (e && e.message) || '') } : null;
 }
 /** the refusal's headline: our words for a code that has one reason, else "Not moved in." (the server's sentence goes under it) */
 function miRefusedLine(refusal) {
@@ -566,7 +496,7 @@ function miRowColumns() {
       sort: 'why',
       w: 420,
       cell: function (row) {
-        return row.why || '';
+        return miSaid(row.why);
       }
     }
   ];
@@ -656,10 +586,20 @@ function miImport() {
         miPaintProof();
       },
       onFail: function (words) {
-        MOVE_IN_VIEW.err = words;
+        MOVE_IN_VIEW.err = miSaid(words);
         MOVE_IN_VIEW.st.paintBody();
       }
     }
+  );
+}
+/** the counts of a finished run: a proof writes nothing, so it shows none; the others show added, merged and skipped, held only when there are some */
+function miDoneCountsHTML(done) {
+  if (MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.kind === 'proof_trial_balance') return '';
+  return (
+    miBigNumber(done.added, tx('added'), 'mi-done-add') +
+    miBigNumber(done.merged, tx('merged'), 'mi-done-merge') +
+    miBigNumber(done.skipped, tx('skipped'), 'mi-done-skip') +
+    (done.held ? miBigNumber(done.held, tx('held'), 'mi-done-hold') : '')
   );
 }
 /** The done screen after a move-in is booked. */
@@ -675,15 +615,12 @@ function miDoneHTML() {
   return (
     '<div data-testid="mi-done">' +
     '<div style="display:flex;gap:22px;flex-wrap:wrap;margin:4px 0 10px">' +
-    miBigNumber(done.added, tx('added'), 'mi-done-add') +
-    miBigNumber(done.merged, tx('merged'), 'mi-done-merge') +
-    miBigNumber(done.skipped, tx('skipped'), 'mi-done-skip') +
-    (done.held ? miBigNumber(done.held, tx('held'), 'mi-done-hold') : '') +
+    miDoneCountsHTML(done) +
     '</div>' + miStartMovedHTML(done) +
     (words ? '<div data-testid="mi-entry" style="margin-bottom:6px">' + esc(words) + '</div>' : '') +
     (done.notes || [])
       .map(function (item) {
-        return '<div data-testid="mi-note" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:6px">' + esc(item) + '</div>';
+        return '<div data-testid="mi-note" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:6px">' + esc(miSaid(item)) + '</div>';
       })
       .join('') +
     miProofHTML(done) +

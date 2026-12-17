@@ -12,13 +12,14 @@
  */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period.js'), 'utf8');
+const closeSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-close.js'), 'utf8');
 const stock = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-stock.js'), 'utf8');
 const cut = (from, to, text) => {
   const t = text || src, i = t.indexOf(from), j = to ? t.indexOf(to, i) : t.length;
   if (i < 0 || j < 0) throw new Error('block not found: ' + from);
   return t.slice(i, j);
 };
-const code = cut('const peRetKey = ', '/** read this device') + cut('/** the picks the return is asked with', '/** the menu and the title say') + cut('/** true when the read was refused as 422', null, stock);
+const code = cut('const peRetKey = ', '/** read this device') + cut('/** the picks the return is asked with', '/** the menu and the title say') + cut('/** true when the read was refused as 422', null, stock) + cut('const PE_RAIL_WHY', '/** BAS-CLOSE-SWEEP-1', closeSrc);
 let failed = 0;
 const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what); if (!cond) failed++; };
 const make = (answers) => {

@@ -1,4 +1,4 @@
-/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.148.0 + bank-entry-takings v1.148.0 + bank-entry v1.148.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.148.0 + bank-entry-takings v1.148.0 + bank-entry v1.154.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
 /* ADOPTED from chitbridge-engines v1.148.0 · bank-entry-rated · sha256 13530e6f0ef01b72151262223ee4f7e326487ffe626529f9a1b578c27df4456f — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-rated.js — the rated-purchase steps of a bank line's tax, for a pack with several tax heads (FIN-new-1)
@@ -271,7 +271,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryTakings = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.148.0 · bank-entry · sha256 24baecddf8b232985736be66243b0ba8fde769daaf0f05f8f90205d500f6ea72 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.154.0 · bank-entry · sha256 21be2344b19a8362375e6536e18c64619e6625899696fafe4a9bc0cf3cad755d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS cardSales and customerSale (their rule now lives in bank-entry-takings.js; this engine hands in its one tax splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
@@ -566,15 +566,30 @@
     var known = {};
     (pack.ledgers || []).forEach(function (item) { known[String(item.code)] = true; });
     return ((opts && opts.own_accounts) || [])
-      .filter(function (item) { return item && item.code && !known[String(item.code)]; })
+      .filter(function (item) { return item && item.code && !item.kind && !known[String(item.code)]; })
+      .map(function (item) { return { role: null, code: String(item.code), name: String(item.name || item.code) }; });
+  }
+  /**
+   * l2/bank-own-ledgers-1216 (rows 40): the shop's OWN expense or income ledgers (moved in, or added by the owner), offered beside the pack's classes: opts.own_accounts entries { code, name, kind: 'expense' | 'income' }. They are
+   * answers of the SAME two items (a cost of the business, money that is not a sale), composed by the same posting event with the ledger's code as the class (posting accepts a shop-added ledger under an expense or income group).
+   * An entry without a kind stays a bank-group ledger (a transfer's); one the pack already knows is not repeated.
+   */
+  function ownPl_(opts, pack, kind) {
+    var known = {};
+    (pack.ledgers || []).forEach(function (item) { known[String(item.code)] = true; });
+    return ((opts && opts.own_accounts) || [])
+      .filter(function (item) { return item && item.code && item.kind === kind && !known[String(item.code)]; })
       .map(function (item) { return { role: null, code: String(item.code), name: String(item.name || item.code) }; });
   }
   /** the pack with the shop's own bank-group ledgers added (a copy; the pack itself is not touched): what posting.post needs to compose a contra to one */
   function packWith_(pack, opts) {
-    var more = ownAccounts_(opts, pack);
-    if (!more.length) return pack;
-    var bankGroup = pack.chart && pack.chart.kinds && pack.chart.kinds.bank;
-    return Object.assign({}, pack, { ledgers: (pack.ledgers || []).concat(more.map(function (item) { return { role: undefined, code: item.code, name: item.name, group: bankGroup }; })) });
+    var more = ownAccounts_(opts, pack),
+      costs = ownPl_(opts, pack, 'expense'),
+      incomes = ownPl_(opts, pack, 'income');
+    if (!more.length && !costs.length && !incomes.length) return pack;
+    var kinds = (pack.chart && pack.chart.kinds) || {},
+      row = function (group) { return function (item) { return { role: undefined, code: item.code, name: item.name, group: group }; }; };
+    return Object.assign({}, pack, { ledgers: (pack.ledgers || []).concat(more.map(row(kinds.bank)), costs.map(row(kinds.indirectExpense)), incomes.map(row(kinds.indirectIncome))) });
   }
   /**
    * whatIsThis(opts) → { ok, items, later, not_offered }: THE CLOSED LIST for a line that names no payee ("What is this?"). Nothing here is new: every answer is an EXISTING posting event, from the accounts the pack already has. opts { country | pack, own_accounts? }; item = { id, words, side: 'out' | 'in' | 'both', event: the posting event type, ask: 'account' | null, accounts: [{ role, code, name }] (what the account answer is picked from), fixed: the one account it is, or null } answers to resolve(): { kind: <an id here>, account: <a role or code from that item's accounts> }; an `account` with no kind is an expense (money out) or other income (money in), as before.
@@ -598,8 +613,8 @@
         });
       },
       items = [
-        { id: 'expense', words: 'A cost of the business', side: 'out', event: 'expense', ask: 'account', accounts: accountsIn_(pack, null, 'expense_classes'), fixed: null },
-        { id: 'other_income', words: 'Money that is not a sale', side: 'in', event: 'other_income', ask: 'account', accounts: accountsIn_(pack, null, 'income_classes'), fixed: null },
+        { id: 'expense', words: 'A cost of the business', side: 'out', event: 'expense', ask: 'account', accounts: accountsIn_(pack, null, 'expense_classes').concat(ownPl_(opts, pack, 'expense')), fixed: null },
+        { id: 'other_income', words: 'Money that is not a sale', side: 'in', event: 'other_income', ask: 'account', accounts: accountsIn_(pack, null, 'income_classes').concat(ownPl_(opts, pack, 'income')), fixed: null },
         { id: 'transfer', words: 'Moved between my own accounts', side: 'both', event: 'contra', ask: 'account', accounts: money.concat(shopOwnAccounts), fixed: null },
         { id: 'card_settlement', words: 'Card or EFTPOS takings paid to the bank', side: 'in', event: 'contra', ask: null, accounts: only('card'), fixed: 'card' },
         { id: 'cash', words: 'Cash taken out of or paid into the bank', side: 'both', event: 'contra', ask: null, accounts: only('cash'), fixed: 'cash' },
@@ -634,8 +649,8 @@
     if (item.id === 'drawings' && chosen) return { event: { type: 'manual', owner: true, drawings: true, voucher_type: 'Payment', lines: [] } }; /* amounts are the statement's: drawnOf_ */
     if (item.event === 'return') return { why: 'a refund to a customer is composed from the customer and the line: ask resolve() with the customer' };
     if (!chosen) return { why: 'say which account it is, from the list for "' + item.words + '"' };
-    if (item.event === 'expense') return { event: { type: 'expense', class: chosen.role, paid_from: 'bank', tax_kind: answers.tax_kind } };
-    if (item.event === 'other_income') return { event: { type: 'other_income', class: chosen.role, into: 'bank', tax_kind: answers.tax_kind } }; /* B5-04: money in names its tax kind too */
+    if (item.event === 'expense') return { event: { type: 'expense', class: chosen.role || chosen.code, paid_from: 'bank', tax_kind: answers.tax_kind } };
+    if (item.event === 'other_income') return { event: { type: 'other_income', class: chosen.role || chosen.code, into: 'bank', tax_kind: answers.tax_kind } }; /* B5-04: money in names its tax kind too */
     if (item.event === 'contra') return { event: out ? { type: 'contra', from: 'bank', to: chosen.role || chosen.code } : { type: 'contra', from: chosen.role || chosen.code, to: 'bank' } };
     return { event: item.event === 'loan_taken' ? { type: 'loan_taken', loan: chosen.role, into: 'bank' } : { type: 'loan_repaid', loan: chosen.role, from: 'bank', principal: 0, interest: 0 } };
   }

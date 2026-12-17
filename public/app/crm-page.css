@@ -31,7 +31,7 @@
      A value the theme DOES set inline (--ink-2, --hover …) wins over these, so they only fill what a theme leaves out. */
   --ink-2:var(--ink); --muted-2:var(--grey); --grey-2:var(--grey);
   --hover:color-mix(in srgb,var(--ink) 8%,var(--card)); --hover-nav:var(--hover);
-  --accent:var(--blue-2); --accent-text:var(--blue-d); --accent-ink:var(--card); --accent-hover:color-mix(in srgb,var(--blue-2) 82%,var(--ink)); --tab-n:var(--ground);
+  --accent:var(--blue,var(--blue-2)); --accent-text:var(--blue-d); --accent-ink:var(--on-accent,var(--card)); --accent-hover:color-mix(in srgb,var(--accent) 82%,var(--ink)); --tab-n:var(--ground);
   --green-d:color-mix(in srgb,var(--ok-2) 80%,var(--ink)); --amber-b:var(--gold-line); --amber:var(--prog);
   --shadow-menu:var(--shadow,0 10px 24px rgba(0,0,0,.4)); --shadow-toast:var(--shadow,0 10px 24px rgba(0,0,0,.4)); --scrim:color-mix(in srgb,var(--ink) 45%,transparent)}
 

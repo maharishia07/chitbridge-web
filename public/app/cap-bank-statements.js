@@ -243,7 +243,7 @@ function bkstBodyHtml(open) {
 /** the home's page: the bar, the figure (cap-bank-chart.js), the sign-off line with the statement's figure and (when the box is ready) the lines owed, the chart, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(open, ready) {
   return (
-    '<div class="bks-bar">' + bkstBarInner(open, ready) + '</div>' + (ready && BKST.data && BKST.data.accounts.length ? bkcHeroHtml(BKST.data) : '') + (ready && BKST.data && BKH.known ? bkstBalanceHtml() : '') +
+    '<div class="bks-bar">' + bkstBarInner(open, ready) + '</div>' + (ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '') + (ready && BKST.data && BKH.known ? bkstBalanceHtml() : '') +
     (ready ? bkstBodyHtml(open) : '')
   );
 }
@@ -255,6 +255,8 @@ function bkstRefocus(host) {
     if (node && !node.disabled) node.focus({ preventScroll: true });
   }
 }
+/** is the Add statement box open: the person's last press, else open only while no file is kept */
+const bkstIsOpen = () => (BKST.open === null ? !(BKST.data && (BKST.fileTotal || BKST.data.older)) : BKST.open);
 /** the home: the cards of unfinished months, the grid, the kept files, then Add statement; over a statement's lines only the trail and its Back (bank-home) */
 function bankStmtPaint() {
   const host = bkstEl('bk_stmts');
@@ -267,8 +269,8 @@ function bankStmtPaint() {
     return;
   }
   bankHomeClass();
-  const hasFiles = !!(BKST.data && (BKST.fileTotal || BKST.data.older)),
-    open = BKST.open === null ? !hasFiles : BKST.open; /* open on a bare page; folded once there is a grid to read */
+  if (typeof bankHubDrawn === 'function' && bankHubDrawn(host)) return; /* bank flow slice 1: an account's page (bank-hub-tabs.js) */
+  const open = bkstIsOpen(); /* open on a bare page; folded once there is a grid to read */
   host.style.display = '';
   host.innerHTML = bkstHomeHtml(open, ready);
   if (ready) bkstFilesMount();
@@ -295,8 +297,7 @@ function bankStmtJustRead() {
   if (input) input.click();
 }
 function bankStmtToggle() {
-  const open = BKST.open === null ? !(BKST.data && (BKST.fileTotal || BKST.data.older)) : BKST.open;
-  BKST.open = !open;
+  BKST.open = !bkstIsOpen();
   bankStmtPaint();
   const press = document.querySelector('[data-testid="bank-stmts-toggle"]');
   if (press) press.focus({ preventScroll: true }); /* the paint drew a new button: the keyboard stays on Add statement (Enter closed the box, focus must not fall to the page) */
@@ -400,6 +401,7 @@ function bkstReadTarget(id, hint) {
   const file = ((BKST.data && BKST.data.files) || []).filter((item) => item.id === id)[0];
   return Object.assign(
     {
+      id,
       file,
       code: hint ? hint.code : file ? bkstAccountOf(file.account_id).code : null,
       name: hint ? hint.name : file && file.name
@@ -427,10 +429,12 @@ async function bkstOpenInReader(target, text) {
   if (out) out.innerHTML = '';
   BANK_PAGE.to = String(to || '').slice(0, 10); /* the trail's month is the file's, before the reader answers */
   BANK_PAGE.kept = true;
+  BANK_PAGE.keptId = target.id; /* the kept file's id: bankKeepRead keeps it as BANK_PAGE.fileId so the sheet's posts name the file (Undo this statement) */
   try {
     await bankTake(text, name || 'statement.csv', false);
   } finally {
     BANK_PAGE.kept = false;
+    BANK_PAGE.keptId = null;
     BANK_PAGE.keptPeriod = null;
   }
   if (BANK_PAGE.view !== 'lines' && out && out.innerHTML && !out.querySelector('[data-testid="bank-currency-ask"]')) peBad('bks_out', out.textContent || tx('That statement could not be read.')); /* a refusal stays on the home, said where the person is looking */

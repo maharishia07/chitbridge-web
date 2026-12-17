@@ -422,9 +422,9 @@
     node.textContent = CSS;
     (doc.head || doc.documentElement).appendChild(node);
   }
+  var FONTS_HREF = '/fonts/cb-fonts.css';
   /* SHELL-ONE: the type SYSTEM.md §2 names (Bricolage Grotesque · IBM Plex Sans · IBM Plex Mono · Source Serif 4) is SELF-HOSTED: ONE sheet, /fonts/cb-fonts.css (OFL), no third-party call.
      A page links it in its head (so the first paint has it); the frame adds it only when the page forgot (guard: tests/font-faces-guard.test.cjs). */
-  var FONTS_HREF = '/fonts/cb-fonts.css';
   function addFonts(options) {
     if (!doc || !doc.head || (options && options.fonts === false)) return;
     var hasFontLink = [].some.call(doc.querySelectorAll('link[rel="stylesheet"]'), function (nestedLink) {
@@ -509,7 +509,7 @@
       (frame.person
         ? '<button type="button" class="cbsh-who" data-cbsid="CMP033-B01" data-testid="shell-shop" aria-expanded="false" aria-controls="' +
           frame.sheetId +
-          '"><b data-testid="shop-name"></b><span class="chev" aria-hidden="true">▼</span></button>'
+          '"><b data-testid="shop-name"></b><span class="chev" aria-hidden="true">▾</span></button>'
         : '') +
       (frame.mode === 'app'
         ? '<div class="cbsh-sw"><button type="button" class="cbsh-swb" data-cbsid="CMP033-B01" data-testid="shell-switcher" aria-haspopup="true" aria-expanded="false"></button><div class="cbsh-swpop" data-testid="shell-switcher-menu" data-pop="POP116" hidden></div></div>'
@@ -710,6 +710,27 @@
     });
   }
 
+  /** the Trade-ready column's body: each check ticked or not, and "Finish" while one is open (the header's trade_ready answer) */
+  function tradeChecksHTML(checks, tr) {
+    var got = checks.filter(function (item) {
+      return item && item.done;
+    }).length;
+    return (
+      '<div class="cbsh-checks">' +
+      checks
+        .map(function (item) {
+          return (
+            '<div class="cbsh-chk ' + (item.done ? 'y' : 'n') + '" data-testid="shell-check"><span class="m" aria-hidden="true">' + (item.done ? '✓' : '') + '</span>' + esc(item.label) + '</div>'
+          );
+        })
+        .join('') +
+      '</div>' +
+      (checks.length && got < checks.length
+        ? '<a class="cbsh-btn" data-cbsid="CMP010-B01"' + shellMount('CMP010') + ' data-testid="shell-finish" href="' + esc(tr.fix_url || '/know-your-business.html') + '">' + esc(W.finish) + '</a>'
+        : '')
+    );
+  }
+
   /* Home's "Needs you" strip: only the cards whose state is needs_you, each a door; hidden when none (every tile stays below it). Returns the state. */
   var needsByCard = {};
   function noteNeeds(card, state, routeOf) {
@@ -787,7 +808,7 @@
   }
   /* NAV-MAP 8: a tile that needs THIS shop's id and has none is greyed with its sentence (show the action, say why) - never a link to a blank page */
   function greyedTileHTML(entry, iconHTML, signedIn) {
-    var unfinished = entry.ready === false; /* READY-GREY (Athi 21 Nov): the manifest's `ready` — the same grey tile, a different sentence */
+    var unfinished = !readyAt(entry, {}); /* READY-GREY (Athi 21 Nov): the manifest's `ready` — the same grey tile, a different sentence */
     return (
       '<div class="cbsh-box off" aria-disabled="true"' +
       (unfinished ? ' data-cbsid="HOM001-B01" data-ready="no"' : '') +
@@ -808,6 +829,12 @@
       '</span></div>'
     );
   }
+  /* Athi 16 Dec (supersedes W-49 on owner screens): an owner (or a visitor) never sees "Not ready yet": an entry the manifest marks `ready:false` is left out of the shell's copy,
+     unless a sub-view of it is ready (`ready_for`). A firm or admin seat keeps them; the roadmap reads the manifest itself and lists them all. */
+  function manifestFor(manifest, person) {
+    if (person && !person.owner) return manifest;
+    return Object.assign({}, manifest, { entries: (manifest.entries || []).filter(function (entry) { return entry.ready !== false || (entry.ready_for || []).length; }) });
+  }
   /* READY-GREY: the manifest entry a typed address belongs to — the most specific route that matches the path (and its #hash or ?query, when the route has one) */
   function entryOfAddress(entries, where) {
     var best = null, bestLen = -1;
@@ -825,8 +852,8 @@
   }
   /* AT-02 / FW-01: readiness is per ADDRESS. A not-ready host page can carry a ready sub-view: the entry's `ready_for` lists the query pieces that are ready (network.html?open=<client>&view=… is the client's books, which work). ONE reader, for the cover and for the grey links. */
   function readyAt(entry, where) {
-    if (!entry || entry.ready !== false) return true;
-    return (entry.ready_for || []).some(function (piece) { return String(where.search || '').indexOf(piece) >= 0; });
+    if (!entry || entry.ready !== false || (entry.ready_firm === true && !!root.CBPractice && root.CBPractice.isFirm())) return true; /* row 16 (walk 16 Dec): `ready_firm` = ready for a PRACTICE seat (People: adding works), the same reader for the tile and the link */
+    return (entry.ready_for || []).some(function (piece) { return (String(where.search || '') + String(where.hash || '')).indexOf(piece) >= 0; }); /* row 11: a #door of the page (network.html#add) is an address too */
   }
   /* READY-HINT (Athi, 25 Nov, replaces the page-wide cover): EVERY page and tab opens. A thing that is not ready is marked AT ITS OWN ELEMENT with one small hint
      ("Being finished"), through THIS one control; the element stays visible and pressable, nothing else on the page is blocked, and a half-built action says so itself. */
@@ -1003,7 +1030,6 @@
       root.CBScreenId.here(appId || 'home');
       $('.cbsh-sid').appendChild(root.CBScreenId.chip()), stampMounts(node); /* the chip names the screen: now the bar's coded buttons get their mount */
     }
-
     /* ── the bar ── */
     function paintBar() {
       if (who) {
@@ -1028,7 +1054,6 @@
           '</span></button>'
         : '';
     }
-
     /* ── the edition: a chip in the bar naming the view (absent on the full app) — the chip look the licence uses, never a new one ── */
     function edition() {
       return root.CBEdition && S.manifest ? root.CBEdition.info(S.manifest) : null;
@@ -1045,7 +1070,6 @@
         line.hidden = !(ed && ed.line);
       }
     }
-
     function glyph(icon) {
       return moneyGlyph(icon, S.header);
     } /* the module-level moneyGlyph, with this shell's header */
@@ -1071,7 +1095,7 @@
       }
       var b = h.business || {},
         lics = h.licences || [],
-        w = worstOf(lics),
+        worstLicence = worstOf(lics),
         tr = h.trade_ready || {},
         checks = tr.checks || [];
       var biz =
@@ -1083,7 +1107,7 @@
         (b.phone ? '<div class="cbsh-ln mono">' + esc(b.phone) + '</div>' : '');
       var rows = lics
         .map(function (item) {
-          var isW = w && item === w,
+          var isW = worstLicence && item === worstLicence,
             btn = '';
           if (isW && item.renew_url)
             btn =
@@ -1110,29 +1134,8 @@
           );
         })
         .join('');
-      var why = w && w.note ? '<span class="why ' + w.band + '">' + esc(w.note) + '</span>' : '';
-      var got = checks.filter(function (item) {
-        return item && item.done;
-      }).length;
-      var chk =
-        '<div class="cbsh-checks">' +
-        checks
-          .map(function (item) {
-            return (
-              '<div class="cbsh-chk ' +
-              (item.done ? 'y' : 'n') +
-              '" data-testid="shell-check"><span class="m" aria-hidden="true">' +
-              (item.done ? '✓' : '') +
-              '</span>' +
-              esc(item.label) +
-              '</div>'
-            );
-          })
-          .join('') +
-        '</div>' +
-        (checks.length && got < checks.length
-          ? '<a class="cbsh-btn" data-cbsid="CMP010-B01"' + shellMount('CMP010') + ' data-testid="shell-finish" href="' + esc(tr.fix_url || '/know-your-business.html') + '">' + esc(W.finish) + '</a>'
-          : '');
+      var why = worstLicence && worstLicence.note ? '<span class="why ' + worstLicence.band + '">' + esc(worstLicence.note) + '</span>' : '';
+      var chk = tradeChecksHTML(checks, tr);
       sheet.innerHTML =
         shellChip('POP115', CHIP_CORNER) + '<div class="cbsh-sin" data-testid="shell-sheet-full">' + col(W.business, biz) + col(W.licences, rows, why) + col(W.trade, chk) + '</div>';
     }
@@ -1199,15 +1202,15 @@
       return bid ? text.replace('{bridge_id}', encodeURIComponent(bid)) : text.split('?')[0];
     }
     /* one tile of the home grid: a link to the entry's page with its glyph, name, "not ready" hint and short line (a greyed tile when the shop id is not known yet) */
-    function card(e) {
-      if (String(e.route || '').indexOf('{bridge_id}') >= 0 && !shopIdOf()) return greyedTileHTML(e, glyph(e.icon), !!person);
+    function card(entry) {
+      if (String(entry.route || '').indexOf('{bridge_id}') >= 0 && !shopIdOf()) return greyedTileHTML(entry, glyph(entry.icon), !!person);
       return (
-        '<a class="cbsh-box" data-cbsid="HOM001-B01" href="' + esc(routeOf(e)) + '" data-testid="shell-card-' + esc(e.id) + '" data-id="' + esc(e.id) + '">' +
-        '<span class="arw" aria-hidden="true">›</span><span class="g" aria-hidden="true">' + glyph(e.icon) + '</span><h4>' + entryName(e) + '</h4>' +
-        (e.ready === false ? readyHintHTML(e.id, false, e) : '') +
-        (e.what ? '<p class="what" title="' + esc(T(e.what)) + '">' + esc(T(e.what)) + '</p>' : '') +
+        '<a class="cbsh-box" data-cbsid="HOM001-B01" href="' + esc(routeOf(entry)) + '" data-testid="shell-card-' + esc(entry.id) + '" data-id="' + esc(entry.id) + '">' +
+        '<span class="arw" aria-hidden="true">›</span><span class="g" aria-hidden="true">' + glyph(entry.icon) + '</span><h4>' + entryName(entry) + '</h4>' +
+        (!readyAt(entry, {}) ? readyHintHTML(entry.id, false, entry) : '') +
+        (entry.what ? '<p class="what" title="' + esc(T(entry.what)) + '">' + esc(T(entry.what)) + '</p>' : '') +
         '<span class="facts" data-testid="shell-facts-' +
-        esc(e.id) +
+        esc(entry.id) +
         '"></span></a>'
       );
     }
@@ -1248,6 +1251,7 @@
         '</span></span>'
       );
     }
+    /** the area tabs of the bar (phone: the five), with the one the page sits in marked */
     function paintAreas() {
       var box = $('.cbsh-areas');
       if (!box) return;
@@ -1372,6 +1376,7 @@
       if (element) main.scrollTo({ top: id === 'home' ? 0 : element.offsetTop - 6 });
       mark(id);
     }
+    /** the scroll-spy: on Home the area whose section is in view takes the mark (a phone bar only) */
     function spy() {
       if (phone.matches || mode !== 'home') return;
       if (S.pin && Date.now() < S.pinUntil) return;
@@ -1395,6 +1400,7 @@
       var word = String(doc.title).split(/\s[·|–—-]\s/)[0].trim();
       return word && word.toLowerCase() !== String(W.areas.home).toLowerCase() ? word : '';
     }
+    /** the area switcher button (the current area's picture and name, ▾) and its list of areas */
     function paintSwitcher() {
       var element = $('.cbsh-swb'),
         target = $('.cbsh-swpop');
@@ -1408,7 +1414,7 @@
         glyph(icon) +
         '</span><span class="sn">' +
         esc(T(name)) +
-        '</span><span class="chev" aria-hidden="true">▼</span>'; /* through the catalogue: an area is a word (walk-locale) */
+        '</span><span class="chev" aria-hidden="true">▾</span>'; /* through the catalogue: an area is a word (walk-locale) */
       element.setAttribute('title', T(name));
       element.setAttribute('aria-label', W.switcher);
       target.innerHTML = shellChip('POP116', 'align-self:flex-end;margin:2px 4px') + areasShown()
@@ -1598,7 +1604,7 @@
     var manP = loadManifest()
       .then(
         function (reply) {
-          S.manifest = reply && reply.entries ? reply : { entries: [] };
+          S.manifest = manifestFor(reply && reply.entries ? reply : { entries: [] }, person);
           if (root.CBEdition) root.CBEdition.use(S.manifest);
         },
         function () {
@@ -1616,25 +1622,14 @@
         if (mode === 'app') paintSwitcher();
       });
 
-    var hdrP = person
-      ? get('/api/entities/header')
-          .then(
-            function (reply) {
-              S.header = reply || null;
-              S.headerState = reply ? 'ok' : 'none';
-            },
-            function (err) {
-              S.header = null;
-              S.headerState = 'none'; S.headerWhy = (err && err.words) || '';
-            }
-          )
-          .then(function () {
-            paintBar();
-            paintSheet();
-            paintMoneyGlyphs(doc, S.header);
-            reopenShopTile();
-          })
-      : Promise.resolve();
+    /** the header read, painted: on mount and on `cb:header` (a Settings save that changes its words or the Trade-ready ticks) */
+    var readHeader = function () {
+      return get('/api/entities/header')
+        .then(function (reply) { S.header = reply || null; S.headerState = reply ? 'ok' : 'none'; }, function (err) { S.header = null; S.headerState = 'none'; S.headerWhy = (err && err.words) || ''; })
+        .then(function () { paintBar(); paintSheet(); paintMoneyGlyphs(doc, S.header); reopenShopTile(); });
+    };
+    var hdrP = person ? readHeader() : Promise.resolve();
+    doc.addEventListener('cb:header', readHeader); /* a signed-out page never raises it */
     doc.addEventListener('cb:me', function () {
       paintCountryWords(doc);
     }); /* NAMES-1: the shop's country landed — Stock becomes Inventory for a US shop */
@@ -1761,6 +1756,7 @@
     readFailed: readFailed,
     busySentence: busySentence,
     mount: mount,
+    headerChanged: function () { doc.dispatchEvent(new root.Event('cb:header')); },
     apiBase: apiBase,
     WORDS: W,
     AREAS: AREAS.slice(),

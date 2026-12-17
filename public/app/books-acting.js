@@ -322,13 +322,13 @@
     doc.head.appendChild(style);
   }
   /** wire the banner just drawn in `host`: Back, and the switch (a different store is entered, which clears the first one's drafts and caches, then the page repaints) */
-  function wireBanner(host, o) {
+  function wireBanner(host, handlers) {
     var back = host.querySelector('#ba_back');
     var box = host.querySelector('#ba_switch');
-    if (back) back.onclick = o.onBack;
+    if (back) back.onclick = function (event) { root.CBUnsaved.leave(function () { handlers.onBack(event); }); }; /* UNSAVED-LEAVE-2: typed words in a registered form ask first; Stay puts the switch back */
     if (box)
       box.onchange = function () {
-        o.onSwitch(box.value, box.options[box.selectedIndex].text.replace(/ \([^)]*\)$/, ''));
+        root.CBUnsaved.leave(function () { handlers.onSwitch(box.value, box.options[box.selectedIndex].text.replace(/ \([^)]*\)$/, '')); }, function () { box.value = context.store.id; });
       };
     if (root.CBTaxReg && root.CBTaxReg.paintBand) root.CBTaxReg.paintBand(host); /* ACC-449: the client's registration, read only, in the band */
   }

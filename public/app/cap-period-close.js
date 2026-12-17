@@ -1,7 +1,7 @@
 /* app/cap-period-close.js — the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what was paid (BAS-CLOSED-STATE-1).
- * OWNS      peGstAfterClose · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
+ * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peRailWords · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peGstCloseReturn and peReturnCloseSection call them at run time
- * FLOW      POST /gst/close answers { needs_confirm, periods: [{ label, amount_minor }] } ──▶ peGstPaintSweep (the list, one button) ──▶ peGstSweepConfirm { sweep: true, through } ; GET /returns closed_state { paid_minor, paid_on, still_to_pay_minor } ──▶ peReturnClosedCard
+ * FLOW      POST /gst/close refuses 409 BOOKS_CLOSE_ORDER | BOOKS_CLOSE_CHANGED { periods: [{ label, amount_minor }] } (an older server answered 200 { needs_confirm, periods }, still read) ──▶ peGstSweepAsk ──▶ peGstPaintSweep (the list, one button) ──▶ peGstSweepConfirm { sweep: true, through } ; GET /returns closed_state { paid_minor, paid_on, still_to_pay_minor } ──▶ peReturnClosedCard
  * CARD      14-accounting/README
  * ID        BKS016
  * OWNER     cb-accounting
@@ -15,10 +15,39 @@ function peGstAfterClose(answer, period, picks) {
   PE.gst = Object.assign({ period: period.period, picks }, answer);
   peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
 }
+/** the close refused with a list to confirm (409 BOOKS_CLOSE_ORDER, or BOOKS_CLOSE_CHANGED when the figures moved): paint the list and say true; any other failure is not ours (false) */
+function peGstSweepAsk(failure, period, picks) {
+  const body = failure && failure.status === 409 && failure.data;
+  if (!body || (body.code !== 'BOOKS_CLOSE_ORDER' && body.code !== 'BOOKS_CLOSE_CHANGED') || !Array.isArray(body.periods)) return false;
+  peGstPaintSweep(body, period, picks);
+  return true;
+}
+/** a refused close: on the return card the list to confirm when the server asks for one, else (and on the year-and-period card, slots pg_out / pg_res) the refusal's sentence in the slot and an empty result */
+function peGstCloseFailed(failure, period, picks, outId, resId) {
+  if (!outId && peGstSweepAsk(failure, period, picks)) return;
+  peBad(outId || 'pr_close_out', failure);
+  peEl(resId || 'pr_close_res').innerHTML = '';
+}
+/** the pack's own word that this shop's return is read from the rail, not from the ledgers (India: pack.tax.registrationForm.railReturn, the ONE reader packRegForm); GET /returns is then not asked */
+const PE_RAIL_WHY = "Your return is made from your bills, not from these books. Close and pay the month's {tax} here."; /* the shop's tax word is the pack's (packWord), never a law named here */
+function peReturnFromRail() {
+  const country = typeof CBAvatar !== 'undefined' && CBAvatar.shopCountry ? CBAvatar.shopCountry() : ''; /* the ONE shop-country reader (avatar.js) */
+  return !!country && packRegForm(country).railReturn === true;
+}
+/** the sentence the GST page shows above its close when GET /returns answered a shop whose return is not read from the ledgers (200 { form: null, code: RETURN_FROM_RAIL, why }) */
+function peReturnWhyOf(reply) {
+  return reply && reply.code === 'RETURN_FROM_RAIL' && reply.why ? reply.why : '';
+}
+/** G1: the sentence above the GST close for a shop whose return is read from the rail: a shop that said "not registered" has no return, so it gets the no-return words (CBTaxReg, as cap-finance-returns does); registered or unknown keeps `said` */
+async function peRailWords(said) {
+  const tax = packWord('taxName') || tx('tax');
+  if (CBTaxReg.showsTaxWords(await CBTaxReg.read())) return said.replace('{tax}', tax);
+  return txf('This shop is not registered for {tax}, so there is no return to lodge.', { tax });
+}
 /** BAS-CLOSE-SWEEP-1: the earlier open periods, oldest first, each with its own amount (the server's, from the close's own figures), and one button to close them all */
 function peGstPaintSweep(answer, period, picks) {
   const rows = (answer.periods || []).map((item) => ['<li>', esc(item.label), ' · ', esc(peMoney(item.amount_minor, PE_RET.r && PE_RET.r.currency)), '</li>'].join('')).join('');
-  const changed = answer.code === 'BOOKS_CLOSE_CHANGED' ? '<div class="pe-note" data-testid="pr-sweep-changed">' + esc(answer.words || '') + '</div>' : ''; /* the server's own words: what moved since the list was shown */
+  const changed = answer.code === 'BOOKS_CLOSE_CHANGED' ? '<div class="pe-note" data-testid="pr-sweep-changed">' + esc(answer.words || answer.detail || answer.message || '') + '</div>' : ''; /* the server's own words: what moved since the list was shown */
   peEl('pr_close_out').innerHTML = changed + '<div class="pe-note" data-testid="pr-sweep">' + esc(tx('Earlier periods are still open. They close first, oldest first.')) + '</div><ul>' + rows + '</ul>' + peBtn('pr-sweep-confirm', 'Close them all', 'peGstSweepConfirm(this)');
   PE.sweep = { period: period.period, picks, previewed: (answer.periods || []).map((item) => ({ period: item.period, amount_minor: item.amount_minor })) }; /* the figures THIS list showed: the server closes only at these */
 }
@@ -27,8 +56,8 @@ async function peGstSweepConfirm(btn) {
   await bkOnce('pe-gst-sweep', btn, async () => {
     try {
       const answer = (await api('perGstClose', { body: Object.assign({ period: s.period, sweep: true, through: s.period, previewed: s.previewed, client_ref: 'gstclose-' + s.period }, s.picks) })) || {};
-      peGstAfterClose(answer, { period: s.period }, s.picks); /* a changed figure comes back as a new list to confirm */
-    } catch (e) { peBad('pr_close_out', e); }
+      peGstAfterClose(answer, { period: s.period }, s.picks);
+    } catch (e) { if (!peGstSweepAsk(e, { period: s.period }, s.picks)) peBad('pr_close_out', e); } /* a changed figure comes back as a 409 with the new list to confirm */
   });
 }
 /** BAS-CLOSED-STATE-1: a period closed (and paid) reads "Paid A$… on …" with no Close button; the figures above are the ones it was closed with. The numbers come from the server's closed_state, never worked out here */

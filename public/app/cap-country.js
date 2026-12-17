@@ -573,7 +573,7 @@ function csuSet(field, typed) {
   CSU.src[CSU_SOURCE_KEY[field]] = tx('you chose');
   var row = CSU_ROW_OF[field] || field;
   /* R49: a number the checker refuses keeps the row OPEN with the reason on it; any other change to the row re-reads the held number */
-  if (row === 'tax') CSU.taxErr = (CSU.edit.registered && CSU.edit.number ? csuTaxIdWhy(CSU.edit.country, CSU.edit.number) : '') || (CSU.edit.registered ? csuRegisteredOnWhy(CSU.edit.registeredOn) : '');
+  if (row === 'tax') CSU.taxErr = csuTaxWhy(CSU.edit);
   if (field === 'country') CSU.taxErr = '';
   csuSettleRow(row);
   CSU.touched = true; /* W24: something moved since the read */
@@ -665,7 +665,7 @@ var CSU_SEL_NAME = {
   'cs-timezone': 'Time zone',
   'cs-supplies': 'What you sell',
   'cs-tax-reg': 'Registered',
-  'cs-tax-scheme': 'Regular', 'cs-warn-pick': 'Why the cash basis may be used'
+  'cs-tax-scheme': 'Regular'
 };
 /** a select for one registration field: options are { v, t, title, off }, the current value is selected, a change goes to csuSet */
 function csuSel(id, k, opts, current) {
@@ -950,6 +950,28 @@ function csuSaveBody(e, confirmed) {
 function csuFirstSetup() {
   return !(CSU.p && CSU.p.done);
 }
+/** what a saved Country setup does next: hold the answer, tell the header, say what was set again, then move on (first setup) or say Saved here */
+function csuSavedOutcome(saved, first) {
+  CSU.touched = false;
+  CSU.p = saved || CSU.p;
+  if (saved && saved.pack) SESSION.booksOn = false;
+  if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged(); /* SET-REG-26: the Trade-ready ABN / GST ticks follow the save */
+  /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
+  if (saved && saved.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(saved.rederived.to) }));
+  else if (first) toast(tx('Country set.'));
+  /* WALK-REG R16: the first setup moves on; a later save stays here and says so on the page */
+  if (first) return csuDone();
+  CSU.saved = true;
+  CSU.open = {};
+  renderCountrySetup();
+}
+/** the two answers a save refuses before sending (its sentence in CSU.err): Tax the owner opened or touched needs a pick (SET-49: Tax left alone goes as null, never false); a registration day in the future is said here, never sent (SET-87) */
+function csuSaveRefused(edit) {
+  var dayWhy = edit.registered ? csuRegisteredOnWhy(edit.registeredOn) : '';
+  if (csuTaxNeedsPick(edit)) CSU.err = tx('Pick registered or not registered for tax.');
+  else if (dayWhy) CSU.err = dayWhy;
+  return !!CSU.err;
+}
 /** the one write — M64: one press, one call; a server refusal is said in the form, in its own words */
 function csuSave() {
   CSU.savePressed = false;
@@ -959,16 +981,7 @@ function csuSave() {
   var first = csuFirstSetup();
   CSU.err = '';
   CSU.saved = false;
-  /* SET-49: Tax the owner opened or touched needs an answer before it is sent; Tax left alone goes as null (unknown), never false */
-  if (csuTaxNeedsPick(edit)) {
-    CSU.err = tx('Pick registered or not registered for tax.');
-    return renderCountrySetup();
-  }
-  var dayWhy = edit.registered ? csuRegisteredOnWhy(edit.registeredOn) : ''; /* SET-87: a registration day in the future is said here, never sent */
-  if (dayWhy) {
-    CSU.err = dayWhy;
-    return renderCountrySetup();
-  }
+  if (csuSaveRefused(edit)) return renderCountrySetup();
   var deregisters = csuDeregisters(edit);
   var body = csuSaveBody(edit, deregisters);
   CBAction.run(
@@ -985,19 +998,7 @@ function csuSave() {
       busy: tx('Saving…'),
       confirm: deregisters ? csuDeregisterConfirm() : undefined,
       /* what the save says once it is done: the saved note, or the refusal in the shop's words */
-      outcome: function (saved) {
-        CSU.touched = false;
-        CSU.p = saved || CSU.p;
-        if (saved && saved.pack) SESSION.booksOn = false;
-        /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
-        if (saved && saved.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(saved.rederived.to) }));
-        else if (first) toast(tx('Country set.'));
-        /* WALK-REG R16: the first setup moves on; a later save stays here and says so on the page */
-        if (first) return csuDone();
-        CSU.saved = true;
-        CSU.open = {};
-        renderCountrySetup();
-      },
+      outcome: function (saved) { return csuSavedOutcome(saved, first); },
       onFail: function (words, err) {
         var status = err && err.status;
         /* before the database update that holds this step: say so, and let the shop in — selling and the rail work meanwhile */

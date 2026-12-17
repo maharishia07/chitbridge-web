@@ -36,7 +36,7 @@ const wait = () => new Promise((r) => setTimeout(r, 20));
   ok(/data-testid="cs-warning"[^>]*data-cb-warning-code="cash_basis_ground_missing"/.test(html) && html.includes('No cash-basis ground is on file'), 'a warn-only item is drawn as a notice line with its code');
   ok(!/data-cb-error-code/.test(html), 'a warning never carries the error card stamp (data-cb-error-code)');
   ok(!/data-testid="cs-err"/.test(html) && /data-testid="cs-saved"/.test(html), 'a warning is no error: no cs-err, Saved is said');
-  ok(/id="cs-warn-pick"[^>]*onchange="csuSet\('ask:basis_ground'/.test(html), 'one inline control picks the ground, the existing ask field');
+  ok(!/cs-warn-pick/.test(html) && (html.match(/ask:basis_ground/g) || []).length === 1, 'the ground is asked ONCE: the question row picks it, the warning box has no second picker (SET-REG-26)');
   t.sb.csuSet('ask:basis_ground', 'small_business_entity');
   ok(!/cs-warning/.test(t.host.innerHTML), 'once a ground is picked the missing-ground warning goes quiet');
   t = load(null, true);
