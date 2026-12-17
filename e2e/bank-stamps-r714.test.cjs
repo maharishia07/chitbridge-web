@@ -23,6 +23,11 @@ vm.createContext(sandbox);
 vm.runInContext(store.slice(a, b) + '\nthis.stamp = bankStoreStamp;', sandbox);
 assert.strictEqual(sandbox.stamp('2026-11-29T04:42:10.000Z'), '29 Nov 2026 3:42 pm');
 assert.strictEqual(sandbox.stamp('2026-11-29'), '29 Nov 2026');
+/* 18 Dec: the DAY of a moment is the shop's day - 05:58 am Sydney on 17 Dec is 16 Dec in UTC; the old UTC cut said 16 Dec */
+const sydney = { bkDate: (iso) => iso, bkTime: () => '5:58 am', shopDay: (value) => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)) };
+vm.createContext(sydney);
+vm.runInContext(store.slice(a, b) + '\nthis.stamp = bankStoreStamp;', sydney);
+assert.strictEqual(sydney.stamp('2026-12-16T18:58:00.000Z'), '17 Dec 2026 5:58 am', 'the sign-off day is the shop day, not the UTC day');
 ok('a sign-off says the day and the time; a stamp with no time says the day only');
 assert.ok(/bankStoreStamp\(item\.at\)/.test(store.slice(store.indexOf('function bankStoreSignedWords'), store.indexOf('function bankStoreOpenWords'))), 'the sentence uses it');
 assert.ok(/bankStoreStamp\(item\.at\) \+ \(bankStoreSignerFull/.test(store), 'the Signed off rows use it');

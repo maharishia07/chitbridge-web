@@ -284,7 +284,7 @@ function bankStoreSignerFull(item) {
 function bankStoreStamp(at) {
   const text = String(at || ''),
     time = text.indexOf('T') > 0 && typeof bkTime === 'function' ? bkTime(text) : '';
-  return bkDate(text.slice(0, 10)) + (time ? ' ' + time : '');
+  return (time && typeof shopDay === 'function' ? shopDay(text) : bkDate(text.slice(0, 10))) + (time ? ' ' + time : ''); /* a moment's DAY is the shop's day (shopDay, the shop's zone), never the UTC cut: 04:58 am Sydney is the day before in UTC */
 }
 /** R8-06: is this name the shop's own? ONE test, CBBooksActing.isShopName (the client's name while acting, the session's, the signed-in token's): the Day book's "made by" asks the same */
 function bankStoreIsShopName(name) {
