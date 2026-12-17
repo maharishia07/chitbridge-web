@@ -133,7 +133,7 @@ async function crmPartiesAll(api, query) {
    Country setup (CS1) ── */
 var CB_SHOP_EP = {
   me: { m: 'GET', p: '/api/entities/me', ok: '✓' },
-  saveProfile: { m: 'PATCH', p: '/api/entities/profile', ok: '✓' }, // {gstn,address,business_status}
+  saveProfile: { m: 'PATCH', p: '/api/entities/profile', ok: '✓' }, // {address,business_status,supplies} - never gstn (api 422 TAX_NUMBER_AT_COUNTRY_SETUP: the first number is typed at Country setup)
   profileGet: { m: 'GET', p: '/api/governance/profile', ok: 'y' },
   countrySetup: { m: 'GET', p: '/api/governance/country-setup', ok: 'y' }, // CS1: the step after registration — country · money · year · tax, each with its source; pack { books, why }
   countrySetupSave: { m: 'PUT', p: '/api/governance/country-setup', ok: 'y' }, // CS1 (owner): set once; 503 before b299; 409 a different country (a new entity)
