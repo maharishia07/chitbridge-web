@@ -107,14 +107,14 @@ function bankHubDrawn(host) {
 }
 /** the title row's ONE primary on an account page: the same next action the card shows (its words are the button), nothing when all is done or the seat may not act; empty when no account page is open */
 function bhtPrimaryPaint() {
-  const slot = document.getElementById('title_act'), account = bhtAccount(), next = account ? bhcNextOf(bhtBankState().data, account) : null;
-  if (!slot) return;
-  const reading = account && BANK_HUB.tab !== 'statements' && BANK_HUB.tab !== 'months' && !bghPrimed(account) ? bhtNewestFile(account) : null;
-  if (reading) {
-    slot.innerHTML = '<button data-cbsid="BKS014-B95" type="button" class="bkp-pri" data-testid="bank-hub-lines-open" data-file="' + bkstE(reading.id) + '" onclick="bghLoad(this)">' + bkstE(tx('Read the lines')) + '</button>';
-    return;
-  }
-  slot.innerHTML = next && !next.done && next.go ? '<button data-cbsid="BKS014-B90" type="button" class="bkp-pri" data-testid="bank-hub-primary" title="' + bkstE(next.words) + '" onclick="bankHubOpen(\'' + bkstE(account.code) + '\',\'' + next.tab + '\',\'' + bkstE(next.month) + '\')">' + bkstE(next.go) + '</button>' : '';
+  const slot = document.getElementById('title_act'), account = bhtAccount();
+  if (slot) slot.innerHTML = account ? bhtPrimaryHtml(account) : '';
+}
+/** the one button: Read the lines when a lines tab has none read yet, else the card's own next action (nothing when all is done or the seat may not act) */
+function bhtPrimaryHtml(account) {
+  const reading = BANK_HUB.tab !== 'statements' && BANK_HUB.tab !== 'months' && !bghPrimed(account) ? bhtNewestFile(account) : null, next = bhcNextOf(bhtBankState().data, account);
+  if (reading) return '<button data-cbsid="BKS014-B95" type="button" class="bkp-pri" data-testid="bank-hub-lines-open" data-file="' + bkstE(reading.id) + '" onclick="bghLoad(this)">' + bkstE(tx('Read the lines')) + '</button>';
+  return next.done || !next.go ? '' : '<button data-cbsid="BKS014-B90" type="button" class="bkp-pri" data-testid="bank-hub-primary" title="' + bkstE(next.words) + '" onclick="bankHubOpen(\'' + bkstE(account.code) + '\',\'' + next.tab + '\',\'' + bkstE(next.month) + '\')">' + bkstE(next.go) + '</button>';
 }
 /** the page: ← Bank, the account's name, the tabs, the open tab, and the slot every message of the existing doors is said in */
 function bankHubPageHtml() {
