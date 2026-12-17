@@ -140,14 +140,14 @@
    */
   function billsUsed(preview, opts, proposal) {
     if (!proposal || !proposal.event || proposal.event.type !== 'payment_received') return proposal;
-    var used = preview.billUsed || (preview.billUsed = {}), open = (opts.suggestOpts && opts.suggestOpts.open_items) || [], out = proposal;
+    var used = preview.billUsed || (preview.billUsed = {}), open = (opts.suggestOpts && opts.suggestOpts.open_items) || [], out = proposal, acctCurrency = opts.currency;
     (proposal.against || []).forEach(function (one) {
       var row = open.filter(function (item) { return item && item.ref === one.against_ref; })[0];
-      if (row && (used[one.against_ref] || 0) + one.amount_minor > +row.open_minor) out = Object.assign({}, proposal, { against: null, on_account_minor: 0 });
-      else used[one.against_ref] = (used[one.against_ref] || 0) + one.amount_minor;
+      if (row && root.CBMoney.compareMinor(root.CBMoney.addMinor(used[one.against_ref] || 0, one.amount_minor, acctCurrency), row.open_minor, acctCurrency) > 0) out = Object.assign({}, proposal, { against: null, on_account_minor: 0 });
+      else used[one.against_ref] = root.CBMoney.addMinor(used[one.against_ref] || 0, one.amount_minor, acctCurrency);
     });
     if (!out.open_bills) return out;
-    return Object.assign({}, out, { open_bills: out.open_bills.map(function (bill) { return Object.assign({}, bill, { open_minor: bill.open_minor - (used[bill.ref] || 0) }); }).filter(function (bill) { return bill.open_minor > 0; }) });
+    return Object.assign({}, out, { open_bills: out.open_bills.map(function (bill) { return Object.assign({}, bill, { open_minor: root.CBMoney.diffMinor(bill.open_minor, used[bill.ref] || 0, acctCurrency) }); }).filter(function (bill) { return bill.open_minor > 0; }) });
   }
   /** W-56: the card takings the books hold are cleared ONCE: a settlement of this statement that the engine settles against the card ledger (a contra from it to the bank) uses its amount; returns the proposal */
   function cardUsed(preview, proposal) {
