@@ -30,6 +30,7 @@ function bankAddOpen() {
     bkQuiet('bank-add-history', failure);
   }
   bankStmtPaint();
+  bkaFocus('#bka_file');
 }
 /** "← Bank", Escape: leave the page (one step back when it was entered from the Bank page, else straight to it) */
 function bankAddLeave() {
@@ -41,6 +42,7 @@ function bankAddLeave() {
     bkQuiet('bank-add-history', failure);
   }
   bankStmtPaint();
+  bkaFocus('[data-testid="bank-stmts-toggle"]');
 }
 /** the browser's Back and Forward, and a reload: #bank/add is this page, any other address is not */
 function bankAddRoute() {
@@ -50,6 +52,12 @@ function bankAddRoute() {
   if (here) bkaReset();
   BANK_ADD.on = here;
   bankStmtPaint();
+  bkaFocus(here ? '#bka_file' : '[data-testid="bank-stmts-toggle"]');
+}
+/** the keyboard follows the page: onto the file field when the page opens, back onto the title-row button when it closes */
+function bkaFocus(selector) {
+  const node = document.querySelector(selector);
+  if (node && !node.disabled) node.focus({ preventScroll: true });
 }
 window.addEventListener('popstate', bankAddRoute);
 /** the stepper: four words, the step we are on marked (aria-current), the ones done ticked */
