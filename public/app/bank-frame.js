@@ -45,4 +45,5 @@ function bkstFrameEnd(body, html) {
 function bkstLineHtml(ready) {
   return '<div class="bkh-line"><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(bkstSummary()) + '</span>' + (ready && !bankHomeMayAdd() && bkbSeatNo('write') ? '<span class="pe-note" data-testid="bank-stmts-why">' + bkstE(bkbSeatNo('write')) + '</span>' : '') + '</div>';
 }
-
+/** FIN-169: Escape closes the open Add statement form through the one helper (CBSheetKeys.exitWhen), by the same bankStmtToggle the button runs, so the focus lands back on the button; open = the toggle says aria-expanded true */
+if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('bk_stmts', function () { bankStmtToggle(); }, function () { return !!document.querySelector('[data-testid="bank-stmts-toggle"][aria-expanded="true"]') && !!document.getElementById('bks_label'); });

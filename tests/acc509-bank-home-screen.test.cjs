@@ -78,7 +78,7 @@ ok('3 bank-redesign-1217: the Bank home is a frame, not a box: no Statements bar
   const home = pub('app', 'cap-bank-statements.js');
   assert.ok(!/class="bks-bar"/.test(home) && !/tx\('Hide'\)/.test(home), 'the old bar and its Hide are gone');
   assert.ok(!/CBFocusPop\.mark\('#bk_stmts'/.test(pub('app', 'cap-books-focus.js')), 'the box is not poppable any more');
-  assert.ok(/title_act/.test(home) && /id="title_act"/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8')), 'Add a statement is drawn into the title row slot');
+  assert.ok(/title_act/.test(pub('app', 'bank-frame.js')) && /id="title_act"/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8')), 'Add a statement is drawn into the title row slot');
 });
 
 ok('3b an unreadable figure is a sentence in the small type, never "Could not read your books" at 32px (ten accounts filled the page with it)', () => {
