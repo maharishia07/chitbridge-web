@@ -272,11 +272,16 @@
     home.cfg.pillars.forEach(function (group) { all = all.concat(cardsOf(home.panels[group.id]).filter(function (card) { return card.classList.contains('cbsh-box'); })); });
     return all;
   }
+  /** how many things a needs-you card stands for: the count its facts carried (data-needs-n: Accounts' To do rows, the same count the To do page lists), else one */
+  function needsOf(card) {
+    var n = Number(card.getAttribute && card.getAttribute('data-needs-n'));
+    return n >= 1 ? Math.floor(n) : 1;
+  }
   /** the doors of the Do-first row, in order: each card that needs you, then new orders, then tasks for you (a figure above zero only) */
   function doorsOf(home, allCards) {
     var doors = [], figures = (home.work.figures && home.work.figures.figures) || {};
     allCards.filter(function (card) { return rank(card) === 0; }).forEach(function (card) {
-      doors.push({ n: 1, t: factOf(card) || nameOf(card) + ' · ' + sayText('needs you'), h: card.getAttribute('href') });
+      doors.push({ n: needsOf(card), t: factOf(card) || nameOf(card) + ' · ' + sayText('needs you'), h: card.getAttribute('href') });
     });
     if (Number(figures.orders_new) > 0) doors.push({ n: Number(figures.orders_new), t: figures.orders_new + ' ' + sayText('new orders'), h: home.base + '?view=orders_in' });
     if (Number(figures.tasks_mine) > 0) doors.push({ n: Number(figures.tasks_mine), t: figures.tasks_mine + ' ' + sayText('tasks for you'), h: home.base + '?view=tasks' });

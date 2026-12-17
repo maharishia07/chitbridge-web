@@ -135,6 +135,13 @@
     if (!reply || !reply.may || reply.may.ok !== false) return '';
     return '<span class="f" data-testid="shell-no-money" style="color:var(--sh-mut,#6b7280)">' + esc(translate(String(reply.may.say || ''))) + '</span>';
   }
+  /** CC row 20: a card that says how many things wait on the owner (figures.todo_rows, the rows of Accounts > To do) carries that ONE count on its element, so Home's Do first counts it the same; no figure = no mark (the door counts one) */
+  function markNeedsCount(spot, reply) {
+    var card = spot.parentNode, rows = reply && reply.figures ? Number(reply.figures.todo_rows) : NaN;
+    if (!card || !card.setAttribute) return;
+    if (rows >= 1) card.setAttribute('data-needs-n', String(Math.floor(rows)));
+    else if (card.removeAttribute) card.removeAttribute('data-needs-n');
+  }
   /** a card's answer into its spot: its lines, its state badge and trend; a failed read says so with a dash */
   function paintFacts(ctx, card, spot) {
     factsOnce(ctx, card.facts)
@@ -148,6 +155,7 @@
         var lines = (reply && reply.lines) || [],
           state = ctx.noteNeeds(card, ctx.cardState(reply, lines), ctx.routeOf);
         ctx.paintBadges(ctx.el);
+        markNeedsCount(spot, reply);
         spot.innerHTML = ctx.factsHTML(card, lines, state, ctx.lineHTML) + ctx.trendHTML(reply && reply.figures && reply.figures.trend);
         leadByData(ctx);
         spot.setAttribute('data-read', 'ok'); /* HOME-AFTER-SIGNIN-1: this card's facts have answered AND are painted (its state is on the page): Home's first sentence waits for every card, and "nothing started" is read from these states */
@@ -341,5 +349,5 @@
       }
     };
   }
-  root.CBShellFacts = { create: create, painters: painters, wordsOf: wordsOf, groupSetUp: groupSetUp, noMoneyHTML: noMoneyHTML, lineWords: lineWords };
+  root.CBShellFacts = { create: create, painters: painters, wordsOf: wordsOf, groupSetUp: groupSetUp, noMoneyHTML: noMoneyHTML, lineWords: lineWords, markNeedsCount: markNeedsCount };
 })(typeof window !== 'undefined' ? window : this);
