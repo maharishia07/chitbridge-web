@@ -156,7 +156,12 @@
         confirm: { title: words(text.title), body: '<b>' + esc(whoLine(request)) + '</b><br>' + esc(words(answerBody(text, request))), yes: words(text.yes), danger: !!text.danger },
         failed: words(text.failed),
         done: words(text.done),
-        outcome: function () { if (key === 'netApprove' && request.i_am === 'shop' && panel.o.afterAccept) return panel.o.afterAccept(request); /* Accept and choose access: one yes, then the Give access sheet on this firm */ reload(); if (root.CBBell && root.CBBell.refreshAll) root.CBBell.refreshAll(); /* the dot reads the waiting count again */ }
+        outcome: function () {
+          var handOver = key === 'netApprove' && request.i_am === 'shop' && panel.o.afterAccept; /* Accept and choose access: one yes, then the Give access sheet on this firm */
+          if (!handOver) reload();
+          if (root.CBBell && root.CBBell.refreshAll) root.CBBell.refreshAll(); /* the dot reads the waiting count again */
+          if (handOver) panel.o.afterAccept(request);
+        }
       }
     );
   }

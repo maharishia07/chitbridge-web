@@ -41,7 +41,7 @@ const MEMBER_RULES = [
   for (const r of RULES) await r(src);
   MEMBER_RULES.forEach((r) => r());
   if (process.argv.includes('--mutants')) {
-    const undone = src.replace("if (key === 'netApprove' && request.i_am === 'shop' && panel.o.afterAccept) return panel.o.afterAccept(request);", '');
+    const undone = src.replace("var handOver = key === 'netApprove' && request.i_am === 'shop' && panel.o.afterAccept;", 'var handOver = false;');
     assert.notStrictEqual(undone, src, 'mutant anchor');
     let red = 0;
     for (const r of RULES) { try { await r(undone); } catch (_) { red++; } }

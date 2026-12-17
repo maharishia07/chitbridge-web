@@ -42,7 +42,7 @@ W.run('firm-connect', async (w) => {
     if (p === '/api/books-grants/consent') return J(r, 200, { headline: 'Let your firm see your costs and margins', can_read: ['your trial balance'], cannot: ['change anything'], costs: 'It will see your costs and margins.', rights: 'You can hide them again any time.', posting_choices: [{ value: 'owner_approves', words: 'You approve each post' }, { value: 'adviser_posts', words: 'Your accountant posts for you' }] });
     if (p === '/api/books-grants/log') return J(r, 200, { looks: [], visits: [{ grant_id: GRANT, grantee_entity: FIRM, actor_identity_id: 'p1', actor_name: 'Priya Nair', actor_entity_name: 'Acme Books Pty Ltd', preset: 'adviser', from: DAY(-1), to: DAY(-1), pages: 3, refused: 1, pages_list: [{ route_pattern: 'GET /trial-balance', count: 2 }, { route_pattern: 'GET /pl', count: 1 }] }] });
     if (/\/api\/books-grants\/[^/]+$/.test(p) && m === 'PATCH') return S.costs503 ? problem(r, 503, 'BOOKS_GRANT_NOT_SWITCHED_ON', 'not yet') : J(r, 200, { grant_id: GRANT });
-    if (p === '/api/books-grants' && m === 'GET') return J(r, 200, { given: S.given, received: [], parents: [{ entity_id: FIRM, name: 'Acme Books Pty Ltd', bridge_id: 'CB0ACME001' }] });
+    if (p === '/api/books-grants' && m === 'GET') return J(r, 200, { given: S.given, received: [], parents: S.noFirm ? [] : [{ entity_id: FIRM, name: 'Acme Books Pty Ltd', bridge_id: 'CB0ACME001' }] });
     if (p === '/api/notifications') return J(r, 200, u.searchParams.get('count') === '1' ? { count: 1 + S.asks, asks: S.asks, total: 1, seen_at: null } : { notifications: [], count: 0, total: 0, page: 1, limit: 30, seen_at: null });
     if (p === '/api/notifications/seen') return J(r, 200, { ok: true });
     if (p === '/api/facts/network') { S.factsAsked = true; } if (p === '/api/facts/network') return J(r, 200, { lines: [{ text: S.asks + ' requests to connect', value: S.asks, tone: 'dn' }], figures: { requests: S.asks, waiting: 1 }, state: 'needs_you' });
@@ -131,7 +131,7 @@ W.run('firm-connect', async (w) => {
     return { ok: /Only the owner sends and answers requests/.test(why) && askOff === 'true' && invOff === 'true', saw: why };
   });
   await w.step('F10', 'Give access with no firm says "Connect your bookkeeper or auditor first." and Find your firm opens the finder', async () => {
-    S.given = []; await open('#books'); await page.waitForSelector(T('bg-give'), { timeout: 15000 });
+    S.given = []; S.noFirm = true; await open('#books'); await page.waitForSelector(T('bg-give'), { timeout: 15000 });
     await page.click(T('bg-give')); await page.waitForSelector(T('bg-noparent'), { timeout: 5000 });
     const said = await txt(T('bg-noparent'));
     await page.click(T('bg-findfirm')); await page.waitForSelector(T('ba-form'), { timeout: 8000 });
