@@ -13,5 +13,5 @@ const bsfCell = (testid, label, figure, warn) => '<div class="bsf-cell' + (warn 
 /** the three figures of the summary: what the statement closes at, what the books say, what is still to explain (amber until it is nil) */
 function bankSummaryFiguresHtml(figures) {
   return '<div class="bsf" data-testid="bank-summary-figures-row">' + bsfCell('bank-summary-closes', 'Statement closes', figures.statement) + bsfCell('bank-summary-books', 'Your books say', figures.books) +
-    bsfCell('bank-summary-explain', 'Still to explain', figures.unexplained, !figures.nil) + '</div>';
+    bsfCell('bank-summary-explain', 'Still to explain', figures.unexplained, /[1-9]/.test(figures.unexplained)) + '</div>';
 }
