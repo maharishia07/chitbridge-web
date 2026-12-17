@@ -1451,12 +1451,12 @@ function payAllocWords(sums) {
 }
 /** MSC-019: the ONE reading of the allocation list the person typed → { used: the amounts applied, n: the bills they go to, open: what the part-paid bills still have open }; the words, the line under the table and the refusal all read this */
 function payAllocSums(list) {
-  var cur = bkCur(), sums = { used: 0, n: 0, open: 0 }; /* the amounts are the allocation list's, added in the ledger's currency by the money value type (CBMoney), never with a bare + */
+  var sums = { used: 0, n: 0, open: 0 };
   list.forEach(function (alloc) {
     if (!(alloc.amount_minor > 0)) return;
-    sums.used = CBMoney.addMinor(sums.used, alloc.amount_minor, cur);
+    sums.used += alloc.amount_minor;
     sums.n += 1;
-    if (alloc.amount_minor < alloc.open_minor) sums.open = CBMoney.addMinor(sums.open, CBMoney.diffMinor(alloc.open_minor, alloc.amount_minor, cur), cur);
+    if (alloc.amount_minor < alloc.open_minor) sums.open += alloc.open_minor - alloc.amount_minor;
   });
   return sums;
 }
@@ -3525,7 +3525,7 @@ function bkLgSorts() {
     { key: 'party', label: tx('Party'), cmp: by((l) => bkPartyLabel(l.party_id, l.party_name)) },
     { key: 'entry', label: tx('Entry no.'), cmp: by((l) => l.entry_no || l.ref || '') },
     { key: 'bal', label: tx('Balance'), cmp: by((l) => Number(l.running_minor || 0), true) },
-    { key: 'amount', label: tx('Amount'), cmp: by((l) => CBMoney.diffMinor(l.dr_minor, l.cr_minor, bkCur(), { blank: 'zero' }), true) },
+    { key: 'amount', label: tx('Amount'), cmp: by((l) => Number(l.dr_minor || 0) - Number(l.cr_minor || 0), true) },
     { key: 'spent', label: tx('Spent'), cmp: by((l) => Number(l.cr_minor || 0), true) },
     { key: 'received', label: tx('Received'), cmp: by((l) => Number(l.dr_minor || 0), true) }
   ];

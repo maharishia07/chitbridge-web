@@ -10,7 +10,7 @@ function part(name) { const at = src.indexOf('function ' + name + '('); assert.o
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + String(e.message).split('\n')[0]); } };
 const box = { textContent: '', style: {} };
-const ctx = { CBMoney: require('../public/engine/money.js'), bkCur: () => 'INR', tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), txn: (one, many, n, o) => String(n === 1 ? one : many).replace(/\{(\w+)\}/g, (m, k) => (k === 'count' ? n : o[k])),
+const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), txn: (one, many, n, o) => String(n === 1 ? one : many).replace(/\{(\w+)\}/g, (m, k) => (k === 'count' ? n : o[k])),
   bkMoney: (m) => (m / 100).toFixed(2), document: { getElementById: (id) => (id === 'pay_left' ? box : null) }, PAY: { kind: 'customer', name: 'Asha', preview: { proposal: [] } }, amount: 0, payMode: () => 'cash',
   bkMoneyRead: () => ctx.amount, payAllocs: () => ctx.list };
 vm.createContext(ctx);

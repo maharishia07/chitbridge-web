@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-books.js'), 'utf8');
 const cut = (name) => { const at = src.indexOf('function ' + name + '('); assert.ok(at >= 0, name); return src.slice(at, src.indexOf('\n}\n', at) + 3); }; /* payAllocWords reads payAllocSums (MSC-019: the one reading of the list) */
-const ctx = { CBMoney: require('../public/engine/money.js'), bkCur: () => 'INR', bkMoney: (m) => 'A$' + (m / 100).toFixed(2), txn: (o, p, n, v) => (n === 1 ? o : p).replace(/\{(\w+)\}/g, (_, k) => (k === 'count' ? n : v[k])) };
+const ctx = { bkMoney: (m) => 'A$' + (m / 100).toFixed(2), txn: (o, p, n, v) => (n === 1 ? o : p).replace(/\{(\w+)\}/g, (_, k) => (k === 'count' ? n : v[k])) };
 vm.createContext(ctx); vm.runInContext(cut('payAllocSums') + cut('payAllocWords'), ctx);
 const w = (list) => vm.runInContext('payAllocWords(payAllocSums(' + JSON.stringify(list) + '))', ctx);
 assert.strictEqual(w([{ amount_minor: 100000, open_minor: 3403050 }]), 'A$1000.00 part-pays 1 bill, A$33030.50 still open');

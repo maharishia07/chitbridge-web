@@ -938,6 +938,7 @@ jobs:
             tests/msc-001-dues-group-head.test.cjs \
             tests/msc-002-parties-check.test.cjs \
             tests/msc-013-crm-late-count.test.cjs \
+            tests/money-hand2-1217-web.test.cjs \
             tests/msc-019-pay-alloc-one-reading.test.cjs \
             tests/msc-acc-1216-plain-minor-entry-total.test.cjs \
             tests/msc011-015-money-reads.test.cjs \

@@ -238,11 +238,11 @@ async function peAssetsList() {
     search: (a) => [a.name, a.asset_class, PE_CLASS_WORD[a.asset_class]].join(' '),
     sorts: [
       { key: 'name', label: tx('Name'), cmp: (a, b) => String(a.name).localeCompare(String(b.name)) },
-      { key: 'cost', label: tx('Cost'), cmp: (a, b) => CBMoney.compareMinor(a.cost_minor, b.cost_minor, bkCur(), { blank: 'zero' }) },
-      { key: 'wdv', label: tx('Written-down value'), cmp: (a, b) => CBMoney.compareMinor(a.wdv_minor, b.wdv_minor, bkCur(), { blank: 'zero' }) },
+      { key: 'cost', label: tx('Cost'), cmp: (a, b) => a.cost_minor - b.cost_minor },
+      { key: 'wdv', label: tx('Written-down value'), cmp: (a, b) => a.wdv_minor - b.wdv_minor },
       { key: 'use', label: tx('Put to use'), cmp: (a, b) => String(a.put_to_use).localeCompare(String(b.put_to_use)) },
       { key: 'bought', label: tx('Bought'), cmp: (a, b) => String(a.purchased_on || a.put_to_use).localeCompare(String(b.purchased_on || b.put_to_use)) },
-      { key: 'acc', label: tx('Depreciation so far'), cmp: (a, b) => CBMoney.compareMinor(a.accumulated_minor, b.accumulated_minor, bkCur(), { blank: 'zero' }) },
+      { key: 'acc', label: tx('Depreciation so far'), cmp: (a, b) => a.accumulated_minor - b.accumulated_minor },
       { key: 'class', label: tx('Kind'), cmp: (a, b) => String(a.asset_class).localeCompare(String(b.asset_class)) }
     ],
     actions: [{ id: 'dispose', icon: '↗', label: 'Sold or scrapped', tid: 'pa-dispose', when: (a) => !a.disposed_on && CBMay.of('POST /assets/:id/dispose').ok /* a list row has no greyed state */, run: (a) => peSellForm(a.asset_id) },
