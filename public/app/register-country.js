@@ -88,7 +88,7 @@ function regSuggestedWords(code) {
 }
 /** SET-REG-27: registration in a small app's pane is one screen: no side rail, and no header "Sign in" (the form is the way in) */
 function regSolo(host) {
-  if (!host || document.getElementById('cb-reg-solo')) return;
+  if (!host || !document.head || document.getElementById('cb-reg-solo')) return; /* no head = no page to style (a unit run with a fake document) */
   const style = document.createElement('style');
   style.id = 'cb-reg-solo';
   style.textContent = '#side,[data-testid="signin-door"]{display:none !important}';
