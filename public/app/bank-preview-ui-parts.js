@@ -119,7 +119,7 @@
       var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country }), entry = root.CBBankEntry;
       return pack && entry && typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, item && item.line ? item.line.narration : '') : null;
     }
-    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf });
+    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') }); /* placePosted: the sale's state the api kept, from ITS answer after the post (an assumed one says so) */
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   /**
@@ -176,9 +176,10 @@
       if (done) return done;
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
-      return entryNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      return entryNote(item) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
-    Object.assign(ctx, { sayBox, lineNote, sentenceOf: lineSentenceOf });
+    const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
+    Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
   }
   /** the engine's own reason for a proposal as one sentence ("narration says \"X\" — card takings paid to the bank" is the engine's; a line it could not read says what to do) */
   function lineSentenceOf(item) {

@@ -240,10 +240,19 @@ function frViewHTML(reply) {
     '<p class="hint" data-testid="fr-view-note">' + esc(txf('A preview from your bills of the month, credit used in this order: {order}. Nothing is posted; the tax close opens when the month has ended.', { order: [heads[2], heads[0], heads[1]].map(function (h) { return h.name; }).join(', ') })) + '</p>'
   );
 }
+/** the server's own warnings of this return (_cb.warnings, as sent), one line each; none sent = nothing drawn */
+function frWarningsHtml(cb) {
+  var lines = ((cb && cb.warnings) || []).map(frWarnWords).filter(Boolean);
+  return lines.map(function (words) { return '<p class="hint" data-testid="fr-warning">' + esc(words) + '</p>'; }).join('');
+}
+/** the words of one warning: a plain sentence, or { words } as the api sends it */
+function frWarnWords(one) {
+  return String((one && one.words) || one || '');
+}
 /** the server's left-out warning for the answer in hand, above everything else on the screen (tax-left-out.js; nothing is counted here; none in the answer = none drawn) */
 function frLeftOut(reply) {
   var slot = document.getElementById('fr_left');
-  if (slot) slot.innerHTML = taxLeftOutHtml(taxLeftOutOf(reply));
+  if (slot) slot.innerHTML = taxLeftOutHtml(taxLeftOutOf(reply)) + frWarningsHtml(reply && reply._cb);
 }
 /** the month chosen, on screen: the server's GSTR-3B read, painted by frViewHTML (a late answer for another month is dropped) */
 async function frShow() {
@@ -258,10 +267,10 @@ async function frShow() {
     if (seen !== RETURNS_TAB.viewGen) return;
     box.innerHTML = frViewHTML(reply);
     frLeftOut(reply);
-  } catch (e) {
+  } catch (failure) {
     if (seen !== RETURNS_TAB.viewGen) return;
     frLeftOut(null);
-    box.innerHTML = '<div data-testid="fr-view-failed">' + scrErr(e && e.code ? e : { message: tx('Could not read this month.') }, tx('this month'), 'frShow()') + '</div>'; /* DW-01b: a refusal (422 GSTR_REFUSED: no GSTIN, not India, composition) is painted by the ONE error card with the api's sentence, next step and code (data-cb-error-code), never our own words over it */
+    box.innerHTML = '<div data-testid="fr-view-failed">' + scrErr(failure && failure.code ? failure : { message: tx('Could not read this month.') }, tx('this month'), 'frShow()') + '</div>'; /* DW-01b: a refusal (422 GSTR_REFUSED: no GSTIN, not India, composition) is painted by the ONE error card with the api's sentence, next step and code (data-cb-error-code), never our own words over it */
   }
 }
 /** BE-F-03: the plain reason a figure differs, from what the server's check names (place_of_supply · supply → place; cgst · sgst · igst · cess → split; every other figure → value) */

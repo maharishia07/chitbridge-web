@@ -210,6 +210,7 @@
       tick: function (key) { return cfg.controller().tick(key); },
       guessadd: function (key) { return cfg.guessAdd ? cfg.guessAdd(key) : { ok: false, why: 'This starts after an update.' }; }, /* ACC-461: the host's one quick add of a SURE match (cap-bank-guess.js); it asks first and posts through the sheet's own call */
       feetax: function (key, target) { return cfg.controller().feeTax(key, target.getAttribute('data-v')); },
+      placepick: function (key) { var code = chosenFor('placefield', key); return code ? cfg.controller().place(key, code) : { ok: false, line: true, why: 'Pick the state of the sale first.' }; }, /* the state of a money-in line: the person's pick is the one the api stores as given */
       inv: function (key, target) { return cfg.controller().invoice(key, target.getAttribute('data-v')); }, /* a tax invoice is per supply: the answer is this line's alone (DEC-267) */
       pair: function (key, target) { return cfg.controller().pair(key, target.getAttribute('data-id')); },
       notmatch: function (key) { return cfg.controller().notMatch(key); },
