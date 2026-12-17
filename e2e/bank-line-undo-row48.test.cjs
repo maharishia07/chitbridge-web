@@ -21,13 +21,13 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-ban
 /** the shop's books as the api keeps them: one deposit, reversible once; the day book lists every entry */
 const shop = { entries: [{ entry_id: 'u-1', ref: 'MJ/2026-27/000001', dr_minor: 500000, cr_minor: 0 }] };
 const booksMinor = () => shop.entries.filter((row) => !row.reversed_by && !row.reverses_entry_id).reduce((sum, row) => sum + row.dr_minor - row.cr_minor, 0);
-const log = { asked: [], marks: [], reread: 0, toasts: [] };
+const log = { order: [], asked: [], marks: [], reread: 0, toasts: [] };
 let answer = null; /* what the person does at the question: a function that calls done, or null for "not yet" */
 const BANK_PAGE = { get ledgerRaw() { return { lines: shop.entries.map((row) => Object.assign({}, row)) }; } };
 const sandbox = {
   BANK_PAGE, console, tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]), bkSymbol: () => '', bkCur: () => 'AUD',
   toast: (text) => log.toasts.push(text),
-  bkbStep: (action) => { log.marks.push(action); return true; }, bankExplain: () => undefined, bankPaint: () => undefined,
+  bkbStep: (action) => { log.marks.push(action); return true; }, bankExplain: () => log.order.push('explain'), bankBrs: () => log.order.push('brs'), bankPaint: () => log.order.push('paint'),
   bankLedger: async () => { log.reread++; return []; }, peBad: () => undefined,
   enReverse: (id, no, fromSheet, done) => { log.asked.push([id, no]); answer = async () => { /* the api's reversal: a mirror entry, the original marked reversed */ const original = shop.entries.find((row) => row.entry_id === id); original.reversed_by = 'MJ/2026-27/000002'; shop.entries.push({ entry_id: 'u-2', ref: 'MJ/2026-27/000002', dr_minor: 0, cr_minor: 500000, reverses_entry_id: id }); await done({ entry_no: 'MJ/2026-27/000002' }, 'Added by mistake'); }; }
 };
@@ -47,6 +47,7 @@ const line = { key: 'k-open-deposit', status: 'accepted', books: [{ entry_no: 'M
 
   await answer();
   assert.strictEqual(log.reread, 1, 'the books are read again after the reversal');
+  same(log.order.slice(-3), ['explain', 'brs', 'paint'], 'row 23: the three figures (the engine\'s brs) are worked again from the new read BEFORE the page paints, never the old books figure');
   same(log.marks, [{ act: 'undo', key: 'k-open-deposit' }], 'then the accept is taken back');
   assert.ok(log.toasts.some((text) => /Undone: MJ\/2026-27\/000001 reversed by MJ\/2026-27\/000002/.test(text)), 'and it says what it did: ' + log.toasts.join(' | '));
   ok('after the reversal: books read again, the accept taken back, what was done said');

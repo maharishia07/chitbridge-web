@@ -93,8 +93,8 @@ globalThis.esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '
 globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, NEEDS_WORDS: { rule_check: 'Your rule does not fully fit this line', needs_tick: 'Needs your tick' }, STATE_WORDS: {}, asWritten: () => '' };
 require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
-function dialog(event) {
-  const item = { key: 'r1', state: 'proposed', ready: false, needs: undefined, blockers: ['needs_tick', 'rule_check'], entry: { lines: [] }, event, why: 'Narration has "CITY FUEL", like what you taught - but only part of this line is what you taught', line: { narration: 'CITY FUEL 4420 BP', debit_minor: 8800, credit_minor: 0, date: '2026-12-03' } };
+function dialog(event, what) {
+  const item = { what, key: 'r1', state: 'proposed', ready: false, needs: undefined, blockers: ['needs_tick', 'rule_check'], entry: { lines: [] }, event, why: 'Narration has "CITY FUEL", like what you taught - but only part of this line is what you taught', line: { narration: 'CITY FUEL 4420 BP', debit_minor: 8800, credit_minor: 0, date: '2026-12-03' } };
   const told = [], handlers = {};
   const controller = { view: () => ({ items: [item], results: {} }), resolveLine: (key, answers) => { told.push([key, answers]); return { ok: true }; }, answered: () => false };
   const host = { innerHTML: '', addEventListener: (type, fn) => (handlers[type] = fn), querySelectorAll: () => [] };
@@ -119,6 +119,12 @@ function dialog(event) {
   const bare = dialog({ type: 'expense', class: '6350', paid_from: 'bank' });
   assert.ok(/data-act="taxuse"/.test(bare.html()) && !/data-testid="bd-rule-use"/.test(bare.html()), 'a rule with no kind asks the kind beside it (Use this) instead of a dead Use it anyway');
   ok('a rule with no tax kind offers the kind box with its own Use this, never a dead end');
+  /* row 21 (18 Dec): card takings paid to the bank (contra, no ledger of its own, no tax): no tax box, and Use it anyway answers as what the words said */
+  const card = dialog({ type: 'contra', to: 'bank' }, { kind: 'card_settlement' });
+  assert.ok(!/data-act="taxuse"/.test(card.html()) && /data-testid="bd-rule-use"/.test(card.html()), 'a card-takings line is not asked a tax kind');
+  card.press('ruleuse');
+  assert.deepStrictEqual(card.told, [['r1', { kind: 'card_settlement' }]], 'Use it anyway answers the card line as card takings');
+  ok('row 21: the rule-check dialog on a card-takings line has a working Use it anyway and asks no tax kind');
 }
 const plain = (() => { const html = UI.mount({ host: { innerHTML: '', addEventListener() {}, querySelectorAll: () => [] }, controller: () => ({ view: () => ({ items: [], results: {} }), answered: () => false }), currency: 'AUD', country: 'AU', amountText: String, say() {}, changed() {} }); return html.panel({ key: 'p', state: 'proposed', blockers: ['needs_tick'], entry: { lines: [] }, event: { type: 'expense', class: '6350' }, line: { narration: 'X', debit_minor: 1, credit_minor: 0, date: '2026-12-03' } }, undefined); })();
 assert.ok(!/bd-rule-check/.test(plain), 'a line with no rule check draws no rule-check box');
