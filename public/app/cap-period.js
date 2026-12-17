@@ -775,7 +775,8 @@ function peReturnWord(answer) {
 const PE_RET_PERIOD_RESETS = ['frequency', 'stagger'];
 /** a pick changed (period · frequency · labels · stagger · Emirate): ask again, repaint; the server's refusal is one sentence in the slot */
 async function peReturnPick(k, pickedValue) {
-  if ((k === 'stagger' || k === 'emirate' ? await peSetupKeep(PE_RET.r, k === 'stagger' ? pickedValue : '', k === 'emirate' ? pickedValue : '') : null) === null) PE_RET.q[k] = pickedValue; /* a pick for the shop's setup is kept there (peSetupKeep); only a refused save stays this view's own pick */
+  const setupPick = k === 'stagger' ? [pickedValue, ''] : k === 'emirate' ? ['', pickedValue] : null; /* the two picks the setup may refuse: stagger, Emirate */
+  if ((setupPick ? await peSetupKeep(PE_RET.r, setupPick[0], setupPick[1]) : null) === null) PE_RET.q[k] = pickedValue; /* a pick for the shop's setup is kept there (peSetupKeep); only a refused save stays this view's own pick */
   if (k !== 'period') {
     if (PE_RET_PERIOD_RESETS.indexOf(k) >= 0) delete PE_RET.q.period; /* NOPR9 R5#8: only a pick that changes WHICH periods exist drops the chosen one; the Labels (Simpler / Full) and the Emirate keep it */
     peRetRemember();

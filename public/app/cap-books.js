@@ -422,17 +422,19 @@ var BK_TERM_FIELD = { credit_days: 'Credit days', credit_limit_minor: 'Credit li
 function bkTermVal(field, value, currency) {
   if (value == null || value === '') return tx('not set');
   if (field === 'credit_limit_minor' || field === 'allowed') return bkMoney(Number(value), currency);
-  if (field === 'interest' || field === 'early') {
-    try {
-      var terms = typeof value === 'string' ? JSON.parse(value) : value;
-      return field === 'interest'
-        ? (terms.on ? terms.rate_pct + '%' : tx('off')) + (terms.grace_days ? ' · ' + txf('{n} days grace', { n: terms.grace_days }) : '')
-        : terms.pct + '% ' + txf('within {n} days', { n: terms.within_days });
-    } catch (_) {
-      return String(value);
-    }
-  }
+  if (field === 'interest' || field === 'early') return bkTermJsonWords(field, value);
   return String(value);
+}
+/** the interest / early-pay terms (a JSON string or the object) as words; a value that cannot be read is shown as it is */
+function bkTermJsonWords(field, value) {
+  try {
+    var terms = typeof value === 'string' ? JSON.parse(value) : value;
+    return field === 'interest'
+      ? (terms.on ? terms.rate_pct + '%' : tx('off')) + (terms.grace_days ? ' · ' + txf('{n} days grace', { n: terms.grace_days }) : '')
+      : terms.pct + '% ' + txf('within {n} days', { n: terms.within_days });
+  } catch (_) {
+    return String(value);
+  }
 }
 /** the change events the server lists (newest first): date · what · from → to; `extra(x, index)` may add html to a row (FIN-46: the Terms tab's Undo) */
 function bkTermEvents(list, currency, testId, extra) {
@@ -619,6 +621,14 @@ function partyCreditWords(partyRow) {
     (partyRow.credit_limit_minor != null ? ' · ' + tx('limit') + ' ' + esc(bkMoney(partyRow.credit_limit_minor)) : '')
   );
 }
+/** the party's balance in the Ledger block: bold, greyed and light when nothing is owed */
+function partyBalanceHtml(balance) {
+  return '<b data-testid="party-balance"' + (balance ? '' : ' style="color:var(--grey);font-weight:400"') + '>' + esc(bkOwes(balance, BK.duesCur)) + '</b>';
+}
+/** the party's oldest due day in words; a dash when nothing is due */
+function partyOldestWords(dues) {
+  return dues.oldest_due ? esc(bkDate(dues.oldest_due)) : '—';
+}
 /**
  * ⭐ THE PARTY BLOCK in the Customer detail and the Supplier record: who they are for the ledger (party no, legal
  * name, nickname, tax ids, credit terms), what stands between you (balance, oldest due), their statement, and the
@@ -640,8 +650,8 @@ function partyBooksHTML(kind, partyId, row, moneyOnly) {
     '" style="border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px">' +
     (moneyOnly ? '' : partyIdentityHTML(dues, partyRow)) +
     partyKvRow(tx('Credit'), partyCreditWords(partyRow)) +
-    partyKvRow(tx('Balance'), '<b data-testid="party-balance"' + (balance ? '' : ' style="color:var(--grey);font-weight:400"') + '>' + esc(bkOwes(balance, BK.duesCur)) + '</b>') +
-    partyKvRow(tx('Oldest due'), dues.oldest_due ? esc(bkDate(dues.oldest_due)) : '—') +
+    partyKvRow(tx('Balance'), partyBalanceHtml(balance)) +
+    partyKvRow(tx('Oldest due'), partyOldestWords(dues)) +
     (moneyOnly ? '' : partyActionsHTML(kind, partyId)) +
     '<div id="bk_stmt_' +
     esc(partyId) +
@@ -1214,15 +1224,15 @@ function payDiscHTML(early) {
 }
 /* record the early-pay discount the server offered, as its ready entry body */
 function payDiscRecord(btn) {
-  var f = PAY && PAY.offer;
-  if (!f || !f.record || !f.record.ok) return;
+  var discountOffer = PAY && PAY.offer;
+  if (!discountOffer || !discountOffer.record || !discountOffer.record.ok) return;
   return CBAction.run(
     btn,
     function () {
-      return api('booksEntryPost', { body: Object.assign({ date: bkToday() }, f.record.body) });
+      return api('booksEntryPost', { body: Object.assign({ date: bkToday() }, discountOffer.record.body) });
     },
     {
-      key: 'pay-disc:' + f.record.body.client_ref,
+      key: 'pay-disc:' + discountOffer.record.body.client_ref,
       out: 'pay_disc_out',
       failed: tx('Could not record the discount'),
       /* the outcome where it happened: the button becomes the fact (a second press would only replay the same client_ref) */
@@ -1688,6 +1698,14 @@ function payWrite(amount, acknowledged, viaBand) {
     if (PAY) PAY.writing = false;
   });
 }
+/** the cheque's number, bank and date as typed in the sheet (each null when empty) */
+function payChequeBody() {
+  return {
+    number: (document.getElementById('pay_chqno') || {}).value || null,
+    bank: (document.getElementById('pay_bank') || {}).value || null,
+    date: (document.getElementById('pay_chqdate') || {}).value || null
+  };
+}
 /** the POST /payments body: who, which way, how much, how (a cheque carries its number, bank and date), the allocation intent and the acknowledged warnings */
 function payWriteBody(amount, acknowledged) {
   var mode = payMode(),
@@ -1702,14 +1720,7 @@ function payWriteBody(amount, acknowledged) {
     received_at: payDay(),
     allocate: intent.allocate,
     client_ref: PAY.ref,
-    cheque:
-      mode === 'cheque'
-        ? {
-            number: (document.getElementById('pay_chqno') || {}).value || null,
-            bank: (document.getElementById('pay_bank') || {}).value || null,
-            date: (document.getElementById('pay_chqdate') || {}).value || null
-          }
-        : null
+    cheque: mode === 'cheque' ? payChequeBody() : null
   };
   if (intent.allocations) body.allocations = intent.allocations;
   if (acknowledged.length) body.acknowledge = payAckList(acknowledged, PAY.preview && PAY.preview.warnings);
@@ -1732,6 +1743,15 @@ function payChequeKeep() {
     status: 'received'
   });
 }
+/** the recorded payment's "Balance: …" line, with the entry number when it posted */
+function payBalanceLineHtml(outcome, reply) {
+  return (
+    '<p data-testid="pay_balance" style="margin:0;color:var(--grey)">' +
+    esc(txf('Balance: {bal}', { bal: bkOwes(outcome.balance_minor) })) +
+    (reply.posted && reply.posted.entry_no ? ' · <span class="mono">' + esc(reply.posted.entry_no) + '</span>' : '') +
+    '</p>'
+  );
+}
 /** the outcome's lines: what happened · the bills settled · the balance · (cheque) its steps · the advice slot */
 function payOutcomeHtml(reply, cheque) {
   var outcome = reply.outcome || {},
@@ -1742,12 +1762,7 @@ function payOutcomeHtml(reply, cheque) {
   html +=
     '<p data-testid="pay_outcome" style="margin:0;font-weight:600">' + esc(outcome.words || (reply.payment.duplicate ? tx('Already recorded') : tx('Recorded'))) + '</p>' + payHiddenNote(reply.cost_hidden); /* ⭐ RAIL-146n: figures left out for a co-assist who may not see cost */
   if (settled.length) html += '<p data-testid="pay_settled" style="margin:0">' + esc(txf('Settled: {bills}', { bills: settled.join(', ') })) + '</p>';
-  if (outcome.balance_minor != null)
-    html +=
-      '<p data-testid="pay_balance" style="margin:0;color:var(--grey)">' +
-      esc(txf('Balance: {bal}', { bal: bkOwes(outcome.balance_minor) })) +
-      (reply.posted && reply.posted.entry_no ? ' · <span class="mono">' + esc(reply.posted.entry_no) + '</span>' : '') +
-      '</p>';
+  if (outcome.balance_minor != null) html += payBalanceLineHtml(outcome, reply);
   if (cheque)
     html +=
       '<div id="pay_chq_steps" data-testid="pay_chq_steps">' +
@@ -2366,15 +2381,24 @@ function bkDvReversalEntry(original, row, dayText) {
     })
   };
 }
+/** is the Day book open and read (its view, its answer, its api) */
+function bkDvIsOpen(dayView) {
+  return !!dayView && !!dayView.r && !!dayView.api && BK.tab === 'daybook';
+}
+/** the (last) entry with this id in the Day book's list, or null */
+function bkDvEntryById(entries, id) {
+  var found = null;
+  entries.forEach(function (e) {
+    if (e.entry_id === id) found = e;
+  });
+  return found;
+}
 /** M175: a reversal repaints the Day book from what the server answered - the original says who reversed it, the mirror row is added - no read of the whole book. true = handled */
 function bkDvReversed(id, row) {
   var dayView = BK.dv;
-  if (!dayView || !dayView.r || !dayView.api || BK.tab !== 'daybook') return false;
+  if (!bkDvIsOpen(dayView)) return false;
   var ents = dayView.r.entries || [],
-    found = null;
-  ents.forEach(function (e) {
-    if (e.entry_id === id) found = e;
-  });
+    found = bkDvEntryById(ents, id);
   if (!found || !row || !row.entry_no) return false;
   found.reversed_by = row.entry_no;
   found.reversed_by_id = row.entry_id || null;
@@ -2840,6 +2864,14 @@ function bkDvGroup(dayLib, currency) {
   var fig = (rows, mode, key) => (dayLib && mode === 'day' && dayLib.dayFig(bkDvGroupDrCr(mode, key), currency)) || bkDvGroupSummary(currency, bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
   return { default: 'day', tid: 'db', options: BK_DV_GROUPS, by: bkDvGroupBy, fig: fig };
 }
+/** the Day book rows' line as text (gist) and as trusted markup (gistHtml): the classification view's when it is loaded, else today's line */
+function bkDvGistFns(currency) {
+  return {
+    gist: function (e) {
+      return window.CBDayView ? window.CBDayView.gist(e, currency, bkDvGistText) : bkDvGistText(e, currency); /* View as: A/B/C/D (cap-daybook-view.js), D is today's line */
+    }, gistHtml: function (e) { return window.CBDayView ? window.CBDayView.html(e, currency, bkDvGistText) : esc(bkDvGistText(e, currency)); }, /* the same line as trusted markup: A is the reason big and the ledger small */
+  };
+}
 /** declare the Day book's list once per read: its columns, grouping, five filters (Kind · Tender · Counter · Person · Evidence), sorts, search, next level, CSV — the page paints nothing else */
 function bkDvMount(el) {
   var dayView = BK.dv,
@@ -2863,9 +2895,7 @@ function bkDvMount(el) {
     defaultCols: dayLib && dayLib.view() === 'grid' ? dayLib.defaultCols(cols) : bkDvDefaultCols(cols),
     rowTid: (e) => 'db-entry-' + e.entry_no,
     rowAttrs: (e) => ({ 'data-no': e.entry_no }),
-    gist: function (e) {
-      return window.CBDayView ? window.CBDayView.gist(e, currency, bkDvGistText) : bkDvGistText(e, currency); /* View as: A/B/C/D (cap-daybook-view.js), D is today's line */
-    }, gistHtml: function (e) { return window.CBDayView ? window.CBDayView.html(e, currency, bkDvGistText) : esc(bkDvGistText(e, currency)); }, /* the same line as trusted markup: A is the reason big and the ledger small */
+    ...bkDvGistFns(currency), /* the row's line (gist) and the same line as trusted markup (gistHtml) */
     gistTid: (e) => 'db-gist-' + e.entry_no,
     next: function (e, ctx) {
       return bkDvNextCell(e, currency, ctx); /* CMP062 S1: the chip on every posted entry in Lines too, so a no-source entry can take a receipt */
@@ -3712,6 +3742,17 @@ function bkLgPartyButtons() {
   slotHtml += '</span>';
   return slotHtml;
 }
+/** the open ledger's head: the sum chip, the carried chip, "Agreed up to", and the difference notice when the figures do not agree */
+function bkLgHeadFill(head, { ledgerReply, selection, ownsParty, currency }) {
+  var figures = bkLgFigs(ledgerReply, currency, selection);
+  head.chips.push({ tid: 'lg-sum', text: figures.text });
+  if (ledgerReply.carried) head.chips.push({ tid: 'lg-carried', text: bkCarriedWords(ledgerReply.carried, currency) }); /* YE-F-04 */
+  var agreedUpTo = ownsParty ? bkAgreedTo(ledgerReply) || bkAgreedTo(BK.dues && BK.dues[selection.party]) : '';
+  if (agreedUpTo) head.chips.push({ tid: 'lg-agreed', text: tx('✓ Agreed up to') + ' ' + bkDate(agreedUpTo) });
+  if (figures.check && !figures.check.agree) {
+    head.notices.push(bkLgDiffNotice(figures, currency));
+  }
+}
 /* the head line above the grid: the ledger name, its balance and whether the parties agree */
 function bkLgHead() {
   var selection = BK.lt.sel;
@@ -3721,16 +3762,7 @@ function bkLgHead() {
     currency = (ledgerReply && ledgerReply.currency) || BK.duesCur,
     head = { title: bkLtTitle(), chips: [], notices: [] };
   if (!ownsParty) head.period = bkLgPeriodHead();
-  if (ledgerReply) {
-    var figures = bkLgFigs(ledgerReply, currency, selection);
-    head.chips.push({ tid: 'lg-sum', text: figures.text });
-    if (ledgerReply.carried) head.chips.push({ tid: 'lg-carried', text: bkCarriedWords(ledgerReply.carried, currency) }); /* YE-F-04 */
-    var agreedUpTo = ownsParty ? bkAgreedTo(ledgerReply) || bkAgreedTo(BK.dues && BK.dues[selection.party]) : '';
-    if (agreedUpTo) head.chips.push({ tid: 'lg-agreed', text: tx('✓ Agreed up to') + ' ' + bkDate(agreedUpTo) });
-    if (figures.check && !figures.check.agree) {
-      head.notices.push(bkLgDiffNotice(figures, currency));
-    }
-  }
+  if (ledgerReply) bkLgHeadFill(head, { ledgerReply, selection, ownsParty, currency });
   head.slot = (el) => bkLgHeadSlot(el, ownsParty);
   return head;
 }
