@@ -213,6 +213,7 @@ module.exports = async function circleTail(ctx) {
       out.push(w + ': ' + r.n + ' copy control(s) [.cbcopy in DOM ' + r.all + ', hidden empty ' + r.empty + ', identity text on page ' + r.onIdentity + ']' + (r.n ? ' · ' + r.info.map((i) => '[' + i.label + (i.textOnly ? ' TEXT' : ' icon') + ' on row "' + i.rowText + '"]').join(' ') : '') + (sep.length ? ' · SEPARATE Copy row(s): ' + sep.length : '') + ' · shot ' + shot);
       return r.n > 0 && sep.length === 0 && r.info.every((i) => i.sameRowAsValue);
     };
+    { const typed = await page.evaluate(() => { const i = [...document.querySelectorAll('#vaulthost input')].find((e) => e.offsetParent && (!e.type || e.type === 'text') && !e.value); if (!i) return 'no empty text box'; i.value = 'Example 000'; i.dispatchEvent(new Event('input', { bubbles: true })); return 'typed a made-up value in an empty box (not saved): CBCopy shows an icon only beside a value'; }); findings.push('C22 r4: ' + typed); await page.waitForTimeout(300); } /* r4: R3-4 was the script: every box was empty, so every .cbcopy carried data-empty */
     const ok1 = await check(1366), ok2 = await check(390);
     await page.setViewportSize({ width: 1366, height: 800 }).catch(() => {}); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) p.style.display = ''; }).catch(() => {});
     findings.push('C22 identity: ' + out.join(' || '));

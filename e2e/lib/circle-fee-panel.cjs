@@ -32,4 +32,11 @@ async function drive(ctx) {
     await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click().catch(() => {}); await quiet();
   }
 }
-module.exports = { panelOf, openPanels, dump, drive };
+/** India: a rated purchase asks whose GST number carries the credit (bank-preview-ui-asks.js supplierInputs): type the made-up bank GSTIN and press Use this number, so the hand figure (tax credit on the fee) is the books' */
+async function supplier(ctx) {
+  const { page, findings, quiet, T } = ctx; const box = page.locator('input[data-act=supplierfield]:visible').first();
+  if (!(await box.count()) || !T.supGstin) return false;
+  await box.fill(T.supGstin).catch(() => {}); const use = page.locator('button[data-act=supplier]:visible').first();
+  findings.push('C07 supplier number asked: typed ' + T.supGstin + ' and pressed Use this number'); if (await use.count()) { await use.click().catch(() => {}); await quiet(); ctx.picked.push('supplier number ' + T.supGstin); return true; } return false;
+}
+module.exports = { panelOf, openPanels, dump, drive, supplier };
