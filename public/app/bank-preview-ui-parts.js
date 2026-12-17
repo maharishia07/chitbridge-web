@@ -119,8 +119,7 @@
       var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country }), entry = root.CBBankEntry;
       return pack && entry && typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, item && item.line ? item.line.narration : '') : null;
     }
-    /* placePosted: what the api kept as the sale's state, said from ITS answer after the post (an assumed one says so); nothing for a pack with one tax */
-    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') });
+    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') }); /* placePosted: the sale's state the api kept, from ITS answer after the post (an assumed one says so) */
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   /**
