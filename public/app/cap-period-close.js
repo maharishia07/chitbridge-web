@@ -29,7 +29,7 @@ function peGstCloseFailed(failure, period, picks, outId, resId) {
   peEl(resId || 'pr_close_res').innerHTML = '';
 }
 /** the pack's own word that this shop's return is read from the rail, not from the ledgers (India: pack.tax.registrationForm.railReturn, the ONE reader packRegForm); GET /returns is then not asked */
-const PE_RAIL_WHY = "Your GSTR-1 and GSTR-3B are made from your bills, not from these books. Close and pay the month's GST here."; /* the sentence GET /returns answers for India */
+const PE_RAIL_WHY = "Your return is made from your bills, not from these books. Close and pay the month's {tax} here."; /* the shop's tax word is the pack's (packWord), never a law named here */
 function peReturnFromRail() {
   const country = typeof CBAvatar !== 'undefined' && CBAvatar.shopCountry ? CBAvatar.shopCountry() : ''; /* the ONE shop-country reader (avatar.js) */
   return !!country && packRegForm(country).railReturn === true;
@@ -40,8 +40,9 @@ function peReturnWhyOf(reply) {
 }
 /** G1: the sentence above the GST close for a shop whose return is read from the rail: a shop that said "not registered" has no return, so it gets the no-return words (CBTaxReg, as cap-finance-returns does); registered or unknown keeps `said` */
 async function peRailWords(said) {
-  if (CBTaxReg.showsTaxWords(await CBTaxReg.read())) return said;
-  return txf('This shop is not registered for {tax}, so there is no return to lodge.', { tax: packWord('taxName') || tx('tax') });
+  const tax = packWord('taxName') || tx('tax');
+  if (CBTaxReg.showsTaxWords(await CBTaxReg.read())) return said.replace('{tax}', tax);
+  return txf('This shop is not registered for {tax}, so there is no return to lodge.', { tax });
 }
 /** BAS-CLOSE-SWEEP-1: the earlier open periods, oldest first, each with its own amount (the server's, from the close's own figures), and one button to close them all */
 function peGstPaintSweep(answer, period, picks) {

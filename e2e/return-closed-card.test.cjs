@@ -42,7 +42,7 @@ cy.api = async (name, o) => { sent.push(o.body); throw refusedWith('BOOKS_CLOSE_
 const railCalls = [];
 const rail = (country, registered) => {
   const env = vm.createContext({
-    tx: (x) => x, CBAvatar: { shopCountry: () => country }, PE_RET: { why: '' }, PE_RAIL_WHY: 'Your GSTR-1 and GSTR-3B are made from your bills, not from these books.',
+    tx: (x) => x, CBAvatar: { shopCountry: () => country }, PE_RET: { why: '' }, PE_RAIL_WHY: "Your return is made from your bills, not from these books. Close and pay the month's {tax} here.",
     CBTaxReg: { read: async () => registered, showsTaxWords: (state) => state !== false }, packWord: () => 'GST', txf: (t, v) => t.replace('{tax}', v.tax),
     packRegForm: (cc) => ({ railReturn: cc === 'IN' }), peReturnQuery: () => ({}), peReturnNotFromLedgers: () => false, peReturnForget: () => false,
     api: async (name) => { railCalls.push(name + ':' + country); return { form: { boxes: [] } }; }
@@ -52,11 +52,11 @@ const rail = (country, registered) => {
 };
 (async () => {
   const india = rail('IN'), none = await india.peReturnLoad();
-  ok(none === null && !railCalls.includes('perReturn:IN') && /GSTR-1/.test(india.PE_RET.why), 'IN (railReturn): no GET /returns is made, the page still gets the rail sentence');
+  ok(none === null && !railCalls.includes('perReturn:IN') && /made from your bills/.test(india.PE_RET.why) && /month's GST here/.test(india.PE_RET.why), 'IN (railReturn): no GET /returns is made, the page still gets the rail sentence');
   const noTax = await rail('IN', false).peReturnLoad(), notReg = rail('IN', false); await notReg.peReturnLoad();
   ok(noTax === null && /not registered for GST, so there is no return to lodge/.test(notReg.PE_RET.why) && !/GSTR/.test(notReg.PE_RET.why), 'IN, owner said not registered: the no-return words, no GSTR sentence (G1)');
   const yes = rail('IN', true), unknown = rail('IN', null); await yes.peReturnLoad(); await unknown.peReturnLoad();
-  ok(/GSTR-1/.test(yes.PE_RET.why) && /GSTR-1/.test(unknown.PE_RET.why), 'IN, registered or unknown: the GSTR sentence as before');
+  ok(/made from your bills/.test(yes.PE_RET.why) && /made from your bills/.test(unknown.PE_RET.why), 'IN, registered or unknown: the rail sentence as before');
   const au = rail('AU'), got = await au.peReturnLoad();
   ok(got && got.form && railCalls.includes('perReturn:AU'), 'AU: the return is read from the server as before');
 })().then(() => {})
