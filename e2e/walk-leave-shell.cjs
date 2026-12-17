@@ -11,6 +11,8 @@
  *             C  a screen that registered CBUnsaved.form: the side menu and the browser Back ask (Save · Discard), the router does not paint the other screen while the question is open, and nothing is asked when nothing moved
  *           and, from the TEXT of app.html, that the real page carries what the made-up page stands for (the scripts in this order, navTo asking first, modal() drawing the markup modal-leave.js reads).
  * CALLED BY e2e/run-shard.cjs (walk-*.cjs) - by hand on a box: node e2e/walk-leave-shell.cjs   (never on the laptop)
+ * VISUALS   modal-leave.js paints nothing of its own: the only thing it shows is the question of CBConfirm, whose theme (cream and dark, 1366 and 390 widths), AA contrast and locale (every sentence through tx()) belong to that component and its own proofs;
+ *           this helper makes no read from a server, so there is no "could not read" case. The cells below prove the behaviour, not the paint.
  * ABSENT    the live app.html boot (it needs the whole stand-in of the shop); the runtime sweep e2e/walk-leave-sweep.cjs stays the measure of the real screens, this file is the proof of the door they all use.
  */
 'use strict';

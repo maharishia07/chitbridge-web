@@ -39,6 +39,10 @@ ok('a form that registers CBUnsaved.form is guarded on reload by its own word', 
 ok('...but not on Back or switch (no overclaim)', byFn.guarded && byFn.guarded.exits.back === 'no' && byFn.guarded.exits.switch !== 'yes');
 ok('the function scanner survives a template with ${} and a regex literal', inv.scanFunctions("function a(){ var t = `x ${ (function(){ return 1; })() } y`; var r = /[}{]/g; return t; }\nfunction b(){ return 2; }").filter((f) => f.name).map((f) => f.name).sort().join() === 'a,b');
 
+/* ---- the command line (tools/unsaved-inventory.cjs) prints the two lines the map reads ---- */
+const cli = require('child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'unsaved-inventory.cjs')], { encoding: 'utf8', windowsHide: true });
+ok('tools/unsaved-inventory.cjs prints the circle and whole lines', /^circle: \d+\/\d+ all exits/m.test(cli.stdout) && /^whole: \d+\/\d+ all exits/m.test(cli.stdout), cli.stdout + cli.stderr);
+
 /* ---- 2. the product against the baseline ---- */
 const now = inv.build();
 const base = JSON.parse(fs.readFileSync(inv.BASE, 'utf8'));
