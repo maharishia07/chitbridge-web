@@ -27,6 +27,7 @@ function bankUndo(line) {
     try {
       BANK_PAGE.ledger = await bankLedger();
       bankExplain();
+      bankBrs(); /* row 23: the three figures are the books' read again (the engine's own brs), never the figure the page held before the undo */
       bankPaint();
     } catch (failure) {
       peBad('bk_out', failure, tx('Could not read the books again after the undo'));

@@ -129,7 +129,7 @@
   }
   /** "Use it anyway", or the tax kind box beside it when the rule carries no kind (a pack that lists kinds asks it, never a dead button) */
   function ruleUseHtml(ctx, item, key) {
-    if (!item.event.tax_kind && ctx.chartOf().taxKinds.length) return '<p class="bd-flow-sub">' + ctx.taxKindBox(item) + '</p>';
+    if (item.event.class && !item.event.tax_kind && ctx.chartOf().taxKinds.length) return '<p class="bd-flow-sub">' + ctx.taxKindBox(item) + '</p>';
     return '<button data-cbsid="BKS017-B59" type="button" class="bd-btn bd-go" data-testid="bd-rule-use" data-act="ruleuse" data-key="' + key + '">Use it anyway</button> ';
   }
   /** the answer boxes under an open row's sentence: the kind box, then the party and account boxes (W-08: always, in the same view; an expense paid from the bank is answered by its account without a detour), and why the line could not be resolved */
@@ -174,7 +174,7 @@
   /** bank P1: "Use it anyway" on a guess a taught rule only part-fits: the rule's own ledger and tax kind (else the kind chosen beside it) answer THIS line, through resolve(), which clears the rule check; nothing else changes */
   function useRule(cfg, chosenFor, key) {
     var item = cfg.controller().view().items.filter(function (one) { return one.key === key; })[0], event = (item && item.event) || {};
-    if (!event.class) return { ok: false, line: true, why: 'This line has no account to use. Press Change and pick one.' };
+    if (!event.class) return item && item.what && item.what.kind ? onLine(cfg.controller().resolveLine(key, { kind: item.what.kind })) : { ok: false, line: true, why: 'This line has no account to use. Press Change and pick one.' }; /* row 21: a line the words named (card takings paid to the bank) has no ledger of its own and carries no tax: it is answered as what the words said */
     var kind = event.tax_kind || chosenFor('taxkind1', key);
     return onLine(cfg.controller().resolveLine(key, kind ? { account: event.class, tax_kind: kind } : { account: event.class }));
   }
