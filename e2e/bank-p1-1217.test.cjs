@@ -55,6 +55,7 @@ const lines = [
 function itemOf(line, learned) {
   const opts = { country: 'AU', parties: [], gst_basis: 'cash', learned, input_credit: true };
   const proposal = L.withRuleInvoice(BR.suggest(line, opts), BR, line, opts, undefined);
+  if (proposal && proposal.event && !proposal.needs && proposal.event.type === 'expense' && !proposal.tax) proposal.needs = 'tax_kind'; /* bank-preview.js heldNeedOf_ for a shop that SAID it is registered (opts.taxRegistered === true): a cost with no tax is asked its kind */
   const ready = !!(proposal && proposal.event && proposal.entry && !proposal.needs);
   const blockers = !proposal || !proposal.event ? ['no_entry'] : (proposal.needs ? [proposal.needs] : []).concat(proposal.basis === 'words' || proposal.confidence === 'low' ? ['needs_tick'] : []);
   return { proposal, item: { key: line.narration, line, state: ready || proposal.event ? 'proposed' : 'needs_you', entry: proposal && proposal.entry, needs: proposal && proposal.needs, blockers, event: proposal && proposal.event, tax: proposal && proposal.tax } };
