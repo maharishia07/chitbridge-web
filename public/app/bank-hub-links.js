@@ -15,7 +15,7 @@ const BHL_VIEWS = { rcv: { tab: 'dues', words: 'Receivables' }, pay: { tab: 'due
 const bhlPlaceOf = (hub) => (hub && hub.acct ? { acct: String(hub.acct), tab: hub.tab || 'statements', month: hub.month || '' } : null);
 /** the three buttons on the account page */
 function bhlLinksHtml() {
-  return '<span class="bhl-links" data-testid="bank-hub-links">' + ['rcv', 'pay', 'cheques'].map((kind) => '<button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-link-' + kind + '" onclick="bankLinkOut(\'' + kind + '\')">' + bkstE(tx(BHL_VIEWS[kind].words)) + '</button>').join(' ') + '</span>';
+  return '<span class="bhl-links" data-testid="bank-hub-links">' + ['rcv', 'pay', 'cheques'].map((kind) => '<button data-cbsid="BKS014-B81" type="button" class="bks-btn" data-testid="bank-link-' + kind + '" onclick="bankLinkOut(\'' + kind + '\')">' + bkstE(tx(BHL_VIEWS[kind].words)) + '</button>').join(' ') + '</span>';
 }
 /** the press: remember the place, then open the Ledger's own view */
 function bankLinkOut(kind) {
@@ -34,7 +34,7 @@ function bhlDuesOn(side) {
 function bhlBarHtml(place, nameOf, tabWords) {
   if (!place) return '';
   const where = [tx('Bank'), nameOf(place.acct), tabWords[place.tab] ? tx(tabWords[place.tab]) : ''].filter(Boolean).join(' · ');
-  return '<button data-cbsid="BKS014-B81" type="button" class="bks-btn" data-testid="bank-return" onclick="bankLinkBack()">← ' + bkstE(tx('Back to')) + ' ' + bkstE(where) + '</button>';
+  return '<button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-return" onclick="bankLinkBack()">← ' + bkstE(tx('Back to')) + ' ' + bkstE(where) + '</button>';
 }
 const BHL_TAB_WORDS = { statements: 'Statements', guessed: 'Guessed', needs: 'Needs you', all: 'All lines', months: 'Months' };
 /** called by bkTab for every view opened: the bar shows over Receivables, Payables and Cheques while there is a place to return to, and goes away on any other view */

@@ -29,7 +29,7 @@ assert.deepStrictEqual(L.blMappingFor({}, data, '1200'), { date: 0, narration: 1
 assert.strictEqual(L.blMappingFor({ preset: 'nab' }, data, '1200'), undefined);
 assert.deepStrictEqual(L.blMappingFor({ mapUsed: { date: 'Date' }, mapUsedFor: '1300' }, data, '1300'), { date: 'Date' });
 assert.strictEqual(L.blMappingFor({ mapUsed: { date: 'Date' }, mapUsedFor: '1100' }, data, '1300'), undefined);
-assert.ok(/layout: typeof blLayoutOf/.test(src('cap-bank-statements-add.js')) && /bankLayoutPreset\(\)/.test(src('cap-bank.js')));
+assert.ok(/layout: blLayoutOf\(/.test(src('cap-bank-statements-add.js')) && /bankLayoutPreset\(\)/.test(src('cap-bank.js')));
 ok('layout: the keep carries the preset and columns in the reader fields; the next file of the account reads with them, a choice on the page wins, another account is not touched');
 
 /* 2 · overlap */
