@@ -49,16 +49,23 @@ W.run('client-badge', async (w) => {
   });
   await page.setViewportSize(WIDE);
   let a, b;
-  await w.step('B1', 'the accountant opens client Alpha: the header names it, shows the ABN masked to its last 3 and a badge with its initial', async () => {
-    await page.goto(base + '/accounts.html?acting=' + A + '&role=adviser#/daybook'); await page.waitForSelector(T('shell-working-badge'), { timeout: 20000 });
+  await w.step('B1', 'the accountant opens client Alpha from the client list: the header names it, shows the ABN masked to its last 3 and a badge with its initial', async () => {
+    await page.goto(base + '/network.html'); await page.waitForSelector(T('nw-books-' + A), { timeout: 20000 });
+    await page.click(T('nw-books-' + A)); await page.waitForSelector(T('shell-working-badge'), { timeout: 20000 });
     a = await header();
     return { ok: a.name === 'Store Alpha' && /ABN/.test(a.tax) && /123$/.test(a.tax) && !/\d{4}/.test(a.tax) && a.initial === 'S' && a.client === A && a.badges === 1, saw: JSON.stringify(a) };
   });
   await w.step('B2', 'the badge reads: dark initial on its colour at 4.5:1 or better', async () => ({ ok: a.contrast >= 4.5, saw: 'contrast ' + (a.contrast && a.contrast.toFixed(1)) + ' on ' + a.colour }));
-  await w.step('B3', 'switch Alpha -> Beta in the page: name, number and colour change; the Alpha badge is NOT in Beta', async () => {
-    await page.selectOption(T('ba-switch'), B); await page.waitForFunction((n) => { const el = document.querySelector('[data-testid="shell-working"] b'); return el && el.textContent === n; }, 'Store Beta', { timeout: 20000 });
+  await w.step('B3', 'switch Alpha -> Beta: back to the client list, open Beta: name, number and colour change; the Alpha badge is NOT in Beta', async () => {
+    await page.goto(base + '/network.html'); await page.waitForSelector(T('nw-books-' + B), { timeout: 20000 });
+    await page.click(T('nw-books-' + B)); await page.waitForFunction((n) => { const el = document.querySelector('[data-testid="shell-working"] b'); return el && el.textContent === n; }, 'Store Beta', { timeout: 20000 });
     b = await header();
     return { ok: b.name === 'Store Beta' && /456$/.test(b.tax) && b.client === B && b.badges === 1 && b.colour !== a.colour && (await page.locator('[data-client="' + A + '"]').count()) === 0 && !/123/.test(b.tax), saw: JSON.stringify(b) };
+  });
+  await w.step('B3b', 'the same switch on the books screen itself (Prepare opens accounts.html for Beta): the header there is Beta too, no Alpha badge', async () => {
+    await page.goto(base + '/accounts.html?acting=' + B + '&role=adviser#/daybook'); await page.waitForSelector(T('shell-working-badge'), { timeout: 20000 });
+    const onBooks = await header();
+    return { ok: onBooks.name === 'Store Beta' && onBooks.client === B && /456$/.test(onBooks.tax) && (await page.locator('[data-client="' + A + '"]').count()) === 0, saw: JSON.stringify(onBooks) };
   });
   await w.step('B4', 'every books request of Beta names Beta in X-Books-Store (the api refuses any other id on a write)', async () => {
     const last = S.calls.filter((c) => c.h['x-books-for'] === B);
