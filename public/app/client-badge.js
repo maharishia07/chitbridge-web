@@ -2,7 +2,7 @@
    ID        CMP033
    OWNER     cb-network
    OWNS      the colour and initial made from a client's id (the same on every device and visit) · the tax number masked to its last three · the words a screen reader says for the header
-   FLOW      books-acting (enter, the grants list) remembers the client's tail and country ──▶ setWorking asks part(context) ──▶ the shell paints before/after the name; nothing else draws a client badge
+   FLOW      books-acting (enter, the grants list) remembers the client's tail and country ──▶ showWorking asks part(store) for the open client ──▶ the shell paints before/after the name; nothing else draws a client badge
    CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
    RISK      security (a person must always see whose book they are in)
    CALLED BY books-acting.js (showWorking, enterSeat, clientStores); loaded by accounts.html, network.html and index.html before books-acting.js
@@ -29,12 +29,11 @@
   function escaped(text) {
     return String(text).replace(/[&<>"]/g, function (char) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]; });
   }
-  /** what the shell paints for the open client: { before (badge), after (masked number), said (for the label) } · null when no client is open */
-  function part(context) {
-    if (!context || context.role === 'owner' || !context.store.name) return null;
-    var badge = badgeOf(context.store), tax = maskedTax(context.store.id);
+  /** what the shell paints for the open client (a store { id, name }): { before (badge), after (masked number), said (for the label) } */
+  function part(store) {
+    var badge = badgeOf(store), tax = maskedTax(store.id);
     return {
-      before: '<i class="cbsh-wbadge" data-testid="shell-working-badge" data-client="' + escaped(badge.id) + '" aria-hidden="true" style="background:' + escaped(badge.color) + '">' + escaped(badge.initial) + '</i>',
+      before: '<i class="cbsh-wbadge" data-testid="shell-working-badge" data-client="' + escaped(badge.id) + '" aria-hidden="true" style="background:' + escaped(badge.color) + ';color:hsl(0,0%,100%)">' + escaped(badge.initial) + '</i>',
       after: tax ? '<small class="cbsh-wtax" data-testid="shell-working-tax">' + escaped(tax) + '</small>' : '',
       said: tax ? ', ' + tax : ''
     };

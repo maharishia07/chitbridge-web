@@ -33,7 +33,7 @@
   /** work in this store's books as this role ('adviser' · 'auditor' · 'owner'); another store than the one in hand clears everything of the first, first */
   /** the header names the client being worked on (shell.js setWorking); nothing for the owner's own books */
   function showWorking() {
-    if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(context && context.role !== 'owner' && context.store.name ? context.store.name : null, root.CBClientBadge ? root.CBClientBadge.part(context) : null);
+    var name = context && context.role !== 'owner' && context.store.name ? context.store.name : null; if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(name, name && root.CBClientBadge ? root.CBClientBadge.part(context.store) : null);
   }
   function enter(store, role, posting) {
     if (context && String(context.store.id) !== String(store.id)) clearAll();
