@@ -3,7 +3,7 @@
 /**
  * bank-line-undo-row48.test.cjs - walk row 48 (14 Dec, fw1214-cafe): the per-line "↶ Undo" on an accepted bank line TAKES THE ENTRY BACK.
  *
- * OWNS      the proof that public/app/cap-bank-rows.js bankUndo (1) finds the live books entry an accepted line stands for in the loaded ledger, (2) asks first through the Day book's own Reverse
+ * OWNS      the proof that public/app/cap-bank-line-undo.js bankUndo (1) finds the live books entry an accepted line stands for in the loaded ledger, (2) asks first through the Day book's own Reverse
  *           question (enReverse: reason required, the one reversal the api also does for Undo this statement) and does nothing before the person answers, (3) after the reversal reads the books
  *           again and only then takes the accept back, saying what it did, (4) on the row's own figures ends with the shop's books at 0.00 and the day book holding the reversal, (5) a second
  *           press on the same line (entry already reversed) reverses nothing, (6) a line with no entry in the books only loses its accept.
@@ -14,8 +14,9 @@
  */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 let ran = 0;
+const same = (actual, expected, why) => assert.strictEqual(JSON.stringify(actual), JSON.stringify(expected), why); /* the values come from another vm realm: compared as JSON */
 const ok = (name) => console.log('ok  ' + name) || ran++;
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-rows.js'), 'utf8') + '\n;({ undo: bankUndo, entries: bankLineEntries })';
+const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-line-undo.js'), 'utf8') + '\n;({ undo: bankUndo, entries: bankLineEntries })';
 
 /** the shop's books as the api keeps them: one deposit, reversible once; the day book lists every entry */
 const shop = { entries: [{ entry_id: 'u-1', ref: 'MJ/2026-27/000001', dr_minor: 500000, cr_minor: 0 }] };
@@ -35,18 +36,18 @@ const line = { key: 'k-open-deposit', status: 'accepted', books: [{ entry_no: 'M
 
 (async () => {
   assert.strictEqual(booksMinor(), 500000, 'the walk: added, books 5,000.00');
-  assert.deepStrictEqual(out.entries(line).map((row) => row.entry_id), ['u-1'], 'the entry the line stands for is found in the loaded ledger');
+  same(out.entries(line).map((row) => row.entry_id), ['u-1'], 'the entry the line stands for is found in the loaded ledger');
   ok('the accepted line is tied to its live entry (MJ/2026-27/000001)');
 
   out.undo(line);
-  assert.deepStrictEqual(log.asked, [['u-1', 'MJ/2026-27/000001']], 'Undo asks the Day book question for that entry');
+  same(log.asked, [['u-1', 'MJ/2026-27/000001']], 'Undo asks the Day book question for that entry');
   assert.strictEqual(log.marks.length, 0, 'before the person answers nothing is taken back');
   assert.strictEqual(booksMinor(), 500000, 'and the books are unchanged');
   ok('Undo asks first (the reason question) and changes nothing until it is answered');
 
   await answer();
   assert.strictEqual(log.reread, 1, 'the books are read again after the reversal');
-  assert.deepStrictEqual(log.marks, [{ act: 'undo', key: 'k-open-deposit' }], 'then the accept is taken back');
+  same(log.marks, [{ act: 'undo', key: 'k-open-deposit' }], 'then the accept is taken back');
   assert.ok(log.toasts.some((text) => /Undone: MJ\/2026-27\/000001 reversed by MJ\/2026-27\/000002/.test(text)), 'and it says what it did: ' + log.toasts.join(' | '));
   ok('after the reversal: books read again, the accept taken back, what was done said');
 
@@ -63,7 +64,7 @@ const line = { key: 'k-open-deposit', status: 'accepted', books: [{ entry_no: 'M
   log.asked.length = 0; log.marks.length = 0;
   out.undo({ key: 'k-answer-only', status: 'accepted', books: [] });
   assert.strictEqual(log.asked.length, 0);
-  assert.deepStrictEqual(log.marks, [{ act: 'undo', key: 'k-answer-only' }], 'an accept with no entry in the books only loses the accept');
+  same(log.marks, [{ act: 'undo', key: 'k-answer-only' }], 'an accept with no entry in the books only loses the accept');
   ok('a line with no entry in the books only loses its accept');
   console.log(ran + ' checks passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });
