@@ -66,7 +66,7 @@ function bkChequeSorts() {
     { key: 'dated', label: tx('Dated'), cmp: by(function (c) { return c.cheque_date || ''; }) },
     { key: 'party', label: tx('Party'), cmp: by(function (c) { return c.name; }) },
     { key: 'cheque', label: tx('Cheque'), cmp: by(function (c) { return c.cheque_no; }) },
-    { key: 'amount', label: tx('Amount'), cmp: function (a, b) { return Number(a.amount_minor || 0) - Number(b.amount_minor || 0); } },
+    { key: 'amount', label: tx('Amount'), cmp: function (first, second) { return CBMoney.compareMinor(first.amount_minor, second.amount_minor, bkCur(), { blank: 'zero' }); } },
     { key: 'status', label: tx('Status'), cmp: by(function (c) { return c.status; }) }
   ];
 }
