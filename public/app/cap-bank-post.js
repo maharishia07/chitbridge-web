@@ -13,6 +13,7 @@
   var Words = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* the one writer of the Bank page's repeated sentences */
   /** the body of an entry from a KEPT statement names that file (api b942): the sheet's stampBody adds statement_file_id; no stamp, no change */
   function stampedFor(deps, body) { return deps.stampBody ? deps.stampBody(body) : body; }
+  var Again = root.CBBankPostAgain || (typeof require === 'function' ? require('./bank-post-again.js') : null); /* a line whose entry was undone is posted again under a derived reference */
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
 
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
@@ -286,12 +287,9 @@
       }
       var results = out && out.results;
       if (!Array.isArray(results) || results.length !== items.length) return null;
-      var rows = [];
-      for (var index = 0; index < results.length; index++) {
-        var one = results[index], party = items[index].party;
-        rows.push(one && one.reversed === true ? await postEntry(deps, items[index], party && party.status === 'existing' ? party.id : null) : rowOf(one)); /* bank P1: an entry the books reversed is never "added": the line goes again under its derived reference, one at a time */
-      }
-      return rows;
+      return Promise.all(results.map(function (one, index) { var party = items[index].party; /* bank P1: an entry the books reversed is never "added": the line goes again under its derived reference, one at a time */
+        return one && one.reversed === true ? postEntry(deps, items[index], party && party.status === 'existing' ? party.id : null) : rowOf(one);
+      }));
     };
     return post;
   }
@@ -355,26 +353,10 @@
   }
   /** one entry through POST /events; the api (BB-P1-3) asks, with nothing posted, when this supplier has ONE open bill of exactly this amount: the answer is the line's question, never a failure */
   async function postEntry(deps, item, partyId) {
-    var reply, body = stampedFor(deps, entryBodyOf(item, partyId, deps.modeOf));
-    try {
-      reply = await deps.api('booksEventPost', { body: body });
-      for (var tries = 0; reply && reply.reversed === true && tries < MAX_REPOSTS; tries++) {
-        var again = derivedRef(body.client_ref);
-        if (!again) break;
-        body = Object.assign({}, body, { client_ref: again });
-        reply = await deps.api('booksEventPost', { body: body });
-      }
-    } catch (failure) {
-      return eventQuestion(failure);
-    }
+    var reply;
+    try { reply = await Again.again(function (body) { return deps.api('booksEventPost', { body: body }); }, stampedFor(deps, entryBodyOf(item, partyId, deps.modeOf))); } catch (failure) { return eventQuestion(failure); }
     if (reply && reply.reversed === true) return { ok: false, why: 'This line was added and then undone, and it could not be added again from here. Record it in the Day book.' }; /* never "added" for an entry the books reversed */
     return entryOrHeld(reply);
-  }
-  /** bank P1: one entry per reference, ever, so a line whose entry was undone is sent again under its DERIVED reference (the place + 1000, the api reads it back as the same line: lib/bank-source-ref RETRY_STEP); null for a reference that is not a statement fingerprint's */
-  var MAX_REPOSTS = 5;
-  function derivedRef(ref) {
-    var found = /^(bank:[0-9a-f]{24}-)(\d{1,4})$/.exec(String(ref || ''));
-    return found && Number(found[2]) + 1000 <= 9999 ? found[1] + (Number(found[2]) + 1000) : null;
   }
   /** the answer of POST /events as the preview keeps it: held for the owner (a 202), or the entry made (a repeat says duplicate) */
   function entryOrHeld(reply) {
@@ -512,6 +494,6 @@
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
 
-  root.CBBankPost = { derivedRef: derivedRef, stampedFor: stampedFor, saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
+  root.CBBankPost = { derivedRef: function (ref) { return Again.derivedRef(ref); }, stampedFor: stampedFor, saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

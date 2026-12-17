@@ -139,7 +139,7 @@ ok('the Bank page draws no bare <i>word</i> label (the tab pill is labelled)');
 
 /* 5 - Undo line, then add it again: an entry the books reversed is never "added"; the line goes again under its derived reference (api: one entry per reference, ever) */
 {
-  const POST = require(pub('app/cap-bank-post.js'));
+  const POST = require(pub('app/cap-bank-post.js')); globalThis.CBBankPostAgain = require(pub('app/bank-post-again.js'));
   const REF = 'bank:0123456789abcdef01234567-5';
   assert.strictEqual(POST.derivedRef(REF), 'bank:0123456789abcdef01234567-1005');
   assert.strictEqual(POST.derivedRef('bank:0123456789abcdef01234567-1005'), 'bank:0123456789abcdef01234567-2005');
@@ -156,7 +156,7 @@ ok('the Bank page draws no bare <i>word</i> label (the tab pill is labelled)');
     said = await reply(Array(10).fill({ ok: true, duplicate: true, reversed: true, entry_no: 'MJ/7' }));
     assert.strictEqual(said.ok, false, 'a line that keeps answering reversed is never said to be added');
     const text = fs.readFileSync(pub('app/cap-bank-post.js'), 'utf8');
-    assert.ok(/reversed === true \? await postEntry/.test(text), 'the one-call batch sends a reversed row again too');
+    assert.ok(/reversed === true \? postEntry/.test(text), 'the one-call batch sends a reversed row again too');
     ok('Undo line then re-add: a reversed duplicate is posted again under the derived reference (-5 then -1005); never "added" while nothing posted');
     console.log(ran + ' passed');
   })();

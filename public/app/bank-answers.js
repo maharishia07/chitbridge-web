@@ -51,9 +51,10 @@ function bkaRulesOf(rows, phraseOf, kindOf) {
     const leader = group.total >= BKA_MIN_N ? bkaLeaderOf(group) : null;
     if (!leader) return;
     const rate = bkaRateOf(leader), kind = rate && kindOf ? String(kindOf(rate) || '') : '';
-    rules.push({ id: group.side + ':books:' + group.phrase.replace(/\s+/g, '_'), has: group.phrase, phrase: group.phrase, side: group.side, party: null, party_name: null, label: leader.name, event: bkaEventOf(group.side, leader.code, kind),
-      source: { date: leader.last || null, narration: 'your books: ' + leader.n + ' of ' + group.total + ' entries with these words are in ' + leader.name + (leader.hist ? ' (' + leader.hist + ' from your moved-in history)' : '') + (kind ? ', with the same tax kind' : ''), at: null, by: null }, from_books: true });
-    if (kind && group.side === 'out') rules[rules.length - 1].tax_invoice = 'held'; /* the tax was claimed on those entries, so the invoice was held */
+    const rule = { id: group.side + ':books:' + group.phrase.replace(/\s+/g, '_'), has: group.phrase, phrase: group.phrase, side: group.side, party: null, party_name: null, label: leader.name, event: bkaEventOf(group.side, leader.code, kind),
+      source: { date: leader.last || null, narration: 'your books: ' + leader.n + ' of ' + group.total + ' entries with these words are in ' + leader.name + (leader.hist ? ' (' + leader.hist + ' from your moved-in history)' : '') + (kind ? ', with the same tax kind' : ''), at: null, by: null }, from_books: true };
+    if (kind && group.side === 'out') rule.tax_invoice = 'held'; /* the tax was claimed on those entries, so the invoice was held */
+    rules.push(rule);
   });
   return rules;
 }
