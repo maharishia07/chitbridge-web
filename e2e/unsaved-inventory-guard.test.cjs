@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * e2e/unsaved-inventory-guard.test.cjs - the RATCHET of the unsaved-leave measure (Athi 2026-08-20 "ask before you lose what you typed"; 17 Dec 2026 "how many such areas, how many closed").
+ *
+ * OWNS      two things: (1) the scanner tools/unsaved-inventory.cjs is proven on made-up files first, FALSE POSITIVES before anything else (a search box, a hidden field, a read-only
+ *           screen, a form that already asks must not be flagged; a form with a Save and no helper must be);
+ *           (2) the product is scanned and compared with e2e/fixtures/unsaved-baseline.json: a NEW form unit that no helper guards fails ("a new form screen without the helper"),
+ *           a unit that was guarded on an exit and no longer is fails, and the guarded count per exit may not fall.
+ * CALLED BY .github/workflows/ci.yml (offline guards); by hand: node e2e/unsaved-inventory-guard.test.cjs
+ * FIX       a new form: register it (CBUnsaved.form({dirty, save}) or open it as a dialog.sheet on a page that loads sheet-dialog.js). After you CLOSED screens:
+ *           node tools/unsaved-inventory.cjs --baseline   (the baseline moves up, never down).
+ */
+const fs = require('fs'), path = require('path');
+const inv = require('../tools/unsaved-inventory.cjs');
+let pass = 0, fail = 0;
+const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ok  ' + name); } else { fail++; console.error('  FAIL ' + name + (more ? '\n       ' + more : '')); } };
+
+/* ---- 1. the scanner on made-up files ---- */
+const shell = { rel: 'public/app/accounts-shell-unsaved.js', text: "window.addEventListener('beforeunload', function(){});" };
+const sheet = { rel: 'public/app/sheet-dialog.js', text: "document.addEventListener('cancel', f); function onClosePress(){} root.addEventListener('popstate', b); root.addEventListener('beforeunload', l);" };
+const page = { rel: 'public/finance.html', text: '<script src="/app/accounts-shell-unsaved.js"></script><script src="/app/sheet-dialog.js"></script><script src="/app/cap-fx1.js"></script><script src="/app/cap-fx2.js"></script><script src="/app/cap-fx3.js"></script><script src="/app/cap-fx4.js"></script><script src="/app/cap-fx5.js"></script>' };
+const cap = (n, body) => ({ rel: 'public/app/cap-fx' + n + '.js', text: body });
+const app = { rel: 'public/app.html', text: page.text };
+const files = [shell, sheet, page, app,
+  cap(1, "function bareForm(){ return '<input id=\"a\"><button onclick=\"saveBare()\">Save</button>'; }\nfunction saveBare(){ return api('x', { body: { a: 1 } }); }"),
+  cap(2, "function searchOnly(){ return '<input id=\"find_q\" placeholder=\"Search\">'; }\nfunction doSearch(){ return api('x', { body: { q: 1 } }); }"),
+  cap(3, "function hiddenOnly(){ return '<input type=\"hidden\" id=\"h\">'; }\nfunction saveH(){ return api('x', { body: { a: 1 } }); }"),
+  cap(4, "function readOnly(){ return '<input id=\"ro\" readonly>'; }"),
+  cap(5, "function guarded(){ CBUnsaved.form({ dirty: function(){ return false; }, save: function(){ return api('x', { body: { a: 1 } }); } }); return '<input id=\"g\">'; }"),
+];
+const r = inv.scan(files); const byFn = {}; r.units.forEach((u) => { byFn[u.fn] = u; });
+ok('a form with a Save and no helper is a unit', !!byFn.bareForm);
+ok('...and is NOT guarded on any exit (no false negative)', byFn.bareForm && !byFn.bareForm.guarded && !byFn.bareForm.guardedAny);
+ok('a search box is not a unit (false positive)', !byFn.searchOnly);
+ok('a hidden field is not a unit (false positive)', !byFn.hiddenOnly);
+ok('a screen that never writes is not a unit (false positive)', !byFn.readOnly);
+ok('a form that registers CBUnsaved.form is guarded on reload by its own word', byFn.guarded && byFn.guarded.mechanism === 'M-UNSAVED' && byFn.guarded.exits.reload === 'yes', JSON.stringify(byFn.guarded));
+ok('...but not on Back or switch (no overclaim)', byFn.guarded && byFn.guarded.exits.back === 'no' && byFn.guarded.exits.switch === 'no');
+ok('the function scanner survives a template with ${} and a regex literal', inv.scanFunctions("function a(){ var t = `x ${ (function(){ return 1; })() } y`; var r = /[}{]/g; return t; }\nfunction b(){ return 2; }").filter((f) => f.name).map((f) => f.name).sort().join() === 'a,b');
+
+/* ---- 2. the product against the baseline ---- */
+const now = inv.build();
+const base = JSON.parse(fs.readFileSync(inv.BASE, 'utf8'));
+const known = new Set([...base.guarded_ids, ...base.unguarded_ids]);
+const fresh = now.units.filter((u) => !known.has(u.id));
+const newUnguarded = fresh.filter((u) => !u.guarded);
+ok('no NEW form screen without the helper (' + fresh.length + ' new, ' + newUnguarded.length + ' unguarded)', newUnguarded.length === 0,
+  newUnguarded.slice(0, 12).map((u) => u.id + ' (' + u.kind + ')').join('\n       ') + '\n       Register it with CBUnsaved.form({dirty, save}) or open it as a dialog.sheet; see tools/unsaved-inventory.cjs header. If it is NOT a form (a false positive), say so in the PR and run: node tools/unsaved-inventory.cjs --baseline');
+const exitsOf = (units) => { const o = {}; units.forEach((u) => Object.keys(u.exits).forEach((e) => { o[u.id + '|' + e] = u.exits[e]; })); return o; };
+const nowE = exitsOf(now.units);
+const lost = base.yes_exits.filter((k) => nowE[k] !== undefined && nowE[k] !== 'yes');
+ok('no exit that asked before has stopped asking', lost.length === 0, lost.slice(0, 12).join('\n       '));
+for (const set of ['circle', 'whole']) {
+  const b = base.summary[set], n = now.summary[set];
+  for (const e of inv.EXITS) if (b.exits[e]) ok(set + ' ' + e + ': guarded count ' + n.exits[e].yes + ' >= baseline ' + b.exits[e].yes, n.exits[e].yes >= b.exits[e].yes);
+  ok(set + ': units guarded on every exit ' + n.all_exits_guarded + ' >= baseline ' + b.all_exits_guarded, n.all_exits_guarded >= b.all_exits_guarded);
+}
+const stale = base.unguarded_ids.filter((id) => { const u = now.units.find((x) => x.id === id); return u && u.guarded; });
+ok('the baseline lists no unit that is guarded now (tighten it: node tools/unsaved-inventory.cjs --baseline)', stale.length === 0, stale.slice(0, 10).join('\n       '));
+
+console.log('\nunsaved-inventory-guard: ' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);
