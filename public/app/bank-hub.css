@@ -12,7 +12,7 @@
 .bhd-box{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
 /* ⭐ bank-redesign-1217 steps 1-2 (DESIGN-REVIEW §6): the Bank page is a FRAME, not a box. Nothing moves after first paint: the skeleton below holds the heights of what replaces it
    (--bhc-h a card, --bkc-h a chart), the plain load form never shows while the box is read, and no region has its own scroll bar. */
-.pe-bank{--bhc-h:188px;--bkc-h:260px}
+.pe-bank{--bhc-h:192px;--bkc-h:260px}
 .pe-bank.bk-wait [data-testid="bank-form"]{display:none}
 .pe-bank.bk-wait .pe-card.bks,.pe-bank.bk-home .pe-card.bks{padding:0;border:0;background:none;box-shadow:none;gap:0}
 .bkh-sk{display:block;border-radius:8px;background:linear-gradient(90deg,var(--line-2),var(--sub),var(--line-2));background-size:200% 100%;animation:bksk 1.2s linear infinite}
@@ -28,7 +28,7 @@
 .bkh-add{margin:0 0 12px}
 @media (max-width:700px){.bkp-sk{height:44px}.bkp-pri{min-height:44px}}
 .bhc .bkc-hero{min-height:58px}/* the figure's slot keeps its height whether the ledger answered or refused */
-@media (max-width:700px){.pe-bank{--bhc-h:270px}}/* months wrap to rows on a phone */
+@media (max-width:700px){.pe-bank{--bhc-h:293px}.bhc .bkc-hero{min-height:72px}}/* months wrap to rows on a phone */
 .bkh-start{max-width:560px;margin:24px auto;text-align:center}.bkh-start .bhd-box{border:1px solid var(--line);border-style:solid;padding:24px 20px}/* nothing kept yet: ONE centred card, the Add box, no cards, no chart (designer, 17 Dec) */
 /* ⭐ bank-redesign-1218 step 3: Add a statement is its own page (#bank/add). One card per step, the SAME minimum height, so nothing moves between steps. */
 .bka{max-width:640px;margin:0 auto}
