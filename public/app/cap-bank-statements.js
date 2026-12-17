@@ -226,33 +226,10 @@ function bkbSeatNoWrite() {
 }
 /** FIN-129: why the page button (BKS014-B18, Add to your books) is greyed for this seat: the server's sentence, or '' when it is not; cap-bank.js bankPrimaryHtml draws the ONE button in its disabled state */
 const bkbSeatNoPrimary = (fig) => { const no = BANK_PAGE.text && typeof bankSheetOpen === 'function' && (!fig || bkbCount('books')) && (bkbSeatNo('write') || bkbSeatNo('post')); return no || ''; };
-/**
- * bank-redesign-1217 steps 1-2 · the Bank home is a FRAME: the title row's ONE primary button, one quiet line, the cards, the chart, then the rest. No box, no Hide, no inner scroll bar.
- * bkstPrimaryPaint(state, open): the title row's slot (accounts.html #title_act). 'wait' = a skeleton of the button's own size (nothing moves when it arrives); 'ready' = Add a statement
- * (the press that opens the form below the title; BKS014-B41, testid bank-stmts-toggle) or, for a seat the SERVER refuses, the same button greyed with the server's sentence as its title; 'none' = empty.
- */
-function bkstPrimaryPaint(state, open) {
-  const slot = document.getElementById('title_act');
-  if (!slot) return;
-  if (state === 'wait') slot.innerHTML = '<span class="bkh-sk bkp-sk" aria-hidden="true" data-testid="bank-primary-wait"></span>';
-  else if (state === 'ready' && bankHomeMayAdd()) slot.innerHTML = '<button data-cbsid="BKS014-B41" type="button" class="bkp-pri" data-testid="bank-stmts-toggle" title="' + bkstE(bkstSummary()) + '" onclick="bankStmtToggle()" aria-expanded="' + !!open + '">' + bkstE(tx('Add a statement')) + '</button>';
-  else if (state === 'ready' && bkbSeatNo('write')) slot.innerHTML = '<button data-cbsid="BKS014-B41" type="button" class="bkp-pri" data-testid="bank-stmts-toggle-no" title="' + bkstE(bkbSeatNo('write')) + '" disabled aria-disabled="true">' + bkstE(tx('Add a statement')) + '</button>';
-  else slot.innerHTML = '';
-}
-/** the frame before the box has answered: the quiet line, one skeleton card per bank account and one skeleton chart (heights = the loaded ones, bank-hub.css --bhc-h / --bkc-h) */
-function bkstSkeletonHtml(count) {
-  const card = '<div class="bhc bhc-sk" aria-hidden="true"><span class="bkh-sk" style="height:20px;width:38%"></span><span class="bkh-sk" style="height:36px;width:30%;align-self:flex-end"></span><span class="bkh-sk" style="height:32px"></span></div>';
-  return '<div class="bkh-line"><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(tx('Reading what is kept')) + '</span></div>' + card.repeat(Math.max(1, count)) + '<div class="bkh-sk bkc-sk" aria-hidden="true"></div>';
-}
-/** the one quiet line under the title: what the box holds (the gap to fix); for a seat the server refuses, its sentence */
-function bkstLineHtml(ready) {
-  return '<div class="bkh-line"><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(bkstSummary()) + '</span>' + (ready && !bankHomeMayAdd() && bkbSeatNo('write') ? '<span class="pe-note" data-testid="bank-stmts-why">' + bkstE(bkbSeatNo('write')) + '</span>' : '') + '</div>';
-}
 /** under the chart: the kept files, the quiet "just read a file" and the note on where statements are kept (the Add form, when open, is drawn ABOVE the cards: bkstHomeHtml) */
 function bkstBodyHtml() {
-  return '<div class="bkh-body">' + bankHomeGridHtml() + (bkstBalanceHtmlWhenKnown()) + bkstFilesHtml() + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
+  return '<div class="bkh-body">' + bankHomeGridHtml() + (BKST.data && BKH.known ? bkstBalanceHtml() : '') + bkstFilesHtml() + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
 }
-const bkstBalanceHtmlWhenKnown = () => (BKST.data && BKH.known ? bkstBalanceHtml() : '');
 /** the home's page, top to bottom: the quiet line · the Add form when open (never at the bottom of a scroller) · the cards · the chart, then the notes, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(open, ready) {
   const cards = ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '';
