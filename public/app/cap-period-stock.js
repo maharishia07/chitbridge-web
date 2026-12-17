@@ -1,5 +1,5 @@
 /* app/cap-period-stock.js — CB ACCOUNTS › Month & year end › Closing stock. Split out of cap-period.js (file-size ratchet, 20 Nov), code moved verbatim.
- * OWNS      peSetupKeep (ACC-410: the owner's VAT period and Emirate kept as the shop's setup answers; here for the size ratchet); the Closing stock tab: peStockView · peStockList · peStockAdd · peStockSave; and peAssetAsk (the Add asset question, moved here for the size ratchet) · peAssetsHead · peAssetColumns · peAssetSorts · peAssetActions (the asset list's parts, called by peAssetsList in cap-period.js)
+ * OWNS      peSetupKeep (ACC-410: the owner's VAT period and Emirate kept as the shop's setup answers; here for the size ratchet); the Closing stock tab: peStockView · peStockList · peStockAdd · peStockSave; and peAssetAsk (the Add asset question, moved here for the size ratchet) · peAssetsHead · peAssetColumns · peAssetActions (the asset list's parts, called by peAssetsList in cap-period.js)
  * CALLED BY public/accounts.html (script tag, after cap-period.js); BK.views closingstock opens peStockView
  * FLOW      Closing stock tab → peStockView → peStockList (the server's lines) → peStockAdd → peStockSave (POST /closing-stock) → the list paints again
  * CARD      14-accounting/periods-month-lock-year-close
@@ -316,18 +316,6 @@ function peAssetColumns() {
       { key: 'how', label: tx('Method and rate'), prio: 4, w: 210, html: true, cell: (a) => esc(peTerms(a)) },
       { key: 'acc', label: tx('Depreciation so far'), prio: 5, sort: 'acc', num: true, w: 170, html: true, cell: (a) => esc(peMoney(a.accumulated_minor)) },
       { key: 'wdv', label: tx('Written-down value'), prio: 2, sort: 'wdv', num: true, w: 190, html: true, cell: (a) => esc(peMoney(a.wdv_minor)) }
-    ];
-}
-/** the asset list's sort choices */
-function peAssetSorts() {
-  return [
-      { key: 'name', label: tx('Name'), cmp: (a, b) => String(a.name).localeCompare(String(b.name)) },
-      { key: 'cost', label: tx('Cost'), cmp: (a, b) => a.cost_minor - b.cost_minor },
-      { key: 'wdv', label: tx('Written-down value'), cmp: (a, b) => a.wdv_minor - b.wdv_minor },
-      { key: 'use', label: tx('Put to use'), cmp: (a, b) => String(a.put_to_use).localeCompare(String(b.put_to_use)) },
-      { key: 'bought', label: tx('Bought'), cmp: (a, b) => String(a.purchased_on || a.put_to_use).localeCompare(String(b.purchased_on || b.put_to_use)) },
-      { key: 'acc', label: tx('Depreciation so far'), cmp: (a, b) => a.accumulated_minor - b.accumulated_minor },
-      { key: 'class', label: tx('Kind'), cmp: (a, b) => String(a.asset_class).localeCompare(String(b.asset_class)) }
     ];
 }
 /** the asset list's row actions: Sold or scrapped · Post missed years */
