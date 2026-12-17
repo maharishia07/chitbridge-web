@@ -84,7 +84,7 @@
       entry = opts.engine.entry;
     suggestOpts.card_sales = Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed); /* W-56: running open across the lines */
     if (preview.receipt[ref]) suggestOpts.receipts = (opts.suggestOpts.receipts || []).filter(function (one) { return one.ref === preview.receipt[ref]; }); /* BB-P1-1: the receipt the owner said the bank returned */
-    var proposal = Line.withBillPick(opts.engine.recon.suggest(line, suggestOpts), preview.billPick[ref]);
+    var proposal = Line.withBillPick(Line.withRuleInvoice(opts.engine.recon.suggest(line, suggestOpts), opts.engine.recon, line, suggestOpts, preview.invoice[ref]), preview.billPick[ref]);
     delete preview.taught[ref];
     if (!asked || !entry || !entry.resolve) return holdProposal_(proposal, opts, preview, ref, line);
     var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind };

@@ -3,7 +3,8 @@
  * CALLED BY cap-bank-sheet.js (bkshController: learned = the device's rules + these; bkshPrime/open: bkaLoad before the controller is made); tests e2e/bank-answers-row41.test.cjs
  * FLOW      the api returns, per narration and ledger, how many entries the books hold (the statement never leaves the device) -> the words are cut with the engine's ONE phrase function (CBBankRecon.phrase) -> the words seen 2+ times with ONE ledger on 80%+ of them become a rule the engine tries like a learned one -> a words seen once is only a hint (never pre-selected)
  * RULES     (17 Dec) the api now reads ALL entries of the account, each row with its `source` ('bank_line' | 'history'); the engine marks a from_books rule low and basis words, so it waits for the owner's tick = a LIKELY guess, never in the one-Yes Sure group; the reason says how much of it is moved-in history;
- *           expense/income ledgers only (the api already drops receipts, transfers, reversed entries, groups); no tax kind is carried (the owner is still asked it); a rule only PROPOSES, nothing posts itself
+ *           expense/income ledgers only (the api already drops receipts, transfers, reversed entries, groups); a rule only PROPOSES, nothing posts itself
+ *           (bank P1, 17 Dec) TAX KIND from the SAME answer: each api row carries `tax_rate`, the rate of the tax line of those very entries; the leader ledger's entries that share ONE rate (80%+) give the rule its `tax_kind` (the pack's own kind of that rate, the engine's list, only when exactly one kind has it) and `tax_invoice: 'held'` (a credit was claimed, so the invoice was held). A rate no kind names, or entries that disagree, carry none: the line is asked. Never a kind from the ledger's name. A kind with no tax line (gst free, input taxed) is not in the books, so it is asked.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS016
  * OWNER     cb-finance
@@ -12,9 +13,11 @@
 'use strict';
 const BKA_MIN_N = 2, BKA_MIN_SHARE = 0.8;
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankAnswers: { m: 'GET', p: '/api/books/bank/answers' } });
-/** the event a rule carries for one books answer: money out is a cost on that ledger, money in is income on it (no tax kind: the owner is asked it) */
-function bkaEventOf(side, code) {
-  return side === 'out' ? { type: 'expense', class: code, paid_from: 'bank' } : { type: 'other_income', class: code, into: 'bank' };
+/** the event a rule carries for one books answer: money out is a cost on that ledger, money in is income on it; `kind` is the tax kind of the SAME past answer ('' = none was recorded, so the line is asked it) */
+function bkaEventOf(side, code, kind) {
+  const event = side === 'out' ? { type: 'expense', class: code, paid_from: 'bank' } : { type: 'other_income', class: code, into: 'bank' };
+  if (kind) event.tax_kind = kind;
+  return event;
 }
 /** the answer rows grouped by the words of the narration and the side: { phrase, side, total, ledgers: { code: { n, name, last } } } */
 function bkaGroupsOf(rows, phraseOf) {
@@ -22,8 +25,10 @@ function bkaGroupsOf(rows, phraseOf) {
   (rows || []).forEach((row) => {
     const words = phraseOf(row.narration), key = words + '|' + row.side;
     if (!words) return;
-    const group = groups[key] || (groups[key] = { phrase: words, side: row.side, total: 0, ledgers: {} }), seen = group.ledgers[row.account_code] || (group.ledgers[row.account_code] = { n: 0, hist: 0, name: row.account_name, last: '' });
+    const group = groups[key] || (groups[key] = { phrase: words, side: row.side, total: 0, ledgers: {} }), seen = group.ledgers[row.account_code] || (group.ledgers[row.account_code] = { n: 0, hist: 0, name: row.account_name, last: '', rates: {} });
     group.total += Number(row.n); seen.n += Number(row.n); /* sum-ok: a count of entries, not money */
+    const rate = row.tax_rate == null ? 'none' : String(Number(row.tax_rate));
+    seen.rates[rate] = (seen.rates[rate] || 0) + Number(row.n); /* sum-ok: a count of entries, not money */
     if (row.source === 'history') seen.hist += Number(row.n); /* sum-ok: a count of entries, not money; the moved-in history part */
     if (String(row.last_date) > seen.last) seen.last = String(row.last_date);
   });
@@ -34,14 +39,21 @@ function bkaLeaderOf(group) {
   const best = Object.keys(group.ledgers).sort((a, b) => group.ledgers[b].n - group.ledgers[a].n)[0]; /* sum-ok: a count of entries, not money */
   return best && group.ledgers[best].n / group.total >= BKA_MIN_SHARE ? Object.assign({ code: best }, group.ledgers[best]) : null; /* sum-ok: a share of entry counts, not money */
 }
+/** the rate the leader ledger's entries share (80%+ of them), as a number, or null when they carry none or disagree */
+function bkaRateOf(leader) {
+  const rates = leader.rates || {}, best = Object.keys(rates).filter((key) => key !== 'none').sort((a, b) => rates[b] - rates[a])[0]; /* sum-ok: counts of entries, not money */
+  return best && rates[best] / leader.n >= BKA_MIN_SHARE && Number(best) > 0 ? Number(best) : null; /* sum-ok: a share of entry counts, not money */
+}
 /** the answer rows -> suggestion rules (the shape bank-recon learn() makes): only words seen 2+ times with one clear ledger; a words seen once is left out (a hint, never a pre-selection) */
-function bkaRulesOf(rows, phraseOf) {
+function bkaRulesOf(rows, phraseOf, kindOf) {
   const rules = [];
   bkaGroupsOf(rows, phraseOf).forEach((group) => {
     const leader = group.total >= BKA_MIN_N ? bkaLeaderOf(group) : null;
     if (!leader) return;
-    rules.push({ id: group.side + ':books:' + group.phrase.replace(/\s+/g, '_'), has: group.phrase, phrase: group.phrase, side: group.side, party: null, party_name: null, label: leader.name, event: bkaEventOf(group.side, leader.code),
-      source: { date: leader.last || null, narration: 'your books: ' + leader.n + ' of ' + group.total + ' entries with these words are in ' + leader.name + (leader.hist ? ' (' + leader.hist + ' from your moved-in history)' : ''), at: null, by: null }, from_books: true });
+    const rate = bkaRateOf(leader), kind = rate && kindOf ? String(kindOf(rate) || '') : '';
+    rules.push({ id: group.side + ':books:' + group.phrase.replace(/\s+/g, '_'), has: group.phrase, phrase: group.phrase, side: group.side, party: null, party_name: null, label: leader.name, event: bkaEventOf(group.side, leader.code, kind),
+      source: { date: leader.last || null, narration: 'your books: ' + leader.n + ' of ' + group.total + ' entries with these words are in ' + leader.name + (leader.hist ? ' (' + leader.hist + ' from your moved-in history)' : '') + (kind ? ', with the same tax kind' : ''), at: null, by: null }, from_books: true });
+    if (kind && group.side === 'out') rules[rules.length - 1].tax_invoice = 'held'; /* the tax was claimed on those entries, so the invoice was held */
   });
   return rules;
 }
@@ -62,9 +74,16 @@ async function bkaLoad() {
   }
   return BANK_ANSWERS.said; /* '' when read, else the quiet line the sheet shows */
 }
+/** the pack's tax kind of a rate, from the engine's ONE list (CBBankEntry.taxKinds): the id when exactly one kind has that rate, else '' (never a guess) */
+function bkaKindOf(rate) {
+  const pack = typeof CBRegulation !== 'undefined' && CBRegulation.resolve({ country: bkbCountry() }), entry = typeof CBBankEntry !== 'undefined' ? CBBankEntry : null;
+  const list = pack && entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, typeof bkToday === 'function' ? bkToday() : '') : [];
+  const hits = list.filter((one) => Number(one.rate) === Number(rate));
+  return hits.length === 1 ? hits[0].id : '';
+}
 /** the rules the books' answers give the open statement's account */
 function bkaRules() {
   const rows = BANK_ANSWERS.rows[String(bkshStatementAccount().code || '')] || [];
-  return rows.length && typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? bkaRulesOf(rows, CBBankRecon.phrase) : [];
+  return rows.length && typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? bkaRulesOf(rows, CBBankRecon.phrase, bkaKindOf) : [];
 }
-if (typeof module !== 'undefined') module.exports = { bkaLoad, BANK_ANSWERS, bkaRulesOf, bkaGroupsOf, bkaLeaderOf, bkaEventOf, BKA_MIN_N, BKA_MIN_SHARE };
+if (typeof module !== 'undefined') module.exports = { bkaLoad, BANK_ANSWERS, bkaRulesOf, bkaGroupsOf, bkaLeaderOf, bkaEventOf, bkaRateOf, bkaKindOf, BKA_MIN_N, BKA_MIN_SHARE };
