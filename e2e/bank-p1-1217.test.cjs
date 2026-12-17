@@ -22,7 +22,7 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
 {
   const sandbox = { console }; sandbox.window = sandbox; vm.createContext(sandbox);
   vm.runInContext(src('engine/tax.js'), sandbox); globalThis.CBRegulation = sandbox.CBRegulation;
-  ['chart', 'accounts-packs', 'posting-voucher', 'posting-bad-debt', 'posting-rcm-base', 'posting-depreciation', 'posting'].forEach((name) => vm.runInContext(src('engine/' + name + '.js'), sandbox)); /* the page's own order (accounts.html): the composed entry is what makes a line stand open */
+  ['units', 'money', 'chart', 'accounts-packs', 'posting-voucher', 'posting-bad-debt', 'posting-rcm-base', 'posting-depreciation', 'posting'].forEach((name) => vm.runInContext(src('engine/' + name + '.js'), sandbox)); /* the page's own order (accounts.html): the composed entry is what makes a line stand open */
   globalThis.CBPosting = sandbox.CBPosting;
   vm.runInContext(src('engine/bank-entry.js'), sandbox); globalThis.CBBankEntryRated = sandbox.CBBankEntryRated; globalThis.CBBankEntryTakings = sandbox.CBBankEntryTakings; globalThis.CBBankEntry = sandbox.CBBankEntry || require(pub('engine/bank-entry.js'));
 }
