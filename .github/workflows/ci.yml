@@ -518,6 +518,7 @@ jobs:
           node tests/startfix-country-save-once.test.cjs
           node tests/ctry-149-cash-warnings.test.cjs
           node tests/ctry-149-warning-card.test.cjs
+          node tests/settings-reg-1216.test.cjs
           node tests/readab-adopted-bundle-head.test.cjs
           node tests/startfix-shop-name-box.test.cjs
           node e2e/ui-codes-w2-net.test.cjs
@@ -975,9 +976,15 @@ jobs:
             e2e/bank-keep-on-account-1214.test.cjs \
             e2e/bank-own-ledgers-row40.test.cjs \
             e2e/bank-answers-row41.test.cjs \
+            e2e/bank-answers-history.test.cjs \
             e2e/bank-hub-next.test.cjs \
+            e2e/bank-finish-1217.test.cjs \
+            e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \
             e2e/bank-hub-recon.test.cjs \
+            e2e/bank-statement-stamp.test.cjs \
+            e2e/bank-hub-undo.test.cjs \
+            e2e/bank-line-undo-row48.test.cjs \
             e2e/bank-hub-add-find.test.cjs \
             e2e/adviser-bank.test.cjs \
             e2e/bank-guess-tiers.test.cjs \

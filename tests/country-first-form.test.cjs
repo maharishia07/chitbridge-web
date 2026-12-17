@@ -50,7 +50,7 @@ run('REG = { step: "form", shop: "", name: "", email: "", busy: false, err: "" }
 (async () => {
   await run('regLoadChoices(REG)');
   ok(sb.calls.length === 1 && sb.calls[0][0] === 'constitutions', 'one GET /entities/constitutions');
-  ok(run('REG.spin.countries.length') === 3 && run('REG.country') === '' && run('REG.constitution') === 'base', 'the list is the server\'s, no country preselected, the default setup kept');
+  ok(run('REG.spin.countries.length') === 3 && run('REG.country') === 'AU' && run('REG.constitution') === 'base', 'the list is the server\'s, the installation\'s country (a real signal the list holds) is picked, the default setup kept');
   sb.reply = { constitutions: [], countries: [] };
   run('REG = { step: "form", shop: "", name: "", email: "", busy: false, err: "" }');
   await run('regLoadChoices(REG)');

@@ -54,7 +54,7 @@ const walk = async (w) => {
 
   await shop();
   await w.step('T1', 'CB Settings -> Your shop: the GSTIN and address the bill prints, and the business identity with its state and PIN', async () => {
-    const card = await page.$eval('[data-testid="shop-card"]', (n) => [...n.querySelectorAll('input,textarea')].map((i) => i.value).join(' | ')).catch(() => '');
+    const card = await page.$eval('[data-testid="shop-card"]', (n) => [...n.querySelectorAll('input,textarea')].map((i) => i.value).concat([...n.querySelectorAll('[data-testid="pf-tax-id"]')].map((i) => i.textContent)).join(' | ')) /* ABN-HOME 16 Dec: the tax number is shown read-only, typed at Country setup */.catch(() => '');
     const idv = await page.$eval('[data-testid="vault-only-identity"]', (n) => [...n.querySelectorAll('input,textarea,select')].map((i) => i.value).join(' | ')).catch(() => '');
     return { ok: /33AABCK1234F1Z6/.test(card) && /Bazaar/.test(card) && /Tamil Nadu/.test(idv) && /625001/.test(idv), saw: 'shop: ' + card.slice(0, 70) + ' · identity: ' + idv.slice(0, 70) };
   });
@@ -92,7 +92,7 @@ const walk = async (w) => {
     const words = async (cc) => {
       ME.country = cc; ME.country_code = cc;
       await page.goto(base + '/settings.html?cc=' + cc + '#/shop'); await page.waitForSelector('[data-testid="vault-only-identity"]', { timeout: 20000 }); await page.waitForTimeout(300);   /* a fresh load: a same-hash goto keeps the page */
-      return page.evaluate(() => ({ lic: ([...document.querySelectorAll('label.fl')].map((l) => l.textContent || '').find((t) => /^(ABN|TRN|GSTIN|PIN)/.test(t.trim())) || '').trim() /* 1128 A-F-01: the first label is now "Business name"; the tax id label is the one that follows */, why: '' /* WALK-REG 2026-10-16: shop-why removed by decision */,
+      return page.evaluate(() => ({ lic: ([...document.querySelectorAll('label.fl,div.fl')].map((l) => l.textContent || '').find((t) => /^(ABN|TRN|GSTIN|PIN)/.test(t.trim())) || '').trim() /* 1128 A-F-01: the first label is now "Business name"; the tax id label is the one that follows */, why: '' /* WALK-REG 2026-10-16: shop-why removed by decision */,
         sug: [...document.querySelectorAll('#vsug_identity option')].map((o) => o.value).join(',') }));
     };
     const au = await words('AU'), ae = await words('AE'), ind = await words('IN');

@@ -111,7 +111,7 @@ async function main() {
     if (who === 'out') {
       const ids = await p.$$eval('.ix-row', (n) => n.map((x) => x.parentNode.getAttribute('data-pillar')));
       ids.push(...await p.$$eval('.ix-fw', (n) => n.map((x) => x.getAttribute('data-pillar'))));
-      ok(ids.length === 9, tag + ': six tiles + Labs, Standards, Setup (' + ids.length + ')');
+      ok(ids.length === 6, tag + ': the pillars that have a ready entry (Labs, Standards, Setup hold only not-ready ones, hidden from owners 16 Dec) (' + ids.length + ')'); /* SET-REG-26: manifestFor leaves out not-ready entries */
       for (const id of ids) {
         await p.click('button.ix-fw[data-pillar="' + id + '"], .ix-item[data-pillar="' + id + '"] .ix-row');
         await p.waitForTimeout(150);

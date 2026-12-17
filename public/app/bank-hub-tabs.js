@@ -70,7 +70,7 @@ function bhtStatementsHtml(account) {
     const file = row.file, id = bkstE(file.id);
     return '<div class="bht-row" data-testid="bank-hub-file-' + id + '"><span class="grow"><b>' + bkstE(bkDate(file.period_from) + ' – ' + bkDate(file.period_to)) + '</b><br><small>' + bkstE(file.name + ' · ' + bkstFileBy(file)) + (file.overlaps ? ' · ' + bkstE(tx('crosses another statement')) : '') + '</small></span>' +
       '<button data-cbsid="BKS014-B42" type="button" class="bks-btn" data-testid="bank-hub-read-' + id + '" data-file="' + id + '" onclick="bankStmtRead(this)">' + bkstE(tx('Read')) + '</button>' +
-      '<button data-cbsid="BKS014-B43" type="button" class="bks-btn" data-testid="bank-hub-download-' + id + '" data-file="' + id + '" onclick="bankStmtDownload(this)">' + bkstE(tx('Download')) + '</button></div>';
+      '<button data-cbsid="BKS014-B43" type="button" class="bks-btn" data-testid="bank-hub-download-' + id + '" data-file="' + id + '" onclick="bankStmtDownload(this)">' + bkstE(tx('Download')) + '</button>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B33" type="button" class="bks-btn" data-testid="bank-hub-undo-' + id + '" onclick="bankHubUndo(\'' + id + '\')">' + bkstE(tx('Undo')) + '</button>' : '') + '</div>';
   }).join('');
   return rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet. Use "Add a statement" on the Bank page.')) + '</div>';
 }
@@ -87,7 +87,7 @@ function bhtMonthRow(account, row) {
   if (!words) return '';
   const cell = bkhCellOf(account, row.month), mine = BANK_HUB.month === row.month;
   const open = cell && !cell.missing ? '<button data-cbsid="BKS014-B96" type="button" class="bks-btn" data-testid="bank-hub-month-open-' + row.month + '" onclick="bankHomeOpen(bkhAccountByCode(\'' + bkstE(account.code) + '\'),\'' + row.month + '\')">' + bkstE(kind === 'signed' ? tx('Open') : tx('Open and sign off')) + '</button>' : '';
-  return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow"><b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
+  return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow"><b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + (typeof bswHtml === 'function' ? bswHtml(account.code, row.month, bkstE) : '') + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
 }
 /** the press that hands the signed months over as a file, drawn only when the account has a sign-off */
 const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || []).length ? '<button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-recon-download" onclick="bankHubDownloadRecon()">' + bkstE(tx('Download the reconciliation')) + '</button>' : '');
@@ -107,6 +107,6 @@ function bankHubPageHtml() {
   const account = bhtAccount();
   if (!account) return '';
   const body = BANK_HUB.tab === 'statements' ? bhtStatementsHtml(account) : BANK_HUB.tab === 'months' ? bhtMonthsHtml(account) : bhtLinesHtml(account);
-  return '<nav class="bkh-trail" data-testid="bank-hub-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-btn bkh-back" data-testid="bank-hub-back" onclick="bankHubBack()">← ' + bkstE(tx('Bank')) + '</button></nav><h3>' + bkstE(bkstAccountName(account)) + '</h3>' +
+  return '<nav class="bkh-trail" data-testid="bank-hub-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-btn bkh-back" data-testid="bank-hub-back" onclick="bankHubBack()">← ' + bkstE(tx('Bank')) + '</button>' + (typeof bhlLinksHtml === 'function' ? bhlLinksHtml() : '') + '</nav><h3>' + bkstE(bkstAccountName(account)) + '</h3>' +
     bhtTabsHtml(account) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div><div data-testid="bank-hub-tab-body">' + body + '</div>';
 }

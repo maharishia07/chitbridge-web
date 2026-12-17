@@ -71,6 +71,7 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
       const u = new URL(r.request().url()), p = u.pathname, m = r.request().method();
       let body = null; try { body = r.request().postDataJSON(); } catch (_) {}
       if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
+      if (/^\/api\/books\/entries\/[^/]+\/reverse$/.test(p) && m === 'POST') return J(r, 200, { ok: true, entry_id: 'rev-1', entry_no: 'MJ/26-27/0099', posting_date: '2026-09-01', moved: false, reverses: 'MJ/26-27/0001', reverses_entry_id: decodeURIComponent(p.split('/')[4]), items: 0, reopened: [], words: 'Reversed MJ/26-27/0001 by MJ/26-27/0099.' }); /* the line Undo reverses the entry (walk row 48) */
       if (p === '/api/books/health') return J(r, 200, books.health());
       if (p === '/api/books/todo') return J(r, 200, []);
       if (p === '/api/books/periods') return J(r, 200, books.periods([]));
@@ -155,7 +156,8 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
   await p.click('[data-testid="bank-row-s0"] [data-caret]');
   await p.waitForSelector('[data-testid="bank-next-s0"]');
   await p.click('[data-next="s0"] [data-testid="bank-undo"]');
-  await p.waitForTimeout(500);
+  await p.waitForSelector('[data-testid="en-reason"]', { timeout: 4000 }).catch(() => {}); await p.fill('[data-testid="en-reason"]', 'Wrong line').catch(() => {}); await p.click('dialog[open] [data-testid="confirm-ok"]').catch(() => {}); /* Undo asks first: the Day book's Reverse question with its reason (walk row 48) */
+  await p.waitForTimeout(1800);
   ok('F2', S.marks.length === 2 && S.marks[1].act === 'undo', 'an undo is a NEW mark (the log keeps both: ' + S.marks.map((x) => x.act).join(', ') + ')');
 
   /* ── F3 · a note ── */

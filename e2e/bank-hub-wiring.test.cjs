@@ -4,7 +4,7 @@
  * bank-hub-wiring.test.cjs - bank flow slice 1 (16 Dec 2026), items C, D and E: the hub card and the account tabs are drawn from the months the page already holds, and the three old files carry only their one-line calls.
  *
  * OWNS      the proof that (1) a card shows the account's name, the chart's OWN figure block (not a second balance), ONE next sentence with its button, and a strip chip for each month that has a state (4 months: 2 signed, 1 no statement, 1 kept = 4 chips),
- *           (2) the Statements tab lists the kept files newest first with Read and Download, and an amber row (with Add it) for the month with no statement, and offers no Undo (slice 2), (3) the Months tab says what each month owes and opens the reader to sign off only where a statement is kept,
+ *           (2) the Statements tab lists the kept files newest first with Read and Download, and an amber row (with Add it) for the month with no statement, and an Undo on each file (slice 3), (3) the Months tab says what each month owes and opens the reader to sign off only where a statement is kept,
  *           (4) cap-bank-statements.js draws the cards and the page through the new files, the Add box is the new one, a 409 ALREADY_IN_BOX says "Already in your books", and accounts.html loads the four new files.
  * HAND FIGURES  made-up account Everyday (code 1100): months Jul and Aug signed, Sep no statement, Oct kept; two kept files (Jul to Aug, Oct).
  * CALLED BY ci.yml (the unit checks): node e2e/bank-hub-wiring.test.cjs
@@ -54,9 +54,9 @@ assert.ok(stmts.indexOf('bank-hub-file-f-oct') > 0 && stmts.indexOf('bank-hub-fi
 assert.ok(stmts.indexOf('bank-hub-gap-2026-09') > stmts.indexOf('bank-hub-file-f-oct') && stmts.indexOf('bank-hub-gap-2026-09') < stmts.indexOf('bank-hub-file-f-jul'), 'the gap sits between the two files by its month');
 assert.ok(stmts.includes('class="bht-row gap"') && stmts.includes('No statement for Month 2026-09') && stmts.includes('>Add it<'));
 assert.strictEqual((stmts.match(/>Download</g) || []).length, 2);
-assert.ok(!/Undo/.test(stmts), 'Undo is slice 2 (no reverse route yet)');
+assert.strictEqual((stmts.match(/>Undo</g) || []).length, 2, 'an Undo button on each kept file (slice 3)');
 assert.ok(stmts.includes('data-testid="bank-hub-tab-months"') && stmts.includes('data-testid="bank-hub-tab-needs"') && stmts.includes('id="bks_out"'));
-ok('the Statements tab: two files newest first with Read and Download, an amber row for September, no Undo');
+ok('the Statements tab: two files newest first with Read and Download, an amber row for September, an Undo on each file');
 
 run("bankHubShow('1100', 'months', '2026-10')");
 const months = run('bankHubPageHtml()');
