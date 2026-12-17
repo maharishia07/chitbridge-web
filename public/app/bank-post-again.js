@@ -4,6 +4,7 @@
  * FLOW      POST /events answers duplicate + reversed (one entry per reference, ever: journal_entry_src_uq; lib/books-duplicate.js) ──▶ the same body under bank:<fp>-<place+1000> ──▶ a FRESH entry. The api reads the place modulo 1000 (lib/bank-source-ref.js RETRY_STEP), so it is still the one line.
  * RULE      a reversed entry never counts as "added": a reply that stays reversed is returned as it is and the caller says it was not added.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS029
  * OWNER     cb-finance
  * RISK      money (posts an entry again, only after the owner pressed Add on a line whose entry was undone)
  */

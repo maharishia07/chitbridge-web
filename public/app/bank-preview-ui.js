@@ -120,13 +120,16 @@
   }
   /** bank P1: a guess a taught rule only part-fits (blocker rule_check) is never a dead end: the engine's reason, then Use it anyway · Change · Back, in the flow's own step markup; '' for any other line */
   function ruleFitHtml(ctx, item, result) {
-    if (result || (item.blockers || []).indexOf('rule_check') < 0 || !item.event) return '';
-    var key = ctx.escapeHtml(item.key), changing = !!ctx.opened[item.key], kinds = ctx.chartOf().taxKinds, needKind = !item.event.tax_kind && kinds.length > 0;
-    var head = '<div class="bd-flow" data-testid="bd-rule-check" data-step="1"' + (changing ? ' data-own="1"' : '') + '><p class="bd-flow-q">' + ctx.escapeHtml(preview.NEEDS_WORDS.rule_check) + '</p><p class="bd-flow-sub">' + ctx.escapeHtml(item.why || '') + '</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '');
-    var back = '<button data-cbsid="BKS017-B58" type="button" class="bd-btn bd-link" data-testid="bd-rule-back" data-act="ruleback" data-key="' + key + '">Back</button>';
+    if (result || !item.event || (item.blockers || []).indexOf('rule_check') < 0) return '';
+    var key = ctx.escapeHtml(item.key), back = '<button data-cbsid="BKS017-B58" type="button" class="bd-btn bd-link" data-testid="bd-rule-back" data-act="ruleback" data-key="' + key + '">Back</button>';
+    var changing = !!ctx.opened[item.key], head = '<div class="bd-flow" data-testid="bd-rule-check" data-step="1"' + (changing ? ' data-own="1"' : '') + '><p class="bd-flow-q">' + ctx.escapeHtml(preview.NEEDS_WORDS.rule_check) + '</p><p class="bd-flow-sub">' + ctx.escapeHtml(item.why || '') + '</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '');
     if (changing) return head + ctx.accountBox(item, true) + '<div class="bd-flow-else">' + back + '</div></div>';
-    return head + (needKind ? '<p class="bd-flow-sub">' + ctx.taxKindBox(item) + '</p>' : '<button data-cbsid="BKS017-B59" type="button" class="bd-btn bd-go" data-testid="bd-rule-use" data-act="ruleuse" data-key="' + key + '">Use it anyway</button> ') +
-      '<button data-cbsid="BKS017-B60" type="button" class="bd-btn" data-testid="bd-rule-change" data-act="rulechange" data-key="' + key + '">Change</button> ' + back + '</div>';
+    return head + ruleUseHtml(ctx, item, key) + '<button data-cbsid="BKS017-B60" type="button" class="bd-btn" data-testid="bd-rule-change" data-act="rulechange" data-key="' + key + '">Change</button> ' + back + '</div>';
+  }
+  /** "Use it anyway", or the tax kind box beside it when the rule carries no kind (a pack that lists kinds asks it, never a dead button) */
+  function ruleUseHtml(ctx, item, key) {
+    if (!item.event.tax_kind && ctx.chartOf().taxKinds.length) return '<p class="bd-flow-sub">' + ctx.taxKindBox(item) + '</p>';
+    return '<button data-cbsid="BKS017-B59" type="button" class="bd-btn bd-go" data-testid="bd-rule-use" data-act="ruleuse" data-key="' + key + '">Use it anyway</button> ';
   }
   /** the answer boxes under an open row's sentence: the kind box, then the party and account boxes (W-08: always, in the same view; an expense paid from the bank is answered by its account without a detour), and why the line could not be resolved */
   function panelBoxesHtml(ctx, item, result) {
@@ -171,9 +174,8 @@
   function useRule(cfg, chosenFor, key) {
     var item = cfg.controller().view().items.filter(function (one) { return one.key === key; })[0], event = (item && item.event) || {};
     if (!event.class) return { ok: false, line: true, why: 'This line has no account to use. Press Change and pick one.' };
-    var answers = { account: event.class };
-    if (event.tax_kind || chosenFor('taxkind1', key)) answers.tax_kind = event.tax_kind || chosenFor('taxkind1', key);
-    return onLine(cfg.controller().resolveLine(key, answers));
+    var kind = event.tax_kind || chosenFor('taxkind1', key);
+    return onLine(cfg.controller().resolveLine(key, kind ? { account: event.class, tax_kind: kind } : { account: event.class }));
   }
   /** what the buttons that answer the controller do, by data-act (they give the controller's answer, or { ok, why } when it refuses) */
   function answerActions(cfg, chosenFor, taxWordOf, offers, picks) {

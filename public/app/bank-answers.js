@@ -44,19 +44,17 @@ function bkaRateOf(leader) {
   const rates = leader.rates || {}, best = Object.keys(rates).filter((key) => key !== 'none').sort((a, b) => rates[b] - rates[a])[0]; /* sum-ok: counts of entries, not money */
   return best && rates[best] / leader.n >= BKA_MIN_SHARE && Number(best) > 0 ? Number(best) : null; /* sum-ok: a share of entry counts, not money */
 }
+/** the rule one books answer makes: the ledger, the tax kind of the SAME entries (when one kind fits) and, with a claimed credit, the held tax invoice */
+function bkaRuleOf(group, leader, kindOf) {
+  const rate = bkaRateOf(leader), kind = rate && kindOf ? String(kindOf(rate) || '') : '';
+  const rule = { id: group.side + ':books:' + group.phrase.replace(/\s+/g, '_'), has: group.phrase, phrase: group.phrase, side: group.side, party: null, party_name: null, label: leader.name, event: bkaEventOf(group.side, leader.code, kind),
+      source: { date: leader.last || null, narration: 'your books: ' + leader.n + ' of ' + group.total + ' entries with these words are in ' + leader.name + (leader.hist ? ' (' + leader.hist + ' from your moved-in history)' : '') + (kind ? ', with the same tax kind' : ''), at: null, by: null }, from_books: true };
+  if (kind && group.side === 'out') rule.tax_invoice = 'held'; /* the tax was claimed on those entries, so the invoice was held */
+  return rule;
+}
 /** the answer rows -> suggestion rules (the shape bank-recon learn() makes): only words seen 2+ times with one clear ledger; a words seen once is left out (a hint, never a pre-selection) */
 function bkaRulesOf(rows, phraseOf, kindOf) {
-  const rules = [];
-  bkaGroupsOf(rows, phraseOf).forEach((group) => {
-    const leader = group.total >= BKA_MIN_N ? bkaLeaderOf(group) : null;
-    if (!leader) return;
-    const rate = bkaRateOf(leader), kind = rate && kindOf ? String(kindOf(rate) || '') : '';
-    const rule = { id: group.side + ':books:' + group.phrase.replace(/\s+/g, '_'), has: group.phrase, phrase: group.phrase, side: group.side, party: null, party_name: null, label: leader.name, event: bkaEventOf(group.side, leader.code, kind),
-      source: { date: leader.last || null, narration: 'your books: ' + leader.n + ' of ' + group.total + ' entries with these words are in ' + leader.name + (leader.hist ? ' (' + leader.hist + ' from your moved-in history)' : '') + (kind ? ', with the same tax kind' : ''), at: null, by: null }, from_books: true };
-    if (kind && group.side === 'out') rule.tax_invoice = 'held'; /* the tax was claimed on those entries, so the invoice was held */
-    rules.push(rule);
-  });
-  return rules;
+  return bkaGroupsOf(rows, phraseOf).map((group) => ({ group, leader: group.total >= BKA_MIN_N ? bkaLeaderOf(group) : null })).filter((one) => one.leader).map((one) => bkaRuleOf(one.group, one.leader, kindOf));
 }
 const BANK_ANSWERS = { rows: {}, said: '' };
 /** the books' answers of the open statement's account, read once per account on this page; a failed read leaves none (the page works as before) */
