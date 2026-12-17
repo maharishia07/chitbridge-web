@@ -44,7 +44,7 @@
   function sitAs(id, name, preset, at) {
     page.held[id] = page.seats[id][preset];
     page.seatToKeep = { id: id, preset: preset };
-    page.opened = { id: id, name: name, role: root.CBBooksActing.roleOf(page.held, id), posting: page.held[id].posting };
+    page.opened = { id: id, name: name, role: root.CBBooksActing.roleOf(page.held, id), posting: page.held[id].posting, taxTail: page.held[id].grantor_tax_tail || '', country: page.held[id].grantor_country || '' };
     if (at) { page.view = at.view || ''; page.period = at.period || null; } else { page.view = ''; page.period = null; }
     record(!!at);
     paint();

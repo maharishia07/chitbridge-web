@@ -229,7 +229,7 @@
     '.cbsh-mark{width:28px;height:28px;border-radius:8px;background:var(--sh-green);color:var(--sh-on);display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 auto}',
     '.cbsh-who{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px 9px;border-radius:8px;min-width:0}',
     '.cbsh-who:hover,.cbsh-hdr.open .cbsh-who{background:var(--sh-panel)}',
-    '.cbsh-working{display:inline-flex;align-items:center;flex:0 1 auto;min-width:96px;max-width:44%;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:13px;text-decoration:none;white-space:nowrap}.cbsh-working b{overflow:hidden;text-overflow:ellipsis;font-weight:700}@media(max-width:700px){.cbsh-working{min-width:92px;max-width:none;flex:1 1 92px}.cbsh-working b{min-width:0}.cbsh-bar:has(.cbsh-working) .cbsh-sw{display:none}}' /* l16 R5-1: at phone width the chip replaces the area switcher and its name is cut with an ellipsis (title carries the full name): the bar held 384 px in a 326 px pane */ + '',
+    '.cbsh-working{display:inline-flex;align-items:center;flex:0 1 auto;min-width:96px;max-width:44%;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:13px;text-decoration:none;white-space:nowrap}.cbsh-working b{overflow:hidden;text-overflow:ellipsis;font-weight:700}.cbsh-wbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-inline-end:8px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;font-size:13px}.cbsh-wtax{flex:none;margin-inline-start:8px;font-size:12px;opacity:.9;white-space:nowrap}@media(max-width:700px){.cbsh-working{min-width:92px;max-width:none;flex:1 1 92px}.cbsh-working b{min-width:0}.cbsh-bar:has(.cbsh-working) .cbsh-sw{display:none}}' /* l16 R5-1: at phone width the chip replaces the area switcher and its name is cut with an ellipsis (title carries the full name): the bar held 384 px in a 326 px pane */ + '',
     '.cbsh-who b{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;font-weight:800;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.cbsh-who .chev{color:var(--sh-muted);font-size:10px;transition:transform .14s}',
     '.cbsh-hdr.open .cbsh-who .chev{transform:rotate(180deg)}',
@@ -1689,7 +1689,16 @@
   }
 
   /* l16 R4-2b: the client being worked on is in the header, marked, with one press back to Clients (the practice list on Home). The books-acting unit names it (enter / leave); the bar is the shell's own, so no second header is built. */
-  var working = null;
+  var working = null,
+    workingPart = null;
+  /** the client's badge (initial on its own colour) and masked tax number: both built by books-acting (one place) and only painted here; the colour is a value from it, never typed in a page */
+  function workingBadge() {
+    var b = workingPart && workingPart.badge;
+    return b ? '<i class="cbsh-wbadge" data-testid="shell-working-badge" data-client="' + esc(b.id) + '" aria-hidden="true" style="background:' + esc(b.color) + '">' + esc(b.initial) + '</i>' : '';
+  }
+  function workingTax() {
+    return workingPart && workingPart.tax ? '<small class="cbsh-wtax" data-testid="shell-working-tax">' + esc(workingPart.tax) + '</small>' : '';
+  }
   function paintWorking() {
     var bar = doc.querySelector('.cbsh-bar'),
       old = doc.querySelector('[data-testid="shell-working"]');
@@ -1701,15 +1710,17 @@
     link.href = '/';
     link.setAttribute('data-cbsid', 'CMP033-B01');
     link.setAttribute('data-testid', 'shell-working');
-    link.setAttribute('aria-label', working + '. ' + W.backToClients);
-    link.title = working + '. ' + W.backToClients;
-    link.innerHTML = '<b>' + esc(working) + '</b><span aria-hidden="true">&nbsp;✕</span>';
+    var spoken = working + (workingPart && workingPart.tax ? ', ' + workingPart.tax : '');
+    link.setAttribute('aria-label', spoken + '. ' + W.backToClients);
+    link.title = spoken + '. ' + W.backToClients;
+    link.innerHTML = workingBadge() + '<b>' + esc(working) + '</b>' + workingTax() + '<span aria-hidden="true">&nbsp;✕</span>';
     var grow = bar.querySelector('.cbsh-grow');
     bar.insertBefore(link, grow || null);
     if (typeof stampMounts === 'function') stampMounts(link.parentNode);
   }
-  function setWorking(name) {
+  function setWorking(name, part) {
     working = name || null;
+    workingPart = name && part ? part : null;
     paintWorking();
   }
   /* ⭐ THE ONE FAILED-READ FRAME (firm frame P0, T2): every page that cannot read something draws THIS, never its own wording and never the server's raw word.

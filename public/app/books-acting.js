@@ -32,13 +32,27 @@
   }
   /** work in this store's books as this role ('adviser' · 'auditor' · 'owner'); another store than the one in hand clears everything of the first, first */
   /** the header names the client being worked on (shell.js setWorking); nothing for the owner's own books */
+  /** the client's badge: an initial on a colour made from the client id (stable on every device and every visit, white text on a dark fill: contrast above 7:1 whatever the hue) */
+  function badgeOf(store) {
+    var id = String(store.id), hash = 0, at;
+    for (at = 0; at < id.length; at++) hash = (hash * 31 + id.charCodeAt(at)) % 360;
+    return { id: id, initial: (String(store.name || '?').trim().charAt(0) || '?').toUpperCase(), color: 'hsl(' + hash + ',60%,28%)' };
+  }
+  var TAX_WORD = { AU: 'ABN', IN: 'GSTIN', AE: 'TRN', NZ: 'NZBN' };
+  /** the tax number masked to its last three characters (the server sends only those); '' when the client has none on file */
+  function maskedTax(store) {
+    return store.taxTail ? (TAX_WORD[String(store.country || '').toUpperCase()] || 'Tax no.') + ' ••• ' + store.taxTail : '';
+  }
+  /** what the shell paints beside the client's name: the badge and the masked number, one place for every screen */
+  function workingPart(store) { return { badge: badgeOf(store), tax: maskedTax(store) }; }
   function showWorking() {
-    if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(context && context.role !== 'owner' && context.store.name ? context.store.name : null);
+    var open = context && context.role !== 'owner' && context.store.name ? context.store : null;
+    if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(open ? open.name : null, open ? workingPart(open) : null);
   }
   function enter(store, role, posting) {
     if (context && String(context.store.id) !== String(store.id)) clearAll();
     try { root.sessionStorage.setItem('cb_last_client', String(store.id)); } catch (failure) { if (root.cbQuiet) root.cbQuiet('acting:last', failure); }
-    context = { store: { id: String(store.id), name: store.name }, role: role, posting: posting || '', currency: context && context.store.id === String(store.id) ? context.currency : '' };
+    context = { store: { id: String(store.id), name: store.name, taxTail: store.taxTail || '', country: store.country || '' }, role: role, posting: posting || '', currency: context && context.store.id === String(store.id) ? context.currency : '' };
     showWorking();
     return context;
   }
@@ -54,6 +68,7 @@
     var out = {};
     if (!context || context.role === 'owner') return out;
     out[root.CBBooksGrantApi.HEADER] = context.store.id;
+    out['X-Books-Store'] = context.store.id; /* the store this page says it is open on: the server refuses a write whose id is not the client X-Books-For names (lib/right-store) */
     if (context.role === 'adviser') out[root.CBBooksGrantApi.ROLE_HEADER] = 'adviser';
     return out;
   }
@@ -149,6 +164,8 @@
     }
     context.role = role;
     context.store.name = grant.grantor_name || root.CBBooksGrantApi.withHeld([], heldBy, words)[0].name;
+    context.store.taxTail = grant.grantor_tax_tail || ''; /* the client header's masked number: only the last three come from the server */
+    context.store.country = grant.grantor_country || '';
     context.posting = grant.posting || '';
     showWorking();
     return true;
@@ -384,7 +401,7 @@
   function clientStores(stores, held, openId) {
     return stores.filter(function (s) { var g = held[String(s.entity_id)]; return g && (g.grantor_is_test !== 'true' || String(s.entity_id) === String(openId)); }).map(function (s) {
       var g = held[String(s.entity_id)];
-      return { id: s.entity_id, name: g.grantor_name || s.name, country: g.grantor_country || '', role: roleOf(held, s.entity_id) };
+      return { id: s.entity_id, name: g.grantor_name || s.name, country: g.grantor_country || '', taxTail: g.grantor_tax_tail || '', role: roleOf(held, s.entity_id) };
     }).sort(function (x, y) { return String(x.name).localeCompare(String(y.name)); });
   }
   /** the preview's "Only the owner may record this." does not stop an acting ADVISER: Save prepares (or posts under adviser_posts) through the actions door, not through POST /events */
