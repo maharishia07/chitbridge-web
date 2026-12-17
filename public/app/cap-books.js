@@ -298,19 +298,19 @@ bkCss();
 
 /* ── money and dates: through the engines, never by hand ── */
 /* the ledger's currency and its decimals: the money field's own (app/ui-money.js, CMP055-I05) — N1: none known -> undefined, never INR */
-function bkCur(c) {
-  return CBUiMoney.currency(c);
+function bkCur(currency) {
+  return CBUiMoney.currency(currency);
 }
-function bkDec(c) {
-  return CBUiMoney.decimals(c);
+function bkDec(currency) {
+  return CBUiMoney.decimals(currency);
 }
 /** a minor-unit amount as the shop's money (A$1,234.50): the ONE formatter, fmtMoney with the currency's own decimals */
-function bkMoney(minor, c) {
-  var n = Number(minor || 0) / Math.pow(10, bkDec(c));
+function bkMoney(minor, currency) {
+  var major = Number(minor || 0) / Math.pow(10, bkDec(currency));
   try {
-    return fmtMoney(n, bkCur(c));
+    return fmtMoney(major, bkCur(currency));
   } catch (_) {
-    return n.toFixed(bkDec(c));
+    return major.toFixed(bkDec(currency));
   }
 }
 /** BF-F-01: ONE wording of what the api's dues balance says, for Unpaid bills and Payables alike. The api's sign: + they owe you, - you owe them. Read, never recomputed:
@@ -356,6 +356,10 @@ function bkToMinor(v, c) {
  */
 function bkMinorText(minor, c) {
   return CBUiMoney.minorText(minor, c);
+}
+/** MSC: an amount as PLAIN decimal text ("." mark, no symbol, no grouping) for a CSV cell or a search string: string arithmetic in CBUiMoney, never a divide and toFixed */
+function bkPlainMinor(minor, currency) {
+  return CBUiMoney.minorText(minor, currency, { mark: "." });
 }
 function bkMoneyClamp(el) {
   return CBUiMoney.clamp(el);
@@ -1029,6 +1033,7 @@ function payNameOf(rowName, prefill) {
 function payFresh(kind, partyId, name, offer, opened) {
   return { kind: kind, partyId: partyId, name: name, ref: bkRef(), seq: 0, ack: [], advice: false, preview: null, offer: offer, after: opened.after || null };
 }
+/** open the payment sheet for a party: its kind, who it is, and the amount the page pre-fills */
 function payOpen(kind, partyId, pre) {
   var r = partyRowOf(kind, partyId) || {};
   /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
@@ -1106,22 +1111,22 @@ function payOpenTotal(kind, due) {
  * own ledger), their reference and the bills the chit settles are placed — the person still presses Record, and the ONE books writer
  * (POST /payments) decides. pre = { amount_minor, mode, reference, name, bills: [{ ref_chit_id, applied_minor }] }
  */
-function payPrefill(pre) {
-  PAY.pre = pre;
-  if (!PAY.name && pre.name) {
-    PAY.name = pre.name;
+function payPrefill(offer) {
+  PAY.pre = offer;
+  if (!PAY.name && offer.name) {
+    PAY.name = offer.name;
     var node = document.getElementById('pay_title');
     if (node) node.textContent = (PAY.kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name;
   }
-  var a = document.getElementById('pay_amt');
-  if (a && pre.amount_minor > 0) a.value = bkMinorText(pre.amount_minor);
-  var m = document.getElementById('pay_mode');
-  if (m && pre.mode) {
-    m.value = pre.mode;
+  var amountBox = document.getElementById('pay_amt');
+  if (amountBox && offer.amount_minor > 0) amountBox.value = bkMinorText(offer.amount_minor);
+  var modeBox = document.getElementById('pay_mode');
+  if (modeBox && offer.mode) {
+    modeBox.value = offer.mode;
     payModePaint();
   }
-  var f = document.getElementById('pay_ref');
-  if (f && pre.reference) f.value = pre.reference;
+  var refBox = document.getElementById('pay_ref');
+  if (refBox && offer.reference) refBox.value = offer.reference;
   payPreviewSoon(0);
 }
 /** the bills the advice names take the amounts it names; the others 0 — only when the advice's bills are among the open ones (else the server's proposal stands) */
@@ -2048,8 +2053,8 @@ function bkDvGroupOf(date, mode) {
   return { key: dayKey, label: bkDvFmt(dayKey, { weekday: 'short', day: '2-digit', month: 'short' }) };
 }
 /** one CSV cell: a cell that starts like a formula is quoted as text (a plain number, negative too, stays a number), a cell with a comma, quote or line break is wrapped (the one reader: Day book and the bank's BRS) */
-function bkCsvCell(v) {
-  var text = String(v == null ? '' : v);
+function bkCsvCell(value) {
+  var text = String(value == null ? '' : value);
   if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = "'" + text;
   return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
 }
@@ -2092,9 +2097,8 @@ function bkDvCsvRow(entry, currency, decimalText) {
 }
 /** the shown rows as a CSV — client-side, one line per row; a cell that starts like a formula is quoted as text */
 function bkDvCsv(list, currency) {
-  var scale = Math.pow(10, bkDec(currency)),
-    amountText = function (m) {
-      return (Number(m || 0) / scale).toFixed(bkDec(currency));
+  var amountText = function (minor) {
+      return bkPlainMinor(minor, currency);
     };
   var cell = bkCsvCell;
   var rows = [['date', 'no', 'kind', 'party', 'ref', 'how', 'counter', 'by', 'made_by', 'currency', 'dr', 'cr', 'gist']]; /* H-h2-008/009: who made the entry and the money's currency ride every line */
@@ -2124,16 +2128,15 @@ function bkDvDownload(rows) {
 }
 /** what the search looks in: the entry, its bill, its party (by name AND by number — "P0007"), its lines, and its amounts the way they are read */
 function bkDvText(entry, currency) {
-  var total = dayBookTotal(entry) || 0,
-    scale = Math.pow(10, bkDec(currency));
+  var total = dayBookTotal(entry) || 0;
   return [entry.entry_no, entry.source && entry.source.ref, entry.narration, bkDvParty(entry), dayBookKind(entry)]
     .concat(
       (entry.lines || []).map(function (item) {
         return [item.name, item.party_name, bkPartyLabel(item.party_id, item.party_name)].join(' ');
       }),
-      [(total / scale).toFixed(bkDec(currency)), String(Math.floor(total / scale)), bkMoney(total, currency)], /* sum-ok: the entry's ONE stored total written as search text (major units), not a figure shown or added */
+      [bkPlainMinor(total, currency), bkPlainMinor(total, currency).split(".")[0], bkMoney(total, currency)], /* sum-ok: the entry's ONE stored total written as search text (major units), not a figure shown or added */
       bkDvGist(entry).map(function (part) {
-        return (part.amt / scale).toFixed(bkDec(currency));
+        return bkPlainMinor(part.amt, currency);
       })
     )
     .join(' ');
@@ -2352,13 +2355,37 @@ function bkDvJournalTotal(entry, currency) {
   return '<div data-testid="db-jtotal-' + esc(entry.entry_no) + '" style="font-weight:600;border-top:1px dashed var(--line,#ddd)">' + CBList.nextRow(cells, [110, 110]) + '</div>';
 }
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
+/** the financial years that hold entries, newest first, from the month rows GET /periods answers: [{ fy, from, to }]; a row with no `entries` count (an older api) adds nothing */
+function bkEntryYearsOf(rows) {
+  var byYear = {};
+  (rows || []).forEach(function (row) {
+    if (!(Number(row.entries) > 0) || !(Number(row.period) >= 1)) return;
+    var held = byYear[row.fiscal_year] || (byYear[row.fiscal_year] = { fy: row.fiscal_year, from: '9999', to: '' }), start = String(row.start_date || '').slice(0, 10), end = String(row.end_date || '').slice(0, 10);
+    if (start && start < held.from) held.from = start;
+    if (end && end > held.to) held.to = end;
+  });
+  return Object.keys(byYear).map(function (key) { return byYear[key]; }).filter(function (year) { return year.to && year.from < '9999'; }).sort(function (a, b) { return a.to < b.to ? 1 : -1; });
+}
+/**
+ * THE ONE "last year with entries" (walk 16 Dec, row 23): after a move-in the books hold a PAST year and nothing in this one, so a report that opens on "this year" read A$0.00 and -100 %.
+ * The year a default window opens on when the running financial year holds no entry yet: the newest year that does ({ fy, from, to }), else null (this year has entries, or none has: the running year stays).
+ * Every default period asks here through bkDbPeriod('fy') (Day book · Ledgers · Profit and loss), never a second reader of the periods.
+ */
+function bkLastYearWithEntries() {
+  var held = (BK.lk && BK.lk.entryYears) || [];
+  if (!held.length) return null;
+  var now = String(bkFyNow());
+  return held.some(function (year) { return String(year.fy) === now; }) ? null : held[0];
+}
 function bkDbPeriod(preset, custom) {
   var today = bkToday(), year = bkFyFrom(),
-    fy = [year, bkBooksStart() || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
+    opensOn = [year, bkBooksStart() || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
   if (preset === 'today') return { preset: 'today', from: today, to: today };
   if (preset === 'month') return { preset: 'month', from: today.slice(0, 7) + '-01', to: today };
   if (preset === 'custom' && custom && custom.from && custom.to) return { preset: 'custom', from: custom.from, to: custom.to };
-  return { preset: 'fy', from: fy, to: today, year: year };
+  var past = bkLastYearWithEntries();
+  if (past) return { preset: 'fy', from: past.from, to: past.to, year: past.from, past: true }; /* this year holds nothing yet: open on the last year that does */
+  return { preset: 'fy', from: opensOn, to: today, year: year };
 }
 /** the period one step back (dir -1) or forward (+1) from the Day book's: a day, a month, a financial year, or the same span of a custom range; never past today. null when there is nowhere to go. */
 function bkDbStep(period, dir) {
@@ -2390,10 +2417,10 @@ function bkDbStep(period, dir) {
   if (isoOf(first) > today) return null;
   return { preset: period.preset, from: isoOf(first), to: isoOf(last) > today ? today : isoOf(last) };
 }
-function bkDbPeriodLabel(q, preset) {
-  var o = { day: 'numeric', month: 'short' },
-    oy = { day: 'numeric', month: 'short', year: 'numeric' };
-  return preset === 'today' ? bkDvFmt(q.to, oy) : bkDvFmt(q.from, o) + ' – ' + bkDvFmt(q.to, oy);
+function bkDbPeriodLabel(range, preset) {
+  var dayMonth = { day: 'numeric', month: 'short' },
+    dayMonthYear = { day: 'numeric', month: 'short', year: 'numeric' };
+  return preset === 'today' ? bkDvFmt(range.to, dayMonthYear) : bkDvFmt(range.from, dayMonth) + ' – ' + bkDvFmt(range.to, dayMonthYear);
 }
 /**
  * SEAT RULE (P2-6): which of the owner's chores this seat is shown. Closing the day is the owner's, on the owner's counter: a seat inside a client's books gets no such notice (its link would leave the client for the firm's own till).
@@ -2496,7 +2523,7 @@ function bkDvHead() {
       presets: [
         ['today', tx('Today')],
         ['month', tx('This month')],
-        ['fy', bkFyWord('This FY')],
+        ['fy', period.past ? tx('Last year with entries') : bkFyWord('This FY')],
         ['custom', tx('Custom')]
       ],
       onPick: function (v, range) {
@@ -3453,7 +3480,7 @@ function bkLgPeriodHead() {
     presets: [
       ['today', tx('Today')],
       ['month', tx('This month')],
-      ['fy', bkFyWord('This FY')],
+      ['fy', period.past ? tx('Last year with entries') : bkFyWord('This FY')],
       ['custom', tx('Custom')]
     ],
     onPick: function (v, range) {
@@ -3486,7 +3513,7 @@ function bkLgSearchText(line, currency) {
     source.how,
     source.counter,
     source.by,
-    (Number(line.dr_minor || line.cr_minor || 0) / Math.pow(10, bkDec(currency))).toFixed(bkDec(currency))
+    bkPlainMinor(line.dr_minor || line.cr_minor || 0, currency)
   ].join(' ');
 }
 /** the ledger's sorts, OLDEST first by default: a ledger reads down with its running balance, and the Date header's ▲ (aria-sort ascending) is then true; ▼ reverses it (W15-87) */
@@ -3623,9 +3650,8 @@ function bkLgHead() {
 }
 /* the open ledger's lines as CSV text, amounts in whole currency units */
 function bkLgCsv(rows, currency) {
-  var unitSize = Math.pow(10, bkDec(currency)),
-    wholeUnits = function (minor) {
-      return (Number(minor || 0) / unitSize).toFixed(bkDec(currency));
+  var wholeUnits = function (minor) {
+      return bkPlainMinor(minor, currency);
     };
   var cell = bkCsvCell; /* the one CSV cell writer (formula guard, quoting) */
   var out = [['date', 'details', 'party', 'entry_no', 'dr', 'cr', 'balance', 'balance_side']];
@@ -4217,7 +4243,7 @@ function bkPeriodBar(options) {
     );
   };
   var btn = function (tid, glyph, label, step, off) {
-    return '<button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="' + tid + '" aria-label="' + esc(tx(label)) + '"' + (off ? ' disabled' + (options.offWhy ? ' title="' + esc(tx(options.offWhy)) + '"' : '') : '') + ' onclick="' + options.step + '(' + step + ')">' + glyph + '</button>';
+    return '<button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="' + tid + '" aria-label="' + esc(tx(label)) + '" title="' + esc(tx(off && options.offWhy ? options.offWhy : label)) + '"' + (off ? ' disabled' : '') + ' onclick="' + options.step + '(' + step + ')">' + glyph + '</button>';
   };
   return (
     '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px;flex-wrap:wrap" data-testid="' + options.tid + '-bar">' +
@@ -4314,10 +4340,15 @@ function bkPlWindow(from, to) {
 }
 /** HELD (batch auditor-1129b): the P&L foot (Profit row), the one-date-line change and the no-comparison note of web #843 move the accountant's P&L first row past its W19 ceiling (198px = 25.8% against 25% at 1366; 304px = 36% against 30% at 390; walk-books-adviser W19). Switch on when the first data row fits the budget again. The "Profit and loss" word is not held. */
 var BK_PL_FOOT_ON = false;
+/** row 31 (walk 16 Dec): the range line names the period that was PICKED ("Last year · 1 Jul 2025 – 30 Jun 2026"), the server's own preset label; never the running year's words once another is chosen. '' for custom dates (the picker shows them) */
+function bkPlPickedWords(reply, custom) {
+  var picked = custom ? null : (reply.presets || []).filter(function (item) { return item.id === BK_PL.preset; })[0];
+  return picked && picked.label ? tx(picked.label) + ' · ' : '';
+}
 /** the P&L's range line: a range running past today is read to the day the server says (period.through, F-67), with "year to date", never the year to come */
 function bkPlRangeHTML(reply, period, comparison, custom) {
   var days = custom && BK_PL_FOOT_ON ? '' : bkSpan(reply.from, period.through || reply.to); /* P2-13: with the custom dates showing in the picker the days are said ONCE, there; the line keeps only what the picker cannot say */
-  return days + (period.through ? (days ? ' · ' : '') + tx('year to date') : '') + (comparison ? ' · ' + tx('against') + ' ' + bkSpan(comparison.from, comparison.to) : '');
+  return bkPlPickedWords(reply, custom) + days + (period.through ? (days ? ' · ' : '') + tx('year to date') : '') + (comparison ? ' · ' + tx('against') + ' ' + bkSpan(comparison.from, comparison.to) : '');
 }
 /** what the P&L asks the server: the compare mode and either the custom dates or the preset and its step back */
 function bkPlQuery() {
@@ -5331,12 +5362,12 @@ function bkDuesGroup(currency) {
   };
 }
 /** the text a Dues row is found by: party no · name · the label · the balance as the shop writes it */
-function bkDuesSearchText(p, c) {
+function bkDuesSearchText(party, currency) {
     return [
-      p.party_no,
-      p.name,
-      bkPartyLabel(p.party_id, p.name),
-      p.balance_minor ? (Math.abs(p.balance_minor) / Math.pow(10, bkDec(c))).toFixed(bkDec(c)) : ''
+      party.party_no,
+      party.name,
+      bkPartyLabel(party.party_id, party.name),
+      party.balance_minor ? bkPlainMinor(Math.abs(party.balance_minor), currency) : ''
     ].join(' ');
 }
 /** the Dues list's sorts: party no · name · total due · oldest due · needs */
@@ -5527,6 +5558,25 @@ function bkIsBookkeeper() {
   return bkSessionRole() === 'actor' && !bkReadOnlySeat() && BK_SEAT.write;
 }
 var BK_PERIOD_SYM = { open: '○', soft_locked: '🔒', hard_locked: '⛔' };
+/** the month rows of GET /periods keyed 'fiscal_year|month' → { rows: status, info: the row, years: the fiscal years held }; a row with no month 1-12 (the opening period) is left out */
+function bkPeriodRowsIndex(periods) {
+  var index = { rows: {}, info: {}, years: {} };
+  (periods || []).forEach(function (periodRow) {
+    var month = Number(periodRow.period);
+    if (month < 1 || month > 12) return;
+    index.rows[periodRow.fiscal_year + '|' + month] = periodRow.status;
+    index.info[periodRow.fiscal_year + '|' + month] = periodRow;
+    index.years[periodRow.fiscal_year] = 1;
+  });
+  return index;
+}
+/** the two single facts of the periods answer: the books' start day (W-16: until the api's one books' start #1629 is read from /bank/statement-files, the first month holding an entry) and the server's one count of months to lock (W4-13) */
+function bkPeriodsFacts(reply) {
+  return {
+    booksStart: (reply && reply.books_start && reply.books_start.start_date) || null,
+    toLock: reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null
+  };
+}
 /**
  * ⭐ ONE READ of the twelve months: GET /api/books/periods (no fy) answers every month of every year the data holds, with its
  * status. BK.lk = { rows: { 'fy|p': status }, years: [newest first], fy: the year on screen }. A month with no row is open (the
@@ -5534,25 +5584,18 @@ var BK_PERIOD_SYM = { open: '○', soft_locked: '🔒', hard_locked: '⛔' };
  */
 async function bkPeriodsLoad() {
   var reply = await api('booksPeriods'),
-    rows = {},
-    info = {},
-    years = {};
-  ((reply && reply.periods) || []).forEach(function (periodRow) {
-    var month = Number(periodRow.period);
-    if (month >= 1 && month <= 12) {
-      rows[periodRow.fiscal_year + '|' + month] = periodRow.status;
-      info[periodRow.fiscal_year + '|' + month] = periodRow;
-      years[periodRow.fiscal_year] = 1;
-    }
-  });
-  years[bkFyNow()] = 1;
-  var lockState = (BK.lk = BK.lk || {});
-  lockState.rows = rows;
-  lockState.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
-  lockState.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
-  lockState.info = info;
-  lockState.years = Object.keys(years).sort().reverse();
-  if (!lockState.fy || !years[lockState.fy]) lockState.fy = bkFyNow();
+    periods = (reply && reply.periods) || [],
+    index = bkPeriodRowsIndex(periods),
+    facts = bkPeriodsFacts(reply),
+    lockState = (BK.lk = BK.lk || {});
+  index.years[bkFyNow()] = 1;
+  lockState.rows = index.rows;
+  lockState.booksStart = facts.booksStart;
+  lockState.toLock = facts.toLock;
+  lockState.info = index.info;
+  lockState.entryYears = bkEntryYearsOf(periods);
+  lockState.years = Object.keys(index.years).sort().reverse();
+  if (!lockState.fy || !index.years[lockState.fy]) lockState.fy = bkFyNow();
   return lockState;
 }
 /** the newest hard-locked month in the periods list the screen already holds, as 'fy|month' ('' when none): only it may be reopened (the server refuses the rest in words) */

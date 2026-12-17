@@ -64,7 +64,7 @@ function bkTbSelect(code, id, label, options, chosen, which, disabledWhy) {
 /** the ONE line over the trial balance (ACC-471, W6-24): ‹ [As at today / end of each month ▾] › · Compare ▾ · Show ▾; it takes no row of its own (the first data row stays within 20% / 30%) */
 function bkTbPicksHTML(asOf) {
   var comparing = BK.tbCmp || 'year',
-    arrow = function (dir, code, mark, word) { return '<button data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' type="button" class="btn sm" data-testid="tb-step-' + (dir < 0 ? 'earlier' : 'later') + '" aria-label="' + esc(tx(word)) + '" onclick="bkTbStep(' + dir + ')">' + mark + '</button>'; };
+    arrow = function (dir, code, mark, word) { return '<button data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' type="button" class="btn sm" data-testid="tb-step-' + (dir < 0 ? 'earlier' : 'later') + '" aria-label="' + esc(tx(word)) + '" title="' + esc(tx(word)) + '" onclick="bkTbStep(' + dir + ')">' + mark + '</button>'; };
   return (
     '<span class="tb-line" data-testid="tb-line" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +

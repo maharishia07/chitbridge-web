@@ -67,7 +67,7 @@ assert(!/not ready yet/.test(hint) && !/Back to Home/.test(hint), 'no slogan, no
 /* the shell's source: no code path appends a cover, and a not-ready Home card is a live link with the hint */
 const shellSrc = fs.readFileSync(path.join(root, 'public/app/shell.js'), 'utf8');
 assert(!/appendChild(cover)|cbsh-unready'/.test(shellSrc), 'no page cover is built anywhere');
-assert(shellSrc.indexOf('(e.ready === false ? readyHintHTML(e.id, false, e)') >= 0, 'a not-ready Home card carries the hint');
+assert(shellSrc.indexOf('(!readyAt(entry, {}) ? readyHintHTML(entry.id, false, entry)') >= 0, 'a not-ready Home card carries the hint');
 
 
 /* 4. the shortcut and the facts read skip a not-ready card (no way in by key, no read for a grey tile) */

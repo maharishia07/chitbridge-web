@@ -418,16 +418,17 @@ var CBAction = (function () {
       );
     });
   }
-  /** what a failure SAYS. A server's own refusal (4xx with words) is meant for people; a thrown error's text is not. */
-  function actWords(e, fallback) {
-    var m = String((e && e.message) || '');
-    if (/Already working/i.test(m)) return tx('Still finishing the last one — one moment');
-    if (/session expired|sign in again/i.test(m)) return tx('Your session expired — please sign in again');
-    if (typeof isKeptKeyWords === 'function' && isKeptKeyWords(m)) return m; /* core.js: a 5xx or a 90 s abort on a kept key says check first; never "nothing was sent" */
-    if (/offline|Failed to fetch|network|No answer from the server/i.test(m)) return tx('No connection — nothing was sent. Try again');
-    var st = e && e.status;
-    if (st >= 400 && st < 500 && st !== 404 && m && !/^API \d/.test(m)) return m;
-    return fallback || tx('That did not go through — try again');
+  function actWords(failure, fallback) {
+    var words = String((failure && failure.message) || '');
+    if (/Already working/i.test(words)) return tx('Still finishing the last one — one moment');
+    if (/session expired|sign in again/i.test(words)) return tx('Your session expired — please sign in again');
+    if (typeof isKeptKeyWords === 'function' && isKeptKeyWords(words)) return words; /* core.js: a 5xx or a 90 s abort on a kept key says check first; never "nothing was sent" */
+    if (/offline|Failed to fetch|network|No answer from the server/i.test(words)) return tx('No connection — nothing was sent. Try again');
+    return refusalWords(failure, words) || fallback || tx('That did not go through — try again');
+  }
+  /** what a failure SAYS: a server's own refusal (a 4xx with words, a 404 too, e2e/reports-words-1216.test.cjs) is meant for people, a thrown error's text is not; '' for a bare "API 404 GET /path", a 5xx or no answer */
+  function refusalWords(failure, words) {
+    return failure && failure.status >= 400 && failure.status < 500 && words && !/^API \d/.test(words) ? words : '';
   }
   function actSay(o, msg, lvl) {
     var el = o.out && (typeof o.out === 'string' ? document.getElementById(o.out) : o.out);

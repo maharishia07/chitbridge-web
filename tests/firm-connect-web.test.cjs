@@ -95,7 +95,7 @@ const MUTANTS = [
   ['the dot loses the waiting requests', 'app/rail-bell-rows.js', ' + (bell.asks || 0)', ''],
   ['the badge answer wipes the rows', 'app/rail-bell-rows.js', 'if (reply && reply.notifications) bell.rows = reply.notifications;', 'bell.rows = (reply && reply.notifications) || [];'],
   ['closed the bell reads the feed', 'app/rail-bell-rows.js', 'return bell.open ? undefined : { query: { count: 1 } };', 'return undefined;'],
-  ['the Network card is flipped to ready', 'app/manifest.json', '"ready": false, "ready_for": ["open="], "what": "Who is in your network', '"ready": true, "what": "Who is in your network'],
+  ['the Network card is flipped to ready', 'app/manifest.json', '"ready": false, "ready_for": ["open=", "#add", "#asks"], "what": "Who is in your network', '"ready": true, "what": "Who is in your network'],
   ['both tabs read alike', 'app/books-grant-member.js', "words('Work to approve')", "words('To accept')"]
 ];
 

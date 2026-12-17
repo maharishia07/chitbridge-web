@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.149.0 · bank-recon · sha256 f9f06284ef59f628fcaa0ec6a6428d9628b18ea447a2876ef4892b0fdfb2bfe5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.154.0 · bank-recon · sha256 199caff1a4ba93f399af126d9fbef527a2e779a8c4b96c4933aa3c98ab74f55d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -1729,6 +1729,12 @@
       })
       .join(' ');
   }
+  /**
+   * phrase(narration) → the words a rule is keyed on (the ONE phrase function: learn() keys on it, the books' answers table is keyed on it, a statement line is matched on it). A narration an entry kept as the Bank sheet wrote it ("Bank statement <date>: <line>") is read without that prefix, so the books and the statement meet on the line's own words.
+   */
+  function phraseOfBooked_(narration) {
+    return phraseOf_(String(narration || '').replace(/^Bank statement [^:]*:\s*/i, ''));
+  }
   function learnedFor_(line, rules, out) {
     if (!rules || !rules.length) return null;
     var lower = String(line.narration || '').toLowerCase(),
@@ -1874,6 +1880,7 @@
     lineKey: lineKey,
     ask: askWhichBill,
     learn: learn,
+    phrase: phraseOfBooked_,
     step: step
   }; /* the last two are the default pack's tables, unchanged */
 
