@@ -10,3 +10,20 @@
 .bht-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bht-tab.on{border-color:var(--blue,#2468BD);font-weight:600}.bht-tab .bht-next{font-size:11px;color:var(--blue,#2468BD);border:1px solid var(--blue,#2468BD);border-radius:8px;padding:0 6px;margin-left:4px}
 .bht-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.bht-row.gap{background:var(--amber-bg,#FFF6E0)}.bht-row .grow{flex:1 1 240px}
 .bhd-box{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+/* ⭐ bank-redesign-1217 steps 1-2 (DESIGN-REVIEW §6): the Bank page is a FRAME, not a box. Nothing moves after first paint: the skeleton below holds the heights of what replaces it
+   (--bhc-h a card, --bkc-h a chart), the plain load form never shows while the box is read, and no region has its own scroll bar. */
+.pe-bank{--bhc-h:150px;--bkc-h:260px}
+.pe-bank.bk-wait [data-testid="bank-form"]{display:none}
+.pe-bank.bk-wait .pe-card.bks,.pe-bank.bk-home .pe-card.bks{padding:0;border:0;background:none;box-shadow:none;gap:0}
+.bkh-sk{display:block;border-radius:8px;background:linear-gradient(90deg,var(--line-2),var(--sub),var(--line-2));background-size:200% 100%;animation:bksk 1.2s linear infinite}
+@media (prefers-reduced-motion:reduce){.bkh-sk{animation:none}}
+.bkp-pri{min-height:40px;min-width:168px;padding:0 20px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.bkp-pri[aria-expanded=true]{background:var(--surface);color:var(--ink,inherit);border-color:var(--line)}
+.bkp-pri:disabled{background:var(--sub);border:1px dashed var(--line);color:var(--muted-2);cursor:not-allowed}
+.bkp-sk{width:168px;height:40px;border-radius:10px}
+.bkh-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:22px;margin:0 0 10px}
+.bhc{min-height:var(--bhc-h)}
+.bhc-sk{display:flex;flex-direction:column;gap:10px}
+.bkc{min-height:var(--bkc-h)}
+.bkc-sk{min-height:var(--bkc-h);border-radius:12px;margin:0 0 10px}
+.bkh-add{margin:0 0 12px}

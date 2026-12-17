@@ -218,23 +218,27 @@ function bankLoadFields(known) {
 /** the Bank page: the bank ledgers are read, then the form (account, which bank, statement file) and the Statements box are drawn; a sentence when there is no bank ledger */
 async function bankView(body) {
   let accts = [];
+  body.innerHTML = '<div class="pe-bank bk-wait"><div class="pe-card bks">' + bkstSkeletonHtml(1) + '</div></div>'; /* bank-redesign-1217 step 1: the frame is up before the accounts are read (one skeleton card; the real count follows) */
+  if (typeof bkstPrimaryPaint === 'function') bkstPrimaryPaint('wait', false);
   try {
     const reply = await api('booksAccounts');
     accts = (reply && reply.accounts) || [];
   } catch (failure) {
     body.innerHTML = '<div class="pe-bad">' + bkErr(failure) + '</div>';
+    bkstPrimaryPaint('none', false);
     return;
   }
   BANK_PAGE.accts = accts;
   const banks = bkbBanks(accts);
   if (!banks.length) {
+    bkstPrimaryPaint('none', false);
     body.innerHTML = '<div class="pe-note" data-testid="bank-none">' + bkbE(tx('There is no bank ledger yet. Add one under Shop ledgers.')) + '</div>';
     return;
   }
   if (!banks.some((item) => item.code === BANK_PAGE.acct)) BANK_PAGE.acct = banks[0].code;
   const known = bkbPresets();
   body.innerHTML =
-    '<div class="pe-bank"><div class="pe-card" data-testid="bank-form"><div class="bk-line" id="bk_line" data-testid="bank-line"></div><div class="pe-form">' +
+    '<div class="pe-bank bk-wait"><div class="pe-card" data-testid="bank-form"><div class="bk-line" id="bk_line" data-testid="bank-line"></div><div class="pe-form">' +
     peField(
       'bk_acct',
       'Bank account',
@@ -554,6 +558,7 @@ function bkbBankClosing(parsed) {
 function bankLayout(loaded, fill) {
   const pane = document.querySelector('.pe-bank');
   if (pane) pane.classList.toggle('bk-loaded', !!loaded);
+  if (pane && loaded) pane.classList.remove('bk-wait');
   if (pane && !loaded) pane.classList.remove('bk-open');
   document.body.classList.toggle('bk-on', !!(loaded && fill));
 }

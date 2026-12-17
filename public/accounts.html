@@ -48,6 +48,7 @@
         <h1 id="title">Accounts</h1>
         <div class="summary" id="summary"></div>
       </div>
+      <div class="title-act" id="title_act" data-testid="acc-title-act"></div>   <!-- the page's ONE primary button, at the title row's right end (Bank: Add a statement); empty on every other page, cleared by chrome() -->
     </div>
     <div class="content" id="content" data-testid="acc-content"><div class="bk-skel" aria-busy="true" data-testid="acc-first-paint"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   </main>
@@ -490,6 +491,7 @@ function chrome(view) {
   if (activeNav[0] !== 'ledgers') document.body.classList.remove('lg-sel');
   document.body.classList.remove('bk-on'); /* the Bank view sets it again while a statement's lines show (cap-bank.js bankLayout) */
   $('title').hidden = false;
+  $('title_act').innerHTML = ''; /* a page that owns a title-row button draws it again after this */
   $('title').textContent = TITLES[activeNav[0]] || activeNav[1];
   $('summary').textContent = '';
   chromeAddress(activeNav);
