@@ -96,7 +96,7 @@ function stand() {
       if (p === '/api/books/bank/log') return json(r, 200, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.signedBy ? S.signedBy[u.searchParams.get('account')] || [] : S.signed, posted: [], exceptions: [] });
       if (p === '/api/books/bank/rail') return json(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
       if (/^\/api\/books\/ledger\/150[1-9]$/.test(p)) return json(r, 503, { code: 'BOOKS_NOT_MIGRATED', error: 'The books arrive after the next update.', message: 'The books arrive after the next update.', type: 'about:blank', status: 503 }); /* an api refusal on the other accounts' figures: the hero must carry its code (cbRefusalSaid, one renderer) */
-      if (p === '/api/books/ledger/1500') { S.ledgerCalls.push(u.search); return json(r, 200, books.ledger('1500', 'Bank', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10000000 })); }
+      if (p === '/api/books/ledger/1500' || p === '/api/books/ledger/1510') { S.ledgerCalls.push(u.search); return json(r, 200, books.ledger('1500', 'Bank', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10000000 })); }
       if (p === '/api/books/periods' && m === 'GET') return json(r, 200, books.periods([]));
       if (p === '/api/books/events' && m === 'GET') return json(r, 200, books.eventsAnswer({ events: [], picks: {} }));
       if (p === '/api/books/bank/statement-files' && S.pending) return json(r, 503, { code: 'BOOKS_NOT_MIGRATED', error: 'The statements box arrives after the next update.', message: 'The statements box arrives after the next update.', detail: 'The statements box arrives after the next update.' });
@@ -131,7 +131,7 @@ function stand() {
     const tag = String(w);
     /* ── loaded + the first paint ── */
     const S = stand(); S.delay = 1400; S.files.push(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPN));
-    S.accts = [ACC(1), Object.assign(ACC(2), { name: 'Savings account' })];
+    S.accts = [ACC(1), Object.assign(ACC(2), { name: 'Savings account', code: '1510', account_id: 'acc-1510' })];
     S.delay = 0; const { ctx, p } = await open(S, { width: w, height: h }); /* a first visit: the device learns how many bank accounts the shop has */
     await p.waitForSelector('[data-testid="bank-stmts-toggle"]', { timeout: 15000 }); S.delay = 1400; await p.reload(); /* the second visit is the one measured */
     const shot = (name) => p.screenshot({ path: path.join(SHOTS, name + '-' + tag + '.png') });
