@@ -20,6 +20,6 @@ module.exports = function makeQuiet(page) {
       mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
       setTimeout(done, 6000);
     }), 400).catch(() => {});
-    await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: Math.max(500, end - Date.now()) }).catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: Math.max(500, end - Date.now()) }).catch(() => {}); // clock-ok: elapsed time, not a business date
   };
 };
