@@ -56,7 +56,7 @@ W.run('client-badge', async (w) => {
     await page.goto(base + '/network.html'); await page.waitForSelector(T('nw-books-' + A), { timeout: 20000 });
     await page.click(T('nw-books-' + A)); await page.waitForSelector(T('shell-working-badge'), { timeout: 20000 });
     a = await header();
-    return { ok: a.name === 'Store Alpha' && /ABN/.test(a.tax) && /123$/.test(a.tax) && !/\d{4}/.test(a.tax) && a.initial === 'S' && a.client === A && a.badges === 1, saw: JSON.stringify(a) };
+    return { ok: a.name === 'Store Alpha' && /ABN/.test(a.tax) && /123$/.test(a.tax) && !/\d{4}/.test(a.tax) && a.initial === 'SA' && a.client === A && a.badges === 1, saw: JSON.stringify(a) };
   });
   await w.step('B2', 'the badge reads: dark initial on its colour at 4.5:1 or better', async () => ({ ok: a.contrast >= 4.5, saw: 'contrast ' + (a.contrast && a.contrast.toFixed(1)) + ' on ' + a.colour }));
   await w.step('B3', 'switch Alpha -> Beta: back to the client list, open Beta: name, number and colour change; the Alpha badge is NOT in Beta', async () => {
