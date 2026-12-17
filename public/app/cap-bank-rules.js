@@ -13,15 +13,19 @@
  */
 'use strict';
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRules: { m: 'GET', p: '/api/books/bank/rules' }, booksBankRulesSave: { m: 'POST', p: '/api/books/bank/rules' } });
-const BKR = { server: false, rows: [] }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
-const BKR_PAGE = 500;
-/** the engine's rule → the row the server keeps, or null when its answer cannot go up (not flat, an amount, no side or key) */
-function bkrServerRule(rule, pack) {
-  if (!rule || !rule.has || !rule.side) return null;
+const BANK_RULES = { server: false, rows: [] }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
+const BANK_RULES_PAGE = 500;
+/** the answer of an engine rule as flat ids and kind words (the event's fields, and the party id), or null when it holds a number or a nested value */
+function bkrFlatAnswer(rule) {
   const answer = rule.event ? Object.assign({}, rule.event) : {};
   if (rule.party) answer.party = rule.party;
   const names = Object.keys(answer);
-  if (!names.length || names.some((name) => typeof answer[name] === 'number' || (answer[name] !== null && typeof answer[name] === 'object'))) return null;
+  return names.length && !names.some((name) => typeof answer[name] === 'number' || (answer[name] !== null && typeof answer[name] === 'object')) ? answer : null;
+}
+/** the engine's rule → the row the server keeps, or null when its answer cannot go up (not flat, an amount, no side or key) */
+function bkrServerRule(rule, pack) {
+  const answer = rule && rule.has && rule.side ? bkrFlatAnswer(rule) : null;
+  if (!answer) return null;
   const largest = rule.max_minor != null ? rule.max_minor : rule.amount_minor;
   return { act: 'teach', side: rule.side, key: rule.has, answer, pack, max_minor: Number.isSafeInteger(largest) && largest >= 0 ? largest : 0 };
 }
@@ -33,7 +37,7 @@ function bkrEngineRule(row) {
     has: row.key,
     side: row.side,
     max_minor: row.max_minor,
-    party: answer.type ? answer.party || null : answer.party || null,
+    party: answer.party || null,
     event: answer.type ? answer : null,
     source: { date: String(row.at || '').slice(0, 10) || null, narration: '', at: row.at || null, by: row.by_name || row.by || null },
     from_server: true
@@ -44,19 +48,19 @@ function bkrPackStamp() {
   const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
   return pack && pack.version ? bkbCountry() + '@' + pack.version : '';
 }
-/** the book's rules: every page of GET /bank/rules; the switched-off ones are kept in BKR.rows and left out of what the engine reads. Falls back to the device's own when the record is not set up (kept:false) or unreachable. */
+/** the book's rules: every page of GET /bank/rules; the switched-off ones are kept in BANK_RULES.rows and left out of what the engine reads. Falls back to the device's own when the record is not set up (kept:false) or unreachable. */
 async function bkrLoad() {
-  BKR.server = false;
+  BANK_RULES.server = false;
   try {
     let page = 1, rows = [], reply;
     do {
-      reply = (await api('booksBankRules', { query: { page, limit: BKR_PAGE }, fresh: true })) || {};
+      reply = (await api('booksBankRules', { query: { page, limit: BANK_RULES_PAGE }, fresh: true })) || {};
       if (!reply.kept) return null;
       rows = rows.concat(reply.rules || []);
       page += 1;
     } while (rows.length < (reply.total || 0) && (reply.rules || []).length && page < 100);
-    BKR.server = true;
-    BKR.rows = rows;
+    BANK_RULES.server = true;
+    BANK_RULES.rows = rows;
     const live = rows.filter((row) => row.on).map(bkrEngineRule);
     bkbSave('rules', live); /* the device copy is overwritten from the server (B9) */
     return live;
@@ -67,7 +71,7 @@ async function bkrLoad() {
 }
 /** send these acts; a failure is quiet (the device copy stays and the next load shows what the server holds) */
 async function bkrSend(rules) {
-  if (!BKR.server || !rules.length) return false;
+  if (!BANK_RULES.server || !rules.length) return false;
   try {
     await api('booksBankRulesSave', { body: { rules } });
     return true;

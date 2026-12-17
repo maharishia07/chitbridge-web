@@ -25,7 +25,7 @@ function world(over) {
     reply: () => ({ kept: false, rules: [], total: 0 })
   }, over || {});
   sandbox.window = sandbox; vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(pub('app/cap-bank-rules.js'), 'utf8') + '\nthis.BKR = BKR; this.bkrLoad = bkrLoad; this.bkrTeach = bkrTeach; this.bkrForget = bkrForget; this.bkrServerRule = bkrServerRule; this.bkrEngineRule = bkrEngineRule;', sandbox);
+  vm.runInContext(fs.readFileSync(pub('app/cap-bank-rules.js'), 'utf8') + '\nthis.BANK_RULES = BANK_RULES; this.bkrLoad = bkrLoad; this.bkrTeach = bkrTeach; this.bkrForget = bkrForget; this.bkrServerRule = bkrServerRule; this.bkrEngineRule = bkrEngineRule;', sandbox);
   return sandbox;
 }
 /** a rule as CBBankRecon.learn makes it for "ACCOUNT FEE 0042" at 15.00 (the narration and the label ride along on the device) */
@@ -40,7 +40,7 @@ const engineRule = () => ({
   {
     const w = world(), rule = engineRule();
     const row = w.bkrServerRule(rule, 'AU@1.0.15');
-    assert.deepStrictEqual(Object.keys(row).sort(), ['act', 'answer', 'key', 'max_minor', 'pack', 'side']);
+    assert.deepStrictEqual(Array.from(Object.keys(row)).sort(), ['act', 'answer', 'key', 'max_minor', 'pack', 'side']);
     assert.deepStrictEqual([row.act, row.side, row.key, row.pack, row.max_minor], ['teach', 'out', 'ACCOUNT FEE', 'AU@1.0.15', 1500]);
     assert.ok(!/0042|label|Bank charges|narration|Ravi/.test(JSON.stringify(row)), 'no narration, label or name goes up: ' + JSON.stringify(row));
     const back = w.bkrEngineRule({ id: 'out:ACCOUNT FEE', side: 'out', key: 'ACCOUNT FEE', answer: row.answer, pack: 'AU@1.0.15', max_minor: 1500, on: true, by: 'u1', by_name: 'Ravi', at: '2026-12-18T01:00:00Z' });
@@ -61,10 +61,10 @@ const engineRule = () => ({
   ];
   const w = world({ reply: (key, opts) => pages[opts.query.page - 1] });
   const live = await w.bkrLoad();
-  assert.deepStrictEqual(live.map((r) => r.id), ['out:HARBOUR_FUEL', 'in:KUMAR_SONS'], 'every page read; the switched-off rule is not given to the engine');
-  assert.strictEqual(w.BKR.rows.length, 3, 'the list keeps the switched-off row');
-  assert.deepStrictEqual(w.saved.rules.map((r) => r.id), ['out:HARBOUR_FUEL', 'in:KUMAR_SONS'], 'the device copy is overwritten from the server');
-  assert.deepStrictEqual(w.calls.map((c) => c.opts.query.page), [1, 2]);
+  assert.deepStrictEqual(Array.from(live).map((r) => r.id), ['out:HARBOUR_FUEL', 'in:KUMAR_SONS'], 'every page read; the switched-off rule is not given to the engine');
+  assert.strictEqual(w.BANK_RULES.rows.length, 3, 'the list keeps the switched-off row');
+  assert.deepStrictEqual(Array.from(w.saved.rules).map((r) => r.id), ['out:HARBOUR_FUEL', 'in:KUMAR_SONS'], 'the device copy is overwritten from the server');
+  assert.deepStrictEqual(Array.from(w.calls).map((c) => c.opts.query.page), [1, 2]);
   ok('bkrLoad reads every page, overwrites the device copy and leaves a switched-off rule out');
   /* 3 - not set up, unreadable */
   const before = world();
@@ -72,7 +72,7 @@ const engineRule = () => ({
   assert.deepStrictEqual(before.saved, {}, 'nothing is written over the device rules');
   const down = world({ reply: () => { throw new Error('offline'); } });
   assert.strictEqual(await down.bkrLoad(), null);
-  assert.strictEqual(down.BKR.server, false);
+  assert.strictEqual(down.BANK_RULES.server, false);
   ok('before the record is set up, or when it cannot be read, the device rules stay in charge');
   /* 4 - teach and forget */
   const live1 = world({ reply: () => ({ kept: true, rules: [], total: 0 }) });
@@ -84,7 +84,7 @@ const engineRule = () => ({
   assert.strictEqual(live1.calls[0].opts.body.rules.length, 1, 'one rule, never the device list (B8)');
   assert.strictEqual(live1.calls[0].opts.body.rules[0].pack, 'AU@1.0.15');
   assert.strictEqual(await live1.bkrForget(engineRule()), true);
-  assert.deepStrictEqual(live1.calls[1].opts.body.rules[0], { act: 'forget', side: 'out', key: 'ACCOUNT FEE' });
+  assert.deepStrictEqual(Object.assign({}, live1.calls[1].opts.body.rules[0]), { act: 'forget', side: 'out', key: 'ACCOUNT FEE' });
   ok('a taught rule and a forgotten one are sent to the book, one at a time');
   const devOnly = world();
   await devOnly.bkrLoad();
