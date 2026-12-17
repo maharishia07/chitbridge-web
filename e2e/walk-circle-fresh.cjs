@@ -446,6 +446,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
           const a2 = (CC !== 'AU' && !FEE_NORATE && o2.find((t) => new RegExp('^' + T.taxWord + ' ' + T.rate + '(\.0+)?%$', 'i').test(t))) || o2.find((t) => /bank (fees?|charges?)|bank/i.test(t)) || o2.find((t) => /fees?|charges?/i.test(t)) || o2.find((t) => t && !/^Choose/.test(t));
           if (a2) { await s2.selectOption({ label: a2 }).catch(() => {}); await page.waitForTimeout(1000); picked.push(g + ' > ' + a2); }
           await snap('c07-account-chosen');
+          if (await FP.supplier(fctx)) { await settle(); await FP.dump(fctx, 'after-supplier'); await FP.drive(fctx); await FP.dump(fctx, 'after-supplier-drive'); } await settle(); /* r6 IN: choosing a rated account makes the line ask 'Whose GST number is on this bill?' (the box is on the line itself): type it here, not only after 'Use this account' */
           const use = page.locator('button:visible').filter({ hasText: /^\s*Use this account/ }).first(); if (await use.count()) { await use.click().catch(() => {}); await quiet(); await snap('c07-used'); await FP.supplier(fctx); }
         }
       }
@@ -481,7 +482,8 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!(await save.count())) { await reachDump('C07-no-save'); await snap('c07-no-save'); }
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
     if (!(await save.count())) return { ok: false, saw: 'picked ' + JSON.stringify(picked) + ' but no enabled save; questions seen: ' + names.join(' // ') + ' · the fee line now reads: ' + ((await txt('[data-testid=bank-list]')).split('ACCOUNT SERVICING FEE')[1] || '').slice(0, 320) + ' · list: ' + said };
-    await save.click(); await quiet();
+    { const sheetAdd = page.locator('[data-testid=bank-sheet-add]:visible:not([disabled])').first(); /* r6 AE: Add missing already opened the sheet; the page's own 'Add 1 line' button sits behind it and the click timed out, so press the sheet's own button */
+      if (await sheetAdd.count()) { findings.push('C07: the entry sheet is open; pressing its own Add button'); await sheetAdd.click({ timeout: 15000 }).catch((e) => findings.push('C07 sheet add click: ' + String(e.message).split('\n')[0])); await quiet(); } else { await save.click(); await quiet(); } }
     let finalPressed = '';
     { const fin = page.locator('button:visible:not([disabled])').filter({ hasText: /^\s*Add this line to your books\s*$/ }).first();
       if (await fin.count()) { finalPressed = (await fin.innerText()).replace(/\s+/g, ' ').trim(); await snap('c07-final-add'); await fin.click().catch(() => {}); await quiet(); await snap('c07-after-final-add'); findings.push('C07: second press in the Add to your books sheet: "' + finalPressed + '"'); }
