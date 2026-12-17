@@ -33,7 +33,7 @@
   /** work in this store's books as this role ('adviser' · 'auditor' · 'owner'); another store than the one in hand clears everything of the first, first */
   /** the header names the client being worked on (shell.js setWorking); nothing for the owner's own books */
   function showWorking() {
-    if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(context && context.role !== 'owner' && context.store.name ? context.store.name : null);
+    var name = context && context.role !== 'owner' && context.store.name ? context.store.name : null; if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(name, name && root.CBClientBadge ? root.CBClientBadge.part(context.store) : null);
   }
   function enter(store, role, posting) {
     if (context && String(context.store.id) !== String(store.id)) clearAll();
@@ -53,7 +53,7 @@
   function headers() {
     var out = {};
     if (!context || context.role === 'owner') return out;
-    out[root.CBBooksGrantApi.HEADER] = context.store.id;
+    out[root.CBBooksGrantApi.HEADER] = context.store.id; out['X-Books-Store'] = context.store.id; /* the store this page says it is open on: the api refuses a write whose id is not the client X-Books-For names (lib/right-store) */
     if (context.role === 'adviser') out[root.CBBooksGrantApi.ROLE_HEADER] = 'adviser';
     return out;
   }
@@ -148,7 +148,7 @@
       return false;
     }
     context.role = role;
-    context.store.name = grant.grantor_name || root.CBBooksGrantApi.withHeld([], heldBy, words)[0].name;
+    context.store.name = grant.grantor_name || root.CBBooksGrantApi.withHeld([], heldBy, words)[0].name; if (root.CBClientBadge) root.CBClientBadge.remember(id, grant); /* the client header's masked number */
     context.posting = grant.posting || '';
     showWorking();
     return true;
@@ -383,7 +383,7 @@
    *  W4-14: a test shop never shows to a firm (the server's grantor_is_test; the client open now stays, so the list never loses where you are); each name carries its country beside it; one order (by name) */
   function clientStores(stores, held, openId) {
     return stores.filter(function (s) { var g = held[String(s.entity_id)]; return g && (g.grantor_is_test !== 'true' || String(s.entity_id) === String(openId)); }).map(function (s) {
-      var g = held[String(s.entity_id)];
+      var g = held[String(s.entity_id)]; if (typeof CBClientBadge !== 'undefined') CBClientBadge.remember(s.entity_id, g);
       return { id: s.entity_id, name: g.grantor_name || s.name, country: g.grantor_country || '', role: roleOf(held, s.entity_id) };
     }).sort(function (x, y) { return String(x.name).localeCompare(String(y.name)); });
   }
