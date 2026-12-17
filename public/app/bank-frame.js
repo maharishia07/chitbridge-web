@@ -43,7 +43,7 @@ function bkstFrameEnd(body, html) {
 }
 /** nothing kept yet (and the person may add): the quiet line and ONE centred Add card, no account cards, no chart (mock 01, third state); '' when something is kept */
 function bkstStartHtml(ready) {
-  const empty = ready && bankHomeMayAdd() && !BKST.fileTotal && !(BKST.data && BKST.data.older);
+  const empty = ready && bankHomeMayAdd() && bkstNothingKept();
   return empty ? bkstLineHtml(ready) + '<div class="bkh-start" data-testid="bank-start">' + bkstAddHtml() + '</div><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' : '';
 }
 /** the one quiet line under the title: what the box holds (the gap to fix); for a seat the server refuses, its sentence */
