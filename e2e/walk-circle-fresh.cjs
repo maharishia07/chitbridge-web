@@ -67,8 +67,7 @@ const PANEL_CODE = 'window.__walkPaint=function(){(function(fetch){' + PANEL_SRC
 W.run('circle-fresh', Object.assign(async (w) => {
   const { page } = w, t0 = Date.now(), findings = []; // clock-ok: elapsed time / log stamp, not a business date
   /* the watch: everything the page said since the step began */
-  const CONSOLE_ALL = []; let CUR_STEP = '';
-  const ST = { W_: { cons: [], bad: [], pe: 0 }, NODOCK: false, matrixHTML: '' };   /* state the tail file (e2e/lib/circle-tail.cjs) shares with this one */
+  const CONSOLE_ALL = []; let CUR_STEP = ''; const ST = { W_: { cons: [], bad: [], pe: 0 }, NODOCK: false, matrixHTML: '' };   /* state the tail file (e2e/lib/circle-tail.cjs) shares with this one */
   page.on('console', (m) => { if (m.type() === 'error') { const loc = (m.location() && m.location().url || '').replace(BASE, '').slice(0, 80); ST.W_.cons.push(m.text().slice(0, 160) + (loc ? ' @ ' + loc : '')); CONSOLE_ALL.push((CUR_STEP || '-') + ' ' + m.text().slice(0, 140) + (loc ? ' @ ' + loc : '')); } });
   await page.addInitScript(require('./lib/circle-probe.cjs'));
   page.on('response', (r) => { const u = r.url(); if (r.status() === 422 && u.includes('/api/crm/parties')) r.text().then((t) => findings.push('CRM422 ' + new Date().toISOString().slice(11, 19) + ' ' + u.replace(BASE, '') + ' body: ' + t.slice(0, 500) + ' · script state: ' + (() => { try { return JSON.stringify(made); } catch (_) { return 'before the steps ran'; } })())).catch(() => {}); if (u.includes('/api/') && !u.includes('/events/stream') && r.status() >= 400) ST.W_.bad.push(r.status() + ' ' + r.request().method() + ' ' + u.replace(BASE, '').slice(0, 90)); }); // clock-ok: elapsed time / log stamp, not a business date
@@ -103,8 +102,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await w.step(id, text, async () => {
       let r, thrown = '';
       try { r = await fn(); } catch (e) { thrown = String(e && e.message || e).split('\n')[0].slice(0, 200); r = { ok: false, saw: 'script stopped: ' + thrown }; }
-      { const sl = await page.evaluate(() => { const l = window.__sheetLog || []; window.__sheetLog = []; return l; }).catch(() => []); for (const s of sl) findings.push('RR-5 PROBE ' + id + ': the text "What happened?" appeared on ' + s.path + s.hash + ' ' + s.since + ' ms after the last page event (' + s.last + ') -> ' + (s.since > 4000 || !s.last ? 'NO user event shortly before: the APP opened it' : 'follows a script click: check that control')); }
-      { const ce = ST.W_.cons.slice(); if (ce.length) findings.push('CONSOLE ' + id + ' (' + ce.length + '): ' + ce.slice(0, 4).join(' || ')); }
+      { const sl = await page.evaluate(() => { const l = window.__sheetLog || []; window.__sheetLog = []; return l; }).catch(() => []); for (const s of sl) findings.push('RR-5 PROBE ' + id + ': the text "What happened?" appeared on ' + s.path + s.hash + ' ' + s.since + ' ms after the last page event (' + s.last + ') -> ' + (s.since > 4000 || !s.last ? 'NO user event shortly before: the APP opened it' : 'follows a script click: check that control')); } { const ce = ST.W_.cons.slice(); if (ce.length) findings.push('CONSOLE ' + id + ' (' + ce.length + '): ' + ce.slice(0, 4).join(' || ')); }
       const t = await body(), why = [];
       const card = await page.locator('[data-cb-error-code]').first().getAttribute('data-cb-error-code').catch(() => null);
       if (card && /^cash_basis_/.test(card)) findings.push('NOTE ' + id + ': a cash-basis eligibility WARNING (' + card + ', AU pack 1.0.9, never a block, saved 200) is drawn with the error-card attribute data-cb-error-code: ' + (await txt('[data-cb-error-code]')).slice(0, 200));
@@ -403,8 +401,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!made.opening) await recordOpening('line list');
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).filter({ hasNotText: /CATERING/i }).first(); /* 17 Dec: a wrapper holding all rows also matched, and its first caret opened the CATERING line */
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
-    const rowId = await row.getAttribute('data-testid');
-    const panelState = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^=bank-row-]')].filter((r) => !r.querySelector('[data-testid^=bank-row-]')).map((r) => ({ id: r.getAttribute('data-testid'), t: (r.innerText || '').replace(/\s+/g, ' ').slice(0, 24), open: [...r.querySelectorAll('*')].some((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent) })).map((r) => r.id + '[' + r.t + ']' + (r.open ? ' OPEN' : '')).join(' ; '));
+    const rowId = await row.getAttribute('data-testid'); const panelState = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^=bank-row-]')].filter((r) => !r.querySelector('[data-testid^=bank-row-]')).map((r) => ({ id: r.getAttribute('data-testid'), t: (r.innerText || '').replace(/\s+/g, ' ').slice(0, 24), open: [...r.querySelectorAll('*')].some((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent) })).map((r) => r.id + '[' + r.t + ']' + (r.open ? ' OPEN' : '')).join(' ; '));
     findings.push('RR-1 PROOF before any click on the fee row: rows with an open Pick-one panel -> ' + (await panelState()));
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await settle();
     findings.push('RR-1 PROOF after pressing the caret of ' + rowId + ' (the fee row): ' + (await panelState()));
