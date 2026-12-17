@@ -1,5 +1,5 @@
 /* app/cap-period-close.js — the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what was paid (BAS-CLOSED-STATE-1).
- * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
+ * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peRailWords · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peGstCloseReturn and peReturnCloseSection call them at run time
  * FLOW      POST /gst/close refuses 409 BOOKS_CLOSE_ORDER | BOOKS_CLOSE_CHANGED { periods: [{ label, amount_minor }] } (an older server answered 200 { needs_confirm, periods }, still read) ──▶ peGstSweepAsk ──▶ peGstPaintSweep (the list, one button) ──▶ peGstSweepConfirm { sweep: true, through } ; GET /returns closed_state { paid_minor, paid_on, still_to_pay_minor } ──▶ peReturnClosedCard
  * CARD      14-accounting/README
@@ -37,6 +37,11 @@ function peReturnFromRail() {
 /** the sentence the GST page shows above its close when GET /returns answered a shop whose return is not read from the ledgers (200 { form: null, code: RETURN_FROM_RAIL, why }) */
 function peReturnWhyOf(reply) {
   return reply && reply.code === 'RETURN_FROM_RAIL' && reply.why ? reply.why : '';
+}
+/** G1: the sentence above the GST close for a shop whose return is read from the rail: a shop that said "not registered" has no return, so it gets the no-return words (CBTaxReg, as cap-finance-returns does); registered or unknown keeps `said` */
+async function peRailWords(said) {
+  if (CBTaxReg.showsTaxWords(await CBTaxReg.read())) return said;
+  return txf('This shop is not registered for {tax}, so there is no return to lodge.', { tax: packWord('taxName') || tx('tax') });
 }
 /** BAS-CLOSE-SWEEP-1: the earlier open periods, oldest first, each with its own amount (the server's, from the close's own figures), and one button to close them all */
 function peGstPaintSweep(answer, period, picks) {

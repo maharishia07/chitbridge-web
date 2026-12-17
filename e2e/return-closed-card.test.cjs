@@ -40,18 +40,23 @@ const moved = [{ period: '2026-10', label: 'October 2026', amount_minor: 20000 }
 cy.api = async (name, o) => { sent.push(o.body); throw refusedWith('BOOKS_CLOSE_CHANGED', moved, 'The figures changed since you looked, so nothing was closed.'); };
 /* ERROR ROUND 17 Dec: a shop whose pack reads its return from the rail (India, packRegForm.railReturn) never calls GET /returns: no request is answered for nothing */
 const railCalls = [];
-const rail = (country) => {
+const rail = (country, registered) => {
   const env = vm.createContext({
     tx: (x) => x, CBAvatar: { shopCountry: () => country }, PE_RET: { why: '' }, PE_RAIL_WHY: 'Your GSTR-1 and GSTR-3B are made from your bills, not from these books.',
+    CBTaxReg: { read: async () => registered, showsTaxWords: (state) => state !== false }, packWord: () => 'GST', txf: (t, v) => t.replace('{tax}', v.tax),
     packRegForm: (cc) => ({ railReturn: cc === 'IN' }), peReturnQuery: () => ({}), peReturnNotFromLedgers: () => false, peReturnForget: () => false,
     api: async (name) => { railCalls.push(name + ':' + country); return { form: { boxes: [] } }; }
   });
-  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLoad']) + liftFns('public/app/cap-period-close.js', ['peReturnFromRail', 'peReturnWhyOf']), env);
+  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLoad']) + liftFns('public/app/cap-period-close.js', ['peReturnFromRail', 'peReturnWhyOf', 'peRailWords']), env);
   return env;
 };
 (async () => {
   const india = rail('IN'), none = await india.peReturnLoad();
   ok(none === null && !railCalls.includes('perReturn:IN') && /GSTR-1/.test(india.PE_RET.why), 'IN (railReturn): no GET /returns is made, the page still gets the rail sentence');
+  const noTax = await rail('IN', false).peReturnLoad(), notReg = rail('IN', false); await notReg.peReturnLoad();
+  ok(noTax === null && /not registered for GST, so there is no return to lodge/.test(notReg.PE_RET.why) && !/GSTR/.test(notReg.PE_RET.why), 'IN, owner said not registered: the no-return words, no GSTR sentence (G1)');
+  const yes = rail('IN', true), unknown = rail('IN', null); await yes.peReturnLoad(); await unknown.peReturnLoad();
+  ok(/GSTR-1/.test(yes.PE_RET.why) && /GSTR-1/.test(unknown.PE_RET.why), 'IN, registered or unknown: the GSTR sentence as before');
   const au = rail('AU'), got = await au.peReturnLoad();
   ok(got && got.form && railCalls.includes('perReturn:AU'), 'AU: the return is read from the server as before');
 })().then(() => {})
