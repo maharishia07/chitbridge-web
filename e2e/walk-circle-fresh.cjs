@@ -39,7 +39,6 @@ const DWELL = Number(arg('dwell', W.SHOW ? 30000 : 0));
 const hhmm = new Date().toTimeString().slice(0, 5).replace(':', ''); // clock-ok: elapsed time / log stamp, not a business date
 const HANDLE = (CC === 'AU' ? 'circlewalk-' : 'circlewalk' + CC.toLowerCase() + '-') + hhmm, EMAIL = HANDLE + '@test.chitbridge', BIZ = T.biz;
 const TZ = T.tz, CODETZ = BOXTZ[BOX] || TZ, SHOTS = path.join(__dirname, 'shots');
-
 /** today's tester code of the box (never printed): the template from the local seat file, {yymmdd} filled in the box's zone */
 function testerCode() {
   const fill = (t) => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: CODETZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now()).split('-'); return t.replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]); };
@@ -482,8 +481,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!(await save.count())) { await reachDump('C07-no-save'); await snap('c07-no-save'); }
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
     if (!(await save.count())) return { ok: false, saw: 'picked ' + JSON.stringify(picked) + ' but no enabled save; questions seen: ' + names.join(' // ') + ' · the fee line now reads: ' + ((await txt('[data-testid=bank-list]')).split('ACCOUNT SERVICING FEE')[1] || '').slice(0, 320) + ' · list: ' + said };
-    { const sheetAdd = page.locator('[data-testid=bank-sheet-add]:visible:not([disabled])').first(); /* r6 AE: Add missing already opened the sheet; the page's own 'Add 1 line' button sits behind it and the click timed out, so press the sheet's own button */
-      if (await sheetAdd.count()) { findings.push('C07: the entry sheet is open; pressing its own Add button'); await sheetAdd.click({ timeout: 15000 }).catch((e) => findings.push('C07 sheet add click: ' + String(e.message).split('\n')[0])); await quiet(); } else { await save.click(); await quiet(); } }
+    if (!(await FP.pressSheetAdd(fctx))) { await save.click(); await quiet(); } /* r6 AE: the sheet Add missing opened has its own Add button (the page's 'Add 1 line' sits behind it) */
     let finalPressed = '';
     { const fin = page.locator('button:visible:not([disabled])').filter({ hasText: /^\s*Add this line to your books\s*$/ }).first();
       if (await fin.count()) { finalPressed = (await fin.innerText()).replace(/\s+/g, ' ').trim(); await snap('c07-final-add'); await fin.click().catch(() => {}); await quiet(); await snap('c07-after-final-add'); findings.push('C07: second press in the Add to your books sheet: "' + finalPressed + '"'); }

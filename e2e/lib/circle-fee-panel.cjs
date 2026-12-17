@@ -55,4 +55,9 @@ async function supplier(ctx) {
   await box.fill(T.supGstin).catch(() => {}); const use = page.locator('button[data-act=supplier]:visible').first();
   findings.push('C07 supplier number asked: typed ' + T.supGstin + ' and pressed Use this number'); if (await use.count()) { await use.click().catch(() => {}); await quiet(); ctx.picked.push('supplier number ' + T.supGstin); return true; } return false;
 }
-module.exports = { panelOf, openPanels, dump, drive, supplier };
+/** the entry sheet 'Add missing' opens has its own Add button; press it (true) or say nothing was open (false) */
+async function pressSheetAdd(ctx) {
+  const { page, findings, quiet } = ctx; const b = page.locator('[data-testid=bank-sheet-add]:visible:not([disabled])').first(); if (!(await b.count())) return false;
+  findings.push('C07: the entry sheet is open; pressing its own Add button'); await b.click({ timeout: 15000 }).catch((e) => findings.push('C07 sheet add click: ' + String(e.message).split('\n')[0])); await quiet(); return true;
+}
+module.exports = { pressSheetAdd, panelOf, openPanels, dump, drive, supplier };
