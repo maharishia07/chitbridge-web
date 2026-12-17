@@ -43,6 +43,7 @@ function bankStmtMount(banks) {
   BKST.pickAcct = BKST.pickAcct || (BKST.banks[0] ? String(BKST.banks[0].code) : '');
   const host = bkstEl('bk_stmts');
   if (!host) return;
+  bkbSave('bank-count', BKST.banks.length || 1);
   host.innerHTML = bkstSkeletonHtml(BKST.banks.length || 1); /* bank-redesign-1217 step 1: the frame at its full height from the first paint */
   bkstPrimaryPaint('wait', false);
   bankStmtLoad().catch((failure) => typeof bkQuiet === 'function' && bkQuiet('bank-stmts', failure));

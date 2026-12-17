@@ -115,7 +115,7 @@ function stand() {
       return json(r, 200, {});
     });
     await ctx.addInitScript((s) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s)); } } catch (_) {} }, (opts && opts.session) || AU);
-    await ctx.addInitScript(() => { window.__shifts = []; try { new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__shifts.push({ v: e.value, t: Math.round(e.startTime) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
+    await ctx.addInitScript(() => { window.__shifts = []; try { new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__shifts.push({ v: Number(e.value.toFixed(4)), t: Math.round(e.startTime), n: (e.sources || []).map((x) => x.node && ((x.node.getAttribute && x.node.getAttribute('data-testid')) || x.node.id || x.node.className || x.node.nodeName)).join(',').slice(0, 90) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => { threw.push(e.message); if (process.env.DEBUG_PE) console.log('  !! pageerror: ' + e.message); });
     await p.goto(base + '/accounts.html#bank');
@@ -132,7 +132,8 @@ function stand() {
     /* ── loaded + the first paint ── */
     const S = stand(); S.delay = 1400; S.files.push(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPN));
     S.accts = [ACC(1), Object.assign(ACC(2), { name: 'Savings account' })];
-    const { ctx, p } = await open(S, { width: w, height: h, noWait: true });
+    S.delay = 0; const { ctx, p } = await open(S, { width: w, height: h }); /* a first visit: the device learns how many bank accounts the shop has */
+    await p.waitForSelector('[data-testid="bank-stmts-toggle"]', { timeout: 15000 }); S.delay = 1400; await p.reload(); /* the second visit is the one measured */
     const shot = (name) => p.screenshot({ path: path.join(SHOTS, name + '-' + tag + '.png') });
     await p.waitForSelector('[data-testid="bank-primary-wait"]', { timeout: 15000 });
     await p.waitForSelector('.bhc-sk, .bkc-sk', { timeout: 5000 });

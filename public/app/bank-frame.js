@@ -29,11 +29,11 @@ function bkstPrimaryButton(open) {
 /** the frame before the box has answered: the quiet line, one skeleton card per bank account and one skeleton chart (heights = the loaded ones, bank-hub.css --bhc-h / --bkc-h) */
 function bkstSkeletonHtml(count) {
   const card = '<div class="bhc bhc-sk" aria-hidden="true"><span class="bkh-sk" style="height:20px;width:38%"></span><span class="bkh-sk" style="height:36px;width:30%;align-self:flex-end"></span><span class="bkh-sk" style="height:32px"></span></div>';
-  return '<div class="bkh-line"><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(tx('Reading what is kept')) + '</span></div>' + card.repeat(Math.max(1, count)) + '<div class="bkh-sk bkc-sk" aria-hidden="true"></div>';
+  return '<div class="bkh-line"><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(tx('Reading what is kept')) + '</span></div>' + card.repeat(Math.max(1, count)) + '<div class="bkh-sk bkc-sk" aria-hidden="true"></div>'.repeat(Math.max(1, count));
 }
 /** the Bank page's first paint (before the accounts are read): the frame with one skeleton card, and the title-row button's skeleton */
 function bkstFrameStart(body) {
-  body.innerHTML = '<div class="pe-bank bk-wait"><div class="pe-card bks">' + bkstSkeletonHtml(1) + '</div></div>';
+  body.innerHTML = '<div class="pe-bank bk-wait"><div class="pe-card bks">' + bkstSkeletonHtml(Number(bkbLoad('bank-count', 1)) || 1) + '</div></div>'; /* the count of bank accounts this device saw last time, else one */
   bkstPrimaryPaint('wait', false);
 }
 /** the page ends with a card instead of the frame (a refusal, no bank ledger): the title row's skeleton goes with it */
