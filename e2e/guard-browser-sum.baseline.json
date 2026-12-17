@@ -8,7 +8,7 @@
   "public/app/bank-demo.js": 1,
   "public/app/bank-lines.js": 1,
   "public/app/bank-opening-offer.js": 3,
-  "public/app/bank-preview-line.js": 10,
+  "public/app/bank-preview-line.js": 6,
   "public/app/bank-preview-ui-asks.js": 1,
   "public/app/bank-preview.js": 2,
   "public/app/bill-print-rows.js": 2,
@@ -194,7 +194,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 400,
+ "total": 396,
  "total_notmoney": 294,
  "total_helper": 17,
  "total_copy": 254

@@ -9,6 +9,7 @@
  */
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const POST = require('../public/app/cap-bank-post.js');
+globalThis.CBMoney = globalThis.CBMoney || require('../public/engine/money.js'); /* the page loads the money unit first (root.CBMoney) */
 const Line = require('../public/app/bank-preview-line.js');
 const src = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8');
 let ran = 0;
@@ -45,7 +46,7 @@ assert.deepStrictEqual(Line.pickBill(preview, 'k1', 'INV-1'), { ok: true });
 assert.deepStrictEqual(preview.billPick.k1, { against_ref: 'INV-1', bill_no: 'INV-1', amount_minor: 80000 });
 ok('pickBill keeps only an invoice the line offered');
 
-const opts = { suggestOpts: { open_items: [{ ref: 'INV-1', open_minor: 12000 }] } }, run = { billUsed: {} };
+const opts = { currency: 'AUD', suggestOpts: { open_items: [{ ref: 'INV-1', open_minor: 12000 }] } }, run = { billUsed: {} };
 const first = Line.billsUsed(run, opts, proposal(12000, { against: [{ against_ref: 'INV-1', amount_minor: 12000 }] }));
 assert.strictEqual(first.against.length, 1);
 const second = Line.billsUsed(run, opts, proposal(12000, { against: [{ against_ref: 'INV-1', amount_minor: 12000 }] }));
