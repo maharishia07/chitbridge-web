@@ -11,6 +11,8 @@
 (function (root) {
   'use strict';
   var Words = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* the one writer of the Bank page's repeated sentences */
+  /** the body of an entry from a KEPT statement names that file (api b942): the sheet's stampBody adds statement_file_id; no stamp, no change */
+  function stampedFor(deps, body) { return deps.stampBody ? deps.stampBody(body) : body; }
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
 
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
@@ -273,7 +275,7 @@
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
     post.many = async function (items) {
       var bodies = items.map(function (item) {
-        return bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf);
+        return stampedFor(deps, bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf));
       });
       var out;
       try {
@@ -350,7 +352,7 @@
   async function postEntry(deps, item, partyId) {
     var reply;
     try {
-      reply = await deps.api('booksEventPost', { body: entryBodyOf(item, partyId, deps.modeOf) });
+      reply = await deps.api('booksEventPost', { body: stampedFor(deps, entryBodyOf(item, partyId, deps.modeOf)) });
     } catch (failure) {
       return eventQuestion(failure);
     }
@@ -492,6 +494,6 @@
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
 
-  root.CBBankPost = { saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
+  root.CBBankPost = { stampedFor: stampedFor, saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

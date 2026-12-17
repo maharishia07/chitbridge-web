@@ -198,12 +198,6 @@ function bankAccept(line, quiet, deferPaint) {
   } /* deferPaint: the caller accepts many lines, then explains and paints ONCE */
   if (!quiet) toast(tx('Accepted. Undo keeps your notes.'));
 }
-function bankUndo(line) {
-  if (!bkbStep({ act: 'undo', key: line.key })) return;
-  bankExplain();
-  bankPaint();
-  toast(tx('Accept taken back. Your notes stay.'));
-}
 function bankForget(line) {
   const id = line.sugg && line.sugg.learned_id;
   BANK_PAGE.rules = bkbRules().filter((y) => y.id !== id);
