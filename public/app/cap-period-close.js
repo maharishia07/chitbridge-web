@@ -22,11 +22,11 @@ function peGstSweepAsk(failure, period, picks) {
   peGstPaintSweep(body, period, picks);
   return true;
 }
-/** a refused return close: the list to confirm when the server asks for one, else the refusal's sentence in the slot and an empty result */
-function peGstCloseFailed(failure, period, picks) {
-  if (peGstSweepAsk(failure, period, picks)) return;
-  peBad('pr_close_out', failure);
-  peEl('pr_close_res').innerHTML = '';
+/** a refused close: on the return card the list to confirm when the server asks for one, else (and on the year-and-period card, slots pg_out / pg_res) the refusal's sentence in the slot and an empty result */
+function peGstCloseFailed(failure, period, picks, outId, resId) {
+  if (!outId && peGstSweepAsk(failure, period, picks)) return;
+  peBad(outId || 'pr_close_out', failure);
+  peEl(resId || 'pr_close_res').innerHTML = '';
 }
 /** the pack's own word that this shop's return is read from the rail, not from the ledgers (India: pack.tax.registrationForm.railReturn, the ONE reader packRegForm); GET /returns is then not asked */
 const PE_RAIL_WHY = "Your GSTR-1 and GSTR-3B are made from your bills, not from these books. Close and pay the month's GST here."; /* the sentence GET /returns answers for India */

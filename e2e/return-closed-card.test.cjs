@@ -27,11 +27,13 @@ const cy = vm.createContext({
   bkOnce: async (key, btn, fn) => fn(), peBad: (id, e) => { html[id] = 'BAD ' + e.message; }, peGstPaintClose: (answer) => { html.closed = answer; },
   api: async (name, o) => { sent.push(o.body); return cy.reply; }
 });
-vm.runInContext(liftFns('public/app/cap-period-close.js', ['peGstAfterClose', 'peGstSweepAsk', 'peGstPaintSweep', 'peGstSweepConfirm']), cy);
+vm.runInContext(liftFns('public/app/cap-period-close.js', ['peGstAfterClose', 'peGstSweepAsk', 'peGstCloseFailed', 'peGstPaintSweep', 'peGstSweepConfirm']), cy);
 const list = [{ period: '2026-10', label: 'October 2026', amount_minor: 10000 }, { period: '2026-11', label: 'November 2026', amount_minor: 10000 }];
 const refusedWith = (code, periods, detail) => Object.assign(new Error(detail || 'refused'), { status: 409, data: { code, detail, periods } }); /* api() throws the problem answer: e.status, e.data */
 ok(cy.peGstSweepAsk(refusedWith('BOOKS_CLOSE_ORDER', list), { period: '2026-11' }, {}) === true, 'a 409 BOOKS_CLOSE_ORDER is read as the list to confirm');
 ok(cy.peGstSweepAsk(Object.assign(new Error('x'), { status: 422, data: { code: 'PERIOD_NOT_ENDED', periods: list } }), { period: '2026-11' }, {}) === false && cy.peGstSweepAsk(Object.assign(new Error('x'), { status: 409, data: { code: 'PERIOD_LOCKED' } }), { period: '2026-11' }, {}) === false, 'any other refusal is not the list (it goes to the red card)');
+cy.peGstCloseFailed(refusedWith('BOOKS_CLOSE_ORDER', list, 'Earlier periods are still open.'), { period: '2026-11' }, {}, 'pg_out', 'pg_res');
+ok(/BAD Earlier periods are still open/.test(html.pg_out) && html.pg_res === '' && !/pr-sweep/.test(html.pg_out || ''), 'the year-and-period close (cap-period.js peGstClose) shows the server sentence for a 409 BOOKS_CLOSE_ORDER, no list, no throw');
 cy.peGstAfterClose({ needs_confirm: true, code: 'BOOKS_CLOSE_ORDER', periods: list }, { period: '2026-11' }, {}); /* an older server's 200 is still read */
 ok(/pr-sweep/.test(html.pr_close_out) && !/pr-sweep-changed/.test(html.pr_close_out) && JSON.stringify(cy.PE.sweep.previewed) === JSON.stringify([{ period: '2026-10', amount_minor: 10000 }, { period: '2026-11', amount_minor: 10000 }]), 'the list is painted and the figures shown are kept for the confirm');
 const moved = [{ period: '2026-10', label: 'October 2026', amount_minor: 20000 }, { period: '2026-11', label: 'November 2026', amount_minor: 10000 }];

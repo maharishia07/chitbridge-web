@@ -618,8 +618,7 @@ async function peGstClose(btn) {
       PE.gst = Object.assign({ fy: fyWord, period }, closed);
       peGstPaintClose(closed, 'pg_res', 'pg_out');
     } catch (e) {
-      peBad('pg_out', e);
-      peEl('pg_res').innerHTML = '';
+      peGstCloseFailed(e, null, {}, 'pg_out', 'pg_res'); /* the year-and-period close (India) never asks for a list; a 409 BOOKS_CLOSE_* here reads as the server's sentence, never a raw error */
     }
   });
 }
