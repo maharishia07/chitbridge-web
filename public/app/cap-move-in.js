@@ -80,22 +80,29 @@ function miFresh() {
 function miShopCountry() {
   return String((typeof SESSION !== 'undefined' && SESSION && SESSION.country) || MOVE_IN_VIEW.shop || '').toUpperCase();
 }
+/** the shop's country code out of the books-health answer, or '' when the answer holds none */
+function miHealthCountry(health) {
+  var wrap = (health && health.country) || {};
+  return (wrap.country && wrap.country.code) || '';
+}
+/** the shop country could not be read: ask again next time, and say so in the log */
+function miShopFailed(failure) {
+  MOVE_IN_VIEW.asked = false;
+  if (typeof cblog === 'function') cblog('warn', 'move-in: the shop country was not read — ' + ((failure && failure.message) || 'no answer'));
+}
 /* the books' country, read once when the session does not carry it; unknown, the picker says "Pick the country" and File stays greyed */
 function miKnowShop() {
   if (miShopCountry() || MOVE_IN_VIEW.asked) return;
   MOVE_IN_VIEW.asked = true;
   api('booksHealth').then(
     function (health) {
-      var code = health && health.country && health.country.country && health.country.country.code;
+      var code = miHealthCountry(health);
       if (!code) return;
       MOVE_IN_VIEW.shop = String(code).toUpperCase();
       if (MOVE_IN_VIEW.f && !MOVE_IN_VIEW.f.country) MOVE_IN_VIEW.f.country = MOVE_IN_VIEW.shop;
       miRefresh();
     },
-    function (failure) {
-      MOVE_IN_VIEW.asked = false;
-      if (typeof cblog === 'function') cblog('warn', 'move-in: the shop country was not read — ' + ((failure && failure.message) || 'no answer'));
-    }
+    miShopFailed
   );
 }
 /** the countries a file may be stated from: the registered packs only, by name ([code, name]) */
@@ -302,6 +309,14 @@ function miColumnsStepHTML() {
     '</tbody></table>' + '</div>'
   );
 }
+/** the line a failed Import leaves where the press was ('' when nothing failed) */
+function miPressError() {
+  return MOVE_IN_VIEW.err ? '<div data-testid="mi-error" role="alert" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '';
+}
+/** the line a refused plan says ('' when the plan is not refused) */
+function miPlanRefusal(plan) {
+  return plan.refusal ? '<div data-testid="mi-refusal" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(miSaid(plan.refusal)) + '</div>' : '';
+}
 /** step 3 — what the import will do, counted: add · merge · skip · held, with the server's notes and the row list slot */
 function miPreviewStepHTML() {
   if (MOVE_IN_VIEW.refused) return miRefusedHTML();
@@ -311,14 +326,14 @@ function miPreviewStepHTML() {
     counts = plan.counts || {};
   return (
     '<div data-testid="mi-preview-step">' +
-    (MOVE_IN_VIEW.err ? '<div data-testid="mi-error" role="alert" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '') /* CON-162: a failed Import says so here, where the press was */ +
+    miPressError() /* CON-162: a failed Import says so here, where the press was */ +
     '<div style="display:flex;gap:22px;flex-wrap:wrap;margin:4px 0 10px">' +
     miBigNumber(counts.add, tx(MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.kind === 'proof_trial_balance' ? 'will compare' : 'will add'), 'mi-n-add') /* the proof writes nothing: its rows are compared, not added */ +
     miBigNumber(counts.merge, tx('will merge'), 'mi-n-merge') +
     miBigNumber(counts.skip, tx('will skip'), 'mi-n-skip') +
     (counts.hold ? miBigNumber(counts.hold, tx('held'), 'mi-n-hold') : '') +
     '</div>' + miStartHTML(plan) +
-    (plan.refusal ? '<div data-testid="mi-refusal" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(miSaid(plan.refusal)) + '</div>' : '') +
+    miPlanRefusal(plan) +
     (plan.notes || [])
       .map(function (item) {
         return '<div data-testid="mi-note" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:6px">' + esc(miSaid(item)) + '</div>';
