@@ -26,7 +26,7 @@ const RULES = [
     lift(src.asks, win);
     const ask = win.CBBooksGrantAsks, text = ask.answerText.netApprove;
     assert.strictEqual(ask.answerBody(text, { i_am: 'firm' }), 'You are connected. You cannot see their books until they give access.');
-    assert.strictEqual(ask.answerBody(text, { i_am: 'shop' }), 'You are connected. They cannot see your books until you give access.');
+    assert.strictEqual(ask.answerBody(text, { i_am: 'shop' }), 'You are connected. Next you choose what they may see.');
     assert.strictEqual(ask.answerBody(ask.answerText.netDecline, { i_am: 'firm' }), ask.answerText.netDecline.body, 'a decline has one sentence for both ends');
     assert(/answerBody\(text, request\)/.test(src.mine), 'the firm Home strip reads the same helper');
   }),

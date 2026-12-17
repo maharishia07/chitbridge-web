@@ -25,12 +25,12 @@ function bankHubAddHtml() {
 const bhdHeld = (code) => String((bkbLoad('acctdetails:' + code, {}) || {}).last4 || '');
 /** the day before an ISO day */
 const bhdDayBefore = (day) => new Date(Date.parse(day.slice(0, 10) + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
-/** the books' balance of one account the day before the file starts (the chart's own ledger reader), or null when it cannot be read */
-async function bhdBooksAt(code, day) {
-  const start = bkhBooksStartDay();
-  if (!start || start > day) return null;
+/** the bank accounts a file can be for: the page's bank ledgers, without a clearing ledger (card or UPI settlements) nobody has asked a statement for (bkhNotAsked, the Bank home's own rule) */
+const bhdBanks = () => bkstBanks().filter((one) => { const row = bkhAccountByCode(one.code); return !(row && bkhNotAsked(row)); });
+/** the books' balance of one account the day before the file starts: the api's own opening of a ledger read that begins on the file's first day (so it never depends on the day the books start), or null when it cannot be read */
+async function bhdBooksAt(code, from) {
   try {
-    return bkcBalanceAt(await bkcRead({ code }, start, day), start, day);
+    return bkcBalanceAt(await bkcRead({ code }, from, from), from, bhdDayBefore(from));
   } catch (failure) {
     bkQuiet('bank-hub-books', failure);
     return null;
@@ -43,8 +43,8 @@ function bhdCheckAccount(number, accounts) {
 }
 /** which account a parsed file is for: bhnWhere with this page's evidence → { how, code, options } */
 function bhdFind(parsed) {
-  const accounts = bkstBanks().map((one) => ({ code: one.code, name: one.name, held: bhdHeld(one.code) })), from = (bkstPeriod(parsed) || {}).from;
-  return bhnWhere({ number: parsed.account || '', opening: Number.isSafeInteger(parsed.opening_minor) ? parsed.opening_minor : null, accounts, checkAccount: bhdCheckAccount, booksAt: from ? (code) => bhdBooksAt(code, bhdDayBefore(from)) : null });
+  const accounts = bhdBanks().map((one) => ({ code: one.code, name: one.name, held: bhdHeld(one.code) })), from = (bkstPeriod(parsed) || {}).from;
+  return bhnWhere({ number: parsed.account || '', opening: Number.isSafeInteger(parsed.opening_minor) ? parsed.opening_minor : null, accounts, checkAccount: bhdCheckAccount, booksAt: from ? (code) => bhdBooksAt(code, from) : null });
 }
 /** the words that say HOW the account was found */
 const bhdHowWords = (found, name) => txf(found.how === 'number' ? 'For {a}: the account number matches.' : found.how === 'books' ? 'For {a}: the opening balance matches.' : 'For {a}: your only bank account.', { a: name });
