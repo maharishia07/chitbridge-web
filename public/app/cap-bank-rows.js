@@ -200,6 +200,7 @@ function bankAccept(line, quiet, deferPaint) {
 }
 function bankForget(line) {
   const id = line.sugg && line.sugg.learned_id;
+  if (typeof bkrForget === 'function') bkrForget(bkbRules().filter((y) => y.id === id)[0]); /* the book forgets it too */
   BANK_PAGE.rules = bkbRules().filter((y) => y.id !== id);
   bkbSave('rules', BANK_PAGE.rules);
   bankExplain();
