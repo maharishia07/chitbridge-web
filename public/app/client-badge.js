@@ -15,11 +15,11 @@
   function remember(id, grant) {
     if (id && grant) known[String(id)] = { tail: String(grant.grantor_tax_tail || ''), country: String(grant.grantor_country || '').toUpperCase() };
   }
-  /** the badge: an initial on a colour made from the client id. White text on hsl(h,60%,28%) is above 7:1 whatever the hue, so the contrast never depends on the client */
+  /** the badge: an initial on a colour made from the client id. Dark ink hsl(h,60%,16%) on hsl(h,70%,86%) is above 9:1 whatever the hue, so the contrast never depends on the client; the border carries the hue too */
   function badgeOf(store) {
     var id = String(store.id), hash = 0, at;
     for (at = 0; at < id.length; at++) hash = (hash * 31 + id.charCodeAt(at)) % 360;
-    return { id: id, initial: (String(store.name || '?').trim().charAt(0) || '?').toUpperCase(), color: 'hsl(' + hash + ',60%,28%)' };
+    return { id: id, initial: (String(store.name || '?').trim().charAt(0) || '?').toUpperCase(), color: 'hsl(' + hash + ',70%,86%)', ink: 'hsl(' + hash + ',60%,16%)', edge: 'hsl(' + hash + ',55%,40%)' };
   }
   /** the tax number as the header says it: the country's word and the last three, '' when the client has none on file */
   function maskedTax(id) {
@@ -33,7 +33,7 @@
   function part(store) {
     var badge = badgeOf(store), tax = maskedTax(store.id);
     return {
-      before: '<i class="cbsh-wbadge" data-testid="shell-working-badge" data-client="' + escaped(badge.id) + '" aria-hidden="true" style="background:' + escaped(badge.color) + ';color:hsl(0,0%,100%)">' + escaped(badge.initial) + '</i>',
+      before: '<i class="cbsh-wbadge" data-testid="shell-working-badge" data-client="' + escaped(badge.id) + '" aria-hidden="true" style="background:' + escaped(badge.color) + ';color:' + escaped(badge.ink) + ';border:2px solid ' + escaped(badge.edge) + '">' + escaped(badge.initial) + '</i>',
       after: tax ? '<small class="cbsh-wtax" data-testid="shell-working-tax">' + escaped(tax) + '</small>' : '',
       said: tax ? ', ' + tax : ''
     };

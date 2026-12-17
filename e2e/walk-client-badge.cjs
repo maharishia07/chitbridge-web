@@ -3,7 +3,7 @@
  * e2e/walk-client-badge.cjs - REQ-FIRM-SEAT-WRONG-DOCUMENT item 4 (A-2): an accountant inside a client's books always sees WHOSE book it is.
  *
  * OWNS      the proof that the one shell header (shell.js setWorking, filled by books-acting) shows the client's name, the tax number masked to its last three, and a colour badge made from the client's id;
- *           that switching client A -> B changes all three and the A badge is NOT in B; that the badge colour is the same for A on a fresh load (stable) and differs between A and B; that the white initial on
+ *           that switching client A -> B changes all three and the A badge is NOT in B; that the badge colour is the same for A on a fresh load (stable) and differs between A and B; that the dark initial on
  *           the badge reads at 4.5:1 or better; that every books request names the page's store in X-Books-Store (the api refuses a write whose id is not the client's); fit at 390 px.
  * CALLED BY e2e/run-shard.cjs (walk-*.cjs) · CARD 04-network/ACC-176B-ADVISER-REQUIREMENT
  * Which api: a STAND-IN with the shapes of GET /api/books-grants (grantor_name, grantor_tax_tail) and the books reads; it refuses a books request without X-Books-For, X-Books-Role: adviser and a matching X-Books-Store.
@@ -43,10 +43,9 @@ W.run('client-badge', async (w) => {
 
   const header = () => page.evaluate(() => {
     const link = document.querySelector('[data-testid="shell-working"]'), badge = document.querySelector('[data-testid="shell-working-badge"]');
-    const rgb = badge ? getComputedStyle(badge).backgroundColor.match(/\d+/g).map(Number) : null;
-    const lum = rgb ? rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }) : null;
-    const L = lum ? 0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2] : null;
-    return { name: link ? (link.querySelector('b') || {}).textContent : null, tax: (document.querySelector('[data-testid="shell-working-tax"]') || {}).textContent || '', colour: badge ? getComputedStyle(badge).backgroundColor : null, initial: badge ? badge.textContent : null, client: badge ? badge.getAttribute('data-client') : null, badges: document.querySelectorAll('[data-testid="shell-working-badge"]').length, contrast: L === null ? null : 1.05 / (L + 0.05), right: link ? Math.round(link.getBoundingClientRect().right) : 0, width: innerWidth };
+    const lumOf = (css) => { const v = css.match(/[\d.]+/g).slice(0, 3).map((x) => { x = Number(x) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const L = badge ? [lumOf(getComputedStyle(badge).backgroundColor), lumOf(getComputedStyle(badge).color)] : null;
+    return { name: link ? (link.querySelector('b') || {}).textContent : null, tax: (document.querySelector('[data-testid="shell-working-tax"]') || {}).textContent || '', colour: badge ? getComputedStyle(badge).backgroundColor : null, initial: badge ? badge.textContent : null, client: badge ? badge.getAttribute('data-client') : null, badges: document.querySelectorAll('[data-testid="shell-working-badge"]').length, contrast: L === null ? null : (Math.max(L[0], L[1]) + 0.05) / (Math.min(L[0], L[1]) + 0.05), right: link ? Math.round(link.getBoundingClientRect().right) : 0, width: innerWidth };
   });
   await page.setViewportSize(WIDE);
   let a, b;
@@ -55,7 +54,7 @@ W.run('client-badge', async (w) => {
     a = await header();
     return { ok: a.name === 'Store Alpha' && /ABN/.test(a.tax) && /123$/.test(a.tax) && !/\d{4}/.test(a.tax) && a.initial === 'S' && a.client === A && a.badges === 1, saw: JSON.stringify(a) };
   });
-  await w.step('B2', 'the badge reads: white initial on its colour at 4.5:1 or better', async () => ({ ok: a.contrast >= 4.5, saw: 'contrast ' + (a.contrast && a.contrast.toFixed(1)) + ' on ' + a.colour }));
+  await w.step('B2', 'the badge reads: dark initial on its colour at 4.5:1 or better', async () => ({ ok: a.contrast >= 4.5, saw: 'contrast ' + (a.contrast && a.contrast.toFixed(1)) + ' on ' + a.colour }));
   await w.step('B3', 'switch Alpha -> Beta in the page: name, number and colour change; the Alpha badge is NOT in Beta', async () => {
     await page.selectOption(T('ba-switch'), B); await page.waitForFunction((n) => { const el = document.querySelector('[data-testid="shell-working"] b'); return el && el.textContent === n; }, 'Store Beta', { timeout: 20000 });
     b = await header();
