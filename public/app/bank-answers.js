@@ -2,7 +2,8 @@
  * OWNS      bkaRulesOf (pure: the books' answer rows -> suggestion rules) · bkaLoad (one GET /api/books/bank/answers per account, kept on the page) · bkaRules (the rules of the open statement's account)
  * CALLED BY cap-bank-sheet.js (bkshController: learned = the device's rules + these; bkshPrime/open: bkaLoad before the controller is made); tests e2e/bank-answers-row41.test.cjs
  * FLOW      the api returns, per narration and ledger, how many entries the books hold (the statement never leaves the device) -> the words are cut with the engine's ONE phrase function (CBBankRecon.phrase) -> the words seen 2+ times with ONE ledger on 80%+ of them become a rule the engine tries like a learned one -> a words seen once is only a hint (never pre-selected)
- * RULES     expense/income ledgers only (the api already drops receipts, transfers, reversed entries, groups); no tax kind is carried (the owner is still asked it); a rule only PROPOSES, nothing posts itself
+ * RULES     (17 Dec) the api now reads ALL entries of the account, each row with its `source` ('bank_line' | 'history'); the engine marks a from_books rule low and basis words, so it waits for the owner's tick = a LIKELY guess, never in the one-Yes Sure group; the reason says how much of it is moved-in history;
+ *           expense/income ledgers only (the api already drops receipts, transfers, reversed entries, groups); no tax kind is carried (the owner is still asked it); a rule only PROPOSES, nothing posts itself
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS016
  * OWNER     cb-finance
@@ -21,8 +22,9 @@ function bkaGroupsOf(rows, phraseOf) {
   (rows || []).forEach((row) => {
     const words = phraseOf(row.narration), key = words + '|' + row.side;
     if (!words) return;
-    const group = groups[key] || (groups[key] = { phrase: words, side: row.side, total: 0, ledgers: {} }), seen = group.ledgers[row.account_code] || (group.ledgers[row.account_code] = { n: 0, name: row.account_name, last: '' });
+    const group = groups[key] || (groups[key] = { phrase: words, side: row.side, total: 0, ledgers: {} }), seen = group.ledgers[row.account_code] || (group.ledgers[row.account_code] = { n: 0, hist: 0, name: row.account_name, last: '' });
     group.total += Number(row.n); seen.n += Number(row.n); /* sum-ok: a count of entries, not money */
+    if (row.source === 'history') seen.hist += Number(row.n); /* sum-ok: a count of entries, not money; the moved-in history part */
     if (String(row.last_date) > seen.last) seen.last = String(row.last_date);
   });
   return Object.keys(groups).map((key) => groups[key]);
@@ -39,7 +41,7 @@ function bkaRulesOf(rows, phraseOf) {
     const leader = group.total >= BKA_MIN_N ? bkaLeaderOf(group) : null;
     if (!leader) return;
     rules.push({ id: group.side + ':books:' + group.phrase.replace(/\s+/g, '_'), has: group.phrase, phrase: group.phrase, side: group.side, party: null, party_name: null, label: leader.name, event: bkaEventOf(group.side, leader.code),
-      source: { date: leader.last || null, narration: 'your books: ' + leader.n + ' of ' + group.total + ' entries with these words are in ' + leader.name, at: null, by: null }, from_books: true });
+      source: { date: leader.last || null, narration: 'your books: ' + leader.n + ' of ' + group.total + ' entries with these words are in ' + leader.name + (leader.hist ? ' (' + leader.hist + ' from your moved-in history)' : ''), at: null, by: null }, from_books: true });
   });
   return rules;
 }

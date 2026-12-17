@@ -976,6 +976,7 @@ jobs:
             e2e/bank-keep-on-account-1214.test.cjs \
             e2e/bank-own-ledgers-row40.test.cjs \
             e2e/bank-answers-row41.test.cjs \
+            e2e/bank-answers-history.test.cjs \
             e2e/bank-hub-next.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
