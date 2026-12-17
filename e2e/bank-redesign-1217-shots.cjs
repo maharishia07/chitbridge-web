@@ -155,6 +155,7 @@ function stand() {
     ok((await innerScroll(p)).length === 0, tag + ' no ancestor of the cards has a scroll bar of its own (' + (await innerScroll(p)).join(',') + ')');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), tag + ' nothing scrolls sideways');
     ok((await p.locator('#title_act [data-testid="bank-stmts-toggle"]').count()) === 1 && /Add a statement/.test(await p.textContent('#title_act')), tag + ' "Add a statement" is ONE button, in the title row');
+    ok((await p.locator('button:visible', { hasText: 'Add a statement' }).count()) === 1, tag + ' ONE "Add a statement" button on the loaded home (the title row); the cards repeat none');
     /* Add opens the form under the title row, above the cards */
     await p.click('[data-testid="bank-stmts-toggle"]'); await p.waitForSelector('[data-testid="bank-hub-add"]', { timeout: 5000 });
     const ord = await p.evaluate(() => { const y = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : null; }; return { form: y('[data-testid="bank-hub-add"]'), card: y('.bhc') }; });
