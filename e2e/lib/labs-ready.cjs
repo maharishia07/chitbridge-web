@@ -19,7 +19,7 @@ function labsReady(PUB) {
     if (st.signedOut) {
       const line = p.locator('[data-testid="ix2-show-' + lab.id + '"]').first();
       const lt = ((await line.textContent({ timeout: 3000 }).catch(() => '')) || '').trim();
-      ok(lab.key, /Coming/.test(lt) && lt.indexOf(lab.title) >= 0, 'signed out: the showcase line names ' + lab.title + ' as Coming (' + state + ')', 'got "' + lt + '"');
+      ok(lab.key, (!lt && !(await line.count())) /* 16 Dec manifestFor: a visitor's shell leaves a not-ready Lab out */ || (/Coming/.test(lt) && lt.indexOf(lab.title) >= 0), 'signed out: the showcase line names ' + lab.title + ' as Coming (' + state + ')', 'got "' + lt + '"');
     } else {
       const card = p.locator('[data-testid="' + lab.tile + '"]').first();
       if (!(await card.count())) { /* Athi 16 Dec (manifestFor in shell.js): an owner's shell leaves a not-ready entry out altogether, so the card is absent, never a dead link */
