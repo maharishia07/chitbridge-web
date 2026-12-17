@@ -167,11 +167,11 @@ function stand() {
     await p.setInputFiles('[data-testid="bank-add-file"]', { name: 'nov.csv', mimeType: 'text/csv', buffer: Buffer.from(SEPN.replace('RAVI STORES', 'RAVI STORES TWO')) });
     await p.waitForSelector('[data-testid="bank-add-account-step"]', { timeout: 8000 }); /* two bank accounts both fit the opening: ONE question */
     ok((await p.locator('[data-testid="bank-add-step-2"][aria-current="step"]').count()) === 1, tag + ' two accounts fit: Account is asked (step 2)');
-    ok((await p.locator('[data-testid="bank-add-pick"]').inputValue()) === '', tag + ' nothing is chosen for the person');
+    ok((await p.locator('[data-testid="bka_pick"]').inputValue()) === '', tag + ' nothing is chosen for the person');
     const cardH2 = await p.evaluate(() => Math.round(document.querySelector('.bka-card').getBoundingClientRect().height));
     ok(Math.abs(cardH2 - cardTop1) <= 40, tag + ' the card keeps its height from step 1 to step 2 (' + cardTop1 + ' -> ' + cardH2 + ')');
     await shot('04-add-account');
-    await p.selectOption('[data-testid="bank-add-pick"]', '1500'); await p.click('[data-testid="bank-add-pick-go"]');
+    await p.selectOption('[data-testid="bka_pick"]', '1500'); await p.click('[data-testid="bank-add-pick-go"]');
     await p.waitForSelector('[data-testid="bank-add-keep"]', { timeout: 8000 });
     ok((await p.locator('[data-testid="bank-add-step-3"][aria-current="step"]').count()) === 1 && (await p.locator('[data-testid="bank-add-check-ok"]').count()) >= 2, tag + ' Checks: ticked lines (' + (await p.locator('[data-testid="bank-add-check-ok"]').count()) + ') and the button says "Keep it"');
     ok(/Keep it/.test(await p.textContent('[data-testid="bank-add-keep"]')) && S.posts.length === 0, tag + ' nothing is kept before Keep it');

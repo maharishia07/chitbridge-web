@@ -88,7 +88,7 @@ function bkaAccountHtml() {
   if (!options.length) return bkaCard('bank-add-account-step', '<p class="bka-q">' + bkstE(tx('There is no bank account to keep this for yet.')) + '</p>' + bkaNot() + '');
   return bkaCard('bank-add-account-step',
     '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p><p class="pe-note">' + bkstE(BANK_ADD.file.name) + '</p>' +
-    peSel('bhd_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name])), '', ' data-cbsid="BKS014-I31" data-testid="bank-add-pick"') +
+    peSel('bka_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name])), '', '') +
     '<div class="bka-acts"><button data-cbsid="BKS014-B84" type="button" class="bkp-pri" data-testid="bank-add-pick-go" onclick="bankAddPick()">' + bkstE(tx('Check it')) + '</button>' + bkaNot() + '</div>');
 }
 /** one ticked line (the check passed) or an amber one (it says why in the engine's own words) */
@@ -177,7 +177,7 @@ function bankAddNotThis() {
 }
 /** the answer to the one question: the account chosen, then the checks */
 async function bankAddPick() {
-  const code = String((bkstEl('bhd_pick') || {}).value || '');
+  const code = String((bkstEl('bka_pick') || {}).value || '');
   if (!code) return peBad('bks_out', tx('Choose the account.'));
   BANK_ADD.busy = true;
   bkaPaint();
