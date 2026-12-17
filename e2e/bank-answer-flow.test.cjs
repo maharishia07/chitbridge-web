@@ -169,7 +169,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   t.press('flowpick', 'r1', { 'data-kind': 'loan_taken' });
   t.item.needs = 'not_here'; t.item.ready = false; t.item.state = 'needs_you'; t.item.entry = { lines: [{ account: 'bank', dr_minor: 69000, cr_minor: 0 }, { account: 'loan1', dr_minor: 0, cr_minor: 69000 }] };
   t.press('kind', 'r1', { 'data-kind': 'loan_taken', 'data-acct': 'loan1' });
-  const html = t.host.innerHTML;
+  const page = t.host.innerHTML, html = page.slice(page.indexOf('data-step="3"'), page.indexOf('bd-change-answer')); /* step 3 only: the sheet's own "Ready to add" fold header is not the step */
   assert.ok(html.indexOf(notHere.replace(/&/g, '&amp;')) >= 0, 'step 3 says why the line cannot be added from here: ' + html.slice(html.indexOf('data-step="3"')));
   assert.ok(!/Press the Add button/.test(html) && !/Ready to add/.test(html) && /Not added from here yet/.test(html), 'a held loan is never called ready and never points at a button that stays grey');
   globalThis.CBBankPreview.NEEDS_WORDS = {};

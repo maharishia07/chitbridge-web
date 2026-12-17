@@ -9,7 +9,7 @@ const { liftFns } = require('./lib/lift-fn.cjs');
 const run = (kind, list) => {
   const band = { hidden: true, innerHTML: '' };
   const cx = vm.createContext({ PAY: { kind, amount: 2000 }, esc: (x) => String(x), tx: (x) => x, txf: (x, o) => x.replace(/\{(\w+)\}/g, (m, k) => o[k]), bkMoney: (n) => 'A$' + (n / 100).toFixed(2), bkMountAttribute: () => '', bkTapAttribute: () => '' });
-  vm.runInContext(liftFns('public/app/cap-books.js', ['payAdvanceQuestion', 'payBandPaint']) + '\nthis.go = payBandPaint;', cx);
+  vm.runInContext(liftFns('public/app/cap-books.js', ['payAdvanceQuestion', 'payAckWords', 'payBandPaint']) + '\nthis.go = payBandPaint;', cx);
   cx.go(band, list);
   return band.innerHTML;
 };

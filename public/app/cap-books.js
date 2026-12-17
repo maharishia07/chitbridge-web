@@ -1348,6 +1348,11 @@ function payAdvanceQuestion(list, out) {
   if (repeat) return out ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
   return out ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
 }
+/** the words of the band's yes button: an advance, or the payment anyway; paying out or receiving */
+function payAckWords(asAdvance, out) {
+  if (out) return asAdvance ? tx('Pay as advance') : tx('Pay anyway');
+  return asAdvance ? tx('Receive as advance') : tx('Receive anyway');
+}
 /** the band under the bills: the warnings in the server's words and the yes/no that answers them (empty when there is nothing to say) */
 function payBandPaint(band, list) {
   if (band) {
@@ -1368,15 +1373,7 @@ function payBandPaint(band, list) {
           .join(' ') +
         (asAdvance ? ' ' + esc(txf(payAdvanceQuestion(list, PAY.kind === 'supplier'), { amt: bkMoney(PAY.amount) })) : '') +
         '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_ack" onclick="payRecord(true)">' +
-        esc(
-          asAdvance
-            ? PAY.kind === 'supplier'
-              ? tx('Pay as advance')
-              : tx('Receive as advance')
-            : PAY.kind === 'supplier'
-              ? tx('Pay anyway')
-              : tx('Receive anyway')
-        ) +
+        esc(payAckWords(asAdvance, PAY.kind === 'supplier')) +
         '</button>' +
         '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' data-testid="pay_band_cancel" onclick="closeModal()">' +
         tx('Cancel') +
@@ -1385,11 +1382,11 @@ function payBandPaint(band, list) {
 }
 /** paints the three things the preview decides: the bills table, the where-the-money-goes line, the band (and whether Record may be pressed) */
 function payPaint() {
-  var pv = PAY.preview,
-    rows = (pv && pv.proposal) || [],
+  var preview = PAY.preview,
+    rows = (preview && preview.proposal) || [],
     bills = document.getElementById('pay_bills'),
     band = document.getElementById('pay_band'),
-    rec = document.querySelector('[data-testid="pay_record"]');
+    recordButton = document.querySelector('[data-testid="pay_record"]');
   var cheque = payMode() === 'cheque',
     hide = PAY.advice || cheque || !rows.length;
   if (bills)
@@ -1440,7 +1437,7 @@ function payPaint() {
   var list = payOpenWarnings();
   if (band) payBandPaint(band, list);
   /* nothing records until a button IN the band is pressed */
-  if (rec && !PAY.done) rec.disabled = !!list.length;
+  if (recordButton && !PAY.done) recordButton.disabled = !!list.length;
 }
 function payAllocs() {
   if (PAY.advice || payMode() === 'cheque') return [];
