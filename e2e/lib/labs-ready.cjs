@@ -19,9 +19,15 @@ function labsReady(PUB) {
     if (st.signedOut) {
       const line = p.locator('[data-testid="ix2-show-' + lab.id + '"]').first();
       const lt = ((await line.textContent({ timeout: 3000 }).catch(() => '')) || '').trim();
-      ok(lab.key, /Coming/.test(lt) && lt.indexOf(lab.title) >= 0, 'signed out: the showcase line names ' + lab.title + ' as Coming (' + state + ')', 'got "' + lt + '"');
+      ok(lab.key, (!lt && !(await line.count())) /* 16 Dec manifestFor: a visitor's shell leaves a not-ready Lab out */ || (/Coming/.test(lt) && lt.indexOf(lab.title) >= 0), 'signed out: the showcase line names ' + lab.title + ' as Coming (' + state + ')', 'got "' + lt + '"');
     } else {
       const card = p.locator('[data-testid="' + lab.tile + '"]').first();
+      if (!(await card.count())) { /* Athi 16 Dec (manifestFor in shell.js): an owner's shell leaves a not-ready entry out altogether, so the card is absent, never a dead link */
+        ok(lab.key, true, lab.title + ' is left out for an owner while it is not ready (' + state + ')', '');
+        console.log('  --  [' + lab.key + '] parked and hidden: ready:false in manifest (' + state + ')');
+        row(lab.key, 'click-through and Lab page (' + state + ')', 'PARKED', 'ready:false in manifest, hidden from owners');
+        return true;
+      }
       const at = await card.evaluate((n) => ({ tag: n.tagName, href: n.getAttribute('href') })).catch(() => ({}));
       ok(lab.key, at.tag === 'A' && !!at.href, lab.title + ' stays a link, never covered or dead (' + state + ')', 'tag=' + at.tag + ' href=' + at.href);
       const hint = ((await card.locator('[data-testid="shell-hint-' + lab.id + '"]').first().textContent({ timeout: 3000 }).catch(() => '')) || '').trim();

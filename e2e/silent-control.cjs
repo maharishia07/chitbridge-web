@@ -46,6 +46,7 @@ const LOCAL_BY_DESIGN = {
   setDuty:        'persists through the break API — see its own comment',
   clearMsgLog:    'clears an in-memory ring buffer',
   toggleVoice:    'speech announcements are a device capability',
+  csuSavedOutcome: 'the success half of csuSave: it runs only on the answer of api(countrySetupSave), which csuSave sends',
   /* ⚠️ THE LOCAL HALF OF A SYNCED PAIR. It writes the working draft to localStorage; _catfPushServer and
      _catfQueuePush send it, and _catfPullServer reads it back with local-wins-if-dirty. Its only toast is a
      FAILURE ("couldn't save locally — it may be too large"), which is the opposite of the bug this hunts. */
