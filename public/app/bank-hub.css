@@ -28,5 +28,5 @@
 .bkh-add{margin:0 0 12px}
 @media (max-width:700px){.bkp-sk{height:44px}.bkp-pri{min-height:44px}}
 .bhc .bkc-hero{min-height:58px}/* the figure's slot keeps its height whether the ledger answered or refused */
-@media (max-width:700px){.pe-bank{--bhc-h:279px}}/* months wrap to rows on a phone */
+@media (max-width:700px){.pe-bank{--bhc-h:293px}.bhc .bkc-hero{min-height:72px}}/* months wrap to rows on a phone */
 .bkh-start{max-width:560px;margin:24px auto;text-align:center}.bkh-start .bhd-box{border:1px solid var(--line);border-style:solid;padding:24px 20px}/* nothing kept yet: ONE centred card, the Add box, no cards, no chart (designer, 17 Dec) */
