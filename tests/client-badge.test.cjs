@@ -15,6 +15,7 @@ const vm = require('vm');
 const root = {};
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const sandbox = { window: root, globalThis: root, esc: (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ESCAPES[char]) }; /* helpers.js esc, as the pages have it */
+sandbox.taxIdWord = (country) => ({ AU: 'ABN' }[String(country).toUpperCase()] || ''); /* helpers.js taxIdWord, the pack's word */
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'client-badge.js'), 'utf8'), sandbox);
 const badge = root.CBClientBadge;

@@ -5,13 +5,12 @@
    FLOW      books-acting (enter, the grants list) remembers the client's tail and country ──▶ showWorking asks part(store) for the open client ──▶ the shell paints before/after the name; nothing else draws a client badge
    CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
    RISK      security (a person must always see whose book they are in)
-   NEEDS     helpers.js `esc` (loaded on every page that loads this file)
+   NEEDS     helpers.js `esc` and `taxIdWord` (the country pack's word for the tax number) (loaded on every page that loads this file)
    CALLED BY books-acting.js (showWorking, enterSeat, clientStores); loaded by accounts.html, network.html and index.html before books-acting.js
    The server sends only the last three characters of the number (GET /api/books-grants, grantor_tax_tail); the whole number never reaches the page. */
 (function (root) {
   'use strict';
   var PATTERNS = ['solid', 'dashed', 'dotted', 'double'],
-    TAX_WORD = { AU: 'ABN', IN: 'GSTIN', AE: 'TRN', NZ: 'NZBN' },
     known = {};
   /** remember what the grants list said about a client: the last three of its tax number and its country (called wherever a grant row is in hand) */
   function remember(id, grant) {
@@ -33,7 +32,7 @@
   /** the tax number as the header says it: the country's word and the last three, '' when the client has none on file */
   function maskedTax(id) {
     var fact = known[String(id)];
-    return fact && fact.tail ? (TAX_WORD[fact.country] || 'Tax no.') + ' ••• ' + fact.tail : '';
+    return fact && fact.tail ? (typeof taxIdWord === 'function' && taxIdWord(fact.country) || 'Tax no.') + ' ••• ' + fact.tail : '';
   }
   /** what the shell paints for the open client (a store { id, name }): { before (badge), after (masked number), said (for the label) } */
   function part(store) {
