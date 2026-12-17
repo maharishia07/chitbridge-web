@@ -28,9 +28,9 @@ of file each thing is; this says what already does the job.
 | 129 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 126 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 120 | `next` | `dayopen.js` | the next thing to do — |
+| 116 | `again` | `signin-ui.js` |  |
 | 116 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 116 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
-| 115 | `again` | `signin-ui.js` |  |
 | 114 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 108 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 104 | `read` | `books-grant-asks.js` |  |
