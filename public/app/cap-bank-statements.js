@@ -232,11 +232,11 @@ function bkstBodyHtml() {
   return '<div class="bkh-body">' + bankHomeGridHtml() + (BKST.data && BKH.known ? bkstBalanceHtml() : '') + bkstFilesHtml() + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
 }
 /** the home's page, top to bottom: the quiet line · the Add form when open (never at the bottom of a scroller) · the cards · the chart, then the notes, the kept files and the quiet "just read a file" */
-function bkstHomeHtml(open, ready) {
+function bkstHomeHtml(ready) {
   const cards = ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '';
   const start = bkstStartHtml(ready);
   if (start) return start;
-  return bkstLineHtml(ready) + (ready && bankHomeMayAdd() && open ? '<div class="bkh-add">' + bkstAddHtml() + '</div>' : '') + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + cards + (ready ? bkstBodyHtml() : '');
+  return bkstLineHtml(ready) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + cards + (ready ? bkstBodyHtml() : '');
 }
 /** the press the last action asked to keep the keyboard on */
 function bkstRefocus(host) {
@@ -246,8 +246,6 @@ function bkstRefocus(host) {
     if (node && !node.disabled) node.focus({ preventScroll: true });
   }
 }
-/** is the Add statement box open: the person's last press, else open only while no file is kept */
-const bkstIsOpen = () => (BKST.open === null ? !(BKST.data && (BKST.fileTotal || BKST.data.older)) : BKST.open);
 /** the home: the cards of unfinished months, the grid, the kept files, then Add statement; over a statement's lines only the trail and its Back (bank-home) */
 function bankStmtPaint() {
   const host = bkstEl('bk_stmts');
@@ -263,11 +261,11 @@ function bankStmtPaint() {
     return;
   }
   bankHomeClass();
+  if (typeof bankAddDrawn === 'function' && ready && bankAddDrawn(host)) return bkstPrimaryPaint('none', false); /* bank-redesign-1218 step 3: Add a statement is its own page (#bank/add) */
   if (typeof bankHubDrawn === 'function' && bankHubDrawn(host)) return bkstPrimaryPaint('none', false); /* bank flow slice 1: an account's page (bank-hub-tabs.js) */
-  const open = bkstIsOpen(); /* open on a bare page; folded once there is a grid to read */
   host.style.display = '';
-  host.innerHTML = bkstHomeHtml(open, ready);
-  bkstPrimaryPaint(ready ? 'ready' : 'none', open);
+  host.innerHTML = bkstHomeHtml(ready);
+  bkstPrimaryPaint(ready ? 'ready' : 'none', false);
   if (ready) bkstFilesMount();
   if (ready && BKST.data) bankChartMount(host).catch((failure) => bkQuiet('bank-chart', failure));
   bkstRefocus(host);
@@ -290,12 +288,6 @@ function bkstJustReadHtml() {
 function bankStmtJustRead() {
   const input = bkstEl('bk_file');
   if (input) input.click();
-}
-function bankStmtToggle() {
-  BKST.open = !bkstIsOpen();
-  bankStmtPaint();
-  const press = document.querySelector('[data-testid="bank-stmts-toggle"]');
-  if (press) press.focus({ preventScroll: true }); /* the paint drew a new button: the keyboard stays on Add statement (Enter closed the box, focus must not fall to the page) */
 }
 
 /* ── the files: a CBList the SERVER pages (25 a page, newest first, searched by account, month or file name), then Read and Download ── */

@@ -33,13 +33,7 @@ function bhcCardHtml(data, account) {
 const bankHubCardsHtml = (data) => data.accounts.map((account) => bhcCardHtml(data, account)).join('');
 /** a press on a card: 'add' opens the one Add a statement box; any other tab opens the account's page at that tab (and month) */
 function bankHubOpen(code, tabName, month) {
-  if (tabName === 'add') {
-    BKST.open = true;
-    bankStmtPaint();
-    const box = document.querySelector('[data-testid="bank-hub-add"]');
-    if (box && box.scrollIntoView) box.scrollIntoView({ block: 'center' });
-    return;
-  }
+  if (tabName === 'add') return bankAddOpen(); /* bank-redesign-1218 step 3: its own page */
   bankHubShow(code, tabName, month);
 }
 if (typeof module !== 'undefined') module.exports = { bhcRows };

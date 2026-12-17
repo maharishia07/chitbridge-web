@@ -24,7 +24,7 @@ function bkstPrimaryPaint(state, open) {
 /** BKS014-B41, the ONE definition of the title-row button: live (an onclick, aria-expanded), or, FIN-129, greyed for the seat the server refuses (disabled, the server's sentence as its title, no press) */
 function bkstPrimaryButton(open) {
   const live = bankHomeMayAdd();
-  return '<button data-cbsid="BKS014-B41" type="button" class="bkp-pri" data-testid="bank-stmts-toggle' + (live ? '' : '-no') + '" title="' + bkstE(live ? bkstSummary() : bkbSeatNo('write')) + '"' + (live ? ' onclick="bankStmtToggle()" aria-expanded="' + !!open + '"' : ' disabled aria-disabled="true"') + '>' + bkstE(tx('Add a statement')) + '</button>';
+  return '<button data-cbsid="BKS014-B41" type="button" class="bkp-pri" data-testid="bank-stmts-toggle' + (live ? '' : '-no') + '" title="' + bkstE(live ? bkstSummary() : bkbSeatNo('write')) + '"' + (live ? ' onclick="bankAddOpen()"' : ' disabled aria-disabled="true"') + '>' + bkstE(tx('Add a statement')) + '</button>';
 }
 /** the frame before the box has answered: the quiet line, one skeleton card per bank account and one skeleton chart (heights = the loaded ones, bank-hub.css --bhc-h / --bkc-h) */
 function bkstSkeletonHtml(count) {
@@ -41,14 +41,14 @@ function bkstFrameEnd(body, html) {
   body.innerHTML = html;
   bkstPrimaryPaint('none', false);
 }
-/** nothing kept yet (and the person may add): the quiet line and ONE centred Add card, no account cards, no chart (mock 01, third state); '' when something is kept */
+/** nothing kept yet (and the person may add): the quiet line and ONE centred sentence, the title row's button is the one door (#bank/add), no account cards, no chart (mock 01, third state); '' when something is kept */
 function bkstStartHtml(ready) {
   const empty = ready && bankHomeMayAdd() && !BKST.fileTotal && !(BKST.data && BKST.data.older);
-  return empty ? bkstLineHtml(ready) + '<div class="bkh-start" data-testid="bank-start">' + bkstAddHtml() + '</div><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' : '';
+  return empty ? bkstLineHtml(ready) + '<div class="bkh-start" data-testid="bank-start"><p class="bka-q">' + bkstE(tx('No statement yet.')) + '</p><p class="pe-note">' + bkstE(tx('Add your first one: we read it and guess what each line is.')) + '</p></div><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' : '';
 }
 /** the one quiet line under the title: what the box holds (the gap to fix); for a seat the server refuses, its sentence */
 function bkstLineHtml(ready) {
   return '<div class="bkh-line"><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(bkstSummary()) + '</span>' + (ready && !bankHomeMayAdd() && bkbSeatNo('write') ? '<span class="pe-note" data-testid="bank-stmts-why">' + bkstE(bkbSeatNo('write')) + '</span>' : '') + '</div>';
 }
-/** FIN-169: Escape closes the open Add statement form through the one helper (CBSheetKeys.exitWhen), by the same bankStmtToggle the button runs, so the focus lands back on the button; open = the toggle says aria-expanded true */
-if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('bk_stmts', function () { bankStmtToggle(); }, function () { return !!document.querySelector('[data-testid="bank-stmts-toggle"][aria-expanded="true"]') && !!document.getElementById('bks_label'); });
+/** FIN-169: Escape leaves the Add statement page through the one helper (CBSheetKeys.exitWhen), by the same bankAddLeave the "← Bank" button runs; open = the page (#bank/add) is on screen */
+if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('bk_stmts', function () { bankAddLeave(); }, function () { return typeof BANK_ADD !== 'undefined' && BANK_ADD.on; });
