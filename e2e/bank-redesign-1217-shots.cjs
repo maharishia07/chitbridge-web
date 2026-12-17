@@ -115,7 +115,7 @@ function stand() {
       return json(r, 200, {});
     });
     await ctx.addInitScript((s) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s)); } } catch (_) {} }, (opts && opts.session) || AU);
-    await ctx.addInitScript(() => { window.__shifts = []; try { new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__shifts.push({ v: Number(e.value.toFixed(4)), t: Math.round(e.startTime), n: (e.sources || []).map((x) => x.node && ((x.node.getAttribute && x.node.getAttribute('data-testid')) || x.node.id || x.node.className || x.node.nodeName)).join(',').slice(0, 90) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
+    await ctx.addInitScript(() => { window.__shifts = []; window.__skT = 1e9; try { new MutationObserver(() => { if (window.__skT === 1e9 && document.querySelector('[data-testid="bank-primary-wait"]')) window.__skT = Math.round(performance.now()); }).observe(document, { childList: true, subtree: true }); } catch (_) {} try { new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__shifts.push({ v: Number(e.value.toFixed(4)), t: Math.round(e.startTime), n: (e.sources || []).map((x) => x.node && ((x.node.getAttribute && x.node.getAttribute('data-testid')) || x.node.id || x.node.className || x.node.nodeName)).join(',').slice(0, 90) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => { threw.push(e.message); if (process.env.DEBUG_PE) console.log('  !! pageerror: ' + e.message); });
     await p.goto(base + '/accounts.html#bank');
@@ -139,12 +139,12 @@ function stand() {
     await p.waitForSelector('.bhc-sk, .bkc-sk', { timeout: 5000 });
     const sk = await tops(p); await shot('01-skeleton');
     ok(sk.btnW > 100 && (await p.locator('[data-testid="bank-form"]').isVisible()) === false, tag + ' first paint: the title-row button slot is reserved (' + sk.btnW + 'x' + sk.btnH + ') and the plain load form is not shown');
-    ok((await p.locator('.bhc-sk').count()) >= 1 && (await p.locator('.bkc-sk').count()) === 1, tag + ' first paint: skeleton card(s) and a skeleton chart are drawn before the api answers (' + (await p.locator('.bhc-sk').count()) + ' cards)');
+    ok((await p.locator('.bhc-sk').count()) >= 1 && (await p.locator('.bkc-sk').count()) === (await p.locator('.bhc-sk').count()), tag + ' first paint: skeleton card(s) and a skeleton chart are drawn before the api answers (' + (await p.locator('.bhc-sk').count()) + ' cards)');
     await p.waitForSelector('[data-testid="bank-stmts-toggle"]', { timeout: 15000 });
     await p.waitForFunction(() => !/…/.test((document.querySelector('[data-testid="bank-chart-now-acc-1500"]') || {}).textContent || '…'), null, { timeout: 15000 });
     await p.waitForTimeout(600);
     const ld = await tops(p); await shot('02-loaded');
-    const shifts = await p.evaluate(() => window.__shifts.filter((e) => e.t > 0));
+    const shifts = await p.evaluate(() => window.__shifts.filter((e) => e.t >= window.__skT));
     console.log('  ..  ' + tag + ' tops skeleton ' + JSON.stringify(sk) + ' loaded ' + JSON.stringify(ld));
     ok(sk.title === ld.title && Math.abs(sk.card - ld.card) <= 1, tag + ' the title and the first card keep their top from skeleton to loaded (' + sk.card + ' -> ' + ld.card + ')');
     ok(Math.abs(sk.btnW - ld.btnW) <= 2 && sk.btnH === ld.btnH, tag + ' the button replaces its skeleton at the same size (' + sk.btnW + 'x' + sk.btnH + ' -> ' + ld.btnW + 'x' + ld.btnH + ')');

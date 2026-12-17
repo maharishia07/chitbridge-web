@@ -28,3 +28,4 @@
 .bkc-sk{min-height:var(--bkc-h);border-radius:12px;margin:0 0 10px}
 .bkh-add{margin:0 0 12px}
 @media (max-width:700px){.bkp-sk{height:44px}.bkp-pri{min-height:44px}}
+.bhc .bkc-hero{min-height:58px}/* the figure's slot keeps its height whether the ledger answered or refused */
