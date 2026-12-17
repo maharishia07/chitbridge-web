@@ -12,8 +12,7 @@
   'use strict';
   var Words = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* the one writer of the Bank page's repeated sentences */
   var Place = root.CBBankPlace || (typeof require === 'function' ? require('./bank-place.js') : null); /* where the money in was supplied (ratedOutputKeysOf) */
-  /** the body of an entry from a KEPT statement names that file (api b942): the sheet's stampBody adds statement_file_id; no stamp, no change */
-  function stampedFor(deps, body) { return deps.stampBody ? deps.stampBody(body) : body; }
+  function stampedFor(deps, body) { return deps.stampBody ? deps.stampBody(body) : body; } /* an entry from a KEPT statement names that file (api b942): the sheet's stampBody adds statement_file_id; no stamp, no change */
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
 
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
