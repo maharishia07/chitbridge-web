@@ -190,6 +190,10 @@
     var moneyIn = !!(line && line.credit_minor);
     return !(moneyIn && kind === 'supplier') && !(!moneyIn && kind === 'customer');
   }
+  /** walk row 47: a line in a locked month offers no party to add (the lock is said on the line): its party, if any, is only named */
+  function closedPartyBox(item, escapeHtml) {
+    return item.party ? '<span class="bd-why">Party: ' + escapeHtml(item.party.name) + '</span>' : '';
+  }
   /** a new party, and the account a line nothing explained is given; each function lands on the one shared `ctx` */
   function addParties(ctx) {
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, chartOf = ctx.chartOf, optionsOf = ctx.optionsOf;
@@ -199,15 +203,7 @@
       if (item.state !== 'needs_you' || item.entry || !sideFits(party.kind, item.line) || (controller.answered && controller.answered(item.key))) return label;
       return label + ' <button data-cbsid="BKS017-B57" type="button" class="bd-btn" data-act="resolve" data-testid="bd-use-party" data-key="' + escapeHtml(item.key) + '">Use this party</button>';
     }
-    /** walk row 47: a line in a locked month offers no party to add (the lock is said on the line): its party, if any, is only named */
-    function closedPartyBox(item) {
-      return item.party ? '<span class="bd-why">Party: ' + escapeHtml(item.party.name) + '</span>' : '';
-    }
-    /** the party of a line: named when the month is locked, else the buttons that fit what the engine knows */
     function partyBox(item) {
-      return item.state === 'closed' ? closedPartyBox(item) : partyBoxOpen(item);
-    }
-    function partyBoxOpen(item) {
       var party = item.party;
       if (party && party.status === 'existing') return existingPartyBox(item, party);
       if (!party || party.status !== 'new') return party ? '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>' : '';
@@ -234,7 +230,7 @@
         '<button data-cbsid="BKS017-B08" type="button" class="bd-btn" data-act="useacct" data-key="' + key + '">Use this account</button></span>'
       );
     }
-    Object.assign(ctx, { partyBox, accountBox });
+    Object.assign(ctx, { partyBox: (item) => (item.state === 'closed' ? closedPartyBox(item, escapeHtml) : partyBox(item)), accountBox });
   }
   /** one choice of "What is this?" and the box that adds an own account; each function lands on the one shared `ctx` */
   function addChoices(ctx) {

@@ -142,6 +142,6 @@ assert.ok(/✓ In your books/.test(html) && /Needs you/.test(html) && /an entry 
 assert.ok(/-800\.00/.test(html));
 assert.ok(/bankLineBesideHtml\(\)/.test(src('cap-bank-opening.js')) && /booksOnly: bkbBooksOnlyCount\(\)/.test(src('cap-bank.js')) && /in your books, not on the statement/.test(src('bank-band.js')));
 ok('beside: the statement is listed next to the open line (marked), statuses are words with a tick for done, an entry of the books not on the statement is said in words, the heading counts it');
-assert.ok(/item\.state === 'closed' \? closedPartyBox\(item\)/.test(src('bank-preview-ui-parts.js')) && /bankLineClosedWhy\(\)/.test(src('cap-bank-opening.js')) && /Month closed/.test(src('cap-bank-opening.js')));
+assert.ok(/item\.state === 'closed' \? closedPartyBox\(item, escapeHtml\)/.test(src('bank-preview-ui-parts.js')) && /bankLineClosedWhy\(\)/.test(src('cap-bank-opening.js')) && /Month closed/.test(src('cap-bank-opening.js')));
 ok('locked month: a closed line offers no party to add and its Add button says Month closed, disabled');
 console.log(ran + ' checks passed');
