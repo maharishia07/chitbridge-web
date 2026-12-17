@@ -159,6 +159,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await q.fill(name); await page.waitForTimeout(800);
   };
   const menu = async (id, label) => {
+    { /* 17 Dec (AE, NZ run 2): a "New entry / What happened?" sheet sat over the Balance sheet and covered the left menu from C13 on (shot diag-22-menu-click-fail); who opened it is not known: cancel it, say so */ const sheet = page.getByText('What happened?', { exact: true }).first(); if (await sheet.isVisible().catch(() => false)) { findings.push('SCRIPT/APP: the New entry sheet (What happened?) was open over the menu before "' + id + '"; pressed Cancel (unproven fix, not yet rerun)'); await page.locator('button:visible').filter({ hasText: /^\s*Cancel\s*$/ }).last().click().catch(() => {}); await page.waitForTimeout(600); } }
     const tree = page.locator('button:visible').filter({ hasText: /^\s*[⟨<]\s*$/ }).first(); if (await tree.count()) { await tree.click().catch(() => {}); await page.waitForTimeout(600); }
     const byId = page.locator('[data-testid="acc-nav-' + id + '"]').first();
     const byText = page.locator('.nav-btn, nav button').filter({ hasText: new RegExp('^\\s*' + label + '\\s*$', 'i') }).first();
