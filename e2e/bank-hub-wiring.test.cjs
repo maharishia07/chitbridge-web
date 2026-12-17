@@ -41,7 +41,7 @@ const card = run('bankHubCardsHtml(BKST.data)');
 assert.ok(card.includes('data-testid="bank-hub-card-a1"') && card.includes('Everyday'));
 assert.ok(card.includes('<HERO a1>'), 'the figure is the chart\'s own block, no second balance');
 assert.ok(card.includes('>Add the Month 2026-09 statement<'), 'ONE next sentence: the month with no statement');
-assert.strictEqual((card.match(/data-testid="bank-hub-go-/g) || []).length, 1, 'ONE next button');
+assert.strictEqual((card.match(/data-testid="bank-hub-go-/g) || []).length, 0, 'the next is Add a statement: the title row holds that one button, the card repeats none');
 assert.strictEqual((card.match(/data-testid="bank-hub-chip-/g) || []).length, 4, 'a chip for each month that has a state');
 assert.ok(card.includes('<small>No statement</small>') && card.includes('<small>Signed</small>') && card.includes('<small>Statement</small>'));
 ok('the card: name, the chart\'s own figure, one next action, a strip of 4 months in words');
