@@ -120,7 +120,7 @@ function dialog(event) {
   assert.ok(/data-act="taxuse"/.test(bare.html()) && !/data-testid="bd-rule-use"/.test(bare.html()), 'a rule with no kind asks the kind beside it (Use this) instead of a dead Use it anyway');
   ok('a rule with no tax kind offers the kind box with its own Use this, never a dead end');
 }
-const plain = (() => { const html = UI.mount({ host: { innerHTML: '', addEventListener() {}, querySelectorAll: () => [] }, controller: () => ({ view: () => ({ items: [], results: {} }), answered: () => false }), currency: 'AUD', country: 'AU', amountText: String, say() {}, changed() {} }); return html.panel({ key: 'p', state: 'proposed', blockers: ['needs_tick'], entry: {}, event: { type: 'expense', class: '6350' }, line: { narration: 'X', debit_minor: 1, credit_minor: 0, date: '2026-12-03' } }, undefined); })();
+const plain = (() => { const html = UI.mount({ host: { innerHTML: '', addEventListener() {}, querySelectorAll: () => [] }, controller: () => ({ view: () => ({ items: [], results: {} }), answered: () => false }), currency: 'AUD', country: 'AU', amountText: String, say() {}, changed() {} }); return html.panel({ key: 'p', state: 'proposed', blockers: ['needs_tick'], entry: { lines: [] }, event: { type: 'expense', class: '6350' }, line: { narration: 'X', debit_minor: 1, credit_minor: 0, date: '2026-12-03' } }, undefined); })();
 assert.ok(!/bd-rule-check/.test(plain), 'a line with no rule check draws no rule-check box');
 ok('a line with only the tick draws no rule-check box');
 
