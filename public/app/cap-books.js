@@ -1224,15 +1224,15 @@ function payDiscHTML(early) {
 }
 /* record the early-pay discount the server offered, as its ready entry body */
 function payDiscRecord(btn) {
-  var discountOffer = PAY && PAY.offer;
-  if (!discountOffer || !discountOffer.record || !discountOffer.record.ok) return;
+  var f = PAY && PAY.offer;
+  if (!f || !f.record || !f.record.ok) return;
   return CBAction.run(
     btn,
     function () {
-      return api('booksEntryPost', { body: Object.assign({ date: bkToday() }, discountOffer.record.body) });
+      return api('booksEntryPost', { body: Object.assign({ date: bkToday() }, f.record.body) });
     },
     {
-      key: 'pay-disc:' + discountOffer.record.body.client_ref,
+      key: 'pay-disc:' + f.record.body.client_ref,
       out: 'pay_disc_out',
       failed: tx('Could not record the discount'),
       /* the outcome where it happened: the button becomes the fact (a second press would only replay the same client_ref) */
