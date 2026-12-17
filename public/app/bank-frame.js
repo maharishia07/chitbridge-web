@@ -41,6 +41,11 @@ function bkstFrameEnd(body, html) {
   body.innerHTML = html;
   bkstPrimaryPaint('none', false);
 }
+/** nothing kept yet (and the person may add): the quiet line and ONE centred Add card, no account cards, no chart (mock 01, third state); '' when something is kept */
+function bkstStartHtml(ready) {
+  const empty = ready && bankHomeMayAdd() && !BKST.fileTotal && !(BKST.data && BKST.data.older);
+  return empty ? bkstLineHtml(ready) + '<div class="bkh-start" data-testid="bank-start">' + bkstAddHtml() + '</div><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' : '';
+}
 /** the one quiet line under the title: what the box holds (the gap to fix); for a seat the server refuses, its sentence */
 function bkstLineHtml(ready) {
   return '<div class="bkh-line"><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(bkstSummary()) + '</span>' + (ready && !bankHomeMayAdd() && bkbSeatNo('write') ? '<span class="pe-note" data-testid="bank-stmts-why">' + bkstE(bkbSeatNo('write')) + '</span>' : '') + '</div>';

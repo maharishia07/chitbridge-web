@@ -234,8 +234,8 @@ function bkstBodyHtml() {
 /** the home's page, top to bottom: the quiet line · the Add form when open (never at the bottom of a scroller) · the cards · the chart, then the notes, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(open, ready) {
   const cards = ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '';
-  const empty = ready && bankHomeMayAdd() && !BKST.fileTotal && !(BKST.data && BKST.data.older); /* nothing kept yet: the one centred Add card, nothing else (mock 01 state 3) */
-  if (empty) return bkstLineHtml(ready) + '<div class="bkh-start" data-testid="bank-start">' + bkstAddHtml() + '</div><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>';
+  const start = bkstStartHtml(ready);
+  if (start) return start;
   return bkstLineHtml(ready) + (ready && bankHomeMayAdd() && open ? '<div class="bkh-add">' + bkstAddHtml() + '</div>' : '') + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + cards + (ready ? bkstBodyHtml() : '');
 }
 /** the press the last action asked to keep the keyboard on */
