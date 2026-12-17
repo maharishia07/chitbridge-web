@@ -446,7 +446,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
           const a2 = (CC !== 'AU' && !FEE_NORATE && o2.find((t) => new RegExp('^' + T.taxWord + ' ' + T.rate + '(\.0+)?%$', 'i').test(t))) || o2.find((t) => /bank (fees?|charges?)|bank/i.test(t)) || o2.find((t) => /fees?|charges?/i.test(t)) || o2.find((t) => t && !/^Choose/.test(t));
           if (a2) { await s2.selectOption({ label: a2 }).catch(() => {}); await page.waitForTimeout(1000); picked.push(g + ' > ' + a2); }
           await snap('c07-account-chosen');
-          const use = page.locator('button:visible').filter({ hasText: /^\s*Use this account/ }).first(); if (await use.count()) { await use.click().catch(() => {}); await quiet(); await snap('c07-used'); }
+          const use = page.locator('button:visible').filter({ hasText: /^\s*Use this account/ }).first(); if (await use.count()) { await use.click().catch(() => {}); await quiet(); await snap('c07-used'); await FP.supplier(fctx); }
         }
       }
     }
