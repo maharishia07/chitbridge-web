@@ -151,16 +151,63 @@ function evidence(files) {
   const un = by('public/app/accounts-shell-unsaved.js'), sd = by('public/app/sheet-dialog.js'), app = by('public/app.html');
   const nav = (app.match(/function navTo\(k\)\s*\{[\s\S]{0,2500}?\n\}/) || [''])[0];
   const pages = {}; for (const f of files) if (f.rel.endsWith('.html') && f.rel.split('/').length === 2) {
-    pages[f.rel] = { sheetDialog: /sheet-dialog\.js/.test(f.text), unsavedJs: /accounts-shell-unsaved\.js/.test(f.text), leaveCall: /CBUnsaved\.leave\s*\(/.test(f.text), popstate: /popstate/.test(f.text) };
+    pages[f.rel] = { sheetDialog: /sheet-dialog\.js/.test(f.text), unsavedJs: /accounts-shell-unsaved\.js/.test(f.text), leaveCall: /CBUnsaved\.leave\s*\(/.test(f.text), popstate: /popstate/.test(f.text), modalLeave: /modal-leave\.js/.test(f.text), switchSurface: /books-acting\.js/.test(f.text) };
   }
   return {
     unsavedBeforeunload: /addEventListener\(\s*['"]beforeunload/.test(un),
     sheetClose: /['"]cancel['"]/.test(sd) && /onClosePress/.test(sd), sheetBack: /popstate/.test(sd), sheetReload: /beforeunload/.test(sd),
-    appNavGuarded: /Guard\(|CBUnsaved\.leave|cbConfirmHoldBack/.test(nav), holdBackMerged: /cbConfirmHoldBack/.test(by('public/app/cb-words.js')),
+    appNavGuarded: /profGuard\(|setGuard\(/.test(nav), unsavedPopstate: /addEventListener\(\s*['"]popstate/.test(un), switchGuard: /CBUnsaved\.leave/.test(by('public/app/books-acting.js')),
+    modalLeaveOk: ((t) => /beforeunload/.test(t) && /backWhen/.test(t) && /Escape/.test(t) && /'click'/.test(t))(by('public/app/modal-leave.js')), holdBackMerged: /cbConfirmHoldBack/.test(by('public/app/cb-words.js')),
     profGuardReload: /beforeunload/.test(by('public/app/cap-admin-guard.js')), pages,
   };
 }
 
+/** one exit of one unit: yes = every host page of the unit has the helper, part = some do, no = none (or the helper's own source does not do it) */
+function hostCell(unit, haveIt, evidenceOk) {
+  if (!evidenceOk) return 'no';
+  if (unit.hosts.length && unit.hosts.every(haveIt)) return 'yes';
+  return unit.hosts.some(haveIt) ? 'part' : 'no';
+}
+/** the exits that apply, and what each reads, from the evidence of the helpers' own source (nothing typed in) */
+function setExits(unit, ev) {
+  const page = (name) => ev.pages[name] || {};
+  const popup = unit.kind === 'popup';
+  const names = popup ? ['close', 'back', 'reload'] : ['menu', 'back', 'reload', 'switch'];
+  /* switching client exists only on pages that load books-acting.js (the acting-for band): elsewhere that exit does not exist */
+  const hasSwitch = unit.hosts.some((name) => page(name).switchSurface);
+  unit.exits = {}; unit.mechanism = 'none'; unit.note = '';
+  for (const name of names) if (name !== 'switch' || hasSwitch) unit.exits[name] = 'no';
+  if (popup) return popupExits(unit, ev, page);
+  if (unit.registers) {
+    unit.mechanism = 'M-UNSAVED';
+    unit.exits.reload = hostCell(unit, (name) => page(name).unsavedJs, ev.unsavedBeforeunload);
+    unit.exits.back = hostCell(unit, (name) => page(name).unsavedJs, ev.unsavedPopstate);
+    unit.exits.menu = hostCell(unit, (name) => page(name).leaveCall, true);
+    if (hasSwitch) unit.exits.switch = ev.switchGuard ? 'yes' : 'no';
+  } else if (unit.profFile) {
+    unit.mechanism = 'M-PROF'; unit.note = 'asks on a Profile / Settings section move only; the side menu, Back, reload and switch do not';
+    if (ev.appNavGuarded) unit.exits.menu = 'yes';
+    if (ev.profGuardReload) unit.exits.reload = 'yes';
+  }
+  finishUnit(unit);
+}
+/** a popup: asks on its close, Back and reload where the host page loads sheet-dialog.js (a native dialog) or modal-leave.js (the div popups of app.html) */
+function popupExits(unit, ev, page) {
+  const covered = (name) => (name === 'public/app.html' ? page(name).modalLeave : page(name).sheetDialog && unit.dialogTech);
+  const evidenceOk = (name) => (name === 'public/app.html' ? ev.modalLeaveOk : ev.sheetClose && ev.sheetBack && ev.sheetReload);
+  const have = (name) => !!covered(name) && !!evidenceOk(name);
+  if (unit.hosts.some(have)) unit.mechanism = 'M-POPUP';
+  for (const name of Object.keys(unit.exits)) unit.exits[name] = hostCell(unit, have, true);
+  const missing = unit.hosts.filter((name) => !have(name));
+  if (unit.mechanism === 'M-POPUP' && missing.length) unit.note = 'not asked on: ' + missing.join(', ');
+  if (unit.mechanism === 'none') unit.note = 'no host page of this popup loads sheet-dialog.js or modal-leave.js';
+  finishUnit(unit);
+}
+function finishUnit(unit) {
+  const values = Object.values(unit.exits);
+  unit.guarded = values.length > 0 && values.every((value) => value === 'yes');
+  unit.guardedAny = values.some((value) => value === 'yes' || value === 'part');
+}
 function scan(files) {
   const ev = evidence(files), wkeys = writeKeys(files);
   const writeRe = (src) => WRITE_FN.test(src) || [...src.matchAll(/\bapi\s*\(\s*['"]([A-Za-z0-9_]+)['"]/g)].some((m) => wkeys.has(m[1]));
@@ -245,34 +292,7 @@ function scan(files) {
   const kept = units.filter((a) => !units.some((b) => b !== a && b.file === a.file && named(a, b) && !named(b, a)));
   units.length = 0; kept.forEach((k) => units.push(k));
   /* guard evidence per unit and exit */
-  for (const u of units) {
-    const pg = (p) => ev.pages[p] || {};
-    u.exits = {}; u.mechanism = 'none'; u.note = '';
-    const exitsOf = u.kind === 'popup' ? ['close', 'back', 'reload'] : ['menu', 'back', 'reload', 'switch'];
-    for (const e of exitsOf) u.exits[e] = 'no';
-    const sheetHosts = u.hosts.filter((p) => pg(p).sheetDialog);
-    if (u.kind === 'popup' && u.dialogTech && sheetHosts.length && sheetHosts.length === u.hosts.length) {
-      u.mechanism = 'M-SHEET';
-      if (ev.sheetClose) u.exits.close = 'yes'; if (ev.sheetBack) u.exits.back = 'yes'; if (ev.sheetReload) u.exits.reload = 'yes';
-    } else if (u.registers) {
-      u.mechanism = 'M-UNSAVED';
-      if (ev.unsavedBeforeunload && u.hosts.every((p) => pg(p).unsavedJs)) u.exits.reload = 'yes';
-      if (u.kind === 'screen' && u.hosts.length && u.hosts.every((p) => pg(p).leaveCall)) u.exits.menu = 'yes';
-      else if (u.kind === 'screen' && u.hosts.some((p) => pg(p).leaveCall)) u.exits.menu = 'part'; /* asked on the pages whose router calls CBUnsaved.leave, not on the others */
-      if (u.kind === 'popup') u.exits.close = u.exits.close === 'yes' ? 'yes' : 'no';
-    } else if (u.profFile) {
-      u.mechanism = 'M-PROF'; u.note = 'asks on a Profile / Settings section move only; the side menu, Back, reload and switch do not';
-      if (u.kind === 'screen' && ev.appNavGuarded) u.exits.menu = 'yes';
-      if (ev.profGuardReload) u.exits.reload = 'yes';
-    } else if (u.hosts.some((p) => pg(p).sheetDialog) && u.kind === 'popup' && u.dialogTech) {
-      u.mechanism = 'M-SHEET'; /* some hosts only: 'part' = asked where sheet-dialog.js is loaded, not on the other host pages */
-      if (ev.sheetClose) u.exits.close = 'part'; if (ev.sheetBack) u.exits.back = 'part'; if (ev.sheetReload) u.exits.reload = 'part';
-    } else if (u.kind === 'popup') u.note = 'a modal() div popup of app.html: sheet-dialog.js is not loaded there';
-    if (u.mechanism === 'M-SHEET' && u.hosts.length > sheetHosts.length) u.note = 'some host pages do not load sheet-dialog.js: ' + u.hosts.filter((p) => !pg(p).sheetDialog).join(', ');
-    const vals = Object.values(u.exits);
-    u.guarded = vals.length > 0 && vals.every((v) => v === 'yes');
-    u.guardedAny = vals.some((v) => v === 'yes' || v === 'part');
-  }
+  for (const unit of units) setExits(unit, ev);
   return { units, ev };
 }
 

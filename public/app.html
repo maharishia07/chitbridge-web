@@ -1664,7 +1664,7 @@ body.lab-only #cbtestpanel{
 <script src="/app/chit-send.js"></script><script src="/app/chit-price-moved.js"></script>   <!-- a draft sent after its prices moved: the question (CTR-245) -->
 <script src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
 <script src="/app/step-flow.js"></script>
-<script src="/app/modal-dialog.js"></script><script src="/app/chit-pay.js"></script><script src="/app/compose-catalogue-fill.js"></script><script src="/app/compose-tax-choice.js"></script>   <!-- the dialog pattern · Mark paid · the compose product picker fill -->
+<script src="/app/modal-dialog.js"></script><script src="/app/sheet-dialog.js"></script><script src="/app/modal-leave.js"></script><script src="/app/chit-pay.js"></script><script src="/app/compose-catalogue-fill.js"></script><script src="/app/compose-tax-choice.js"></script>   <!-- the dialog pattern · Mark paid · the compose product picker fill -->
 <!-- module 4 (LOCAL PROTOTYPE — not promoted): enhanced catalogue "face" setup (adopt/build → one face → conforming items). -->
 <script>
 /* =========================================================================
@@ -7822,6 +7822,8 @@ async function selfBillSend(btn) {
 }
 
 function navTo(k) {
+  /* UNSAVED-LEAVE-2: a side-menu move asks first when a registered form holds typed words (Save · Discard); a popup answers its own close (modal-leave.js) */
+  if (window.CBUnsaved && CBUnsaved.isDirty()) return CBUnsaved.leave(function () { navTo(k); });
   if (k === 'ledger') return ledgerDoorClosed();
   try {
     if (typeof CBCart !== 'undefined' && CBCart.floatsSync) setTimeout(CBCart.floatsSync, 0);
