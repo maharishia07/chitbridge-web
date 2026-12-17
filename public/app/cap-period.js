@@ -186,6 +186,18 @@ function peTerms(a) {
   if (a.life_years != null) parts.push(txf('life {n} years', { n: a.life_years }));
   return parts.join(' · ');
 }
+/** the asset list's sort choices */
+function peAssetSorts() {
+  return [
+      { key: 'name', label: tx('Name'), cmp: (a, b) => String(a.name).localeCompare(String(b.name)) },
+      { key: 'cost', label: tx('Cost'), cmp: (a, b) => a.cost_minor - b.cost_minor },
+      { key: 'wdv', label: tx('Written-down value'), cmp: (a, b) => a.wdv_minor - b.wdv_minor },
+      { key: 'use', label: tx('Put to use'), cmp: (a, b) => String(a.put_to_use).localeCompare(String(b.put_to_use)) },
+      { key: 'bought', label: tx('Bought'), cmp: (a, b) => String(a.purchased_on || a.put_to_use).localeCompare(String(b.purchased_on || b.put_to_use)) },
+      { key: 'acc', label: tx('Depreciation so far'), cmp: (a, b) => a.accumulated_minor - b.accumulated_minor },
+      { key: 'class', label: tx('Kind'), cmp: (a, b) => String(a.asset_class).localeCompare(String(b.asset_class)) }
+    ];
+}
 /** load and paint the asset list */
 async function peAssetsList() {
   const host = peEl('bkl_assets');
@@ -206,47 +218,11 @@ async function peAssetsList() {
     rows: () => PE.assets,
     id: (a) => a.asset_id,
     rowTid: (a) => 'asset-' + a.asset_id,
-    head: () => ({
-      chips: [{ tid: 'pa-total', text: tx('Written-down value') + ' ' + peMoney(assetsAnswer.total_wdv_minor) }],
-      notices: list
-        .filter((item) => item.agrees === false)
-        .map((item) => ({
-          cls: 'bad',
-          tid: 'pa-differs-' + item.asset_class,
-          text: txf('{c}: the register and the Ledger differ', { c: tx(PE_CLASS_WORD[item.asset_class] || item.asset_class) })
-        }))
-    }),
-    columns: [
-      {
-        key: 'name',
-        label: tx('Asset'),
-        prio: 1,
-        sort: 'name',
-        w: 240,
-        html: true,
-        cell: (a) =>
-          esc(a.name) + (a.disposed_on ? ' <span class="optchip" data-testid="asset-sold-' + esc(a.asset_id) + '">' + esc(tx('Sold')) + '</span>' : '')
-      },
-      { key: 'class', label: tx('Kind'), prio: 4, sort: 'class', w: 170, html: true, cell: (a) => esc(tx(PE_CLASS_WORD[a.asset_class] || a.asset_class)) },
-      { key: 'cost', label: tx('Cost'), prio: 3, sort: 'cost', num: true, w: 150, html: true, cell: (a) => esc(peMoney(a.cost_minor)) },
-      { key: 'bought', label: tx('Bought'), prio: 5, sort: 'bought', w: 130, html: true, cell: (a) => esc(bkDate(a.purchased_on || a.put_to_use)) },
-      { key: 'use', label: tx('Put to use'), prio: 6, sort: 'use', w: 130, html: true, cell: (a) => esc(bkDate(a.put_to_use)) },
-      { key: 'how', label: tx('Method and rate'), prio: 4, w: 210, html: true, cell: (a) => esc(peTerms(a)) },
-      { key: 'acc', label: tx('Depreciation so far'), prio: 5, sort: 'acc', num: true, w: 170, html: true, cell: (a) => esc(peMoney(a.accumulated_minor)) },
-      { key: 'wdv', label: tx('Written-down value'), prio: 2, sort: 'wdv', num: true, w: 190, html: true, cell: (a) => esc(peMoney(a.wdv_minor)) }
-    ],
+    head: () => peAssetsHead(assetsAnswer, list),
+    columns: peAssetColumns(),
     search: (a) => [a.name, a.asset_class, PE_CLASS_WORD[a.asset_class]].join(' '),
-    sorts: [
-      { key: 'name', label: tx('Name'), cmp: (a, b) => String(a.name).localeCompare(String(b.name)) },
-      { key: 'cost', label: tx('Cost'), cmp: (a, b) => a.cost_minor - b.cost_minor },
-      { key: 'wdv', label: tx('Written-down value'), cmp: (a, b) => a.wdv_minor - b.wdv_minor },
-      { key: 'use', label: tx('Put to use'), cmp: (a, b) => String(a.put_to_use).localeCompare(String(b.put_to_use)) },
-      { key: 'bought', label: tx('Bought'), cmp: (a, b) => String(a.purchased_on || a.put_to_use).localeCompare(String(b.purchased_on || b.put_to_use)) },
-      { key: 'acc', label: tx('Depreciation so far'), cmp: (a, b) => a.accumulated_minor - b.accumulated_minor },
-      { key: 'class', label: tx('Kind'), cmp: (a, b) => String(a.asset_class).localeCompare(String(b.asset_class)) }
-    ],
-    actions: [{ id: 'dispose', icon: '↗', label: 'Sold or scrapped', tid: 'pa-dispose', when: (a) => !a.disposed_on && CBMay.of('POST /assets/:id/dispose').ok /* a list row has no greyed state */, run: (a) => peSellForm(a.asset_id) },
-      { id: 'missed', icon: '⏪', label: 'Post missed years', tid: 'pa-missed', when: (a) => !a.disposed_on && !a.needs_method && CBMay.of('POST /assets/:id/missed-years').ok, run: (a) => peMissedForm(a.asset_id) }],
+    sorts: peAssetSorts(),
+    actions: peAssetActions(),
     empty: { title: tx('No assets yet') }
   });
 }
@@ -425,15 +401,18 @@ function peDepClassRows(byClass) {
     '</div>'
   );
 }
+/** the run's verdict line: nothing to depreciate · already run for the year · saved */
+function peDepRunVerdict(answer, fiscalYear) {
+  if (answer.nothing_to_post) return '<div class="pe-note" data-testid="pdp-nothing">' + esc(answer.why || tx('Nothing to depreciate')) + '</div>';
+  if (answer.duplicate) return '<div class="pe-note" data-testid="pdp-dup">' + esc(txf('Already run for {fy} · {no}', { fy: fiscalYear, no: answer.entry_no || '' })) + '</div>';
+  return '<div class="pe-ok" data-testid="pdp-done">✓ ' + esc(txf('Depreciation for {fy} saved · {no}', { fy: fiscalYear, no: answer.entry_no || '' })) + '</div>';
+}
 /** what a depreciation run tells the owner: the basis used, the note, then posted / nothing / already run, then the classes */
 function peDepRunHtml(answer, fiscalYear) {
   const basis = (PE_ENTITY[answer.entity_basis] || answer.entity_basis || '') + ': ' + tx(PE_BASIS[answer.basis_rule] || 'as set for this shop');
   let html = '<div class="pe-basis" data-testid="pdp-basis">' + esc(txf('Basis used — {b}', { b: basis })) + '</div>' + peDepMethodHtml(answer);
   if (answer.entity_note) html += '<div class="pe-warn" data-testid="pdp-note">⚠ ' + esc(answer.entity_note) + '</div>';
-  if (answer.nothing_to_post) html += '<div class="pe-note" data-testid="pdp-nothing">' + esc(answer.why || tx('Nothing to depreciate')) + '</div>';
-  else if (answer.duplicate)
-    html += '<div class="pe-note" data-testid="pdp-dup">' + esc(txf('Already run for {fy} · {no}', { fy: fiscalYear, no: answer.entry_no || '' })) + '</div>';
-  else html += '<div class="pe-ok" data-testid="pdp-done">✓ ' + esc(txf('Depreciation for {fy} saved · {no}', { fy: fiscalYear, no: answer.entry_no || '' })) + '</div>';
+  html += peDepRunVerdict(answer, fiscalYear);
   if ((answer.by_class || []).length) html += peDepClassRows(answer.by_class);
   return html;
 }
@@ -478,6 +457,7 @@ async function peGstMonthForm(body) { /* India's close-and-pay by month (no retu
     peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
     '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';
 }
+/** the GST close / return tab: the shop's own return (BAS · VAT return) first, then the close card and the payment form for the owner */
 async function peGstView(body) {
   /* ACC-229: the server decides who READS the return (the owner or the shop's auditor; any other login is refused in words, shown below). Closing and paying stay the owner's:
      a reader who is not the owner sees the return and the sentence, never the Close card or the close form. */
@@ -664,28 +644,39 @@ function peGstPayForm(returnAnswer) {
     '</div><div id="pgp_out" class="pe-slot"></div></div>'
   );
 }
-/** the payment posted: the heads the close named, the pack's reference; a month close (IN) sends fy · period · challan_no, a return close sends the period id · payment_ref · the picks */
-async function peGstPay(btn) {
-  const gstSettings = PE.gst || {},
-    amounts = {},
-    rcmSettings = {};
-  const read = (id, into, key) => {
-    const e = peEl(id);
-    if (!e) return true;
-    const m = bkMoneyMinor(e.value);
-    if (isNaN(m)) return false;
-    into[key + '_minor'] = m;
-    return true;
-  };
-  for (const k of peGstHeadsOf(gstSettings)) if (!read('pgp_' + k, amounts, k)) return peBad('pgp_out', tx('Each amount must be a number.'));
-  for (const k of peGstRcmHeadsOf(gstSettings)) if (!read('pgr_' + k, rcmSettings, k)) return peBad('pgp_out', tx('Each amount must be a number.'));
-  const ref = peVal('pgp_ch');
-  if (!ref) return peBad('pgp_out', gstSettings.ref_label ? txf('Give the {what}.', { what: gstSettings.ref_label.toLowerCase() }) : tx('Give the challan number (the CPIN).'));
+/** the sentence that asks for the payment's reference (the pack's own label, else the challan number) */
+function peGstRefAsk(gstSettings) {
+  return gstSettings.ref_label ? txf('Give the {what}.', { what: gstSettings.ref_label.toLowerCase() }) : tx('Give the challan number (the CPIN).');
+}
+/** the POST /gst/pay body: a return close sends the period · payment_ref · the picks, a month close fy · period · challan_no; then the amounts, the bank and any RCM heads */
+function peGstPayBody(gstSettings, ref, amounts, rcmSettings) {
   const body = Object.assign(gstSettings.form ? Object.assign({ period: gstSettings.period, payment_ref: ref }, gstSettings.picks || {}) : { fy: gstSettings.fy, period: gstSettings.period, challan_no: ref }, {
     amounts,
     bank: peVal('pgp_bank')
   });
   if (Object.keys(rcmSettings).length) body.rcm = rcmSettings;
+  return body;
+}
+/** read one head's amount box into `into[key_minor]`; true when the box is absent or a number, false when it is not a number */
+function peReadHeadAmount(id, into, key) {
+  const e = peEl(id);
+  if (!e) return true;
+  const m = bkMoneyMinor(e.value);
+  if (isNaN(m)) return false;
+  into[key + '_minor'] = m;
+  return true;
+}
+/** the payment posted: the heads the close named, the pack's reference; a month close (IN) sends fy · period · challan_no, a return close sends the period id · payment_ref · the picks */
+async function peGstPay(btn) {
+  const gstSettings = PE.gst || {},
+    amounts = {},
+    rcmSettings = {};
+  const read = peReadHeadAmount;
+  for (const k of peGstHeadsOf(gstSettings)) if (!read('pgp_' + k, amounts, k)) return peBad('pgp_out', tx('Each amount must be a number.'));
+  for (const k of peGstRcmHeadsOf(gstSettings)) if (!read('pgr_' + k, rcmSettings, k)) return peBad('pgp_out', tx('Each amount must be a number.'));
+  const ref = peVal('pgp_ch');
+  if (!ref) return peBad('pgp_out', peGstRefAsk(gstSettings));
+  const body = peGstPayBody(gstSettings, ref, amounts, rcmSettings);
   await bkOnce('pe-gst-pay', btn, async () => {
     try {
       const paid = (await api('perGstPay', { body })) || {};
