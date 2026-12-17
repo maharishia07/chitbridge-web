@@ -1,5 +1,5 @@
 /* app/accounts-shell-unsaved.js — the UNSAVED-CHANGES GUARD capability: a screen registers how it knows it moved and how it saves, and the page's router asks before it paints the next screen (Save · Discard · Stay); the browser's own leave while something moved. Split out of accounts-shell.js, code moved verbatim; no money, no calls to the server of its own.
- * OWNS      CBUnsaved (form · reset · leave · isDirty · domDirty · backWhen) · the browser Back inside the page while something moved (UNSAVED-LEAVE-2)
+ * OWNS      CBUnsaved (form · reset · leave · isDirty · domDirty · backWhen · askDiscard) · the browser Back inside the page while something moved (UNSAVED-LEAVE-2)
  * CALLED BY every page that loads accounts-shell.js (script tag, right before it); cap-country.js, cap-print.js, sheet-dialog.js and the Settings screens call it at run time; it asks through CBConfirm and tx / esc, which are there by then
  * FLOW      a screen: CBUnsaved.form({ dirty, save }) → the router: CBUnsaved.leave(go) → nothing moved → go() · moved → CBConfirm Save then go / Discard / Stay · beforeunload while dirty
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
@@ -118,6 +118,13 @@ var CBUnsaved = (function () {
       cancel.setAttribute('data-testid', 'confirm-discard');
     }
   }
+  var DISCARD_WORDS = 'What you typed here is not saved. Discard it?';
+  /** a popup that holds typed words: Discard goes on, Stay (the dialog's Cancel button) keeps it; no registered form of the screen behind it is touched */
+  function askDiscard(goOn, stay) {
+    CBConfirm(tx('Unsaved changes'), '<p style="margin:0">' + esc(tx(DISCARD_WORDS)) + '</p>', tx('Discard'), goOn, true, stay);
+    var stayButton = document.querySelector('#cb_confirm [data-testid="confirm-cancel"]');
+    if (stayButton) stayButton.textContent = tx('Stay');
+  }
   /** nothing can save it: Discard or Stay (the dialog's Cancel button reads Stay) */
   function askDiscardOrStay(body, goOn, stay) {
     CBConfirm(
@@ -143,7 +150,7 @@ var CBUnsaved = (function () {
     var savers = moved.filter(function (registration) {
       return typeof registration.save === 'function';
     });
-    var body = esc(tx(savers.length ? 'Save or discard what you typed?' : 'What you typed here is not saved. Discard it?'));
+    var body = esc(tx(savers.length ? 'Save or discard what you typed?' : DISCARD_WORDS));
     if (savers.length) askSaveOrDiscard(savers, body, goOn, stay);
     else askDiscardOrStay(body, goOn, stay);
   }
@@ -201,5 +208,5 @@ var CBUnsaved = (function () {
     window.addEventListener('popstate', onBackPress);
     window.addEventListener('hashchange', holdRouter, true);
   }
-  return { form: form, reset: reset, leave: leave, isDirty: isDirty, domDirty: domDirty, backWhen: backWhen };
+  return { form: form, reset: reset, leave: leave, isDirty: isDirty, domDirty: domDirty, backWhen: backWhen, askDiscard: askDiscard };
 })();

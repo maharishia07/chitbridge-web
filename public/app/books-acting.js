@@ -321,20 +321,14 @@
       '.bv-band .bv-ctx{display:none}.bv-band #ba_switch{display:none}.bv-band .bv-lock{order:6;flex:1 1 100%}.bv-band .bv-tabsel{display:block;order:4;flex:1 1 45%;min-width:0}.bv-band .bv-slot{order:5;flex:1 1 45%;min-width:0}.bv-band .bv-tabsel .cbs,.bv-band .bv-slot .cbs{margin:0}.bv-band .bv-tabsel select,.bv-band .bv-slot select{width:100%;max-width:none}}';
     doc.head.appendChild(style);
   }
-  /** UNSAVED-LEAVE-2: switching client (or going back to the client list) while a registered form holds typed words asks first; Stay puts the switch back */
-  function askBeforeLeaving(goOn, stay) {
-    if (root.CBUnsaved && root.CBUnsaved.isDirty()) root.CBUnsaved.leave(goOn, stay);
-    else goOn();
-  }
   /** wire the banner just drawn in `host`: Back, and the switch (a different store is entered, which clears the first one's drafts and caches, then the page repaints) */
-  function wireBanner(host, o) {
+  function wireBanner(host, handlers) {
     var back = host.querySelector('#ba_back');
     var box = host.querySelector('#ba_switch');
-    if (back) back.onclick = function (event) { askBeforeLeaving(function () { o.onBack(event); }); };
+    if (back) back.onclick = function (event) { root.CBUnsaved.leave(function () { handlers.onBack(event); }); }; /* UNSAVED-LEAVE-2: typed words in a registered form ask first; Stay puts the switch back */
     if (box)
       box.onchange = function () {
-        var id = box.value, name = box.options[box.selectedIndex].text.replace(/ \([^)]*\)$/, '');
-        askBeforeLeaving(function () { o.onSwitch(id, name); }, function () { box.value = context.store.id; });
+        root.CBUnsaved.leave(function () { handlers.onSwitch(box.value, box.options[box.selectedIndex].text.replace(/ \([^)]*\)$/, '')); }, function () { box.value = context.store.id; });
       };
     if (root.CBTaxReg && root.CBTaxReg.paintBand) root.CBTaxReg.paintBand(host); /* ACC-449: the client's registration, read only, in the band */
   }

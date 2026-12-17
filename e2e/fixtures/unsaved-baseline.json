@@ -1,7 +1,7 @@
 {
  "schema": "unsaved-baseline/1",
  "note": "RATCHET (only shrinks / only rises): guarded counts per exit may not fall; a unit not listed in unguarded_ids and not guarded is a NEW form screen without the helper and fails. After closing screens: node e2e/lib/unsaved-inventory.cjs --baseline",
- "commit": "0d9c66fe7",
+ "commit": "e5c7874b3",
  "summary": {
   "circle": {
    "total": 64,
