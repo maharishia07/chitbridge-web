@@ -218,8 +218,8 @@
       );
     }
     /** B5-04: for a line nothing explained: money out goes to an expense class, money in to an income class, and BOTH name their tax kind (the pack's, never a default); the answer goes through resolve() */
-    function accountBox(item) {
-      if (item.state !== 'needs_you' || item.entry) return '';
+    function accountBox(item, force) {
+      if (!force && (item.state !== 'needs_you' || item.entry)) return ''; /* force: a rule check's Change opens the same boxes on a proposed line (bank P1) */
       var out = item.line.debit_minor > 0,
         chart = chartOf(),
         key = escapeHtml(item.key),

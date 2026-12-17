@@ -35,7 +35,7 @@
         var key = ctx.escapeHtml(item.key),
           said = preview.looksLike(item) || (item.state === 'proposed' || item.state === 'needs_you' ? ctx.sentenceOf(item) : ''),
           boxes = panelBoxesHtml(ctx, item, result);
-        var note = ctx.lineNote(item, result), flowed = item.needs === 'which_liability' ? '' : ctx.flowHtml(item, result);
+        var note = ctx.lineNote(item, result), flowed = item.needs === 'which_liability' ? '' : ctx.flowHtml(item, result) || ruleFitHtml(ctx, item, result);
         ctx.inPanel = false;
         if (flowed) return '<div class="bd-openrow" data-line="' + key + '" data-testid="bd-panel"><div class="bd-sub">' + flowed + '</div></div>'; /* W-116: the flow carries its own question */
         return '<div class="bd-openrow" data-line="' + key + '" data-testid="bd-panel">' + (said ? '<p class="bd-looks-line"><b>' + ctx.escapeHtml(said) + '</b></p>' : '') + '<div class="bd-sub">' + boxes + note + '</div></div>';
@@ -118,6 +118,19 @@
     if (result || !ctl || !ctl.answered || !ctl.answered(item.key)) return '';
     return '<button data-cbsid="BKS017-B41" type="button" class="bd-btn" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button> ';
   }
+  /** bank P1: a guess a taught rule only part-fits (blocker rule_check) is never a dead end: the engine's reason, then Use it anyway · Change · Back, in the flow's own step markup; '' for any other line */
+  function ruleFitHtml(ctx, item, result) {
+    if (result || !item.event || (item.blockers || []).indexOf('rule_check') < 0) return '';
+    var key = ctx.escapeHtml(item.key), back = '<button data-cbsid="BKS017-B58" type="button" class="bd-btn bd-link" data-testid="bd-rule-back" data-act="ruleback" data-key="' + key + '">Back</button>';
+    var changing = !!ctx.opened[item.key], head = '<div class="bd-flow" data-testid="bd-rule-check" data-step="1"' + (changing ? ' data-own="1"' : '') + '><p class="bd-flow-q">' + ctx.escapeHtml(preview.NEEDS_WORDS.rule_check) + '</p><p class="bd-flow-sub">' + ctx.escapeHtml(item.why || '') + '</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '');
+    if (changing) return head + ctx.accountBox(item, true) + '<div class="bd-flow-else">' + back + '</div></div>';
+    return head + ruleUseHtml(ctx, item, key) + '<button data-cbsid="BKS017-B60" type="button" class="bd-btn" data-testid="bd-rule-change" data-act="rulechange" data-key="' + key + '">Change</button> ' + back + '</div>';
+  }
+  /** "Use it anyway", or the tax kind box beside it when the rule carries no kind (a pack that lists kinds asks it, never a dead button) */
+  function ruleUseHtml(ctx, item, key) {
+    if (!item.event.tax_kind && ctx.chartOf().taxKinds.length) return '<p class="bd-flow-sub">' + ctx.taxKindBox(item) + '</p>';
+    return '<button data-cbsid="BKS017-B59" type="button" class="bd-btn bd-go" data-testid="bd-rule-use" data-act="ruleuse" data-key="' + key + '">Use it anyway</button> ';
+  }
   /** the answer boxes under an open row's sentence: the kind box, then the party and account boxes (W-08: always, in the same view; an expense paid from the bank is answered by its account without a detour), and why the line could not be resolved */
   function panelBoxesHtml(ctx, item, result) {
     var kind = result ? '' : ctx.kindBox(item);
@@ -157,6 +170,13 @@
     if (said && said.ok !== false) offers[key] = answers; /* only this line is answered; the look-alikes of the same direction are OFFERED, one press, with their count */
     return onLine(said);
   }
+  /** bank P1: "Use it anyway" on a guess a taught rule only part-fits: the rule's own ledger and tax kind (else the kind chosen beside it) answer THIS line, through resolve(), which clears the rule check; nothing else changes */
+  function useRule(cfg, chosenFor, key) {
+    var item = cfg.controller().view().items.filter(function (one) { return one.key === key; })[0], event = (item && item.event) || {};
+    if (!event.class) return { ok: false, line: true, why: 'This line has no account to use. Press Change and pick one.' };
+    var kind = event.tax_kind || chosenFor('taxkind1', key);
+    return onLine(cfg.controller().resolveLine(key, kind ? { account: event.class, tax_kind: kind } : { account: event.class }));
+  }
   /** what the buttons that answer the controller do, by data-act (they give the controller's answer, or { ok, why } when it refuses) */
   function answerActions(cfg, chosenFor, taxWordOf, offers, picks) {
 
@@ -181,6 +201,7 @@
       dupsecond: function (key) { return cfg.controller().secondPayment(key); },
       similar: function (key) { return useSimilar(cfg, offers, key); },
       taxuse: useTax,
+      ruleuse: function (key) { return useRule(cfg, chosenFor, key); },
       interest: function (key) { return useInterest(cfg, chosenFor, key); },
       invoicekeep: function (key) { return cfg.controller().keepOnAccount(key); },
       invoicepick: function (key) { var ref = chosenFor('invoicefield', key); return ref ? cfg.controller().pickBill(key, ref) : { ok: false, line: true, why: root.CBBankWords.say('pickInvoice') }; } /* the receipt settles the invoice picked */,
@@ -225,6 +246,8 @@
       flowmore: function (key) { var step = state.flowState(key); step.more = !step.more; step.own = false; return { ok: true }; },
       flowown: function (key) { var step = state.flowState(key); step.own = !step.own; return { ok: true }; } /* "Name the party or account yourself…" and its Back */,
       lineact: function (key, target) { if (cfg.lineAct) cfg.lineAct(key, target.getAttribute('data-id')); return { ok: true }; } /* Ask the party · Add missing · Note: the host's own functions */,
+      rulechange: function (key) { opened[key] = true; return { ok: true }; } /* bank P1: Change on a rule check: the account and tax kind boxes open on that line */,
+      ruleback: function (key) { if (opened[key]) delete opened[key]; else state.shown = ''; return { ok: true }; } /* Back: out of Change, else the row folds and the line stays as it was */,
       more: function (key) { opened[key] = true; return { ok: true }; } /* the person said it is someone or something else: the party and account boxes open on that line */,
       kind: function (key, target) {
         var id = target.getAttribute('data-kind'),

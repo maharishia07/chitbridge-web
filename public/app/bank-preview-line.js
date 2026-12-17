@@ -106,6 +106,12 @@
     var paid = Math.min(+pick.amount_minor || 0, +proposal.amount_minor || 0); /* a receipt settles the invoice up to what is open; the rest stays on the customer's account (the existing excess acknowledge), never auto-split */
     return Object.assign({}, proposal, { against: [{ against_ref: pick.against_ref, bill_no: pick.bill_no || null, amount_minor: paid }], on_account_minor: Math.max(0, (+proposal.amount_minor || 0) - paid) });
   }
+  /** bank P1: a guess made from a past answer carries that answer's word on the tax invoice (rule.tax_invoice): when the line waits only for that word and the owner has not said it, the same line is read again with the rule's word, so the rule's whole answer (ledger, tax kind, invoice) lands once; the engine stays the one calculation */
+  function withRuleInvoice(proposal, recon, line, suggestOpts, said) {
+    if (said || !proposal || proposal.needs !== 'tax_invoice' || !proposal.learned_id) return proposal;
+    var rule = (suggestOpts.learned || []).filter(function (one) { return one.id === proposal.learned_id; })[0];
+    return rule && rule.tax_invoice ? recon.suggest(line, Object.assign({}, suggestOpts, { tax_invoice: rule.tax_invoice })) : proposal;
+  }
   /** BANK-PICK-PARTY-1: money in from a named customer who has open bills settles none of them until the owner says which, or says to keep it on account (never silent, never spread by a guess) */
   function invoiceHold(proposal, type, preview, ref) {
     var asking = type === 'payment_received' && proposal.open_bills && proposal.open_bills.length && !(proposal.against && proposal.against.length);
@@ -301,6 +307,7 @@
     MATCH_WINDOW_DAYS: MATCH_WINDOW_DAYS,
     lockHold: lockHold,
     withBillPick: withBillPick,
+    withRuleInvoice: withRuleInvoice,
     invoiceHold: invoiceHold,
     plainWhy: plainWhy,
     billNo: billNo,
