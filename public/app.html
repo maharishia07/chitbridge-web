@@ -7844,7 +7844,9 @@ function navTo(k) {
   if (['drafts', 'trash', 'archive'].indexOf(k) >= 0) UI.folder = k;
   try {
     localStorage.setItem(uk('cb_nav'), k);
-  } catch (_) {}
+  } catch (failure) {
+    cbQuiet('nav: the screen could not be remembered for the next visit', failure);
+  }
   renderApp();
 }
 /* ATH-119 — Compose / self-chit. Compose = author your own chit (the "Chit"); bridging = addressing it to a counterparty.

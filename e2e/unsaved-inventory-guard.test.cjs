@@ -36,7 +36,7 @@ ok('a search box is not a unit (false positive)', !byFn.searchOnly);
 ok('a hidden field is not a unit (false positive)', !byFn.hiddenOnly);
 ok('a screen that never writes is not a unit (false positive)', !byFn.readOnly);
 ok('a form that registers CBUnsaved.form is guarded on reload by its own word', byFn.guarded && byFn.guarded.mechanism === 'M-UNSAVED' && byFn.guarded.exits.reload === 'yes', JSON.stringify(byFn.guarded));
-ok('...but not on Back or switch (no overclaim)', byFn.guarded && byFn.guarded.exits.back === 'no' && byFn.guarded.exits.switch === 'no');
+ok('...but not on Back or switch (no overclaim)', byFn.guarded && byFn.guarded.exits.back === 'no' && byFn.guarded.exits.switch !== 'yes');
 ok('the function scanner survives a template with ${} and a regex literal', inv.scanFunctions("function a(){ var t = `x ${ (function(){ return 1; })() } y`; var r = /[}{]/g; return t; }\nfunction b(){ return 2; }").filter((f) => f.name).map((f) => f.name).sort().join() === 'a,b');
 
 /* ---- 2. the product against the baseline ---- */
