@@ -1,0 +1,34 @@
+/* app/bank-right.js — "Is it the right bank account?" is asked ONCE per statement and the answer is kept (bank flow v2, walk rows 28, 32, 42)
+ * OWNS      brKey (the device key of one statement's answer) · brOpeningCodes (which pending checks are this same question) · bankRightAnswer (the press "It is right, go on") · bankRightRestore (a statement read again starts answered) · bankRightApply (the check's twin question is ticked with it)
+ * CALLED BY cap-bank.js (bankKeepRead, the red bar's button) and cap-bank-opening.js (bkshLoadStatement); tests e2e/bank-finish-1217.test.cjs
+ * FLOW      the red bar asks once ──▶ "It is right, go on" ──▶ kept on this device by account and file ──▶ the next visit starts answered; the statement check's own "opens at a different balance … say why" (the SAME question) is ticked with it, so Add this line never asks it again on another screen.
+ * ⭐ NO SECOND QUESTION: the engine's check codes opening_not_books / opening_not_last_closing are the red bar's question in other words; any other check (a line dated in the future) still asks.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      reads (an answer kept on this device; nothing posts)
+ */
+'use strict';
+const BR_SAME_QUESTION = ['opening_not_books', 'opening_not_last_closing'];
+/** the device key of one statement's answer: the account and the file's own fingerprint */
+const brKey = (account, hash) => 'right:' + account + ':' + hash;
+/** the pending check codes that are this same question (a pending entry is a code or { code }) */
+const brOpeningCodes = (pending) => (pending || []).map((one) => (one && one.code) || one).filter((code) => BR_SAME_QUESTION.indexOf(code) >= 0);
+/** the press: the page is answered, the answer is kept, the twin check question is ticked, the page paints */
+function bankRightAnswer() {
+  BANK_PAGE.openingOk = true;
+  if (BANK_PAGE.file) bkbSave(brKey(BANK_PAGE.acct, BANK_PAGE.file.hash), true);
+  bankRightApply();
+  bankPaint();
+}
+/** a statement just read: answered when this device kept the answer for this account and file */
+function bankRightRestore() {
+  BANK_PAGE.openingOk = !!BANK_PAGE.file && bkbLoad(brKey(BANK_PAGE.acct, BANK_PAGE.file.hash), false) === true;
+}
+/** tick the check's twin question once the page is answered (the controller reads the statement again; nothing left to tick = nothing done) */
+function bankRightApply() {
+  if (!BANK_PAGE.openingOk || typeof BKSH === 'undefined' || !BKSH.ctl || !BKSH.ctl.confirmCheck) return;
+  const check = typeof bkbCheck === 'function' ? bkbCheck() : null;
+  brOpeningCodes(check && check.pending).forEach((code) => BKSH.ctl.confirmCheck(code));
+}
+if (typeof module !== 'undefined') module.exports = { brKey, brOpeningCodes };

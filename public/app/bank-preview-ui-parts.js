@@ -201,6 +201,7 @@
     }
     function partyBox(item) {
       var party = item.party;
+      if (item.state === 'closed') return party ? '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>' : ''; /* walk row 47: a line in a locked month offers no party to add; the lock is said on the line */
       if (party && party.status === 'existing') return existingPartyBox(item, party);
       if (!party || party.status !== 'new') return party ? '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>' : '';
       var meant = (item.didYouMean || [])

@@ -113,4 +113,33 @@ ok('control c: the running balance break is NAMED where it happens (line 3, 3 No
 const withMore = Band.rightAccount(Object.assign({ parsed: Object.assign({}, parsed, { overlap_dropped: 2 }), transferHints: hints }, base));
 assert.ok(withMore.some((f) => f.id === 'overlap' && /^2 lines are already/.test(f.text)) && withMore.some((f) => f.id === 'transfer' && /^2 lines look like transfers with Business savings/.test(f.text)));
 ok('band: the overlap count and the transfer hint are two facts of the "Right account?" list');
+
+/* finish 2 · the Months row says why, the hub reads with the account's layout, the right-account answer is kept, the statement sits beside the line, a locked line offers nothing */
+const W = app('bank-signoff-why.js');
+assert.strictEqual(W.bswRemember('1100', '2026-10-31', { code: 'BANK_SIGNOFF_SUSPENSE', message: '1 line is parked in Suspense for this month (50.00, oldest 2026-10-12), so it cannot be signed off.' }), true);
+assert.strictEqual(W.bswRemember('1100', '2026-10-31', { code: 'BANK_SIGNOFF_DIFFERENCE', message: 'x' }), false);
+assert.ok(/1 line is parked in Suspense/.test(W.bswWhy('1100', '2026-10')) && W.bswWhy('1200', '2026-10') === '' && W.bswWhy('1100', '2026-11') === '');
+assert.ok(/data-testid="bank-hub-month-why-2026-10"[^>]*>1 line is parked/.test(W.bswHtml('1100', '2026-10', String)));
+W.bswForget('1100', '2026-10-31');
+assert.strictEqual(W.bswHtml('1100', '2026-10', String), '');
+assert.ok(/bswRemember\(body\.account, body\.period_to, failure\)/.test(src('cap-bank-store.js')) && /bswHtml\(account\.code, row\.month/.test(src('bank-hub-tabs.js')));
+ok('months: the api words of a Suspense refusal sit under that account and month, other months and refusals say nothing, a signed month forgets them; the sign-off press and the Months row are wired');
+assert.ok(/function bhdParse\(text\)/.test(src('bank-hub-add.js')) && /bhdRemembered\(\)/.test(src('bank-hub-add.js')) && /bhdParse\(text\)/.test(src('bank-hub-add.js').split('async function bhdRead')[1]));
+ok('hub add: the file is read with the page preset, then each remembered layout of the accounts, until one reads it; the keep re-reads with the chosen account\'s own');
+const R = app('bank-right.js');
+assert.strictEqual(R.brKey('1100', 'abc'), 'right:1100:abc');
+assert.deepStrictEqual(R.brOpeningCodes(['future_dated_lines', { code: 'opening_not_books' }, 'opening_not_last_closing']), ['opening_not_books', 'opening_not_last_closing']);
+assert.deepStrictEqual(R.brOpeningCodes(['future_dated_lines']), []);
+assert.ok(/onclick="bankRightAnswer\(\)"/.test(src('cap-bank.js')) && /bankRightRestore\(\)/.test(src('cap-bank.js')) && /bankRightApply\(\)/.test(src('cap-bank-opening.js')));
+ok('right account: the answer is kept per account and file, and ticks only the check\'s own twin question (a future-dated line still asks)');
+const B = app('bank-line-beside.js');
+const rows = [{ id: 'a', date: '2026-11-01', narration: 'RENT', amount_minor: 80000, out: true, status: 'in' }, { id: 'b', date: '2026-11-03', narration: 'COFFEE', amount_minor: 450, out: true, status: 'need' }, { id: 'c', date: '2026-11-03', narration: 'Expense', amount_minor: 9900, out: true, status: 'books' }];
+const html = B.blbHtml(rows, 'b', (c) => ({ in: 'In your books', need: 'Needs you', books: 'Not on the statement' }[c] || c), (m) => (m / 100).toFixed(2), String);
+assert.ok(/data-testid="bank-beside-b" aria-current="true"/.test(html) && !/data-testid="bank-beside-a" aria-current/.test(html), html);
+assert.ok(/✓ In your books/.test(html) && /Needs you/.test(html) && /an entry in your books, not on the statement/.test(html), html);
+assert.ok(/-800\.00/.test(html));
+assert.ok(/bankLineBesideHtml\(\)/.test(src('cap-bank-opening.js')) && /booksOnly: bkbBooksOnlyCount\(\)/.test(src('cap-bank.js')) && /in your books, not on the statement/.test(src('bank-band.js')));
+ok('beside: the statement is listed next to the open line (marked), statuses are words with a tick for done, an entry of the books not on the statement is said in words, the heading counts it');
+assert.ok(/item\.state === 'closed'\) return party/.test(src('bank-preview-ui-parts.js')) && /bankLineClosedWhy\(\)/.test(src('cap-bank-opening.js')) && /Month closed/.test(src('cap-bank-opening.js')));
+ok('locked month: a closed line offers no party to add and its Add button says Month closed, disabled');
 console.log(ran + ' checks passed');

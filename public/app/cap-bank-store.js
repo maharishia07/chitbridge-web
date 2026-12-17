@@ -232,7 +232,9 @@ function bankStoreSignOff(btn) {
     key: 'bank-signoff:' + bankStoreState.view.acct,
     confirm: bankStoreAsk(body),
     failed: tx('Could not sign off'),
+    onFail: (words, failure) => { if (typeof bswRemember === 'function') bswRemember(body.account, body.period_to, failure); }, /* control g: the Months row says the api's Suspense words */
     outcome: (reply) => {
+      if (typeof bswForget === 'function') bswForget(body.account, body.period_to);
       bankStoreState.statements = [(reply && reply.statement) || body].concat(bankStoreState.statements);
       bankStoreState.caveat = (reply && reply.suspense_caveat) || null;
       bankStorePaintLine();
