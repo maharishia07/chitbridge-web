@@ -415,6 +415,10 @@ function vaultRungBadge(row) {
 }
 /* One row: the name the USER gives it, and the value. The tag rides along invisibly when the name is one we know. */
 function vaultRowHTML(row, i, j, type) {
+  return type === 'identity' && row.tag === 'gstin' ? taxHomeHTML(row.name, row.value, 'vault-tax-home', 'ACC002-I03') : vaultRowFieldsHTML(row, i, j, type);
+}
+/** an ordinary vault row: the name box, the value (a list for a coded tag), the trust badge, its buttons */
+function vaultRowFieldsHTML(row, i, j, type) {
   var tag = row.tag || '', hint = vaultRowHint(tag), enums = VAULT_ENUM[tag], valueHtml;
   if (enums) {
     /* ⚠️ Blank stays FIRST and selectable — these are defaults, not answers. An unrecognised stored value is kept
@@ -671,17 +675,18 @@ function shopLicLabel() {
 function shopCc() {
   return (typeof CBShop !== 'undefined' && CBShop.country && CBShop.country()) || '';
 }
-/** the three inputs (ids pf_gstn · pf_addr · pf_sup — saveProfile and SHOP_FIELDS read them by id) */
+/** ABN-HOME (Athi 16 Dec): the tax number has ONE home, Country setup; every other screen shows it, never types it (one writer over identities.gstn) */
+function taxHomeHTML(word, number, testid, code) {
+  return (
+    '<div class="fl">' + esc(word) + '</div>' +
+    '<div data-cbsid="' + code + '" data-testid="' + testid + '" style="margin-bottom:8px">' + (number ? '<b>' + esc(number) + '</b> · ' : '') +
+    '<a data-testid="tax-home-link" href="/settings.html#/country" style="color:var(--blue);font-weight:600">' + esc(tx('Change in Country setup')) + '</a></div>'
+  );
+}
+/** the Business inputs (ids pf_addr · pf_sup — saveProfile and SHOP_FIELDS read them by id); the tax number is shown, never typed here */
 function shopFieldsHTML(e, licLabel) {
   return (
-    '<label class="fl" for="pf_gstn">' +
-    esc(licLabel) +
-    ' <span title="' +
-    esc(tx('Your business registration')) +
-    '" style="color:var(--grey);font-weight:400;cursor:help">ⓘ</span></label>' +
-    '<input data-cbsid="ACC002-I04" data-testid="pf-tax-id" class="inp" id="pf_gstn" value="' +
-    esc(e.gstn || '') +
-    '">' +
+    taxHomeHTML(licLabel, e.gstn, 'pf-tax-id', 'ACC002-I04') +
     '<label class="fl" for="pf_addr">' +
     tx('Address') +
     '</label>' +
@@ -714,7 +719,6 @@ function shopNameHTML(e) {
 /** the fields PATCH /entities/profile takes from this card — cap-admin's PROF_FIELDS.profile IS this list */
 var SHOP_FIELDS = [
   ['pf_shopname', 'display_name'] /* A-F-18: the one shop name (CB Settings › Your shop only; the workshop's IAM card has its own pf_name) */,
-  ['pf_gstn', 'gstn'],
   ['pf_addr', 'address']
 ];
 /** W27(a): the supplies choice — the GST/WTO vocabulary (goods · services · both; "both" is the common case: a garage sells a part and fits it) */
@@ -844,6 +848,24 @@ var CBShop = (function () {
     badge.textContent = '✓ ' + tx('Saved');
     el.parentNode.insertBefore(badge, el.nextSibling);
   }
+  /** the shop fields that moved: one PATCH of just those; the header re-reads (SET-REG-26) and each field says Saved */
+  async function saveShopFields(shopEls, profileErr) {
+    var body = {};
+    shopEls.forEach(function (el) {
+      var pair = SHOP_FIELDS.filter(function (candidate) { return candidate[0] === el.id; })[0], value = val(el.id);
+      if (value !== '') body[pair[1]] = value;
+    });
+    if (!Object.keys(body).length) return;
+    if (profileErr) profileErr.textContent = '';
+    try {
+      await api('saveProfile', { body: body });
+      if (typeof UI !== 'undefined') { UI._me = null; UI._party = undefined; }
+      shopEls.forEach(said);
+      if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged();
+    } catch (failure) {
+      if (profileErr) profileErr.textContent = CBAction.words(failure, tx('Could not save'));
+    }
+  }
   /** one pass: the shop fields that moved (one PATCH of just those), then the vault if any row moved; each outcome said beside its field */
   async function saveNow(moved) {
     var shopEls = moved.filter(function (el) {
@@ -856,29 +878,7 @@ var CBShop = (function () {
       });
     var profileErr = document.getElementById('pf_err_profile'),
       vaultErr = document.getElementById('vault_err');
-    if (shopEls.length) {
-      var body = {};
-      shopEls.forEach(function (el) {
-        var pair = SHOP_FIELDS.filter(function (candidate) {
-            return candidate[0] === el.id;
-          })[0],
-          value = val(el.id);
-        if (value !== '') body[pair[1]] = value;
-      });
-      if (Object.keys(body).length) {
-        if (profileErr) profileErr.textContent = '';
-        try {
-          await api('saveProfile', { body: body });
-          if (typeof UI !== 'undefined') {
-            UI._me = null;
-            UI._party = undefined;
-          }
-          shopEls.forEach(said);
-        } catch (failure) {
-          if (profileErr) profileErr.textContent = CBAction.words(failure, tx('Could not save'));
-        }
-      }
-    }
+    if (shopEls.length) await saveShopFields(shopEls, profileErr);
     if (vaultEls.length) {
       if (vaultErr) vaultErr.textContent = '';
       try {
@@ -972,6 +972,7 @@ function shopSave(btn) {
         toast(tx('Shop details saved.'));
         if (typeof UI !== 'undefined') UI._me = null;
         UI._party = undefined;
+        if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged(); /* SET-REG-26 */
         CBShop.refresh();
       },
       onFail: function (words) {

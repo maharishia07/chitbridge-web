@@ -1,0 +1,126 @@
+/* app/bank-overlap.js — a statement whose lines are already in an earlier statement keeps only its NEW lines, and says how many (bank flow v2, 17 Dec 2026)
+ * OWNS      boNewOnly (pure: the lines, the earlier files' lines, the engine's fingerprint → { lines, dropped, kept }) · boEarlierFiles (which kept files count as earlier) · boWords (the sentence) · boApply / bankOverlapApply (the press: read the earlier files, filter the page's lines) · boTransferHints (control b)
+ * CALLED BY cap-bank.js bankTake (one call after the file is read) and bank-band.js (the transfer hint, through bankTransferHints); tests e2e/bank-finish-1217.test.cjs
+ * FLOW      parsed lines ──▶ the account's earlier kept files that cross the period (GET /bank/statement-files/:id/file, read by the ONE reader) ──▶ per FINGERPRINT counts: a fingerprint held n times in an earlier file and m times in this one leaves max(m - n, 0) of this one's, the first ones dropped ──▶ the page lists the rest. The file itself is kept whole (BANK_PAGE.parsedRaw keeps the whole parse); nothing is deleted or posted.
+ * ⭐ COUNTS, NOT REFS: the engine's ref 'bank:<fp>-<n>' numbers a line within its OWN file, so a file starting mid-day numbers two equal lines from 1 again; the fingerprint counts do not drift. The posted-ref check (postedFlags) stays the last word for lines already in the books.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (decides which lines are offered; never posts)
+ */
+'use strict';
+const boPage = () => BANK_PAGE; /* the page's one state, read through one door */
+/** how many times each fingerprint appears in one list of lines → { fingerprint: count } */
+function boCountsOf(list, fpOf) {
+  const counts = {};
+  (list || []).forEach((line) => {
+    const fp = fpOf(line);
+    counts[fp] = (counts[fp] || 0) + 1; /* sum-ok: a count of lines, no money */
+  });
+  return counts;
+}
+/** the most any ONE earlier file holds of each fingerprint (two earlier files that overlap each other must not count a line twice) */
+function boHeldIn(earlier, fpOf) {
+  const have = {};
+  (earlier || []).forEach((list) => {
+    const mine = boCountsOf(list, fpOf);
+    Object.keys(mine).forEach((fp) => { have[fp] = Math.max(have[fp] || 0, mine[fp]); });
+  });
+  return have;
+}
+/** lines, earlier = [[line]] (one list per earlier file), fpOf(line) → { lines (the new ones, order kept), dropped (how many), kept (how many) } */
+function boNewOnly(lines, earlier, fpOf) {
+  const have = boHeldIn(earlier, fpOf);
+  let dropped = 0;
+  const kept = (lines || []).filter((line) => {
+    const fp = fpOf(line);
+    if (!(have[fp] > 0)) return true;
+    have[fp] -= 1; /* sum-ok: counts of lines, no money */
+    dropped += 1; /* sum-ok: counts of lines, no money */
+    return false;
+  });
+  return { lines: kept, dropped, kept: kept.length };
+}
+/** the kept files of this account that cross the period and were added before this one (this one found by name and period, else every crossing file counts) */
+function boEarlierFiles(files, accountId, current) {
+  const mine = (files || []).filter((file) => file.account_id === accountId && file.period_from <= current.to && file.period_to >= current.from); /* sum-ok: a window of days, no money */
+  const self = mine.filter((file) => file.name === current.name && file.period_from === current.from && file.period_to === current.to)[0];
+  return mine.filter((file) => file !== self && (!self || String(file.added_at) <= String(self.added_at)));
+}
+/** one word or the other by the count */
+const boPlural = (count, one, many) => (count === 1 ? one : many);
+/** the sentence the page says; '' when nothing was dropped */
+function boWords(result, say) {
+  const word = say || ((text) => text);
+  if (!result || !result.dropped) return '';
+  const was = word(boPlural(result.dropped, 'line is', 'lines are')) + ' ' + word('already in an earlier statement and not listed again'); /* sum-ok: words, no money */
+  return [result.dropped, was + ';', result.kept, word(boPlural(result.kept, 'new line is', 'new lines are')), word('listed') + '.'].join(' '); /* sum-ok: words, no money */
+}
+/** the lines of each earlier file read by the page's reader (a file that cannot be read is skipped) */
+async function boEarlierLines(files, tools) {
+  const earlier = [];
+  for (const file of files) {
+    try {
+      const text = await tools.textOf(file);
+      const read = text == null ? null : tools.parse(text);
+      if (read && read.ok) earlier.push(read.lines);
+    } catch (failure) {
+      tools.quiet('bank-overlap', failure);
+    }
+  }
+  return earlier;
+}
+/** the press: filter the page's parsed lines against the account's earlier kept files; returns { parsed (a copy with the new lines), words } and never throws (a file that cannot be read is skipped and the lines stay whole) */
+async function boApply(parsed, account, current, pageData, tools) {
+  const files = boEarlierFiles(pageData && pageData.files, account.account_id, current).slice(0, 6);
+  const earlier = files.length ? await boEarlierLines(files, tools) : [];
+  const result = earlier.length ? boNewOnly(parsed.lines, earlier, tools.fpOf) : { dropped: 0 };
+  if (!result.dropped) return { parsed, words: '' };
+  return { parsed: Object.assign({}, parsed, { lines: result.lines, overlap_dropped: result.dropped }), words: boWords(result, tools.say) };
+}
+/** control b (bank flow v2): the line's words say "transfer" */
+const BO_TRANSFER = /\b(transfer|trf|tfr|xfer|trnsfr)\b/i;
+/** true when the words name the account: its last four digits as a whole number, or its name (4 letters or more) */
+function boNamesAccount(words, item) {
+  const digits = item.last4 && new RegExp('(^|\\D)' + item.last4 + '(\\D|$)').test(words); /* sum-ok: a pattern, no money */
+  const name = item.name && String(item.name).length >= 4 && words.toLowerCase().indexOf(String(item.name).toLowerCase()) !== -1;
+  return !!(digits || name);
+}
+/** lines whose words say "transfer" and name ANOTHER of the shop's own bank accounts → [{ i, account }]. A HINT only: the first side answered posts one contra on both ledgers and the other statement's line then matches that entry (the engine's match), so the pair is never two entries; this says it before either is answered. */
+function boTransferHints(lines, accounts, ownCode) {
+  const others = (accounts || []).filter((item) => String(item.code) !== String(ownCode));
+  const out = [];
+  (lines || []).forEach((line, i) => {
+    const words = String(line.narration || '');
+    const hit = BO_TRANSFER.test(words) ? others.filter((item) => boNamesAccount(words, item))[0] : null;
+    if (hit) out.push({ i, account: hit.name || String(hit.code) });
+  });
+  return out;
+}
+/** true when nothing can be compared: no account in the box list, no period, or no fingerprint in the engine copy, or no lines */
+const boCannot = (account, period, engine, parsed) => !account || !period || !engine || !engine.project || !engine.project.fingerprintOf || !parsed.lines || !parsed.lines.length;
+/** bankTake's one call: the page's globals handed to boApply; the lines stay whole when the box is not on the page or the engine's fingerprint is missing */
+async function bankOverlapRun(parsed, name) {
+  const data = typeof BKST !== 'undefined' ? BKST.data : null,
+    account = data && (data.accounts || []).filter((item) => String(item.code) === String(boPage().acct))[0],
+    engine = typeof bkshEngine === 'function' ? bkshEngine() : null,
+    period = typeof bkstPeriod === 'function' ? bkstPeriod(parsed) : null;
+  if (boCannot(account, period, engine, parsed)) return { parsed, words: '' };
+  const key = String(boPage().acct);
+  return boApply(parsed, account, { name, from: period.from, to: period.to }, data, {
+    textOf: async (file) => { const res = await bkstFetchFile(file.id, 'read'); return res.ok ? res.text() : null; },
+    parse: (text) => CBBankRecon.parse(text, { format: 'auto', preset: blPresetFor(BANK_PAGE, data, boPage().acct), mapping: blMappingFor(BANK_PAGE, data, boPage().acct), country: bkbCountry() }),
+    fpOf: (line) => engine.project.fingerprintOf(line, key),
+    say: tx,
+    quiet: bkQuiet
+  });
+}
+/** after the file is read onto the page: the page lists only the NEW lines and says how many were already in an earlier statement (BANK_PAGE.parsedRaw keeps the whole parse) */
+async function bankOverlapApply(parsed, name) {
+  const done = await bankOverlapRun(parsed, name);
+  boPage().overlapWords = done.words;
+  if (done.words) boPage().parsed = done.parsed;
+}
+/** the band's transfer hint for the lines on the page: this page's accounts with the last four digits the device holds for each */
+const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (boPage().accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), boPage().acct); /* sum-ok: a storage key, no money */
+if (typeof module !== 'undefined') module.exports = { boNewOnly, boEarlierFiles, boWords, boApply, boTransferHints };

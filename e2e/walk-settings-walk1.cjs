@@ -144,7 +144,7 @@ const walk = async (w) => {
   await w.step('A11', 'W14b · a shop with NO identity section opens one prefilled from the shop\'s own details (the address, the ABN) — nothing saved until Save', async () => {
     S.vault = { sections: [] }; const before = puts().length;
     await go('shop', '[data-testid="vault-only-identity"]');
-    const vals = await page.$eval('[data-testid="vault-only-identity"]', (n) => [...n.querySelectorAll('input')].map((i) => i.value).join(' | '));
+    const vals = await page.$eval('[data-testid="vault-only-identity"]', (n) => [...n.querySelectorAll('input')].map((i) => i.value).concat([...n.querySelectorAll('[data-testid="vault-tax-home"]')].map((i) => i.textContent)).join(' | ')); /* ABN-HOME 16 Dec: the tax row is read-only text */
     S.vault = VAULT();
     return { ok: /12 Pitt Street/.test(vals) && /12345679016/.test(vals) && puts().length === before, saw: vals.slice(0, 120) };
   });

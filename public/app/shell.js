@@ -710,6 +710,27 @@
     });
   }
 
+  /** the Trade-ready column's body: each check ticked or not, and "Finish" while one is open (the header's trade_ready answer) */
+  function tradeChecksHTML(checks, tr) {
+    var got = checks.filter(function (item) {
+      return item && item.done;
+    }).length;
+    return (
+      '<div class="cbsh-checks">' +
+      checks
+        .map(function (item) {
+          return (
+            '<div class="cbsh-chk ' + (item.done ? 'y' : 'n') + '" data-testid="shell-check"><span class="m" aria-hidden="true">' + (item.done ? '✓' : '') + '</span>' + esc(item.label) + '</div>'
+          );
+        })
+        .join('') +
+      '</div>' +
+      (checks.length && got < checks.length
+        ? '<a class="cbsh-btn" data-cbsid="CMP010-B01"' + shellMount('CMP010') + ' data-testid="shell-finish" href="' + esc(tr.fix_url || '/know-your-business.html') + '">' + esc(W.finish) + '</a>'
+        : '')
+    );
+  }
+
   /* Home's "Needs you" strip: only the cards whose state is needs_you, each a door; hidden when none (every tile stays below it). Returns the state. */
   var needsByCard = {};
   function noteNeeds(card, state, routeOf) {
@@ -807,6 +828,12 @@
       esc(T(unfinished ? W.unfinished : signedIn ? W.noShop : W.signInShop)) +
       '</span></div>'
     );
+  }
+  /* Athi 16 Dec (supersedes W-49 on owner screens): an owner (or a visitor) never sees "Not ready yet": an entry the manifest marks `ready:false` is left out of the shell's copy,
+     unless a sub-view of it is ready (`ready_for`). A firm or admin seat keeps them; the roadmap reads the manifest itself and lists them all. */
+  function manifestFor(manifest, person) {
+    if (person && !person.owner) return manifest;
+    return Object.assign({}, manifest, { entries: (manifest.entries || []).filter(function (entry) { return entry.ready !== false || (entry.ready_for || []).length; }) });
   }
   /* READY-GREY: the manifest entry a typed address belongs to — the most specific route that matches the path (and its #hash or ?query, when the route has one) */
   function entryOfAddress(entries, where) {
@@ -1108,28 +1135,7 @@
         })
         .join('');
       var why = worstLicence && worstLicence.note ? '<span class="why ' + worstLicence.band + '">' + esc(worstLicence.note) + '</span>' : '';
-      var got = checks.filter(function (item) {
-        return item && item.done;
-      }).length;
-      var chk =
-        '<div class="cbsh-checks">' +
-        checks
-          .map(function (item) {
-            return (
-              '<div class="cbsh-chk ' +
-              (item.done ? 'y' : 'n') +
-              '" data-testid="shell-check"><span class="m" aria-hidden="true">' +
-              (item.done ? '✓' : '') +
-              '</span>' +
-              esc(item.label) +
-              '</div>'
-            );
-          })
-          .join('') +
-        '</div>' +
-        (checks.length && got < checks.length
-          ? '<a class="cbsh-btn" data-cbsid="CMP010-B01"' + shellMount('CMP010') + ' data-testid="shell-finish" href="' + esc(tr.fix_url || '/know-your-business.html') + '">' + esc(W.finish) + '</a>'
-          : '');
+      var chk = tradeChecksHTML(checks, tr);
       sheet.innerHTML =
         shellChip('POP115', CHIP_CORNER) + '<div class="cbsh-sin" data-testid="shell-sheet-full">' + col(W.business, biz) + col(W.licences, rows, why) + col(W.trade, chk) + '</div>';
     }
@@ -1598,7 +1604,7 @@
     var manP = loadManifest()
       .then(
         function (reply) {
-          S.manifest = reply && reply.entries ? reply : { entries: [] };
+          S.manifest = manifestFor(reply && reply.entries ? reply : { entries: [] }, person);
           if (root.CBEdition) root.CBEdition.use(S.manifest);
         },
         function () {
@@ -1616,25 +1622,14 @@
         if (mode === 'app') paintSwitcher();
       });
 
-    var hdrP = person
-      ? get('/api/entities/header')
-          .then(
-            function (reply) {
-              S.header = reply || null;
-              S.headerState = reply ? 'ok' : 'none';
-            },
-            function (err) {
-              S.header = null;
-              S.headerState = 'none'; S.headerWhy = (err && err.words) || '';
-            }
-          )
-          .then(function () {
-            paintBar();
-            paintSheet();
-            paintMoneyGlyphs(doc, S.header);
-            reopenShopTile();
-          })
-      : Promise.resolve();
+    /** the header read, painted: on mount and on `cb:header` (a Settings save that changes its words or the Trade-ready ticks) */
+    var readHeader = function () {
+      return get('/api/entities/header')
+        .then(function (reply) { S.header = reply || null; S.headerState = reply ? 'ok' : 'none'; }, function (err) { S.header = null; S.headerState = 'none'; S.headerWhy = (err && err.words) || ''; })
+        .then(function () { paintBar(); paintSheet(); paintMoneyGlyphs(doc, S.header); reopenShopTile(); });
+    };
+    var hdrP = person ? readHeader() : Promise.resolve();
+    doc.addEventListener('cb:header', readHeader); /* a signed-out page never raises it */
     doc.addEventListener('cb:me', function () {
       paintCountryWords(doc);
     }); /* NAMES-1: the shop's country landed — Stock becomes Inventory for a US shop */
@@ -1761,6 +1756,7 @@
     readFailed: readFailed,
     busySentence: busySentence,
     mount: mount,
+    headerChanged: function () { doc.dispatchEvent(new root.Event('cb:header')); },
     apiBase: apiBase,
     WORDS: W,
     AREAS: AREAS.slice(),
