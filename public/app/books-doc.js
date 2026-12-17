@@ -81,6 +81,7 @@ var CBBooksDoc = (function () {
     var usual = accounts.filter(function (item) { return item.role === 'sundry_expense'; })[0] || accounts[0];
     return usual ? usual.role : '';
   }
+  var NEW_PARTY = '+new'; /* the last choice of the picker: it opens the one add-a-party sheet (walk row 57) */
   /** the parties of this side from the one list the page already holds (BK.dues) */
   function partiesOf(side) {
     return Object.keys(BK.dues || {}).map(function (id) { return BK.dues[id]; }).filter(function (item) { return item.side === side; });
@@ -141,8 +142,7 @@ var CBBooksDoc = (function () {
     var accounts = (held.accounts || []).map(function (item) { return { value: item.role, label: item.name }; });
     var people = peopleOf(info.side, held.party, held.everyone);
     return (
-      select('ACC002-U05', 'bd_party', info.party, held.chosenId, [{ value: '', label: 'Pick one', words: true }].concat(people)) +
-      '<button type="button" class="act quiet" id="bd_newparty" data-testid="doc-new-party">+ ' + esc(tx(info.side === 'customer' ? 'New customer' : 'New supplier')) + '</button>' +
+      select('ACC002-U05', 'bd_party', info.party, held.chosenId, [{ value: '', label: 'Pick one', words: true }].concat(people, [{ value: NEW_PARTY, label: '+ ' + tx(info.side === 'customer' ? 'New customer' : 'New supplier') }])) +
       ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: 'Date', value: bkToday() }) +
       '<label for="bd_amount">' + esc(tx('Amount')) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() }) +
       (held.taxes.length ? select('ACC002-U07', 'bd_tax', 'Tax', defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, held.chosenId, '')), held.taxes) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>' : '') +
@@ -305,7 +305,7 @@ var CBBooksDoc = (function () {
   /** walk P2 row 57: "+ New customer" in the form - the ONE add-a-party sheet (CBPartyAdd, loaded with the Bank group), then the form opens again with the new party chosen, so a shop with no customers is never stuck on "Pick one" */
   async function addPartyHere(kind, info) {
     if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
-    if (typeof CBPartyAdd === 'undefined') return toast(tx('This starts after an update'));
+    if (typeof CBPartyAdd === 'undefined') return toast(tx('Could not open the form.'));
     var tab = held.tab;
     closeModal();
     var again = function (added) { open(kind, tab, added && added.id ? { id: added.id, name: added.name || '' } : null); };
@@ -325,8 +325,8 @@ var CBBooksDoc = (function () {
       held.states = await stateChoices();
       Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
-      var newParty = document.getElementById('bd_newparty');
-      if (newParty) newParty.onclick = function () { addPartyHere(kind, info); };
+      var pick = document.getElementById('bd_party');
+      if (pick) pick.addEventListener('change', function () { if (pick.value === NEW_PARTY) addPartyHere(kind, info); });
       watchStart(kind);
     } catch (failure) {
       toast(bkWhy(failure, tx('Could not open the form.')));
