@@ -980,12 +980,12 @@ function enReverseHeld(reply, fromSheet) {
  * ⭐ THE ONE REVERSE (M29): the confirm asks the REASON (the API wants one with every reversal), posts the mirror entry and tells the caller
  * what came back — `done(r, why)` — so a statement row repaints itself (cap-books.js bkReverseLine) without a Day book read. The answer's
  * `words` name the bills reopened ("Reversed PY/… by MJ/…. Reopened 2 bills (…)"); they are the API's, never composed here.
- * The confirm sheet is removed before onOk runs, so the reason is kept as it is typed (EN.why), not read from the sheet afterwards.
+ * The confirm sheet is removed before onOk runs; the confirm helper reads the sheet first and hands the typed reason to onOk(values) (cbDialogValues, key = the field id en_reason).
  */
-/** the Reverse question's body: what happens to the entry, and the Reason box (the typed reason is kept as EN.why) */
+/** the Reverse question's body: what happens to the entry, and the Reason box (the confirm hands the typed reason to onOk as values.en_reason) */
 function enReverseBody(no) {
   const note = esc(txf('{no} stays as it is. A new entry that cancels it is added.', { no: no || '' })), label = esc(tx('Reason'));
-  return note + '<input data-cbsid="SCR022-I08" class="inp" id="en_reason" data-testid="en-reason" placeholder="' + label + '" aria-label="' + label + '" maxlength="120" style="margin-top:8px" oninput="EN.why=this.value">';
+  return note + '<input data-cbsid="SCR022-I08" class="inp" id="en_reason" data-testid="en-reason" placeholder="' + label + '" aria-label="' + label + '" maxlength="120" style="margin-top:8px">';
 }
 /** the Day book repainted after a reversal (M175): its two rows from the answer; a whole-book read only when it cannot */
 function enDaybookRepaint(id, reply) {
@@ -1002,14 +1002,14 @@ function enReversed(id, reply, why, fromSheet, done) {
   enDaybookRepaint(id, reply);
 }
 /** the reversal sent with the reason the person typed (once per press: bkOnce) */
-function enReverseSend(id, why, fromSheet, done) {
+function enReverseSend(id, reason, fromSheet, done) {
   bkOnce('rev-' + id, null, async function () {
     EN.rev[id] = EN.rev[id] || bkRef();
     try {
-      var reply = await api('booksReverse', { params: { id: id }, body: { client_ref: EN.rev[id], reason: why } });
+      var reply = await api('booksReverse', { params: { id: id }, body: { client_ref: EN.rev[id], reason: reason } });
       delete EN.rev[id];
       if (enReverseHeld(reply, fromSheet)) return;
-      enReversed(id, reply, why, fromSheet, done);
+      enReversed(id, reply, reason, fromSheet, done);
     } catch (failure) {
       toast(bkWhy(failure, tx('Could not reverse this entry')));
     }
@@ -1018,9 +1018,8 @@ function enReverseSend(id, why, fromSheet, done) {
 /** the Reverse press: the question with its Reason box; a blank reason is refused in words and the question opens again, a typed one is sent (enReverseSend) */
 function enReverse(id, no, fromSheet, done) {
   if (!id) return;
-  EN.why = '';
-  confirmAsk(tx('Reverse this entry?'), enReverseBody(no), tx('Reverse'), function () {
-    var why = String(EN.why || '').trim();
+  confirmAsk(tx('Reverse this entry?'), enReverseBody(no), tx('Reverse'), function (values) {
+    var why = String(values.en_reason || '').trim();
     if (!why) { toast(tx('Say why you are reversing it: a reversal needs a reason.')); return enReverse(id, no, fromSheet, done); } /* BANK-UNDO-1: the page never fills in a reason nobody typed (the server refuses an empty one) */
     enReverseSend(id, why, fromSheet, done);
   }, true);

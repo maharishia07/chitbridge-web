@@ -26,7 +26,7 @@
  * period, what a row opens to (`next`), row actions and bulk operations. WHAT THE UNIT OWNS, FOR EVERY LIST, AND NO LIST
  * CAN OPT OUT OF: the three-row head, ADJUSTABLE COLUMNS (drag, touch, ← → in 8 px, double-click resets, never narrower than
  * the label, remembered), ONLY THE ROWS SCROLL (the head is fixed, the rows fill the rest of the window, the column header
- * is sticky inside the one scroller), the ⚙ chooser (Shown / Available / Reset), ▤ grid / ☰ lines, ⇣ / ⇡ expand all (when
+ * is sticky inside the one scroller), the ▥ chooser (Shown / Available / Reset), ▤ grid / ≡ lines, ⇣ / ⇡ expand all (when
  * the list has a next level), phone cards (a container query, not the page width), lazy rows (50 at a time, the count is the
  * true one), the four states (loading under a kept header · empty · no match + Clear · could not load + Try again),
  * keyboard (↑ ↓ Enter · Esc · ← → on a column edge) and ARIA.
@@ -185,6 +185,7 @@
         resetLimit(inst);
         paintAll(inst);
       },
+      /** the list's state, read back: what a page may ask without reaching into the instance */
       state: function () {
         return {
           cols: inst.s.cols.slice(),
@@ -1119,7 +1120,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     esc(T(list, 'Lines: one line per record')) +
     '" aria-pressed="' +
     (viewState.view === 'lines') +
-    '">☰' +
+    '">≡' +
     '<span class="cbl-w"> ' + esc(T(list, 'Lines')) + '</span></button></span>'
     );
   }
@@ -1184,7 +1185,7 @@ ctx.toolsHtml = '';
       esc(T(list, 'Choose columns')) +
       '" aria-haspopup="dialog" aria-expanded="' +
       (list.pop === 'cols') +
-      '">⚙' +
+      '">▥' +
       '<span class="cbl-w"> ' + esc(T(list, 'Columns')) + '</span>' + leftOutCue(list, keyText) + '</button>' +
       (list.pop === 'cols' ? colsPop(list) : '') +
       '</span>';
@@ -1210,7 +1211,7 @@ ctx.toolsHtml = '';
         keyText +
         '" aria-pressed="' +
         !!ctx.runState.selMode +
-        '">☑ ' +
+        '">☐ ' +
         esc(T(list, 'Select')) +
         '</button>';
   }
@@ -2311,6 +2312,8 @@ var o = inst.o;
       (ctx.row && ctx.row._total ? ' cbl-total' : '') /* P1-2: a total line the page appends stays in view at the foot of the window */ +
       (entry.g != null ? ' ing' : '');
   }
+  /** the word of a row's expander, escaped: Collapse when the row is open, Expand when shut (its aria-label and its tooltip) */
+  function expandWord(inst, open) { return esc(T(inst, open ? 'Collapse' : 'Expand')); }
   /** a figure cell's classes: the pinned action column strong and right, numbers and money right in mono, every figure a fig (never wrapped, W-70) */
   function figureClasses(item) { return item.pin === 'end' ? ' r mono strong amt fig' : figCol(item) ? ' r mono fig' : ''; }
   /** the extra classes of a body cell: the first one, the pinned action column strong and right, numbers and money right in mono, mono, the line a card gives an action */
@@ -2342,7 +2345,9 @@ var o = inst.o;
           '>' +
           (index === 0 && ctx.nx
             ? '<span class="cbl-tw" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' data-caret role="button" aria-label="' +
-              esc(T(inst, ctx.open ? 'Collapse' : 'Expand')) +
+              expandWord(inst, ctx.open) +
+              '" title="' +
+              expandWord(inst, ctx.open) +
               '" aria-expanded="' +
               !!ctx.open +
               '">▸</span>'
@@ -2452,7 +2457,7 @@ ctx.pin = cols.filter(function (item) {
       .join('');
   }
   /** lineHTML, step 3 of 5 (part 3, lines 2545-2550 of the one function): runs on, nothing here ends the call */
-  function lineHTMLStep3(inst, it, cols, zb, ctx) {
+  function lineHTMLStep3(inst, entry, cols, zebra, ctx) {
     ctx.gist = ctx.o.gist || ctx.o.gistHtml
       ? safe(function () {
           return ctx.o.gistHtml ? ctx.o.gistHtml(ctx.row) : ctx.o.gist(ctx.row); /* gistHtml: an optional row template, trusted markup the caller has already escaped (Day book View as A) */
@@ -2478,7 +2483,7 @@ ctx.pin = cols.filter(function (item) {
       '><div class="cbl-lline" role="gridcell">' +
       ctx.lead +
       (ctx.nx
-        ? '<span class="cbl-tw" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' data-caret role="button" aria-label="' + esc(T(inst, ctx.open ? 'Collapse' : 'Expand')) + '" aria-expanded="' + !!ctx.open + '">▸</span>'
+        ? '<span class="cbl-tw" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' data-caret role="button" aria-label="' + expandWord(inst, ctx.open) + '" title="' + expandWord(inst, ctx.open) + '" aria-expanded="' + !!ctx.open + '">▸</span>'
         : '') +
       '<span class="cbl-lflow">' +
       ctx.flow +
