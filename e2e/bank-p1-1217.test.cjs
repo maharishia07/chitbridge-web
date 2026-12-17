@@ -63,7 +63,7 @@ const countsOf = (learned) => {
   return { items, counts: T.bgtCountsOf(T.bgtGroupsOf(items, {}, phrase, () => false, null)) };
 };
 const now = countsOf(rules);
-const seen = JSON.stringify(now.items.map((one) => [one.key, one.state, one.needs, one.blockers, one.event && one.event.tax_kind, one.tax && one.tax.kind, !!one.entry]));
+const seen = JSON.stringify(now.items.map((one) => [one.key, one.state, one.needs, one.blockers, one.event && one.event.tax_kind, one.tax && one.tax.kind, !!one.entry, (itemOf(lines.filter((l) => l.narration === one.key)[0], rules).proposal || {}).refused, typeof globalThis.CBPosting]));
 assert.strictEqual(now.counts.guessed, 3, 'HAND: 3 guessed with their tax kind: ' + seen);
 assert.strictEqual(now.counts.needs, 2, 'HAND: 2 need the owner');
 const fuel = now.items.filter((one) => one.key === 'CITY FUEL 4420')[0];
