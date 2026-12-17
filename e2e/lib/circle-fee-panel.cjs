@@ -17,6 +17,8 @@ async function dump(ctx, tag) {
 async function drive(ctx) {
   const { page, findings, quiet, T, picked, rowId } = ctx; const root = panelOf(rowId);
   for (let round = 0; round < 6; round++) {
+    /* r4 run 2 (AE, NZ): the fee row's panel was open at the dump, then the page re-opened line 1 by itself (a late refresh after the opening balance was booked, toast "Saved as JV/..." still showing): reopen the fee row and say so (R3-2 evidence) */
+    { const row = page.locator('[data-testid="' + rowId + '"]').first(); if ((await row.getAttribute('aria-expanded').catch(() => null)) !== 'true') { findings.push('R3-2 evidence: the fee row is not open any more (round ' + round + '); panels open now: ' + (await openPanels(page)).join(' ; ') + ' · pressing its caret again'); const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click().catch(() => {}); else await row.click().catch(() => {}); await quiet(); await dump(ctx, 'reopened-' + round); } }
     const sel = page.locator(root + ' select[data-act=taxkind1]:visible, select[data-act=taxkind1]:visible').first();
     if (await sel.count()) {
       const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const want = T.feeKind && opts.find((o) => T.feeKind.test(o[1]));
@@ -25,7 +27,7 @@ async function drive(ctx) {
       if (await use.count()) { findings.push('C07 proposal: tax kind answered ' + (want ? want[1] : 'as suggested') + ' of ' + opts.map((o) => o[1]).join(' / ')); await use.click().catch(() => {}); picked.push('tax kind ' + (want ? want[1] : 'suggested')); await quiet(); findings.push('R3-2 evidence after the tax-kind Use this, panels open: ' + (await openPanels(page)).join(' ; ')); continue; }
     }
     const c = await controls(page, root); const b = c.btns.map((x) => x.split('|')).filter((x) => !/disabled/.test(x[3] || ''));
-    const pick = b.find((x) => /bank (fee|charge|cost)|^(a )?(fee|charge)|merchant fee/i.test(x[2])) || b.find((x) => /^(yes|use this|that.?s right|accept|looks right|add)\b/i.test(x[2]) && !/something else|someone/i.test(x[2]));
+    const pick = b.find((x) => /bank (fee|charge|cost)|^(a )?(fee|charge)|merchant fee/i.test(x[2])) || b.find((x) => /add missing/i.test(x[2])) /* the proposal's own next step: "＋ Add missing" (the old walk matched /^\s*Add missing/ and the ＋ sign broke it) */ || b.find((x) => /^(yes|use this|that.?s right|accept|looks right|add)\b/i.test(x[2]) && !/something else|someone/i.test(x[2]));
     if (!pick) { findings.push('C07 proposal: nothing more to press in the panel (buttons: ' + c.btns.join(' ; ') + ')'); break; }
     findings.push('C07 proposal: pressing "' + pick[2] + '" (' + pick[0] + ')'); picked.push(pick[2]);
     const el = pick[1] !== '-' ? page.locator(root + ' [data-testid="' + pick[1] + '"]:visible').first() : page.locator(root + ' button:visible').filter({ hasText: pick[2] }).first();
