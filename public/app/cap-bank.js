@@ -292,8 +292,7 @@ function bkbWiden(have, kept, low) {
 function bankKeepRead(text, name, hash, parsed) {
   Object.assign(BANK_PAGE, { text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct }); /* a new statement asks the opening-balance question afresh */
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
-  BANK_PAGE.curKey = 'cur:' + BANK_PAGE.acct + ':' + BANK_PAGE.file.hash;
-  if (typeof bankRightRestore === 'function') bankRightRestore(); /* the right-account answer kept on this device for this file */
+  BANK_PAGE.curKey = 'cur:' + BANK_PAGE.acct + ':' + BANK_PAGE.file.hash; if (typeof bankRightRestore === 'function') bankRightRestore(); /* the right-account answer kept on this device for this file */
   BANK_PAGE.stmtCur = bkbStatementCurrency(parsed.currency, bkbLoad(BANK_PAGE.curKey, '') || (BANK_PAGE.kept ? bkbAcctCur() : ''));
   const dates = parsed.lines.map((item) => item.date).sort();
   Object.assign(BANK_PAGE, { bal: '', from: parsed.from || dates[0], to: parsed.to || dates[dates.length - 1] }); bkbKeptSpan();

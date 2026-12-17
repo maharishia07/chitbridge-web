@@ -69,7 +69,7 @@ function bankLinkBack() {
 /** the Ledger's bkTab also paints the return bar: wrapped once here, so the Ledger's own file is untouched */
 if (typeof bkTab === 'function' && !bkTab.bhlWrapped) {
   const bkTabOwn = bkTab;
-  bkTab = function bkTabWithBar(tabName, silent) {
+  bkTab = (tabName, silent) => {
     bhlBarPaint(tabName);
     return bkTabOwn(tabName, silent);
   };
