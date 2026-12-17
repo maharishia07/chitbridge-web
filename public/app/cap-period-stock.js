@@ -1,5 +1,5 @@
 /* app/cap-period-stock.js — CB ACCOUNTS › Month & year end › Closing stock. Split out of cap-period.js (file-size ratchet, 20 Nov), code moved verbatim.
- * OWNS      peSetupKeep (ACC-410: the owner's VAT period and Emirate kept as the shop's setup answers; here for the size ratchet); the Closing stock tab: peStockView · peStockList · peStockAdd · peStockSave; and peAssetAsk (the Add asset question, moved here for the size ratchet)
+ * OWNS      peSetupKeep (ACC-410: the owner's VAT period and Emirate kept as the shop's setup answers; here for the size ratchet); the Closing stock tab: peStockView · peStockList · peStockAdd · peStockSave; and peAssetAsk (the Add asset question, moved here for the size ratchet) · peAssetsHead · peAssetColumns · peAssetActions (the asset list's parts, called by peAssetsList in cap-period.js)
  * CALLED BY public/accounts.html (script tag, after cap-period.js); BK.views closingstock opens peStockView
  * FLOW      Closing stock tab → peStockView → peStockList (the server's lines) → peStockAdd → peStockSave (POST /closing-stock) → the list paints again
  * CARD      14-accounting/periods-month-lock-year-close
@@ -281,4 +281,45 @@ function peReturnForget(failure) {
   try { localStorage.removeItem(peRetKey()); } catch (blocked) { cbQuiet('peReturnForget', blocked); }
   PE_RET.q = Object.assign({}, PE_RET.q, { frequency: null, simpler: null, period: null });
   return true;
+}
+/* ═══ THE ASSET LIST'S PARTS — moved from cap-period.js peAssetsList so that file stays inside its size row; the list itself is peAssetsList there ═══ */
+/** the asset list's head: the written-down total, and a notice for each class where the register and the Ledger differ */
+function peAssetsHead(assetsAnswer, list) {
+  return ({
+      chips: [{ tid: 'pa-total', text: tx('Written-down value') + ' ' + peMoney(assetsAnswer.total_wdv_minor) }],
+      notices: list
+        .filter((item) => item.agrees === false)
+        .map((item) => ({
+          cls: 'bad',
+          tid: 'pa-differs-' + item.asset_class,
+          text: txf('{c}: the register and the Ledger differ', { c: tx(PE_CLASS_WORD[item.asset_class] || item.asset_class) })
+        }))
+    });
+}
+/** the asset list's columns: name (with Sold chip) · kind · cost · bought · put to use · method and rate · depreciation so far · written-down value */
+function peAssetColumns() {
+  return [
+      {
+        key: 'name',
+        label: tx('Asset'),
+        prio: 1,
+        sort: 'name',
+        w: 240,
+        html: true,
+        cell: (a) =>
+          esc(a.name) + (a.disposed_on ? ' <span class="optchip" data-testid="asset-sold-' + esc(a.asset_id) + '">' + esc(tx('Sold')) + '</span>' : '')
+      },
+      { key: 'class', label: tx('Kind'), prio: 4, sort: 'class', w: 170, html: true, cell: (a) => esc(tx(PE_CLASS_WORD[a.asset_class] || a.asset_class)) },
+      { key: 'cost', label: tx('Cost'), prio: 3, sort: 'cost', num: true, w: 150, html: true, cell: (a) => esc(peMoney(a.cost_minor)) },
+      { key: 'bought', label: tx('Bought'), prio: 5, sort: 'bought', w: 130, html: true, cell: (a) => esc(bkDate(a.purchased_on || a.put_to_use)) },
+      { key: 'use', label: tx('Put to use'), prio: 6, sort: 'use', w: 130, html: true, cell: (a) => esc(bkDate(a.put_to_use)) },
+      { key: 'how', label: tx('Method and rate'), prio: 4, w: 210, html: true, cell: (a) => esc(peTerms(a)) },
+      { key: 'acc', label: tx('Depreciation so far'), prio: 5, sort: 'acc', num: true, w: 170, html: true, cell: (a) => esc(peMoney(a.accumulated_minor)) },
+      { key: 'wdv', label: tx('Written-down value'), prio: 2, sort: 'wdv', num: true, w: 190, html: true, cell: (a) => esc(peMoney(a.wdv_minor)) }
+    ];
+}
+/** the asset list's row actions: Sold or scrapped · Post missed years */
+function peAssetActions() {
+  return [{ id: 'dispose', icon: '↗', label: 'Sold or scrapped', tid: 'pa-dispose', when: (a) => !a.disposed_on && CBMay.of('POST /assets/:id/dispose').ok /* a list row has no greyed state */, run: (a) => peSellForm(a.asset_id) },
+      { id: 'missed', icon: '⏪', label: 'Post missed years', tid: 'pa-missed', when: (a) => !a.disposed_on && !a.needs_method && CBMay.of('POST /assets/:id/missed-years').ok, run: (a) => peMissedForm(a.asset_id) }];
 }

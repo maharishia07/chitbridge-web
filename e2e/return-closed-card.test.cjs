@@ -27,16 +27,42 @@ const cy = vm.createContext({
   bkOnce: async (key, btn, fn) => fn(), peBad: (id, e) => { html[id] = 'BAD ' + e.message; }, peGstPaintClose: (answer) => { html.closed = answer; },
   api: async (name, o) => { sent.push(o.body); return cy.reply; }
 });
-vm.runInContext(liftFns('public/app/cap-period-close.js', ['peGstAfterClose', 'peGstPaintSweep', 'peGstSweepConfirm']), cy);
+vm.runInContext(liftFns('public/app/cap-period-close.js', ['peGstAfterClose', 'peGstSweepAsk', 'peGstCloseFailed', 'peGstPaintSweep', 'peGstSweepConfirm']), cy);
 const list = [{ period: '2026-10', label: 'October 2026', amount_minor: 10000 }, { period: '2026-11', label: 'November 2026', amount_minor: 10000 }];
-cy.peGstAfterClose({ needs_confirm: true, code: 'BOOKS_CLOSE_ORDER', periods: list }, { period: '2026-11' }, {});
+const refusedWith = (code, periods, detail) => Object.assign(new Error(detail || 'refused'), { status: 409, data: { code, detail, periods } }); /* api() throws the problem answer: e.status, e.data */
+ok(cy.peGstSweepAsk(refusedWith('BOOKS_CLOSE_ORDER', list), { period: '2026-11' }, {}) === true, 'a 409 BOOKS_CLOSE_ORDER is read as the list to confirm');
+ok(cy.peGstSweepAsk(Object.assign(new Error('x'), { status: 422, data: { code: 'PERIOD_NOT_ENDED', periods: list } }), { period: '2026-11' }, {}) === false && cy.peGstSweepAsk(Object.assign(new Error('x'), { status: 409, data: { code: 'PERIOD_LOCKED' } }), { period: '2026-11' }, {}) === false, 'any other refusal is not the list (it goes to the red card)');
+cy.peGstCloseFailed(refusedWith('BOOKS_CLOSE_ORDER', list, 'Earlier periods are still open.'), { period: '2026-11' }, {}, 'pg_out', 'pg_res');
+ok(/BAD Earlier periods are still open/.test(html.pg_out) && html.pg_res === '' && !/pr-sweep/.test(html.pg_out || ''), 'the year-and-period close (cap-period.js peGstClose) shows the server sentence for a 409 BOOKS_CLOSE_ORDER, no list, no throw');
+cy.peGstAfterClose({ needs_confirm: true, code: 'BOOKS_CLOSE_ORDER', periods: list }, { period: '2026-11' }, {}); /* an older server's 200 is still read */
 ok(/pr-sweep/.test(html.pr_close_out) && !/pr-sweep-changed/.test(html.pr_close_out) && JSON.stringify(cy.PE.sweep.previewed) === JSON.stringify([{ period: '2026-10', amount_minor: 10000 }, { period: '2026-11', amount_minor: 10000 }]), 'the list is painted and the figures shown are kept for the confirm');
 const moved = [{ period: '2026-10', label: 'October 2026', amount_minor: 20000 }, { period: '2026-11', label: 'November 2026', amount_minor: 10000 }];
-cy.reply = { ok: false, needs_confirm: true, code: 'BOOKS_CLOSE_CHANGED', words: 'The figures changed since you looked, so nothing was closed.', periods: moved };
+cy.api = async (name, o) => { sent.push(o.body); throw refusedWith('BOOKS_CLOSE_CHANGED', moved, 'The figures changed since you looked, so nothing was closed.'); };
+/* ERROR ROUND 17 Dec: a shop whose pack reads its return from the rail (India, packRegForm.railReturn) never calls GET /returns: no request is answered for nothing */
+const railCalls = [];
+const rail = (country, registered) => {
+  const env = vm.createContext({
+    tx: (x) => x, CBAvatar: { shopCountry: () => country }, PE_RET: { why: '' }, PE_RAIL_WHY: "Your return is made from your bills, not from these books. Close and pay the month's {tax} here.",
+    CBTaxReg: { read: async () => registered, showsTaxWords: (state) => state !== false }, packWord: () => 'GST', txf: (t, v) => t.replace('{tax}', v.tax),
+    packRegForm: (cc) => ({ railReturn: cc === 'IN' }), peReturnQuery: () => ({}), peReturnNotFromLedgers: () => false, peReturnForget: () => false,
+    api: async (name) => { railCalls.push(name + ':' + country); return { form: { boxes: [] } }; }
+  });
+  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLoad']) + liftFns('public/app/cap-period-close.js', ['peReturnFromRail', 'peReturnWhyOf', 'peRailWords']), env);
+  return env;
+};
 (async () => {
+  const india = rail('IN'), none = await india.peReturnLoad();
+  ok(none === null && !railCalls.includes('perReturn:IN') && /made from your bills/.test(india.PE_RET.why) && /month's GST here/.test(india.PE_RET.why), 'IN (railReturn): no GET /returns is made, the page still gets the rail sentence');
+  const noTax = await rail('IN', false).peReturnLoad(), notReg = rail('IN', false); await notReg.peReturnLoad();
+  ok(noTax === null && /not registered for GST, so there is no return to lodge/.test(notReg.PE_RET.why) && !/GSTR/.test(notReg.PE_RET.why), 'IN, owner said not registered: the no-return words, no GSTR sentence (G1)');
+  const yes = rail('IN', true), unknown = rail('IN', null); await yes.peReturnLoad(); await unknown.peReturnLoad();
+  ok(/made from your bills/.test(yes.PE_RET.why) && /made from your bills/.test(unknown.PE_RET.why), 'IN, registered or unknown: the rail sentence as before');
+  const au = rail('AU'), got = await au.peReturnLoad();
+  ok(got && got.form && railCalls.includes('perReturn:AU'), 'AU: the return is read from the server as before');
+})().then(() => {})
+.then(async () => {
   await cy.peGstSweepConfirm({});
   ok(sent.length === 1 && sent[0].sweep === true && sent[0].through === '2026-11' && JSON.stringify(sent[0].previewed) === JSON.stringify(cy.PE.sweep && [{ period: '2026-10', amount_minor: 10000 }, { period: '2026-11', amount_minor: 10000 }]), 'the confirm sends the figures the person saw: ' + JSON.stringify(sent[0]));
   ok(/pr-sweep-changed/.test(html.pr_close_out) && /nothing was closed/.test(html.pr_close_out) && /AUD 20000/.test(html.pr_close_out) && cy.PE.sweep.previewed[0].amount_minor === 20000, 'a changed figure repaints the NEW list with the server words and keeps the new figures for the next confirm');
   process.exit(failed ? 1 : 0);
-})();
-
+});

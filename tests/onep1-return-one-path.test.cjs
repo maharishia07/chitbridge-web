@@ -15,7 +15,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.lo
 /* ---- the owner's screen, driven for each seat ---- */
 const cap = read('public/app/cap-period.js'), stock = read('public/app/cap-period-stock.js');
 const grab = (src, name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(src); assert.ok(m, name + ' not found'); return m[0]; };
-const code = ['const peRetKey = () => "cb_ret_shop";', grab(cap, 'peRetRemember'), grab(cap, 'peRetRecall'), grab(cap, 'peReturnQuery'), grab(cap, 'peReturnNotFromLedgers'), grab(cap, 'peReturnLoad'), grab(stock, 'peSetupPeriodKey'), grab(stock, 'peSetupKeep'), grab(cap, 'peGstView')].join('\n');
+const code = ['const peRetKey = () => "cb_ret_shop";', grab(cap, 'peRetRemember'), grab(cap, 'peRetRecall'), grab(cap, 'peReturnQuery'), grab(cap, 'peReturnNotFromLedgers'), grab(read('public/app/cap-period-close.js'), 'peReturnFromRail'), grab(read('public/app/cap-period-close.js'), 'peReturnWhyOf'), grab(read('public/app/cap-period-close.js'), 'peRailWords'), grab(cap, 'peReturnLoad'), grab(stock, 'peSetupPeriodKey'), grab(stock, 'peSetupKeep'), grab(cap, 'peGstView')].join('\n');
 const mayCode = read('public/app/cb-may.js');
 const ANSWERS = {
   AU: { form: 'BAS', short: 'BAS', net_minor: 365850, boxes: [{ code: 'G1', amount_minor: 1000000 }, { code: '1A', tax_minor: 90909 }] },
@@ -25,6 +25,7 @@ const ANSWERS = {
 async function open(pack, owner, held, answerOverride) {
   const calls = [], painted = [], body = { innerHTML: '' }, store = { cb_ret_shop: held ? JSON.stringify(held) : null };
   const ctx = {
+    CBTaxReg: { read: async () => null, showsTaxWords: (state) => state !== false }, packWord: () => 'GST', txf: (t, v) => t.replace('{tax}', v.tax),
     PE_RET: { r: null, q: {}, api: null, block: '', why: '' }, JSON, Object, String, Number, Date, Promise,
     localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { calls.push(['localStorage.setItem', k]); store[k] = v; } },
     bkIsOwner: () => owner, tx: (s) => s, esc: (s) => String(s), bkErr: (e) => String(e), bkQuiet: (w, f, fb) => fb,
