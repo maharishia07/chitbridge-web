@@ -74,10 +74,11 @@ ok('2b the bank chart asks for level labels, so the Reports charts and this one 
 });
 
 /* 3 · the Focus corner */
-ok('3 the Statements bar leaves the top-right corner to the Focus button (48 px > the button\'s 40)', () => {
-  const css = pub('app', 'accounts-page.css');
-  assert.ok(/#bk_stmts>\.bks-bar\{padding-inline-end:48px\}/.test(css));
-  assert.ok(/left = Math\.min\(rect\.right, root\.innerWidth\) - 40/.test(pub('app', 'focus-pop.js')), 'the button still sits 40 px in from the box edge');
+ok('3 bank-redesign-1217: the Bank home is a frame, not a box: no Statements bar, no Hide, no Focus square over the page corner, the one primary button is in the title row', () => {
+  const home = pub('app', 'cap-bank-statements.js');
+  assert.ok(!/class="bks-bar"/.test(home) && !/tx\('Hide'\)/.test(home), 'the old bar and its Hide are gone');
+  assert.ok(!/CBFocusPop\.mark\('#bk_stmts'/.test(pub('app', 'cap-books-focus.js')), 'the box is not poppable any more');
+  assert.ok(/title_act/.test(pub('app', 'bank-frame.js')) && /id="title_act"/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8')), 'Add a statement is drawn into the title row slot');
 });
 
 ok('3b an unreadable figure is a sentence in the small type, never "Could not read your books" at 32px (ten accounts filled the page with it)', () => {
@@ -101,10 +102,10 @@ ok('3d phone and many accounts: figures stack unclipped at 390; the chart is the
   const band = pub('app', 'bank-band.css'), css = pub('app', 'accounts-page.css'), views = pub('app', 'chart-draw-views.js');
   assert.ok(/@media \(max-width:700px\)\{[^}]*\}[^]*\.bb-row2 \.bb-tiles\{grid-template-columns:1fr\}[^]*\.bb-row2 \.bb-tiles \.lk-fig-v\{overflow:visible;text-overflow:clip;white-space:normal/.test(band), 'tiles stack, nothing clipped');
   assert.ok(/const bkcPhoneView = \(\) => \(window\.innerWidth <= 560 && CBDraw\.remembered\('cb\.bank\.chartView', null\) === null \? 'table' : undefined\)/.test(chart) && /view: bkcPhoneView\(\)/.test(chart), 'phone: the month list first');
-  assert.ok(/@media \(max-width:560px\)\{#bk_stmts:has\(\.bkc-many\)\{overflow-y:auto\}\}/.test(css), 'ten accounts on a phone: the box scrolls inside itself, so the page does not scroll');
+  assert.ok(!/#bk_stmts:has\(\.bkc-many\)\{overflow-y:auto\}/.test(css), 'ten accounts on a phone: no box scrolls inside itself (bank-redesign-1217: the page scrolls)');
   assert.ok(/#bk_stmts \.cb-cv-period\{flex-wrap:nowrap\}#bk_stmts \.cb-cv-period \.cb-cv-select\{flex:1 1 0;min-width:0\}/.test(css), 'the Bank year picker stays on one row');
   assert.ok(/\.cb-cv-period\{display:flex;gap:8px;align-items:center;flex-wrap:wrap/.test(views), 'every other chart keeps the shared wrap, so nothing scrolls sideways at 390');
-  assert.ok(/\.bkh-body\{flex:1 1 auto;min-height:120px/.test(css) && /\.bkc-hero\.bkc-many\{flex-direction:row/.test(css) && /\(many \? ' bkc-many' : ''\)/.test(chart), 'many accounts: compact figures, the body keeps 120px (Kept files reachable)');
+  assert.ok(!/\.bkh-body\{flex:1 1 auto;min-height:120px;overflow:auto/.test(css) && !/#bk_stmts:has\(\.bkh-body\)\{display:flex/.test(css) && /\.bkc-hero\.bkc-many\{flex-direction:row/.test(css) && /\(many \? ' bkc-many' : ''\)/.test(chart), 'many accounts: compact figures; the body has no scroll cap of its own');
 });
 
 /* 4 · the trail */

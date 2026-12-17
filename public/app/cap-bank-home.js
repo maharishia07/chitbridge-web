@@ -238,7 +238,7 @@ function bkhCardFlagHtml(data) {
 /** the home under the figure: the sign-off lines (with Re-open), the api's status, the card flags, then the slot the chart is drawn into (cap-bank-chart.js; the months are the chart's, no grid of cells) */
 function bankHomeGridHtml() {
   const data = BKST.data;
-  return data && data.accounts.length ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhStatusHtml(data) + bkhCardFlagHtml(data) + '<div data-testid="bank-home-chart">' + bkcSlotsHtml(data) + '</div>' + bkhDelegateHtml() : '';
+  return data && data.accounts.length ? '<div data-testid="bank-home-chart">' + bkcSlotsHtml(data) + '</div><div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhStatusHtml(data) + bkhCardFlagHtml(data) + bkhDelegateHtml() : '';
 }
 /** NET-102: the way to Accounts > Delegate work from where the bank work is done, so the owner need not know the address */
 function bkhDelegateHtml() {

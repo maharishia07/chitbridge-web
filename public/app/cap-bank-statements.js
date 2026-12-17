@@ -43,7 +43,9 @@ function bankStmtMount(banks) {
   BKST.pickAcct = BKST.pickAcct || (BKST.banks[0] ? String(BKST.banks[0].code) : '');
   const host = bkstEl('bk_stmts');
   if (!host) return;
-  host.innerHTML = '<div class="bks-bar"><b>' + bkstE(tx('Statements')) + '</b><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(tx('Reading what is kept')) + '</span></div>';
+  bkbSave('bank-count', BKST.banks.length || 1);
+  host.innerHTML = bkstSkeletonHtml(BKST.banks.length || 1); /* bank-redesign-1217 step 1: the frame at its full height from the first paint */
+  bkstPrimaryPaint('wait', false);
   bankStmtLoad().catch((failure) => typeof bkQuiet === 'function' && bkQuiet('bank-stmts', failure));
 }
 /** ONE read of one financial year: its 12 months of cells and ONE page of kept files, newest first (the server pages and searches; the page never holds the whole box) */
@@ -225,27 +227,16 @@ function bkbSeatNoWrite() {
 }
 /** FIN-129: why the page button (BKS014-B18, Add to your books) is greyed for this seat: the server's sentence, or '' when it is not; cap-bank.js bankPrimaryHtml draws the ONE button in its disabled state */
 const bkbSeatNoPrimary = (fig) => { const no = BANK_PAGE.text && typeof bankSheetOpen === 'function' && (!fig || bkbCount('books')) && (bkbSeatNo('write') || bkbSeatNo('post')); return no || ''; };
-/** BKS014-B41, the ONE definition of the Statements toggle: live (an onclick, aria-expanded) or, FIN-129, greyed for the seat the server refuses (disabled, the server's sentence as title, no press) */
-const bkstToggleButton = (testid, title, state, label) => '<button data-cbsid="BKS014-B41" type="button" class="bks-tog" data-testid="' + testid + '" title="' + bkstE(title) + '"' + state + '>' + bkstE(label) + '</button>';
-/** FIN-129: the seat the server refuses sees Add statement greyed, with the server's sentence and who can */
-const bkstSeatNoHtml = () => bkstToggleButton('bank-stmts-toggle-no', bkbSeatNo('write'), ' disabled aria-disabled="true"', tx('Add statement')) + '<span class="pe-note" data-testid="bank-stmts-why">' + bkstE(bkbSeatNo('write')) + '</span>';
-/** the box's one line: its name, what it holds (the gap to fix) and, on the home only, the press that opens Add statement (BKS014-B41) */
-function bkstBarInner(open, ready) {
-  return (
-    '<b>' + bkstE(tx('Statements')) + '</b><span class="bks-sum" data-testid="bank-stmts-sum">' + bkstE(bkstSummary()) + '</span>' +
-    (ready && bankHomeMayAdd() ? bkstToggleButton('bank-stmts-toggle', bkstSummary(), ' onclick="bankStmtToggle()" aria-expanded="' + open + '"', open ? tx('Hide') : tx('Add statement') + ' ▾') : ready && bkbSeatNo('write') ? bkstSeatNoHtml() : '')
-  );
+/** under the chart: the kept files, the quiet "just read a file" and the note on where statements are kept (the Add form, when open, is drawn ABOVE the cards: bkstHomeHtml) */
+function bkstBodyHtml() {
+  return '<div class="bkh-body">' + bankHomeGridHtml() + (BKST.data && BKH.known ? bkstBalanceHtml() : '') + bkstFilesHtml() + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
 }
-/** the body of a ready box: the cards and the grid (or All years), the Add form when open, the kept files, the quiet "just read a file" and the note on where statements are kept */
-function bkstBodyHtml(open) {
-  return '<div class="bkh-body">' + bankHomeGridHtml() + (bankHomeMayAdd() ? (open ? bkstAddHtml() : '') : '') + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + bkstFilesHtml() + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
-}
-/** the home's page: the bar, the figure (cap-bank-chart.js), the sign-off line with the statement's figure and (when the box is ready) the lines owed, the chart, the kept files and the quiet "just read a file" */
+/** the home's page, top to bottom: the quiet line · the Add form when open (never at the bottom of a scroller) · the cards · the chart, then the notes, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(open, ready) {
-  return (
-    '<div class="bks-bar">' + bkstBarInner(open, ready) + '</div>' + (ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '') + (ready && BKST.data && BKH.known ? bkstBalanceHtml() : '') +
-    (ready ? bkstBodyHtml(open) : '')
-  );
+  const cards = ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '';
+  const start = bkstStartHtml(ready);
+  if (start) return start;
+  return bkstLineHtml(ready) + (ready && bankHomeMayAdd() && open ? '<div class="bkh-add">' + bkstAddHtml() + '</div>' : '') + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + cards + (ready ? bkstBodyHtml() : '');
 }
 /** the press the last action asked to keep the keyboard on */
 function bkstRefocus(host) {
@@ -261,18 +252,22 @@ const bkstIsOpen = () => (BKST.open === null ? !(BKST.data && (BKST.fileTotal ||
 function bankStmtPaint() {
   const host = bkstEl('bk_stmts');
   if (!host) return;
-  const ready = BKST.mode === 'server';
+  const ready = BKST.mode === 'server',
+    pane = host.closest('.pe-bank');
+  if (pane) pane.classList.remove('bk-wait'); /* the box has answered (or failed): the plain load form shows again only where it is the only door */
   bkstOneDoor(ready);
   if (BANK_PAGE.view === 'lines') {
     host.style.display = '';
     host.innerHTML = bankHomeTrailHtml();
+    bkstPrimaryPaint('none', false); /* over a statement's lines the title row has no button */
     return;
   }
   bankHomeClass();
-  if (typeof bankHubDrawn === 'function' && bankHubDrawn(host)) return; /* bank flow slice 1: an account's page (bank-hub-tabs.js) */
+  if (typeof bankHubDrawn === 'function' && bankHubDrawn(host)) return bkstPrimaryPaint('none', false); /* bank flow slice 1: an account's page (bank-hub-tabs.js) */
   const open = bkstIsOpen(); /* open on a bare page; folded once there is a grid to read */
   host.style.display = '';
   host.innerHTML = bkstHomeHtml(open, ready);
+  bkstPrimaryPaint(ready ? 'ready' : 'none', open);
   if (ready) bkstFilesMount();
   if (ready && BKST.data) bankChartMount(host).catch((failure) => bkQuiet('bank-chart', failure));
   bkstRefocus(host);
@@ -302,8 +297,6 @@ function bankStmtToggle() {
   const press = document.querySelector('[data-testid="bank-stmts-toggle"]');
   if (press) press.focus({ preventScroll: true }); /* the paint drew a new button: the keyboard stays on Add statement (Enter closed the box, focus must not fall to the page) */
 }
-/** FIN-169: Escape closes the open Add statement form through the one helper (CBSheetKeys.exitWhen), by the same bankStmtToggle the button runs, so the focus lands back on the button; open = the toggle says aria-expanded true */
-if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('bk_stmts', function () { bankStmtToggle(); }, function () { return !!document.querySelector('[data-testid="bank-stmts-toggle"][aria-expanded="true"]') && !!document.getElementById('bks_label'); });
 
 /* ── the files: a CBList the SERVER pages (25 a page, newest first, searched by account, month or file name), then Read and Download ── */
 function bkstFilesHtml() {

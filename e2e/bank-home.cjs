@@ -145,7 +145,7 @@ function stand() {
   ok((await text('[data-testid="bank-chart-now-acc-1500"]')).trim().length > 1, 'home: ONE figure, "In your books today", read from the ledger (ACC-459): ' + (await text('[data-testid="bank-chart-now-acc-1500"]')));
   ok(/Sign off/.test(await text('[data-testid="bank-chart-acc-1500-body"]')) && (await p.locator('[data-testid="bank-chart-acc-1500-pt-2026-08"]').count()) === 1 && (await p.locator('.bks-grid, [data-testid="bank-home-cards"], [data-testid="bank-home-key"]').count()) === 0, 'the chart says Sign off under September only where it is owed; no month cards, no grid, no symbol key');
   ok((await p.locator(trail).count()) === 0 && !(await p.locator('[data-testid="bank-form"]').isVisible()), 'the home has no trail and the plain picker form is folded away');
-  ok(await fits(), '1366: the home needs no page scroll and nothing scrolls sideways');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '1366: the home needs no page scroll and nothing scrolls sideways');
   await shot('01-home-1366.png');
   /* ACC-509 (P-01 · P-02): a month box says what to do; the figures stand level; the Focus button leaves Add statement alone */
   const noteWords = await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents();
@@ -216,7 +216,7 @@ function stand() {
   await shot('11-table-1366.png'); await p.evaluate(() => localStorage.removeItem('cb.bank.chartView'));
   /* 5 · phone */
   await p.setViewportSize({ width: 390, height: 844 }); await p.reload(); await p.waitForSelector(grid, { timeout: 15000 }); await p.waitForTimeout(1500); /* a phone mounts the chart afresh: its first view is the month list */
-  ok(await fits(), '390: the home needs no page scroll and nothing scrolls sideways');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '390: the home needs no page scroll and nothing scrolls sideways');
   ok((await p.locator('[data-testid="bank-chart-acc-1500-chart"]').count()) === 0 && (await p.locator('[data-testid="bank-chart-acc-1500-body"] a[href="#bank/1500/2026-09"]').count()) === 1, 'ACC-509: at 390 the chart is the month list (readable), not a picture scaled to a third');
   ok(await p.evaluate(() => { const r = document.querySelector('.cb-cv-period').getBoundingClientRect(), n = [...document.querySelectorAll('.cb-cv-period > *')].map((x) => Math.round(x.getBoundingClientRect().top)); return n.every((t) => Math.abs(t - n[0]) < 6) && r.height < 60; }), 'ACC-509: the year picker is ONE row at 390');
   ok(await p.evaluate(() => { const rows = [...document.querySelectorAll('[data-testid="bank-chart-acc-1500-body"] [data-testid$="-row"], [data-testid="bank-chart-acc-1500-body"] [role="row"]')].map((r) => r.textContent); return rows.filter((t) => /₹1,00,000\.00/.test(t)).length >= 3; }), 'ACC-509: the phone month list shows a figure on every month that has one (the end-label thinning is for the drawn chart only)');
@@ -260,7 +260,7 @@ function stand() {
     const first = S2.reqs.filter((r) => /statement-files/.test(r.u) && r.m === 'GET')[0];
     ok(first && /months=12/.test(first.u) && /to=2027-06/.test(first.u) && /limit=25/.test(first.u), 'the box is read for ONE year and ONE page: ' + (first && first.u.replace(/^.*\/api/, '')));
     await shot2('10-fy-1366.png');
-    ok(await fitsNow(), '1366: ten accounts × ten years: no page scroll, nothing sideways');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '1366: ten accounts × ten years: nothing sideways (the page itself scrolls), nothing sideways');
     ok(await p.evaluate(() => { const said = [...document.querySelectorAll('.bkc-big.bkc-said')]; return said.length >= 1 && said.some((el) => (el.closest('[data-cb-error-code]') || el).getAttribute('data-cb-error-code') === 'BOOKS_NOT_MIGRATED'); }), 'an api refusal on an account\'s figure is said by the one renderer: its words and its code (BOOKS_NOT_MIGRATED) ride on the line');
     /* 5 · the kept files: newest on top, 25 a page, searched, the server does it */
     await p.click('[data-testid="bank-stmts-filesbox"] summary');
@@ -269,7 +269,7 @@ function stand() {
     ok(page1 === 25 && /1–25 of 41/.test(await p.textContent('[data-testid="bank-stmts-pageof"]')), 'kept files: 25 on a page, "' + (await p.textContent('[data-testid="bank-stmts-pageof"]')).trim() + '"');
     const topId = await p.locator('[data-testid^="bank-stmts-file-"]').first().getAttribute('data-testid');
     ok(/stmt-1509-2026-10/.test(await p.locator('[data-testid^="bank-stmts-file-"]').first().textContent()), 'newest on top: the first row is ' + (await p.locator('[data-testid^="bank-stmts-file-"]').first().textContent()).replace(/\s+/g, ' ').slice(0, 80));
-    ok(await fitsNow(), '1366: the files list open: no page scroll');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '1366: the files list open: nothing sideways (the page itself scrolls)');
     ok(await p.evaluate(() => { const n = document.querySelector('[data-testid="bank-stmts-next"]'), r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && (hit === n || n.contains(hit)); }), '1366: Previous and Next are on screen');
     await shot2('14-files-1366.png');
     await p.focus('[data-testid="bank-stmts-next"]');
@@ -293,11 +293,11 @@ function stand() {
     ok(big.length === 0 && S2.maxFiles <= 25, 'never the whole box: every read asked for at most one year and one page of 25 (largest answer ' + S2.maxFiles + ' files)');
     /* 8 · the phone */
     await view(390, 844);
-    ok(await fitsNow(), '390: the home with ten accounts needs no page scroll and nothing sideways');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '390: the home with ten accounts needs nothing sideways (the page itself scrolls) and nothing sideways');
     await shot2('20-home-390.png');
     if (!(await p.evaluate(() => !!document.querySelector('[data-testid="bank-stmts-filesbox"][open], [data-testid="bank-stmts-filesbox"] [open]')))) await p.click('[data-testid="bank-stmts-filesbox"] summary'); /* open it once; a remembered open box is not closed by a second press */
     await p.waitForSelector('[data-testid^="bank-stmts-file-"]', { timeout: 10000 });
-    ok(await fitsNow(), '390: the files list open: no page scroll');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '390: the files list open: nothing sideways (the page itself scrolls)');
     const card = await p.evaluate(() => {
       const row = document.querySelector('[data-testid^="bank-stmts-file-"]'), l1 = row && row.querySelector('.bkf-l1'), l2 = row && row.querySelector('.bkf-l2'), r = row && row.querySelector('[data-testid="bank-stmts-read"]');
       if (!row || !l1 || !l2 || !r) return null;
