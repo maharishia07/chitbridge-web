@@ -17,26 +17,14 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const PW = require('@playwright/test'), launch0 = PW.chromium.launch.bind(PW.chromium);
 if (!process.env.BOX_RUN) PW.chromium.launch = (o) => launch0(Object.assign({ channel: process.env.WALK_CHANNEL || 'chrome' }, o));   /* BOX_RUN=1: inside the box's browser container (Athi 10 Dec: nothing heavy on the laptop), the bundled browser is used */
 const W = require('./lib/walk.cjs');
+const { now, nowMs } = require('./lib/today.cjs');   /* the one today of a walk */
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const BASE = arg('base', 'https://34-100-222-202.sslip.io'), BOX = arg('box', 'sit-au');
 /* ══ ONE COUNTRY TABLE (Athi 11 Dec: "use the free servers for IN AE NZ walks"): --country=AU|IN|AE|NZ (default AU = the table the AU walk always used, unchanged).
    Rates come from the engines PACK (taxPacks.packFor(c).rates, read 11 Dec: AU [0,10] · IN [0,0.25,3,5,12,18,28] · AE [0,5] · NZ [0,15]); the walk uses ONE standard rate per country (AU 10 · IN 18 · AE 5 · NZ 15)
    and every amount is chosen so tax = gross x rate / (100 + rate) is exact to the cent (hand figures in docs/walks/WALK-2026-12-11-circle-IN-AE-NZ.md, written before the run).
    Sample tax numbers pass the api's own check (profile.taxIdRefusal) and belong to no one; AU keeps its walk numbers. n/a-why: a step a country does not have says so in a NOTE line, never silently. ══ */
-const CTRY = {
-  AU: { name: 'Australia', cur: 'AUD', tz: 'Australia/Sydney', loc: 'en-AU', fyMonth: 7, fyIso: '2026-07-01', fyText: '1 Jul 2026', biz: 'Harbour Walk Cafe Pty Ltd - demo', cust: 'Example Customer Pty Ltd', sup: 'Example Supplies Pty Ltd',
-    taxNo: '00000000019', supNums: ['51 824 753 556', '53004085616'], supGstin: '51824753556', idWord: 'ABN', taxWord: 'GST', retWord: 'BAS', retMenu: 'GST / BAS', rate: 10, scheme: 'regular', basis: 'cash', period: 'quarterly',
-    picks: [['GST', /^(yes|registered)/i], ['BAS', /quarter/i], ['basis', /^cash/i]], narr: 'DEPOSIT-OSKO PAYMENT', acct: '032-000 123456', fee: 22, inv: 330, bill: 220, taxAcc: ['2210'], taxAccWord: 'GST paid (2210)' },
-  IN: { name: 'India', cur: 'INR', tz: 'Asia/Kolkata', loc: 'en-IN', fyMonth: 4, fyIso: '2026-04-01', fyText: '1 Apr 2026', biz: 'Harbour Walk Cafe Pvt Ltd - demo', cust: 'Example Customer Pvt Ltd', sup: 'Example Supplies Pvt Ltd',
-    taxNo: '27AAPFU0939F1ZV', supNums: ['27AABCK1234F1ZZ'], supGstin: '27AABCK1234F1ZZ', idWord: 'GSTIN', taxWord: 'GST', retWord: 'GSTR-3B', retMenu: 'GST return', rate: 18, scheme: 'regular', basis: null, period: null,
-    picks: [['GST', /^(yes|registered)/i]], narr: 'DEPOSIT-TRANSFER', acct: '000-123456', fee: 59, inv: 590, bill: 354, taxAcc: ['2210', '2211'], halves: true, taxAccWord: 'Input CGST 2210 + Input SGST 2211' },
-  AE: { name: 'United Arab Emirates', cur: 'AED', tz: 'Asia/Dubai', loc: 'en-AE', fyMonth: 1, fyIso: '2026-01-01', fyText: '1 Jan 2026', biz: 'Harbour Walk Cafe LLC - demo', cust: 'Example Customer LLC', sup: 'Example Supplies LLC',
-    taxNo: '100123456700003', supNums: ['100234567800003'], supGstin: '100234567800003', idWord: 'TRN', taxWord: 'VAT', retWord: 'VAT return', retMenu: 'VAT return', rate: 5, scheme: 'regular', basis: null, period: 'quarterly',
-    picks: [['VAT', /^(yes|registered)/i], ['emirate', /^dubai$/i], ['return period', /^every month$/i], ['zone', /^no, mainland/i], ['legal form', /^limited liability/i]], narr: 'DEPOSIT-TRANSFER', acct: '000-123456', fee: 21, feeKind: /^standard/i, inv: 315, bill: 210, taxAcc: ['2210'], taxAccWord: 'Input VAT (2210)' },
-  NZ: { name: 'New Zealand', cur: 'NZD', tz: 'Pacific/Auckland', loc: 'en-NZ', fyMonth: 4, fyIso: '2026-04-01', fyText: '1 Apr 2026', biz: 'Harbour Walk Cafe Ltd - demo', cust: 'Example Customer Ltd', sup: 'Example Supplies Ltd',
-    taxNo: '49091850', supNums: ['49-091-850'], supGstin: '49091850', idWord: 'IRD', taxWord: 'GST', retWord: 'GST return', retMenu: 'GST return', rate: 15, scheme: 'regular', basis: null, period: null,
-    picks: [['GST', /^(yes|registered)/i], ['return period', /^every two months \(periods end Jan/i]], narr: 'DEPOSIT-TRANSFER', acct: '12-3456-1234567-00', fee: 23, feeKind: /^taxable/i, inv: 345, bill: 230, taxAcc: ['2210'], taxAccWord: 'Input GST (2210)' }
-};
+const CTRY = require('./lib/circle-countries.cjs');   /* the per-country answers table */
 const CC = String(arg('country', 'AU')).toUpperCase(), T = CTRY[CC];
 if (!T) { console.error('--country must be one of ' + Object.keys(CTRY).join('|')); process.exit(2); }
 const taxOf = (g) => Math.round(g * T.rate / (100 + T.rate) * 100) / 100;   /* tax-inclusive price: tax = gross x rate / (100 + rate), exact for the amounts in the table */
@@ -48,21 +36,21 @@ const PROVE_ONLY = process.argv.includes('--prove-only');   /* register + countr
 const FROM = Number((/^C?(\d+)$/.exec(arg('from', '')) || [])[1] || 0);   /* --ready-shop --from=C16: skip the steps before it (the api-made shop has no statement then) */
 const SHOW_FROM = Number((/^C?(\d+)$/.exec(arg('show-from', '')) || [])[1] || 0);   /* --show-from=C07: steps before it run quick (no looking time), from it on the panel's Speed applies (default 10 s) */
 const DWELL = Number(arg('dwell', W.SHOW ? 30000 : 0));
-const hhmm = new Date().toTimeString().slice(0, 5).replace(':', '');
+const hhmm = new Date().toTimeString().slice(0, 5).replace(':', ''); // clock-ok: elapsed time / log stamp, not a business date
 const HANDLE = (CC === 'AU' ? 'circlewalk-' : 'circlewalk' + CC.toLowerCase() + '-') + hhmm, EMAIL = HANDLE + '@test.chitbridge', BIZ = T.biz;
 const TZ = T.tz, CODETZ = BOXTZ[BOX] || TZ, SHOTS = path.join(__dirname, 'shots');
 
 /** today's tester code of the box (never printed): the template from the local seat file, {yymmdd} filled in the box's zone */
 function testerCode() {
-  const fill = (t) => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: CODETZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-'); return t.replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]); };
+  const fill = (t) => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: CODETZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now()).split('-'); return t.replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]); };
   if (process.env.TC) return fill(process.env.TC);   /* on the box: the code is read from the api container's own env by the runner (never printed) */
   const sec = require(os.homedir() + '/.cb-sit-users.json').servers[BOX].sign_in;
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: CODETZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-');
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: CODETZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now()).split('-');
   return sec.tester_code_template.replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]);
 }
-const BOOKS_START = (() => { const v = arg('books-start', ''); if (!v) return { text: T.fyText, iso: T.fyIso }; const p = new Intl.DateTimeFormat('en-CA', { timeZone: T.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-'); if (v === 'today') return { text: Number(p[2]) + ' ' + new Date(Date.UTC(2026, Number(p[1]) - 1, 1)).toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + p[0], iso: p.join('-') }; return { text: v, iso: new Date(v + ' UTC').toISOString().slice(0, 10) }; })();   /* --books-start=today|"1 Jul 2026": what is typed at Switch-on (default the country's year start); iso = what start_date must read back (ACC-512) */
+const BOOKS_START = (() => { const v = arg('books-start', ''); if (!v) return { text: T.fyText, iso: T.fyIso }; const p = new Intl.DateTimeFormat('en-CA', { timeZone: T.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now()).split('-'); if (v === 'today') return { text: Number(p[2]) + ' ' + new Date(Date.UTC(2026, Number(p[1]) - 1, 1)).toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + p[0], iso: p.join('-') }; return { text: v, iso: new Date(v + ' UTC').toISOString().slice(0, 10) }; })();   /* --books-start=today|"1 Jul 2026": what is typed at Switch-on (default the country's year start); iso = what start_date must read back (ACC-512) */
 const STMT_BACK = Number(arg('stmt-back', 0));   /* --stmt-back=7: the 5 statement lines are dated 7..3 days ago instead of today (ACC-510: lines before the books start) */
-const dmy = (back) => { const d = new Date(Date.now() - back * 864e5); const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d); return p; };
+const dmy = (back) => { const d = new Date(nowMs() - back * 864e5); const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d); return p; };
 /** a 5-line statement, example narrations only */
 function statementFile() {
   /* 5 lines: opening 5,000.00 (the balance before line 1); fee = T.fee; the last line = the invoice gross T.inv paid in. Balances run from the amounts, so AU reads exactly as before. */
@@ -77,21 +65,21 @@ const PANEL_SRC = fs.readFileSync(PANEL_FILE, 'utf8');   /* the STANDARD walk pa
 const PANEL_CODE = 'window.__walkPaint=function(){(function(fetch){' + PANEL_SRC + ';})(window.fetch.bind(window))};window.__walkPaint();';
 
 W.run('circle-fresh', Object.assign(async (w) => {
-  const { page } = w, t0 = Date.now(), findings = [];
+  const { page } = w, t0 = Date.now(), findings = []; // clock-ok: elapsed time / log stamp, not a business date
   /* the watch: everything the page said since the step began */
-  let W_ = { cons: [], bad: [], pe: 0 };
-  page.on('console', (m) => { if (m.type() === 'error') W_.cons.push(m.text().slice(0, 160)); });
-  page.on('response', (r) => { const u = r.url(); if (r.status() === 422 && u.includes('/api/crm/parties')) r.text().then((t) => findings.push('CRM422 ' + new Date().toISOString().slice(11, 19) + ' ' + u.replace(BASE, '') + ' body: ' + t.slice(0, 500) + ' · script state: ' + (() => { try { return JSON.stringify(made); } catch (_) { return 'before the steps ran'; } })())).catch(() => {}); if (u.includes('/api/') && !u.includes('/events/stream') && r.status() >= 400) W_.bad.push(r.status() + ' ' + r.request().method() + ' ' + u.replace(BASE, '').slice(0, 90)); });
-  page.on('requestfailed', (q) => { if (q.url().includes('/api/') && !q.url().includes('/events/stream')) W_.bad.push('NETFAIL ' + q.method() + ' ' + q.url().replace(BASE, '').slice(0, 90)); });
+  const ST = { W_: { cons: [], bad: [], pe: 0 }, NODOCK: false, matrixHTML: '' };   /* state the tail file (e2e/lib/circle-tail.cjs) shares with this one */
+  page.on('console', (m) => { if (m.type() === 'error') ST.W_.cons.push(m.text().slice(0, 160)); });
+  page.on('response', (r) => { const u = r.url(); if (r.status() === 422 && u.includes('/api/crm/parties')) r.text().then((t) => findings.push('CRM422 ' + new Date().toISOString().slice(11, 19) + ' ' + u.replace(BASE, '') + ' body: ' + t.slice(0, 500) + ' · script state: ' + (() => { try { return JSON.stringify(made); } catch (_) { return 'before the steps ran'; } })())).catch(() => {}); if (u.includes('/api/') && !u.includes('/events/stream') && r.status() >= 400) ST.W_.bad.push(r.status() + ' ' + r.request().method() + ' ' + u.replace(BASE, '').slice(0, 90)); }); // clock-ok: elapsed time / log stamp, not a business date
+  page.on('requestfailed', (q) => { if (q.url().includes('/api/') && !q.url().includes('/events/stream')) ST.W_.bad.push('NETFAIL ' + q.method() + ' ' + q.url().replace(BASE, '').slice(0, 90)); });
   const txt = (sel) => page.locator(sel).first().innerText({ timeout: 4000 }).then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const body = () => page.evaluate(() => (document.getElementById('content') || document.body).innerText.replace(/[ \t]+/g, ' ').trim()).catch(() => '');
   const has = (sel) => page.locator(sel).first().isVisible().catch(() => false);
   const settle = async () => { await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 25000 }).catch(() => {}); await page.waitForTimeout(900); };
 
   /* the panel: docked right 25%, the app 75% on the left; every caption, PASS/FAIL and what it saw goes in the panel (the skeleton's banner is hidden) */
-  let NODOCK = false;   /* C24/C25 measure the app alone at 390: the panel must not come back after a navigation */
+     /* C24/C25 measure the app alone at 390: the panel must not come back after a navigation */
   const dock = async () => {
-    if (NODOCK) return;
+    if (ST.NODOCK) return;
     try {
       await page.evaluate((dwellMs) => { try { if (!localStorage.walk_speed_ms) localStorage.walk_speed_ms = String(dwellMs); } catch (_) {} try { localStorage.walk_geom = JSON.stringify({ l: Math.round(innerWidth * 0.75), t: 0, w: Math.round(innerWidth * 0.25), h: innerHeight }); } catch (_) {} if (!document.getElementById('__walkdock')) { const st = document.createElement('style'); st.id = '__walkdock'; st.textContent = 'html{width:75vw !important;overflow-x:hidden !important}#__walkbanner{display:none !important}'; document.documentElement.appendChild(st); } }, SHOW_FROM ? 10000 : (DWELL || 30000));
       if (!(await page.evaluate(() => !!document.getElementById('walkpanel') || !document.body))) { await page.evaluate(PANEL_CODE); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) Object.assign(p.style, { left: '75vw', top: '0', width: '25vw', height: '100vh', right: 'auto', bottom: 'auto', borderRadius: '0' }); }); }
@@ -101,14 +89,14 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const say = async (t) => { await dock(); await page.evaluate((m) => { if (window.walkSay) window.walkSay(m); }, t).catch(() => {}); };
 
   /** one screen: run fn, then the checks, then DWELL; `allow` = regexes of refusals this step expects (named in the step text) */
-  let matrixHTML = '';
+  
   let n = 0;
   let enableBody = '';   /* ACC-512: what the screen sent to POST /api/books/enable */
   const made = { invoice: false, bill: false, fee: false, statement: false };
   async function screen(id, text, fn, allow) {
     if (PROVE_ONLY && !/^C(0[123]b?|06b?|2[345])$/.test(id)) return;
     if (READY && Number(id.slice(1)) < (FROM || 5)) return;   /* --ready-shop: C01-C04 were done by api */
-    W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
+    ST.W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
     await say('Step ' + n + ' · ' + id + '\n' + text);
     await w.step(id, text, async () => {
       let r, thrown = '';
@@ -117,16 +105,16 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const card = await page.locator('[data-cb-error-code]').first().getAttribute('data-cb-error-code').catch(() => null);
       if (card && /^cash_basis_/.test(card)) findings.push('NOTE ' + id + ': a cash-basis eligibility WARNING (' + card + ', AU pack 1.0.9, never a block, saved 200) is drawn with the error-card attribute data-cb-error-code: ' + (await txt('[data-cb-error-code]')).slice(0, 200));
       else if (card) why.push('error card ' + card + ': ' + (await txt('[data-cb-error-code]')).slice(0, 100));
-      const bad = W_.bad.filter((b) => !(allow || []).some((a) => a.test(b)));
+      const bad = ST.W_.bad.filter((b) => !(allow || []).some((a) => a.test(b)));
       if (bad.length) why.push('failed request ' + bad.slice(0, 3).join(' | '));
-      W_.cons = W_.cons.filter((c) => !/ERR_FAILED|blockedbyclient|127\.0\.0\.1|ERR_CONNECTION_REFUSED/.test(c)); if (W_.cons.length) why.push('console error ' + W_.cons.slice(0, 2).join(' | '));
-      if (w.errs.length > W_.pe) why.push('page error ' + w.errs.slice(W_.pe).join(' | ').slice(0, 140));
+      ST.W_.cons = ST.W_.cons.filter((c) => !/ERR_FAILED|blockedbyclient|127\.0\.0\.1|ERR_CONNECTION_REFUSED/.test(c)); if (ST.W_.cons.length) why.push('console error ' + ST.W_.cons.slice(0, 2).join(' | '));
+      if (w.errs.length > ST.W_.pe) why.push('page error ' + w.errs.slice(ST.W_.pe).join(' | ').slice(0, 140));
       if (/\bNaN\b|\bundefined\b|\[object/.test(t)) why.push('NaN/undefined in the text: ' + (/.{0,30}(NaN|undefined|\[object).{0,30}/.exec(t) || [''])[0]);
       const ok = !!(r && r.ok) && !why.length;
       if (!ok) findings.push(id + ': ' + [r && !r.ok ? 'not as expected: ' + r.saw : '', why.join('; ')].filter(Boolean).join(' — '));
       const saw = (r && r.saw || '') + (why.length ? '  ## ' + why.join('; ') : '');
       await say((ok ? 'PASS' : 'FAIL') + ' · ' + id + '\n' + saw.slice(0, 600) + (W.SHOW && DWELL && (!SHOW_FROM || Number(id.slice(1)) >= SHOW_FROM) ? '\n(looking time: the Speed selector above)' : ''));
-      if (W.SHOW && DWELL && (!SHOW_FROM || Number(id.slice(1)) >= SHOW_FROM)) { /* the looking time follows the panel's Speed selector, read every second, so a change applies at once */ const t1 = Date.now(); for (;;) { const want = await page.evaluate(() => Number(localStorage.walk_speed_ms) || 0).catch(() => 0) || DWELL; if (Date.now() - t1 >= want) break; await page.waitForTimeout(1000); } }
+      if (W.SHOW && DWELL && (!SHOW_FROM || Number(id.slice(1)) >= SHOW_FROM)) { /* the looking time follows the panel's Speed selector, read every second, so a change applies at once */ const t1 = Date.now(); for (;;) { const want = await page.evaluate(() => Number(localStorage.walk_speed_ms) || 0).catch(() => 0) || DWELL; if (Date.now() - t1 >= want) break; await page.waitForTimeout(1000); } } // clock-ok: elapsed time / log stamp, not a business date
       return { ok, saw };
     });
   }
@@ -335,14 +323,14 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const sw = page.locator('button:visible, [data-testid=todo-switch-on]').filter({ hasText: /^Switch on$/ }).first();
     await page.evaluate(() => { window.__clicks = []; document.addEventListener('click', (e) => { window.__clicks.push((e.target && e.target.tagName) + ' ' + ((e.target && (e.target.innerText || e.target.id)) || '').slice(0, 30)); }, true); }).catch(() => {});
     page.on('request', (q) => { if (q.method() === 'POST' && q.url().includes('/api/books/enable')) enableBody = String(q.postData() || '').slice(0, 200); });
-    const apiBefore = W_.bad.length, consBefore = W_.cons.length;
+    const apiBefore = ST.W_.bad.length, consBefore = ST.W_.cons.length;
     if (await sw.count()) { await sw.click(); await page.waitForTimeout(1800); }
     const dateBox = page.locator('[data-testid=ledger-start-date], #' + 'bk_start_day, input[type=date]:visible').first();
     let opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
     for (let again = 0; !opened && again < 2; again++) { /* the button can be pressed before the page is ready (3 runs in 4 opened first time): press it again */
       const cap = await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Switch on$/.test(x.innerText.trim()) && x.offsetParent); if (!b) return 'button gone; clicks seen: ' + JSON.stringify(window.__clicks || []); const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return 'button disabled=' + b.disabled + ' aria-disabled=' + b.getAttribute('aria-disabled') + ' box=' + Math.round(r.x) + ',' + Math.round(r.y) + ' topmost=' + (top ? top.tagName + ' ' + (top.innerText || top.id || '').slice(0, 30) : 'none') + ' covered=' + (top !== b && !b.contains(top)) + ' clicks seen=' + JSON.stringify(window.__clicks || []) + ' dialogs=' + document.querySelectorAll('[role=dialog],dialog,.modal,.sheet').length; });
       const failShot = path.join(SHOTS, 'walk-circle-fresh-switchon-nodialog-' + again + '.png'); await page.screenshot({ path: failShot }).catch(() => {});
-      const note = 'C03 FAILED PRESS #' + (again + 1) + ': ' + cap + ' · api since press: ' + JSON.stringify(W_.bad.slice(apiBefore)) + ' · console since press: ' + JSON.stringify(W_.cons.slice(consBefore)) + ' · shot ' + failShot; findings.push(note); how += ' · ' + note.slice(0, 260);
+      const note = 'C03 FAILED PRESS #' + (again + 1) + ': ' + cap + ' · api since press: ' + JSON.stringify(ST.W_.bad.slice(apiBefore)) + ' · console since press: ' + JSON.stringify(ST.W_.cons.slice(consBefore)) + ' · shot ' + failShot; findings.push(note); how += ' · ' + note.slice(0, 260);
       await settle(); const b2 = page.locator('button:visible').filter({ hasText: /^Switch on$/ }).first(); if (!(await b2.count())) break; await b2.click().catch(() => {}); how += ' · pressed Switch on again'; opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false); }
     if (await dateBox.count()) { const pre = await page.evaluate(() => { const e = document.getElementById('cbledger-start') || document.querySelector('[data-testid=ledger-start-date]'); return e ? ['tag=' + e.tagName, 'type=' + e.type, 'value=[' + e.value + ']', 'min=' + e.min, 'max=' + e.max, 'placeholder=' + e.placeholder, 'text=' + (e.innerText || '').slice(0, 40)].join(' ') : 'no box'; }); console.log('DIALOG DATE BOX before typing: ' + pre); how += ' · date box was: ' + pre; await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-switchon-dialog.png') }).catch(() => {});
       await dateBox.click().catch(() => {}); await dateBox.fill(BOOKS_START.text).catch(() => {}); await page.keyboard.press('Tab').catch(() => {}); await page.waitForTimeout(600);
@@ -386,7 +374,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   await screen('C06b', 'Bank: lines dated before the books start say ONE thing (ACC-510)', async () => {
     const b = await body(), before = /before your books start|dated before/i.test(b), toGo = /\b\d+ lines? (are |is )?to go\b|\bto go\b/i.test(b), unexpl = /unexplained/i.test(b);
     await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc510-bank.png'), fullPage: false }).catch(() => {});
-    const applies = STMT_BACK > 0 && BOOKS_START.iso === new Intl.DateTimeFormat('en-CA', { timeZone: T.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const applies = STMT_BACK > 0 && BOOKS_START.iso === new Intl.DateTimeFormat('en-CA', { timeZone: T.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now());
     const two = before && (toGo || unexpl);
     findings.push((!applies ? 'NOT APPLICABLE (run without --books-start=today --stmt-back=7) ' : two ? 'STILL BROKEN ' : 'PROVEN ') + 'ACC-510: page says before-start=' + before + ', "to go"=' + toGo + ', "Unexplained"=' + unexpl + ' · text: ' + b.replace(/\s+/g, ' ').slice(0, 700));
     return { ok: !two, saw: 'before-start ' + before + ' · to go ' + toGo + ' · unexplained ' + unexpl + ' · ' + b.replace(/\s+/g, ' ').slice(0, 300) };
@@ -496,307 +484,10 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return { ok: true, saw: 'picked ' + JSON.stringify(picked) + ', saved · list now: ' + (await body()).slice(0, 120) };
   });
 
-  /* 8 ── THE BOOKS VIEWS, by the left menu */
-  let DAYBOOK_DEFAULT_OK = true;
-  const pickDaybookView = async () => {
-    const sel = page.locator('select:visible').first(); if (!(await sel.count())) return;
-    const opts = await sel.locator('option').allInnerTexts(); const cur = await sel.evaluate((e) => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).catch(() => '');
-    findings.push('C08 Day book "View as" default: ' + cur + ' (options: ' + opts.join(' | ') + ')');
-    { const t0 = await body(); const fee = new RegExp('(?<![\\d,])' + m2(T.fee).replace('.', '\\.')).test(t0), open = /(?<![\d,])5,000\.00/.test(t0); DAYBOOK_DEFAULT_OK = fee && open; findings.push((DAYBOOK_DEFAULT_OK ? 'APP CHECK ok' : 'APP: Day book DEFAULT view (' + cur + ') does not show each entry amount') + ' · fee entry ' + m2(T.fee) + ' on screen: ' + fee + ' · opening entry 5,000.00 on screen: ' + open); await snap('c08-daybook-default'); }
-    const d = opts.find((o) => /^D\b/.test(o)); if (d && cur !== d) { await sel.selectOption({ label: d }).catch(() => {}); await page.waitForTimeout(2000); }
-  };
-  const view = (id, label, mid, mlabel, re) => screen(id, label + ' (left menu)', async () => { if (!/accounts\.html/.test(page.url())) { await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); } await menu(mid, mlabel); if (mid === 'daybook') await pickDaybookView(); const b = await body(); if (mid === 'overview') { await page.waitForTimeout(2500); const ob = await body(); const tile = CC !== 'AU' || /GST\s*1A\s*[\u2212\u2013\-]\s*1B/.test(ob); if (CC !== 'AU') findings.push('NOTE C14: the "GST 1A - 1B" note line is an AU BAS label (n/a-why: ' + CC + ' has no 1A/1B; its return is ' + T.retWord + '); the tile figure is read by the values pass instead'); findings.push((tile ? 'APP CHECK ok' : 'APP: the BAS owed tile on How we are doing has no "GST 1A − 1B" note line (cap-books-overview.js gstTile, AU pack 1.0.9)') + ' · BAS owed text: ' + (ob.match(/BAS owed[\s\S]{0,160}/i) || ['no BAS owed tile'])[0].replace(/\s+/g, ' ')); await snap('c14-bas-owed-tile'); const owedTxt = (ob.match(/BAS owed[\s\S]{0,160}/i) || [''])[0], hasFig = /\d[\d,]*\.\d\d/.test(owedTxt); if (!tile && !hasFig) findings.push('NOTE C14: label n/a (no figure): the BAS owed tile carries no return figure for the due-day period, so the GST 1A − 1B line is not drawn (web #1134 note)'); if (!tile && hasFig) return { ok: false, saw: 'APP: the BAS owed tile has no "GST 1A − 1B" note line; shot walk-circle-fresh-diag-NN-c14-bas-owed-tile · ' + ob.replace(/\s+/g, ' ').slice(0, 140) }; } if (mid === 'daybook' && !DAYBOOK_DEFAULT_OK) return { ok: false, saw: 'APP: the Day book default view does not show each entry amount (fee ' + m2(T.fee) + ' and opening 5,000.00 missing); shot walk-circle-fresh-diag-NN-c08-daybook-default' }; return { ok: re.test(b) && b.length > 30, saw: b.slice(0, 200) }; });
-  await view('C08', 'Day book (View as)', 'daybook', 'Day book', /Day ?book|entries|Nothing|View as|shown|end of list/i);
-  await view('C09', 'Ledgers', 'ledgers', 'Ledgers', /Ledger|account/i);
-  await view('C10', 'Trial balance', 'tb', 'Trial balance', /Trial|debit|credit|Total/i);
-  await view('C11', 'Profit and loss', 'pl', 'Profit and loss', /Profit|income|expense|sales/i);
-  await view('C12', 'Balance sheet', 'bs', 'Balance sheet', /Balance|assets|liabilit/i);
-  await view('C13', T.retMenu.replace(/ return$/, '') + ' return (Tax close & pay)', 'gstclose', 'Tax close & pay', /GST|BAS|return|period|tax/i);
-  await view('C14', 'How we are doing (dashboard)', 'overview', 'How we are doing', /doing|sales|profit|week|month/i);
-  await view('C15', 'Receivables', 'receivables', 'Receivables', /Receivable|owe|customer|Nobody|New sales invoice/i);
-
-  /* 16 ── a new customer (CRM, by its door), then Receivables › New sales invoice */
-  await screen('C16', 'Open CRM, add a new customer; back in Accounts › Receivables press New sales invoice', async () => {
-    const how = await openApp('crm.html', /CRM|Customers|Parties/i);
-    await page.waitForSelector('[data-testid=crm-add]', { timeout: 25000 }).catch(async () => { const p = page.locator('a:visible, button:visible').filter({ hasText: /^(Parties|Customers|People)/ }).first(); if (await p.count()) await p.click(); await page.waitForSelector('[data-testid=crm-add]', { timeout: 15000 }); });
-    await page.getByTestId('crm-add').click(); await typeName(T.cust);
-    const local = page.getByTestId('crm-add-local'); if (await local.count()) await local.click().catch(() => {});
-    const role = page.getByTestId('crm-add-role-customer'); if (await role.isVisible().catch(() => false)) await role.click();
-    const goBtn = page.getByTestId('crm-add-local-go'); if (await goBtn.isVisible().catch(() => false)) await goBtn.click(); await page.waitForTimeout(2000);
-    await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); await menu('receivables', 'Receivables');
-    await page.getByTestId('en-door-sale_invoice').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
-    const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
-    if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Customer/ }).first().click().catch(() => {}); }
-    await pickDocTax('C16'); await snap('c16-invoice-form'); await page.getByTestId('doc-amount').fill(m2(T.inv)); await page.waitForTimeout(400);
-    await page.locator('button:visible').filter({ hasText: /^Save invoice/ }).first().click(); await page.waitForTimeout(4000);
-    const said = await txt('[data-testid=doc-said]'); const b = await body();
-    made.invoice = !said;
-    return { ok: !said, saw: '(CRM via ' + how + ') ' + (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
-  });
-  await view('C17', 'Payables', 'payables', 'Payables', /Payable|owe|supplier|bill|No one/i);
-  await screen('C18', 'CRM: add a new supplier; Accounts › Payables press New bill', async () => {
-    await openApp('crm.html', /CRM|Customers|Parties/i);
-    await page.waitForSelector('[data-testid=crm-add]', { timeout: 25000 });
-    try {
-      await page.getByTestId('crm-add').click({ timeout: 10000 }); await typeName(T.sup); await snap('c18-add-open');
-      const local = page.getByTestId('crm-add-local'); if (await local.count()) await local.click({ timeout: 8000 }).catch(() => {});
-      const role = page.getByTestId('crm-add-role-supplier'); if (await role.isVisible().catch(() => false)) await role.click({ timeout: 8000 });
-      const goBtn = page.getByTestId('crm-add-local-go'); if (await goBtn.isVisible().catch(() => false)) await goBtn.click({ timeout: 8000 }); await page.waitForTimeout(2000); await snap('c18-added');
-    } catch (e) { findings.push('SCRIPT C18: the CRM supplier add did not take by clicks (' + String(e.message).split('\n')[0].slice(0, 100) + '); the api fallback makes the supplier'); await snap('c18-add-failed'); await page.keyboard.press('Escape').catch(() => {}); }
-    await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); await menu('payables', 'Payables');
-    await page.getByTestId('en-door-supplier_bill').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
-    const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
-    if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Supplies/ }).first().click().catch(() => {}); }
-    await pickDocTax('C18'); await snap('c18-bill-form'); await page.getByTestId('doc-amount').fill(m2(T.bill)); await page.waitForTimeout(400);
-    await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000);
-    let said = await txt('[data-testid=doc-said]'); let b = await body();
-    const IDRE = new RegExp(T.idWord + '|tax number|supplier number', 'i'); /* 17 Dec: NZ now says "The supplier's tax number is needed to claim GST" (no IRD word) */
-    if (IDRE.test(said || '')) {
-      findings.push('APP (supplier ABN): the bill says "' + String(said).slice(0, 110) + '" although the supplier was just made in CRM; leaders ask it once on the supplier');
-      const inputs = await page.evaluate(() => [...document.querySelectorAll('input:not([type=hidden]),textarea')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || '') + '|' + e.id + '|' + (e.getAttribute('placeholder') || '') + '|' + (e.getAttribute('aria-label') || '')).slice(0, 14));
-      findings.push('BILL FORM inputs (testid|id|placeholder|aria): ' + inputs.join(' ; '));
-      const abn = page.locator('input[data-testid*="abn" i], input[id*="abn" i], input[data-testid*="tax" i], input[id*="tax" i], input[data-testid*="number" i], input[id*="number" i], input[placeholder*="ABN" i], input[aria-label*="number" i], input[aria-label*="ABN" i]').first();
-      { const more = page.locator('summary:visible, button:visible').filter({ hasText: /^\s*More\b/ }).first(); const boxOpen = await abn.isVisible().catch(() => false); findings.push('C18: after the refusal the supplier number box is ' + (boxOpen ? 'ALREADY VISIBLE (More opened by the page, web #1126); not pressing More again' : 'hidden; pressing More')); if (!boxOpen && await more.count()) { await more.click().catch(() => {}); await page.waitForTimeout(800); findings.push('NOTE (APP clarity): the bill form refuses with "Type it in the supplier number box above" but that box is folded behind "More" (one extra click, not named in the message)'); } }
-      for (const num of T.supNums) {
-        if (!(await abn.count())) { findings.push('SCRIPT C18: no ABN box found'); break; }
-        let fillErr = ''; await abn.fill(num, { timeout: 8000 }).catch((e) => { fillErr = String(e.message).split('\n')[0].slice(0, 120); }); await page.keyboard.press('Tab').catch(() => {}); await page.waitForTimeout(500); { const val = await abn.inputValue().catch(() => 'n/a'); findings.push('C18 box (id ' + (await abn.getAttribute('id').catch(() => '?')) + ') value right before Save bill: "' + val + '"' + (fillErr ? ' · FILL FAILED (SCRIPT): ' + fillErr : '')); await snap('c18-abn-box-before-save'); }
-        await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000); said = await txt('[data-testid=doc-said]'); b = await body();
-        findings.push('C18 ABN ' + num + ' typed in the supplier number box; the form then says: ' + (said || 'nothing (saved)')); await snap('c18-abn-' + num.replace(/\s/g, ''));
-        if (!IDRE.test(said || '')) break;
-      }
-    }
-    if (!said) { W_.bad = W_.bad.filter((x) => !(x.includes('400 POST') && x.includes('books/events'))); W_.cons = W_.cons.filter((c) => !/status of 400/.test(c)); }
-    made.bill = !said;
-    return { ok: !said, saw: (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
-  });
-  const apiMake = async (kind) => {
-    await page.goto(BASE + '/accounts.html'); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); await settle();
-    let classes = [];
-    if (kind === 'supplier_bill') { try { await menu('payables', 'Payables'); await page.getByTestId('en-door-supplier_bill').click({ timeout: 8000 }); await page.waitForSelector('#bd_account', { timeout: 10000 }); classes = await page.evaluate(() => Array.from(document.querySelectorAll('#bd_account option')).map((o) => o.value).filter(Boolean)); await page.keyboard.press('Escape').catch(() => {}); } catch (e) { findings.push('SCRIPT: could not read the bill form account options: ' + String(e.message).split('\n')[0].slice(0, 80)); } }
-    return page.evaluate(async ({ kind, classes, T }) => {
-      const sale = kind === 'sale_invoice', name = sale ? T.cust : T.sup, out = {};
-      try {
-        let id = ''; out.identity = ''; out.partyId = ''; out.entity = '';
-        try { const added = await api(sale ? 'custAdd' : 'supAdd', { body: { name } }); const m = (added && (added.customer || added.supplier)) || added || {}; id = m.customer_list_id || m.supplier_list_id || m.id || m.party_id || ''; out.identity = m.customer_identity_id || ''; out.partyId = m.party_id || ''; out.entity = m.supplier_entity_id || ''; out.added = JSON.stringify(m).slice(0, 140); } catch (e) { out.addErr = String(e && e.message || e).slice(0, 120); }
-        if (!id) { const found = await api('crmParties', { query: { q: name, limit: 4 } }); const rows = (found && (found.parties || found.items || found.rows)) || []; const p = rows[0] || {}; id = p.customer_list_id || p.supplier_list_id || p.id || p.party_id || ''; out.partyId = p.party_id || out.partyId; out.identity = p.customer_identity_id || out.identity; out.found = JSON.stringify(p).slice(0, 140); }
-        const body = { event: kind, client_ref: 'cwapi-' + kind + '-' + Date.now(), date: new Date().toISOString().slice(0, 10), price_includes_tax: 'true', lines: [{ name: sale ? 'Services' : 'Supplies', qty: 1, unit_price: sale ? T.inv : T.bill, gst_rate: T.rate }] };
-        const ids = [...new Set([id, out.identity, out.partyId, out.entity].filter(Boolean))]; out.tried = [];
-        for (const pid of ids) for (const cls of (sale ? [''] : classes.length ? classes.slice(0, 8) : [''])) {
-          const b = JSON.parse(JSON.stringify(body)); b.client_ref = body.client_ref + '-' + out.tried.length; b[sale ? 'customer' : 'supplier'] = pid; if (!sale) { b.supplier_gstin = T.supGstin; if (cls) b.class = cls; }
-          try { const r = await api('booksEventPost', { body: b }); out.ok = true; out.reply = JSON.stringify(r).slice(0, 160); out.used = String(pid).slice(0, 8) + '/' + (cls || '-'); return out; }
-          catch (e) { out.tried.push(String(pid).slice(0, 8) + '/' + (cls || '-') + ': ' + String((e && (e.detail || e.message || e.code)) || JSON.stringify(e)).slice(0, 110)); }
-        }
-        out.err = 'every try refused';
-      } catch (e) { out.err = String((e && (e.message || e.detail)) || e).slice(0, 220); }
-      return out;
-    }, { kind, classes, T });
-  };
-  await screen('C16b', 'Invoice ' + m2(T.inv) + ' made via api (script) because C16 could not be driven by clicks', async () => {
-    if (made.invoice) { await page.goto(BASE + '/accounts.html'); await page.waitForSelector('#content', { timeout: 20000 }).catch(() => {}); return { ok: true, saw: 'not needed: C16 saved it by clicks' }; }
-    const r = await apiMake('sale_invoice'); made.invoice = !!r.ok; findings.push('SCRIPT: invoice made via api (script): ' + JSON.stringify(r));
-    return { ok: !!r.ok, saw: 'made via api (script) ' + JSON.stringify(r).slice(0, 220) };
-  });
-  await screen('C18b', 'Bill ' + m2(T.bill) + ' made via api (script) because C18 could not be driven by clicks', async () => {
-    if (made.bill) { await page.goto(BASE + '/accounts.html'); await page.waitForSelector('#content', { timeout: 20000 }).catch(() => {}); return { ok: true, saw: 'not needed: C18 saved it by clicks' }; }
-    const r = await apiMake('supplier_bill'); made.bill = !!r.ok; findings.push('SCRIPT: bill made via api (script): ' + JSON.stringify(r));
-    return { ok: !!r.ok, saw: 'made via api (script) ' + JSON.stringify(r).slice(0, 220) };
-  });
-  await screen('C19', 'CRM customer page (' + T.cust + ')', async () => {
-    await openApp('crm.html', /CRM|Customers|Parties/i); await page.waitForSelector('[data-testid=crm-add]', { timeout: 25000 });
-    await page.getByText(/Example Customer/).first().waitFor({ timeout: 20000 }).catch(() => {});
-    const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: /Example Customer/ }).first();
-    if (await row.count()) await row.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); await settle(); await snap('c19-customer'); const b = await body();
-    return { ok: /Example Customer/.test(b) && b.length > 40, saw: b.slice(0, 200) };
-  });
-  await screen('C20', 'Finance: cash and dues', async () => {
-    /* PROBE: is there ANY route a user can click to reach finance.html? every place is listed; a hit is an element whose link or words say Finance */
-    const hit = (rows) => rows.filter((r) => /finance\.html/.test(r.h) || /^\s*(Finance|Cash and dues|Collections)\b/i.test(r.t));
-    const routes = [];
-    await page.goto(BASE + '/'); await page.waitForTimeout(2500); await settle(); await snap('c20-home');
-    routes.push(['Home page', hit(await reachDump('home'))]);
-    for (const g of ['Money', 'Customers', 'Sell']) { const hd = page.locator('[data-testid=ix2-row-' + ({ Money: 'money', Customers: 'customers', Sell: 'sell' })[g] + ']').first(); if (await hd.count()) { await hd.click().catch(() => {}); await page.waitForTimeout(1500); await snap('c20-row-' + g); routes.push(['Home row ' + g, hit(await reachDump('home-row-' + g))]); const all = page.getByText(new RegExp('^\\s*All of ' + g)).first(); if (await all.count() && await all.isVisible().catch(() => false)) { await all.click().catch(() => {}); await page.waitForTimeout(1500); await snap('c20-sheet-' + g); routes.push(['Home sheet All of ' + g, hit(await reachDump('home-sheet-' + g))]); await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(500); } } }
-    const sw = page.locator('header button:visible, [class*=top] button:visible, [class*=bar] button:visible').first();
-    for (const tid of ['shell-menu', 'shell-apps', 'cb-main-menu', 'shell-switcher']) { const b = page.locator('[data-testid=' + tid + ']').first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(1000); await snap('c20-' + tid); routes.push(['Top bar ' + tid, hit(await reachDump('topbar-' + tid))]); await page.keyboard.press('Escape').catch(() => {}); } }
-    if (await sw.count()) { await sw.click().catch(() => {}); await page.waitForTimeout(1000); await snap('c20-topbar-first'); routes.push(['Top bar first button', hit(await reachDump('topbar-first'))]); await page.keyboard.press('Escape').catch(() => {}); }
-    await page.goto(BASE + '/accounts.html'); await page.waitForSelector('#content', { timeout: 20000 }).catch(() => {}); await settle(); await snap('c20-accounts'); routes.push(['Accounts screen', hit(await reachDump('accounts'))]);
-    await page.goto(BASE + '/crm.html'); await page.waitForTimeout(2500); await settle(); await snap('c20-crm'); routes.push(['CRM screen', hit(await reachDump('crm'))]);
-    const found = routes.filter(([, h]) => h.length);
-    findings.push(found.length ? 'FINANCE REACH: yes by clicking, via ' + found.map(([n, h]) => n + ' -> ' + h.map((r) => r.t + (r.h ? ' [' + r.h + ']' : '')).join(', ')).join(' | ') : 'APP P1 FINANCE NOT REACHABLE BY CLICKING: none of [' + routes.map(([n]) => n).join(', ') + '] holds a Finance link or word (finance.html); see the REACH lines and shots walk-circle-fresh-diag-*-c20-*.png');
-    await page.goto(BASE + '/'); await page.waitForTimeout(2000); await settle();
-    await openApp('finance.html', /Finance|Cash/i); await page.waitForTimeout(1500);
-    const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1500); }
-    await settle(); const b = await body();
-    return { ok: b.length > 40 && /cash|due|owed|collect/i.test(b), saw: b.slice(0, 200) };
-  });
-
-
-  /* ══ VALUES PASS (Athi 10 Dec: "check all the values across all the system"): the figures are computed by hand from this walk's own inputs BEFORE any screen is read;
-     each screen that must show a figure is then read and the cell says ✓ (the hand figure is on the screen) or ✗ (it is not). The compare helper's money reader (toolset/pathcheck/compare.cjs norm) is reused;
-     a screen that does not have to show a figure is "·" (never a mismatch). A cell the walk could not reach says "n/r" (SCRIPT), never ✗. ══ */
-  const CM = (() => { try { return require('C:/dev/toolset/pathcheck/compare.cjs'); } catch (_) { return null; } })();
-  const moneyOf = (t) => [...new Set((String(t).match(/-?\(?\s?(?:A?\$)?\s?\d[\d,]*\.\d\d\)?/g) || []).map((m) => (CM ? CM.norm(m.replace(/[()\-]/g, ''), true) : m.replace(/[^\d.]/g, ''))))];
-  const FEE_TAX_BOOKED = FEE_NORATE ? 0 : taxOf(T.fee), FEE_TAX = taxOf(T.fee), INV_TAX = taxOf(T.inv), BILL_TAX = taxOf(T.bill), IN_TAX = FEE_TAX + BILL_TAX;
-  const HAND = [   /* id, what, hand value, computed here from the table (the statement lines are in statementFile(); the invoice and the bill are typed in C16 / C18); the same figures are written in the walk doc BEFORE the run */
-    { id: 'F1', what: 'statement closing balance', v: (5000 + 1100 - 1650 - T.fee + 12.5 + T.inv).toFixed(2), on: made.statement ? ['Bank'] : [] },
-    { id: 'F2', what: 'statement opening balance', v: (5000).toFixed(2), on: made.statement ? ['Bank'] : [] },
-    { id: 'F3', what: 'bank fee entry total (Dr fees ' + m2(T.fee - FEE_TAX) + ' + Dr ' + T.taxWord + ' paid ' + m2(FEE_TAX) + ' = Cr bank ' + m2(T.fee) + ')', v: m2(T.fee), on: made.fee ? ['Day book'] : [] },
-    { id: 'F3b', what: T.taxAccWord + ' at the end: fee ' + m2(T.fee) + ' x ' + T.rate + '/' + (100 + T.rate) + ' = ' + m2(FEE_TAX) + ' plus the bill ' + m2(T.bill) + ' x ' + T.rate + '/' + (100 + T.rate) + ' = ' + m2(BILL_TAX) + (T.halves ? ', in two equal halves (CGST = SGST)' : ''), v: m2(T.halves ? (FEE_TAX_BOOKED + BILL_TAX) / 2 : FEE_TAX_BOOKED + BILL_TAX), on: made.fee && made.bill ? ['Trial balance'] : [] },
-    { id: 'F9', what: 'bank account 1500 after the fee (5,000.00 - ' + m2(T.fee) + ')', v: (5000 - T.fee).toFixed(2), on: made.fee && made.opening ? ['Trial balance'] : [] },
-    { id: 'F4', what: 'invoice to Example Customer (tax incl.)', v: m2(T.inv), on: made.invoice ? ['Receivables', 'Day book', 'Ledger 1300', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM customer', 'Finance cash'] : [] },
-    { id: 'F5', what: 'bill from Example Supplies (tax incl.)', v: m2(T.bill), on: made.bill ? ['Payables', 'Day book', 'Ledger 2100', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM supplier'] : [] },
-    { id: 'F8', what: 'cash position after the invoice and the bill (' + m2(T.inv) + ' - ' + m2(T.bill) + ')', v: (T.inv - T.bill + (made.opening ? 5000 : 0) - (made.fee ? T.fee : 0)).toFixed(2), on: made.invoice && made.bill ? ['Finance cash'] : [] },
-    { id: 'F6', what: T.taxWord + ' in the invoice (' + m2(T.inv) + ' x ' + T.rate + '/' + (100 + T.rate) + ')', v: m2(INV_TAX), on: [] },
-    { id: 'F7', what: T.taxWord + ' in the bill (' + m2(T.bill) + ' x ' + T.rate + '/' + (100 + T.rate) + ')', v: m2(BILL_TAX), on: [] }
-  ];
-  if (T.halves) HAND.push({ id: 'F6h', what: 'IN equal-halves rule (ATHI-DECISIONS 2 Oct): invoice ' + T.taxWord + ' ' + m2(INV_TAX) + ' = Output CGST 2200 ' + m2(INV_TAX / 2) + ' + Output SGST 2201 ' + m2(INV_TAX / 2), v: m2(INV_TAX / 2), on: made.invoice ? ['Trial balance'] : [] });
-  const SCREENS = ['Bank', 'Day book', 'Ledger 1300', 'Ledger 2100', 'Trial balance', 'Profit and loss', 'Balance sheet', T.retMenu, 'How we are doing', 'To do', 'Home', 'Receivables', 'Payables', 'CRM customer', 'CRM supplier', 'Finance cash'];
-  const SEEN = {};   /* screen -> { amounts: [...], text } | { err } */
-  const readHere = async () => { const t = await body(); return { amounts: moneyOf(t), text: t.slice(0, 200) }; };
-  const toAcc = async () => { if (!/accounts\.html/.test(page.url())) await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); };
-  const viaMenu = async (name, id, label) => { try { await toAcc(); await menu(id, label); if (id === 'daybook') await pickDaybookView(); if (name === 'Bank') { await page.waitForTimeout(1500); const home = await readHere(); const st = page.locator('button:visible, a:visible, [role=button]:visible, div:visible').filter({ hasText: /Business bank account|December 2026|Dec 2026/ }).first(); if (await st.count()) { await st.click({ timeout: 5000 }).catch(() => {}); await page.waitForSelector('[data-testid=bank-list],[data-testid=bank-res]', { timeout: 15000 }).catch(() => {}); await settle(); } const sheet = await readHere(); SEEN[name] = { amounts: [...new Set(home.amounts.concat(sheet.amounts).concat(PRE.bankText ? moneyOf(PRE.bankText) : []))], text: sheet.text }; } else SEEN[name] = await readHere(); } catch (e) { SEEN[name] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } };
-  await screen('C21', 'VALUES: hand figures first, then every screen that shows them is read and compared', async () => {
-    await viaMenu('Bank', 'bank', 'Bank'); await viaMenu('Day book', 'daybook', 'Day book');
-    for (const [nm, code] of [['Ledger 1300', '1300'], ['Ledger 2100', '2100']]) { try { await toAcc(); await menu('ledgers', 'Ledgers'); const row = page.getByText(new RegExp('^\\s*' + code + '\\b')).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(1800); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
-    await viaMenu('Trial balance', 'tb', 'Trial balance'); await snap('values-trial-balance'); await viaMenu('Profit and loss', 'pl', 'Profit and loss'); await viaMenu('Balance sheet', 'bs', 'Balance sheet');
-    await viaMenu(T.retMenu, 'gstclose', 'Tax close & pay'); await snap('values-return'); findings.push('RETURN screen text (' + T.retWord + '): ' + ((SEEN[T.retMenu] && SEEN[T.retMenu].text) || '').slice(0, 200)); await viaMenu('How we are doing', 'overview', 'How we are doing'); await viaMenu('To do', 'todo', 'To do');
-    await viaMenu('Receivables', 'receivables', 'Receivables'); await viaMenu('Payables', 'payables', 'Payables');
-    try { const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first(); await home.click({ timeout: 8000 }); await page.waitForTimeout(2200); await settle(); SEEN.Home = await readHere(); } catch (e) { SEEN.Home = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
-    for (const [nm, who] of [['CRM customer', 'Example Customer'], ['CRM supplier', 'Example Supplies']]) { try { await page.goto(BASE + '/crm.html'); await page.waitForSelector('[data-testid=crm-add]', { timeout: 20000 }); const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: who }).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(2500); await settle(); SEEN[nm] = await readHere(); await snap('values-' + nm.replace(/s+/g, '-')); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
-    try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); await page.waitForFunction(() => /\d[\d,]*\.\d\d/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}); await snap('finance-cash'); { const t = await page.evaluate(() => document.body.innerText.replace(/[ 	]+/g, ' ').trim()).catch(() => ''); SEEN['Finance cash'] = { amounts: moneyOf(t), text: t.slice(0, 200) }; } } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
-    let cells = 0, bad = 0, nr = 0; const lines = [];
-    for (const sc of SCREENS) if (!SEEN[sc] || SEEN[sc].err) findings.push('VALUES screen not read: ' + sc + ' · ' + ((SEEN[sc] && SEEN[sc].err) || 'never visited'));
-    const NEEDS = { F1: 'statement', F2: 'statement', F3: 'fee', F3b: 'fee', F9: 'fee', F4: 'invoice', F5: 'bill', F6: 'invoice', F7: 'bill', F8: 'bill' }, STEP = { statement: 'C06 (statement read)', fee: 'C07 (fee line)', invoice: 'C16 (invoice)', bill: 'C18 (bill)' };
-    for (const h of HAND) if (NEEDS[h.id] && !made[NEEDS[h.id]]) { nr++; findings.push('VALUES ' + h.id + ' (' + h.what + ' = ' + h.v + ') not reached (script): ' + STEP[NEEDS[h.id]] + ' did not run or did not finish in this run'); }
-    const cell = (h, sc) => { const r = SEEN[sc]; if (!h.on.includes(sc)) return { t: (r && r.amounts && r.amounts.includes(h.v)) ? h.v + ' (shown, not required)' : '·', k: '' }; cells++; if (!r || r.err) { nr++; return { t: 'n/r: ' + ((r && r.err) || 'not read'), k: 'nr' }; } if (r.amounts.includes(h.v)) return { t: h.v + ' ✓', k: 'ok' }; bad++; return { t: 'not shown ✗ (screen has ' + r.amounts.slice(0, 4).join(', ') + ')', k: 'bad' }; };
-    const grid = HAND.map((h) => ({ h, row: SCREENS.map((sc) => cell(h, sc)) }));
-    for (const g of grid) for (let i = 0; i < SCREENS.length; i++) if (g.row[i].k === 'bad') findings.push('VALUES ' + g.h.id + ' (' + g.h.what + ' = ' + g.h.v + ') not on ' + SCREENS[i] + ' — APP unless the screenshot shows the screen was not the one named (then SCRIPT); screen amounts: ' + (SEEN[SCREENS[i]].amounts || []).slice(0, 6).join(', '));
-    matrixHTML = '<h2 style="padding:8px 24px;margin:0">Values: hand figures x screens (✓ equal · ✗ not shown · n/r not reached by the script · · not required)</h2><div style="overflow:auto;padding:0 24px 24px"><table style="font-size:13px"><tr><td></td>' + SCREENS.map((x) => '<td><b>' + x + '</b></td>').join('') + '</tr>' + grid.map((g) => '<tr><td><b>' + g.h.id + '</b> ' + g.h.what + ' = ' + g.h.v + '</td>' + g.row.map((c) => '<td style="color:' + (c.k === 'ok' ? '#157347' : c.k === 'bad' ? '#b02a37' : c.k === 'nr' ? '#7a6a00' : '#888') + '">' + String(c.t).replace(/</g, '&lt;') + '</td>').join('') + '</tr>').join('') + '</table></div>';
-    for (const g of grid) lines.push(g.h.id + ' ' + g.h.v + ': ' + SCREENS.map((sc, i) => sc + '=' + (g.row[i].k === 'ok' ? 'ok' : g.row[i].k === 'bad' ? 'BAD' : g.row[i].k === 'nr' ? 'n/r' : '·')).join(' '));
-    fs.writeFileSync(path.join(SHOTS, 'walk-circle-fresh-values.txt'), lines.join('\n') + '\nfigures ' + HAND.length + ' · cells required ' + cells + ' · mismatches ' + bad + ' · not reached ' + nr + '\n');
-    console.log('VALUES figures ' + HAND.length + ' · cells ' + cells + ' · mismatches ' + bad + ' · not reached ' + nr + '\n' + lines.join('\n'));
-    return { ok: bad === 0 && nr === 0, saw: 'figures ' + HAND.length + ' · cells checked ' + cells + ' · mismatches ' + bad + ' · not reached (script) ' + nr + ' · matrix on the results page, rows in e2e/shots/walk-circle-fresh-values.txt' };
-  });
-  await screen('C22', 'Settings › Your identity: the copy icon sits on the value row (web #1124), no separate Copy row; shots at 1366 and 390', async () => {
-    const out = [];
-    await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3000);
-    let how = 'Home > Setup';
-    const setup = page.locator('[data-testid=ix2-foot-setup]').first();
-    if (await setup.count()) { await setup.click().catch(() => {}); await page.waitForTimeout(2500); } else how = 'no Setup link on Home';
-    let idLink = page.getByText(/^\s*Your identity\s*$/).first();
-    if (!(await idLink.count())) { findings.push('NAV: Your identity not on Home › Setup; looking in the Settings menu (web #1129, SET-96)'); await page.goto(BASE + '/settings.html', { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3500); idLink = page.locator('a:visible, button:visible, [role=link]:visible, [role=menuitem]:visible').filter({ hasText: /^\s*Your identity\s*$/ }).first(); if (await idLink.count()) how = 'Settings menu'; }
-    if (await idLink.count()) { await idLink.click().catch(() => {}); await page.waitForTimeout(2500); how += ' > Your identity'; }
-    else if (await page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: /^\s*Your business\s*$/ }).first().count()) { await page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: /^\s*Your business\s*$/ }).first().click().catch(() => {}); await page.waitForTimeout(2500); how += ' > Your business (no menu entry named Your identity: SET-96)'; findings.push('NAV (SET-96): no "Your identity" entry in the Settings menu; reached through Your business'); const hv = await page.evaluate(() => { const h = Array.from(document.querySelectorAll('h1,h2,h3')).find((e) => /Your identity/.test(e.innerText || '')); if (!h) return 'heading not found'; const r = h.getBoundingClientRect(); return 'heading at y=' + Math.round(r.y) + ' of ' + innerHeight + (r.y > innerHeight - 40 ? ' (below the fold)' : ' (visible)'); }); findings.push('NAV (SET-96): Your identity ' + hv); }
-    else { how += ' (Your identity not found by clicking: opened /settings.html#/shop)'; findings.push('NAV: Settings › Your identity not found by clicking from Home › Setup'); await page.goto(BASE + '/settings.html#/shop'); await page.waitForTimeout(3000); const i2 = page.getByText(/Your identity/).first(); if (await i2.count()) await i2.click().catch(() => {}); await page.waitForTimeout(1500); }
-    await settle();
-    const check = async (w) => {
-      await page.setViewportSize({ width: w, height: w === 390 ? 844 : 800 }); await page.waitForTimeout(1200);
-      await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) p.style.display = 'none'; document.documentElement.style.width = '100%'; }); await page.waitForTimeout(500);
-      const shot = path.join(SHOTS, 'walk-circle-fresh-identity-' + w + '.png'); await page.screenshot({ path: shot });
-      const r = await page.evaluate(() => {
-        const vis = (e) => e.offsetParent !== null || e.getClientRects().length;
-        const nodes = Array.from(document.querySelectorAll('button,[role=button],a,[data-copy],[data-testid*=copy i],[aria-label*=copy i],[title*=copy i]')).filter(vis);
-        const copies = nodes.filter((e) => /copy/i.test((e.innerText || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '') + ' ' + (e.getAttribute('data-testid') || '')));
-        const info = copies.map((e) => { const row = e.closest('tr,li,.row,[class*=row],div') || e.parentElement; return { label: ((e.getAttribute('aria-label') || e.getAttribute('title') || e.innerText || '') + '').trim().slice(0, 20), textOnly: /^copy$/i.test((e.innerText || '').trim()), rowText: ((row && row.innerText) || '').replace(/\s+/g, ' ').trim().slice(0, 80), sameRowAsValue: !!(e.parentElement && e.parentElement.querySelector('input,textarea,select,output,[contenteditable]')) }; });
-        return { n: copies.length, info };
-      });
-      const sep = r.info.filter((i) => i.textOnly && !i.sameRowAsValue);
-      out.push(w + ': ' + r.n + ' copy control(s)' + (r.n ? ' · ' + r.info.map((i) => '[' + i.label + (i.textOnly ? ' TEXT' : ' icon') + ' on row "' + i.rowText + '"]').join(' ') : '') + (sep.length ? ' · SEPARATE Copy row(s): ' + sep.length : '') + ' · shot ' + shot);
-      return r.n > 0 && sep.length === 0 && r.info.every((i) => i.sameRowAsValue);
-    };
-    const ok1 = await check(1366), ok2 = await check(390);
-    await page.setViewportSize({ width: 1366, height: 800 }).catch(() => {}); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) p.style.display = ''; }).catch(() => {});
-    findings.push('C22 identity: ' + out.join(' || '));
-    return { ok: ok1 && ok2, saw: how + ' · ' + out.join(' || ') };
-  });
-  /* ══ CIRCLE PROVE ROWS (laneCircleProve1211, 11 Dec: six rows a PR claimed to fix; each is now a permanent row, a verdict line PROVEN / STILL BROKEN in the findings) ══ */
-  const strip = () => page.evaluate(() => { for (const id of ['walkpanel', '__walkdock']) { const e = document.getElementById(id); if (e) e.remove(); } document.documentElement.style.width = '100%'; if (document.body) { document.body.style.width = ''; document.body.style.marginRight = ''; } }).catch(() => {});
-  const undock = async (w, h) => { NODOCK = true; await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(1000); await strip(); await page.waitForTimeout(600); };
-  const redock = async () => { NODOCK = false; await page.setViewportSize({ width: 1340, height: 800 }).catch(() => {}); await dock(); };
-  const goHome = async () => { await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 }); await page.waitForTimeout(3500); if (NODOCK) await strip(); await settle(); };
-
-  /* ACC-513: books on and the bank step done, the Home Start here card must tick every step (or go) from the same facts */
-  await screen('C23', 'Home: the Start here card after books on + a bank statement (ACC-513)', async () => {
-    await goHome(); await page.waitForTimeout(2500);
-    const r = await page.evaluate(() => { const steps = [...document.querySelectorAll('[data-testid^="ix2-step-"]')].filter((e) => e.offsetParent); return { n: steps.length, undone: steps.filter((e) => !e.getAttribute('data-done')).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()), done: steps.filter((e) => e.getAttribute('data-done')).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()), next: ((document.querySelector('[data-testid=ix2-next]') || {}).innerText || '').trim(), card: ((document.querySelector('.df-t') || {}).parentElement || { innerText: '' }).innerText.replace(/\s+/g, ' ').slice(0, 200) }; });
-    await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc513-home.png') }).catch(() => {});
-    const gone = r.n === 0, ok = gone || r.undone.length === 0;
-    findings.push((ok ? 'PROVEN ' : 'STILL BROKEN ') + 'ACC-513: Home Start here card ' + (gone ? 'is gone (every step done)' : 'shows ' + r.n + ' step(s), done [' + r.done.join(' | ') + '], NOT done [' + r.undone.join(' | ') + '], next [' + r.next + ']') + ' · card text: ' + r.card);
-    return { ok, saw: gone ? 'card gone' : 'done [' + r.done.join(' | ') + '] not done [' + r.undone.join(' | ') + '] next [' + r.next + ']' };
-  });
-
-  /* ACC-516: every open Home group card: its last link ("All of X") must sit inside the card and be the topmost thing at its centre; at 1366, 390 and the docked walk layout */
-  const measureGroups = async (label) => {
-    const heads = await page.locator('.ix-item:not([hidden]) .ix-row').count(), out = [];
-    for (let i = 0; i < heads; i++) {
-      const row = page.locator('.ix-item:not([hidden]) .ix-row').nth(i); const name = ((await row.innerText().catch(() => '')) + '').replace(/\s+/g, ' ').trim().slice(0, 24);
-      await row.scrollIntoViewIfNeeded().catch(() => {}); await row.click().catch(() => {}); await page.waitForTimeout(1500); if (NODOCK) await strip();
-      const m = await page.evaluate((idx) => {
-        const item = document.querySelectorAll('.ix-item:not([hidden])')[idx], dlg = document.querySelector('dialog[open]'); let panel = (item && item.querySelector('.ix-panel:not([hidden])')) || dlg; if (!panel) return { none: true, why: 'no open panel or sheet for this row' };
-        const all = [...panel.querySelectorAll('a,button,span,div')].filter((e) => /^\s*All of /.test((e.innerText || '').trim()) && e.getClientRects().length).sort((a, b) => (a.innerText || '').length - (b.innerText || '').length)[0];
-        if (!all) return { panel: panel.getBoundingClientRect().height | 0, noAll: true, text: (panel.innerText || '').replace(/\s+/g, ' ').slice(0, 80) };
-        all.scrollIntoView({ block: 'nearest' }); const r = all.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, top = document.elementFromPoint(cx, cy), clips = [];
-        for (let p = all.parentElement; p && p !== document.documentElement; p = p.parentElement) { const cs = getComputedStyle(p), pr = p.getBoundingClientRect(); if ((cs.overflowY !== 'visible' || cs.overflowX !== 'visible') && (r.bottom > pr.bottom + 1 || r.top < pr.top - 1 || r.right > pr.right + 1 || p.scrollHeight > p.clientHeight + 1)) clips.push((p.className || p.tagName) + ' ov=' + cs.overflowY + ' box=' + Math.round(pr.top) + '-' + Math.round(pr.bottom) + ' scrollH=' + p.scrollHeight + ' clientH=' + p.clientHeight); }
-        const pr = panel.getBoundingClientRect();
-        return { text: (all.innerText || '').trim().slice(0, 30), link: Math.round(r.top) + '-' + Math.round(r.bottom), w: Math.round(r.width), panelBox: Math.round(pr.top) + '-' + Math.round(pr.bottom), vh: innerHeight, topmostIsLink: !!(top && (top === all || all.contains(top) || top.contains(all))), outsidePanel: r.bottom > pr.bottom + 1, clips };
-      }, i);
-      out.push({ name, m });
-    }
-    const bad = out.filter((o) => o.m && !o.m.none && !o.m.noAll && (o.m.outsidePanel || !o.m.topmostIsLink || (o.m.clips && o.m.clips.length)));
-    findings.push('ACC-516 ' + label + ': ' + out.map((o) => o.name + ' -> ' + JSON.stringify(o.m)).join(' || '));
-    return { out, bad };
-  };
-  await screen('C24', 'Home: the last link of each open group card is not clipped, at 1366, 390 and docked (ACC-516)', async () => {
-    const res = [];
-    await undock(1366, 800); await goHome(); res.push(['1366', await measureGroups('1366x800')]); await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc516-1366.png') }).catch(() => {});
-    await undock(390, 844); await goHome(); res.push(['390', await measureGroups('390x844')]); await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc516-390.png') }).catch(() => {});
-    await redock(); await goHome(); res.push(['docked', await measureGroups('docked 1340x800 (app 75%)')]); await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc516-docked.png') }).catch(() => {});
-    const bad = res.filter(([, r]) => r.bad.length), ok = !bad.length && res.every(([, r]) => r.out.some((o) => o.m && o.m.text));
-    findings.push((ok ? 'PROVEN ' : 'STILL BROKEN ') + 'ACC-516: ' + (bad.length ? 'clipped/covered "All of" link at ' + bad.map(([w, r]) => w + ' in ' + r.bad.map((o) => o.name).join(', ')).join('; ') : 'every open group shows its All-of link inside the card, topmost, at 1366, 390 and docked'));
-    return { ok, saw: bad.length ? 'clipped at ' + bad.map(([w, r]) => w + ': ' + r.bad.map((o) => o.name + ' ' + JSON.stringify(o.m)).join('; ')).join(' | ') : 'no clipped All-of link at 1366 / 390 / docked' };
-  });
-
-  /* UX-251: the Day book search at 390 must not move the list. The search tool shows from 10 rows (books-grant-list.js SEARCH_FROM), so a fresh shop may have none: then the demo seat's seeded month is measured (read only) */
-  await screen('C25', 'Day book at 390: opening the search does not move the list (UX-251)', async () => {
-    const br = w.ctx.browser(); let how = 'this shop';
-    const probe = async (pg, tag) => {
-      await pg.goto(BASE + '/accounts.html', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#content', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(2500);
-      const nav = pg.locator('[data-testid="acc-nav-daybook"]').first();
-      if (!(await nav.isVisible().catch(() => false))) { const mb = pg.locator('button:visible').filter({ hasText: /^\s*(Menu|☰|≡)\s*$/ }).first(); if (await mb.count()) { await mb.click().catch(() => {}); await pg.waitForTimeout(800); } }
-      if (!(await nav.isVisible().catch(() => false))) { for (const h of await pg.locator('button:visible, [role=button]:visible').filter({ hasText: /^\s*(BOOKS|OUTSTANDINGS|PERIOD END|SETUP)\s*$/i }).all()) { await h.click().catch(() => {}); await pg.waitForTimeout(400); if (await nav.isVisible().catch(() => false)) break; } }
-      await nav.click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(3000);
-      const find = () => pg.evaluate(() => { const c = [...document.querySelectorAll('#content button, #content [role=button], #content [data-testid]')].filter((e) => e.offsetParent && (/search/i.test((e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('data-testid') || '') + ' ' + (e.getAttribute('title') || '')) || /^\s*(🔍|⌕)\s*$/.test(e.innerText || ''))); return c.slice(0, 6).map((e) => ({ tag: e.tagName, tid: e.getAttribute('data-testid') || '', aria: e.getAttribute('aria-label') || '', cls: String(e.className || '').slice(0, 40) })); });
-      const cands = await find(); findings.push('UX-251 ' + tag + ' search candidates: ' + JSON.stringify(cands));
-      const first = () => pg.evaluate(() => { const rows = [...document.querySelectorAll('#content tbody tr, #content [role=row], #content .cbl-row, #content [data-testid*=row]')].filter((e) => e.offsetParent && e.getBoundingClientRect().height > 10); return rows.length ? { top: Math.round(rows[0].getBoundingClientRect().top), n: rows.length, txt: (rows[0].innerText || '').replace(/\s+/g, ' ').slice(0, 40) } : null; });
-      const before = await first(); await pg.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-ux251-' + tag + '-closed.png') }).catch(() => {});
-      if (!cands.length) return { reach: false, before };
-      const sel = cands[0].tid ? '[data-testid="' + cands[0].tid + '"]' : cands[0].aria ? '[aria-label="' + cands[0].aria + '"]' : '#content button';
-      await pg.locator('#content ' + sel).first().click().catch(() => {}); await pg.waitForTimeout(1200);
-      const after = await first(), inp = await pg.evaluate(() => { const i = [...document.querySelectorAll('#content input[type=search], #content input[type=text], #content input:not([type])')].find((e) => e.offsetParent); if (!i) return null; const cs = getComputedStyle(i), r = i.getBoundingClientRect(); return { bg: cs.backgroundColor, border: cs.border, radius: cs.borderRadius, h: Math.round(r.height), w: Math.round(r.width), ph: i.placeholder, focused: document.activeElement === i }; });
-      await pg.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-ux251-' + tag + '-open.png') }).catch(() => {});
-      return { reach: true, before, after, inp, jump: before && after ? after.top - before.top : null };
-    };
-    await undock(390, 844);
-    let r = await probe(page, 'shop');
-    if (!r.reach) {   /* too few rows here: the demo seat of the box (seeded month), signed in by the box's own tester code, in its own context at 390 */
-      how = 'demo seat cbt-au-retail (this shop has ' + (r.before ? r.before.n : 0) + ' rows, search shows from 10)';
-      try {
-        const dev = 'cbprove-' + hhmm, post = async (p, b) => { const x = await fetch(BASE + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-device-id': dev }, body: JSON.stringify(b) }); let j = {}; try { j = await x.json(); } catch (_) {} return j; };
-        await post('/api/signin/ask', { email: 'cbt-au-retail@test.chitbridge', mode: 'login' }); const v = await post('/api/signin/verify', { email: 'cbt-au-retail@test.chitbridge', mode: 'login', otp: testerCode() });
-        const sess = v.session || (v.token ? { token: v.token, role: v.role || 'entity', shop: 'open' } : null);
-        if (!sess) throw new Error('demo seat sign-in gave no token');
-        const c2 = await br.newContext({ viewport: { width: 390, height: 844 }, locale: T.loc, timezoneId: TZ }); await c2.addInitScript(([d, s2]) => { try { localStorage.setItem('cb_device_id', d); localStorage.setItem('cb_sess', JSON.stringify(s2)); } catch (_) {} }, [dev, sess]);
-        const p2 = await c2.newPage(); r = await probe(p2, 'demo'); await c2.close();
-      } catch (e) { how += ' · demo seat failed: ' + String(e.message).slice(0, 120); }
-    }
-    await redock();
-    const jump = r.jump, ok = r.reach && jump !== null && Math.abs(jump) <= 1;
-    findings.push((r.reach ? (ok ? 'PROVEN ' : 'STILL BROKEN ') : 'NOT REACHED ') + 'UX-251 (' + how + '): first entry top before ' + (r.before && r.before.top) + ' after opening search ' + (r.after && r.after.top) + ' (jump ' + jump + ' px) · open input ' + JSON.stringify(r.inp));
-    return { ok, saw: how + ' · jump ' + jump + ' px · before ' + JSON.stringify(r.before) + ' after ' + JSON.stringify(r.after) + ' · input ' + JSON.stringify(r.inp) };
-  });
-
+  await require('./lib/circle-tail.cjs')({ fs, path, now, BASE, CC, T, taxOf, m2, FEE_NORATE, hhmm, TZ, SHOTS, testerCode, page, t0, findings, txt, body, settle, dock, n, made, screen, snap, reachDump, pickDocTax, typeName, menu, openApp, w, ST });
   if (menuByScript.length) findings.push('APP (ACC-511): menu items covered by the ledger tree, pressed through the page onclick: ' + menuByScript.join(' '));
-  { const sc0 = page.setContent.bind(page); page.setContent = (html, o) => sc0(String(html).replace('</table>', () => '</table>' + matrixHTML), o); }
-  const secs = Math.round((Date.now() - t0) / 1000);
+  { const sc0 = page.setContent.bind(page); page.setContent = (html, o) => sc0(String(html).replace('</table>', () => '</table>' + ST.matrixHTML), o); }
+  const secs = Math.round((Date.now() - t0) / 1000); // clock-ok: elapsed time / log stamp, not a business date
   fs.writeFileSync(path.join(SHOTS, 'walk-circle-fresh-findings.txt'), 'seat ' + EMAIL + ' · ' + secs + ' s\n' + findings.join('\n') + '\n');
   console.log('total ' + secs + ' s · findings ' + findings.length + (findings.length ? '\n' + findings.join('\n') : ''));
 }, { opts: { base: BASE, locale: T.loc, timezoneId: TZ, viewport: { width: 1340, height: 800 } } }));
