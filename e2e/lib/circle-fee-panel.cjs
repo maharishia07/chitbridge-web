@@ -18,7 +18,8 @@ async function drive(ctx) {
   const { page, findings, quiet, T, picked, rowId } = ctx; const root = panelOf(rowId);
   for (let round = 0; round < 6; round++) {
     /* r4 run 2 (AE, NZ): the fee row's panel was open at the dump, then the page re-opened line 1 by itself (a late refresh after the opening balance was booked, toast "Saved as JV/..." still showing): reopen the fee row and say so (R3-2 evidence) */
-    { const row = page.locator('[data-testid="' + rowId + '"]').first(); if ((await row.getAttribute('aria-expanded').catch(() => null)) !== 'true') { findings.push('R3-2 evidence: the fee row is not open any more (round ' + round + '); panels open now: ' + (await openPanels(page)).join(' ; ') + ' · pressing its caret again'); const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click().catch(() => {}); else await row.click().catch(() => {}); await quiet(); await dump(ctx, 'reopened-' + round); } }
+    if (round === 0) { await quiet(); await page.waitForTimeout(1200); await quiet(); } /* r5: let the late list refresh after the opening balance finish before reading the panel */
+    { const row = page.locator('[data-testid="' + rowId + '"]').first(); if ((await row.getAttribute('aria-expanded').catch(() => null)) !== 'true' || !(await page.locator(root).count())) { findings.push('R3-2 evidence: the fee row is not open any more (round ' + round + '); panels open now: ' + (await openPanels(page)).join(' ; ') + ' · pressing its caret again'); const caret = row.locator('[data-caret]').first(); const wasOpen = (await row.getAttribute('aria-expanded').catch(() => null)) === 'true'; if (!wasOpen) { if (await caret.count()) await caret.click().catch(() => {}); else await row.click().catch(() => {}); } await quiet(); await dump(ctx, 'reopened-' + round); } }
     const sel = page.locator(root + ' select[data-act=taxkind1]:visible, select[data-act=taxkind1]:visible').first();
     if (await sel.count()) {
       const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const want = T.feeKind && opts.find((o) => T.feeKind.test(o[1]));
@@ -36,7 +37,10 @@ async function drive(ctx) {
 }
 /** India: a rated purchase asks whose GST number carries the credit (bank-preview-ui-asks.js supplierInputs): type the made-up bank GSTIN and press Use this number, so the hand figure (tax credit on the fee) is the books' */
 async function supplier(ctx) {
-  const { page, findings, quiet, T } = ctx; const box = page.locator('input[data-act=supplierfield]:visible').first();
+  const { page, findings, quiet, T, rowId } = ctx; let box = page.locator('input[data-act=supplierfield]:visible').first();
+  if (!(await box.count()) && (await page.locator('input[data-act=supplierfield]').count())) { /* r5: the box is in the page but its panel is closed (the page re-opened line 1): open the fee row again */
+    const row = page.locator('[data-testid="' + rowId + '"]').first(); if ((await row.getAttribute('aria-expanded').catch(() => null)) !== 'true') { const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click().catch(() => {}); else await row.click().catch(() => {}); await quiet(); findings.push('R3-2 evidence: the supplier-number box was hidden because the fee row was closed; reopened it'); }
+    box = page.locator('input[data-act=supplierfield]:visible').first(); }
   if (!(await box.count()) || !T.supGstin) return false;
   await box.fill(T.supGstin).catch(() => {}); const use = page.locator('button[data-act=supplier]:visible').first();
   findings.push('C07 supplier number asked: typed ' + T.supGstin + ' and pressed Use this number'); if (await use.count()) { await use.click().catch(() => {}); await quiet(); ctx.picked.push('supplier number ' + T.supGstin); return true; } return false;
