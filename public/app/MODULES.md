@@ -170,7 +170,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (190)
+## Shared (192)
 
 | file | loading | what it is |
 |---|---|---|
@@ -207,6 +207,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-lock.js` | — | bank-lock.js — A STATEMENT LINE IN A LOCKED MONTH: say it before any work, and offer the two ways out (W15-85) |
 | `bank-opening-offer.js` | — |  |
 | `bank-overlap.js` | — | a statement whose lines are already in an earlier statement keeps only its NEW lines, and says how many (bank flow v2, 17 Dec 2026) |
+| `bank-place.js` | — | WHERE A BANK LINE'S MONEY IN WAS SUPPLIED (a state-split pack, India): the shop's own state, the person's pick, the words and the picker for it |
 | `bank-preview-check.js` | — | bank-preview-check.js — THE STATEMENT CHECK for public/app/bank-preview.js: "is this the right statement?" asked BEFORE any line is worked |
 | `bank-preview-line.js` | — | bank-preview-line.js — BANK STATEMENT → BOOKS: the words and the shape of ONE statement line for public/app/bank-preview.js |
 | `bank-preview-post.js` | — | bank-preview-post.js — BANK STATEMENT → BOOKS: how a press hands the ready lines to the host's post adapter, for public/app/bank-preview.js |
@@ -339,6 +340,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `signin-more-ways.js` | eager | signin-more-ways.js — OTHER WAYS TO SIGN IN: the provider doors (Google, Microsoft) of the one sign-in window |
 | `signin-session.js` | eager | signin-session.js — THE SESSION A SIGN-IN LEAVES: reading a verify answer into the apps' session, and keeping it |
 | `signin-ui.js` | eager | signin-ui.js — CBSignin.mount: THE ONE SIGN-IN WINDOW, for every app (M14, DECISIONS 2026-10-08) |
+| `state-pick.js` | — | THE ONE PLACE THAT NAMES A STATE FOR A SALE: the picker's list, the shop's own state, and whether a code is on the list |
 | `std-build-view.js` | — |  |
 | `step-flow.js` | eager | .html): accounts, app, crm, finance, shop. CBSteps.create is called in app.html (3 sites), |
 | `strings-ar.js` | — |  |
@@ -382,7 +384,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 163 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 164 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 72 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 20 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 31 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -429,4 +431,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*340 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*342 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
