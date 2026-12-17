@@ -339,14 +339,6 @@ function bkshBankEnd(line) {
     end = bkbModeOf(bkshBook().accts, code) || code;
   return (+line.debit_minor || 0) > 0 ? { paid_from: end, from: end } : { into: end, to: end };
 }
-/** REQ-BANK-PAYEE-MEMORY B3: a line a rule decided and the owner added raises the rule's largest amount when it was bigger, and the book keeps the new figure (the next line asks past 5 times it) */
-function bkshRaiseRule(item) {
-  const rule = bkbRules().filter((one) => one.id === item.learned_id)[0],
-    line = item.line || {},
-    amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0),
-    largest = rule && rule.max_minor != null ? rule.max_minor : rule && rule.amount_minor;
-  if (rule && amount > (largest || 0)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
-}
 /** a line that posted keeps the answer it was taught as a rule, and records which rule decided it */
 function bkshKeepTaught(items, results) {
   BKSH.ruleOf = BKSH.ruleOf || {};
@@ -354,10 +346,7 @@ function bkshKeepTaught(items, results) {
   items.forEach((item) => {
     if (!(results[item.key] && results[item.key].ok) || results[item.key].held) return; /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
     if (taught[item.key]) bkbKeepRule(taught[item.key]); /* the line posted, so the answer is remembered: the next one like it is proposed from the rule */
-    if (item.rule === 'learned' && item.learned_id) {
-      BKSH.ruleOf[item.key] = item.learned_id; /* the audit: this line was decided by a rule */
-      bkshRaiseRule(item);
-    }
+    if (item.rule === 'learned' && item.learned_id) { BKSH.ruleOf[item.key] = item.learned_id; if (typeof bkrRaise === 'function') bkrRaise(item); } /* the audit: this line was decided by a rule; its largest amount rises when this line was bigger */
   });
 }
 /**

@@ -171,8 +171,7 @@ function bkbKeepRule(rule) {
   BANK_PAGE.rules = bkbRules()
     .filter((y) => y.id !== stamped.id)
     .concat([stamped]);
-  bkbSave('rules', BANK_PAGE.rules);
-  if (typeof bkrTeach === 'function') bkrTeach(stamped); /* the book keeps it too, so the next statement on any device proposes from it (cap-bank-rules.js) */
+  bkbSave('rules', BANK_PAGE.rules); if (typeof bkrTeach === 'function') bkrTeach(stamped); /* the book keeps it too, so the next statement on any device proposes from it (cap-bank-rules.js) */
 }
 const bkbIsBank = (a, groupCode) => !a.is_group && (a.role === 'bank' || (groupCode != null && a.parent_code === groupCode));
 function bkbBanks(accts) {

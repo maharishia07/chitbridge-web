@@ -89,3 +89,11 @@ function bkrTeach(rule) {
 function bkrForget(rule) {
   return rule && rule.has && rule.side ? bkrSend([{ act: 'forget', side: rule.side, key: rule.has }]) : Promise.resolve(false);
 }
+/** REQ-BANK-PAYEE-MEMORY B3: a line a rule decided and the owner added raises the rule's largest amount when it was bigger, and the book keeps the new figure (the next line asks past 5 times it) */
+function bkrRaise(item) {
+  const rule = bkbRules().filter((one) => one.id === item.learned_id)[0],
+    line = item.line || {},
+    amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0),
+    largest = rule && rule.max_minor != null ? rule.max_minor : rule && rule.amount_minor;
+  if (rule && amount > (largest || 0)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
+}

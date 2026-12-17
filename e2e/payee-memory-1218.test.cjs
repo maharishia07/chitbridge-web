@@ -96,7 +96,7 @@ const engineRule = () => ({
   assert.ok(/BANK_PAGE\.rules = \(await bkrLoad\(\)\) \|\| null/.test(read('app/cap-bank.js')), 'bankRun reads the book\'s rules');
   assert.ok(/bkrTeach\(stamped\)/.test(read('app/cap-bank.js')), 'bkbKeepRule teaches the book');
   assert.ok(/bkrForget\(/.test(read('app/cap-bank-rows.js')), 'Forget forgets in the book');
-  assert.ok(/bkshRaiseRule\(item\)/.test(read('app/cap-bank-sheet.js')), 'an Add raises the rule\'s largest amount');
+  assert.ok(/bkrRaise\(item\)/.test(read('app/cap-bank-sheet.js')), 'an Add raises the rule\'s largest amount');
   ok('the Bank page loads, teaches, forgets and raises through cap-bank-rules.js');
   console.log(ran + ' ok');
 })().catch((failure) => { console.error(failure); process.exit(1); });
