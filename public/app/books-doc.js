@@ -137,12 +137,17 @@ var CBBooksDoc = (function () {
       '</details>'
     );
   }
+  /** the party picker's choices: Pick one, every party on file, and last the one that adds a new party (walk row 57) */
+  function partyChoices(info, people) {
+    var add = { value: NEW_PARTY, label: '+ ' + tx(info.side === 'customer' ? 'New customer' : 'New supplier') };
+    return [{ value: '', label: 'Pick one', words: true }].concat(people, [add]);
+  }
   /** the dialog body: five values and "More"; the tax value only where the pack lists rates, the account only for a bill */
   function bodyHTML(kind, info) {
     var accounts = (held.accounts || []).map(function (item) { return { value: item.role, label: item.name }; });
     var people = peopleOf(info.side, held.party, held.everyone);
     return (
-      select('ACC002-U05', 'bd_party', info.party, held.chosenId, [{ value: '', label: 'Pick one', words: true }].concat(people, [{ value: NEW_PARTY, label: '+ ' + tx(info.side === 'customer' ? 'New customer' : 'New supplier') }])) +
+      select('ACC002-U05', 'bd_party', info.party, held.chosenId, partyChoices(info, people)) +
       ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: 'Date', value: bkToday() }) +
       '<label for="bd_amount">' + esc(tx('Amount')) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() }) +
       (held.taxes.length ? select('ACC002-U07', 'bd_tax', 'Tax', defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, held.chosenId, '')), held.taxes) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>' : '') +
@@ -308,8 +313,17 @@ var CBBooksDoc = (function () {
     if (typeof CBPartyAdd === 'undefined') return toast(tx('Could not open the form.'));
     var tab = held.tab;
     closeModal();
-    var again = function (added) { open(kind, tab, added && added.id ? { id: added.id, name: added.name || '' } : null); };
-    CBPartyAdd.open({ role: info.side === 'customer' ? 'customer' : 'supplier', roles: [info.side === 'customer' ? 'customer' : 'supplier'], found: false, onCancel: function () { closeModal(); open(kind, tab, null); }, onAdded: again, onPick: again });
+    var again = function (added) { open(kind, tab, partyOf(added)); };
+    CBPartyAdd.open({ role: info.side, roles: [info.side], found: false, onCancel: function () { closeModal(); open(kind, tab, null); }, onAdded: again, onPick: again });
+  }
+  /** the party the add sheet answered, as the form takes it (none when it answered no id) */
+  function partyOf(added) {
+    return added && added.id ? { id: added.id, name: added.name || '' } : null;
+  }
+  /** the picker's last choice opens the add-a-party sheet */
+  function watchNewParty(kind, info) {
+    var pick = document.getElementById('bd_party');
+    if (pick) pick.addEventListener('change', function () { if (pick.value === NEW_PARTY) addPartyHere(kind, info); });
   }
   /** open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) */
   async function open(kind, listTab, party) {
@@ -325,8 +339,7 @@ var CBBooksDoc = (function () {
       held.states = await stateChoices();
       Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
-      var pick = document.getElementById('bd_party');
-      if (pick) pick.addEventListener('change', function () { if (pick.value === NEW_PARTY) addPartyHere(kind, info); });
+      watchNewParty(kind, info);
       watchStart(kind);
     } catch (failure) {
       toast(bkWhy(failure, tx('Could not open the form.')));

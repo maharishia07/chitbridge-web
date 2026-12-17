@@ -59,7 +59,7 @@ ok('49: the shared list no longer traps the wheel (overscroll chains)');
 /* row 57 · a shop with no customers can add one inside the invoice form */
 {
   const code = read('books-doc.js');
-  assert.ok(/id="bd_newparty"/.test(code) && /CBPartyAdd\.open\(/.test(code) && /onAdded: again/.test(code), 'the form has + New customer, through the one add-party sheet, and reopens with the new party');
+  assert.ok(/NEW_PARTY, label: .\+ /.test(code) && /CBPartyAdd\.open\(/.test(code) && /onAdded: again/.test(code), 'the form has + New customer, through the one add-party sheet, and reopens with the new party');
 }
 ok('57: + New customer inside the invoice / bill form');
 
