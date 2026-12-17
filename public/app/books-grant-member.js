@@ -110,7 +110,6 @@
       }
     );
   }
-
   /** what the adviser posted for the owner in the last 7 days: the same queue, filtered (accepted, delegated, since): a line to read, never a list to clear */
   function weekly() {
     if (panel.view !== 'given' || !(panel.given || []).some(function (g) { return g.preset === 'adviser'; })) return Promise.resolve();
@@ -175,7 +174,7 @@
   }
   /** the requests to connect, as the owner: the asks card owns its own reads and answers */
   function paintAsks(host) {
-    root.CBBooksGrantAsks.mount(host, { call: panel.o.call, sheet: panel.o.sheet, closeSheet: panel.o.closeSheet, mountList: panel.o.mountList });
+    root.CBBooksGrantAsks.mount(host, { call: panel.o.call, sheet: panel.o.sheet, closeSheet: panel.o.closeSheet, mountList: panel.o.mountList, afterAccept: giveTo });
   }
   /** what the firm posted for the owner this week: the delegated list, the same answer the weekly line read */
   function paintPosted() {
@@ -237,17 +236,16 @@
     panel.o.mountList(host, root.CBBooksGrantVisits.config({ nameOf: nameOf, route: whatWords, when: whenWords, col: col, why: panel.why }, panel.looks));
     root.CBBooksGrantVisits.paintCut(host, panel.looksCut);
   }
-
   /* ── Give access: the consent, then a confirm that names the reach ── */
   /** the Give access form: role, who posts (adviser only: right under the role, above the long consent words, so it is never below the fold), who, why, until, costs, the consent words and the yes */
-  function giveForm(parents) {
+  function giveForm(parents, picked) {
     return (
       '<h2>' + esc(words('Give access to your books')) + '</h2><div class="bg-form" data-testid="bg-form">' +
       '<label class="sub" for="bg_preset">' + esc(words('Role')) + '</label><select data-cbsid="NET004-S02" id="bg_preset" class="inp" data-testid="bg-preset">' +
       Object.keys(ROLE).map(function (k) { return '<option value="' + k + '">' + esc(words(ROLE[k])) + '</option>'; }).join('') + '</select>' +
       '<div id="bg_posting" class="bg-consent" role="group" hidden data-testid="bg-posting"></div>' +
       '<label class="sub" for="bg_who_q">' + esc(words('Who')) + '</label>' + root.CBBooksGrantWho.searchBox() + '<select data-cbsid="NET004-S01" id="bg_who" class="inp" data-testid="bg-who">' +
-      root.CBBooksGrantWho.options(parents, '', '') + '</select>' +
+      root.CBBooksGrantWho.options(parents, '', picked) + '</select>' +
       '<label class="sub" for="bg_purpose">' + esc(words('Why (optional)')) + '</label><input data-cbsid="NET004-I01" id="bg_purpose" class="inp" maxlength="300" data-testid="bg-purpose" autocomplete="off" placeholder="' + esc(words('For example: year-end audit')) + '">' +
       '<label class="sub" for="bg_until">' + esc(words('Until')) + '</label><input data-cbsid="NET004-I02" id="bg_until" class="inp" type="date" value="' + inAYear() + '" data-testid="bg-until">' +
       '<label class="bg-tick"><input data-cbsid="NET004-I03" id="bg_costs" type="checkbox" checked data-testid="bg-costs"> ' + esc(words('They can see my costs and margins')) + '</label>' +
@@ -260,13 +258,13 @@
     );
   }
   /** open the Give access sheet for the network parents this store may open its books to */
-  function openGive() {
+  function openGive(pickedHandle) {
     var parents = allParents();
     if (!parents.length) {
       noFirm();
       return;
     }
-    panel.o.sheet(giveForm(parents));
+    var firm = parents.filter(function (p) { return pickedHandle && p.handle === pickedHandle; })[0]; panel.o.sheet(giveForm(parents, firm ? firm.id : ''));
     $('bg_cancel').onclick = panel.o.closeSheet;
     root.CBBooksGrantWho.wire(parents, readConsent);
     $('bg_costs').onchange = readConsent;
@@ -275,6 +273,10 @@
     $('bg_go').onclick = askGive;
     readConsent();
     $('bg_who').focus();
+  }
+  /** Accept and choose access: the firm is connected, now the Give access sheet opens at once on that firm; closed unfinished, the screen says it is connected with no access yet */
+  function giveTo(firm) {
+    panel.view = 'given'; return reload().then(function () { panel.notice = [words('Connected, no access yet.') + ' ' + firm.name]; paint(); openGive(firm.bridge_id); });
   }
   /** no firm is connected: say so, and the way to find one (the Requests view, its Ask to connect sheet open) */
   function noFirm() {
@@ -394,7 +396,6 @@
       }
     );
   }
-
   /* ── Change the end date · End access ── */
   /** the sheet that changes the end date of one open access */
   function openChange(grant) {
@@ -470,7 +471,6 @@
       }
     );
   }
-
   /** the list could not be read: say so and offer Try again */
   function paintFail(failure) {
     panel.host.innerHTML =
@@ -495,5 +495,5 @@
   function roleWords(preset) {
     return words(ROLE[preset] || ROLE.auditor);
   }
-  root.CBBooksGrantMember = { mount: mount, roleWords: roleWords };
+  root.CBBooksGrantMember = { mount: mount, roleWords: roleWords, giveTo: giveTo };
 })(typeof window !== 'undefined' ? window : globalThis);

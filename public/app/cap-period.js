@@ -618,8 +618,7 @@ async function peGstClose(btn) {
       PE.gst = Object.assign({ fy: fyWord, period }, closed);
       peGstPaintClose(closed, 'pg_res', 'pg_out');
     } catch (e) {
-      peBad('pg_out', e);
-      peEl('pg_res').innerHTML = '';
+      peGstCloseFailed(e, null, {}, 'pg_out', 'pg_res'); /* the year-and-period close (India) never asks for a list; a 409 BOOKS_CLOSE_* here reads as the server's sentence, never a raw error */
     }
   });
 }
@@ -640,10 +639,9 @@ async function peGstCloseReturn(btn) {
   await bkOnce('pe-gst-close', btn, async () => {
     try {
       const answer = (await api('perGstClose', { body: Object.assign({ period: period.period, client_ref: 'gstclose-' + period.period }, picks) })) || {};
-      peGstAfterClose(answer, period, picks); /* the server's answer: the earlier-periods list (BAS-CLOSE-SWEEP-1) or the finished close, cap-period-close.js */
+      peGstAfterClose(answer, period, picks); /* the server's answer: the finished close, cap-period-close.js */
     } catch (failure) {
-      peBad('pr_close_out', failure);
-      peEl('pr_close_res').innerHTML = '';
+      peGstCloseFailed(failure, period, picks); /* 409 BOOKS_CLOSE_ORDER: the earlier periods to confirm (BAS-CLOSE-SWEEP-1); any other refusal: its sentence in the slot (cap-period-close.js) */
     }
   });
 }
@@ -746,6 +744,7 @@ function peReturnQuery() {
 }
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
 async function peReturnLoad(retried) {
+  if (peReturnFromRail()) { PE_RET.why = await peRailWords(tx(PE_RAIL_WHY)); return null; } /* the pack says its return is read from the rail: no GET /returns is made, so no request is answered for nothing (ERROR ROUND 17 Dec; the server still answers 200 form:null, TOUR-FIX1, to an older page) */
   const query = peReturnQuery();
   /* TOUR-FIX1: the server ANSWERS a shop whose return is not read from the ledgers — 200 { form: null, code: RETURN_FROM_RAIL, why } — and the
      page says `why` above its GST close (the 422 is still read for a server from before) */
@@ -753,7 +752,7 @@ async function peReturnLoad(retried) {
   try {
     const reply = await api('perReturn', { query });
     if (reply && (reply.form || reply.needs === 'registration')) return reply; /* G1 NW-15: the no-return answer has no form; the server's flag decides, never the page */
-    PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
+    PE_RET.why = peReturnWhyOf(reply) ? await peRailWords(peReturnWhyOf(reply)) : ''; /* G1: the GSTR sentence only for a shop that is not 'not registered' */
     return null;
   } catch (failure) {
     if (peReturnNotFromLedgers(failure)) return null;

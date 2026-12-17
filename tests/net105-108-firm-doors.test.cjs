@@ -46,7 +46,7 @@ ok('Who module: merge keeps one row per firm with the handle from either list; o
 ok('the Who module owns no search rule of its own; the member file uses it', () => {
   assert.ok(/root\.CBList\.textHas\(label\(firm\), typed\)/.test(who) && !/toLowerCase\(\)\.indexOf/.test(who + member));
   assert.ok(/id="bg_who_q"[^>]*data-testid="bg-who-search"/.test(who) && /typed\.oninput/.test(who));
-  assert.ok(/CBBooksGrantWho\.merge\(panel\.o\.parents\(\), panel\.parents\)/.test(member) && /CBBooksGrantWho\.options\(parents, '', ''\)/.test(member) && /CBBooksGrantWho\.wire\(parents, readConsent\)/.test(member));
+  assert.ok(/CBBooksGrantWho\.merge\(panel\.o\.parents\(\), panel\.parents\)/.test(member) && /CBBooksGrantWho\.options\(parents, '', picked\)/.test(member) && /CBBooksGrantWho\.wire\(parents, readConsent\)/.test(member));
   assert.ok(/!body\.grantee\) return sayInSheet/.test(member), 'no firm shown means no send');
   ['accounts.html', 'network.html'].forEach((h) => assert.ok(/books-grant-who\.js[^]*books-grant-member\.js/.test(fs.readFileSync(path.join(__dirname, '..', 'public', h), 'utf8')), h + ' loads who.js before member.js'));
 });
