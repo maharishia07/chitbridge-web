@@ -491,7 +491,7 @@
     pendingNote = null;
     grantKit.viewState = { host: host, o: options, report: viewKnown(options.view) ? options.view : homeOf(options), day: '', answer: null, why: null, mk: null, period: options.period || null, range: null, choices: undefined, since: grantKit.sinceAsked(), seen: null };
     grantKit.newMarks();
-    root.CBBooksActing.enter({ id: options.member.id, name: options.member.name, taxTail: options.member.taxTail, country: options.member.country }, options.member.role === 'adviser' ? 'adviser' : 'auditor', options.member.posting);
+    root.CBBooksActing.enter({ id: options.member.id, name: options.member.name }, options.member.role === 'adviser' ? 'adviser' : 'auditor', options.member.posting);
     if (stopForgetting) stopForgetting();
     stopForgetting = root.CBBooksActing.onClear(forget);
     reload().then(focusHeading, focusHeading).then(function () { openAskedNote(asked); });

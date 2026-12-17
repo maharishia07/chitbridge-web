@@ -229,7 +229,7 @@
     '.cbsh-mark{width:28px;height:28px;border-radius:8px;background:var(--sh-green);color:var(--sh-on);display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 auto}',
     '.cbsh-who{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px 9px;border-radius:8px;min-width:0}',
     '.cbsh-who:hover,.cbsh-hdr.open .cbsh-who{background:var(--sh-panel)}',
-    '.cbsh-working{display:inline-flex;align-items:center;flex:0 1 auto;min-width:96px;max-width:44%;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:13px;text-decoration:none;white-space:nowrap}.cbsh-working b{overflow:hidden;text-overflow:ellipsis;font-weight:700}.cbsh-wbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-inline-end:8px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;font-size:13px}.cbsh-wtax{flex:none;margin-inline-start:8px;font-size:12px;opacity:.9;white-space:nowrap}@media(max-width:700px){.cbsh-working{min-width:92px;max-width:none;flex:1 1 92px}.cbsh-working b{min-width:0}.cbsh-bar:has(.cbsh-working) .cbsh-sw{display:none}}' /* l16 R5-1: at phone width the chip replaces the area switcher and its name is cut with an ellipsis (title carries the full name): the bar held 384 px in a 326 px pane */ + '',
+    '.cbsh-working{display:inline-flex;align-items:center;flex:0 1 auto;min-width:96px;max-width:44%;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:13px;text-decoration:none;white-space:nowrap}.cbsh-working b{overflow:hidden;text-overflow:ellipsis;font-weight:700}.cbsh-wbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-inline-end:8px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;font-size:13px}.cbsh-wtax{flex:none;margin-inline-start:8px;font-size:12px;white-space:nowrap}@media(max-width:700px){.cbsh-working{min-width:92px;max-width:none;flex:1 1 92px}.cbsh-working b{min-width:0}.cbsh-bar:has(.cbsh-working) .cbsh-sw{display:none}}' /* l16 R5-1: at phone width the chip replaces the area switcher and its name is cut with an ellipsis (title carries the full name): the bar held 384 px in a 326 px pane */ + '',
     '.cbsh-who b{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;font-weight:800;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.cbsh-who .chev{color:var(--sh-muted);font-size:10px;transition:transform .14s}',
     '.cbsh-hdr.open .cbsh-who .chev{transform:rotate(180deg)}',
@@ -712,7 +712,7 @@
 
   /** the Trade-ready column's body: each check ticked or not, and "Finish" while one is open (the header's trade_ready answer) */
   function tradeChecksHTML(checks, tr) {
-    var got = checks.filter(function (item) {
+    var doneCount = checks.filter(function (item) {
       return item && item.done;
     }).length;
     return (
@@ -725,7 +725,7 @@
         })
         .join('') +
       '</div>' +
-      (checks.length && got < checks.length
+      (checks.length && doneCount < checks.length
         ? '<a class="cbsh-btn" data-cbsid="CMP010-B01"' + shellMount('CMP010') + ' data-testid="shell-finish" href="' + esc(tr.fix_url || '/know-your-business.html') + '">' + esc(W.finish) + '</a>'
         : '')
     );
@@ -733,6 +733,7 @@
 
   /* Home's "Needs you" strip: only the cards whose state is needs_you, each a door; hidden when none (every tile stays below it). Returns the state. */
   var needsByCard = {};
+  /** a card says it needs the person (or no longer does): the strip under the bar lists every card that does */
   function noteNeeds(card, state, routeOf) {
     if (state === 'needs_you') needsByCard[card.id] = card;
     else delete needsByCard[card.id];
@@ -1689,20 +1690,12 @@
   }
 
   /* l16 R4-2b: the client being worked on is in the header, marked, with one press back to Clients (the practice list on Home). The books-acting unit names it (enter / leave); the bar is the shell's own, so no second header is built. */
-  var working = null,
-    workingPart = null;
-  /** the client's badge (initial on its own colour) and masked tax number: both built by books-acting (one place) and only painted here; the colour is a value from it, never typed in a page */
-  function workingBadge() {
-    var b = workingPart && workingPart.badge;
-    return b ? '<i class="cbsh-wbadge" data-testid="shell-working-badge" data-client="' + esc(b.id) + '" aria-hidden="true" style="background:' + esc(b.color) + '">' + esc(b.initial) + '</i>' : '';
-  }
-  function workingTax() {
-    return workingPart && workingPart.tax ? '<small class="cbsh-wtax" data-testid="shell-working-tax">' + esc(workingPart.tax) + '</small>' : '';
-  }
+  var NO_PART = { before: '', after: '', said: '' }, working = null, workingPart = NO_PART; /* workingPart: the badge and masked number books-acting builds (client-badge.js); this file only paints them */
+  /** draws the client chip in the bar (badge, name, masked number) and removes the one before it, so a switch from client A to B never leaves A's badge behind */
   function paintWorking() {
     var bar = doc.querySelector('.cbsh-bar'),
       old = doc.querySelector('[data-testid="shell-working"]');
-    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (old) old.remove();
     if (bar) bar.classList.toggle('cbsh-is-working', !!working); /* W4-15: inside a client's books the area switcher is not drawn: the client header is the frame (CSS below) */
     if (!bar || !working) return;
     var link = doc.createElement('a');
@@ -1710,17 +1703,15 @@
     link.href = '/';
     link.setAttribute('data-cbsid', 'CMP033-B01');
     link.setAttribute('data-testid', 'shell-working');
-    var spoken = working + (workingPart && workingPart.tax ? ', ' + workingPart.tax : '');
-    link.setAttribute('aria-label', spoken + '. ' + W.backToClients);
-    link.title = spoken + '. ' + W.backToClients;
-    link.innerHTML = workingBadge() + '<b>' + esc(working) + '</b>' + workingTax() + '<span aria-hidden="true">&nbsp;✕</span>';
-    var grow = bar.querySelector('.cbsh-grow');
-    bar.insertBefore(link, grow || null);
+    link.setAttribute('aria-label', working + workingPart.said + '. ' + W.backToClients);
+    link.title = working + workingPart.said + '. ' + W.backToClients;
+    link.innerHTML = workingPart.before + '<b>' + esc(working) + '</b>' + workingPart.after + '<span aria-hidden="true">&nbsp;✕</span>';
+    bar.insertBefore(link, bar.querySelector('.cbsh-grow')); /* null when there is none: the link goes last */
     if (typeof stampMounts === 'function') stampMounts(link.parentNode);
   }
+  /** the one door books-acting uses to name the client being worked on: `part` is its badge and masked number (client-badge.js); no name clears the chip */
   function setWorking(name, part) {
-    working = name || null;
-    workingPart = name && part ? part : null;
+    working = name || null; workingPart = part || NO_PART;
     paintWorking();
   }
   /* ⭐ THE ONE FAILED-READ FRAME (firm frame P0, T2): every page that cannot read something draws THIS, never its own wording and never the server's raw word.
