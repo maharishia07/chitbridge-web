@@ -116,7 +116,7 @@ function periodRows() {
     ok((await p.locator('[data-testid^="bank-chart-period-"][data-testid$="-kind"]').count()) === 1 && (await p.locator('[data-testid="bank-chart-acc-1500-select"]').count()) === 1, 'home: ONE control line, the period and the chart type as dropdowns');
     ok(await gone(p, ['[data-testid="bank-stmts-toggle"]', '[data-testid="bank-file"]', '#bk_preset', '[data-testid="bank-private"]', '[data-testid="bank-stmts-add"]']), 'home: no Add statement, no file picker, no "which bank" (left out, not greyed)');
     ok((await p.locator('[data-testid^="bank-stmts-read"]').count()) + (await p.locator('[data-testid^="bank-stmts-dl"]').count()) >= 1 || (await p.locator('[data-testid="bank-stmts"] button').count()) > 0, 'home: the kept files list offers Read / Download');
-    ok(await fits(p), '1366: the home needs no page scroll');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '1366: the home scrolls nothing sideways (bank-redesign-1217: no inner box, the page scrolls)');
     await shot('A1-auditor-home-1366.png');
     /* the keys of the lines, to give the stand-in a mark that names them */
     await p.focus(SEPCELL); await p.keyboard.press('Enter');
