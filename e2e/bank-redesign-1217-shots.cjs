@@ -170,6 +170,7 @@ function stand() {
     await e2.p.waitForTimeout(800);
     await e2.p.screenshot({ path: path.join(SHOTS, '04-empty-' + tag + '.png') });
     ok((await e2.p.locator('#title_act [data-testid="bank-stmts-toggle"]').count()) === 1, tag + ' empty shop: the same title-row button');
+    ok((await e2.p.locator('[data-testid="bank-start"]').count()) === 1 && (await e2.p.locator('.bhc, .bkc').count()) === 0, tag + ' empty shop: ONE centred Add card, no account cards, no chart');
     await e2.ctx.close();
   }
   ok(threw.length === 0, 'no page error: ' + threw.join(' | '));
