@@ -401,6 +401,7 @@ function bkstReadTarget(id, hint) {
   const file = ((BKST.data && BKST.data.files) || []).filter((item) => item.id === id)[0];
   return Object.assign(
     {
+      id,
       file,
       code: hint ? hint.code : file ? bkstAccountOf(file.account_id).code : null,
       name: hint ? hint.name : file && file.name
@@ -428,10 +429,12 @@ async function bkstOpenInReader(target, text) {
   if (out) out.innerHTML = '';
   BANK_PAGE.to = String(to || '').slice(0, 10); /* the trail's month is the file's, before the reader answers */
   BANK_PAGE.kept = true;
+  BANK_PAGE.keptId = target.id; /* the kept file's id: bankKeepRead keeps it as BANK_PAGE.fileId so the sheet's posts name the file (Undo this statement) */
   try {
     await bankTake(text, name || 'statement.csv', false);
   } finally {
     BANK_PAGE.kept = false;
+    BANK_PAGE.keptId = null;
     BANK_PAGE.keptPeriod = null;
   }
   if (BANK_PAGE.view !== 'lines' && out && out.innerHTML && !out.querySelector('[data-testid="bank-currency-ask"]')) peBad('bks_out', out.textContent || tx('That statement could not be read.')); /* a refusal stays on the home, said where the person is looking */
