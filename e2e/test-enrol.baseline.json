@@ -3,7 +3,7 @@
  "unenrolled": {
   "e2e/bank-refund-sales-return.test.cjs": {
    "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: false !== true | at /work/e2e/bank-refund-sales-return.test.cjs:53:12"
+   "reason": "red on develop since 13 Dec, TRIAGED 18 Dec (near100-qa-1218, box run sit-au): a REAL BUG, not a stale test. The vendored engine (public/engine/bank-recon.js salesReturn, 13 Dec 'a refund names its sale in every country') refuses a refund unless answers.sale = { ref, kind, supply, gross_minor } is given, and the web (public/app/bank-preview-line.js refundLine, keepSale_) passes only { kind, party } and keeps the sale in billPick (against_ref, amount_minor): a refund line never becomes READY in the app, named sale or not (said: 'name the sale this refund returns'). The flow text still says 'Leave it empty if you are not sure'. Owner cb-finance: pass answers.sale from the paid-sale row (the api bills row must carry its tax kind and gross), then enrol this file in ci.yml (its assertions on tax split 5000/7500 and against_ref are still the right ones, only the unnamed-sale case must now expect the refusal)"
   },
   "e2e/chart-draw-views.test.cjs": {
    "group": "enrol-ci-after-fix",
