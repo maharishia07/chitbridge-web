@@ -1029,6 +1029,7 @@ jobs:
             e2e/bank-refusal-way-1218.test.cjs \
             e2e/bank-no-guessed-party-1218.test.cjs \
             e2e/bank-handler-data-1218.test.cjs \
+            e2e/guard-inline-handler-sites.cjs \
             e2e/bank-against-words-1218.test.cjs \
             e2e/bank-shop-day-1218.test.cjs \
             e2e/bank-add-kept-words-1218.test.cjs \
