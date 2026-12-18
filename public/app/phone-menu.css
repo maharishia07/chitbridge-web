@@ -17,9 +17,9 @@
   body .app .side.mn-open #nav .nav-btn .label{display:inline}
   body .app .side.mn-open #nav .nav-btn .n{position:static;transform:none;margin-inline-start:auto}
   body .app .main{flex:1 1 0;min-height:0;width:100%}
-  .cbsh-bar{padding-left:92px}
-  .cbsh-who{min-width:0;max-width:100%;overflow:hidden}
-  .cbsh-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body .cbsh-bar{padding-left:92px}
+  body .cbsh-who{min-width:0;overflow:hidden}
+  body .cbsh-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .actbar.pin{left:0}
 }
 @media (max-width:620px){
