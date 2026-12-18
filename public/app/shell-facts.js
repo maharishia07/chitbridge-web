@@ -225,7 +225,8 @@
         markNeedsCount(spot, null);
         spot.innerHTML = ctx.factsHTML(card, lines, state, ctx.lineHTML) + (asks ? todoSlotHTML() : '') + ctx.trendHTML(reply && reply.figures && reply.figures.trend);
         leadByData(ctx);
-        if (asks) afterCards(ctx, function () { askTodo(ctx, card, spot, reply, lines); }); /* HOME-AFTER-SIGNIN-1: this card's facts have answered AND are painted (its state is on the page): Home's first sentence waits for every card, and "nothing started" is read from these states */
+        spot.setAttribute('data-read', 'ok'); /* HOME-AFTER-SIGNIN-1: this card's facts have answered AND are painted (its state is on the page): Home's first sentence waits for every card, and "nothing started" is read from these states */
+        if (asks) afterCards(ctx, function () { askTodo(ctx, card, spot, reply, lines); });
       })
       .catch(function () {
         spot.setAttribute('data-read', 'failed');

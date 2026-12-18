@@ -18,7 +18,7 @@ const app = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app'
 /** a page with one Accounts card; `answers` maps a url to a function returning a promise */
 function page(answers) {
   const timers = []; let now = 0;
-  const root = { Promise, setTimeout: (fn, ms) => { timers.push({ at: now + ms, fn, live: true }); return timers.length - 1; }, clearTimeout: (id) => { if (timers[id]) timers[id].live = false; }, document: {} };
+  const root = { Promise, setTimeout: (fn, ms) => { timers.push({ at: now + ms, fn, live: true }); return timers.length - 1; }, clearTimeout: (id) => { if (timers[id]) timers[id].live = false; }, document: {}, esc: (v) => String(v) };
   root.window = root; vm.createContext(root); vm.runInContext(app('shell-facts.js'), root);
   const attrs = {}, cardAttrs = {};
   const slotAttrs = {}; const slot = { textContent: '', innerHTML: '', setAttribute: (k, v) => { slotAttrs[k] = v; }, getAttribute: (k) => (k in slotAttrs ? slotAttrs[k] : null) };
