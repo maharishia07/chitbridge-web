@@ -9,7 +9,7 @@ const API = process.env.API || 'http://127.0.0.1:3998';
 if (/railway|vercel/i.test(API)) throw new Error('STOP: production is never a target');
 const ymd = (tz, off) => { const p = TODAY.dayPlus(off, TODAY.todayIn(tz)).split('-'); return p[0].slice(2) + p[1] + p[2]; };   /* the tester code is the server's real day in the zone: the day comes from the walks' one today (e2e/lib/today.cjs), never a raw clock */
 async function call(method, p, token, body) {
-  const res = await fetch(API + p, { method, headers: Object.assign({ 'content-type': 'application/json' }, token ? { authorization: 'Bearer ' + token } : {}), body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await fetch(API + p, { method, headers: Object.assign({ 'content-type': 'application/json' }, token ? { authorization: 'Bearer ' + token } : {}, process.env.CB_DEVICE_ID ? { 'x-device-id': process.env.CB_DEVICE_ID } : {}), body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text(); let json; try { json = JSON.parse(text); } catch (_) { json = text; }
   return { status: res.status, ok: res.ok, body: json };
 }
