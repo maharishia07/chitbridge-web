@@ -67,6 +67,11 @@
       if (taxRecord.tax_minor) return '';
       return taxRecord.supplier_answer ? (taxRecord.heads ? '' : ' ' + rate + ' is being split by the books.') : ' ' + rate + ' is worked out once you give the number of whoever charged it.';
     }
+    /** a tax kind in the pack's own words (the engine's taxKinds list the add sheet offers), the id with spaces when the pack names none: the ONE label wherever a kind is said */
+    function kindLabelOf(kindId) {
+      var named = ctx.chartOf ? ctx.chartOf().taxKinds.filter(function (one) { return one.id === kindId; })[0] : null;
+      return named ? named.name : String(kindId).replace(/_/g, ' ');
+    }
     /** the tax a proposal carries, in words: tax collected or paid, the invoice it needs, or that no credit is claimed */
     function taxWordsOf(taxRecord) {
       if (!taxRecord) return '';
@@ -74,11 +79,11 @@
       if (taxRecord.invoice_answer === 'none') return ' No ' + taxWord + ' credit: you hold no tax invoice.';
       var waiting = billWaitWordsOf(taxRecord, taxWord);
       if (waiting) return waiting;
-      if (!taxRecord.tax_minor) return taxRecord.kind ? ' No ' + taxWord + ' (' + String(taxRecord.kind).replace(/_/g, ' ') + ').' : ''; /* W-13: a proposal with no tax still says its tax kind, so a wrong GST-free pick is visible */
+      if (!taxRecord.tax_minor) return taxRecord.kind ? ' No ' + taxWord + ' (' + kindLabelOf(taxRecord.kind) + ').' : ''; /* W-13: a proposal with no tax still says its tax kind, so a wrong GST-free pick is visible */
       var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + (taxRecord.invoice_answer === 'held' ? ', you hold it' : '') : '';
-      return ' ' + (taxRecord.direction === 'output' ? taxWord + ' collected ' : taxWord + ' ') + amountText(taxRecord.tax_minor) + ' (' + String(taxRecord.kind).replace(/_/g, ' ') + ')' + invoice + '.';
+      return ' ' + (taxRecord.direction === 'output' ? taxWord + ' collected ' : taxWord + ' ') + amountText(taxRecord.tax_minor) + ' (' + kindLabelOf(taxRecord.kind) + ')' + invoice + '.';
     }
-    Object.assign(ctx, { taxWordOf, taxWordsOf });
+    Object.assign(ctx, { taxWordOf, taxWordsOf, kindLabelOf });
   }
   /** the entry a proposed line would make, in words, and the chart the owner picks from; lands on the one shared `ctx` */
   function addEntryWords(ctx) {
@@ -119,7 +124,7 @@
       var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country }), entry = root.CBBankEntry;
       return pack && entry && typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, item && item.line ? item.line.narration : '') : null;
     }
-    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') }); /* placePosted: the sale's state the api kept, from ITS answer after the post (an assumed one says so) */
+    Object.assign(ctx, { entryNote, legName, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') }); /* placePosted: the sale's state the api kept, from ITS answer after the post (an assumed one says so) */
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   /**
@@ -176,10 +181,33 @@
       if (done) return done;
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
-      return entryNote(item) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      var guess = guessHead(ctx, item, result);
+      return guess + (guess ? '' : entryNote(item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
+  }
+  /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, the green guess card (the account named, "our guess", the reason without its date (the head has the day) and how many other lines of this file say the same: the Guessed tab's own group), then the effect in words; '' elsewhere */
+  function guessHead(ctx, item, result) {
+    if (result || item.state !== 'proposed' || item.needs || !item.entry || !ctx.flowHead || !(ctx.cfg.only && ctx.cfg.only())) return '';
+    var escapeHtml = ctx.escapeHtml, likeCount = typeof root.bghLikeGroup === 'function' ? root.bghLikeGroup(item.key).keys.length - 1 : 0,
+      reasonText = lineSentenceOf(item).replace(/ \([^)]*\d{4}\)/, '').replace(/^./, function (first) { return first.toUpperCase(); }).replace(/\.?$/, '.') + sameCountWords(likeCount),
+      leg = accountLegOf(item), accountName = ctx.legName(leg);
+    return ctx.flowHead(item) + '<div class="bd-guess-card" data-testid="bd-guess-why"><span class="bd-guess-tick" aria-hidden="true">&#10003;</span><span><b>' + escapeHtml(accountName) + '</b> <em>our guess</em><small>' + escapeHtml(reasonText) + '</small></span></div>' +
+      '<p class="bd-effect" data-testid="bd-effect">' + escapeHtml(effectWords(ctx, item, leg, accountName)) + '</p>';
+  }
+  function sameCountWords(count) {
+    return count > 0 ? ' ' + count + (count === 1 ? ' more line in this file says the same.' : ' more lines in this file say the same.') : '';
+  }
+  /** the leg that is not the bank's: money in credits the account, money out debits it */
+  function accountLegOf(item) {
+    var moneyIn = !!(item.line && item.line.credit_minor);
+    return item.entry.lines.filter(function (leg) { return moneyIn ? !!leg.cr_minor : !!leg.dr_minor; })[0] || item.entry.lines[0];
+  }
+  /** "Bank charges A$10.00 · paid from the bank A$10.00 · No GST": what pressing the button does, with no Dr/Cr */
+  function effectWords(ctx, item, leg, accountName) {
+    var moneyIn = !!(item.line && item.line.credit_minor), taxText = ctx.taxWordsOf(item.tax).replace(/ \([^)]*\)/, '').replace(/^\s+|\.$/g, '');
+    return accountName + ' ' + ctx.amountText(leg.dr_minor || leg.cr_minor) + ' · ' + (moneyIn ? 'paid into the bank ' : 'paid from the bank ') + ctx.amountText(item.line.credit_minor || item.line.debit_minor) + (taxText ? ' · ' + taxText : '');
   }
   /** the engine's own reason for a proposal as one sentence ("narration says \"X\" — card takings paid to the bank" is the engine's; a line it could not read says what to do) */
   function lineSentenceOf(item) {

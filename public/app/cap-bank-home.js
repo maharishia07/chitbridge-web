@@ -362,6 +362,7 @@ function bankHomeDeepOnce() {
   if (BKST.mode === 'server') {
     bankHomeRoute();
     if (typeof bankAddRoute === 'function') bankAddRoute(); /* a reload on #bank/add opens the Add page */
+    if (typeof bankHubRoute === 'function') bankHubRoute(); /* FW-03 e: a reload on #bank/acct/<code>/<tab> opens that account page */
   }
 }
 window.addEventListener('popstate', bankHomeRoute);

@@ -302,15 +302,15 @@ function bankSummaryMoreHtml() {
 }
 /** ACC-518: the summary says what holds Add, in the SAME words the row, the Add button and the title-row button say (bankAddBlocker); '' when nothing holds it */
 function bankSummaryHeldHtml() {
-  const held = bkbReadOnly() ? null : bankAddBlocker();
-  return held ? '<p class="bkt-held" data-testid="bank-summary-held">' + bkbE(held.words) + '</p>' : '';
+  const held = bkbReadOnly() ? null : bankAddBlocker(), refused = !held && typeof BKSH !== 'undefined' && BKSH.ctl ? BKSH.ctl.view().refusal : ''; /* a statement the controller refused (a currency the books do not take) says why: no lines and no button was a dead end */
+  return held ? '<p class="bkt-held" data-testid="bank-summary-held">' + bkbE(held.words) + '</p>' : refused ? '<p class="bkt-held" data-testid="bank-summary-refused">' + bkbE(refused) + '</p>' : '';
 }
 /** the title row's own buttons over a statement: the summary's one primary, or the line screen's arrows (the same button, in the title row's class); '' when no summary is drawn */
 function bankSummaryPrimaryHtml() {
   if (document.querySelector('[data-testid="bank-line-screen"]')) return bankLineArrowsHtml();
   if (!document.querySelector('[data-testid="bank-summary"]')) return '';
   const figures = bankFigures();
-  return figures ? bankSummaryButtonHtml(figures, bankTraverseKeys()).replace('class="pri bk-primary"', 'class="bkp-pri bk-primary"') : '';
+  return figures ? bankSummaryButtonHtml(figures, bankTraverseKeys()).replace('class="pri bk-primary"', 'class="bkp-pri bk-primary"').replace(/<p class="pe-note"[^>]*>[^<]*<\/p>/, '') : ''; /* the title row holds the button only: its sentence is said once, in the summary card (it overlapped the title) */
 }
 /** what Details holds: money in and out, the three figures, the currency said once, who shows more, and "Not this account?" */
 function bankSummaryDetailsHtml(figures) {
@@ -355,7 +355,7 @@ function bankLineScreenHtml() {
   return (
     '<div class="bkt-line" data-testid="bank-line-screen"><div class="bkt-top"><button data-cbsid="BKS014-B75" type="button" class="bks-link" data-testid="bank-line-back" onclick="bankTraverseGo(\'summary\')">← ' + bkbE(tx('Summary')) + '</button></div>' +
     '<div class="bkt-pair"><div class="bkt-main"><div id="bkt_host" data-testid="bank-line-host"></div>' +
-    '<div class="bkt-foot"><span class="bkt-like" id="bkt_like" data-testid="bank-line-like" hidden></span><button data-cbsid="BKS014-B78" type="button" class="bkp-pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button><button data-cbsid="BKS014-B81" type="button" class="bks-link" id="bkt_only" data-testid="bank-line-only" onclick="bankTraverseAdd(this)" hidden>' + bkbE(tx('Only this one')) + '</button></div></div>' +
+    '<div class="bkt-foot"><button data-cbsid="BKS014-B78" type="button" class="bkp-pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button><button data-cbsid="BKS014-B81" type="button" class="bks-link" id="bkt_only" data-testid="bank-line-only" onclick="bankTraverseAdd(this)" hidden>' + bkbE(tx('Only this one')) + '</button></div></div>' +
     (typeof bankLineBesideHtml === 'function' ? bankLineBesideHtml() : '') + '</div></div>' /* walk row 31: the statement beside the question, the open line marked */
   );
 }
@@ -371,12 +371,11 @@ function bankTraverseCard() {
 }
 /** "Add this and the N like it": when the open line is a guess and N others of its group (the Guessed tab's own groups) are too, the primary names them and "Only this one" is the plain add; N = 0 shows nothing extra */
 function bankLikeSync(add, closed) {
-  const group = !closed && typeof bghLikeGroup === 'function' ? bghLikeGroup(BANK_PAGE.lineKey) : { keys: [] }, like = group.keys.length - 1, note = bkbEl('bkt_like'), only = bkbEl('bkt_only');
-  if (!add || !note || !only) return;
+  const group = !closed && typeof bghLikeGroup === 'function' ? bghLikeGroup(BANK_PAGE.lineKey) : { keys: [] }, like = group.keys.length - 1, only = bkbEl('bkt_only');
+  if (!add || !only) return;
   add.setAttribute('data-like', like > 0 ? '1' : '');
   if (like > 0) { add.disabled = false; add.textContent = txf('Add this and the {n} like it', { n: like }); }
-  note.hidden = only.hidden = like < 1;
-  note.textContent = like > 0 ? txf(like === 1 ? '{n} more line in this file says the same.' : '{n} more lines in this file say the same.', { n: like }) : '';
+  only.hidden = like < 1; /* the count is said in the guess card (bank-preview-ui-parts.js guessHead) */
 }
 /** the lock's words when the open line sits in a locked month, else '' */
 function bankLineClosedWhy() {

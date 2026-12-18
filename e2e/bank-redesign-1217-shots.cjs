@@ -62,7 +62,7 @@ function stand() {
     const limit = query.get('limit') ? Number(query.get('limit')) : match.length, after = query.get('after');
     const from = after ? match.findIndex((f) => f.id === after) + 1 : 0, page = match.slice(from, from + limit);
     S.maxFiles = Math.max(S.maxFiles, page.length);
-    return { currency: 'INR', months, accounts: S.accts, cells, files: page.map((f) => Object.assign({}, f, { text: undefined, sha: undefined })), total: match.length, next: from + limit < match.length ? page[page.length - 1].id : null, older: S.files.length - inWin.length };
+    return { currency: S.cur || 'INR', months, accounts: S.accts, cells, files: page.map((f) => Object.assign({}, f, { text: undefined, sha: undefined })), total: match.length, next: from + limit < match.length ? page[page.length - 1].id : null, older: S.files.length - inWin.length };
   };
   return S;
 }
@@ -88,15 +88,15 @@ function stand() {
     ctx.on('request', (rq) => { S.reqs.push({ m: rq.method(), u: rq.url(), h: rq.headers(), d: rq.postData() || '' }); });
     await ctx.route('**/api/**', async (r0) => { const r = C.wrap(r0);
       const u = new URL(r.request().url()), p = u.pathname, m = r.request().method();
-      if (p === '/api/entities/me') return json(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
-      if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') })); /* the shop's year and country, as the page reads them */
+      if (p === '/api/entities/me') return json(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: S.cur || 'INR', ledger_on: true } });
+      if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { currency: S.cur || 'INR', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') })); /* the shop's year and country, as the page reads them */
       if (p === '/api/books/todo') return json(r, 200, []);
       if (p === '/api/books/accounts') { if (S.delay) await new Promise((done) => setTimeout(done, S.delay / 2)); } if (p === '/api/books/accounts') return json(r, 200, { accounts: chart.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
       if (p === '/api/books/dues') return json(r, 200, books.dues([]));
-      if (p === '/api/books/bank/log') return json(r, 200, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.signedBy ? S.signedBy[u.searchParams.get('account')] || [] : S.signed, posted: [], exceptions: [] });
-      if (p === '/api/books/bank/rail') return json(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
+      if (p === '/api/books/bank/log') return json(r, 200, { currency: S.cur || 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.signedBy ? S.signedBy[u.searchParams.get('account')] || [] : S.signed, posted: [], exceptions: [] });
+      if (p === '/api/books/bank/rail') return json(r, 200, { currency: S.cur || 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
       if (/^\/api\/books\/ledger\/150[1-9]$/.test(p)) return json(r, 503, { code: 'BOOKS_NOT_MIGRATED', error: 'The books arrive after the next update.', message: 'The books arrive after the next update.', type: 'about:blank', status: 503 }); /* an api refusal on the other accounts' figures: the hero must carry its code (cbRefusalSaid, one renderer) */
-      if (p === '/api/books/ledger/1500' || p === '/api/books/ledger/1510') { S.ledgerCalls.push(u.search); return json(r, 200, books.ledger('1500', 'Bank', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10000000 })); }
+      if (p === '/api/books/ledger/1500' || p === '/api/books/ledger/1510') { S.ledgerCalls.push(u.search); return json(r, 200, books.ledger('1500', 'Bank', [], { currency: S.cur || 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10000000 })); }
       if (p === '/api/books/periods' && m === 'GET') return json(r, 200, books.periods([]));
       if (p === '/api/books/events' && m === 'GET') return json(r, 200, books.eventsAnswer({ events: [], picks: {} }));
       if (p === '/api/books/bank/statement-files' && S.pending) return json(r, 503, { code: 'BOOKS_NOT_MIGRATED', error: 'The statements box arrives after the next update.', message: 'The statements box arrives after the next update.', detail: 'The statements box arrives after the next update.' });
@@ -184,10 +184,12 @@ function stand() {
     ok((await p.locator('[data-testid="bank-add-step-4"][aria-current="step"]').count()) === 1, tag + ' Done (step 4)');
     await shot('06-add-done');
     await p.click('[data-testid="bank-add-guesses"]'); await p.waitForSelector('[data-testid="bank-hub-tab-body"]', { timeout: 8000 });
-    ok(/#bank-acct\/1500\/guessed$/.test(await p.evaluate(() => location.hash)), tag + ' it ends on the account\'s Guessed tab');
+    ok(/#bank\/acct\/1500\/guessed$/.test(await p.evaluate(() => location.hash)), tag + ' it ends on the account\'s Guessed tab');
     ok((await p.locator('#title_act button').count()) === 1 && /Read the lines/.test(await p.textContent('#title_act')), tag + ' the account page has ONE primary in the title row (Read the lines, the lines are not read yet)');
     ok((await p.locator('[data-testid="bank-hub-lines-open"]').count()) === 1 && (await p.locator('[data-testid="bank-hub-links"] summary').count()) === 1 && (await p.locator('[data-testid="bank-hub-tab-body"] button').count()) === 0, tag + ' one Read the lines, the three links sit behind a "..." menu, no second button in the body');
     await shot('08-account-page');
+    await p.reload(); await p.waitForSelector('[data-testid="bank-hub-tab-body"]', { timeout: 15000 });
+    ok(/#bank\/acct\/1500\/guessed$/.test(await p.evaluate(() => location.hash)) && (await p.locator('[data-testid="bank-hub-tab-body"]').count()) === 1, tag + ' a reload stays on the account page, at the same tab (FW-03 e)');
     await p.goBack(); await p.waitForTimeout(400);
     ok(await p.evaluate(() => !!document.querySelector('[data-testid="bank-add-page"]') || /#bank/.test(location.hash)), tag + ' the browser Back works after Done');
     await ctx.close();
@@ -226,6 +228,23 @@ function stand() {
     await o1.p.click('[data-testid="bank-add-not"]');
     ok((await o1.p.locator('[data-testid="bank-add-step-1"][aria-current="step"]').count()) === 1, tag + ' "Not this file" goes back to step 1');
     await o1.ctx.close();
+    /* ── step 5b: the fee proposal (mock 06): three account-fee lines say the same, so the open one offers "Add this and the 2 like it" ── */
+    const SEPF = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance', '03/11/26,ACCOUNT SERVICING FEE,,03/11/26,10.00,,99990.00', '06/11/26,ACCOUNT SERVICING FEE,,06/11/26,10.00,,99980.00', '10/11/26,ACCOUNT SERVICING FEE,,10/11/26,10.00,,99970.00'].join('\n');
+    const FE = stand(); FE.cur = 'AUD'; FE.files.push(Object.assign(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPF), { currency: 'AUD' })); const fe = await open(FE, { width: w, height: h });
+    await fe.p.goto(base + '/accounts.html#bank/1500/2026-11'); await fe.p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 });
+    console.log('  FEE-WHY ' + JSON.stringify(await fe.p.evaluate(() => ({ keys: bankTraverseKeys().length, ctl: !!(BKSH && BKSH.ctl), keyEq: !!BKSH && BKSH.key === bkshKey(), mayAct: bkbMayAct(), seatNo: bkbSeatNoPost(), readOnly: bkbReadOnly(), record: !!bankSummaryRecord(), before: !!bankBeforeDoorHtml('x'), nil: !!(bankFigures() || {}).nil, refusal: BKSH.ctl ? JSON.stringify([BKSH.ctl.view().refusal, BKSH.ctl.view().check, BKSH.ctl.view().counts, Object.keys(BKSH.ctl.view())]).slice(0, 900) : null, items: BKSH.ctl ? BKSH.ctl.view().items.map((i) => i.state + '/' + (i.needs || '') + '/' + (i.blockers || []).join('+')) : null }))));
+    console.log('  FEE-PRIMARY ' + JSON.stringify((await fe.p.locator('#title_act').textContent()).replace(/\s+/g, ' ')));
+    console.log('  FEE-SUMMARY ' + JSON.stringify((await fe.p.locator('[data-testid="bank-summary"]').textContent()).replace(/\s+/g, ' ').slice(0, 260)));
+    await fe.p.screenshot({ path: path.join(SHOTS, '10-fee-summary-' + tag + '.png') });
+    await fe.p.evaluate(() => bankTraverseAnswer()); await fe.p.waitForSelector('[data-testid="bank-line-screen"]', { timeout: 15000 });
+    /* teach one rule: the first fee is answered (bank fees, no GST); the engine then guesses the other two from it (re-guess) */
+    await fe.p.evaluate(() => { const key = BANK_PAGE.lineKey; BKSH.ctl.resolveLine(key, { account: 'bank_charges', tax_kind: 'gst_free' }); BANK_PAGE.lineKey = key; bankPaint(); });
+    await fe.p.waitForSelector('[data-testid="bank-line-like"]:not([hidden])', { timeout: 15000 }).catch(() => null);
+    const feeText = (await fe.p.locator('.bkt-main').textContent()) + ' ' + (await fe.p.locator('.bkt-foot').textContent());
+    console.log('  FEE ' + JSON.stringify({ foot: feeText.replace(/\s+/g, ' ').trim() }));
+    await fe.p.screenshot({ path: path.join(SHOTS, '10-fee-card-' + tag + '.png') });
+    ok(/Add this and the 2 like it/.test(feeText) && /Only this one/.test(feeText) && /2 more lines in this file say the same/.test(feeText) && /our guess/.test(feeText) && /Bank charges A\$10\.00 · paid from the bank A\$10\.00/.test(feeText) && (await fe.p.locator('[data-testid="bd-bigamt"]').count()) === 1 && (await fe.p.locator('[data-testid="bd-guess-why"]').count()) === 1, tag + ' the fee card: "Add this and the 2 like it", the count note and "Only this one"');
+    await fe.ctx.close();
     /* ── an empty shop: the same frame ── */
     const E = stand(); const e2 = await open(E, { width: w, height: h });
     await e2.p.waitForSelector('[data-testid="bank-start"], .bhc', { timeout: 15000 });
