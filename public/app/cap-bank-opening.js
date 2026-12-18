@@ -300,6 +300,11 @@ function bankSummaryMoreHtml() {
   const details = '<button data-cbsid="BKS014-B73" type="button" role="menuitem" class="bk-mi" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankMoreToggle(false);bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>';
   return bankMoreHtml(BANK_PAGE.brs, BANK_PAGE.tab !== 'brs', details, true);
 }
+/** ACC-518: the summary says what holds Add, in the SAME words the row, the Add button and the title-row button say (bankAddBlocker); '' when nothing holds it */
+function bankSummaryHeldHtml() {
+  const held = bkbReadOnly() ? null : bankAddBlocker();
+  return held ? '<p class="bkt-held" data-testid="bank-summary-held">' + bkbE(held.words) + '</p>' : '';
+}
 /** the title row's own buttons over a statement: the summary's one primary, or the line screen's arrows (the same button, in the title row's class); '' when no summary is drawn */
 function bankSummaryPrimaryHtml() {
   if (document.querySelector('[data-testid="bank-line-screen"]')) return bankLineArrowsHtml();
@@ -329,7 +334,7 @@ function bankSummaryHtml(figures) {
     '<div class="bkt-sum card" data-testid="bank-summary"><h2 class="bkt-name sr-only" data-testid="bank-summary-account">' + bkbE(bkbAcctName() || BANK_PAGE.stmtAcct) + '</h2>' +
     '<div class="bkt-period" data-testid="bank-summary-period">' + bkbE((bkbAcctName() || BANK_PAGE.stmtAcct) + ' · ' + CBBankBand.periodText(parsed.from, parsed.to) + ' · ' + txn('{count} line', '{count} lines', parsed.lines.length)) + '</div>' +
     (typeof bankSummaryFiguresHtml === 'function' ? bankSummaryFiguresHtml(figures) : '') + /* mock 04: three LABELLED figures, no unlabelled range */
-    bankSummaryChipsHtml(before, mismatch) +
+    bankSummaryChipsHtml(before, mismatch) + bankSummaryHeldHtml() +
     '<p class="bkt-say' + bankSaySpoken(waits, before) + '" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
     (bkbCount('matched') ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bkbCount('matched') }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
     '<div class="bkt-acts">' +

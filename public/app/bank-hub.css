@@ -76,3 +76,4 @@
 .bd-flow-head{display:flex;flex-direction:column;gap:2px;margin:0 0 6px}.bd-bigamt{font-size:28px;font-variant-numeric:tabular-nums}.bd-flow-head small{color:var(--muted-2);font-size:13px;overflow-wrap:anywhere}
 .bkt-line .bd-row>td.bd-d,.bkt-line .bd-row>td.bd-n,.bkt-line .bd-row>td.bd-m,.bkt-line .bd-st>.bd-tag{display:none}.bkt-line .bd-row{display:block}.bkt-line .bd-row>td.bd-st{display:block;padding:0}
 #bk_body.bk-line-on .bkh-trail .bkh-back,#bk_body.bk-line-on .bkh-asat{display:none}
+.bkt-held{margin:4px 0 0;color:var(--amber,#B97A00);font-weight:600}
