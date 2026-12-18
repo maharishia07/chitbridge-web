@@ -939,6 +939,7 @@ jobs:
             tests/readab-1129-handlers.test.cjs \
             tests/readab-1129-storefront.test.cjs \
             tests/refusal-path.test.cjs \
+            tests/accounts-shell-golden.test.cjs \
             tests/register-off-callers.test.cjs \
             tests/retest-1130-api-param.test.cjs \
             tests/retest-1130-web-guards.test.cjs \
@@ -984,6 +985,7 @@ jobs:
             tests/work-queue.test.cjs \
             e2e/bank-before-books-start.test.cjs \
             e2e/inline-handler-data-attrs.test.cjs \
+            e2e/books-start.test.cjs \
             e2e/bank-opening-offer.test.cjs \
             e2e/r811-opened-entry-made-by.test.cjs \
             e2e/bank-sure-match.test.cjs \
