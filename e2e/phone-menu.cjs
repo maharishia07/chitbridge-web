@@ -35,6 +35,7 @@ const basOf = () => {
           const open = (await p.evaluate(railOf)).filter((r) => r.shown);
           say(tag + ': the opened menu lists every area with words', open.length >= 4 && open.every((r) => r.word), open.length + ' entries');
           await shot('open'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); /* a tap on an entry closes the menu; the BAS is reached by hash, so close it as the phone does */
+          if (await p.evaluate(() => !document.getElementById('side').classList.contains('mn-open'))) { await menu.click(); await p.waitForTimeout(400); }
           const last = await p.evaluate(() => { const all = [...document.querySelectorAll('#nav .nav-btn')].filter((e) => e.getBoundingClientRect().height > 0), e = all[all.length - 1], bar = document.querySelector('.cbsh-bar'); e.scrollIntoView({ block: 'end' }); const r = e.getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(); return { count: all.length, top: Math.round(r.top), bottom: Math.round(r.bottom), navTop: Math.round(n.top), barBottom: bar ? Math.round(bar.getBoundingClientRect().bottom) : 0, h: innerHeight }; });
           say(tag + ': the menu sits under the shell bar', last.navTop >= last.barBottom, 'list top ' + last.navTop + ' bar bottom ' + last.barBottom);
           say(tag + ': the LAST of ' + last.count + ' items scrolls into view', last.top >= last.navTop && last.bottom <= last.h + 1, last.top + '..' + last.bottom + ' of ' + last.h);
