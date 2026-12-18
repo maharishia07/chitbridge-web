@@ -7,7 +7,7 @@
 'use strict';
 const CTRY = {
   AU: { name: 'Australia', cur: 'AUD', tz: 'Australia/Sydney', loc: 'en-AU', fyMonth: 7, fyIso: '2026-07-01', fyText: '1 Jul 2026', biz: 'Harbour Walk Cafe Pty Ltd - demo', cust: 'Example Customer Pty Ltd', sup: 'Example Supplies Pty Ltd',
-    taxNo: '00000000019', supNums: ['51 824 753 556', '53004085616'], supGstin: '51824753556', idWord: 'ABN', taxWord: 'GST', retWord: 'BAS', retMenu: 'GST / BAS', rate: 10, scheme: 'regular', basis: 'cash', period: 'quarterly',
+    taxNo: '00000000019', supNums: ['12 345 679 016', '98765432122'], supGstin: '12345679016', idWord: 'ABN', taxWord: 'GST', retWord: 'BAS', retMenu: 'GST / BAS', rate: 10, scheme: 'regular', basis: 'cash', period: 'quarterly',
     picks: [['GST', /^(yes|registered)/i], ['BAS', /quarter/i], ['basis', /^cash/i]], narr: 'DEPOSIT-OSKO PAYMENT', acct: '032-000 123456', fee: 22, inv: 330, bill: 220, taxAcc: ['2210'], taxAccWord: 'GST paid (2210)' },
   IN: { name: 'India', cur: 'INR', tz: 'Asia/Kolkata', loc: 'en-IN', fyMonth: 4, fyIso: '2026-04-01', fyText: '1 Apr 2026', biz: 'Harbour Walk Cafe Pvt Ltd - demo', cust: 'Example Customer Pvt Ltd', sup: 'Example Supplies Pvt Ltd',
     taxNo: '27AAPFU0939F1ZV', supNums: ['27AABCK1234F1ZZ'], supGstin: '27AABCK1234F1ZZ', idWord: 'GSTIN', taxWord: 'GST', retWord: 'GSTR-3B', retMenu: 'GST return', rate: 18, scheme: 'regular', basis: null, period: 'monthly',
