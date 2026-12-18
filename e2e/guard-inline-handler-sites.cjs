@@ -19,7 +19,8 @@ function sites(src) {
     let m;
     while ((m = re.exec(ln))) {
       const seg = ln.slice(m.index + m[0].length);
-      const end = seg.search(/>\s*['"`+<]|>$|\sdata-/);
+      const close = seg.indexOf(m[1]); /* the handler value ends at its own closing quote: words after it (a title, a label) are not in the handler */
+      const end = close >= 0 ? close : seg.search(/>\s*['"`+<]|>$|\sdata-/);
       const s = end < 0 ? seg : seg.slice(0, end);
       const handler = (s.match(/^[^'"(]*\(?/) || [''])[0].replace(/[^A-Za-z0-9_.;(]/g, '').slice(0, 40);
       const exprs = [...s.matchAll(/'\s*\+\s*(.+?)\s*\+\s*'/g)].map((x) => x[1].trim()).concat([...s.matchAll(/\$\{([^}]+)\}/g)].map((x) => '${' + x[1] + '}'));

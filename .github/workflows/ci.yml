@@ -1011,6 +1011,7 @@ jobs:
             e2e/bank-fee-like-1218.test.cjs \
             e2e/bank-refusal-way-1218.test.cjs \
             e2e/bank-no-guessed-party-1218.test.cjs \
+            e2e/bank-handler-data-1218.test.cjs \
             e2e/bank-summary-explain-1218.test.cjs \
             e2e/bank-reguess-1218.test.cjs \
             e2e/bank-signed-now-1218.test.cjs \
