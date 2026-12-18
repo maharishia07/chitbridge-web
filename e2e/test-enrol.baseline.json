@@ -21,10 +21,6 @@
    "group": "enrol-ci-after-fix",
    "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
   },
-  "e2e/guard-role-names.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
-  },
   "e2e/guard-xss-handlers.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
