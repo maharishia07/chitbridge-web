@@ -229,7 +229,7 @@ function stand() {
     ok((await o1.p.locator('[data-testid="bank-add-step-1"][aria-current="step"]').count()) === 1, tag + ' "Not this file" goes back to step 1');
     await o1.ctx.close();
     /* ── step 5b: the fee proposal (mock 06): three account-fee lines say the same, so the open one offers "Add this and the 2 like it" ── */
-    const SEPF = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance', '03/11/26,ACCOUNT SERVICING FEE,,03/11/26,10.00,,99990.00', '10/11/26,ACCOUNT SERVICING FEE,,10/11/26,10.00,,99980.00', '17/11/26,ACCOUNT SERVICING FEE,,17/11/26,10.00,,99970.00'].join('\n');
+    const SEPF = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance', '03/11/26,ACCOUNT SERVICING FEE,,03/11/26,10.00,,99990.00', '06/11/26,ACCOUNT SERVICING FEE,,06/11/26,10.00,,99980.00', '10/11/26,ACCOUNT SERVICING FEE,,10/11/26,10.00,,99970.00'].join('\n');
     const FE = stand(); FE.files.push(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPF)); const fe = await open(FE, { width: w, height: h });
     await fe.p.goto(base + '/accounts.html#bank/1500/2026-11'); await fe.p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 });
     console.log('  FEE-SUMMARY ' + JSON.stringify((await fe.p.locator('[data-testid="bank-summary"]').textContent()).replace(/\s+/g, ' ').slice(0, 260)));

@@ -310,7 +310,7 @@ function bankSummaryPrimaryHtml() {
   if (document.querySelector('[data-testid="bank-line-screen"]')) return bankLineArrowsHtml();
   if (!document.querySelector('[data-testid="bank-summary"]')) return '';
   const figures = bankFigures();
-  return figures ? bankSummaryButtonHtml(figures, bankTraverseKeys()).replace('class="pri bk-primary"', 'class="bkp-pri bk-primary"') : '';
+  return figures ? bankSummaryButtonHtml(figures, bankTraverseKeys()).replace('class="pri bk-primary"', 'class="bkp-pri bk-primary"').replace(/<p class="pe-note"[^>]*>[^<]*<\/p>/, '') : ''; /* the title row holds the button only: its sentence is said once, in the summary card (it overlapped the title) */
 }
 /** what Details holds: money in and out, the three figures, the currency said once, who shows more, and "Not this account?" */
 function bankSummaryDetailsHtml(figures) {
