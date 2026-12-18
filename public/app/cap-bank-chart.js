@@ -63,6 +63,8 @@ function bkcStateOf(account, month) {
   const data = BKST.data;
   return data && data.months.indexOf(month) >= 0 ? bankHomeStateOf(data, account, month) : '';
 }
+/** FW2-02: "Sign off" under a kept month, but "Check lines" while this page has not read that month's lines (an unknown count is not nothing to answer) */
+const bkcSignWords = (account, month) => (typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account) === month ? tx('Check lines') : tx('Sign off'));
 /** the status word under EVERY month that has a state (Athi, 10 Dec P-01: a box says what to do, not only where it is late): "Done" (signed, and it holds) · "Check" (signed, then the books moved or a difference is carried) · "Sign off" (kept, lines to do) · "Add" (no statement, and this seat may add one; else "Missing") · "3 to answer"; a month before the books, not begun, or in progress says nothing */
 function bkcNoteOf(account, month) {
   const owed = bkcToAnswer(account, month);
@@ -70,7 +72,7 @@ function bkcNoteOf(account, month) {
   const state = bkcStateOf(account, month);
   if (bkcLapsed(account, month)) return tx('Check');
   if (state === 'signed' || state === 'unfiled') return tx('Done');
-  if (state === 'open') return typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account) === month ? tx('Check lines') : tx('Sign off'); /* FW2-02 */
+  if (state === 'open') return bkcSignWords(account, month);
   return state === 'missing' ? (bankHomeMayAdd() ? tx('Add') : tx('Missing')) : '';
 }
 /** R7-09: a month signed off and then overtaken by the books, or signed with a difference still unexplained, owes a fresh look, so it wears words like any month owed */

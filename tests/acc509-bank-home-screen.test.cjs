@@ -31,7 +31,7 @@ function chartWorld(mayAdd) {
     bankHomeMayAdd: () => mayAdd, bkbLoad: () => ({ n: 3, acct: '1500', to: '2026-12-20' })
   };
   vm.createContext(ctx);
-  vm.runInContext(fn(chart, 'bkcToAnswer') + fn(chart, 'bkcStateOf') + fn(chart, 'bkcNoteOf') + "const bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);this.note = bkcNoteOf;", ctx);
+  vm.runInContext(fn(chart, 'bkcToAnswer') + fn(chart, 'bkcStateOf') + fn(chart, 'bkcNoteOf') + "const bkcSignWords = " + chart.slice(chart.indexOf('const bkcSignWords = ') + 21, chart.indexOf('\n', chart.indexOf('const bkcSignWords = '))) + "\nconst bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);this.note = bkcNoteOf;", ctx);
   return ctx.note;
 }
 ok('1 a month box says Done · Check · Sign off · Add, and nothing where nothing is owed', () => {
