@@ -275,7 +275,7 @@ function judgeFile(entry, context) {
     asModuleDebt(ruleTraceRow(entry.file, context.trace), noiseOnly),
     asModuleDebt(ruleMinimums(entry.file, context.trace, context.today), noiseOnly),
     scored.level === 'ok' ? null : scored,
-    touch.ruleTouch(entry.file, entry.base ? ratchet.score(entry.base) : null, scored.score, context.touchMode)
+    touch.ruleTouch(entry.file, entry.base ? ratchet.score(entry.base) : null, scored.score, context.touchMode, context.touchWaived)
   ].filter(Boolean);
   return {
     file: entry.file,
@@ -378,6 +378,7 @@ function judgeChange(options) {
     trace: options.trace || null,
     today: options.today || new Date().toISOString().slice(0, 10),
     ratchetRows: options.ratchetRows === undefined ? ratchet.read(options.root) : options.ratchetRows,
+    touchWaived: touch.findingNamed(options.prBody),
     touchMode: touch.modeFor(options.today || new Date().toISOString().slice(0, 10), options.touch),
     moved: moves.find(gathered.entries, gathered.removed)
   };
@@ -398,7 +399,7 @@ function judgeChange(options) {
     failed: findings.some((finding) => finding.level === 'fail'),
     warnings: findings.filter((finding) => finding.level === 'warn').length,
     today: context.today,
-    touch: touch.summary(files, context.touchMode),
+    touch: touch.summary(files, context.touchMode, context.touchWaived),
     hadRatchet: !!context.ratchetRows,
     hadTrace: !!context.trace
   };

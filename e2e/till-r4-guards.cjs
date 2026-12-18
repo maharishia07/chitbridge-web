@@ -6,6 +6,7 @@
  * Stand-ins: the page is served from public/ with no server behind it; HOST is a page-local object (as e2e/till-tidy.cjs); window.print is silenced. */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -29,6 +30,7 @@ async function tillPage(browser, WEB, init) {
   await p.addInitScript(() => { window.print = function () {}; });
   if (init) await p.addInitScript(init);
   await p.goto(WEB + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof modOpen === 'function' && typeof finish === 'function', null, { timeout: 30000 });
   await p.evaluate(async (items) => {
     window.S = { shop: { country: 'IN', name: 'Mayur Bhavan', currency: 'INR', gstin: '33ABCDE1234F1Z5', reg_type: 'regular' }, items: items, offers: [], at: new Date().toISOString() };

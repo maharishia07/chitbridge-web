@@ -13,6 +13,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -47,6 +48,7 @@ for (let i = 0; i < 60; i++) ITEMS.push({ item_id: 'p' + i, name: 'Product numbe
   for (const [layout, w, h] of CASES) {
     const p = await b.newPage({ viewport: { width: w, height: h } });
     await p.goto('http://127.0.0.1:' + srv.address().port + '/till.html');
+    await tillReady(p);
     await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
     await p.evaluate(({ items, layout }) => {
       window.S = { shop: { country: 'IN', name: 'Mayur Bhavan', currency: 'INR' }, items: items, offers: [], at: new Date().toISOString() };

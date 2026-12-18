@@ -14,6 +14,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const SHOTS = path.join(__dirname, 'shots');
@@ -53,6 +54,7 @@ function webServer(){
   const shot = async (n) => { const f = 'phone-till-' + n + '.png'; await p.screenshot({ path: path.join(SHOTS, f) }); return f; };
 
   await p.goto(WEB + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof modOpen === 'function' && typeof finish === 'function', null, { timeout: 30000 });
 
   /* ⚠️ the ONLY things planted: a shop with two products, this counter's own given number and somebody signed

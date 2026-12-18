@@ -9,6 +9,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.join(__dirname,'..','public');
 const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
@@ -27,6 +28,7 @@ const ITEMS=[{item_id:'a1',name:'Filter Coffee',code:'D1',category:'Drinks',unit
  for (const pics of [false,true]) {
    const p=await b.newPage({viewport:{width:w,height:1000}});
    await p.goto('http://127.0.0.1:'+srv.address().port+'/till.html');
+   await tillReady(p);
    await p.waitForFunction(()=>typeof window.paintHits==='function',null,{timeout:30000});
    await p.evaluate(({items,hand,pics,mode})=>{
      window.S={shop:{country: 'IN', name:'Mayur Bhavan',currency:'INR'},items:items,offers:[],at:new Date().toISOString()};

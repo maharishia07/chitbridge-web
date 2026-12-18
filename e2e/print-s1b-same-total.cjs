@@ -9,6 +9,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -52,6 +53,7 @@ const SHOPS = [
     /* the till: the same lines, its own carried money */
     const tl = await b.newPage({ viewport: { width: 1366, height: 768 } });
     await tl.goto(base + '/till.html');
+    await tillReady(tl);
     await tl.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
     const carried = await tl.evaluate(({ sh }) => {
       window.S = { shop: { name: 'A shop', currency: sh.currency, country: sh.country, gstin: sh.gstin, state_code: sh.state_code || null, reg_type: 'regular', tax_id_word: sh.tax_id_word },

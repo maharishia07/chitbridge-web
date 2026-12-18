@@ -12,6 +12,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -33,6 +34,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(36) + '· ' + d 
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 900, height: 900 } })).newPage();
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
   await p.evaluate((api) => {
     CloudHost.key = 'k'; CloudHost.api = api; HOST = CloudHost;

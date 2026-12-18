@@ -12,6 +12,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -35,6 +36,7 @@ const say = (l, ok, d) => { console.log(String(l).padEnd(10) + '· ' + d + '  ' 
   for (const w of [390, 720, 899, 900, 1600]) {
     const p = await b.newPage({ viewport: { width: w, height: 900 } });
     await p.goto(base);
+    await tillReady(p);
     await p.waitForFunction(() => typeof window.paintMenu === 'function', null, { timeout: 30000 });
     await p.evaluate(() => {
       window.S = { shop: { country: 'IN', name: 'Mayur Bhavan', currency: 'INR' }, items: [], offers: [], at: new Date().toISOString() };

@@ -315,9 +315,7 @@
  "app/cap-settings-provider.js": [],
  "app/cap-settings.js": [],
  "app/cap-shop-patch.js": [],
- "app/cap-shop.js": [
-  "vaultSetRow(|i"
- ],
+ "app/cap-shop.js": [],
  "app/cap-showcase.js": [],
  "app/cap-standards-build.js": [],
  "app/cap-standards.js": [],

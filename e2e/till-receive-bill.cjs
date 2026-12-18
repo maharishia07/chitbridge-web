@@ -17,6 +17,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -40,6 +41,7 @@ const SG = '33333333-3333-4333-8333-333333333333';
   const p = await (await b.newContext({ viewport: { width: 1366, height: 880 } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.screenSet === 'function' && typeof window.rcvConfirm === 'function', null, { timeout: 30000 });
 
   await p.evaluate(({ api, sg }) => {
@@ -194,6 +196,7 @@ const SG = '33333333-3333-4333-8333-333333333333';
   for (const theme of ['light', 'dark']) {
     const n = await (await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: theme })).newPage();
     await n.goto(base + '/till.html');
+    await tillReady(n);
     await n.waitForFunction(() => typeof window.rcvConfirm === 'function', null, { timeout: 30000 });
     const m = await n.evaluate(() => {
       CloudHost.key = 'demo-key'; HOST = CloudHost; HOST.drain = function () {}; ls.set(tillGivenKey(), 'C1');

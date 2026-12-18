@@ -8,6 +8,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -29,6 +30,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(58) + '· ' + d 
   const p = await (await b.newContext({ viewport: { width: 1280, height: 880 } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.modOpen === 'function' && typeof window.refuseUnpriced === 'function', null, { timeout: 30000 });
   await p.evaluate((api) => {
     CloudHost.key = 'demo-key'; CloudHost.api = api; HOST = CloudHost;

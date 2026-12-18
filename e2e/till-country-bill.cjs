@@ -8,6 +8,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { ratio } = require('./lib/contrast.cjs');
 const ROOT = path.join(__dirname, '..', 'public');
@@ -41,6 +42,7 @@ const toHex = (rgb) => { const m = String(rgb).match(/\d+/g); return m ? '#' + m
     const tag = sh.country + ' ' + v.w + ' ' + theme;
     const p = await b.newPage({ viewport: { width: v.w, height: v.h } });
     await p.goto('http://127.0.0.1:' + srv.address().port + '/till.html');
+    await tillReady(p);
     await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
     const r = await p.evaluate(({ sh, theme }) => {
       ls.set('cb_till_theme', theme); applyLook();

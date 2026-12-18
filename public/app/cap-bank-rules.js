@@ -39,7 +39,7 @@ function bkrEngineRule(row) {
     max_minor: row.max_minor,
     party: answer.party || null,
     event: answer.type ? answer : null,
-    source: { date: String(row.at || '').slice(0, 10) || null, narration: '', at: row.at || null, by: row.by_name || row.by || null },
+    source: { date: (row.at && bankStoreDayOf(row.at)) || null, /* the shop's day of that moment, not the UTC cut */ narration: '', at: row.at || null, by: row.by_name || row.by || null },
     from_server: true
   };
 }

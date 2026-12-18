@@ -13,7 +13,7 @@ const BHR_HEADS = ['Period from', 'Period to', 'Statement closing', 'Books closi
 /** one sign-off row as its cells; an amount the row does not carry is an empty cell, never 0 */
 function bhrCells(row, amountText) {
   const amount = (minor) => (minor === null || minor === undefined ? '' : amountText(minor, row.currency));
-  return [String(row.period_from || '').slice(0, 10), String(row.period_to || '').slice(0, 10), amount(row.closing_bank_minor), amount(row.closing_books_minor), amount(row.exceptions_minor), amount(row.difference_minor), row.currency || '', row.by_name || '', String(row.at || '').slice(0, 10)];
+  return [String(row.period_from || '').slice(0, 10), String(row.period_to || '').slice(0, 10), amount(row.closing_bank_minor), amount(row.closing_books_minor), amount(row.exceptions_minor), amount(row.difference_minor), row.currency || '', row.by_name || '', row.at ? bankStoreDayOf(row.at) : ''];
 }
 /** the CSV text of sign-off rows, newest period first: a header line (words through `say`), then a line per sign-off; cells through the page's one CSV cell writer */
 function bhrCsv(rows, amountText, say, cell) {

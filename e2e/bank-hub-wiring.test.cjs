@@ -23,7 +23,7 @@ const states = { '2026-07': 'signed', '2026-08': 'signed', '2026-09': 'missing',
 const data = { accounts: [account], files, months: Object.keys(states), older: 0 };
 const painted = [];
 const pushed = [];
-const reads = [], replaced = [], shown = [];
+const fyPicked = [], reads = [], replaced = [], shown = [];
 const ctx = vm.createContext({
   console, String, Number, Object, Array, Math, RegExp, JSON,
   tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]),
@@ -32,7 +32,7 @@ const ctx = vm.createContext({
   bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true,
   bkcHeroHtml: (d) => '<HERO ' + d.accounts[0].account_id + '>', bkhReopenHtml: () => '',
   bkhAccountByCode: (code) => (code === '1100' ? account : null), bkhCellOf: (one, month) => ({ missing: states[month] === 'missing' }),
-  BKST: { data, open: false }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankStmtPaint: () => painted.push(1), bankStmtReadFile: async (id) => reads.push(id), bankHomeShow: () => shown.push(1),
+  BKST: { data, open: false, fy: 2026, cur: 2026 }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankHomePickFy: (fy) => fyPicked.push(fy), bankStmtPaint: () => painted.push(1), bankStmtReadFile: async (id) => reads.push(id), bankHomeShow: () => shown.push(1),
   setTimeout, history: { pushState: (s, t, hash) => pushed.push(hash), replaceState: (s, t, hash) => replaced.push(hash) }, location: { hash: '' }, window: { addEventListener() {} }
 });
 ['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
@@ -62,6 +62,20 @@ ok('the Statements tab: two files newest first with Read and Download, an amber 
 
 /* FW-03: opening the account page reads the newest file once by itself (no second "Read"), and not again on the next tab */
 assert.deepStrictEqual(Array.from(reads), ['f-oct'], 'the newest kept file is read on opening');
+/* a statement kept for a month before the ones shown is said, with the press that steps back (the "Kept." file that seemed to vanish, sit-in 18 Dec) */
+data.older = 1;
+run("bankHubShow('1100', 'statements', '')");
+const older = run('bankHubPageHtml()');
+assert.ok(older.includes('data-testid="bank-hub-older"') && older.includes('1 statement is kept outside the months shown') && older.includes('>Show older<'), 'older kept statements are said');
+run('bankHubOlder()');
+assert.deepStrictEqual(Array.from(fyPicked), [2025], 'Show older steps the shown year back one');
+vm.runInContext('BKST.fy = 2025', ctx);
+assert.ok(run('bankHubPageHtml()').includes('>Show newer<'), 'an older year shown offers the way forward');
+run('bankHubOlder()');
+assert.deepStrictEqual(Array.from(fyPicked), [2025, 2026], 'Show newer steps the year forward');
+vm.runInContext('BKST.fy = 2026', ctx);
+data.older = 0;
+assert.ok(!run('bankHubPageHtml()').includes('bank-hub-older'), 'nothing older: nothing said');
 run("bankHubShow('1100', 'months', '2026-10')");
 assert.deepStrictEqual(Array.from(reads), ['f-oct'], 'the next tab does not read it again');
 ok('the account page reads the newest file once by itself');

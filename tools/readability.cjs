@@ -15,6 +15,7 @@
  *   node tools/readability.cjs --changed [--base origin/develop] [--repo web|api|engines] [--root DIR] [--ratchet] [--md] [--write] [--today YYYY-MM-DD]
  *                                                                 judge only what the change touched (git diff vs merge-base); --md prints the
  *                                                                 §6 checklist with numbers; --write tightens the touched files' ratchet rows;
+ *                                                                 --body-file F | env TOUCH_PR_BODY=F | env PR_BODY = the PR body: a named finding lets an existing file stay at its score (decision 13)
  *                                                                 --strict = the touch rule in fail mode (the default since the 2 Dec ratchet: a touched file ends better or at 0)
  *   node tools/readability.cjs --headers [--roots web=.,api=..,engines=..]   READ-ONLY census of the PM/HEADER-TEMPLATE.md fields per repo and kind (never fails)
  *   node tools/readability.cjs --write [--repo api|engines --root ../chitbridge-<repo>]   write/tighten the whole ratchet (lower only)
@@ -88,10 +89,23 @@ function loadTrace(repo, root) {
 }
 
 // ── --changed
+/** the PR body for the finding waiver (decision 13): --body-file, env TOUCH_PR_BODY (a file path), env PR_BODY (CI text); null = none, the strict rule applies */
+function prBodyText() {
+  try {
+    const file = flag('body-file') || process.env.TOUCH_PR_BODY;
+    if (file && file !== true) return fs.readFileSync(String(file), 'utf8');
+  } catch (error) {
+    console.error('  readability: PR body file unreadable (' + error.code + '): the strict touch rule applies');
+    return null;
+  }
+  return process.env.PR_BODY || null;
+}
+
 /** judge the change: the guard's result for --repo against --base, with the trace and (when asked) the ratchet */
 function judgeChange(repo, root) {
   const trace = flag('trace') === 'none' ? { trace: null, from: '--trace none' } : loadTrace(repo, root);
   const today = flag('today');
+  const prBody = prBodyText();
   const result = guard.judgeChange({
     repo,
     root,
@@ -99,6 +113,7 @@ function judgeChange(repo, root) {
     trace: trace.trace,
     today: typeof today === 'string' ? today : undefined,
     ratchetRows: flag('ratchet') ? undefined : null,
+    prBody,
     touch: flag('strict') ? 'fail' : flag('touch')
   });
   if (result.error) {
@@ -106,6 +121,7 @@ function judgeChange(repo, root) {
     process.exit(EXIT_USAGE);
   }
   result.traceFrom = trace.from;
+  if (prBody === null && result.touch.same) console.log('  touch rule: no PR body given (--body-file F, env TOUCH_PR_BODY=F or PR_BODY): the strict rule applies; a body naming the finding (FW-/W-/AW-<n>, FINDINGS row <n>, SEC-<n>) keeps a file at its score (decision 13)');
   return result;
 }
 

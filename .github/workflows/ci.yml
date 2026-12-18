@@ -126,6 +126,8 @@ jobs:
         run: node tests/confirm-values-before-close.test.cjs
       - name: ACC-509 bank home and statement header (month words, level chart labels, Focus corner, one trail, Right account in More)
         run: node tests/acc509-bank-home-screen.test.cjs
+      - name: ACC-509 two screens (before-books-start sentence, the summary card, the title-row button; stand-ins fixed 18 Dec)
+        run: node tests/acc-509-bank-two-screens.test.cjs
       - name: 1206 repaired test - bank card-sales ask
         if: ${{ !cancelled() }}
         run: node e2e/bank-card-sales-ask.test.cjs
@@ -761,6 +763,8 @@ jobs:
       # built fresh from KG1), a file scoring worse than readability.ratchet.json. Today's backlog blocks nobody: untouched code is not judged.
       - name: The §6 readability guard bites on its fixtures (e2e/readability-guard.cjs)
         run: node e2e/readability-guard.cjs
+      - name: The touch rule finding waiver bites both ways (ATHI-DECISIONS 13)
+        run: node e2e/touch-waiver-guard.cjs
       - name: Functions frozen by a released pack are left out of the score, and nothing hides behind that (e2e/readability-frozen.cjs)
         run: node e2e/readability-frozen.cjs
       # MNT-58 (14 Nov): the FILE-SIZE ratchet — no file grows past filesize.baseline.json, a new file is at most 500 lines (customer ceiling 1,000: --ceiling). The baseline is regenerated at the batch stamp.
@@ -773,6 +777,8 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        # touch-rule finding waiver (ATHI-DECISIONS 13): the BODY only, read by one regex in tools/readability/touch.cjs
         # ONE-TIME WAIVER (Athi, 19 Oct 2026): the iteration-1 mechanical pass reformats the whole repo, so every legacy function "got worse" and 757 headers
         # are owed. Skipped ONLY when the PR head branch is exactly iter1/mechanical AND that branch carries the commit "chore(iter1): mechanical pass (MNT-4)".
         # It expires on landing: the branch is gone, and every later PR is judged against the re-baselined readability.ratchet.json. No limit or rule is changed.
@@ -930,6 +936,8 @@ jobs:
             tests/r6bank-account-chip-signed.test.cjs \
             tests/r8-04-day-book-opened-entry-names-line.test.cjs \
             tests/r8-01-sheet-unsigned-open-line.test.cjs \
+            tests/bank-words-1218.test.cjs \
+            tests/bank-wrong-account-1218.test.cjs \
             tests/r8-06-made-by-one-sentence.test.cjs \
             tests/r8-10-ledger-line-entry-no.test.cjs \
             tests/r8-11-door-made-by.test.cjs \
@@ -1022,6 +1030,9 @@ jobs:
             e2e/bank-no-guessed-party-1218.test.cjs \
             e2e/bank-handler-data-1218.test.cjs \
             e2e/guard-inline-handler-sites.cjs \
+            e2e/bank-against-words-1218.test.cjs \
+            e2e/bank-shop-day-1218.test.cjs \
+            e2e/bank-add-kept-words-1218.test.cjs \
             e2e/bank-summary-explain-1218.test.cjs \
             e2e/bank-reguess-1218.test.cjs \
             e2e/bank-signed-now-1218.test.cjs \
@@ -1036,6 +1047,7 @@ jobs:
             e2e/books-start-dialog-removed.test.cjs \
             e2e/circle-ui-guard.cjs \
             e2e/guard-xss-handler-payloads.cjs \
+            e2e/guard-till-seed.cjs \
             e2e/report-pick.test.cjs \
             e2e/setupfacts-one-fact.test.cjs \
             tests/acc-472-focus-popup.test.cjs \

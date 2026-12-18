@@ -15,6 +15,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const OUT = path.join(__dirname, '..', 'png');
@@ -38,6 +39,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(46) + '· ' + d 
   const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   p.on('pageerror', (e) => { console.log('    PAGE ERROR: ' + e.message); bad++; });
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.setMode === 'function', null, { timeout: 30000 });
 
   /* a counter that is paired, stocked and signed into — the ordinary second morning */

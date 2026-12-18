@@ -12,6 +12,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.join(__dirname,'..','public');
 const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
@@ -25,6 +26,7 @@ const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'
  for (const [w,h] of [[1600,900],[1280,800],[1024,768],[390,844]]) {
    const p=await b.newPage({viewport:{width:w,height:h}});
    await p.goto('http://127.0.0.1:'+srv.address().port+'/till.html');
+   await tillReady(p);
    await p.waitForFunction(()=>typeof window.styleFit==='function',null,{timeout:30000});
    await p.evaluate(()=>{ window.S={shop:{country: 'IN', name:'M',currency:'INR'},items:[],offers:[],at:new Date().toISOString()}; setMode('sell'); });
    for (const k of ['xlarge','large','medium','small']) {

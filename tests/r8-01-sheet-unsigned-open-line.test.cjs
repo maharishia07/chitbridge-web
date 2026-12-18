@@ -15,7 +15,7 @@ const verdict = (rec, open, fig, unread) => {
 let fail = 0;
 /* 14 Dec (Athi's rule: not known is not zero): the lines of the month were not read on this page, or no counting function is here: never the green tick */
 const t = (n, f) => { try { f(); console.log('   ok   ' + n); } catch (e) { fail++; console.log('   FAIL ' + n + '\n          ' + e.message); } };
-t('R8-01 unsigned month, one line open: the sheet says it, never Nothing is unexplained', () => { const h = verdict(null, 1, { nil: false }); assert.ok(/1 statement lines still need you/.test(h) && !/Nothing is unexplained/.test(h), h); });
+t('R8-01 unsigned month, one line open: the sheet says it, never Nothing is unexplained', () => { const h = verdict(null, 1, { nil: false }); assert.ok(/1 statement line still needs you/.test(h) && !/Nothing is unexplained/.test(h), h); });
 t('R8-01 unsigned month, no line open: the old tied words stand', () => assert.ok(/Nothing is unexplained/.test(verdict(null, 0, { nil: false }))));
 t('R8-01 legacy sign-off keeps the legacy words', () => { const h = verdict({ difference_minor: 7500, legacy_difference_minor: 7500, open_lines: 1, currency: 'AUD' }, 1, { nil: false }); assert.ok(/before the rule/.test(h) && !/Nothing is unexplained/.test(h), h); });
 t('R8-01 lines not read on this page (counts missing): the warning, never the tick', () => { const h = verdict(null, 0, { nil: false }, true); assert.ok(/not read yet/.test(h) && !/Nothing is unexplained|pe-ok/.test(h), h); });

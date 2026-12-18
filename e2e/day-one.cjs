@@ -18,6 +18,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const BP = require('../../chitbridge-api/lib/catalogue-blueprint');
@@ -93,6 +94,7 @@ const gap = (l, d) => { todo++; console.log('  ' + String(l).padEnd(58) + '· ' 
   /* ── 2 · SIGNED IN, EMPTY SHELF ────────────────────────────────────────────────────────────── */
   console.log('\n── 2 · signed in, and there is nothing to sell ' + '─'.repeat(15));
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.health === 'function', null, { timeout: 30000 });
   await p.evaluate((api) => {
     CloudHost.key = 'demo-key'; CloudHost.api = api; HOST = CloudHost;

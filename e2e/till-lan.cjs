@@ -29,6 +29,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const OUT = path.join(__dirname, '..', 'png', 'lan');
@@ -98,6 +99,7 @@ let reachedOut = 0;
     });
     const p = await ctx.newPage();
     await p.goto(SHOP + '/till.html');
+    await tillReady(p);
     await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
     return p;
   }
