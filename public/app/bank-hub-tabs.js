@@ -18,7 +18,7 @@ function bankHubShow(code, tabName, month) {
   BANK_HUB.tab = BHT_TABS.some((one) => one[0] === tabName) ? tabName : 'statements';
   BANK_HUB.month = month || '';
   try {
-    history.pushState({ bh: 1 }, '', '#bank-acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + BANK_HUB.tab);
+    history.pushState({ bh: 1 }, '', '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + BANK_HUB.tab);
   } catch (failure) {
     bkQuiet('bank-hub-history', failure);
   }
@@ -32,7 +32,7 @@ function bankHubTab(tab) {
 function bankHubBack() {
   BANK_HUB.acct = null;
   try {
-    if (/^#bank-acct\//.test(location.hash)) history.replaceState(null, '', '#bank');
+    if (/^#bank\/acct\//.test(location.hash)) history.replaceState(null, '', '#bank');
   } catch (failure) {
     bkQuiet('bank-hub-history', failure);
   }
@@ -40,7 +40,7 @@ function bankHubBack() {
 }
 /** the browser's Back and Forward over the page's own addresses */
 function bankHubRoute() {
-  const route = /^#bank-acct\/([^/]+)\/([a-z]+)$/.exec(location.hash || '');
+  const route = /^#bank\/acct\/([^/]+)\/([a-z]+)$/.exec(location.hash || '');
   if (route && bkhAccountByCode(decodeURIComponent(route[1]))) {
     BANK_HUB.acct = decodeURIComponent(route[1]);
     BANK_HUB.tab = route[2];
