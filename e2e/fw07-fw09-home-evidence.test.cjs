@@ -26,6 +26,10 @@ const overview = read('cap-books-overview.js');
 assert.ok(/OVERVIEW\.answer\.books_through/.test(overview) && !/answer\.sales\.through/.test(overview));
 ok('"Books in to" reads books_through, not the last sale');
 
+const band = read('books-practice-band.js');
+assert.ok(/practiceKit\.dayWords\(h\.books_through \|\| h\.sales_through\)/.test(band));
+ok('the practice band says "Books in to" over books_through (the newest entry), the last sale only as a fallback for an older api');
+
 const home = read('home2.js');
 assert.ok(/function doorWords\(card\)/.test(home) && /data-needs-n/.test(home) && /sayText\('to do'\)/.test(home) && /t: doorWords\(card\)/.test(home));
 ok('a card with a To do row count says "{n} to do" (the digit and the words are one unit)');
