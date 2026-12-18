@@ -4,7 +4,7 @@
   "public/app.html": {"score":1896,"long40":152,"long80":51,"complex10":207,"complex15":84,"deep3":9,"deep4":2,"cryptic":845,"noWhatLine":317,"emptyCatch":229,"noHeader":0},
   "public/app/accounts-bills.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/accounts-shell-unsaved.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
-  "public/app/accounts-shell.js": {"score":14,"long40":1,"long80":0,"complex10":3,"complex15":1,"deep3":1,"deep4":0,"cryptic":7,"noWhatLine":1,"emptyCatch":0,"noHeader":0},
+  "public/app/accounts-shell.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/accounts-start.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/actor-hat.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/api-base.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
