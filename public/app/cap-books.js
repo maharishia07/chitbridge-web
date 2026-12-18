@@ -790,15 +790,13 @@ function bkSourceParts(source, testId, currency, lead, entry) {
   return out;
 }
 /** the entry's own word: Walk-in day · Received · else its narration, what or event type */
-function bkEntryHeadWord(e, source) {
-  if (source && source.kind === 'day') return esc(tx('Walk-in day'));
-  if (source && source.kind === 'receipt') return esc(tx('Received'));
-  return esc((e && (e.narration || e.what || e.event_type)) || '');
+function bkEntryHeadWord(e) {
+  return esc(dayBookRowParts(e).head);
 }
 /** the entry's own word, then its source: "Sale · Bill … · Counter C2 · Athi" — a walk-in day says "Walk-in day" */
 function bkEntryHead(e, tid, cur, party) {
   var s = e && e.source;
-  var head = bkEntryHeadWord(e, s);
+  var head = bkEntryHeadWord(e);
   return [head].concat(party ? [esc(party)] : [], bkSourceParts(s, tid, cur, head, e)).join(' · ') + bkRecordedHTML(e, tid);
 }
 /** the bill's own time of day, in the shop's zone (CBLocale.time) — "beside the bill number" */
@@ -3403,12 +3401,7 @@ function bkLgDash() {
   return '<span style="color:var(--grey)">—</span>';
 }
 function bkEntryWord(e) {
-  var s = e && e.source;
-  return s && s.kind === 'day'
-    ? esc(tx('Walk-in day'))
-    : s && s.kind === 'receipt'
-      ? esc(tx('Received'))
-      : esc((e && (e.narration || e.what || e.event_type)) || '');
+  return esc(dayBookRowParts(e).head);
 }
 /** W15-89b · who the money went to / came from and what for, as the api carries them on the line ({ other: { code, name } | { code: null, name: 'Split', count }, party_name }): "Rent · Metro Trade Supplies"; '' when the line carries neither */
 function bkLgOtherWords(l) {
