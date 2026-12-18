@@ -12,22 +12,50 @@ const fs = require('fs'), path = require('path');
 const pub = path.join(__dirname, '..', 'public');
 const FIX = path.join(__dirname, 'fixtures', 'inline-handler-sites.json');
 const files = ['app.html'].concat(fs.readdirSync(path.join(pub, 'app')).filter((f) => f.endsWith('.js')).map((f) => 'app/' + f));
+/* the value of an on*= attribute: up to its own closing quote (an escaped \" , or the first bare ' or "), so a string
+   concatenation AFTER the attribute is not read as inside it */
+const EVENTS = /^on(?:click|dblclick|change|input|submit|keydown|keyup|keypress|focus|blur|load|error|paste|scroll|toggle|drop|dragstart|dragover|mouse[a-z]+|touch[a-z]+)$/;
+function attrValue(seg, q) {
+  if (q.length === 2) { const k = seg.indexOf(q); return k < 0 ? seg : seg.slice(0, k); }
+  for (let k = 0; k < seg.length; k++) if (seg[k] === q && seg[k - 1] !== '\\') return seg.slice(0, k);
+  return seg;
+}
 function sites(src) {
   const found = [];
   src.split('\n').forEach((ln, i) => {
-    const re = /\bon[a-z]+=(\\?["'])/g;
+    const re = /\b(on[a-z]+)=(\\?["']|(?![\\"'`\s]))/g;   /* quoted (also a \" inside a JS string) or UNQUOTED: onclick=foo(${x}) */
     let m;
     while ((m = re.exec(ln))) {
       const seg = ln.slice(m.index + m[0].length);
-      const end = seg.search(/>\s*['"`+<]|>$|\sdata-/);
+      const unquoted = m[2] === '';
+      if (unquoted && !EVENTS.test(m[1])) continue;   /* only a real event name, never  only=  or  online= */
+      const end = unquoted ? seg.search(/>/) : seg.search(/>\s*['"`+<]|>$|\sdata-/);
       const s = end < 0 ? seg : seg.slice(0, end);
       const handler = (s.match(/^[^'"(]*\(?/) || [''])[0].replace(/[^A-Za-z0-9_.;(]/g, '').slice(0, 40);
-      const exprs = [...s.matchAll(/'\s*\+\s*(.+?)\s*\+\s*'/g)].map((x) => x[1].trim()).concat([...s.matchAll(/\$\{([^}]+)\}/g)].map((x) => '${' + x[1] + '}'));
+      const inner = unquoted ? s : attrValue(seg, m[2]);
+      const exprs = [...s.matchAll(/'\s*\+\s*(.+?)\s*\+\s*'/g)].map((x) => x[1].trim()).concat([...s.matchAll(/\$\{([^}]+)\}/g)].map((x) => '${' + x[1] + '}'))
+        .concat([...inner.matchAll(/"\s*\+\s*(.+?)\s*\+\s*"/g)].map((x) => x[1].trim()));
       for (const e of exprs) if (!/^(\$\{)?escJs\(/.test(e)) found.push({ line: i + 1, key: handler + '|' + e });
     }
   });
   return found;
 }
+/* THE GUARD BITES: one hostile line per shape the parser once missed, plus the shapes it always read. Runs first. */
+function selfTest() {
+  const hostile = {
+    'a " attribute inside a " JS string': '"<b onclick=\\"go(\'" + name + "\')\\">x</b>"',
+    'a \' attribute inside a " JS string': '"<b onclick=\'go(\\"" + name + "\\")\'>x</b>"',
+    'an unquoted attribute': 'return `<b onclick=go(${name})>x</b>`;',
+  };
+  for (const k of Object.keys(hostile)) if (!sites(hostile[k]).length) { console.log('  FAIL self-test: the parser misses ' + k); process.exit(2); }
+  const quiet = {
+    'a constant handler': '`<b onclick="go(this.dataset.x)" data-x="${esc(n)}">`',
+    'an escJs value': '`<b onclick="go(\'${escJs(n)}\')">`',
+    'a concat AFTER the attribute': '"<b onclick=\\"go()\\" class=\\"" + cls + "\\">"',
+  };
+  for (const k of Object.keys(quiet)) if (sites(quiet[k]).length) { console.log('  FAIL self-test: the parser flags ' + k); process.exit(2); }
+}
+selfTest();
 const census = {};
 for (const f of files) census[f] = [...new Set(sites(fs.readFileSync(path.join(pub, f), 'utf8')).map((s) => s.key))].sort();
 if (process.env.GEN_SITES) { fs.mkdirSync(path.dirname(FIX), { recursive: true }); fs.writeFileSync(FIX, JSON.stringify(census, null, 1) + '\n'); }
