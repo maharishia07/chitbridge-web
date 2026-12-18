@@ -234,8 +234,10 @@ function stand() {
     await fe.p.goto(base + '/accounts.html#bank/1500/2026-11'); await fe.p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 });
     console.log('  FEE-SUMMARY ' + JSON.stringify((await fe.p.locator('[data-testid="bank-summary"]').textContent()).replace(/\s+/g, ' ').slice(0, 260)));
     await fe.p.screenshot({ path: path.join(SHOTS, '10-fee-summary-' + tag + '.png') });
-    if (await fe.p.locator('[data-testid="bank-summary-answer"]').count()) await fe.p.click('[data-testid="bank-summary-answer"]'); else await fe.p.click('#title_act .bkp-pri');
-    await fe.p.waitForSelector('[data-testid="bank-line-screen"]', { timeout: 15000 });
+    await fe.p.click('[data-testid="bank-summary-answer"]'); await fe.p.waitForSelector('[data-testid="bank-line-screen"]', { timeout: 15000 });
+    /* teach one rule: the first fee is answered (bank fees, no GST); the engine then guesses the other two from it (re-guess) */
+    await fe.p.evaluate(() => { const key = BANK_PAGE.lineKey; BKSH.ctl.resolveLine(key, { account: 'bank_charges', tax_kind: 'gst_free' }); BANK_PAGE.lineKey = key; bankPaint(); });
+    await fe.p.waitForSelector('[data-testid="bank-line-like"]:not([hidden])', { timeout: 15000 }).catch(() => null);
     const feeText = await fe.p.locator('.bkt-foot').textContent();
     console.log('  FEE ' + JSON.stringify({ foot: feeText.replace(/\s+/g, ' ').trim() }));
     await fe.p.screenshot({ path: path.join(SHOTS, '10-fee-card-' + tag + '.png') });
