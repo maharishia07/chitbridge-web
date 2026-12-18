@@ -14,7 +14,7 @@ const FIX = path.join(__dirname, 'fixtures', 'inline-handler-sites.json');
 const files = ['app.html'].concat(fs.readdirSync(path.join(pub, 'app')).filter((f) => f.endsWith('.js')).map((f) => 'app/' + f));
 /* the value of an on*= attribute: up to its own closing quote (an escaped \" , or the first bare ' or "), so a string
    concatenation AFTER the attribute is not read as inside it */
-const EVENTS = /^on(?:click|dblclick|change|input|submit|keydown|keyup|keypress|focus|blur|load|error|paste|scroll|toggle|drop|dragstart|dragover|mouse[a-z]+|touch[a-z]+)$/;
+const EVENTS = /^on(?:click|dblclick|change|input|submit|keydown|keyup|keypress|focus|blur|load|error|paste|scroll|toggle|drop|dragstart|dragover|mouse[a-z]+|touch[a-z]+)$/i;
 function attrValue(seg, q) {
   if (q.length === 2) { const k = seg.indexOf(q); return k < 0 ? seg : seg.slice(0, k); }
   for (let k = 0; k < seg.length; k++) if (seg[k] === q && seg[k - 1] !== '\\') return seg.slice(0, k);
@@ -23,12 +23,12 @@ function attrValue(seg, q) {
 function sites(src) {
   const found = [];
   src.split('\n').forEach((ln, i) => {
-    const re = /\b(on[a-z]+)=(\\?["']|(?![\\"'`\s]))/g;   /* quoted (also a \" inside a JS string) or UNQUOTED: onclick=foo(${x}) */
+    const re = /\b(on[a-z]+|href(?=\s*=\s*\\?["']javascript:))(?:\s*=\s*(\\?["'])|=(?![\\"'`\s=]))/gi;   /* quoted (also a \" inside a JS string, spaces round = allowed, any case, href=\"javascript:) or UNQUOTED: onclick=foo(${x}) */
     let m;
     while ((m = re.exec(ln))) {
       const seg = ln.slice(m.index + m[0].length);
-      const unquoted = m[2] === '';
-      if (unquoted && !EVENTS.test(m[1])) continue;   /* only a real event name, never  only=  or  online= */
+      const unquoted = m[2] === undefined;
+      if ((unquoted || /\s/.test(m[0])) && /^on/i.test(m[1]) && !EVENTS.test(m[1])) continue;   /* a spaced or bare = needs a real event name: never  var one = '...'  or  only= */
       const end = unquoted ? seg.search(/>/) : seg.search(/>\s*['"`+<]|>$|\sdata-/);
       const s = end < 0 ? seg : seg.slice(0, end);
       const handler = (s.match(/^[^'"(]*\(?/) || [''])[0].replace(/[^A-Za-z0-9_.;(]/g, '').slice(0, 40);
@@ -46,6 +46,9 @@ function selfTest() {
     'a " attribute inside a " JS string': '"<b onclick=\\"go(\'" + name + "\')\\">x</b>"',
     'a \' attribute inside a " JS string': '"<b onclick=\'go(\\"" + name + "\\")\'>x</b>"',
     'an unquoted attribute': 'return `<b onclick=go(${name})>x</b>`;',
+    'spaces round the =': 'return `<b onclick = "go(\'${name}\')">x</b>`;',
+    'upper-case ONCLICK': 'return `<b ONCLICK="go(\'${name}\')">x</b>`;',
+    'a javascript: href': 'return `<a href="javascript:go(\'${name}\')">x</a>`;',
   };
   for (const k of Object.keys(hostile)) if (!sites(hostile[k]).length) { console.log('  FAIL self-test: the parser misses ' + k); process.exit(2); }
   const quiet = {
