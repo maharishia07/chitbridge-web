@@ -1299,7 +1299,9 @@ function labSettingsKey() {
   var sess = null;
   try {
     sess = JSON.parse(localStorage.getItem('cb_sess') || 'null');
-  } catch (_) {}
+  } catch (failure) {
+    console.warn('Offer Lab: the saved sign-in could not be read, so settings use the shared demo bucket', failure);
+  }
   return 'cb_offerlab_settings_' + ((sess && (sess.entity || sess.name)) || 'demo');
 }
 function labSaveSettings() {
@@ -1598,10 +1600,6 @@ function edit(k, v) {
       } catch (_) {}
     }
   }
-}
-function editKeep(k, v) {
-  S[k] = v;
-  render();
 }
 function labStep(n) {
   S.step = n === 1 ? 2 : n === 3 && !cartItem(OPEN_ID) ? 0 : n; /* the old "What kind of offer?" screen is gone: the types are the left menu; step 3 is the open offer */
@@ -3349,10 +3347,6 @@ function applyItemList(ids) {
 function setShape(v) {
   S.freeShape = v;
   S.applied = false;
-  render();
-}
-function setPair(which, v) {
-  S[which] = v;
   render();
 }
 
