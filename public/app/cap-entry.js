@@ -62,7 +62,7 @@ var EN = {
   v: {},
   lines: [],
   items: [] /* R106: the typed item lines of a non-journal event (a debit note: name · qty · rate difference · tax %) — sent as typed, taxed by the server */,
-  after: null /* R106: what the opener wants done after a save (Payables reads again) */,
+  after: null /* R106: what the opener wants done after a save (Payables rr again) */,
   pv: null,
   pvBusy: false,
   dateRef: null,
@@ -186,15 +186,15 @@ async function enOpen(preset) {
   enShowDialog(node);
   if (enSeatDenied()) return;
   try {
-    var reads = await Promise.all([
+    var rr = await Promise.all([
       api('booksEvents'),
       api('booksAccounts').catch(function (failure) { return enAccountsRefused(failure); }),
       typeof booksDuesLoad === 'function' ? booksDuesLoad(false).catch(enDuesQuiet) : null
     ]);
-    enReadDenial(reads[0]);
-    EN.picks = (reads[0] && reads[0].picks) || {};
-    EN.accounts = (reads[1] && reads[1].accounts) || [];
-    EN.events = enOfferedEvents(reads[0]);
+    enReadDenial(rr[0]);
+    EN.picks = (rr[0] && rr[0].picks) || {};
+    EN.accounts = (rr[1] && rr[1].accounts) || [];
+    EN.events = enOfferedEvents(rr[0]);
     if (enPresetKnown(preset)) {
       enPresetStart(preset.kind);
       return;
@@ -236,7 +236,7 @@ function enReadDenial(first) {
   EN.deniedWhy = post && post.ok === false && !enActingAdviser() ? post.why || '' : null;
   if (EN.deniedWhy !== null) EN.denied = true;
 }
-/** what the opener wants done after a save (R106: Payables reads again), or nothing */
+/** what the opener wants done after a save (R106: Payables rr again), or nothing */
 function enAfterOf(preset) {
   return preset && typeof preset.after === 'function' ? preset.after : null;
 }
@@ -982,7 +982,7 @@ function enReverseHeld(reply, fromSheet) {
  * ⭐ THE ONE REVERSE (M29): the confirm asks the REASON (the API wants one with every reversal), posts the mirror entry and tells the caller
  * what came back — `done(r, why)` — so a statement row repaints itself (cap-books.js bkReverseLine) without a Day book read. The answer's
  * `words` name the bills reopened ("Reversed PY/… by MJ/…. Reopened 2 bills (…)"); they are the API's, never composed here.
- * The confirm sheet is removed before onOk runs; the confirm helper reads the sheet first and hands the typed reason to onOk(values) (cbDialogValues, key = the field id en_reason).
+ * The confirm sheet is removed before onOk runs; the confirm helper rr the sheet first and hands the typed reason to onOk(values) (cbDialogValues, key = the field id en_reason).
  */
 /** the Reverse question's body: what happens to the entry, and the Reason box (the confirm hands the typed reason to onOk as values.en_reason) */
 function enReverseBody(no) {
