@@ -16,6 +16,8 @@ const fn = tabs.slice(at, tabs.indexOf('\n}\n', at) + 2);
 let paints = 0;
 const sandbox = { BANK_HOME: { signed: { 'acc-1': [{ period_to: '2026-09-30' }] } }, bankStoreState: { statements: [{ account: '1500', period_from: '2026-10-01', period_to: '2026-10-31' }] }, bkhAccountByCode: (code) => (code === '1500' ? { account_id: 'acc-1' } : null), bankStmtPaint: () => { paints++; } };
 vm.createContext(sandbox);
+sandbox.bkhSignedAdd = (account, statement) => { sandbox.BANK_HOME.signed[account.account_id] = [statement].concat(sandbox.BANK_HOME.signed[account.account_id] || []); }; /* the cap-bank-home.js helper, as written there */
+assert.ok(/BANK_HOME\.signed\[account\.account_id\] = \[statement\]\.concat\(BANK_HOME\.signed\[account\.account_id\] \|\| \[\]\)/.test(read('cap-bank-home.js')), 'the helper in cap-bank-home.js is the one the stand-in copies');
 vm.runInContext(fn + '; this.run = bhtSignedNow;', sandbox);
 sandbox.run();
 assert.strictEqual(sandbox.BANK_HOME.signed['acc-1'].length, 2, 'the reply joined the account\'s signed list');

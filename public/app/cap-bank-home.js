@@ -71,6 +71,8 @@ function bkhRetention() {
 /** is there a signed-off statement (the reconciliation record) for this account and month: the SAME record the practice list's Bank column reads */
 /** a sign-off covers every month from its period_from to its period_to (a year signed in one go is twelve months signed, not one); a record with no period_from covers its own end month only */
 const bkhCovers = (item, month) => String(item.period_from || item.period_to || '').slice(0, 7) <= month && month <= String(item.period_to || '').slice(0, 7);
+/** a sign-off just made joins the account's signed list at once (newest first), the log's own shape; the next read of GET /bank/log replaces the list */
+const bkhSignedAdd = (account, statement) => { BANK_HOME.signed[account.account_id] = [statement].concat(BANK_HOME.signed[account.account_id] || []); };
 const bkhSignedIn = (account, month) => (BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month));
 /** ⭐ THE ONE ORDER OF SIGN-OFFS, the api's (lib/bank-rec-log LATEST_SQL: the one signed to the LATEST PERIOD END, a later re-sign of the same end winning: period_to DESC, seq DESC; never the last one MADE).
  *  Cold walk 29 Nov, finding 1: the month cells sorted by when a sign-off was made, so October read a later Oct-only sign-off (A$75, before the rule) over the Oct–28 Nov statement that ties the

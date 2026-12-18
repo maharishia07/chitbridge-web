@@ -129,6 +129,6 @@ function bhtSignedNow() {
   const latest = bankStoreState.statements && bankStoreState.statements[0], account = latest && !latest.hubSeen ? bkhAccountByCode(latest.account) : null;
   if (!account) return;
   latest.hubSeen = true;
-  BANK_HOME.signed[account.account_id] = [latest].concat(BANK_HOME.signed[account.account_id] || []);
+  bkhSignedAdd(account, latest);
   if (typeof bankStmtPaint === 'function') bankStmtPaint();
 }
