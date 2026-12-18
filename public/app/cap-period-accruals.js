@@ -110,50 +110,23 @@ async function peRecBody(node) {
     '</div><div id="pr_form" class="pe-slot"></div><div id="pr_out" class="pe-slot"></div><div id="bkl_rec" data-testid="recurring-list"></div>';
   await peRecList();
 }
+/** a list column that paints HTML and sorts on its own key */
+function peColumn(key, label, prio, w, cell) {
+  return { key: key, label: label, prio: prio, sort: key, w: w, html: true, cell: cell };
+}
 /** the repeating-entries list columns: name (with Stopped), next (with Due), how often, what, posts */
 function peRecColumns(isDue) {
   return [
-    {
-      key: 'name',
-      label: tx('Name'),
-      prio: 1,
-      sort: 'name',
-      w: 230,
-      html: true,
-      cell: (t) => esc(t.name) + (t.active ? '' : ' <span class="optchip">' + esc(tx('Stopped')) + '</span>')
-    },
-    {
-      key: 'next',
-      label: tx('Next'),
-      prio: 2,
-      sort: 'next',
-      w: 190,
-      html: true,
-      cell: (t) =>
-        t.next_on
-          ? esc(bkDate(t.next_on)) +
-            (isDue(t) ? ' <span class="optchip" data-testid="rec-due-' + esc(t.recurring_id) + '">' + esc(tx('Due')) + '</span>' : '')
-          : '—'
-    },
-    {
-      key: 'freq',
-      label: tx('How often'),
-      prio: 3,
-      sort: 'freq',
-      w: 160,
-      html: true,
-      cell: (t) => esc(tx((PE_FREQ.filter((item) => item[0] === t.frequency)[0] || [0, t.frequency])[1]))
-    },
-    {
-      key: 'what',
-      label: tx('What'),
-      prio: 4,
-      sort: 'what',
-      w: 170,
-      html: true,
-      cell: (t) => esc(tx(((t.event || {}).kind || (t.event || {}).type || '').replace(/_/g, ' ')))
-    },
-    { key: 'auto', label: tx('Posts'), prio: 5, sort: 'auto', w: 160, html: true, cell: (t) => esc(tx(t.auto ? 'By itself' : 'When I accept')) }
+    peColumn('name', tx('Name'), 1, 230, (t) => esc(t.name) + (t.active ? '' : ' <span class="optchip">' + esc(tx('Stopped')) + '</span>')),
+    peColumn('next', tx('Next'), 2, 190, (t) =>
+      t.next_on
+        ? esc(bkDate(t.next_on)) +
+          (isDue(t) ? ' <span class="optchip" data-testid="rec-due-' + esc(t.recurring_id) + '">' + esc(tx('Due')) + '</span>' : '')
+        : '—'
+    ),
+    peColumn('freq', tx('How often'), 3, 160, (t) => esc(tx((PE_FREQ.filter((item) => item[0] === t.frequency)[0] || [0, t.frequency])[1]))),
+    peColumn('what', tx('What'), 4, 170, (t) => esc(tx(((t.event || {}).kind || (t.event || {}).type || '').replace(/_/g, ' ')))),
+    peColumn('auto', tx('Posts'), 5, 160, (t) => esc(tx(t.auto ? 'By itself' : 'When I accept')))
   ];
 }
 /** the recurring entries as a list: every page read, then each row with its next date and its due mark */
@@ -342,6 +315,30 @@ async function peAccrBody(node) {
   if (readFailed) peBad('pc_out', readFailed, tx('Could not read what is due to turn back. Try again.'));
 }
 const peAccrRows = () => PE.accr.concat((PE.accrDue || []).filter((item) => !PE.accr.some((a) => a.ref === item.ref)));
+/** the accruals list columns: reference, kind, when it turns back (with Due or Turned back), entry number */
+function peAccrColumns(isDue) {
+  return [
+    peColumn('ref', tx('Reference'), 1, 200, (a) => '<span class="mono">' + esc(a.ref) + '</span>'),
+    peColumn('kind', tx('Kind'), 3, 220, (a) => (a.kind ? esc(tx((PE_ACCR.filter((item) => item[0] === a.kind)[0] || [0, a.kind])[1])) : '—')),
+    peColumn('back', tx('Turns back on'), 2, 190, (a) =>
+      esc(bkDate(a.reverses_on)) +
+      (a.reversed
+        ? ' <span class="optchip">' + esc(tx('Turned back')) + '</span>'
+        : isDue(a)
+          ? ' <span class="optchip" data-testid="accr-due-' + esc(a.ref) + '">' + esc(tx('Due')) + '</span>'
+          : '')
+    ),
+    peColumn('no', tx('Entry'), 4, 150, (a) => (a.entry_no ? '<span class="mono">' + esc(a.entry_no) + '</span>' : '—'))
+  ];
+}
+/** the accruals list header: how many reversals are due, as a warning notice */
+function peAccrHead(isDue) {
+  return () => ({
+    notices: peAccrRows().filter(isDue).length
+      ? [{ cls: 'warn', tid: 'pc-due', text: txf('{n} due to turn back', { n: peAccrRows().filter(isDue).length }) }]
+      : []
+  });
+}
 /** Paints the accruals list with the due reversals marked. */
 function peAccrList() {
   const host = peEl('bkl_accr');
@@ -355,47 +352,8 @@ function peAccrList() {
     rows: peAccrRows,
     id: (a) => a.ref,
     rowTid: (a) => 'accr-' + a.ref,
-    head: () => ({
-      notices: peAccrRows().filter(isDue).length
-        ? [{ cls: 'warn', tid: 'pc-due', text: txf('{n} due to turn back', { n: peAccrRows().filter(isDue).length }) }]
-        : []
-    }),
-    columns: [
-      { key: 'ref', label: tx('Reference'), prio: 1, sort: 'ref', w: 200, html: true, cell: (a) => '<span class="mono">' + esc(a.ref) + '</span>' },
-      {
-        key: 'kind',
-        label: tx('Kind'),
-        prio: 3,
-        sort: 'kind',
-        w: 220,
-        html: true,
-        cell: (a) => (a.kind ? esc(tx((PE_ACCR.filter((item) => item[0] === a.kind)[0] || [0, a.kind])[1])) : '—')
-      },
-      {
-        key: 'back',
-        label: tx('Turns back on'),
-        prio: 2,
-        sort: 'back',
-        w: 190,
-        html: true,
-        cell: (a) =>
-          esc(bkDate(a.reverses_on)) +
-          (a.reversed
-            ? ' <span class="optchip">' + esc(tx('Turned back')) + '</span>'
-            : isDue(a)
-              ? ' <span class="optchip" data-testid="accr-due-' + esc(a.ref) + '">' + esc(tx('Due')) + '</span>'
-              : '')
-      },
-      {
-        key: 'no',
-        label: tx('Entry'),
-        prio: 4,
-        sort: 'no',
-        w: 150,
-        html: true,
-        cell: (a) => (a.entry_no ? '<span class="mono">' + esc(a.entry_no) + '</span>' : '—')
-      }
-    ],
+    head: peAccrHead(isDue),
+    columns: peAccrColumns(isDue),
     search: (a) => [a.ref, a.kind, a.entry_no].join(' '),
     sorts: [
       { key: 'back', label: tx('Turns back on'), cmp: (a, b) => String(a.reverses_on).localeCompare(String(b.reverses_on)) },
