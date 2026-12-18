@@ -194,205 +194,235 @@ function fcChart(report, width) {
     vals = rows.map(function (item) {
       return Number(item.balance_minor || 0);
     });
-  var highest = Math.max(0, Math.max.apply(null, vals)),
-    lowest = Math.min(0, Math.min.apply(null, vals)),
-    span = highest - lowest || 1;
-  var chartWidth = width || 640,
-    chartHeight = 150,
-    top = 14,
-    bottom = 22,
-    plot = chartHeight - top - bottom,
-    barGap = 2,
-    barWidth = Math.max(2, Math.floor(chartWidth / count) - barGap),
-    step = chartWidth / count;
-  var y = function (v) {
-      return top + ((highest - v) / span) * plot;
-    },
-    zeroY = y(0);
+  var frame = fcChartFrame(vals, width || 640, currency);
   var lowI = vals.indexOf(Math.min.apply(null, vals));
   var bars = rows
     .map(function (item, index) {
-      var value = vals[index],
-        x = index * step + (step - barWidth) / 2,
-        barHeight = Math.max(1, Math.abs(y(value) - zeroY)),
-        barTop = value >= 0 ? zeroY - barHeight : zeroY;
-      var negative = value < 0,
-        today = index === 0;
-      return (
-        '<rect x="' +
-        x.toFixed(1) +
-        '" y="' +
-        barTop.toFixed(1) +
-        '" width="' +
-        barWidth +
-        '" height="' +
-        barHeight.toFixed(1) +
-        '" rx="2" data-testid="fc-bar-' +
-        esc(item.date) +
-        '" data-neg="' +
-        negative +
-        '"' +
-        ' style="fill:' +
-        (negative ? 'var(--red,#C4562F)' : 'var(--accent,#1f5f5b)') +
-        (today ? '' : ';opacity:.82') +
-        '"><title>' +
-        esc(bkDate(item.date) + ' · ' + fcBal(value, currency)) +
-        '</title></rect>' +
-        (count <= 7 || index % 5 === 0 || index === count - 1
-          ? '<text x="' +
-            (index * step + step / 2).toFixed(1) +
-            '" y="' +
-            (chartHeight - 6) +
-            '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450)">' +
-            esc(String(item.date).slice(8, 10)) +
-            '</text>'
-          : '')
-      );
+      return fcBarSvg(item, index, vals[index], frame);
     })
     .join('');
-  var lowX = lowI * step + step / 2,
-    lowLabel =
-      '<text x="' +
-      lowX.toFixed(1) +
-      '" y="' +
-      (vals[lowI] < 0 ? Math.min(chartHeight - bottom - 2, y(vals[lowI]) + 11) : Math.max(10, y(vals[lowI]) - 4)).toFixed(1) +
-      '" text-anchor="' +
-      (lowX > chartWidth * 0.8 ? 'end' : lowX < chartWidth * 0.2 ? 'start' : 'middle') +
-      '" data-testid="fc-low-label" style="font:600 11px var(--mono,monospace);fill:var(--ink,#2a2418)">' +
-      esc(fcBal(vals[lowI], currency)) +
-      '</text>';
+  return (
+    fcChartHead(report, currency) +
+    /* inline sizes: the page's icon rule (svg{width:18px;height:18px;stroke:currentColor}) would otherwise shrink the chart to an icon */
+    '<svg viewBox="0 0 ' +
+    frame.chartWidth +
+    ' ' +
+    frame.chartHeight +
+    '" role="img" aria-label="' +
+    esc(report.words || '') +
+    '" style="display:block;width:100%;height:' +
+    frame.chartHeight +
+    'px;overflow:visible;stroke:none;fill:none">' +
+    '<line x1="0" x2="' +
+    frame.chartWidth +
+    '" y1="' +
+    frame.zeroY.toFixed(1) +
+    '" y2="' +
+    frame.zeroY.toFixed(1) +
+    '" style="stroke:var(--line-3,#d8ccb0);stroke-width:1"/>' +
+    bars +
+    fcLowLabel(lowI, vals[lowI], frame) +
+    '</svg>'
+  );
+}
+/** the line above the chart: its name and today's balance */
+function fcChartHead(report, currency) {
   return (
     '<div class="sec" style="display:flex;justify-content:space-between;gap:8px"><span>' +
     esc(tx('Running balance')) +
     '</span><span class="mono" data-testid="fc-opening">' +
     esc(tx('Today') + ' ' + fcBal(fcHeadlineMinor(report), currency)) +
-    '</span></div>' +
-    /* inline sizes: the page's icon rule (svg{width:18px;height:18px;stroke:currentColor}) would otherwise shrink the chart to an icon */
-    '<svg viewBox="0 0 ' +
-    chartWidth +
-    ' ' +
-    chartHeight +
-    '" role="img" aria-label="' +
-    esc(report.words || '') +
-    '" style="display:block;width:100%;height:' +
-    chartHeight +
-    'px;overflow:visible;stroke:none;fill:none">' +
-    '<line x1="0" x2="' +
-    chartWidth +
-    '" y1="' +
-    zeroY.toFixed(1) +
-    '" y2="' +
-    zeroY.toFixed(1) +
-    '" style="stroke:var(--line-3,#d8ccb0);stroke-width:1"/>' +
-    bars +
-    lowLabel +
-    '</svg>'
+    '</span></div>'
+  );
+}
+/** the chart's measures for these balances: the size, the bar width and step, and y(): a balance → its height (zero line at zeroY) */
+function fcChartFrame(vals, chartWidth, currency) {
+  var count = vals.length,
+    chartHeight = 150,
+    top = 14,
+    bottom = 22,
+    plot = chartHeight - top - bottom,
+    highest = Math.max(0, Math.max.apply(null, vals)),
+    lowest = Math.min(0, Math.min.apply(null, vals)),
+    span = highest - lowest || 1;
+  var y = function (v) {
+    return top + ((highest - v) / span) * plot;
+  };
+  return { count: count, step: chartWidth / count, barWidth: Math.max(2, Math.floor(chartWidth / count) - 2), chartHeight: chartHeight, chartWidth: chartWidth, bottom: bottom, y: y, zeroY: y(0), currency: currency };
+}
+/** one day's bar (accent above zero, red below, today at full strength) with its title and, on every 5th day, the day number under it */
+function fcBarSvg(item, index, value, frame) {
+  var x = index * frame.step + (frame.step - frame.barWidth) / 2,
+    barHeight = Math.max(1, Math.abs(frame.y(value) - frame.zeroY)),
+    barTop = value >= 0 ? frame.zeroY - barHeight : frame.zeroY;
+  var negative = value < 0,
+    today = index === 0;
+  return (
+    '<rect x="' +
+    x.toFixed(1) +
+    '" y="' +
+    barTop.toFixed(1) +
+    '" width="' +
+    frame.barWidth +
+    '" height="' +
+    barHeight.toFixed(1) +
+    '" rx="2" data-testid="fc-bar-' +
+    esc(item.date) +
+    '" data-neg="' +
+    negative +
+    '"' +
+    ' style="fill:' +
+    (negative ? 'var(--red,#C4562F)' : 'var(--accent,#1f5f5b)') +
+    (today ? '' : ';opacity:.82') +
+    '"><title>' +
+    esc(bkDate(item.date) + ' · ' + fcBal(value, frame.currency)) +
+    '</title></rect>' +
+    (frame.count <= 7 || index % 5 === 0 || index === frame.count - 1
+      ? '<text x="' +
+        (index * frame.step + frame.step / 2).toFixed(1) +
+        '" y="' +
+        (frame.chartHeight - 6) +
+        '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450)">' +
+        esc(String(item.date).slice(8, 10)) +
+        '</text>'
+      : '')
+  );
+}
+/** the label on the lowest day: its balance, kept inside the chart and anchored away from the nearer edge */
+function fcLowLabel(lowIndex, lowValue, frame) {
+  var lowX = lowIndex * frame.step + frame.step / 2;
+  return (
+    '<text x="' +
+    lowX.toFixed(1) +
+    '" y="' +
+    (lowValue < 0 ? Math.min(frame.chartHeight - frame.bottom - 2, frame.y(lowValue) + 11) : Math.max(10, frame.y(lowValue) - 4)).toFixed(1) +
+    '" text-anchor="' +
+    (lowX > frame.chartWidth * 0.8 ? 'end' : lowX < frame.chartWidth * 0.2 ? 'start' : 'middle') +
+    '" data-testid="fc-low-label" style="font:600 11px var(--mono,monospace);fill:var(--ink,#2a2418)">' +
+    esc(fcBal(lowValue, frame.currency)) +
+    '</text>'
   );
 }
 
+var FC_DASH = '<span style="color:var(--grey)">—</span>';
 /* ── the table: the days — every figure is the server's ── */
 function fcCols() {
-  var currencyOf = function () {
-      return bkCur(FC.r && FC.r.currency);
-    },
-    dash = '<span style="color:var(--grey)">—</span>';
   return [
-    {
-      key: 'date',
-      label: tx('Day'),
-      prio: 1,
-      sort: 'date',
-      w: 170,
-      html: true,
-      cell: function (d) {
-        return (
-          '<span data-b="date">' +
-          esc(bkDate(d.date)) +
-          '</span>' +
-          (d.date === ((FC.r && FC.r.asOf) || bkToday()) ? ' <span class="tag">' + esc(tx('Today')) + '</span>' : '') +
-          ''
-        );
-      }
-    },
-    {
-      key: 'in',
-      label: tx('Coming in'),
-      prio: 3,
-      num: true,
-      w: 150,
-      html: true,
-      cell: function (d) {
-        return Number(d.in_minor) ? '<span class="due get" data-b="in">' + esc(bkMoney(d.in_minor, currencyOf())) + '</span>' : dash;
-      }
-    },
-    {
-      key: 'out',
-      label: tx('Going out'),
-      prio: 4,
-      num: true,
-      w: 150,
-      html: true,
-      cell: function (d) {
-        return Number(d.out_minor) ? '<span class="due give" data-b="out">' + esc(bkMoney(d.out_minor, currencyOf())) + '</span>' : dash;
-      }
-    },
-    {
-      key: 'bal',
-      label: tx('Balance'),
-      prio: 2,
-      sort: 'bal',
-      num: true,
-      w: 190,
-      html: true,
-      cell: function (d) {
-        var v = Number(d.balance_minor || 0);
-        return '<b data-b="balance">' + esc(fcBal(v, currencyOf())) + '</b>' + (v < 0 ? ' <span class="tag red" data-b="short">⚠ ' + esc(tx('Short')) + '</span>' : '');
-      }
-    },
-    {
-      key: 'what',
-      label: tx('What'),
-      prio: 5,
-      w: 320,
-      html: true,
-      /** One calendar cell: the items due that day. */
-      cell: function (dayRow) {
-        return dayRow.items.length
-          ? esc(
-              dayRow.items
-                .map(function (item) {
-                  return item.name;
-                })
-                .join(' · ')
-            )
-          : dash;
-      }
-    }
+    fcDateCol(),
+    fcFlowCol('in', tx('Coming in'), 3, 'in_minor', 'get'),
+    fcFlowCol('out', tx('Going out'), 4, 'out_minor', 'give'),
+    fcBalanceCol(),
+    fcWhatCol()
   ];
+}
+/** the shop's currency for the figures of the report on screen */
+function fcCurrency() {
+  return bkCur(FC.r && FC.r.currency);
+}
+/** the "Day" column: the date, tagged Today on the report's own day */
+function fcDateCol() {
+  return {
+    key: 'date',
+    label: tx('Day'),
+    prio: 1,
+    sort: 'date',
+    w: 170,
+    html: true,
+    /** one day: its date, tagged Today on the report's own day */
+    cell: function (d) {
+      return (
+        '<span data-b="date">' +
+        esc(bkDate(d.date)) +
+        '</span>' +
+        (d.date === ((FC.r && FC.r.asOf) || bkToday()) ? ' <span class="tag">' + esc(tx('Today')) + '</span>' : '') +
+        ''
+      );
+    }
+  };
+}
+/** a money-moving column ("in" or "out"): the day's amount in the one money format, or a dash when nothing moves */
+function fcFlowCol(key, label, prio, field, side) {
+  return {
+    key: key,
+    label: label,
+    prio: prio,
+    num: true,
+    w: 150,
+    html: true,
+    cell: function (d) {
+      return Number(d[field]) ? '<span class="due ' + side + '" data-b="' + key + '">' + esc(bkMoney(d[field], fcCurrency())) + '</span>' : FC_DASH;
+    }
+  };
+}
+/** the "Balance" column: the server's running balance, with a Short tag when it is below zero */
+function fcBalanceCol() {
+  return {
+    key: 'bal',
+    label: tx('Balance'),
+    prio: 2,
+    sort: 'bal',
+    num: true,
+    w: 190,
+    html: true,
+    cell: function (d) {
+      var v = Number(d.balance_minor || 0);
+      return '<b data-b="balance">' + esc(fcBal(v, fcCurrency())) + '</b>' + (v < 0 ? ' <span class="tag red" data-b="short">⚠ ' + esc(tx('Short')) + '</span>' : '');
+    }
+  };
+}
+/** the "What" column: the names of the items due that day */
+function fcWhatCol() {
+  return {
+    key: 'what',
+    label: tx('What'),
+    prio: 5,
+    w: 320,
+    html: true,
+    /** one calendar cell: the names of the items due that day, or a dash */
+    cell: function (dayRow) {
+      return dayRow.items.length
+        ? esc(
+            dayRow.items
+              .map(function (item) {
+                return item.name;
+              })
+              .join(' · ')
+          )
+        : FC_DASH;
+    }
+  };
+}
+/** the words after an item's name: its kind, the cheque number, and whether it is promised, overdue or due on another day */
+function fcItemWhat(item, dayRow) {
+  return (
+    tx(FC_KIND[item.kind] || item.kind) +
+    (item.cheque_no ? ' ' + item.cheque_no : '') +
+    (item.promised
+      ? ' · ' + tx('promised')
+      : item.overdue
+        ? ' · ' + tx('overdue')
+        : item.due_date && item.due_date !== dayRow.date
+          ? ' · ' + tx('due') + ' ' + bkDate(item.due_date)
+          : '')
+  );
+}
+/** one item of a day: who and what, and the amount (+ coming in, − going out) */
+function fcNextRow(item, dayRow, currency) {
+  var party = item.party_id ? bkPartyLabel(item.party_id, item.name) : esc(item.name || '');
+  return CBList.nextRow(
+    [
+      '<span data-b="who">' + esc(party) + '</span> <span class="sub">' + esc(fcItemWhat(item, dayRow)) + '</span>',
+      '<span class="due ' + (fcIsIn(item) ? 'get' : 'give') + '">' + esc((fcIsIn(item) ? '+ ' : '− ') + bkMoney(item.amount_minor, currency)) + '</span>'
+    ],
+    [140]
+  );
 }
 /** what a day counts: the dues and cheques behind it, as the server listed them (the Task table's next level, CBList.nextRow) */
 function fcNext(dayRow) {
   var currency = bkCur(FC.r && FC.r.currency);
   var rows = (dayRow.items || [])
     .map(function (item) {
-      var party = item.party_id ? bkPartyLabel(item.party_id, item.name) : esc(item.name || '');
-      var what =
-        tx(FC_KIND[item.kind] || item.kind) +
-        (item.cheque_no ? ' ' + item.cheque_no : '') +
-        (item.promised
-          ? ' · ' + tx('promised')
-          : item.overdue
-            ? ' · ' + tx('overdue')
-            : item.due_date && item.due_date !== dayRow.date
-              ? ' · ' + tx('due') + ' ' + bkDate(item.due_date)
-              : '');
-      return CBList.nextRow(
-        [
-          '<span data-b="who">' + esc(party) + '</span> <span class="sub">' + esc(what) + '</span>',
-          '<span class="due ' + (fcIsIn(item) ? 'get' : 'give') + '">' + esc((fcIsIn(item) ? '+ ' : '− ') + bkMoney(item.amount_minor, currency)) + '</span>'
-        ],
-        [140]
-      );
+      return fcNextRow(item, dayRow, currency);
     })
     .join('');
   return (
@@ -430,7 +460,12 @@ function fcMount(frame) {
   node.className = 'screen flush';
   node.innerHTML = '<div id="fc_top" data-testid="fc-top"></div><div id="fc_list" data-testid="fc-list" style="flex:1 1 auto;min-height:0"></div>';
   fcPaintTop();
-  FC.api = CBList.mount(document.getElementById('fc_list'), {
+  FC.api = CBList.mount(document.getElementById('fc_list'), fcListConfig());
+  if (!frame) fcLoad(FC.rows.length > 0);
+}
+/** the day list's setup: rows, columns, search, the two sorts, the Show filter, and a day's next level */
+function fcListConfig() {
+  return {
     key: 'fin-cash',
     t: tx,
     rows: function () {
@@ -464,37 +499,42 @@ function fcMount(frame) {
         )
         .join(' ');
     },
-    sorts: [
-      {
-        key: 'date',
-        label: tx('Day'),
-        cmp: function (a, b) {
-          return String(a.date).localeCompare(String(b.date));
-        }
-      },
-      {
-        key: 'bal',
-        label: tx('Balance'),
-        cmp: function (a, b) {
-          return Number(a.balance_minor || 0) - Number(b.balance_minor || 0);
-        }
-      }
-    ],
-    filters: [
-      {
-        key: 'show',
-        label: tx('Show'),
-        all: tx('Every day'),
-        options: [
-          { v: 'busy', label: tx('Money moving') },
-          { v: 'short', label: tx('Short') }
-        ],
-        match: function (d, v) {
-          return v === 'busy' ? d.items.length > 0 : Number(d.balance_minor) < 0;
-        }
-      }
-    ],
+    sorts: fcSorts(),
+    filters: [fcShowFilter()],
     next: fcNext
-  });
-  if (!frame) fcLoad(FC.rows.length > 0);
+  };
+}
+/** the two sorts of the day list: by day and by balance */
+function fcSorts() {
+  return [
+    {
+      key: 'date',
+      label: tx('Day'),
+      cmp: function (a, b) {
+        return String(a.date).localeCompare(String(b.date));
+      }
+    },
+    {
+      key: 'bal',
+      label: tx('Balance'),
+      cmp: function (a, b) {
+        return Number(a.balance_minor || 0) - Number(b.balance_minor || 0);
+      }
+    }
+  ];
+}
+/** the Show filter: every day, only the days money moves, or only the days the balance is short */
+function fcShowFilter() {
+  return {
+    key: 'show',
+    label: tx('Show'),
+    all: tx('Every day'),
+    options: [
+      { v: 'busy', label: tx('Money moving') },
+      { v: 'short', label: tx('Short') }
+    ],
+    match: function (d, v) {
+      return v === 'busy' ? d.items.length > 0 : Number(d.balance_minor) < 0;
+    }
+  };
 }
