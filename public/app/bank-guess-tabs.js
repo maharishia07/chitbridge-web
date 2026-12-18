@@ -89,7 +89,13 @@ async function bghSettled(account) {
 async function bghReadFile(file, account) {
   await bankStmtReadFile(file.id, { code: account.code, name: file.name, to: file.period_to });
   await bghSettled(account);
-  if (BANK_HUB.acct) bankHomeShow();
+  if (!BANK_HUB.acct) return;
+  bankHomeShow();
+  try {
+    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + BANK_HUB.tab); /* the reader wrote its own month address on the way: the page is the account's again, so is its address */
+  } catch (failure) {
+    bkQuiet('bank-hub-history', failure);
+  }
 }
 /** the "Read the lines" button: the same read, pressed by hand */
 async function bghLoad(button) {
