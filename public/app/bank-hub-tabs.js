@@ -50,6 +50,8 @@ function bankHubRoute() {
   if (BANK_HUB.acct && !/^#bank\//.test(location.hash || '')) bankHubBack();
 }
 window.addEventListener('popstate', bankHubRoute);
+/** the account and tab the page is open on (read by the guessed-lines reader, which does not own BANK_HUB) */
+const bhtPlace = () => ({ acct: BANK_HUB.acct, tab: BANK_HUB.tab });
 /** the page's shared BKST object, read through one door */
 const bhtBankState = () => BKST;
 /** the account the page is open on, or null when it is not on the box's list (then the hub is drawn) */
