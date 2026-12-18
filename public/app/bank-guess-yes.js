@@ -67,11 +67,11 @@ async function bghYesRun(keys) {
   bankStmtPaint();
 }
 /** the press: the owner is asked with the count and the ledger, then each line is added one after another */
-function bghYesGroups(groups) {
+function bghYesGroups(groups, after) {
   const keys = [].concat(...groups.map((one) => one.keys)), where = groups.map((one) => one.label).join(', ');
   if (!keys.length || bghSheetOf().posting) return;
   if (typeof confirmAsk !== 'function') return toast(tx('Adding from this list is not ready yet.'));
-  confirmAsk(tx('Add these lines as guessed?'), '<p>' + bkbE(txf('Adds {n} lines to your books, each as its own entry: {where}. This is what the Add button does for lines that are ready.', { n: keys.length, where })) + '</p>', tx('Yes, add them'), () => bghYesRun(keys));
+  confirmAsk(tx('Add these lines as guessed?'), '<p>' + bkbE(txf('Adds {n} lines to your books, each as its own entry: {where}. This is what the Add button does for lines that are ready.', { n: keys.length, where })) + '</p>', tx('Yes, add them'), () => bghYesRun(keys).then(after));
 }
 const bghBeforeStart = (item) => typeof bankBeforeStart === 'function' && !!bankBeforeStart().at[item.i];
 if (typeof module !== 'undefined') module.exports = { bghRunYes, bghYesOf };

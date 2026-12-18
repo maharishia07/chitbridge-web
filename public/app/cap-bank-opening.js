@@ -355,7 +355,7 @@ function bankLineScreenHtml() {
   return (
     '<div class="bkt-line" data-testid="bank-line-screen"><div class="bkt-top"><button data-cbsid="BKS014-B75" type="button" class="bks-link" data-testid="bank-line-back" onclick="bankTraverseGo(\'summary\')">← ' + bkbE(tx('Summary')) + '</button></div>' +
     '<div class="bkt-pair"><div class="bkt-main"><div id="bkt_host" data-testid="bank-line-host"></div>' +
-    '<div class="bkt-foot"><button data-cbsid="BKS014-B78" type="button" class="bkp-pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button></div></div>' +
+    '<div class="bkt-foot"><span class="bkt-like" id="bkt_like" data-testid="bank-line-like" hidden></span><button data-cbsid="BKS014-B78" type="button" class="bkp-pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button><button data-cbsid="BKS014-B81" type="button" class="bks-link" id="bkt_only" data-testid="bank-line-only" onclick="bankTraverseAdd(this)" hidden>' + bkbE(tx('Only this one')) + '</button></div></div>' +
     (typeof bankLineBesideHtml === 'function' ? bankLineBesideHtml() : '') + '</div></div>' /* walk row 31: the statement beside the question, the open line marked */
   );
 }
@@ -366,7 +366,17 @@ function bankTraverseCard() {
   BANK_PAGE.ui.paint(BKSH.ctl.view());
   const add = bkbEl('bkt_add'), closed = bankLineClosedWhy();
   if (add) add.disabled = !!closed || !BKSH.ctl.readyCount();
+  bankLikeSync(add, closed);
   if (add && closed) { add.textContent = tx('Month closed'); add.title = closed; } /* walk row 47: a line in a locked month offers no Add; the lock's own words are its title */
+}
+/** "Add this and the N like it": when the open line is a guess and N others of its group (the Guessed tab's own groups) are too, the primary names them and "Only this one" is the plain add; N = 0 shows nothing extra */
+function bankLikeSync(add, closed) {
+  const group = !closed && typeof bghLikeGroup === 'function' ? bghLikeGroup(BANK_PAGE.lineKey) : { keys: [] }, like = group.keys.length - 1, note = bkbEl('bkt_like'), only = bkbEl('bkt_only');
+  if (!add || !note || !only) return;
+  add.setAttribute('data-like', like > 0 ? '1' : '');
+  if (like > 0) { add.disabled = false; add.textContent = txf('Add this and the {n} like it', { n: like }); }
+  note.hidden = only.hidden = like < 1;
+  note.textContent = like > 0 ? txf(like === 1 ? '{n} more line in this file says the same.' : '{n} more lines in this file say the same.', { n: like }) : '';
 }
 /** the lock's words when the open line sits in a locked month, else '' */
 function bankLineClosedWhy() {
@@ -438,6 +448,7 @@ function bankTraverseStep(by) {
 }
 /** Add this line: the Add sheet's own press (the owner's word, ONE post), then the next line (the repaint finds this one gone) */
 async function bankTraverseAdd(button) {
+  if (button && button.getAttribute('data-like') === '1') return bghLikePress(BANK_PAGE.lineKey, bankPaint); /* the group's Yes asks, posts, then repaints */
   await bkshAdd(button);
   bankPaint();
 }
