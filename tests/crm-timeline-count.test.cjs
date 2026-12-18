@@ -24,13 +24,19 @@ const card = (read) => { const r = {}; keep(r, read, false); const out = []; sec
 /* the walk's case: six entries, five shown */
 let c = card(readOf(6));
 assert.strictEqual(c.r.timeline_head.length, 5, 'five rows shown');
-assert(/^6 entries\|/.test(c.html), 'the count is the real six: ' + c.html);
+assert(/^5 of 6 entries\|/.test(c.html), 'the count says how many of the real six are shown: ' + c.html);
 assert(/crm-tl-all/.test(c.html) && /See all 6/.test(c.html), 'a cut list says "See all 6": ' + c.html);
 /* control: one entry, nothing cut, no link */
 c = card(readOf(1));
 assert(/^1 entry\|/.test(c.html) && !/crm-tl-all/.test(c.html), 'one row: its count, no See all: ' + c.html);
 /* exactly five: nothing is hidden, no link */
 assert(!/crm-tl-all/.test(card(readOf(5)).html), 'five of five needs no See all');
+/* GUARD (both ways): whenever the card shows fewer rows than the read holds, the head says "of N" and links on; when it shows all, neither */
+for (let n = 1; n <= 30; n++) {
+  const k = card(readOf(n)), cut = k.r.timeline_head.length < n;
+  assert.strictEqual(/ of \d+ entries\|/.test(k.html), cut, n + ' rows: "of N" exactly when cut: ' + k.html);
+  assert.strictEqual(/crm-tl-all/.test(k.html), cut, n + ' rows: See all exactly when cut');
+}
 /* the read itself was cut: an honest "N+" and a plain See all */
 c = card(readOf(100, true));
 assert(/^100\+ entries\|/.test(c.html) && /See all</.test(c.html), 'a cut read says 100+: ' + c.html);

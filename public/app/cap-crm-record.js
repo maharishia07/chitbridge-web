@@ -916,10 +916,11 @@ function crmSec(id, title, fact, body, open) {
 function crmKV(l, v) {
   return v == null || v === '' ? '' : '<div class="kv"><b>' + esc(tx(l)) + '</b><span>' + v + '</span></div>';
 }
-/** what the Timeline head says about its size: "6 entries", or "100+ entries" when the read itself was cut */
+/** what the Timeline head says about its size: "6 entries", "5 of 6 entries" when the card shows fewer rows than there are (FW-04: a cut list always says of how many), or "100+ entries" when the read itself was cut */
 function crmTlCountSaid(counted) {
   if (!counted.n) return '';
-  return counted.more ? txf('{n}+ entries', { n: counted.n }) : crmPlural(counted.n, 'entry', 'entries');
+  if (counted.more) return txf('{n}+ entries', { n: counted.n });
+  return counted.n > CRM_TL_HEAD ? txf('{shown} of {n} entries', { shown: CRM_TL_HEAD, n: counted.n }) : crmPlural(counted.n, 'entry', 'entries');
 }
 /** the link to the whole timeline, only when the card shows fewer rows than there are ("See all 6", or "See all" when the read was cut) */
 function crmTlSeeAll(party, counted) {
