@@ -350,7 +350,7 @@ function bankLineScreenHtml() {
   return (
     '<div class="bkt-line" data-testid="bank-line-screen"><div class="bkt-top"><button data-cbsid="BKS014-B75" type="button" class="bks-link" data-testid="bank-line-back" onclick="bankTraverseGo(\'summary\')">← ' + bkbE(tx('Summary')) + '</button></div>' +
     '<div class="bkt-pair"><div class="bkt-main"><div id="bkt_host" data-testid="bank-line-host"></div>' +
-    '<div class="bkt-foot"><button data-cbsid="BKS014-B78" type="button" class="pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button></div></div>' +
+    '<div class="bkt-foot"><button data-cbsid="BKS014-B78" type="button" class="bkp-pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button></div></div>' +
     (typeof bankLineBesideHtml === 'function' ? bankLineBesideHtml() : '') + '</div></div>' /* walk row 31: the statement beside the question, the open line marked */
   );
 }

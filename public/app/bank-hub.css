@@ -62,3 +62,4 @@
 .bkt-arrows .bkt-arrow:disabled{opacity:.4;cursor:not-allowed}
 @media (max-width:900px){.bkt-pair{grid-template-columns:minmax(0,1fr)}.bkt-line .blb{display:none}}
 @media (max-width:700px){.bkt-arrows .bkt-arrow{min-width:44px;min-height:44px}}
+.bkt-line .blb-row{grid-template-columns:auto minmax(0,1fr) auto}.bkt-line .blb-row>*:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkt-line .blb-row>*:nth-child(4){grid-column:2/4;font-size:.85em;color:var(--muted-2)}.bkt-line .bkt-foot{position:static}
