@@ -96,11 +96,22 @@ var CB_PARTY_EP = {
    its status and body, and the register code, hint and request id, so the ONE card (scrErr below) and the ONE toast carry data-cb-error-code. Where core.js is loaded it is refusalFacts that sets them (one path); the pages
    without core.js (network, employees: no api()) set the same fields here. e2e/guard-raw-fetch.cjs holds every other screen to this. */
 function cbRefusalError(res, body, fallback) {
-  var b = body || {}, rate = typeof answerWords === 'function' ? answerWords(b, res.status) : '';
-  var er = new Error(rate || bodyWords(b, fallback || 'API ' + res.status)), rid = res.headers && res.headers.get ? res.headers.get('X-Request-Id') : '';
+  var b = body || {};
+  var er = new Error(refusalSentence(res, b, fallback)), rid = refusalRequestId(res);
   er.status = res.status;
   er.data = b; er.fix = b.fix || null; /* the register's fix {action | link | none, label}: scrErr draws it when present */
   if (typeof refusalFacts === 'function') return refusalFacts(er, b, rid);
+  return refusalFactsHere(er, b, rid);
+}
+/** the sentence a refusal carries: the rate-limit words where core.js has them, else the body's own words, else the caller's fallback, else 'API <status>' */
+function refusalSentence(res, b, fallback) {
+  var rate = typeof answerWords === 'function' ? answerWords(b, res.status) : '';
+  return rate || bodyWords(b, fallback || 'API ' + res.status);
+}
+/** the request id the server stamped on its answer ('' when there is none) */
+function refusalRequestId(res) { return res.headers && res.headers.get ? res.headers.get('X-Request-Id') : ''; }
+/** the facts a page without core.js sets on the refusal itself: code, hint, request id, kind, time */
+function refusalFactsHere(er, b, rid) {
   er.code = String(b.code || ''); er.hint = String(b.hint || ''); er.requestId = b.request_id || rid || ''; er.kind = ''; er.at = Date.now();
   /* no window.CB_LAST_REFUSAL here: one owner (core.js refusalFacts, guard-static 6); a page without core.js gets the code on its cards (scrErr), not on plain lines */
   return er;
@@ -111,12 +122,7 @@ function cbRefusalRead(res, fallback) {
 }
 /** CRM-261: GET /api/crm/parties answers 500 a page ({ total, page, limit, next }); a screen that holds the whole list follows `next` until it is null, so no list is ever silently cut. `api` is the page's own caller; `query` narrows (view, q). The first page's other keys (walk_ins, alerts, may) are kept. */
 async function crmPartiesAll(api, query) {
-  var headsRefused = null, headsWhy = null,
-    first = await api('crmParties', query ? { query: query } : undefined).catch(function (refusal) {
-      if (!(query && query.heads && refusal && refusal.status === 422)) throw refusal;
-      headsRefused = refusal.code || 'REFUSED'; headsWhy = refusal; /* the refusal itself: its sentence, code and hint reach the head line (cap-crm-dues.js) */ /* the books' totals (?heads=1) are refused 422 (COUNTRY_SETUP_PENDING · NO_COUNTRY · NO_COUNTRY_PACK) while the country setup is unfinished: the list still loads, and the screen says why its totals are missing */
-      return api('crmParties');
-    });
+  var read = await crmPartiesFirst(api, query), first = read.first;
   var page = first,
     parties = ((first && first.parties) || []).slice(),
     guard = 0;
@@ -124,7 +130,17 @@ async function crmPartiesAll(api, query) {
     page = await api('crmParties', { query: Object.assign({}, query || {}, { page: page.next, heads: undefined }) }); /* the head (?heads=1) is asked once, with the first page */
     parties = parties.concat((page && page.parties) || []);
   }
-  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties, headsRefused: headsRefused, headsWhy: headsWhy });
+  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties, headsRefused: read.headsRefused, headsWhy: read.headsWhy });
+}
+/** the first page of the parties, and whether its books' totals (?heads=1) were refused 422 (then the list is asked again without them, and the refusal is kept) */
+async function crmPartiesFirst(api, query) {
+  var read = { first: null, headsRefused: null, headsWhy: null };
+  read.first = await api('crmParties', query ? { query: query } : undefined).catch(function (refusal) {
+    if (!(query && query.heads && refusal && refusal.status === 422)) throw refusal;
+    read.headsRefused = refusal.code || 'REFUSED'; read.headsWhy = refusal; /* the refusal itself: its sentence, code and hint reach the head line (cap-crm-dues.js) */ /* the books' totals (?heads=1) are refused 422 (COUNTRY_SET) */
+    return api('crmParties');
+  });
+  return read;
 }
 
 /* ── the shop's policy flags (b130) — the workshop's Settings › Policy AND CB CRM's Shop window (showcase_template, T3-P2-CRM) read and write them; MOVED from app.html's EP ── */
@@ -234,33 +250,16 @@ var BILL_USES = [
   ['use', 'For the shop'],
   ['asset', 'An asset']
 ];
+/** the 'What is it for?' chips (resale · the shop · an asset), only when every chosen row is a bill received; '' otherwise */
 function billUseChoiceHTML(rows, pick) {
-  var bills =
-    rows.length > 0 &&
-    rows.every(function (item) {
-      return item && item.billRx;
-    });
+  var bills = rows.length > 0 && rows.every(function (item) { return item && item.billRx; });
   if (!bills) return '';
   return (
-    '<div data-testid="bill-use-choice" style="margin-top:10px"><div class="s">' +
-    tx('What is it for?') +
-    '</div>' +
+    '<div data-testid="bill-use-choice" style="margin-top:10px"><div class="s">' + tx('What is it for?') + '</div>' +
     BILL_USES.map(function (item) {
-      return (
-        '<button type="button" class="optchip" data-testid="bill-use-' +
-        item[0] +
-        '" data-use="' +
-        item[0] +
-        '" onclick="' +
-        (pick || 'pickBillUse') +
-        '(this.dataset.use)" data-cbsid="SCR045-B01">' +
-        tx(item[1]) +
-        '</button>'
-      );
+      return '<button type="button" class="optchip" data-testid="bill-use-' + item[0] + '" data-use="' + item[0] + '" onclick="' + (pick || 'pickBillUse') + '(this.dataset.use)" data-cbsid="SCR045-B01">' + tx(item[1]) + '</button>';
     }).join(' ') +
-    '<div class="s">' +
-    tx('Not tapped: your catalogue decides') +
-    '</div></div>'
+    '<div class="s">' + tx('Not tapped: your catalogue decides') + '</div></div>'
   );
 }
 /** ⭐ ONE COUNTER, ONE NAME: the bill's series is the counter ("C2/26-27/0007" → C2), as the Day book says it. The popup and the Day book both read these two. */
@@ -268,6 +267,7 @@ function counterOfBill(no, till) {
   var m = /^([A-Za-z0-9]+)\//.exec(String(no || ''));
   return m ? m[1] : (till && (till.name || till.id)) || '';
 }
+/** the counter's name as people read it: C2 → 'Counter 2', a name stays, nothing → '' */
 function counterWord(c) {
   c = String(c == null ? '' : c).trim();
   /* RW3-18: C2 reads "Counter 2", the name the till and Settings give it (the api's counters-store counterName is the same rule); the code is an id */
@@ -284,22 +284,18 @@ function statusWordFor(to, row) {
  * ⭐ THE LEDGER'S SWITCH (Athi, 2026-10-01: "add the switch-on control in settings"; "bring the subscribe button there
  * itself" — CB Accounts). ONE definition of what the owner is asked, what is sent, and what happens after; the three
  * places that offer the switch differ only in the box they paint and the dialog they own, so each hands those in:
- *   io.ask(title, bodyHtml, okLabel, onOk, danger)   the page's own confirm (app: confirmAsk; the others: a <dialog>)
- *   io.working()                                      paint "Working…" where the switch was
- *   io.call(on)                                       the transport: POST /api/books/enable, or /setting {enabled:false}
- *   io.done(on) / io.failed(e)                        what the page does next
+ *   page.ask(title, bodyHtml, okLabel, onOk, danger)   the page's own confirm (app: confirmAsk; the others: a <dialog>)
+ *   page.working()                                      paint "Working…" where the switch was
+ *   page.call(on)                                       the transport: POST /api/books/enable, or /setting {enabled:false}
+ *   page.done(on) / page.failed(e)                        what the page does next
  * The server refuses anyone but the owner; the pages only offer the button to the owner.
  */
 var CBLedger = (function () {
   function words(on) {
+    var what = on ? tx('From the day you pick, every bill, payment and expense is recorded. Before it, what people owed goes in as opening balances.') : tx('Nothing is deleted. Recording stops until it is switched on again.');
     return {
       title: on ? tx('Switch the books on?') : tx('Switch the books off?'),
-      body:
-        esc(
-          on
-            ? tx('From the day you pick, every bill, payment and expense is recorded. Before it, what people owed goes in as opening balances.')
-            : tx('Nothing is deleted. Recording stops until it is switched on again.')
-        ) + (on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.fieldHTML() : ''), /* W-05: the day the books start (app/books-start.js) */
+      body: esc(what) + (on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.fieldHTML() : ''), /* W-05: the day the books start (app/books-start.js) */
       ok: on ? tx('Switch on') : tx('Switch off')
     };
   }
@@ -308,34 +304,30 @@ var CBLedger = (function () {
     var start = on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.take() : ''; /* W-05: a past day chosen in the dialog; none = today */
     return on ? host.api('booksEnable', { body: start ? { start_date: start } : {} }) : host.api('booksSetting', { body: { enabled: false } });
   }
-  function run(on, io) {
+  /** asks the switch question in the page's own dialog, then works, calls, and hands on; a second confirm while the first is out is dropped */
+  function runSwitch(on, page) {
     var said = words(on),
       busy = false;
-    io.ask(
-      said.title,
-      said.body,
-      said.ok,
-      async function () {
-        if (busy) return;
-        if (on && typeof CBBooksStart !== 'undefined') CBBooksStart.remember(); /* W-05: read before the dialog closes */
-        busy = true; /* one tap, one call — a second confirm while the first is out is dropped */
-        try {
-          io.working();
-          await io.call(on);
-          await io.done(on);
-        } catch (err) {
-          io.failed(err);
-        } finally {
-          busy = false;
-        }
-      },
-      !on
-    );
+    var confirmed = async function () {
+      if (busy) return;
+      if (on && typeof CBBooksStart !== 'undefined') CBBooksStart.remember(); /* W-05: read before the dialog closes */
+      busy = true; /* one tap, one call — a second confirm while the first is out is dropped */
+      try {
+        page.working();
+        await page.call(on);
+        await page.done(on);
+      } catch (err) {
+        page.failed(err);
+      } finally {
+        busy = false;
+      }
+    };
+    page.ask(said.title, said.body, said.ok, confirmed, !on);
   }
   return {
     words: words,
     call: ledgerCall,
-    run: run
+    run: runSwitch
   }; /* a distinct inner name: e2e/screen-reads matches functions by NAME, and a bare call() matched "call(s)" in another screen's text */
 })();
 
@@ -404,18 +396,7 @@ var CBAction = (function () {
         res(false);
         return;
       }
-      askDialog(
-        dialog.title,
-        dialog.body || '',
-        dialog.yes || tx('Confirm'),
-        function () {
-          res(true);
-        },
-        dialog.danger !== false,
-        function () {
-          res(false);
-        }
-      );
+      askDialog(dialog.title, dialog.body || '', dialog.yes || tx('Confirm'), function () { res(true); }, dialog.danger !== false, function () { res(false); });
     });
   }
   function actWords(failure, fallback) {
@@ -443,57 +424,73 @@ var CBAction = (function () {
   async function actOnce(key, btn, fn) {
     var k = key || actKey(btn);
     if (!actTake(k, btn)) return;
-    var st = 'failed';
+    var state = 'failed';
     try {
-      var v = await fn();
-      st = 'done';
-      return v;
+      var value = await fn();
+      state = 'done';
+      return value;
     } finally {
-      actFree(k, btn, st);
+      actFree(k, btn, state);
     }
   }
-  async function actRun(btn, fn, o) {
-    o = o || {};
-    var k = actKey(btn, o),
-      res = { ok: false };
+  async function actRun(btn, fn, options) {
+    var opts = options || {};
+    var k = actKey(btn, opts),
+      result = { ok: false };
     if (!actTake(k, btn)) {
-      res.skipped = true;
-      return res;
+      result.skipped = true;
+      return result;
     }
     var label = null;
     try {
-      if (o.confirm && !(await actAsk(o.confirm))) {
-        res.cancelled = true;
-        return res;
+      if (opts.confirm && !(await actAsk(opts.confirm))) {
+        result.cancelled = true;
+        return result;
       }
-      if (o.busy && btn && btn.isConnected) {
-        label = btn.innerHTML;
-        btn.textContent = o.busy;
-      }
-      var v = await fn();
-      res.ok = true;
-      res.value = v;
-      if (v && v.queued) actSay(o, tx('Saved offline — it is sent when the connection is back'), 'warn');
-      else if (typeof o.outcome === 'function') {
-        /* the write HAS landed: a painter that throws must not turn it into a reported failure */
-        try {
-          o.outcome(v);
-        } catch (pe) {
-          if (typeof cblog === 'function') cblog('error', 'action ' + (k || '?') + ' outcome painter: ' + ((pe && pe.message) || pe));
-          actSay(o, o.done || tx('Done'), 'ok');
-        }
-      } else actSay(o, o.done || tx('Done'), 'ok');
-    } catch (e) {
-      res.error = e;
-      if (typeof cblog === 'function') cblog('error', 'action ' + (k || '?') + ' failed: ' + ((e && e.message) || e));
-      var w = actWords(e, o.failed);
-      if (typeof o.onFail === 'function') o.onFail(w, e);
-      else actSay(o, w, 'error');
+      label = actShowBusy(btn, opts);
+      var value = await fn();
+      result.ok = true;
+      result.value = value;
+      actReport(opts, k, value);
+    } catch (failure) {
+      result.error = failure;
+      actFailed(opts, k, failure);
     } finally {
-      if (label != null && btn && btn.isConnected) btn.innerHTML = label;
-      actFree(k, btn, res.ok ? 'done' : res.error ? 'failed' : 'idle');
+      actRestore(btn, label);
+      actFree(k, btn, actStateOf(result));
     }
-    return res;
+    return result;
+  }
+  /** the busy words on the button while it works; returns the label to put back, or null when nothing was changed */
+  function actShowBusy(btn, opts) {
+    if (!(opts.busy && btn && btn.isConnected)) return null;
+    var label = btn.innerHTML; btn.textContent = opts.busy; return label;
+  }
+  /** puts the button's own label back after the busy words */
+  function actRestore(btn, label) { if (label != null && btn && btn.isConnected) btn.innerHTML = label; }
+  /** the state the button ends in: done, failed, or idle (cancelled or nothing happened) */
+  function actStateOf(result) { return result.ok ? 'done' : result.error ? 'failed' : 'idle'; }
+  /** says the outcome of a write that landed: queued offline (a warning), the caller's painter, or the done sentence */
+  function actReport(opts, k, value) {
+    if (value && value.queued) actSay(opts, tx('Saved offline — it is sent when the connection is back'), 'warn');
+    else if (typeof opts.outcome === 'function') actPaint(opts, k, value);
+    else actSay(opts, opts.done || tx('Done'), 'ok');
+  }
+  /** the write HAS landed: a painter that throws must not turn it into a reported failure */
+  function actPaint(opts, k, value) {
+    try {
+      opts.outcome(value);
+    } catch (paintFailure) {
+      if (typeof cblog === 'function') cblog('error', 'action ' + (k || '?') + ' outcome painter: ' + ((paintFailure && paintFailure.message) || paintFailure));
+      actSay(opts, opts.done || tx('Done'), 'ok');
+    }
+  }
+  /** says what a failed write cost, in words: the caller's own onFail, else where the outcome is said */
+  function actFailed(opts, k, failure) {
+    if (typeof cblog === 'function') cblog('error', 'action ' + (k || '?') + ' failed: ' + ((failure && failure.message) || failure));
+    var words = actWords(failure, opts.failed);
+    if (typeof opts.onFail === 'function') opts.onFail(words, failure);
+    else actSay(opts, words, 'error');
   }
   return { run: actRun, once: actOnce, words: actWords, ask: actAsk };
 })();
