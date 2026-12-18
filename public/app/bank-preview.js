@@ -79,7 +79,7 @@
   }
   function proposalCore_(opts, preview, line, ref) {
     /* the person's tick (B5-01) and word on the tax invoice (B5-03) for THIS line ride into the same engine call */
-    var suggestOpts = Object.assign({}, opts.suggestOpts, preview.answers, { learned: Line.learnedWith(opts.suggestOpts.learned, preview.taught, ref), confirmed: !!preview.ticks[ref], tax_invoice: preview.invoice[ref], fee_tax: preview.feeTax[ref], interest_minor: preview.interest[ref], supplier: preview.supplier[ref], heads: preview.heads[ref], place_of_supply: Line.placeFor(opts, preview, ref) }), /* FIN-new-1: the supplier's number (or none) and the BOOKS' split of the tax, for a rated pack's purchase line */
+    var suggestOpts = Object.assign({}, opts.suggestOpts, preview.answers, { learned: Line.learnedWith((opts.suggestOpts || {}).learned, preview.taught, ref), confirmed: !!preview.ticks[ref], tax_invoice: preview.invoice[ref], fee_tax: preview.feeTax[ref], interest_minor: preview.interest[ref], supplier: preview.supplier[ref], heads: preview.heads[ref], place_of_supply: Line.placeFor(opts, preview, ref) }), /* FIN-new-1: the supplier's number (or none) and the BOOKS' split of the tax, for a rated pack's purchase line */
       asked = preview.resolved[ref],
       entry = opts.engine.entry;
     suggestOpts.card_sales = Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed); /* W-56: running open across the lines */
