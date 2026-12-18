@@ -7,7 +7,9 @@
  * CARD      qa/readability-guard
  *
  * THE RATCHET (Athi, 2 Dec 2026, replaces the 0-only switch): a touched EXISTING file passes at 0 or strictly lower than its base (better); same or worse fails;
- * a NEW file must be at 0. The date FAIL_FROM (already past) decides only whether a miss is red; an old --today in a fixture reads warn. api tools/touched-routes.cjs reads the date from here too.
+ * a NEW file must be at 0.
+ * THE FINDING WAIVER (ATHI-DECISIONS 13, 18 Dec 2026): a PR whose BODY names the finding it fixes (walk row FW-/W-/AW-<n>, "FINDINGS row <n>", SEC-<n> or "cb-security finding") may touch an EXISTING
+ * file that stays the same (not higher: the ratchet check still fails a rise). Any other touch still needs better or 0. The body is read by ONE regex match (findingNamed), never run, never a label or branch name. The date FAIL_FROM (already past) decides only whether a miss is red; an old --today in a fixture reads warn. api tools/touched-routes.cjs reads the date from here too.
  */
 'use strict';
 
@@ -29,24 +31,33 @@ function verdictOf(before, after) {
 }
 
 /** the finding of one touched file; null when it is at 0, got better, or the ratchet rule already speaks (worse) */
-function ruleTouch(file, before, after, mode) {
+function ruleTouch(file, before, after, mode, waived) {
   const verdict = verdictOf(before, after);
   if (verdict === 'zero' || verdict === 'better' || verdict === 'worse') return null;
+  if (waived && before) return null; // decision 13: a named finding keeps an existing file at its score; a rise is failed by the ratchet
   const history = before ? 'was ' + before.score + ', now ' + after.score : 'new file, now ' + after.score;
   const shortfall = before ? 'not better' : 'a new file must be at 0';
   return { level: mode === 'fail' ? 'fail' : 'warn', rule: 'touch', text: `${file}: touch rule — ${shortfall} (${history}); a touched file ends better or at 0 readability failures${mode === 'warn' ? ' (warn mode until ' + FAIL_FROM + ')' : ''}`, verdict };
 }
 
+/** the finding ids a PR body names; ONE regex match, no eval, no parse: the body is user-written text (cb-security) */
+const FINDING_RE = /(?:\b(?:FW|AW|W|SEC)-\d{1,5}\b|\bFINDINGS row \d{1,5}\b|\bcb-security finding\b)/;
+function findingNamed(body) {
+  return typeof body === 'string' && FINDING_RE.test(body.slice(0, 200000));
+}
+
 /** the verdict count over the judged files: [{ touchVerdict }] */
-function summary(files, mode) {
+function summary(files, mode, waived) {
   const count = (verdict) => files.filter((file) => file.touchVerdict === verdict).length;
-  return { mode, files: files.length, zero: count('zero'), better: count('better'), same: count('same'), worse: count('worse') };
+  const kept = waived ? files.filter((file) => file.touchVerdict === 'same' && file.status !== 'added').length : 0;
+  return { mode, files: files.length, zero: count('zero'), better: count('better'), same: count('same') - kept, waived: kept, worse: count('worse') };
 }
 
 /** the §6 checklist line (a report: always ticked, the guard line below it carries pass or fail) */
 function line(sum) {
   const bad = sum.same + sum.worse;
-  return `- [x] Touch rule (ratchet): touched files better or at 0 ${sum.zero + sum.better}/${sum.files} · at 0 ${sum.zero} · better ${sum.better} · not better ${bad}${bad ? ' — each file a PR touches must get better or reach 0' : ''}`;
+  const kept = sum.waived ? ` · held by a named finding ${sum.waived} (decision 13)` : '';
+  return `- [x] Touch rule (ratchet): touched files better or at 0 ${sum.zero + sum.better + (sum.waived || 0)}/${sum.files} · at 0 ${sum.zero} · better ${sum.better}${kept} · not better ${bad}${bad ? ' — each file a PR touches must get better or reach 0' : ''}`;
 }
 
-module.exports = { FAIL_FROM, modeFor, verdictOf, ruleTouch, summary, line };
+module.exports = { findingNamed, FAIL_FROM, modeFor, verdictOf, ruleTouch, summary, line };

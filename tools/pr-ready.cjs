@@ -195,7 +195,7 @@ function checkBody(ctx) {
   if (!/^#{1,6}[ \t]*§\s*6/m.test(body)) failures.push({ check: 'body', message: 'no "## §6" heading in the PR body', fix: fill });
   for (const problem of checklist.problems(body)) failures.push({ check: 'body', message: problem, fix: fill });
   if (failures.length || ctx.fast) return failures;
-  const fresh = runCommand(ctx.root, 'node', readabilityArgs(ctx));
+  const fresh = runCommand(ctx.root, 'node', readabilityArgs(ctx), { PR_BODY: body, TOUCH_PR_BODY: '' });
   const drift = numbersDrift(body, fresh.out);
   return drift.map((text) => ({ check: 'body-numbers', message: '§6 ' + text, fix: fill }));
 }
