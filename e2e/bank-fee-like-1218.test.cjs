@@ -38,13 +38,13 @@ const ctx = vm.createContext({
 const run = (code) => vm.runInContext(code, ctx);
 const group = (key) => run('bghLikeGroup(' + JSON.stringify(key) + ')');
 
-assert.deepStrictEqual(group('f1').keys, ['f1', 'f2', 'f3'], 'this line first, then the 2 others of its group');
+assert.deepStrictEqual(Array.from(group('f1').keys), ['f1', 'f2', 'f3'], 'this line first, then the 2 others of its group');
 assert.strictEqual(group('f1').label, 'ACCOUNT FEE');
-assert.deepStrictEqual(group('f2').keys, ['f2', 'f1', 'f3'], 'from another line of the group, this line is first');
+assert.deepStrictEqual(Array.from(group('f2').keys), ['f2', 'f1', 'f3'], 'from another line of the group, this line is first');
 ok('N is the Guessed tab group: the 3 fees (out) give 2 like it, this line first; the refund (in) is another side');
-assert.deepStrictEqual(group('s1').keys, [], 'a guess nobody else matches: N=0');
-assert.deepStrictEqual(group('fi').keys, [], 'a lone receipt: N=0');
-assert.deepStrictEqual(group('n1').keys, [], 'a line that needs an answer has no group');
+assert.deepStrictEqual(Array.from(group('s1').keys), [], 'a guess nobody else matches: N=0');
+assert.deepStrictEqual(Array.from(group('fi').keys), [], 'a lone receipt: N=0');
+assert.deepStrictEqual(Array.from(group('n1').keys), [], 'a line that needs an answer has no group');
 ok('N=0 (alone, other side, still needs an answer): no card');
 
 /* the card: bankLikeSync from cap-bank-opening.js, run on two stand-in buttons */
