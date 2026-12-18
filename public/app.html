@@ -10090,7 +10090,7 @@ function supportOpen() {
 
   /* ⚠️ and REPAINT when the name lands. Support opens from the avatar on the first screen, so it can be the
      first caller of meNow() — reading the empty cache and stopping there makes the fallback the answer. */
-  if (!(window.UI && UI._me) && typeof meNow === 'function') {
+  if (!(typeof UI !== 'undefined' && UI && UI._me) && typeof meNow === 'function') {
     meNow()
       .then(function () {
         var node = document.getElementById('sup_h_here');
@@ -10157,7 +10157,7 @@ function supportDeskName(desk) {
     var th = supportThem();
     return tx('With') + ' ' + ((th && th.name) || tx('them'));
   }
-  var me = (window.UI && UI._me) || {};
+  var me = (typeof UI !== 'undefined' && UI && UI._me) || {};
   return tx('Inside') + ' ' + (me.display_name || me.name || tx('your own business'));
 }
 

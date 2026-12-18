@@ -38,10 +38,10 @@
     });
   }
   function call(key, options) {
-    /* app.html declares `const EP` at the top of a classic script: a global BINDING, not a window property, so root.EP is undefined there and
-       the rounds were never registered ("Could not read the rounds" on SIT, 25 Oct). Reach it by name, as core.js epOf does; a page that puts
-       EP on window still works. */
-    var endpoints = typeof EP !== 'undefined' ? EP : root.EP; // eslint-disable-line no-undef
+    /* app.html declares `const EP` at the top of a classic script: a global BINDING, not a window property, so a window read is undefined there and
+       the rounds were never registered ("Could not read the rounds" on SIT, 25 Oct). Reach it by name, as core.js epOf does; no page puts
+       EP on window. */
+    var endpoints = typeof EP !== 'undefined' ? EP : null; // eslint-disable-line no-undef
     if (endpoints) for (var endpointKey in CB_QUOTE_EP) if (!endpoints[endpointKey]) endpoints[endpointKey] = CB_QUOTE_EP[endpointKey];
     return root.api(key, options);
   }
@@ -184,7 +184,7 @@
 
   /* ── the confirm before the FIRST send to a business on another installation (money promise) ── */
   function askCross(party, onYes, onNo) {
-    var askConfirm = typeof root.confirmAsk === 'function' ? root.confirmAsk : typeof root.CBConfirm === 'function' ? root.CBConfirm : null;
+    var askConfirm = typeof confirmAsk === 'function' ? confirmAsk : typeof root.CBConfirm === 'function' ? root.CBConfirm : null;
     if (!askConfirm) return; /* no dialog on the page = nothing sent (never confirm()) */
     var seller = countryName(party.country);
     var body =

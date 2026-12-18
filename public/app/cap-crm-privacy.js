@@ -174,7 +174,7 @@ function crmConsentHow(row, partyId) {
 }
 /** who noted a consent row that was not withdrawn: the party online, the viewer, the shop, or nobody known */
 function crmConsentNotedBy(row, partyId) {
-  var viewer = (window.SESSION && (SESSION.actorId || SESSION.entityId)) || null;
+  var viewer = (typeof SESSION !== 'undefined' && SESSION && (SESSION.actorId || SESSION.entityId)) || null;
   if (row.noted_by && row.noted_by === partyId) return tx('By them, online');
   if (row.noted_by && viewer && row.noted_by === viewer) return tx('Noted by you');
   return row.noted_by ? tx('Noted by the shop') : tx('Noted');
