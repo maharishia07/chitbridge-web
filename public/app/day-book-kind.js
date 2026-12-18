@@ -28,10 +28,15 @@ function dayBookPartyRef(entry) {
 /** FW-10, ONE row label for every reader (owner Day book, its three word modes, the statement head, the auditor's Day book): the three things a row is made of — its own word (a walk-in day and a receipt say theirs), WHO (the party line) and WHICH document (source.ref); '' for what the entry does not have */
 function dayBookRowParts(entry) {
   var source = (entry && entry.source) || {},
-    line = source.kind === 'day' ? null : dayBookPartyLine(entry),
-    say = typeof tx === 'function' ? tx : function (word) { return word; },
-    head = source.kind === 'day' ? say('Walk-in day') : source.kind === 'receipt' ? say('Received') : (entry && (entry.narration || entry.what || entry.event_type)) || '';
-  return { head: head, party: (line && line.party_name) || '', ref: source.kind === 'day' ? '' : source.ref || '' };
+    line = source.kind === 'day' ? null : dayBookPartyLine(entry);
+  return { head: dayBookHeadWord(entry, source), party: (line && line.party_name) || '', ref: source.kind === 'day' ? '' : source.ref || '' };
+}
+/** the entry's own word: a walk-in day and a receipt say theirs, else its narration, what or event type */
+function dayBookHeadWord(entry, source) {
+  var say = typeof tx === 'function' ? tx : function (word) { return word; };
+  if (source.kind === 'day') return say('Walk-in day');
+  if (source.kind === 'receipt') return say('Received');
+  return (entry && (entry.narration || entry.what || entry.event_type)) || '';
 }
 /** "Sale · Kensington Strata · HP-INV-1": the row's word, then the party and the document number the word does not already say (FW-10: "Sale · Sales · 2,200.00" named neither) */
 function dayBookRowWords(entry) {

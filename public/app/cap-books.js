@@ -790,14 +790,14 @@ function bkSourceParts(source, testId, currency, lead, entry) {
   return out;
 }
 /** the entry's own word: Walk-in day · Received · else its narration, what or event type */
-function bkEntryHeadWord(e) {
-  return esc(dayBookRowParts(e).head);
+function bkEntryHeadWord(entry) {
+  return esc(dayBookRowParts(entry).head);
 }
 /** the entry's own word, then its source: "Sale · Bill … · Counter C2 · Athi" — a walk-in day says "Walk-in day" */
-function bkEntryHead(e, tid, cur, party) {
-  var s = e && e.source;
-  var head = bkEntryHeadWord(e);
-  return [head].concat(party ? [esc(party)] : [], bkSourceParts(s, tid, cur, head, e)).join(' · ') + bkRecordedHTML(e, tid);
+function bkEntryHead(entry, testId, currency, party) {
+  var source = entry && entry.source;
+  var head = bkEntryHeadWord(entry);
+  return [head].concat(party ? [esc(party)] : [], bkSourceParts(source, testId, currency, head, entry)).join(' · ') + bkRecordedHTML(entry, testId);
 }
 /** the bill's own time of day, in the shop's zone (CBLocale.time) — "beside the bill number" */
 function bkTime(ts) {
@@ -3400,9 +3400,6 @@ function bkLgKind() {
 function bkLgDash() {
   return '<span style="color:var(--grey)">—</span>';
 }
-function bkEntryWord(e) {
-  return esc(dayBookRowParts(e).head);
-}
 /** W15-89b · who the money went to / came from and what for, as the api carries them on the line ({ other: { code, name } | { code: null, name: 'Split', count }, party_name }): "Rent · Metro Trade Supplies"; '' when the line carries neither */
 function bkLgOtherWords(l) {
   var o = l && l.other,
@@ -3451,7 +3448,7 @@ function bkLgDetails(line) {
   /* W15-89: no time and no "recorded" note on the line — both live in the opened entry (bkLgNext) */
   var source = line.source || {},
     testId = 'stmt-src-' + line._ix,
-    word = bkEntryWord(line),
+    word = bkEntryHeadWord(line),
     text = BK_SRC_WORD[source.kind] ? tx(BK_SRC_WORD[source.kind]) : '',
     other = bkLgPlainOther(line); /* W15-89b: on a ledger's own page the line says what the money was for and who got it; the bank's own words stay under the pointer */
   var said = !other && !!text && String(word).trim().toLowerCase() === text.toLowerCase(),
