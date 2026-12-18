@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.158.0 · bank-recon · sha256 81ebb7513ada31aabe81b515cf471bf4a8d62e4cc20d27113460a5aeeef30328 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.159.0 · bank-recon · sha256 25b6bbe9d9ac199a60d672b7220d0ac2b7cccffdcb80413a895ac227c0f92e7f — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -919,13 +919,12 @@
   }
   /** why a taught rule is offered: the words it matched, who it was said to be, and the day it was taught */
   function learnedReason_(learnedRule) {
-    return (
-      'you said a line with "' +
-      learnedRule.has +
-      '" was ' +
-      (learnedRule.party_name || learnedRule.party || learnedRule.label || 'this') +
-      (learnedRule.source && learnedRule.source.date ? ' (' + learnedRule.source.date + ')' : '')
-    );
+    var who = learnedRule.party_name || learnedRule.party || learnedRule.label,
+      kind = learnedRule.event && (learnedRule.event.class || learnedRule.event.type),
+      date = learnedRule.source && learnedRule.source.date ? ' (' + learnedRule.source.date + ')' : '';
+    /* no payee named: say what the entry was ("expense bank charges"), never the empty word "this" */
+    if (!who) return 'you answered a line with "' + learnedRule.has + '" as ' + (kind ? String(kind).replace(/_/g, ' ') : 'the same entry') + date;
+    return 'you said a line with "' + learnedRule.has + '" was ' + who + date;
   }
   /** ACC-487: the pack's other bank-fee list (bank.charge_classes, read by the one chargeClass) names a charge too, so such a line is a bank charge and no payee: { word, class } where class is the row's own account role when the pack has that ledger, else bank_charges; null when none is named */
   function chargeWordOf_(situation) {
@@ -994,13 +993,37 @@
       .toUpperCase()
       .replace(/[^A-Z0-9]/g, '');
   }
+  /**
+   * the narration holds the document key as WHOLE tokens (split on anything but a letter or digit): a run of tokens that joins to exactly the key ("HP INV 2" names HP-INV-2), never a piece of a longer token ("S21", "BUS2", "INV12" do not name S2 / INV1).
+   * A key with no letter ("12", "2026") needs one whole token that is not part of a date or a fraction ("2026-12", "1/2"); numeric tokens are never joined. Those keys are otherwise named only through INV/BILL/REF + number (the branch in namesDocument_).
+   */
+  function tokenRunNames_(text, key) {
+    var upper = String(text || '').toUpperCase(),
+      tokens = upper.split(/[^A-Z0-9]+/).filter(Boolean);
+    if (!/[A-Z]/.test(key)) {
+      return tokens.some(function (token) {
+        return token === key && !new RegExp('[0-9][-/.]' + key + '(?![A-Z0-9])|(?:^|[^A-Z0-9])' + key + '[-/.][0-9]').test(upper);
+      });
+    }
+    for (var from = 0; from < tokens.length; from++) {
+      for (var joined = '', to = from; to < tokens.length && joined.length < key.length; to++) {
+        joined += tokens[to];
+        if (joined === key) return true;
+      }
+    }
+    return false;
+  }
   /** the narration names this document: its whole number ("HP-INV-2"), or "INV 2" / "INVOICE 2" / "BILL 2" with the number the document ends in */
   function namesDocument_(text, billNo) {
     var key = docKey_(billNo),
       tail = /([0-9]+)$/.exec(key);
     if (!key) return false;
-    if (docKey_(text).indexOf(key) >= 0) return true;
-    return !!tail && new RegExp('(^|[^A-Z0-9])(INV|INVOICE|BILL|DOC|REF)[\\s#.:\\-]*0*' + String(+tail[1]) + '([^0-9]|$)').test(String(text).toUpperCase());
+    if (tokenRunNames_(text, key)) return true;
+    if (!tail) return false;
+    var hit = new RegExp('(^|[^A-Z0-9])(INV|INVOICE|BILL|DOC|REF)[\\s#.:\\-]*0*' + String(+tail[1]) + '([^0-9]|$)').exec(String(text).toUpperCase()),
+      prefix = key.replace(/[0-9]+$/, '');
+    /* a key with a letter prefix ("S2", "HPINV2") is named by that word's own prefix: "REF 2" does not stand in for "S" */
+    return !!hit && (!prefix || prefix.indexOf(hit[2]) >= 0 || (hit[2] === 'INVOICE' && prefix.indexOf('INV') >= 0));
   }
   /** the open documents (options.open_items: { ref, bill_no, party, side: 'customer'|'supplier', open_minor, currency? }) this line could be paying: this side, this very amount, this currency */
   function openCandidates_(situation) {
