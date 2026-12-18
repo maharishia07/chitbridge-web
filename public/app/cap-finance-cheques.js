@@ -277,52 +277,28 @@ function fqHead() {
 }
 /** the Cheques list's sort choices: to deposit (overdue first), dated, party, cheque, amount, status */
 function fqSorts(by, rank) {
-  return [
-    {
-      key: 'due',
-      label: tx('To deposit'),
-      cmp: function (a, b) {
-        var pa = CHEQUES_TAB.pdc[a.payment_id],
-          pb = CHEQUES_TAB.pdc[b.payment_id];
-        return (pa ? rank[pa.state] : 9) - (pb ? rank[pb.state] : 9) || String(a.cheque_date || '').localeCompare(String(b.cheque_date || ''));
-      }
-    },
-    {
-      key: 'dated',
-      label: tx('Dated'),
-      cmp: by(function (c) {
-        return c.cheque_date || '';
-      })
-    },
-    {
-      key: 'party',
-      label: tx('Party'),
-      cmp: by(function (c) {
-        return c.name;
-      })
-    },
-    {
-      key: 'cheque',
-      label: tx('Cheque'),
-      cmp: by(function (c) {
-        return c.cheque_no;
-      })
-    },
-    {
-      key: 'amount',
-      label: tx('Amount'),
-      cmp: function (a, b) {
-        return Number(a.amount_minor || 0) - Number(b.amount_minor || 0);
-      }
-    },
-    {
-      key: 'status',
-      label: tx('Status'),
-      cmp: by(function (c) {
-        return c.status;
-      })
+  return [fqDueSort(rank), fqPlainSort('dated', tx('Dated'), by, function (c) { return c.cheque_date || ''; }), fqPlainSort('party', tx('Party'), by, function (c) { return c.name; }),
+    fqPlainSort('cheque', tx('Cheque'), by, function (c) { return c.cheque_no; }), fqAmountSort(), fqPlainSort('status', tx('Status'), by, function (c) { return c.status; })];
+}
+/** "To deposit": overdue first, then deposit today, then post-dated, each by cheque date */
+function fqDueSort(rank) {
+  return {
+    key: 'due',
+    label: tx('To deposit'),
+    cmp: function (a, b) {
+      var pa = CHEQUES_TAB.pdc[a.payment_id],
+        pb = CHEQUES_TAB.pdc[b.payment_id];
+      return (pa ? rank[pa.state] : 9) - (pb ? rank[pb.state] : 9) || String(a.cheque_date || '').localeCompare(String(b.cheque_date || ''));
     }
-  ];
+  };
+}
+/** a sort by one text field of the cheque (numbers inside it compare as numbers) */
+function fqPlainSort(key, label, by, get) {
+  return { key: key, label: label, cmp: by(get) };
+}
+/** the amount sort: smallest first */
+function fqAmountSort() {
+  return { key: 'amount', label: tx('Amount'), cmp: function (a, b) { return Number(a.amount_minor || 0) - Number(b.amount_minor || 0); } };
 }
 /** the Cheques list's Show filter: every cheque, to deposit, post-dated, or one status */
 function fqFilters() {
@@ -346,6 +322,28 @@ function fqFilters() {
     }
   ];
 }
+/** the two groups of the cheques list: Received first, then Written by you */
+function fqGroupBy() {
+  return {
+    default: 'in',
+    order: ['in', 'out'],
+    by: function (c) { return c.direction === 'out' ? [tx('Written by you'), 'out'] : [tx('Received'), 'in']; },
+    fig: function (rows) { return txn('{count} cheque', '{count} cheques', rows.length); },
+    headTid: function (k) { return 'fq-group-' + k; }
+  };
+}
+/** a cheque's next level: the party's bills */
+function fqNextLevel(cheque) {
+  return (
+    '<div data-testid="fq-next-' +
+    esc(cheque.payment_id) +
+    '"><div style="color:var(--grey);font-size:var(--fs-1);text-transform:uppercase;padding:2px 0">' +
+    esc(tx('Bills')) +
+    '</div>' +
+    (cheque.party_id ? bkPartyBillsHTML(cheque.party_id, 'cheques', cheque.currency || fqCur()) : '') +
+    '</div>'
+  );
+}
 /** the Cheques screen: its frame, the notices on top and the list over CHEQUES_TAB.rows */
 function fqMount(frame) {
   var node = document.getElementById('screen');
@@ -363,58 +361,23 @@ function fqMount(frame) {
   CHEQUES_TAB.api = CBList.mount(document.getElementById('fq_list'), {
     key: 'fin-cheques',
     t: tx,
-    rows: function () {
-      return CHEQUES_TAB.rows;
-    },
-    id: function (c) {
-      return c.payment_id;
-    },
-    rowTid: function (c) {
-      return 'fq-row-' + c.payment_id;
-    },
+    rows: function () { return CHEQUES_TAB.rows; },
+    id: function (c) { return c.payment_id; },
+    rowTid: function (c) { return 'fq-row-' + c.payment_id; },
     columns: fqCols(),
     defaultCols: ['party', 'cheque', 'due', 'dated', 'amount', 'status'],
     cardMax: 4,
     fill: false,
     head: fqHead,
-    state: function () {
-      return CHEQUES_TAB.state;
-    },
-    error: function () {
-      return { title: tx('Could not read the cheques.'), sub: tx('Nothing was lost. Try again.') };
-    },
+    state: function () { return CHEQUES_TAB.state; },
+    error: function () { return { title: tx('Could not read the cheques.'), sub: tx('Nothing was lost. Try again.') }; },
     onRetry: fqRetry,
     empty: { title: tx('No cheques in hand') },
-    group: {
-      default: 'in',
-      order: ['in', 'out'],
-      by: function (c) {
-        return c.direction === 'out' ? [tx('Written by you'), 'out'] : [tx('Received'), 'in'];
-      },
-      fig: function (rows) {
-        return txn('{count} cheque', '{count} cheques', rows.length);
-      },
-      headTid: function (k) {
-        return 'fq-group-' + k;
-      }
-    },
-    search: function (c) {
-      return [c.name, c.cheque_no, c.cheque_bank, c.status, bkMoney(c.amount_minor, c.currency || fqCur())].join(' ');
-    },
+    group: fqGroupBy(),
+    search: function (c) { return [c.name, c.cheque_no, c.cheque_bank, c.status, bkMoney(c.amount_minor, c.currency || fqCur())].join(' '); },
     sorts: fqSorts(by, rank),
     filters: fqFilters(),
-    /* its next level is the party's bills — the workshop's own (the statement route, read once on the first open) */
-    next: function (cheque) {
-      return (
-        '<div data-testid="fq-next-' +
-        esc(cheque.payment_id) +
-        '"><div style="color:var(--grey);font-size:var(--fs-1);text-transform:uppercase;padding:2px 0">' +
-        esc(tx('Bills')) +
-        '</div>' +
-        (cheque.party_id ? bkPartyBillsHTML(cheque.party_id, 'cheques', cheque.currency || fqCur()) : '') +
-        '</div>'
-      );
-    }
+    next: fqNextLevel /* the party's bills — the workshop's own (the statement route, read once on the first open) */
   });
   if (!frame) fqLoad(CHEQUES_TAB.rows.length > 0);
 }

@@ -227,129 +227,196 @@ function finFilterMatch(party, value) {
   return Number(party.interest_minor) > 0 || (party.oldest_due && party.oldest_due < bkToday());
 }
 /* ── the columns: every figure is the server's ── */
+/** the columns of the collections list, each in its own function: every figure is the server's */
 function finCols() {
-  var currencyOf = function () { return FIN.cur; };
-  var dash = '<span style="color:var(--grey)">—</span>';
+  return [finPartyCol(), finDueCol(), finAgeCol(), finLimitCol(), finInterestCol(), finLastCol(), finActCol()];
+}
+/** the shop currency the figures are shown in */
+function finCurrency() { return FIN.cur; }
+var FIN_DASH = '<span style="color:var(--grey)">—</span>';
+/** the Party column: the name, which takes the free width */
+function finPartyCol() {
+  return {
+    key: 'party', label: tx('Party'), prio: 1, sort: 'name', w: 220, html: true, stretch: true /* l16: the party name takes the free width (it wrapped to 6 lines at 62 px while Age took it) */,
+    cell: function (p) {
+      return esc(bkPartyLabel(p.party_id, p.name));
+    }
+  };
+}
+/** the To collect column: the balance, with the dispute and early-payment notes */
+function finDueCol() {
+  return {
+    key: 'due', label: tx('To collect'), prio: 2, keep: true, sort: 'due', num: true, w: 140, html: true,
+    cell: function (p) {
+      return '<b data-b="balance">' + esc(bkMoney(Number(p.balance_minor), finCurrency())) + '</b>' + finDisputeHTML(p) + finEarlyHTML(p);
+    }
+  };
+}
+/** the Age column: the oldest due date and how long past it (a dash when nothing is due) */
+function finAgeCol() {
+  return {
+    key: 'age', label: tx('Age'), prio: 3, keep: true, sort: 'oldest', w: 150, html: true,
+    cell: function (p) {
+      var ag = finAgeTail(p);
+      var ageSpan = ag ? '<span data-b="age" title="' + esc(tx('Days past the due date')) + '" style="color:var(--grey);white-space:nowrap">' + (p.oldest_due ? '· ' : '') + esc(ag) + '</span>' : '';
+      // no overdue bill but money owed later still says so ("Current"), never a bare dash (FIN-72, walk F15)
+      if (!p.oldest_due) return ageSpan || FIN_DASH;
+      return '<span data-b="due">' + esc(bkDate(p.oldest_due)) + '</span> ' + ageSpan;
+    }
+  };
+}
+/** the Limit column: the credit limit and where it came from, or Over limit */
+function finLimitCol() {
+  return {
+    key: 'limit', label: tx('Limit'), prio: 4, keep: true /* 17 Nov: a money column is never left out for width (the list squeezes the others); the Limit and the Interest are why the page exists */, sort: 'limit', num: true, w: 140, html: true,
+    cell: function (p) {
+      /* FIN-R1: the server's code says where the limit came from (party · shop) — null = no limit set anywhere, said in words */
+      if (p.credit_limit_minor == null) return p.credit_limit_from === null ? finNotSet('limit') : FIN_DASH;
+      return (
+        '<span data-b="limit">' +
+        esc(bkMoney(Number(p.credit_limit_minor), finCurrency())) +
+        '</span>' +
+        (p.over_limit ? ' <span class="tag red" data-b="over">⚠ ' + esc(tx('Over limit')) + '</span>' : '')
+      );
+    }
+  };
+}
+/** the Interest column: what the server says is due (never charged here), or why there is none */
+function finInterestCol() {
+  return {
+    key: 'interest', label: tx('Interest due'), prio: 5, keep: true, sort: 'interest', num: true, w: 140, html: true,
+    cell: function (p) {
+      /* FIN-R1: interest follows the customer's Terms; interest_state (on · off · not_set) is the server's code — never a guessed rate */
+      if (p.interest_state === 'not_set') return finNotSet('interest');
+      if (p.interest_state === 'off') return '<span data-b="interest-off" style="color:var(--grey)">' + esc(tx('Off')) + '</span>';
+      return Number(p.interest_minor) > 0
+        ? '<span data-b="interest" title="' + esc(tx('Shown, never charged')) + '">' + esc(bkMoney(Number(p.interest_minor), finCurrency())) + '</span>'
+        : FIN_DASH;
+    }
+  };
+}
+/** the Last reminded column: the day of the last reminder */
+function finLastCol() {
+  return {
+    key: 'last', label: tx('Last reminded'), prio: 6, w: 120, html: true,
+    cell: function (p) {
+      return p.last_remind ? esc(bkDate(p.last_remind)) : FIN_DASH;
+    }
+  };
+}
+/** the row buttons column: Receive (opens the pay sheet) and Remind (opens the reminder thread) */
+function finActCol() {
+  return {
+    key: 'act', label: ' ', prio: 1, pin: 'end', w: 130, html: true,
+    /* the row buttons: Receive (opens the pay sheet) and Remind (opens the reminder thread) */
+    cell: function (party) {
+      var id = esc(party.party_id);
+      return (
+        '<span data-cbsid="FIN001-C01" style="display:inline-flex;gap:6px" onclick="event.stopPropagation()">' +
+        '<button type="button" data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fin-receive-' +
+        id +
+        "\" onclick=\"event.stopPropagation();payOpen('customer','" +
+        id +
+        "',{name:" +
+        esc(JSON.stringify(String(party.name || ''))) +
+        ',after:function(){finLoad(true)}})">' +
+        esc(tx('Receive')) +
+        '</button>' +
+        '<button type="button" data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fin-remind-' +
+        id +
+        '" onclick="event.stopPropagation();bkRemind(\'' +
+        id +
+        '\',this)">' +
+        esc(tx('Remind')) +
+        '</button></span>'
+      );
+    }
+  };
+}
+
+function finDoor(el) { if (typeof CBBooksStart !== 'undefined') el.innerHTML = CBBooksStart.docDoor('sale_invoice', 'collections'); }
+/** the page head: the unbilled-work notice and its words */
+function finListHead() {
+  var said = finUnbilledWords(FIN.unbilled);
+  return {
+    title: tx('Collections'), slot: finDoor,
+    chips: finAgeChips(),
+    notices: finTermsNotice().concat(
+      said
+        ? [
+            {
+              cls: 'warn',
+              tid: 'fin-unbilled',
+              text: said,
+              onOpen: function () {
+                location.href = '/tasks.html';
+              }
+            }
+          ]
+        : []
+    )
+  };
+}
+/** the two groups of the list: Over limit first, then To collect */
+function finGroupBy() {
+  return {
+    default: 'over',
+    order: ['over', 'coll'],
+    by: function (p) {
+      return p.over_limit ? [tx('Over limit'), 'over'] : [tx('To collect'), 'coll'];
+    },
+    fig: function (rows) {
+      return finGroupFig(rows);
+    },
+    headTid: function (k) {
+      return 'fin-group-' + k;
+    }
+  };
+}
+/** a sort by one number of the party row (a missing number counts as 0) */
+function finNumCmp(get) {
+  return function (a, b) { return Number(get(a) || 0) - Number(get(b) || 0); };
+}
+/** the five sorts of the list: name, amount to collect, oldest due, limit, interest */
+function finSorts() {
   return [
     {
-      key: 'party',
-      label: tx('Party'),
-      prio: 1,
-      sort: 'name',
-      w: 220,
-      html: true, stretch: true /* l16: the party name takes the free width (it wrapped to 6 lines at 62 px while Age took it) */,
-      cell: function (p) {
-        return esc(bkPartyLabel(p.party_id, p.name));
+      key: 'name',
+      label: tx('Name'),
+      cmp: function (a, b) {
+        return String(a.name || '').localeCompare(String(b.name || ''));
       }
     },
     {
       key: 'due',
       label: tx('To collect'),
-      prio: 2, keep: true,
-      sort: 'due',
-      num: true,
-      w: 140,
-      html: true,
-      cell: function (p) {
-        return '<b data-b="balance">' + esc(bkMoney(Number(p.balance_minor), currencyOf())) + '</b>' + finDisputeHTML(p) + finEarlyHTML(p);
-      }
+      cmp: finNumCmp(function (p) {
+        return p.balance_minor;
+      })
     },
     {
-      key: 'age',
-      label: tx('Age'),
-      prio: 3, keep: true,
-      sort: 'oldest',
-      w: 150,
-      html: true,
-      cell: function (p) {
-        var ag = finAgeTail(p);
-        var ageSpan = ag ? '<span data-b="age" title="' + esc(tx('Days past the due date')) + '" style="color:var(--grey);white-space:nowrap">' + (p.oldest_due ? '· ' : '') + esc(ag) + '</span>' : '';
-        // no overdue bill but money owed later still says so ("Current"), never a bare dash (FIN-72, walk F15)
-        if (!p.oldest_due) return ageSpan || dash;
-        return '<span data-b="due">' + esc(bkDate(p.oldest_due)) + '</span> ' + ageSpan;
+      key: 'oldest',
+      label: tx('Oldest due'),
+      cmp: function (a, b) {
+        return String(a.oldest_due || '9999').localeCompare(String(b.oldest_due || '9999'));
       }
     },
     {
       key: 'limit',
       label: tx('Limit'),
-      prio: 4, keep: true /* 17 Nov: a money column is never left out for width (the list squeezes the others); the Limit and the Interest are why the page exists */,
-      sort: 'limit',
-      num: true,
-      w: 140,
-      html: true,
-      cell: function (p) {
-        /* FIN-R1: the server's code says where the limit came from (party · shop) — null = no limit set anywhere, said in words */
-        if (p.credit_limit_minor == null) return p.credit_limit_from === null ? finNotSet('limit') : dash;
-        return (
-          '<span data-b="limit">' +
-          esc(bkMoney(Number(p.credit_limit_minor), currencyOf())) +
-          '</span>' +
-          (p.over_limit ? ' <span class="tag red" data-b="over">⚠ ' + esc(tx('Over limit')) + '</span>' : '')
-        );
-      }
+      cmp: finNumCmp(function (p) {
+        return p.credit_limit_minor;
+      })
     },
     {
       key: 'interest',
       label: tx('Interest due'),
-      prio: 5, keep: true,
-      sort: 'interest',
-      num: true,
-      w: 140,
-      html: true,
-      cell: function (p) {
-        /* FIN-R1: interest follows the customer's Terms; interest_state (on · off · not_set) is the server's code — never a guessed rate */
-        if (p.interest_state === 'not_set') return finNotSet('interest');
-        if (p.interest_state === 'off') return '<span data-b="interest-off" style="color:var(--grey)">' + esc(tx('Off')) + '</span>';
-        return Number(p.interest_minor) > 0
-          ? '<span data-b="interest" title="' + esc(tx('Shown, never charged')) + '">' + esc(bkMoney(Number(p.interest_minor), currencyOf())) + '</span>'
-          : dash;
-      }
-    },
-    {
-      key: 'last',
-      label: tx('Last reminded'),
-      prio: 6,
-      w: 120,
-      html: true,
-      cell: function (p) {
-        return p.last_remind ? esc(bkDate(p.last_remind)) : dash;
-      }
-    },
-    {
-      key: 'act',
-      label: ' ',
-      prio: 1,
-      pin: 'end',
-      w: 130,
-      html: true,
-      /* the row buttons: Receive (opens the pay sheet) and Remind (opens the reminder thread) */
-      cell: function (party) {
-        var id = esc(party.party_id);
-        return (
-          '<span data-cbsid="FIN001-C01" style="display:inline-flex;gap:6px" onclick="event.stopPropagation()">' +
-          '<button type="button" data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fin-receive-' +
-          id +
-          "\" onclick=\"event.stopPropagation();payOpen('customer','" +
-          id +
-          "',{name:" +
-          esc(JSON.stringify(String(party.name || ''))) +
-          ',after:function(){finLoad(true)}})">' +
-          esc(tx('Receive')) +
-          '</button>' +
-          '<button type="button" data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fin-remind-' +
-          id +
-          '" onclick="event.stopPropagation();bkRemind(\'' +
-          id +
-          '\',this)">' +
-          esc(tx('Remind')) +
-          '</button></span>'
-        );
-      }
+      cmp: finNumCmp(function (p) {
+        return p.interest_minor;
+      })
     }
   ];
 }
-
-function finDoor(el) { if (typeof CBBooksStart !== 'undefined') el.innerHTML = CBBooksStart.docDoor('sale_invoice', 'collections'); }
 /** the Collections screen: its frame, the Ledger-off card, or the tab's own mounter when a tab holds the page */
 function finMount(frame) {
   var node = document.getElementById('screen');
@@ -360,123 +427,29 @@ function finMount(frame) {
   ftNav();
   node.className = 'screen flush';
   node.innerHTML = '<div id="fin_list" data-testid="fin-list" style="flex:1 1 auto;min-height:0"></div>';
-  var num = function (g) {
-    return function (a, b) { return Number(g(a) || 0) - Number(g(b) || 0); };
-  };
   FIN.api = CBList.mount(document.getElementById('fin_list'), {
     key: 'fin-collect',
     t: tx,
-    rows: function () {
-      return FIN.rows;
-    },
-    id: function (p) {
-      return p.party_id;
-    },
-    rowTid: function (p) {
-      return 'fin-row-' + p.party_id;
-    },
+    rows: function () { return FIN.rows; },
+    id: function (p) { return p.party_id; },
+    rowTid: function (p) { return 'fin-row-' + p.party_id; },
     columns: finCols(),
     defaultCols: ['party', 'due', 'age', 'limit', 'interest', 'last'],
     cardMax: 4,
     fill: false,
-    /** The page head: the unbilled-work notice and its words. */
-    head: function () {
-      var said = finUnbilledWords(FIN.unbilled);
-      return {
-        title: tx('Collections'), slot: finDoor,
-        chips: finAgeChips(),
-        notices: finTermsNotice().concat(
-          said
-            ? [
-                {
-                  cls: 'warn',
-                  tid: 'fin-unbilled',
-                  text: said,
-                  onOpen: function () {
-                    location.href = '/tasks.html';
-                  }
-                }
-              ]
-            : []
-        )
-      };
-    },
-    state: function () {
-      return FIN.state;
-    },
-    error: function () {
-      return { title: tx('Could not read who owes you.'), sub: tx('Nothing was lost. Try again.') };
-    },
+    head: finListHead,
+    state: function () { return FIN.state; },
+    error: function () { return { title: tx('Could not read who owes you.'), sub: tx('Nothing was lost. Try again.') }; },
     onRetry: finRetry,
     empty: function () {
       var said = finUnbilledWords(FIN.unbilled);
       return { title: tx('Nobody owes you money'), sub: said ? said + ' — ' + tx('bill it to collect') : '' };
     },
-    group: {
-      default: 'over',
-      order: ['over', 'coll'],
-      by: function (p) {
-        return p.over_limit ? [tx('Over limit'), 'over'] : [tx('To collect'), 'coll'];
-      },
-      fig: function (rows) {
-        return finGroupFig(rows);
-      },
-      headTid: function (k) {
-        return 'fin-group-' + k;
-      }
-    },
-    search: function (p) {
-      return [p.party_no, p.name, bkPartyLabel(p.party_id, p.name)].join(' ');
-    },
-    sorts: [
-      {
-        key: 'name',
-        label: tx('Name'),
-        cmp: function (a, b) {
-          return String(a.name || '').localeCompare(String(b.name || ''));
-        }
-      },
-      {
-        key: 'due',
-        label: tx('To collect'),
-        cmp: num(function (p) {
-          return p.balance_minor;
-        })
-      },
-      {
-        key: 'oldest',
-        label: tx('Oldest due'),
-        cmp: function (a, b) {
-          return String(a.oldest_due || '9999').localeCompare(String(b.oldest_due || '9999'));
-        }
-      },
-      {
-        key: 'limit',
-        label: tx('Limit'),
-        cmp: num(function (p) {
-          return p.credit_limit_minor;
-        })
-      },
-      {
-        key: 'interest',
-        label: tx('Interest due'),
-        cmp: num(function (p) {
-          return p.interest_minor;
-        })
-      }
-    ],
-    filters: [
-      {
-        key: 'flag',
-        label: tx('Show'),
-        all: tx('Everyone'),
-        options: finFilterOptions(),
-        match: finFilterMatch
-      }
-    ],
-    next: function (p) {
-      return bkDuesNext(p, FIN.cur, 'fin-collect'); /* R76: the statement read repaints THIS list */
-    },
+    group: finGroupBy(),
+    search: function (p) { return [p.party_no, p.name, bkPartyLabel(p.party_id, p.name)].join(' '); },
+    sorts: finSorts(),
+    filters: [{ key: 'flag', label: tx('Show'), all: tx('Everyone'), options: finFilterOptions(), match: finFilterMatch }],
+    next: function (p) { return bkDuesNext(p, FIN.cur, 'fin-collect'); /* R76: the statement read repaints THIS list */ },
     bulk: [{ id: 'remind', label: tx('Remind'), run: finRemindQueue }]
   });
   if (!frame) finLoad(FIN.rows.length > 0);
