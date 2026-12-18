@@ -185,14 +185,24 @@
   /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, the green guess card (the account named, "our guess", the reason and how many other lines of this file say the same: the Guessed tab's own group), then the effect in words; '' elsewhere */
   function guessHead(ctx, item, result) {
     if (result || item.state !== 'proposed' || item.needs || !item.entry || !ctx.flowHead || !(ctx.cfg.only && ctx.cfg.only())) return '';
-    var esc = ctx.escapeHtml, moneyIn = !!(item.line && item.line.credit_minor),
-      like = typeof root.bghLikeGroup === 'function' ? root.bghLikeGroup(item.key).keys.length - 1 : 0,
-      why = lineSentenceOf(item).replace(/^./, function (first) { return first.toUpperCase(); }).replace(/\.?$/, '.'),
-      own = item.entry.lines.filter(function (leg) { return moneyIn ? !!leg.cr_minor : !!leg.dr_minor; })[0] || item.entry.lines[0],
-      name = ctx.legName(own), tax = ctx.taxWordsOf(item.tax).replace(/ \([a-z ]+\)/, '').replace(/^\s+/, ''),
-      count = like > 0 ? ' ' + like + (like === 1 ? ' more line in this file says the same.' : ' more lines in this file say the same.') : '';
-    return ctx.flowHead(item) + '<div class="bd-guess" data-testid="bd-guess-why"><span class="bd-guess-tick" aria-hidden="true">&#10003;</span><span><b>' + esc(name) + '</b> <em>our guess</em><small>' + esc(why + count) + '</small></span></div>' +
-      '<p class="bd-effect" data-testid="bd-effect">' + esc(name + ' ' + ctx.amountText(own.dr_minor || own.cr_minor) + ' · ' + (moneyIn ? 'paid into the bank ' : 'paid from the bank ') + ctx.amountText(item.line.credit_minor || item.line.debit_minor) + (tax ? ' · ' + tax.replace(/\.$/, '') : '')) + '</p>';
+    var escapeHtml = ctx.escapeHtml, likeCount = typeof root.bghLikeGroup === 'function' ? root.bghLikeGroup(item.key).keys.length - 1 : 0,
+      reasonText = lineSentenceOf(item).replace(/^./, function (first) { return first.toUpperCase(); }).replace(/\.?$/, '.') + sameCountWords(likeCount),
+      leg = accountLegOf(item), accountName = ctx.legName(leg);
+    return ctx.flowHead(item) + '<div class="bd-guess" data-testid="bd-guess-why"><span class="bd-guess-tick" aria-hidden="true">&#10003;</span><span><b>' + escapeHtml(accountName) + '</b> <em>our guess</em><small>' + escapeHtml(reasonText) + '</small></span></div>' +
+      '<p class="bd-effect" data-testid="bd-effect">' + escapeHtml(effectWords(ctx, item, leg, accountName)) + '</p>';
+  }
+  function sameCountWords(count) {
+    return count > 0 ? ' ' + count + (count === 1 ? ' more line in this file says the same.' : ' more lines in this file say the same.') : '';
+  }
+  /** the leg that is not the bank's: money in credits the account, money out debits it */
+  function accountLegOf(item) {
+    var moneyIn = !!(item.line && item.line.credit_minor);
+    return item.entry.lines.filter(function (leg) { return moneyIn ? !!leg.cr_minor : !!leg.dr_minor; })[0] || item.entry.lines[0];
+  }
+  /** "Bank charges A$10.00 · paid from the bank A$10.00 · No GST": what pressing the button does, with no Dr/Cr */
+  function effectWords(ctx, item, leg, accountName) {
+    var moneyIn = !!(item.line && item.line.credit_minor), taxText = ctx.taxWordsOf(item.tax).replace(/ \([a-z ]+\)/, '').replace(/^\s+|\.$/g, '');
+    return accountName + ' ' + ctx.amountText(leg.dr_minor || leg.cr_minor) + ' · ' + (moneyIn ? 'paid into the bank ' : 'paid from the bank ') + ctx.amountText(item.line.credit_minor || item.line.debit_minor) + (taxText ? ' · ' + taxText : '');
   }
   /** the engine's own reason for a proposal as one sentence ("narration says \"X\" — card takings paid to the bank" is the engine's; a line it could not read says what to do) */
   function lineSentenceOf(item) {
