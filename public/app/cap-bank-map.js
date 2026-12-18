@@ -18,7 +18,7 @@ function bankRefused(parsed, text, name, remembered) {
   if (remembered) bkbSave('stmt:' + BANK_PAGE.acct, null);
   const reason = (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement');
   if (!remembered && !BANK_PAGE.mapping && /header|column|mapping|preset/i.test(reason) && typeof CBBankDemoAsk !== 'undefined') {
-    const card = CBBankDemoAsk.mapCard(text, 'bankMapRead()');
+    const card = CBBankDemoAsk.mapCard(text, true);
     if (card) {
       bkMapKept = { text, name };
       bkbEl('bk_out').innerHTML = '<div class="pe-note" data-testid="bank-map">' + bkbE(CBBankWords.say('whichColumn')) + '</div>' + card;

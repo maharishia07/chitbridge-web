@@ -316,10 +316,10 @@ const bkstPhone = () => !!(window.matchMedia && window.matchMedia('(max-width: 7
 function bkstFileCard(file) {
   const month = String(file.period_to || '').slice(0, 7),
     id = bkstE(file.id),
-    press = (code, tid, run, glyph, word) => '<button data-cbsid="' + code + '" type="button" class="bks-btn bkf-ic" data-testid="' + tid + '" data-file="' + id + '" onclick="event.stopPropagation();' + run + '(this)" title="' + bkstE(word) + '" aria-label="' + bkstE(word + ' · ' + file.name) + '"><span aria-hidden="true">' + glyph + '</span></button>';
+    press = (code, tid, doing, glyph, word) => '<button data-cbsid="' + code + '" type="button" class="bks-btn bkf-ic" data-testid="' + tid + '" data-file="' + id + '" data-do="' + doing + '" onclick="bankStmtCardPress(event,this)" title="' + bkstE(word) + '" aria-label="' + bkstE(word + ' · ' + file.name) + '"><span aria-hidden="true">' + glyph + '</span></button>';
   return (
     '<span class="bkf-l1"><b>' + bkstE(bkstAccountName(bkstAccountOf(file.account_id))) + ' · ' + bkstE(bkstMonth(month) + ' ' + month.slice(0, 4)) + '</b><span class="bks-acts">' +
-    press('BKS014-B42', 'bank-stmts-read', 'bankStmtRead', '▸', tx('Read')) + press('BKS014-B43', 'bank-stmts-download', 'bankStmtDownload', '↓', tx('Download')) + '</span></span>' +
+    press('BKS014-B42', 'bank-stmts-read', 'read', '▸', tx('Read')) + press('BKS014-B43', 'bank-stmts-download', 'download', '↓', tx('Download')) + '</span></span>' +
     '<span class="bkf-l2" title="' + bkstE(file.name) + '">' + bkstE(file.name) + (file.overlaps ? ' · ⚠' : '') + ' · ' + bkstE(bkstFileBy(file)) + '</span>'
   );
 }
@@ -422,6 +422,12 @@ async function bkstOpenInReader(target, text) {
     BANK_PAGE.keptPeriod = null;
   }
   if (BANK_PAGE.view !== 'lines' && out && out.innerHTML && !out.querySelector('[data-testid="bank-currency-ask"]')) peBad('bks_out', out.textContent || tx('That statement could not be read.')); /* a refusal stays on the home, said where the person is looking */
+}
+/** a press on a phone card's small Read or Download (data-do): the card's own open is not triggered */
+function bankStmtCardPress(event, button) {
+  event.stopPropagation();
+  if (button.dataset.do === 'read') bankStmtRead(button);
+  else bankStmtDownload(button);
 }
 /** Read one kept statement by its id (the grid names a month's newest file with a hint): the file is fetched, then read by the one reader */
 async function bankStmtReadFile(id, hint) {

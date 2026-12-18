@@ -20,6 +20,15 @@ function attrValue(seg, q) {
   for (let k = 0; k < seg.length; k++) if (seg[k] === q && seg[k - 1] !== '\\') return seg.slice(0, k);
   return seg;
 }
+/** where the handler's value ends: the first `quote` that is not inside a ${...} (-1 when the line ends first) */
+function closingQuote(seg, quote) {
+  let depth = 0;
+  for (let at = 0; at < seg.length; at++) {
+    if (seg.startsWith('${', at)) { depth++; at++; } else if (seg[at] === '}' && depth > 0) depth--;
+    else if (depth === 0 && seg.startsWith(quote, at)) return at;
+  }
+  return -1;
+}
 function sites(src) {
   const found = [];
   src.split('\n').forEach((ln, i) => {
@@ -29,7 +38,9 @@ function sites(src) {
       const seg = ln.slice(m.index + m[0].length);
       const unquoted = m[2] === undefined;
       if ((unquoted || /\s/.test(m[0])) && /^on/i.test(m[1]) && !EVENTS.test(m[1])) continue;   /* a spaced or bare = needs a real event name: never  var one = '...'  or  only= */
-      const end = unquoted ? seg.search(/>/) : seg.search(/>\s*['"`+<]|>$|\sdata-/);
+      const close = unquoted ? -1 : closingQuote(seg, m[2]); /* a quote inside an open ${...} is the expression's own, not the handler's end (cb-security 18 Dec) */
+      /* the handler value ends at its own closing quote: words after it (a title, a label) are not in the handler */
+      const end = unquoted ? seg.search(/>/) : close >= 0 ? close : seg.search(/>\s*['"`+<]|>$|\sdata-/);
       const s = end < 0 ? seg : seg.slice(0, end);
       const handler = (s.match(/^[^'"(]*\(?/) || [''])[0].replace(/[^A-Za-z0-9_.;(]/g, '').slice(0, 40);
       const inner = unquoted ? s : attrValue(seg, m[2]);
