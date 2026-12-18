@@ -74,7 +74,14 @@ assert.ok(/csuCountryMoneyRows\(/.test(fold) && /csuYearRow\(/.test(fold) && /cs
 assert.ok(/!e\.country \|\| !e\.currency \|\| !e\.fy/.test(fold), 'the fold is open while a fact is still unknown');
 const taxSrc = src('app/cap-country-tax.js');
 assert.ok(/for="cs-tax-number"[^]*taxIdWord\(e\.country\)/.test(fn(taxSrc, 'csuTaxNumberInput')), "the number box carries the pack's own word as its label");
-assert.strictEqual((country.match(/id="cs-save"/g) || []).length, 1, 'one Save');
+/* drawn, not just read: the body builder run with its helpers stood in draws exactly one Save when the step is open, and the Open button instead of it when the step is later */
+const drawBody = (later) => new Function('CSU', 'esc', 'tx', 'csuConstituted', 'csuFirstSetup', 'csuAssumedHTML', 'csuRowsHTML', 'csuWarningsHTML', fn(country, 'csuBodyHTML') + '; return csuBodyHTML;')({ later, host: null, taxErr: false, saved: false }, (x) => String(x), (x) => x, () => false, () => true, () => '', () => '', () => '')({ registered: true }, {});
+const savesIn = (html) => (html.match(/\sid="cs-save"/g) || []).length;
+assert.ok(savesIn(drawBody(false)) === 1 && /\sid="cs-save"/.test(drawBody(false)) && !/id="cs-open"/.test(drawBody(false)), 'an open step draws one Save and no Open button');
+assert.ok(savesIn(drawBody(true)) === 0 && /\sid="cs-open"/.test(drawBody(true)), 'a later visit draws the Open button and no Save');
+/* the id attribute only: the bare pattern id="cs-save" also matched inside data-testid="cs-save" and counted one button twice */
+assert.strictEqual((country.match(/\sid="cs-save"/g) || []).length, 1, 'one Save');
+assert.ok(/CSU\.later\s*\?\s*'<button[^']*id="cs-open"[^]*?:\s*'<button[^']*\sid="cs-save"/.test(country), 'the one Save sits in the other branch of the Open-the-app / Save choice, so a page draws one of the two, never both');
 const line = new Function('csuZoneNames', 'csuMonthNames', 'csuCountryName', 'tx', 'txf', fn(country, 'csuFactsLine') + '; return csuFactsLine;')(() => ({ 'Australia/Sydney': 'Sydney' }), () => ['January', 'February', 'March', 'April', 'May', 'June', 'July'], (code) => ({ AU: 'Australia' })[code], (x) => x, (x, v) => x.replace('{m}', v.m));
 assert.strictEqual(line({ country: 'AU', currency: 'AUD', fy: 7, timezone: 'Australia/Sydney' }), 'Australia · AUD · year from July · Sydney');
 assert.strictEqual(line({ country: '', currency: '', fy: 0, timezone: '' }), '', 'nothing known: nothing invented');
