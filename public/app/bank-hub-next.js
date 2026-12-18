@@ -30,6 +30,8 @@ const bhnTools = (input) => ({ say: input.say || ((text) => text), fill: input.f
 const bhnAnswer = (tab, words, month, go) => ({ tab, words, month: month || '', done: false, go: go || '' });
 /** the rules in THE ONE ORDER; each answers or says nothing (null) and the next is tried */
 const BHN_RULES = [
+  /* FW2-02 (19 Dec): a clearing ledger (card or UPI settlements) takes NO statement: its lines come from the settlements and clear to the bank. It says what it is and asks for nothing (Xero: clearing / undeposited accounts are not bank accounts and take no feed) */
+  (input, tools) => (input.clearing ? { tab: 'statements', words: tools.say('Settlements clear to the bank. No statement needed.'), month: '', done: true, go: '' } : null),
   (input, tools, rows) => (!input.files && !bhnFirst(rows, 'statement') && !bhnFirst(rows, 'signed') ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.say(input.mayAdd ? 'No statement yet' : 'Waiting for its first statement'), (bhnFirst(rows, 'none') || {}).month, input.mayAdd ? tools.say('Add statement') : '') : null),
   (input, tools, rows) => { const gap = bhnFirst(rows, 'none'); return gap ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.fill(tools.say(input.mayAdd ? 'Add the {month} statement' : 'Waiting for the {month} statement'), { month: tools.name(gap.month) }), gap.month, input.mayAdd ? tools.fill(tools.say('Add {month}'), { month: tools.name(gap.month) }) : '') : null; },
   (input, tools) => (input.guessed > 0 ? bhnAnswer('guessed', tools.fill(tools.say(input.guessed === 1 ? '{n} guess to check' : '{n} guesses to check'), { n: input.guessed }), '', tools.say('Check the guesses')) : null),
