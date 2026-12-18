@@ -19,7 +19,7 @@ const bhcToAnswer = (data, account) => data.months.reduce((sum, month) => sum + 
 const bhcFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */
 /** the words and tab of an account's ONE next action */
 function bhcNextOf(data, account) {
-  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcToAnswer(data, account), guessed: Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, mayAdd: bankHomeMayAdd(), monthName: bkhMonthLong, say: tx, fill: txf });
+  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcToAnswer(data, account), guessed: Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, say: tx, fill: txf });
 }
 /** the sentence only repeats a button that names the same act (Add July 2026, Sign off November): it stays for a screen reader */
 const bhcSaysTwice = (next) => !!next.go && /^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0];

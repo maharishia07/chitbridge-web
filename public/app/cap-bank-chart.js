@@ -46,7 +46,7 @@ const bkcToday = () => String((BKST.data && BKST.data.today) || (typeof bkToday 
 function bkcHeroHtml(data) {
   const many = data.accounts.length > 1;
   return data.accounts
-    .map((account) => '<div class="bkc-hero' + (many ? ' bkc-many' : '') + '" data-testid="bank-chart-hero-' + bkcE(account.account_id) + '">' + (many ? '<b>' + bkcE(bkstAccountName(account)) + '</b>' : '') + '<small>' + bkcE(tx('In your books today')) + '</small><span class="bkc-big" data-testid="bank-chart-now-' + bkcE(account.account_id) + '" aria-live="polite">…</span></div>')
+    .map((account) => '<div class="bkc-hero' + (many ? ' bkc-many' : '') + '" data-testid="bank-chart-hero-' + bkcE(account.account_id) + '">' + (many ? '<b>' + bkcE(bkstAccountName(account)) + '</b>' : '') + '<small>' + bkcE(tx(typeof bkhClearingLedger === 'function' && bkhClearingLedger(account) ? 'Left to clear' : 'In your books today')) + '</small><span class="bkc-big" data-testid="bank-chart-now-' + bkcE(account.account_id) + '" aria-live="polite">…</span></div>')
     .join('');
 }
 /** where each account's controls and chart go (filled by bankChartMount) */
