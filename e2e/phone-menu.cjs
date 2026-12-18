@@ -35,6 +35,13 @@ const basOf = () => {
           const open = (await p.evaluate(railOf)).filter((r) => r.shown);
           say(tag + ': the opened menu lists every area with words', open.length >= 4 && open.every((r) => r.word), open.length + ' entries');
           await shot('open'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); /* a tap on an entry closes the menu; the BAS is reached by hash, so close it as the phone does */
+          const last = await p.evaluate(() => { const all = [...document.querySelectorAll('#nav .nav-btn')].filter((e) => e.getBoundingClientRect().height > 0), e = all[all.length - 1], bar = document.querySelector('.cbsh-bar'); e.scrollIntoView({ block: 'end' }); const r = e.getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(); return { count: all.length, top: Math.round(r.top), bottom: Math.round(r.bottom), navTop: Math.round(n.top), barBottom: bar ? Math.round(bar.getBoundingClientRect().bottom) : 0, h: innerHeight }; });
+          say(tag + ': the menu sits under the shell bar', last.navTop >= last.barBottom, 'list top ' + last.navTop + ' bar bottom ' + last.barBottom);
+          say(tag + ': the LAST of ' + last.count + ' items scrolls into view', last.top >= last.navTop && last.bottom <= last.h + 1, last.top + '..' + last.bottom + ' of ' + last.h);
+          await shot('last');
+          await p.evaluate(() => { const all = [...document.querySelectorAll('#nav .nav-btn')].filter((e) => e.getBoundingClientRect().height > 0); all[all.length - 1].click(); });
+          await p.waitForTimeout(400);
+          say(tag + ': picking the last item closes the menu', await p.evaluate(() => !document.getElementById('side').classList.contains('mn-open')), 'closed');
         }
         if (page === '/accounts.html') {
           try { await p.evaluate(() => { location.hash = '#gstclose'; }); /* the BAS door by its own hash (cap-finance-returns.js): the rail entry is hidden behind Menu at 390 and in a closed group at 1366 */ await p.waitForSelector('[data-testid="pr-total"]', { timeout: 20000 }); await p.waitForTimeout(600); } catch (e) { say(tag + ' BAS reached', false, String(e.message).slice(0, 80)); await ctx.close(); continue; }

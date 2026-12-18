@@ -10,8 +10,9 @@
   body .app .side #toggleNav{display:flex;width:auto;height:36px;padding:0 12px;font-size:15px;font-weight:600;color:var(--ink);border:1px solid var(--line-3);border-radius:8px;background:var(--surface)}
   body .app .side #toggleNav .nav-chev{display:none}
   body .app .side #toggleNav .label{display:inline}
-  body .app .side #nav{display:none;padding:4px 8px 8px;max-height:60vh;overflow-y:auto;border-bottom:1px solid var(--line-3)}
-  body .app .side.mn-open{height:auto;padding-top:56px}
+  body .app .side #nav{display:none;padding:4px 8px 8px;overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid var(--line-3)}
+  /* FW2-04: open, the list is a sheet UNDER the shell bar (top 56) that fills the rest of the screen and scrolls inside, so all 28 items can be reached */
+  body .app .side.mn-open #nav{position:fixed;top:56px;left:0;right:0;bottom:0;z-index:10;background:var(--side,var(--surface));box-sizing:border-box;padding-bottom:24px;-webkit-overflow-scrolling:touch}
   body .app .side.mn-open #nav{display:block}
   body .app .side.mn-open #nav .nav-btn{display:flex;height:44px}
   body .app .side.mn-open #nav .nav-btn .label{display:inline}
