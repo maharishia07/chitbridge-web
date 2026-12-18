@@ -326,7 +326,7 @@ function vaultFullCardHTML(banner, shown, addOpts) {
     '</select>' +
     '<button data-cbsid="ACC002-B03" class="composebtn ghost" data-testid="vault-add-section" onclick="vaultAddSection()">+ add section</button></div>' +
     '<div class="err" id="vault_err" style="margin-top:8px"></div>' +
-    '<button data-cbsid="ACC002-B04" class="composebtn" style="margin-top:11px" data-testid="vault-save" onclick="saveVaultUI()"' + CBRoles.seatGate('owner') + '>' + /* UX-226b C6: a seat cannot save: greyed, the one refusal */
+    '<button data-cbsid="ACC002-B04" class="composebtn" style="margin-top:11px" data-testid="vault-save"' + CBRoles.seatGate('owner') + ' onclick="saveVaultUI()">' + /* UX-226b C6: a seat cannot save: greyed, the one refusal */
     tx('Save vault') +
     '</button></div>'
   );
@@ -395,7 +395,7 @@ function vaultRowButtons(sectionIndex, rowIndex) {
 /** the free-text value of one identity row (W-79: it takes the card's whole width, so a long value shows as much as fits, and its full text is the tooltip) */
 function vaultValueInput(row, i, j, hint) {
   var text = esc(row.value || '');
-  return '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" title="' + text + '" style="flex:1 1 100%;min-width:105px;margin:0" value="' + text + '" placeholder="' + esc(hint) + '" oninput="vaultSetRow(' + i + ',' + j + ",'value',this.value)\">";
+  return '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" title="' + text + '" style="flex:1 1 100%;min-width:105px;margin:0" value="' + text + '" placeholder="' + esc(hint) + '" data-i="' + esc(i) + '" data-j="' + esc(j) + '" oninput="vaultSetRow(Number(this.dataset.i), Number(this.dataset.j), \'value\', this.value)">';
 }
 /** SET-34: the value and ONE Copy icon at its right on the same row (the shared CBCopy, ui-copy.js); it copies what is in the box now */
 function vaultValueWithCopy(valueHtml, row) {

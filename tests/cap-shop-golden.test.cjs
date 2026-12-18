@@ -235,7 +235,19 @@ async function scenarios() {
   return plain(out);
 }
 
+/** AV-F-02: a quote-bearing index never reaches the handler text; it stays in a data- attribute, and the handler is constant */
+function handlerStaysConstant() {
+  const { ctx } = page();
+  const html = run(ctx, "vaultValueInput({ value: 'v' }, \"1');alert(1);//\", '2\"x', '')");
+  const handler = (/oninput="([^"]*)"/.exec(html) || [])[1];
+  const seat = run(page({ ui: { _vaultOnly: '' } }).ctx, 'vaultFullCardHTML("", [], "")');
+  const gate = /data-testid="vault-save" data-gate="owner" onclick="saveVaultUI\(\)"/.test(seat);
+  if (handler === "vaultSetRow(Number(this.dataset.i), Number(this.dataset.j), 'value', this.value)" && /data-i="1&#39;\);alert\(1\);\/\/"/.test(html) && /data-j="2&quot;x"/.test(html) && gate) return;
+  console.log('FAIL a value reached an inline handler: ' + handler);
+  process.exit(1);
+}
 (async () => {
+  handlerStaysConstant();
   const got = await scenarios();
   const text = JSON.stringify(got, null, 1) + '\n';
   if (process.argv.includes('--golden-write')) {
