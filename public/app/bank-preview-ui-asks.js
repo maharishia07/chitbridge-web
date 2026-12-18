@@ -318,7 +318,7 @@
   }
   /** step 1: the question, the cards (the guess first, four at most) and ONE "Something else…" (the line's other actions and the rare answers are the next step) */
   function flowStepOne(ctx, item, list, state) {
-    var key = ctx.escapeHtml(item.key), said = preview.guessKind(item);
+    var key = ctx.escapeHtml(item.key), said = ctx.guessKind(item);
     var cards = splitChoices(list).shown.map(function (choice) { return flowCard(ctx, choice, key, choice.id === said); }).join('');
     return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + '<p class="bd-flow-q">' + ctx.escapeHtml(flowQuestion(ctx, item)) + '</p><p class="bd-flow-sub">' + ctx.escapeHtml((preview.looksLike(item) ? preview.looksLike(item) + ' ' : '') + (said ? 'Pick one. Our guess is first: your bank line says "' + item.what.word + '".' : 'Pick one. Nothing is chosen for you.')) + '</p>' +
       (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) + '<div class="bd-picks">' + cards + '</div><div class="bd-flow-else">' +
