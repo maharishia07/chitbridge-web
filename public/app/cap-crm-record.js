@@ -309,12 +309,7 @@ async function crmRecordOpen(route) {
   crmNav(crmIsLead(party) ? 'leads' : 'parties'); /* W-47: the one lead test (cap-crm.js crmIsLead): a lead moved to Customer is on Parties */
   CRMR.p = party;
   CRMR.rec = null;
-  var back =
-    '<a href="#/parties" data-testid="crm-back">‹ ' +
-    esc(tx('Parties')) +
-    '</a>' +
-    (party.party_no ? ' <span class="sub">/</span> <span class="mono">' + esc(party.party_no) + '</span>' : '');
-  crmBar(back, ''); /* no page action on a record */
+  crmBar(crmRecordBackHTML(party), ''); /* no page action on a record */
   if (route.sub === 'timeline') return crmTimelineView(party, token);
   node.className = 'screen';
   node.innerHTML = crmRecordLoadingHTML(party);
@@ -329,8 +324,7 @@ async function crmRecordOpen(route) {
     rec = reads[0];
     head = reads[1];
     crmMaySet(crmMayOf(rec)); /* the server's may/why for this login rides the record (W2-CRM) */
-    /* the person may have LEFT this record while the read was out (WX-L2C: a stage move re-reads the record; Leads opened meanwhile, and the
-       record painted over the Leads list under the Leads bar): a read that lands on another screen paints nothing */
+    /* WX-L2C: the person may have LEFT this record while the read was out (Leads opened meanwhile): a read that lands on another screen paints nothing */
     if (token !== CRMR.tok || CRM.route !== route) return;
     rec = crmRecordFrom(rec, party);
     CRMR.added = (rec.customer && rec.customer.added_via) || '';
@@ -343,6 +337,15 @@ async function crmRecordOpen(route) {
     crmRecordOpenFailed(node);
     return;
   }
+  crmRecordSubOpen(route, party);
+}
+/** the bar over a record: back to Parties, then the party's own number */
+function crmRecordBackHTML(party) {
+  var back = '<a href="#/parties" data-testid="crm-back">‹ ' + esc(tx('Parties')) + '</a>';
+  return party.party_no ? back + ' <span class="sub">/</span> <span class="mono">' + esc(party.party_no) + '</span>' : back;
+}
+/** a link into the Log sheet or the edit form opens it over the painted record */
+function crmRecordSubOpen(route, party) {
   if (route.sub === 'log') crmLogOpen(party);
   else if (route.sub === 'edit') crmEditOpen(party);
 }
@@ -909,27 +912,21 @@ function crmSec(id, title, fact, body, open) {
 function crmKV(l, v) {
   return v == null || v === '' ? '' : '<div class="kv"><b>' + esc(tx(l)) + '</b><span>' + v + '</span></div>';
 }
+/** what the Timeline head says about its size: "6 entries", or "100+ entries" when the read itself was cut */
+function crmTlCountSaid(counted) {
+  if (!counted.n) return '';
+  return counted.more ? txf('{n}+ entries', { n: counted.n }) : crmPlural(counted.n, 'entry', 'entries');
+}
+/** the link to the whole timeline, only when the card shows fewer rows than there are ("See all 6", or "See all" when the read was cut) */
+function crmTlSeeAll(party, counted) {
+  if (!counted.more && counted.n <= CRM_TL_HEAD) return '';
+  var said = counted.more ? tx('See all') : txf('See all {n}', { n: counted.n });
+  return '<div style="padding-top:10px"><a class="act sm ghost" href="#/party/' + esc(crmKey(party)) + '/timeline" data-testid="crm-tl-all">' + esc(said) + '</a></div>';
+}
 /** the Timeline section: the entry count, a place for the latest five entries, and a See all link past five */
 function crmTimelineSec(secs, party, rec) {
-  /* Timeline — the latest five (a CBList mount) and See all */
-  var counted = rec.timeline_count || { n: (rec.timeline_head || []).length, more: false },
-    all = counted.n;
-  secs.push(
-    crmSec(
-      'timeline',
-      'Timeline',
-      all ? esc(counted.more ? txf('{n}+ entries', { n: all }) : crmPlural(all, 'entry', 'entries')) : '',
-      '<div class="tl-wrap"><div id="crm_tlhead" data-testid="crm-tl-head"></div></div>' +
-        (counted.more || all > CRM_TL_HEAD
-          ? '<div style="padding-top:10px"><a class="act sm ghost" href="#/party/' +
-            esc(crmKey(party)) +
-            '/timeline" data-testid="crm-tl-all">' +
-            esc(counted.more ? tx('See all') : txf('See all {n}', { n: all })) +
-            '</a></div>'
-          : ''),
-      true
-    )
-  );
+  var counted = rec.timeline_count || { n: (rec.timeline_head || []).length, more: false };
+  secs.push(crmSec('timeline', 'Timeline', esc(crmTlCountSaid(counted)), '<div class="tl-wrap"><div id="crm_tlhead" data-testid="crm-tl-head"></div></div>' + crmTlSeeAll(party, counted), true));
 }
 
 /** the Who and contact section: legal name, phones, e-mails (a bounced one marked), address, city */
