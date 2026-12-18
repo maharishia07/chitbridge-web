@@ -10,11 +10,17 @@
  */
 'use strict';
 const BLB_DONE = { in: true, done: true, signed: true };
+const BLB_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** a day as the owner says it (3 Nov), the full ISO form only when it is not one */
+function blbDay(iso) {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return parts ? Number(parts[3]) + ' ' + BLB_MONTHS[Number(parts[2]) - 1] : String(iso || '');
+}
 /** the rows of the beside list: [{ id, date, narration, amount_minor, out, status }] and the key of the open line, the words of a status, a money writer, an escaper → html */
 function blbHtml(rows, openKey, words, money, esc) {
   const body = (rows || []).map((row) => {
     const here = row.id === openKey, books = row.status === 'books';
-    return '<li class="blb-row' + (here ? ' here' : '') + (BLB_DONE[row.status] ? ' done' : '') + '" data-testid="bank-beside-' + esc(row.id) + '"' + (here ? ' aria-current="true"' : '') + '><span class="blb-day">' + esc(row.date) + '</span><span class="blb-what">' + esc(row.narration) + (books ? ' <i>' + esc(words('an entry in your books, not on the statement')) + '</i>' : '') + '</span><span class="mono blb-amt">' + esc((row.out ? '-' : '') + money(row.amount_minor)) + '</span><span class="blb-state">' + (BLB_DONE[row.status] ? '✓ ' : '') + esc(words(row.status)) + '</span></li>';
+    return '<li class="blb-row' + (here ? ' here' : '') + (BLB_DONE[row.status] ? ' done' : '') + '" data-testid="bank-beside-' + esc(row.id) + '"' + (here ? ' aria-current="true"' : '') + '><span class="blb-day">' + esc(blbDay(row.date)) + '</span><span class="blb-what">' + esc(row.narration) + (books ? ' <i>' + esc(words('an entry in your books, not on the statement')) + '</i>' : '') + '</span><span class="mono blb-amt">' + esc((row.out ? '-' : '') + money(row.amount_minor)) + '</span><span class="blb-state">' + (BLB_DONE[row.status] ? '✓ ' : '') + esc(words(row.status)) + '</span></li>';
   }).join('');
   return '<aside class="blb" data-testid="bank-line-beside" aria-label="' + esc(words('The statement')) + '"><ol class="blb-list">' + body + '</ol></aside>';
 }

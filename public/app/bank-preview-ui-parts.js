@@ -119,7 +119,7 @@
       var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country }), entry = root.CBBankEntry;
       return pack && entry && typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, item && item.line ? item.line.narration : '') : null;
     }
-    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') }); /* placePosted: the sale's state the api kept, from ITS answer after the post (an assumed one says so) */
+    Object.assign(ctx, { entryNote, legName, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') }); /* placePosted: the sale's state the api kept, from ITS answer after the post (an assumed one says so) */
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   /**
@@ -176,17 +176,23 @@
       if (done) return done;
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
-      return guessHead(ctx, item, result) + entryNote(item) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      var guess = guessHead(ctx, item, result);
+      return guess + (guess ? '' : entryNote(item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
   }
-  /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, then the reason in one sentence and how many other lines of this file say the same (the Guessed tab's own group); '' elsewhere */
+  /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, the green guess card (the account named, "our guess", the reason and how many other lines of this file say the same: the Guessed tab's own group), then the effect in words; '' elsewhere */
   function guessHead(ctx, item, result) {
-    if (result || item.state !== 'proposed' || item.needs || !ctx.flowHead || !(ctx.cfg.only && ctx.cfg.only())) return '';
-    var like = typeof root.bghLikeGroup === 'function' ? root.bghLikeGroup(item.key).keys.length - 1 : 0,
-      why = lineSentenceOf(item).replace(/^./, function (first) { return first.toUpperCase(); }).replace(/\.?$/, '.');
-    return ctx.flowHead(item) + '<p class="bd-guess-why" data-testid="bd-guess-why">' + ctx.escapeHtml(why + (like > 0 ? ' ' + like + (like === 1 ? ' more line in this file says the same.' : ' more lines in this file say the same.') : '')) + '</p>';
+    if (result || item.state !== 'proposed' || item.needs || !item.entry || !ctx.flowHead || !(ctx.cfg.only && ctx.cfg.only())) return '';
+    var esc = ctx.escapeHtml, moneyIn = !!(item.line && item.line.credit_minor),
+      like = typeof root.bghLikeGroup === 'function' ? root.bghLikeGroup(item.key).keys.length - 1 : 0,
+      why = lineSentenceOf(item).replace(/^./, function (first) { return first.toUpperCase(); }).replace(/\.?$/, '.'),
+      own = item.entry.lines.filter(function (leg) { return moneyIn ? !!leg.cr_minor : !!leg.dr_minor; })[0] || item.entry.lines[0],
+      name = ctx.legName(own), tax = ctx.taxWordsOf(item.tax).replace(/ \([a-z ]+\)/, '').replace(/^\s+/, ''),
+      count = like > 0 ? ' ' + like + (like === 1 ? ' more line in this file says the same.' : ' more lines in this file say the same.') : '';
+    return ctx.flowHead(item) + '<div class="bd-guess" data-testid="bd-guess-why"><span class="bd-guess-tick" aria-hidden="true">&#10003;</span><span><b>' + esc(name) + '</b> <em>our guess</em><small>' + esc(why + count) + '</small></span></div>' +
+      '<p class="bd-effect" data-testid="bd-effect">' + esc(name + ' ' + ctx.amountText(own.dr_minor || own.cr_minor) + ' · ' + (moneyIn ? 'paid into the bank ' : 'paid from the bank ') + ctx.amountText(item.line.credit_minor || item.line.debit_minor) + (tax ? ' · ' + tax.replace(/\.$/, '') : '')) + '</p>';
   }
   /** the engine's own reason for a proposal as one sentence ("narration says \"X\" — card takings paid to the bank" is the engine's; a line it could not read says what to do) */
   function lineSentenceOf(item) {

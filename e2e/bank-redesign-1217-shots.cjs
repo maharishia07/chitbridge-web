@@ -243,7 +243,7 @@ function stand() {
     const feeText = (await fe.p.locator('.bkt-main').textContent()) + ' ' + (await fe.p.locator('.bkt-foot').textContent());
     console.log('  FEE ' + JSON.stringify({ foot: feeText.replace(/\s+/g, ' ').trim() }));
     await fe.p.screenshot({ path: path.join(SHOTS, '10-fee-card-' + tag + '.png') });
-    ok(/Add this and the 2 like it/.test(feeText) && /Only this one/.test(feeText) && /2 more lines in this file say the same/.test(feeText) && (await fe.p.locator('[data-testid="bd-bigamt"]').count()) === 1 && (await fe.p.locator('[data-testid="bd-guess-why"]').count()) === 1, tag + ' the fee card: "Add this and the 2 like it", the count note and "Only this one"');
+    ok(/Add this and the 2 like it/.test(feeText) && /Only this one/.test(feeText) && /2 more lines in this file say the same/.test(feeText) && /our guess/.test(feeText) && /Bank charges A\$10\.00 · paid from the bank A\$10\.00/.test(feeText) && (await fe.p.locator('[data-testid="bd-bigamt"]').count()) === 1 && (await fe.p.locator('[data-testid="bd-guess-why"]').count()) === 1, tag + ' the fee card: "Add this and the 2 like it", the count note and "Only this one"');
     await fe.ctx.close();
     /* ── an empty shop: the same frame ── */
     const E = stand(); const e2 = await open(E, { width: w, height: h });
