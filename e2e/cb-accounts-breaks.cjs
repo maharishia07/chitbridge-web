@@ -14,7 +14,7 @@ const PAGE = 'public/accounts.html', SHELL = 'public/app/accounts-shell.js', FRA
 const A = 'e2e/cb-accounts.cjs';
 const BREAKS = [
   /* the four the task names */
-  ['a view goes missing from the sidebar (Bills)', PAGE, "  ['bills', 'Unpaid bills', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4'],\n", "", A],
+  ['a view goes missing from the sidebar (Bills)', PAGE, "  ['bills', 'Invoices and bills', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4'],\n", "", A],
   ['a balance is fetched per row', CAPB, `BK.lt.bal = rr[1];`, `BK.lt.bal = rr[1]; (BK.lt.model || []).forEach(function (b) { b.groups.forEach(function (g) { g.accts.forEach(function (a) { api('booksLedger', { params: { account: a.code }, query: bkRange('lg') }).catch(function () {}); }); }); });`, A],
   ['the one-shop gate is not attached', PAGE, `CBOnePerson.attach({ quiet: true, who: () => MINE,`, `void ({ quiet: true, who: () => MINE,`, A],
   /* party ledgers (docs/design/party-ledgers/CLOUD-TASK.md) */

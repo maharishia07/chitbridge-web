@@ -19,7 +19,7 @@ Register: `public/app/screen-id.js` (declared rows, merged into `CBSCREENS`) + `
 | BKS008 | Receivables | Accounts | /accounts.html | /accounts.html#receivables · Accounts › Receivables |
 | BKS009 | Payables | Accounts | /accounts.html | /accounts.html#payables · Accounts › Payables |
 | BKS010 | Dues | Accounts | /accounts.html | To do › a dues item |
-| BKS011 | Unpaid bills | Accounts | /accounts.html | /accounts.html#bills · Accounts › Unpaid bills |
+| BKS011 | Invoices and bills | Accounts | /accounts.html | /accounts.html#bills · Accounts › Invoices and bills |
 | BKS012 | Cheques | Accounts | /accounts.html | /accounts.html#cheques · Accounts › Cheques |
 | BKS014 | Bank | Accounts | /accounts.html | /accounts.html#bank · Accounts › Bank |
 | BKS015 | Month lock | Accounts | /accounts.html | /accounts.html#lock · Accounts › Month lock |

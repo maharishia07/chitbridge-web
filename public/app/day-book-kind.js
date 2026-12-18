@@ -33,11 +33,11 @@ function dayBookRowParts(entry) {
 }
 /**
  * FW-11, ONE word for a document by whose it is (cb-ux-locale's register): what the shop issues is an Invoice, what it receives is a Bill; a party that is both reads as a Bill (the CRM's rule, crmDocWord);
- * a list that mixes the two says Document. `side` is the page's own word for it: customer / rcv / in (the shop issues) · supplier / pay / out (the shop receives).
+ * a list that mixes the two says "Invoice or bill". `side` is the page's own word for it: customer / rcv / in (the shop issues) · supplier / pay / out (the shop receives).
  */
 function docWordOfSide(side) {
   if (side === 'customer' || side === 'rcv' || side === 'in') return 'Invoice';
-  return side === 'supplier' || side === 'pay' || side === 'out' ? 'Bill' : 'Document';
+  return side === 'supplier' || side === 'pay' || side === 'out' ? 'Bill' : 'Invoice or bill';
 }
 /** the same word from a party's roles: a customer who is not also a supplier is an Invoice, anything else a Bill */
 function docWordOfRoles(roles) {
