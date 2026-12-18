@@ -176,7 +176,14 @@
       if (done) return done;
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
-      return entryNote(item) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      return guessHead(item, result) + entryNote(item) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+    }
+    /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, then the reason in one sentence and how many other lines of this file say the same (the Guessed tab's own group); '' elsewhere */
+    function guessHead(item, result) {
+      if (result || item.state !== 'proposed' || item.needs || !ctx.flowHead || !(cfg.only && cfg.only())) return '';
+      var like = typeof root.bghLikeGroup === 'function' ? root.bghLikeGroup(item.key).keys.length - 1 : 0,
+        why = lineSentenceOf(item).replace(/^./, function (first) { return first.toUpperCase(); }).replace(/\.?$/, '.');
+      return ctx.flowHead(item) + '<p class="bd-guess-why" data-testid="bd-guess-why">' + escapeHtml(why + (like > 0 ? ' ' + like + (like === 1 ? ' more line in this file says the same.' : ' more lines in this file say the same.') : '')) + '</p>';
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });

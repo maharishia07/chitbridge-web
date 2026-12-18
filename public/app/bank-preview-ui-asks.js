@@ -428,7 +428,7 @@
       var state = stateOf(item.key);
       return !!choicesOf(item, result) || !!(state.seen && state.done && !result && item.entry);
     }
-    Object.assign(ctx, { flowDraws: flowDraws, flowHtml: flowHtml, objectiveHtml: objectiveHtml, flowKeeps: flowKeeps, flowState: stateOf });
+    Object.assign(ctx, { flowDraws: flowDraws, flowHtml: flowHtml, objectiveHtml: objectiveHtml, flowKeeps: flowKeeps, flowState: stateOf, flowHead: function (item) { return flowHead(ctx, item); } });
   }
   /** the line still sits as the engine proposed it: nothing added, asked, closed or moved, and the engine said it is sure */
   function standsAsProposed(item, result) {
