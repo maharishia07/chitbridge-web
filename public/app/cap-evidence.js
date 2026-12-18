@@ -28,6 +28,7 @@
     none: 'No file',
     nodoc: 'No receipt', /* R7-12: ONE name for this count (chip, strip and export); SRC-1 keeps it, a bank line is its own word below */
     bankLine: 'Bank line',
+    docHeld: 'Invoice held', /* FW-07: the chit IS the document (a sale bill the shop made, a bill from the rail): held, never "No file" */
     evidence: 'Evidence',
     head: 'Evidence for {no}',
     source: 'Source document',
@@ -93,6 +94,7 @@
     if (ev.flag === 'no_tax_invoice') return { key: 'flag', rank: 0, tone: 'warn', word: evidenceText(EVIDENCE_WORDS.flag), sym: '⚠' };
     if (ev.count > 0) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.evidence) + ' ' + ev.count, sym: 'clip', count: ev.count };
     if (!ev.doc && ev.bank_line) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.bankLine), sym: '🏦' }; /* SRC-1: the statement line IS the source of an entry posted from it (the api's evidence.bank_line); it is held, never No source / No receipt */
+    if (ev.doc && ev.doc_held) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.docHeld), sym: '📄' }; /* FW-07: the api's evidence.doc_held (lib/chit-document, the rule behind the strip's no-file count) */
     if (ev.doc) return { key: 'none', rank: 1, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.none), sym: 'clip', count: 0 };
     return { key: 'nodoc', rank: 2, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.nodoc), sym: 'clip', count: 0 };
   }
