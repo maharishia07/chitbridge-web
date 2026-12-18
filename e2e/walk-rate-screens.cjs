@@ -15,6 +15,7 @@
  */
 'use strict';
 const W = require('./lib/walk.cjs');
+const { tillReady } = require('./lib/seed-till.cjs');
 const C = require('./lib/contract.cjs');
 const J = C.json;
 
@@ -111,6 +112,7 @@ const walk = async (w) => {
   /* ── till.html: the counter, as a PERSON session (the credential the server reads) ── */
   const tillAs = async (person, staff) => {
     await page.goto(base + '/till.html?t=' + Date.now());   /* clock-ok: a cache-busting suffix */
+    await tillReady(page);
     await page.waitForFunction(() => typeof window.rateAskOpen === 'function' && typeof window.addItem === 'function', null, { timeout: 30000 });
     await page.waitForTimeout(600);   /* the page's own boot settles (its sync is refused above) before the shop is set up inside it */
     await page.evaluate(([api, person, staff, slabs, at]) => {

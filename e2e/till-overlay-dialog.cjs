@@ -5,6 +5,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '..', 'public'));
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -23,6 +24,7 @@ const ok = (c, w) => { if (!c) failed++; console.log((c ? 'PASS ' : 'FAIL ') + w
     const p = await b.newPage({ viewport: { width: w, height: w === 390 ? 844 : 768 } });
     const threw = []; p.on('pageerror', e => threw.push(e.message));
     await p.goto('http://127.0.0.1:' + srv.address().port + '/till.html');
+    await tillReady(p);
     await p.waitForFunction(() => typeof window.setMode === 'function', null, { timeout: 30000 });
     await p.evaluate(() => { window.S = { shop: { country: 'IN', name: 'X' }, items: [], offers: [], at: new Date().toISOString() }; setMode('sell'); });
     for (const [name, tid] of OPENERS) {

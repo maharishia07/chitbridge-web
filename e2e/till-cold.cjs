@@ -20,6 +20,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const SHOTS = process.argv.includes('--shots');
@@ -56,6 +57,7 @@ const SHOP = { name: 'Anbu Vegetables', currency: 'INR', country: 'IN' };
   console.log('\n── with the line ' + '─'.repeat(44));
   const p1 = await ctx.newPage();
   await p1.goto(URL);
+  await tillReady(p1);
   await p1.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
 
   /* the service worker has to INSTALL and finish caching, or phase 2 is testing nothing */

@@ -1030,6 +1030,7 @@ jobs:
             e2e/books-start-dialog-removed.test.cjs \
             e2e/circle-ui-guard.cjs \
             e2e/guard-xss-handler-payloads.cjs \
+            e2e/guard-till-seed.cjs \
             e2e/report-pick.test.cjs \
             e2e/setupfacts-one-fact.test.cjs \
             tests/acc-472-focus-popup.test.cjs \

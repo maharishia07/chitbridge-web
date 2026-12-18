@@ -5,6 +5,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const WEB = process.env.CB_WEB_BASE || 'https://chitbridge-web.vercel.app';
 
 const DAY = [
@@ -22,6 +23,7 @@ const DAY = [
   const threw = [];
   p.on('pageerror', (e) => threw.push(e.message));
   await p.goto('/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.dayCloseSheet === 'function' && !!window.CBSearch, null, { timeout: 30000 });
 
   const sheet = await p.evaluate((rows) => {

@@ -1,6 +1,7 @@
 /* a look at the counter-health page, served the way every other counter harness serves it */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -17,6 +18,7 @@ const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.j
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   await p.goto('http://127.0.0.1:' + srv.address().port + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.paintHealth === 'function', null, { timeout: 30000 });
   await p.waitForTimeout(1500);
   console.log('CBVerdict loaded : ' + await p.evaluate(() => !!(window.CBVerdict && window.CBVerdict.read)));

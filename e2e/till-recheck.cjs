@@ -14,6 +14,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -35,6 +36,7 @@ const say = (label, ok, detail) => { console.log('  ' + String(label).padEnd(62)
   const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(base + '/till.html');
+  await tillReady(page);
   await page.waitForFunction(() => typeof window.screenSet === 'function' && typeof window.recheckBeforeBill === 'function', null, { timeout: 30000 });
 
   /* a counter with one product, 2 of it in the cart, the catalogue door stubbed to answer what the test says */

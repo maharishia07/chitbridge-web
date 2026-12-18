@@ -3,6 +3,7 @@
  * Stand-in HOST as phone-till.cjs: one page-local object, no server, ports from the OS. window.print is silenced. */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const SHOTS = path.join(__dirname, 'shots', 'till-tidy');
@@ -36,6 +37,7 @@ const SIZES = [{ n: '1366', o: { viewport: { width: 1366, height: 768 } } },
     await p.addInitScript(() => { window.print = function () {}; });
     const shot = (n) => p.screenshot({ path: path.join(SHOTS, PHASE + '-' + sz.n + '-' + n + '.png') });
     await p.goto(WEB + '/till.html');
+    await tillReady(p);
     await p.waitForFunction(() => typeof modOpen === 'function' && typeof finish === 'function', null, { timeout: 30000 });
     await p.evaluate((items) => {
       window.S = { shop: { country: 'IN', name: 'Mayur Bhavan', currency: 'INR', gstin: '33ABCDE1234F1Z5', reg_type: 'regular' }, items: items, offers: [], at: new Date().toISOString() };

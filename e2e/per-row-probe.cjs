@@ -8,6 +8,7 @@
  */
 'use strict';
 const path = require('path');
+const { tillReady } = require('./lib/seed-till.cjs');
 const { chromium } = require('@playwright/test');
 const WEB = process.env.CB_WEB_BASE || 'https://chitbridge-web.vercel.app';
 const SESSION = process.env.CB_SESSION || path.join(__dirname, '.auth', 'user.json');
@@ -22,6 +23,7 @@ const SESSION = process.env.CB_SESSION || path.join(__dirname, '.auth', 'user.js
   /* ── the counter's cart ──────────────────────────────────────────────────────────────────────────────────── */
   console.log('\n── the counter: a quantity change ──');
   await p.goto('/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.paintCartRow === 'function', null, { timeout: 30000 });
 
   const cart = await p.evaluate(() => {

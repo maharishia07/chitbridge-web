@@ -11,6 +11,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -39,6 +40,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(66) + '· ' + d 
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
 
   await p.evaluate(async (api) => {
@@ -76,7 +78,8 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(66) + '· ' + d 
   if (shotDir) { fs.mkdirSync(shotDir, { recursive: true }); await p.screenshot({ path: path.join(shotDir, 'till-park-1366x768.png') }); }
   if (shotDir) {
     const phone = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-    await phone.goto(base + '/till.html'); await phone.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
+    await phone.goto(base + '/till.html');
+    await tillReady(phone); await phone.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
     await phone.evaluate(async (api) => {
       CloudHost.key = 'demo-key'; CloudHost.api = api; HOST = CloudHost; ls.set(tillGivenKey(), 'C1');
       window.S = { shop: { country: 'IN', name: 'Mayur Bhavan', currency: 'INR', pay: [{ id: 'cash', label: 'Cash' }] }, at: new Date().toISOString(), offers: [], items: [{ item_id: 'it-1', name: 'Basmati rice 1kg', price: 10, status: 'available' }] };
@@ -125,7 +128,8 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(66) + '· ' + d 
   const parkedRow = { no: 'OP/77', at: new Date().toISOString(), says: 'Basmati rice 1kg — price 10 → 10.999', tillPost: { path: '/api/till/price', body: { item_id: 'it-1', price: 10.999 } }, _why: 'w', _status: 400, _parked: { at: 1, status: 400 } };
   /* a fresh browser profile: the shared page above holds other stores and sent-bill rows that would (rightly) stop a close */
   const cp = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
-  await cp.goto(base + '/till.html'); await cp.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
+  await cp.goto(base + '/till.html');
+  await tillReady(cp); await cp.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
   await cp.evaluate((api) => { CloudHost.key = 'demo-key-2'; CloudHost.api = api; HOST = CloudHost; ls.set(tillGivenKey(), 'C1'); DB.reopen(); }, base);
   const rawQueue = "(name) => new Promise((res) => { var rq = indexedDB.open(name, 1); rq.onupgradeneeded = function(){ rq.transaction.abort(); }; rq.onsuccess = function(){ var db = rq.result; if (!db.objectStoreNames.contains('queue')) { db.close(); return res(['no queue store']); } var g = db.transaction('queue', 'readonly').objectStore('queue').getAll(); g.onsuccess = function(){ db.close(); res(g.result.map((r) => r.no)); }; }; rq.onerror = function(){ res(['open failed']); }; })";
   const unreadable = await cp.evaluate(async ([row, reader]) => {

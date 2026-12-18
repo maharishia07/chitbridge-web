@@ -20,6 +20,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { recheckStub } = require('./lib/recheck-stub.cjs');
 const ROOT = path.join(__dirname, '..', 'public');
@@ -59,6 +60,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(30) + '· ' + d 
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1360, height: 880 } })).newPage();
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
   fs.mkdirSync(OUT, { recursive: true });
   const shot = (n, name) => p.screenshot({ path: path.join(OUT, n + '-' + name + '.png') });

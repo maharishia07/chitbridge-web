@@ -9,6 +9,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -51,10 +52,9 @@ async function drive(label, masterFile) {
     const p = await (await b.newContext({ viewport: { width: 1280, height: 880 } })).newPage();
     const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
     await p.goto(base + '/till.html');
+    await tillReady(p);
     await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
   /* the till's OWN ready signal first (K2b, as e2e/till-scale.cjs): a boot load() that lands after the seed below re-reads the key and replaces S, which loses the shop's currency */
-  await p.waitForFunction(() => typeof TILL_BOOT === 'object', null, { timeout: 30000 });
-  await p.evaluate(() => TILL_BOOT.then(() => true, () => true));
     await p.evaluate((api) => {
       CloudHost.key = 'demo-key'; CloudHost.api = api; HOST = CloudHost;
       ls.set(tillGivenKey(), 'C1');

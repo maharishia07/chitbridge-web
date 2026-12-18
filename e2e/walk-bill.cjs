@@ -11,12 +11,14 @@
  */
 'use strict';
 const TD = require('./lib/today.cjs');
+const { tillReady } = require('./lib/seed-till.cjs');
 const W = require('./lib/walk.cjs');
 
 W.run('bill', async (w) => {
   const { page, ctx, base } = w;
   await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
   await page.goto(base + '/till.html');
+  await tillReady(page);
   await page.waitForFunction(() => typeof window.modOpen === 'function' && typeof window.parkBill === 'function' && typeof window.dayClose === 'function' && window.CBTax, null, { timeout: 30000 });
   /* the fixture shop and its shelf */
   /* INT7a-GREEN: the walk's one today (lib/today.cjs) is Node's — handed INTO the page as an argument, never named inside it */

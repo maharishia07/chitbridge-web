@@ -12,6 +12,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -51,6 +52,7 @@ const ITEMS = [
   const threw = [];
   p.on('pageerror', (e) => threw.push(e.message));
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.setMode === 'function' && !!window.CBSearch, null, { timeout: 30000 });
 
   const out = await p.evaluate((items) => {
@@ -94,6 +96,7 @@ const ITEMS = [
   const ph = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   ph.on('pageerror', (e) => threw.push('phone: ' + e.message));
   await ph.goto(base + '/till.html');
+  await tillReady(ph);
   await ph.waitForFunction(() => typeof window.setMode === 'function' && !!window.CBSearch, null, { timeout: 30000 });
   const pout = await ph.evaluate((items) => {
     window.S = { shop: { country: 'IN', name: 'Mayur Bhavan' }, items: items, offers: [], at: new Date().toISOString() };
