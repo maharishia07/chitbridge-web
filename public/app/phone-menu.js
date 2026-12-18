@@ -17,8 +17,8 @@
   function word() {
     var label = toggle() && toggle().querySelector('.label');
     if (!label) return;
-    if (phone.matches) { label.dataset.was = label.dataset.was || label.textContent; label.textContent = typeof window.tx === 'function' ? window.tx('Menu') : 'Menu'; }
-    else if (label.dataset.was) label.textContent = label.dataset.was;
+    if (phone.matches) { label.dataset.was = label.dataset.was || label.getAttribute('data-en') || label.textContent; label.setAttribute('data-en', 'Menu'); label.textContent = typeof window.tx === 'function' ? window.tx('Menu') : 'Menu'; toggle().setAttribute('data-en-aria', 'Menu'); } /* data-en: the frame's resay() says it again when a language pack lands */
+    else if (label.dataset.was) { label.setAttribute('data-en', label.dataset.was); toggle().setAttribute('data-en-aria', 'Collapse sidebar'); label.textContent = typeof window.tx === 'function' ? window.tx(label.dataset.was) : label.dataset.was; }
   }
   function paint(open) {
     side().classList.toggle('mn-open', open);
