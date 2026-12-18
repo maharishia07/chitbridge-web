@@ -1299,7 +1299,9 @@ function labSettingsKey() {
   var sess = null;
   try {
     sess = JSON.parse(localStorage.getItem('cb_sess') || 'null');
-  } catch (_) {}
+  } catch (failure) {
+    console.warn('Offer Lab: the saved sign-in could not be read, so settings use the shared demo bucket', failure);
+  }
   return 'cb_offerlab_settings_' + ((sess && (sess.entity || sess.name)) || 'demo');
 }
 function labSaveSettings() {
