@@ -246,8 +246,31 @@ function handlerStaysConstant() {
   console.log('FAIL a value reached an inline handler: ' + handler);
   process.exit(1);
 }
+/** the leave guard (CBUnsaved, the one helper): the vault card registers once per mount; a change waiting for the autosave is "unsaved"; Save sends it now; a new mount registers again */
+async function leaveGuardRegistered() {
+  const forms = [];
+  const p = page({ ui: { _vaultSeeded: true, _vault: { sections: [] } } });
+  p.ctx.CBUnsaved = { form: (registration) => { forms.push(registration); return registration; } };
+  run(p.ctx, 'vaultCardHTML(null, true)');
+  run(p.ctx, 'vaultCardHTML(null, true)');
+  const idle = forms.length === 1 && forms[0].dirty() === false;
+  run(p.ctx, 'shopAutosave.dirty.push({ id: "pf_addr" })');
+  const waiting = forms[0].dirty() === true;
+  const sent = forms[0].save();
+  const flushed = sent && typeof sent.then === 'function' && run(p.ctx, 'shopAutosave.dirty.length') === 0;
+  await sent;
+  p.add('host');
+  p.add('vaulthost');
+  p.ctx.hostNode = p.nodes.host;
+  run(p.ctx, 'CBShop.mount(hostNode, { me: {} })');
+  await settle();
+  if (idle && waiting && flushed && forms.length === 2) return;
+  console.log('FAIL the vault card did not wire the leave guard: idle=' + idle + ' waiting=' + waiting + ' flushed=' + flushed + ' registrations=' + forms.length);
+  process.exit(1);
+}
 (async () => {
   handlerStaysConstant();
+  await leaveGuardRegistered();
   const got = await scenarios();
   const text = JSON.stringify(got, null, 1) + '\n';
   if (process.argv.includes('--golden-write')) {

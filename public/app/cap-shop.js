@@ -249,19 +249,11 @@ function vaultPlain() {
 }
 /** F1 — the honest at-rest signal: encrypted (AES-256-GCM, key never in DB) is safe for real data; not configured is dummy data only */
 function vaultEncBanner(encrypted) {
+  var box = (ink, tint, line) => '<div style="font-size:var(--fs-1);color:var(--' + ink + ');background:var(--' + tint + ');border:1px solid var(--' + line + ');border-radius:9px;padding:7px 10px;margin:6px 0 2px">';
+  var why = (words) => ' <span title="' + esc(tx(words)) + '" style="cursor:help">ⓘ</span></div>';
   return encrypted
-    ? '<div style="font-size:var(--fs-1);color:var(--ok-2);background:var(--ok-tint);border:1px solid var(--ok-3,#bfe3cb);border-radius:9px;padding:7px 10px;margin:6px 0 2px">🔒 <b>' +
-        tx('Encrypted at rest') +
-        '</b> <span title="' +
-        esc(tx('Only ciphertext is stored. Safe for real bank and tax details.')) +
-        '" style="cursor:help">ⓘ</span></div>'
-    : '<div style="font-size:var(--fs-1);color:var(--warn-2);background:var(--warn-tint);border:1px solid var(--gold-line,#f0dcae);border-radius:9px;padding:7px 10px;margin:6px 0 2px">⚠ <b>' +
-        tx('Encryption not configured') +
-        '</b> — ' +
-        esc(tx('the vault does not save yet.')) +
-        ' <span title="' +
-        esc(tx('The platform must set its encryption key first. Use dummy data only.')) +
-        '" style="cursor:help">ⓘ</span></div>';
+    ? box('ok-2', 'ok-tint', 'ok-3,#bfe3cb') + '🔒 <b>' + tx('Encrypted at rest') + '</b>' + why('Only ciphertext is stored. Safe for real bank and tax details.')
+    : box('warn-2', 'warn-tint', 'gold-line,#f0dcae') + '⚠ <b>' + tx('Encryption not configured') + '</b> — ' + esc(tx('the vault does not save yet.')) + why('The platform must set its encryption key first. Use dummy data only.');
 }
 /** the sections to draw as [section, index] pairs: every shown type, or only the one type a small app asks for (SET1) */
 function vaultShownSections(only) {
@@ -280,28 +272,13 @@ function vaultAddOptions(only) {
 }
 /** the card of a small app that asks for ONE section type: its rows and Save, no section label of its own (R19 and R21 below) */
 function vaultOnlyCardHTML(only, banner, shown, addOpts) {
+  var label = vaultPlain() ? '' : '<div class="sec" style="margin:0">' + esc(VAULT_SECTION_TYPES[only] || only) + '</div>';
+  var addFirst = shown.length ? '' : '<button data-cbsid="ACC002-B01" type="button" class="composebtn ghost" data-testid="vault-add-section" onclick="vaultAddSection()">+ ' + esc(tx('add the business identity')) + '</button>';
   return (
-    '<div style="' +
-    _CARD +
-    ';margin-top:10px" data-testid="vault-only-' +
-    esc(only) +
-    '">' +
-    (vaultPlain() ? '' : '<div class="sec" style="margin:0">' + esc(VAULT_SECTION_TYPES[only] || only) + '</div>') +
-    banner +
-    vaultSectionsBody(shown) +
-    '<div style="display:flex;gap:7px;align-items:center;margin-top:13px;flex-wrap:wrap"><select data-cbsid="ACC002-S01" class="inp" id="v_addtype" hidden>' +
-    addOpts +
-    '</select>' +
-    (shown.length
-      ? ''
-      : '<button data-cbsid="ACC002-B01" type="button" class="composebtn ghost" data-testid="vault-add-section" onclick="vaultAddSection()">+ ' +
-        esc(tx('add the business identity')) +
-        '</button>') +
-    '</div>' +
+    '<div style="' + _CARD + ';margin-top:10px" data-testid="vault-only-' + esc(only) + '">' + label + banner + vaultSectionsBody(shown) +
+    '<div style="display:flex;gap:7px;align-items:center;margin-top:13px;flex-wrap:wrap"><select data-cbsid="ACC002-S01" class="inp" id="v_addtype" hidden>' + addOpts + '</select>' + addFirst + '</div>' +
     '<div class="err" id="vault_err" style="margin-top:8px"></div>' +
-    '<button data-cbsid="ACC002-B02" type="button" class="composebtn" style="margin-top:11px;display:none" data-testid="vault-save" onclick="saveVaultUI()">' +
-    esc(tx('Save')) +
-    '</button></div>'
+    '<button data-cbsid="ACC002-B02" type="button" class="composebtn" style="margin-top:11px;display:none" data-testid="vault-save" onclick="saveVaultUI()">' + esc(tx('Save')) + '</button></div>'
   ); /* WALK-REG 2026-10-16 R19: the rows save themselves (CBShop autosave); style display:none, a .composebtn class overrides [hidden] */
 }
 /** the workshop's Documents card: every section, the picker, Add section and Save vault (greyed for a seat, UX-226b C6) */
@@ -337,6 +314,7 @@ function vaultCardHTML(vault, encrypted) {
   var banner = vaultEncBanner(encrypted);
   var shown = vaultShownSections(only);
   var addOpts = vaultAddOptions(only);
+  if (window.CBUnsaved && !shopCardState.unsaved) shopCardState.unsaved = !!CBUnsaved.form({ dirty: shopHasPending, save: shopFlushPending }); /* W24: leaving with a change still waiting for the autosave asks first; once per mount */
   return only ? vaultOnlyCardHTML(only, banner, shown, addOpts) : vaultFullCardHTML(banner, shown, addOpts);
 }
 /* One section — its type, an optional label that tells two of the same kind apart, and its rows. */
@@ -826,6 +804,15 @@ function shopPaint() {
    saves never overlap (one waits for the one in flight), and "✓ Saved" stands beside the field that was saved. The two Save buttons stay in the page,
    hidden, for the walks and the keyboard-less tests that press them. A person who may not write (an actor) has no Save and no autosave. ── */
 var shopAutosave = { timer: null, saving: false, again: false, dirty: [] };
+/** the leave guard's question: a change waits for the autosave's pause, or its save is on the way */
+function shopHasPending() {
+  return shopAutosave.dirty.length > 0 || shopAutosave.saving;
+}
+/** the leave guard's Save: send what waits now, without the pause (a save already on its way finishes by itself) */
+function shopFlushPending() {
+  clearTimeout(shopAutosave.timer);
+  return shopAutosave.saving ? Promise.resolve() : shopSaveNow(shopAutosave.dirty.splice(0));
+}
 /** a field changed: a shop field or a vault row is queued for the next autosave; a seat that may not write is ignored */
 function shopOnChange(event) {
   var target = event.target;
@@ -958,6 +945,7 @@ function shopCardCountry(me) {
 }
 function shopMount(host, o) {
   shopCardState.host = host;
+  shopCardState.unsaved = false; /* a new screen: the leave guard is registered again by its first vault paint */
   shopCardState.me = (o && o.me) || null;
   shopCardState.focus = (o && o.focus) || ''; /* SET-96: the menu's Your identity opens this page on its identity block */
   if (shopCardState.me) {
