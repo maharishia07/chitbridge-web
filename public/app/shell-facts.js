@@ -376,7 +376,9 @@
     return whenWord(locale, fact.at);
   }
   function lineWords(fact) {
-    return String(fact.text == null ? '' : fact.text)
+    var template = String(fact.text == null ? '' : fact.text);
+    /* FW2 9zw: the server sends the sentence with its {tokens}; the catalogue says THAT sentence, then the tokens are filled in the reader's locale */
+    return (typeof translate === 'function' ? translate(template) : template)
       .replace(/{(money|time|date|when)}/g, function (whole, token) {
         return momentWord(fact, token);
       })

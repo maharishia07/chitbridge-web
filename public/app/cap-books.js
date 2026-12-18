@@ -2282,7 +2282,7 @@ function bkDvBillCell(e, dash) {
       esc(tx('Walk-in day')) + (s.count != null ? ' · ' + bkDayBillsLink(s, t) : '')
     ); /* M132: the count opens the bills list, as the statement rows do */
   if (s.ref || s.chit_id) return bkBillPart(s, t) + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e);
-  return esc(s.kind === 'receipt' ? tx('Received') : e.narration || e.what || e.event_type || '') + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e) || dash;
+  return esc(s.kind === 'receipt' ? tx('Received') : dayBookNarration(e) || e.what || e.event_type || '') + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e) || dash; /* FW2-05: the one narration reader (day-book-kind.js) */
 }
 /** the Day book's Entry cell: the entry number and its reversal chip */
 function bkDvCellNo(e) {
