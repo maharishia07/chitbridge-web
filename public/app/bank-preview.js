@@ -136,8 +136,8 @@
   }
   /** the owner's edit of a line's party (a new name or kind, or an existing party picked from did-you-mean) laid over what the engine said */
   function withPartyEdit(item, edit, asked) {
-    if (edit && item.party) item.party = Object.assign({}, item.party, edit);
-    if (asked && asked.party) item.party = Object.assign({}, asked.party);
+    if (edit && item.party) item.party = Object.assign({}, item.party, edit, { named: true }); /* named: the owner picked or named this party (FW-05) */
+    if (asked && asked.party) item.party = Object.assign({}, asked.party); else if (asked && item.party && item.party.status === 'new' && !item.party.named) item.party = null; /* FW-05: answered by account, a payee only guessed from the bank's words makes no party */
     return item;
   }
   /**
@@ -282,7 +282,7 @@
     if (given.party) return { party: given.party, sale: given.sale }; /* FIN-new-2: a refund names an existing customer and (BANK-REFUND-1) its sale, kept as given */
     var party = item.party;
     if (!party || given.kind || !(item.line && item.line.debit_minor > 0) || party.kind === 'customer') return {};
-    return { party: party.status === 'existing' ? party : { status: 'new', name: party.name, kind: party.kind, id: 'new:' + key } };
+    return party.status === 'existing' ? { party: party } : party.named ? { party: { status: 'new', name: party.name, kind: party.kind, id: 'new:' + key } } : {}; /* FW-05: a payee the bank's words guessed is a rule (payee memory), never a new party: only a named one is made */
   }
   /** the answers the owner gave for a line, as resolve() takes them: the party (new or existing), or an account from the chart (+ the tax kind on money out); or the words for what is missing */
   function answersOf(item, key, given) {
