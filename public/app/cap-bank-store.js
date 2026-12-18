@@ -463,6 +463,7 @@ const bankStorePanel = () =>
   '</div>';
 /** a step or an answer changed the line or the lists: redraw the panel where it is, nothing else */
 function bankStorePaintLine() {
+  if (typeof bhtSignedNow === 'function') bhtSignedNow(); /* the hub shows the sign-off at once (bank-hub-tabs.js) */
   const host = document.getElementById('bk_store'),
     slot = document.getElementById('bk_primary');
   const quiet = document.getElementById('bk_store_line');

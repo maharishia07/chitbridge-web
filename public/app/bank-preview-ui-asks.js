@@ -294,10 +294,10 @@
       return '<span class="bd-flow-step' + (index + 1 === at ? ' bd-on' : index + 1 < at ? ' bd-did' : '') + '">' + (index + 1) + ' · ' + ctx.escapeHtml(name) + '</span>';
     }).join('') + '</div>';
   }
-  /** the one question of step 1: how much, which way, which words of the bank */
-  function flowQuestion(ctx, item) {
+  /** the head of step 1 (mock 06): the amount large, then one small line: which way, the day, the bank's words; the question itself is just "What was it?" */
+  function flowHead(ctx, item) {
     var line = item.line, out = line.debit_minor > 0;
-    return ctx.amountText(out ? line.debit_minor : line.credit_minor) + (out ? ' went out to ' : ' came in from ') + (line.narration || 'the bank') + '. What was it?';
+    return '<div class="bd-flow-head"><b class="bd-bigamt" data-testid="bd-bigamt">' + ctx.escapeHtml(ctx.amountText(out ? line.debit_minor : line.credit_minor)) + '</b><small data-testid="bd-flow-line">' + ctx.escapeHtml((out ? 'went out' : 'came in') + ' · ' + preview.dateText(line.date) + ' · ' + (line.narration || 'the bank')) + '</small></div>';
   }
   /** an answer as a card: its words, what it means, and the engine's own caution when it has one; the guess carries its badge */
   function flowCard(ctx, choice, key, guess) {
@@ -320,7 +320,7 @@
   function flowStepOne(ctx, item, list, state) {
     var key = ctx.escapeHtml(item.key), said = ctx.guessKind(item);
     var cards = splitChoices(list).shown.map(function (choice) { return flowCard(ctx, choice, key, choice.id === said); }).join('');
-    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + '<p class="bd-flow-q">' + ctx.escapeHtml(flowQuestion(ctx, item)) + '</p><p class="bd-flow-sub">' + ctx.escapeHtml((preview.looksLike(item) ? preview.looksLike(item) + ' ' : '') + (said ? 'Pick one. Our guess is first: your bank line says "' + item.what.word + '".' : 'Pick one. Nothing is chosen for you.')) + '</p>' +
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + flowHead(ctx, item) + '<p class="bd-flow-q">What was it?</p><p class="bd-flow-sub">' + ctx.escapeHtml((preview.looksLike(item) ? preview.looksLike(item) + ' ' : '') + (said ? 'Pick one. Our guess is first: your bank line says "' + item.what.word + '".' : 'Pick one. Nothing is chosen for you.')) + '</p>' +
       (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) + '<div class="bd-picks">' + cards + '</div><div class="bd-flow-else">' +
       '<button data-cbsid="BKS017-B45" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="false">Something else…</button></div></div>';
   }
