@@ -80,9 +80,15 @@ function bghTabHtml(account, file, tabName) {
   const groups = bghGroups();
   return tabName === 'guessed' ? bghGuessedHtml(groups) : tabName === 'needs' ? bghNeedsHtml(account, groups) : bghAllHtml(groups);
 }
+/** the reader paints its lines in more than one step (the books' side arrives after the file); come back to the account page only once the lines are ready and have had a moment to finish painting, else a late paint takes the page over again */
+async function bghSettled(account) {
+  for (let waited = 0; waited < 8000 && !bghPrimed(account); waited += 100) await new Promise((done) => setTimeout(done, 100));
+  await new Promise((done) => setTimeout(done, 400));
+}
 /** read a kept file into the page, then come back to the account's page with the lines on it (a failed read says so on the reader and leaves the page as it was) */
 async function bghReadFile(file, account) {
   await bankStmtReadFile(file.id, { code: account.code, name: file.name, to: file.period_to });
+  await bghSettled(account);
   if (BANK_HUB.acct) bankHomeShow();
 }
 /** the "Read the lines" button: the same read, pressed by hand */
