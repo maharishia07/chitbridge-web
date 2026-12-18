@@ -249,11 +249,11 @@ function vaultPlain() {
 }
 /** F1 — the honest at-rest signal: encrypted (AES-256-GCM, key never in DB) is safe for real data; not configured is dummy data only */
 function vaultEncBanner(encrypted) {
-  var box = (ink, tint, line) => '<div style="font-size:var(--fs-1);color:var(--' + ink + ');background:var(--' + tint + ');border:1px solid var(--' + line + ');border-radius:9px;padding:7px 10px;margin:6px 0 2px">';
+  var box = (ink, tint, line) => '<div style="font-size:var(--fs-1);color:' + ink + ';background:' + tint + ';border:1px solid ' + line + ';border-radius:9px;padding:7px 10px;margin:6px 0 2px">';
   var why = (words) => ' <span title="' + esc(tx(words)) + '" style="cursor:help">ⓘ</span></div>';
   return encrypted
-    ? box('ok-2', 'ok-tint', 'ok-3,#bfe3cb') + '🔒 <b>' + tx('Encrypted at rest') + '</b>' + why('Only ciphertext is stored. Safe for real bank and tax details.')
-    : box('warn-2', 'warn-tint', 'gold-line,#f0dcae') + '⚠ <b>' + tx('Encryption not configured') + '</b> — ' + esc(tx('the vault does not save yet.')) + why('The platform must set its encryption key first. Use dummy data only.');
+    ? box('var(--ok-2)', 'var(--ok-tint)', 'var(--ok-3,#bfe3cb)') + '🔒 <b>' + tx('Encrypted at rest') + '</b>' + why('Only ciphertext is stored. Safe for real bank and tax details.')
+    : box('var(--warn-2)', 'var(--warn-tint)', 'var(--gold-line,#f0dcae)') + '⚠ <b>' + tx('Encryption not configured') + '</b> — ' + esc(tx('the vault does not save yet.')) + why('The platform must set its encryption key first. Use dummy data only.');
 }
 /** the sections to draw as [section, index] pairs: every shown type, or only the one type a small app asks for (SET1) */
 function vaultShownSections(only) {
