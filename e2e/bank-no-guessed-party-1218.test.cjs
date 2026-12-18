@@ -7,6 +7,7 @@
  * CALLED BY ci.yml (the unit checks)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const WEB = path.join(__dirname, '..', 'public');
 globalThis.window = globalThis; globalThis.self = globalThis;
 globalThis.tx = (words) => words;
