@@ -55,3 +55,20 @@
 #bk_body button.bk-dots.bks-link{min-width:32px;min-height:32px;font-size:20px;line-height:1;text-decoration:none;border:1px solid var(--line,#d9d2c3);border-radius:8px;background:var(--surface,#fff);padding:0 10px}
 @media (max-width:700px){#bk_body button.bk-dots.bks-link{min-width:44px;min-height:44px}}
 #bk_body .bkh-asat{font-size:13px;font-weight:400;color:var(--muted-2)}
+/* step 5: the line page: the question first, the ONE button under it, the statement beside it (300px, 8 rows, hidden under 900px), arrows in the title row */
+.bkt-pair{grid-template-columns:minmax(0,1fr) 300px}.bkt-main{min-width:0}.bkt-line .bd-flow-steps{display:none}.bkt-line .blb{max-height:280px}
+.bkt-arrows{display:inline-flex;align-items:center;gap:6px}.bkt-arrows .bkt-of{min-width:56px;text-align:center;color:var(--muted-2);font-size:13px}
+#bk_body .bkt-arrows button.bkt-arrow,.bkt-arrows .bkt-arrow{min-width:36px;min-height:36px;border:1px solid var(--line,#d9d2c3);border-radius:8px;background:var(--surface,#fff);font-size:20px;line-height:1;cursor:pointer}
+.bkt-arrows .bkt-arrow:disabled{opacity:.4;cursor:not-allowed}
+@media (max-width:900px){.bkt-pair{grid-template-columns:minmax(0,1fr)}.bkt-line .blb{display:none}}
+@media (max-width:700px){.bkt-arrows .bkt-arrow{min-width:44px;min-height:44px}}
+.bkt-line .blb-row{grid-template-columns:auto minmax(0,1fr) auto}.bkt-line .blb-row>*:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkt-line .blb-row>*:nth-child(4){grid-column:2/4;font-size:.85em;color:var(--muted-2)}.bkt-line .bkt-foot{position:static}
+/* step 5 (4): the rule-check card is the line page's own card: the reason in a warn box, one green choice, "Change" quiet, "Back" a text link */
+.bkt-line [data-testid="bd-rule-check"] .bd-flow-sub{background:var(--amber-t,#fff4d6);border:1px solid var(--amber,#B97A00);border-radius:8px;padding:10px 12px;color:var(--ink,#1d1b16)}
+#bk_body .bkt-line [data-testid="bd-rule-use"]{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent);min-height:40px;padding:0 18px;border-radius:10px;font-weight:600}
+#bk_body .bkt-line [data-testid="bd-rule-change"]{background:transparent;color:var(--ink,#1d1b16);border:1px solid var(--line,#d9d2c3);min-height:40px;border-radius:10px}
+@media (max-width:700px){#bk_body .bkt-line [data-testid="bd-rule-use"],#bk_body .bkt-line [data-testid="bd-rule-change"]{min-height:44px}}
+/* step 5 (1): the line page's ONE button: green when an answer is ready, dashed grey while nothing is chosen; no strip behind it */
+.bkt-line .bkt-foot{background:none;padding:10px 0 0}
+#bk_body .bkt-line .bkt-foot .bkp-pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent);min-width:168px}
+#bk_body .bkt-line .bkt-foot .bkp-pri:disabled{background:var(--sub);border:1px dashed var(--line);color:var(--muted-2);cursor:not-allowed}

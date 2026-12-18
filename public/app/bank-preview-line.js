@@ -274,19 +274,24 @@
   function refundLine(opts, preview, resolveLine, key, partyId, saleRef) {
     var customer = customerOf_(opts, partyId);
     if (!customer) return { ok: false, line: true, why: 'Choose which customer was paid back.' };
-    keepSale_(preview, key, partyId, saleRef);
-    var said = resolveLine(opts, preview, key, { kind: 'sales_return', party: { status: 'existing', id: customer.id, name: customer.name } });
+    var sale = keepSale_(preview, key, partyId, saleRef);
+    var said = resolveLine(opts, preview, key, { kind: 'sales_return', party: { status: 'existing', id: customer.id, name: customer.name }, sale: sale ? saleOf_(sale) : undefined });
     return said && said.ok === false ? Object.assign({ line: true }, said) : said;
   }
   /** the shop's customer with this id (the party list the engine reads), or undefined */
   function customerOf_(opts, partyId) {
     return ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.id === partyId && one.kind === 'customer'; })[0];
   }
-  /** keep the paid sale the owner named (its ref rides to the post as against); none named clears it */
+  /** keep the paid sale the owner named (its ref rides to the post as against); none named clears it; answers the sale row, or undefined */
   function keepSale_(preview, key, partyId, saleRef) {
     var sale = saleRef && (preview.paidSales[partyId] || []).filter(function (row) { return row.ref === saleRef; })[0];
     if (sale) preview.billPick[key] = { against_ref: sale.ref, bill_no: sale.bill_no || null, amount_minor: sale.amount_minor };
     else delete preview.billPick[key];
+    return sale || undefined;
+  }
+  /** BANK-REFUND-1: the sale as the engine's refund asks it (bank-recon.salesReturn, 13 Dec: answers.sale = { ref, kind, supply, gross_minor, day }) from the books' paid-sale row (refundable=1): its own tax kind and supply, its gross net of credit notes; nothing is worked out here */
+  function saleOf_(row) {
+    return { ref: row.ref, kind: row.kind || undefined, supply: row.supply || undefined, gross_minor: row.gross_minor || undefined, day: row.day || undefined };
   }
   /** the name of the party an event names, read from the ONE party list the engine was given (opts.suggestOpts.parties: every customer and supplier of the shop, on the network or not); '' when the list has none by that id */
   function partyNameOf(opts, item) {

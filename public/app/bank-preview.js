@@ -87,7 +87,7 @@
     var proposal = Line.withBillPick(Line.withRuleInvoice(opts.engine.recon.suggest(line, suggestOpts), opts.engine.recon, line, suggestOpts, preview.invoice[ref]), preview.billPick[ref]);
     delete preview.taught[ref];
     if (!asked || !entry || !entry.resolve) return holdProposal_(proposal, opts, preview, ref, line);
-    var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind };
+    var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind, sale: asked.sale };
     var resolved = entry.resolve(line, answers, suggestOpts); /* the rule the answer taught is held here by line and kept by the host ONLY when Add posts the line (view().taught): an abandoned answer teaches nothing */
     if (resolved.ok === false) {
       preview.resolveRefusal[ref] = resolved.why;
@@ -279,7 +279,7 @@
   }
   /** BB-P1-3: the party a money-out line already has stays with the account the owner picks for it (the entry then keeps both); a transfer or other "what is this" answer drops it */
   function partyKept_(item, key, given) {
-    if (given.party) return { party: given.party }; /* FIN-new-2: a refund names an existing customer, kept as given */
+    if (given.party) return { party: given.party, sale: given.sale }; /* FIN-new-2: a refund names an existing customer and (BANK-REFUND-1) its sale, kept as given */
     var party = item.party;
     if (!party || given.kind || !(item.line && item.line.debit_minor > 0) || party.kind === 'customer') return {};
     return { party: party.status === 'existing' ? party : { status: 'new', name: party.name, kind: party.kind, id: 'new:' + key } };
