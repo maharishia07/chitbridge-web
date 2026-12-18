@@ -80,12 +80,15 @@ function bghTabHtml(account, file, tabName) {
   const groups = bghGroups();
   return tabName === 'guessed' ? bghGuessedHtml(groups) : tabName === 'needs' ? bghNeedsHtml(account, groups) : bghAllHtml(groups);
 }
-/** read the newest file into the page, then come back to the account's page with the lines on it */
-async function bghLoad(button) {
-  const file = ((BKST.data && BKST.data.files) || []).filter((one) => one.id === button.getAttribute('data-file'))[0], account = bhtAccount();
-  if (!file || !account) return;
+/** read a kept file into the page, then come back to the account's page with the lines on it (a failed read says so on the reader and leaves the page as it was) */
+async function bghReadFile(file, account) {
   await bankStmtReadFile(file.id, { code: account.code, name: file.name, to: file.period_to });
   if (BANK_HUB.acct) bankHomeShow();
+}
+/** the "Read the lines" button: the same read, pressed by hand */
+async function bghLoad(button) {
+  const file = ((BKST.data && BKST.data.files) || []).filter((one) => one.id === button.getAttribute('data-file'))[0], account = bhtAccount();
+  if (file && account) await bghReadFile(file, account);
 }
 /** the Yes of one group */
 function bghYesPress(button) {
