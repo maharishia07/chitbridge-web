@@ -67,9 +67,12 @@ assert.deepStrictEqual(Array.from(reads), ['f-oct'], 'the next tab does not read
 ok('the account page reads the newest file once by itself');
 /* once the lines are read the count is known: "Answer 8 lines" comes before any "Sign off" (the one order), on the card and on the title button */
 states['2026-09'] = 'signed';
+const counted = ctx.bkcToAnswer;
 run('bkcToAnswer = (acct, month) => (month === "2026-10" ? 8 : 0)');
 const owed = run('bankHubCardsHtml(BKST.data)');
 assert.ok(owed.includes('>Answer 8 lines<') && !owed.includes('>Sign off'), 'the card names the lines first: ' + owed.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').slice(0, 300));
+states['2026-09'] = 'missing';
+ctx.bkcToAnswer = counted;
 ok('with 8 lines to answer the card says "Answer 8 lines", not "Sign off"');
 const months = run('bankHubPageHtml()');
 assert.strictEqual((months.match(/data-testid="bank-hub-month-2026/g) || []).length, 4);
