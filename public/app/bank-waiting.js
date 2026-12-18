@@ -38,7 +38,7 @@
   }
   /** the page's own read: the open actions of this seat's books (an owner, an adviser or a bookkeeper; the api decides what each may see), every page */
   function readOpen() {
-    var config = typeof CFG !== 'undefined' ? CFG : root.CFG, seat = typeof SESS !== 'undefined' ? SESS : root.SESS; /* the pages declare CFG and SESS with const/let: they are in scope here, but never properties of window (FINDINGS row 17: window.CFG threw, the list read as unknown, the tag said Not known for ever) */
+    var config = typeof CFG !== 'undefined' ? CFG : null, seat = typeof SESS !== 'undefined' ? SESS : null; /* the pages declare CFG and SESS with const/let: they are in scope here, but never properties of the global object (FINDINGS row 17: reading them as properties threw, the list read as unknown, the tag said Not known for ever) */
     var call = root.CBBooksActing.grantCall(config.API_BASE, seat.token);
     return readPages(function (page) { return root.CBBooksGrantApi.run(call, 'actionsList', { headers: root.CBBooksActing.headers(), query: { limit: PAGE, page: page } }); });
   }
