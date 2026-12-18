@@ -566,6 +566,7 @@ jobs:
           node e2e/fw07-fw09-home-evidence.test.cjs
           node e2e/daybook-search-no-jump.test.cjs
           node e2e/home-do-first-todo-count.test.cjs
+          node e2e/home-todo-count.test.cjs
           node e2e/bank-hash-route.test.cjs
           node e2e/bank-stamps-r714.test.cjs
           node e2e/bank-split.test.cjs
