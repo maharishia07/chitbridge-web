@@ -63,6 +63,7 @@ const SKIP = {
 /* a file that needs more than the 240 s slot, with its reason (ms): the fault probe looks at ~1,200 screens (470 s on a SIT box, 18 Nov) */
 const SLOT_MS = { 'walk-leave-sweep.cjs': 900000 /* UNSAVED-LEAVE-1: 20 popups and forms, five ways out each */, 'walk-home-after-signin.cjs': 900000 /* HOME-AFTER-SIGNIN-1: eight sign-ins, four of them with a practice read held 30 s */, 'walk-probe-faults.cjs': 900000, 'labs-flow.cjs': 480000 /* 3 Labs x 4 states + the index x 4 with real ready (1128): 240 s ran out at offer out-1280 on CI */ };
 const KNOWN = {
+  'bank-add-blocker-proof.cjs': 'near100-qa-1218 18 Dec: RED since it was first run by CI: laptop and phone "the summary names the blocker" fail (the Add button and the held Add say First record the opening balance, the summary line does not): ACC-518 says every reader names the SAME blocker, so this is a real finding for cb-finance (public/app/cap-bank*.js summary), not a stale file',
   'walk-home.cjs': 'UI9 round: L-Home-390 the kural band overlaps its own lines; L-CRM-957/1366/1568 the header-filter rail overlaps the column heads (UI9-crm itself is green since W1)',
 };
 /**
