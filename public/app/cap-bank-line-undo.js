@@ -39,6 +39,7 @@ function bankUndo(line) {
     try {
       BANK_PAGE.ledger = await bankLedger();
       bankForgetUndone();
+      if (typeof BKSH !== 'undefined' && BKSH.ctl) BKSH.ctl.answer('ledger_read', Date.now()); /* the Add controller reads the books again too: ONE owner of "is this line in the books" (row 23) */
       bankExplain();
       bankBrs(); /* row 23: the three figures are the books' read again (the engine's own brs), never the figure the page held before the undo */
       bankPaint();
