@@ -186,7 +186,7 @@ function stand() {
     await p.click('[data-testid="bank-add-guesses"]'); await p.waitForSelector('[data-testid="bank-hub-tab-body"]', { timeout: 8000 });
     ok(/#bank\/acct\/1500\/guessed$/.test(await p.evaluate(() => location.hash)), tag + ' it ends on the account\'s Guessed tab');
     /* FW-03 a/b: the page reads the newest file by itself; no "Read the lines" button is left, the tabs hold the lines, and the one title button names the real next step */
-    await p.waitForFunction(() => !document.querySelector('[data-testid="bank-hub-lines-open"]') && !document.querySelector('[data-testid="bank-hub-lines-say"]'), null, { timeout: 15000 });
+    await p.waitForFunction(() => !!document.querySelector('[data-testid="bank-hub-tab-body"]') && !document.querySelector('[data-testid="bank-hub-lines-open"]') && !document.querySelector('[data-testid="bank-hub-lines-say"]') && !/Reading data/.test(document.body.innerText), null, { timeout: 20000 });
     const titleWords = (await p.textContent('#title_act')).trim(); console.log('FW03 title button: ' + titleWords + ' | reads ' + S.reads.length);
     ok((await p.locator('#title_act button').count()) <= 1 && !/Read the lines/.test(titleWords) && S.reads.length >= 1, tag + ' the account page read the lines itself (no second Read); the title button says: ' + titleWords);
     ok((await p.locator('[data-testid="bank-hub-links"] summary').count()) === 1 && (await p.locator('[data-testid="bank-hub-tab-body"]').count()) === 1, tag + ' the lines tab holds the lines, the three links sit behind a "..." menu');
