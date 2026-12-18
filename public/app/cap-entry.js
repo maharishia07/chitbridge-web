@@ -62,7 +62,7 @@ var EN = {
   v: {},
   lines: [],
   items: [] /* R106: the typed item lines of a non-journal event (a debit note: name · qty · rate difference · tax %) — sent as typed, taxed by the server */,
-  after: null /* R106: what the opener wants done after a save (Payables reads again) */,
+  after: null /* R106: what the opener wants done after a save (Payables rr again) */,
   pv: null,
   pvBusy: false,
   dateRef: null,
@@ -236,7 +236,7 @@ function enReadDenial(first) {
   EN.deniedWhy = post && post.ok === false && !enActingAdviser() ? post.why || '' : null;
   if (EN.deniedWhy !== null) EN.denied = true;
 }
-/** what the opener wants done after a save (R106: Payables reads again), or nothing */
+/** what the opener wants done after a save (R106: Payables rr again), or nothing */
 function enAfterOf(preset) {
   return preset && typeof preset.after === 'function' ? preset.after : null;
 }
@@ -824,28 +824,28 @@ function enItemsBody() {
   });
 }
 /** one journal line of the preview: account, side, amount, and the rule that placed it */
-function enLineHTML(l, c) {
-  var rate = l.rate != null && l.rate !== '' ? ' ' + esc(String(l.rate)) + '%' : '';
+function enLineHTML(line, currency) {
+  var rate = line.rate != null && line.rate !== '' ? ' ' + esc(String(line.rate)) + '%' : '';
   return (
     '<div data-testid="en-pline-' +
-    esc(l.code) +
+    esc(line.code) +
     '">' +
     CBList.nextRow(
       [
-        '<span class="mono">' + esc(l.code) + '</span> ' + esc(l.name) + rate + (l.party_name ? ' · ' + esc(l.party_name) : ''),
-        l.dr_minor ? esc(bkMoney(l.dr_minor, c)) : '',
-        l.cr_minor ? esc(bkMoney(l.cr_minor, c)) : ''
+        '<span class="mono">' + esc(line.code) + '</span> ' + esc(line.name) + rate + (line.party_name ? ' · ' + esc(line.party_name) : ''),
+        line.dr_minor ? esc(bkMoney(line.dr_minor, currency)) : '',
+        line.cr_minor ? esc(bkMoney(line.cr_minor, currency)) : ''
       ],
       [110, 110]
     ) +
     '<div class="en-why" data-testid="en-prule-' +
-    esc(l.code) +
+    esc(line.code) +
     '"><span class="en-chip" data-testid="en-ptype-' +
-    esc(l.code) +
+    esc(line.code) +
     '">' +
-    esc(tx(l.type || '')) +
+    esc(tx(line.type || '')) +
     '</span> ' +
-    esc(l.rule || '') +
+    esc(line.rule || '') +
     '</div></div>'
   );
 }
@@ -902,11 +902,8 @@ async function enSaveWrite() {
   try {
     var reply = enActingAdviser() ? await CBBooksActing.prepare(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
     EN.saved = reply || {}; EN.saving = false; EN.ref = null;
-    if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) {
-      /* SHOPBK-B: the owner asked to OK entries first: the server answered 202 with the held entry, nothing is in the books yet, so the Day book and the opener are not told of an entry */
-      EN.saved.held = true;
-      if (typeof bkHealthLoad === 'function') bkHealthLoad().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry held: the to-do count was not refreshed', failure); }); /* best effort: the sheet says Sent to the owner either way */
-    } else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);
+    if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) enSavedHeld(EN.saved);
+    else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);
     enPaint();
   } catch (e) {
     EN.saving = false;
@@ -915,6 +912,11 @@ async function enSaveWrite() {
     });
     enPaint2();
   }
+}
+/** SHOPBK-B: the owner asked to OK entries first: the server answered 202 with the held entry, nothing is in the books yet, so the Day book and the opener are not told of an entry; the to-do count is read again (best effort: the sheet says Sent to the owner either way) */
+function enSavedHeld(saved) {
+  saved.held = true;
+  if (typeof bkHealthLoad === 'function') bkHealthLoad().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry held: the to-do count was not refreshed', failure); });
 }
 /** this sheet is open on a page acting for a store as the adviser: Save PREPARES, or POSTS under the grant's adviser_posts (CBBooksActing is loaded only by the pages that act) */
 function enActingAdviser() { return typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser(); }
@@ -980,7 +982,7 @@ function enReverseHeld(reply, fromSheet) {
  * ⭐ THE ONE REVERSE (M29): the confirm asks the REASON (the API wants one with every reversal), posts the mirror entry and tells the caller
  * what came back — `done(r, why)` — so a statement row repaints itself (cap-books.js bkReverseLine) without a Day book read. The answer's
  * `words` name the bills reopened ("Reversed PY/… by MJ/…. Reopened 2 bills (…)"); they are the API's, never composed here.
- * The confirm sheet is removed before onOk runs; the confirm helper reads the sheet first and hands the typed reason to onOk(values) (cbDialogValues, key = the field id en_reason).
+ * The confirm sheet is removed before onOk runs; the confirm helper rr the sheet first and hands the typed reason to onOk(values) (cbDialogValues, key = the field id en_reason).
  */
 /** the Reverse question's body: what happens to the entry, and the Reason box (the confirm hands the typed reason to onOk as values.en_reason) */
 function enReverseBody(no) {
