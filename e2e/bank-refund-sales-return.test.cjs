@@ -50,7 +50,7 @@ async function refundOf(country, currency, grossText, saleRef) {
   for (const [country, currency, gross, tax, net] of [['AU', 'AUD', '550.00', 5000, 50000], ['NZ', 'NZD', '575.00', 7500, 50000]]) {
     const run = await refundOf(country, currency, gross, SALE); /* 13 Dec: a refund names its sale in every country */
     assert.ok(run.said.ok !== false, country + ' refund answered: ' + JSON.stringify(run.said));
-    assert.strictEqual(run.item.ready, true, country + ' the refund line is READY (circle4c P-05)');
+    assert.strictEqual(run.item.ready, true, country + ' the refund line is READY (circle4c P-05): ' + JSON.stringify({ state: run.item.state, needs: run.item.needs, why: run.item.why, blockers: run.item.blockers, resolveWhy: run.item.resolveWhy }));
     assert.strictEqual(run.item.tax.tax_minor, tax, country + ' tax split (P-06)');
     const by = {}; run.item.entry.lines.forEach((l) => { by[l.code] = (by[l.code] || 0) + l.dr_minor - l.cr_minor; });
     assert.strictEqual(by['4090'], net, country + ' Dr sales returns');
