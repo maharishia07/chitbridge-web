@@ -62,7 +62,7 @@
 .bkt-arrows .bkt-arrow:disabled{opacity:.4;cursor:not-allowed}
 @media (max-width:900px){.bkt-pair{grid-template-columns:minmax(0,1fr)}.bkt-line .blb{display:none}}
 @media (max-width:700px){.bkt-arrows .bkt-arrow{min-width:44px;min-height:44px}}
-.bkt-line .blb-row{grid-template-columns:auto minmax(0,1fr) auto}.bkt-line .blb-row>*:nth-child(2){overflow-wrap:anywhere}.bkt-line .blb-row{font-size:13px}.bkt-line .blb-row>*:nth-child(4){grid-column:2/4;font-size:13px;color:var(--ink)}.bkt-line .bkt-foot{position:static}
+.bkt-line .blb-row{grid-template-columns:auto minmax(0,1fr) auto}.bkt-line .blb-row>*:nth-child(2){overflow-wrap:anywhere}.bkt-line .blb-row{font-size:13px}.bkt-line .blb-day{min-width:48px;white-space:nowrap}.bkt-line .blb-row>*:nth-child(4){grid-column:2/4;font-size:13px;color:var(--ink)}.bkt-line .bkt-foot{position:static}
 /* step 5 (4): the rule-check card is the line page's own card: the reason in a warn box, one green choice, "Change" quiet, "Back" a text link */
 .bkt-line [data-testid="bd-rule-check"] .bd-flow-sub{background:var(--amber-t,#fff4d6);border:1px solid var(--amber,#B97A00);border-radius:8px;padding:10px 12px;color:var(--ink,#1d1b16)}
 #bk_body .bkt-line [data-testid="bd-rule-use"]{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent);min-height:40px;padding:0 18px;border-radius:10px;font-weight:600}
