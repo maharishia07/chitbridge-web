@@ -1,4 +1,4 @@
-/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.148.0 + bank-entry-takings v1.148.0 + bank-entry v1.154.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.148.0 + bank-entry-takings v1.148.0 + bank-entry v1.159.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
 /* ADOPTED from chitbridge-engines v1.148.0 · bank-entry-rated · sha256 13530e6f0ef01b72151262223ee4f7e326487ffe626529f9a1b578c27df4456f — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-rated.js — the rated-purchase steps of a bank line's tax, for a pack with several tax heads (FIN-new-1)
@@ -271,7 +271,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryTakings = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.154.0 · bank-entry · sha256 21be2344b19a8362375e6536e18c64619e6625899696fafe4a9bc0cf3cad755d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.159.0 · bank-entry · sha256 b8ed717419aa78289c648aa83726f4f624574aa77b0c177b4740e37579bdbfea — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS cardSales and customerSale (their rule now lives in bank-entry-takings.js; this engine hands in its one tax splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
@@ -498,9 +498,7 @@
   function newParty(line, ctx) {
     var name = cleanName_(line && line.narration, ctx.ownWords || []);
     if (!name) return null;
-    var same = (ctx.parties || []).filter(function (item) {
-      return nameKey_(item.name || item.id) === nameKey_(name);
-    })[0];
+    var same = (ctx.parties || []).filter(function (item) { return nameKey_(item.name || item.id) === nameKey_(name); })[0];
     if (same) return { status: 'existing', id: same.id || same.name, name: same.name || same.id, kind: same.kind || null, did_you_mean: [] };
     return { status: 'new', name: name, kind: ctx.out ? 'supplier' : 'customer', basis: 'direction', did_you_mean: didYouMean_(nameKey_(name), ctx.parties) };
   }
@@ -654,15 +652,13 @@
     if (item.event === 'contra') return { event: out ? { type: 'contra', from: 'bank', to: chosen.role || chosen.code } : { type: 'contra', from: chosen.role || chosen.code, to: 'bank' } };
     return { event: item.event === 'loan_taken' ? { type: 'loan_taken', loan: chosen.role, into: 'bank' } : { type: 'loan_repaid', loan: chosen.role, from: 'bank', principal: 0, interest: 0 } };
   }
-  /** the event the owner's answers make of a line: { event } (null when no account or kind is said), or { why } when what is said is not on the closed list for this side or this pack */
+  /** the event the owner's answers make of a line (9d: a wrong-side answer is refused in words that name the way out): { event } (null when no account or kind is said), or { why } when what is said is not on the closed list for this side or this pack */
   function eventOf_(answers, out, pack, opts) {
     var kind = answers.kind || (answers.account ? (out ? 'expense' : 'other_income') : null);
     if (!kind) return { event: null };
-    var item = whatIsThis({ pack: pack, own_accounts: opts && opts.own_accounts }).items.filter(function (entry) {
-      return entry.id === kind;
-    })[0];
+    var item = whatIsThis({ pack: pack, own_accounts: opts && opts.own_accounts }).items.filter(function (entry) { return entry.id === kind; })[0];
     if (!item) return { why: '"' + kind + '" is not on the list of answers for this country' };
-    if (item.side !== 'both' && item.side !== (out ? 'out' : 'in')) return { why: '"' + item.words + '" is for money ' + (out ? 'in' : 'out') + ', and this line is money ' + (out ? 'out' : 'in') };
+    if (item.side !== 'both' && item.side !== (out ? 'out' : 'in')) return { why: out ? 'This is money out. Pick an expense account, or Something else.' : 'This is money in. Pick an income account, or Something else.' };
     return eventOfKind_(item, answers, out);
   }
   /** whether a pack asks the person for the tax kind of a purchase line: one tax head with supply kinds (B5-04), or several heads taking the rate and the supplier (FIN-new-1, money out only) */

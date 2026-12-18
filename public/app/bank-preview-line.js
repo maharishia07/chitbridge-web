@@ -307,14 +307,7 @@
     var more = Object.keys(taught || {}).filter(function (key) { return key !== ref && taught[key]; }).map(function (key) { return taught[key]; });
     return more.length ? (base || []).concat(more) : base;
   }
-  /** the engine's refusal of an answer that is for the other side ("X" is for money out, and this line is money in) keeps its check; only the words change: what this line is, then the way out */
-  function wayOut(why) {
-    var side = /, and this line is money (in|out)$/.exec(String(why || ''));
-    if (!side) return why;
-    return 'This is money ' + side[1] + '. Pick ' + (side[1] === 'in' ? 'an income' : 'an expense') + ' account, or Something else.';
-  }
   var lineKit = {
-    wayOut: wayOut,
     learnedWith: learnedWith,
     partyNameOf: partyNameOf,
     STATE_WORDS: STATE_WORDS,

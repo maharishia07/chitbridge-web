@@ -49,8 +49,7 @@ const text = ['Date,Description,Debit,Credit,Balance', '04/11/2026,CARD PURCHASE
   assert.strictEqual(ctl.resolveLine(out.key, expense).ok, true);
   assert.strictEqual(ctl.resolveLine(moneyIn.key, income).ok, true);
   ok('the right side is still accepted');
-  assert.strictEqual(Line.wayOut('Pick an account from the list first.'), 'Pick an account from the list first.');
-  assert.strictEqual(Line.wayOut(undefined), undefined);
-  ok('a refusal of another kind passes through as the engine said it');
+  assert.strictEqual(Line.wayOut, undefined);
+  ok('the web holds no override of its own: the way out is the engine\'s words (engines 1.159.0)');
   console.log(ran + ' passed');
 })().catch((error) => { console.log('XX ' + (error && error.stack || error)); process.exit(1); });
