@@ -695,6 +695,7 @@ function bankFigures() {
       .filter(Boolean)
       .join(' · '),
     unexplained: figureWords(Math.abs(worked.difference_minor)),
+    toAdd: notIn /* lines not yet in the books: while any, the gap is still to explain (FW-03 c) */,
     nil: difference === 0 && worked.difference_minor === 0
   };
 }
