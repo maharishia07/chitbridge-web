@@ -1049,7 +1049,7 @@ jobs:
             tests/walkx-rail-first-tab.test.cjs \
             ; do
             node "$f" > /tmp/enrol.out 2>&1 || { echo "::error::$f failed"; tail -15 /tmp/enrol.out; fail=1; continue; }
-            node e2e/guard-silent-fail.cjs /tmp/enrol.out || { echo "::error::$f"; fail=1; }
+            chk=e2e/guard-silent-fail.cjs; node "$chk" /tmp/enrol.out || { echo "::error::$f"; fail=1; }
           done
           exit $fail
       - name: Every test file is enrolled (a test no CI step, pack or library runner reaches fails; the baseline only shrinks; e2e/guard-test-enrolled.cjs)
