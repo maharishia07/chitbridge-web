@@ -10,11 +10,10 @@
  */
 'use strict';
 const BLB_DONE = { in: true, done: true, signed: true };
-const BLB_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** a day as the owner says it (3 Nov), the full ISO form only when it is not one */
 function blbDay(iso) {
   const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
-  return parts ? Number(parts[3]) + ' ' + BLB_MONTHS[Number(parts[2]) - 1] : String(iso || '');
+  return parts && typeof monthNames === 'function' ? Number(parts[3]) + ' ' + monthNames('short')[Number(parts[2]) - 1] : String(iso || '');
 }
 /** the rows of the beside list: [{ id, date, narration, amount_minor, out, status }] and the key of the open line, the words of a status, a money writer, an escaper → html */
 function blbHtml(rows, openKey, words, money, esc) {
