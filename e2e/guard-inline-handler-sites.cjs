@@ -12,6 +12,15 @@ const fs = require('fs'), path = require('path');
 const pub = path.join(__dirname, '..', 'public');
 const FIX = path.join(__dirname, 'fixtures', 'inline-handler-sites.json');
 const files = ['app.html'].concat(fs.readdirSync(path.join(pub, 'app')).filter((f) => f.endsWith('.js')).map((f) => 'app/' + f));
+/** where the handler's value ends: the first `quote` that is not inside a ${...} (-1 when the line ends first) */
+function closingQuote(seg, quote) {
+  let depth = 0;
+  for (let at = 0; at < seg.length; at++) {
+    if (seg.startsWith('${', at)) { depth++; at++; } else if (seg[at] === '}' && depth > 0) depth--;
+    else if (depth === 0 && seg.startsWith(quote, at)) return at;
+  }
+  return -1;
+}
 function sites(src) {
   const found = [];
   src.split('\n').forEach((ln, i) => {
@@ -19,7 +28,8 @@ function sites(src) {
     let m;
     while ((m = re.exec(ln))) {
       const seg = ln.slice(m.index + m[0].length);
-      const close = seg.indexOf(m[1]); /* the handler value ends at its own closing quote: words after it (a title, a label) are not in the handler */
+      const close = closingQuote(seg, m[1]); /* a quote inside an open ${...} is the expression's own, not the handler's end (cb-security 18 Dec) */
+      /* the handler value ends at its own closing quote: words after it (a title, a label) are not in the handler */
       const end = close >= 0 ? close : seg.search(/>\s*['"`+<]|>$|\sdata-/);
       const s = end < 0 ? seg : seg.slice(0, end);
       const handler = (s.match(/^[^'"(]*\(?/) || [''])[0].replace(/[^A-Za-z0-9_.;(]/g, '').slice(0, 40);
