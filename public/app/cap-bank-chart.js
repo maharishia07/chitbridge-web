@@ -70,7 +70,7 @@ function bkcNoteOf(account, month) {
   const state = bkcStateOf(account, month);
   if (bkcLapsed(account, month)) return tx('Check');
   if (state === 'signed' || state === 'unfiled') return tx('Done');
-  if (state === 'open') return tx('Sign off');
+  if (state === 'open') return typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account) === month ? tx('Check lines') : tx('Sign off'); /* FW2-02 */
   return state === 'missing' ? (bankHomeMayAdd() ? tx('Add') : tx('Missing')) : '';
 }
 /** R7-09: a month signed off and then overtaken by the books, or signed with a difference still unexplained, owes a fresh look, so it wears words like any month owed */

@@ -305,10 +305,10 @@
     return '<button data-cbsid="BKS017-B44" type="button" class="bd-pick' + (guess ? ' bd-guess' : '') + '" data-testid="bd-pick-' + escapeHtml(choice.id) + '" data-act="' + (ctx.choiceNeedsPick(choice) ? 'flowpick' : 'kind') + '" data-key="' + key + '"' + ctx.kindAttrs(choice) + '>' +
       '<b>' + escapeHtml(choice.words) + '</b>' + (guess ? ' <em>our guess</em>' : '') + (meaning ? '<small>' + escapeHtml(meaning) + '</small>' : '') + (choice.note ? '<small>' + escapeHtml(choice.note) + '</small>' : '') + '</button>';
   }
-  /** the answers of "What was it?" split: the cards of step 1 (the guess first, four at most) and the rest, park in Suspense last */
+  /** the answers of "What was it?" split: the cards of step 1 (the guess first, four at most) and the rest, park in Suspense last · FW2-01 (a), until the engine ranks it: a bank cost (expense, out, no caution) is never behind Something else: it takes the last of the four, the displaced card moves under it, same booking */
   function splitChoices(list) {
     var shown = [], rest = [];
-    list.forEach(function (choice) { (shown.length < CARDS_SHOWN && choice.id !== 'park' ? shown : rest).push(choice); });
+    list.forEach(function (choice) { (shown.length < CARDS_SHOWN && choice.id !== 'park' ? shown : rest).push(choice); }); var cost = rest.filter(function (choice) { return choice.id === 'expense' && choice.side === 'out' && !choice.note; })[0]; if (cost && shown.length === CARDS_SHOWN) { rest.splice(rest.indexOf(cost), 1, shown[CARDS_SHOWN - 1]); shown[CARDS_SHOWN - 1] = cost; }
     return { shown: shown, rest: rest };
   }
   /** the answers behind "Something else…": the ranked few (park in Suspense always among them) and the ones left for "Name it yourself…" */
