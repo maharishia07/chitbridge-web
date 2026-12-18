@@ -913,6 +913,7 @@ jobs:
             tests/ops-walk-1202-country-looks.test.cjs \
             tests/overview-sold-period.test.cjs \
             tests/p2-books-web.test.cjs \
+            tests/seatgate-escapes-title.test.cjs \
             tests/page-global-collision.test.cjs \
             tests/page-loads-ui-select.test.cjs \
             tests/page-more-selbar.test.cjs \
