@@ -247,70 +247,42 @@ var VAULT_ENUM = { incoterm: INCOTERMS, mode: SHIP_MODES };
 function vaultPlain() {
   return !!UI._vaultOnly;
 }
-function vaultCardHTML(vault, encrypted) {
-  vault = vault || {};
-  // F1 — honest at-rest signal. Encrypted (AES-256-GCM, key never in DB) → safe for real data; not configured → dummy only.
-  var encBanner = encrypted
-    ? '<div style="font-size:var(--fs-1);color:var(--ok-2);background:var(--ok-tint);border:1px solid var(--ok-3,#bfe3cb);border-radius:9px;padding:7px 10px;margin:6px 0 2px">🔒 <b>' +
-      tx('Encrypted at rest') +
-      '</b> <span title="' +
-      esc(tx('Only ciphertext is stored. Safe for real bank and tax details.')) +
-      '" style="cursor:help">ⓘ</span></div>'
-    : '<div style="font-size:var(--fs-1);color:var(--warn-2);background:var(--warn-tint);border:1px solid var(--gold-line,#f0dcae);border-radius:9px;padding:7px 10px;margin:6px 0 2px">⚠ <b>' +
-      tx('Encryption not configured') +
-      '</b> — ' +
-      esc(tx('the vault does not save yet.')) +
-      ' <span title="' +
-      esc(tx('The platform must set its encryption key first. Use dummy data only.')) +
-      '" style="cursor:help">ⓘ</span></div>';
-  var only = UI._vaultOnly || ''; /* SET1: a small app asks for ONE section type (identity); the workshop's Documents shows them all */
-  var secs = (UI._vault && UI._vault.sections) || [];
-  var shown = secs
-    .map(function (item, index) {
-      return [item, index];
-    })
-    .filter(function (item) {
-      return (!only || item[0].type === only) && !VAULT_HIDDEN_TYPES[item[0].type];
-    });
-  var body = shown.length
-    ? shown
-        .map(function (item) {
-          return vaultSectionHTML(item[0], item[1]);
-        })
-        .join('')
-    : '<div style="color:var(--grey);font-size:var(--fs-2);padding:9px 0" data-testid="vault-empty">' + esc(tx('Nothing here yet.')) + '</div>';
-  var addOpts = Object.keys(VAULT_SECTION_TYPES)
-    .filter(function (item) {
-      return (!only || item === only) && !VAULT_HIDDEN_TYPES[item];
-    })
-    .map(function (item) {
-      return '<option value="' + item + '">' + esc(VAULT_SECTION_TYPES[item]) + '</option>';
-    })
-    .join('');
-  if (only)
-    return (
-      '<div style="' +
-      _CARD +
-      ';margin-top:10px" data-testid="vault-only-' +
-      esc(only) +
-      '">' +
-      (vaultPlain() ? '' : '<div class="sec" style="margin:0">' + esc(VAULT_SECTION_TYPES[only] || only) + '</div>') +
-      encBanner +
-      body +
-      '<div style="display:flex;gap:7px;align-items:center;margin-top:13px;flex-wrap:wrap"><select data-cbsid="ACC002-S01" class="inp" id="v_addtype" hidden>' +
-      addOpts +
-      '</select>' +
-      (shown.length
-        ? ''
-        : '<button data-cbsid="ACC002-B01" type="button" class="composebtn ghost" data-testid="vault-add-section" onclick="vaultAddSection()">+ ' +
-          esc(tx('add the business identity')) +
-          '</button>') +
-      '</div>' +
-      '<div class="err" id="vault_err" style="margin-top:8px"></div>' +
-      '<button data-cbsid="ACC002-B02" type="button" class="composebtn" style="margin-top:11px;display:none" data-testid="vault-save" onclick="saveVaultUI()">' +
-      esc(tx('Save')) +
-      '</button></div>'
-    ); /* WALK-REG 2026-10-16 R19: the rows save themselves (CBShop autosave); style display:none, a .composebtn class overrides [hidden] */
+/** F1 — the honest at-rest signal: encrypted (AES-256-GCM, key never in DB) is safe for real data; not configured is dummy data only */
+function vaultEncBanner(encrypted) {
+  var box = (ink, tint, line) => '<div style="font-size:var(--fs-1);color:' + ink + ';background:' + tint + ';border:1px solid ' + line + ';border-radius:9px;padding:7px 10px;margin:6px 0 2px">';
+  var why = (words) => ' <span title="' + esc(tx(words)) + '" style="cursor:help">ⓘ</span></div>';
+  return encrypted
+    ? box('var(--ok-2)', 'var(--ok-tint)', 'var(--ok-3,#bfe3cb)') + '🔒 <b>' + tx('Encrypted at rest') + '</b>' + why('Only ciphertext is stored. Safe for real bank and tax details.')
+    : box('var(--warn-2)', 'var(--warn-tint)', 'var(--gold-line,#f0dcae)') + '⚠ <b>' + tx('Encryption not configured') + '</b> — ' + esc(tx('the vault does not save yet.')) + why('The platform must set its encryption key first. Use dummy data only.');
+}
+/** the sections to draw as [section, index] pairs: every shown type, or only the one type a small app asks for (SET1) */
+function vaultShownSections(only) {
+  var sections = (UI._vault && UI._vault.sections) || [];
+  return sections.map((item, index) => [item, index]).filter((item) => (!only || item[0].type === only) && !VAULT_HIDDEN_TYPES[item[0].type]);
+}
+/** the section sheets, or the one sentence when there are none */
+function vaultSectionsBody(shown) {
+  if (shown.length) return shown.map((item) => vaultSectionHTML(item[0], item[1])).join('');
+  return '<div style="color:var(--grey);font-size:var(--fs-2);padding:9px 0" data-testid="vault-empty">' + esc(tx('Nothing here yet.')) + '</div>';
+}
+/** the section picker's options: the one type asked for, or every type that is not hidden */
+function vaultAddOptions(only) {
+  var types = Object.keys(VAULT_SECTION_TYPES).filter((item) => (!only || item === only) && !VAULT_HIDDEN_TYPES[item]);
+  return types.map((item) => '<option value="' + item + '">' + esc(VAULT_SECTION_TYPES[item]) + '</option>').join('');
+}
+/** the card of a small app that asks for ONE section type: its rows and Save, no section label of its own (R19 and R21 below) */
+function vaultOnlyCardHTML(only, banner, shown, addOpts) {
+  var label = vaultPlain() ? '' : '<div class="sec" style="margin:0">' + esc(VAULT_SECTION_TYPES[only] || only) + '</div>';
+  var addFirst = shown.length ? '' : '<button data-cbsid="ACC002-B01" type="button" class="composebtn ghost" data-testid="vault-add-section" onclick="vaultAddSection()">+ ' + esc(tx('add the business identity')) + '</button>';
+  return (
+    '<div style="' + _CARD + ';margin-top:10px" data-testid="vault-only-' + esc(only) + '">' + label + banner + vaultSectionsBody(shown) +
+    '<div style="display:flex;gap:7px;align-items:center;margin-top:13px;flex-wrap:wrap"><select data-cbsid="ACC002-S01" class="inp" id="v_addtype" hidden>' + addOpts + '</select>' + addFirst + '</div>' +
+    '<div class="err" id="vault_err" style="margin-top:8px"></div>' +
+    '<button data-cbsid="ACC002-B02" type="button" class="composebtn" style="margin-top:11px;display:none" data-testid="vault-save" onclick="saveVaultUI()">' + esc(tx('Save')) + '</button></div>'
+  ); /* WALK-REG 2026-10-16 R19: the rows save themselves (CBShop autosave); style display:none, a .composebtn class overrides [hidden] */
+}
+/** the workshop's Documents card: every section, the picker, Add section and Save vault (greyed for a seat, UX-226b C6) */
+function vaultFullCardHTML(banner, shown, addOpts) {
   return (
     '<div style="' +
     _CARD +
@@ -323,18 +295,27 @@ function vaultCardHTML(vault, encrypted) {
       )
     ) +
     '" style="cursor:help;font-weight:400;color:var(--grey)">ⓘ</span></div>' +
-    encBanner +
-    body +
+    banner +
+    vaultSectionsBody(shown) +
     '<div style="display:flex;gap:7px;align-items:center;margin-top:13px;flex-wrap:wrap">' +
     '<select data-cbsid="ACC002-S02" class="inp" id="v_addtype" data-testid="vault-add-type" style="max-width:210px;margin:0" onchange="vaultPickType(this.value)">' +
     addOpts +
     '</select>' +
     '<button data-cbsid="ACC002-B03" class="composebtn ghost" data-testid="vault-add-section" onclick="vaultAddSection()">+ add section</button></div>' +
     '<div class="err" id="vault_err" style="margin-top:8px"></div>' +
-    '<button data-cbsid="ACC002-B04" class="composebtn" style="margin-top:11px" data-testid="vault-save" onclick="saveVaultUI()"' + CBRoles.seatGate('owner') + '>' + /* UX-226b C6: a seat cannot save: greyed, the one refusal */
+    '<button data-cbsid="ACC002-B04" class="composebtn" style="margin-top:11px" data-testid="vault-save"' + CBRoles.seatGate('owner') + ' onclick="saveVaultUI()">' + /* UX-226b C6: a seat cannot save: greyed, the one refusal */
     tx('Save vault') +
     '</button></div>'
   );
+}
+/** the vault card: the at-rest banner, the sections and Save; limited to one section type for a small app (SET1: UI._vaultOnly, the identity) */
+function vaultCardHTML(vault, encrypted) {
+  var only = UI._vaultOnly || '';
+  var banner = vaultEncBanner(encrypted);
+  var shown = vaultShownSections(only);
+  var addOpts = vaultAddOptions(only);
+  if (window.CBUnsaved && !shopCardState.unsaved) shopCardState.unsaved = !!CBUnsaved.form({ dirty: shopHasPending, save: shopFlushPending }); /* W24: leaving with a change still waiting for the autosave asks first; once per mount */
+  return only ? vaultOnlyCardHTML(only, banner, shown, addOpts) : vaultFullCardHTML(banner, shown, addOpts);
 }
 /* One section — its type, an optional label that tells two of the same kind apart, and its rows. */
 function vaultSectionHTML(section, i) {
@@ -392,7 +373,7 @@ function vaultRowButtons(sectionIndex, rowIndex) {
 /** the free-text value of one identity row (W-79: it takes the card's whole width, so a long value shows as much as fits, and its full text is the tooltip) */
 function vaultValueInput(row, i, j, hint) {
   var text = esc(row.value || '');
-  return '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" title="' + text + '" style="flex:1 1 100%;min-width:105px;margin:0" value="' + text + '" placeholder="' + esc(hint) + '" oninput="vaultSetRow(' + i + ',' + j + ",'value',this.value)\">";
+  return '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" title="' + text + '" style="flex:1 1 100%;min-width:105px;margin:0" value="' + text + '" placeholder="' + esc(hint) + '" data-i="' + esc(i) + '" data-j="' + esc(j) + '" oninput="vaultSetRow(Number(this.dataset.i), Number(this.dataset.j), \'value\', this.value)">';
 }
 /** SET-34: the value and ONE Copy icon at its right on the same row (the shared CBCopy, ui-copy.js); it copies what is in the box now */
 function vaultValueWithCopy(valueHtml, row) {
@@ -400,18 +381,30 @@ function vaultValueWithCopy(valueHtml, row) {
 }
 /** the trust rung the profile map gave a row (declared → copied → checked → verified) and where it came from; '' for a row you typed (declared is the floor, not a badge) */
 function vaultRungBadge(row) {
-  return ((row.rung && row.rung !== 'declared') || (row.source && row.source !== 'profile')
-      ? '<span data-testid="vault-rung" title="' +
-        esc((row.source ? 'from ' + row.source : '') + (row.as_of ? ' · as of ' + String(row.as_of).slice(0, 10) : '')) +
-        '" style="font-size:var(--fs-1);font-weight:800;padding:1px 6px;border-radius:9px;white-space:nowrap;color:' +
-        (row.rung === 'verified' ? 'var(--ok-2)' : row.rung === 'checked' ? 'var(--blue-2)' : 'var(--grey-2)') +
-        ';background:' +
-        (row.rung === 'verified' ? 'var(--ok-tint)' : row.rung === 'checked' ? 'var(--blue-tint-bg)' : 'var(--neutral-tint)') +
-        '">' +
-        esc(String(row.rung || 'copied').toUpperCase()) +
-        (row.source && row.source !== 'profile' ? ' · ' + esc(row.source) : '') +
-        '</span>'
-      : '');
+  if (!vaultRungShown(row)) return '';
+  var colours = vaultRungColours(row.rung);
+  return (
+    '<span data-testid="vault-rung" title="' +
+    esc((row.source ? 'from ' + row.source : '') + (row.as_of ? ' · as of ' + String(row.as_of).slice(0, 10) : '')) +
+    '" style="font-size:var(--fs-1);font-weight:800;padding:1px 6px;border-radius:9px;white-space:nowrap;color:' +
+    colours.ink +
+    ';background:' +
+    colours.fill +
+    '">' +
+    esc(String(row.rung || 'copied').toUpperCase()) +
+    (row.source && row.source !== 'profile' ? ' · ' + esc(row.source) : '') +
+    '</span>'
+  );
+}
+/** does a row carry a trust badge: a rung above declared, or a source other than the profile */
+function vaultRungShown(row) {
+  return !!((row.rung && row.rung !== 'declared') || (row.source && row.source !== 'profile'));
+}
+/** the badge's two colours by rung: verified green, checked blue, anything else grey */
+function vaultRungColours(rung) {
+  if (rung === 'verified') return { ink: 'var(--ok-2)', fill: 'var(--ok-tint)' };
+  if (rung === 'checked') return { ink: 'var(--blue-2)', fill: 'var(--blue-tint-bg)' };
+  return { ink: 'var(--grey-2)', fill: 'var(--neutral-tint)' };
 }
 /* One row: the name the USER gives it, and the value. The tag rides along invisibly when the name is one we know. */
 function vaultRowHTML(row, i, j, type) {
@@ -419,42 +412,47 @@ function vaultRowHTML(row, i, j, type) {
 }
 /** an ordinary vault row: the name box, the value (a list for a coded tag), the trust badge, its buttons */
 function vaultRowFieldsHTML(row, i, j, type) {
-  var tag = row.tag || '', hint = vaultRowHint(tag), enums = VAULT_ENUM[tag], valueHtml;
-  if (enums) {
-    /* ⚠️ Blank stays FIRST and selectable — these are defaults, not answers. An unrecognised stored value is kept
-       as its own option and MARKED, never silently dropped: free text saved before this was a list must survive. */
-    var known = false;
-    var opts = enums
-      .map(function (item) {
-        var group = item[1]
-          .map(function (pair) {
-            if (pair[0] === row.value) known = true;
-            return '<option value="' + esc(pair[0]) + '"' + (pair[0] === row.value ? ' selected' : '') + '>' + esc(pair[1]) + '</option>';
-          })
-          .join('');
-        return item[0] ? '<optgroup label="' + esc(item[0]) + '">' + group + '</optgroup>' : group;
-      })
-      .join('');
-    var keep = row.value && !known ? '<option value="' + esc(row.value) + '" selected>' + esc(row.value) + ' — not a standard code</option>' : '';
-    valueHtml =
-      '<select data-cbsid="ACC002-S03" class="inp" aria-label="' + esc(tx('Value')) + '" style="flex:1 1 120px;min-width:105px;margin:0" onchange="vaultSetRow(' +
-      i +
-      ',' +
-      j +
-      ",'value',this.value)\">" +
-      '<option value=""' +
-      (row.value ? '' : ' selected') +
-      '>— none —</option>' +
-      keep +
-      opts +
-      '</select>';
-  } else {
-    valueHtml = vaultValueInput(row, i, j, hint);
-  }
+  var tag = row.tag || '', enums = VAULT_ENUM[tag];
+  var valueHtml = enums ? vaultEnumSelect(row, i, j, enums) : vaultValueInput(row, i, j, vaultRowHint(tag));
   var rungHtml = vaultRungBadge(row);
   /* SET-96 (Athi, 10 Dec): on Your identity a label is plain text above its value, the leaders' form pattern, never a boxed field that reads as a second input */
   if (vaultPlain() && row.name)
     return '<div data-testid="vault-field" style="margin-bottom:14px"><div data-testid="vault-label" style="font-size:var(--fs-2);font-weight:700;color:var(--ink);margin-bottom:4px">' + esc(row.name) + '</div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">' + vaultValueWithCopy(valueHtml, row) + rungHtml + '</div></div>';
+  return vaultBoxedRowHTML(row, i, j, type, valueHtml, rungHtml);
+}
+/** the value of a coded row (incoterm, transport mode): a list of the standard's codes */
+function vaultEnumSelect(row, i, j, enums) {
+  /* ⚠️ Blank stays FIRST and selectable — these are defaults, not answers. An unrecognised stored value is kept
+     as its own option and MARKED, never silently dropped: free text saved before this was a list must survive. */
+  var known = false;
+  var opts = enums
+    .map(function (item) {
+      var group = item[1]
+        .map(function (pair) {
+          if (pair[0] === row.value) known = true;
+          return '<option value="' + esc(pair[0]) + '"' + (pair[0] === row.value ? ' selected' : '') + '>' + esc(pair[1]) + '</option>';
+        })
+        .join('');
+      return item[0] ? '<optgroup label="' + esc(item[0]) + '">' + group + '</optgroup>' : group;
+    })
+    .join('');
+  var keep = row.value && !known ? '<option value="' + esc(row.value) + '" selected>' + esc(row.value) + ' — not a standard code</option>' : '';
+  return (
+    '<select data-cbsid="ACC002-S03" class="inp" aria-label="' + esc(tx('Value')) + '" style="flex:1 1 120px;min-width:105px;margin:0" onchange="vaultSetRow(' +
+    i +
+    ',' +
+    j +
+    ",'value',this.value)\">" +
+    '<option value=""' +
+    (row.value ? '' : ' selected') +
+    '>— none —</option>' +
+    keep +
+    opts +
+    '</select>'
+  );
+}
+/** the ordinary boxed row: the name box, the value with its Copy icon, the trust badge, the × */
+function vaultBoxedRowHTML(row, i, j, type, valueHtml, rungHtml) {
   return (
     '<div style="display:flex;gap:7px;align-items:center;margin-bottom:6px;flex-wrap:wrap">' +
     /* ⚠️ BOTH FIELDS FLEX, AND NEITHER HAS A FIXED BASIS. The detail pane is ~350px at its narrowest and that is
@@ -557,12 +555,12 @@ function vaultSetRow(i, j, field, value) {
   }
   row.name = value;
   var before = row.tag || '';
-  var hit = vaultSuggest(section.type)
+  var suggested = vaultSuggest(section.type)
     .concat(VAULT_SUGGEST[section.type] || [])
     .filter(function (x) {
       return x[0].toLowerCase() === String(value).trim().toLowerCase();
     })[0];
-  row.tag = hit ? hit[1] : '';
+  row.tag = suggested ? suggested[1] : '';
   if (!!VAULT_ENUM[before] !== !!VAULT_ENUM[row.tag]) _vaultPaint();
 }
 /** read the vault from the server and hold it as the base for the next patch; a failed read holds an empty vault and is logged */
@@ -579,6 +577,7 @@ async function readVault() {
     if (typeof cblog === 'function') cblog('error', 'vault read: ' + ((failure && failure.message) || failure));
   }
 }
+/** paint the vault card into the host: from the profile read already in hand, else from the server, with its suggestion lists and restored drafts */
 async function loadVault() {
   var host = document.getElementById('vaulthost');
   if (!host) return;
@@ -745,212 +744,223 @@ function vaultEnd() {
 }
 
 /* ── CB SETTINGS › YOUR SHOP — the page's host mounts the two cards here ───────────────────────────────────────────────────────── */
-var CBShop = (function () {
-  var H = { host: null, me: null, loading: false, cc: '' };
-  function esc0(v) {
-    return esc(v);
+var shopCardState = { host: null, me: null, loading: false, cc: '' };
+function shopCardSection(title, body, tid) {
+  return '<section class="shop-card" data-testid="' + tid + '" style="' + _CARD + '"><h2 class="shop-h">' + esc(title) + '</h2>' + body + '</section>';
+}
+/** is the person at the screen an actor (a seat that may not write)? the ONE read of SESSION.actorId in this file */
+function isActorSeat() {
+  return typeof SESSION !== 'undefined' && !!(SESSION && SESSION.actorId);
+}
+/** the Business section: the same inputs the workshop's Profile paints (shopFieldsHTML), one Save (M64) */
+function shopCardHTML(whoseRow) {
+  var actorId = isActorSeat(), e = actorId ? Object.assign({}, (whoseRow && whoseRow.shop) || {}) : whoseRow || {}; /* UX-217: a seat's row is the person (their own name); the Business card reads the shop the api sends beside it (/me shop), blank when none, never the person's name */
+  return (
+    shopNameHTML(e) +
+    shopFieldsHTML(e, shopLicLabel()) +
+    '<div class="err" id="pf_err_profile" data-testid="shop-err" style="margin-top:8px"></div>' +
+    (actorId
+      ? '<p class="sub" data-testid="shop-ask-owner">' + esc(tx('Only the owner can change these.')) + '</p>'
+      : '<button data-cbsid="ACC002-B09" type="button" class="act" id="shop-save" data-testid="shop-save" style="margin-top:8px;display:none">' + esc(tx('Save')) + '</button>')
+  );
+}
+/** a person who may not write (an actor) sees the shop's fields greyed, read-only, with the sentence under the Business card (LENS2 1129: they could type and nothing saved) */
+function shopGreyForActor(node) {
+  if (!isActorSeat() || !node) return;
+  var why = tx('Only the owner can change these.');
+  Array.prototype.forEach.call(node.querySelectorAll('input, select, textarea, button.act'), function (el) {
+    el.disabled = true;
+    el.setAttribute('title', why);
+  });
+}
+/** paint the two cards (Your business, Your identity) into the host, hook Save and the autosave, then load the vault under them */
+function shopPaint() {
+  var node = shopCardState.host;
+  if (!node) return;
+  UI._vaultOnly = 'identity';
+  /* walk 2026-10-16 (R19): "Your business"; the identity heading is "Your identity"; no explanation lines, no doors under the boxes */
+  node.innerHTML =
+    shopCardSection(tx('Your business'), shopCardHTML(shopCardState.me), 'shop-card') +
+    '<h2 class="shop-h" style="margin-top:14px" data-testid="shop-forms-title">' +
+    esc(tx('Your identity')) +
+    '</h2>' +
+    '<div id="vaulthost" data-testid="shop-identity"></div>';
+  var saveButton = document.getElementById('shop-save');
+  if (saveButton) saveButton.onclick = function () { shopSave(saveButton); };
+  if (!node._autosave) {
+    node._autosave = true;
+    node.addEventListener('change', shopOnChange);
   }
-  function card(title, body, tid) {
-    return '<section class="shop-card" data-testid="' + tid + '" style="' + _CARD + '"><h2 class="shop-h">' + esc0(title) + '</h2>' + body + '</section>';
-  }
-  /** is the person at the screen an actor (a seat that may not write)? the ONE read of SESSION.actorId in this file */
-  function isActorSeat() {
-    return typeof SESSION !== 'undefined' && !!(SESSION && SESSION.actorId);
-  }
-  /** the Business section: the same inputs the workshop's Profile paints (shopFieldsHTML), one Save (M64) */
-  function shopCardHTML(whoseRow) {
-    var actorId = isActorSeat(), e = actorId ? Object.assign({}, (whoseRow && whoseRow.shop) || {}) : whoseRow || {}; /* UX-217: a seat's row is the person (their own name); the Business card reads the shop the api sends beside it (/me shop), blank when none, never the person's name */
-    return (
-      shopNameHTML(e) +
-      shopFieldsHTML(e, shopLicLabel()) +
-      '<div class="err" id="pf_err_profile" data-testid="shop-err" style="margin-top:8px"></div>' +
-      (actorId
-        ? '<p class="sub" data-testid="shop-ask-owner">' + esc0(tx('Only the owner can change these.')) + '</p>'
-        : '<button data-cbsid="ACC002-B09" type="button" class="act" id="shop-save" data-testid="shop-save" style="margin-top:8px;display:none">' + esc0(tx('Save')) + '</button>')
-    );
-  }
-  /** a person who may not write (an actor) sees the shop's fields greyed, read-only, with the sentence under the Business card (LENS2 1129: they could type and nothing saved) */
-  function greyForActor(node) {
-    if (!isActorSeat() || !node) return;
-    var why = tx('Only the owner can change these.');
-    Array.prototype.forEach.call(node.querySelectorAll('input, select, textarea, button.act'), function (el) {
-      el.disabled = true;
-      el.setAttribute('title', why);
+  shopGreyForActor(node);
+  if (shopCardState.focus === 'identity') { var identityHead = node.querySelector('[data-testid="shop-forms-title"]'); if (identityHead && identityHead.scrollIntoView) identityHead.scrollIntoView(); }
+  loadVault()
+    .then(shopPrefillIdentity)
+    .then(function () {
+      shopGreyForActor(document.getElementById('vaulthost'));
+      CBCopy.sync(document.getElementById('vaulthost')); /* values the prefill set in code raise no event: the icons follow them now */
     });
-  }
-  function paint() {
-    var node = H.host;
-    if (!node) return;
-    UI._vaultOnly = 'identity';
-    /* walk 2026-10-16 (R19): "Your business"; the identity heading is "Your identity"; no explanation lines, no doors under the boxes */
-    node.innerHTML =
-      card(tx('Your business'), shopCardHTML(H.me), 'shop-card') +
-      '<h2 class="shop-h" style="margin-top:14px" data-testid="shop-forms-title">' +
-      esc0(tx('Your identity')) +
-      '</h2>' +
-      '<div id="vaulthost" data-testid="shop-identity"></div>';
-    var saveButton = document.getElementById('shop-save');
-    if (saveButton) saveButton.onclick = function () { shopSave(saveButton); };
-    if (!node._autosave) {
-      node._autosave = true;
-      node.addEventListener('change', onChange);
+}
+/* ── WALK-REG 2026-10-16 R19: the fields save themselves (the pattern of Print setup, cap-print.js saveSoon): a changed field saves after a short pause,
+   saves never overlap (one waits for the one in flight), and "✓ Saved" stands beside the field that was saved. The two Save buttons stay in the page,
+   hidden, for the walks and the keyboard-less tests that press them. A person who may not write (an actor) has no Save and no autosave. ── */
+var shopAutosave = { timer: null, saving: false, again: false, dirty: [] };
+/** the leave guard's question: a change waits for the autosave's pause, or its save is on the way */
+function shopHasPending() {
+  return shopAutosave.dirty.length > 0 || shopAutosave.saving;
+}
+/** the leave guard's Save: send what waits now, without the pause (a save already on its way finishes by itself) */
+function shopFlushPending() {
+  clearTimeout(shopAutosave.timer);
+  return shopAutosave.saving ? Promise.resolve() : shopSaveNow(shopAutosave.dirty.splice(0));
+}
+/** a field changed: a shop field or a vault row is queued for the next autosave; a seat that may not write is ignored */
+function shopOnChange(event) {
+  var target = event.target;
+  if (!target || !target.closest || isActorSeat()) return;
+  var shopField = SHOP_FIELDS.some(function (pair) {
+    return pair[0] === target.id;
+  });
+  if (!shopField && !target.closest('#vaulthost')) return;
+  var old = target.nextElementSibling;
+  if (old && old.getAttribute('data-saved')) old.remove();
+  if (shopAutosave.dirty.indexOf(target) < 0) shopAutosave.dirty.push(target);
+  shopSaveSoon();
+}
+/** save after a short pause; one save at a time, and a change made while one is on its way saves again after it */
+function shopSaveSoon() {
+  clearTimeout(shopAutosave.timer);
+  shopAutosave.timer = setTimeout(function () {
+    if (shopAutosave.saving) {
+      shopAutosave.again = true;
+      return;
     }
-    greyForActor(node);
-    if (H.focus === 'identity') { var identityHead = node.querySelector('[data-testid="shop-forms-title"]'); if (identityHead && identityHead.scrollIntoView) identityHead.scrollIntoView(); }
-    loadVault()
-      .then(prefillIdentity)
-      .then(function () {
-        greyForActor(document.getElementById('vaulthost'));
-        CBCopy.sync(document.getElementById('vaulthost')); /* values the prefill set in code raise no event: the icons follow them now */
-      });
-  }
-  /* ── WALK-REG 2026-10-16 R19: the fields save themselves (the pattern of Print setup, cap-print.js saveSoon): a changed field saves after a short pause,
-     saves never overlap (one waits for the one in flight), and "✓ Saved" stands beside the field that was saved. The two Save buttons stay in the page,
-     hidden, for the walks and the keyboard-less tests that press them. A person who may not write (an actor) has no Save and no autosave. ── */
-  var autosave = { timer: null, saving: false, again: false, dirty: [] };
-  function onChange(event) {
-    var target = event.target;
-    if (!target || !target.closest || isActorSeat()) return;
-    var shopField = SHOP_FIELDS.some(function (pair) {
-      return pair[0] === target.id;
-    });
-    if (!shopField && !target.closest('#vaulthost')) return;
-    var old = target.nextElementSibling;
-    if (old && old.getAttribute('data-saved')) old.remove();
-    if (autosave.dirty.indexOf(target) < 0) autosave.dirty.push(target);
-    saveSoon();
-  }
-  function saveSoon() {
-    clearTimeout(autosave.timer);
-    autosave.timer = setTimeout(function () {
-      if (autosave.saving) {
-        autosave.again = true;
-        return;
+    shopAutosave.saving = true;
+    var moved = shopAutosave.dirty.splice(0);
+    shopSaveNow(moved).then(function () {
+      shopAutosave.saving = false;
+      if (shopAutosave.again || shopAutosave.dirty.length) {
+        shopAutosave.again = false;
+        shopSaveSoon();
       }
-      autosave.saving = true;
-      var moved = autosave.dirty.splice(0);
-      saveNow(moved).then(function () {
-        autosave.saving = false;
-        if (autosave.again || autosave.dirty.length) {
-          autosave.again = false;
-          saveSoon();
-        }
-      });
-    }, 500);
-  }
-  function said(el) {
-    if (!el || !el.parentNode) return;
-    var badge = document.createElement('span');
-    badge.setAttribute('data-saved', '1');
-    badge.setAttribute('data-testid', 'saved-' + (el.id || 'field'));
-    badge.setAttribute('role', 'status');
-    badge.style.cssText = 'margin-inline-start:8px;font-size:var(--fs-1);color:var(--ok-2)';
-    badge.textContent = '✓ ' + tx('Saved');
-    el.parentNode.insertBefore(badge, el.nextSibling);
-  }
-  /** the shop fields that moved: one PATCH of just those; the header re-reads (SET-REG-26) and each field says Saved */
-  async function saveShopFields(shopEls, profileErr) {
-    var body = {};
-    shopEls.forEach(function (el) {
-      var pair = SHOP_FIELDS.filter(function (candidate) { return candidate[0] === el.id; })[0], value = val(el.id);
-      if (value !== '') body[pair[1]] = value;
     });
-    if (!Object.keys(body).length) return;
-    if (profileErr) profileErr.textContent = '';
-    try {
-      await api('saveProfile', { body: body });
-      if (typeof UI !== 'undefined') { UI._me = null; UI._party = undefined; }
-      shopEls.forEach(said);
-      if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged();
-    } catch (failure) {
-      if (profileErr) profileErr.textContent = CBAction.words(failure, tx('Could not save'));
-    }
+  }, 500);
+}
+/** "✓ Saved" beside the field that was saved */
+function shopSaid(el) {
+  if (!el || !el.parentNode) return;
+  var badge = document.createElement('span');
+  badge.setAttribute('data-saved', '1');
+  badge.setAttribute('data-testid', 'saved-' + (el.id || 'field'));
+  badge.setAttribute('role', 'status');
+  badge.style.cssText = 'margin-inline-start:8px;font-size:var(--fs-1);color:var(--ok-2)';
+  badge.textContent = '✓ ' + tx('Saved');
+  el.parentNode.insertBefore(badge, el.nextSibling);
+}
+/** the shop fields that moved: one PATCH of just those; the header re-reads (SET-REG-26) and each field says Saved */
+async function saveShopFields(shopEls, profileErr) {
+  var body = {};
+  shopEls.forEach(function (el) {
+    var pair = SHOP_FIELDS.filter(function (candidate) { return candidate[0] === el.id; })[0], value = val(el.id);
+    if (value !== '') body[pair[1]] = value;
+  });
+  if (!Object.keys(body).length) return;
+  if (profileErr) profileErr.textContent = '';
+  try {
+    await api('saveProfile', { body: body });
+    if (typeof UI !== 'undefined') { UI._me = null; UI._party = undefined; }
+    shopEls.forEach(shopSaid);
+    if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged();
+  } catch (failure) {
+    if (profileErr) profileErr.textContent = CBAction.words(failure, tx('Could not save'));
   }
-  /** one pass: the shop fields that moved (one PATCH of just those), then the vault if any row moved; each outcome said beside its field */
-  async function saveNow(moved) {
-    var shopEls = moved.filter(function (el) {
-        return SHOP_FIELDS.some(function (pair) {
-          return pair[0] === el.id;
-        });
-      }),
-      vaultEls = moved.filter(function (el) {
-        return shopEls.indexOf(el) < 0;
+}
+/** one pass: the shop fields that moved (one PATCH of just those), then the vault if any row moved; each outcome said beside its field */
+async function shopSaveNow(moved) {
+  var shopEls = moved.filter(function (el) {
+      return SHOP_FIELDS.some(function (pair) {
+        return pair[0] === el.id;
       });
-    var profileErr = document.getElementById('pf_err_profile'),
-      vaultErr = document.getElementById('vault_err');
-    if (shopEls.length) await saveShopFields(shopEls, profileErr);
-    if (vaultEls.length) {
-      if (vaultErr) vaultErr.textContent = '';
-      try {
-        if (await vaultSaveQuiet()) vaultEls.forEach(said);
-      } catch (failure) {
-        vaultSaveFailed(failure, vaultErr);
+    }),
+    vaultEls = moved.filter(function (el) {
+      return shopEls.indexOf(el) < 0;
+    });
+  var profileErr = document.getElementById('pf_err_profile'),
+    vaultErr = document.getElementById('vault_err');
+  if (shopEls.length) await saveShopFields(shopEls, profileErr);
+  if (vaultEls.length) await shopSaveVaultRows(vaultEls, vaultErr);
+}
+/** the vault half of a pass: one quiet save, then "Saved" beside each row that moved; a refusal is said under the vault card */
+async function shopSaveVaultRows(vaultEls, vaultErr) {
+  if (vaultErr) vaultErr.textContent = '';
+  try {
+    if (await vaultSaveQuiet()) vaultEls.forEach(shopSaid);
+  } catch (failure) {
+    vaultSaveFailed(failure, vaultErr);
+  }
+}
+/** W-04: the empty gstin / address rows of the Business identity show the shop's column (nothing is saved until Save; a typed row is never replaced) */
+function fillEmptyIdentityRows(section, shop) {
+  var fill = { gstin: shop.gstn, address: shop.address };
+  var empty = (section.rows || []).filter(function (row) { return row && fill[row.tag] && !row.value; });
+  empty.forEach(function (row) { row.value = fill[row.tag]; });
+  if (empty.length) _vaultPaint();
+}
+/** W14b: one place for the address — an EMPTY Business identity opens with the shop's own details already in its rows (nothing is saved until Save) */
+function shopPrefillIdentity() {
+  var secs = _vaultSecs(), shop = shopCardState.me || {};
+  var held = secs.filter(function (section) { return section.type === 'identity'; })[0];
+  if (held) return fillEmptyIdentityRows(held, shop); /* W-04: an identity section that exists but has an empty number or address shows the shop's own column (Your business) */
+  if (!shop.address && !shop.gstn && !shop.display_name) return;
+  secs.push({
+    type: 'identity',
+    label: '',
+    rows: vaultStarterRows('identity', { legal_name: shop.legal_name || '', gstin: shop.gstn || '', address: shop.address || '' })
+  });
+  _vaultPaint();
+}
+/** read the shop (/me) once, then paint the card */
+function shopRead() {
+  if (shopCardState.loading) return;
+  shopCardState.loading = true;
+  api('me')
+    .then(
+      function (reply) {
+        shopCardState.me = (reply && (reply.entity || reply)) || {};
+      },
+      function (failure) {
+        shopCardState.me = {};
+        if (failure && failure.status === 401 && typeof CBFrame !== 'undefined') CBFrame.ended();
       }
-    }
-  }
-  /** W-04: the empty gstin / address rows of the Business identity show the shop's column (nothing is saved until Save; a typed row is never replaced) */
-  function fillEmptyIdentityRows(section, shop) {
-    var fill = { gstin: shop.gstn, address: shop.address };
-    var empty = (section.rows || []).filter(function (row) { return row && fill[row.tag] && !row.value; });
-    empty.forEach(function (row) { row.value = fill[row.tag]; });
-    if (empty.length) _vaultPaint();
-  }
-  /** W14b: one place for the address — an EMPTY Business identity opens with the shop's own details already in its rows (nothing is saved until Save) */
-  function prefillIdentity() {
-    var secs = _vaultSecs(), shop = H.me || {};
-    var held = secs.filter(function (section) { return section.type === 'identity'; })[0];
-    if (held) return fillEmptyIdentityRows(held, shop); /* W-04: an identity section that exists but has an empty number or address shows the shop's own column (Your business) */
-    if (!shop.address && !shop.gstn && !shop.display_name) return;
-    secs.push({
-      type: 'identity',
-      label: '',
-      rows: vaultStarterRows('identity', { legal_name: shop.legal_name || '', gstin: shop.gstn || '', address: shop.address || '' })
+    )
+    .then(function () {
+      shopCardState.loading = false;
+      shopCardCountry(shopCardState.me);
+      shopPaint();
     });
-    _vaultPaint();
+}
+/** the shop's country from /me, kept on THIS card (STD2: never written to the global SESSION.country) — the words above pass it to helpers.js shopReg(cc) */
+function shopCardCountry(me) {
+  var code = me && (me.country || me.country_code);
+  shopCardState.cc = code ? String(code).toUpperCase() : '';
+}
+function shopMount(host, o) {
+  shopCardState.host = host;
+  shopCardState.unsaved = false; /* a new screen: the leave guard is registered again by its first vault paint */
+  shopCardState.me = (o && o.me) || null;
+  shopCardState.focus = (o && o.focus) || ''; /* SET-96: the menu's Your identity opens this page on its identity block */
+  if (shopCardState.me) {
+    shopCardCountry(shopCardState.me);
+    shopPaint();
+  } else shopRead();
+}
+var CBShop = {
+  mount: shopMount,
+  refresh: shopRead,
+  paint: shopPaint,
+  country: function () {
+    return shopCardState.cc;
   }
-  /** read the shop (/me) once, then paint the card */
-  function read() {
-    if (H.loading) return;
-    H.loading = true;
-    api('me')
-      .then(
-        function (reply) {
-          H.me = (reply && (reply.entity || reply)) || {};
-        },
-        function (failure) {
-          H.me = {};
-          if (failure && failure.status === 401 && typeof CBFrame !== 'undefined') CBFrame.ended();
-        }
-      )
-      .then(function () {
-        H.loading = false;
-        shopCountry(H.me);
-        paint();
-      });
-  }
-  /** the shop's country from /me, kept on THIS card (STD2: never written to the global SESSION.country) — the words above pass it to helpers.js shopReg(cc) */
-  function shopCountry(me) {
-    var code = me && (me.country || me.country_code);
-    H.cc = code ? String(code).toUpperCase() : '';
-  }
-  function mount(host, o) {
-    H.host = host;
-    H.me = (o && o.me) || null;
-    H.focus = (o && o.focus) || ''; /* SET-96: the menu's Your identity opens this page on its identity block */
-    if (H.me) {
-      shopCountry(H.me);
-      paint();
-    } else read();
-  }
-  return {
-    mount: mount,
-    refresh: read,
-    paint: paint,
-    country: function () {
-      return H.cc;
-    }
-  };
-})();
+};
 /** Your shop › Save: one press, one PATCH, the outcome said where it happened (M64); the server's refusal in its own words */
 function shopSave(btn) {
   var x = document.getElementById('pf_err_profile');

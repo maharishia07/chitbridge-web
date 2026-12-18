@@ -33,10 +33,10 @@
     /* sum-ok: unit display of ONE server figure (minor to major for the locale number, no symbol); nothing is added */
     return root.CBLocale.number(Number(minor || 0) / Math.pow(10, dec), { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
-  /** the reason for an entry, big: the narration, else the party, else the account it is counted as */
+  /** the reason for an entry, big: its word with the party and the document number (the one row label, day-book-kind dayBookRowWords), else the party, else the account it is counted as */
   function reason(entry) {
     var parts = root.bkDvGist(entry);
-    return entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '';
+    return root.dayBookRowWords(entry) || root.bkDvParty(entry) || (parts[0] || {}).name || '';
   }
   /** the person chip, only when the maker is not the owner (ACC-501): the person in WORDS ("Alex Accountant (staff)", the one formatter madeByWho), the whole sentence on hover; the api's posted_by only (R8-11: initials alone said nothing to an auditor) */
   function madeBy(entry) {
@@ -93,9 +93,9 @@
   function html(entry, currency, base) {
     var chosen = mode();
     if (chosen === 'D') return root.esc(gist(entry, currency, base)) + askLine(entry);
-    var parts = root.bkDvGist(entry), reason = entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '', small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
-    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>' + askLine(entry);
-    return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : '')) + askLine(entry);
+    var parts = root.bkDvGist(entry), what = reason(entry), small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
+    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(what) + '</b>' + askLine(entry);
+    return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(what) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : '')) + askLine(entry);
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {
