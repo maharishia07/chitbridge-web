@@ -669,7 +669,13 @@ function crmWideActions(party, icon) {
         '</button><button data-cbsid="CRM006-B15" type="button" class="act quiet wide-only" data-crm="redit" data-testid="crm-act-edit">' + icon('pencil') +
         esc(tx('Edit')) + '</button>';
 }
-/** the More menu's items (narrow-screen Follow-up and Edit, the mail line or why it is off, Also a customer or supplier, Remove) */
+/** the More menu's narrow-screen Follow-up and Edit */
+function crmMoreNarrowItems(icon) {
+  return [
+    '<button data-cbsid="CRM006-B10" type="button" class="narrow-only" data-crm="rfu" data-testid="crm-more-fu">' + icon('clock') + esc(tx('Follow-up')) + '</button>',
+    '<button data-cbsid="CRM006-B11" type="button" class="narrow-only" data-crm="redit" data-testid="crm-more-edit">' + icon('pencil') + esc(tx('Edit')) + '</button>'
+  ];
+}
 /** the More menu's Mail row: greyed with the reason when mail is blocked, else a link when there is a button for it, else nothing */
 function crmMoreMailItems(mail, mailBlock, hasMailBtn, icon) {
   if (mailBlock)
@@ -683,14 +689,11 @@ function crmMoreMailItems(mail, mailBlock, hasMailBtn, icon) {
       esc(mail || '') + '">' + icon('mail') + esc(tx('Mail')) + '</a>'
   ];
 }
-/** the More menu's items for a party that is not a walk-in; the narrow screen's Follow-up and Edit, Mail, Also a supplier/customer, Remove */
+/** the More menu's items (narrow-screen Follow-up and Edit, the mail line or why it is off, Also a customer or supplier, Remove) */
 function crmMoreItems(party, mail, mailBlock, hasMailBtn, icon) {
   var more = [];
   if (party.kind === 'walk-in') return mailBlock ? more : crmMoreMailItems(mail, mailBlock, hasMailBtn, icon);
-  more.push(
-    '<button data-cbsid="CRM006-B10" type="button" class="narrow-only" data-crm="rfu" data-testid="crm-more-fu">' + icon('clock') + esc(tx('Follow-up')) + '</button>',
-    '<button data-cbsid="CRM006-B11" type="button" class="narrow-only" data-crm="redit" data-testid="crm-more-edit">' + icon('pencil') + esc(tx('Edit')) + '</button>'
-  );
+  more.push.apply(more, crmMoreNarrowItems(icon));
   more.push.apply(more, crmMoreMailItems(mail, mailBlock, hasMailBtn, icon));
   if (party.roles.length === 1)
     more.push(
