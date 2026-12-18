@@ -43,6 +43,7 @@ async function refundOf(country, currency, grossText, saleRef) {
   assert.ok(ctl.customers().some((one) => one.id === CUST), 'the customer list is the shop\'s customers');
   if (saleRef) { await ctl.loadSales(CUST); assert.strictEqual(ctl.salesOf(CUST)[0].ref, SALE, 'the paid sale is listed'); }
   const said = ctl.refund(key, CUST, saleRef || '');
+  if (saleRef) ctl.tick(key); /* the engine's refund is a low-confidence proposal: the owner ticks it (needs_tick) */
   return { ctl, key, said, item: ctl.view().items[0], sent };
 }
 
