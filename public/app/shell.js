@@ -105,6 +105,9 @@
     unfinishedShort: 'Not ready yet', /* W-49 (Athi 3 Dec): ready = 100%, the rest is not ready */
     unfinishedHow: 'Open it to see what works today.',
     factsFailed: 'Could not read',
+    todoChecking: 'Checking To do…' /* FW-06 (d): shown only after 400 ms */,
+    todoNone: 'Nothing to do',
+    todoCount: function (rows) { return rows + ' to do'; },
     backToClients: 'Back to Clients',
     skip: 'Skip to content',
     state: { needs_you: 'Needs you', in_use: 'In use', not_started: 'Not started' },
