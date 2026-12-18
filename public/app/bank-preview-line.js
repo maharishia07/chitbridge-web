@@ -302,7 +302,8 @@
     return hit ? String(hit.name || hit.id) : '';
   }
   /** re-guess (bank-redesign-1218): the rules the owner's answers taught on OTHER lines of this statement join the learned rules handed to the engine's suggest(), so a line of the same payee is proposed at once; the line's own rule is left out */
-  function learnedWith(base, taught, ref) {
+  function learnedWith(opts, taught, ref) {
+    var base = opts && opts.suggestOpts && opts.suggestOpts.learned;
     var more = Object.keys(taught || {}).filter(function (key) { return key !== ref && taught[key]; }).map(function (key) { return taught[key]; });
     return more.length ? (base || []).concat(more) : base;
   }
