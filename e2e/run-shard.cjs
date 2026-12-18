@@ -14,12 +14,13 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+const { silentFailLine } = require('./guard-silent-fail.cjs');
 const E2E = __dirname;
 /* ⭐ QA-153 (2026-11-13): browser walks that are not named walk- or till- but ARE fixture walks (site from this checkout, a stand-in API in the
  * page) went red unseen — no CI job ran them (payments, period-end, shell were stale for weeks). ONE explicit list, here: a file joins by being named,
  * with its evidence (the PR body of QA-153: ran green on main, a customer or support screen, not a duplicate of a walk- file). Not listed on purpose:
  * the report scripts, the probes of the deployed site and the *-breaks self-tests (see the QA-153 PR). */
-const EXTRA = ['app-register-gov.cjs', 'bills-folder.cjs', 'board-ran.cjs', 'cb-sides.cjs', 'cmdb-fields.cjs', 'combo-lab.cjs', 'counter-follows-shop.cjs', 'detail-page.cjs', 'folders-offline.cjs', 'folders-tabs.cjs', 'folders-typeof.cjs', 'lab-frame.cjs', 'lab-kit-promise.cjs', 'labs-flow.cjs', 'layout-honest.cjs', 'list-unit.cjs', 'offer-lab-next-cart.cjs', 'offer-lab-next-cheapest.cjs', 'offer-lab-next-engine.cjs', 'offer-lab-next-import.cjs', 'offer-lab-next-offcolumn.cjs', 'offer-lab-next-offline.cjs', 'offer-lab-next-pricelist.cjs', 'offer-lab-next-saved.cjs', 'offer-lab-next-search.cjs', 'offer-lab-next-typing.cjs', 'one-avatar.cjs', 'page-frame.cjs', 'phone-signin.cjs', 'prod-modifiers-tab.cjs', 'prod-pricing-cost.cjs', 'promo-pick-next.cjs', 'promo-screen-key.cjs', 'rail-thread.cjs', 'shop-tidy.cjs', 'payments.cjs', 'period-end.cjs', 'shell.cjs', 'manual-entry.cjs', 'reports-trend.cjs', 'todo-home.cjs', /* RECON-QA-1 18 Nov: 12 more fixture walks, each ran green on sit-grund (playwright 1.65.1 image, own static server, stand-in api) */ 'acting-deeplink.cjs', 'bank-cost-blind-wrap.cjs', 'bank-monday-ui.cjs', 'boot-ledger-on.cjs', 'dues-aged.cjs', 'dues-tieout.cjs', 'list-fit-noise.cjs', 'phone-card.cjs', 'print-s1b-same-total.cjs', 'rank9.cjs', 'shell-monday.cjs', 'uismall.cjs'];
+const EXTRA = ['app-register-gov.cjs', 'bills-folder.cjs', 'board-ran.cjs', 'cb-sides.cjs', 'cmdb-fields.cjs', 'combo-lab.cjs', 'counter-follows-shop.cjs', 'detail-page.cjs', 'folders-offline.cjs', 'folders-tabs.cjs', 'folders-typeof.cjs', 'lab-frame.cjs', 'lab-kit-promise.cjs', 'labs-flow.cjs', 'layout-honest.cjs', 'list-unit.cjs', 'offer-lab-next-cart.cjs', 'offer-lab-next-cheapest.cjs', 'offer-lab-next-engine.cjs', 'offer-lab-next-import.cjs', 'offer-lab-next-offcolumn.cjs', 'offer-lab-next-offline.cjs', 'offer-lab-next-pricelist.cjs', 'offer-lab-next-saved.cjs', 'offer-lab-next-search.cjs', 'offer-lab-next-typing.cjs', 'one-avatar.cjs', 'page-frame.cjs', 'phone-signin.cjs', 'prod-modifiers-tab.cjs', 'prod-pricing-cost.cjs', 'promo-pick-next.cjs', 'promo-screen-key.cjs', 'rail-thread.cjs', 'shop-tidy.cjs', 'payments.cjs', 'period-end.cjs', 'shell.cjs', 'manual-entry.cjs', 'reports-trend.cjs', 'todo-home.cjs', /* RECON-QA-1 18 Nov: 12 more fixture walks, each ran green on sit-grund (playwright 1.65.1 image, own static server, stand-in api) */ 'acting-deeplink.cjs', 'bank-cost-blind-wrap.cjs', 'bank-monday-ui.cjs', 'boot-ledger-on.cjs', 'dues-aged.cjs', 'dues-tieout.cjs', 'list-fit-noise.cjs', 'phone-card.cjs', 'print-s1b-same-total.cjs', 'rank9.cjs', 'shell-monday.cjs', 'uismall.cjs', /* near100-qa-1218 18 Dec: two stand-in walks of the bank and dues screens that no runner reached (own static server, stand-in api in the page) */ 'bank-add-blocker-proof.cjs', 'dues-credit-side-look.cjs'];
 const MISSING = EXTRA.filter((f) => !fs.existsSync(path.join(E2E, f)));
 if (MISSING.length) { console.error('run-shard EXTRA names a file that is not there: ' + MISSING.join(', ')); process.exit(2); }
 const files = fs.readdirSync(E2E).filter((f) => /^(walk|till)-[a-z0-9-]+\.cjs$/.test(f) || f === 'kural-footer.cjs').concat(EXTRA).sort();   /* UX-132: the kural footer guard is a browser harness too and runs with the walks. SHELL-ONE: walk-shell-frame.cjs (every page wears the frame) runs with the walks; visual-tour.cjs is VTOUR's local-stack tour (its own workflow) */
@@ -63,6 +64,7 @@ const SKIP = {
 /* a file that needs more than the 240 s slot, with its reason (ms): the fault probe looks at ~1,200 screens (470 s on a SIT box, 18 Nov) */
 const SLOT_MS = { 'walk-leave-sweep.cjs': 900000 /* UNSAVED-LEAVE-1: 20 popups and forms, five ways out each */, 'walk-home-after-signin.cjs': 900000 /* HOME-AFTER-SIGNIN-1: eight sign-ins, four of them with a practice read held 30 s */, 'walk-probe-faults.cjs': 900000, 'labs-flow.cjs': 480000 /* 3 Labs x 4 states + the index x 4 with real ready (1128): 240 s ran out at offer out-1280 on CI */ };
 const KNOWN = {
+  'bank-add-blocker-proof.cjs': 'near100-qa-1218 18 Dec: RED since it was first run by CI: laptop and phone "the summary names the blocker" fail (the Add button and the held Add say First record the opening balance, the summary line does not): ACC-518 says every reader names the SAME blocker, so this is a real finding for cb-finance (public/app/cap-bank*.js summary), not a stale file',
   'walk-home.cjs': 'UI9 round: L-Home-390 the kural band overlaps its own lines; L-CRM-957/1366/1568 the header-filter rail overlaps the column heads (UI9-crm itself is green since W1)',
 };
 /**
@@ -109,7 +111,10 @@ for (const [f, k, n] of runs) {
   const s = ((Date.now() - t0) / 1000).toFixed(0) + 's';
   /* SEC1: exit 78 = the harness SKIPPED itself (a missing secret, said in its output) — counted as SKIP, never PASS, never FAIL */
   if (r.status === 78) { console.log('  SKIP ' + f.padEnd(34) + '   skipped itself: ' + (String(r.stdout || '').split('\n').filter((l) => /SKIP|missing/.test(l)).slice(-1)[0] || '')); continue; }
-  const ok = r.status === 0 && !r.error;
+  /* near100-qa 18 Dec: a FAIL result line with exit 0 can never go red: it is a failure (e2e/guard-silent-fail.cjs) */
+  const silent = r.status === 0 ? silentFailLine(String(r.stdout || '')) : null;
+  if (silent) console.log('  ' + f + ' printed a FAIL line but exited 0: ' + silent);
+  const ok = r.status === 0 && !r.error && !silent;
   if (KNOWN[f]) {
     known++;
     console.log((ok ? '  PASS ' : '  KNOWN') + ' ' + f.padEnd(33) + s + '   ' + (ok ? 'now passes — take it off KNOWN in run-shard.cjs' : KNOWN[f]));

@@ -1,0 +1,41 @@
+{
+ "_about": "SIT-ONLY LIST (18 Dec 2026, cb-qa, near100-qa-1218): an e2e script that CI cannot run by its nature (it needs a live api and a seeded box), with the reason and how to run it on a booked SIT box. The test library (toolset/test-library.cjs) reads this file as a runner (level R: a box run), so the script counts as KNOWN, never as missing; e2e/guard-sit-only.cjs fails an entry with no reason or run line, a file that is gone, or a file CI now runs. The same idea as the SKIP list of e2e/run-shard.cjs, for files that are not named walk-/till-. A file that CAN run on a runner (offline, or a stand-in api in the page) is enrolled in ci.yml or in run-shard EXTRA, never listed here.",
+ "sit_only": [
+  {
+   "file": "bank-income-in-live.cjs",
+   "reason": "IN-new-4 / #1162: the Bank sheet against a REAL api, seeded by toolset/in-income-rig/seed.cjs (GSTR-3B 3.1(a) hand figures); lib/live-harbour.cjs refuses production and a runner has no api",
+   "run": "on a booked box: API=<box host> SHOP=<json with token> OUT=<dir> node e2e/bank-income-in-live.cjs (seed: toolset/in-income-rig/seed.cjs)",
+   "owner": "cb-finance"
+  },
+  {
+   "file": "bank-path-live.cjs",
+   "reason": "W-06/W-08/W-10/W-12/W-13 bank sheet path with click and second counts against a REAL api; exits SKIP without SHOP",
+   "run": "on a booked box: API=<box host> SHOP=<json with token> CSVDIR=<dir> OUT=<dir> STEP=nov|dec node e2e/bank-path-live.cjs",
+   "owner": "cb-finance"
+  },
+  {
+   "file": "ledgers-activity-parity-box.cjs",
+   "reason": "the Ledgers tab count for the owner against the firm view of the same shop, read only, in the SIT box container (tester code from the env, never printed)",
+   "run": "on a booked box, in the box container: TC=<tester code> node e2e/ledgers-activity-parity-box.cjs --base=<url> --owner=<handle> --firm=<handle>",
+   "owner": "cb-accounting"
+  },
+  {
+   "file": "books-overview.cjs",
+   "reason": "BKS026 MIS overview in a REAL browser against the REAL api and a REAL Postgres holding a seeded two-year AU shop (api tools/sim-load.cjs --months 24 --country AU)",
+   "run": "on a booked box: seed with tools/sim-load.cjs --months 24 --country AU, then node e2e/books-overview.cjs (header says the env)",
+   "owner": "cb-reports"
+  },
+  {
+   "file": "books-since-checked.cjs",
+   "reason": "auditor rank 10 \"changed since my last check\": two firm seats and a client shop on a REAL api and Postgres (GET /api/books-grants/practice counts)",
+   "run": "on a booked box with a local stack: node e2e/books-since-checked.cjs (header says the env)",
+   "owner": "cb-accounting"
+  },
+  {
+   "file": "crm-themes.cjs",
+   "reason": "every theme readable, measured in a browser on 17 CRM and Accounts screens that need the api answering (package.json check:themes; scanner-known.json carries its baseline)",
+   "run": "on a booked box or the local stack: npm run check:themes",
+   "owner": "cb-ux-locale"
+  }
+ ]
+}
