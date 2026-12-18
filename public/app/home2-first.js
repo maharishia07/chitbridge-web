@@ -117,7 +117,7 @@
   function afterReads(home, all, fresh, loading) {
     if (fresh && (all.next || all.rows.some(function (row) { return row.unknown; }))) return (all.failed ? failedHTML() : '') + firstRunHTML(home);
     if (all.failed) return failedHTML();
-    return all.cards === 'pending' ? loading : '<span class="df-t q">' + root.esc(sayText('Nothing needs you')) + '</span>';
+    return all.cards === 'pending' ? loading : '<span class="df-t q"><a href="/accounts.html">' + root.esc(sayText('See your To do')) + ' ›</a></span>'; /* FW-06: never claims zero: the To do (the ONE list) says what waits; Home's cheap card states cannot see every kind */
   }
   root.CBHome2First = { firstSteps: firstSteps, states: states, learn: learn, statementIn: statementIn, firstRunHTML: firstRunHTML, html: html };
 })(window);

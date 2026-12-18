@@ -95,7 +95,7 @@
   }
   function yoyWords(h) {
     var w = YOY_WORDS[h.sales_yoy_state];
-    return w ? practiceKit.translate(w) + (h.sales_yoy_state === 'stale' ? ' ' + practiceKit.dayWords(h.sales_through) : '') : '';
+    return w ? practiceKit.translate(w) + (h.sales_yoy_state === 'stale' ? ' ' + practiceKit.dayWords(h.books_through || h.sales_through) : '') : '';
   }
   function yoyRow(r) {
     var h = r.health, cur = r.currency;
