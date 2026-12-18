@@ -113,7 +113,7 @@ function bkaKeptWords(kept, booksStart) {
 function bkaDoneHtml() {
   const kept = BANK_ADD.kept || {};
   return bkaCard('bank-add-done-step',
-    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (BKST.data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You say Yes to the guesses next.')) + '</p>' +
+    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You say Yes to the guesses next.')) + '</p>' +
     '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()">' + bkstE(tx('Check the guesses')) + '</button></div>');
 }
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */

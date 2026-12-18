@@ -81,12 +81,13 @@ function bhtStatementsHtml(account) {
 }
 /** statements kept outside the months shown (the box lists a year at a time): said, with the one press that steps toward them, never left looking as if "Kept." lost the file */
 function bhtOlderHtml(data) {
-  const outside = Number(data.older) || 0, back = BKST.fy >= BKST.cur;
+  const outside = Number(data.older) || 0, state = bhtBankState(), back = state.fy >= state.cur;
   return outside ? '<div class="bht-row" data-testid="bank-hub-older"><span class="grow">' + bkstE(txf(outside === 1 ? '{n} statement is kept outside the months shown' : '{n} statements are kept outside the months shown', { n: outside })) + '</span><button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-older-go" onclick="bankHubOlder()">' + bkstE(back ? tx('Show older') : tx('Show newer')) + '</button></div>' : '';
 }
 /** "Show older" (or "Show newer" once the shown year is an old one): the shown year steps one and the box is read again */
 function bankHubOlder() {
-  bankHomePickFy(BKST.fy >= BKST.cur ? BKST.fy - 1 : BKST.fy + 1);
+  const state = bhtBankState();
+  bankHomePickFy(state.fy >= state.cur ? state.fy - 1 : state.fy + 1);
 }
 /** the newest kept file of the account (the box lists newest first), or null */
 const bhtNewestFile = (account) => bhtBankState().data.files.filter((file) => file.account_id === account.account_id)[0] || null;
