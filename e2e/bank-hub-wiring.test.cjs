@@ -23,6 +23,7 @@ const states = { '2026-07': 'signed', '2026-08': 'signed', '2026-09': 'missing',
 const data = { accounts: [account], files, months: Object.keys(states), older: 0 };
 const painted = [];
 const pushed = [];
+const reads = [], replaced = [], shown = [];
 const ctx = vm.createContext({
   console, String, Number, Object, Array, Math, RegExp, JSON,
   tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]),
@@ -31,8 +32,8 @@ const ctx = vm.createContext({
   bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true,
   bkcHeroHtml: (d) => '<HERO ' + d.accounts[0].account_id + '>', bkhReopenHtml: () => '',
   bkhAccountByCode: (code) => (code === '1100' ? account : null), bkhCellOf: (one, month) => ({ missing: states[month] === 'missing' }),
-  BKST: { data, open: false }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankStmtPaint: () => painted.push(1),
-  history: { pushState: (s, t, hash) => pushed.push(hash), replaceState() {} }, location: { hash: '' }, window: { addEventListener() {} }
+  BKST: { data, open: false }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankStmtPaint: () => painted.push(1), bankStmtReadFile: async (id) => reads.push(id), bankHomeShow: () => shown.push(1),
+  setTimeout, history: { pushState: (s, t, hash) => pushed.push(hash), replaceState: (s, t, hash) => replaced.push(hash) }, location: { hash: '' }, window: { addEventListener() {} }
 });
 ['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
 const run = (code) => vm.runInContext(code, ctx);
@@ -59,7 +60,20 @@ assert.strictEqual((stmts.match(/>Undo</g) || []).length, 2, 'an Undo button on 
 assert.ok(stmts.includes('data-testid="bank-hub-tab-months"') && stmts.includes('data-testid="bank-hub-tab-needs"') && stmts.includes('id="bks_out"'));
 ok('the Statements tab: two files newest first with Read and Download, an amber row for September, an Undo on each file');
 
+/* FW-03: opening the account page reads the newest file once by itself (no second "Read"), and not again on the next tab */
+assert.deepStrictEqual(Array.from(reads), ['f-oct'], 'the newest kept file is read on opening');
 run("bankHubShow('1100', 'months', '2026-10')");
+assert.deepStrictEqual(Array.from(reads), ['f-oct'], 'the next tab does not read it again');
+ok('the account page reads the newest file once by itself');
+/* once the lines are read the count is known: "Answer 8 lines" comes before any "Sign off" (the one order), on the card and on the title button */
+states['2026-09'] = 'signed';
+const counted = ctx.bkcToAnswer;
+run('bkcToAnswer = (acct, month) => (month === "2026-10" ? 8 : 0)');
+const owed = run('bankHubCardsHtml(BKST.data)');
+assert.ok(owed.includes('>Answer 8 lines<') && !owed.includes('>Sign off'), 'the card names the lines first: ' + owed.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').slice(0, 300));
+states['2026-09'] = 'missing';
+ctx.bkcToAnswer = counted;
+ok('with 8 lines to answer the card says "Answer 8 lines", not "Sign off"');
 const months = run('bankHubPageHtml()');
 assert.strictEqual((months.match(/data-testid="bank-hub-month-2026/g) || []).length, 4);
 assert.ok(months.includes('data-testid="bank-hub-recon-download"'), 'the account has a sign-off: the download is offered');
@@ -82,4 +96,13 @@ assert.ok(add.includes("'ALREADY_IN_BOX'") && add.includes('Already in your book
 ['bank-hub-next', 'bank-hub-card', 'bank-hub-add', 'bank-add-page', 'bank-hub-tabs', 'bank-guess-tiers', 'bank-guess-yes', 'bank-guess-tabs'].forEach((name) => assert.ok(html.includes('/app/' + name + '.js'), name + ' is loaded by accounts.html'));
 assert.ok(html.includes('/app/bank-hub.css'));
 ok('the three old files carry only their one-line calls; accounts.html loads the four new files and the css');
-console.log(ran + ' checks passed');
+/* FW-03: the self-read comes back to the account page and puts its address back (the path that reads the page's place: it ran unseen before a name it used was not declared) */
+(async () => {
+  ctx.bghPrimed = () => true; /* the reader has the lines: the settle does not wait for it */
+  run("bankHubShow('1100', 'guessed', '')"); /* a new tab of the same account: nothing new to read, so ask the read directly */
+  await run("bghReadFile(bhtNewestFile(bkhAccountByCode('1100')), bkhAccountByCode('1100'))");
+  assert.ok(shown.length >= 1, 'the page comes back to the account page once the lines are read');
+  assert.strictEqual(replaced[replaced.length - 1], '#bank/acct/1100/guessed', 'and its address is the account page\'s again');
+  ok('after the read the account page is shown again at its own address');
+  console.log(ran + ' checks passed');
+})().catch((failure) => { console.error(failure); process.exit(1); });
