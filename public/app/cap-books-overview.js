@@ -338,7 +338,7 @@ function ovPaint() {
   var bar = document.getElementById('ov_bar'),
     main = document.getElementById('ov_main');
   if (!bar || !main) return;
-  bar.innerHTML = ovCss() + '<div class="ov-bar">' + ovSelect() + ovCmpSelect() + (OVERVIEW.state === 'ready' && OVERVIEW.answer && OVERVIEW.answer.sales && OVERVIEW.answer.sales.through ? '<span style="color:var(--grey);font-size:var(--fs-1)" data-testid="ov-through">' + esc(txf('Books in to {date}', { date: bkDate(OVERVIEW.answer.sales.through) })) + '</span>' : '') + '</div>';
+  bar.innerHTML = ovCss() + '<div class="ov-bar">' + ovSelect() + ovCmpSelect() + (OVERVIEW.state === 'ready' && OVERVIEW.answer && OVERVIEW.answer.books_through ? '<span style="color:var(--grey);font-size:var(--fs-1)" data-testid="ov-through">' + esc(txf('Books in to {date}', { date: bkDate(OVERVIEW.answer.books_through) })) + '</span>' : '') + '</div>';
   if (OVERVIEW.state === 'loading') main.innerHTML = '<p class="hint">' + esc(tx('Loading…')) + '</p>';
   else if (OVERVIEW.state !== 'ready' || !OVERVIEW.answer) main.innerHTML = '<div data-testid="ov-error">' + scrErr(OVERVIEW.error, tx('the overview'), '', 'cap-books-overview') + ' <button class="btn" type="button" data-cbsid="' + OV_CODES.retry + '" data-testid="ov-retry" onclick="ovLoad()">' + esc(tx('Try again')) + '</button></div>';
   else {

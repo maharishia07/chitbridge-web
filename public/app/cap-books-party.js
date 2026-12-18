@@ -99,7 +99,7 @@ function partyTaxesHTML(kind, partyId, taxes) {
     '<div><div style="font-weight:600;margin-bottom:4px">' + tx('Tax ids') + '</div><div id="pe_taxes" style="display:flex;flex-direction:column;gap:6px">' +
     taxes.map(function (item, index) { return partyTaxRowHTML(kind, partyId, item, index); }).join('') +
     '</div>' +
-    '<button data-cbsid="CMP007-B01"' + bkMountAttribute('CMP007') + ' type="button" data-testid="pe_taxadd" style="margin-top:6px" onclick="partyTaxAdd(\'' + kind + "','" + escJs(partyId) + '\')">+ ' + tx('Add a tax id') + '</button></div>'
+    '<button data-cbsid="CMP007-B01"' + bkMountAttribute('CMP007') + ' type="button" data-testid="pe_taxadd" style="margin-top:6px" data-kind="' + esc(kind) + '" data-party="' + esc(partyId) + '" onclick="partyTaxAdd(this.dataset.kind, this.dataset.party)">+ ' + tx('Add a tax id') + '</button></div>'
   );
 }
 /** the credit days and credit limit row of the party sheet */
@@ -277,7 +277,7 @@ function cbPickStyle() {
 /** one arrow button: dir -1 reads "earlier" (the list's first side), +1 "later" */
 const cbPickArrow = (id, dir, reverse, code, order) =>
   '<button type="button" data-cbsid="' + code + '" data-testid="' + id + '-' + (dir < 0 ? 'prev' : 'next') + '" style="order:' + order + '" aria-label="' + esc(tx(dir < 0 ? 'Earlier' : 'Later')) +
-  '" onclick="cbPickStep(\'' + id + '\',' + dir + ',' + (reverse ? 'true' : 'false') + ')">' + (dir < 0 ? '‹' : '›') + '</button>';
+  '" data-pick="' + esc(id) + '" data-dir="' + dir + '" data-reverse="' + (reverse ? 'true' : 'false') + '" onclick="cbPickStep(this.dataset.pick, Number(this.dataset.dir), this.dataset.reverse === \'true\')">' + (dir < 0 ? '‹' : '›') + '</button>';
 /**
  * a select (already built, id given) with ‹ › around it. The select stays FIRST in the markup, so a label around it still hands its click to the select, never to an arrow; CSS order puts ‹ before it.
  * codes { earlier, later } are the register codes of the two arrows; reverse = the list is newest first (the return's periods), so ‹ means the next option.
@@ -310,9 +310,9 @@ function cbPartyPickHtml(partyId, control) {
   const list = cbPartyList(partyId, control),
     ctrl = esc(String(control)),
     options = list.map((row) => '<option value="' + esc(row.party_id) + '"' + (row.party_id === partyId ? ' selected' : '') + '>' + esc(cbPartyWords(row)) + '</option>').join(''),
-    select = '<select class="inp" id="cb_party_pick" data-cbsid="CMP041-S01" data-testid="party-pick" aria-label="' + esc(tx('Customer')) + '" onchange="cbPartyPick(this.value,\'' + ctrl + '\')">' + options + '</select>',
+    select = '<select class="inp" id="cb_party_pick" data-cbsid="CMP041-S01" data-testid="party-pick" aria-label="' + esc(tx('Customer')) + '" data-control="' + ctrl + '" onchange="cbPartyPick(this.value, this.dataset.control)">' + options + '</select>',
     find = '<input class="inp rp-find" list="cb_party_names" data-cbsid="CMP040-I01" data-testid="party-find" placeholder="' + esc(tx('Find a customer…')) + '" aria-label="' + esc(tx('Find a customer')) +
-      '" onchange="cbPartyFind(this,\'' + ctrl + '\')"><datalist id="cb_party_names">' + list.map((row) => '<option value="' + esc(bkPartyLabel(row.party_id, row.name)) + '"></option>').join('') + '</datalist>';
+      '" data-control="' + ctrl + '" onchange="cbPartyFind(this, this.dataset.control)"><datalist id="cb_party_names">' + list.map((row) => '<option value="' + esc(bkPartyLabel(row.party_id, row.name)) + '"></option>').join('') + '</datalist>';
   return cbPickWrap(select, 'cb_party_pick', { earlier: 'CMP042-B29', later: 'CMP042-B30' }, false) + find;
 }
 /** another party chosen: its ledger opens in place through the page's own opener */
