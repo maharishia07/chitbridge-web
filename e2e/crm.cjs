@@ -702,7 +702,7 @@ async function route(S, r) {
     await ctx.close();
     const F = standIn({ live: { record, timeline, recordFails: true } }), o2 = await open(F, { hash: '#/party/P-0002' });
     await o2.p.waitForSelector('[data-testid="crm-rec-error"]', { timeout: 8000 });
-    ok(await o2.p.locator('[data-testid="crm-rec-retry"]').isVisible(), 'a failed record read ends the spinner: a plain line and Try again');
+    ok(await o2.p.locator('[data-testid="crm-rec-error"] [data-testid="err-retry"]').isVisible(), 'a failed record read ends the spinner: a plain line and Try again');
     await o2.ctx.close();
     const bad2 = standIn({ live: { raw: true, record: Object.assign({}, record, { tax_ids: 'oops', customer: 'oops' }), timeline } }), o3 = await open(bad2, { hash: '#/party/P-0002' });
     await o3.p.waitForSelector('[data-testid="crm-rec-error"], [data-testid="crm-ident"]', { timeout: 8000 }); await o3.p.waitForTimeout(400);

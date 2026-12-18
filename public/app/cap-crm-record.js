@@ -89,25 +89,46 @@ var CRM_CHAN = { chitbridge: 'ChitBridge', email: 'E-mail', phone: 'Phone', sms:
    ⚠️ Found live 2026-10-03: GET /api/crm/parties/:id sends roles as an OBJECT, merged_from as { party_id, party_no }, points as
    { programme, points, worth } and NO contacts / prefs / timeline_head; the old reader spread it over the list row, crmRoleChips threw on the
    object, and the record sat on "Reading…" for good. The mapping is HERE, once, so the painter below still reads one shape. */
-function crmRecordFrom(rec, party) {
-  var record = Object.assign({}, rec || {});
-  record.roles = crmRolesList(record.roles);
-  if (record.merged_from && typeof record.merged_from === 'object') record.merged_from = record.merged_from.party_no || record.merged_from.party_id || null;
-  if (record.points && record.points.balance == null && record.points.points != null) record.points = Object.assign({}, record.points, { balance: record.points.points });
-  if (!record.contacts) {
-    var phoneText = record.phone || record.otp_contact || (party && party.phone) || '',
-      emailText = crmRealEmail(record.email || (party && party.email) || '');
-    record.contacts = { phones: phoneText ? [phoneText] : [], emails: emailText ? [emailText] : [], address: null };
-  }
-  /* O6 / C9: an internal sign-in handle (…@<shop>.cr) is not an e-mail, wherever it came from */
-  if (record.contacts && Array.isArray(record.contacts.emails))
-    record.contacts = Object.assign({}, record.contacts, { emails: record.contacts.emails.map(crmRealEmail).filter(Boolean) });
-  if (record.gstn_profile === undefined) record.gstn_profile = record.gstin && record.gstin.differs ? record.gstin.theirs : null; // the API says "differs"; the page offers "Use theirs"
-  /* the credit terms come in `terms`, one per side; the painter and the edit sheet read them off the side */
+/** the first of these that says something, else an empty text */
+function crmFirstOf() {
+  for (var i = 0; i < arguments.length; i++) if (arguments[i]) return arguments[i];
+  return '';
+}
+/** the contacts a record starts with when the API sent none: the one phone and the one real e-mail it can find on the record or the list row */
+function crmDefaultContacts(record, party) {
+  var phoneText = crmFirstOf(record.phone, record.otp_contact, party && party.phone),
+    emailText = crmRealEmail(crmFirstOf(record.email, party && party.email));
+  return { phones: phoneText ? [phoneText] : [], emails: emailText ? [emailText] : [], address: null };
+}
+/** the record's contacts, with an internal sign-in handle (…@<shop>.cr) taken out of the e-mails — O6 / C9: it is not an e-mail, wherever it came from */
+function crmContactsFrom(record, party) {
+  var contacts = record.contacts || crmDefaultContacts(record, party);
+  return Array.isArray(contacts.emails) ? Object.assign({}, contacts, { emails: contacts.emails.map(crmRealEmail).filter(Boolean) }) : contacts;
+}
+/** the credit terms come in terms, one per side; each side reads them off itself, and the customer side's last bill date is its last transaction when the API sent none */
+function crmSidesFrom(record) {
   ['customer', 'supplier'].forEach(function (item) {
     if (record[item] && record.terms && record.terms[item]) record[item] = Object.assign({}, record[item], record.terms[item]);
   });
   if (record.customer && record.customer.last_bill_at === undefined) record.customer = Object.assign({}, record.customer, { last_bill_at: record.customer.last_txn_at });
+}
+/** the API's merged_from object read as the one word the page shows (a party number, else its id); anything else is left as it came */
+function crmMergedFromWord(from) {
+  return from && typeof from === 'object' ? from.party_no || from.party_id || null : from;
+}
+/** the points block with a balance: the API sends points, the page reads balance */
+function crmPointsFrom(points) {
+  return points && points.balance == null && points.points != null ? Object.assign({}, points, { balance: points.points }) : points;
+}
+/** one party's record from the API's answer (and the list row), in the one shape the painter reads */
+function crmRecordFrom(rec, party) {
+  var record = Object.assign({}, rec || {});
+  record.roles = crmRolesList(record.roles);
+  if (record.merged_from && typeof record.merged_from === 'object') record.merged_from = crmMergedFromWord(record.merged_from);
+  if (record.points) record.points = crmPointsFrom(record.points);
+  record.contacts = crmContactsFrom(record, party);
+  if (record.gstn_profile === undefined) record.gstn_profile = record.gstin && record.gstin.differs ? record.gstin.theirs : null; // the API says "differs"; the page offers "Use theirs"
+  crmSidesFrom(record);
   if (!Array.isArray(record.followups)) record.followups = [];
   return record;
 }
@@ -137,20 +158,29 @@ function crmChangeLine(e, word) {
   else label = word(field);
   return label + (e.old != null || e.new != null ? ': ' + show(e.old) + ' → ' + show(e.new) : '');
 }
+/** the API's own id for the thing a timeline row is about, whichever kind it is */
+function crmEntryKeyOf(e) {
+  return e.interaction_id || e.followup_id || e.dispute_id || e.membership_id || e.chit_id || e.ref || e.field || '';
+}
+/** a stable id (it is the row's test id and its key): the API's own id for the thing, plus the time where the same id can appear twice (a message, a ledger item, a change) */
+function crmEntryId(e) {
+  var key = crmEntryKeyOf(e);
+  return e.kind + '-' + key + (/^(message|ledger|change|followup_done)$/.test(e.kind) ? '-' + Date.parse(e.at || '') : '');
+}
+/** the kind's own filler writes the row's line; a kind with none says the wire's line or title */
+function crmEntryFill(entryRow, e) {
+  var fillers = crmEntryFillers(),
+    fill = Object.prototype.hasOwnProperty.call(fillers, e.kind) ? fillers[e.kind] : null;
+  if (fill) fill(entryRow, e);
+  else entryRow.line = e.line || e.title || '';
+}
 /** the entry the page's own grammar reads from one timeline row of the server's answer */
 function crmEntryFrom(e, i) {
   if (e && e.line != null && e.id != null) return e; // already the page's grammar (the design stand-in's) — accepted as is
-  var at = e.at || '',
-    k = e.kind,
-    key = e.interaction_id || e.followup_id || e.dispute_id || e.membership_id || e.chit_id || e.ref || e.field || '';
-  /* a stable id (it is the row's test id and its key): the API's own id for the thing, plus the time where the same id can appear twice (a message, a ledger item, a change) */
-  var entryRow = { at: at, kind: k, line: '', by: '', id: k + '-' + key + (/^(message|ledger|change|followup_done)$/.test(k) ? '-' + Date.parse(at) : '') };
+  var entryRow = { at: e.at || '', kind: e.kind, line: '', by: '', id: crmEntryId(e) };
   if (e.chit_id) entryRow.chit_id = e.chit_id;
   if (e.followup_id) entryRow.followup_id = e.followup_id;
-  var fillers = crmEntryFillers(),
-    fill = Object.prototype.hasOwnProperty.call(fillers, k) ? fillers[k] : null;
-  if (fill) fill(entryRow, e);
-  else entryRow.line = e.line || e.title || '';
+  crmEntryFill(entryRow, e);
   return crmMarkHidden(entryRow, e);
 }
 function crmEntriesFrom(r) {
@@ -169,20 +199,35 @@ function crmKindWord(e, kind) {
   return e.kind === 'bill' ? crmDocWord() : kind[2];
 }
 /** the "what" cell of one timeline row: kind icon, headline and state */
-function crmEntryWhat(e) {
+/** the kind's mark: its icon, toned by the state (else the kind), with the screen-reader word */
+function crmEntryMarkHTML(e) {
   var k = CRM_KIND[e.kind] || CRM_KIND.note,
-    word = crmKindWord(e, k), tone = (e.state && e.state.tone) || k[1] || '';
+    word = crmKindWord(e, k),
+    tone = (e.state && e.state.tone) || k[1] || '';
+  return '<span class="mk ' + esc(tone) + '" title="' + esc(tx(word)) + '">' + crmIcon(k[0]) + '<span class="sr-only">' + esc(tx(word)) + '</span></span>';
+}
+/** the entry's headline: its line (dotted when unread), the internal tag and the count of more messages in the thread */
+function crmEntryLineHTML(e) {
   var unread = e.thread && e.thread.unread;
   return (
-    '<div class="entry' + (e.theirs ? ' theirs' : '') + '" data-testid="crm-entry-' + esc(e.id) + '" data-kind="' + esc(e.kind) +
-    '"><span class="mk ' + esc(tone) + '" title="' + esc(tx(word)) + '">' + crmIcon(k[0]) + '<span class="sr-only">' + esc(tx(word)) +
-    '</span></span>' + '<span class="tx"><span' + (unread ? ' class="unread-line"' : '') + '>' +
-    (unread ? '<span class="udot" title="' + esc(tx('Unread')) + '"></span> ' : '') + esc(crmEntryLine(e)) + '</span>' +
+    '<span' + (unread ? ' class="unread-line"' : '') + '>' + (unread ? '<span class="udot" title="' + esc(tx('Unread')) + '"></span> ' : '') + esc(crmEntryLine(e)) + '</span>' +
     (e.kind === 'message_internal' ? '<span class="tagi">' + esc(tx('internal')) + '</span>' : '') +
-    (e.thread && e.thread.count > 1 ? ' <span class="sub">+' + (e.thread.count - 1) + ' ' + esc(tx('more')) + '</span>' : '') + '<span class="by">' +
-    (e.theirs ? '<span style="color:var(--blue-i)">↙</span> ' : '') + esc(e.by || '') +
-    (e.direction ? (e.by ? ' · ' : '') + esc(tx(e.direction === 'in' ? 'incoming' : 'outgoing')) : '') + '</span></span></div>'
-  ); /* never a lone "· out" (ai-eye E-16/E-20) */
+    (e.thread && e.thread.count > 1 ? ' <span class="sub">+' + (e.thread.count - 1) + ' ' + esc(tx('more')) + '</span>' : '')
+  );
+}
+/** who it was by, and its direction when it has one; never a lone "· out" (ai-eye E-16/E-20) */
+function crmEntryByHTML(e) {
+  return (
+    '<span class="by">' + (e.theirs ? '<span style="color:var(--blue-i)">↙</span> ' : '') + esc(e.by || '') +
+    (e.direction ? (e.by ? ' · ' : '') + esc(tx(e.direction === 'in' ? 'incoming' : 'outgoing')) : '') + '</span>'
+  );
+}
+/** the "what" cell of one timeline row: kind icon, headline and state */
+function crmEntryWhat(e) {
+  return (
+    '<div class="entry' + (e.theirs ? ' theirs' : '') + '" data-testid="crm-entry-' + esc(e.id) + '" data-kind="' + esc(e.kind) + '">' +
+    crmEntryMarkHTML(e) + '<span class="tx">' + crmEntryLineHTML(e) + crmEntryByHTML(e) + '</span></div>'
+  );
 }
 function crmEntryState(e) {
   var h = '';
@@ -211,17 +256,12 @@ function crmTlCols() {
 function crmEntryNext(e) {
   var long = /^(call|visit|whatsapp|note)$/.test(e.kind);
   return (
-    '<div data-testid="crm-entry-next-' +
-    esc(e.id) +
-    '">' +
-    (long
+    '<div data-testid="crm-entry-next-' + esc(e.id) + '">' + (long
       ? '<div style="white-space:pre-wrap;max-width:72ch;overflow-wrap:anywhere" data-testid="crm-entry-full-' + esc(e.id) + '">' + esc(e.line) + '</div>'
-      : '') +
-    CBList.nextRow(
+      : '') + CBList.nextRow(
       ['<span style="color:var(--muted)">' + esc(tx('By')) + '</span> ' + esc(e.by || '—') + ' · ' + esc(bkDate(e.at)) + ' ' + esc(bkTime(e.at))],
       []
-    ) +
-    '</div>'
+    ) + '</div>'
   );
 }
 function crmEntryOpen(e) {
@@ -235,14 +275,9 @@ function crmDayGroup(e) {
 
 /* ═══ THE RECORD ═════════════════════════════════════════════════════════════════════════════════════════════════ */
 /** the record read or paint failed: a plain line and Try again in the loading spot (or under the header, or alone), never "Reading…" for good */
-function crmRecordOpenFailed(node) {
+function crmRecordOpenFailed(node, failure) {
   var loadingNode = node.querySelector('.loadwrap'),
-    html =
-      '<div class="empty" data-testid="crm-rec-error"><div class="t">' +
-      esc(tx("Couldn't open this party.")) +
-      '</div><button data-cbsid="CMP009" type="button" class="act ghost" data-crm="recretry" data-testid="crm-rec-retry">' +
-      esc(tx('Try again')) +
-      '</button></div>';
+    html = '<div data-testid="crm-rec-error">' + scrErr(failure, tx('this party'), 'crmRecordOpen(CRM.route)') + '</div>';
   if (loadingNode) loadingNode.outerHTML = html;
   else {
     var recNode = node.querySelector('.rec');
@@ -281,11 +316,8 @@ async function crmRecordParty(route, token, node) {
 /** the record's first paint: the header from the list row at once (no flash); the sections fill as the record read returns */
 function crmRecordLoadingHTML(party) {
   return (
-    '<div class="rec" data-testid="crm-record">' +
-    crmHeaderHTML(party) +
-    '<div class="loadwrap" role="status" data-testid="crm-rec-loading"><span class="spin"></span>' +
-    esc(tx('Reading…')) +
-    '</div></div>'
+    '<div class="rec" data-testid="crm-record">' + crmHeaderHTML(party) + '<div class="loadwrap" role="status" data-testid="crm-rec-loading"><span class="spin"></span>' +
+    esc(tx('Reading…')) + '</div></div>'
   );
 }
 /* FW-04: how many rows the party card shows before "See all" */
@@ -301,6 +333,10 @@ function crmRecordTimelineKeep(rec, head, timelineFailed) {
   if (!rec.timeline_head) rec.timeline_head = rec.timeline_all.slice(0, CRM_TL_HEAD);
   rec.timeline_count = crmTlCount(head, rec.timeline_all.length); /* FW-04: the count is the timeline read's own, never the length of the rows the card shows */
   rec.timeline_failed = timelineFailed && !rec.timeline_head.length;
+}
+/** true when the person has left this record (a newer open began, or the route changed) while a read was out */
+function crmRecordLeft(token, route) {
+  return token !== CRMR.tok || CRM.route !== route;
 }
 /** open the party record screen for a route, loading the CRM list first when needed */
 async function crmRecordOpen(route) {
@@ -329,7 +365,7 @@ async function crmRecordOpen(route) {
     head = reads[1];
     crmMaySet(crmMayOf(rec)); /* the server's may/why for this login rides the record (W2-CRM) */
     /* WX-L2C: the person may have LEFT this record while the read was out (Leads opened meanwhile): a read that lands on another screen paints nothing */
-    if (token !== CRMR.tok || CRM.route !== route) return;
+    if (crmRecordLeft(token, route)) return;
     rec = crmRecordFrom(rec, party);
     CRMR.added = (rec.customer && rec.customer.added_via) || '';
     crmRecordTimelineKeep(rec, head, tlFailed);
@@ -337,8 +373,8 @@ async function crmRecordOpen(route) {
     crmRecordPaint(party, CRMR.rec);
   } catch (e) {
     /* ANY failure — the read or the paint — ends the spinner: a plain line and Try again, never "Reading…" for good */
-    if (token !== CRMR.tok || CRM.route !== route) return;
-    crmRecordOpenFailed(node);
+    if (crmRecordLeft(token, route)) return;
+    crmRecordOpenFailed(node, e);
     return;
   }
   crmRecordSubOpen(route, party);
@@ -353,6 +389,10 @@ function crmRecordSubOpen(route, party) {
   if (route.sub === 'log') crmLogOpen(party);
   else if (route.sub === 'edit') crmEditOpen(party);
 }
+/** the "Merged from …" words for a folded party: its number or id, else the key that was opened */
+function crmMergedNoteOf(rec, route) {
+  return (rec.merged_from && (rec.merged_from.party_no || rec.merged_from.party_id)) || (typeof rec.merged_from === 'string' ? rec.merged_from : '') || route.key;
+}
 /** a key that is no row: a folded party opens its keeper once with "Merged from …" (the server answers the keeper's record) */
 async function crmRecordFold(route, token) {
   var node = document.getElementById('screen');
@@ -362,10 +402,7 @@ async function crmRecordFold(route, token) {
     crmMaySet(rec && rec.may);
     var keeper = rec && CRM.byKey[rec.party_id];
     if (keeper) {
-      CRMR.mergedNote =
-        (rec.merged_from && (rec.merged_from.party_no || rec.merged_from.party_id)) ||
-        (typeof rec.merged_from === 'string' ? rec.merged_from : '') ||
-        route.key;
+      CRMR.mergedNote = crmMergedNoteOf(rec, route);
       return crmGo('#/party/' + encodeURIComponent(crmKey(keeper)), true);
     }
   } catch (failure) { crmReadSaid(failure); /* a folded party that cannot be looked up: a refusal changes nothing, a failed read is said */ }
@@ -373,11 +410,8 @@ async function crmRecordFold(route, token) {
   crmBar('<a href="#/parties">‹ ' + esc(tx('Parties')) + '</a>', '');
   node.className = 'screen';
   node.innerHTML =
-    '<div class="content"><div class="empty" data-testid="crm-rec-missing"><div class="t">' +
-    esc(tx("Couldn't open this party.")) +
-    '</div><a class="act ghost" href="#/parties">' +
-    esc(tx('Back to parties')) +
-    '</a></div></div>';
+    '<div class="content"><div class="empty" data-testid="crm-rec-missing"><div class="t">' + esc(tx("Couldn't open this party.")) +
+    '</div><a class="act ghost" href="#/parties">' + esc(tx('Back to parties')) + '</a></div></div>';
 }
 /** a refusal (403, or 404: the ledger is off) says nothing more; a read that failed (5xx, no answer) is said, with the api code */
 function crmReadSaid(failure) {
@@ -389,13 +423,7 @@ function crmDueChip(party) {
   if (!CRM.ledger || party.balance_minor == null) return said ? '<span class="tag amber" data-testid="crm-unbilled">' + esc(said) + '</span>' : '';
   if (!Number(party.balance_minor || 0) && said)
     return (
-      '<span class="due settled" data-testid="party-due-' +
-      esc(party.party_id) +
-      '">' +
-      esc(tx('Settled')) +
-      ' \u00b7 <span data-testid="crm-unbilled">' +
-      esc(said) +
-      '</span></span>'
+      '<span class="due settled" data-testid="party-due-' + esc(party.party_id) + '">' + esc(tx('Settled')) + ' \u00b7 <span data-testid="crm-unbilled">' + esc(said) + '</span></span>'
     );
   return crmDueCell(party) + (said ? ' <span class="tag amber" data-testid="crm-unbilled">' + esc(said) + '</span>' : '');
 }
@@ -403,31 +431,14 @@ function crmDueChip(party) {
 function crmHeaderHTML(party) {
   var legal = party.legal_name && party.legal_name !== partyNameOf(party) ? '<div class="legal" data-testid="crm-legal">' + esc(party.legal_name) + '</div>' : '';
   return (
-    '<div class="rhead"><h1 data-testid="crm-rec-name">' +
-    esc(partyNameOf(party)) +
-    '</h1>' +
-    legal +
-    '<div class="rchips">' +
-    crmRoleChips(party) +
-    crmRailChip(party) +
-    (crmIsLead(party) && !Number(party.balance_minor || 0) ? '' : crmDueChip(party)) +
-    crmSegChip(party) +
-    crmStageChip(party.lead) +
-    '</div></div>'
+    '<div class="rhead"><h1 data-testid="crm-rec-name">' + esc(partyNameOf(party)) + '</h1>' + legal + '<div class="rchips">' + crmRoleChips(party) + crmRailChip(party) +
+    (crmIsLead(party) && !Number(party.balance_minor || 0) ? '' : crmDueChip(party)) + crmSegChip(party) + crmStageChip(party.lead) + '</div></div>'
   ); /* a lead with nothing due is not "Settled": nothing was ever due (WX-L2C) */
 }
 /** one label and value cell of the identity band; a missing value shows the none-word */
 function crmIdCell(k, value, none, testId) {
   return (
-    '<div class="c"><div class="k">' +
-    esc(tx(k)) +
-    '</div><div class="v' +
-    (value ? '' : ' none') +
-    '" data-testid="' +
-    testId +
-    '">' +
-    (value ? esc(value) : esc(tx(none))) +
-    '</div></div>'
+    '<div class="c"><div class="k">' + esc(tx(k)) + '</div><div class="v' + (value ? '' : ' none') + '" data-testid="' + testId + '">' + (value ? esc(value) : esc(tx(none))) + '</div></div>'
   );
 }
 /** the sentence under a party that is not on the network: why (inactive, a test space, a shopper account, or just not on it) */
@@ -447,192 +458,121 @@ function crmIdWhyText(party, on, minted) {
 function crmIdentityHTML(party, rec) {
   if (party.kind === 'walk-in')
     return (
-      '<div class="idblk walk" data-testid="crm-ident"><div class="verdict off">' +
-      crmIcon('walk') +
-      '<span>' +
-      esc(tx('Walk-in — known by phone at the counter. A party number comes when you add them.')) +
-      '</span></div></div>'
+      '<div class="idblk walk" data-testid="crm-ident"><div class="verdict off">' + crmIcon('walk') + '<span>' +
+      esc(tx('Walk-in — known by phone at the counter. A party number comes when you add them.')) + '</span></div></div>'
     );
   var on = !!party.on_chitbridge,
     minted = party.kind === 'local' || !party.bridge_id;
   var cell = crmIdCell;
   var whyText = crmIdWhyText(party, on, minted);
   return (
-    '<div class="idblk' +
-    (on ? '' : ' local') +
-    '" data-testid="crm-ident">' +
-    '<div class="cells">' +
-    cell('Party no', party.party_no, '—', 'crm-id-no') +
+    '<div class="idblk' + (on ? '' : ' local') + '" data-testid="crm-ident">' + '<div class="cells">' + cell('Party no', party.party_no, '—', 'crm-id-no') +
     (!minted && party.user_id ? cell('User ID', party.user_id, '—', 'crm-id-user') : '') +
-    (!minted && party.bridge_id ? cell('Network ID', party.bridge_id, '—', 'crm-id-bridge') : '') +
-    '</div>' +
-    (on
-      ? '<div class="verdict on" data-testid="crm-verdict">' +
-        crmIcon('link') +
-        '<span><b>' +
-        esc(tx('On the network')) +
-        '</b> — ' +
-        esc(tx('bills, orders and messages reach them in their app.')) +
-        '</span></div>'
-      : '<div class="verdict off" data-testid="crm-verdict">' + crmIcon('house') + '<span>' + esc(tx(whyText)) + '</span></div>') +
-    '</div>'
+    (!minted && party.bridge_id ? cell('Network ID', party.bridge_id, '—', 'crm-id-bridge') : '') + '</div>' + (on
+      ? '<div class="verdict on" data-testid="crm-verdict">' + crmIcon('link') + '<span><b>' + esc(tx('On the network')) + '</b> — ' +
+        esc(tx('bills, orders and messages reach them in their app.')) + '</span></div>'
+      : '<div class="verdict off" data-testid="crm-verdict">' + crmIcon('house') + '<span>' + esc(tx(whyText)) + '</span></div>') + '</div>'
   );
 }
 /* ── Next: only failing or due things, each with its button (SYSTEM rule 1) ── */
 /** a due or late follow-up row with its Done button */
 function crmNextFollowupHtml(item, btn) {
   return (
-    '<div class="nx" data-testid="crm-next-followup"><span class="ic">' +
-      crmIcon('clock') +
-      '</span><span class="tx"><b>' +
-      (item.late ? esc(tx('Late since')) + ' ' + esc(bkDate(item.due_at)) : esc(tx('Today')) + ' ' + esc(bkTime(item.due_at))) +
-      '</b> · ' +
-      esc(item.what) +
-      '<span class="s">' +
-      esc(item.assignee_name || tx('Unassigned')) +
-      '</span></span>' +
-      '<span class="btns">' +
-      btn('rfudone', 'Done', true, ' data-id="' + esc(item.followup_id) + '"', 'crm-next-done-' + esc(item.followup_id)) +
-      '</span></div>'
+    '<div class="nx" data-testid="crm-next-followup"><span class="ic">' + crmIcon('clock') + '</span><span class="tx"><b>' +
+      (item.late ? esc(tx('Late since')) + ' ' + esc(bkDate(item.due_at)) : esc(tx('Today')) + ' ' + esc(bkTime(item.due_at))) + '</b> · ' + esc(item.what) +
+      '<span class="s">' + esc(item.assignee_name || tx('Unassigned')) + '</span></span>' + '<span class="btns">' +
+      btn('rfudone', 'Done', true, ' data-id="' + esc(item.followup_id) + '"', 'crm-next-done-' + esc(item.followup_id)) + '</span></div>'
   );
 }
 
 /** the unread-messages row linking to the party's messages */
 function crmNextUnreadHtml(party, key) {
   return (
-    '<div class="nx" data-testid="crm-next-unread"><span class="ic">' +
-      crmIcon('msg') +
-      '</span><span class="tx"><b>' +
-      esc(crmPlural(party.unread, 'unread message', 'unread messages')) +
-      '</b></span><span class="btns"><a class="act sm" href="#/party/' +
-      key +
-      '/timeline?f=messages" data-testid="crm-next-open-msgs">' +
-      esc(tx('Open')) +
-      '</a></span></div>'
+    '<div class="nx" data-testid="crm-next-unread"><span class="ic">' + crmIcon('msg') + '</span><span class="tx"><b>' +
+      esc(crmPlural(party.unread, 'unread message', 'unread messages')) + '</b></span><span class="btns"><a class="act sm" href="#/party/' + key +
+      '/timeline?f=messages" data-testid="crm-next-open-msgs">' + esc(tx('Open')) + '</a></span></div>'
   );
 }
 
 /** the late-dues row (Remind and Receive payment, or Pay) */
 function crmNextDuesHtml(party, owes, btn) {
   return (
-    '<div class="nx" data-testid="crm-next-dues"><span class="ic">' +
-      crmIcon('pay') +
-      '</span><span class="tx"><b>' +
-      esc(tx(owes ? 'Late dues' : 'You are late paying')) +
-      '</b> · ' +
-      esc(tx('oldest since')) +
-      ' ' +
-      esc(bkDate(party.oldest_due)) +
-      '</span><span class="btns">' +
-      (owes
+    '<div class="nx" data-testid="crm-next-dues"><span class="ic">' + crmIcon('pay') + '</span><span class="tx"><b>' +
+      esc(tx(owes ? 'Late dues' : 'You are late paying')) + '</b> · ' + esc(tx('oldest since')) + ' ' + esc(bkDate(party.oldest_due)) + '</span><span class="btns">' + (owes
         ? btn('rremind', 'Remind', false, '', 'crm-next-remind') + btn('rpay', 'Receive payment', true, '', 'crm-next-pay')
-        : btn('rpay', 'Pay', true, '', 'crm-next-pay')) +
-      '</span></div>'
+        : btn('rpay', 'Pay', true, '', 'crm-next-pay')) + '</span></div>'
   );
 }
 
 /** the GSTIN-differs row (Use theirs or Keep mine) */
 function crmNextGstinHtml(rec, mine, btn) {
   return (
-    '<div class="nx" data-testid="crm-next-gstin"><span class="ic">' +
-      crmIcon('warn') +
-      '</span><span class="tx"><b>' +
-      esc(tx('GSTIN differs from their profile')) +
-      '</b><span class="s mono">' +
-      esc(tx('Yours')) +
-      ' ' +
-      esc(mine.value) +
-      ' · ' +
-      esc(tx('theirs')) +
-      ' ' +
-      esc(rec.gstn_profile) +
-      '</span></span><span class="btns">' +
-      btn('rgtheirs', 'Use theirs', true, '', 'crm-gstin-theirs') +
-      btn('rgmine', 'Keep mine', false, '', 'crm-gstin-mine') +
-      '</span></div>'
+    '<div class="nx" data-testid="crm-next-gstin"><span class="ic">' + crmIcon('warn') + '</span><span class="tx"><b>' + esc(tx('GSTIN differs from their profile')) +
+      '</b><span class="s mono">' + esc(tx('Yours')) + ' ' + esc(mine.value) + ' · ' + esc(tx('theirs')) + ' ' + esc(rec.gstn_profile) +
+      '</span></span><span class="btns">' + btn('rgtheirs', 'Use theirs', true, '', 'crm-gstin-theirs') + btn('rgmine', 'Keep mine', false, '', 'crm-gstin-mine') + '</span></div>'
   );
 }
 
 /** the mail-bounced row with Fix address */
 function crmNextBounceHtml(rec, btn) {
   return (
-    '<div class="nx" data-testid="crm-next-bounce"><span class="ic">' +
-      crmIcon('mail') +
-      '</span><span class="tx"><b>' +
-      esc(tx('Mail bounced')) +
-      '</b> · ' +
-      esc(rec.mail_bounced.to) +
-      '<span class="s">' +
-      esc(crmWhen(rec.mail_bounced.at)) +
-      ' — ' +
-      esc(tx('check the address')) +
-      '</span></span><span class="btns">' +
-      btn('fixaddr', 'Fix address', true, '', 'crm-next-fix') +
-      '</span></div>'
+    '<div class="nx" data-testid="crm-next-bounce"><span class="ic">' + crmIcon('mail') + '</span><span class="tx"><b>' + esc(tx('Mail bounced')) + '</b> · ' +
+      esc(rec.mail_bounced.to) + '<span class="s">' + esc(crmWhen(rec.mail_bounced.at)) + ' — ' + esc(tx('check the address')) + '</span></span><span class="btns">' +
+      btn('fixaddr', 'Fix address', true, '', 'crm-next-fix') + '</span></div>'
   );
 }
 
 /** the no-phone-or-e-mail row with Add */
 function crmNextNoContactHtml(btn) {
   return (
-    '<div class="nx" data-testid="crm-next-nocontact"><span class="ic">' +
-      crmIcon('phone') +
-      '</span><span class="tx"><b>' +
-      esc(tx('No phone or e-mail yet')) +
-      '</b></span><span class="btns">' +
-      btn('redit', 'Add', true, '', 'crm-next-add') +
-      '</span></div>'
+    '<div class="nx" data-testid="crm-next-nocontact"><span class="ic">' + crmIcon('phone') + '</span><span class="tx"><b>' + esc(tx('No phone or e-mail yet')) +
+      '</b></span><span class="btns">' + btn('redit', 'Add', true, '', 'crm-next-add') + '</span></div>'
   );
 }
-/** the Next band: only failing or due things (late follow-ups, unread, late dues, GSTIN mismatch, bounced mail, no contact), each with its button */
-function crmNextHTML(party, rec) {
-  var items = [],
-    editor = crmEdit(),
-    key = esc(crmKey(party));
-  /** a Next-row button for an editor; a viewer gets nothing (never a greyed one) */
-  var btn = function (action, label, primary, extra, testId) {
-    return editor
-      ? '<button data-cbsid="CRM006-B02" type="button" class="act sm' +
-          (primary ? '' : ' ghost') +
-          '" data-crm="' +
-          action +
-          '"' +
-          (extra || '') +
-          ' data-testid="' +
-          testId +
-          '">' +
-          esc(tx(label)) +
-          '</button>'
-      : '';
-  };
-  (rec.followups || []).forEach(function (item) {
-    if (!item.late && item.today !== true && item.bucket !== 'today' && item.due_today !== true && crmDayWord(item.due_at) !== tx('Today')) return;
-    items.push(crmNextFollowupHtml(item, btn));
-  });
-  if (party.unread)
-    items.push(crmNextUnreadHtml(party, key));
-  if (crmDuesBand(party)) {
-    var owes = party.balance_minor > 0;
-    items.push(crmNextDuesHtml(party, owes, btn));
-  }
+/** a Next-row button for an editor; a viewer gets nothing (never a greyed one) */
+function crmNextButton(editor, action, label, primary, extra, testId) {
+  return editor
+    ? '<button data-cbsid="CRM006-B02" type="button" class="act sm' + (primary ? '' : ' ghost') + '" data-crm="' + action + '"' + (extra || '') + ' data-testid="' + testId + '">' + esc(tx(label)) + '</button>'
+    : '';
+}
+/** a follow-up is on the Next band when it is late or due today (whichever way the API says so) */
+function crmFollowupIsDue(item) {
+  return !!(item.late || item.today === true || item.bucket === 'today' || item.due_today === true || crmDayWord(item.due_at) === tx('Today'));
+}
+/** a party with no phone and no e-mail (a walk-in is only a phone, so it is not asked) */
+function crmHasNoContact(party, rec) {
+  var contacts = rec.contacts || {};
+  return party.kind !== 'walk-in' && !((contacts.phones || []).length || (contacts.emails || []).length);
+}
+/** the pack's tax id on the party that the other side's profile does not match, and that the person has not kept */
+function crmGstinDiffers(party, rec) {
   var mine = (party.tax_ids || []).filter(function (item) {
     return item.scheme === taxIdWord();
   })[0]; /* CX0: the pack's tax-id (GSTIN · ABN · TRN) */
-  if (rec.gstn_profile && mine && rec.gstn_profile !== mine.value && CRMR.keep[party.party_id + rec.gstn_profile] !== 1)
-    items.push(crmNextGstinHtml(rec, mine, btn));
-  if (rec.mail_bounced)
-    items.push(crmNextBounceHtml(rec, btn));
-  var contacts = rec.contacts || {};
-  if (party.kind !== 'walk-in' && !((contacts.phones || []).length || (contacts.emails || []).length))
-    items.push(crmNextNoContactHtml(btn));
+  return rec.gstn_profile && mine && rec.gstn_profile !== mine.value && CRMR.keep[party.party_id + rec.gstn_profile] !== 1 ? mine : null;
+}
+/** the rows of the Next band, in order: due follow-ups, unread, dues, a differing tax id, a bounced mail, no contact */
+function crmNextItems(party, rec, btn) {
+  var items = [],
+    mine = crmGstinDiffers(party, rec);
+  (rec.followups || []).filter(crmFollowupIsDue).forEach(function (item) {
+    items.push(crmNextFollowupHtml(item, btn));
+  });
+  if (party.unread) items.push(crmNextUnreadHtml(party, esc(crmKey(party))));
+  if (crmDuesBand(party)) items.push(crmNextDuesHtml(party, party.balance_minor > 0, btn));
+  if (mine) items.push(crmNextGstinHtml(rec, mine, btn));
+  if (rec.mail_bounced) items.push(crmNextBounceHtml(rec, btn));
+  if (crmHasNoContact(party, rec)) items.push(crmNextNoContactHtml(btn));
+  return items;
+}
+/** the Next band: only failing or due things (late follow-ups, unread, late dues, GSTIN mismatch, bounced mail, no contact), each with its button */
+function crmNextHTML(party, rec) {
+  var editor = crmEdit();
+  var items = crmNextItems(party, rec, function (action, label, primary, extra, testId) {
+    return crmNextButton(editor, action, label, primary, extra, testId);
+  });
   return items.length
-    ? '<section class="next" aria-label="' +
-        esc(tx('Next')) +
-        '" data-testid="crm-next"><div class="nh">' +
-        esc(tx('Next')) +
-        '</div>' +
-        items.join('') +
-        '</section>'
+    ? '<section class="next" aria-label="' + esc(tx('Next')) + '" data-testid="crm-next"><div class="nh">' + esc(tx('Next')) + '</div>' + items.join('') + '</section>'
     : '';
 }
 /* ── the actions: Message (on ChitBridge) › Call › Mail; Log · Follow-up · Edit · More. Hidden for a viewer, never disabled-and-unexplained ── */
@@ -653,29 +593,12 @@ function crmViewerActionsHTML(party, rec) {
     phone = (contacts.phones || [])[0],
     whyText = crmViewWhy(),
     list = [];
-  /** one ghost action button that sends its key to the click handler */
   var offButton = function (k, testId, label, className) {
-    return (
-      '<button data-cbsid="CRM006-B03" type="button" class="act ghost' +
-      (className ? ' ' + className : '') +
-      '" disabled aria-disabled="true" title="' +
-      esc(whyText) +
-      '" data-testid="' +
-      testId +
-      '">' +
-      (k ? crmIcon(k) : '') +
-      esc(tx(label)) +
-      '</button>'
-    );
+    return crmViewerOffButton(whyText, k, testId, label, className);
   };
   if (phone)
     list.push(
-      '<a class="act" href="tel:' +
-        esc(String(phone).replace(/\s+/g, '')) +
-        '" data-crm="call" data-testid="crm-act-call">' +
-        crmIcon('phone') +
-        esc(tx('Call')) +
-        '</a>'
+      '<a class="act" href="tel:' + esc(String(phone).replace(/\s+/g, '')) + '" data-crm="call" data-testid="crm-act-call">' + crmIcon('phone') + esc(tx('Call')) + '</a>'
     );
   if (party.kind === 'walk-in') list.push(offButton('plus', 'crm-act-walkin', 'Add to my parties'));
   else {
@@ -685,14 +608,20 @@ function crmViewerActionsHTML(party, rec) {
     list.push(offButton('note', 'crm-act-log', 'Log'), offButton('clock', 'crm-act-fu', 'Follow-up', 'wide-only'), offButton('pencil', 'crm-act-edit', 'Edit', 'wide-only'));
     if (crmIsLead(party)) list.push(offButton('', 'crm-act-stage', 'Move to…'));
   }
+  return crmViewerBarHTML(list, whyText);
+}
+/** one ghost action button for a viewer: shown, greyed, with the server's sentence as its title */
+function crmViewerOffButton(whyText, k, testId, label, className) {
   return (
-    '<div class="actbar pin" role="toolbar" aria-label="' +
-    esc(tx('Actions')) +
-    '" data-testid="crm-actions" data-level="viewer">' +
-    list.join('') +
-    '<span class="why" data-testid="crm-actions-why">' +
-    esc(whyText) +
-    '</span></div>'
+    '<button data-cbsid="CRM006-B03" type="button" class="act ghost' + (className ? ' ' + className : '') + '" disabled aria-disabled="true" title="' +
+    esc(whyText) + '" data-testid="' + testId + '">' + (k ? crmIcon(k) : '') + esc(tx(label)) + '</button>'
+  );
+}
+/** the viewer's bar: the actions, then the one sentence that says why they are greyed */
+function crmViewerBarHTML(list, whyText) {
+  return (
+    '<div class="actbar pin" role="toolbar" aria-label="' + esc(tx('Actions')) + '" data-testid="crm-actions" data-level="viewer">' +
+    list.join('') + '<span class="why" data-testid="crm-actions-why">' + esc(whyText) + '</span></div>'
   );
 }
 /** W2-CRM: Remove is SHOWN to every login; the SERVER's may.remove greys it with its sentence (owner only), open dues grey it too */
@@ -701,12 +630,8 @@ function crmRemoveItemHTML(party, icon) {
     removeWhy = !mayRemove.ok ? mayRemove.why : CRM.ledger && !!party.balance_minor ? tx('dues open') : '';
   return (
     '<button data-cbsid="CRM006-B04" type="button" class="danger" data-crm="rremove" data-testid="crm-more-remove"' +
-    (removeWhy ? ' disabled aria-disabled="true" title="' + esc(removeWhy) + '"' : '') +
-    '>' +
-    icon('warn') +
-    esc(tx('Remove from my parties')) +
-    (removeWhy ? '<span class="why" data-testid="crm-more-remove-why">' + esc(removeWhy) + '</span>' : '') +
-    '</button>'
+    (removeWhy ? ' disabled aria-disabled="true" title="' + esc(removeWhy) + '"' : '') + '>' + icon('warn') + esc(tx('Remove from my parties')) +
+    (removeWhy ? '<span class="why" data-testid="crm-more-remove-why">' + esc(removeWhy) + '</span>' : '') + '</button>'
   );
 }
 /** the Next band offers Receive / Pay (and Remind) when the dues are late: the action row then leaves them out (one place per action) */
@@ -719,15 +644,9 @@ function crmPayButton(party) {
     owed = Number(party.balance_minor || 0),
     label = owed > 0 ? 'Receive' : owed < 0 ? 'Pay' : 'Pay / Receive';
   return (
-      '<button data-cbsid="CRM006-B08" type="button" class="act' +
-        (wpay ? ' ghost' : '') +
-        '" data-crm="rpay" data-testid="crm-act-pay"' +
-        (wpay ? ' disabled title="' + esc(wpay) + '"' : '') +
-        '>' +
-        crmIcon('pay') +
-        esc(tx(label)) +
-        (wpay ? '<span class="why wide-only" style="font-weight:400;font-size:12px"> \u00b7 ' + esc(wpay) + '</span>' : '') +
-        '</button>'
+      '<button data-cbsid="CRM006-B08" type="button" class="act' + (wpay ? ' ghost' : '') + '" data-crm="rpay" data-testid="crm-act-pay"' +
+        (wpay ? ' disabled title="' + esc(wpay) + '"' : '') + '>' + crmIcon('pay') + esc(tx(label)) +
+        (wpay ? '<span class="why wide-only" style="font-weight:400;font-size:12px"> \u00b7 ' + esc(wpay) + '</span>' : '') + '</button>'
   );
 }
 /** FIN-172: a customer's own page offers the ONE New sales invoice door (app/books-start.js), the form opening with this customer filled in; '' for a lead, a supplier-only party or a page without the books files */
@@ -739,50 +658,41 @@ function crmInvoiceDoor(p, rec) {
 function crmWideActions(party, icon) {
   return party.kind === 'walk-in'
       ? ''
-      : '<button data-cbsid="CRM006-B14" type="button" class="act quiet wide-only" data-crm="rfu" data-testid="crm-act-fu">' +
-        icon('clock') +
-        esc(tx('Follow-up')) +
-        '</button><button data-cbsid="CRM006-B15" type="button" class="act quiet wide-only" data-crm="redit" data-testid="crm-act-edit">' +
-        icon('pencil') +
-        esc(tx('Edit')) +
-        '</button>';
+      : '<button data-cbsid="CRM006-B14" type="button" class="act quiet wide-only" data-crm="rfu" data-testid="crm-act-fu">' + icon('clock') + esc(tx('Follow-up')) +
+        '</button><button data-cbsid="CRM006-B15" type="button" class="act quiet wide-only" data-crm="redit" data-testid="crm-act-edit">' + icon('pencil') + esc(tx('Edit')) + '</button>';
+}
+/** the More menu's narrow-screen Follow-up and Edit */
+function crmMoreNarrowItems(icon) {
+  return [
+    '<button data-cbsid="CRM006-B10" type="button" class="narrow-only" data-crm="rfu" data-testid="crm-more-fu">' + icon('clock') + esc(tx('Follow-up')) + '</button>',
+    '<button data-cbsid="CRM006-B11" type="button" class="narrow-only" data-crm="redit" data-testid="crm-more-edit">' + icon('pencil') + esc(tx('Edit')) + '</button>'
+  ];
+}
+/** the More menu's Mail row: greyed with the reason when mail is blocked, else a link when there is a button for it, else nothing */
+function crmMoreMailItems(mail, mailBlock, hasMailBtn, icon) {
+  if (mailBlock)
+    return [
+      '<button data-cbsid="CRM006-B12" type="button" disabled data-testid="crm-act-mail-off" title="' +
+        esc(mailBlock) + '">' + icon('mail') + esc(tx('Mail')) + '<span class="why" data-testid="crm-mail-why">' + esc(mailBlock) + '</span></button>'
+    ];
+  if (!hasMailBtn) return [];
+  return [
+    '<a class="narrow-only" style="display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;text-decoration:none;color:var(--ink)" href="mailto:' +
+      esc(mail || '') + '">' + icon('mail') + esc(tx('Mail')) + '</a>'
+  ];
 }
 /** the More menu's items (narrow-screen Follow-up and Edit, the mail line or why it is off, Also a customer or supplier, Remove) */
 function crmMoreItems(party, mail, mailBlock, hasMailBtn, icon) {
   var more = [];
-  if (party.kind !== 'walk-in')
+  if (party.kind === 'walk-in') return mailBlock ? more : crmMoreMailItems(mail, mailBlock, hasMailBtn, icon);
+  more.push.apply(more, crmMoreNarrowItems(icon));
+  more.push.apply(more, crmMoreMailItems(mail, mailBlock, hasMailBtn, icon));
+  if (party.roles.length === 1)
     more.push(
-      '<button data-cbsid="CRM006-B10" type="button" class="narrow-only" data-crm="rfu" data-testid="crm-more-fu">' + icon('clock') + esc(tx('Follow-up')) + '</button>',
-      '<button data-cbsid="CRM006-B11" type="button" class="narrow-only" data-crm="redit" data-testid="crm-more-edit">' + icon('pencil') + esc(tx('Edit')) + '</button>'
+      '<button data-cbsid="CRM006-B13" type="button" data-crm="alsorole" data-testid="crm-more-also">' + icon('plus') +
+        esc(tx(party.roles[0] === 'customer' ? 'Also a supplier' : 'Also a customer')) + '</button>'
     );
-  if (mailBlock && party.kind !== 'walk-in')
-    more.push(
-      '<button data-cbsid="CRM006-B12" type="button" disabled data-testid="crm-act-mail-off" title="' +
-        esc(mailBlock) +
-        '">' +
-        icon('mail') +
-        esc(tx('Mail')) +
-        '<span class="why" data-testid="crm-mail-why">' +
-        esc(mailBlock) +
-        '</span></button>'
-    );
-  if (!mailBlock && hasMailBtn)
-    more.push(
-      '<a class="narrow-only" style="display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;text-decoration:none;color:var(--ink)" href="mailto:' +
-        esc(mail || '') +
-        '">' +
-        icon('mail') +
-        esc(tx('Mail')) +
-        '</a>'
-    );
-  if (party.kind !== 'walk-in' && party.roles.length === 1)
-    more.push(
-      '<button data-cbsid="CRM006-B13" type="button" data-crm="alsorole" data-testid="crm-more-also">' +
-        icon('plus') +
-        esc(tx(party.roles[0] === 'customer' ? 'Also a supplier' : 'Also a customer')) +
-        '</button>'
-    );
-  if (party.kind !== 'walk-in') more.push(crmRemoveItemHTML(party, icon));
+  more.push(crmRemoveItemHTML(party, icon));
   return more;
 }
 /** the first e-mail of a record that has not bounced (else its first e-mail at all) */
@@ -797,46 +707,26 @@ function crmMailLink(mail) {
 /** the Call link (tel:) of the action row: a normal action when isPrimary, else a ghost link shown only on wide screens */
 function crmCallLink(phone, isPrimary) {
   return (
-    '<a class="act' +
-    (isPrimary ? '' : ' ghost wide-only') +
-    '" href="tel:' +
-    esc(String(phone || '').replace(/\s+/g, '')) +
-    '" data-crm="call" data-testid="crm-act-call">' +
-    crmIcon('phone') +
-    esc(tx('Call')) +
-    '</a>'
+    '<a class="act' + (isPrimary ? '' : ' ghost wide-only') + '" href="tel:' + esc(String(phone || '').replace(/\s+/g, '')) +
+    '" data-crm="call" data-testid="crm-act-call">' + crmIcon('phone') + esc(tx('Call')) + '</a>'
   );
 }
 /** the greyed Message button of a party not on ChitBridge: it carries its sentence on screen, as Pay / Receive does — not only in a tooltip (WX-L2C) */
 function crmMessageOffButton(party) {
   return (
-    '<button data-cbsid="CRM006-B09" type="button" class="act ghost wide-only" disabled data-testid="crm-act-message-off" title="' +
-    esc(crmWhyNot(party, 'message')) +
-    '">' +
-    crmIcon('msg') +
-    esc(tx('Message')) +
-    '<span class="why wide-only" style="font-weight:400;font-size:12px"> · ' +
-    esc(crmWhyNot(party, 'message')) +
-    '</span></button>'
+    '<button data-cbsid="CRM006-B09" type="button" class="act ghost wide-only" disabled data-testid="crm-act-message-off" title="' + esc(crmWhyNot(party, 'message')) +
+    '">' + crmIcon('msg') + esc(tx('Message')) + '<span class="why wide-only" style="font-weight:400;font-size:12px"> · ' + esc(crmWhyNot(party, 'message')) + '</span></button>'
   );
 }
-/** the action row of a record for an editor: call, mail and the edit buttons */
-function crmActionsHTML(party, rec) {
-  if (!crmEdit()) return crmViewerActionsHTML(party, rec);
-  var phone = ((rec.contacts || {}).phones || [])[0],
-    mail = crmRecordMail(rec),
-    mailBlock = crmMailBlock(party, rec),
+/** the main action of the bar and the links beside it: Add (a walk-in), Message (on ChitBridge), else Call, else Mail, else nothing */
+function crmMainAction(party, phone, mailBtn, mailBlock) {
+  var inline = [],
     primary,
-    inline = [];
-  var icon = function (k) {
-    return crmIcon(k);
-  };
-  var mailBtn = crmMailLink(mail);
-  var callBtn = (isPrimary) => crmCallLink(phone, isPrimary);
+    callBtn = (isPrimary) => crmCallLink(phone, isPrimary);
   if (party.kind === 'walk-in')
-    primary = '<button data-cbsid="CRM006-B05" type="button" class="act" data-crm="walkin" data-testid="crm-act-walkin">' + icon('plus') + esc(tx('Add to my parties')) + '</button>';
+    primary = '<button data-cbsid="CRM006-B05" type="button" class="act" data-crm="walkin" data-testid="crm-act-walkin">' + crmIcon('plus') + esc(tx('Add to my parties')) + '</button>';
   else if (party.on_chitbridge) {
-    primary = '<button data-cbsid="CRM006-B06" type="button" class="act" data-crm="message" data-testid="crm-act-message">' + icon('msg') + esc(tx('Message')) + '</button>';
+    primary = '<button data-cbsid="CRM006-B06" type="button" class="act" data-crm="message" data-testid="crm-act-message">' + crmIcon('msg') + esc(tx('Message')) + '</button>';
     if (!mailBlock) inline.push(mailBtn);
     if (phone) inline.push(callBtn(false));
   } else if (phone) {
@@ -844,36 +734,36 @@ function crmActionsHTML(party, rec) {
     if (!mailBlock) inline.push(mailBtn);
   } else if (!mailBlock) primary = mailBtn.replace('ghost wide-only', '');
   else primary = ''; /* no phone, no e-mail: the Next band's "Add" is the one place (one place per action) */
+  return { primary: primary, inline: inline };
+}
+/** the action row of a record for an editor: call, mail and the edit buttons */
+function crmActionsHTML(party, rec) {
+  if (!crmEdit()) return crmViewerActionsHTML(party, rec);
+  var phone = ((rec.contacts || {}).phones || [])[0],
+    mail = crmRecordMail(rec),
+    mailBlock = crmMailBlock(party, rec),
+    mailBtn = crmMailLink(mail),
+    main = crmMainAction(party, phone, mailBtn, mailBlock),
+    inline = main.inline;
+  var icon = function (k) {
+    return crmIcon(k);
+  };
   /* the list card's actions, at the top: Pay / Receive (greyed WITH its sentence) and Message when they are not on ChitBridge */
   if (party.kind !== 'walk-in') {
     if (!crmDuesBand(party)) inline.push(crmPayButton(party));
     if (!party.on_chitbridge) inline.push(crmMessageOffButton(party));
   }
   var more = crmMoreItems(party, mail, mailBlock, inline.indexOf(mailBtn) >= 0, icon);
-  return crmActionBar(party, rec, primary + inline.join(''), more, crmWideActions(party, icon), icon);
+  return crmActionBar(party, rec, main.primary + inline.join(''), more, crmWideActions(party, icon), icon);
 }
 /** the action bar: the main action and its inline links, the invoice door, Log, the wide actions, the stage button and the More menu */
 function crmActionBar(party, rec, lead, more, wide, icon) {
   return (
-    '<div class="actbar pin" role="toolbar" aria-label="' +
-    esc(tx('Actions')) +
-    '" data-testid="crm-actions">' +
-    lead +
-    crmInvoiceDoor(party, rec) +
-    '<button data-cbsid="CRM006-B16" type="button" class="act quiet" data-crm="rlog" data-testid="crm-act-log">' +
-    icon('note') +
-    esc(tx('Log')) +
-    '</button>' +
-    wide +
-    crmStageBtn(party) +
-    '<span class="more"><button data-cbsid="CRM006-B17" type="button" class="act quiet" data-crm="rmore" aria-haspopup="true" aria-expanded="' +
-    CRMR.menu +
-    '" data-testid="crm-act-more">' +
-    icon('dots') +
-    esc(tx('More')) +
-    '</button>' +
-    (CRMR.menu && more.length ? '<div class="menu" role="menu" data-testid="crm-more-menu">' + more.join('') + '</div>' : '') +
-    '</span></div>'
+    '<div class="actbar pin" role="toolbar" aria-label="' + esc(tx('Actions')) + '" data-testid="crm-actions">' + lead + crmInvoiceDoor(party, rec) +
+    '<button data-cbsid="CRM006-B16" type="button" class="act quiet" data-crm="rlog" data-testid="crm-act-log">' + icon('note') + esc(tx('Log')) + '</button>' + wide +
+    crmStageBtn(party) + '<span class="more"><button data-cbsid="CRM006-B17" type="button" class="act quiet" data-crm="rmore" aria-haspopup="true" aria-expanded="' +
+    CRMR.menu + '" data-testid="crm-act-more">' + icon('dots') + esc(tx('More')) + '</button>' +
+    (CRMR.menu && more.length ? '<div class="menu" role="menu" data-testid="crm-more-menu">' + more.join('') + '</div>' : '') + '</span></div>'
   );
 }
 /** C25: what is missing and where to set it - never a dead end */
@@ -898,19 +788,8 @@ function crmTaxMissing(party, record, customerSide, supplierSide) {
 /** one collapsible section of the record with its title and one-line fact */
 function crmSec(id, title, fact, body, open) {
   return (
-    '<details class="rsec" data-testid="crm-sec-' +
-    id +
-    '"' +
-    (open ? ' open' : '') +
-    '><summary>' +
-    esc(tx(title)) +
-    '<span class="fact" data-testid="crm-sec-fact-' +
-    id +
-    '">' +
-    (fact || '') +
-    '</span></summary><div class="rbody">' +
-    body +
-    '</div></details>'
+    '<details class="rsec" data-testid="crm-sec-' + id + '"' + (open ? ' open' : '') + '><summary>' + esc(tx(title)) + '<span class="fact" data-testid="crm-sec-fact-' +
+    id + '">' + (fact || '') + '</span></summary><div class="rbody">' + body + '</div></details>'
   );
 }
 function crmKV(l, v) {
@@ -934,25 +813,27 @@ function crmTimelineSec(secs, party, rec) {
   secs.push(crmSec('timeline', 'Timeline', esc(crmTlCountSaid(counted)), '<div class="tl-wrap"><div id="crm_tlhead" data-testid="crm-tl-head"></div></div>' + crmTlSeeAll(party, counted), true));
 }
 
+/** the e-mail lines of the Who block, a bounced address marked */
+function crmWhoEmailsHTML(rec, contacts) {
+  return (contacts.emails || [])
+    .map(function (item) {
+      return esc(item) + (rec.mail_bounced && rec.mail_bounced.to === item ? ' <span class="tag amber">' + esc(tx('bounced')) + '</span>' : '');
+    })
+    .join('<br>');
+}
+/** the Who block's line for a party with neither a phone nor an e-mail (a walk-in is only a phone, so it is not told) */
+function crmWhoNoContactHTML(party, contacts) {
+  return !(contacts.phones || []).length && !(contacts.emails || []).length && party.kind !== 'walk-in'
+    ? '<div class="kv"><span>' + esc(tx('No phone or e-mail yet')) + '</span></div>'
+    : '';
+}
 /** the Who and contact section: legal name, phones, e-mails (a bounced one marked), address, city */
 function crmWhoSec(secs, party, record, rec, contacts) {
   /* Who & contact (contact preferences moved to the Consent section — T3-P3-CONSENT, one place) */
   var whoName =
     crmKV('Legal name', record.legal_name && record.legal_name !== partyNameOf(record) ? esc(record.legal_name) : '') +
-    crmKV('Phone', (contacts.phones || []).map(esc).join('<br>')) +
-    crmKV(
-      'E-mail',
-      (contacts.emails || [])
-        .map(function (item) {
-          return esc(item) + (rec.mail_bounced && rec.mail_bounced.to === item ? ' <span class="tag amber">' + esc(tx('bounced')) + '</span>' : '');
-        })
-        .join('<br>')
-    ) +
-    crmKV('Address', esc(contacts.address || '')) +
-    (party.city ? crmKV('City', esc(party.city)) : '') +
-    (!(contacts.phones || []).length && !(contacts.emails || []).length && party.kind !== 'walk-in'
-      ? '<div class="kv"><span>' + esc(tx('No phone or e-mail yet')) + '</span></div>'
-      : '');
+    crmKV('Phone', (contacts.phones || []).map(esc).join('<br>')) + crmKV('E-mail', crmWhoEmailsHTML(rec, contacts)) + crmKV('Address', esc(contacts.address || '')) +
+    (party.city ? crmKV('City', esc(party.city)) : '') + crmWhoNoContactHTML(party, contacts);
   secs.push(crmSec('who', 'Who & contact', '', whoName || '<div class="hint">' + esc(tx('Nothing more is recorded')) + '</div>', true));
 }
 
@@ -976,10 +857,8 @@ function crmTaxSec(secs, party, record, customerSide, supplierSide) {
           return esc(item.scheme) + ' <span class="mono">' + esc(item.value) + '</span>';
         })
         .join('<br>')
-    ) +
-    crmKV('State', record.state_code ? esc(record.state_code) + (record.supply_type ? ' · ' + esc(tx(CRM_SUPPLY[record.supply_type] || record.supply_type)) : '') : '') +
-    (customerSide ? crmKV('Credit you give', days(customerSide)) : '') +
-    (supplierSide ? crmKV('Credit you get', days(supplierSide)) : '');
+    ) + crmKV('State', record.state_code ? esc(record.state_code) + (record.supply_type ? ' · ' + esc(tx(CRM_SUPPLY[record.supply_type] || record.supply_type)) : '') : '') +
+    (customerSide ? crmKV('Credit you give', days(customerSide)) : '') + (supplierSide ? crmKV('Credit you get', days(supplierSide)) : '');
   secs.push(
     crmSec(
       'tax',
@@ -1000,10 +879,7 @@ function crmRewardsSec(secs, party, rec, customerSide) {
         'rewards',
         'Rewards',
         rec.points
-          ? esc(String(rec.points.points != null ? rec.points.points : rec.points.balance)) +
-              ' ' +
-              esc(tx('points')) +
-              (rec.points.programme ? ' · ' + esc(rec.points.programme) : '')
+          ? esc(String(rec.points.points != null ? rec.points.points : rec.points.balance)) + ' ' + esc(tx('points')) + (rec.points.programme ? ' · ' + esc(rec.points.programme) : '')
           : '',
         '<div id="crm_rw" data-testid="crm-rewards"></div>',
         false
@@ -1019,8 +895,7 @@ function crmSupplierSec(secs, supplierSide, onlyOneRole) {
         'supplier',
         'Supplier',
         supplierSide.category ? esc(supplierSide.category) : '',
-        crmKV('Category', esc(supplierSide.category || '')) +
-          crmKV('Preferred', supplierSide.preferred ? esc(tx('Yes')) : '') +
+        crmKV('Category', esc(supplierSide.category || '')) + crmKV('Preferred', supplierSide.preferred ? esc(tx('Yes')) : '') +
           crmKV('Supplies', esc(tx(supplierSide.supply_kind === 'resale' ? 'For resale' : supplierSide.supply_kind === 'own_use' ? 'For the shop' : supplierSide.supply_kind || ''))) +
           crmKV('Catalogue', supplierSide.catalogue ? esc(tx('On the network')) : '') +
           (supplierSide.notes ? '<div class="kv" data-testid="crm-notes"><b>' + esc(tx('Notes')) + '</b><span>📌 ' + esc(supplierSide.notes) + '</span></div>' : ''),
@@ -1041,9 +916,7 @@ function crmLedgerSec(secs, party) {
           'ledger',
           'Ledger',
           '',
-          '<p style="margin:8px 0">' +
-            esc(tx('Dues show when Accounts is on')) +
-            '</p>' +
+          '<p style="margin:8px 0">' + esc(tx('Dues show when Accounts is on')) + '</p>' +
             (crmOwner() ? '<button data-cbsid="CRM006-B18" type="button" class="act sm" data-crm="ledgeron" data-testid="crm-ledger-on">' + esc(tx('Switch on')) + '</button>' : ''),
           false
         )
@@ -1062,13 +935,7 @@ function crmChangesSec(secs, rec) {
         (rec.changes || [])
           .map(function (x) {
             return (
-              '<div class="kv" data-testid="crm-change"><b>' +
-              esc(bkDate(x.at)) +
-              '</b><span>' +
-              esc(x.line) +
-              ' <span class="sub">· ' +
-              esc(crmWho(x.by)) +
-              '</span></span></div>'
+              '<div class="kv" data-testid="crm-change"><b>' + esc(bkDate(x.at)) + '</b><span>' + esc(x.line) + ' <span class="sub">· ' + esc(crmWho(x.by)) + '</span></span></div>'
             );
           })
           .join(''),
@@ -1137,22 +1004,23 @@ function crmMountRewards(party) {
   }
 }
 /** paint the whole party record screen from the party and its record */
-function crmRecordPaint(party, rec) {
-  var record = Object.assign({}, party, rec, { billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills, rec.unbilled) });
-  record.unbilled = record.billFacts.unbilled;
-  var node = document.getElementById('screen'),
-    contacts = rec.contacts || {},
-    onlyOneRole = record.roles.length === 1,
-    editor = crmEdit();
-  var merged = CRMR.mergedNote
+/** the banner that says a folded party was merged into this record; said once, then forgotten */
+function crmMergedBannerHTML() {
+  var banner = CRMR.mergedNote
     ? '<div class="banner" data-testid="crm-merged">' + crmIcon('link') + '<span>' + esc(txf('Merged from {no}', { no: CRMR.mergedNote })) + '</span></div>'
     : '';
   CRMR.mergedNote = null;
-  var secs = [];
+  return banner;
+}
+/** every section of the record, top to bottom, as html */
+function crmRecordSections(party, rec, record) {
+  var secs = [],
+    contacts = rec.contacts || {},
+    onlyOneRole = record.roles.length === 1,
+    customerSide = rec.customer,
+    supplierSide = rec.supplier;
   crmTimelineSec(secs, party, rec);
   crmWhoSec(secs, party, record, rec, contacts);
-  var customerSide = rec.customer,
-    supplierSide = rec.supplier;
   crmTaxSec(secs, party, record, customerSide, supplierSide);
   /* Customer · Supplier */
   if (customerSide && !crmIsLead(record)) secs.push(crmCustomerSec(record, rec, customerSide, onlyOneRole));
@@ -1162,26 +1030,62 @@ function crmRecordPaint(party, rec) {
   if (typeof crmConsentHTML === 'function') secs.push(crmConsentHTML(party, rec));
   crmLedgerSec(secs, party);
   crmChangesSec(secs, rec);
-  node.className = 'screen';
-  node.innerHTML =
-    '<div class="rec" data-testid="crm-record" data-party="' +
-    esc(party.party_id) +
-    '">' +
-    merged +
-    crmHeaderHTML(record) +
-    crmIdentityHTML(record, rec) +
-    crmNextHTML(record, rec) +
-    crmActionsHTML(record, rec) +
-    secs.join('') +
-    '</div>';
-  /* the mounts */
+  return secs;
+}
+/** after the record is painted: the edit's list rows, the consent and timeline mounts, the Ledger block, the rewards and the terms */
+function crmRecordMount(party, rec) {
+  var side = rec.customer ? 'customer' : 'supplier';
   crmEditPrep(party, rec);
   if (typeof crmConsentMount === 'function') crmConsentMount(party);
   crmMountTimeline(rec);
   var ledgerNode = document.getElementById('crm_ledger');
-  if (ledgerNode) ledgerNode.innerHTML = partyBooksHTML(customerSide ? 'customer' : 'supplier', party.party_id, crmLedgerRow(party, rec), true);
+  if (ledgerNode) ledgerNode.innerHTML = partyBooksHTML(side, party.party_id, crmLedgerRow(party, rec), true);
   crmMountRewards(party);
-  if (CRM.ledger) crmTermsFill(party.party_id, customerSide ? 'customer' : 'supplier');
+  if (CRM.ledger) crmTermsFill(party.party_id, side);
+}
+/** paint the whole party record screen from the party and its record */
+function crmRecordPaint(party, rec) {
+  var record = Object.assign({}, party, rec, { billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills, rec.unbilled) });
+  record.unbilled = record.billFacts.unbilled;
+  var node = document.getElementById('screen'),
+    merged = crmMergedBannerHTML(),
+    secs = crmRecordSections(party, rec, record);
+  node.className = 'screen';
+  node.innerHTML =
+    '<div class="rec" data-testid="crm-record" data-party="' + esc(party.party_id) + '">' + merged + crmHeaderHTML(record) +
+    crmIdentityHTML(record, rec) + crmNextHTML(record, rec) + crmActionsHTML(record, rec) + secs.join('') + '</div>';
+  crmRecordMount(party, rec);
+}
+/** F2: the credit terms that apply to this party, READ-ONLY (CB Finance · Terms is the one place that sets them) + the changes made to them.
+ *  The server answers what applies (own, else the shop's) and who may change it; a login that may not sees the button greyed with the sentence. */
+/** a terms figure's "Shop default" mark, when the shop's default is what applies */
+function crmTermFrom(term) {
+  return term && term.from === 'shop' ? ' <span class="hint">' + esc(tx('Shop default')) + '</span>' : '';
+}
+/** the terms that apply to the party, one row each for what is set (credit days, limit, interest, early pay) */
+function crmTermsRowsHTML(effective, currency) {
+  if (!effective) return '';
+  return (
+    (effective.credit_days.value != null ? crmKV('Credit days', esc(String(effective.credit_days.value)) + crmTermFrom(effective.credit_days)) : '') +
+    (effective.credit_limit_minor.value != null ? crmKV('Credit limit', esc(bkMoney(effective.credit_limit_minor.value, currency)) + crmTermFrom(effective.credit_limit_minor)) : '') +
+    (effective.interest.value ? crmKV('Interest', esc(bkTermVal('interest', effective.interest.value, currency)) + crmTermFrom(effective.interest)) : '') +
+    (effective.early.value ? crmKV('Early pay', esc(bkTermVal('early', effective.early.value, currency)) + crmTermFrom(effective.early)) : '')
+  );
+}
+/** why the terms cannot be changed from here, in the server's words (nothing when they can) */
+function crmTermsWhy(record) {
+  return !record.terms_migrated ? tx('Terms arrive after the next update.') : record.may_set ? '' : record.why_not || '';
+}
+/** the terms block: the rows, why they are read-only, the last changes and the greyed-or-live link to Terms */
+function crmTermsHTML(record, currency) {
+  var mayEdit = record.may_set && record.terms_migrated,
+    whyText = crmTermsWhy(record);
+  return (
+    crmTermsRowsHTML(record.party && record.party.effective, currency) + (whyText ? '<div class="hint" data-testid="crm-terms-why">' + esc(whyText) + '</div>' : '') +
+    (record.events && record.events.length ? '<div data-testid="crm-terms-events">' + bkTermEvents(record.events.slice(0, 5), currency, 'crm-terms-event') + '</div>' : '') +
+    '<a data-cbsid="CRM006-C01" class="act sm' + (mayEdit ? '' : ' disabled') + '" data-testid="crm-terms-go" href="' + (mayEdit ? '/finance.html#/terms' : '#') + '"' +
+    (mayEdit ? '' : ' aria-disabled="true" onclick="return false"') + '>' + esc(tx('Open Terms')) + '</a>'
+  );
 }
 /** F2: the credit terms that apply to this party, READ-ONLY (CB Finance · Terms is the one place that sets them) + the changes made to them.
  *  The server answers what applies (own, else the shop's) and who may change it; a login that may not sees the button greyed with the sentence. */
@@ -1196,55 +1100,40 @@ async function crmTermsFill(pid, side) {
   } /* ledger off / no read → the record says nothing more */
   el = document.getElementById('crm_terms');
   if (!el || !(CRM.route && CRM.route.view === 'party')) return;
-  var currency = CRMR.p && CRMR.p.currency,
-    effective = record.party && record.party.effective,
-    from = function (x) {
-      return x && x.from === 'shop' ? ' <span class="hint">' + esc(tx('Shop default')) + '</span>' : '';
-    };
-  var rows = '';
-  if (effective) {
-    rows =
-      (effective.credit_days.value != null ? crmKV('Credit days', esc(String(effective.credit_days.value)) + from(effective.credit_days)) : '') +
-      (effective.credit_limit_minor.value != null ? crmKV('Credit limit', esc(bkMoney(effective.credit_limit_minor.value, currency)) + from(effective.credit_limit_minor)) : '') +
-      (effective.interest.value ? crmKV('Interest', esc(bkTermVal('interest', effective.interest.value, currency)) + from(effective.interest)) : '') +
-      (effective.early.value ? crmKV('Early pay', esc(bkTermVal('early', effective.early.value, currency)) + from(effective.early)) : '');
-  }
-  var mayEdit = record.may_set && record.terms_migrated,
-    whyText = !record.terms_migrated ? tx('Terms arrive after the next update.') : record.may_set ? '' : record.why_not || '';
-  el.innerHTML =
-    rows +
-    (whyText ? '<div class="hint" data-testid="crm-terms-why">' + esc(whyText) + '</div>' : '') +
-    (record.events && record.events.length ? '<div data-testid="crm-terms-events">' + bkTermEvents(record.events.slice(0, 5), currency, 'crm-terms-event') + '</div>' : '') +
-    '<a data-cbsid="CRM006-C01" class="act sm' +
-    (mayEdit ? '' : ' disabled') +
-    '" data-testid="crm-terms-go" href="' +
-    (mayEdit ? '/finance.html#/terms' : '#') +
-    '"' +
-    (mayEdit ? '' : ' aria-disabled="true" onclick="return false"') +
-    '>' +
-    esc(tx('Open Terms')) +
-    '</a>';
+  el.innerHTML = crmTermsHTML(record, CRMR.p && CRMR.p.currency);
+}
+/** the party takes the balance of its dues row, the same row the Parties list reads (when the books sent one) */
+function crmTakeDuesBalance(party, pid) {
+  var duesRow = BK.dues && BK.dues[pid];
+  if (duesRow && duesRow.balance_minor != null) party.balance_minor = duesRow.balance_minor;
+}
+/** M30-1c: after a payment, the open record's Ledger (header chip, Balance, statement) repaints from what the books now say - the Day book had the payment, this block did not */
+/** the record at the party's route (not the log or edit sheet over it), for the party the payment was against */
+function crmLedgerOpenFor(pid) {
+  var party = CRMR.p,
+    rec = CRMR.rec;
+  return !!(party && rec && party.party_id === pid && CRM.route && CRM.route.view === 'party' && !CRM.route.sub);
+}
+/** the header chips of an open record: roles, rail, the due chip (not for a lead with nothing owed), segment and stage */
+function crmHeaderChipsHTML(record, party, rec) {
+  return (
+    crmRoleChips(record) + crmRailChip(record) + (crmIsLead(record) && !Number(party.balance_minor || 0)
+      ? ''
+      : crmDueChip(Object.assign({}, record, { balance_minor: party.balance_minor, billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills, rec.unbilled) }))) +
+    crmSegChip(record) + crmStageChip(record.lead)
+  );
 }
 /** M30-1c: after a payment, the open record's Ledger (header chip, Balance, statement) repaints from what the books now say - the Day book had the payment, this block did not */
 function crmLedgerRepaint(pid) {
   var party = CRMR.p,
     rec = CRMR.rec;
-  if (!party || !rec || party.party_id !== pid || !(CRM.route && CRM.route.view === 'party' && !CRM.route.sub)) return;
-  var duesRow = BK.dues && BK.dues[pid];
-  if (duesRow && duesRow.balance_minor != null) party.balance_minor = duesRow.balance_minor; /* the same row the Parties list reads */
+  if (!crmLedgerOpenFor(pid)) return;
+  crmTakeDuesBalance(party, pid);
   /* only the three places the balance shows - never the whole record: a repaint would fold the Ledger section the person is working in */
   var record = Object.assign({}, party, rec),
     showsLedger = CRM.ledger && party.balance_minor != null,
     node = document.querySelector('[data-testid="crm-record"] .rchips');
-  if (node)
-    node.innerHTML =
-      crmRoleChips(record) +
-      crmRailChip(record) +
-      (crmIsLead(record) && !Number(party.balance_minor || 0)
-        ? ''
-        : crmDueChip(Object.assign({}, record, { balance_minor: party.balance_minor, billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills, rec.unbilled) }))) +
-      crmSegChip(record) +
-      crmStageChip(record.lead);
+  if (node) node.innerHTML = crmHeaderChipsHTML(record, party, rec);
   var fact = document.querySelector('[data-testid="crm-sec-fact-ledger"]');
   if (fact) fact.innerHTML = showsLedger ? crmDueCell(party) + crmHalvesLine(party) : '';
   var ledgerNode = document.getElementById('crm_ledger');
@@ -1264,30 +1153,48 @@ function crmLedgerRow(party, rec) {
 }
 
 /* ── the party edit: cap-books.js's own sheet (partyEditOpen), fed the record's ids and terms; the CRM list is its one source ── */
-function crmEditPrep(party, rec) {
-  /** put the party into the editor's list of that kind (customers or suppliers) as a link row */
-  var set = function (list, idKey, kind, side, listId) {
-    var row = list.filter(function (item) {
-      return item[idKey] === party.party_id;
-    })[0];
-    if (!row) return;
-    Object.assign(row, {
+/** the credit terms the edit sheet reads off one side of the record (null when the side has none) */
+function crmEditTermsOf(side) {
+  return {
+    credit_days: side && side.credit_days != null ? side.credit_days : null,
+    credit_limit_minor: side && side.credit_limit_minor != null ? side.credit_limit_minor : null
+  };
+}
+/** the other role of the same party as the edit sheet's "also" link, or null */
+function crmEditAlsoOf(kind, rec) {
+  var other = kind === 'supplier' ? rec.customer : rec.supplier;
+  return other && other.list_id ? { kind: kind === 'supplier' ? 'customer' : 'supplier', id: other.list_id } : null;
+}
+/** the phone and e-mail the edit sheet shows for a local party (a party on ChitBridge keeps its own) */
+function crmEditContactsOf(party, rec) {
+  var contacts = rec.contacts || {};
+  return party.kind === 'local' ? { phone: (contacts.phones || [])[0] || '', email: (contacts.emails || [])[0] || '' } : null;
+}
+/** put the party into the editor's list of that kind (customers or suppliers) as a link row */
+function crmEditLinkRow(party, rec, list, idKey, kind, side) {
+  var row = list.filter(function (item) {
+    return item[idKey] === party.party_id;
+  })[0];
+  if (!row) return;
+  Object.assign(
+    row,
+    {
       display_name: party.display_name,
       nickname: party.nickname,
       legal_name: party.legal_name,
       tax_ids: party.tax_ids.slice(),
       state_code: party.state_code,
-      party_no: party.party_no,
-      credit_days: side && side.credit_days != null ? side.credit_days : null,
-      credit_limit_minor: side && side.credit_limit_minor != null ? side.credit_limit_minor : null
-    });
-    row[kind === 'supplier' ? 'supplier_list_id' : 'customer_list_id'] = side && side.list_id;
-    var other = kind === 'supplier' ? rec.customer : rec.supplier;
-    row.also = other && other.list_id ? { kind: kind === 'supplier' ? 'customer' : 'supplier', id: other.list_id } : null;
-    row.contacts = party.kind === 'local' ? { phone: ((rec.contacts || {}).phones || [])[0] || '', email: ((rec.contacts || {}).emails || [])[0] || '' } : null;
-  };
-  set(UI.custs, 'customer_identity_id', 'customer', rec.customer);
-  set(UI.sups, 'supplier_entity_id', 'supplier', rec.supplier);
+      party_no: party.party_no
+    },
+    crmEditTermsOf(side)
+  );
+  row[kind === 'supplier' ? 'supplier_list_id' : 'customer_list_id'] = side && side.list_id;
+  row.also = crmEditAlsoOf(kind, rec);
+  row.contacts = crmEditContactsOf(party, rec);
+}
+function crmEditPrep(party, rec) {
+  crmEditLinkRow(party, rec, UI.custs, 'customer_identity_id', 'customer', rec.customer);
+  crmEditLinkRow(party, rec, UI.sups, 'supplier_entity_id', 'supplier', rec.supplier);
 }
 function crmEditOpen(p) {
   var kind = CRMR.rec && CRMR.rec.customer ? 'customer' : 'supplier';
@@ -1443,13 +1350,17 @@ function crmLedgerOn() {
     }
   });
 }
+/** the points the walk-in door moved to the new customer (none when the answer does not say) */
+function crmPointsClaimed(reply) {
+  return reply && reply.points_claimed != null ? reply.points_claimed : 0;
+}
 /** turn a phone-only party into a local customer and move to its record */
 async function crmWalkin(party) {
   try {
     /* the CRM's own door: the phone becomes a local customer and its points move to them (the API names them "Customer 0021" until the shop says otherwise) */
     var reply = await api('crmWalkIn', { body: { phone: party.phone } });
     var made = (reply && reply.party) || {},
-      pointsClaimed = reply && reply.points_claimed != null ? reply.points_claimed : 0;
+      pointsClaimed = crmPointsClaimed(reply);
     toast(tx('Added to your parties') + (pointsClaimed ? ' — ' + txf('{n} points kept', { n: pointsClaimed }) : ''));
     await crmLoad(true);
     var newParty = made.party_id && CRM.byKey[made.party_id];
