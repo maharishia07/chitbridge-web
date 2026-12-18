@@ -207,7 +207,7 @@
   function askForm() {
     return (
       '<h2>' + esc(words('Ask to connect')) + '</h2><div class="bg-form" data-testid="ba-form">' +
-      '<label class="sub" for="ba_q">' + esc(words(direction === 'firm' ? 'The shop: name, sign-in or bridge id' : 'Your firm: name, sign-in or bridge id')) + '</label><div class="nw-acts"><input data-cbsid="NET004-I08" id="ba_q" class="inp" maxlength="80" autocomplete="off" data-testid="ba-q">' +
+      '<label class="sub" for="ba_q">' + esc(words(direction === 'firm' ? 'The shop: name, sign-in or bridge id' : 'The firm: name, sign-in or bridge id')) + '</label><div class="nw-acts"><input data-cbsid="NET004-I08" id="ba_q" class="inp" maxlength="80" autocomplete="off" data-testid="ba-q">' +
       '<button data-cbsid="NET004-B22" type="button" class="act quiet" id="ba_find" data-testid="ba-find">' + esc(words('Find')) + '</button></div>' +
       '<div class="bg-consent" id="ba_found" role="group" data-testid="ba-found" hidden></div>' +
       '<div class="sub" data-testid="ba-must">' + esc(words(direction === 'firm' ? 'The shop must accept.' : 'The firm must accept. No books are shared yet.')) + '</div>' +

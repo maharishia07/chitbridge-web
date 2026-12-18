@@ -311,7 +311,7 @@ function bankHomeShow() {
   BANK_PAGE.view = 'home';
   BANK_PAGE.month = '';
   try {
-    if (/^#bank\//.test(location.hash)) history.replaceState(null, '', '#bank');
+    if (/^#bank\//.test(location.hash) && !(typeof BANK_HUB !== 'undefined' && BANK_HUB.acct)) history.replaceState(null, '', '#bank'); /* an account page keeps its own address */
   } catch (failure) {
     bkQuiet('bank-home-history', failure);
   }

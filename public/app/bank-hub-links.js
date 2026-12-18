@@ -15,7 +15,7 @@ const BHL_VIEWS = { rcv: { tab: 'dues', words: 'Receivables' }, pay: { tab: 'due
 const bhlPlaceOf = (hub) => (hub && hub.acct ? { acct: String(hub.acct), tab: hub.tab || 'statements', month: hub.month || '' } : null);
 /** the three buttons on the account page */
 function bhlLinksHtml() {
-  return '<details class="bhl-menu" data-testid="bank-hub-links"><summary class="bks-link" aria-label="' + bkstE(tx('More')) + '" data-testid="bank-hub-more">…</summary><span class="bhl-links">' + ['rcv', 'pay', 'cheques'].map((kind) => '<button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-link-' + kind + '" onclick="bankLinkOut(\'' + kind + '\')">' + bkstE(tx(BHL_VIEWS[kind].words)) + '</button>').join(' ') + '</span></details>';
+  return '<details class="bhl-menu" data-testid="bank-hub-links"><summary class="bks-link" aria-label="' + bkstE(tx('More')) + '" data-testid="bank-hub-more">…</summary><span class="bhl-links">' + ['rcv', 'pay', 'cheques'].map((kind) => '<button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-link-' + kind + '" data-kind="' + kind + '" onclick="bankLinkOut(this.dataset.kind)">' + bkstE(tx(BHL_VIEWS[kind].words)) + '</button>').join(' ') + '</span></details>';
 }
 /** the press: remember the place, then open the Ledger's own view */
 function bankLinkOut(kind) {

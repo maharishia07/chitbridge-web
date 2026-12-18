@@ -566,6 +566,7 @@ jobs:
           node e2e/fw07-fw09-home-evidence.test.cjs
           node e2e/daybook-search-no-jump.test.cjs
           node e2e/home-do-first-todo-count.test.cjs
+          node e2e/home-todo-count.test.cjs
           node e2e/bank-hash-route.test.cjs
           node e2e/bank-stamps-r714.test.cjs
           node e2e/bank-split.test.cjs
@@ -914,6 +915,7 @@ jobs:
             tests/ops-walk-1202-country-looks.test.cjs \
             tests/overview-sold-period.test.cjs \
             tests/p2-books-web.test.cjs \
+            tests/cap-shop-golden.test.cjs \
             tests/seatgate-escapes-title.test.cjs \
             tests/page-global-collision.test.cjs \
             tests/page-loads-ui-select.test.cjs \
@@ -986,6 +988,7 @@ jobs:
             tests/webreds-2026-11-20.test.cjs \
             tests/work-queue.test.cjs \
             e2e/bank-before-books-start.test.cjs \
+            e2e/guard-role-names.cjs \
             e2e/inline-handler-data-attrs.test.cjs \
             e2e/books-start.test.cjs \
             e2e/bank-opening-offer.test.cjs \
@@ -1016,6 +1019,7 @@ jobs:
             e2e/bank-fee-like-1218.test.cjs \
             e2e/bank-refusal-way-1218.test.cjs \
             e2e/bank-no-guessed-party-1218.test.cjs \
+            e2e/bank-handler-data-1218.test.cjs \
             e2e/bank-summary-explain-1218.test.cjs \
             e2e/bank-reguess-1218.test.cjs \
             e2e/bank-signed-now-1218.test.cjs \
