@@ -79,7 +79,7 @@ const ans = { bills: [
   total: 4, page: 1, limit: 25, counts: { needs: 3, open: 4, paid: 1, all: 5, in_order: 1 }, bands: { d0_30: 9570000, d31_60: 3960000, not_due: 5000000 }, on_account_minor: 7920000, owed_minor: 18530000, checks: true };
 BK.pb = { n: { q: { tab: 'all', paid: false, why: '', band: '', sort: 'date', dir: 'desc', page: 1 }, ans, busy: false, list: 'dues' } };
 const bills = f.bkPartyBillsHTML('n', 'dues', 'AUD');
-ok(bills.includes('[Date|Bill|Status|Due date|Days overdue|Amount|Still owed|Reviewed| ]'), 'All: the columns, in order: Date · Bill · Status · Due date · Days overdue · Amount · Still owed · Reviewed · the one action');
+ok(bills.includes('[Date|Invoice|Status|Due date|Days overdue|Amount|Still owed|Reviewed| ]'), 'All: the columns, in order: Date · Invoice · Status · Due date · Days overdue · Amount · Still owed · Reviewed · the one action');
 ok(/data-b="band-d0_30"[^>]*>1–30<span class="bk-bw"> days<\/span> <b>M9570000<\/b>/.test(bills) && /data-b="band-d31_60"/.test(bills) && /data-b="band-not_due"/.test(bills) && !/band-d61_90|band-d90_plus/.test(bills), 'every non-zero band is a chip (1–30 days too: the line the walk missed); the zero ones are not shown; the word "days" drops on a phone');
 ok(/data-b="tab-needs"[^>]*aria-pressed="false"[^>]*>Needs you <b>3<\/b>/.test(bills) && /data-b="tab-open"[^>]*>Open <b>4<\/b>/.test(bills) && /data-b="tab-all"[^>]*aria-pressed="true"[^>]*>All <b>5<\/b>/.test(bills), 'Needs you · Open · All, with the server counts; the tab asked for is pressed');
 ok(/data-b="paid-filter"[^>]*>Paid 1/.test(bills) && !/data-b="state-/.test(bills), 'Paid is a filter inside All (no Open / Paid / All chips any more)');
@@ -95,7 +95,7 @@ ok(/data-b="owed-total"[^>]*>Still owed M18530000 on these bills</.test(bills), 
 ok(!/owed-mismatch/.test(bills), 'the old mismatch line is gone: the totals are the server\'s, one ageing');
 BK.pb.n.q.tab = 'needs';
 const needsTab = f.bkPartyBillsHTML('n', 'dues', 'AUD');
-ok(needsTab.includes('[Date|Bill|Why|Due date|Days overdue|Still owed|Reviewed| ]'), 'Needs you: Why instead of Status, and no Amount (it says nothing more than Still owed)');
+ok(needsTab.includes('[Date|Invoice|Why|Due date|Days overdue|Still owed|Reviewed| ]'), 'Needs you: Why instead of Status, and no Amount (it says nothing more than Still owed)');
 ok(/data-b="tab-needs"[^>]*aria-pressed="true"/.test(needsTab) && /bills-in-order[^>]*>✓ 1 bill in order/.test(needsTab), 'Needs you is pressed, and the clean bills fold into one line: "✓ 1 bill in order"');
 ok(/data-b="need-act-attach"[^>]*>Attach</.test(needsTab) && /data-b="need-act-pay"[^>]*>Receive</.test(needsTab), 'each bill with a why gets ONE action: Attach (no tax invoice), Receive (late, a customer; a supplier says Pay)');
 ok(!/data-b="band-(d|not)/.test(needsTab), 'no age-band chips on Needs you (the order is the urgency)');
