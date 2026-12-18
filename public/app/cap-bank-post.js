@@ -247,7 +247,7 @@
           return reply && Object.assign({}, reply, { next: seen && seen < Number(reply.total) ? Number(reply.page) + 1 : null });
         });
       }, 'bills', { idKey: 'ref' });
-      return ((whole && whole.bills) || []).map(function (bill) { return { ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor }; });
+      return ((whole && whole.bills) || []).map(function (bill) { return { ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor, date: bill.date || null, tax_kind: bill.tax_kind || null, supply: bill.supply || null }; });
     };
   }
   /**

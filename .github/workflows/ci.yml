@@ -1003,6 +1003,7 @@ jobs:
             e2e/adviser-bank.test.cjs \
             e2e/bank-guess-tiers.test.cjs \
             e2e/bank-guess-tabs.test.cjs \
+            e2e/bank-refund-sales-return.test.cjs \
             e2e/bank-same-again-1215.test.cjs \
             e2e/bank-known-party-1215.test.cjs \
             e2e/bank-tax-kind-list.test.cjs \

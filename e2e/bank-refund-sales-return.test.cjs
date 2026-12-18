@@ -30,7 +30,7 @@ async function refundOf(country, currency, grossText, saleRef) {
     engine: { recon: globalThis.CBBankRecon, project: globalThis.CBBankProject, entry: globalThis.CBBankEntry, statementCheck: globalThis.CBBankStatementCheck },
     currency, account: '1500', ledger: () => ({ lines: [], opening_minor: 100000, posted_refs: [] }),
     post: async (item) => { sent.push(item); return { ok: true, entry_no: 'T/1' }; },
-    paidSales: async () => [{ ref: SALE, bill_no: 'INV 2003', amount_minor: 99999 }],
+    paidSales: async () => [{ ref: SALE, bill_no: 'INV 2003', amount_minor: 99999, date: '2026-10-01', tax_kind: 'taxable' }], /* BANK-REFUND-1: the books' paid-sale row carries its own tax kind and gross */
     lockedMonth: () => null, statementCurrency: () => currency, amountText: (v) => String(Preview.minorOf(v)),
     postable: Post.POSTABLE, typeOf: Post.typeOf, taxRegistered: true,
     suggestOpts: { country, learned: [], parties: [{ id: CUST, name: 'Priya Retail', kind: 'customer' }], open_items: [], own_accounts: [], card_sales: [] },
@@ -48,7 +48,7 @@ async function refundOf(country, currency, grossText, saleRef) {
 
 (async () => {
   for (const [country, currency, gross, tax, net] of [['AU', 'AUD', '550.00', 5000, 50000], ['NZ', 'NZD', '575.00', 7500, 50000]]) {
-    const run = await refundOf(country, currency, gross);
+    const run = await refundOf(country, currency, gross, SALE); /* 13 Dec: a refund names its sale in every country */
     assert.ok(run.said.ok !== false, country + ' refund answered: ' + JSON.stringify(run.said));
     assert.strictEqual(run.item.ready, true, country + ' the refund line is READY (circle4c P-05)');
     assert.strictEqual(run.item.tax.tax_minor, tax, country + ' tax split (P-06)');
@@ -58,7 +58,7 @@ async function refundOf(country, currency, grossText, saleRef) {
     await run.ctl.postReady();
     assert.strictEqual(run.sent.length, 1, country + ' one line posted (P-07)');
     const body = Post.bodyOf(run.sent[0], null, null);
-    assert.deepStrictEqual({ kind: body.kind, party_id: body.party_id, amount: body.amount, tax_rate: body.tax_rate, against_ref: body.against_ref }, { kind: 'bank_sales_return', party_id: CUST, amount: Number(gross), tax_rate: country === 'AU' ? '10' : '15', against_ref: undefined }, country + ' body');
+    assert.deepStrictEqual({ kind: body.kind, party_id: body.party_id, amount: body.amount, tax_rate: body.tax_rate, against_ref: body.against_ref }, { kind: 'bank_sales_return', party_id: CUST, amount: Number(gross), tax_rate: undefined, against_ref: SALE }, country + ' body: the named sale rides, the api reads its rate');
     ok(country + ' ' + gross + ' paid back: ready, tax ' + tax + ', Dr sales returns ' + net + ', posts as bank_sales_return (P-05/06/07)');
   }
   const named = await refundOf('AU', 'AUD', '550.00', SALE);
@@ -67,7 +67,10 @@ async function refundOf(country, currency, grossText, saleRef) {
   assert.strictEqual(nb.against_ref, SALE);
   assert.ok(!('tax_rate' in nb), 'a named sale sends no rate: the api reads the sale\'s own');
   ok('a named paid sale sends only its ref, no tax_rate');
-  const none = await refundOf('AU', 'AUD', '550.00');
+  const flat = await refundOf('AU', 'AUD', '550.00'); /* BANK-REFUND-1: with no sale named the line is NOT ready and says so */
+  assert.ok(flat.said.ok === false && /sale/i.test(flat.said.why || '') && flat.item.ready !== true, 'no sale named: refused in words, never ready: ' + JSON.stringify(flat.said));
+  ok('no sale named: the line is not ready and says to name the sale');
+  const none = await refundOf('AU', 'AUD', '550.00', SALE);
   const refused = none.ctl.refund(none.key, '', '');
   assert.strictEqual(refused.ok, false);
   assert.ok(/which customer/i.test(refused.why));

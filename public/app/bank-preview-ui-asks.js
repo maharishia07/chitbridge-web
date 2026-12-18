@@ -368,8 +368,8 @@
         '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="refundcust" data-key="' + key + '">Next</button> ' + back + '</div></div>';
     }
     var sales = controller.salesOf(state.refundCust).map(function (one) { return '<option value="' + escaped(one.ref) + '">' + escaped((one.bill_no || 'Sale') + ' · ' + ctx.amountText(one.amount_minor)) + '</option>'; }).join('');
-    return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + head + '<p class="bd-flow-q">Which sale is this paid back for?</p><p class="bd-flow-sub">Naming the sale lets the books give back exactly the tax it collected. Leave it empty if you are not sure.</p>' +
-      '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="Sale paid back" data-act="refundsale" data-key="' + key + '"><option value="">Not sure / no sale</option>' + sales + '</select></div>' +
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + head + '<p class="bd-flow-q">Which sale is this paid back for?</p><p class="bd-flow-sub">The books give back exactly the tax this sale collected, so the sale is needed.</p>' +
+      '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="Sale paid back" data-act="refundsale" data-key="' + key + '"><option value="">Choose the sale</option>' + sales + '</select></div>' +
       '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="refunduse" data-key="' + key + '">Next</button> ' + back + '</div></div>';
   }
   /** ACC-518: under a ready line, the one sentence: the host's blocker (cfg.addBlocker → { words, html }, the SAME words the Add button and the summary say) with its button, else the pointer to the Add button; a held Add is never called ready */
