@@ -42,7 +42,7 @@ async function run(label, reguess) {
     const next = open().filter((item) => !seen.has(item.key))[0];
     if (!next) break;
     seen.add(next.key);
-    const credit = /^(TRANSFER FROM|PAYMENT FROM|REVERSAL)/.test(String(next.narration || next.text || next.what || ''));
+    const credit = !!(next.line && next.line.credit_minor > 0); /* the side of the money, read from the line as the engine parsed it */
     const r = ctl.resolveLine(next.key, credit ? { kind: 'other_income', account: 'sundry_income', tax_kind: 'taxable' } : { kind: 'expense', account: 'bank_charges', tax_kind: 'gst_free' });
     if (r && r.ok === false) { refused++; if (reguess) console.log('  REFUSED "' + String(next.line && next.line.narration).slice(0, 48) + '" -> ' + String(r.why).slice(0, 160)); } else hand++;
   }

@@ -29,7 +29,7 @@ const sandbox = {
   tx: (words) => { told.push(words); return words; },
   esc: (text) => String(text),
   ui: { field: (options) => { fields.push(options); return '<input data-cbdate="1" id="' + options.id + '">'; } },
-  document: { getElementById: (id) => (id === 'cbledger-start' ? { value: boxValue } : null) }
+  document: { getElementById: (id) => (id === 'cbledger-start' ? { value: boxValue } : null), createElement: () => ({}), head: { appendChild: () => {} } } /* the file loads its two beside-scripts (books-doc.js, state-pick.js) by tag at the end: a stand-in head takes them */
 };
 vm.createContext(sandbox);
 vm.runInContext(source + '\nthis.CBBooksStart = CBBooksStart;', sandbox);
@@ -107,14 +107,14 @@ ok('CBLedger.call: a past day goes as start_date, none keeps the empty body');
   button.onclick();
   assert.ok(asked && /earlier day/.test(asked.title), 'Change asks first');
   world.boxValue = '';
-  await asked.onOk();
+  await asked.onOk({ 'cbledger-start': world.boxValue }); /* the confirm hands the typed day to onOk (cbDialogValues, key = the box id) */
   assert.ok(toasts.some((said) => /Pick a day first/.test(said)), 'no day picked is said in words');
   assert.ok(!calls.some((call) => call[0] === 'booksBackfill'), 'nothing is sent without a day');
   world.boxValue = '2026-06-01';
-  await asked.onOk();
+  await asked.onOk({ 'cbledger-start': world.boxValue }); /* the confirm hands the typed day to onOk (cbDialogValues, key = the box id) */
   assert.ok(toasts.some((said) => /cannot start before 2026-07-01/.test(said)), 'a refusal is the server\'s own sentence');
   world.boxValue = '2026-10-01';
-  await asked.onOk();
+  await asked.onOk({ 'cbledger-start': world.boxValue }); /* the confirm hands the typed day to onOk (cbDialogValues, key = the box id) */
   assert.deepStrictEqual(calls.filter((call) => call[0] === 'booksBackfill').pop(), ['booksBackfill', '{"body":{"start_date":"2026-10-01"}}']);
   assert.ok(toasts.some((said) => /3 bills posted from 2026-10-01/.test(said)), 'the server\'s words are said');
   ok('Change: no day is asked for; a refusal is the server\'s sentence; a day is sent to POST /api/books/backfill and its words said');

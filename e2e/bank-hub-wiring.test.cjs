@@ -48,7 +48,7 @@ assert.ok(card.includes('<small>No statement</small>') && card.includes('<small>
 ok('the card: name, the chart\'s own figure, one next action, a strip of 4 months in words');
 
 run("bankHubShow('1100', 'statements', '')");
-assert.deepStrictEqual(pushed, ['#bank-acct/1100/statements']);
+assert.deepStrictEqual(pushed, ['#bank/acct/1100/statements']);
 assert.strictEqual(painted.length, 1);
 const stmts = run('bankHubPageHtml()');
 assert.ok(stmts.indexOf('bank-hub-file-f-oct') > 0 && stmts.indexOf('bank-hub-file-f-oct') < stmts.indexOf('bank-hub-file-f-jul'), 'newest file first');

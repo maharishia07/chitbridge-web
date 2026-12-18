@@ -10,7 +10,7 @@ const vm = require('vm');
 const { liftFns } = require('./lib/lift-fn.cjs');
 let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log((c ? '  ok  ' : 'FAIL ') + m); };
 const cx = vm.createContext({});
-vm.runInContext(liftFns('public/app/accounts-shell.js', ['crmPartiesAll']), cx);
+vm.runInContext(liftFns('public/app/accounts-shell.js', ['crmPartiesAll', 'crmPartiesFirst']), cx);
 const refusal = Object.assign(new Error('refused'), { status: 422, code: 'COUNTRY_SETUP_PENDING' }), other = Object.assign(new Error('down'), { status: 500 });
 const apiOf = (calls, failFirst) => (name, opts) => { calls.push(opts && opts.query && opts.query.heads ? 'heads' : 'plain'); return calls.length === 1 && failFirst ? Promise.reject(failFirst) : Promise.resolve({ parties: [{ id: 'p1' }] }); };
 /* the group head says why the totals are missing (cap-crm-dues.js crmGroupFig) */
