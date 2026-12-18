@@ -719,7 +719,7 @@ function bankOpeningFacts() {
 /** "Choose another account": the load form opens again over the lines */
 function bankChangeOpen() {
   const button = document.querySelector('[data-testid="bank-change"]');
-  if (button ? !document.querySelector('.pe-bank.bk-open') : typeof bankAddOpen === 'function') (button ? bankChange(button) : bankAddOpen()); /* FINDINGS row 34: the summary has no old load form, so "Not this account?" went nowhere; the Add a statement page is where the account is chosen */
+  if (button ? !document.querySelector('.pe-bank.bk-open') : typeof bankAddOpen === 'function') (button ? bankChange(button) : (bankHomeShow(), bankAddOpen())); /* FINDINGS row 34: the summary has no old load form, so "Not this account?" went nowhere; the Bank home, then the Add a statement page, is where the account is chosen */
 }
 /** the red check when the statement opens at a different balance than the books held the day before, else nothing */
 function bankOpeningHtml() {
