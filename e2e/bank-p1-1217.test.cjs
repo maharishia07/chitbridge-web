@@ -27,7 +27,7 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
   vm.runInContext(src('engine/bank-entry.js'), sandbox); globalThis.CBBankEntryRated = sandbox.CBBankEntryRated; globalThis.CBBankEntryTakings = sandbox.CBBankEntryTakings; globalThis.CBBankEntry = sandbox.CBBankEntry || require(pub('engine/bank-entry.js'));
 }
 const BR = require(pub('engine/bank-recon.js')), A = require(pub('app/bank-answers.js')), L = require(pub('app/bank-preview-line.js')), T = require(pub('app/bank-guess-tiers.js'));
-const phrase = (text) => String(text || '').toUpperCase().split(/[^A-Z0-9&]+/).filter((w) => w && !/[0-9]/.test(w)).join(' ');
+const phrase = (text) => BR.phrase(text); /* the engine's ONE payee key (keyOf, v1.158.0), never a second copy */
 const pack = globalThis.CBRegulation.resolve({ country: 'AU' });
 const kinds = globalThis.CBBankEntry.taxKinds(pack, '2026-12-10');
 const kindOf = (rate) => { const hit = kinds.filter((one) => Number(one.rate) === Number(rate)); return hit.length === 1 ? hit[0].id : ''; };
@@ -40,7 +40,7 @@ const rules = A.bkaRulesOf(rows, phrase, kindOf);
 const ruleOf = (words) => rules.filter((one) => one.has === words)[0];
 assert.strictEqual(ruleOf('CITY FUEL').event.tax_kind, 'taxable', 'the rule carries the SAME answer\'s tax kind');
 assert.strictEqual(ruleOf('CITY FUEL').tax_invoice, 'held');
-assert.strictEqual(ruleOf('BLUE ROOF CLEANING').event.tax_kind, 'taxable');
+assert.strictEqual(ruleOf('BLUE ROOF').event.tax_kind, 'taxable');
 assert.ok(ruleOf('WATER RATES') && !('tax_kind' in ruleOf('WATER RATES').event) && !ruleOf('WATER RATES').tax_invoice, 'no GST line recorded: the ledger is guessed, the kind is asked');
 ok('the rule rows: fuel and cleaning carry taxable + invoice held from their own entries; water rates carries the ledger only');
 

@@ -994,6 +994,7 @@ jobs:
             e2e/daybook-bank-line.cjs \
             e2e/guard-sit-only.cjs \
             e2e/bank-rule-leak-1217.test.cjs \
+            e2e/payee-memory-1218.test.cjs \
             e2e/bank-hub-next.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
@@ -1006,6 +1007,7 @@ jobs:
             e2e/adviser-bank.test.cjs \
             e2e/bank-guess-tiers.test.cjs \
             e2e/bank-guess-tabs.test.cjs \
+            e2e/bank-refund-sales-return.test.cjs \
             e2e/bank-same-again-1215.test.cjs \
             e2e/bank-known-party-1215.test.cjs \
             e2e/bank-tax-kind-list.test.cjs \

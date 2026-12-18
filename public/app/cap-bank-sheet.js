@@ -346,7 +346,7 @@ function bkshKeepTaught(items, results) {
   items.forEach((item) => {
     if (!(results[item.key] && results[item.key].ok) || results[item.key].held) return; /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
     if (taught[item.key]) bkbKeepRule(taught[item.key]); /* the line posted, so the answer is remembered: the next one like it is proposed from the rule */
-    if (item.rule === 'learned' && item.learned_id) BKSH.ruleOf[item.key] = item.learned_id; /* the audit: this line was decided by a rule */
+    if (item.rule === 'learned' && item.learned_id) { BKSH.ruleOf[item.key] = item.learned_id; if (typeof bkrRaise === 'function') bkrRaise(item); } /* the audit: this line was decided by a rule; its largest amount rises when this line was bigger */
   });
 }
 /**

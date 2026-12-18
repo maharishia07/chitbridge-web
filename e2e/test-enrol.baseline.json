@@ -1,10 +1,6 @@
 {
  "about": "Test files no CI step and no pack reaches (13 Dec 2026). May only SHRINK: enrol a file (a ci.yml step or packs.json) and delete its line. unenrolled groups: enrol-ci (static, passes: add to a ci.yml step) | enrol-ci-after-fix (red on develop: fix first, then the step) | enrol-pack (needs a browser or the api: add to toolset/packs.json) | retire (reason, 30 days unchanged). retired = removed from running on purpose, with the reason. library_only = reached by a pack or a caller but named in no workflow (derived by `node e2e/guard-test-enrolled.cjs --write`; the CI run without the toolset trusts it).",
  "unenrolled": {
-  "e2e/bank-refund-sales-return.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop since 13 Dec, TRIAGED 18 Dec (near100-qa-1218, box run sit-au): a REAL BUG, not a stale test. The vendored engine (public/engine/bank-recon.js salesReturn, 13 Dec 'a refund names its sale in every country') refuses a refund unless answers.sale = { ref, kind, supply, gross_minor } is given, and the web (public/app/bank-preview-line.js refundLine, keepSale_) passes only { kind, party } and keeps the sale in billPick (against_ref, amount_minor): a refund line never becomes READY in the app, named sale or not (said: 'name the sale this refund returns'). The flow text still says 'Leave it empty if you are not sure'. Owner cb-finance: pass answers.sale from the paid-sale row (the api bills row must carry its tax kind and gross), then enrol this file in ci.yml (its assertions on tax split 5000/7500 and against_ref are still the right ones, only the unnamed-sale case must now expect the refusal)"
-  },
   "e2e/chart-draw-views.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5) | at"

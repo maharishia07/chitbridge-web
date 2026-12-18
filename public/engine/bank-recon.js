@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.155.0 · bank-recon · sha256 94b65917f96bb82fead3ff6c57fef2b445540dc075644f4a2ed61439ab1466be — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.158.0 · bank-recon · sha256 81ebb7513ada31aabe81b515cf471bf4a8d62e4cc20d27113460a5aeeef30328 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -893,7 +893,7 @@
   }
   /** BR1: a rule a person taught (learn()) is tried first — still only a PROPOSAL, shown with where it came from */
   function learnedSuggestion_(situation) {
-    var learnedRule = learnedFor_(situation.line, situation.options.learned, situation.out);
+    var learnedRule = learnedFor_(situation.line, situation.options.learned, situation.out, situation.pack);
     if (!learnedRule) return null;
     var learnedEvent = learnedRule.event
       ? JSON.parse(JSON.stringify(learnedRule.event))
@@ -910,10 +910,12 @@
   function ruleFlagOf_(learnedRule, situation) {
     var not = bankEntry_().notAParty(situation.text, { rules: situation.rules, out: situation.out, has: hasWord_ });
     if ((not && not.kind === 'tax_payment') || (learnedRule.event && learnedRule.event.type === 'tax_payment')) return 'a payment to the tax office is always asked, whatever was taught';
-    if (!learnedRule.event || learnedRule.party || learnedRule.has.indexOf('@') >= 0) return null;
-    if (learnedRule.phrase && phraseOf_(situation.line.narration) !== learnedRule.phrase) return 'only part of this line is what you taught';
-    if (learnedRule.amount_minor != null && learnedRule.amount_minor !== situation.minor) return 'the amount is not the one you taught it at';
-    return null;
+    return amountFlag_(learnedRule, situation);
+  }
+  /** B5: a line of more than 5 times the largest amount the rule has decided asks ("amount differs"); a rule with no amount kept asks nothing */
+  function amountFlag_(learnedRule, situation) {
+    var largest = learnedRule.max_minor != null ? learnedRule.max_minor : learnedRule.amount_minor;
+    return largest > 0 && situation.minor > 5 * largest ? 'the amount differs: over 5 times the most you answered for this payee' : null;
   }
   /** why a taught rule is offered: the words it matched, who it was said to be, and the day it was taught */
   function learnedReason_(learnedRule) {
@@ -1735,20 +1737,6 @@
     if (pack && pack.currency) addWords(pack.currency);
     return out;
   }
-  /** what identifies the payer in a narration: a VPA-style handle (lower-case) when there is one, else the first two words that are not the bank's own */
-  function tokenOf_(narration, pack) {
-    var text = String(narration || ''),
-      handle = /[a-z0-9._]{2,}@[a-z][a-z0-9.]{1,}/i.exec(text);
-    if (handle) return handle[0].toLowerCase();
-    var ownWords = bankWords_(pack);
-    var words = text
-      .toUpperCase()
-      .split(/[^A-Z0-9&]+/)
-      .filter(function (item) {
-        return item.length >= 3 && !/\d/.test(item) && ownWords.indexOf(item) < 0;
-      });
-    return words.length ? words.slice(0, 2).join(' ') : null;
-  }
   /** reviews1 M5: a rule whose only condition is a generic word (or under 3 characters) matches too much; Xero and QuickBooks rules match on explicit conditions the user sees. A handle (name@bank) is never too common. */
   var GENERIC_WORDS_ = ['PAYMENT', 'PAYMENTS', 'TRANSFER', 'TRANSFERS', 'PAID', 'PAY', 'CASH', 'CHEQUE', 'CHECK', 'DEPOSIT', 'WITHDRAWAL', 'ACCOUNT', 'BANK', 'ONLINE', 'FROM', 'THE', 'AND', 'FOR', 'REF', 'REFERENCE', 'INVOICE', 'BILL', 'SALARY', 'CREDIT', 'DEBIT', 'CHARGES', 'FEE', 'FEES', 'MISC', 'OTHER', 'GENERAL'];
   function tooCommon_(text) {
@@ -1756,43 +1744,56 @@
     var words = String(text).toUpperCase().split(/\s+/).filter(Boolean);
     return !words.length || words.every(function (w) { return w.length < 3 || GENERIC_WORDS_.indexOf(w) >= 0; });
   }
-  /** the line's whole cleaned phrase: its words in order, upper case, with digits and references left out; the bank's own filler stays (it is part of what the person confirmed) */
-  function phraseOf_(narration) {
-    return String(narration || '')
-      .toUpperCase()
-      .split(/[^A-Z0-9&]+/)
-      .filter(function (item) {
-        return item && !/[0-9]/.test(item);
-      })
-      .join(' ');
-  }
   /**
-   * phrase(narration) → the words a rule is keyed on (the ONE phrase function: learn() keys on it, the books' answers table is keyed on it, a statement line is matched on it). A narration an entry kept as the Bank sheet wrote it ("Bank statement <date>: <line>") is read without that prefix, so the books and the statement meet on the line's own words.
+   * ⭐ keyOf(narration, pack) → the ONE key a payee rule is stored and matched on (REQ-BANK-PAYEE-MEMORY B1, B2): '' when the line names nobody.
+   * A VPA handle (name@bank) as written, lower case; else the words that name the payee: a "Bank statement <date>:" prefix off, every word with a digit off, the bank's lead wording off AT THE START only
+   * (the pack's bank.payeeKey.lead, else the pack's own bank words; plus the neutral GENERIC_ filler), a payment intermediary off only when a word follows it (payeeKey.via), place words off (payeeKey.place),
+   * upper case, the FIRST TWO words left. A line with no lead wording that names a fee, a charge or interest, or one with nothing left after the lead wording, keeps its whole cleaned phrase (a "whole" key).
+   * Two keys are compared for EQUALITY, never by containment (a handle excepted). The words are the pack's data: this file names no country.
    */
-  function phraseOfBooked_(narration) {
-    return phraseOf_(String(narration || '').replace(/^Bank statement [^:]*:\s*/i, ''));
+  var WHOLE_KEYS_ = ['FEE', 'FEES', 'CHARGE', 'CHARGES', 'INTEREST', 'REVERSAL'],
+    JOINERS_ = ['AND', 'THE', 'OF'];
+  /** the words with the bank's lead wording taken off the START, repeatedly: { words, lead } (lead: true when any was taken) */
+  function withoutLead_(words, leads) {
+    var found,
+      lead = false;
+    while (words.length && (found = leads.filter(function (item) { return (words.join(' ') + ' ').indexOf(item + ' ') === 0; })[0])) {
+      words = words.slice(found.split(' ').length);
+      lead = true;
+    }
+    return { words: words, lead: lead };
   }
-  function learnedFor_(line, rules, out) {
+  function keyParts_(narration, pack) {
+    var text = String(narration || '').replace(/^Bank statement [^:]*:\s*/i, ''),
+      handle = /[a-z0-9._]{2,}@[a-z][a-z0-9.]{1,}/i.exec(text);
+    if (handle) return { key: handle[0].toLowerCase(), whole: false };
+    var payeeKeyWords = (pack && pack.bank && pack.bank.payeeKey) || null,
+      upper = function (list) { return (list || []).map(function (item) { return String(item).toUpperCase(); }); },
+      all = text.toUpperCase().split(/[^A-Z0-9&]+/).filter(function (item) { return item && !/\d/.test(item); }),
+      taken = withoutLead_(all, upper(payeeKeyWords ? payeeKeyWords.lead : bankWords_(pack)).concat(GENERIC_).sort(function (x, y) { return y.length - x.length; })),
+      words = taken.words,
+      intermediaries = upper(payeeKeyWords ? payeeKeyWords.via : []).concat(['PAYPAL']),
+      place = upper(payeeKeyWords ? payeeKeyWords.place : []);
+    if (words.length > 1 && intermediaries.indexOf(words[0]) >= 0) words = words.slice(1);
+    var payee = words.filter(function (item) { return place.indexOf(item) < 0 && JOINERS_.indexOf(item) < 0; });
+    if (!taken.lead && words.some(function (item) { return WHOLE_KEYS_.indexOf(item) >= 0; })) return { key: words.join(' '), whole: true };
+    return payee.length ? { key: payee.slice(0, 2).join(' '), whole: false } : { key: all.join(' '), whole: true, bare: true }; /* bare: only the bank's own words were there */
+  }
+  function keyOf(narration, pack) {
+    return keyParts_(narration, pack).key;
+  }
+  /** the taught rule for this line: the one whose key EQUALS the line's key on the same side (a handle by containment); the one taught later wins a tie */
+  function learnedFor_(line, rules, out, pack) {
     if (!rules || !rules.length) return null;
-    var lower = String(line.narration || '').toLowerCase(),
-      upper = String(line.narration || '').toUpperCase(),
+    var key = keyOf(line.narration, pack),
+      lower = String(line.narration || '').toLowerCase(),
       best = null;
     rules.forEach(function (item) {
       if (!item || !item.has || (item.side && item.side !== SIDE_(out))) return;
-      if (!ruleCovers_(item, lower, upper)) return;
+      if (item.has.indexOf('@') >= 0 ? lower.indexOf(item.has) < 0 : item.has !== key) return;
       if (isBetterRule_(item, best)) best = item;
     });
     return best;
-  }
-  /** does the narration contain the rule's words? a handle (name@bank) as written; else every word of the rule, each a whole word, in any order: "KUMAR SONS" (the bank's "AND" left out when it was learned) finds "KUMAR AND SONS" */
-  function ruleCovers_(item, lower, upper) {
-    return item.has.indexOf('@') >= 0
-      ? lower.indexOf(item.has) >= 0
-      : String(item.has)
-          .split(/\s+/)
-          .every(function (entry) {
-            return hasWord_(upper, [entry]) !== null;
-          });
   }
   /** does this rule beat the best so far? the longer words win; on a tie the one taught later */
   function isBetterRule_(item, best) {
@@ -1817,10 +1818,11 @@
     if (money.debit > 0 === money.credit > 0) return { ok: false, why: 'a statement line has money going one way' };
     if (!e.party && !e.event) return { ok: false, why: 'nothing to learn — no party and no entry were confirmed' };
     var bankRules = bankOf_(taught),
-      token = tokenOf_(statementLine.narration, bankRules ? bankRules.pack : null),
-      text = e.party || (token && token.indexOf('@') >= 0) ? token : phraseOf_(statementLine.narration); /* an account-coded answer is keyed on the whole cleaned phrase ("ACCOUNT FEE"), never on two words of it */
-    if (!text) return { ok: false, why: 'the narration has no word that names who paid' };
-    if (!(text === phraseOf_(statementLine.narration) && !e.party) && tooCommon_(text)) return { ok: false, why: 'a rule on "' + text.toLowerCase() + '" alone would match unrelated lines — add the payer name or handle, then teach it again' };
+      pack = bankRules ? bankRules.pack : null,
+      parts = keyParts_(statementLine.narration, pack),
+      text = parts.key;
+    if (!text || (e.party && parts.bare)) return { ok: false, why: 'the narration has no word that names who paid' };
+    if (!(e.party ? false : parts.whole) && tooCommon_(text)) return { ok: false, why: 'a rule on "' + text.toLowerCase() + '" alone would match unrelated lines — add the payer name or handle, then teach it again' };
     return { ok: true, rule: learnedRuleOf_(statementLine, e, taught, text, SIDE_(money.debit), money.debit > 0 ? money.debit : money.credit) };
   }
   /** the rule a confirmed explanation becomes: the words to look for, the side, who or what it was, and where it came from (the line's date and first 60 characters, when and by whom) */
@@ -1828,8 +1830,7 @@
     return {
       id: side + ':' + text.replace(/\s+/g, '_'),
       has: text,
-      phrase: phraseOf_(statementLine.narration),
-      amount_minor: amountMinor,
+      max_minor: amountMinor,
       side: side,
       party: e.party || null,
       party_name: e.party_name || null,
@@ -1917,7 +1918,8 @@
     lineKey: lineKey,
     ask: askWhichBill,
     learn: learn,
-    phrase: phraseOfBooked_,
+    keyOf: keyOf,
+    phrase: keyOf,
     step: step
   }; /* the last two are the default pack's tables, unchanged */
 

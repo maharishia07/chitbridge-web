@@ -242,12 +242,12 @@
     return async function (partyId) {
       /* every page of the customer's paid sales, joined and CHECKED against the route's total (no repeated ref, as many as total: a list that moved is read again, a cut one refused LIST_MOVED), so an older sale can still be named for the refund. The route answers page + total and no cursor: the page after is named here from them until the api answers `next` itself. */
       var whole = await CBPageMore.readAllChecked(function (more) {
-        return deps.api('booksPartyBills', { params: { id: partyId }, query: { side: 'customer', state: 'paid', page: more.after || 1, limit: more.limit } }).then(function (reply) {
+        return deps.api('booksPartyBills', { params: { id: partyId }, query: { side: 'customer', state: 'paid', refundable: '1', page: more.after || 1, limit: more.limit } }).then(function (reply) {
           var seen = reply && reply.page && reply.limit ? Number(reply.page) * Number(reply.limit) : 0;
           return reply && Object.assign({}, reply, { next: seen && seen < Number(reply.total) ? Number(reply.page) + 1 : null });
         });
       }, 'bills', { idKey: 'ref' });
-      return ((whole && whole.bills) || []).map(function (bill) { return { ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor }; });
+      return ((whole && whole.bills) || []).map(function (bill) { return { ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor, refundable_minor: bill.refundable_minor, kind: bill.kind || null, supply: bill.supply || null, gross_minor: bill.gross_minor || null, day: bill.day || null }; /* the books' published refund facts (FIELDS.md: refundable_minor, kind, supply, gross_minor, day); amount_minor is the face figure, gross_minor (net of credit notes) is what the engine caps on */ });
     };
   }
   /**
