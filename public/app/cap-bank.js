@@ -595,14 +595,14 @@ function bankMoreSignAgain() {
   return '<button data-cbsid="BKS014-B26" type="button" role="menuitem" class="bk-mi bk-more-sign" data-testid="bank-signoff-more" onclick="bankMoreToggle(false);bankStoreSignOff(this)">' + bkbE(tx('Sign off again')) + '</button>';
 }
 /** the More menu: the Statement view and the file of the reconciliation; one button opens it, Esc and a press outside close it */
-function bankMoreHtml(worked, withStore, details) {
+function bankMoreHtml(worked, withStore, details, dots) {
   const download =
     worked && worked.ok
       ? '<button data-cbsid="BKS014-B02" type="button" role="menuitem" class="bk-mi" data-testid="bank-brs-download" onclick="bankMoreToggle(false);bankBrsDownload()">' + bkbE(tx('Download the reconciliation')) + '</button>'
       : '';
   return (
-    '<span class="bk-menu"><button data-cbsid="BKS014-B19" type="button" class="act" id="bk_more" data-testid="bank-more" aria-haspopup="menu" aria-expanded="false" onclick="bankMoreToggle()">' +
-    bkbE(tx('More')) + ' ▾</button><div class="bk-pop" id="bk_pop" role="menu" data-testid="bank-more-menu" hidden>' +
+    '<span class="bk-menu"><button data-cbsid="BKS014-B19" type="button" class="' + (dots ? 'bks-link bk-dots' : 'act') + '" id="bk_more" data-testid="bank-more" aria-label="' + bkbE(tx('More')) + '" aria-haspopup="menu" aria-expanded="false" onclick="bankMoreToggle()">' +
+    (dots ? '…' : bkbE(tx('More')) + ' ▾') + '</button><div class="bk-pop" id="bk_pop" role="menu" data-testid="bank-more-menu" hidden>' +
     (details || '') + /* W-50: the currency said once · lines in the books · who shows more */
     (withStore && typeof bankStoreLine === 'function'
       ? '<div class="bk-note" id="bk_store_line" data-testid="bank-store-line" data-mode="' + bankStoreState.mode + '">' + bkbE(bankStoreLine()) + '</div>'

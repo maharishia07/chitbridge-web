@@ -267,6 +267,8 @@
   function addKinds(ctx) {
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, choiceHtml = ctx.choiceHtml;
     /** the "What is this?" choices the engine lists for this line, or null when the line is not one nothing explained */
+    /** the answer to HIGHLIGHT as our guess: only when the engine names the words of the bank line it matched (what.word); a kind with no reason is not a guess (DESIGN-REVIEW 4.6) */
+    function guessKind(item) { return item && item.what && item.what.word ? item.what.kind : null; }
     function listedKinds(item) {
       var engine = root.CBBankEntry;
       if (item.state !== 'needs_you' || item.entry || !engine || !engine.whatIsThis) return null;
@@ -275,7 +277,7 @@
     /** the choices as html, the one the pack's words already name leading and marked, so it is one press (l16-bank-rules) */
     function kindList(item, listed) {
       var out = item.line.debit_minor > 0,
-        said = item.what && item.what.kind;
+        said = guessKind(item);
       return listed
         .filter(function (choice) {
           return choice.id !== 'expense' && choice.id !== 'other_income' && (choice.side === 'both' || choice.side === (out ? 'out' : 'in'));
@@ -283,7 +285,7 @@
         .sort(function (left, right) { return (right.id === said) - (left.id === said); });
     }
     function kindChoices(item, listed, key) {
-      var said = item.what && item.what.kind;
+      var said = guessKind(item);
       return kindList(item, listed)
         .map(function (choice) { return (choice.id === said && !ctx.inPanel ? '<span class="bd-ask bd-looks" data-testid="bd-looks-' + escapeHtml(choice.id) + '">' + escapeHtml(preview.looksLike(item) || 'Looks like:') + '</span>' : '') + choiceHtml(choice, key); });
     }
@@ -296,7 +298,7 @@
       if (choices.length && !ctx.opened[item.key]) choices.push('<span class="bd-choice"><button data-cbsid="BKS017-B33" type="button" class="bd-btn" data-act="more" data-key="' + key + '">Someone or something else</button></span>');
       return choices.length ? '<span class="bd-party"><span class="bd-ask">What is this?</span><span class="bd-choices">' + choices.join('') + '</span></span>' : '';
     }
-    Object.assign(ctx, { kindBox, listedKinds, kindList });
+    Object.assign(ctx, { kindBox, listedKinds, kindList, guessKind });
   }
   /** which state a row is painted in and which row is open; each function lands on the one shared `ctx` */
   function addRowState(ctx) {

@@ -294,11 +294,9 @@ const band = async (p) => flat(await p.textContent('[data-testid="bank-finish"]'
   let reached = '';
   for (let n = 0; n < 80 && reached !== 'bank-stmts-toggle'; n++) { await p.keyboard.press('Tab'); reached = await p.evaluate(() => (document.activeElement && document.activeElement.getAttribute('data-testid')) || ''); }
   ok(reached === 'bank-stmts-toggle', 'KEYBOARD: Tab reaches Add statement on the Bank home (' + reached + ')');
-  /* nothing kept yet: the box starts open, so the first Enter closes it and the second opens it again */
-  if (await p.locator('[data-testid="bank-stmts-toggle"]').getAttribute('aria-expanded') === 'true') { await p.keyboard.press('Enter'); await p.waitForTimeout(300); ok(await p.locator('[data-testid="bank-stmts-toggle"]').getAttribute('aria-expanded') === 'false', 'KEYBOARD: Enter on Add statement closes the open box'); const kept = await p.evaluate(() => (document.activeElement && document.activeElement.getAttribute('data-testid')) || ''); if (kept !== 'bank-stmts-toggle') console.log('   FINDING (bank area, not asserted here): focus is lost to the page (' + (kept || 'body') + ') when Add statement closes the open box'); if (kept !== 'bank-stmts-toggle') await p.locator('[data-testid="bank-stmts-toggle"]').focus(); }
-  await p.keyboard.press('Enter');
+  await p.keyboard.press('Enter'); /* bank-redesign-1218 step 3: Add a statement is its own page */
   await p.waitForTimeout(500);
-  ok(await p.locator('[data-testid="bank-stmts-toggle"]').getAttribute('aria-expanded') === 'true' && await p.locator('[data-testid="bank-stmts-file"]').first().waitFor({ state: 'attached', timeout: 5000 }).then(() => true, () => false), 'KEYBOARD: Enter opens Add statement with its file box');
+  ok(/#bank\/add$/.test(await p.evaluate(() => location.hash)) && await p.locator('[data-testid="bank-add-file"]').first().waitFor({ state: 'attached', timeout: 5000 }).then(() => true, () => false), 'KEYBOARD: Enter opens the Add statement page with its file field');
   await p.screenshot({ path: path.join(OUT, 'b9-07-keyboard-add-statement-1366.png') });
   await p.screenshot({ path: path.join(OUT, 'b9-07-keyboard-another-statement-1366.png') });
   /* PHONE: the same page at 390x844, the statement is still there */

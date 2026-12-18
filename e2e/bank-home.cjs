@@ -201,15 +201,15 @@ function stand() {
   await p.goto(base + '/accounts.html#bank/1500/2026-01');
   await p.waitForSelector(grid, { timeout: 15000 });
   ok((await p.locator(lines).count()) === 0 && /^#bank/.test(await p.evaluate(() => location.hash)), 'a month with no statement kept lands on the Bank home');
-  /* 4c · Enter on Add statement keeps the keyboard on that button, opening the box or closing it */
+  /* 4c · Enter on Add statement opens the Add page (#bank/add) with the keyboard on its file field; Escape leaves it and the keyboard is back on the button (bank-redesign-1218 step 3) */
   const tog = '[data-testid="bank-stmts-toggle"]', focusedTog = () => p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid'));
   await p.focus(tog);
   await p.keyboard.press('Enter');
   await p.waitForTimeout(200);
-  ok((await focusedTog()) === 'bank-stmts-toggle', 'Enter on Add statement: focus stays on Add statement (' + (await focusedTog()) + ')');
-  await p.keyboard.press('Enter');
-  await p.waitForTimeout(200);
-  ok((await focusedTog()) === 'bank-stmts-toggle', 'Enter again, to close the open box: focus stays on the button (' + (await focusedTog()) + ')');
+  ok((await focusedTog()) === 'bank-add-file' && /#bank\/add$/.test(await p.evaluate(() => location.hash)), 'Enter on Add statement opens the Add page, the keyboard on its file field (' + (await focusedTog()) + ')');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(300);
+  ok((await focusedTog()) === 'bank-stmts-toggle' && !/#bank\/add/.test(await p.evaluate(() => location.hash)), 'Escape leaves the Add page: focus is back on the button (' + (await focusedTog()) + ')');
   /* the laptop Table shows every month's figure and word too (ACC-509: the end-label thinning is for the drawn chart only) */
   await p.selectOption('select.cb-cv-select:has(option[value="table"])', 'table'); await p.waitForTimeout(500);
   ok(await p.evaluate(() => [...document.querySelectorAll('[data-testid="bank-chart-acc-1500-body"] [role="row"]')].filter((r) => /₹1,00,000\.00/.test(r.textContent)).length >= 3), 'ACC-509: the laptop Table shows a figure on every month that has one');
@@ -308,7 +308,7 @@ function stand() {
     const pg = await p.evaluate(() => { const n = document.querySelector('[data-testid="bank-stmts-next"]'); if (!n) return null; const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), b = document.querySelector('.bkh-body').getBoundingClientRect(); return { in: !!hit && (hit === n || n.contains(hit)), r: [Math.round(r.top), Math.round(r.bottom)], body: [Math.round(b.top), Math.round(b.bottom)] }; });
     ok(pg && pg.in, '390: Previous and Next are on screen without scrolling the page ' + JSON.stringify(pg));
     const head = (await p.textContent('[data-testid="bank-stmts-sum"]')).trim();
-    ok(/^Oct kept · (\d+ missing|Every month is kept)$/.test(head) && (await p.evaluate(() => { const n = document.querySelector('[data-testid="bank-stmts-sum"]'); return n.scrollWidth <= n.clientWidth; })), '390: the header line reads whole, not clipped: "' + head + '"');
+    ok(/^Oct kept · (\d+ missing|Every month is kept)$/.test(head) && (await p.evaluate(() => { const n = document.querySelector('[data-testid="bank-stmts-sum"]'); return n.classList.contains('sr-only') || n.scrollWidth <= n.clientWidth; })), '390: the header line reads whole (or is the quiet screen-reader line, bank-redesign-1218), not clipped: "' + head + '"');
     await shot2('23-files-390.png');
     await p.click('[data-testid="bank-stmts-filesbox"] summary');
     await ctx.close();

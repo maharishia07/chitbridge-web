@@ -74,14 +74,14 @@ function bhtStatementsHtml(account) {
       '<button data-cbsid="BKS014-B42" type="button" class="bks-btn" data-testid="bank-hub-read-' + id + '" data-file="' + id + '" onclick="bankStmtRead(this)">' + bkstE(tx('Read')) + '</button>' +
       '<button data-cbsid="BKS014-B43" type="button" class="bks-btn" data-testid="bank-hub-download-' + id + '" data-file="' + id + '" onclick="bankStmtDownload(this)">' + bkstE(tx('Download')) + '</button>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B33" type="button" class="bks-btn" data-testid="bank-hub-undo-' + id + '" onclick="bankHubUndo(\'' + id + '\')">' + bkstE(tx('Undo')) + '</button>' : '') + '</div>';
   }).join('');
-  return rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet. Use "Add a statement" on the Bank page.')) + '</div>';
+  return rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet.')) + '</div>';
 }
 /** the newest kept file of the account (the box lists newest first), or null */
 const bhtNewestFile = (account) => bhtBankState().data.files.filter((file) => file.account_id === account.account_id)[0] || null;
 /** Guessed, Needs you, All lines: the tiers and groups from the page's controller (bank-guess-tabs.js); before the lines are read, one press reads the newest file */
 function bhtLinesHtml(account) {
   const file = bhtNewestFile(account);
-  return file ? bghTabHtml(account, file, BANK_HUB.tab) : '<div class="pe-note">' + bkstE(tx('Add a statement to see its lines.')) + '</div>';
+  return file ? bghTabHtml(account, file, BANK_HUB.tab) : '<div class="pe-note">' + bkstE(tx('No statement yet, so no lines.')) + '</div>';
 }
 /** one month of the Months tab: its state in words, Open (the reader, where the sign-off is made with its difference rule) and Re-open (with a reason) */
 function bhtMonthRow(account, row) {
@@ -97,6 +97,7 @@ const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || [
 const bhtMonthsHtml = (account) => bhtDownloadHtml(account) + bhcRows(bhtBankState().data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
 /** draw the account page into the host when one is open: true when it did (the home is then not drawn) */
 function bankHubDrawn(host) {
+  if (typeof bankAddDrawn === 'function' && bankAddDrawn(host)) return true; /* bank-redesign-1218 step 3: Add a statement is its own page (#bank/add) */
   const html = bankHubPageHtml();
   if (html) {
     host.style.display = '';
@@ -104,11 +105,22 @@ function bankHubDrawn(host) {
   }
   return !!html;
 }
+/** the title row's ONE primary on an account page: the same next action the card shows (its words are the button), nothing when all is done or the seat may not act; empty when no account page is open */
+function bhtPrimaryPaint() {
+  const slot = document.getElementById('title_act'), account = bhtAccount();
+  if (slot) slot.innerHTML = account ? bhtPrimaryHtml(account) : typeof bankSummaryPrimaryHtml === 'function' ? bankSummaryPrimaryHtml() : '';
+}
+/** the one button: Read the lines when a lines tab has none read yet, else the card's own next action (nothing when all is done or the seat may not act) */
+function bhtPrimaryHtml(account) {
+  const reading = BANK_HUB.tab !== 'statements' && BANK_HUB.tab !== 'months' && !bghPrimed(account) ? bhtNewestFile(account) : null, next = bhcNextOf(bhtBankState().data, account);
+  if (reading) return '<button data-cbsid="BKS014-B95" type="button" class="bkp-pri" data-testid="bank-hub-lines-open" data-file="' + bkstE(reading.id) + '" onclick="bghLoad(this)">' + bkstE(tx('Read the lines')) + '</button>';
+  return next.done || !next.go ? '' : '<button data-cbsid="BKS014-B90" type="button" class="bkp-pri" data-testid="bank-hub-primary" title="' + bkstE(next.words) + '" onclick="bankHubOpen(\'' + bkstE(account.code) + '\',\'' + next.tab + '\',\'' + bkstE(next.month) + '\')">' + bkstE(next.go) + '</button>';
+}
 /** the page: ← Bank, the account's name, the tabs, the open tab, and the slot every message of the existing doors is said in */
 function bankHubPageHtml() {
   const account = bhtAccount();
   if (!account) return '';
   const body = BANK_HUB.tab === 'statements' ? bhtStatementsHtml(account) : BANK_HUB.tab === 'months' ? bhtMonthsHtml(account) : bhtLinesHtml(account);
-  return '<nav class="bkh-trail" data-testid="bank-hub-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-btn bkh-back" data-testid="bank-hub-back" onclick="bankHubBack()">← ' + bkstE(tx('Bank')) + '</button>' + (typeof bhlLinksHtml === 'function' ? bhlLinksHtml() : '') + '</nav><h3>' + bkstE(bkstAccountName(account)) + '</h3>' +
+  return '<nav class="bkh-trail" data-testid="bank-hub-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-link bkh-back" data-testid="bank-hub-back" onclick="bankHubBack()">← ' + bkstE(tx('Bank')) + '</button><h3 class="bkh-acct" data-testid="bank-hub-account">' + bkstE(bkstAccountName(account)) + '</h3>' + (typeof bhlLinksHtml === 'function' ? bhlLinksHtml() : '') + '</nav>' +
     bhtTabsHtml(account) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div><div data-testid="bank-hub-tab-body">' + body + '</div>';
 }

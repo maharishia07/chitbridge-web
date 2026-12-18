@@ -179,7 +179,6 @@
   "public/app/chit-pay.js::chitMarkPaid|reload"
  ],
  "unguarded_ids": [
-  "public/app/bank-hub-add.js::bankHubAddHtml",
   "public/app/bank-preview-ui-parts.js::accountBox",
   "public/app/bank-preview-ui-parts.js::build",
   "public/app/books-actions-view.js::openSendBack",
@@ -197,7 +196,6 @@
   "public/app/cap-admin.js::paintSettings",
   "public/app/cap-admin.js::publishAnswer",
   "public/app/cap-bank-home.js::bankHomeReopen",
-  "public/app/cap-bank-statements-add.js::bkstAddHtml",
   "public/app/cap-books-lock.js::bkLockReopen",
   "public/app/cap-books-waiting-view.js::bkAccounts",
   "public/app/cap-books.js::bkDvCsv",

@@ -12,7 +12,7 @@
 .bhd-box{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
 /* ⭐ bank-redesign-1217 steps 1-2 (DESIGN-REVIEW §6): the Bank page is a FRAME, not a box. Nothing moves after first paint: the skeleton below holds the heights of what replaces it
    (--bhc-h a card, --bkc-h a chart), the plain load form never shows while the box is read, and no region has its own scroll bar. */
-.pe-bank{--bhc-h:192px;--bkc-h:260px}
+.pe-bank{--bhc-h:196px;--bkc-h:260px}
 .pe-bank.bk-wait [data-testid="bank-form"]{display:none}
 .pe-bank.bk-wait .pe-card.bks,.pe-bank.bk-home .pe-card.bks{padding:0;border:0;background:none;box-shadow:none;gap:0}
 .bkh-sk{display:block;border-radius:8px;background:linear-gradient(90deg,var(--line-2),var(--sub),var(--line-2));background-size:200% 100%;animation:bksk 1.2s linear infinite}
@@ -20,7 +20,7 @@
 .bkp-pri{min-height:40px;min-width:168px;padding:0 20px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 .bkp-pri:disabled{background:var(--sub);border:1px dashed var(--line);color:var(--muted-2);cursor:not-allowed}
 .bkp-sk{width:168px;height:40px;border-radius:10px}
-.bkh-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:22px;margin:0 0 10px}
+.bkh-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:0;margin:0 0 4px}
 .bhc{min-height:var(--bhc-h)}
 .bhc-sk{display:flex;flex-direction:column;gap:10px}
 .bkc{min-height:var(--bkc-h)}
@@ -28,5 +28,30 @@
 .bkh-add{margin:0 0 12px}
 @media (max-width:700px){.bkp-sk{height:44px}.bkp-pri{min-height:44px}}
 .bhc .bkc-hero{min-height:58px}/* the figure's slot keeps its height whether the ledger answered or refused */
-@media (max-width:700px){.pe-bank{--bhc-h:293px}.bhc .bkc-hero{min-height:72px}}/* months wrap to rows on a phone */
+@media (max-width:700px){.pe-bank{--bhc-h:333px}.bhc .bkc-hero{min-height:72px}.bhc-head{flex-direction:column;align-items:stretch;gap:4px}.bhc-head .bkc-hero{align-items:flex-start}}/* months wrap to rows on a phone */
 .bkh-start{max-width:560px;margin:24px auto;text-align:center}.bkh-start .bhd-box{border:1px solid var(--line);border-style:solid;padding:24px 20px}/* nothing kept yet: ONE centred card, the Add box, no cards, no chart (designer, 17 Dec) */
+/* step 4: the account page's head is ONE row: ← Bank link, the account's name, a "…" menu holding Receivables · Payables · Cheques */
+.bkh-trail .bkh-acct{margin:0;font-size:17px;font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
+.bhl-menu{position:relative}.bhl-menu summary{cursor:pointer;list-style:none;min-width:32px;min-height:32px;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}.bhl-menu summary::-webkit-details-marker{display:none}
+.bhl-menu .bhl-links{position:absolute;right:0;top:100%;z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.12);min-width:160px}
+#bk_body .bkh-trail .bkh-back{border:0;background:none;padding:0;height:auto;min-height:24px;color:var(--blue,#2468BD)}
+/* ⭐ bank-redesign-1218 step 3: Add a statement is its own page (#bank/add). One card per step, the SAME minimum height, so nothing moves between steps. */
+.bka{width:100%;max-width:640px;margin:0 auto}#bk_body .bka .bkp-pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}#bk_body .bka .bkp-pri:disabled{background:var(--sub);border:1px dashed var(--line);color:var(--muted-2)}
+.bka-steps{display:flex;gap:8px;list-style:none;margin:8px 0 14px;padding:0;counter-reset:bka}
+.bka-steps li{flex:1;min-height:32px;display:flex;align-items:center;justify-content:center;border-bottom:3px solid var(--line);color:var(--muted-2);font-size:14px;counter-increment:bka}
+.bka-steps li::before{content:counter(bka) " ";margin-right:4px}
+.bka-steps li.on{border-color:var(--accent);color:var(--ink,inherit);font-weight:600}.bka-steps li.done{border-color:var(--green,#1E8E4E);color:var(--green,#1E8E4E)}
+.bka-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:296px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.bka-drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;align-self:stretch;min-height:150px;padding:16px;border:2px dashed var(--line);border-radius:12px;text-align:center;cursor:pointer}
+.bka-choose{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.bka-drop{flex:1}
+.bka-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.bka-input:focus-visible+.bka-acts .bka-choose{outline:2px solid var(--blue,#2468BD);outline-offset:2px}
+.bka-q{margin:0;font-size:18px;font-weight:600}
+.bka-acts{padding-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:auto}
+.bka-ok,.bka-warn{margin:0;display:flex;gap:8px}.bka-ok span{color:var(--green,#1E8E4E);font-weight:700}.bka-warn{padding:6px 10px;border-radius:8px;background:var(--amber-bg,#FFF6E0)}.bka-warn span{color:var(--amber,#B97A00);font-weight:700}
+@media (max-width:700px){#bk_body .bka .bkp-pri{min-height:44px}.bka-steps li{font-size:12px}.bka-card{padding:14px;min-height:350px}}
+/* step 4: the summary page's three labelled figures (mock 04) */
+.bsf{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px 0}.bsf-cell{display:flex;flex-direction:column;gap:2px}.bsf-cell small{color:var(--muted-2);font-size:12px}.bsf-cell b{font-size:22px;font-variant-numeric:tabular-nums}.bsf-warn b{color:var(--amber,#B97A00)}
+@media (max-width:700px){.bsf{grid-template-columns:1fr;gap:6px}.bsf-cell{flex-direction:row;justify-content:space-between;align-items:baseline}.bsf-cell b{font-size:18px}}
+#bk_body button.bk-dots.bks-link{min-width:32px;min-height:32px;font-size:20px;line-height:1;text-decoration:none;border:1px solid var(--line,#d9d2c3);border-radius:8px;background:var(--surface,#fff);padding:0 10px}
+@media (max-width:700px){#bk_body button.bk-dots.bks-link{min-width:44px;min-height:44px}}
+#bk_body .bkh-asat{font-size:13px;font-weight:400;color:var(--muted-2)}

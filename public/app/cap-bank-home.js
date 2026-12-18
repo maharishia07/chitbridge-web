@@ -357,6 +357,9 @@ function bankHomeRoute() {
 function bankHomeDeepOnce() {
   if (BANK_HOME.deepDone) return;
   BANK_HOME.deepDone = true;
-  if (BKST.mode === 'server') bankHomeRoute();
+  if (BKST.mode === 'server') {
+    bankHomeRoute();
+    if (typeof bankAddRoute === 'function') bankAddRoute(); /* a reload on #bank/add opens the Add page */
+  }
 }
 window.addEventListener('popstate', bankHomeRoute);

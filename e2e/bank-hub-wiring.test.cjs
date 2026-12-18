@@ -41,7 +41,8 @@ const card = run('bankHubCardsHtml(BKST.data)');
 assert.ok(card.includes('data-testid="bank-hub-card-a1"') && card.includes('Everyday'));
 assert.ok(card.includes('<HERO a1>'), 'the figure is the chart\'s own block, no second balance');
 assert.ok(card.includes('>Add the Month 2026-09 statement<'), 'ONE next sentence: the month with no statement');
-assert.strictEqual((card.match(/data-testid="bank-hub-go-/g) || []).length, 0, 'the next is Add a statement: the title row holds that one button, the card repeats none');
+assert.strictEqual((card.match(/data-testid="bank-hub-go-/g) || []).length, 1, 'ONE next button, worded for what it does');
+assert.ok(card.includes('>Add Month 2026-09<'), 'the card button names the month, not Open');
 assert.strictEqual((card.match(/data-testid="bank-hub-chip-/g) || []).length, 4, 'a chip for each month that has a state');
 assert.ok(card.includes('<small>No statement</small>') && card.includes('<small>Signed</small>') && card.includes('<small>Statement</small>'));
 ok('the card: name, the chart\'s own figure, one next action, a strip of 4 months in words');
@@ -67,7 +68,7 @@ assert.strictEqual((months.match(/>Open</g) || []).length, 2, 'the two signed mo
 ok('the Months tab: four months, sign off only where a statement is kept');
 
 run("bankHubShow('1100', 'needs', '')");
-assert.ok(run('bankHubPageHtml()').includes('bank-hub-lines-open'));
+assert.ok(run('bankHubPageHtml()').includes('bank-hub-lines-say'));
 assert.ok(!run('bankHubPageHtml()').includes('(0)'), 'no count is shown that was not counted');
 ok('the line tabs open the newest kept statement in the existing reader, with no invented count');
 
@@ -75,8 +76,10 @@ const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const home = read('public/app/cap-bank-statements.js'), add = read('public/app/cap-bank-statements-add.js'), html = read('public/accounts.html');
 assert.ok(home.includes('bankHubCardsHtml(BKST.data)') && home.includes('bankHubDrawn(host)'));
 assert.ok(home.split('\n').length < 500, 'the 500-line file stays under its line');
-assert.ok(add.includes('bankHubAddHtml()') && add.includes("'ALREADY_IN_BOX'") && add.includes('Already in your books'));
-['bank-hub-next', 'bank-hub-card', 'bank-hub-add', 'bank-hub-tabs', 'bank-guess-tiers', 'bank-guess-yes', 'bank-guess-tabs'].forEach((name) => assert.ok(html.includes('/app/' + name + '.js'), name + ' is loaded by accounts.html'));
+const page = read('public/app/bank-add-page.js');
+assert.ok(page.includes('bankAddOpen()') && page.includes('bkstKeep(') && read('public/app/bank-hub-tabs.js').includes('bankAddDrawn(host)'), 'Add a statement is its own page, drawn by bankStmtPaint');
+assert.ok(add.includes("'ALREADY_IN_BOX'") && add.includes('Already in your books'));
+['bank-hub-next', 'bank-hub-card', 'bank-hub-add', 'bank-add-page', 'bank-hub-tabs', 'bank-guess-tiers', 'bank-guess-yes', 'bank-guess-tabs'].forEach((name) => assert.ok(html.includes('/app/' + name + '.js'), name + ' is loaded by accounts.html'));
 assert.ok(html.includes('/app/bank-hub.css'));
 ok('the three old files carry only their one-line calls; accounts.html loads the four new files and the css');
 console.log(ran + ' checks passed');

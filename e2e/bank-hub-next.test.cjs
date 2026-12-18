@@ -39,8 +39,12 @@ ok('a kept month not signed: Sign off that month, in Months');
 got = next([row('2026-07', 'signed'), row('2026-08', 'unfiled'), row('2026-11', 'future'), row('2026-06', 'before')]);
 assert.deepStrictEqual([got.done, got.tab, got.words], [true, 'statements', 'All up to date']);
 ok('every month signed (a signed month with no file counts): all up to date, no button');
+got = next(noGap, { guessed: 4 });
+assert.deepStrictEqual([got.tab, got.words, got.go], ['guessed', '4 guesses to check', 'Check the guesses']);
+assert.strictEqual(next(noGap, { guessed: 0 }).tab, 'months');
+ok('guesses waiting: Check the guesses, in the Guessed tab (and none waiting leaves the rule out)');
 got = next([row('2026-07', 'missing')], { files: 0 });
-assert.strictEqual(got.words, 'Waiting for its first statement: use "Add a statement"');
+assert.strictEqual(got.words, 'No statement yet');
 assert.strictEqual(next([row('2026-07', 'missing')], { files: 0, mayAdd: false }).tab, 'statements');
 ok('nothing kept: waiting for the first statement');
 

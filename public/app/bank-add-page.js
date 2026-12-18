@@ -1,0 +1,256 @@
+/* app/bank-add-page.js — "Add a statement" as its OWN PAGE (#bank/add): File · Account · Checks · Done (bank-redesign-1218 step 3, DESIGN-REVIEW §4.2, mock 02)
+ * OWNS      BANK_ADD (the step and what was read) · bankAddOpen / bankAddLeave / bankAddRoute (the address #bank/add, Back works) · bankAddDrawn (the page) · bankAddChoose (a file chosen or dropped) · bankAddPick (the one question) · bankAddKeep (Keep it) · bankAddCheck (the engine's checks as ticked lines) · bankAddDone (to the account's Guessed tab)
+ * CALLED BY cap-bank-statements.js bankStmtPaint (a page open at #bank/add is drawn instead of the home) · bank-frame.js (the title-row button, Escape) · bank-hub-card.js bankHubOpen · cap-bank-home.js bankHomeDeepOnce (a reload on #bank/add)
+ * FLOW      file ──▶ the ONE reader (bhdParse) ──▶ bhdFind: number, then the books' opening, else ONE question (step 2 only when not sure) ──▶ CBBankStatementCheck.check (the ENGINE's checks, words as it says them) ──▶ Keep it = the existing bkstKeep (period, currency, fingerprint, POST /bank/statement-files) ──▶ the account's Guessed tab (bankHubShow)
+ * ⭐ NOTHING POSTS: this keeps a file and reads the books; the lines are answered on the account's tabs. NEVER A GUESS about the account: one match decides and is said; none or several ask (bank accounts only, nothing chosen for the person).
+ * ⭐ NOTHING MOVES: each step's body is one card of the same minimum height (bank-hub.css .bka-card), the same button spot; the file is read under a skeleton of that card.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (reads and a file record; no entry is made)
+ */
+'use strict';
+const BANK_ADD = { on: false, step: 1, busy: false, file: null, text: '', parsed: null, code: '', how: null, options: [], check: null, kept: null, why: '' };
+const BKA_STEPS = ['File', 'Account', 'Checks', 'Done'];
+/** back to the empty page: step 1 */
+function bkaReset() {
+  Object.assign(BANK_ADD, { step: 1, busy: false, file: null, text: '', parsed: null, code: '', how: null, options: [], check: null, kept: null, why: '' });
+}
+/** the person may add here at all (the same rule the title button follows) */
+const bkaMay = () => typeof bankHomeMayAdd === 'function' && bankHomeMayAdd();
+/** Add a statement pressed: the page opens at its own address (the browser's Back leaves it) */
+function bankAddOpen() {
+  if (!bkaMay()) return;
+  bkaReset();
+  BANK_ADD.on = true;
+  BANK_HUB.acct = null;
+  try {
+    history.pushState({ bkadd: 1 }, '', '#bank/add');
+  } catch (failure) {
+    bkQuiet('bank-add-history', failure);
+  }
+  bankStmtPaint();
+  bkaFocus('#bka_file');
+}
+/** "← Bank", Escape: leave the page (one step back when it was entered from the Bank page, else straight to it) */
+function bankAddLeave() {
+  if (history.state && history.state.bkadd) return history.back();
+  BANK_ADD.on = false;
+  try {
+    if (/^#bank\/add/.test(location.hash)) history.replaceState(null, '', '#bank');
+  } catch (failure) {
+    bkQuiet('bank-add-history', failure);
+  }
+  bankStmtPaint();
+  bkaFocus('[data-testid="bank-stmts-toggle"]');
+}
+/** the browser's Back and Forward, and a reload: #bank/add is this page, any other address is not */
+function bankAddRoute() {
+  const here = /^#\/?bank\/add$/.test(location.hash || '');
+  if (here === BANK_ADD.on) return;
+  if (here && !bkaMay()) return;
+  if (here) bkaReset();
+  BANK_ADD.on = here;
+  bankStmtPaint();
+  bkaFocus(here ? '#bka_file' : '[data-testid="bank-stmts-toggle"]');
+}
+/** the keyboard follows the page: onto the file field when the page opens, back onto the title-row button when it closes */
+function bkaFocus(selector) {
+  const node = document.querySelector(selector);
+  if (node && !node.disabled) node.focus({ preventScroll: true });
+}
+window.addEventListener('popstate', bankAddRoute);
+/** the stepper: four words, the step we are on marked (aria-current), the ones done ticked */
+function bkaStepsHtml() {
+  return '<ol class="bka-steps" data-testid="bank-add-steps">' + BKA_STEPS.map((word, index) => {
+    const n = index + 1, now = n === BANK_ADD.step;
+    return '<li class="' + (now ? 'on' : n < BANK_ADD.step ? 'done' : '') + '"' + (now ? ' aria-current="step"' : '') + ' data-testid="bank-add-step-' + n + '">' + bkstE(tx(word)) + '</li>';
+  }).join('') + '</ol>';
+}
+/** the card the step lives in: always the same minimum height, so the page does not move between steps */
+const bkaCard = (testid, inner) => '<div class="bka-card" data-testid="' + testid + '">' + inner + '</div>';
+/** the quiet "Not this file": the page starts again at step 1 (the ONE definition of the button) */
+const bkaNot = () => '<button data-cbsid="BKS014-B83" type="button" class="bks-link" data-testid="bank-add-not" onclick="bankAddNotThis()">' + bkstE(tx('Not this file')) + '</button>';
+/** step 1: the file field as a drop zone, and the quiet "just read a file" */
+function bkaFileHtml() {
+  return bkaCard('bank-add-file-step',
+    '<label class="bka-drop" for="bka_file" data-testid="bank-add-drop" ondragover="event.preventDefault()" ondrop="bankAddDrop(event)"><b>' + bkstE(tx('Drop your bank statement here')) + '</b>' +
+    '<span class="pe-note">' + bkstE(tx('CSV, OFX or QIF from your bank. Any account: we find which one it is.')) + '</span></label>' +
+    '<input data-cbsid="BKS014-I30" class="bka-input" type="file" id="bka_file" data-testid="bank-add-file" aria-label="' + bkstE(tx(CBBankWords.say('fileLabel'))) + '" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankAddChoose((this.files||[])[0])">' +
+    '<div class="bka-acts"><label for="bka_file" class="bkp-pri bka-choose">' + bkstE(tx('Choose a file')) + '</label>' +
+    '<span class="pe-note">' + bkstE(tx('Only read it here, keep nothing?')) + ' <button data-cbsid="BKS014-B45" type="button" class="bks-link" data-testid="bank-add-justread" onclick="bankAddJustRead()">' + bkstE(tx('Just read a file')) + '</button></span></div>');
+}
+/** the skeleton of a card while the file is read: three lines of the card's own height */
+const bkaWaitHtml = () => bkaCard('bank-add-wait', '<span class="bkh-sk" style="height:22px;width:60%" aria-hidden="true"></span><span class="bkh-sk" style="height:18px;width:90%" aria-hidden="true"></span><span class="bkh-sk" style="height:40px;width:40%" aria-hidden="true"></span>');
+/** step 2, only when the account is not certain: bank accounts only, nothing chosen for the person */
+function bkaAccountHtml() {
+  const options = BANK_ADD.options;
+  if (!options.length) return bkaCard('bank-add-account-step', '<p class="bka-q">' + bkstE(tx('There is no bank account to keep this for yet.')) + '</p>' + bkaNot() + '');
+  return bkaCard('bank-add-account-step',
+    '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p><p class="pe-note">' + bkstE(BANK_ADD.file.name + ' · ' + txf('{n} lines', { n: BANK_ADD.parsed.lines.length })) + '</p>' +
+    peSel('bka_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name])), '', '') +
+    '<div class="bka-acts"><button data-cbsid="BKS014-B84" type="button" class="bkp-pri" data-testid="bank-add-pick-go" onclick="bankAddPick()">' + bkstE(tx('Check it')) + '</button>' + bkaNot() + '</div>');
+}
+/** one ticked line (the check passed) or an amber one (it says why in the engine's own words) */
+const bkaRow = (good, words) => '<p class="' + (good ? 'bka-ok' : 'bka-warn') + '" data-testid="bank-add-check-' + (good ? 'ok' : 'warn') + '"><span aria-hidden="true">' + (good ? '✓' : '!') + '</span> ' + bkstE(words) + '</p>';
+/** step 3: the lines the engine's checks gave, then Keep it (not offered when a check refuses: its words stand instead) */
+function bkaChecksHtml() {
+  const check = BANK_ADD.check || { rows: [], refused: false }, bank = bkstBanks().filter((one) => one.code === BANK_ADD.code)[0] || { name: BANK_ADD.code };
+  const press = check.refused ? '' : '<button data-cbsid="BKS014-B85" type="button" class="bkp-pri" data-testid="bank-add-keep" onclick="bankAddKeep()"' + (BANK_ADD.busy ? ' disabled' : '') + '>' + bkstE(tx('Keep it')) + '</button>';
+  return bkaCard('bank-add-checks-step',
+    '<p class="bka-q">' + bkstE(check.refused ? tx('This file cannot be kept.') : txf('The file looks right for {a}. Keep it?', { a: bank.name })) + '</p>' +
+    (BANK_ADD.how ? '<p class="pe-note" data-testid="bank-add-found-say">' + bkstE(BANK_ADD.how(bank.name)) + '</p>' : '') +
+    check.rows.map((row) => bkaRow(row.good, row.words)).join('') +
+    '<div class="bka-acts">' + press + '' + bkaNot() + '</div>');
+}
+/** step 4: what the server said, and the one button to the account's Guessed tab */
+function bkaDoneHtml() {
+  const kept = BANK_ADD.kept || {};
+  return bkaCard('bank-add-done-step',
+    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(tx('Kept.')) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You say Yes to the guesses next.')) + '</p>' +
+    '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()">' + bkstE(tx('Check the guesses')) + '</button></div>');
+}
+/** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */
+function bankAddPageHtml() {
+  const body = BANK_ADD.busy && BANK_ADD.step !== 3 ? bkaWaitHtml() : [bkaFileHtml, bkaAccountHtml, bkaChecksHtml, bkaDoneHtml][BANK_ADD.step - 1]();
+  return '<div class="bka" data-testid="bank-add-page"><nav class="bkh-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-btn bkh-back" data-testid="bank-add-back" onclick="bankAddLeave()">← ' + bkstE(tx('Bank')) + '</button></nav>' +
+    '<h3>' + bkstE(tx('Add a statement')) + '</h3>' + bkaStepsHtml() + body + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div></div>';
+}
+/** the host takes the page when #bank/add is open (and the person may add); false = the Bank page is drawn */
+function bankAddDrawn(host) {
+  if (!BANK_ADD.on) return false;
+  if (BKST.mode !== 'server' || !bkaMay()) {
+    BANK_ADD.on = false;
+    return false;
+  }
+  host.style.display = '';
+  host.innerHTML = bankAddPageHtml();
+  return true;
+}
+/** a repaint that keeps the page where it is */
+const bkaPaint = () => bankStmtPaint();
+/** a file dropped on the zone */
+function bankAddDrop(event) {
+  event.preventDefault();
+  bankAddChoose(((event.dataTransfer || {}).files || [])[0]);
+}
+/** the chosen file read by the ONE reader → { text, parsed }, or a sentence (string) saying why not */
+async function bkaRead(file) {
+  const refusal = bkstAddRefusal('x', file);
+  if (refusal) return refusal;
+  const text = await bkstFileText(file);
+  if (text === null) return CBBankWords.say('unreadable');
+  const parsed = bhdParse(text);
+  return parsed && parsed.ok ? { text, parsed } : (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement');
+}
+/** a file chosen or dropped: read it, find the account, then Account (when not sure) or Checks */
+async function bankAddChoose(file) {
+  if (BANK_ADD.busy) return;
+  BANK_ADD.busy = true;
+  BANK_ADD.file = file;
+  bkaPaint();
+  try {
+    const read = await bkaRead(file);
+    if (typeof read === 'string') return bkaBack(read);
+    Object.assign(BANK_ADD, read);
+    const found = await bhdFind(read.parsed);
+    if (found.code) return await bkaToChecks(found.code, (name) => bhdHowWords(found, name));
+    Object.assign(BANK_ADD, { step: 2, options: found.options || [], how: null });
+  } catch (failure) {
+    bkQuiet('bank-add-read', failure);
+    return bkaBack(tx('This file could not be read.'));
+  } finally {
+    BANK_ADD.busy = false;
+    bkaPaint();
+  }
+}
+/** step 1 again with the reason said in the slot */
+function bkaBack(why) {
+  bkaReset();
+  bkaPaint();
+  peBad('bks_out', why);
+}
+/** "Not this file": the page starts again at step 1 */
+function bankAddNotThis() {
+  bkaReset();
+  bkaPaint();
+}
+/** the answer to the one question: the account chosen, then the checks */
+async function bankAddPick() {
+  const code = String((bkstEl('bka_pick') || {}).value || '');
+  if (!code) return peBad('bks_out', tx('Choose the account.'));
+  BANK_ADD.busy = true;
+  bkaPaint();
+  try {
+    await bkaToChecks(code, null);
+  } finally {
+    BANK_ADD.busy = false;
+    bkaPaint();
+  }
+}
+/** the books' balance the day before the file, and the engine's checks of the file for this account → step 3 */
+async function bkaToChecks(code, how) {
+  Object.assign(BANK_ADD, { code, how, step: 3, check: await bankAddCheck(BANK_ADD.parsed, code) });
+}
+/** the engine's input for this file and account: the file's own figures, the account the person chose, the books' opening and the signed statements the log holds */
+function bkaCheckInput(parsed, code, period, opening) {
+  const account = bkhAccountByCode(code) || {}, held = bhdHeld(code), currency = bkstCurrency(parsed, code);
+  return {
+    currency, today: bkToday(),
+    statement: { account: parsed.account, from: period.from, to: period.to, opening_minor: parsed.opening_minor, closing_minor: parsed.closing_minor, currency },
+    lines: parsed.lines, accounts: [{ id: String(code), name: account.name || null, number: held ? '****' + held : null }], chosen_account_id: String(code),
+    books: { opening_minor: opening }, log: { statements: (BANK_HOME.signed[account.account_id] || []).slice() }
+  };
+}
+/** the ENGINE's checks (account · opening against the books and the last statement · overlap and gap · dates) as the lines the page shows: { rows: [{ good, words }], refused } — its words, nothing recomputed here */
+async function bankAddCheck(parsed, code) {
+  const period = bkstPeriod(parsed) || { from: '', to: '' }, opening = period.from ? await bhdBooksAt(code, period.from) : null;
+  const rows = [{ good: true, words: txf('Read: {n} lines, {a} to {b}.', { n: parsed.lines.length, a: bkDate(period.from), b: bkDate(period.to) }) }];
+  let result = null;
+  try {
+    result = CBBankStatementCheck.check(bkaCheckInput(parsed, code, period, opening));
+  } catch (failure) {
+    bkQuiet('bank-add-check', failure);
+  }
+  if (!result || result.ok === false) return { rows: rows.concat([{ good: false, words: (result && result.why) || tx('This file could not be checked.') }]), refused: true };
+  return { rows: rows.concat(bkaItemRows(result.items || [], opening !== null && parsed.opening_minor != null)), refused: result.verdict === 'refuse' };
+}
+/** the engine's items as lines: each warning in its words, then the ticks for what held (opening, then gap and overlap) */
+function bkaItemRows(items, openingKnown) {
+  const named = (codes) => items.some((item) => codes.indexOf(item.code) >= 0), rows = items.filter((item) => item.level !== 'info').map((item) => ({ good: false, words: item.why }));
+  if (openingKnown && !named(['opening_not_books', 'opening_not_last_closing'])) rows.push({ good: true, words: tx('Opens where your books are.') });
+  if (!named(['period_repeat', 'period_overlap', 'period_gap'])) rows.push({ good: true, words: tx('No gap, no overlap with the files kept.') });
+  return rows;
+}
+/** Keep it pressed: the existing keep (period, currency, fingerprint, POST); done = step 4 */
+async function bankAddKeep() {
+  if (BKST.busy || BANK_ADD.busy || !BANK_ADD.parsed) return;
+  const checked = await bkstChecked(BANK_ADD.text, BANK_ADD.code);
+  if (!checked.ok) return peBad('bks_out', checked.why);
+  BANK_ADD.busy = true;
+  bkaPaint();
+  try {
+    const kept = await bkstKeep('bks_out', BANK_ADD.code, BANK_ADD.file, BANK_ADD.text, checked);
+    if (kept) Object.assign(BANK_ADD, { step: 4, kept });
+  } finally {
+    BANK_ADD.busy = false;
+    bkaPaint();
+  }
+}
+/** Check the guesses: the account's Guessed tab, the page left behind */
+function bankAddDone() {
+  const code = BANK_ADD.code;
+  BANK_ADD.on = false;
+  bankHubShow(code, 'guessed', '');
+}
+/** the quiet choice: read a file for this visit and keep nothing (the plain picker, as before) */
+function bankAddJustRead() {
+  BANK_ADD.on = false;
+  try {
+    history.replaceState(null, '', '#bank');
+  } catch (failure) {
+    bkQuiet('bank-add-history', failure);
+  }
+  bankStmtPaint();
+  bankStmtJustRead();
+}

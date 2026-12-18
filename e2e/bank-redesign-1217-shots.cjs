@@ -156,21 +156,69 @@ function stand() {
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), tag + ' nothing scrolls sideways');
     ok((await p.locator('#title_act [data-testid="bank-stmts-toggle"]').count()) === 1 && /Add a statement/.test(await p.textContent('#title_act')), tag + ' "Add a statement" is ONE button, in the title row');
     ok((await p.locator('button:visible', { hasText: 'Add a statement' }).count()) === 1, tag + ' ONE "Add a statement" button on the loaded home (the title row); the cards repeat none');
-    /* Add opens the form under the title row, above the cards */
-    await p.click('[data-testid="bank-stmts-toggle"]'); await p.waitForSelector('[data-testid="bank-hub-add"]', { timeout: 5000 });
-    const ord = await p.evaluate(() => { const y = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : null; }; return { form: y('[data-testid="bank-hub-add"]'), card: y('.bhc') }; });
-    ok(ord.form !== null && ord.card !== null && ord.form < ord.card, tag + ' the Add form is above the cards, not at the bottom of a scroller (form top ' + ord.form + ', card top ' + ord.card + ')');
-    ok((await innerScroll(p)).length === 0, tag + ' with the form open: still no inner scroll bar');
-    await shot('03-add-open');
-    await p.click('[data-testid="bank-stmts-toggle"]');
+    /* ── bank-redesign-1218 step 4: every card has ONE next-action button worded for what it does; no card says "Add a statement" in a sentence ── */
+    ok((await p.locator('.bhc .bhc-go').count()) === (await p.locator('.bhc').count()) && (await p.locator('.bhc .bhc-go').count()) >= 2, tag + ' each card has its next-action button (' + (await p.locator('.bhc .bhc-go').count()) + ' of ' + (await p.locator('.bhc').count()) + ')');
+    ok((await p.locator('.bhc .bhc-go', { hasText: /^Open$/ }).count()) === 0 && !/use "Add a statement"/.test(await p.textContent('.bhc')), tag + ' no card button says Open, no card sentence repeats "Add a statement"');
+    /* ── bank-redesign-1218 step 3: Add a statement is its own page (#bank/add) with a four-word stepper ── */
+    await p.click('[data-testid="bank-stmts-toggle"]'); await p.waitForSelector('[data-testid="bank-add-page"]', { timeout: 5000 });
+    ok(/#bank\/add$/.test(await p.evaluate(() => location.hash)), tag + ' Add opens its own address #bank/add');
+    ok((await p.locator('[data-testid^="bank-add-step-"]').count()) === 4, tag + ' the stepper has four words');
+    ok((await p.locator('[data-testid="bank-add-step-1"][aria-current="step"]').count()) === 1, tag + ' step 1 (File) is the current one');
+    ok((await p.locator('.bhc').count()) === 0 && (await p.locator('[data-testid="bank-hub-add"]').count()) === 0, tag + ' the cards and the old inline Add box are gone from the page');
+    const cardTop1 = await p.evaluate(() => Math.round(document.querySelector('.bka-card').getBoundingClientRect().height));
+    await shot('03-add-file');
+    await p.setInputFiles('[data-testid="bank-add-file"]', { name: 'nov.csv', mimeType: 'text/csv', buffer: Buffer.from(SEPN.replace('RAVI STORES', 'RAVI STORES TWO')) });
+    await p.waitForSelector('[data-testid="bank-add-account-step"]', { timeout: 8000 }); /* two bank accounts both fit the opening: ONE question */
+    ok((await p.locator('[data-testid="bank-add-step-2"][aria-current="step"]').count()) === 1, tag + ' two accounts fit: Account is asked (step 2)');
+    ok((await p.locator('[data-testid="bka_pick"]').inputValue()) === '', tag + ' nothing is chosen for the person');
+    const cardH2 = await p.evaluate(() => Math.round(document.querySelector('.bka-card').getBoundingClientRect().height));
+    ok(Math.abs(cardH2 - cardTop1) <= 40, tag + ' the card keeps its height from step 1 to step 2 (' + cardTop1 + ' -> ' + cardH2 + ')');
+    await shot('04-add-account');
+    await p.selectOption('[data-testid="bka_pick"]', '1500'); await p.click('[data-testid="bank-add-pick-go"]');
+    await p.waitForSelector('[data-testid="bank-add-keep"]', { timeout: 8000 });
+    ok((await p.locator('[data-testid="bank-add-step-3"][aria-current="step"]').count()) === 1 && (await p.locator('[data-testid="bank-add-check-ok"]').count()) >= 2, tag + ' Checks: ticked lines (' + (await p.locator('[data-testid="bank-add-check-ok"]').count()) + ') and the button says "Keep it"');
+    ok(/Keep it/.test(await p.textContent('[data-testid="bank-add-keep"]')) && S.posts.length === 0, tag + ' nothing is kept before Keep it');
+    await shot('05-add-checks');
+    await p.click('[data-testid="bank-add-keep"]'); await p.waitForSelector('[data-testid="bank-add-done-step"]', { timeout: 8000 });
+    ok(S.posts.length === 1 && S.posts[0].account === '1500', tag + ' Keep it posts the file once, for the chosen account');
+    ok((await p.locator('[data-testid="bank-add-step-4"][aria-current="step"]').count()) === 1, tag + ' Done (step 4)');
+    await shot('06-add-done');
+    await p.click('[data-testid="bank-add-guesses"]'); await p.waitForSelector('[data-testid="bank-hub-tab-body"]', { timeout: 8000 });
+    ok(/#bank-acct\/1500\/guessed$/.test(await p.evaluate(() => location.hash)), tag + ' it ends on the account\'s Guessed tab');
+    ok((await p.locator('#title_act button').count()) === 1 && /Read the lines/.test(await p.textContent('#title_act')), tag + ' the account page has ONE primary in the title row (Read the lines, the lines are not read yet)');
+    ok((await p.locator('[data-testid="bank-hub-lines-open"]').count()) === 1 && (await p.locator('[data-testid="bank-hub-links"] summary').count()) === 1 && (await p.locator('[data-testid="bank-hub-tab-body"] button').count()) === 0, tag + ' one Read the lines, the three links sit behind a "..." menu, no second button in the body');
+    await shot('08-account-page');
+    await p.goBack(); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => !!document.querySelector('[data-testid="bank-add-page"]') || /#bank/.test(location.hash)), tag + ' the browser Back works after Done');
     await ctx.close();
+    /* ── step 4: the month's summary page has three LABELLED figures and one primary ── */
+    const SU = stand(); SU.files.push(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPN)); const su = await open(SU, { width: w, height: h });
+    await su.p.goto(base + '/accounts.html#bank/1500/2026-11'); await su.p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 });
+    ok((await su.p.locator('[data-testid="bank-summary-closes"] small').textContent()) === 'Statement closes' && (await su.p.locator('[data-testid="bank-summary-books"] small').textContent()) === 'Your books say' && (await su.p.locator('[data-testid="bank-summary-explain"] small').textContent()) === 'Still to explain', tag + ' the summary has three labelled figures');
+    ok((await su.p.locator('[data-testid="bank-summary-range"]').count()) === 0 && (await su.p.locator('.bkt-chip:visible').count()) <= 1, tag + ' no unlabelled range, no chip unless something is wrong');
+    ok((await su.p.locator('#title_act .bkp-pri:visible').count()) === 1 && (await su.p.locator('[data-testid="bank-summary"] .pri:visible').count()) === 0, tag + ' ONE primary on the summary, in the title row');
+    ok((await su.p.locator('[data-testid="bank-more"]').textContent()).trim() === '…' && (await su.p.locator('[data-testid="bank-summary-details-open"]:visible').count()) === 0, tag + ' Details sits in the one "…" menu');
+    const dots = await su.p.locator('[data-testid="bank-more"]').boundingBox();
+    ok(dots && dots.height >= (w < 700 ? 44 : 32) && dots.width >= (w < 700 ? 44 : 32), tag + ' the "..." menu is a real hit area (' + (dots && Math.round(dots.width) + 'x' + Math.round(dots.height)) + ')');
+    await su.p.screenshot({ path: path.join(SHOTS, '09-summary-' + tag + '.png') });
+    await su.ctx.close();
+    /* one bank account: the account is not asked; the file goes straight to Checks */
+    const O = stand(); const o1 = await open(O, { width: w, height: h });
+    await o1.p.click('[data-testid="bank-stmts-toggle"]'); await o1.p.waitForSelector('[data-testid="bank-add-file"]', { state: 'attached', timeout: 8000 });
+    await o1.p.setInputFiles('[data-testid="bank-add-file"]', { name: 'nov.csv', mimeType: 'text/csv', buffer: Buffer.from(SEPN.replace('RAVI STORES', 'RAVI STORES TWO')) });
+    await o1.p.waitForSelector('[data-testid="bank-add-keep"]', { timeout: 8000 });
+    ok((await o1.p.locator('[data-testid="bank-add-account-step"]').count()) === 0 && (await o1.p.locator('[data-testid="bank-add-found-say"]').count()) === 1, tag + ' one bank account: no question, the page says how it found it');
+    await o1.p.screenshot({ path: path.join(SHOTS, '07-add-checks-one-' + tag + '.png') });
+    await o1.p.click('[data-testid="bank-add-not"]');
+    ok((await o1.p.locator('[data-testid="bank-add-step-1"][aria-current="step"]').count()) === 1, tag + ' "Not this file" goes back to step 1');
+    await o1.ctx.close();
     /* ── an empty shop: the same frame ── */
     const E = stand(); const e2 = await open(E, { width: w, height: h });
-    await e2.p.waitForSelector('[data-testid="bank-hub-add"], .bhc', { timeout: 15000 });
+    await e2.p.waitForSelector('[data-testid="bank-start"], .bhc', { timeout: 15000 });
     await e2.p.waitForTimeout(800);
     await e2.p.screenshot({ path: path.join(SHOTS, '04-empty-' + tag + '.png') });
     ok((await e2.p.locator('#title_act [data-testid="bank-stmts-toggle"]').count()) === 1, tag + ' empty shop: the same title-row button');
-    ok((await e2.p.locator('[data-testid="bank-start"]').count()) === 1 && (await e2.p.locator('.bhc, .bkc').count()) === 0, tag + ' empty shop: ONE centred Add card, no account cards, no chart');
+    ok((await e2.p.locator('[data-testid="bank-start"]').count()) === 1 && (await e2.p.locator('.bhc, .bkc').count()) === 0, tag + ' empty shop: ONE centred sentence, no account cards, no chart');
     await e2.ctx.close();
   }
   ok(threw.length === 0, 'no page error: ' + threw.join(' | '));
