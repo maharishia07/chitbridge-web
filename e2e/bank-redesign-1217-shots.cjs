@@ -232,9 +232,10 @@ function stand() {
     const SEPF = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance', '03/11/26,ACCOUNT SERVICING FEE,,03/11/26,10.00,,99990.00', '06/11/26,ACCOUNT SERVICING FEE,,06/11/26,10.00,,99980.00', '10/11/26,ACCOUNT SERVICING FEE,,10/11/26,10.00,,99970.00'].join('\n');
     const FE = stand(); FE.files.push(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPF)); const fe = await open(FE, { width: w, height: h });
     await fe.p.goto(base + '/accounts.html#bank/1500/2026-11'); await fe.p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 });
+    console.log('  FEE-PRIMARY ' + JSON.stringify((await fe.p.locator('#title_act').textContent()).replace(/\s+/g, ' ')));
     console.log('  FEE-SUMMARY ' + JSON.stringify((await fe.p.locator('[data-testid="bank-summary"]').textContent()).replace(/\s+/g, ' ').slice(0, 260)));
     await fe.p.screenshot({ path: path.join(SHOTS, '10-fee-summary-' + tag + '.png') });
-    await fe.p.click('[data-testid="bank-summary-answer"]'); await fe.p.waitForSelector('[data-testid="bank-line-screen"]', { timeout: 15000 });
+    await fe.p.evaluate(() => bankTraverseAnswer()); await fe.p.waitForSelector('[data-testid="bank-line-screen"]', { timeout: 15000 });
     /* teach one rule: the first fee is answered (bank fees, no GST); the engine then guesses the other two from it (re-guess) */
     await fe.p.evaluate(() => { const key = BANK_PAGE.lineKey; BKSH.ctl.resolveLine(key, { account: 'bank_charges', tax_kind: 'gst_free' }); BANK_PAGE.lineKey = key; bankPaint(); });
     await fe.p.waitForSelector('[data-testid="bank-line-like"]:not([hidden])', { timeout: 15000 }).catch(() => null);
