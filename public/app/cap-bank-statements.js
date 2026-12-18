@@ -257,7 +257,8 @@ function bankStmtPaint() {
   if (BANK_PAGE.view === 'lines') {
     host.style.display = '';
     host.innerHTML = bankHomeTrailHtml();
-    bkstPrimaryPaint('none', false); /* over a statement's lines the title row has no button */
+    bkstPrimaryPaint('none', false); /* over a statement's lines the title row has no Add button; the summary's own primary may take the slot (bank-hub-tabs.js) */
+    if (typeof bhtPrimaryPaint === 'function') bhtPrimaryPaint();
     return;
   }
   bankHomeClass();
