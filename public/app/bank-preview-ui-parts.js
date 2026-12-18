@@ -194,10 +194,9 @@
   }
   /** a payment set against an invoice or a bill, in the owner's words: who paid which and how much of it; '' when the line is not set against one (then the legs are shown as before) */
   function againstWords(item, amountText) {
-    var found = againstOf(item);
+    var found = againstOf(item), amount = found ? amountText(found.one.amount_minor) : '';
     if (!found) return '';
-    var who = item.party.name, amount = amountText(found.one.amount_minor), number = found.one.bill_no ? found.kind + ' ' + found.one.bill_no + ': ' + amount : amount + ' towards an open ' + found.kind;
-    return (found.received ? who + ' paid ' : 'You paid ' + who + ' ') + number + '.';
+    return (found.received ? item.party.name + ' paid ' : 'You paid ' + item.party.name + ' ') + (found.one.bill_no ? found.kind + ' ' + found.one.bill_no + ': ' + amount : amount + ' towards an open ' + found.kind) + '.';
   }
   /** what pressing Add does, in words: a payment against an invoice or bill by name (FW-02 c), else the legs */
   function againstOrLegs(ctx, item) {
