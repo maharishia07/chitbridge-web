@@ -191,7 +191,7 @@ function stand() {
     ok((await p.locator('#title_act button').count()) <= 1 && !/Read the lines/.test(titleWords) && S.reads.length >= 1, tag + ' the account page read the lines itself (no second Read); the title button says: ' + titleWords);
     ok((await p.locator('[data-testid="bank-hub-links"] summary').count()) === 1 && (await p.locator('[data-testid="bank-hub-tab-body"]').count()) === 1, tag + ' the lines tab holds the lines, the three links sit behind a "..." menu');
     await shot('08-account-page');
-    await p.reload(); await p.waitForSelector('[data-testid="bank-hub-tab-body"]', { timeout: 15000 });
+    await p.reload(); await p.waitForSelector('[data-testid="bank-hub-tab-body"]', { timeout: 15000 }).catch(async (failure) => { await shot('09-reload-stuck'); console.log('FW03 RELOAD ' + (await p.evaluate(() => JSON.stringify({ hash: location.hash, text: document.body.innerText.slice(150, 700) })))); throw failure; });
     ok(/#bank\/acct\/1500\/guessed$/.test(await p.evaluate(() => location.hash)) && (await p.locator('[data-testid="bank-hub-tab-body"]').count()) === 1, tag + ' a reload stays on the account page, at the same tab (FW-03 e)');
     await p.goBack(); await p.waitForTimeout(400);
     ok(await p.evaluate(() => !!document.querySelector('[data-testid="bank-add-page"]') || /#bank/.test(location.hash)), tag + ' the browser Back works after Done');
