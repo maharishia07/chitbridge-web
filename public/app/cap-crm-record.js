@@ -275,11 +275,9 @@ function crmDayGroup(e) {
 
 /* ═══ THE RECORD ═════════════════════════════════════════════════════════════════════════════════════════════════ */
 /** the record read or paint failed: a plain line and Try again in the loading spot (or under the header, or alone), never "Reading…" for good */
-function crmRecordOpenFailed(node) {
+function crmRecordOpenFailed(node, failure) {
   var loadingNode = node.querySelector('.loadwrap'),
-    html =
-      '<div class="empty" data-testid="crm-rec-error"><div class="t">' + esc(tx("Couldn't open this party.")) +
-      '</div><button data-cbsid="CMP009" type="button" class="act ghost" data-crm="recretry" data-testid="crm-rec-retry">' + esc(tx('Try again')) + '</button></div>';
+    html = '<div data-testid="crm-rec-error">' + scrErr(failure, tx('this party'), 'crmRecordOpen(CRM.route)') + '</div>';
   if (loadingNode) loadingNode.outerHTML = html;
   else {
     var recNode = node.querySelector('.rec');
@@ -376,7 +374,7 @@ async function crmRecordOpen(route) {
   } catch (e) {
     /* ANY failure — the read or the paint — ends the spinner: a plain line and Try again, never "Reading…" for good */
     if (crmRecordLeft(token, route)) return;
-    crmRecordOpenFailed(node);
+    crmRecordOpenFailed(node, e);
     return;
   }
   crmRecordSubOpen(route, party);
