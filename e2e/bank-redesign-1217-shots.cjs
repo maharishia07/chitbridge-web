@@ -198,6 +198,8 @@ function stand() {
     ok((await su.p.locator('[data-testid="bank-summary-range"]').count()) === 0 && (await su.p.locator('.bkt-chip:visible').count()) <= 1, tag + ' no unlabelled range, no chip unless something is wrong');
     ok((await su.p.locator('#title_act .bkp-pri:visible').count()) === 1 && (await su.p.locator('[data-testid="bank-summary"] .pri:visible').count()) === 0, tag + ' ONE primary on the summary, in the title row');
     ok((await su.p.locator('[data-testid="bank-more"]').textContent()).trim() === '…' && (await su.p.locator('[data-testid="bank-summary-details-open"]:visible').count()) === 0, tag + ' Details sits in the one "…" menu');
+    const dots = await su.p.locator('[data-testid="bank-more"]').boundingBox();
+    ok(dots && dots.height >= (w < 700 ? 44 : 32) && dots.width >= (w < 700 ? 44 : 32), tag + ' the "..." menu is a real hit area (' + (dots && Math.round(dots.width) + 'x' + Math.round(dots.height)) + ')');
     await su.p.screenshot({ path: path.join(SHOTS, '09-summary-' + tag + '.png') });
     await su.ctx.close();
     /* one bank account: the account is not asked; the file goes straight to Checks */
