@@ -763,6 +763,8 @@ jobs:
       # built fresh from KG1), a file scoring worse than readability.ratchet.json. Today's backlog blocks nobody: untouched code is not judged.
       - name: The §6 readability guard bites on its fixtures (e2e/readability-guard.cjs)
         run: node e2e/readability-guard.cjs
+      - name: The touch rule finding waiver bites both ways (ATHI-DECISIONS 13)
+        run: node e2e/touch-waiver-guard.cjs
       - name: Functions frozen by a released pack are left out of the score, and nothing hides behind that (e2e/readability-frozen.cjs)
         run: node e2e/readability-frozen.cjs
       # MNT-58 (14 Nov): the FILE-SIZE ratchet — no file grows past filesize.baseline.json, a new file is at most 500 lines (customer ceiling 1,000: --ceiling). The baseline is regenerated at the batch stamp.
@@ -775,6 +777,8 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        # touch-rule finding waiver (ATHI-DECISIONS 13): the BODY only, read by one regex in tools/readability/touch.cjs
         # ONE-TIME WAIVER (Athi, 19 Oct 2026): the iteration-1 mechanical pass reformats the whole repo, so every legacy function "got worse" and 757 headers
         # are owed. Skipped ONLY when the PR head branch is exactly iter1/mechanical AND that branch carries the commit "chore(iter1): mechanical pass (MNT-4)".
         # It expires on landing: the branch is gone, and every later PR is judged against the re-baselined readability.ratchet.json. No limit or rule is changed.
