@@ -67,6 +67,11 @@
       if (taxRecord.tax_minor) return '';
       return taxRecord.supplier_answer ? (taxRecord.heads ? '' : ' ' + rate + ' is being split by the books.') : ' ' + rate + ' is worked out once you give the number of whoever charged it.';
     }
+    /** a tax kind in the pack's own words (the engine's taxKinds list the add sheet offers), the id with spaces when the pack names none: the ONE label wherever a kind is said */
+    function kindLabelOf(kindId) {
+      var named = ctx.chartOf ? ctx.chartOf().taxKinds.filter(function (one) { return one.id === kindId; })[0] : null;
+      return named ? named.name : String(kindId).replace(/_/g, ' ');
+    }
     /** the tax a proposal carries, in words: tax collected or paid, the invoice it needs, or that no credit is claimed */
     function taxWordsOf(taxRecord) {
       if (!taxRecord) return '';
@@ -74,11 +79,11 @@
       if (taxRecord.invoice_answer === 'none') return ' No ' + taxWord + ' credit: you hold no tax invoice.';
       var waiting = billWaitWordsOf(taxRecord, taxWord);
       if (waiting) return waiting;
-      if (!taxRecord.tax_minor) return taxRecord.kind ? ' No ' + taxWord + ' (' + String(taxRecord.kind).replace(/_/g, ' ') + ').' : ''; /* W-13: a proposal with no tax still says its tax kind, so a wrong GST-free pick is visible */
+      if (!taxRecord.tax_minor) return taxRecord.kind ? ' No ' + taxWord + ' (' + kindLabelOf(taxRecord.kind) + ').' : ''; /* W-13: a proposal with no tax still says its tax kind, so a wrong GST-free pick is visible */
       var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + (taxRecord.invoice_answer === 'held' ? ', you hold it' : '') : '';
-      return ' ' + (taxRecord.direction === 'output' ? taxWord + ' collected ' : taxWord + ' ') + amountText(taxRecord.tax_minor) + ' (' + String(taxRecord.kind).replace(/_/g, ' ') + ')' + invoice + '.';
+      return ' ' + (taxRecord.direction === 'output' ? taxWord + ' collected ' : taxWord + ' ') + amountText(taxRecord.tax_minor) + ' (' + kindLabelOf(taxRecord.kind) + ')' + invoice + '.';
     }
-    Object.assign(ctx, { taxWordOf, taxWordsOf });
+    Object.assign(ctx, { taxWordOf, taxWordsOf, kindLabelOf });
   }
   /** the entry a proposed line would make, in words, and the chart the owner picks from; lands on the one shared `ctx` */
   function addEntryWords(ctx) {
@@ -182,13 +187,13 @@
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
   }
-  /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, the green guess card (the account named, "our guess", the reason and how many other lines of this file say the same: the Guessed tab's own group), then the effect in words; '' elsewhere */
+  /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, the green guess card (the account named, "our guess", the reason without its date (the head has the day) and how many other lines of this file say the same: the Guessed tab's own group), then the effect in words; '' elsewhere */
   function guessHead(ctx, item, result) {
     if (result || item.state !== 'proposed' || item.needs || !item.entry || !ctx.flowHead || !(ctx.cfg.only && ctx.cfg.only())) return '';
     var escapeHtml = ctx.escapeHtml, likeCount = typeof root.bghLikeGroup === 'function' ? root.bghLikeGroup(item.key).keys.length - 1 : 0,
-      reasonText = lineSentenceOf(item).replace(/^./, function (first) { return first.toUpperCase(); }).replace(/\.?$/, '.') + sameCountWords(likeCount),
+      reasonText = lineSentenceOf(item).replace(/ \([^)]*\d{4}\)/, '').replace(/^./, function (first) { return first.toUpperCase(); }).replace(/\.?$/, '.') + sameCountWords(likeCount),
       leg = accountLegOf(item), accountName = ctx.legName(leg);
-    return ctx.flowHead(item) + '<div class="bd-guess" data-testid="bd-guess-why"><span class="bd-guess-tick" aria-hidden="true">&#10003;</span><span><b>' + escapeHtml(accountName) + '</b> <em>our guess</em><small>' + escapeHtml(reasonText) + '</small></span></div>' +
+    return ctx.flowHead(item) + '<div class="bd-guess-card" data-testid="bd-guess-why"><span class="bd-guess-tick" aria-hidden="true">&#10003;</span><span><b>' + escapeHtml(accountName) + '</b> <em>our guess</em><small>' + escapeHtml(reasonText) + '</small></span></div>' +
       '<p class="bd-effect" data-testid="bd-effect">' + escapeHtml(effectWords(ctx, item, leg, accountName)) + '</p>';
   }
   function sameCountWords(count) {
@@ -201,7 +206,7 @@
   }
   /** "Bank charges A$10.00 · paid from the bank A$10.00 · No GST": what pressing the button does, with no Dr/Cr */
   function effectWords(ctx, item, leg, accountName) {
-    var moneyIn = !!(item.line && item.line.credit_minor), taxText = ctx.taxWordsOf(item.tax).replace(/ \([a-z ]+\)/, '').replace(/^\s+|\.$/g, '');
+    var moneyIn = !!(item.line && item.line.credit_minor), taxText = ctx.taxWordsOf(item.tax).replace(/ \([^)]*\)/, '').replace(/^\s+|\.$/g, '');
     return accountName + ' ' + ctx.amountText(leg.dr_minor || leg.cr_minor) + ' · ' + (moneyIn ? 'paid into the bank ' : 'paid from the bank ') + ctx.amountText(item.line.credit_minor || item.line.debit_minor) + (taxText ? ' · ' + taxText : '');
   }
   /** the engine's own reason for a proposal as one sentence ("narration says \"X\" — card takings paid to the bank" is the engine's; a line it could not read says what to do) */
