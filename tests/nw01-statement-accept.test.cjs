@@ -10,8 +10,8 @@ const KEPT = ['csv', 'json', 'txt', 'ofx', 'qfx', 'qif']; /* the api's KIND_MIME
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };
 ok('the Add statement picker offers exactly the kinds the api keeps', () => {
-  const add = read('app/cap-bank-statements-add.js');
-  const accept = /id="bks_file"[^>]*accept="([^"]+)"/.exec(add);
+  const add = read('app/bank-add-page.js'); /* the Add page (bank-redesign-1218) owns the picker now */
+  const accept = /id="bka_file"[^>]*accept="([^"]+)"/.exec(add);
   assert.ok(accept, 'the picker has an accept list');
   const kinds = accept[1].split(',').filter((item) => item.startsWith('.')).map((item) => item.slice(1).toLowerCase());
   assert.deepStrictEqual(kinds.slice().sort(), KEPT.slice().sort());
