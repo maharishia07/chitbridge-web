@@ -18,7 +18,7 @@ globalThis.tx = (s) => s; globalThis.txf = (s, v) => s.replace(/\{(\w+)\}/g, (_,
 globalThis.crmPlural = (n, a, b) => n + ' ' + (n === 1 ? a : b); globalThis.crmKey = () => 'k1';
 globalThis.crmSec = (id, title, fact, body) => fact + '|' + body;
 globalThis.crmEntriesFrom = (r) => (r.entries || []).slice();
-eval([headVar, fn('crmTlCount'), fn('crmRecordTimelineKeep'), fn('crmTimelineSec')].join(NL) + NL + 'globalThis.keep = crmRecordTimelineKeep; globalThis.sec = crmTimelineSec;');
+eval([headVar, fn('crmTlCount'), fn('crmRecordTimelineKeep'), fn('crmTlCountSaid'), fn('crmTlSeeAll'), fn('crmTimelineSec')].join(NL) + NL + 'globalThis.keep = crmRecordTimelineKeep; globalThis.sec = crmTimelineSec;');
 const readOf = (n, more) => ({ entries: Array.from({ length: n }, (_, i) => ({ id: 'e' + i })), total: n, next_before: more ? '2026-01-01T00:00:00Z' : null });
 const card = (read) => { const r = {}; keep(r, read, false); const out = []; sec(out, { party_id: 'p' }, r); return { r, html: out[0] }; };
 /* the walk's case: six entries, five shown */
