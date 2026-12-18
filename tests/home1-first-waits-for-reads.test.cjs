@@ -94,14 +94,14 @@ const check = async (name, fn) => { await fn(); ran++; console.log('  ok   ' + n
     const out = first.html(h, doors, false, doorsHTML);
     assert.ok(/could not be read/.test(out) && !/Nothing needs you/.test(out));
   });
-  await check('a card still out: Still loading (never the claim); every card answered ok (a refused seat counts): Nothing needs you', async () => {
+  await check('a card still out: Still loading (never the claim); every card answered ok (a refused seat counts): See your To do (never the claim of zero)', async () => {
     signedIn('a6');
     const first = load({ shopCountry: () => 'AU', ledgerOn: () => true });
     const h = home({ bank: 'ok', crm: 'pending' }, 'signed');
     first.learn(h, () => {}); await later();
     assert.ok(/Still loading/.test(first.html(h, doors, false, doorsHTML)));
     const done = first.html(home({ bank: 'ok', crm: 'ok' }, 'signed'), doors, false, doorsHTML);
-    assert.ok(/Nothing needs you/.test(done) && !/Start here/.test(done), 'business, books and statement done: never step 1');
+    assert.ok(/See your To do/.test(done) && !/Start here/.test(done), 'business, books and statement done: never step 1');
   });
   await check('the cards are not all asked yet (no pass on the page, no card drawn): Still loading, never the claim (a slow page)', async () => {
     signedIn('a7');
@@ -123,7 +123,7 @@ const check = async (name, fn) => { await fn(); ran++; console.log('  ok   ' + n
     const first = load({ shopCountry: () => 'AU', ledgerOn: () => true }, { unsure: () => false, isFirm: () => true });
     const h = home({ bank: 'ok', crm: 'pending' }, 'signed');
     first.learn(h, () => {}); await later();
-    assert.ok(/Nothing needs you/.test(first.html(h, doors, false, doorsHTML)));
+    assert.ok(/See your To do/.test(first.html(h, doors, false, doorsHTML)));
   });
   await check('the read pass: removed at the start of every FULL pass (a second sign-in inherits nothing), set only by a full pass (one card\'s refresh says nothing about the rest)', async () => {
     const facts = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'shell-facts.js'), 'utf8');
