@@ -151,8 +151,7 @@ function stand() {
   const signedAfter = await p.evaluate(() => (BANK_HOME.signed['acc-1500'] || []).map((s) => s.period_to));
   ok(signedAfter[0] === '2026-09-25' && signedAfter.length === 2, 'at once: the hub list holds September 25 first (no read between): ' + JSON.stringify(signedAfter));
   /* 3 · back on the home: the stale log has not been read again, yet September is signed */
-  await p.evaluate(() => bankHubBack && bankHubBack());
-  if (!(await p.locator('[data-testid="bank-chart-acc-1500-pt-2026-09"]').count())) await p.click('[data-testid="bank-hub-back"]').catch(() => {});
+  await p.click('[data-testid="bank-home-back"]');
   await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"]', { timeout: 15000 });
   const sepAfter = await text('[data-testid="bank-chart-acc-1500-body"]');
   ok(!/Sign off/.test(sepAfter), 'after: the home no longer asks to sign off September: ' + sepAfter.replace(/\s+/g, ' ').slice(0, 120));
