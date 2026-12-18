@@ -21,21 +21,23 @@ const basOf = () => {
   try {
     for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 768 }]) {
       for (const [page, nav] of PAGES) {
-        const { ctx, page: p } = await L.open(b, base, token, vp, null, page, nav);
+        const { ctx, page: p } = await L.open(b, base, token, vp, null, page, nav, 'attached'); /* attached, not visible: at 390 the rail is closed behind Menu, so its entries are hidden by design (waiting for them to be visible timed out on the unfixed page and on the fixed one alike) */
+        await p.waitForTimeout(800); /* the page's own script binds the Menu click at its end */
         const tag = vp.width + ' ' + page.slice(1, -5), shot = (s) => p.screenshot({ path: OUT + '/fw08-' + tag.replace(/\W+/g, '-') + '-' + s + '.png' });
         const rail = await p.evaluate(railOf), bare = rail.filter((r) => r.shown && !r.word).length;
         say(tag + ': no icon without a word on show', bare === 0, rail.filter((r) => r.shown).length + ' entries on show, ' + bare + ' bare');
+        if (vp.width !== 390) await shot('rail');
         if (vp.width === 390) {
           const menu = await p.$('#toggleNav'), text = menu ? (await menu.innerText()).trim() : '';
           say(tag + ': one Menu button', /menu/i.test(text), '"' + text + '"');
           await shot('closed');
-          if (menu) { await menu.click(); await p.waitForTimeout(300); }
+          if (menu && await menu.isVisible()) { await menu.click({ timeout: 5000 }); await p.waitForTimeout(300); }  /* develop has no Menu button on show: report the finding, never crash on it */
           const open = (await p.evaluate(railOf)).filter((r) => r.shown);
           say(tag + ': the opened menu lists every area with words', open.length >= 4 && open.every((r) => r.word), open.length + ' entries');
-          await shot('open');
+          await shot('open'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); /* a tap on an entry closes the menu; the BAS is reached by hash, so close it as the phone does */
         }
         if (page === '/accounts.html') {
-          try { await p.click('[data-testid="acc-nav-gstclose"]'); await p.waitForSelector('[data-testid="pr-total"]', { timeout: 20000 }); await p.waitForTimeout(600); } catch (e) { say(tag + ' BAS reached', false, String(e.message).slice(0, 80)); await ctx.close(); continue; }
+          try { await p.evaluate(() => { location.hash = '#gstclose'; }); /* the BAS door by its own hash (cap-finance-returns.js): the rail entry is hidden behind Menu at 390 and in a closed group at 1366 */ await p.waitForSelector('[data-testid="pr-total"]', { timeout: 20000 }); await p.waitForTimeout(600); } catch (e) { say(tag + ' BAS reached', false, String(e.message).slice(0, 80)); await ctx.close(); continue; }
           const bas = await p.evaluate(basOf);
           if (vp.width === 390) {
             say(tag + ' BAS: the first element is not a button', !bas.firstIsButton, bas.firstIsButton ? 'a button row leads' : 'the pickers lead');
