@@ -284,10 +284,18 @@ function crmRecordLoadingHTML(party) {
     '</div></div>'
   );
 }
+/* FW-04: how many rows the party card shows before "See all" */
+var CRM_TL_HEAD = 5;
+/** the timeline's real size, from the SAME read as its rows: { n, more } - `more` when that read was itself cut (next_before), so n is "at least" */
+function crmTlCount(read, rowsRead) {
+  var more = !!(read && read.next_before);
+  return { n: read && read.total != null && !more ? Number(read.total) : rowsRead, more: more };
+}
 /** keep the timeline on the record: the latest five are shown; the same read (up to 100) is what "bills" and "orders not billed yet" are counted from - no new route */
 function crmRecordTimelineKeep(rec, head, timelineFailed) {
   rec.timeline_all = head ? crmEntriesFrom(head) : [];
-  if (!rec.timeline_head) rec.timeline_head = rec.timeline_all.slice(0, 5);
+  if (!rec.timeline_head) rec.timeline_head = rec.timeline_all.slice(0, CRM_TL_HEAD);
+  rec.timeline_count = crmTlCount(head, rec.timeline_all.length); /* FW-04: the count is the timeline read's own, never the length of the rows the card shows */
   rec.timeline_failed = timelineFailed && !rec.timeline_head.length;
 }
 /** open the party record screen for a route, loading the CRM list first when needed */
@@ -904,18 +912,19 @@ function crmKV(l, v) {
 /** the Timeline section: the entry count, a place for the latest five entries, and a See all link past five */
 function crmTimelineSec(secs, party, rec) {
   /* Timeline — the latest five (a CBList mount) and See all */
-  var all = (rec.counts && rec.counts.all) != null ? rec.counts.all : (rec.timeline_head || []).length;
+  var counted = rec.timeline_count || { n: (rec.timeline_head || []).length, more: false },
+    all = counted.n;
   secs.push(
     crmSec(
       'timeline',
       'Timeline',
-      all ? esc(crmPlural(all, 'entry', 'entries')) : '',
+      all ? esc(counted.more ? txf('{n}+ entries', { n: all }) : crmPlural(all, 'entry', 'entries')) : '',
       '<div class="tl-wrap"><div id="crm_tlhead" data-testid="crm-tl-head"></div></div>' +
-        (all > 5
+        (counted.more || all > CRM_TL_HEAD
           ? '<div style="padding-top:10px"><a class="act sm ghost" href="#/party/' +
             esc(crmKey(party)) +
             '/timeline" data-testid="crm-tl-all">' +
-            esc(txf('See all {n}', { n: all })) +
+            esc(counted.more ? tx('See all') : txf('See all {n}', { n: all })) +
             '</a></div>'
           : ''),
       true
