@@ -29,7 +29,7 @@ const sandbox = {
   tx: (words) => { told.push(words); return words; },
   esc: (text) => String(text),
   ui: { field: (options) => { fields.push(options); return '<input data-cbdate="1" id="' + options.id + '">'; } },
-  document: { getElementById: (id) => (id === 'cbledger-start' ? { value: boxValue } : null) }
+  document: { getElementById: (id) => (id === 'cbledger-start' ? { value: boxValue } : null), createElement: () => ({}), head: { appendChild: () => {} } } /* the file loads its two beside-scripts (books-doc.js, state-pick.js) by tag at the end: a stand-in head takes them */
 };
 vm.createContext(sandbox);
 vm.runInContext(source + '\nthis.CBBooksStart = CBBooksStart;', sandbox);
