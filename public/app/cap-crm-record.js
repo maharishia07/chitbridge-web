@@ -164,10 +164,14 @@ function crmEntryLine(e) {
   var text = String(e.line || '');
   return /^(call|visit|whatsapp|note)$/.test(e.kind) && text.length > CRM_LONG ? text.slice(0, Math.max(text.lastIndexOf(' ', CRM_LONG), 40)) + '…' : text;
 }
+/** FW-11: the kind's screen-reader word; a document says what its line says: an Invoice to a customer, a Bill from a supplier */
+function crmKindWord(e, kind) {
+  return e.kind === 'bill' ? crmDocWord() : kind[2];
+}
 /** the "what" cell of one timeline row: kind icon, headline and state */
 function crmEntryWhat(e) {
   var k = CRM_KIND[e.kind] || CRM_KIND.note,
-    word = e.kind === 'bill' ? crmDocWord() : k[2], /* FW-11: the icon says what the row says: an Invoice to a customer, a Bill from a supplier */
+    word = crmKindWord(e, k),
     tone = (e.state && e.state.tone) || k[1] || '';
   var unread = e.thread && e.thread.unread;
   return (

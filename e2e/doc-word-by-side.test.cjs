@@ -23,7 +23,7 @@ check(sandbox.roles(['customer']) === 'Invoice' && sandbox.roles(['supplier']) =
 const books = app('cap-books.js'), crmTimeline = app('cap-crm-timeline.js'), crmRecord = app('cap-crm-record.js');
 check((books.match(/docWordOfSide\(/g) || []).length >= 4, 'cap-books.js asks the one word in its places (payment header, settles / part-pays, party bills column, Day book column)');
 check(/function crmDocWord\(\) \{\s*return docWordOfRoles\(/.test(crmTimeline), 'crmDocWord reads the one word (by roles)');
-check(/e\.kind === 'bill' \? crmDocWord\(\)/.test(crmRecord), 'the CRM row icon word is the same word as its line (no "Bill" beside "Invoice SV/...")');
+check(/e\.kind === 'bill' \? crmDocWord\(\)/.test(crmRecord) && /word = crmKindWord\(e, k\)/.test(crmRecord), 'the CRM row icon word is the same word as its line (no "Bill" beside "Invoice SV/...")');
 check(!/label: 'Bill'/.test(books) && (books.match(/tx\('Bill'\)/g) || []).length === 1, 'no literal Bill label is left in cap-books.js except the number fallback bkBillNo (the side is not known there)');
 check(!/function bkEntryWord\(/.test(books) && (books.match(/dayBookRowParts\(entry\)\.head/g) || []).length === 1, 'the head word has one function (FW-10 follow-up: bkEntryHeadWord reads dayBookRowParts)');
 console.log(failures ? failures + ' FAILED' : 'all ok');
