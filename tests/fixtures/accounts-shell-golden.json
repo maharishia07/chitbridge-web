@@ -1,0 +1,824 @@
+{
+ "refusal core=false": [
+  {
+   "message": "January is locked.",
+   "status": 409,
+   "code": "PERIOD_LOCKED",
+   "hint": "Ask the owner.",
+   "requestId": "rq9",
+   "kind": "",
+   "fix": {
+    "action": "open"
+   },
+   "hasAt": "number"
+  },
+  {
+   "message": "API 500",
+   "status": 500,
+   "code": "",
+   "hint": "",
+   "requestId": "",
+   "kind": "",
+   "fix": null,
+   "hasAt": "number"
+  },
+  {
+   "message": "fallback words",
+   "status": 429,
+   "code": "",
+   "hint": "",
+   "requestId": "r2",
+   "kind": "",
+   "fix": null,
+   "hasAt": "number"
+  },
+  {
+   "message": "Bad",
+   "status": 400,
+   "code": "",
+   "hint": "",
+   "requestId": "",
+   "kind": "",
+   "fix": null,
+   "hasAt": "number"
+  }
+ ],
+ "refusal core=true": [
+  {
+   "message": "January is locked.",
+   "status": 409,
+   "code": "CORE:PERIOD_LOCKED",
+   "requestId": "r1",
+   "fix": {
+    "action": "open"
+   },
+   "facts": true,
+   "hasAt": "undefined"
+  },
+  {
+   "message": "API 500",
+   "status": 500,
+   "code": "CORE:",
+   "requestId": "",
+   "fix": null,
+   "facts": true,
+   "hasAt": "undefined"
+  },
+  {
+   "message": "Slow down (429)",
+   "status": 429,
+   "code": "CORE:",
+   "requestId": "r2",
+   "fix": null,
+   "facts": true,
+   "hasAt": "undefined"
+  },
+  {
+   "message": "Bad",
+   "status": 400,
+   "code": "CORE:",
+   "requestId": "",
+   "fix": null,
+   "facts": true,
+   "hasAt": "undefined"
+  }
+ ],
+ "refusalRead": [
+  {
+   "message": "No.",
+   "status": 422,
+   "code": "",
+   "hint": "",
+   "requestId": "r3",
+   "kind": "",
+   "fix": null,
+   "hasAt": "number"
+  },
+  {
+   "message": "x",
+   "status": 502,
+   "code": "",
+   "hint": "",
+   "requestId": "",
+   "kind": "",
+   "fix": null,
+   "hasAt": "number"
+  },
+  [
+   "quiet refusal: the body was not JSON, its status words are used"
+  ]
+ ],
+ "parties": [
+  {
+   "parties": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c"
+    }
+   ],
+   "next": 2,
+   "headsRefused": null,
+   "headsWhy": null
+  },
+  {
+   "parties": [
+    {
+     "id": "a"
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c"
+    }
+   ],
+   "next": 2,
+   "headsRefused": null,
+   "headsWhy": null
+  },
+  [
+   "crmParties:undefined",
+   "crmParties:{\"query\":{\"page\":2}}",
+   "crmParties:{\"query\":{\"page\":3}}",
+   "crmParties:{\"query\":{\"heads\":1}}",
+   "crmParties:{\"query\":{\"page\":2}}",
+   "crmParties:{\"query\":{\"page\":3}}"
+  ]
+ ],
+ "partiesRefusedHeads": [
+  {
+   "parties": [
+    {
+     "id": "z"
+    }
+   ],
+   "next": null,
+   "headsRefused": "COUNTRY_SET",
+   "headsWhy": {
+    "status": 422,
+    "code": "COUNTRY_SET"
+   }
+  },
+  [
+   "crmParties:{\"query\":{\"heads\":1}}",
+   "crmParties:undefined"
+  ]
+ ],
+ "partiesOther": {
+  "status": 500
+ },
+ "partiesArray": [
+  {
+   "id": "q"
+  }
+ ],
+ "partiesEndless": 101,
+ "billUse": [
+  "<div data-testid=\"bill-use-choice\" style=\"margin-top:10px\"><div class=\"s\">What is it for?</div><button type=\"button\" class=\"optchip\" data-testid=\"bill-use-resale\" data-use=\"resale\" onclick=\"pickBillUse(this.dataset.use)\" data-cbsid=\"SCR045-B01\">For resale</button> <button type=\"button\" class=\"optchip\" data-testid=\"bill-use-use\" data-use=\"use\" onclick=\"pickBillUse(this.dataset.use)\" data-cbsid=\"SCR045-B01\">For the shop</button> <button type=\"button\" class=\"optchip\" data-testid=\"bill-use-asset\" data-use=\"asset\" onclick=\"pickBillUse(this.dataset.use)\" data-cbsid=\"SCR045-B01\">An asset</button><div class=\"s\">Not tapped: your catalogue decides</div></div>",
+  "",
+  "",
+  ""
+ ],
+ "counter": [
+  "C2",
+  "Till A",
+  "t9",
+  "",
+  "Counter 2",
+  "Counter 10",
+  "Counter 3",
+  "counter",
+  "",
+  "",
+  "Counter Main",
+  "Counter 4"
+ ],
+ "status": [
+  "pending",
+  "accepted",
+  "in_progress",
+  "in_progress",
+  "completed",
+  "other"
+ ],
+ "homes": [
+  "/crm.html#/chit/a%20b",
+  "/tasks.html?view=disputes&chit=x%2Fy"
+ ],
+ "ledger run on=true": [
+  "io.ask [\"Switch the books on?\",\"From the day you pick, every bill, payment and expense is recorded. Before it, what people owed goes in as opening balances.\",\"Switch on\"] danger=false",
+  "working",
+  "call true",
+  "done true"
+ ],
+ "ledger words on=true": {
+  "title": "Switch the books on?",
+  "body": "From the day you pick, every bill, payment and expense is recorded. Before it, what people owed goes in as opening balances.",
+  "ok": "Switch on"
+ },
+ "ledger run on=false": [
+  "io.ask [\"Switch the books off?\",\"Nothing is deleted. Recording stops until it is switched on again.\",\"Switch off\"] danger=true",
+  "working",
+  "call false",
+  "done false"
+ ],
+ "ledger words on=false": {
+  "title": "Switch the books off?",
+  "body": "Nothing is deleted. Recording stops until it is switched on again.",
+  "ok": "Switch off"
+ },
+ "ledgerFailing": [
+  "working",
+  "failed boom"
+ ],
+ "ledgerCall": [
+  "booksEnable{\"body\":{}}",
+  "booksSetting{\"body\":{\"enabled\":false}}"
+ ],
+ "action done default": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "toast Done",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action done sentence": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "toast Saved it",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action outcome": {
+  "answer": {
+   "ok": true,
+   "value": {
+    "n": 2
+   }
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "outcome {\"n\":2}",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action outcome throws": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save outcome painter: paint",
+   "toast Posted",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action outcome throws no done": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save outcome painter: paint",
+   "toast Done",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action queued": {
+  "answer": {
+   "ok": true,
+   "value": {
+    "queued": true
+   }
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "toast Saved offline — it is sent when the connection is back",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action out element": {
+  "answer": {
+   "ok": true,
+   "value": 1,
+   "outEl": {
+    "textContent": "Okay",
+    "attrs": {
+     "data-tone": "ok"
+    }
+   }
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log info Okay",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action out missing": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "toast Okay",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action busy label": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "save text=Recording…",
+   "fn",
+   "toast Done",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action busy label detached": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "toast Done",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": true,
+  "html": "Save"
+ },
+ "action confirm yes": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "ask Sure?|<b>x</b>|Do it|true",
+   "toast Done",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action confirm yes defaults": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "ask Sure?||Confirm|false",
+   "toast Done",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action confirm no": {
+  "answer": {
+   "ok": false,
+   "cancelled": true
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "ask Sure?||Confirm|true",
+   "save set data-action-state=idle",
+   "save remove aria-busy"
+  ],
+  "state": "idle",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action confirm no dialog": {
+  "answer": {
+   "ok": false,
+   "cancelled": true
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error CBAction: no confirm dialog on this page — nothing sent",
+   "save set data-action-state=idle",
+   "save remove aria-busy"
+  ],
+  "state": "idle",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail 4xx": {
+  "answer": {
+   "ok": false,
+   "error": "Month is locked."
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: Month is locked.",
+   "toast Month is locked.",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail 404": {
+  "answer": {
+   "ok": false,
+   "error": "No such thing."
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: No such thing.",
+   "toast No such thing.",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail 5xx": {
+  "answer": {
+   "ok": false,
+   "error": "Boom detail"
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: Boom detail",
+   "toast Nope",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail API words": {
+  "answer": {
+   "ok": false,
+   "error": "API 400"
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: API 400",
+   "toast That did not go through — try again",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail already working": {
+  "answer": {
+   "ok": false,
+   "error": "Already working on it"
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: Already working on it",
+   "toast Still finishing the last one — one moment",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail session": {
+  "answer": {
+   "ok": false,
+   "error": "Session expired"
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: Session expired",
+   "toast Your session expired — please sign in again",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail offline": {
+  "answer": {
+   "ok": false,
+   "error": "Failed to fetch"
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: Failed to fetch",
+   "toast No connection — nothing was sent. Try again",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail kept key": {
+  "answer": {
+   "ok": false,
+   "error": "check first, kept"
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: check first, kept",
+   "toast check first, kept",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail onFail": {
+  "answer": {
+   "ok": false,
+   "error": "x"
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: x",
+   "onFail That did not go through — try again|x",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail out": {
+  "answer": {
+   "ok": false,
+   "error": "Denied",
+   "outEl": {
+    "textContent": "Denied",
+    "attrs": {
+     "data-tone": "error"
+    }
+   }
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: Denied",
+   "log error Denied",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action fail throws nothing": {
+  "answer": {
+   "ok": false
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "log error action save failed: undefined",
+   "toast That did not go through — try again",
+   "save set data-action-state=idle",
+   "save remove aria-busy"
+  ],
+  "state": "idle",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action no button": {
+  "answer": {
+   "ok": true,
+   "value": 1
+  },
+  "log": [
+   "toast Done"
+  ],
+  "state": null,
+  "busy": null,
+  "disabled": null,
+  "html": null
+ },
+ "action second press": {
+  "answer": {
+   "first": {
+    "ok": true,
+    "value": 1
+   },
+   "second": {
+    "ok": false,
+    "skipped": true
+   }
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "toast Done",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action same key new button": {
+  "answer": {
+   "first": {
+    "ok": true,
+    "value": 1
+   },
+   "second": {
+    "ok": false,
+    "skipped": true
+   }
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "toast Done",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action busy button skipped": {
+  "answer": {
+   "ok": false,
+   "skipped": true
+  },
+  "log": [],
+  "state": null,
+  "busy": "true",
+  "disabled": false,
+  "html": "Save"
+ },
+ "action once ok": {
+  "answer": "v",
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action once fails": {
+  "answer": {
+   "threw": "once"
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "save set data-action-state=failed",
+   "save remove aria-busy"
+  ],
+  "state": "failed",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "action once twice": {
+  "answer": {
+   "first": 1,
+   "second": "dropped"
+  },
+  "log": [
+   "save set data-action-state=busy",
+   "save set aria-busy=true",
+   "save set data-action-state=done",
+   "save remove aria-busy"
+  ],
+  "state": "done",
+  "busy": null,
+  "disabled": false,
+  "html": "Save"
+ },
+ "words": [
+  "Still finishing the last one — one moment",
+  "Your session expired — please sign in again",
+  "No connection — nothing was sent. Try again",
+  "Plain refusal",
+  "f",
+  "fallback",
+  "That did not go through — try again",
+  "That did not go through — try again"
+ ]
+}
