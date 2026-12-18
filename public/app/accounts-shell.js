@@ -308,6 +308,7 @@ var CBLedger = (function () {
   function runSwitch(on, page) {
     var said = words(on),
       busy = false;
+    /* what the owner's yes does: remember the start day, show working, call, hand on; one at a time */
     var confirmed = async function () {
       if (busy) return;
       if (on && typeof CBBooksStart !== 'undefined') CBBooksStart.remember(); /* W-05: read before the dialog closes */
