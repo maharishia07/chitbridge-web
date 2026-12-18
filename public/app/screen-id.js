@@ -50,7 +50,7 @@
           ['BKS008', 'receivables', 'Receivables'],
           ['BKS009', 'payables', 'Payables'],
           ['BKS010', 'dues', 'Dues', 'To do › a dues item'],
-          ['BKS011', 'bills', 'Unpaid bills'],
+          ['BKS011', 'bills', 'Invoices and bills'],
           ['BKS012', 'cheques', 'Cheques'],
           ['BKS014', 'bank', 'Bank'],
           ['BKS015', 'lock', 'Month lock'],

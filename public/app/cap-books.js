@@ -790,15 +790,13 @@ function bkSourceParts(source, testId, currency, lead, entry) {
   return out;
 }
 /** the entry's own word: Walk-in day · Received · else its narration, what or event type */
-function bkEntryHeadWord(e, source) {
-  if (source && source.kind === 'day') return esc(tx('Walk-in day'));
-  if (source && source.kind === 'receipt') return esc(tx('Received'));
-  return esc((e && (e.narration || e.what || e.event_type)) || '');
+function bkEntryHeadWord(entry) {
+  return esc(dayBookRowParts(entry).head);
 }
 /** the entry's own word, then its source: "Sale · Bill … · Counter C2 · Athi" — a walk-in day says "Walk-in day" */
 function bkEntryHead(e, tid, cur, party) {
   var s = e && e.source;
-  var head = bkEntryHeadWord(e, s);
+  var head = bkEntryHeadWord(e);
   return [head].concat(party ? [esc(party)] : [], bkSourceParts(s, tid, cur, head, e)).join(' · ') + bkRecordedHTML(e, tid);
 }
 /** the bill's own time of day, in the shop's zone (CBLocale.time) — "beside the bill number" */
@@ -1470,7 +1468,7 @@ function payBillsHtml(rows) {
     tx('Oldest bill first. Edit any amount') +
     '</div>' +
     '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
-    tx('Bill') +
+    tx(docWordOfSide(PAY.kind)) +
     '</th><th>' +
     tx('Due') +
     '</th><th class="num">' +
@@ -1508,8 +1506,10 @@ function payAllocs() {
 }
 /** F-20: what the money does to the bills it is set against: settles them, or (a part payment) pays part of them and says what is left open */
 function payAllocWords(sums) {
-  if (!sums.open) return txn('{amt} settles {count} bill', '{amt} settles {count} bills', sums.n, { amt: bkMoney(sums.used) });
-  return txn('{amt} part-pays {count} bill, {open} still open', '{amt} part-pays {count} bills, {open} still open', sums.n, { amt: bkMoney(sums.used), open: bkMoney(sums.open) });
+  var sale = docWordOfSide(PAY.kind) === 'Invoice'; /* FW-11: what the shop issued is an invoice, what it received is a bill */
+  if (!sums.open) return sale ? txn('{amt} settles {count} invoice', '{amt} settles {count} invoices', sums.n, { amt: bkMoney(sums.used) }) : txn('{amt} settles {count} bill', '{amt} settles {count} bills', sums.n, { amt: bkMoney(sums.used) });
+  var open = { amt: bkMoney(sums.used), open: bkMoney(sums.open) };
+  return sale ? txn('{amt} part-pays {count} invoice, {open} still open', '{amt} part-pays {count} invoices, {open} still open', sums.n, open) : txn('{amt} part-pays {count} bill, {open} still open', '{amt} part-pays {count} bills, {open} still open', sums.n, open);
 }
 /** MSC-019: the ONE reading of the allocation list the person typed → { used: the amounts applied, n: the bills they go to, open: what the part-paid bills still have open }; the words, the line under the table and the refusal all read this */
 function payAllocSums(list) {
@@ -2328,7 +2328,7 @@ function bkDvCols(currency) {
     { key: 'kind', label: tx('Kind'), prio: 5, sort: 'kind', w: 100, html: true, cell: kind },
     { key: 'party', label: tx('Party'), prio: 3, sort: 'party', w: 190, html: true, cell: party },
     /* RW1-14: in Lines the Bill description takes the room that is left and wraps in itself, so the buttons after it stay on its line */
-    { key: 'bill', label: tx('Bill'), prio: 4, w: 230, grow: true, html: true, tid: billId, cell: bill },
+    { key: 'bill', label: tx(docWordOfSide('')), prio: 4, w: 230, grow: true, html: true, tid: billId, cell: bill },
     { key: 'how', label: tx('Tender'), prio: 7, w: 160, html: true, cell: tender },
     { key: 'counter', label: tx('Counter'), prio: 8, w: 220, html: true, cell: bkDvCellCounter },
     { key: 'amount', label: tx('Amount'), prio: 2, pin: 'end', sort: 'amount', w: 130, html: true, cell: amount }
@@ -3402,14 +3402,6 @@ function bkLgKind() {
 function bkLgDash() {
   return '<span style="color:var(--grey)">—</span>';
 }
-function bkEntryWord(e) {
-  var s = e && e.source;
-  return s && s.kind === 'day'
-    ? esc(tx('Walk-in day'))
-    : s && s.kind === 'receipt'
-      ? esc(tx('Received'))
-      : esc((e && (e.narration || e.what || e.event_type)) || '');
-}
 /** W15-89b · who the money went to / came from and what for, as the api carries them on the line ({ other: { code, name } | { code: null, name: 'Split', count }, party_name }): "Rent · Metro Trade Supplies"; '' when the line carries neither */
 function bkLgOtherWords(l) {
   var o = l && l.other,
@@ -3458,7 +3450,7 @@ function bkLgDetails(line) {
   /* W15-89: no time and no "recorded" note on the line — both live in the opened entry (bkLgNext) */
   var source = line.source || {},
     testId = 'stmt-src-' + line._ix,
-    word = bkEntryWord(line),
+    word = bkEntryHeadWord(line),
     text = BK_SRC_WORD[source.kind] ? tx(BK_SRC_WORD[source.kind]) : '',
     other = bkLgPlainOther(line); /* W15-89b: on a ledger's own page the line says what the money was for and who got it; the bank's own words stay under the pointer */
   var said = !other && !!text && String(word).trim().toLowerCase() === text.toLowerCase(),
@@ -5228,7 +5220,7 @@ function bkPbTableHTML(pid, pbState, answer, currency) {
   var sortable = on !== 'needs';
   var spec = [
     { k: 'date', label: 'Date', w: 92, sort: sortable, ln: 1, cell: function (row) { return esc(bkDate(row.date)); } },
-    { k: 'bill', label: 'Bill', w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true); } },
+    { k: 'bill', label: docWordOfSide(kind), w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true); } },
     { k: 'status', label: on === 'needs' ? 'Why' : 'Status', w: 200, ln: 1, cell: function (row) { return bkBillStatus(row, on); } },
     { k: 'due', label: 'Due date', w: 104, sort: sortable, ln: 2, cell: function (row) { return row.no_terms && row.status !== 'paid' ? '<span data-b="no-due-date" style="color:var(--grey)">' + esc(tx('No due date')) + '</span>' : row.due_date ? esc(bkDate(row.due_date)) : '—'; } },
     { k: 'days', label: 'Days overdue', w: 96, r: true, sort: sortable, ln: 2, cell: function (row) { return row.status === 'paid' ? '—' : row.days_overdue == null ? (row.no_terms ? '—' : esc(tx('not due'))) : row.days_overdue === 0 ? esc(tx('due today')) : esc(String(row.days_overdue)); } },
