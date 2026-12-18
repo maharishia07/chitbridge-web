@@ -124,3 +124,11 @@ function bankHubPageHtml() {
   return '<nav class="bkh-trail" data-testid="bank-hub-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-link bkh-back" data-testid="bank-hub-back" onclick="bankHubBack()">← ' + bkstE(tx('Bank')) + '</button><h3 class="bkh-acct" data-testid="bank-hub-account">' + bkstE(bkstAccountName(account)) + '</h3>' + (typeof bhlLinksHtml === 'function' ? bhlLinksHtml() : '') + '</nav>' +
     bhtTabsHtml(account) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div><div data-testid="bank-hub-tab-body">' + body + '</div>';
 }
+/** P1 (walk bank-fable-1217 row 15): a sign-off just made is on the Months tab and the card AT ONCE, not after the next read: the reply's own statement joins BANK_HOME.signed (the log's shape), then the hub paints again. Nothing is written or worked out here: the writer is bankStoreSignOff, this is only what the screen shows after it. */
+function bhtSignedNow() {
+  const latest = bankStoreState.statements && bankStoreState.statements[0], account = latest && !latest.hubSeen ? bkhAccountByCode(latest.account) : null;
+  if (!account) return;
+  latest.hubSeen = true;
+  BANK_HOME.signed[account.account_id] = [latest].concat(BANK_HOME.signed[account.account_id] || []);
+  if (typeof bankStmtPaint === 'function') bankStmtPaint();
+}
