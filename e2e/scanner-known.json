@@ -40,7 +40,6 @@
   "keys": [
    "app/cap-assist.js  '<div class=\"empty\" data-testid=\"ca-fail\"><div class=\"t\">' +",
    "app/cap-crm-record.js  '<div class=\"content\"><div class=\"empty\" data-testid=\"crm-rec-missing\"><div class=\"t\">' ",
-   "app/cap-crm-record.js  '<div class=\"empty\" data-testid=\"crm-rec-error\"><div class=\"t\">' +",
    "app/cap-dispute.js  '<div class=\"empty\" data-testid=\"dp-fail\"><div class=\"t\">' +",
    "app/cap-employees.js  '<div class=\"empty\" data-testid=\"emp-fail\"><div class=\"t\">' +",
    "app/cap-employees.js  : '<div class=\"empty\"><div class=\"t\">' + esc(T('No one is on')) + '</div></div>') +",
