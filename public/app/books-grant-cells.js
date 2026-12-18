@@ -52,7 +52,7 @@
   function riskCell(row) {
     var list = row.risk_list || [];
     riskSeq += 1; /* a control carries an id (acc-176): one per drawn count */
-    return list.length ? '<button type="button" id="bv_risk_' + riskSeq + '" class="bv-risk" data-cbsid="NET005-P04" data-testid="bv-risk" onclick="event.stopPropagation();CBBooksGrantCells.riskWhy(this)" aria-label="' + esc(riskCount(list.length) + ': ' + list.join(', ')) + '" title="' + esc(list.join(', ')) + '">' + list.length + '</button>' : '—';
+    return list.length ? '<button type="button" id="bv_risk_' + riskSeq + '" class="bv-risk" data-cbsid="NET005-P04" data-testid="bv-risk" aria-label="' + esc(riskCount(list.length) + ': ' + list.join(', ')) + '" title="' + esc(list.join(', ')) + '" onclick="event.stopPropagation();CBBooksGrantCells.riskWhy(this)">' + list.length + '</button>' : '—';
   }
   /** P2-9: pressing the count says WHICH of the six rules this entry trips (the same words as the hover title, one toast; a touch screen has no hover) */
   function riskWhy(node) {

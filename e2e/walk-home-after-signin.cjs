@@ -132,7 +132,7 @@ W.run('home-after-signin', async (w) => {
         }
         if (how.fresh) {
           await until(() => /Start here/.test(document.body.innerText) && /could not be read/.test(document.body.innerText), null, 30000).catch(async () => { throw new Error('a new shop with one card at 500 lost Start here or its failure line: ' + (await body()).slice(0, 240)); });
-          if (/Nothing needs you/.test(await body())) throw new Error('a failed card was covered by Nothing needs you');
+          if (/Nothing needs you|See your To do/.test(await body())) throw new Error('a failed card was covered by Nothing needs you');
           await shoot(name);
           return { ok: true, saw: name + ' (cards asked: ' + asks().sort().join(',') + ')' };
         }
@@ -176,7 +176,7 @@ W.run('home-after-signin', async (w) => {
           if (!mine.card.includes(FIGURE)) throw new Error('user 2 lost the shop figures after user 1\'s answer arrived');
         }
       } finally { clearInterval(sampler); }
-      const sawStart = samples.find((text) => /Start here/.test(text)), sawNothing = samples.find((text) => /Nothing needs you/.test(text));
+      const sawStart = samples.find((text) => /Start here/.test(text)), sawNothing = samples.find((text) => /Nothing needs you|See your To do/.test(text));
       if (sawStart) throw new Error('a shop with its business, books and statement saw Start here: ' + sawStart.slice(0, 160));
       if (sawNothing) throw new Error('Home said "Nothing needs you" while a read was out: ' + sawNothing.slice(0, 160));
       const drawn = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^="shell-facts-"]')).map((spot) => spot.getAttribute('data-testid').replace('shell-facts-', '') + '=' + (spot.getAttribute('data-read') || 'unread')).join(' ')).catch(() => '?'); /* the cards this seat's Home draws, and each one's read: box and CI are compared by this line */
