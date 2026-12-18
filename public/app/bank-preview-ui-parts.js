@@ -275,7 +275,7 @@
     /** the choices as html, the one the pack's words already name leading and marked, so it is one press (l16-bank-rules) */
     function kindList(item, listed) {
       var out = item.line.debit_minor > 0,
-        said = item.what && item.what.kind;
+        said = preview.guessKind(item);
       return listed
         .filter(function (choice) {
           return choice.id !== 'expense' && choice.id !== 'other_income' && (choice.side === 'both' || choice.side === (out ? 'out' : 'in'));
@@ -283,7 +283,7 @@
         .sort(function (left, right) { return (right.id === said) - (left.id === said); });
     }
     function kindChoices(item, listed, key) {
-      var said = item.what && item.what.kind;
+      var said = preview.guessKind(item);
       return kindList(item, listed)
         .map(function (choice) { return (choice.id === said && !ctx.inPanel ? '<span class="bd-ask bd-looks" data-testid="bd-looks-' + escapeHtml(choice.id) + '">' + escapeHtml(preview.looksLike(item) || 'Looks like:') + '</span>' : '') + choiceHtml(choice, key); });
     }

@@ -496,6 +496,10 @@
    * l16-bank-rules (R69): what the PACK's words say a line is, in ONE sentence the owner's sheet and the demo both print: an own-account transfer, tax paid to the tax office, card takings paid in.
    * null when the words say nothing. It carries no figure and no account; the entry (when the engine composed one) is printed beside it by each page from the engine's own legs.
    */
+  /** the answer to HIGHLIGHT as our guess: only when the engine says which words of the bank line it matched (what.word); a kind with no reason is not a guess (bank-redesign-1218, DESIGN-REVIEW 4.6) */
+  function guessKind(item) {
+    return item && item.what && item.what.word ? item.what.kind : null;
+  }
   function looksLike(item) {
     var kind = item && item.what && item.what.kind,
       out = !!(item && item.line && item.line.debit_minor > 0);
@@ -525,6 +529,6 @@
     var kept = words.split(/\s+/).filter(function (word) { return name.toLowerCase().split(/\s+/).indexOf(word.toLowerCase()) >= 0; }).join(' ');
     return kept.toLowerCase() === name.toLowerCase() ? kept : name;
   }
-  root.CBBankPreview = { create: create, looksLike: looksLike, standing: standing, asWritten: asWritten, moneyText: moneyText, minorOf: minorOf, dateText: dateText, STATE_WORDS: STATE_WORDS, NEEDS_WORDS: NEEDS_WORDS, sentenceOf: Line.sentenceOf };
+  root.CBBankPreview = { create: create, looksLike: looksLike, guessKind: guessKind, standing: standing, asWritten: asWritten, moneyText: moneyText, minorOf: minorOf, dateText: dateText, STATE_WORDS: STATE_WORDS, NEEDS_WORDS: NEEDS_WORDS, sentenceOf: Line.sentenceOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreview;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -34,7 +34,7 @@ const UI = require(pub('app/bank-preview-ui.js'));
 const LINE_ACTIONS = [{ id: 'ask', label: 'Ask the party', tid: 'bank-ask' }, { id: 'add', label: 'Add missing', tid: 'bank-add' }, { id: 'note', label: 'Note', tid: 'bank-note' }];
 function setup(extra) {
   const told = [];
-  const item = { key: 'r1', state: 'needs_you', what: { kind: 'card_settlement' }, line: { narration: 'EFTPOS SETTLEMENT', debit_minor: 0, credit_minor: 69000, date: '2026-12-05' } };
+  const item = { key: 'r1', state: 'needs_you', what: Object.assign({ kind: 'card_settlement', word: 'EFTPOS' }, extra && extra.what), line: { narration: 'EFTPOS SETTLEMENT', debit_minor: 0, credit_minor: 69000, date: '2026-12-05' } };
   const other = { key: 'r2', state: 'in_books', line: { narration: 'POWER BILL', debit_minor: 23000, credit_minor: 0, date: '2026-12-05' } };
   const items = [item, other];
   const controller = {
@@ -76,6 +76,13 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   const openRow = html.slice(html.indexOf('bd-flow'));
   assert.ok(controls(openRow) <= 6, 'at most 6 controls at once on the open row (four cards, Something else, the row\'s Close): ' + controls(openRow));
   ok('step 1: the objective once, the guess first, four cards at most, "Something else…", no duplicate sentence, at most 6 controls');
+  assert.ok(/your bank line says "EFTPOS"/.test(html), 'the guess says why: the words of the bank line it matched');
+}
+/* 1b · a kind with NO matched words is not a guess: nothing is highlighted, nothing is chosen for the person (bank-redesign-1218, DESIGN-REVIEW 4.6) */
+{
+  const html = setup({ what: { word: undefined } }).host.innerHTML;
+  assert.ok(!/bd-guess/.test(html) && !/our guess/.test(html) && /Nothing is chosen for you/.test(html), 'no reason, no highlighted guess');
+  ok('step 1b: a kind without its matched words is not highlighted');
 }
 
 /* 2 · "Something else…" is a short ranked list + the line's actions (one step); the party and account boxes are one more step; every step is counted */
