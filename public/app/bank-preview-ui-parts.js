@@ -324,7 +324,7 @@
         said = guessKind(item);
       return listed
         .filter(function (choice) {
-          return choice.id !== 'expense' && choice.id !== 'other_income' && (choice.side === 'both' || choice.side === (out ? 'out' : 'in'));
+          return choice.id !== 'other_income' && (choice.id !== 'expense' || out) && (choice.side === 'both' || choice.side === (out ? 'out' : 'in'));
         })
         .sort(function (left, right) { return (right.id === said) - (left.id === said); });
     }

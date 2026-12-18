@@ -305,10 +305,10 @@
     return '<button data-cbsid="BKS017-B44" type="button" class="bd-pick' + (guess ? ' bd-guess' : '') + '" data-testid="bd-pick-' + escapeHtml(choice.id) + '" data-act="' + (ctx.choiceNeedsPick(choice) ? 'flowpick' : 'kind') + '" data-key="' + key + '"' + ctx.kindAttrs(choice) + '>' +
       '<b>' + escapeHtml(choice.words) + '</b>' + (guess ? ' <em>our guess</em>' : '') + (meaning ? '<small>' + escapeHtml(meaning) + '</small>' : '') + (choice.note ? '<small>' + escapeHtml(choice.note) + '</small>' : '') + '</button>';
   }
-  /** the answers of "What was it?" split: the cards of step 1 (the guess first, four at most) and the rest, park in Suspense last */
+  /** the answers of "What was it?" split: the cards of step 1 (the guess first, four at most; FW2-01a: five when the list holds the cost card) and the rest, park in Suspense last */
   function splitChoices(list) {
-    var shown = [], rest = [];
-    list.forEach(function (choice) { (shown.length < CARDS_SHOWN && choice.id !== 'park' ? shown : rest).push(choice); });
+    var shown = [], rest = [], cards = CARDS_SHOWN + (list.some(function (choice) { return choice.id === 'expense'; }) ? 1 : 0);
+    list.forEach(function (choice) { (shown.length < cards && choice.id !== 'park' ? shown : rest).push(choice); });
     return { shown: shown, rest: rest };
   }
   /** the answers behind "Something else…": the ranked few (park in Suspense always among them) and the ones left for "Name it yourself…" */
