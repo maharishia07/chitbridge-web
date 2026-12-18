@@ -209,6 +209,8 @@ function stand() {
     ok(addBox && hostBox && addBox.y >= hostBox.y + hostBox.height - 2 && addBox.x < hostBox.x + hostBox.width, tag + ' the ONE button sits directly under the question card');
     const side = su.p.locator('[data-testid="bank-line-beside"]');
     if (w >= 900) { const sb = await side.boundingBox(); ok(sb && Math.round(sb.width) <= 300 && sb.width >= 280, tag + ' the statement list is the 300 px column (' + (sb && Math.round(sb.width)) + ')'); } else ok(!(await side.isVisible()), tag + ' the list is hidden under 900 px');
+    const addBg = await su.p.locator('[data-testid="bank-line-add"]').evaluate((n) => ({ off: n.disabled, bg: getComputedStyle(n).borderStyle }));
+    ok(addBg.off && addBg.bg === 'dashed', tag + ' nothing chosen: the ONE button is shown disabled (dashed grey)');
     await su.p.screenshot({ path: path.join(SHOTS, '10-line-' + tag + '.png') });
 
     await su.ctx.close();
