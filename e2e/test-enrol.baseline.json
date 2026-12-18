@@ -29,10 +29,6 @@
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: requireStack: [ '/work/e2e/secreopen-xss-handler.test.cjs' ] | } | Node.js v22.23.5"
   },
-  "tests/acc-509-bank-two-screens.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Module.load (node:internal/modules/cjs/loader:1505:32) | at Function._load (node:intern"
-  },
   "tests/focus-popup-frame.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"

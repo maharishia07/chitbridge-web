@@ -77,7 +77,17 @@ function bhtStatementsHtml(account) {
       '<button data-cbsid="BKS014-B42" type="button" class="bks-btn" data-testid="bank-hub-read-' + id + '" data-file="' + id + '" onclick="bankStmtRead(this)">' + bkstE(tx('Read')) + '</button>' +
       '<button data-cbsid="BKS014-B43" type="button" class="bks-btn" data-testid="bank-hub-download-' + id + '" data-file="' + id + '" onclick="bankStmtDownload(this)">' + bkstE(tx('Download')) + '</button>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B33" type="button" class="bks-btn" data-testid="bank-hub-undo-' + id + '" data-file="' + id + '" onclick="bankHubUndo(this.dataset.file)">' + bkstE(tx('Undo')) + '</button>' : '') + '</div>';
   }).join('');
-  return rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet.')) + '</div>';
+  return (rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet.')) + '</div>') + bhtOlderHtml(data);
+}
+/** statements kept outside the months shown (the box lists a year at a time): said, with the one press that steps toward them, never left looking as if "Kept." lost the file */
+function bhtOlderHtml(data) {
+  const outside = Number(data.older) || 0, state = bhtBankState(), back = state.fy >= state.cur;
+  return outside ? '<div class="bht-row" data-testid="bank-hub-older"><span class="grow">' + bkstE(txf(outside === 1 ? '{n} statement is kept outside the months shown' : '{n} statements are kept outside the months shown', { n: outside })) + '</span><button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-older-go" onclick="bankHubOlder()">' + bkstE(back ? tx('Show older') : tx('Show newer')) + '</button></div>' : '';
+}
+/** "Show older" (or "Show newer" once the shown year is an old one): the shown year steps one and the box is read again */
+function bankHubOlder() {
+  const state = bhtBankState();
+  bankHomePickFy(state.fy >= state.cur ? state.fy - 1 : state.fy + 1);
 }
 /** the newest kept file of the account (the box lists newest first), or null */
 const bhtNewestFile = (account) => bhtBankState().data.files.filter((file) => file.account_id === account.account_id)[0] || null;

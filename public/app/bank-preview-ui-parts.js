@@ -182,10 +182,26 @@
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
       var guess = guessHead(ctx, item, result);
-      return guess + (guess ? '' : entryNote(item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      return guess + (guess ? '' : againstOrLegs(ctx, item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
+  }
+  /** FW-02 (c): the invoice or bill a payment line is set against, when it names a party and a payment kind; null otherwise */
+  function againstOf(item) {
+    var kind = item.event && { payment_received: 'invoice', payment_made: 'bill' }[item.event.type], who = (item.party && item.party.name) || item.partyName; /* partyName: a party known only by the proposal's id */
+    return kind && item.against && item.against[0] && who ? { kind: kind, one: item.against[0], received: kind === 'invoice', who: who } : null;
+  }
+  /** a payment set against an invoice or a bill, in the owner's words: who paid which and how much of it; '' when the line is not set against one (then the legs are shown as before) */
+  function againstWords(item, amountText) {
+    var found = againstOf(item), amount = found ? amountText(found.one.amount_minor) : '';
+    if (!found) return '';
+    return (found.received ? found.who + ' paid ' : 'You paid ' + found.who + ' ') + (found.one.bill_no ? found.kind + ' ' + found.one.bill_no + ': ' + amount : amount + ' towards an open ' + found.kind) + '.';
+  }
+  /** what pressing Add does, in words: a payment against an invoice or bill by name (FW-02 c), else the legs */
+  function againstOrLegs(ctx, item) {
+    var named = againstWords(item, ctx.amountText);
+    return named ? '<span class="bd-why bd-entry" data-testid="bd-against">' + ctx.escapeHtml(named) + '</span> ' : ctx.entryNote(item);
   }
   /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, the green guess card (the account named, "our guess", the reason without its date (the head has the day) and how many other lines of this file say the same: the Guessed tab's own group), then the effect in words; '' elsewhere */
   function guessHead(ctx, item, result) {
@@ -479,6 +495,6 @@
     addCheck(ctx);
   }
 
-  root.CBBankPreviewUIParts = { build: build, sideFits: sideFits, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
+  root.CBBankPreviewUIParts = { build: build, againstWords: againstWords, sideFits: sideFits, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIParts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

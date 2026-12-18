@@ -126,6 +126,8 @@ jobs:
         run: node tests/confirm-values-before-close.test.cjs
       - name: ACC-509 bank home and statement header (month words, level chart labels, Focus corner, one trail, Right account in More)
         run: node tests/acc509-bank-home-screen.test.cjs
+      - name: ACC-509 two screens (before-books-start sentence, the summary card, the title-row button; stand-ins fixed 18 Dec)
+        run: node tests/acc-509-bank-two-screens.test.cjs
       - name: 1206 repaired test - bank card-sales ask
         if: ${{ !cancelled() }}
         run: node e2e/bank-card-sales-ask.test.cjs
@@ -1021,6 +1023,9 @@ jobs:
             e2e/bank-refusal-way-1218.test.cjs \
             e2e/bank-no-guessed-party-1218.test.cjs \
             e2e/bank-handler-data-1218.test.cjs \
+            e2e/bank-against-words-1218.test.cjs \
+            e2e/bank-shop-day-1218.test.cjs \
+            e2e/bank-add-kept-words-1218.test.cjs \
             e2e/bank-summary-explain-1218.test.cjs \
             e2e/bank-reguess-1218.test.cjs \
             e2e/bank-signed-now-1218.test.cjs \

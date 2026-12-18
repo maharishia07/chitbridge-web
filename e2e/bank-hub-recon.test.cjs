@@ -10,6 +10,7 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 const path = require('path'), assert = require('assert');
+globalThis.bankStoreDayOf = (moment) => String(moment).slice(0, 10); /* the page's shop-day reader (cap-bank-store.js); its Sydney morning case is e2e/bank-shop-day-1218.test.cjs */
 const R = require(path.join(__dirname, '..', 'public', 'app', 'bank-hub-recon.js'));
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;

@@ -103,11 +103,17 @@ function bkaChecksHtml() {
     check.rows.map((row) => bkaRow(row.good, row.words)).join('') +
     '<div class="bka-acts">' + press + '' + bkaNot() + '</div>');
 }
+/** what was kept, by name: "Kept: March 2026 statement (before your books start)." The month is the statement's last day's, said by the page's one month name; plain "Kept." when the server named no period */
+function bkaKeptWords(kept, booksStart) {
+  const to = String((kept && kept.file && kept.file.period_to) || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return tx('Kept.');
+  return txf(booksStart && to < booksStart ? 'Kept: {month} statement (before your books start).' : 'Kept: {month} statement.', { month: bkhMonthLong(to.slice(0, 7)) });
+}
 /** step 4: what the server said, and the one button to the account's Guessed tab */
 function bkaDoneHtml() {
   const kept = BANK_ADD.kept || {};
   return bkaCard('bank-add-done-step',
-    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(tx('Kept.')) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You say Yes to the guesses next.')) + '</p>' +
+    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You say Yes to the guesses next.')) + '</p>' +
     '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()">' + bkstE(tx('Check the guesses')) + '</button></div>');
 }
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */

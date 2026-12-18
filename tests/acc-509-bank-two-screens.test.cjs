@@ -21,8 +21,12 @@ function world(over) {
     bkbWrongAccountButton: () => '', bankMoreHtml: () => '', bankOpeningHtml: () => '', bankStatedOpening: () => ({ minor: 500000 }), bankFigures: () => ({ statement: 'A$4,770.50', books: 'A$0.00', gap: 'A$4,770.50', dir: '', nil: false }),
     bankLayout: () => {}, bkshKey: () => 'k', booksStartOf: () => '2026-12-10', bkToday: () => '2026-12-10', bkbCount: () => 0, bankStoreSignButton: () => '', bankOpeningFacts: () => null, bkshToAddItems: () => []
   }, over || {});
+  ctx.BANK_PAGE.booksStart = ctx.booksStartOf(); /* cap-bank-opening.js declares its own booksStartOf, which reads BANK_PAGE.booksStart: a stand-in function would be overridden */
+  if (!ctx.bkbEl) ctx.bkbEl = () => null; /* stand-in: no page body in a vm (bankTraverseAfter reads bk_body) */
+  if (!ctx.CBBankWaiting) ctx.CBBankWaiting = { state: () => 'read' }; /* stand-in: the waiting list was read (bank-waiting.js) */
+  if (!ctx.bkbToAnswer) ctx.bkbToAnswer = () => ctx.bkbCount('books'); /* stand-in for cap-bank.js bkbToAnswer with no Add sheet open: the page's own count of lines still to answer */
   vm.createContext(ctx);
-  vm.runInContext(opening + ';this.api = { bankSummaryHtml, bankTraversePaint, bankTraverseKeys, bankBeforeStart, bankBeforeStartWords };', ctx);
+  vm.runInContext(opening + ';this.api = { bankSummaryHtml, bankTraversePaint, bankTraverseKeys, bankBeforeStart, bankBeforeStartWords, bankSummaryButtonHtml };', ctx);
   return ctx;
 }
 let pass = 0;
@@ -31,15 +35,18 @@ ok('before the books start: one sentence, one Record button, nothing "to go"', (
   const ctx = world({ bkbCount: (key) => (key === 'books' ? 0 : 0), bankOpeningFacts: () => ({ offer: { minor: 477050, figure: 'A$4,770.50', start: '10 Dec' } }) });
   const html = ctx.api.bankSummaryHtml(ctx.bankFigures());
   assert.ok(/Nothing to answer\. These 5 lines are before your books start/.test(html));
-  assert.ok(/First record the opening balance \(A\$4,770\.50\)/.test(html) && /data-testid="bank-summary-record"/.test(html));
+  assert.ok(/data-testid="bank-summary-held">First record the opening balance \(A\$4,770\.50\)/.test(html), 'the card says what holds Add once, in the blocker\'s words');
+  const button = ctx.api.bankSummaryButtonHtml(ctx.bankFigures(), ctx.api.bankTraverseKeys()); /* the title row holds the button (bankSummaryPrimaryHtml wears it as bkp-pri) */
+  assert.ok(/First record the opening balance \(A\$4,770\.50\)/.test(button) && /data-testid="bank-summary-record"/.test(button) && (button.match(/class="pri[ "]/g) || []).length === 1, 'ONE primary button: the Record button');
   assert.ok(!/to go|Unexplained/.test(html));
-  assert.ok(/A\$5,000\.00 → A\$4,770\.50/.test(html), 'opens → closes');
-  assert.strictEqual((html.match(/class="pri[ "]/g) || []).length, 1, 'ONE primary button (the Record button of the blocker wears pri bk-primary since ACC-518)');
+  assert.ok(/Statement A\$4,770\.50 · Your books A\$0\.00 · Difference A\$4,770\.50/.test(html), 'three labelled figures (mock 04), no unlabelled opens → closes range');
+  assert.strictEqual((html.match(/class="pri[ "]/g) || []).length, 0, 'the card holds no primary: its one button is in the title row');
 });
 ok('in the period: "3 of 5 lines to answer." and the one button "Answer the lines"', () => {
   const ctx = world({ booksStartOf: () => '2026-12-01', bkbCount: (key) => (key === 'books' ? 3 : key === 'matched' ? 2 : 0), bkshToAddItems: () => [{ key: 'a' }, { key: 'b' }, { key: 'c' }], BKSH: { ctl: { view: () => ({}) }, key: 'k' } });
   const html = ctx.api.bankSummaryHtml(ctx.bankFigures());
-  assert.ok(/3 of 5 lines to answer\./.test(html) && /data-testid="bank-summary-answer"/.test(html) && !/bank-summary-record/.test(html));
+  const button = ctx.api.bankSummaryButtonHtml(ctx.bankFigures(), ctx.api.bankTraverseKeys());
+  assert.ok(/3 of 5 lines to answer\./.test(html) && /data-testid="bank-summary-answer"/.test(button) && !/bank-summary-record/.test(button + html));
   assert.deepStrictEqual(ctx.api.bankTraverseKeys(), ['a', 'b', 'c'], 'the keys are the Add sheet\'s own list');
 });
 ok('"See all lines" gives the list back (the page paints it), a statement with no figures keeps the old page', () => {
