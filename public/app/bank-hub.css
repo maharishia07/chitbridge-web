@@ -70,7 +70,7 @@
 @media (max-width:700px){#bk_body .bkt-line [data-testid="bd-rule-use"],#bk_body .bkt-line [data-testid="bd-rule-change"]{min-height:44px}}
 /* step 5 (1): the line page's ONE button: green when an answer is ready, dashed grey while nothing is chosen; no strip behind it */
 .bkt-line .bkt-foot{background:none;padding:10px 0 0}
-.bkt-line .bkt-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.bkt-line .bkt-like{flex:0 0 100%;color:var(--muted-2);font-size:.9em}.bkt-line .bkt-like[hidden],.bkt-line #bkt_only[hidden]{display:none}
+.bkt-line .bkt-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.bkt-line .bkt-like{flex:0 0 100%;color:var(--muted,var(--ink));font-size:14px}.bkt-line #bkt_only{min-height:44px;display:inline-flex;align-items:center;padding:0 8px}@media (max-width:700px){.bkt-line .bkt-foot .bkp-pri{flex:1 1 100%}}.bkt-line .bkt-like[hidden],.bkt-line #bkt_only[hidden]{display:none}
 #bk_body .bkt-line .bkt-foot .bkp-pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent);min-width:168px}
 #bk_body .bkt-line .bkt-foot .bkp-pri:disabled{background:var(--sub);border:1px dashed var(--line);color:var(--muted-2);cursor:not-allowed}
 /* step 5 (mock 06): the line page: the amount large, one small line under it, the question "What was it?"; the old row cells and the second back link step aside */
