@@ -1,0 +1,101 @@
+/* app/cap-bank-rules.js — the SERVER STORE of a book's payee rules (REQ-BANK-PAYEE-MEMORY B3, B8, B9; api: GET and POST /api/books/bank/rules, b949).
+ * OWNS      bkrLoad (read the book's rules, newest answer per payee, into BANK_PAGE.rules) · bkrTeach (a taught or raised rule → the server) · bkrForget · bkrServerRule / bkrEngineRule (the two shapes, pure)
+ * CALLED BY cap-bank.js (bankRun reads them; bkbKeepRule teaches), cap-bank-rows.js (bankForget), cap-bank-sheet.js (bkshKeepTaught raises the largest amount of the rule that decided a line)
+ * FLOW      bankRun → bkrLoad → GET /bank/rules → engine rules on BANK_PAGE.rules (and the device cache) · Add on a taught line → bkbKeepRule → bkrTeach → POST /bank/rules
+ * ⭐ ONE KEY: the rule's words are CBBankRecon.keyOf's (the engine made them when it learned the rule); this file never forms or compares a key.
+ * ⭐ KEY WORDS AND ANSWER IDS ONLY: a rule goes up as { act, side, key, answer (flat: the entry's kind words and ids), pack, max_minor }; the narration, the typed name and the label never leave the device. An answer that is not flat stays on the device.
+ * ⭐ ONE BOOK ONLY: the api reads the book the request is made for (the acting client for a firm seat, CBBooksActing); rules already on a device are NEVER copied up (B8), only the one being taught now.
+ * ⚠️ UNTIL b949 RUNS the api answers kept:false (a read) and 503 (a write): the rules stay on this device as before, nothing is lost and nothing is said.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS017
+ * OWNER     cb-finance
+ * RISK      money (a rule only PROPOSES; posting still needs the owner's Yes)
+ */
+'use strict';
+if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRules: { m: 'GET', p: '/api/books/bank/rules' }, booksBankRulesSave: { m: 'POST', p: '/api/books/bank/rules' } });
+const BANK_RULES = { server: false, rows: [], said: '' }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
+const BANK_RULES_PAGE = 500;
+/** the answer of an engine rule as flat ids and kind words (the event's fields, and the party id), or null when it holds a number or a nested value */
+function bkrFlatAnswer(rule) {
+  const answer = rule.event ? Object.assign({}, rule.event) : {};
+  if (rule.party) answer.party = rule.party;
+  const names = Object.keys(answer);
+  return names.length && !names.some((name) => typeof answer[name] === 'number' || (answer[name] !== null && typeof answer[name] === 'object')) ? answer : null;
+}
+/** the engine's rule → the row the server keeps, or null when its answer cannot go up (not flat, an amount, no side or key) */
+function bkrServerRule(rule, pack) {
+  const answer = rule && rule.has && rule.side ? bkrFlatAnswer(rule) : null;
+  if (!answer) return null;
+  const largest = rule.max_minor != null ? rule.max_minor : rule.amount_minor;
+  return { act: 'teach', side: rule.side, key: rule.has, answer, pack, max_minor: Number.isSafeInteger(largest) && largest >= 0 ? largest : 0 };
+}
+/** a server row → the rule the engine reads (id as the engine's learn() makes it, who and when as its source) */
+function bkrEngineRule(row) {
+  const answer = row.answer || {};
+  return {
+    id: row.side + ':' + row.key.replace(/\s+/g, '_'),
+    has: row.key,
+    side: row.side,
+    max_minor: row.max_minor,
+    party: answer.party || null,
+    event: answer.type ? answer : null,
+    source: { date: String(row.at || '').slice(0, 10) || null, narration: '', at: row.at || null, by: row.by_name || row.by || null },
+    from_server: true
+  };
+}
+/** the pack stamp a rule is taught under: the country and its pack version, '' when the engine cannot say */
+function bkrPackStamp() {
+  const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
+  return pack && pack.version ? bkbCountry() + '@' + pack.version : '';
+}
+/** the book's rules: every page of GET /bank/rules; the switched-off ones are kept in BANK_RULES.rows and left out of what the engine reads. Falls back to the device's own when the record is not set up (kept:false) or unreachable. */
+async function bkrLoad() {
+  BANK_RULES.server = false;
+  try {
+    let page = 1, rows = [], reply;
+    do {
+      reply = (await api('booksBankRules', { query: { page, limit: BANK_RULES_PAGE }, fresh: true })) || {};
+      if (!reply.kept) return null;
+      rows = rows.concat(reply.rules || []);
+      page += 1;
+    } while (rows.length < (reply.total || 0) && (reply.rules || []).length && page < 100);
+    BANK_RULES.server = true;
+    BANK_RULES.rows = rows;
+    const live = rows.filter((row) => row.on).map(bkrEngineRule);
+    bkbSave('rules', live); /* the device copy is overwritten from the server (B9) */
+    return live;
+  } catch (failure) {
+    BANK_RULES.said = cbRefusalSaid(failure, tx('The rules kept for this book could not be read; this device\'s own are used.'));
+    bkQuiet('bank-rules-read', failure);
+    return null;
+  }
+}
+/** send these acts; a failure is quiet (the device copy stays and the next load shows what the server holds) */
+async function bkrSend(rules) {
+  if (!BANK_RULES.server || !rules.length) return false;
+  try {
+    await api('booksBankRulesSave', { body: { rules } });
+    return true;
+  } catch (failure) {
+    BANK_RULES.said = cbRefusalSaid(failure, tx('This rule is kept on this device only; the book could not take it.'));
+    bkQuiet('bank-rules-save', failure);
+    return false;
+  }
+}
+/** a rule the person taught or whose largest amount rose → the server (a rule with no flat answer stays on the device) */
+function bkrTeach(rule) {
+  const row = bkrServerRule(rule, bkrPackStamp());
+  return row && row.pack ? bkrSend([row]) : Promise.resolve(false);
+}
+/** Forget → the server forgets that payee and side */
+function bkrForget(rule) {
+  return rule && rule.has && rule.side ? bkrSend([{ act: 'forget', side: rule.side, key: rule.has }]) : Promise.resolve(false);
+}
+/** REQ-BANK-PAYEE-MEMORY B3: a line a rule decided and the owner added raises the rule's largest amount when it was bigger, and the book keeps the new figure (the next line asks past 5 times it) */
+function bkrRaise(item) {
+  const rule = bkbRules().filter((one) => one.id === item.learned_id)[0],
+    line = item.line || {},
+    amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0),
+    largest = rule && rule.max_minor != null ? rule.max_minor : rule && rule.amount_minor;
+  if (rule && amount > (largest || 0)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
+}

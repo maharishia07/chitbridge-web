@@ -171,7 +171,7 @@ function bkbKeepRule(rule) {
   BANK_PAGE.rules = bkbRules()
     .filter((y) => y.id !== stamped.id)
     .concat([stamped]);
-  bkbSave('rules', BANK_PAGE.rules);
+  bkbSave('rules', BANK_PAGE.rules); if (typeof bkrTeach === 'function') bkrTeach(stamped); /* the book keeps it too, so the next statement on any device proposes from it (cap-bank-rules.js) */
 }
 const bkbIsBank = (a, groupCode) => !a.is_group && (a.role === 'bank' || (groupCode != null && a.parent_code === groupCode));
 function bkbBanks(accts) {
@@ -388,7 +388,7 @@ async function bankRun() {
   BANK_PAGE.loans = reads.loans;
   BANK_PAGE.lodged = reads.lodged;
   BANK_PAGE.rec = await bankStoreLoad(BANK_PAGE);
-  BANK_PAGE.rules = null;
+  BANK_PAGE.rules = (await bkrLoad()) || null; /* the book's own rules from the server; null = the device's (cap-bank-rules.js) */
   bankExplain();
   bankBrs();
   bankPaint();
