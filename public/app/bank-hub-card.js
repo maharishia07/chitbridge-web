@@ -15,11 +15,16 @@ const bhcE = (text) => (typeof bkhE === 'function' ? bkhE(text) : String(text));
 const bhcRows = (data, account) => data.months.map((month) => ({ month, state: bankHomeStateOf(data, account, month), lapsed: bankHomeLapsed(data, account, month) }));
 /** the lines the device counted to answer for this account (bkcToAnswer is per month: at most one month holds the count) */
 const bhcToAnswer = (data, account) => data.months.reduce((sum, month) => sum + bkcToAnswer(account, month), 0); /* sum-ok: a count of lines, not money */
+/** FW2-02: the month of the account's NEWEST kept file when this page has not read its lines yet (the controller is not primed for the account), else ''. Older kept months keep today's rule: only the newest file is ever read by the page */
+function bhcUnreadMonth(data, account) {
+  const files = data.files.filter((file) => file.account_id === account.account_id).sort((a, b) => String(b.period_to).localeCompare(String(a.period_to))), primed = typeof bghPrimed === 'function' && bghPrimed(account);
+  return files.length && !primed ? String(files[0].period_to || '').slice(0, 7) : '';
+}
 /** the kept files of this account the page holds, or older ones the box says exist */
 const bhcFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */
 /** the words and tab of an account's ONE next action */
 function bhcNextOf(data, account) {
-  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcToAnswer(data, account), guessed: Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, mayAdd: bankHomeMayAdd(), monthName: bkhMonthLong, say: tx, fill: txf });
+  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcToAnswer(data, account), unread: bhcUnreadMonth(data, account), guessed: Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, mayAdd: bankHomeMayAdd(), monthName: bkhMonthLong, say: tx, fill: txf });
 }
 /** the sentence only repeats a button that names the same act (Add July 2026, Sign off November): it stays for a screen reader */
 const bhcSaysTwice = (next) => !!next.go && /^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0];
