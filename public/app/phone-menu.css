@@ -1,0 +1,32 @@
+/* app/phone-menu.css — FW-08 / V-07 (walk 18 Dec 2026): at phone width (<=760) the small apps' left rail of 16 bare icons (a sixth of the width) becomes ONE "Menu" button
+   that opens the area list WITH ITS WORDS, in the flow (it pushes the page down, never floats over it). Shared by accounts.html, finance.html, crm.html; the open/close is app/phone-menu.js.
+   Also at phone width: the BAS figures come before Copy figures / Print, and the Close card is not pinned over the list. 1366 is untouched (every rule is inside max-width). */
+@media (max-width:760px){
+  /* the Menu button costs NO height: it sits over the left of the shell bar (the first-data rule, w19: data by 30% of a 390x844 phone, held it to the pixel), the list opens in the flow above the page */
+  body .app{flex-direction:column;position:relative}
+  body .app .side{width:100%;height:0;flex:none;display:block;overflow:visible;border-right:0;border-bottom:0}
+  body .app .side .brand{display:none}
+  body .app .side .side-foot{position:absolute;top:10px;left:8px;z-index:30;padding:0;border-top:0}
+  body .app .side #toggleNav{display:flex;width:auto;height:36px;padding:0 12px;font-size:15px;font-weight:600;color:var(--ink);border:1px solid var(--line-3);border-radius:8px;background:var(--surface)}
+  body .app .side #toggleNav .nav-chev{display:none}
+  body .app .side #toggleNav .label{display:inline}
+  body .app .side #nav{display:none;padding:4px 8px 8px;max-height:60vh;overflow-y:auto;border-bottom:1px solid var(--line-3)}
+  body .app .side.mn-open{height:auto;padding-top:56px}
+  body .app .side.mn-open #nav{display:block}
+  body .app .side.mn-open #nav .nav-btn{display:flex;height:44px}
+  body .app .side.mn-open #nav .nav-btn .label{display:inline}
+  body .app .side.mn-open #nav .nav-btn .n{position:static;transform:none;margin-inline-start:auto}
+  body .app .main{flex:1 1 0;min-height:0;width:100%}
+  body .cbsh-bar{padding-left:92px}
+  body .cbsh-who{min-width:0;overflow:hidden}
+  body .cbsh-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .actbar.pin{left:0}
+}
+@media (max-width:620px){
+  /* the BAS: the figures come first, the buttons after them (the pickers stay the opening) */
+  #bk_body [data-testid="pr-card"]{display:flex;flex-direction:column}
+  #bk_body [data-testid="pr-card"] .supacts{order:9;flex-wrap:nowrap;margin-top:8px}
+  #bk_body [data-testid="pr-card"] .supacts button{flex:1 1 0;min-width:0}
+  /* nothing pinned over the list: the Close card sits after it, like every other card */
+  .pe-card.pe-sticky-foot{position:static;box-shadow:none}
+}

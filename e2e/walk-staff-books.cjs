@@ -84,11 +84,13 @@ const VIEWS = [['tb', 'Trial balance'], ['pl', 'Profit and loss'], ['bs', 'Balan
         const dayText = await page.evaluate(() => (document.getElementById('screen') || document.body).innerText);
         ok(!/Could not be read|API 403|Forbidden|OWNER_ONLY/.test(dayText), tag + ': the Day book opens with no refusal or raw error');
         await shot(page, 'daybook', tag);
+        /* FW-08: at 390 the rail is closed behind the one Menu button: open it when the entry is hidden, then tap */
+        const tap = async (sel) => { const b = page.locator(sel).first(); if (!(await b.isVisible().catch(() => false))) { await page.locator('#toggleNav').first().click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); } await b.click({ timeout: 8000 }).catch(() => {}); };
         for (const [id, name] of VIEWS) {
           const button = page.locator('[data-testid="acc-nav-' + id + '"]');
           await button.first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});   /* wait for the thing itself (a slow runner draws the menu late); a button that never comes still fails below */
           if (!(await button.count())) { ok(false, tag + ': ' + name + ' is in the menu'); continue; }
-          await button.first().click().catch(() => {});
+          await tap('[data-testid="acc-nav-' + id + '"]');
           await page.waitForTimeout(900);
           const state = await page.evaluate(() => { const host = document.getElementById('screen') || document.body; const e = host.querySelector('.empty'); return { empty: e ? e.innerText : '', text: host.innerText, blank: host.innerText.trim().length < 20 }; });
           if (seat === 'staff') {
@@ -100,7 +102,7 @@ const VIEWS = [['tb', 'Trial balance'], ['pl', 'Profit and loss'], ['bs', 'Balan
           await shot(page, id, tag);
         }
         /* Month lock: open for both; the staff seat has no figures */
-        await page.locator('[data-testid="acc-nav-lock"]').first().click().catch(() => {});
+        await tap('[data-testid="acc-nav-lock"]');
         await page.waitForTimeout(900);
         const lock = await page.evaluate(() => { const host = document.getElementById('screen') || document.body; return { rows: host.querySelectorAll('[data-testid="lk_rows"] tr').length, sales: Array.from(host.querySelectorAll('.lk-sales')).map((e) => e.innerText.trim()), text: host.innerText }; });
         ok(lock.rows > 0 && !/Could not be read|OWNER_ONLY/.test(lock.text), tag + ': Month lock lists the months (' + lock.rows + ' rows)');
