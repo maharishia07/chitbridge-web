@@ -152,7 +152,9 @@ async function route(S, r) {
     p.on('pageerror', (e) => threw.push(e.message));
     await p.goto(base + '/accounts.html');
     /* CB Accounts opens on To do (web #41): the Day book, where ＋ Entry lives, is one tap in */
-    await p.waitForSelector('[data-testid="acc-nav-daybook"]', { timeout: 15000 }); await p.click('[data-testid="acc-nav-daybook"]');
+    await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached', timeout: 15000 });
+    if (!(await p.isVisible('[data-testid="acc-nav-daybook"]'))) { await p.click('#toggleNav'); await p.waitForTimeout(300); } /* FW-08: at 390 the rail is closed behind the one Menu button */
+    await p.click('[data-testid="acc-nav-daybook"]');
     await p.waitForSelector('[data-testid="db-add"]', { timeout: 15000 });
     return { ctx, p };
   }
