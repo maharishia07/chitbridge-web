@@ -187,13 +187,17 @@
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
   }
-  /** FW-02 (c): a payment set against an invoice or a bill, in the owner's words: who paid which and how much of it; '' when the line is not set against one (then the legs are shown as before) */
+  /** FW-02 (c): the invoice or bill a payment line is set against, when it names a party and a payment kind; null otherwise */
+  function againstOf(item) {
+    var kind = item.event && { payment_received: 'invoice', payment_made: 'bill' }[item.event.type];
+    return kind && item.against && item.against[0] && item.party && item.party.name ? { kind: kind, one: item.against[0], received: kind === 'invoice' } : null;
+  }
+  /** a payment set against an invoice or a bill, in the owner's words: who paid which and how much of it; '' when the line is not set against one (then the legs are shown as before) */
   function againstWords(item, amountText) {
-    var received = item.event && item.event.type === 'payment_received', paid = item.event && item.event.type === 'payment_made', one = item.against && item.against[0];
-    if (!(received || paid) || !one || !item.party || !item.party.name) return '';
-    var kind = received ? 'invoice' : 'bill', amount = amountText(one.amount_minor);
-    if (!one.bill_no) return (received ? item.party.name + ' paid ' + amount + ' towards an open ' + kind : 'You paid ' + item.party.name + ' ' + amount + ' towards an open ' + kind) + '.';
-    return (received ? item.party.name + ' paid ' + kind + ' ' + one.bill_no + ': ' + amount : 'You paid ' + item.party.name + ' ' + kind + ' ' + one.bill_no + ': ' + amount) + '.';
+    var found = againstOf(item);
+    if (!found) return '';
+    var who = item.party.name, amount = amountText(found.one.amount_minor), number = found.one.bill_no ? found.kind + ' ' + found.one.bill_no + ': ' + amount : amount + ' towards an open ' + found.kind;
+    return (found.received ? who + ' paid ' : 'You paid ' + who + ' ') + number + '.';
   }
   /** what pressing Add does, in words: a payment against an invoice or bill by name (FW-02 c), else the legs */
   function againstOrLegs(ctx, item) {
