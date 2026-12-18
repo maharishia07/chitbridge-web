@@ -99,6 +99,8 @@
     }
     function entryNote(item) {
       if (!item.entry) return '';
+      var named = againstWords(item, amountText);
+      if (named) return '<span class="bd-why bd-entry" data-testid="bd-against">' + escapeHtml(named) + '</span> '; /* FW-02 (c): a payment against an open invoice or bill says who and which, never Dr and Cr */
       var legs = item.entry.lines
         .map(function (leg) {
           return (leg.dr_minor ? 'Dr' : 'Cr') + ' ' + legName(leg) + ' ' + amountText(leg.dr_minor || leg.cr_minor);
@@ -186,6 +188,14 @@
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
+  }
+  /** FW-02 (c): a payment set against an invoice or a bill, in the owner's words: who paid which and how much of it; '' when the line is not set against one (then the legs are shown as before) */
+  function againstWords(item, amountText) {
+    var received = item.event && item.event.type === 'payment_received', paid = item.event && item.event.type === 'payment_made', one = item.against && item.against[0];
+    if (!(received || paid) || !one || !item.party || !item.party.name) return '';
+    var kind = received ? 'invoice' : 'bill', amount = amountText(one.amount_minor);
+    if (!one.bill_no) return (received ? item.party.name + ' paid ' + amount + ' towards an open ' + kind : 'You paid ' + item.party.name + ' ' + amount + ' towards an open ' + kind) + '.';
+    return (received ? item.party.name + ' paid ' + kind + ' ' + one.bill_no + ': ' + amount : 'You paid ' + item.party.name + ' ' + kind + ' ' + one.bill_no + ': ' + amount) + '.';
   }
   /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, the green guess card (the account named, "our guess", the reason without its date (the head has the day) and how many other lines of this file say the same: the Guessed tab's own group), then the effect in words; '' elsewhere */
   function guessHead(ctx, item, result) {
@@ -479,6 +489,6 @@
     addCheck(ctx);
   }
 
-  root.CBBankPreviewUIParts = { build: build, sideFits: sideFits, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
+  root.CBBankPreviewUIParts = { build: build, againstWords: againstWords, sideFits: sideFits, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIParts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
