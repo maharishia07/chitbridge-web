@@ -563,6 +563,7 @@ jobs:
           node e2e/bank-chips-add-up.test.cjs
           node e2e/bank-brs-words.test.cjs
           node e2e/daybook-words-r712.test.cjs
+          node e2e/fw07-fw09-home-evidence.test.cjs
           node e2e/daybook-search-no-jump.test.cjs
           node e2e/home-do-first-todo-count.test.cjs
           node e2e/home-todo-count.test.cjs
@@ -914,6 +915,7 @@ jobs:
             tests/ops-walk-1202-country-looks.test.cjs \
             tests/overview-sold-period.test.cjs \
             tests/p2-books-web.test.cjs \
+            tests/seatgate-escapes-title.test.cjs \
             tests/page-global-collision.test.cjs \
             tests/page-loads-ui-select.test.cjs \
             tests/page-more-selbar.test.cjs \
@@ -985,6 +987,7 @@ jobs:
             tests/webreds-2026-11-20.test.cjs \
             tests/work-queue.test.cjs \
             e2e/bank-before-books-start.test.cjs \
+            e2e/inline-handler-data-attrs.test.cjs \
             e2e/books-start.test.cjs \
             e2e/bank-opening-offer.test.cjs \
             e2e/r811-opened-entry-made-by.test.cjs \
@@ -1029,6 +1032,7 @@ jobs:
             e2e/circle-ui-guard.cjs \
             e2e/guard-xss-handler-payloads.cjs \
             e2e/report-pick.test.cjs \
+            e2e/setupfacts-one-fact.test.cjs \
             tests/acc-472-focus-popup.test.cjs \
             tests/acc-510-before-books-start-one-count.test.cjs \
             tests/ad-f02-bank-add-ready.test.cjs \
