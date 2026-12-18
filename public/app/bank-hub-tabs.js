@@ -79,14 +79,14 @@ function bhtStatementsHtml(account) {
   }).join('');
   return (rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet.')) + '</div>') + bhtOlderHtml(data);
 }
-/** statements kept for months before the ones shown (the box lists a year at a time): said, with the one press that steps back, never left looking as if "Kept." lost the file */
+/** statements kept outside the months shown (the box lists a year at a time): said, with the one press that steps toward them, never left looking as if "Kept." lost the file */
 function bhtOlderHtml(data) {
-  const older = Number(data.older) || 0;
-  return older ? '<div class="bht-row" data-testid="bank-hub-older"><span class="grow">' + bkstE(txf(older === 1 ? '{n} older statement is kept, before the months shown' : '{n} older statements are kept, before the months shown', { n: older })) + '</span><button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-older-go" onclick="bankHubOlder()">' + bkstE(tx('Show older')) + '</button></div>' : '';
+  const outside = Number(data.older) || 0, back = BKST.fy >= BKST.cur;
+  return outside ? '<div class="bht-row" data-testid="bank-hub-older"><span class="grow">' + bkstE(txf(outside === 1 ? '{n} statement is kept outside the months shown' : '{n} statements are kept outside the months shown', { n: outside })) + '</span><button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-older-go" onclick="bankHubOlder()">' + bkstE(back ? tx('Show older') : tx('Show newer')) + '</button></div>' : '';
 }
-/** "Show older": the shown year steps back one and the box is read again */
+/** "Show older" (or "Show newer" once the shown year is an old one): the shown year steps one and the box is read again */
 function bankHubOlder() {
-  bankHomePickFy(BKST.fy - 1);
+  bankHomePickFy(BKST.fy >= BKST.cur ? BKST.fy - 1 : BKST.fy + 1);
 }
 /** the newest kept file of the account (the box lists newest first), or null */
 const bhtNewestFile = (account) => bhtBankState().data.files.filter((file) => file.account_id === account.account_id)[0] || null;

@@ -32,7 +32,7 @@ const ctx = vm.createContext({
   bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true,
   bkcHeroHtml: (d) => '<HERO ' + d.accounts[0].account_id + '>', bkhReopenHtml: () => '',
   bkhAccountByCode: (code) => (code === '1100' ? account : null), bkhCellOf: (one, month) => ({ missing: states[month] === 'missing' }),
-  BKST: { data, open: false, fy: 2026 }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankHomePickFy: (fy) => fyPicked.push(fy), bankStmtPaint: () => painted.push(1), bankStmtReadFile: async (id) => reads.push(id), bankHomeShow: () => shown.push(1),
+  BKST: { data, open: false, fy: 2026, cur: 2026 }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankHomePickFy: (fy) => fyPicked.push(fy), bankStmtPaint: () => painted.push(1), bankStmtReadFile: async (id) => reads.push(id), bankHomeShow: () => shown.push(1),
   setTimeout, history: { pushState: (s, t, hash) => pushed.push(hash), replaceState: (s, t, hash) => replaced.push(hash) }, location: { hash: '' }, window: { addEventListener() {} }
 });
 ['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
@@ -66,9 +66,14 @@ assert.deepStrictEqual(Array.from(reads), ['f-oct'], 'the newest kept file is re
 data.older = 1;
 run("bankHubShow('1100', 'statements', '')");
 const older = run('bankHubPageHtml()');
-assert.ok(older.includes('data-testid="bank-hub-older"') && older.includes('1 older statement is kept, before the months shown') && older.includes('>Show older<'), 'older kept statements are said');
+assert.ok(older.includes('data-testid="bank-hub-older"') && older.includes('1 statement is kept outside the months shown') && older.includes('>Show older<'), 'older kept statements are said');
 run('bankHubOlder()');
 assert.deepStrictEqual(Array.from(fyPicked), [2025], 'Show older steps the shown year back one');
+vm.runInContext('BKST.fy = 2025', ctx);
+assert.ok(run('bankHubPageHtml()').includes('>Show newer<'), 'an older year shown offers the way forward');
+run('bankHubOlder()');
+assert.deepStrictEqual(Array.from(fyPicked), [2025, 2026], 'Show newer steps the year forward');
+vm.runInContext('BKST.fy = 2026', ctx);
 data.older = 0;
 assert.ok(!run('bankHubPageHtml()').includes('bank-hub-older'), 'nothing older: nothing said');
 run("bankHubShow('1100', 'months', '2026-10')");
