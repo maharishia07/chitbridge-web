@@ -1028,6 +1028,7 @@ jobs:
             e2e/circle-ui-guard.cjs \
             e2e/guard-xss-handler-payloads.cjs \
             e2e/report-pick.test.cjs \
+            e2e/setupfacts-one-fact.test.cjs \
             tests/acc-472-focus-popup.test.cjs \
             tests/acc-510-before-books-start-one-count.test.cjs \
             tests/ad-f02-bank-add-ready.test.cjs \
