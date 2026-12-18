@@ -337,7 +337,7 @@ function aiRowsHTML() {
 function paneFrame() {
   // FILL the content area (measured) — the #mainbody box: right of the left nav, below the top bar. That box IS both views:
   // laptop = the whole list+detail region → rounded panel; mobile = full-width content → full view, edge-to-edge.
-  var mob = window.UI && UI.vp === 'mob';
+  var mob = typeof UI !== 'undefined' && UI && UI.vp === 'mob';
   var node = document.getElementById('mainbody');
   var mr = node ? node.getBoundingClientRect() : null;
   if (mr && mr.width > 60 && mr.height > 120)

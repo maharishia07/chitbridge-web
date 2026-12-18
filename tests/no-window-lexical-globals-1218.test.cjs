@@ -26,7 +26,7 @@ const readsOf = (names, sources) => {
   return hits;
 };
 /* reads found on 18 Dec 2026 outside the bank area, NOT triaged here (each is a possible latent bug of the same kind, or reads a name the page really puts on window): the list may only shrink; a NEW read fails. Owners: cb-books-focus/cap-books-focus.js, cb-crm cap-crm-privacy.js, cap-mark/cap-quotes (orders), cap-workforce (people), rail-bell-rows (rail), app.html (shell). */
-const UNTRIAGED = new Set(['app/cap-books-focus.js reads .CB_BUILD', 'app/cap-crm-privacy.js reads .SESSION', 'app/cap-mark.js reads .EP', 'app/cap-quotes.js reads .EP', 'app/cap-quotes.js reads .confirmAsk', 'app/cap-workforce.js reads .UI', 'app/rail-bell-rows.js reads .EP', 'app.html reads .UI']);
+const UNTRIAGED = new Set([]);
 const sources = files.map((file) => ({ file, src: read(file) }));
 const names = lexicalNames(sources.filter((s) => /\.html$/.test(s.file)).map((s) => s.src));
 let pass = 0;

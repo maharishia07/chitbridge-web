@@ -156,7 +156,7 @@
 
   /* ── the one door to the server ── */
   function ensureEP() {
-    var table = (typeof EP !== 'undefined' && EP) || root.EP; /* 14 Dec 2026 (circle P1): accounts.html declares `const EP = {}`, a script-scope binding that is NOT root.EP: look it up by its bare name, or marksSet is never registered and a press says Not saved with nothing sent */
+    var table = typeof EP !== 'undefined' && EP ? EP : null; /* 14 Dec 2026 (circle P1): accounts.html declares `const EP = {}`, a script-scope binding that is NOT a window property: look it up by its bare name, or marksSet is never registered and a press says Not saved with nothing sent */
     if (table) for (var k in MARK_ENDPOINTS) if (!table[k]) table[k] = MARK_ENDPOINTS[k];
     return !!table;
   }

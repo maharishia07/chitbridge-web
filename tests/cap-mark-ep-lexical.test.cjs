@@ -23,7 +23,7 @@ async function run(src) {
   const keys = await run(rd('cap-mark.js'));
   assert.ok(keys.length >= 1 && keys[0] === 'marksSet:object', 'the press is sent under marksSet with its row registered, got ' + JSON.stringify(keys));
   let red = false;
-  try { assert.deepStrictEqual(await run(rd('cap-mark.js').replace("(typeof EP !== 'undefined' && EP) || root.EP", 'root.EP')), keys); } catch (_) { red = true; }
+  try { assert.deepStrictEqual(await run(rd('cap-mark.js').replace("typeof EP !== 'undefined' && EP ? EP : null;", 'root.EP;')), keys); } catch (_) { red = true; }
   assert.ok(red, 'MUTATION: looking only at root.EP goes red');
   console.log('cap-mark-ep-lexical: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -18,7 +18,7 @@
     if (at >= HELPERS.length || root.CBFocusPop) return done();
     if (root[HELPERS[at][1]]) return helpers(done, at + 1);
     var node = root.document.createElement('script');
-    node.src = '/app/' + HELPERS[at][0] + '.js?v=' + (root.CB_BUILD || '');
+    node.src = '/app/' + HELPERS[at][0] + '.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
     node.onload = function () { helpers(done, at + 1); };
     root.document.head.appendChild(node);
   }
