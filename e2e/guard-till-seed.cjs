@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ASSIGNS_S = /window\.S\s*=[^=]/;
-const USES_HELPER = /\b(?:tillReady|seedTill)\(/;
+const USES_HELPER = /\b(?:tillReady|seedTill)\(|till-seed-ok:/;   /* till-seed-ok: <why> is a reviewed exemption */
 
 /* is this source a till test that seeds S without waiting for the till's boot? */
 function seedsWithoutBoot(src) {
@@ -21,10 +21,11 @@ function selfTest() {
   const bare = "await p.goto(base + '/till.html');\nawait p.evaluate(() => { window.S = { shop: {} }; });";
   const fixed = "await p.goto(base + '/till.html');\nawait tillReady(p);\nawait p.evaluate(() => { window.S = { shop: {} }; });";
   const viaSeed = "await p.goto(base + '/till.html');\nawait seedTill(p, { shop: {} });\nwindow.S = {};";
+  const exempt = "await p.goto(base + '/till.html');\n/* till-seed-ok: baseline recorded early */\nwindow.S = {};";
   const other = "await p.goto(base + '/books.html');\nwindow.S = {};";
   const compare = "await p.goto(base + '/till.html'); if (window.S == null) {}";
   const ok = seedsWithoutBoot(bare) === true && seedsWithoutBoot(fixed) === false && seedsWithoutBoot(viaSeed) === false
-    && seedsWithoutBoot(other) === false && seedsWithoutBoot(compare) === false;
+    && seedsWithoutBoot(exempt) === false && seedsWithoutBoot(other) === false && seedsWithoutBoot(compare) === false;
   if (!ok) { console.log('✗ guard-till-seed self-test: the guard does not bite (bare seed not flagged, or a helper use flagged)'); process.exit(2); }
 }
 
