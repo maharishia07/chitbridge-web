@@ -367,7 +367,7 @@
         '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="Customer paid back" data-act="refundcust" data-key="' + key + '"><option value="">Choose the customer</option>' + customerOptions + '</select></div>' +
         '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="refundcust" data-key="' + key + '">Next</button> ' + back + '</div></div>';
     }
-    var sales = controller.salesOf(state.refundCust).map(function (one) { return '<option value="' + escaped(one.ref) + '">' + escaped((one.bill_no || 'Sale') + ' · ' + ctx.amountText(one.amount_minor)) + '</option>'; }).join('');
+    var sales = controller.salesOf(state.refundCust).map(function (one) { return '<option value="' + escaped(one.ref) + '"' + (one.kind ? '' : ' disabled') + '>' + escaped((one.bill_no || 'Sale') + ' · ' + ctx.amountText(one.amount_minor) + (one.kind ? ' · up to ' + ctx.amountText(one.refundable_minor) + ' refundable' : ' · its tax cannot be read')) + '</option>'; }).join('');
     return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + head + '<p class="bd-flow-q">Which sale is this paid back for?</p><p class="bd-flow-sub">The books give back exactly the tax this sale collected, so the sale is needed.</p>' +
       '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="Sale paid back" data-act="refundsale" data-key="' + key + '"><option value="">Choose the sale</option>' + sales + '</select></div>' +
       '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="refunduse" data-key="' + key + '">Next</button> ' + back + '</div></div>';

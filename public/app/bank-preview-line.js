@@ -289,9 +289,9 @@
     else delete preview.billPick[key];
     return sale || undefined;
   }
-  /** BANK-REFUND-1: the sale as the engine's refund asks it (bank-recon.salesReturn, 13 Dec: answers.sale = { ref, kind, supply, gross_minor, day }) from the books' paid-sale row: its own tax kind and supply, its gross; nothing is worked out here */
+  /** BANK-REFUND-1: the sale as the engine's refund asks it (bank-recon.salesReturn, 13 Dec: answers.sale = { ref, kind, supply, gross_minor, day }) from the books' paid-sale row (refundable=1): its own tax kind and supply, its gross net of credit notes; nothing is worked out here */
   function saleOf_(row) {
-    return { ref: row.ref, kind: row.tax_kind || row.kind || undefined, supply: row.supply || undefined, gross_minor: row.amount_minor, day: row.date || undefined };
+    return { ref: row.ref, kind: row.kind || undefined, supply: row.supply || undefined, gross_minor: row.gross_minor || undefined, day: row.day || undefined };
   }
   /** the name of the party an event names, read from the ONE party list the engine was given (opts.suggestOpts.parties: every customer and supplier of the shop, on the network or not); '' when the list has none by that id */
   function partyNameOf(opts, item) {

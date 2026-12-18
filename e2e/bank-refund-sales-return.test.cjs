@@ -24,13 +24,13 @@ const CUST = '11111111-1111-4111-8111-111111111111', SALE = '22222222-2222-4222-
 let ran = 0;
 const ok = (name) => console.log('  ok  ' + name) || ran++;
 
-async function refundOf(country, currency, grossText, saleRef) {
+async function refundOf(country, currency, grossText, saleRef, rowOver) {
   const sent = [];
   const ctl = Preview.create({
     engine: { recon: globalThis.CBBankRecon, project: globalThis.CBBankProject, entry: globalThis.CBBankEntry, statementCheck: globalThis.CBBankStatementCheck },
     currency, account: '1500', ledger: () => ({ lines: [], opening_minor: 100000, posted_refs: [] }),
     post: async (item) => { sent.push(item); return { ok: true, entry_no: 'T/1' }; },
-    paidSales: async () => [{ ref: SALE, bill_no: 'INV 2003', amount_minor: 99999, date: '2026-10-01', tax_kind: 'taxable' }], /* BANK-REFUND-1: the books' paid-sale row carries its own tax kind and gross */
+    paidSales: async () => [Object.assign({ ref: SALE, bill_no: 'INV 2003', amount_minor: 99999, refundable_minor: 99999, kind: 'taxable', supply: null, gross_minor: 99999, day: '2026-10-01' }, rowOver)], /* BANK-REFUND-1: the books' refundable=1 row (api #1820, FIELDS.md) */
     lockedMonth: () => null, statementCurrency: () => currency, amountText: (v) => String(Preview.minorOf(v)),
     postable: Post.POSTABLE, typeOf: Post.typeOf, taxRegistered: true,
     suggestOpts: { country, learned: [], parties: [{ id: CUST, name: 'Priya Retail', kind: 'customer' }], open_items: [], own_accounts: [], card_sales: [] },
@@ -71,6 +71,12 @@ async function refundOf(country, currency, grossText, saleRef) {
   const flat = await refundOf('AU', 'AUD', '550.00'); /* BANK-REFUND-1: with no sale named the line is NOT ready and says so */
   assert.ok(flat.said.ok === false && /sale/i.test(flat.said.why || '') && flat.item.ready !== true, 'no sale named: refused in words, never ready: ' + JSON.stringify(flat.said));
   ok('no sale named: the line is not ready and says to name the sale');
+  const noted = await refundOf('AU', 'AUD', '550.00', SALE, { amount_minor: 59000, gross_minor: 40000, refundable_minor: 40000 }); /* a credit-noted sale: face 590.00, the engine caps on 400.00 */
+  assert.ok(noted.said.ok === false && /more than the sale/i.test(noted.said.why || ''), 'a refund above the credit-noted gross is refused: ' + JSON.stringify(noted.said));
+  ok('a credit-noted sale: the cap is its gross net of the credit note (400.00 against a 590.00 face), not the face');
+  const unread = await refundOf('AU', 'AUD', '550.00', SALE, { kind: null });
+  assert.ok(unread.said.ok === false && unread.item.ready !== true, 'a sale whose tax kind cannot be read is never ready: ' + JSON.stringify(unread.said));
+  ok('a sale whose tax kind cannot be read is refused, never defaulted');
   const none = await refundOf('AU', 'AUD', '550.00', SALE);
   const refused = none.ctl.refund(none.key, '', '');
   assert.strictEqual(refused.ok, false);
