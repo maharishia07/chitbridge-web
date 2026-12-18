@@ -337,10 +337,12 @@ function stand() {
   await p.click(sel('bank-all-summary'));   /* B79 */
   await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 }).catch(() => {});
   ok('B12', (await p.locator(sel('bank-summary-answer')).count()) === 1 && (await listN()) === 0, 'B79: "Summary" leaves the list and shows the summary with its one button (' + nAll + ' lines were listed)');
+  await p.click(sel('bank-more')); /* bank-redesign-1218: Details sits in the one ... menu */
   await p.click(sel('bank-summary-details-open'));   /* B73 */
   const dOpen = await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded');
   const dTotals = (await p.locator(sel('bank-summary-totals')).isVisible()) ? (await p.textContent(sel('bank-summary-totals'))).trim() : '';
   ok('B12', dOpen === 'true' && dTotals.length > 5, 'B73: Details opens the totals under the summary ("' + dTotals.replace(/[0-9]/g, '#').slice(0, 50) + '")');
+  await p.click(sel('bank-more')); /* bank-redesign-1218: Details sits in the one ... menu */
   await p.click(sel('bank-summary-details-open'));
   ok('B12', (await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded')) === 'false' && !(await p.locator(sel('bank-summary-totals')).isVisible()), 'B73: Details again folds them');
   await p.click(sel('bank-summary-all'));   /* B74 */
