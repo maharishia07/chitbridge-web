@@ -236,6 +236,10 @@
       }
     };
   }
+  /** the answer a kind card gives the controller; a cost also carries the tax kind picked beside its account (FW2-01a), never assumed */
+  function kindAnswers(id, account, taxKind) {
+    return id === 'expense' && taxKind ? { kind: id, account: account || undefined, tax_kind: taxKind } : { kind: id, account: account || undefined };
+  }
   /** what the buttons that only change the screen do, by data-act (open a row, fold a group, say it is something else, pick a kind, add an own account) */
   function screenActions(cfg, chosenFor, says, opened, state) {
     return {
@@ -254,7 +258,7 @@
         var id = target.getAttribute('data-kind'),
           account = target.getAttribute('data-acct') || chosenFor('kindacct-' + id, key);
         if (target.getAttribute('data-pick') && !account) return { ok: false, line: true, why: 'Choose the account in the list under the button.' };
-        var said = cfg.controller().resolveLine(key, { kind: id, account: account || undefined });
+        var said = cfg.controller().resolveLine(key, kindAnswers(id, account, chosenFor('taxkind', key)));
         return said && said.ok === false ? Object.assign({ line: true }, said) : said; /* a refusal is said on the line, in its words */
       },
       /* the name typed for a new own account: make it, then answer the line with it */

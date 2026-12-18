@@ -305,10 +305,10 @@
     return '<button data-cbsid="BKS017-B44" type="button" class="bd-pick' + (guess ? ' bd-guess' : '') + '" data-testid="bd-pick-' + escapeHtml(choice.id) + '" data-act="' + (ctx.choiceNeedsPick(choice) ? 'flowpick' : 'kind') + '" data-key="' + key + '"' + ctx.kindAttrs(choice) + '>' +
       '<b>' + escapeHtml(choice.words) + '</b>' + (guess ? ' <em>our guess</em>' : '') + (meaning ? '<small>' + escapeHtml(meaning) + '</small>' : '') + (choice.note ? '<small>' + escapeHtml(choice.note) + '</small>' : '') + '</button>';
   }
-  /** the answers of "What was it?" split: the cards of step 1 (the guess first, four at most) and the rest, park in Suspense last */
+  /** the answers of "What was it?" split: the cards of step 1 (the guess first, four at most; FW2-01a: five when the list holds the cost card) and the rest, park in Suspense last */
   function splitChoices(list) {
-    var shown = [], rest = [];
-    list.forEach(function (choice) { (shown.length < CARDS_SHOWN && choice.id !== 'park' ? shown : rest).push(choice); });
+    var shown = [], rest = [], cards = CARDS_SHOWN + (list.some(function (choice) { return choice.id === 'expense'; }) ? 1 : 0);
+    list.forEach(function (choice) { (shown.length < cards && choice.id !== 'park' ? shown : rest).push(choice); });
     return { shown: shown, rest: rest };
   }
   /** the answers behind "Something else…": the ranked few (park in Suspense always among them) and the ones left for "Name it yourself…" */
@@ -352,9 +352,10 @@
     if (choice.id === 'sales_return') return flowRefund(ctx, item, choice, state);
     var key = ctx.escapeHtml(item.key), id = ctx.escapeHtml(choice.id), more = state.more;
     var options = ctx.optionsOf(choice.accounts, function (entry) { return entry.role || entry.code; }, function (entry) { return entry.name; }).replace('>Choose<', '>Choose the account<');
+    var taxes = choice.id === 'expense' && ctx.chartOf().taxKinds.length ? '<div class="bd-flow-field"><select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + ctx.optionsOf(ctx.chartOf().taxKinds, function (one) { return one.id; }, function (one) { return one.name; }) + '</select></div>' : ''; /* FW2-01a: a cost asks its tax kind beside the account, never assumed (the same select the account box draws) */
     var own = choice.id === 'transfer' && ctx.cfg.addOwn ? '<button data-cbsid="BKS017-B48" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + more + '">+ add an account</button>' + (more ? '<span class="bd-flow-own">' + ctx.addOwnBox(key) + '</span>' : '') : '';
     return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + flowSteps(ctx, 2) + '<p class="bd-flow-q">' + ctx.escapeHtml(choice.words) + ': which account?</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) +
-      '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="' + ctx.escapeHtml('Account for: ' + choice.words) + '" data-act="kindacct-' + id + '" data-key="' + key + '">' + options + '</select>' + own + '</div>' +
+      '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="' + ctx.escapeHtml('Account for: ' + choice.words) + '" data-act="kindacct-' + id + '" data-key="' + key + '">' + options + '</select>' + own + '</div>' + taxes +
       '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="kind" data-key="' + key + '" data-kind="' + id + '" data-pick="1">Next</button> <button data-cbsid="BKS017-B47" type="button" class="bd-btn bd-link" data-act="flowback" data-key="' + key + '">Back</button></div></div>';
   }
   /** FIN-new-2: a refund asks which customer, then (one more box) which PAID sale it reverses; no sale is allowed, the books then say the sale was not checked. The tax is the books' and the engine's, never worked here. */
