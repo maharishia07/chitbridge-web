@@ -108,4 +108,15 @@ function bghAnswerPress(button) {
   const key = button.getAttribute('data-key'), found = bkshGuessItem(key);
   if (found.item) bankSheetOpen({ i: found.item.i });
 }
-if (typeof module !== 'undefined') module.exports = { bghLedgerName };
+/** "Add this and the N like it" (bank redesign 1218, mock 06 fee proposal): the group the open line is in on the Guessed tab (same words by the engine's own phrase, same side, same ledger: bgtGroupsOf), this line first; keys is [] unless it is a guess with others like it. Nothing is counted on the screen */
+function bghLikeGroup(key) {
+  const none = { keys: [], label: '' };
+  if (typeof BKSH === 'undefined' || !bghSheet().ctl) return none;
+  const groups = bghGroups(), mine = groups.sure.concat(groups.likely).filter((one) => one.keys.includes(key))[0];
+  return mine && mine.keys.length > 1 ? { keys: [key].concat(mine.keys.filter((other) => other !== key)), label: mine.phrase } : none;
+}
+/** the press on "Add this and the N like it": the Guessed tab's one Yes (asks with the count, then each line through the one post), then the line page reads again */
+function bghLikePress(key, after) {
+  bghYesGroups([bghLikeGroup(key)], after);
+}
+if (typeof module !== 'undefined') module.exports = { bghLedgerName, bghLikeGroup };

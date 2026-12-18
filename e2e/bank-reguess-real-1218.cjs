@@ -44,7 +44,7 @@ async function run(label, reguess) {
     seen.add(next.key);
     const credit = /^(TRANSFER FROM|PAYMENT FROM|REVERSAL)/.test(String(next.narration || next.text || next.what || ''));
     const r = ctl.resolveLine(next.key, credit ? { kind: 'other_income', account: 'sundry_income', tax_kind: 'taxable' } : { kind: 'expense', account: 'bank_charges', tax_kind: 'gst_free' });
-    if (r && r.ok === false) refused++; else hand++;
+    if (r && r.ok === false) { refused++; if (reguess) console.log('  REFUSED "' + String(next.line && next.line.narration).slice(0, 48) + '" -> ' + String(r.why).slice(0, 160)); } else hand++;
   }
   Line.learnedWith = realLearned;
   const left = open().length;
