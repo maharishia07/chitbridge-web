@@ -172,9 +172,14 @@ function crmConsentHow(row, partyId) {
   if (row.withdrawn_at) return tx('Withdrawn');
   return crmConsentNotedBy(row, partyId);
 }
+/** the signed-in viewer's id, read by the page's own name (SESSION is a page const, not a window property), or null */
+function viewerId() {
+  var session = typeof SESSION !== 'undefined' ? SESSION : null;
+  return (session && (session.actorId || session.entityId)) || null;
+}
 /** who noted a consent row that was not withdrawn: the party online, the viewer, the shop, or nobody known */
 function crmConsentNotedBy(row, partyId) {
-  var viewer = (typeof SESSION !== 'undefined' && SESSION && (SESSION.actorId || SESSION.entityId)) || null;
+  var viewer = viewerId();
   if (row.noted_by && row.noted_by === partyId) return tx('By them, online');
   if (row.noted_by && viewer && row.noted_by === viewer) return tx('Noted by you');
   return row.noted_by ? tx('Noted by the shop') : tx('Noted');
