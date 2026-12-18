@@ -3,7 +3,7 @@
 /**
  * home-do-first-todo-count.test.cjs - circle count 17 Dec 2026 (walk row 20): Home's "Do first" and Accounts > To do showed different counts.
  *
- * OWNS      the proof that the Accounts card carries the To do list's own count (api figures.todo_rows = the rows GET /api/books/todo lists) onto its element (data-needs-n),
+ * OWNS      the proof that the Accounts card carries the To do list's own count (GET /api/books/todo?count=1 → rows, the rows the To do lists) onto its element (data-needs-n),
  *           and that Home's Do first counts that card by it (one card = N things), never as a flat 1.
  * CALLED BY ci.yml (the unit checks): node e2e/home-do-first-todo-count.test.cjs
  * FLOW      load shell-facts.js (CBShellFacts.markNeedsCount) with a fake card -> lift needsOf from home2.js -> check doorsOf uses it
@@ -20,12 +20,12 @@ const cardWith = () => { const attrs = {}; return { attrs, setAttribute: (k, v) 
 const spotOf = (card) => ({ parentNode: card });
 
 let card = cardWith();
-facts.markNeedsCount(spotOf(card), { figures: { todo_rows: 4 } });
+facts.markNeedsCount(spotOf(card), 4);
 assert.strictEqual(card.attrs['data-needs-n'], '4', 'a To do of 4 rows (hand figure) is carried as 4');
-facts.markNeedsCount(spotOf(card), { figures: { todo_rows: null } });
+facts.markNeedsCount(spotOf(card), null);
 assert.strictEqual(card.attrs['data-needs-n'], undefined, 'a failed To do read (null) leaves no mark');
-facts.markNeedsCount(spotOf(card), { figures: {} });
-assert.strictEqual(card.attrs['data-needs-n'], undefined, 'a card with no todo_rows (every other card) carries no mark');
+facts.markNeedsCount(spotOf(card), undefined);
+assert.strictEqual(card.attrs['data-needs-n'], undefined, 'a card with no count (every other card) carries no mark');
 
 const home2 = app('home2.js');
 const from = home2.indexOf('function needsOf(card)'), to = home2.indexOf('/** the doors of the Do-first row', from);

@@ -98,9 +98,21 @@
       factsGet(ctx, queued.url, FACTS_RETRIES).then(queued.ok, queued.no).then(function () {
         ctx.running -= 1;
         factsNext(ctx);
-        if (!ctx.running && !ctx.queue.length) leadByData(ctx);
+        if (!ctx.running && !ctx.queue.length) {
+          leadByData(ctx);
+          settled(ctx);
+        }
       });
     }
+  }
+  /** FW-06 (d): the To do count is asked once every card has answered, never inside the cards' queue: what waited for that moment runs now */
+  function settled(ctx) {
+    var later = (ctx.afterCards || []).splice(0);
+    later.forEach(function (run) { run(); });
+  }
+  function afterCards(ctx, run) {
+    if (!ctx.running && !ctx.queue.length) run();
+    else (ctx.afterCards = ctx.afterCards || []).push(run);
   }
   function factsRead(ctx, url) {
     return new Promise(function (ok, no) {
@@ -109,9 +121,9 @@
     });
   }
   /* l16 firmhome: ONE ask per card URL per page load (several cards share a URL, and Home draws its areas again once the practice has answered); a failed ask is forgotten so the next paint asks again */
-  function factsOnce(ctx, url) {
+  function factsOnce(ctx, url, direct) {
     if (!ctx.cache[url])
-      ctx.cache[url] = factsRead(ctx, url).catch(function (err) {
+      ctx.cache[url] = (direct ? factsGet(ctx, url, FACTS_RETRIES) : factsRead(ctx, url)).catch(function (err) {
         delete ctx.cache[url];
         throw err;
       });
@@ -135,12 +147,66 @@
     if (!reply || !reply.may || reply.may.ok !== false) return '';
     return '<span class="f" data-testid="shell-no-money" style="color:var(--sh-mut,#6b7280)">' + esc(translate(String(reply.may.say || ''))) + '</span>';
   }
-  /** CC row 20: a card that says how many things wait on the owner (figures.todo_rows, the rows of Accounts > To do) carries that ONE count on its element, so Home's Do first counts it the same; no figure = no mark (the door counts one) */
-  function markNeedsCount(spot, reply) {
-    var card = spot.parentNode, rows = reply && reply.figures ? Number(reply.figures.todo_rows) : NaN;
+  /** CC row 20: a card that says how many things wait on the owner (GET /api/books/todo?count=1 → rows, the rows of Accounts > To do) carries that ONE count on its element, so Home's Do first counts it the same; no figure = no mark (the door counts one) */
+  function markNeedsCount(spot, rowCount) {
+    var card = spot.parentNode, rows = rowCount == null ? NaN : Number(rowCount);
     if (!card || !card.setAttribute) return;
     if (rows >= 1) card.setAttribute('data-needs-n', String(Math.floor(rows)));
     else if (card.removeAttribute) card.removeAttribute('data-needs-n');
+  }
+  /* FW-06 (d): Home never says "nothing waiting" itself. The server sends figures.todo = 'ask' | 'none' (a code, never prose); on 'ask' the page asks the To do's own count after every card has answered and says what it finds in a slot that is there from the first paint (no layout shift) */
+  var TODO_URL = '/api/books/todo?count=1', TODO_SLOW_MS = 400, TODO_GIVE_UP_MS = 15000;
+  var TODO_WORDS = { checking: 'Checking To do…', none: 'Nothing to do', count: function (rows) { return rows + ' to do'; } };
+  function wantsTodo(reply) {
+    return !!reply && reply.state !== 'not_started' && !!reply.figures && reply.figures.todo === 'ask';
+  }
+  function todoSlotHTML() {
+    return '<span class="f cbsh-todo" data-testid="shell-todo" data-read="pending" style="flex:0 0 8em;text-align:right;color:var(--sh-mut,#6b7280)"></span>';
+  }
+  /** the To do's own words for its answer: "N to do" (a row, even one the Day book calls quiet), or "Nothing to do" */
+  function todoWords(answer) {
+    var rows = Number(answer.rows) || 0;
+    return rows >= 1 ? translate(TODO_WORDS.count(rows)) : translate(TODO_WORDS.none);
+  }
+  /** the count has landed: the slot says it, the Do first count and the needs-you strip follow (the same four steps a card's own answer takes) */
+  function todoLanded(ctx, card, spot, reply, lines, answer) {
+    var slot = spot.querySelector('[data-testid="shell-todo"]');
+    if (!slot) return; /* the card was drawn again meanwhile */
+    var needs = answer.nothing_waiting === false,
+      state = ctx.noteNeeds(card, ctx.cardState(needs ? Object.assign({}, reply, { state: 'needs_you' }) : reply, lines), ctx.routeOf);
+    ctx.paintBadges(ctx.el);
+    markNeedsCount(spot, answer.rows);
+    spot.innerHTML = ctx.factsHTML(card, lines, state, ctx.lineHTML) + todoSlotHTML() + ctx.trendHTML(reply.figures && reply.figures.trend);
+    slot = spot.querySelector('[data-testid="shell-todo"]');
+    slot.textContent = todoWords(answer);
+    slot.setAttribute('data-read', 'ok');
+    leadByData(ctx);
+  }
+  function todoFailed(ctx, spot) {
+    var slot = spot.querySelector('[data-testid="shell-todo"]');
+    if (!slot) return;
+    slot.setAttribute('data-read', 'failed');
+    slot.innerHTML = '<span title="' + esc(ctx.W.factsFailed) + '">—</span>';
+  }
+  /** one ask (factsOnce, outside the queue); a failure or more than 15 s shows the dash; "Checking To do…" appears only after 400 ms */
+  function askTodo(ctx, card, spot, reply, lines) {
+    var slot = spot.querySelector('[data-testid="shell-todo"]'), over = false, timer, giveUp;
+    if (!slot) return;
+    var slow = root.setTimeout(function () { if (slot.getAttribute('data-read') === 'pending') slot.textContent = translate(TODO_WORDS.checking); }, TODO_SLOW_MS);
+    giveUp = new root.Promise(function (ok, no) { timer = root.setTimeout(function () { over = true; no(new Error('slow')); }, TODO_GIVE_UP_MS); });
+    var stop = function () { root.clearTimeout(slow); root.clearTimeout(timer); };
+    root.Promise.race([factsOnce(ctx, TODO_URL, true), giveUp]).then(
+      function (answer) {
+        stop();
+        if (!over && answer && typeof answer.rows === 'number') todoLanded(ctx, card, spot, reply, lines, answer);
+        else todoFailed(ctx, spot);
+      },
+      function () {
+        stop();
+        delete ctx.cache[TODO_URL]; /* a failed or slow ask is forgotten, as factsOnce does */
+        todoFailed(ctx, spot);
+      }
+    );
   }
   /** a card's answer into its spot: its lines, its state badge and trend; a failed read says so with a dash */
   function paintFacts(ctx, card, spot) {
@@ -153,12 +219,14 @@
           return;
         }
         var lines = (reply && reply.lines) || [],
-          state = ctx.noteNeeds(card, ctx.cardState(reply, lines), ctx.routeOf);
+          state = ctx.noteNeeds(card, ctx.cardState(reply, lines), ctx.routeOf),
+          asks = wantsTodo(reply);
         ctx.paintBadges(ctx.el);
-        markNeedsCount(spot, reply);
-        spot.innerHTML = ctx.factsHTML(card, lines, state, ctx.lineHTML) + ctx.trendHTML(reply && reply.figures && reply.figures.trend);
+        markNeedsCount(spot, null);
+        spot.innerHTML = ctx.factsHTML(card, lines, state, ctx.lineHTML) + (asks ? todoSlotHTML() : '') + ctx.trendHTML(reply && reply.figures && reply.figures.trend);
         leadByData(ctx);
         spot.setAttribute('data-read', 'ok'); /* HOME-AFTER-SIGNIN-1: this card's facts have answered AND are painted (its state is on the page): Home's first sentence waits for every card, and "nothing started" is read from these states */
+        if (asks) afterCards(ctx, function () { askTodo(ctx, card, spot, reply, lines); });
       })
       .catch(function () {
         spot.setAttribute('data-read', 'failed');
