@@ -277,12 +277,8 @@
     var n = Number(card.getAttribute && card.getAttribute('data-needs-n'));
     return n >= 1 ? Math.floor(n) : 1;
   }
-  /** FW-06: a door's words stand for the SAME unit as its digit. A card that carries a To do row count (data-needs-n, Accounts only) says "{n} to do", the number the To do page lists; any other card says its first fact */
-  function doorWords(card) {
-    var rows = Number(card.getAttribute && card.getAttribute('data-needs-n'));
-    if (rows >= 1) return typeof root.txf === 'function' ? root.txf('{n} to do', { n: Math.floor(rows) }) : Math.floor(rows) + ' to do';
-    return factOf(card) || nameOf(card) + ' · ' + sayText('needs you');
-  }
+  /** FW-06: a door's words are in the unit of its digit: a card with a To do row count (data-needs-n, Accounts only) says "{n} to do"; any other says its first fact */
+  function doorWords(card) { return card.hasAttribute && card.hasAttribute('data-needs-n') ? needsOf(card) + ' ' + sayText('to do') : factOf(card) || nameOf(card) + ' · ' + sayText('needs you'); }
   /** the doors of the Do-first row, in order: each card that needs you, then new orders, then tasks for you (a figure above zero only) */
   function doorsOf(home, allCards) {
     var doors = [], figures = (home.work.figures && home.work.figures.figures) || {};

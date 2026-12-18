@@ -27,6 +27,6 @@ assert.ok(/OVERVIEW\.answer\.books_through/.test(overview) && !/answer\.sales\.t
 ok('"Books in to" reads books_through, not the last sale');
 
 const home = read('home2.js');
-assert.ok(/function doorWords\(card\)/.test(home) && /data-needs-n/.test(home) && /to do'/.test(home) && /t: doorWords\(card\)/.test(home));
+assert.ok(/function doorWords\(card\)/.test(home) && /data-needs-n/.test(home) && /sayText\('to do'\)/.test(home) && /t: doorWords\(card\)/.test(home));
 ok('a card with a To do row count says "{n} to do" (the digit and the words are one unit)');
 console.log('\n  ' + ran + ' passed · ' + ran + ' checks');
