@@ -83,6 +83,15 @@ check(vm.runInContext('cbBsChartValues(replies)', ctx)['2026-04'] === 200, 'what
 vm.runInContext('BS_CHART.what = "own"', ctx);
 check(vm.runInContext('cbBsChartValues(replies)', ctx)['2026-04'] === 300, 'what we own reads total_assets_minor of the same reply');
 
+console.log('no value inside an inline handler (data- attribute + this.dataset)');
+const hostile = ctx.cbPickWrap('<select id="x\');alert(1);//"></select>', 'x\');alert(1);//', { earlier: 'BKS016-B15', later: 'BKS016-B16' }, true);
+const handlers = [...hostile.matchAll(/onclick="([^"]*)"/g)].map((m) => m[1]);
+check(handlers.length === 2 && handlers.every((h) => h === "cbPickStep(this.dataset.pick, Number(this.dataset.dir), this.dataset.reverse === 'true')"), 'both arrows carry one constant handler, whatever the select id is');
+check(/data-dir="-1"/.test(hostile) && /data-dir="1"/.test(hostile) && /data-reverse="true"/.test(hostile), 'the direction and the reverse flag ride on data- attributes');
+ctx.BK.dues = { a: { side: 'customer' }, b: { side: 'customer' } };
+const pickHtml = ctx.cbPartyPickHtml('a', "x');alert(1);//");
+check([...pickHtml.matchAll(/on(?:change|click)="([^"]*)"/g)].every((m) => !/'\s*\+|\$\{|alert/.test(m[1])) && /data-control="x&#39;\);alert\(1\);\/\/"/.test(pickHtml), 'a control name with a quote stays inside its data-control attribute, never in the handler text');
+
 if (failures) {
   console.log(failures + ' failed');
   process.exit(1);

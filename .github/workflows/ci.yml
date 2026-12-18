@@ -983,6 +983,7 @@ jobs:
             tests/webreds-2026-11-20.test.cjs \
             tests/work-queue.test.cjs \
             e2e/bank-before-books-start.test.cjs \
+            e2e/inline-handler-data-attrs.test.cjs \
             e2e/bank-opening-offer.test.cjs \
             e2e/r811-opened-entry-made-by.test.cjs \
             e2e/bank-sure-match.test.cjs \

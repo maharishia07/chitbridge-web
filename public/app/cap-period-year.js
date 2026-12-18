@@ -58,7 +58,7 @@ function peYearChecksHtml(year, months, refs) {
         '"><span>✗</span><span>' +
         esc(peYearWhy(x.why)) +
         '</span>' +
-        (remedy ? '<button data-cbsid="BKS016-B08" type="button" class="pe-fix" data-testid="py-fix-' + index + '" onclick="show(\'' + remedy.tab + '\')">' + esc(remedy.label) + '</button>' : '') +
+        (remedy ? '<button data-cbsid="BKS016-B08" type="button" class="pe-fix" data-testid="py-fix-' + index + '" data-tab="' + esc(remedy.tab) + '" onclick="show(this.dataset.tab)">' + esc(remedy.label) + '</button>' : '') +
         '</div>'
       );
     })
