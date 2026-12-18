@@ -990,6 +990,8 @@ jobs:
             e2e/bank-answers-row41.test.cjs \
             e2e/bank-answers-history.test.cjs \
             e2e/bank-p1-1217.test.cjs \
+            e2e/daybook-bank-line.cjs \
+            e2e/guard-sit-only.cjs \
             e2e/bank-rule-leak-1217.test.cjs \
             e2e/bank-hub-next.test.cjs \
             e2e/bank-finish-1217.test.cjs \
