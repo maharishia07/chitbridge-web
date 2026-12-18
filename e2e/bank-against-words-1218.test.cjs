@@ -28,6 +28,7 @@ assert.strictEqual(Parts.againstWords(unnumbered, money), 'Harbour Cafe paid A$1
 ok('an invoice with no number says "towards an open invoice"');
 assert.strictEqual(Parts.againstWords(Object.assign({}, received, { against: [] }), money), '');
 assert.strictEqual(Parts.againstWords(Object.assign({}, received, { party: null }), money), '');
+assert.strictEqual(Parts.againstWords(Object.assign({}, received, { party: null, partyName: 'Harbour Cafe' }), money), 'Harbour Cafe paid invoice S1: A$1,100.00.', 'a party carried only as partyName is named too');
 assert.strictEqual(Parts.againstWords(Object.assign({}, received, { event: { type: 'expense' } }), money), '');
 ok('no invoice, no party or another kind of line: nothing is said (the legs show as before)');
 console.log(ran + ' passed');

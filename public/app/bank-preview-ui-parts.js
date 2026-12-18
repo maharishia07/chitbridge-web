@@ -189,14 +189,14 @@
   }
   /** FW-02 (c): the invoice or bill a payment line is set against, when it names a party and a payment kind; null otherwise */
   function againstOf(item) {
-    var kind = item.event && { payment_received: 'invoice', payment_made: 'bill' }[item.event.type];
-    return kind && item.against && item.against[0] && item.party && item.party.name ? { kind: kind, one: item.against[0], received: kind === 'invoice' } : null;
+    var kind = item.event && { payment_received: 'invoice', payment_made: 'bill' }[item.event.type], who = (item.party && item.party.name) || item.partyName; /* partyName: a party known only by the proposal's id */
+    return kind && item.against && item.against[0] && who ? { kind: kind, one: item.against[0], received: kind === 'invoice', who: who } : null;
   }
   /** a payment set against an invoice or a bill, in the owner's words: who paid which and how much of it; '' when the line is not set against one (then the legs are shown as before) */
   function againstWords(item, amountText) {
     var found = againstOf(item), amount = found ? amountText(found.one.amount_minor) : '';
     if (!found) return '';
-    return (found.received ? item.party.name + ' paid ' : 'You paid ' + item.party.name + ' ') + (found.one.bill_no ? found.kind + ' ' + found.one.bill_no + ': ' + amount : amount + ' towards an open ' + found.kind) + '.';
+    return (found.received ? found.who + ' paid ' : 'You paid ' + found.who + ' ') + (found.one.bill_no ? found.kind + ' ' + found.one.bill_no + ': ' + amount : amount + ' towards an open ' + found.kind) + '.';
   }
   /** what pressing Add does, in words: a payment against an invoice or bill by name (FW-02 c), else the legs */
   function againstOrLegs(ctx, item) {
