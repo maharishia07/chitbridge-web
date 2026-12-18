@@ -45,8 +45,7 @@ function bankHubRoute() {
   if (route && bkhAccountByCode(decodeURIComponent(route[1]))) {
     BANK_HUB.acct = decodeURIComponent(route[1]);
     BANK_HUB.tab = route[2];
-    bankStmtPaint();
-    return bhtAutoRead();
+    return bankStmtPaint(); /* a reload draws the page as it was; the lines are read when the person next opens an account (a read here is taken over by the reader's own address: seen on sit-in 18 Dec) */
   }
   if (BANK_HUB.acct && !/^#bank\//.test(location.hash || '')) bankHubBack();
 }
