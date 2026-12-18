@@ -19,7 +19,7 @@ function bkstPrimaryPaint(state, open) {
   if (!slot) return;
   if (state === 'wait') slot.innerHTML = '<span class="bkh-sk bkp-sk" aria-hidden="true" data-testid="bank-primary-wait"></span>';
   else if (state === 'ready' && (bankHomeMayAdd() || bkbSeatNo('write'))) slot.innerHTML = bkstPrimaryButton(open);
-  else slot.innerHTML = '';
+  else slot.innerHTML = typeof bankSummaryPrimaryHtml === 'function' ? bankSummaryPrimaryHtml() : ''; /* over a statement's summary, its own primary takes the slot (cap-bank-opening.js) */
 }
 /** BKS014-B41, the ONE definition of the title-row button: live (an onclick, aria-expanded), or, FIN-129, greyed for the seat the server refuses (disabled, the server's sentence as its title, no press) */
 function bkstPrimaryButton(open) {
