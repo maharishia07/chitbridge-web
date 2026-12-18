@@ -74,7 +74,9 @@ assert.ok(/csuCountryMoneyRows\(/.test(fold) && /csuYearRow\(/.test(fold) && /cs
 assert.ok(/!e\.country \|\| !e\.currency \|\| !e\.fy/.test(fold), 'the fold is open while a fact is still unknown');
 const taxSrc = src('app/cap-country-tax.js');
 assert.ok(/for="cs-tax-number"[^]*taxIdWord\(e\.country\)/.test(fn(taxSrc, 'csuTaxNumberInput')), "the number box carries the pack's own word as its label");
-assert.strictEqual((country.match(/id="cs-save"/g) || []).length, 1, 'one Save');
+/* the id attribute only: the bare pattern id="cs-save" also matched inside data-testid="cs-save" and counted one button twice */
+assert.strictEqual((country.match(/\sid="cs-save"/g) || []).length, 1, 'one Save');
+assert.ok(/CSU\.later\s*\?\s*'<button[^']*id="cs-open"[^]*?:\s*'<button[^']*\sid="cs-save"/.test(country), 'the one Save sits in the other branch of the Open-the-app / Save choice, so a page draws one of the two, never both');
 const line = new Function('csuZoneNames', 'csuMonthNames', 'csuCountryName', 'tx', 'txf', fn(country, 'csuFactsLine') + '; return csuFactsLine;')(() => ({ 'Australia/Sydney': 'Sydney' }), () => ['January', 'February', 'March', 'April', 'May', 'June', 'July'], (code) => ({ AU: 'Australia' })[code], (x) => x, (x, v) => x.replace('{m}', v.m));
 assert.strictEqual(line({ country: 'AU', currency: 'AUD', fy: 7, timezone: 'Australia/Sydney' }), 'Australia · AUD · year from July · Sydney');
 assert.strictEqual(line({ country: '', currency: '', fy: 0, timezone: '' }), '', 'nothing known: nothing invented');
