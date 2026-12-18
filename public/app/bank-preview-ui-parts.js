@@ -99,8 +99,6 @@
     }
     function entryNote(item) {
       if (!item.entry) return '';
-      var named = againstWords(item, amountText);
-      if (named) return '<span class="bd-why bd-entry" data-testid="bd-against">' + escapeHtml(named) + '</span> '; /* FW-02 (c): a payment against an open invoice or bill says who and which, never Dr and Cr */
       var legs = item.entry.lines
         .map(function (leg) {
           return (leg.dr_minor ? 'Dr' : 'Cr') + ' ' + legName(leg) + ' ' + amountText(leg.dr_minor || leg.cr_minor);
@@ -184,7 +182,7 @@
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
       var guess = guessHead(ctx, item, result);
-      return guess + (guess ? '' : entryNote(item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      return guess + (guess ? '' : againstOrLegs(ctx, item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
@@ -196,6 +194,11 @@
     var kind = received ? 'invoice' : 'bill', amount = amountText(one.amount_minor);
     if (!one.bill_no) return (received ? item.party.name + ' paid ' + amount + ' towards an open ' + kind : 'You paid ' + item.party.name + ' ' + amount + ' towards an open ' + kind) + '.';
     return (received ? item.party.name + ' paid ' + kind + ' ' + one.bill_no + ': ' + amount : 'You paid ' + item.party.name + ' ' + kind + ' ' + one.bill_no + ': ' + amount) + '.';
+  }
+  /** what pressing Add does, in words: a payment against an invoice or bill by name (FW-02 c), else the legs */
+  function againstOrLegs(ctx, item) {
+    var named = againstWords(item, ctx.amountText);
+    return named ? '<span class="bd-why bd-entry" data-testid="bd-against">' + ctx.escapeHtml(named) + '</span> ' : ctx.entryNote(item);
   }
   /** the one-line page of a guess (mock 06, fee proposal): the amount large with the day and the bank's words, the green guess card (the account named, "our guess", the reason without its date (the head has the day) and how many other lines of this file say the same: the Guessed tab's own group), then the effect in words; '' elsewhere */
   function guessHead(ctx, item, result) {
