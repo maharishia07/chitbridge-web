@@ -551,7 +551,7 @@ async function route(S, r) {
     await nav(p, 'bills');
     await p.waitForSelector('[data-testid="bills-list"]');
     const tabs = await p.$$eval('.tab', (s) => s.map((x) => x.textContent));
-    ok(JSON.stringify(tabs) === JSON.stringify(['Received3', 'Issued2']), 'two tabs from the system folders, each counting the rows of its own list (RW2-10): 2 bills + the supplier the books say is owed · 1 bill + the one customer the books name beside it (the other has its own bill): ' + tabs.join(' · '));
+    ok(JSON.stringify(tabs) === JSON.stringify(['Received, unpaid3', 'Issued, unpaid2']), 'two tabs from the system folders, each counting the rows of its own list (RW2-10): 2 bills + the supplier the books say is owed · 1 bill + the one customer the books name beside it (the other has its own bill): ' + tabs.join(' · '));
     ok(await p.locator('[data-testid="bills-tab-B-2100"]').getAttribute('aria-pressed') === 'true', 'Received is the first tab');
     ok(await p.locator('#bkl_bills .lrow').count() === 3 && await p.locator('[data-testid^="bill-rb"]').count() === 2 && await p.locator('#bkl_bills .lhead').count() === 1 && await p.locator('.bill').count() === 0, 'the Received tab lists its two bills (and the supplier row the books owe) as Task-table rows (Supplier · Bill no · Amount · Date · Step)');
     ok(/Goods checked/.test(await p.textContent('[data-testid="bill-step-rb1"]')) && await p.getAttribute('[data-testid="bill-step-rb1"]', 'data-step') === 'goods_checked', 'a bill carries the server\'s step chip — "Goods checked"');

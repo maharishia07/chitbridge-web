@@ -44,7 +44,7 @@ function fmSetPeriod(p) {
 var FM_ROWS = [
   {
     key: 'count',
-    label: 'Chits',
+    label: 'Documents' /* FW2-06: the owner reads documents made or accepted, not "chits" (CRM's own list keeps its name) */,
     pick: function (m) {
       return m.count;
     },

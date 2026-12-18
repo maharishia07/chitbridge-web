@@ -146,6 +146,11 @@ function bkLockHardButton(month) {
       '<button data-cbsid="CMP042-B28"' + bkMountAttribute('CMP042') + ' type="button" data-testid="lk-reopen-month-' + month + '" onclick="bkLockReopen(' + month + ', true)" title="' + esc(tx('Only the last closed month can be reopened, with a reason; it is logged.')) + '">🔓 ' + tx('Reopen month') + '</button>'
   );
 }
+/** is this month wholly before the day the books start (the server's before_books on GET /periods, the one flag day-book-kind.js and the BAS read) */
+function bkLockBeforeBooks(lock, month) {
+  var info = (lock.info || {})[lock.fy + '|' + month];
+  return !!(info && info.before_books);
+}
 /**
  * GREY-AU (U-F-04 · U-F-10): the ONE Lock of the page, in a bar above the months — the month it acts on is the first open month the SERVER lets lock (oldest first), else the first open month with ITS sentence, greyed.
  * A seat that may not lock sees it greyed with the server's sentence for that seat (GET /periods answers lock.may for the asker); the server still refuses the write.
@@ -160,6 +165,7 @@ function bkLockBarHTML(isOwner) {
       state = lock.rows[lock.fy + '|' + month] || 'open',
       rule = bkLockRule((lock.info || {})[lock.fy + '|' + month] || null, state);
     if (state !== 'open') return;
+    if (bkLockBeforeBooks(lock, month)) return; /* FW2-06: a month before the books start is not offered ("Lock Jul" when the books begin in October); the server's own before_books flag says so */
     if (!pick || (!pick.rule.may && rule.may)) pick = { month: month, name: item, rule: rule };
   });
   bkMonths().forEach(function (item, index) {

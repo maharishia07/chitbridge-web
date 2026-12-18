@@ -44,12 +44,21 @@ function docWordOfRoles(roles) {
   var list = roles || [];
   return docWordOfSide(list.indexOf('customer') >= 0 && list.indexOf('supplier') < 0 ? 'customer' : 'supplier');
 }
+/** FW2-05: an entry the bank page wrote carries "Bank statement 2026-12-02: CRUSTY LOAF BREAD" (the engine writes the day year-first); said for the reader, the day is written as everywhere else ("2 Dec 2026"), the rest unchanged. ONE reader for the owner's and the auditor's Day book */
+function dayBookNarration(entry) {
+  var words = entry && entry.narration ? String(entry.narration) : '',
+    found = /^(Bank statement )(\d{4}-\d{2}-\d{2})(:.*)$/.exec(words);
+  if (!found) return words;
+  var say = typeof tx === 'function' ? tx : function (word) { return word; },
+    day = typeof CBLocale !== 'undefined' && CBLocale && CBLocale.date ? CBLocale.date(found[2]) : found[2];
+  return say('Bank statement') + ' ' + day + found[3];
+}
 /** the entry's own word: a walk-in day and a receipt say theirs, else its narration, what or event type */
 function dayBookHeadWord(entry, source) {
   var say = typeof tx === 'function' ? tx : function (word) { return word; };
   if (source.kind === 'day') return say('Walk-in day');
   if (source.kind === 'receipt') return say('Received');
-  return (entry && (entry.narration || entry.what || entry.event_type)) || '';
+  return (entry && (dayBookNarration(entry) || entry.what || entry.event_type)) || '';
 }
 /** "Sale · Kensington Strata · HP-INV-1": the row's word, then the party and the document number the word does not already say (FW-10: "Sale · Sales · 2,200.00" named neither) */
 function dayBookRowWords(entry) {

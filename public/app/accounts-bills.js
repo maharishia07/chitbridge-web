@@ -155,7 +155,7 @@ async function accBillsFromBooks(folder, list) {
 }
 /** the Received / Issued tabs of Unpaid bills, each with how many rows it holds (the rows are the server's: the page counts none of its own) */
 function accBillTabsHTML(systemFolders, sides) {
-  const word = (folder) => (folder.code === 'B-2100' ? 'Received' : 'Issued');
+  const word = (folder) => tx(folder.code === 'B-2100' ? 'Received, unpaid' : 'Issued, unpaid'); /* FW2-06: the count is the OPEN ones (3 issued, 2 unpaid read "Issued 2"): the tab says unpaid */
   const tab = (item) =>
     `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACCOUNTS_PAGE.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`;
   return '<div class="tabs" role="group">' + systemFolders.map(tab).join('') + '</div>';
