@@ -72,3 +72,7 @@
 .bkt-line .bkt-foot{background:none;padding:10px 0 0}
 #bk_body .bkt-line .bkt-foot .bkp-pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent);min-width:168px}
 #bk_body .bkt-line .bkt-foot .bkp-pri:disabled{background:var(--sub);border:1px dashed var(--line);color:var(--muted-2);cursor:not-allowed}
+/* step 5 (mock 06): the line page: the amount large, one small line under it, the question "What was it?"; the old row cells and the second back link step aside */
+.bd-flow-head{display:flex;flex-direction:column;gap:2px;margin:0 0 6px}.bd-bigamt{font-size:28px;font-variant-numeric:tabular-nums}.bd-flow-head small{color:var(--muted-2);font-size:13px;overflow-wrap:anywhere}
+.bkt-line .bd-row>td.bd-d,.bkt-line .bd-row>td.bd-n,.bkt-line .bd-row>td.bd-m,.bkt-line .bd-st>.bd-tag{display:none}.bkt-line .bd-row{display:block}.bkt-line .bd-row>td.bd-st{display:block;padding:0}
+#bk_body.bk-line-on .bkh-trail .bkh-back,#bk_body.bk-line-on .bkh-asat{display:none}

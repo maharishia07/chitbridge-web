@@ -207,6 +207,8 @@ function stand() {
     ok((await su.p.locator('[data-testid="bank-line-screen"] [data-testid="bank-line-prev"]').count()) === 0 && (await su.p.locator('.bkt-line .bd-flow-steps:visible').count()) === 0, tag + ' no arrow row and no steps strip on the page');
     const addBox = await su.p.locator('[data-testid="bank-line-add"]').boundingBox(), hostBox = await su.p.locator('[data-testid="bank-line-host"]').boundingBox();
     ok(addBox && hostBox && addBox.y >= hostBox.y + hostBox.height - 2 && addBox.x < hostBox.x + hostBox.width, tag + ' the ONE button sits directly under the question card');
+    ok((await su.p.locator('[data-testid="bd-bigamt"]:visible').count()) === 1 && /came in · /.test(await su.p.locator('[data-testid="bd-flow-line"]').textContent()) && (await su.p.locator('.bkt-line .bd-flow-q').textContent()).trim() === 'What was it?', tag + ' the amount is large, one small line under it, the question is just "What was it?"');
+    ok((await su.p.locator('.bkt-line td.bd-n:visible').count()) === 0 && (await su.p.locator('[data-testid="bank-home-asat"]:visible').count()) === 0 && (await su.p.locator('[data-testid="bank-line-back"]:visible').count()) === 1, tag + ' one back link, no repeated row text or second heading');
     const side = su.p.locator('[data-testid="bank-line-beside"]');
     if (w >= 900) { const sb = await side.boundingBox(); ok(sb && Math.round(sb.width) <= 300 && sb.width >= 280, tag + ' the statement list is the 300 px column (' + (sb && Math.round(sb.width)) + ')'); } else ok(!(await side.isVisible()), tag + ' the list is hidden under 900 px');
     const addBg = await su.p.locator('[data-testid="bank-line-add"]').evaluate((n) => ({ off: n.disabled, bg: getComputedStyle(n).borderStyle }));

@@ -389,6 +389,8 @@ function bankLinePaint(res) {
 }
 /** what bankPaint does after the list, said here for the two screens: the Back stack and the Statements box */
 function bankTraverseAfter() {
+  const body = bkbEl('bk_body');
+  if (body) body.classList.toggle('bk-line-on', BANK_PAGE.screen === 'line'); /* the line page has ONE back link ("← Summary"): the trail's "← Bank" and "as at" line step aside (bank-hub.css) */
   if (typeof bankHomeEnter === 'function') bankHomeEnter();
   if (typeof bankStmtPaint === 'function') bankStmtPaint();
 }

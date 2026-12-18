@@ -67,7 +67,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
 {
   const t = setup(), html = t.host.innerHTML;
   assert.ok(/data-testid="bd-objective"/.test(html) && /Tell us what each line was — 1 left/.test(html) && (html.match(/data-testid="bd-objective"/g) || []).length === 1,'the objective is said once with its progress');
-  assert.ok(/data-step="1"/.test(html) && /A\$690 came in from EFTPOS SETTLEMENT\. What was it\?/.test(html), 'step 1 asks the one question');
+  assert.ok(/data-step="1"/.test(html) && /data-testid="bd-bigamt">A\$690/.test(html) && /came in · [^<]*EFTPOS SETTLEMENT/.test(html) && /<p class="bd-flow-q">What was it\?<\/p>/.test(html), 'step 1 asks the one question');
   assert.ok(/class="bd-pick bd-guess" data-testid="bd-pick-card_settlement"/.test(html) && html.indexOf('bd-pick-card_settlement') < html.indexOf('bd-pick-transfer'), 'the engine\'s guess is the first card');
   assert.ok(/our guess/.test(html) && /Card or EFTPOS sales paid into the bank/.test(html), 'the guess is marked and every card says what it means');
   assert.ok((html.match(/class="bd-pick[ "]/g) || []).length <= 4, 'at most four cards');
