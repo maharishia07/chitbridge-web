@@ -226,6 +226,17 @@ function stand() {
     await o1.p.click('[data-testid="bank-add-not"]');
     ok((await o1.p.locator('[data-testid="bank-add-step-1"][aria-current="step"]').count()) === 1, tag + ' "Not this file" goes back to step 1');
     await o1.ctx.close();
+    /* ── step 5b: the fee proposal (mock 06): three account-fee lines say the same, so the open one offers "Add this and the 2 like it" ── */
+    const SEPF = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance', '03/11/26,ACCOUNT SERVICING FEE,,03/11/26,10.00,,99990.00', '10/11/26,ACCOUNT SERVICING FEE,,10/11/26,10.00,,99980.00', '17/11/26,ACCOUNT SERVICING FEE,,17/11/26,10.00,,99970.00'].join('\n');
+    const FE = stand(); FE.files.push(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPF)); const fe = await open(FE, { width: w, height: h });
+    await fe.p.goto(base + '/accounts.html#bank/1500/2026-11'); await fe.p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 });
+    const feeKey = await fe.p.evaluate(() => { const item = BKSH.ctl.view().items[0]; BANK_PAGE.screen = 'line'; BANK_PAGE.lineKey = item.key; bankPaint(); return item.key; });
+    await fe.p.waitForSelector('[data-testid="bank-line-screen"]', { timeout: 15000 });
+    const feeText = await fe.p.locator('.bkt-foot').textContent();
+    console.log('  FEE ' + JSON.stringify({ feeKey: !!feeKey, foot: feeText.replace(/\s+/g, ' ').trim() }));
+    await fe.p.screenshot({ path: path.join(SHOTS, '10-fee-card-' + tag + '.png') });
+    ok(/Add this and the 2 like it/.test(feeText) && /Only this one/.test(feeText) && /2 more lines in this file say the same/.test(feeText), tag + ' the fee card: "Add this and the 2 like it", the count note and "Only this one"');
+    await fe.ctx.close();
     /* ── an empty shop: the same frame ── */
     const E = stand(); const e2 = await open(E, { width: w, height: h });
     await e2.p.waitForSelector('[data-testid="bank-start"], .bhc', { timeout: 15000 });
