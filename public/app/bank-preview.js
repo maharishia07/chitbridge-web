@@ -90,7 +90,7 @@
     var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind, sale: asked.sale };
     var resolved = entry.resolve(line, answers, suggestOpts); /* the rule the answer taught is held here by line and kept by the host ONLY when Add posts the line (view().taught): an abandoned answer teaches nothing */
     if (resolved.ok === false) {
-      preview.resolveRefusal[ref] = resolved.why;
+      preview.resolveRefusal[ref] = Line.wayOut(resolved.why); /* the engine's side refusal also says what to do */
       return proposal;
     }
     delete preview.resolveRefusal[ref];
