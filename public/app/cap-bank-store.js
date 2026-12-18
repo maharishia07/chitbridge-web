@@ -323,7 +323,7 @@ function bankStoreSignedWords() {
 /** walk AU-R5: a stored sign-off never repeats a claim the live lines contradict. Lines still needing a decision NOW (the page holds them) are said first; a row signed before the count was kept says so. '' when clean. */
 function bankStoreOpenWords(item) {
   const live = bankStoreOpenLines();
-  if (live > 0) return ' · ' + txf('{n} statement lines still need you', { n: live });
+  if (live > 0) return ' · ' + txf(live === 1 ? '{n} statement line still needs you' : '{n} statement lines still need you', { n: live });
   return item && item.open_lines == null && 'open_lines' in item ? ' · ' + tx('lines still open were not counted') : '';
 }
 /** W4-11: a sign-off record names the two balances it was signed on (as carried, never recomputed): "Bank A$1,000.00 · Books A$645.68 · "; '' for a record that carries neither */
@@ -404,7 +404,7 @@ function bankStoreCaveatHtml() {
 }
 /** walk A06: ' · N lines still unmatched' after the signed words; '' when none are open */
 function bankStoreUnmatchedWords(open) {
-  return open ? ' · ' + bksE(txf('{n} lines still unmatched', { n: open })) : '';
+  return open ? ' · ' + bksE(txf(open === 1 ? '{n} line still unmatched' : '{n} lines still unmatched', { n: open })) : '';
 }
 /**
  * RULEQ-4 (Athi 29 Nov 2026, supersedes RW2-02 "a month may be signed with a difference"): the words for a bank/books difference that blocks the sign-off, or '' when the month agrees. The api's own figure as carried

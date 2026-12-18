@@ -859,7 +859,7 @@ function bkbBrsRows(statement) {
 /** R8-01: what the sheet says instead of "nothing is unexplained": a sign-off made before rule 4 says it in the ONE legacy words (bkhLegacyWords, from the api's legacy_difference_minor), or the lines that still need you; '' when neither */
 function bkbSheetGap(record, open) {
   if (record && record.legacy_difference_minor) return bkhLegacyWords({ legacy_minor: record.legacy_difference_minor, currency: record.currency });
-  return open ? txf('{n} statement lines still need you: they are not explained.', { n: open }) : ''; /* 14 Dec: a month nobody signed (no record) with a line still open is not "nothing unexplained" either: the same open-lines answer the sign-off gate reads */
+  return open ? txf(open === 1 ? '{n} statement line still needs you: it is not explained.' : '{n} statement lines still need you: they are not explained.', { n: open }) : ''; /* 14 Dec: a month nobody signed (no record) with a line still open is not "nothing unexplained" either: the same open-lines answer the sign-off gate reads */
 }
 /** the line under the rows: tied (✓) or the engine's note on why not (⚠) */
 /** the Bank page's own count of open lines; null = not known (lines not read on this page, or no counting function) */
