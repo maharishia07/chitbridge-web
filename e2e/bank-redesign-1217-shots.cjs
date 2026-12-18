@@ -201,6 +201,16 @@ function stand() {
     const dots = await su.p.locator('[data-testid="bank-more"]').boundingBox();
     ok(dots && dots.height >= (w < 700 ? 44 : 32) && dots.width >= (w < 700 ? 44 : 32), tag + ' the "..." menu is a real hit area (' + (dots && Math.round(dots.width) + 'x' + Math.round(dots.height)) + ')');
     await su.p.screenshot({ path: path.join(SHOTS, '09-summary-' + tag + '.png') });
+    /* ── step 5: the line page: arrows in the title row, the question, the ONE button under it, the list beside at 300 px (hidden under 900) ── */
+    await su.p.click('[data-testid="bank-summary-answer"]'); await su.p.waitForSelector('[data-testid="bank-line-screen"]', { timeout: 15000 });
+    ok((await su.p.locator('#title_act [data-testid="bank-line-prev"]').count()) === 1 && (await su.p.locator('#title_act [data-testid="bank-line-next"]').count()) === 1 && /^1 of \d+$/.test((await su.p.locator('[data-testid="bank-line-of"]').textContent()).trim()), tag + ' the arrows and "1 of n" are in the title row');
+    ok((await su.p.locator('[data-testid="bank-line-screen"] [data-testid="bank-line-prev"]').count()) === 0 && (await su.p.locator('.bkt-line .bd-flow-steps:visible').count()) === 0, tag + ' no arrow row and no steps strip on the page');
+    const addBox = await su.p.locator('[data-testid="bank-line-add"]').boundingBox(), hostBox = await su.p.locator('[data-testid="bank-line-host"]').boundingBox();
+    ok(addBox && hostBox && addBox.y >= hostBox.y + hostBox.height - 2 && addBox.x < hostBox.x + hostBox.width, tag + ' the ONE button sits directly under the question card');
+    const side = su.p.locator('[data-testid="bank-line-beside"]');
+    if (w >= 900) { const sb = await side.boundingBox(); ok(sb && Math.round(sb.width) <= 300 && sb.width >= 280, tag + ' the statement list is the 300 px column (' + (sb && Math.round(sb.width)) + ')'); } else ok(!(await side.isVisible()), tag + ' the list is hidden under 900 px');
+    await su.p.screenshot({ path: path.join(SHOTS, '10-line-' + tag + '.png') });
+
     await su.ctx.close();
     /* one bank account: the account is not asked; the file goes straight to Checks */
     const O = stand(); const o1 = await open(O, { width: w, height: h });

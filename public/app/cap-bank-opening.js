@@ -300,8 +300,9 @@ function bankSummaryMoreHtml() {
   const details = '<button data-cbsid="BKS014-B73" type="button" role="menuitem" class="bk-mi" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankMoreToggle(false);bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>';
   return bankMoreHtml(BANK_PAGE.brs, BANK_PAGE.tab !== 'brs', details, true);
 }
-/** the summary's one primary for the title row (the same button, in the title row's class); '' when no summary is drawn */
+/** the title row's own buttons over a statement: the summary's one primary, or the line screen's arrows (the same button, in the title row's class); '' when no summary is drawn */
 function bankSummaryPrimaryHtml() {
+  if (document.querySelector('[data-testid="bank-line-screen"]')) return bankLineArrowsHtml();
   if (!document.querySelector('[data-testid="bank-summary"]')) return '';
   const figures = bankFigures();
   return figures ? bankSummaryButtonHtml(figures, bankTraverseKeys()).replace('class="pri bk-primary"', 'class="bkp-pri bk-primary"') : '';
@@ -336,15 +337,21 @@ function bankSummaryHtml(figures) {
     bankSummaryMoreHtml() + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'
   );
 }
-/** screen 2: ONE line with its answer card (the shared painter on this page's host), Previous · Next › · Add this line */
-function bankLineScreenHtml(keys, at) {
+/** the arrows of the line screen, for the TITLE ROW (the slot the summary's primary also uses): ‹ Previous · "2 of 32" · Next ›; '' when no line screen is drawn */
+function bankLineArrowsHtml() {
+  if (!document.querySelector('[data-testid="bank-line-screen"]')) return '';
+  const keys = bankTraverseKeys(), at = keys.indexOf(BANK_PAGE.lineKey);
+  return '<span class="bkt-arrows"><button data-cbsid="BKS014-B76" type="button" class="bkt-arrow" data-testid="bank-line-prev" aria-label="' + bkbE(tx('Previous')) + '" onclick="bankTraverseStep(-1)"' + (at > 0 ? '' : ' disabled') + '>‹</button>' +
+    '<span class="bkt-of" data-testid="bank-line-of">' + bkbE(txf('{n} of {m}', { n: at + 1, m: keys.length })) + '</span>' +
+    '<button data-cbsid="BKS014-B77" type="button" class="bkt-arrow" data-testid="bank-line-next" aria-label="' + bkbE(tx('Next')) + '" onclick="bankTraverseStep(1)"' + (at < keys.length - 1 ? '' : ' disabled') + '>›</button></span>';
+}
+/** screen 2: ONE line: ← Summary, the question with its answer card and directly under it the ONE button, the statement beside it (arrows are in the title row) */
+function bankLineScreenHtml() {
   return (
-    '<div class="bkt-line" data-testid="bank-line-screen"><div class="bkt-top"><button data-cbsid="BKS014-B75" type="button" class="act" data-testid="bank-line-back" onclick="bankTraverseGo(\'summary\')">← ' + bkbE(tx('Summary')) + '</button>' +
-    '<span class="bkt-of" data-testid="bank-line-of">' + bkbE(txf('Line {n} of {m}', { n: at + 1, m: keys.length })) + '</span></div>' +
-    '<div class="bkt-pair"><div id="bkt_host" data-testid="bank-line-host"></div>' + (typeof bankLineBesideHtml === 'function' ? bankLineBesideHtml() : '') + '</div>' + /* walk row 31: the statement beside the question, the open line marked */
-    '<div class="bkt-foot"><button data-cbsid="BKS014-B76" type="button" class="act" data-testid="bank-line-prev" onclick="bankTraverseStep(-1)"' + (at ? '' : ' disabled') + '>‹ ' + bkbE(tx('Previous')) + '</button>' +
-    '<button data-cbsid="BKS014-B77" type="button" class="act" data-testid="bank-line-next" onclick="bankTraverseStep(1)"' + (at < keys.length - 1 ? '' : ' disabled') + '>' + bkbE(tx('Next')) + ' ›</button>' +
-    '<button data-cbsid="BKS014-B78" type="button" class="pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button></div></div>'
+    '<div class="bkt-line" data-testid="bank-line-screen"><div class="bkt-top"><button data-cbsid="BKS014-B75" type="button" class="bks-link" data-testid="bank-line-back" onclick="bankTraverseGo(\'summary\')">← ' + bkbE(tx('Summary')) + '</button></div>' +
+    '<div class="bkt-pair"><div class="bkt-main"><div id="bkt_host" data-testid="bank-line-host"></div>' +
+    '<div class="bkt-foot"><button data-cbsid="BKS014-B78" type="button" class="pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button></div></div>' +
+    (typeof bankLineBesideHtml === 'function' ? bankLineBesideHtml() : '') + '</div></div>' /* walk row 31: the statement beside the question, the open line marked */
   );
 }
 /** the answer card of the open line: repaint it from the controller, and the Add button's state */
@@ -372,7 +379,7 @@ function bankLinePaint(res) {
   if (!keys.length) return false;
   const at = Math.max(0, keys.indexOf(BANK_PAGE.lineKey));
   BANK_PAGE.lineKey = keys[at];
-  res.innerHTML = bankLineScreenHtml(keys, at);
+  res.innerHTML = bankLineScreenHtml();
   BKSH.ctl.only(BANK_PAGE.lineKey);
   BANK_PAGE.ui = bkshPageUi(bkbEl('bkt_host'), bankTraverseChanged, BANK_PAGE.lineKey);
   bankTraverseCard();
