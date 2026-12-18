@@ -62,7 +62,7 @@ function stand() {
     const limit = query.get('limit') ? Number(query.get('limit')) : match.length, after = query.get('after');
     const from = after ? match.findIndex((f) => f.id === after) + 1 : 0, page = match.slice(from, from + limit);
     S.maxFiles = Math.max(S.maxFiles, page.length);
-    return { currency: 'INR', months, accounts: S.accts, cells, files: page.map((f) => Object.assign({}, f, { text: undefined, sha: undefined })), total: match.length, next: from + limit < match.length ? page[page.length - 1].id : null, older: S.files.length - inWin.length };
+    return { currency: S.cur || 'INR', months, accounts: S.accts, cells, files: page.map((f) => Object.assign({}, f, { text: undefined, sha: undefined })), total: match.length, next: from + limit < match.length ? page[page.length - 1].id : null, older: S.files.length - inWin.length };
   };
   return S;
 }
@@ -89,14 +89,14 @@ function stand() {
     await ctx.route('**/api/**', async (r0) => { const r = C.wrap(r0);
       const u = new URL(r.request().url()), p = u.pathname, m = r.request().method();
       if (p === '/api/entities/me') return json(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: S.cur || 'INR', ledger_on: true } });
-      if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') })); /* the shop's year and country, as the page reads them */
+      if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { currency: S.cur || 'INR', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') })); /* the shop's year and country, as the page reads them */
       if (p === '/api/books/todo') return json(r, 200, []);
       if (p === '/api/books/accounts') { if (S.delay) await new Promise((done) => setTimeout(done, S.delay / 2)); } if (p === '/api/books/accounts') return json(r, 200, { accounts: chart.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
       if (p === '/api/books/dues') return json(r, 200, books.dues([]));
-      if (p === '/api/books/bank/log') return json(r, 200, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.signedBy ? S.signedBy[u.searchParams.get('account')] || [] : S.signed, posted: [], exceptions: [] });
-      if (p === '/api/books/bank/rail') return json(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
+      if (p === '/api/books/bank/log') return json(r, 200, { currency: S.cur || 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.signedBy ? S.signedBy[u.searchParams.get('account')] || [] : S.signed, posted: [], exceptions: [] });
+      if (p === '/api/books/bank/rail') return json(r, 200, { currency: S.cur || 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
       if (/^\/api\/books\/ledger\/150[1-9]$/.test(p)) return json(r, 503, { code: 'BOOKS_NOT_MIGRATED', error: 'The books arrive after the next update.', message: 'The books arrive after the next update.', type: 'about:blank', status: 503 }); /* an api refusal on the other accounts' figures: the hero must carry its code (cbRefusalSaid, one renderer) */
-      if (p === '/api/books/ledger/1500' || p === '/api/books/ledger/1510') { S.ledgerCalls.push(u.search); return json(r, 200, books.ledger('1500', 'Bank', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10000000 })); }
+      if (p === '/api/books/ledger/1500' || p === '/api/books/ledger/1510') { S.ledgerCalls.push(u.search); return json(r, 200, books.ledger('1500', 'Bank', [], { currency: S.cur || 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10000000 })); }
       if (p === '/api/books/periods' && m === 'GET') return json(r, 200, books.periods([]));
       if (p === '/api/books/events' && m === 'GET') return json(r, 200, books.eventsAnswer({ events: [], picks: {} }));
       if (p === '/api/books/bank/statement-files' && S.pending) return json(r, 503, { code: 'BOOKS_NOT_MIGRATED', error: 'The statements box arrives after the next update.', message: 'The statements box arrives after the next update.', detail: 'The statements box arrives after the next update.' });
