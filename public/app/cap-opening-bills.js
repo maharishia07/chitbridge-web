@@ -88,7 +88,7 @@ function obSideCell(row, i, side, total) {
     return (
       '<div class="ob-num" data-testid="ob-from-bills-' + esc(row.code) + '" style="color:var(--grey)" title="' + esc(tx('Filled from its bills')) + '">' +
       (total != null ? esc(bkMoney(total, OPENING.pv && OPENING.pv.currency)) : '…') +
-      '<br><small>' + esc(billCount === 1 ? tx('from 1 bill') : txf('from {n} bills', { n: billCount })) + '</small></div>'
+      '<br><small>' + esc(billCount === 1 ? tx('from 1 invoice or bill') : txf('from {n} invoices and bills', { n: billCount })) + '</small></div>'
     );
   return obField('ob_' + side + '_' + i, row[side], 'obCell(' + i + ",'" + side + "')", row.name + ' ' + tx(side === 'dr' ? 'Debit' : 'Credit'));
 }

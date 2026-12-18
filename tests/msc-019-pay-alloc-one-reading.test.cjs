@@ -13,7 +13,9 @@ const box = { textContent: '', style: {} };
 const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), txn: (one, many, n, o) => String(n === 1 ? one : many).replace(/\{(\w+)\}/g, (m, k) => (k === 'count' ? n : o[k])),
   bkMoney: (m) => (m / 100).toFixed(2), document: { getElementById: (id) => (id === 'pay_left' ? box : null) }, PAY: { kind: 'customer', name: 'Asha', preview: { proposal: [] } }, amount: 0, payMode: () => 'cash',
   bkMoneyRead: () => ctx.amount, payAllocs: () => ctx.list };
+const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8'); /* FW-11: the word by side is the one helper; a customer is owed invoices */
 vm.createContext(ctx);
+vm.runInContext(kindSrc.slice(kindSrc.indexOf('function docWordOfSide('), kindSrc.indexOf('\n}\n', kindSrc.indexOf('function docWordOfSide(')) + 3), ctx);
 vm.runInContext(['payAllocSums', 'payAllocWords', 'payLeftPaint', 'payRefusal'].map(part).join('\n'), ctx);
 const alloc = (ref, amount, open) => ({ against_ref: ref, amount_minor: amount, open_minor: open, disputed: false });
 const line = (list, amount) => { ctx.list = list; ctx.amount = amount; vm.runInContext('payLeftPaint()', ctx); return box.textContent; };
@@ -21,12 +23,12 @@ const line = (list, amount) => { ctx.list = list; ctx.amount = amount; vm.runInC
 t('one reading: used 120.00 · 2 bills · 30.00 still open on the part-paid one', () => {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(vm.runInContext('payAllocSums', ctx)([alloc('B1', 10000, 10000), alloc('B2', 2000, 5000), alloc('B3', 0, 900)]))), { used: 12000, n: 2, open: 3000 });
 });
-t('the line under the table says it: "120.00 part-pays 2 bills, 30.00 still open"; 150.00 "settles 2 bills"', () => {
-  assert.strictEqual(line([alloc('B1', 10000, 10000), alloc('B2', 2000, 5000)], 12000), '120.00 part-pays 2 bills, 30.00 still open');
-  assert.strictEqual(line([alloc('B1', 10000, 10000), alloc('B2', 5000, 5000)], 15000), '150.00 settles 2 bills');
+t('the line under the table says it: "120.00 part-pays 2 invoices, 30.00 still open"; 150.00 "settles 2 invoices"', () => {
+  assert.strictEqual(line([alloc('B1', 10000, 10000), alloc('B2', 2000, 5000)], 12000), '120.00 part-pays 2 invoices, 30.00 still open');
+  assert.strictEqual(line([alloc('B1', 10000, 10000), alloc('B2', 5000, 5000)], 15000), '150.00 settles 2 invoices');
 });
 t('the money left over is an advance, and too much is said: 150.00 paid, 120.00 applied → 30.00 kept as an advance', () => {
-  assert.strictEqual(line([alloc('B1', 10000, 10000), alloc('B2', 2000, 5000)], 15000), '120.00 part-pays 2 bills, 30.00 still open · 30.00 is kept as an advance from Asha');
+  assert.strictEqual(line([alloc('B1', 10000, 10000), alloc('B2', 2000, 5000)], 15000), '120.00 part-pays 2 invoices, 30.00 still open · 30.00 is kept as an advance from Asha');
 });
 t('the refusal reads the same sums: 150.00 applied against a 120.00 payment is refused; equal passes; a bill over its open amount is refused', () => {
   const refuse = vm.runInContext('payRefusal', ctx);

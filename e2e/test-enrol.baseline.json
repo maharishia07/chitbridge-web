@@ -13,10 +13,6 @@
    "group": "enrol-ci-after-fix",
    "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
   },
-  "e2e/guard-inline-handler-sites.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "a real finding, the guard bites on develop (18 Dec 2026, measured on a box): 53 new interpolation sites in inline on*= handlers, 33 of them in bank-*.js / cap-bank-*.js (the bank lane), the rest in cap-books-party, cap-entry, cap-period, cap-shop, register-form and others; each needs a data-x + this.dataset.x rewrite or a reviewed census row (e2e/fixtures/inline-handler-sites.json) by its owner, then the ci.yml step"
-  },
   "e2e/guard-refusal-path.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"

@@ -55,7 +55,9 @@
  ],
  "app/accounts-bills.js": [],
  "app/accounts-shell-unsaved.js": [],
- "app/accounts-shell.js": [],
+ "app/accounts-shell.js": [
+  "|(pick || 'pickBillUse')"
+ ],
  "app/accounts-start.js": [],
  "app/actor-hat.js": [],
  "app/api-base.js": [],
@@ -173,18 +175,10 @@
   "bkNeedsHeadPress(|kind"
  ],
  "app/cap-books-overview.js": [],
- "app/cap-books-party.js": [
-  "cbPartyFind(|ctrl",
-  "cbPartyPick(|ctrl",
-  "cbPickStep(|(reverse ? 'true' : 'false')",
-  "cbPickStep(|dir",
-  "cbPickStep(|id"
- ],
+ "app/cap-books-party.js": [],
  "app/cap-books-paypattern.js": [],
  "app/cap-books-plcols.js": [],
- "app/cap-books-tbline.js": [
-  "bkTbStep(|dir"
- ],
+ "app/cap-books-tbline.js": [],
  "app/cap-books-tree.js": [],
  "app/cap-books-waiting-cells.js": [],
  "app/cap-books-waiting-view.js": [],
@@ -249,9 +243,7 @@
  "app/cap-finance-cash.js": [],
  "app/cap-finance-cheques.js": [],
  "app/cap-finance-pay-held.js": [],
- "app/cap-finance-pay.js": [
-  "fpView(|which"
- ],
+ "app/cap-finance-pay.js": [],
  "app/cap-finance-returns.js": [],
  "app/cap-finance-tabs.js": [],
  "app/cap-finance-terms-undo.js": [],
@@ -303,9 +295,7 @@
  "app/cap-period-accruals.js": [],
  "app/cap-period-close.js": [],
  "app/cap-period-stock.js": [],
- "app/cap-period-year.js": [
-  "show(|remedy.tab"
- ],
+ "app/cap-period-year.js": [],
  "app/cap-period.js": [
   "show(|words.fix.tab",
   "|fn",
@@ -325,9 +315,7 @@
  "app/cap-settings-provider.js": [],
  "app/cap-settings.js": [],
  "app/cap-shop-patch.js": [],
- "app/cap-shop.js": [
-  "vaultSetRow(|i"
- ],
+ "app/cap-shop.js": [],
  "app/cap-showcase.js": [],
  "app/cap-standards-build.js": [],
  "app/cap-standards.js": [],

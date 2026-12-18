@@ -19,7 +19,7 @@ of file each thing is; this says what already does the job.
 | 175 | `withEntity` | `books-hooks.js` |  |
 | 159 | `entry` | `books-store.js` |  |
 | 158 | `problem` | `problem.js` | problem(req, res, spec) — |
-| 155 | `list` | `cap-flag.js` |  |
+| 156 | `list` | `cap-flag.js` |  |
 | 151 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 137 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 135 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
