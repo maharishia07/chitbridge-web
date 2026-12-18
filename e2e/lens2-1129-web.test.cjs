@@ -45,9 +45,9 @@ const ok = (name) => { pass++; console.log('  ok   ' + name); };
   ok('delivered-quantity field id is per line');
 
   const shop = fs.readFileSync(path.join(root, 'app', 'cap-shop.js'), 'utf8');
-  const g = shop.match(/function greyForActor\(node\) \{([\s\S]*?)\n  \}/);
-  assert.ok(g && /isActorSeat()/.test(g[1]) && /\.disabled = true/.test(g[1]) && /Only the owner can change these/.test(g[1]), 'greyForActor disables with the sentence');
-  assert.ok(/greyForActor\(node\);/.test(shop) && /greyForActor\(document\.getElementById\('vaulthost'\)\)/.test(shop), 'the Business card and the identity box are both greyed');
+  const g = shop.match(/function shopGreyForActor\(node\) \{([\s\S]*?)\n\}/);
+  assert.ok(g && /isActorSeat()/.test(g[1]) && /\.disabled = true/.test(g[1]) && /Only the owner can change these/.test(g[1]), 'shopGreyForActor disables with the sentence');
+  assert.ok(/shopGreyForActor\(node\);/.test(shop) && /shopGreyForActor\(document\.getElementById\('vaulthost'\)\)/.test(shop), 'the Business card and the identity box are both greyed');
   ok('a non-owner sees the Business fields greyed with the sentence');
   console.log('lens2-1129-web: ' + pass + ' passed, 0 failed');
 })().catch((e) => { console.error('  FAIL ' + (e && e.stack || e)); process.exit(1); });
