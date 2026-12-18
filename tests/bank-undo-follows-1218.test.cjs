@@ -50,4 +50,14 @@ ok('bankForgetUndone clears the session\'s refs of reversed entries (postedLocal
   assert.deepStrictEqual(js(Object.keys(ctx.bkshBook().postedLocal)), ['bank:fp-1']);
   assert.deepStrictEqual(js(Object.keys(ctx.BKSH.added)), ['bank:fp-1']);
 });
+ok('the sign-off outcome repaints the whole page (summary and title-row button), not only the signed line (row 15)', () => {
+  const store = app('cap-bank-store.js'), calls = [];
+  const ctx = { bkbBound: () => true, bankStoreState: { view: { brs: { ok: true }, acct: '1500' }, mode: 'server', statements: [], caveat: null }, bankStoreLinesUnread: () => false, bankStoreDifferenceWords: () => '', bankStoreBody: () => ({ account: '1500', period_to: '2026-10-31' }), bankStoreAsk: () => 'ask',
+    api: () => 0, tx: (t) => t, toast: () => {}, bankStorePaintLine: () => calls.push('line'), bankPaint: () => calls.push('page'), CBAction: { run: (btn, fn, opts) => opts.outcome({ statement: { id: 's1' } }) } };
+  vm.createContext(ctx);
+  vm.runInContext(slice(store, 'function bankStoreSignOff', '/* ── what is drawn') + ';this.f = bankStoreSignOff;', ctx);
+  ctx.f({});
+  assert.deepStrictEqual(js(calls), ['line', 'page']);
+  assert.strictEqual(ctx.bankStoreState.statements[0].id, 's1');
+});
 console.log('\n' + pass + ' passed');
