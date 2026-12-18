@@ -932,6 +932,8 @@ jobs:
             tests/r6bank-account-chip-signed.test.cjs \
             tests/r8-04-day-book-opened-entry-names-line.test.cjs \
             tests/r8-01-sheet-unsigned-open-line.test.cjs \
+            tests/bank-words-1218.test.cjs \
+            tests/bank-wrong-account-1218.test.cjs \
             tests/r8-06-made-by-one-sentence.test.cjs \
             tests/r8-10-ledger-line-entry-no.test.cjs \
             tests/r8-11-door-made-by.test.cjs \

@@ -28,8 +28,8 @@ function bhuReceiptsLink(plan, say, esc) {
   return (plan.not_linked || []).some((row) => row.why === 'payment') ? '<p><a data-cbsid="BKS014-B36" data-testid="bank-undo-receipts" href="' + BHU_RECEIPTS_HREF + '" target="_blank" rel="noopener">' + esc(say('Open receipts and payments')) + '</a></p>' : '';
 }
 /** the sheet's list: one row per entry the undo takes back (amount through `money`), then the entries it leaves with why; every figure as the api sent it */
-function bhuListHtml(plan, money, say, esc) {
-  const rows = (plan.live || []).map((row) => '<li data-testid="bank-undo-row"><b>' + esc(row.entry_no) + '</b> · ' + esc(String(row.date).slice(0, 10)) + ' · ' + esc(money(row.total_minor)) + (row.narration ? ' · ' + esc(row.narration) : '') + '</li>').join('');
+function bhuListHtml(plan, money, say, esc, day) {
+  const rows = (plan.live || []).map((row) => '<li data-testid="bank-undo-row"><b>' + esc(row.entry_no) + '</b> · ' + esc(day(String(row.date).slice(0, 10))) + ' · ' + esc(money(row.total_minor)) + (row.narration ? ' · ' + esc(row.narration) : '') + '</li>').join('');
   const left = (plan.not_linked || []).map((row) => '<li data-testid="bank-undo-left">' + esc(row.entry_no) + ' · ' + esc(say(BHU_NOT_LINKED[row.why] || row.why)) + '</li>').join('');
   const takes = rows ? '<p data-testid="bank-undo-all">' + esc(say('All or nothing: if one entry cannot be taken back, none is. Nothing is deleted; each is reversed on its own day.')) + '</p><ul class="bhu-list" data-testid="bank-undo-list">' + rows + '</ul>' : '';
   return takes +
@@ -49,7 +49,7 @@ async function bankHubUndo(fileId) {
   const plan = UNDO_STATE.plan, count = (plan.live || []).length, mayUndo = plan.may === true && count > 0, money = (minor) => bkMinorText(minor, bkCur());
   ui.dialog({
     mount: 'BKS014-U06', pop: 'POP092', titleText: tx('Undo this statement?'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
-    body: bhuListHtml(plan, money, tx, bkbE) + bhuTailHtml(plan, mayUndo),
+    body: bhuListHtml(plan, money, tx, bkbE, bkDate) + bhuTailHtml(plan, mayUndo),
     footerHtml: '<button data-cbsid="BKS014-B34" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B35" type="button" class="pri" data-testid="bank-undo-go"' + (mayUndo ? '' : ' disabled') + ' data-file="' + bkbE(fileId) + '" onclick="bankHubUndoGo(this.dataset.file)">' + bkbE(count ? txf('Undo these {n} entries', { n: count }) : tx('Undo')) + '</button>'
   });
 }

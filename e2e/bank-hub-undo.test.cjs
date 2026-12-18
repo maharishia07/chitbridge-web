@@ -20,6 +20,7 @@ let plans = [planOk], post = async () => ({ ok: true, words: 'Undone: 2 entries 
 const ctx = vm.createContext({
   console, String, Object, Array, Number, JSON, Promise,
   EP: {}, tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]), bkbE: String, bkCur: () => 'AUD',
+  bkDate: (day) => ({ '2026-10-02': '2 Oct 2026', '2026-10-03': '3 Oct 2026' }[day] || day), /* the page's one date writer (cap-books.js bkDate): the entries' days are said, never the ISO cut (FINDINGS row 35) */
   bkMinorText: (minor) => (minor / 100).toFixed(2), peField: (id, label, input) => input, peInput: () => '<input>', peVal: () => typed,
   bkbEl: () => out, peBad: (slot, failure) => dialogs.push('BAD:' + (failure && failure.code)), cbRefusalSaid: (failure, words) => words,
   closeModal: () => dialogs.push('close'), toast: (text) => toasts.push(text), bankRun: async () => reads.push('run'), bankStmtLoad: async () => reads.push('load'), BKSH: { ctl: null },
@@ -39,7 +40,7 @@ const reset = () => { calls.length = toasts.length = dialogs.length = reads.leng
   await run("bankHubUndo('f1')");
   const open = sheet();
   assert.strictEqual(calls[0][0], 'booksStmtUndoPlan');
-  assert.ok(open.body.includes('MJ/1') && open.body.includes('12.50') && open.body.includes('MJ/2') && open.body.includes('99.00') && open.body.includes('Office rent'), 'each entry with its amount through the one reader');
+  assert.ok(open.body.includes('MJ/1') && open.body.includes('12.50') && open.body.includes('MJ/2') && open.body.includes('99.00') && open.body.includes('Office rent') && open.body.includes('2 Oct 2026') && !open.body.includes('2026-10-02'), 'each entry with its amount through the one reader');
   assert.ok(open.body.includes('All or nothing') && open.body.includes('MJ/3') && open.body.includes('a receipt or payment'), 'all or nothing, and the entry that stays with why');
   assert.ok(open.footerHtml.includes('Undo these 2 entries') && !/ disabled/.test(open.footerHtml));
   ok('the sheet lists 2 entries with 12.50 and 99.00, says all or nothing, names MJ/3 as one to undo yourself');
