@@ -192,10 +192,10 @@ of file each thing is; this says what already does the job.
 | 34 | `figures` | `bank-demo.js` |  |
 | 34 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 34 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
-| 33 | `side` | `books-grant-reports.js` |  |
 | 33 | `check` | `network-app.js` |  |
 | 33 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
+| 32 | `side` | `books-grant-reports.js` |  |
 | 32 | `shows` | `edition.js` |  |
 | 32 | `table` | `state-pick.js` | the one state table, {} while the page has not loaded it |
 | 31 | `tabs` | `books-actions-view.js` |  |
