@@ -15,6 +15,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -60,6 +61,7 @@ const lease = (body) => {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(lease(JSON.parse(route.request().postData() || '{}'))) });
     });
     await p.goto(base + '/till.html');
+    await tillReady(p);
     await p.waitForFunction(() => typeof window.nextNumber === 'function' && typeof window.leaseRefill === 'function', null, { timeout: 30000 });
     await p.evaluate(({ id, base }) => {
       tillIdSet(id);

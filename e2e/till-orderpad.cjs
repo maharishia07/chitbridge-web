@@ -12,6 +12,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -34,6 +35,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(38) + '· ' + d 
   /* ⭐ a phone, because this screen is used walking */
   const p = await (await b.newContext({ viewport: { width: 400, height: 860 } })).newPage();
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
   await p.evaluate(() => {
     ls.set(tillGivenKey(), 'C1');

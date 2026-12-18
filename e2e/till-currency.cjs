@@ -18,6 +18,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -55,6 +56,7 @@ const CASES = [
   for (const c of CASES) {
     const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
     await p.goto('http://127.0.0.1:' + srv.address().port + '/till.html');
+    await tillReady(p);
     await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
     await p.evaluate(({ items, c }) => {
       window.S = { shop: { name: 'A shop', currency: c.ccy, country: c.country }, items: items, offers: [],

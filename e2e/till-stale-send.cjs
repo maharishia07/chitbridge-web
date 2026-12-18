@@ -11,6 +11,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -44,6 +45,7 @@ const iso = (h, m) => new Date(Date.UTC(2026, 10, 13, h, m)).toISOString();
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
 
   const seed = (rows) => p.evaluate(async (a) => {

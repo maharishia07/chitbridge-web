@@ -13,6 +13,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const SHOTS = process.argv.includes('--shots');
@@ -56,6 +57,7 @@ function reportFor(text) {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   await p.goto('http://127.0.0.1:' + srv.address().port + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
 
   const dirty = reportFor(SHEET);

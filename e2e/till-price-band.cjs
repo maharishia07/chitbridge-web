@@ -9,6 +9,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -39,6 +40,7 @@ const MIDNIGHT = '2025-09-21T18:40:00.000Z';    /* 00:10 IST on 22 Sep 2025 — 
       window.Date = Fixed;
     }, now);
     await p.goto('http://127.0.0.1:' + srv.address().port + '/till.html');
+    await tillReady(p);
     await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
     const out = await p.evaluate(({ hsn, cost, statedRate }) => {
       window.S = { shop: { name: 'Kolkata Garments', currency: 'INR', country: 'IN', gstin: '19AABCK1234F1Z6', state_code: '19', reg_type: 'regular', tax_id_word: 'GSTIN' },

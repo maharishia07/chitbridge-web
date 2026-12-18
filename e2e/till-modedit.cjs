@@ -4,6 +4,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.join(__dirname,'..','public');
 const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
@@ -19,6 +20,7 @@ const DOSA={item_id:'d1',name:'Masala Dosa',code:'T1',category:'Tiffin',unit:'pl
  const p=await b.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:2});
  const threw=[];p.on('pageerror',e=>threw.push(e.message));
  await p.goto('http://127.0.0.1:'+srv.address().port+'/till.html');
+ await tillReady(p);
  await p.waitForFunction(()=>typeof window.setMode==='function'&&!!window.CBSearch,null,{timeout:30000});
  await p.evaluate((d)=>{ window.S={shop:{country: 'IN', name:'Mayur Bhavan',currency:'INR'},items:[d],offers:[],at:new Date().toISOString()};
    setMode('sell'); addItem(d,1,[{group:'Spice',option:'Mild',price:0}]); price(); }, DOSA);

@@ -4,6 +4,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'); const fs = require('fs'); const path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const TYPES = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json',
@@ -25,6 +26,7 @@ const ITEMS = [
   const p = await b.newPage({ viewport:{width:1280,height:900}, deviceScaleFactor:2 });
   const threw=[]; p.on('pageerror',e=>threw.push(e.message));
   await p.goto(base+'/till.html');
+  await tillReady(p);
   await p.waitForFunction(()=>typeof window.setMode==='function'&&!!window.CBSearch,null,{timeout:30000});
 
   const before = await p.evaluate((items)=>{

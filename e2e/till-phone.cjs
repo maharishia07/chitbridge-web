@@ -8,6 +8,7 @@
  */
 'use strict';
 const { chromium, devices } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -30,6 +31,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(56) + '· ' + d 
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(base + '/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.modOpen === 'function', null, { timeout: 30000 });
 
   console.log('\n── the phone has what the counter keeps its bills in');
@@ -77,7 +79,8 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(56) + '· ' + d 
   say('the cart chip and the Bill button give ONE count', !!counts.chip && counts.chip === counts.step, 'chip ' + counts.chip + ' · Bill ' + counts.step);
 
   const d = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-  await d.goto(base + '/till.html'); await d.waitForFunction(() => typeof window.modOpen === 'function', null, { timeout: 30000 });
+  await d.goto(base + '/till.html');
+  await tillReady(d); await d.waitForFunction(() => typeof window.modOpen === 'function', null, { timeout: 30000 });
   const wide = await d.evaluate(() => { setMode('sell'); return document.getElementById('q').placeholder; });
   say('a desktop keeps the full hint (↓↑, Enter)', /↓↑ to choose, Enter to add/.test(wide), '"' + wide + '"');
 

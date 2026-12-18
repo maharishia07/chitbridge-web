@@ -20,6 +20,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+const { tillReady } = require('./lib/seed-till.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'public');
 const SC = require('../../chitbridge-api/lib/scalecode');
@@ -61,11 +62,7 @@ function label(mask, item, value) {
   p.on('pageerror', (e) => { console.log('    PAGE ERROR: ' + e.message); bad++; });
   await p.goto(base + '/till.html');
   await p.waitForFunction(() => typeof window.setMode === 'function', null, { timeout: 30000 });
-  /* ⚠️⚠️ THE PAGE'S OWN BOOT FIRST. load() awaits pickHost() — which sets CloudHost.key from storage (none here) — and then
-     replaces S; landing after the seed below, it un-pairs the counter or empties the shelf. TILL_BOOT is that boot, named
-     in the till master (K2b): await it to the end, then seed. */
-  await p.waitForFunction(() => typeof TILL_BOOT === 'object', null, { timeout: 30000 });
-  await p.evaluate(() => TILL_BOOT.then(() => true, () => true));
+  await tillReady(p);
 
   /* a produce counter: tomatoes sold by the kilo, with the scale's own item code on them */
   await p.evaluate(() => {

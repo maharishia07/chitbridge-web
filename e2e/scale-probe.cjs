@@ -9,6 +9,7 @@
  */
 'use strict';
 const path = require('path');
+const { tillReady } = require('./lib/seed-till.cjs');
 const { chromium } = require('@playwright/test');
 const WEB = process.env.CB_WEB_BASE || 'https://chitbridge-web.vercel.app';
 const SESSION = process.env.CB_SESSION || path.join(__dirname, '.auth', 'user.json');
@@ -28,6 +29,7 @@ const say = (label, ms, note) => console.log('  ' + String(Math.round(ms)).padSt
   /* ── THE COUNTER ─────────────────────────────────────────────────────────────────────────────────────────── */
   console.log('\n── the counter, ' + N + ' items ──');
   await p.goto('/till.html');
+  await tillReady(p);
   await p.waitForFunction(() => typeof window.setMode === 'function' && !!window.CBSearch, null, { timeout: 30000 });
 
   const till = await p.evaluate(({ n, cats, brands }) => {
