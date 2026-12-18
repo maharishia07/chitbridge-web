@@ -108,7 +108,7 @@ function bankHubDrawn(host) {
 /** the title row's ONE primary on an account page: the same next action the card shows (its words are the button), nothing when all is done or the seat may not act; empty when no account page is open */
 function bhtPrimaryPaint() {
   const slot = document.getElementById('title_act'), account = bhtAccount();
-  if (slot) slot.innerHTML = account ? bhtPrimaryHtml(account) : '';
+  if (slot) slot.innerHTML = account ? bhtPrimaryHtml(account) : typeof bankSummaryPrimaryHtml === 'function' ? bankSummaryPrimaryHtml() : '';
 }
 /** the one button: Read the lines when a lines tab has none read yet, else the card's own next action (nothing when all is done or the seat may not act) */
 function bhtPrimaryHtml(account) {

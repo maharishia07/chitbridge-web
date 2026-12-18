@@ -293,6 +293,12 @@ function bankSummaryButtonHtml(figures, keys) {
   if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="bank-summary-answer" onclick="bankTraverseAnswer()">' + bkbE(txn('Answer the {count} line', 'Answer the {count} lines', keys.length)) + '</button>';
   return figures.nil && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
 }
+/** the summary's one primary for the title row (the same button, in the title row's class); '' when no summary is drawn */
+function bankSummaryPrimaryHtml() {
+  if (!document.querySelector('[data-testid="bank-summary"]')) return '';
+  const figures = bankFigures();
+  return figures ? bankSummaryButtonHtml(figures, bankTraverseKeys()).replace('class="pri bk-primary"', 'class="bkp-pri bk-primary"') : '';
+}
 /** what Details holds: money in and out, the three figures, the currency said once, who shows more, and "Not this account?" */
 function bankSummaryDetailsHtml(figures) {
   const parts = ['<div class="bk-note" data-testid="bank-summary-totals">' + bkbE(CBBankBand.totalsLine(BANK_PAGE.parsed, bkbFig, tx)) + '</div>',
@@ -312,16 +318,15 @@ function bankSummaryHtml(figures) {
   const mismatch = facts && !offer;
   return (
     (facts && !bankSummaryRecord() ? bankOpeningHtml() : '') + /* the opening question stays asked (Add is held until it is answered) unless this summary's own button answers it */
-    '<div class="bkt-sum card" data-testid="bank-summary"><h2 class="bkt-name" data-testid="bank-summary-account">' + bkbE(bkbAcctName() || BANK_PAGE.stmtAcct) + '</h2>' +
-    '<div class="bkt-period" data-testid="bank-summary-period">' + bkbE(CBBankBand.periodText(parsed.from, parsed.to) + ' · ' + txn('{count} line', '{count} lines', parsed.lines.length)) + '</div>' +
+    '<div class="bkt-sum card" data-testid="bank-summary"><h2 class="bkt-name sr-only" data-testid="bank-summary-account">' + bkbE(bkbAcctName() || BANK_PAGE.stmtAcct) + '</h2>' +
+    '<div class="bkt-period" data-testid="bank-summary-period">' + bkbE((bkbAcctName() || BANK_PAGE.stmtAcct) + ' · ' + CBBankBand.periodText(parsed.from, parsed.to) + ' · ' + txn('{count} line', '{count} lines', parsed.lines.length)) + '</div>' +
     (typeof bankSummaryFiguresHtml === 'function' ? bankSummaryFiguresHtml(figures) : '') + /* mock 04: three LABELLED figures, no unlabelled range */
     bankSummaryChipsHtml(before, mismatch) +
-    '<p class="bkt-say" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
+    '<p class="bkt-say' + (waits || before ? '' : ' sr-only') + '" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
     (bkbCount('matched') ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bkbCount('matched') }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
-    '<div class="bkt-acts">' + bankSummaryButtonHtml(figures, keys) +
-    '<button data-cbsid="BKS014-B73" type="button" class="bks-link" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>' +
+    '<div class="bkt-acts">' +
     '<button data-cbsid="BKS014-B74" type="button" class="bks-link" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(tx('All lines')) + '</button>' +
-    bankMoreHtml(BANK_PAGE.brs, BANK_PAGE.tab !== 'brs', '') + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'
+    bankMoreHtml(BANK_PAGE.brs, BANK_PAGE.tab !== 'brs', '<button data-cbsid="BKS014-B73" type="button" role="menuitem" class="bk-mi" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankMoreToggle(false);bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>', true) + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'
   );
 }
 /** screen 2: ONE line with its answer card (the shared painter on this page's host), Previous · Next › · Add this line */

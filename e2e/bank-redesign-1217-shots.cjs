@@ -196,7 +196,8 @@ function stand() {
     await su.p.goto(base + '/accounts.html#bank/1500/2026-11'); await su.p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 });
     ok((await su.p.locator('[data-testid="bank-summary-closes"] small').textContent()) === 'Statement closes' && (await su.p.locator('[data-testid="bank-summary-books"] small').textContent()) === 'Your books say' && (await su.p.locator('[data-testid="bank-summary-explain"] small').textContent()) === 'Still to explain', tag + ' the summary has three labelled figures');
     ok((await su.p.locator('[data-testid="bank-summary-range"]').count()) === 0 && (await su.p.locator('.bkt-chip:visible').count()) <= 1, tag + ' no unlabelled range, no chip unless something is wrong');
-    ok((await su.p.locator('[data-testid="bank-summary"] .pri:visible').count()) === 1, tag + ' ONE primary on the summary');
+    ok((await su.p.locator('#title_act .bkp-pri:visible').count()) === 1 && (await su.p.locator('[data-testid="bank-summary"] .pri:visible').count()) === 0, tag + ' ONE primary on the summary, in the title row');
+    ok((await su.p.locator('[data-testid="bank-more"]').textContent()).trim() === '…' && (await su.p.locator('[data-testid="bank-summary-details-open"]:visible').count()) === 0, tag + ' Details sits in the one "…" menu');
     await su.p.screenshot({ path: path.join(SHOTS, '09-summary-' + tag + '.png') });
     await su.ctx.close();
     /* one bank account: the account is not asked; the file goes straight to Checks */
