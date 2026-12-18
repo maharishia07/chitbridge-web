@@ -105,9 +105,9 @@ of file each thing is; this says what already does the job.
 | 54 | `column` | `books-source-gen.js` | the extra insert column of a re-post (generation above 0 only); pushes its value → { columns, marks } |
 | 53 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 53 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
+| 52 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 52 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 52 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
-| 51 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 51 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 51 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 48 | `opts` | `books-grant-filters.js` |  |
@@ -182,6 +182,7 @@ of file each thing is; this says what already does the job.
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 36 | `kinds` | `move-in-ledger.js` | the two kinds this file adds to the move-in's KINDS; `trialFields` are the trial balance kind's own (their clo |
 | 36 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
+| 35 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 35 | `chip` | `screen-id.js` | var S = { app: |
 | 35 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
 | 35 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
@@ -190,7 +191,6 @@ of file each thing is; this says what already does the job.
 | 35 | `allowed` | `trips.js` | let _idsFrom = null, |
 | 34 | `figures` | `bank-demo.js` |  |
 | 34 | `said` | `cap-books-focus.js` | var TABS = { tb: |
-| 34 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 34 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
 | 33 | `side` | `books-grant-reports.js` |  |
 | 33 | `check` | `network-app.js` |  |
@@ -207,5 +207,5 @@ of file each thing is; this says what already does the job.
 | 30 | `pick` | `assign-bar.js` | open the person popover (ui.dialog, the library popup) → done({ id·null, note }) on a press; nothing when it i |
 | 30 | `label` | `books-grant-who.js` | one firm as the box shows it: |
 | 30 | `cblog` | `core.js` | const __cblog = []; |
+| 30 | `slot` | `one-person.js` |  |
 | 30 | `current` | `assign.js` | to "no line assignment on this chit" rather than erroring — |
-| 30 | `receipt` | `books-events-batch.js` | the receipt: |
