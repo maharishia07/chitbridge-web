@@ -988,6 +988,7 @@ jobs:
             tests/webreds-2026-11-20.test.cjs \
             tests/work-queue.test.cjs \
             e2e/bank-before-books-start.test.cjs \
+            e2e/guard-role-names.cjs \
             e2e/inline-handler-data-attrs.test.cjs \
             e2e/books-start.test.cjs \
             e2e/bank-opening-offer.test.cjs \
