@@ -30,6 +30,10 @@ const band = read('books-practice-band.js');
 assert.ok(/practiceKit\.dayWords\(h\.books_through \|\| h\.sales_through\)/.test(band));
 ok('the practice band says "Books in to" over books_through (the newest entry), the last sale only as a fallback for an older api');
 
+const first = read('home2-first.js');
+assert.ok(/sayText\('See your To do'\)/.test(first) && !/sayText\('Nothing needs you'\)/.test(first));
+ok('the quiet Do-first line never claims zero: "See your To do" (Home cannot see every To do kind)');
+
 const home = read('home2.js');
 assert.ok(/function doorWords\(card\)/.test(home) && /data-needs-n/.test(home) && /sayText\('to do'\)/.test(home) && /t: doorWords\(card\)/.test(home));
 ok('a card with a To do row count says "{n} to do" (the digit and the words are one unit)');
