@@ -19,7 +19,7 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
 function world(over) {
   const calls = [], saved = {};
   const sandbox = Object.assign({
-    console, EP: {}, calls, saved, bkbCountry: () => 'AU', bkQuiet() {}, bkbSave: (what, value) => { saved[what] = value; },
+    console, EP: {}, calls, saved, bankStoreDayOf: (moment) => String(moment).slice(0, 10), bkbCountry: () => 'AU', bkQuiet() {}, bkbSave: (what, value) => { saved[what] = value; },
     CBRegulation: { resolve: () => ({ version: '1.0.15' }) }, tx: (x) => x, cbRefusalSaid: (failure, fallback) => fallback,
     api: async (key, opts) => { calls.push({ key, opts }); return sandbox.reply(key, opts); },
     reply: () => ({ kept: false, rules: [], total: 0 })
