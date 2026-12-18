@@ -33,7 +33,7 @@ of file each thing is; this says what already does the job.
 | 116 | `again` | `signin-ui.js` |  |
 | 115 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 110 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
-| 108 | `count` | `money-check.js` | the count /health reads |
+| 109 | `count` | `money-check.js` | the count /health reads |
 | 105 | `read` | `books-grant-asks.js` |  |
 | 101 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 101 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
@@ -41,8 +41,8 @@ of file each thing is; this says what already does the job.
 | 100 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 99 | `said` | `chits-contract.js` | A body that carried its own `code` keeps it (it is the Problem code too); else `code` names it. |
 | 97 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
-| 96 | `account` | `home-facts.js` | OMITTED: |
 | 95 | `items` | `books-store.js` | PERF1: |
+| 95 | `account` | `home-facts.js` | OMITTED: |
 | 94 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 93 | `host` | `cap-books-where.js` | the report's own body |
 | 92 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
@@ -110,11 +110,11 @@ of file each thing is; this says what already does the job.
 | 51 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 51 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 51 | `order` | `cap-iddocs.js` | var LIST = null; |
+| 48 | `opts` | `books-grant-filters.js` |  |
 | 48 | `names` | `shortcuts.js` |  |
 | 48 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 47 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 47 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
-| 47 | `opts` | `books-grant-filters.js` |  |
 | 47 | `says` | `adopt.js` |  |
 | 47 | `guard` | `amend.js` | would disturb what has gone out. |
 | 47 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
@@ -159,13 +159,13 @@ of file each thing is; this says what already does the job.
 | 39 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 39 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 38 | `form` | `accounts-shell-unsaved.js` |  |
+| 38 | `value` | `books-doc.js` |  |
 | 38 | `account` | `cap-settings.js` |  |
 | 38 | `plan` | `books-missed-years.js` |  |
 | 38 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 38 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 38 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
-| 37 | `value` | `books-doc.js` |  |
 | 37 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
 | 37 | `summary` | `books-credit-waits.js` | the answer's `credit_waiting`: |
 | 37 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
