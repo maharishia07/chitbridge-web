@@ -939,6 +939,7 @@ jobs:
             tests/readab-1129-handlers.test.cjs \
             tests/readab-1129-storefront.test.cjs \
             tests/refusal-path.test.cjs \
+            tests/accounts-shell-golden.test.cjs \
             tests/register-off-callers.test.cjs \
             tests/retest-1130-api-param.test.cjs \
             tests/retest-1130-web-guards.test.cjs \
