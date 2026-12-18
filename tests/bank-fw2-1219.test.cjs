@@ -45,4 +45,10 @@ ok('FW2-01a: five cards with the cost card (loan repayment keeps its place, refu
   assert.deepStrictEqual(ids(asks.f(parts.f({ line: { debit_minor: 1 } }, engineOut)).shown), ['expense', 'transfer', 'cash', 'tax_payment', 'loan_repaid']);
   assert.deepStrictEqual(ids(asks.f(parts.f({ line: { debit_minor: 1 } }, engineOut.slice(1))).shown), ['transfer', 'cash', 'tax_payment', 'loan_repaid']);
 });
+ok('FW2-01a: the cost card sends its tax kind with the account; any other card sends exactly what it did', () => {
+  const ui = {}; vm.createContext(ui); vm.runInContext(slice(app('bank-preview-ui.js'), 'function kindAnswers', '/** what the buttons that only') + ';this.f = kindAnswers;', ui);
+  assert.deepStrictEqual(js(ui.f('expense', 'rent', 'taxable')), { kind: 'expense', account: 'rent', tax_kind: 'taxable' });
+  assert.deepStrictEqual(js(ui.f('expense', 'rent', '')), { kind: 'expense', account: 'rent' });
+  assert.deepStrictEqual(js(ui.f('transfer', 'savings', 'taxable')), { kind: 'transfer', account: 'savings' });
+});
 console.log('\n' + pass + ' passed');
