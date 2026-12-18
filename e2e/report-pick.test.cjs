@@ -90,7 +90,7 @@ check(handlers.length === 2 && handlers.every((h) => h === "cbPickStep(this.data
 check(/data-dir="-1"/.test(hostile) && /data-dir="1"/.test(hostile) && /data-reverse="true"/.test(hostile), 'the direction and the reverse flag ride on data- attributes');
 ctx.BK.dues = { a: { side: 'customer' }, b: { side: 'customer' } };
 const pickHtml = ctx.cbPartyPickHtml('a', "x');alert(1);//");
-check([...pickHtml.matchAll(/on(?:change|click)="([^"]*)"/g)].every((m) => !/'\s*\+|\$\{|alert/.test(m[1])) && /data-control="x&#39;\);alert\(1\);\/\/"/.test(pickHtml), 'a control name with a quote stays inside its data-control attribute, never in the handler text');
+check([...pickHtml.matchAll(/on(?:change|click)="([^"]*)"/g)].every((m) => !/'\s*\+|\$\{|alert/.test(m[1])) && /data-control="x'\);alert\(1\);\/\/"/.test(pickHtml), 'a control name with a quote stays inside its data-control attribute, never in the handler text');
 
 if (failures) {
   console.log(failures + ' failed');

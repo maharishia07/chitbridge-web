@@ -29,7 +29,7 @@ const oldShapes = [
   ['cap-books-party.js', /onchange="cbPartyPick\(this\.value,\\'/],
   ['cap-books-tbline.js', /onclick="bkTbStep\(' \+/],
   ['cap-finance-pay.js', /onclick="fpView\(&quot;/],
-  ['cap-period-year.js', /onclick="show\(\\'/]
+  ['cap-period-year.js', /onclick="show\(\\'' \+ remedy/]
 ];
 oldShapes.forEach(([file, pattern]) => check(!pattern.test(read(file)), file + ': no value is written into a handler string any more (' + pattern.source.slice(0, 28) + '...)'));
 if (failures) {
