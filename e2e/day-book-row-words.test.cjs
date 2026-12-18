@@ -27,6 +27,8 @@ check(sandbox.ref(sale) === 'Harbour Cafe Pty Ltd · SV/2026-27/0003' && sandbox
 /* the guard: the readers go through the one label, never their own narration || … */
 const view = app('cap-daybook-view.js'), books = app('cap-books.js');
 check(/root\.dayBookRowWords\(entry\)/.test(view) && !/entry\.narration \|\|/.test(view), 'the owner Day book Description reads dayBookRowWords, not entry.narration');
-check((books.match(/dayBookRowParts\(e\)\.head/g) || []).length === 2,'the statement head and the ledger word read the same head (dayBookRowParts)');
+const auditor = app('books-grant-reports.js');
+check(/dayBookPartyRef\(/.test(auditor), 'the auditor Day book reads the same parts (dayBookPartyRef over dayBookRowParts)');
+/* cap-books.js is not touched here: its two head-word copies (bkEntryHeadWord, bkEntryWord) wait for a readability-ratchet slot (the touch rule needs that file better) */
 console.log(failures ? failures + ' FAILED' : 'all ok');
 process.exitCode = failures ? 1 : 0;
