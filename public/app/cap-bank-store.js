@@ -237,7 +237,7 @@ function bankStoreSignOff(btn) {
       if (typeof bswForget === 'function') bswForget(body.account, body.period_to);
       bankStoreState.statements = [(reply && reply.statement) || body].concat(bankStoreState.statements);
       bankStoreState.caveat = (reply && reply.suspense_caveat) || null;
-      bankStorePaintLine();
+      bankStorePaintLine(); if (typeof bankPaint === 'function') bankPaint(); /* FINDINGS row 15: the summary and the title-row button read the sign-off now, not after a reload */
       toast(tx('Signed off.'));
     }
   });

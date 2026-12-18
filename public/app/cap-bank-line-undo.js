@@ -8,6 +8,18 @@
  * RISK      money (reverses an entry; the reversal and its words are the api's)
  */
 'use strict';
+/** FINDINGS row 23: true ONLY when the loaded ledger positively shows this entry reversed. Never "absent from the ledger": an entry posted into the next open month lies outside the statement window and must still count as posted (else it could be added twice) */
+function bankEntryReversed(entryNo) {
+  return !!entryNo && (((BANK_PAGE.ledgerRaw || {}).lines) || []).some((row) => String(row.ref) === String(entryNo) && !!row.reversed_by);
+}
+/** after an Undo: the Add flow forgets the refs whose entry the ledger now shows reversed (this session's own posts), so the line is no longer "added" there either */
+function bankForgetUndone() {
+  const local = (typeof bkshBook === 'function' && bkshBook().postedLocal) || {};
+  Object.keys(local).filter((ref) => bankEntryReversed(local[ref])).forEach((ref) => {
+    delete local[ref];
+    if (typeof BKSH !== 'undefined' && BKSH.added) delete BKSH.added[ref];
+  });
+}
 /** the live books entries an accepted line stands for, found by the entry numbers the line carries in the loaded ledger: [{ entry_id, entry_no }] (never a reversed or a reversal entry) */
 function bankLineEntries(line) {
   const numbers = new Set((line.books || []).map((item) => String(item.entry_no)));
@@ -26,6 +38,8 @@ function bankUndo(line) {
     bankUndoMark(line, txf('Undone: {no} reversed by {rev}. Your notes stay.', { no: entries[0].entry_no, rev: (reply && (reply.entry_no || reply.no)) || '' }));
     try {
       BANK_PAGE.ledger = await bankLedger();
+      bankForgetUndone();
+      if (typeof BKSH !== 'undefined' && BKSH.ctl) BKSH.ctl.answer('ledger_read', Date.now()); /* the Add controller reads the books again too: ONE owner of "is this line in the books" (row 23) */
       bankExplain();
       bankBrs(); /* row 23: the three figures are the books' read again (the engine's own brs), never the figure the page held before the undo */
       bankPaint();

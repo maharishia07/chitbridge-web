@@ -106,7 +106,7 @@ function bkshStatementAccount() {
 function bkshPostedFeed() {
   const feed = {};
   (bankStoreState.posted || []).forEach((row) => {
-    feed[row.ref] = { at: row.made_at, by: bankStoreMadeBy(row), entry_no: row.entry_no, for_client: !!row.for_client };
+    if (!(typeof bankEntryReversed === 'function' && bankEntryReversed(row.entry_no))) feed[row.ref] = { at: row.made_at, by: bankStoreMadeBy(row), entry_no: row.entry_no, for_client: !!row.for_client };
   });
   return feed;
 }
@@ -126,14 +126,14 @@ function bkshPairing(lines) {
     posted = {};
   if (!engine || !engine.project.refsOf || !lines || !lines.length) return { line_refs: undefined, posted: undefined };
   (bankStoreState.posted || []).forEach((row) => {
-    if (row.ref && row.entry_no) posted[row.ref] = row.entry_no;
+    if (row.ref && row.entry_no && !(typeof bankEntryReversed === 'function' && bankEntryReversed(row.entry_no))) posted[row.ref] = row.entry_no; /* FINDINGS row 23: an entry the ledger shows reversed no longer makes its line "in the books" */
   });
   Object.keys(bkshBook().postedLocal || {}).forEach((ref) => {
-    posted[ref] = bkshBook().postedLocal[ref]; /* what this very session posted: its reply named the entry, so the pairing never waits for the log */
+    if (!(typeof bankEntryReversed === 'function' && bankEntryReversed(bkshBook().postedLocal[ref]))) posted[ref] = bkshBook().postedLocal[ref]; /* what this very session posted: its reply named the entry, so the pairing never waits for the log */
   });
   const made = (BKSH.ctl && BKSH.ctl.pairsMade && BKSH.ctl.pairsMade()) || {};
   Object.keys(made).forEach((ref) => {
-    posted[ref] = String(made[ref]).split('#')[0]; /* "Same payment": the owner said which entry this line is; the page counts it too (the id is entry_no#line) */
+    if (!(typeof bankEntryReversed === 'function' && bankEntryReversed(String(made[ref]).split('#')[0]))) posted[ref] = String(made[ref]).split('#')[0]; /* "Same payment": the owner said which entry this line is; the page counts it too (the id is entry_no#line) */
   });
   const refs = engine.project.refsOf(lines, bkshRefAccount(), lines);
   bkshPairOldRefs(engine, posted, refs, lines);
