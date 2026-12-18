@@ -1,5 +1,14 @@
-/* app/phone-menu.js — FW-08 / V-07: at phone width the rail's one toggle (#toggleNav) reads "Menu" and opens/closes the area list with its words (app/phone-menu.css).
-   OWNS: the phone Menu button's word and its open state (.mn-open on #side). CALLED BY: accounts.html, finance.html, crm.html. Above 760 it does nothing (the page's own rail toggle stays). */
+/**
+ * app/phone-menu.js — FW-08 / V-07: at phone width the rail's one toggle reads "Menu" and opens/closes the area list with its words (app/phone-menu.css).
+ *
+ * OWNS      the phone Menu button's word and its open state (.mn-open on #side); above 760 it does nothing (the page's own rail toggle stays)
+ * CALLED BY accounts.html, finance.html, crm.html (script tag, before page-frame.js)
+ * FLOW      click on #toggleNav (phone) -> paint(open) -> .mn-open on #side; a pick in #nav or Escape -> paint(false)
+ * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
+ * ID        CMP076
+ * OWNER     cb-ux-locale
+ * RISK      plain
+ */
 (function () {
   var phone = window.matchMedia('(max-width:760px)');
   function side() { return document.getElementById('side'); }
@@ -21,6 +30,7 @@
     if (event.target.closest('#toggleNav')) { event.stopImmediatePropagation(); paint(!side().classList.contains('mn-open')); return; }
     if (event.target.closest('#nav .nav-btn')) paint(false); /* a pick closes the menu; the page's own handler still runs */
   }, true);
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && phone.matches && side() && side().classList.contains('mn-open')) paint(false); });
   function start() { word(); if (phone.matches && toggle()) paint(false); }
   if (phone.addEventListener) phone.addEventListener('change', function () { word(); if (side()) side().classList.remove('mn-open'); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
