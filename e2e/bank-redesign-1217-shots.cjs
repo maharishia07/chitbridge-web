@@ -88,7 +88,7 @@ function stand() {
     ctx.on('request', (rq) => { S.reqs.push({ m: rq.method(), u: rq.url(), h: rq.headers(), d: rq.postData() || '' }); });
     await ctx.route('**/api/**', async (r0) => { const r = C.wrap(r0);
       const u = new URL(r.request().url()), p = u.pathname, m = r.request().method();
-      if (p === '/api/entities/me') return json(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
+      if (p === '/api/entities/me') return json(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: S.cur || 'INR', ledger_on: true } });
       if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') })); /* the shop's year and country, as the page reads them */
       if (p === '/api/books/todo') return json(r, 200, []);
       if (p === '/api/books/accounts') { if (S.delay) await new Promise((done) => setTimeout(done, S.delay / 2)); } if (p === '/api/books/accounts') return json(r, 200, { accounts: chart.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
@@ -230,7 +230,7 @@ function stand() {
     await o1.ctx.close();
     /* ── step 5b: the fee proposal (mock 06): three account-fee lines say the same, so the open one offers "Add this and the 2 like it" ── */
     const SEPF = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance', '03/11/26,ACCOUNT SERVICING FEE,,03/11/26,10.00,,99990.00', '06/11/26,ACCOUNT SERVICING FEE,,06/11/26,10.00,,99980.00', '10/11/26,ACCOUNT SERVICING FEE,,10/11/26,10.00,,99970.00'].join('\n');
-    const FE = stand(); FE.files.push(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPF)); const fe = await open(FE, { width: w, height: h });
+    const FE = stand(); FE.cur = 'AUD'; FE.files.push(Object.assign(fileRow('f1', '2026-11-01', '2026-11-28', 'nov.csv', SEPF), { currency: 'AUD' })); const fe = await open(FE, { width: w, height: h });
     await fe.p.goto(base + '/accounts.html#bank/1500/2026-11'); await fe.p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 });
     console.log('  FEE-WHY ' + JSON.stringify(await fe.p.evaluate(() => ({ keys: bankTraverseKeys().length, ctl: !!(BKSH && BKSH.ctl), keyEq: !!BKSH && BKSH.key === bkshKey(), mayAct: bkbMayAct(), seatNo: bkbSeatNoPost(), readOnly: bkbReadOnly(), record: !!bankSummaryRecord(), before: !!bankBeforeDoorHtml('x'), nil: !!(bankFigures() || {}).nil, refusal: BKSH.ctl ? JSON.stringify([BKSH.ctl.view().refusal, BKSH.ctl.view().check, BKSH.ctl.view().counts, Object.keys(BKSH.ctl.view())]).slice(0, 900) : null, items: BKSH.ctl ? BKSH.ctl.view().items.map((i) => i.state + '/' + (i.needs || '') + '/' + (i.blockers || []).join('+')) : null }))));
     console.log('  FEE-PRIMARY ' + JSON.stringify((await fe.p.locator('#title_act').textContent()).replace(/\s+/g, ' ')));

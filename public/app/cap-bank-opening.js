@@ -302,8 +302,8 @@ function bankSummaryMoreHtml() {
 }
 /** ACC-518: the summary says what holds Add, in the SAME words the row, the Add button and the title-row button say (bankAddBlocker); '' when nothing holds it */
 function bankSummaryHeldHtml() {
-  const held = bkbReadOnly() ? null : bankAddBlocker();
-  return held ? '<p class="bkt-held" data-testid="bank-summary-held">' + bkbE(held.words) + '</p>' : '';
+  const held = bkbReadOnly() ? null : bankAddBlocker(), refused = !held && typeof BKSH !== 'undefined' && BKSH.ctl ? BKSH.ctl.view().refusal : ''; /* a statement the controller refused (a currency the books do not take) says why: no lines and no button was a dead end */
+  return held ? '<p class="bkt-held" data-testid="bank-summary-held">' + bkbE(held.words) + '</p>' : refused ? '<p class="bkt-held" data-testid="bank-summary-refused">' + bkbE(refused) + '</p>' : '';
 }
 /** the title row's own buttons over a statement: the summary's one primary, or the line screen's arrows (the same button, in the title row's class); '' when no summary is drawn */
 function bankSummaryPrimaryHtml() {
