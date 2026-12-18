@@ -1599,10 +1599,6 @@ function edit(k, v) {
     }
   }
 }
-function editKeep(k, v) {
-  S[k] = v;
-  render();
-}
 function labStep(n) {
   S.step = n === 1 ? 2 : n === 3 && !cartItem(OPEN_ID) ? 0 : n; /* the old "What kind of offer?" screen is gone: the types are the left menu; step 3 is the open offer */
   if (S.step !== 3) OPEN_ID = null;
@@ -3349,10 +3345,6 @@ function applyItemList(ids) {
 function setShape(v) {
   S.freeShape = v;
   S.applied = false;
-  render();
-}
-function setPair(which, v) {
-  S[which] = v;
   render();
 }
 
