@@ -1,5 +1,5 @@
 /* tests/bank-fw2-1219.test.cjs - walk 19 Dec FW2-01 (a) and FW2-02. Each check fails when its fix is undone.
- * FW2-02: a kept month whose lines this page has not read is never offered "Sign off" (an unknown count is not "nothing to answer"); once read and at nil it signs off as before; an older kept month keeps today's rule.
+ * FW2-02: a kept month while the newest file is unread is never offered "Sign off" (an unknown count is not "nothing to answer"); once read and at nil it signs off as before; an older kept month keeps today's rule.
  * FW2-01 (a): a bank cost (expense, out, no caution) is among the four cards, the guess stays first, the displaced card is under "Something else", the card (id) is unchanged.
  * HAND-COMPUTED fixtures.  OWNS the proof of bhnNext(unread), bhcUnreadMonth (bank-hub-card.js), splitChoices (bank-preview-ui-asks.js).   CARD 16-finance/bank-reconciliation */
 'use strict';
@@ -21,9 +21,10 @@ ok('FW2-02: read and nothing to answer: Sign off as before; no unread given: unc
   assert.strictEqual(js(hub.bhnNext(Object.assign({}, base, { unread: '' }))).go, 'Sign off 2026-10');
   assert.strictEqual(js(hub.bhnNext(base)).go, 'Sign off 2026-10');
 });
-ok('FW2-02: an older kept month (not the newest file\'s) keeps today\'s rule', () => {
-  const rows = [{ month: '2026-09', state: 'open' }, { month: '2026-10', state: 'signed' }];
-  assert.strictEqual(js(hub.bhnNext(Object.assign({}, base, { rows, unread: '2026-10' }))).go, 'Sign off 2026-09');
+ok('FW2-02: the newest file is unread: the first kept month (an older month of the same file, as in the walk) waits too; once read it signs off', () => {
+  const rows = [{ month: '2026-10', state: 'open' }, { month: '2026-12', state: 'open' }];
+  assert.strictEqual(js(hub.bhnNext(Object.assign({}, base, { rows, unread: '2026-12' }))).go, 'Check the lines');
+  assert.strictEqual(js(hub.bhnNext(Object.assign({}, base, { rows, unread: '' }))).go, 'Sign off 2026-10');
 });
 ok('FW2-02: lines to answer still say Answer n lines (the unread rule never hides them)', () => assert.strictEqual(js(hub.bhnNext(Object.assign({}, base, { toAnswer: 8, unread: '2026-10' }))).go, 'Answer 8 lines'));
 ok('FW2-02: bhcUnreadMonth: newest file of THIS account when the page has not read it; primed gives nothing; no file gives nothing', () => {

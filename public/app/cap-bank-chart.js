@@ -64,7 +64,7 @@ function bkcStateOf(account, month) {
   return data && data.months.indexOf(month) >= 0 ? bankHomeStateOf(data, account, month) : '';
 }
 /** FW2-02: "Sign off" under a kept month, but "Check lines" while this page has not read that month's lines (an unknown count is not nothing to answer) */
-const bkcSignWords = (account, month) => (typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account) === month ? tx('Check lines') : tx('Sign off'));
+const bkcSignWords = (account, month) => (typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account) ? tx('Check lines') : tx('Sign off'));
 /** the status word under EVERY month that has a state (Athi, 10 Dec P-01: a box says what to do, not only where it is late): "Done" (signed, and it holds) · "Check" (signed, then the books moved or a difference is carried) · "Sign off" (kept, lines to do) · "Add" (no statement, and this seat may add one; else "Missing") · "3 to answer"; a month before the books, not begun, or in progress says nothing */
 function bkcNoteOf(account, month) {
   const owed = bkcToAnswer(account, month);
