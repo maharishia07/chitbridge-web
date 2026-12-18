@@ -484,6 +484,7 @@ const walk = async (w) => {
       ['acc-cheques', '/accounts.html#cheques', T('cheques-list'), ['listctl-search-cheques'], /Cheques/],
       ['acc-gst', '/accounts.html#gstclose', T('pg-close'), ['pg-close'], /GST close/],
     ];
+    const ACC_CODE = { 'acc-todo': 'BKS001', 'acc-payables': 'BKS009', 'acc-bills': 'BKS011', 'acc-daybook': 'BKS002', 'acc-ledgers': 'BKS003', 'acc-tb': 'BKS004', 'acc-pl': 'BKS005', 'acc-cheques': 'BKS012', 'acc-gst': 'BKS019' };   /* the register's code of each Accounts screen this loop reads */
     const phone = await ctxFor(browser, buyer, { width: 390, height: 844 });
     let n = 0;
     for (const [key, url, until, ctl, words] of screens) {
@@ -495,6 +496,7 @@ const walk = async (w) => {
         const missing2 = []; for (const c of ctl) if (!(await phone.page.locator(T(c)).count())) missing2.push(c);
         const name = await shot(phone.page, 'w-' + key + '-390');
         const ok = words.test(t) && words.test(tp) && sw <= cw && sw2 === 390 && !missing.length && !missing2.length;
+        if (ACC_CODE[key]) w.screen(ACC_CODE[key], key + ': its words ' + words.source + ' and ' + ctl.length + ' controls read at 1366 and 390');   /* SCREEN LOG (19 Dec): the step decides the credit */
         return { ok, saw: '1366: ' + (words.test(t) ? 'words ok' : 'WORDS MISSING') + (missing.length ? ', missing ' + missing.join(',') : '') + ' · 390: ' + (words.test(tp) ? 'words ok' : 'WORDS MISSING') + ', scrollWidth ' + sw2 + (missing2.length ? ', missing ' + missing2.join(',') : '') + ' · ' + name };
       });
     }

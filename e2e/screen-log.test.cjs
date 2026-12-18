@@ -20,5 +20,7 @@ ok(r.length === 0, 'a name that is not a screen code (AAA999) is ignored');
 const src = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 ok(/SL\.write\(/.test(src('lib/walk.cjs')) && /screen\(code, what\)/.test(src('lib/walk.cjs')), 'walk.cjs offers w.screen() and writes the log when the walk ends');
 ok(/okRead\('BKS014'/.test(src('bank-recon-page.cjs')) && /hook\('bank-recon-page'\)/.test(src('bank-recon-page.cjs')), 'bank-recon-page names BKS014 on the checks that read the Bank screen');
+ok(/w\.screen\(SCR_CODE\[sc\]/.test(src('lib/circle-tail.cjs')) && /BKS006/.test(src('lib/circle-tail.cjs')), 'the circle values pass names every screen it found a hand figure on (BKS006 Balance sheet among them)');
+ok(/w\.screen\(ACC_CODE\[key\]/.test(src('walk-x-p2p.cjs')) && /BKS011/.test(src('walk-x-p2p.cjs')) && /BKS012/.test(src('walk-x-p2p.cjs')), 'walk-x-p2p names Bills (BKS011) and Cheques (BKS012) on the step that reads them');
 ok(/e2e\/\.walk-screens/.test(fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8')), 'the log folder is not committed');
 process.exit(bad ? 1 : 0);
