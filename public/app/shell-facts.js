@@ -156,6 +156,7 @@
   }
   /* FW-06 (d): Home never says "nothing waiting" itself. The server sends figures.todo = 'ask' | 'none' (a code, never prose); on 'ask' the page asks the To do's own count after every card has answered and says what it finds in a slot that is there from the first paint (no layout shift) */
   var TODO_URL = '/api/books/todo?count=1', TODO_SLOW_MS = 400, TODO_GIVE_UP_MS = 15000;
+  var TODO_WORDS = { checking: 'Checking To do…', none: 'Nothing to do', count: function (rows) { return rows + ' to do'; } };
   function wantsTodo(reply) {
     return !!reply && reply.state !== 'not_started' && !!reply.figures && reply.figures.todo === 'ask';
   }
@@ -165,7 +166,7 @@
   /** the To do's own words for its answer: "N to do" (a row, even one the Day book calls quiet), or "Nothing to do" */
   function todoWords(answer) {
     var rows = Number(answer.rows) || 0;
-    return rows >= 1 ? translate(wording.todoCount(rows)) : translate(wording.todoNone);
+    return rows >= 1 ? translate(TODO_WORDS.count(rows)) : translate(TODO_WORDS.none);
   }
   /** the count has landed: the slot says it, the Do first count and the needs-you strip follow (the same four steps a card's own answer takes) */
   function todoLanded(ctx, card, spot, reply, lines, answer) {
@@ -191,7 +192,7 @@
   function askTodo(ctx, card, spot, reply, lines) {
     var slot = spot.querySelector('[data-testid="shell-todo"]'), over = false, timer, giveUp;
     if (!slot) return;
-    var slow = root.setTimeout(function () { if (slot.getAttribute('data-read') === 'pending') slot.textContent = translate(wording.todoChecking); }, TODO_SLOW_MS);
+    var slow = root.setTimeout(function () { if (slot.getAttribute('data-read') === 'pending') slot.textContent = translate(TODO_WORDS.checking); }, TODO_SLOW_MS);
     giveUp = new root.Promise(function (ok, no) { timer = root.setTimeout(function () { over = true; no(new Error('slow')); }, TODO_GIVE_UP_MS); });
     var stop = function () { root.clearTimeout(slow); root.clearTimeout(timer); };
     root.Promise.race([factsOnce(ctx, TODO_URL, true), giveUp]).then(

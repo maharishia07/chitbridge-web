@@ -32,13 +32,13 @@ function page(answers) {
   const asked = [], needsCalls = [], badges = [];
   const card = { id: 'accounts', state: 'built', facts: '/api/facts/accounts', name: 'Accounts' };
   const ctx = {
-    el: { setAttribute() {}, removeAttribute() {} }, person: { id: 1 }, S: { manifest: true }, shown: () => [card], $: () => spot, routeOf: () => '#', W: { factsFailed: 'Could not read' },
+    el: { setAttribute() {}, removeAttribute() {} }, person: { id: 1 }, S: { manifest: true }, shown: () => [card], $: (sel) => (/shell-facts-/.test(sel) ? spot : null), routeOf: () => '#', W: { factsFailed: 'Could not read' },
     get: (url) => { asked.push(url); return answers[url](); },
     noteNeeds: (c, state) => { needsCalls.push(state); return state; },
     cardState: (reply, lines) => reply.state || (lines.length ? 'in_use' : ''),
     paintBadges: () => badges.push(1), factsHTML: (c, lines, state) => '<b>' + state + '</b>', lineHTML: () => '', trendHTML: () => ''
   };
-  const lib = root.CBShellFacts, words = { state: { needs_you: 'Needs you', in_use: 'In use', not_started: 'Not started' }, setUp: 'Set up', todoChecking: 'Checking To do…', todoNone: 'Nothing to do', todoCount: (n) => n + ' to do', moreTitle: () => '', moreWord: 'more' };
+  const lib = root.CBShellFacts, words = { state: { needs_you: 'Needs you', in_use: 'In use', not_started: 'Not started' }, setUp: 'Set up', moreTitle: () => '', moreWord: 'more' };
   lib.painters(words, (x) => x);
   const facts = lib.create(ctx);
   const tick = async (ms) => { now += ms; for (const t of timers) if (t.live && t.at <= now) { t.live = false; t.fn(); } for (let i = 0; i < 30; i++) await Promise.resolve(); };
