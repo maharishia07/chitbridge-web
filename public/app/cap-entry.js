@@ -464,40 +464,32 @@ function enNext() {
 function enOptions(field) {
   /* R106: the server's `pick: 'supplier'` / `'customer'` (books-manual debit_note) is the party list of that side — the one /dues read, as kind party */
   if (field.kind === 'pick' && (field.pick === 'supplier' || field.pick === 'customer')) return enOptions({ kind: 'party', side: field.pick });
-  var hasListed = !!(field.options && field.options.length);
-  if (field.kind === 'pick' && field.pick !== 'ledger' && !hasListed) return enPickedOptions(field.pick);
-  if (hasListed) return enListedOptions(field);
-  if (field.kind === 'party') return enPartyOptions(field);
+  if (field.kind === 'pick' && field.pick !== 'ledger' && !(field.options && field.options.length))
+    return ((EN.picks || {})[field.pick] || []).map(function (item) {
+      return { v: item.role || item.code, l: item.name };
+    });
+  if (field.options && field.options.length)
+    return field.options
+      .map(function (item) {
+        return typeof item === 'object' ? item : { v: item, l: tx((field.key === 'reason' ? EN_REASON : EN_MODE)[item] || item) };
+      })
+      .map(function (item) {
+        return { v: item.v != null ? item.v : item.code, l: item.l || item.label || item.name || item.v };
+      });
+  if (field.kind === 'party') {
+    /* the one /dues read the whole page shares (cap-books.js booksDuesLoad → BK.dues, party_id → party) */
+    var list = Object.keys(BK.dues || {}).map(function (item) {
+      return BK.dues[item];
+    });
+    return list
+      .filter(function (item) {
+        return !field.side || item.side === field.side;
+      })
+      .map(function (item) {
+        return { v: item.party_id, l: bkPartyLabel(item.party_id, item.name) };
+      });
+  }
   return [];
-}
-/** the options the server offers for one pick (its list under EN.picks), each as { v, l } */
-function enPickedOptions(pick) {
-  return ((EN.picks || {})[pick] || []).map(function (item) {
-    return { v: item.role || item.code, l: item.name };
-  });
-}
-/** the options the server listed on the field, as { v, l } pairs (a bare word is labelled from the reason or mode words) */
-function enListedOptions(field) {
-  return field.options
-    .map(function (item) {
-      return typeof item === 'object' ? item : { v: item, l: tx((field.key === 'reason' ? EN_REASON : EN_MODE)[item] || item) };
-    })
-    .map(function (item) {
-      return { v: item.v != null ? item.v : item.code, l: item.l || item.label || item.name || item.v };
-    });
-}
-/** the parties of the field's side, from the one /dues read the whole page shares (cap-books.js booksDuesLoad → BK.dues, party_id → party) */
-function enPartyOptions(field) {
-  var list = Object.keys(BK.dues || {}).map(function (item) {
-    return BK.dues[item];
-  });
-  return list
-    .filter(function (item) {
-      return !field.side || item.side === field.side;
-    })
-    .map(function (item) {
-      return { v: item.party_id, l: bkPartyLabel(item.party_id, item.name) };
-    });
 }
 /** a ledger the shop added itself (the chart carries no role on it) — the server still refuses one outside Loans and advances, in words */
 function enShopLedger(code) {
@@ -557,13 +549,13 @@ function enStaffParent() {
   return group ? group.code : undefined;
 }
 /** Move money: "Taken from" / "Put into" name the business's own accounts, with the one inline door to add a savings account (the same POST /accounts the chart uses) */
-function enOwnField(k, lab, testId, v, on, select) {
+function enOwnField(k, lab, tid, v, on, select) {
   var door = EN_DOOR[k] || EN_DOOR.other,
     opened = EN.addOwn === k,
     box = opened
       ? '<span class="en-addown" data-testid="en-addown"><input data-cbsid="SCR022-I09" data-testid="en-addown-name" id="en_addown_name" maxlength="60" placeholder="' + esc(tx(door.hint)) + '" value="' + esc(EN.addOwnName || '') + '" oninput="EN.addOwnName=this.value"> <button data-cbsid="CMP007" type="button" class="en-btn pri" data-testid="en-addown-go" onclick="enOwnAdd(this.dataset.k)" data-k="' + esc(k) + '">' + esc(tx('Add account')) + '</button> <button data-cbsid="CMP003" type="button" class="en-btn" onclick="EN.addOwn=null;enPaint()">' + esc(tx('Cancel')) + '</button></span>' + (EN.addOwnErr ? '<span class="en-bad" role="alert">' + esc(EN.addOwnErr) + '</span>' : '')
       : '<button data-cbsid="CMP007" type="button" class="en-btn" data-testid="en-addown-open" data-k="' + esc(k) + '" onclick="EN.addOwn=this.dataset.k;EN.addOwnErr=&quot;&quot;;enPaint()">+ ' + esc(tx(door.open)) + '</button>';
-  return '<label class="en-f"><span>' + esc(lab) + '</span>' + (select || enSelect(testId, enOwnOptions(), v, on)) + '</label>' + box;
+  return '<label class="en-f"><span>' + esc(lab) + '</span>' + (select || enSelect(tid, enOwnOptions(), v, on)) + '</label>' + box;
 }
 /** add the account under the shop's bank group, read the accounts again, and put it in the field that asked */
 async function enOwnAdd(k) {
@@ -622,15 +614,15 @@ function enPaidByFallback() {
   return [{ v: 'cash', l: tx('Cash') }, { v: 'bank', l: tx('Bank') }].concat(payHasUpi() ? [{ v: 'upi', l: tx('UPI') }] : [], [{ v: 'cheque', l: tx('Cheque') }]);
 }
 /** the select-type fields: a ledger pick, a pick list, the supplier's bills (F-10), a ledger; '' for any other kind */
-function enPickHTML(f, lab, testId, v, on) {
+function enPickHTML(f, lab, tid, v, on) {
   var label = function (inner) {
     return '<label class="en-f"><span>' + esc(lab) + '</span>' + inner + '</label>';
   };
-  if (f.kind === 'pick' && f.pick === 'ledger') return enOwnField(f.key, lab, testId, v, on, enLedgerSelect(testId, v, on, 'Stock & advances', testId));
-  if (f.kind === 'pick') return label(enSelect(testId, enOptions(f), v, on));
+  if (f.kind === 'pick' && f.pick === 'ledger') return enOwnField(f.key, lab, tid, v, on, enLedgerSelect(tid, v, on, 'Stock & advances', tid));
+  if (f.kind === 'pick') return label(enSelect(tid, enOptions(f), v, on));
   var bills = f.key === 'against_ref' && f.kind === 'text' && enBillOptions(EN.v.supplier);
-  if (bills) return label(enSelect(testId, bills, v, on));
-  return f.kind === 'ledger' ? label(enLedgerSelect(testId, v, on, undefined, testId)) : '';
+  if (bills) return label(enSelect(tid, bills, v, on));
+  return f.kind === 'ledger' ? label(enLedgerSelect(tid, v, on, undefined, tid)) : '';
 }
 /** the HTML of one field of the current step, by its kind (date, amount, party, ledger, lines, photo, narration…) */
 function enFieldHTML(field) {
@@ -648,42 +640,42 @@ function enFieldHTML(field) {
   return enFieldChoiceHTML(field, testId, value, on, wrap) || enFieldOtherHTML(field, testId, value, on, wrap);
 }
 /** a party, asset class, loan or choice field: a select of the options, else a plain box */
-function enChoiceFieldHTML(field, testId, value, on, wrap) {
+function enChoiceFieldHTML(field, tid, value, on, wrap) {
   var choices = enOptions(field);
-  return choices.length ? wrap(enSelect(testId, choices, value, on)) : wrap('<input data-cbsid="SCR022-I01" data-testid="' + testId + '" value="' + esc(value) + '" oninput="' + on + '">');
+  return choices.length ? wrap(enSelect(tid, choices, value, on)) : wrap('<input data-cbsid="SCR022-I01" data-testid="' + tid + '" value="' + esc(value) + '" oninput="' + on + '">');
 }
 /** the bank field: the server's options as a select, else the books' own cash and bank ledgers */
-function enBankFieldHTML(field, testId, value, on) {
+function enBankFieldHTML(field, tid, value, on) {
   return (
     '<label class="en-f"><span>' + esc(enFieldLabel(field)) + '</span>' +
-    (enOptions(field).length ? enSelect(testId, enOptions(field), value, on) : enLedgerSelect(testId, value, on, 'Cash & bank', testId)) +
+    (enOptions(field).length ? enSelect(tid, enOptions(field), value, on) : enLedgerSelect(tid, value, on, 'Cash & bank', tid)) +
     '</label>'
   );
 }
 /** the bank, party-like, amount, date and paid-by fields; '' for any other kind */
-function enFieldChoiceHTML(field, testId, value, on, wrap) {
-  if (field.kind === 'bank') return enBankFieldHTML(field, testId, value, on);
-  if (field.kind === 'party' || field.kind === 'asset_class' || field.kind === 'loan' || field.kind === 'choice') return enChoiceFieldHTML(field, testId, value, on, wrap);
-  if (field.kind === 'amount') return wrap(bkMoneyInput({ id: testId, text: value == null ? '' : String(value), on: on, extra: 'onchange="enCheckDate()"' }));
-  if (field.kind === 'date') return wrap(enDateInputHTML(testId, value)) + '<div id="en_dateref">' + enRefusalHTML(EN.dateRef) + '</div>';
-  if (field.kind === 'paid_by') return enPaidByField(field, testId, value, wrap);
+function enFieldChoiceHTML(field, tid, value, on, wrap) {
+  if (field.kind === 'bank') return enBankFieldHTML(field, tid, value, on);
+  if (field.kind === 'party' || field.kind === 'asset_class' || field.kind === 'loan' || field.kind === 'choice') return enChoiceFieldHTML(field, tid, value, on, wrap);
+  if (field.kind === 'amount') return wrap(bkMoneyInput({ id: tid, text: value == null ? '' : String(value), on: on, extra: 'onchange="enCheckDate()"' }));
+  if (field.kind === 'date') return wrap(enDateInputHTML(tid, value)) + '<div id="en_dateref">' + enRefusalHTML(EN.dateRef) + '</div>';
+  if (field.kind === 'paid_by') return enPaidByField(field, tid, value, wrap);
   return '';
 }
 /** the date box of a form: its value, and a pick re-checks the date against the server (a locked month is refused) */
-function enDateInputHTML(testId, value) {
-  return '<input data-cbsid="SCR022-I02" data-testid="' + testId + '" type="date" data-cbdate value="' + esc(value) + '" onchange="enSet(\'date\',this.value);enCheckDate()">';
+function enDateInputHTML(tid, value) {
+  return '<input data-cbsid="SCR022-I02" data-testid="' + tid + '" type="date" data-cbdate value="' + esc(value) + '" onchange="enSet(\'date\',this.value);enCheckDate()">';
 }
 /** the typed, photo, lines and plain-text fields (the last is the default for any other kind) */
-function enFieldOtherHTML(field, testId, value, on, wrap) {
-  if (field.kind === 'paste' || field.kind === 'day') return enTypedField(field, testId, value, on, wrap);
+function enFieldOtherHTML(field, tid, value, on, wrap) {
+  if (field.kind === 'paste' || field.kind === 'day') return enTypedField(field, tid, value, on, wrap);
   if (field.kind === 'photo') {
     return (
-      wrap('<input data-cbsid="SCR022-I05" data-testid="' + testId + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
+      wrap('<input data-cbsid="SCR022-I05" data-testid="' + tid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
       (EN.photo ? '<div class="en-why" data-testid="en-photo-name">📎 ' + esc(EN.photo.name) + '</div>' : '')
     );
   }
   if (field.kind === 'lines') return enLinesField();
-  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + testId + '" value="' + esc(value) + '" oninput="' + on + '">');
+  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + tid + '" value="' + esc(value) + '" oninput="' + on + '">');
 }
 /** a plain select from a list of options with the current value chosen */
 function enSelect(id, opts, chosen, onch) {
@@ -908,9 +900,9 @@ async function enSaveWrite() {
   var body = enBody();
   if (EN.photo) body.attachment = EN.photo;
   try {
-    var reply = await enSendEntry(body);
+    var reply = enActingAdviser() ? await CBBooksActing.prepare(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
     EN.saved = reply || {}; EN.saving = false; EN.ref = null;
-    if (enIsHeldForOwner(EN.saved)) enSavedHeld(EN.saved);
+    if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) enSavedHeld(EN.saved);
     else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);
     enPaint();
   } catch (e) {
@@ -921,19 +913,9 @@ async function enSaveWrite() {
     enPaint2();
   }
 }
-/** send the entry: an adviser acting for a store PREPARES it (or posts under the grant), anyone else POSTS it */
-function enSendEntry(body) {
-  if (enActingAdviser()) return CBBooksActing.prepare(api, tx, body, bkToday().slice(0, 7));
-  return api('booksEventPost', { body: body });
-}
-/** the server held the entry for the owner to OK: it answered with the action, and there is no entry number yet */
-function enIsHeldForOwner(saved) {
-  return saved.state === 'waiting_accept' && saved.action_id && !saved.entry_no;
-}
-/** SHOPBK-B: the owner asked to OK entries first: the server answered 202 with the held entry, nothing is in the books yet, so the Day book and the opener are not told of an entry */
+/** SHOPBK-B: the owner asked to OK entries first: the server answered 202 with the held entry, nothing is in the books yet, so the Day book and the opener are not told of an entry; the to-do count is read again (best effort: the sheet says Sent to the owner either way) */
 function enSavedHeld(saved) {
   saved.held = true;
-  /* best effort: the sheet says Sent to the owner either way */
   if (typeof bkHealthLoad === 'function') bkHealthLoad().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry held: the to-do count was not refreshed', failure); });
 }
 /** this sheet is open on a page acting for a store as the adviser: Save PREPARES, or POSTS under the grant's adviser_posts (CBBooksActing is loaded only by the pages that act) */
