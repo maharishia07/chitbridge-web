@@ -254,7 +254,9 @@
         var id = target.getAttribute('data-kind'),
           account = target.getAttribute('data-acct') || chosenFor('kindacct-' + id, key);
         if (target.getAttribute('data-pick') && !account) return { ok: false, line: true, why: 'Choose the account in the list under the button.' };
-        var said = cfg.controller().resolveLine(key, { kind: id, account: account || undefined });
+        var taxKind = id === 'expense' ? chosenFor('taxkind', key) : undefined; /* FW2-01a: the cost card asks its tax kind with the account */
+        if (id === 'expense' && !taxKind && ctx.chartOf().taxKinds.length) return { ok: false, line: true, why: 'Choose the tax kind too.' };
+        var said = cfg.controller().resolveLine(key, { kind: id, account: account || undefined, tax_kind: taxKind || undefined });
         return said && said.ok === false ? Object.assign({ line: true }, said) : said; /* a refusal is said on the line, in its words */
       },
       /* the name typed for a new own account: make it, then answer the line with it */
