@@ -65,7 +65,7 @@ function page(options) {
   ctx.packWord = (key, fallback) => fallback || key;
   ctx.taxIdWord = (country) => 'Tax number ' + (country || '-');
   ctx.bankCodeWord = (country) => 'Bank code ' + (country || '-');
-  ctx.packRegForm = () => ({ hintTags: opts.hintTags || ['gstin'] });
+  ctx.packRegForm = () => ({ hintTags: opts.hintTags || ['gstin'], secondIds: [['pan', 'PAN'], ['acn', 'ACN']], extraIds: ['iec'] });
   ctx.vaultPatch = (base, now) => (JSON.stringify(base) === JSON.stringify(now) ? null : { changed: now.length });
   ctx._capEnd = () => '<!--end-->';
   ctx.CBRoles = { seatGate: (role) => ' data-gate="' + role + '"' };
