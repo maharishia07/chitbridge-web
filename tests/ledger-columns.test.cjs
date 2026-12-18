@@ -99,7 +99,7 @@ console.log(pass + ' passed');
 
 /* W15-89b · Details names what the money was for and who got it, from the api's own other / party_name */
 {
-  const sb2 = { BK: { lt: { sel: { code: '6010' } } }, tx: (s) => s, esc: (s) => String(s), txn: (a) => a, bkLgKind: () => 'plain', bkEntryWord: (l) => l.what, BK_SRC_WORD: {}, bkBillPart: () => '', bkLineChips: () => '' };
+  const sb2 = { BK: { lt: { sel: { code: '6010' } } }, tx: (s) => s, esc: (s) => String(s), txn: (a) => a, bkLgKind: () => 'plain', bkEntryHeadWord: (l) => l.what, BK_SRC_WORD: {}, bkBillPart: () => '', bkLineChips: () => '' };
   vm.createContext(sb2);
   vm.runInContext([fn('bkLgOtherWords'), fn('bkLgPlainOther'), fn('bkLgWhatHTML'), fn('bkLgDetails')].join('\n') + '\nthis.__d = { bkLgOtherWords, bkLgDetails };', sb2);
   const D = sb2.__d;

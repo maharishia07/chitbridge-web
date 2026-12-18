@@ -167,11 +167,12 @@ function crmEntryLine(e) {
 /** the "what" cell of one timeline row: kind icon, headline and state */
 function crmEntryWhat(e) {
   var k = CRM_KIND[e.kind] || CRM_KIND.note,
+    word = e.kind === 'bill' ? crmDocWord() : k[2], /* FW-11: the icon says what the row says: an Invoice to a customer, a Bill from a supplier */
     tone = (e.state && e.state.tone) || k[1] || '';
   var unread = e.thread && e.thread.unread;
   return (
     '<div class="entry' + (e.theirs ? ' theirs' : '') + '" data-testid="crm-entry-' + esc(e.id) + '" data-kind="' + esc(e.kind) +
-    '"><span class="mk ' + esc(tone) + '" title="' + esc(tx(k[2])) + '">' + crmIcon(k[0]) + '<span class="sr-only">' + esc(tx(k[2])) +
+    '"><span class="mk ' + esc(tone) + '" title="' + esc(tx(word)) + '">' + crmIcon(k[0]) + '<span class="sr-only">' + esc(tx(word)) +
     '</span></span>' + '<span class="tx"><span' + (unread ? ' class="unread-line"' : '') + '>' +
     (unread ? '<span class="udot" title="' + esc(tx('Unread')) + '"></span> ' : '') + esc(crmEntryLine(e)) + '</span>' +
     (e.kind === 'message_internal' ? '<span class="tagi">' + esc(tx('internal')) + '</span>' : '') +

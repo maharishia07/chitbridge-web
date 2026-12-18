@@ -10,8 +10,7 @@
 /** the timeline as the API sends it ({ entries: [{ kind, at, … }] }, kinds chit · message · dispute · ledger · interaction · followup · followup_done · change) → the page's entry grammar */
 /** a sale to a customer is an Invoice, a supplier's is a Bill (the pack's words); a party that is both reads as a Bill */
 function crmDocWord() {
-  var roles = (CRMR.p && CRMR.p.roles) || [];
-  return roles.indexOf('customer') >= 0 && roles.indexOf('supplier') < 0 ? 'Invoice' : 'Bill';
+  return docWordOfRoles(CRMR.p && CRMR.p.roles);
 }
 /** a document's own day (YYYY-MM-DD) as a label: Today / Yesterday by the SHOP's day (the server's shop_day), else the date */
 function crmDocDay(day) {
