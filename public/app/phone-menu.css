@@ -1,0 +1,28 @@
+/* app/phone-menu.css — FW-08 / V-07 (walk 18 Dec 2026): at phone width (<=760) the small apps' left rail of 16 bare icons (a sixth of the width) becomes ONE "Menu" button
+   that opens the area list WITH ITS WORDS, in the flow (it pushes the page down, never floats over it). Shared by accounts.html, finance.html, crm.html; the open/close is app/phone-menu.js.
+   Also at phone width: the BAS figures come before Copy figures / Print, and the Close card is not pinned over the list. 1366 is untouched (every rule is inside max-width). */
+@media (max-width:760px){
+  body .app{flex-direction:column}
+  body .app .side{width:100%;height:auto;flex:none;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line-3)}
+  body .app .side .brand{flex:1 1 auto;height:44px;padding:0 12px;border-bottom:0}
+  body .app .side .brand .label{display:block}
+  body .app .side .side-foot{flex:none;padding:0 8px;border-top:0}
+  body .app .side #toggleNav{display:flex;width:auto;height:44px;padding:0 12px;font-size:15px;font-weight:600;color:var(--ink-2)}
+  body .app .side #toggleNav .nav-chev{display:none}
+  body .app .side #toggleNav .label{display:inline}
+  body .app .side #nav{display:none;flex:1 1 100%;order:3;max-height:60vh;overflow-y:auto;padding:4px 8px 8px;border-top:1px solid var(--line-3)}
+  body .app .side.mn-open #nav{display:block}
+  body .app .side.mn-open #nav .nav-btn{display:flex;height:44px}
+  body .app .side.mn-open #nav .nav-btn .label{display:inline}
+  body .app .side.mn-open #nav .nav-btn .n{position:static;transform:none;margin-inline-start:auto}
+  body .app .main{flex:1 1 0;min-height:0;width:100%}
+  .actbar.pin{left:0}
+}
+@media (max-width:620px){
+  /* the BAS: the figures come first, the buttons after them (the pickers stay the opening) */
+  #bk_body [data-testid="pr-card"]{display:flex;flex-direction:column}
+  #bk_body [data-testid="pr-card"] .supacts{order:9;flex-wrap:nowrap;margin-top:8px}
+  #bk_body [data-testid="pr-card"] .supacts button{flex:1 1 0;min-width:0}
+  /* nothing pinned over the list: the Close card sits after it, like every other card */
+  .pe-card.pe-sticky-foot{position:static;box-shadow:none}
+}
