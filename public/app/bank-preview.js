@@ -87,7 +87,7 @@
     var proposal = Line.withBillPick(Line.withRuleInvoice(opts.engine.recon.suggest(line, suggestOpts), opts.engine.recon, line, suggestOpts, preview.invoice[ref]), preview.billPick[ref]);
     delete preview.taught[ref];
     if (!asked || !entry || !entry.resolve) return holdProposal_(proposal, opts, preview, ref, line);
-    var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind };
+    var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind, sale: asked.sale };
     var resolved = entry.resolve(line, answers, suggestOpts); /* the rule the answer taught is held here by line and kept by the host ONLY when Add posts the line (view().taught): an abandoned answer teaches nothing */
     if (resolved.ok === false) {
       preview.resolveRefusal[ref] = resolved.why;
