@@ -16,5 +16,6 @@ check(/\.mn-open #nav \.nav-btn \.label\{display:inline\}/.test(css), 'phone: th
 check(/pr-card"\] \.supacts\{order:9/.test(css), 'BAS at phone width: Copy figures / Print come after the figures');
 check(/\.pe-card\.pe-sticky-foot\{position:static/.test(css), 'BAS at phone width: the Close card is not pinned over the list');
 check(/max-width:760px|max-width:620px/.test(css) && !/@media[^{]*min-width/.test(css), '1366 untouched: every rule sits inside a max-width query');
+check(/side\.mn-open \#nav\{position:fixed;top:56px[^}]*bottom:0/.test(css) && !/max-height:60vh/.test(css), 'FW2-04: the open list is a sheet under the shell bar that scrolls inside to its last item');
 check(/'Menu'/.test(js) && /mn-open/.test(js), 'the toggle reads Menu and opens the list');
 process.exit(bad ? 1 : 0);
