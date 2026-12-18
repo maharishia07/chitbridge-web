@@ -210,8 +210,7 @@ function crmEntryMarkHTML(e) {
 function crmEntryLineHTML(e) {
   var unread = e.thread && e.thread.unread;
   return (
-    '<span' + (unread ? ' class="unread-line"' : '') + '>' +
-    (unread ? '<span class="udot" title="' + esc(tx('Unread')) + '"></span> ' : '') + esc(crmEntryLine(e)) + '</span>' +
+    '<span' + (unread ? ' class="unread-line"' : '') + '>' + (unread ? '<span class="udot" title="' + esc(tx('Unread')) + '"></span> ' : '') + esc(crmEntryLine(e)) + '</span>' +
     (e.kind === 'message_internal' ? '<span class="tagi">' + esc(tx('internal')) + '</span>' : '') +
     (e.thread && e.thread.count > 1 ? ' <span class="sub">+' + (e.thread.count - 1) + ' ' + esc(tx('more')) + '</span>' : '')
   );
@@ -426,8 +425,7 @@ function crmDueChip(party) {
   if (!CRM.ledger || party.balance_minor == null) return said ? '<span class="tag amber" data-testid="crm-unbilled">' + esc(said) + '</span>' : '';
   if (!Number(party.balance_minor || 0) && said)
     return (
-      '<span class="due settled" data-testid="party-due-' + esc(party.party_id) + '">' + esc(tx('Settled')) + ' \u00b7 <span data-testid="crm-unbilled">' + esc(said) +
-      '</span></span>'
+      '<span class="due settled" data-testid="party-due-' + esc(party.party_id) + '">' + esc(tx('Settled')) + ' \u00b7 <span data-testid="crm-unbilled">' + esc(said) + '</span></span>'
     );
   return crmDueCell(party) + (said ? ' <span class="tag amber" data-testid="crm-unbilled">' + esc(said) + '</span>' : '');
 }
@@ -442,8 +440,7 @@ function crmHeaderHTML(party) {
 /** one label and value cell of the identity band; a missing value shows the none-word */
 function crmIdCell(k, value, none, testId) {
   return (
-    '<div class="c"><div class="k">' + esc(tx(k)) + '</div><div class="v' + (value ? '' : ' none') + '" data-testid="' + testId + '">' +
-    (value ? esc(value) : esc(tx(none))) + '</div></div>'
+    '<div class="c"><div class="k">' + esc(tx(k)) + '</div><div class="v' + (value ? '' : ' none') + '" data-testid="' + testId + '">' + (value ? esc(value) : esc(tx(none))) + '</div></div>'
   );
 }
 /** the sentence under a party that is not on the network: why (inactive, a test space, a shopper account, or just not on it) */
@@ -503,8 +500,7 @@ function crmNextUnreadHtml(party, key) {
 function crmNextDuesHtml(party, owes, btn) {
   return (
     '<div class="nx" data-testid="crm-next-dues"><span class="ic">' + crmIcon('pay') + '</span><span class="tx"><b>' +
-      esc(tx(owes ? 'Late dues' : 'You are late paying')) + '</b> · ' + esc(tx('oldest since')) + ' ' + esc(bkDate(party.oldest_due)) + '</span><span class="btns">' +
-      (owes
+      esc(tx(owes ? 'Late dues' : 'You are late paying')) + '</b> · ' + esc(tx('oldest since')) + ' ' + esc(bkDate(party.oldest_due)) + '</span><span class="btns">' + (owes
         ? btn('rremind', 'Remind', false, '', 'crm-next-remind') + btn('rpay', 'Receive payment', true, '', 'crm-next-pay')
         : btn('rpay', 'Pay', true, '', 'crm-next-pay')) + '</span></div>'
   );
@@ -515,8 +511,7 @@ function crmNextGstinHtml(rec, mine, btn) {
   return (
     '<div class="nx" data-testid="crm-next-gstin"><span class="ic">' + crmIcon('warn') + '</span><span class="tx"><b>' + esc(tx('GSTIN differs from their profile')) +
       '</b><span class="s mono">' + esc(tx('Yours')) + ' ' + esc(mine.value) + ' · ' + esc(tx('theirs')) + ' ' + esc(rec.gstn_profile) +
-      '</span></span><span class="btns">' + btn('rgtheirs', 'Use theirs', true, '', 'crm-gstin-theirs') + btn('rgmine', 'Keep mine', false, '', 'crm-gstin-mine') +
-      '</span></div>'
+      '</span></span><span class="btns">' + btn('rgtheirs', 'Use theirs', true, '', 'crm-gstin-theirs') + btn('rgmine', 'Keep mine', false, '', 'crm-gstin-mine') + '</span></div>'
   );
 }
 
@@ -666,8 +661,7 @@ function crmWideActions(party, icon) {
   return party.kind === 'walk-in'
       ? ''
       : '<button data-cbsid="CRM006-B14" type="button" class="act quiet wide-only" data-crm="rfu" data-testid="crm-act-fu">' + icon('clock') + esc(tx('Follow-up')) +
-        '</button><button data-cbsid="CRM006-B15" type="button" class="act quiet wide-only" data-crm="redit" data-testid="crm-act-edit">' + icon('pencil') +
-        esc(tx('Edit')) + '</button>';
+        '</button><button data-cbsid="CRM006-B15" type="button" class="act quiet wide-only" data-crm="redit" data-testid="crm-act-edit">' + icon('pencil') + esc(tx('Edit')) + '</button>';
 }
 /** the More menu's narrow-screen Follow-up and Edit */
 function crmMoreNarrowItems(icon) {
@@ -723,8 +717,7 @@ function crmCallLink(phone, isPrimary) {
 function crmMessageOffButton(party) {
   return (
     '<button data-cbsid="CRM006-B09" type="button" class="act ghost wide-only" disabled data-testid="crm-act-message-off" title="' + esc(crmWhyNot(party, 'message')) +
-    '">' + crmIcon('msg') + esc(tx('Message')) + '<span class="why wide-only" style="font-weight:400;font-size:12px"> · ' + esc(crmWhyNot(party, 'message')) +
-    '</span></button>'
+    '">' + crmIcon('msg') + esc(tx('Message')) + '<span class="why wide-only" style="font-weight:400;font-size:12px"> · ' + esc(crmWhyNot(party, 'message')) + '</span></button>'
   );
 }
 /** the main action of the bar and the links beside it: Add (a walk-in), Message (on ChitBridge), else Call, else Mail, else nothing */
@@ -866,8 +859,7 @@ function crmTaxSec(secs, party, record, customerSide, supplierSide) {
           return esc(item.scheme) + ' <span class="mono">' + esc(item.value) + '</span>';
         })
         .join('<br>')
-    ) +
-    crmKV('State', record.state_code ? esc(record.state_code) + (record.supply_type ? ' · ' + esc(tx(CRM_SUPPLY[record.supply_type] || record.supply_type)) : '') : '') +
+    ) + crmKV('State', record.state_code ? esc(record.state_code) + (record.supply_type ? ' · ' + esc(tx(CRM_SUPPLY[record.supply_type] || record.supply_type)) : '') : '') +
     (customerSide ? crmKV('Credit you give', days(customerSide)) : '') + (supplierSide ? crmKV('Credit you get', days(supplierSide)) : '');
   secs.push(
     crmSec(
@@ -889,8 +881,7 @@ function crmRewardsSec(secs, party, rec, customerSide) {
         'rewards',
         'Rewards',
         rec.points
-          ? esc(String(rec.points.points != null ? rec.points.points : rec.points.balance)) + ' ' + esc(tx('points')) +
-              (rec.points.programme ? ' · ' + esc(rec.points.programme) : '')
+          ? esc(String(rec.points.points != null ? rec.points.points : rec.points.balance)) + ' ' + esc(tx('points')) + (rec.points.programme ? ' · ' + esc(rec.points.programme) : '')
           : '',
         '<div id="crm_rw" data-testid="crm-rewards"></div>',
         false
@@ -946,8 +937,7 @@ function crmChangesSec(secs, rec) {
         (rec.changes || [])
           .map(function (x) {
             return (
-              '<div class="kv" data-testid="crm-change"><b>' + esc(bkDate(x.at)) + '</b><span>' + esc(x.line) + ' <span class="sub">· ' + esc(crmWho(x.by)) +
-              '</span></span></div>'
+              '<div class="kv" data-testid="crm-change"><b>' + esc(bkDate(x.at)) + '</b><span>' + esc(x.line) + ' <span class="sub">· ' + esc(crmWho(x.by)) + '</span></span></div>'
             );
           })
           .join(''),
