@@ -150,7 +150,7 @@ function fpViewHTML() {
   if (!PAYABLES_TAB.sets || Object.keys(PAYABLES_TAB.sets).length < 2) return '';
   var pill = function (which) {
     return (
-      '<button data-cbsid="FIN002-B04" type="button" class="tab" aria-pressed="' + (PAYABLES_TAB.view === which ? 'true' : 'false') + '" data-testid="fp-view-' + which + '" data-view="' + which + '" onclick="fpView(this.dataset.view)">' +
+      '<button data-cbsid="FIN002-B04" type="button" class="tab" aria-pressed="' + (PAYABLES_TAB.view === which ? 'true' : 'false') + '" data-testid="fp-view-' + esc(which) + '" data-view="' + esc(which) + '" onclick="fpView(this.dataset.view)">' +
       esc(tx(PAYABLES_TAB.sets[which].title)) + '</button>'
     );
   };

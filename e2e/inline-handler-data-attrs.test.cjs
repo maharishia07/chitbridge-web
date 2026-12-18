@@ -18,7 +18,7 @@ const pins = [
   ['cap-books-party.js', 'the customer switcher select', /data-control="' \+ ctrl \+ '" onchange="cbPartyPick\(this\.value, this\.dataset\.control\)"/],
   ['cap-books-party.js', 'the customer Find box', /data-control="' \+ ctrl \+ '" onchange="cbPartyFind\(this, this\.dataset\.control\)"/],
   ['cap-books-tbline.js', 'the trial-balance day arrows', /data-dir="' \+ dir \+ '" onclick="bkTbStep\(Number\(this\.dataset\.dir\)\)"/],
-  ['cap-finance-pay.js', 'the payables view pills', /data-view="' \+ which \+ '" onclick="fpView\(this\.dataset\.view\)"/],
+  ['cap-finance-pay.js', 'the payables view pills', /data-view="' \+ esc\(which\) \+ '" onclick="fpView\(this\.dataset\.view\)"/],
   ['cap-period-year.js', 'the year-check fix button', /data-tab="' \+ esc\(remedy\.tab\) \+ '" onclick="show\(this\.dataset\.tab\)"/],
   ['books-grant-cells.js', 'the risk count button (label and title sit before the handler)', /title="' \+ esc\(list\.join\(', '\)\) \+ '" onclick="event\.stopPropagation\(\);CBBooksGrantCells\.riskWhy\(this\)"/]
 ];
