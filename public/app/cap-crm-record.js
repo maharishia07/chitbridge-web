@@ -171,8 +171,7 @@ function crmKindWord(e, kind) {
 /** the "what" cell of one timeline row: kind icon, headline and state */
 function crmEntryWhat(e) {
   var k = CRM_KIND[e.kind] || CRM_KIND.note,
-    word = crmKindWord(e, k),
-    tone = (e.state && e.state.tone) || k[1] || '';
+    word = crmKindWord(e, k), tone = (e.state && e.state.tone) || k[1] || '';
   var unread = e.thread && e.thread.unread;
   return (
     '<div class="entry' + (e.theirs ? ' theirs' : '') + '" data-testid="crm-entry-' + esc(e.id) + '" data-kind="' + esc(e.kind) +
