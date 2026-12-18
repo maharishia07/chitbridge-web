@@ -14,6 +14,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+const { silentFailLine } = require('./guard-silent-fail.cjs');
 const E2E = __dirname;
 /* ⭐ QA-153 (2026-11-13): browser walks that are not named walk- or till- but ARE fixture walks (site from this checkout, a stand-in API in the
  * page) went red unseen — no CI job ran them (payments, period-end, shell were stale for weeks). ONE explicit list, here: a file joins by being named,
@@ -110,7 +111,10 @@ for (const [f, k, n] of runs) {
   const s = ((Date.now() - t0) / 1000).toFixed(0) + 's';
   /* SEC1: exit 78 = the harness SKIPPED itself (a missing secret, said in its output) — counted as SKIP, never PASS, never FAIL */
   if (r.status === 78) { console.log('  SKIP ' + f.padEnd(34) + '   skipped itself: ' + (String(r.stdout || '').split('\n').filter((l) => /SKIP|missing/.test(l)).slice(-1)[0] || '')); continue; }
-  const ok = r.status === 0 && !r.error;
+  /* near100-qa 18 Dec: a FAIL result line with exit 0 can never go red: it is a failure (e2e/guard-silent-fail.cjs) */
+  const silent = r.status === 0 ? silentFailLine(String(r.stdout || '')) : null;
+  if (silent) console.log('  ' + f + ' printed a FAIL line but exited 0: ' + silent);
+  const ok = r.status === 0 && !r.error && !silent;
   if (KNOWN[f]) {
     known++;
     console.log((ok ? '  PASS ' : '  KNOWN') + ' ' + f.padEnd(33) + s + '   ' + (ok ? 'now passes — take it off KNOWN in run-shard.cjs' : KNOWN[f]));

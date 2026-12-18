@@ -990,6 +990,7 @@ jobs:
             e2e/bank-answers-row41.test.cjs \
             e2e/bank-answers-history.test.cjs \
             e2e/bank-p1-1217.test.cjs \
+            e2e/guard-silent-fail.cjs \
             e2e/daybook-bank-line.cjs \
             e2e/guard-sit-only.cjs \
             e2e/bank-rule-leak-1217.test.cjs \
@@ -1047,7 +1048,8 @@ jobs:
             tests/walkx-credit-note-cell.test.cjs \
             tests/walkx-rail-first-tab.test.cjs \
             ; do
-            node "$f" > /tmp/enrol.out 2>&1 || { echo "::error::$f failed"; tail -15 /tmp/enrol.out; fail=1; }
+            node "$f" > /tmp/enrol.out 2>&1 || { echo "::error::$f failed"; tail -15 /tmp/enrol.out; fail=1; continue; }
+            node e2e/guard-silent-fail.cjs /tmp/enrol.out || { echo "::error::$f"; fail=1; }
           done
           exit $fail
       - name: Every test file is enrolled (a test no CI step, pack or library runner reaches fails; the baseline only shrinks; e2e/guard-test-enrolled.cjs)
