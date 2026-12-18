@@ -20,7 +20,7 @@ function world(over) {
   const calls = [], saved = {};
   const sandbox = Object.assign({
     console, EP: {}, calls, saved, bkbCountry: () => 'AU', bkQuiet() {}, bkbSave: (what, value) => { saved[what] = value; },
-    CBRegulation: { resolve: () => ({ version: '1.0.15' }) },
+    CBRegulation: { resolve: () => ({ version: '1.0.15' }) }, tx: (x) => x, cbRefusalSaid: (failure, fallback) => fallback,
     api: async (key, opts) => { calls.push({ key, opts }); return sandbox.reply(key, opts); },
     reply: () => ({ kept: false, rules: [], total: 0 })
   }, over || {});
@@ -73,6 +73,7 @@ const engineRule = () => ({
   const down = world({ reply: () => { throw new Error('offline'); } });
   assert.strictEqual(await down.bkrLoad(), null);
   assert.strictEqual(down.BANK_RULES.server, false);
+  assert.ok(down.BANK_RULES.said, 'the failure is said, not swallowed');
   ok('before the record is set up, or when it cannot be read, the device rules stay in charge');
   /* 4 - teach and forget */
   const live1 = world({ reply: () => ({ kept: true, rules: [], total: 0 }) });

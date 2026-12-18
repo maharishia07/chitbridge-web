@@ -13,7 +13,7 @@
  */
 'use strict';
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRules: { m: 'GET', p: '/api/books/bank/rules' }, booksBankRulesSave: { m: 'POST', p: '/api/books/bank/rules' } });
-const BANK_RULES = { server: false, rows: [] }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
+const BANK_RULES = { server: false, rows: [], said: '' }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
 const BANK_RULES_PAGE = 500;
 /** the answer of an engine rule as flat ids and kind words (the event's fields, and the party id), or null when it holds a number or a nested value */
 function bkrFlatAnswer(rule) {
@@ -65,6 +65,7 @@ async function bkrLoad() {
     bkbSave('rules', live); /* the device copy is overwritten from the server (B9) */
     return live;
   } catch (failure) {
+    BANK_RULES.said = cbRefusalSaid(failure, tx('The rules kept for this book could not be read; this device\'s own are used.'));
     bkQuiet('bank-rules-read', failure);
     return null;
   }
@@ -76,6 +77,7 @@ async function bkrSend(rules) {
     await api('booksBankRulesSave', { body: { rules } });
     return true;
   } catch (failure) {
+    BANK_RULES.said = cbRefusalSaid(failure, tx('This rule is kept on this device only; the book could not take it.'));
     bkQuiet('bank-rules-save', failure);
     return false;
   }
