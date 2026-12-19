@@ -297,7 +297,7 @@ function fqSortAmount() {
     key: 'amount',
     label: tx('Amount'),
     cmp: function (a, b) {
-      return Number(a.amount_minor || 0) - Number(b.amount_minor || 0);
+      return CBMoney.diffWhole(a.amount_minor || 0, b.amount_minor || 0); /* CUR-1 D0: one whole figure each, through the money door */
     }
   };
 }

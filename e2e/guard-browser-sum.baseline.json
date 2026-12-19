@@ -27,8 +27,7 @@
   "public/app/cap-crm-privacy-register.js": 2,
   "public/app/cap-crm-record.js": 1,
   "public/app/cap-dispute.js": 2,
-  "public/app/cap-finance-cash.js": 2,
-  "public/app/cap-finance-cheques.js": 1,
+  "public/app/cap-finance-cash.js": 1,
   "public/app/cap-flag.js": 2,
   "public/app/cap-folders-metrics.js": 1,
   "public/app/cap-mark.js": 2,
@@ -187,7 +186,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 378,
+ "total": 375,
  "total_notmoney": 294,
  "total_helper": 17,
  "total_copy": 254
