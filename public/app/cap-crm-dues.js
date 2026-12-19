@@ -30,7 +30,7 @@ function crmNothingDueCell(party, testAttr) {
 }
 /** a figure said without its sign (the words "you'll get / you'll give" carry the direction): a display of the server's number, never a new one */
 function crmMoneyWord(minor) {
-  return bkMoney(minor < 0 ? 0 - minor : minor, CRM.currency);
+  return bkMoney(Math.abs(minor), CRM.currency);
 }
 /** the party row's money, mapped once from the API's nested dues { balance_minor · customer_oldest_due · customer_no_terms · owes_us_minor · we_owe_minor · net_label } (dues is null when the server sent none): every field is the server's own */
 function crmDuesFrom(row, dues) {

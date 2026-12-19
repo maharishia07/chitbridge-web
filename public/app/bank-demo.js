@@ -158,19 +158,19 @@
   function figures(model) {
     var recon = model.projection && model.projection.brs,
       counts = countsOf(model),
-      total = model.items.length,
+      lineCount = model.items.length,
       inBooks = counts.in + counts.posted,
       parsed = model.parsed;
     if (!recon) return void (placeAdd(false), (el('bd_figs').hidden = true));
     var moneyOf = function (minor) { return amountText({ amount_minor: minor, currency: CURRENCY }); };
     el('bd_figs').hidden = false;
     el('bd_figs').innerHTML = root.CBBankBand.html({
-      account: ACCOUNT, from: parsed.from, to: parsed.to, count: total, currency: CURRENCY,
+      account: ACCOUNT, from: parsed.from, to: parsed.to, count: lineCount, currency: CURRENCY,
       right: root.CBBankBand.rightAccount({ parsed: parsed, check: model.check, fmt: moneyOf, currency: CURRENCY, statementCurrency: CURRENCY, accountNumber: '', previous: null }),
       statement: amountText(recon.closing_statement), books: amountText(recon.closing_books_before), difference: root.CBBankBand.reconDifference(recon, preview.minorOf, amountText).amount,
       differenceWords: root.CBBankBand.reconDifference(recon, preview.minorOf, amountText).words,
       actions: '<span id="bd_addslot"></span>',
-      toGo: total - inBooks, inBooks: inBooks, total: total, nil: preview.minorOf(recon.difference_before) === 0 && total === inBooks, tid: 'bd-band'
+      toGo: lineCount - inBooks, inBooks: inBooks, total: lineCount, nil: preview.minorOf(recon.difference_before) === 0 && lineCount === inBooks, tid: 'bd-band'
     });
     placeAdd(true);
   }
