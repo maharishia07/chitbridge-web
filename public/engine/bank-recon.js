@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.159.0 · bank-recon · sha256 25b6bbe9d9ac199a60d672b7220d0ac2b7cccffdcb80413a895ac227c0f92e7f — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.160.0 · bank-recon · sha256 ac3d4518437ddcda88b839fc84b057a08ead29edfd6c51a884cef38dadd5a315 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -872,6 +872,7 @@
       ctx = { pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: options.gst_basis, collects: options.input_credit !== false, sale_kind: options.sale_kind };
     if (!more.return_sale) ctx.ask_kind = options.ask_sale_kind === true;
     if (more.return_sale) Object.assign(ctx, { sale_kind: more.sale.kind, supply: more.sale.supply, rate_day: more.sale.day }); /* a return takes the kind, the supply and the rate day of the ORIGINAL sale only, never options.sale_kind */
+    if (!more.return_sale) Object.assign(ctx, { supply: options.supply, place_of_supply: options.place_of_supply, shop_state: options.shop_state, rated_sale: !!options.sale_kind || options.ask_sale_kind === true, registration_unknown: options.input_credit === undefined || options.input_credit === null }); /* FIN-175: a rated pack takes money from a named customer as a sale only when the sheet names or asks the kind */
     if (more.party) ctx.party = more.party;
     return ctx;
   }
