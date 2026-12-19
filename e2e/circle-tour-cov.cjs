@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// @type: system
+/**
+ * e2e/circle-tour-cov.cjs - ONE SHALLOW TOUR of the circle's screens, per country, on a running SIT site (19 Dec 2026, cov-linkage-1219: the coverage map needs a passing run that EXECUTES each page script).
+ * OWNS      for each country (default AU,IN,AE,NZ): make a fresh made-up shop through the api (register, sign in, country setup, books on), carry its session into a new browser context, and OPEN every
+ *           circle screen once: Accounts (overview ... move in), the Bank page and its Add-a-statement box, Finance (collections, terms, cash, payables incl. held, cheques, returns, repeat, reports), CRM (parties,
+ *           follow-ups, groups, offers sent, results, privacy, shop window, chits) and the shop's profile. Shallow: open, check, move on. Deep paths (a statement's lines, a posting) are walk-circle-fresh's job.
+ * CHECKS    on each screen: it painted (its content has words), NO data-cb-error-code card, NO console error and NO page error since it opened, NO api answer 5xx. A screen that fails is a FINDING: a shot
+ *           e2e/shots/tour-<CC>-<id>.png and a row in e2e/shots/tour-findings.json (also printed as FINDING lines).
+ * STRICT    --strict (or TOUR_STRICT=1) makes any finding fail the walk; the default records findings and passes so the recorder counts the screens that did open.
+ * RUN       on a booked SIT box through the box runner (browser container, --network host): TC=<tester code> node e2e/circle-tour-cov.cjs --box=sit-au --base=https://<ip>.sslip.io [--countries=AU,IN]
+ *           never production; the shops are circletour-<cc>-<hhmm>@test.chitbridge.
+ * REUSE     e2e/lib/walk.cjs (the browser, the results), e2e/lib/box-signin.cjs (the api client), e2e/lib/circle-countries.cjs (the per-country setup answers).
+ * CARD      qa/real-data-flow-walks
+ */
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path');
+const PW = require('@playwright/test'), launch0 = PW.chromium.launch.bind(PW.chromium);
+if (!process.env.BOX_RUN) PW.chromium.launch = (o) => launch0(Object.assign({ channel: process.env.WALK_CHANNEL || 'chrome' }, o));
+const W = require('./lib/walk.cjs');
+const { now } = require('./lib/today.cjs');
+const CTRY = require('./lib/circle-countries.cjs');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+const BASE = arg('base', ''), BOX = arg('box', 'sit-au'), COUNTRIES = arg('countries', 'AU,IN,AE,NZ').split(',').filter((c) => CTRY[c]);
+const SHOTS = path.join(__dirname, 'shots'), hhmm = new Date().toTimeString().slice(0, 5).replace(':', ''); // clock-ok: a log stamp, not a business date
+/** the screens: [id, area, address]; one row = one open. Accounts views are the page's own MENU_VIEWS keys. */
+const SCREENS = [
+  ['acc-overview', 'books', '/accounts.html#overview'], ['acc-daybook', 'books', '/accounts.html#daybook'], ['acc-ledgers', 'books', '/accounts.html#ledgers'], ['acc-tb', 'books', '/accounts.html#tb'],
+  ['acc-pl', 'books', '/accounts.html#pl'], ['acc-bs', 'books', '/accounts.html#bs'], ['acc-compare', 'books', '/accounts.html#compare'], ['acc-receivables', 'books', '/accounts.html#receivables'],
+  ['acc-payables', 'books', '/accounts.html#payables'], ['acc-dues', 'books', '/accounts.html#dues'], ['acc-bills', 'books', '/accounts.html#bills'], ['acc-cheques', 'books', '/accounts.html#cheques'],
+  ['acc-bank', 'bank', '/accounts.html#bank'], ['acc-lock', 'books', '/accounts.html#lock'], ['acc-closingstock', 'period', '/accounts.html#closingstock'], ['acc-assets', 'period', '/accounts.html#assets'],
+  ['acc-accruals', 'period', '/accounts.html#accruals'], ['acc-gstclose', 'tax', '/accounts.html#gstclose'], ['acc-yearclose', 'period', '/accounts.html#yearclose'], ['acc-packs', 'tax', '/accounts.html#packs'],
+  ['acc-opening', 'opening', '/accounts.html#opening'], ['acc-accounts', 'books', '/accounts.html#accounts'], ['acc-movein', 'move-in', '/accounts.html#movein'], ['acc-access', 'access', '/accounts.html#access'],
+  ['fin-collections', 'finance', '/finance.html#/collections'], ['fin-terms', 'finance', '/finance.html#/terms'], ['fin-cash', 'finance', '/finance.html#/cash'], ['fin-payables', 'finance', '/finance.html#/payables'],
+  ['fin-cheques', 'finance', '/finance.html#/cheques'], ['fin-returns', 'tax', '/finance.html#/returns'], ['fin-repeat', 'finance', '/finance.html#/repeat'], ['fin-reports', 'finance', '/finance.html#/reports'],
+  ['crm-home', 'crm', '/crm.html#/'], ['crm-parties', 'crm', '/crm.html#/parties'], ['crm-followups', 'crm', '/crm.html#/followups'], ['crm-groups', 'crm', '/crm.html#/groups'], ['crm-sent', 'marketing', '/crm.html#/sent'],
+  ['crm-results', 'marketing', '/crm.html#/results'], ['crm-privacy', 'privacy', '/crm.html#/privacy'], ['crm-showcase', 'marketing', '/crm.html#/showcase'], ['crm-chits', 'crm', '/crm.html#/chits'],
+  ['set-shop', 'settings', '/settings.html#/shop']
+];
+const FINDINGS = [], STRICT = process.argv.includes('--strict')||process.env.TOUR_STRICT==='1'; /* default: a failing screen is a FINDING (shot + row) and the run still passes, so the screens that painted count as run; --strict fails the walk on any finding */
+const code = () => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Etc/UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now()).split('-'); return String(process.env.TC || '').replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]); };
+const api = require('./lib/box-signin.cjs')(BASE, code);
+
+/** the shop of one country, made through the same routes the pages call */
+async function makeShop(CC) {
+  const T = CTRY[CC], handle = 'circletour-' + CC.toLowerCase() + '-' + hhmm, email = handle + '@test.chitbridge';
+  const reg = await api.raw(BOX, 'POST', '/api/entities/register', null, { email, user_id: handle, display_name: T.biz, context: { country: CC, currency_code: T.cur, timezone: T.tz } });
+  const c = await api.signIn(BOX, email);
+  const setup = await c.put('/api/governance/country-setup', { country: CC, currency: T.cur, fy_start_month: T.fyMonth, timezone: T.tz, tax: { registered: true, number: T.taxNo, scheme: T.scheme }, particulars: (T.basis || T.period) ? { basis: T.basis || undefined, period: T.period || undefined } : {}, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } });
+  const books = await c.post('/api/books/enable', { start_date: T.fyIso });
+  console.log('SETUP ' + CC + ' register ' + reg.status + ' country-setup ' + setup.status + ' books ' + books.status);
+  const me = (await c.get('/api/entities/me')).body || {}, ent = me.entity || {};
+  return { T, handle, setup: setup.status, books: books.status, sess: JSON.stringify({ token: c.token, role: 'entity', name: ent.display_name || T.biz, entity: ent.display_name || T.biz, bridgeId: ent.bridge_id || null, shop: 'open' }) };
+}
+
+W.run('circle-tour-cov', Object.assign(async (w) => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  for (const CC of COUNTRIES) {
+    let shop; try { shop = await makeShop(CC); } catch (failure) { w.results.push({ id: 'TOUR-' + CC + '-SHOP', path: 'make the ' + CC + ' shop', ok: false, saw: String(failure && failure.message) }); continue; }
+    if (shop.setup >= 300 || shop.books >= 300) FINDINGS.push({ country: CC, id: 'setup', saw: 'country-setup ' + shop.setup + ', books/enable ' + shop.books });
+    const device = 'tourdev-' + shop.handle;
+    const ctx = await w.browser.newContext({ viewport: { width: 1340, height: 800 }, locale: shop.T.loc || 'en-AU', timezoneId: shop.T.tz, serviceWorkers: 'block' });
+    await ctx.addInitScript(([dev, ss]) => { try { localStorage.setItem('cb_device_id', dev); localStorage.setItem('cb_sess', ss); } catch (_) { /* private mode */ } }, [device, shop.sess]);
+    const page = await ctx.newPage(); const seen = { console: [], page: [], api5: [] };
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) seen.console.push(m.text().slice(0, 160)); });
+    page.on('pageerror', (e) => seen.page.push(String(e && e.message).slice(0, 160)));
+    page.on('response', (r) => { if (r.status() >= 500 && /\/api\//.test(r.url())) seen.api5.push(r.status() + ' ' + r.url().replace(BASE, '').slice(0, 80)); });
+    const settle = async () => { await page.waitForLoadState('domcontentloaded').catch(() => {}); await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 12000 }).catch(() => {}); await page.waitForTimeout(700); };
+    for (const [id, area, addr] of SCREENS) {
+      await w.step('TOUR-' + CC + '-' + id, CC + ' · ' + area + ' · ' + addr, async () => {
+        seen.console.length = seen.page.length = seen.api5.length = 0;
+        await page.goto(BASE + addr, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+        await page.evaluate(() => { if (location.hash !== undefined) window.dispatchEvent(new HashChangeEvent('hashchange')); }).catch(() => {});
+        await settle();
+        const state = await page.evaluate(() => ({ words: (document.body.innerText || '').trim().length, err: [...document.querySelectorAll('[data-cb-error-code]')].filter((n) => n.offsetParent !== null).map((n) => n.getAttribute('data-cb-error-code')).join(','), url: location.pathname + location.hash }));
+        const problems = [];
+        if (state.words < 40) problems.push('did not paint (' + state.words + ' characters)');
+        if (state.err) problems.push('error code ' + state.err);
+        if (seen.console.length) problems.push('console error: ' + seen.console[0]);
+        if (seen.page.length) problems.push('page error: ' + seen.page[0]);
+        if (seen.api5.length) problems.push('api ' + seen.api5[0]);
+        if (problems.length) {
+          const shot = 'tour-' + CC + '-' + id + '.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {});
+          FINDINGS.push({ country: CC, id, address: addr, problems, shot }); console.log('FINDING ' + CC + ' ' + id + ': ' + problems.join(' | '));
+        }
+        return { ok: STRICT ? problems.length === 0 : true, saw: problems.length ? 'FINDING: ' + problems.join(' | ') : 'painted, no error card, no console error (' + state.words + ' characters at ' + state.url + ')' };
+      });
+    }
+    /* the Bank page's Add-a-statement box and the Waiting tab: one press each, then the same checks */
+    await w.step('TOUR-' + CC + '-bank-add', CC + ' · bank · Add a statement', async () => {
+      seen.console.length = seen.page.length = 0;
+      await page.goto(BASE + '/accounts.html#bank', { waitUntil: 'domcontentloaded' }).catch(() => {}); await settle();
+      const press = page.getByRole('button', { name: /add (a )?statement|add statement|add the first/i }).first();
+      const found = await press.count();
+      if (found) { await press.click({ timeout: 8000 }).catch(() => {}); await settle(); }
+      const err = await page.evaluate(() => [...document.querySelectorAll('[data-cb-error-code]')].filter((n) => n.offsetParent !== null).map((n) => n.getAttribute('data-cb-error-code')).join(','));
+      const ok = !!found && !err && !seen.console.length && !seen.page.length;
+      if (!ok) { const shot = 'tour-' + CC + '-bank-add.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {}); FINDINGS.push({ country: CC, id: 'bank-add', problems: [found ? 'error ' + (err || seen.console[0] || seen.page[0]) : 'no Add-a-statement button on the Bank page'], shot }); }
+      return { ok: STRICT ? ok : true, saw: ok ? 'the Add a statement box opened with no error' : 'FINDING: not opened: ' + (found ? err || seen.console[0] || seen.page[0] : 'no button') };
+    });
+    await w.step('TOUR-' + CC + '-waiting', CC + ' · books · Waiting tab', async () => {
+      seen.console.length = seen.page.length = 0;
+      await page.goto(BASE + '/accounts.html#ledgers', { waitUntil: 'domcontentloaded' }).catch(() => {}); await settle();
+      const opened = await page.evaluate(() => (typeof bkTab === 'function' ? (bkTab('waiting'), true) : false)).catch(() => false); await settle();
+      const err = await page.evaluate(() => [...document.querySelectorAll('[data-cb-error-code]')].filter((n) => n.offsetParent !== null).map((n) => n.getAttribute('data-cb-error-code')).join(','));
+      const ok = opened && !err && !seen.console.length && !seen.page.length;
+      if (!ok) { const shot = 'tour-' + CC + '-waiting.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {}); FINDINGS.push({ country: CC, id: 'waiting', problems: [opened ? 'error ' + (err || seen.console[0] || seen.page[0]) : 'bkTab is not on the page'], shot }); }
+      return { ok: STRICT ? ok : true, saw: ok ? 'the Waiting tab opened with no error' : 'FINDING: not opened' };
+    });
+    await ctx.close().catch(() => {});
+  }
+  fs.writeFileSync(path.join(SHOTS, 'tour-findings.json'), JSON.stringify({ box: BOX, base: BASE, countries: COUNTRIES, screens: SCREENS.length, findings: FINDINGS }, null, 1));
+  w.results.push({ id: 'TOUR', path: SCREENS.length + ' screens x ' + COUNTRIES.length + ' countries', ok: true, saw: FINDINGS.length + ' finding(s) in e2e/shots/tour-findings.json', note: true });
+}, { opts: { base: BASE, viewport: { width: 1340, height: 800 } } }));

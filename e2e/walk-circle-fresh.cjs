@@ -231,7 +231,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
 
   if (READY) {   /* the shop is made by the same routes the pages call, with the one device id the browser will carry (else 401 DEVICE_MISMATCH) */
     process.env.VIDEO_BOX = BOX; process.env.CB_DEVICE_ID = 'cwdev-' + HANDLE + '-' + hhmm;
-    const L = require('C:/dev/toolset/sitfull/lib.cjs'), line = (k, r) => { console.log('SETUP ' + k + ' -> ' + (r && r.status) + ' ' + JSON.stringify(r && r.body).slice(0, 200)); return r; };
+    const L = process.env.TC ? require('./lib/box-signin.cjs')(BASE, testerCode) : require(process.env.CB_SITFULL_LIB || 'C:/dev/toolset/sitfull/lib.cjs'), line = (k, r) => { console.log('SETUP ' + k + ' -> ' + (r && r.status) + ' ' + JSON.stringify(r && r.body).slice(0, 200)); return r; };
     line('register', await L.raw(BOX, 'POST', '/api/entities/register', null, { email: EMAIL, user_id: HANDLE, display_name: BIZ, context: { country: CC, currency_code: T.cur, timezone: TZ } }));
     const c = await L.signIn(BOX, EMAIL);
     const probe = async (stage) => { for (const q of ['?heads=1', '?heads=1&limit=20', '']) { const r = await c.get('/api/crm/parties' + q); console.log('CRM422PROBE stage=' + stage + ' GET /api/crm/parties' + q + ' -> ' + r.status + ' ' + JSON.stringify(r.body).slice(0, 420)); } }; await probe('after register, before country');
