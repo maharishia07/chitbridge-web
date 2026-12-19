@@ -26,9 +26,7 @@
     return who && who.role && who.role !== 'owner' && who.role !== 'bookkeeper' ? catalogueText('Adding entries is for the owner. Ask the owner to confirm this statement.') : null;
   }
   /** one catalogue sentence: the page's tx() when it has one */
-  function catalogueText(s) {
-    return typeof root.tx === 'function' ? root.tx(s) : s;
-  }
+  function catalogueText(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   /** BB-P1-2: an adviser whose grant PROPOSES (owner_approves) sends entries to the owner to approve; a receipt or payment with a named party, and a loan instalment, have no held form yet (the server refuses them), so they are said up front */
   function proposeRefusal(who, type) {
     var proposing = !!who && !who.posts && !!who.proposes; /* only an adviser grant carries proposes (cap-bank-sheet.js seat object): no second role compare here */
@@ -36,13 +34,9 @@
     return proposing && noHeldForm ? catalogueText('The owner records payments and loan instalments. Send the other lines to the owner to approve.') : null;
   }
   /** why this line cannot be added by this person from here (the seat, the kind, a proposing adviser's payment), in words; null when it can */
-  function lineRefusal(who, type) {
-    return ownerRefusal(who) || refusalOf(type) || proposeRefusal(who, type);
-  }
+  function lineRefusal(who, type) { return ownerRefusal(who) || refusalOf(type) || proposeRefusal(who, type); }
   /** an adviser never makes a party (those doors are outside /api/books and refused): a line that needs a new one waits for the owner to add it */
-  function newPartyRefusal(who, name) {
-    return who && who.role === 'adviser' ? (typeof root.txf === 'function' ? root.txf('Ask the owner to add {name} to the party list first, then add this line.', { name: name || catalogueText('this party') }) : 'Ask the owner to add ' + (name || 'this party') + ' to the party list first, then add this line.') : null;
-  }
+  function newPartyRefusal(who, name) { return who && who.role === 'adviser' ? (typeof root.txf === 'function' ? root.txf('Ask the owner to add {name} to the party list first, then add this line.', { name: name || catalogueText('this party') }) : 'Ask the owner to add ' + (name || 'this party') + ' to the party list first, then add this line.') : null; }
   /** the id of the party a party door answered with, whichever shape that door uses; null when it sent none */
   function idOfParty(reply) {
     return (root.CBPartyId || require('./party-id.js')).of(reply); /* the one reading (party-id.js) */ /* a NEW customer answers customer_identity_id (BNK-new-4) */
@@ -95,9 +89,7 @@
     return event.type === 'return' && event.refund ? salesReturnBodyOf(item, event) : bodyOf(item, partyId, modeOf);
   }
   /** the kind an engine proposal posts as: the owner's drawings answer is the engine's manual event flagged drawings (bank-entry whatIsThis), posted as the api's drawings kind; every other event is its own type */
-  function typeOf(event) {
-    return event && event.type === 'manual' && event.drawings ? 'drawings' : event && event.type;
-  }
+  function typeOf(event) { return event && event.type === 'manual' && event.drawings ? 'drawings' : event && event.type; }
   function kindOf(event, item, partyId) {
     if (billDoorOf(item)) return 'expense'; /* the bill door is the Books Pay-expense form's: a plain expense with the rate and the supplier's number (the api's bank-supplier kind takes no rate) */
     if (event.type === SUPPLIER_EXPENSE) return SUPPLIER_EXPENSE;
@@ -191,14 +183,9 @@
     }
   }
   /** a payment or a sale needs the line's figure: with no account currency it is not comparable, so the line is refused in words before any door is called; null when the figure is readable */
-  function figureRefusal(item) {
-    return lineFigure(item.line || {}, item.currency) === null ? { ok: false, why: catalogueText(NO_CURRENCY_WORDS) } : null;
-  }
-  var NO_CURRENCY_WORDS = 'The statement currency is not known yet, so this line cannot be added. Pick the currency, then load the statement again.';
+  function figureRefusal(item) { return lineFigure(item.line || {}, item.currency) === null ? { ok: false, why: catalogueText(LOAN_WORDS.no_currency) } : null; }
   /** the payment mode of the statement's own account (cap-bank.js bkbModeOf via the host's modeOf), else what the proposal said */
-  function statementMode(modeOf, event) {
-    return (modeOf && modeOf({ paid_from: 'bank' }).paid_from) || event.mode || 'bank';
-  }
+  function statementMode(modeOf, event) { return (modeOf && modeOf({ paid_from: 'bank' }).paid_from) || event.mode || 'bank'; }
   /** the server's acknowledgements this line answers: "same_again" only for a real twin (two identical lines on THIS statement); the warnings the person SAW and chose to go on with (item.ack, { code, over_minor }); "excess" when the owner ticked a proposal that says A$X stays on the customer's account. A tick alone answers no question nobody asked */
   function acknowledgementsOf(item) {
     var said = (item.ack || []).map(function (one) { return one.over_minor === undefined ? one.code : { code: one.code, over_minor: one.over_minor }; });
@@ -304,9 +291,7 @@
     return post;
   }
   /** a party the books already know: the engine's proposal names it by id in event.party when the line carries no party record (a taught rule or a name found in the narration) */
-  function namedPartyId(event) {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(event.party || '')) ? event.party : null;
-  }
+  function namedPartyId(event) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(event.party || '')) ? event.party : null; }
   /** the kinds that post through a door of their own, each (deps, item, partyId) → result */
   var OWN_DOORS = { loan_repaid: postLoanEmi, cheque_dishonoured: postChequeReturn, sale_bill: postSaleBill };
   /** one line: its party first (made once), then its one door: POST /payments for money in from / out to a party, else POST /events */
@@ -327,7 +312,7 @@
     return POSTABLE.indexOf(type) < 0 ? 'This kind of line cannot be added from here yet.' : null;
   }
   /** the words of what a loan instalment line still lacks, by the need code the sheet shows (bank-preview-line.js NEEDS_WORDS carries the short labels) */
-  var LOAN_WORDS = { no_currency: NO_CURRENCY_WORDS, no_loan: 'No loan in your books to pay. Add the loan in Books first, then load the statement again.', which_loan: 'Choose which loan this pays first.', interest: "Type the interest from the lender's statement first.", interest_too_big: 'The interest is more than the payment.' };
+  var LOAN_WORDS = { no_currency: 'The statement currency is not known yet, so this line cannot be added. Pick the currency, then load the statement again.', no_loan: 'No loan in your books to pay. Add the loan in Books first, then load the statement again.', which_loan: 'Choose which loan this pays first.', interest: "Type the interest from the lender's statement first.", interest_too_big: 'The interest is more than the payment.' };
   /** THE one test of a loan instalment line (BB-P1-1: the sheet's Ready and the press both read it): the need code it still has (no loan listed, no loan picked, no interest typed, interest above the payment), or null when the api can take it */
   function loanNeed(item, loans) {
     if (!(loans || []).length) return 'no_loan';
@@ -342,9 +327,7 @@
     return moneyUnit().compareMinor(figure, item.interestMinor, item.currency) < 0 ? 'interest_too_big' : null;
   }
   /** why a loan instalment line cannot be posted yet, in words, or null: the press asks the same loanNeed (a picked loan means the host listed some) */
-  function loanEmiRefusal(item) {
-    return LOAN_WORDS[loanNeed(item, [item.loanRef])] || null;
-  }
+  function loanEmiRefusal(item) { return LOAN_WORDS[loanNeed(item, [item.loanRef])] || null; }
   /** the body of POST /loans/:ref/emi: the bank's split as given, paid from the mode the till chose */
   function loanEmiBody(item, modeOf) {
     var body = { principal_minor: moneyUnit().diffMinor(lineFigure(item.line || {}, item.currency), item.interestMinor, item.currency), interest_minor: item.interestMinor, from: 'bank', date: (item.event && item.event.date) || (item.line || {}).date, client_ref: item.ref };
@@ -378,9 +361,7 @@
     return entryOrHeld(reply);
   }
   /** the answer of POST /events as the preview keeps it: held for the owner (a 202), or the entry made (a repeat says duplicate) */
-  function entryOrHeld(reply) {
-    return heldOf(reply) ? { ok: true, held: true, action_id: reply.action_id || null } : entryOf(reply);
-  }
+  function entryOrHeld(reply) { return heldOf(reply) ? { ok: true, held: true, action_id: reply.action_id || null } : entryOf(reply); }
   /** the entry POST /events made, as the preview keeps it (a repeat says duplicate) */
   function entryOf(reply) {
     var one = reply || {}; if (one.reversed === true || (one.duplicate && /since been reversed/.test(String(one.note || '')))) return { ok: false, why: 'This line was added and then undone, and it cannot be added again yet. Record it in the Day book.' }; /* never "added" for an entry the books reversed (the api posts a fresh one once b947 has run) */
@@ -439,9 +420,7 @@
       line_items: [row] };
   }
   /** B2: one customer sale from a bank line: the customer is an existing party (the engine proposes it for no other), the send door does the rest; the reply says the chit was taken (a repeat says duplicate) */
-  async function postSaleBill(deps, item, partyId) {
-    return figureRefusal(item) || sendSaleBill(deps, item, partyId);
-  }
+  async function postSaleBill(deps, item, partyId) { return figureRefusal(item) || sendSaleBill(deps, item, partyId); }
   async function sendSaleBill(deps, item, partyId) {
     if (!partyId) return { ok: false, why: 'Pick the customer first, then add this line.' };
     if (!deps.sendChit) return { ok: false, why: 'The page could not send this sale. Reload it and try again.' };
@@ -506,9 +485,7 @@
     return Object.assign({ ok: false, why: asked.needs === 'which_bill' ? 'Same amount as an open bill. Use it?' : CBBankWords.say('whichAccount') }, asked);
   }
   /** one receipt or payment through POST /payments, the door Dues records through; a bank line the api cannot place asks its question (nothing posted) and is never marked added */
-  async function postPayment(deps, item, partyId) {
-    return figureRefusal(item) || recordPayment(deps, item, partyId);
-  }
+  async function postPayment(deps, item, partyId) { return figureRefusal(item) || recordPayment(deps, item, partyId); }
   async function recordPayment(deps, item, partyId) {
     var reply;
     try {
