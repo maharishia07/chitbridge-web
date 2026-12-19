@@ -23,6 +23,12 @@ function miDayLong(iso) {
 function miSaid(text) {
   return String(text == null ? '' : text).replace(/\b\d{4}-\d\d-\d\d\b/g, miDayLong);
 }
+/** the line a file that did not import leaves: WHICH file, that the books are incomplete until it loads, then the server's own reason (its code is painted beside it) */
+function miNotLoadedWords(words, failure) {
+  var name = (MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.name) || tx('This file');
+  var head = txf('{f} did not load. Your books are incomplete until it does.', { f: name });
+  return head + (failure && failure.code === 'MOVE_IN_NOT_LOADED' ? ' ' + tx('Try the same file again.') : ' ' + miSaid(words));
+}
 /** does the preview answer offer an earlier start? — the server's words: it moves, or it was refused, and the file's earliest day is before the current start */
 function miStartOffered(offer) {
   return !!(offer && offer.earliest && offer.current && offer.earliest < offer.current && (offer.moves || offer.may === false));
