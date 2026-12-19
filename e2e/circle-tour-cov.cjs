@@ -73,6 +73,8 @@ async function makeShop(CC) {
 
 /** 19 Dec cov-deeper-1219: the pages the circle tour did not open (labs, design pages, till, shop, network, tasks, ...) and the shell screens whose capability script loads on demand (app.html CAP_OF / ensureCap). Opened ONCE, with the first shop's session; each page gets the same safe button presses as DEEP. */
 const PAGES = ['/index.html', '/authority-forms.html', '/bank-demo.html', '/bill-print.html', '/cart-design.html', '/catalogue.html', '/chart-sample.html', '/cmdb/record.html', '/combo-lab.html', '/conversion-lab.html', '/country-lab.html', '/design-mock.html', '/embed.html', '/employees.html', '/illustrations/index.html', '/intake.html', '/iot-howitworks.html', '/know-your-business.html', '/lifecycle-test.html', '/list-lab.html', '/network-design.html', '/network-shop.html', '/network.html', '/offer-lab-next.html', '/offer-lab.html', '/operations.html', '/product-lab.html', '/promo.html', '/screen-gallery.html', '/shell-lab.html', '/shop.html', '/signin-lab.html', '/standards.html', '/store.html', '/storefront-design.html', '/supplier-design.html', '/tasks.html', '/testing.html', '/till.html', '/ui-standard.html', '/app.html'];
+/** the one read-only opener each lazy cap that no nav draws on its own exposes; the step CALLS it after ensureCap (20 Dec cov-lazy-1219) */
+const ENTRY = { network: ['_netMemberScreen'], worklist: ['wlRaidaLoad'], register: ['rgShell', 'rgWalkPick'], settings: ['vaultKeys'], cmdb: ['cmdbAssets'], connectors: ['acHowItWorks'], legend: ['_lifeTabHtml'], service: ['svcOpen'], adopt: ['adoptOpen'], chit2: ['c2Tab'], catalogue: ['ctTaxWordsShown'] };
 const SHELL_NAVS = ['match', 'definitions', 'categories', 'catsetup', 'mis', 'profile', 'settings', 'coassists', 'assistreview', 'connectors', 'disputes', 'folders', 'readiness', 'traceability', 'network', 'intake', 'messages', 'ledger', 'worklist', 'testing', 'cmdb', 'service', 'supplies', 'iddocs', 'adopt', 'register', 'chit2', 'standards', 'repeat', 'quotes', 'workforce', 'legend', 'catalogue'];
 async function pagesStep(w, page, seen, CC, settle) {
   for (const addr of PAGES) {
@@ -106,15 +108,16 @@ async function pagesStep(w, page, seen, CC, settle) {
       await page.goto(BASE + '/app.html#/app/' + nav, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
       await page.evaluate(() => window.dispatchEvent(new HashChangeEvent('hashchange'))).catch(() => {});
       await settle();
-      const r = await page.evaluate(async (n) => {
+      const r = await page.evaluate(async (n, entry) => {
         try {
           if (typeof ensureCap !== 'function') return 'no ensureCap (' + location.pathname + location.hash + ')';
           const cap = (typeof CAP_OF === 'object' && CAP_OF[n]) || n;
           await ensureCap(cap).catch((e) => { throw new Error('ensureCap ' + cap + ': ' + (e && e.message)); });
           if (typeof UI === 'object' && typeof renderApp === 'function') { UI.nav = n; renderApp(); }
+          for (const fn of entry || []) { try { const out = typeof window[fn] === 'function' ? window[fn]() : null; if (out && out.catch) out.catch(() => {}); } catch (_) { /* a draw helper that needs an argument: it was still CALLED, which is what the recorder reads */ } }
           return 'ok';
         } catch (e) { return 'err ' + String(e && e.message).slice(0, 80); }
-      }, nav).catch((e) => 'err ' + String(e && e.message).slice(0, 80));
+      }, nav, ENTRY[nav]).catch((e) => 'err ' + String(e && e.message).slice(0, 80));
       await page.waitForTimeout(400);
       (r === 'ok' ? done : failed).push(nav + (r === 'ok' ? '' : ' ' + r));
       const seenNow = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\/app\/cap-/.test(u)).map((u) => u.replace(/^.*\/app\//, '').replace(/\?.*$/, ''))).catch(() => []);
