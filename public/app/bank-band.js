@@ -93,11 +93,11 @@
   function moneyUnit() { return root.CBMoney || require('../engine/money.js'); }
   /** true when the opening figure and the books figure differ, compared in the statement's currency; a books figure with no currency to read it in is NOT compared (null), never read as the shop's */
   function differsFrom(fact, books, figure) {
-    return books != null && !!fact.statementCurrency && moneyUnit().compareMinor(Number(books), Number(figure), fact.statementCurrency) !== 0;
+    return books != null && !!fact.currency && moneyUnit().compareMinor(Number(books), Number(figure), fact.currency) !== 0;
   }
   /** 1 · the opening against the books */
   function openingFact(fact, parsed, check, books) {
-    if (!fact.statementCurrency) books = null; /* CUR-1 D0: no currency, no comparison with the books */
+    if (!fact.currency) books = null; /* CUR-1 D0: no currency, no comparison with the books */
     if (parsed.opening_minor == null && parsed.opening_worked_minor != null) return workedOpeningFact(fact, parsed, check, books);
     if (parsed.opening_minor == null) return item('opening', 'none', sayText('The file does not state its opening balance'));
     var differs = checkItem(check, 'opening_not_books') || (!check && differsFrom(fact, books, parsed.opening_minor));
