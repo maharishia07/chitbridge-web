@@ -120,6 +120,8 @@ jobs:
         run: node e2e/screen-figures.test.cjs
       - name: WALK RESULT writer (walk-result/1 endpoint keys, a step row, a values cell, the file the coverage reader scans; no browser)
         run: node e2e/walk-result.test.cjs
+      - name: SCREEN LOG (a whole screen is credited only for a passed check that read a named value; the walks name their screens; no browser)
+        run: node e2e/screen-log.test.cjs
       - name: OWNER LOCK (the screen-lock PIN is a lock, never a sign-in; idle, unlock, limit, forgot, reload)
         run: node tests/owner-screen-lock.test.cjs
       - name: Test files parse (every e2e and tests *.test.cjs; a syntax error means it never ran)
