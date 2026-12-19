@@ -6,17 +6,18 @@ const fn = (src, name) => { const at = src.indexOf('function ' + name + '('); as
 const line = (src, name) => { const at = src.indexOf('const ' + name + ' ='); assert(at >= 0, name); return src.slice(at, src.indexOf('\n', at)); };
 
 // MSC-005 · hand case (INR): bank ledger 1500 holds opening Dr 500000 and Cr 120000 = 380000 net
-const box = { BANK_PAGE: { acct: '1500' } };
+const box = { BANK_PAGE: { acct: '1500' }, CBMoney: require('../public/engine/money.js') };
 vm.createContext(box);
-vm.runInContext(fn(opening, 'bankOpeningNetOf'), box);
+vm.runInContext(fn(opening, 'bankOpeningNetOf') + fn(opening, 'openingNetOfLines'), box);
 const net = (reply, own) => { box.reply = reply; box.own = own; return vm.runInContext('bankOpeningNetOf(reply, own)', box); };
-const own = [{ dr_minor: 500000, cr_minor: 0 }, { dr_minor: 0, cr_minor: 120000 }];
+const own = [{ dr_minor: 500000, cr_minor: 0, currency: 'INR' }, { dr_minor: 0, cr_minor: 120000, currency: 'INR' }];
 assert.strictEqual(net({ by_account: { 1500: { net_minor: 380000 } } }, own), 380000, 'the server figure');
 assert.strictEqual(net({ by_account: { 1500: { net_minor: 111 } } }, own), 111, 'the server figure wins over the lines');
 assert.strictEqual(net({ by_account: { 1500: { net_minor: null } } }, own), null, 'a line with no amount: not known, not 0');
 assert.strictEqual(net({ by_account: { 1500: {} } }, own), null, 'a figure that is not a whole number: not known');
 assert.strictEqual(net({ lines: own }, own), 380000, 'an older server: netted from the lines as before');
 assert.strictEqual(net(null, []), 0, 'no reply, no lines: nothing saved');
+assert.strictEqual(net({ lines: own }, own.map((one) => ({ ...one, currency: null }))), null, 'CUR-1 D0: lines with no currency are not known, never netted as the shop\'s');
 
 // MSC-006
 const due = { bkhThisMonth: () => '2026-12', bkhBeforeBooks: () => false, bkhTally: () => ({ signed: 0, unfiled: 0 }) };

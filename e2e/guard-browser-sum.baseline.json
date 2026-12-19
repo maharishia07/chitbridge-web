@@ -4,7 +4,7 @@
  "files": {
   "public/app.html": 50,
   "public/app/accounts-bills.js": 3,
-  "public/app/bank-band.js": 7,
+  "public/app/bank-band.js": 3,
   "public/app/bank-demo.js": 1,
   "public/app/bank-lines.js": 1,
   "public/app/bank-opening-offer.js": 3,
@@ -19,7 +19,6 @@
   "public/app/books-suspense-list.js": 1,
   "public/app/cap-admin.js": 1,
   "public/app/cap-attention.js": 1,
-  "public/app/cap-bank-opening.js": 3,
   "public/app/cap-bank-post.js": 3,
   "public/app/cap-books-cheques.js": 2,
   "public/app/cap-books-tree.js": 2,
@@ -194,7 +193,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 396,
+ "total": 389,
  "total_notmoney": 294,
  "total_helper": 17,
  "total_copy": 254

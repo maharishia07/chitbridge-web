@@ -84,16 +84,23 @@
   /** AU4-01: an OFX file states no opening; it works out to the closing in the file less the lines. Said so, and set against the books like a stated one */
   function workedOpeningFact(fact, parsed, check, books) {
     var said = sayText('Opening works out to') + ' ' + fact.fmt(parsed.opening_worked_minor);
-    var differs = checkItem(check, 'opening_not_books') || (!check && books != null && Number(books) !== Number(parsed.opening_worked_minor));
+    var differs = checkItem(check, 'opening_not_books') || (!check && differsFrom(fact, books, parsed.opening_worked_minor));
     if (differs) return item('opening', 'bad', said + ' ' + sayText('differs from your books') + (books != null ? ' (' + fact.fmt(books) + ')' : ''));
     if (books == null) return item('opening', 'none', said + ' ' + sayText('(not compared with your books)'));
     return item('opening', 'ok', said + ' ' + sayText('agrees with your books'));
   }
+  /** the money value type: the page's CBMoney, or in node the same engine file */
+  function moneyUnit() { return root.CBMoney || require('../engine/money.js'); }
+  /** true when the opening figure and the books figure differ, compared in the statement's currency; a books figure with no currency to read it in is NOT compared (null), never read as the shop's */
+  function differsFrom(fact, books, figure) {
+    return books != null && !!fact.currency && moneyUnit().compareMinor(Number(books), Number(figure), fact.currency) !== 0;
+  }
   /** 1 · the opening against the books */
   function openingFact(fact, parsed, check, books) {
+    if (!fact.currency) books = null; /* CUR-1 D0: no currency, no comparison with the books */
     if (parsed.opening_minor == null && parsed.opening_worked_minor != null) return workedOpeningFact(fact, parsed, check, books);
     if (parsed.opening_minor == null) return item('opening', 'none', sayText('The file does not state its opening balance'));
-    var differs = checkItem(check, 'opening_not_books') || (!check && books != null && Number(books) !== Number(parsed.opening_minor));
+    var differs = checkItem(check, 'opening_not_books') || (!check && differsFrom(fact, books, parsed.opening_minor));
     if (differs) return item('opening', 'bad', sayText('Opening') + ' ' + fact.fmt(parsed.opening_minor) + ' ' + sayText('differs from your books') + (books != null ? ' (' + fact.fmt(books) + ')' : ''));
     if (books == null) return item('opening', 'none', sayText('Opening') + ' ' + fact.fmt(parsed.opening_minor) + ' ' + sayText('(not compared with your books)')); /* nothing to compare with is not agreement */
     return item('opening', 'ok', sayText('Opening') + ' ' + fact.fmt(parsed.opening_minor) + ' ' + sayText('agrees with your books'));
@@ -317,11 +324,12 @@
     observer.observe(el, { childList: true, subtree: true });
   }
   /** FIG-r02/r03 (P-O): the statement's own money in (its credits) and out (its debits), carried from the parsed lines' minor amounts and said by the host's one money reader `fmt`; '' for no lines. */
-  function totalsLine(parsed, fmt, say) {
+  function totalsLine(parsed, fmt, say, currency) {
     var lines = (parsed && parsed.lines) || [];
     if (!lines.length) return '';
     if (typeof parsed.credit_total_minor === 'number' && typeof parsed.debit_total_minor === 'number') return totalsFromReader(parsed, fmt, say);
-    var sum = function (field) { return lines.reduce(function (total, line) { return total + (Number(line[field]) || 0); }, 0); };
+    if (!currency) return ''; /* CUR-1 D0: the statement's currency is not known, so its lines are not added (nothing is read as the shop's) */
+    var sum = function (field) { var total = 0; lines.forEach(function (line) { total = moneyUnit().addMinor(total, Number(line[field]) || 0, currency); }); return total; };
     return say('Money in') + ' ' + fmt(sum('credit_minor')) + ' · ' + say('Money out') + ' ' + fmt(sum('debit_minor'));
   }
   /** MSC-007: the reader's own money in and out (credit_total_minor, debit_total_minor), never complete while totals_missing names a line with no amount: those rows are named and, where a balance moved beside the empty row, said as a question for a person to answer: nothing is filled in */
