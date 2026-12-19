@@ -224,8 +224,8 @@ function crmRailChip(party) {
 }
 var CRM_ROLE = { customer: 'Customer', supplier: 'Supplier' };
 /** a LIVE lead: the server's `is_lead` (lib/crm.js isLead: stage, open money, supplier role), READ here and never decided — the stage chip is its one word, "Customer" / "New customer" / "Settled" beside it would say three things at once (WX-L2C, W-47) */
-function crmIsLead(party) {
-  return !!(party && party.is_lead);
+function crmIsLead(p) {
+  return !!(p && p.is_lead);
 }
 /** "3 orders not billed yet · A$40.00", or '' when every order is billed */
 function crmUnbilledSentence(facts) {
