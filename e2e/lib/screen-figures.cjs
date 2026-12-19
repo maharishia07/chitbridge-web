@@ -1,6 +1,6 @@
 'use strict';
 // @type: system
-/* OWNS: SCREEN = API (Athi 11 Dec 2026, ATHI-DECISIONS 8adc86194): every circle walk compares each figure the SCREEN shows with the integrity check's API figure for the same shop, seat and as-at.
+/* OWNS: SCREEN = API (the owner 11 Dec 2026, ATHI-DECISIONS 8adc86194): every circle walk compares each figure the SCREEN shows with the integrity check's API figure for the same shop, seat and as-at.
    Why: the integrity check (toolset/pathcheck/api-compare.cjs) reads only routes, so it is blind to a sum or a slice the web code does itself (the firm Day book summing debit lines, Months profit = sales).
    HOW (three small parts, one comparison):
      1. HOOKS (below): the stable data-testid of an element that shows ONE register figure, and the api figure it must equal. A new generic hook is allowed: data-figure="<key>" data-minor="<integer>"

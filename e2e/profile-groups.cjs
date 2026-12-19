@@ -1,7 +1,7 @@
 /**
  * e2e/profile-groups.cjs — no group on the profile may grow into a list.
  *
- * Athi, 2026-08-21: *"if we can group them together that would be great. A small list is always good, human
+ * The owner, 2026-08-21: *"if we can group them together that would be great. A small list is always good, human
  * brain cannot take multiple things in one go. So small groups like identity, business — if too many in one
  * single group, split it with a subgroup."*
  *

@@ -1,5 +1,5 @@
 /**
- * period-pick.js — THE PERIOD CONTROL of a firm looking at a client's books (Athi 16 Nov: W8 year switch, W14 one dropdown instead of 24 month chips, W15/W17 open on the year under review).
+ * period-pick.js — THE PERIOD CONTROL of a firm looking at a client's books (the owner 16 Nov: W8 year switch, W14 one dropdown instead of 24 month chips, W15/W17 open on the year under review).
  *
  * OWNS      the ONE period {fy, from, to}: its words in the address (?fy=2025-26 or ?from=…&to=…), the dropdown lines ("Sep 2025 · 40 entries · Locked · 40/40 checked"), and the control itself (the library Select, ui-select.js)
  * CALLED BY books-grant-view.js (the six reads of a client's books) · network-app.js (the address)

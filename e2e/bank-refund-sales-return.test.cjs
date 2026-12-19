@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * bank-refund-sales-return.test.cjs - FIN-new-2 web half (laneRefund, 5 Dec 2026; Athi 4 Dec: a refund paid to a customer from a bank line posts as a SALES RETURN). circle4c rows P-05, P-06, P-07, D-C1.
+ * bank-refund-sales-return.test.cjs - FIN-new-2 web half (laneRefund, 5 Dec 2026; the owner 4 Dec: a refund paid to a customer from a bank line posts as a SALES RETURN). circle4c rows P-05, P-06, P-07, D-C1.
  * OWNS      the proof, on the real vendored engines and the web's own statement controller (no browser, no network), that an outgoing line answered "Money paid back to a customer" becomes READY with the books' own split
  *           and posts as the api kind bank_sales_return: AU 550.00 = Dr sales returns 500.00 + Dr GST 50.00, Cr bank 550.00 · NZ 575.00 = 500.00 + 75.00; a named PAID sale sends only its ref (no rate: the api reads the sale's own);
  *           no customer is refused in words; and the post path does no tax arithmetic. Fails on the old web (no answer, no `return` post).

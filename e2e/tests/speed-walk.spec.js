@@ -2,7 +2,7 @@
 //
 // ── ⭐⭐⭐ WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"so if we have that kind of a measure, then we can proudly navigate across all the screens
+// The owner, 2026-09-13: *"so if we have that kind of a measure, then we can proudly navigate across all the screens
 // and try to figure out where and all it took long time and optimise it — so a Playwright execution finds most
 // of the issues if it runs across all the screens for a set of operations?"*
 //

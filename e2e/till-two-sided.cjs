@@ -1,4 +1,4 @@
-/* till-two-sided.cjs — ⭐⭐ THE TWO-SIDED COUNTER BILL, through the real counter (Athi, 2026-10-01)
+/* till-two-sided.cjs — ⭐⭐ THE TWO-SIDED COUNTER BILL, through the real counter (the owner, 2026-10-01)
  *
  * *"Naming a connected customer on a credit or named bill IS the sending."* A bill to a customer the counter KNOWS and who
  * is a business ON THE RAIL (the snapshot's customers[].entity_id) is sent with

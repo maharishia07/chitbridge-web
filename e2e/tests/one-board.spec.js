@@ -2,7 +2,7 @@
 //
 // ── ⚠️⚠️ WHAT THIS CATCHES, AND WHY IT IS WORTH A SPEC OF ITS OWN ────────────────────────────────────────────
 //
-// Athi, 2026-09-13: he signed in as a second shop ("alpha timers") and the report came back EMPTY. The board
+// The owner, 2026-09-13: he signed in as a second shop ("alpha timers") and the report came back EMPTY. The board
 // held ChitBridge's OWN test suite — CAT001, RAL002, DTL001, the same screens for every shop, seeded from a
 // file in the repo — but it was stored per-entity, so every tenant that pressed "Load cases" got a PRIVATE
 // COPY and two people testing the product from two logins had two boards that could never see each other.

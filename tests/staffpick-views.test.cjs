@@ -1,4 +1,4 @@
-/* tests/staffpick-views.test.cjs — STAFFPICK (Athi 21 Nov): a staff seat of the practice sees Mine and Unassigned only (never Everyone) and the take button reads "Pick up";
+/* tests/staffpick-views.test.cjs — STAFFPICK (the owner 21 Nov): a staff seat of the practice sees Mine and Unassigned only (never Everyone) and the take button reads "Pick up";
  * the partner and a manager keep Mine · Unassigned · Everyone and "Assign to me". Pure: a fake window, no browser.
  * HAND-COMPUTED  staff (may_assign false, may_take true) → views [Mine, Unassigned], first bulk button "Pick up", opens on Mine, bar of one button (the server says may_assign false);
  *                partner (may_assign true) → [Mine, Unassigned, Everyone], first button "Assign to me", opens on Everyone; a list that never says staff (Tasks) keeps all three. */

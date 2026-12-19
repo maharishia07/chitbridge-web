@@ -1,9 +1,9 @@
 'use strict';
 /**
- * e2e/lib/signin-code.cjs — THE sign-in code the suite types (SEC1, Athi 2026-10-14: "do not keep the code in the logic, i can share
+ * e2e/lib/signin-code.cjs — THE sign-in code the suite types (SEC1, the owner 2026-10-14: "do not keep the code in the logic, i can share
  * the password to the testers"). One place for fixtures.js (the specs) and the standalone scripts that sign in through the api.
  *
- *   against a DEPLOYED api → env E2E_TESTER_CODE (a GitHub secret Athi sets; the api's TESTER_CODE). Never a fallback: unset → null,
+ *   against a DEPLOYED api → env E2E_TESTER_CODE (a GitHub secret the owner sets; the api's TESTER_CODE). Never a fallback: unset → null,
  *                            and the caller SKIPS with a CI warning naming the secret — a skip, never a silent pass.
  *   against a LOCAL api    → the local stack's fixed code (CB_DEV_OTP / CB_DEV_OTP_CUSTOMER). The api accepts those on a local stack
  *                            only (chitbridge-api lib/dev-otp.js: database on 127.0.0.1/localhost/::1 AND NODE_ENV=development).

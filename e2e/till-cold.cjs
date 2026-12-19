@@ -1,6 +1,6 @@
 /* till-cold.cjs — THE COUNTER OPENS AND BILLS WITH NO SERVER AT ALL ([TILL-106])
  *
- * Athi, 2026-09-19: *"we can see how independantly this application can run"* — and, asked what to do first:
+ * The owner, 2026-09-19: *"we can see how independantly this application can run"* — and, asked what to do first:
  * *"do the cold offline harness first."*
  *
  * ⚠️⚠️⚠️ THIS IS THE TEST THAT DID NOT EXIST, AND IT IS THE ONE THE WHOLE PITCH RESTS ON. Twenty-one harnesses

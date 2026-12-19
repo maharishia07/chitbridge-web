@@ -8,7 +8,7 @@
  *
  * ── ⭐⭐ WHY ─────────────────────────────────────────────────────────────────────────────────────────────────
  *
- * Athi, 2026-09-12: *"provide an adjustable column, so people can adjust if it is not fit. Still the column
+ * The owner, 2026-09-12: *"provide an adjustable column, so people can adjust if it is not fit. Still the column
  * width is not correct."*
  *
  * ⚠️ AND HE IS RIGHT THAT NO SET OF WIDTHS I CHOOSE WILL BE. This board shows a five-character case key beside

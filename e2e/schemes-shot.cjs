@@ -1,5 +1,5 @@
 /**
- * schemes-shot.cjs — read the Classification schemes block back off the screen after Athi's four changes.
+ * schemes-shot.cjs — read the Classification schemes block back off the screen after the owner's four changes.
  *
  * *"HS and HS-Harmonized system, do we need two HS?"* · *"bring the explanation below the HS-"* ·
  * *"is this message necessary: or can we simplify?"* · *"read from app/catalogue-model.js · STD_SCHEMES,
@@ -7,7 +7,7 @@
  *
  * ⚠️⚠️ THE SCREEN IS CATEGORIES, NOT the registry showcase. `cbDefHTML()` / `definitionsScreen()` in
  * cap-definitions.js has NO CALLER AT ALL — the `definitions` nav key redirects to catsetup and nothing else
- * reaches it — so the block Athi was looking at is the Classification schemes list on the CATEGORIES screen,
+ * reaches it — so the block the owner was looking at is the Classification schemes list on the CATEGORIES screen,
  * a second READER of the same registry. I edited the dead one first and it changed nothing he would ever see;
  * only opening the page said so.
  *

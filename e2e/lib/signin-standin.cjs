@@ -2,7 +2,7 @@
  * routes/signin.js does, for practice people whose FIELDS drive the real rules (nothing here is a real account).
  *
  * T2-LABS (2026-10-14): this lived INSIDE public/signin-lab.html, which replaced window.fetch to answer the window's calls in the
- * page — a fake server shipped to every visitor. Athi: "our labs should not use a separate piece of code". The page now talks to
+ * page — a fake server shipped to every visitor. the owner: "our labs should not use a separate piece of code". The page now talks to
  * a real api (?api=, else the deploy's) through the window's own transport; this harness is what it talks to in the walk, or on
  * a laptop:   node e2e/lib/signin-standin.cjs   → prints the URL to open (public/ served beside it).
  * The answers are the page's old stand-in, moved as they were (same people, same sentences, same token claims).

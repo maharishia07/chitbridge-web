@@ -3,7 +3,7 @@
  *
  * ⚠️⚠️ WHY THIS EXISTS. cap-admin.js gated the entire employee profile on `SESSION.identity_type`, a property
  * NOTHING in this codebase assigns. It parsed, it ran, it threw nothing, and it returned false for every user
- * — so a screen that was built, reviewed, committed, deployed and served had never once rendered. Athi found
+ * — so a screen that was built, reviewed, committed, deployed and served had never once rendered. the owner found
  * it by asking "is it reflecting in localhost? I am there as an employee." The honest answer was no.
  *
  * ⭐ THAT IS THE WHOLE CLASS: a helper written against a REMEMBERED name is not a crash, it is a silent

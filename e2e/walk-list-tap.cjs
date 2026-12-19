@@ -1,4 +1,4 @@
-/* walk-list-tap.cjs - THE LIST CONTROL'S CONTROLS MEET THE ONE TAP RULE AND CARRY THEIR CODES (Athi 10 Nov, wave 2 customer side step 1, UX-137)
+/* walk-list-tap.cjs - THE LIST CONTROL'S CONTROLS MEET THE ONE TAP RULE AND CARRY THEIR CODES (the owner 10 Nov, wave 2 customer side step 1, UX-137)
  * Renders public/list-lab.html (the list control on a bare page) and measures the BOX of every visible control the list draws (getBoundingClientRect), the way
  * walk-topbar-tap.cjs does for the main bar. Words in the page's CSS say nothing: only the drawn size counts.
  *   390 x 844 and 390 x 740 at the four text sizes (--k 1, 1.1, 1.2, 1.32 as cb_fs s m l xl): every button, select and search box >= 44 px high, the icon buttons

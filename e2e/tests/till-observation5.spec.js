@@ -1,4 +1,4 @@
-// [TILL-08] OBSERVATION 5 — everything Athi found by using the counter on 2026-09-10, driven through the real page.
+// [TILL-08] OBSERVATION 5 — everything the owner found by using the counter on 2026-09-10, driven through the real page.
 //
 // ⚠️ WHY THESE ARE WORTH A SPEC AND NOT A UNIT TEST. Every figure in his four screenshots was CORRECT. What was
 // wrong was what the counter said about them — a word doing two jobs, an offer that named itself twice, a

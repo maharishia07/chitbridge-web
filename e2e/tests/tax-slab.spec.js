@@ -5,7 +5,7 @@
 //           .catset-drow (Make live) · catset-tax-default · cat-edit · prod-tab-pricing · prod-tax ·
 //           prod-tax-slab · prod-tax-resolved · prod-tax-preview · prod-tax-preview-intra · prod-tax-preview-inter
 //
-// Athi, 2026-09-03: "in india tax is not simple, each product has different tax criteria, so it has to be product
+// The owner, 2026-09-03: "in india tax is not simple, each product has different tax criteria, so it has to be product
 // specific, but there are slabs, so define slab and attach the slab to the product" — and, on every attach screen:
 // "each tab in the catalogue is going to attach those and it has to showcase the outcome … so it can be verified
 // then and there."

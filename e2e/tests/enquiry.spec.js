@@ -1,6 +1,6 @@
 // enquiry.spec.js — ASK A SUPPLIER ABOUT A PRODUCT, and prove the question lands only where it should.
 //
-// Athi: *"need to have a quick enquiry about the product or details about it… it is an enquiry."*
+// The owner: *"need to have a quick enquiry about the product or details about it… it is an enquiry."*
 //
 // ⚠️ WHY THIS EXISTS: the feature shipped 2026-08-17 and its migration (b162) was run 2026-08-18 with ZERO test
 // coverage. A capability whose whole point is "the right party receives it, and nobody else does" cannot be left

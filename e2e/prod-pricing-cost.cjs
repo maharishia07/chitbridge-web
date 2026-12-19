@@ -1,6 +1,6 @@
 /* prod-pricing-cost.cjs — [OFFR-02] COST AND MARKUP ARE VISIBLE ON THE PRODUCT'S OWN PRICING TAB, READ-ONLY
  *
- * Athi: "the price updated should be visible in offer lab, either in the backend app or in the frontend
+ * The owner: "the price updated should be visible in offer lab, either in the backend app or in the frontend
  * app... can we bring a markup value in the screen, we have to see where we can showcase? where it will be
  * suitable, any standard or switch can be introduced?"
  *

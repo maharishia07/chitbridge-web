@@ -1,5 +1,5 @@
 /* till-todo.cjs — TO DO AS ITS OWN THING ([TILL-79])
- * Athi: "a separate popup for list and edit, a separate item in the menu, reminder if possible."
+ * The owner: "a separate popup for list and edit, a separate item in the menu, reminder if possible."
  */
 'use strict';
 const { chromium } = require('@playwright/test');

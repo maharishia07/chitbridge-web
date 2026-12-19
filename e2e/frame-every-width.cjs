@@ -1,4 +1,4 @@
-/* frame-every-width.cjs — ONE FRAME, EVERY WIDTH (Round U, Athi 2026-10-09: "check the alignments … misalignment in CRM on the top").
+/* frame-every-width.cjs — ONE FRAME, EVERY WIDTH (Round U, the owner 2026-10-09: "check the alignments … misalignment in CRM on the top").
  * Rows UI1–UI8 / K2. Pattern: kural-footer.cjs — Playwright, the shared stand-in API (e2e/lib/standin.cjs) answering INSIDE the page, a static server;
  * nothing reaches the live site. The server hands out public/app/kurals.json, so the band DRAWS here — this spec asserts that, because a walk where
  * the band never draws cannot see where it sits (the old walks missed the band-in-the-header for exactly that reason).

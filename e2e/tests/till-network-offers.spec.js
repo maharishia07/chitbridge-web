@@ -1,6 +1,6 @@
 // [TILL-26] A BRAND RELEASES AN OFFER; A STORE TAKES IT OR NOT; THE STORE'S COUNTER HONOURS IT FROM THE RELEASE MOMENT.
 //
-// Athi, 2026-09-17: *"only offers the store opts into — that can be a setting, opt-in, opt-out … a controlled mechanism of
+// The owner, 2026-09-17: *"only offers the store opts into — that can be a setting, opt-in, opt-out … a controlled mechanism of
 // releasing the offer, not to change in the middle of the day … those offers reflect in every store and every counter.
 // When an offer is released and pushed, each store that uses the reference gets it, and pushes it to its counters."*
 //

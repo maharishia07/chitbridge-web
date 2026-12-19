@@ -1,6 +1,6 @@
 /* product-lab.cjs — ADOPTING A READY-MADE PRODUCT LIST, DRIVEN THE WAY A SHOPKEEPER DRIVES IT
  *
- * Athi, 2026-09-27: *"in the product lab, showcase what are the product lists are available, there they can
+ * The owner, 2026-09-27: *"in the product lab, showcase what are the product lists are available, there they can
  * choose the synonym language as well... what we can showcase is the spread sheet kind of with the checkbox,
  * so they can choose according to their interest, ofcourse category should be included, so in one go or may
  * be in multiple iteration, they can add products into their catalogue."*

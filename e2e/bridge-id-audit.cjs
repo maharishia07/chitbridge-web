@@ -1,7 +1,7 @@
 /**
  * e2e/bridge-id-audit.cjs — where does the Bridge ID reach a person's eyes?
  *
- * Athi, 2026-08-20: *"in the storefront we should show with user id, not with bridge id. That is for our
+ * The owner, 2026-08-20: *"in the storefront we should show with user id, not with bridge id. That is for our
  * internal purposes for referential integrity — if anywhere outside we have to showcase, that is not the one
  * to mention at all… assume if the entire logic is based on bridge id, then we need to convert internally, or
  * keep it internally and use it for our logic purpose."*

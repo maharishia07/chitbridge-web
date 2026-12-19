@@ -1,5 +1,5 @@
 'use strict';
-/* OWNS: the machine-readable result of one walk run (JSON next to findings.txt), the walk feed of the coverage map (Athi 11 Dec: "feed walk results into the coverage map").
+/* OWNS: the machine-readable result of one walk run (JSON next to findings.txt), the walk feed of the coverage map (the owner 11 Dec: "feed walk results into the coverage map").
    One file per run: <shots>/walk-result-<name>.json, schema walk-result/1. Per step: id, text, verdict PASS|FAIL|NOTE, route (the page/view the map knows), url, testids and labels pressed,
    endpoints called (METHOD /path, ids as :id, with the status), shots (new png files in the shots folder during the step). Per values cell: hand value against screen value.
    It only RECORDS: it never changes what a walk tests or how a step passes. The docs collector (toolset/coverage/walk-feed.cjs) turns a PASS that cites a shot into "proven by walk".

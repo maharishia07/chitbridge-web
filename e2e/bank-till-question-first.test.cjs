@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * bank-till-question-first.test.cjs - W-58 (decided by Athi, 3 Dec 2026), the web half, no browser. In the bank add flow the question "Were these card takings already in your till?" comes FIRST; only when the answer is No (they are sales)
+ * bank-till-question-first.test.cjs - W-58 (decided by the owner, 3 Dec 2026), the web half, no browser. In the bank add flow the question "Were these card takings already in your till?" comes FIRST; only when the answer is No (they are sales)
  * does the cash-or-accrual question follow. Yes = the settlement clears the card ledger and no basis question is ever asked.
  * FINDING   the sheet showed the card-sales question and the "Is your GST on a cash or an accrual basis?" box together, so the owner was asked about the tax basis of money that might not be a sale at all.
  * OWNS      the proof that (1) a line still carrying the unanswered till question is marked `tillAsked` from the owner's ticks, (2) the basis box is not drawn while such a line is the only one that needs it, and is drawn once the till question is answered No,

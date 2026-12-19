@@ -1,6 +1,6 @@
 /* till-subscription.cjs — A RECURRING COMMITMENT, SOLD, THEN TRACKED VISIT BY VISIT
  *
- * ⚠️⚠️⚠️ [HELD, 2026-09-26] Athi, after seeing this live: "remove the subscription now, it has to be tied
+ * ⚠️⚠️⚠️ [HELD, 2026-09-26] the owner, after seeing this live: "remove the subscription now, it has to be tied
  * with the customer, otherwise how you would know. keep it as one of the asset but not to be showcased...
  * when we bring the customer then we can include it here, otherwise, tidy this with the backend app as part
  * of customer link. not here." "Customer" here was always a free-text name, not a real customer record, so
@@ -9,7 +9,7 @@
  * buttons, so the door out of the till menu is closed until a real customer link exists. See BACKLOG.md for
  * where that link is expected to live (routes/relationships.js / lib/customer-groups.js).
  *
- * Athi: "scope the subscription/AMC feature and let's build it." Following the same shape as expenses (his
+ * The owner: "scope the subscription/AMC feature and let's build it." Following the same shape as expenses (his
  * own framing, reused deliberately): "it can be anything like Gpay... or cash or card, need to know what the
  * expense is and the mode of payment and amount... we are not classifying... assuming if we are bringing the
  * real ledger, then it has to be recorded against the same."

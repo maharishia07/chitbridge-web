@@ -1,6 +1,6 @@
 // [ADOPT-01] A DELIVERY BECOMES YOUR OWN CATALOGUE — or is refused, and says why.
 //
-// Athi, 2026-09-10: "one shop connects to 3 different shops… each shop can send its relative information to the
+// The owner, 2026-09-10: "one shop connects to 3 different shops… each shop can send its relative information to the
 // receiver, so the receiver shop A can have the details of each product with its attributes and can it show in
 // the catalogue so it can reflect in counter, storefront?"
 //

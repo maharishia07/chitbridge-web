@@ -3,7 +3,7 @@
  *
  * ── ⚠️⚠️⚠️ WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────────────
  *
- * On 2026-09-13 Athi asked *"in the screen incident 2, but couldn't click the link for incident and see what
+ * On 2026-09-13 the owner asked *"in the screen incident 2, but couldn't click the link for incident and see what
  * those are?"* The count was fine. `testRaisedHTML` DID NOT EXIST — a patch the day before had replaced a whole
  * REGION of cap-testing.js between two anchors and the function was sitting inside it. Never edited, never
  * mentioned in the commit, never missed.

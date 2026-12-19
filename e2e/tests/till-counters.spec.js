@@ -1,6 +1,6 @@
 // [TILL-22] [TILL-23] A COUNTER IS A STANDING IDENTITY — created once, opened and closed again and again, one PC at a time.
 //
-// Athi, 2026-09-17: *"it has to be like a co-assist, so I know the counter number, and I should be able to open and close the
+// The owner, 2026-09-17: *"it has to be like a co-assist, so I know the counter number, and I should be able to open and close the
 // counter again and again — but in only one PC."* And, before that: *"as it is an offline capability, the system should be
 // updated with the next seq number whenever the sync completes"*, and *"it has to be online to create a counter."*
 //

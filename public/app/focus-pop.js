@@ -1,5 +1,5 @@
 /**
- * focus-pop.js - THE FOCUS POPUP (ACC-472; Athi 6 Dec 2026: "the entire page goes up ... a separate popup for each of the boxes, like our coverage map";
+ * focus-pop.js - THE FOCUS POPUP (ACC-472; the owner 6 Dec 2026: "the entire page goes up ... a separate popup for each of the boxes, like our coverage map";
  * "inside Focus, if I click an item the data popup should be on top"; "popup has to be simple").
  *
  * ID        CMP069

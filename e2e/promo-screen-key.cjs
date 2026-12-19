@@ -1,7 +1,7 @@
 /**
  * e2e/promo-screen-key.cjs — THE SHOP SCREEN KEEPS ITS OWN KEY, AND CAN BE MADE TO ASK FOR A NEW CODE (2026-09-27).
  *
- * Athi: "when i open the link, it automatically open the link, it is not connected using the pairing key, is there
+ * The owner: "when i open the link, it automatically open the link, it is not connected using the pairing key, is there
  * a way to force to use the newer key from the tv". promo.html read and wrote cb_till_key — the COUNTER's storage
  * name — so it opened on the counter's key, never asked for a code, and pairing overwrote the counter's key.
  * Run: node e2e/promo-screen-key.cjs

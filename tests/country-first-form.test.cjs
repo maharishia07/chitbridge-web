@@ -1,5 +1,5 @@
 'use strict';
-/* REQ-COUNTRY-FIRST step 4 (Athi, 30 Nov 2026: "first select the country and then register"; "we show only countries which are ready"): the registration form asks the
+/* REQ-COUNTRY-FIRST step 4 (the owner, 30 Nov 2026: "first select the country and then register"; "we show only countries which are ready"): the registration form asks the
    country FIRST, from the SERVER's list (GET /entities/constitutions countries[]), nothing preselected, required, sent as body.country; no country list is built in the browser.
    public/app/register-form.js runs in a vm with stand-in globals. THE GUARD: only the files in ALLOWED call CBRegulation.list(); the form is not one of them.
    Run: node tests/country-first-form.test.cjs (CI only; not on the laptop) */

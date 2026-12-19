@@ -1,6 +1,6 @@
 /* till-upload.cjs — A PRODUCT LIST, READ BEFORE IT BECOMES DATA ([TILL-108])
  *
- * Athi: *"do the upload screen with the preflight report."*
+ * The owner: *"do the upload screen with the preflight report."*
  *
  * ⚠️⚠️ THE REPORT IS THE FEATURE. csv-preflight exists because the old import regex-matched two columns and
  * took every other header verbatim — so `Rate`, `Price (INR)`, `Unit Price` and `price` became four different

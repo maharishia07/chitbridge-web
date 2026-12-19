@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* practice-checked-cell.cjs — REP-73 W3 (Athi, 16 Nov): the Checked FY cell says the share WITH the counts, rounds DOWN, never shows 100% unless all are checked, and sorts by entries still to check.
+/* practice-checked-cell.cjs — REP-73 W3 (the owner, 16 Nov): the Checked FY cell says the share WITH the counts, rounds DOWN, never shows 100% unless all are checked, and sorts by entries still to check.
  * Run: node e2e/practice-checked-cell.cjs   (no browser: the page file is loaded against a stub window) */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');

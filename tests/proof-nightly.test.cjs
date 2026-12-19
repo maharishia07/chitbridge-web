@@ -1,4 +1,4 @@
-/* OWNS: QA-143, the nightly proof run (Athi 11 Nov): proof.yml runs once a night on main, and a scheduled run (which has no inputs)
+/* OWNS: QA-143, the nightly proof run (the owner 11 Nov): proof.yml runs once a night on main, and a scheduled run (which has no inputs)
    still names a web ref, an api ref, the packs and the widths through its `||` fallback. CALLED BY: ci.yml (static checks). */
 'use strict';
 const fs = require('fs'), path = require('path');

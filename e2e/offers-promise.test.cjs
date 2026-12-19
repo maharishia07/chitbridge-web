@@ -2,7 +2,7 @@
 /**
  * offers-promise.test.cjs — what a ROW may advertise, before anything is in a cart.
  *
- * Athi, 2026-09-02: *"discount and offers need to be expressed i guess, otherwise people may not know"* and
+ * The owner, 2026-09-02: *"discount and offers need to be expressed i guess, otherwise people may not know"* and
  * *"in b2b, that is the way, the products are being pushed."*
  *
  * ⚠️⚠️ THE LOAD-BEARING TESTS HERE ARE THE ONES ABOUT NOT PROMISING. A badge is a commitment: a row that says

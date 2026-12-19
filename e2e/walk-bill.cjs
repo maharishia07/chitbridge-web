@@ -3,7 +3,7 @@
  * e2e/walk-bill.cjs - THE TILL, WALKED: making a bill the way a cashier does (rows TB1-TB10 / BF1-BF8 of C:/dev/TEST-LOG-2026-10-09.md, round 4).
  * Black box: it types in the search box, presses the real buttons (Park, the parked chip, Day report, Close the day) and reads what the counter says.
  * A FIXTURE shop ("Walk Cafe", GSTIN set so it charges GST): till.html is served from this checkout, the API is a stand-in answering inside the page,
- * the bill is never saved, window.print is silenced (a count says it was never reached). Nothing leaves the machine - Athi's working shops are never touched.
+ * the bill is never saved, window.print is silenced (a count says it was never reached). Nothing leaves the machine - the owner's working shops are never touched.
  *
  *   NODE_PATH=e2e/node_modules node e2e/walk-bill.cjs         headless, fast
  *   node e2e/walk-bill.cjs --show                              watch it: headed, a caption per step, green/red per step, a results page that stays open

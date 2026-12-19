@@ -1,6 +1,6 @@
 /* till-hub-look.cjs — THE HUB IS FOUND BY COLOUR, NOT READ ([TILL-85])
  *
- * Athi, 2026-09-19: "do some magic in the menu… so it looks better than anything in the market."
+ * The owner, 2026-09-19: "do some magic in the menu… so it looks better than anything in the market."
  *
  * ⚠️ The magic is not decoration: ten identical grey tiles have to be READ every single visit. This asserts
  * that every section carries its own hue, that the open one is visibly the open one, and — the thing that

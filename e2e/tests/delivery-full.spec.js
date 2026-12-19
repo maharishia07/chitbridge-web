@@ -1,7 +1,7 @@
 /**
  * delivery-full.spec.js — FULL DELIVERY, end to end.
  *
- * Athi, 2026-08-14: *"once we complete full round of testing for the full delivery, then focus on partial
+ * The owner, 2026-08-14: *"once we complete full round of testing for the full delivery, then focus on partial
  * delivery, then the cost … let us prove one at a time."*
  *
  * This is the first of that sequence: a line ordered, delivered IN FULL, and every consequence that follows.

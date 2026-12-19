@@ -1,6 +1,6 @@
 /* board-ran.cjs — the test board says how many ran in the LAST run, in its header and in the area table's Ran column.
  *
- * Athi, 2026-10-07: he opened the board and saw 0 results, and nothing said how many tests the latest run touched
+ * The owner, 2026-10-07: he opened the board and saw 0 results, and nothing said how many tests the latest run touched
  * beside how many cases exist. ⭐ Against a stand-in API (the five reads the page makes on load), two runs: the newer
  * one touched two board cases, the older one a third. Ran must count the newer run only; Done counts both.
  * ⭐ b292 (2026-10-07): the PROJECT. A Project field beside "This sitting", kept on this device and sent with a tap;

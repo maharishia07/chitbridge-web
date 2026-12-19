@@ -2,7 +2,7 @@
 // network-cascade.spec.js — the parent/child visibility cascade, as a CUSTOMER actually experiences it.
 //
 // WHY THIS EXISTS
-// Athi, 2026-08-08: *"make the cascade for parent and child… use the Playwright tool to test multiple
+// The owner, 2026-08-08: *"make the cascade for parent and child… use the Playwright tool to test multiple
 // combinations, and tell me what difference it makes."*
 //
 // The rule: a store can be no more open than what it sits inside. Until 2026-08-08 the ceiling came from the

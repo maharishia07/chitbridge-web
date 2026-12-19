@@ -4,7 +4,7 @@
  *
  * ── ⭐⭐⭐ WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────────────
  *
- * Athi, 2026-09-12: *"think — what is better, and complete the report and the lab. When I try to make the
+ * The owner, 2026-09-12: *"think — what is better, and complete the report and the lab. When I try to make the
  * product visible and make it better, I encounter a lot of problems and I kept drifting."*
  *
  * ⚠️⚠️ HE IS DESCRIBING MY WORKING METHOD, NOT HIS. Every fault on the board this week was found by ATHI

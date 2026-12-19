@@ -1,7 +1,7 @@
 /**
  * e2e/stale-paint.cjs — a list response that arrives after you have left must not paint.
  *
- * Athi, 2026-08-22: *"find the race, that empty state is bad."*
+ * The owner, 2026-08-22: *"find the race, that empty state is bad."*
  *
  * ⚠️⚠️ THE BUG: clicking Settings › Localisation and being told **"Your bogie is empty · Compose"**. The
  * settings screen reuses `#detailpane` — `#setbody` lives inside it — so a list load still in flight from

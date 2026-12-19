@@ -1,7 +1,7 @@
 'use strict';
 /**
  * e2e/walk-country-profiles.cjs — THE COUNTRY LAB'S "COUNTRIES" VIEW (R6, 2026-10-16; RUNBOOK-ADD-A-COUNTRY Q11).
- * Athi: "left side panel, country name and right side all the attributes, documents, filling, govt norms" · "there should not be any leakage of
+ * The owner: "left side panel, country name and right side all the attributes, documents, filling, govt norms" · "there should not be any leakage of
  * other country details". For EVERY registered country (read from the page's own engines — the walk lists none itself):
  *   P1 · the list holds every pack; picking one paints its head and the nine cards
  *   P2 · nothing of another country shows: no other pack's currency code or tax-ID word in the cards

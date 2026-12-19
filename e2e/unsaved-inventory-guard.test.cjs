@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * e2e/unsaved-inventory-guard.test.cjs - the RATCHET of the unsaved-leave measure (Athi 2026-08-20 "ask before you lose what you typed"; 17 Dec 2026 "how many such areas, how many closed").
+ * e2e/unsaved-inventory-guard.test.cjs - the RATCHET of the unsaved-leave measure (the owner 2026-08-20 "ask before you lose what you typed"; 17 Dec 2026 "how many such areas, how many closed").
  *
  * OWNS      two things: (1) the scanner e2e/lib/unsaved-inventory.cjs is proven on made-up files first, FALSE POSITIVES before anything else (a search box, a hidden field, a read-only
  *           screen, a form that already asks must not be flagged; a form with a Save and no helper must be);

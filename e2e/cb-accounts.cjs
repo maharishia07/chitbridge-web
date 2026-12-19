@@ -12,7 +12,7 @@
  *  6  the one-shop gate: another shop's fingerprint stops the page before any read; a session replaced by another shop signs it out
  *  7  phone: 390 px is an icon rail and document.scrollWidth === 390 on every view; a table is one card per row
  *  +  the page's own source: no alert(), no "accounting" / "books of account"; no page error; the designer's pairs read at AA
- *  8  THE LISTS ROUND (Athi 2026-10-09): ZEBRA on the ledger / statement tables and on the list rows (one token shade, hover distinct) · NO LAYOUT JUMP: the whole frame (menu, title, the rows' room, the kural's
+ *  8  THE LISTS ROUND (the owner 2026-10-09): ZEBRA on the ledger / statement tables and on the list rows (one token shade, hover distinct) · NO LAYOUT JUMP: the whole frame (menu, title, the rows' room, the kural's
  *     room) is in the first paint and only the rows change · the ledger entries keep their stripe on a phone card
  * Screenshots: e2e/shots/cb-accounts-{laptop,phone,ledgers,off}.png · e2e/shots/lists/accounts-{ledger-zebra}-{1366,390}.png
  */

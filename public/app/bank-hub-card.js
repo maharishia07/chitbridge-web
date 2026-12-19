@@ -2,7 +2,7 @@
  * OWNS      bankHubCardsHtml (the cards; replaces the old figure block of cap-bank-chart.js, the chart stays the one chart below) · bhcRows (an account's months as the page already knows them) · bankHubOpen (a card's press → the account page at a tab)
  * CALLED BY cap-bank-statements.js bkstHomeHtml (one call, where bkcHeroHtml was); bank-hub-tabs.js; tests e2e/bank-hub-next.test.cjs (the words), e2e/bank-hub-wiring.test.cjs (the wiring)
  * FLOW      bankStmtPaint → bkstHomeHtml → bankHubCardsHtml (a card per account) → a press → bankHubOpen → the Add box, or bankHubShow (bank-hub-tabs.js)
- * ACC-459 (FROZEN, Athi 6 Dec): ONE figure and ONE chart. Kept: the figure inside the card IS cap-bank-chart.js's own figure block (bkcHeroHtml, filled by the same ledger read: no second balance), the chart below is unchanged. Added: words and a strip, never a grid.
+ * ACC-459 (FROZEN, the owner 6 Dec): ONE figure and ONE chart. Kept: the figure inside the card IS cap-bank-chart.js's own figure block (bkcHeroHtml, filled by the same ledger read: no second balance), the chart below is unchanged. Added: words and a strip, never a grid.
  * ⭐ NO NEW READ, NO NEW SUM: the months' states are bankHomeStateOf (the api's cells and the sign-off log); "N lines need you" appears only when the device counted them for this account (bkcToAnswer), never a stale figure.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014

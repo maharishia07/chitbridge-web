@@ -1,7 +1,7 @@
 /**
  * tour.cjs — photograph every screen that changed, so "what is finished" is a thing you can look at.
  *
- * Athi, 2026-09-02: *"can you show me in localhost whatever updates are so i understand which one are getting
+ * The owner, 2026-09-02: *"can you show me in localhost whatever updates are so i understand which one are getting
  * finished."*
  *
  * ⚠️ A COMMIT MESSAGE IS NOT EVIDENCE TO THE PERSON WHO ASKED FOR THE CHANGE. Several things this session were

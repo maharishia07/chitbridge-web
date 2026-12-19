@@ -1,4 +1,4 @@
-/* till-refund-row.cjs — ACC-255: A REFUND READS AS A REFUND IN EARLIER BILLS (Athi, 5 Nov: "−₹300.00 Refund")
+/* till-refund-row.cjs — ACC-255: A REFUND READS AS A REFUND IN EARLIER BILLS (the owner, 5 Nov: "−₹300.00 Refund")
  *
  * GET /api/till/bills now gives a counter credit note its money (negative total, taxable, tax, refunds[]). The counter's
  * Earlier bills row prints the minus sign, the money and the word Refund, a sale row prints its money as before, and the

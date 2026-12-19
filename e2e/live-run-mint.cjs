@@ -8,7 +8,7 @@
  * ⚠️ WHAT THIS IS NOT. It is not the human live run the review gate requires. My ceiling is boot/parse/behaviour —
  * I can prove the rows are right; I cannot tell you the screen reads correctly to someone who knows the business.
  * The gate exists because those are different questions, and this file does not discharge it. It narrows what is
- * left for Athi to eyeball, and says so at the end.
+ * left for the owner to eyeball, and says so at the end.
  *
  * ⚠️ WHAT IT CHECKS IS THE CO-HELD INVARIANT, not "did a chit appear". Two copies of one chit must carry an
  * IDENTICAL header — same sender, subject, total, currency, schema — and differ only in who holds it and which way

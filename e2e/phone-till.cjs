@@ -1,6 +1,6 @@
-/* phone-till.cjs — ⚠️⚠️ BACK MUST NEVER LOSE THE PERSON OR THE BILL (T66/T67/T69, Athi's phone test 2026-10-04)
+/* phone-till.cjs — ⚠️⚠️ BACK MUST NEVER LOSE THE PERSON OR THE BILL (T66/T67/T69, the owner's phone test 2026-10-04)
  *
- * Athi rang two cash bills on a phone. Three things went wrong: the phone's own Back button left till.html
+ * The owner rang two cash bills on a phone. Three things went wrong: the phone's own Back button left till.html
  * outright with a product sheet open; the paid receipt had no Share and, once closed, could not be found
  * again; Today's bills spoke in "20:00" and "(s)". This walks the same phone through all three, through the
  * real screen — taps, not function calls, for every step the proof asks for.

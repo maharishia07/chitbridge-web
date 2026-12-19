@@ -1,6 +1,6 @@
 // [SUP-02] THE SUPPLIERS REDESIGN — two tabs, and a supplier who never registered.
 //
-// Athi, 2026-09-10: *"we have already the supplier menu — add the business here and set a flag: is he the supplier
+// The owner, 2026-09-10: *"we have already the supplier menu — add the business here and set a flag: is he the supplier
 // for my sales or is he the facilitator? Show them in two different tabs."* and *"still a non-CB person can be a
 // supplier"* and *"still we need the user id, so we can attach item and so on against that id."*
 //

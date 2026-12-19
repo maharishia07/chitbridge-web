@@ -1,7 +1,7 @@
 /**
  * l3-wrap.cjs — lift display copy OUT of HTML strings so it can be translated.
  *
- * Athi, 2026-08-19, after seeing the rail turn Arabic and nothing else: *"the menu only changed to arabic, but
+ * The owner, 2026-08-19, after seeing the rail turn Arabic and nothing else: *"the menu only changed to arabic, but
  * rest of the content still in english?"*
  *
  * ⭐⭐ TRANSLATION WAS NEVER THE BOTTLENECK — EXTRACTION IS. The words on screen are baked inside markup, where

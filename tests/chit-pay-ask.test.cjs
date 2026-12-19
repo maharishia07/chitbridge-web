@@ -1,5 +1,5 @@
 /**
- * tests/chit-pay-ask.test.cjs — FIN-53 (Athi, 2026-10-29, option c): the Mark-paid popup turns the books' one question (409 ALREADY_PAID with
+ * tests/chit-pay-ask.test.cjs — FIN-53 (the owner, 2026-10-29, option c): the Mark-paid popup turns the books' one question (409 ALREADY_PAID with
  * warnings: "More than is owed" · "Already paid?") into a deliberate confirm that names the amount over, and Yes re-sends the SAME press with
  * every warning's code acknowledged. Never a toast that asks a question. Any other failure is still a toast.
  * Run: node tests/chit-pay-ask.test.cjs

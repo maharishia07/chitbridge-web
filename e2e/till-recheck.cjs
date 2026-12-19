@@ -1,6 +1,6 @@
 /* till-recheck.cjs — CTR-212 S2a: THE COUNTER READS PRICES AGAIN BEFORE A BILL IS FINISHED, AND SHOWS WHAT MOVED
  *
- * Athi's hole: a bill parked while the price (or the rate, or the product) moved was finished at the old figures with nothing said.
+ * The owner's hole: a bill parked while the price (or the rate, or the product) moved was finished at the old figures with nothing said.
  * Drives the REAL till page and its REAL popup (askdlg): the cart is rung, the catalogue door (POST /api/till/recheck) answers what the
  * shop says NOW, and the page's own engine prices the bill once. HAND figures (typed here, the engine is only read):
  *   2 x 100.00 excl at 18% intra = 200.00 + 18.00 + 18.00 = 236.00; price 120 = 240.00 + 21.60 + 21.60 = 283.20; rate 12 = 200.00 + 12.00 + 12.00 = 224.00.

@@ -1,4 +1,4 @@
-// [DEMO-PRESTIGE] A NETWORK BRAND, FIVE STORES, THEIR COUNTERS — built to be kept and looked at (Athi, 2026-09-17).
+// [DEMO-PRESTIGE] A NETWORK BRAND, FIVE STORES, THEIR COUNTERS — built to be kept and looked at (the owner, 2026-09-17).
 //
 // *"Create a network store called Prestige, pull the catalogue from the net and upload, create 5 network stores underneath,
 // then change the offer at the network level — it has to broadcast the offer to the store, and the store should push it to

@@ -2,7 +2,7 @@
 //
 // ── ⚠️⚠️ THE FAULT THIS FILE STANDS AGAINST ─────────────────────────────────────────────────────────────────
 //
-// Athi, twice: *"I still don't understand coverage."* The tab answered a question he had not asked — how many
+// The owner, twice: *"I still don't understand coverage."* The tab answered a question he had not asked — how many
 // AUTOMATED TESTS NAME THE CODE behind the screen, in file paths. A developer's question, useless to somebody
 // standing on the screen.
 //

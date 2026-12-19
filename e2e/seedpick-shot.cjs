@@ -1,7 +1,7 @@
 /**
  * seedpick-shot.cjs — can you see what is in a standard set, and take part of it?
  *
- * Athi, 2026-09-02: *"we are providing option to opt from standard set, but there is no way of knowing what they
+ * The owner, 2026-09-02: *"we are providing option to opt from standard set, but there is no way of knowing what they
  * are… say out of 26 they may be interested in 20 plus few more of their own."*
  *
  * ⚠️ THE CASCADE IS THE PART WORTH DRIVING. Unticking a parent has to take its children with it (a child whose

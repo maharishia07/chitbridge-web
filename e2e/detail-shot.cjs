@@ -1,7 +1,7 @@
 /**
  * detail-shot.cjs — is the order/task line really on TWO lines?
  *
- * Athi, 2026-09-01: *"the order / task page doesn't look good, it has to be designed well, in two lines, the
+ * The owner, 2026-09-01: *"the order / task page doesn't look good, it has to be designed well, in two lines, the
  * first line should have the product Name, (description), next line should have qty and price and the total
  * price."*
  *

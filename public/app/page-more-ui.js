@@ -1,4 +1,4 @@
-/* page-more-ui.js — the bar of the shared pager: the indicator, the mode toggle and the page-by-page controls, drawn from the pager's navigation model (REQ-1133b, Athi 2 Dec)
+/* page-more-ui.js — the bar of the shared pager: the indicator, the mode toggle and the page-by-page controls, drawn from the pager's navigation model (REQ-1133b, the owner 2 Dec)
  * ID        CMP037-PU
  * OWNER     cb-speed
  * RISK      plain

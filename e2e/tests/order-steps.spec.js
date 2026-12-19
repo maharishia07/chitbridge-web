@@ -1,7 +1,7 @@
 /**
  * step-flow.spec.js — the ORDER WIZARD, driven in a real browser.
  *
- * Athi, 2026-08-08: *"we do not want the left half, we are going to show just the product list and the cart,
+ * The owner, 2026-08-08: *"we do not want the left half, we are going to show just the product list and the cart,
  * nothing else, once all the selection is over, then we show the rest in order one by one."*
  * and: *"reduce number of clicks, otherwise no one will be interested."*
  *

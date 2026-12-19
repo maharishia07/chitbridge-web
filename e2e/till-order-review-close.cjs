@@ -1,6 +1,6 @@
 /* till-order-review-close.cjs — ADD WORKED, REVIEW AND CLOSE DID NOT ([TILL-187])
  *
- * Athi: *"in the table option, i could add item to the tables, but not able to review or close the table."*
+ * The owner: *"in the table option, i could add item to the tables, but not able to review or close the table."*
  *
  * ⚠️⚠️⚠️ THE BUG WAS TWO SYSTEMS THAT NEVER MET. orderPick + the product grid put items in CART, which is
  * real — but "Kitchen · F3" only stamped the cart line and printed a slip; it never told the ORDER object

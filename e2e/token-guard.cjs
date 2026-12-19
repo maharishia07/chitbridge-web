@@ -1,7 +1,7 @@
 /**
  * token-guard.cjs — NO NEW RAW COLOUR. A colour written as a literal is a colour the theme cannot reach.
  *
- * Athi, 2026-10-03: "if the avatar controls the colour, why does the drift happen?" Because a page that paints #fff, or reads a PRIVATE name
+ * The owner, 2026-10-03: "if the avatar controls the colour, why does the drift happen?" Because a page that paints #fff, or reads a PRIVATE name
  * the avatar never sets, is invisible to the theme — and nothing counted it. crm-themes.cjs MEASURES what is on screen (a browser, Playwright);
  * this is the cheap half that runs anywhere (CI included): it counts the literals in the SOURCE and lets the count only go DOWN.
  *

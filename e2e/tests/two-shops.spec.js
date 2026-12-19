@@ -1,6 +1,6 @@
 // two-shops.spec.js — [ISO-01] TWO SHOPS IN ONE CHROME, AND NOTHING CROSSES.
 //
-// Athi, 2026-09-09: "try to load different shops with a small set of products in the same chrome and see how genuinely the
+// The owner, 2026-09-09: "try to load different shops with a small set of products in the same chrome and see how genuinely the
 // distinction is kept, and create chit life cycle and should not cross over."
 //
 // ⚠️ WHY THIS IS THE TEST THAT MATTERS. Every isolation defect this week looked exactly like working software: the counter that
@@ -11,7 +11,7 @@
 // ⚠️ ONE CHROME, ONE ORIGIN, ONE localStorage — deliberately the hostile case. Two tabs of the same browser SHARE storage, which
 // is precisely the arrangement that produced the mixing in the first place.
 // ⚠️ ADDING IS A DELIBERATE ACT SINCE 2026-09-10. A click on a row CHOOSES it; the + button (or Enter) puts it
-// on the bill. Athi: "by just clicking the list it gets added to the cart, that is not my intention." These specs
+// on the bill. the owner: "by just clicking the list it gets added to the cart, that is not my intention." These specs
 // clicked the row and expected a bill line — so they are what caught the change, correctly, and they drive the
 // new control rather than the old one.
 const { test, expect } = require('@playwright/test');

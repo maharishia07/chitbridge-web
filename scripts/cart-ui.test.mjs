@@ -1,7 +1,7 @@
 /**
  * cart-ui.test.mjs — the ONE cart helper (public/app/cart-ui.js).
  *
- * Athi, 2026-08-08: *"it has to be one helper and should be used everywhere."*
+ * The owner, 2026-08-08: *"it has to be one helper and should be used everywhere."*
  *
  * Because it is one helper, a bug here is a bug in all four ordering screens at once — Compose, Suppliers, Network
  * store catalogues, and the public storefront. That is the trade: one place to fix, one place to break. So the

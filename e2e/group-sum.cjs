@@ -1,7 +1,7 @@
 /**
  * e2e/group-sum.cjs — a group sum totals PER CURRENCY and never across.
  *
- * Athi, 2026-08-21: *"we have a couple of places sum is there; what I want is a single group sum, gold
+ * The owner, 2026-08-21: *"we have a couple of places sum is there; what I want is a single group sum, gold
  * standard, a panel that comes with predefined details and allows other customisation."*
  *
  * ⚠️⚠️ THE PLATFORM ALREADY HELD THIS RULE IN TWO PLACES AND BROKE IT IN A THIRD. `lib/money.js` THROWS on

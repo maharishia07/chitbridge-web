@@ -1,5 +1,5 @@
 'use strict';
-// tests/acc-472-focus-popup.test.cjs: the Focus popup is ONE helper on the one exit (ACC-472; Athi 6 Dec 2026).
+// tests/acc-472-focus-popup.test.cjs: the Focus popup is ONE helper on the one exit (ACC-472; the owner 6 Dec 2026).
 // OWNS      source pins: focus-pop.js stacks popups, closes top first through CBSheetKeys.exit, keeps clear of a docked panel and the title off the Close button;
 //           accounts-start.js loads the books half (which loads sheet-keys.js before focus-pop.js), app.html loads it too, and four screens are marked.
 // CALLED BY CI (every tests/*.test.cjs)

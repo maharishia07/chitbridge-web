@@ -1,4 +1,4 @@
-/* tests/ui-copy-inline.test.cjs — the ONE shared Copy icon (CBCopy in app/ui-select.js, CMP074; Athi 10 Dec, Settings › Your identity: "Copy" under every field took a whole row).
+/* tests/ui-copy-inline.test.cjs — the ONE shared Copy icon (CBCopy in app/ui-select.js, CMP074; the owner 10 Dec, Settings › Your identity: "Copy" under every field took a whole row).
  * HAND: the icon is a button with aria-label and tooltip "Copy <field>" (a whole sentence through the string layer, a11y name), it sits on the SAME row as the value (one flex wrapper, value first, icon flex:none,
  *       min-width 0 so a long value shortens or wraps before the icon), at 390 px it is a 44 px tap target, colours are theme tokens only (cream and dark, AA via the tokens); a press copies what the box holds NOW,
  *       shows a tick and "Copied" on the tooltip and the status, resets; a clipboard the browser could not use says "Select it and copy" in words, never silence.

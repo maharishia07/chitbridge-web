@@ -1,6 +1,6 @@
 /* offer-lab-next-import.cjs — FEEL THE PURPOSE WITH YOUR OWN NUMBERS
  *
- * Athi: "can we use a excel sheet as an input file to create the data in the browser and analyse the offer
+ * The owner: "can we use a excel sheet as an input file to create the data in the browser and analyse the offer
  * engine, so we can release it public domain if required to use it, and feel the purpose... possibly excel,
  * tally connector we have to bring it here." SheetJS (vendor/xlsx.full.min.js, served from this origin, never
  * a CDN) reads a real spreadsheet client-side; nothing it reads is ever sent anywhere. This proves a real

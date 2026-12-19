@@ -2,7 +2,7 @@
 /**
  * e2e/india-words-guard.cjs — AU-WORDS (2026-10-15): NO PAGE STRING NAMES GSTIN · PAN · ₹ OUTSIDE AN INDIA-PACK PATH.
  *
- * Athi on live austore1 (AU), 15 Oct: Home said "Name your GSTIN", the sheet asked for a "PAN on file", CB Accounts wore ₹. Each was a page
+ * The owner on live austore1 (AU), 15 Oct: Home said "Name your GSTIN", the sheet asked for a "PAN on file", CB Accounts wore ₹. Each was a page
  * (or server) string that read India's words directly instead of the shop's country pack. The words now come from the pack through ONE reader
  * (web helpers.js taxIdWord / packWord · api lib/pack-words); the money symbol from CBLocale.symbol of the shop's currency. This guard keeps it so:
  *

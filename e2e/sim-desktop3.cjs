@@ -12,7 +12,7 @@
  *
  * The shop is registered on the real back-office page, the co-assists are typed into its own modal, the counter
  * is signed in through ⚙, and every bill is rung up by clicking a product and pressing Pay. Nothing here calls
- * an API directly — that was the first version of this, and Athi's point is that an API script proves the API,
+ * an API directly — that was the first version of this, and the owner's point is that an API script proves the API,
  * not the product.
  *
  * ⚠️ THE ONE EXCEPTION IS TIME. A year cannot be lived through, so the back-dated history is written as day

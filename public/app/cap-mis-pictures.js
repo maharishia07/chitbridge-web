@@ -1,7 +1,7 @@
 /* app/cap-mis-pictures.js — CB FINANCE › REPORTS › PICTURES: the owner's MIS charts on one screen (MISCH, 2026-11-17).
  * CARD 26-reporting-mis-and-bi/charts
  *
- * Athi, 17 Nov: "complete the MIS, graphs, charts and so on". The pictures a shopkeeper reads at a glance, each from an EXISTING read, each with its table underneath:
+ * The owner, 17 Nov: "complete the MIS, graphs, charts and so on". The pictures a shopkeeper reads at a glance, each from an EXISTING read, each with its table underneath:
  *   Sales (weeks · months · years, beside last year) · what customers owe by age · what we owe by age · income and expense against last year · cash for 30 days.
  * ⭐ ONE CALCULATION: every figure is the server's (GET /api/till/summary?compare=1 · /books/dues aged_totals · /books/pl by_line · /books/cashflow series + lowest); app/mis-charts.js only
  *   renames and words them, CBDraw only draws (engine/chart-draw.js). Money through bkMoney (CBLocale, the shop's currency). A figure not given is "—", never 0.

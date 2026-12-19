@@ -1,4 +1,4 @@
-/* tests/bank-signoff-difference-ruleq4.test.cjs: RULEQ-4 (Athi 29 Nov 2026) SUPERSEDES RW2-02 "a month may be signed with a difference". Runs the real cap-bank-store.js in a vm with a stub page.
+/* tests/bank-signoff-difference-ruleq4.test.cjs: RULEQ-4 (the owner 29 Nov 2026) SUPERSEDES RW2-02 "a month may be signed with a difference". Runs the real cap-bank-store.js in a vm with a stub page.
  * HAND-COMPUTED (business run L8): bank closing 21,491.00 (2,149,100), books 21,416.00 (2,141,600): difference 75.00 (7,500). The Sign off button is disabled, wears BKS014-B08, and says
  * "75.00 unexplained: explain the lines before signing off" beside it. With the line explained (books 21,491.00, difference 0) the button is live and no why is drawn. Fails if the greying is removed. */
 'use strict';

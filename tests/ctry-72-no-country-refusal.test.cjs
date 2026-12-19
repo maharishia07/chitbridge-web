@@ -1,5 +1,5 @@
 'use strict';
-/* CTRY-72 (Athi, 11 Nov): a shop with no country or pack data gets plain words, never India, 18 % GST or INR.
+/* CTRY-72 (the owner, 11 Nov): a shop with no country or pack data gets plain words, never India, 18 % GST or INR.
    Doors driven here (each: no country -> the words / no number; IN -> unchanged; AU -> unchanged):
      app/cap-print.js   previewFor(me)  : the tax words and the refusal the sample bill is told
      bill-print.html   render()         : the slip paints no tax lines for a shop with no country, a link to Country setup instead

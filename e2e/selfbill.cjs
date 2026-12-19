@@ -1,7 +1,7 @@
 'use strict';
 /* ── e2e/selfbill.cjs — RECORD A SALE, END TO END ──────────────────────────────────────────────────────────────
  *
- * Athi, 2026-09-02: *"when I did a self chit, i clicked two items, but the chit came out with zero item… self
+ * The owner, 2026-09-02: *"when I did a self chit, i clicked two items, but the chit came out with zero item… self
  * chit is very complicated. if you assume self chit is kind of billing application, so almost all the details
  * are available, so no need of too many forms, just select the items and confirm the total and send. other
  * items like date and other things are not must or may be on a picker. not too many clicks."*

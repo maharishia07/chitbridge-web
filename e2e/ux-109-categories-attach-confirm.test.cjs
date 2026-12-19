@@ -1,7 +1,7 @@
 /**
  * e2e/ux-109-categories-attach-confirm.red.cjs — UX-109 (proof 2026-11-14): attaching an OFFER to a WHOLE CATEGORY asks first, stating the reach with the count.
  * @type regression
- * REQUIREMENT (UX-109, Athi 22 Oct, widened): "every control that reaches a whole category / catalogue / all customers shows its reach in words with the count
+ * REQUIREMENT (UX-109, the owner 22 Oct, widened): "every control that reaches a whole category / catalogue / all customers shows its reach in words with the count
  *           ('all 214 items in Breakfast') and asks in a confirm popup before saving; never a quiet default"; known place: cap-categories.js attach to a whole category.
  * OWNS      the check, on the REAL cbcatOfferToggle (public/app/cap-categories.js, the tick that writes applies_to.category_ids on the offer), that the first press on
  *           an un-attached offer (a) opens a confirm (confirmAsk) whose words name the category (Tiffin) and its product count (12), and (b) writes NOTHING (no defSave)

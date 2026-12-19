@@ -1,7 +1,7 @@
 /**
  * e2e/till-phone.cjs — THE COUNTER ON A PHONE: it opens, sells a bill, fits the width, and keeps its data (2026-09-28).
  *
- * Athi: "can we use the counter app in mobile, do the mobile supports indexed db? and our application should run
+ * The owner: "can we use the counter app in mobile, do the mobile supports indexed db? and our application should run
  * without any issues?" till-fits.cjs deliberately excludes the phone ("it sells in three steps and is its own
  * contract"), and until this file nothing sold a bill at phone size end to end.
  * Local server, a phone viewport with touch; the API is a local stand-in. Run: node e2e/till-phone.cjs

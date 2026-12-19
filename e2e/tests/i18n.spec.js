@@ -1,6 +1,6 @@
 // i18n.spec.js — the string registry: does choosing a language actually change what the app says?
 //
-// Athi, 2026-08-16: *"each icon we have to change the language — if french is using then all the icon should show
+// The owner, 2026-08-16: *"each icon we have to change the language — if french is using then all the icon should show
 // french. If the icon text is hardcoded, we need to make it language friendly."*
 //
 // ⚠️ SCOPE, STATED HONESTLY: the RAIL is translated and the rest of the app is not. This spec asserts exactly

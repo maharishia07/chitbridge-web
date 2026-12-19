@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * e2e/scan-icon-clash.cjs - THE ICON CLASH SCAN (icon-clash-1216, Athi 16 Dec 2026: "too many times repeating the same icon, possibly two different
+ * e2e/scan-icon-clash.cjs - THE ICON CLASH SCAN (icon-clash-1216, the owner 16 Dec 2026: "too many times repeating the same icon, possibly two different
  * actions, but still the icon states the same").
  * OWNS      the measure: every visible icon / glyph control of the auditor-circle screens, with its words, tooltip, register code and action; then the four kinds of problem.
  * CALLED BY a person, on a SIT box:  sh toolset/sit-box-run.sh sit-grund e2e <web-ref> e2e/scan-icon-clash.cjs   (tests and browsers never run on the laptop).

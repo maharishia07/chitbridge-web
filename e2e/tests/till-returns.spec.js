@@ -1,7 +1,7 @@
 // [TILL-42] TAKING SOMETHING BACK — A GST §34 CREDIT NOTE.
 //
 // From the gap list: *"Refunds / returns — there is NO path. A shop cannot take anything back. This blocks
-// every retail use, not just groceries."* Athi, 2026-09-18: *"refund are also can be taken care of."*
+// every retail use, not just groceries."* the owner, 2026-09-18: *"refund are also can be taken care of."*
 //
 // ⚠️⚠️ A RETURN IS NOT A NEGATIVE SALE. Under §34 it is its OWN document, in its OWN consecutive series, naming
 // the invoice it reverses and the reason. The original bill was issued, printed and possibly filed; nothing may

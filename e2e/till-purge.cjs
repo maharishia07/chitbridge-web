@@ -1,6 +1,6 @@
 /* till-purge.cjs — THE 90-DAY FLOOR, ON THE REAL PROGRAM ([TILL-123])
  *
- * Athi: *"after a certain days, we don't need to refer the daily chit data"* → *"do the purge with a floor of
+ * The owner: *"after a certain days, we don't need to refer the daily chit data"* → *"do the purge with a floor of
  * 90 days."*
  *
  * ── ⚠️⚠️⚠️ THIS IS THE ONLY THING THE COUNTER DOES THAT DESTROYS A RECORD OF MONEY TAKEN ─────────────────────

@@ -1,4 +1,4 @@
-/* labs-flow.cjs — THE INDEX PAGE AND ITS FOUR LABS, DRIVEN END TO END (Athi, 2026-10-01 ask: "do a playwright
+/* labs-flow.cjs — THE INDEX PAGE AND ITS FOUR LABS, DRIVEN END TO END (the owner, 2026-10-01 ask: "do a playwright
  * test for the labs in index.html for the entire flow and let me know what the problems are").
  *
  * Pattern copied from e2e/index-page.cjs (NOT edited): Playwright, a stand-in API answering INSIDE the page via

@@ -2,7 +2,7 @@
 /**
  * ── ⭐⭐⭐ THE WATCHER — every list screen offers the same five controls ──────────────────────────────────────────
  *
- * Athi, 2026-09-14, after finding search silent and the list truncated at 100 for the third time:
+ * The owner, 2026-09-14, after finding search silent and the list truncated at 100 for the third time:
  *
  *   *"create a watcher and check all those have been handled every time when you are writing the control. this
  *    becomes very bad. i could have worked with human engineers — once I say, they follow and no drift. here my
@@ -19,7 +19,7 @@
  *   search    an input that filters the list, and it must be LIVE (oninput). Enter-only is how "search is
  *             broken" happens: the box accepts typing and the list does not move, with nothing saying why.
  *   filters   at least one <select> — a list you cannot narrow is a list you scroll.
- *   sort      a sort control. "most recent, most oldest, whatever" — Athi, 2026-09-14.
+ *   sort      a sort control. "most recent, most oldest, whatever" — the owner, 2026-09-14.
  *   paging    page numbers, or an onscroll that loads more. A list that stops at its limit and says
  *             "100 of 2,259" is reporting a number it cannot reach.
  *   count     a line that says how many matched, not how many fitted.
@@ -29,7 +29,7 @@
  * ── ⚠️⚠️ WHY THIS IS A RATCHET AND NOT A PASS/FAIL ──────────────────────────────────────────────────────────────
  *
  * Turned on as a flat rule it would fail a dozen screens at once, and a guard that is red on arrival gets
- * skipped — which would leave Athi exactly where he started, only with an extra file. So the CURRENT gaps are
+ * skipped — which would leave the owner exactly where he started, only with an extra file. So the CURRENT gaps are
  * recorded in BASELINE below and the rule is:
  *
  *     a screen may never LOSE a control it has, and a screen not in BASELINE must have all five.
@@ -40,7 +40,7 @@
  * ── ⭐⭐⭐ AND AS OF 2026-09-15 BASELINE IS EMPTY. 55 → 47 → 0. ──────────────────────────────────────────────────
  *
  * Every list screen now has all five, so the rule is no longer a ratchet with exceptions — it is simply the
- * rule. **Do not add a name back without Athi.** A line here is a decision to ship a panel he will have to ask
+ * rule. **Do not add a name back without the owner.** A line here is a decision to ship a panel he will have to ask
  * about, and the whole point of reaching zero is that the next one is caught before it ships, not after he
  * finds it.
  *

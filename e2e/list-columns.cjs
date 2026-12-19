@@ -2,7 +2,7 @@
 /**
  * list-columns.cjs — THE COLUMN CHOOSER OF CBList (app/list-ctl.js), RUN FOR REAL on the lab (public/list-lab.html).
  *
- * Athi, 2026-10-02 ("Maximum three columns", DECISIONS.md): a list KEEPS every column, SHOWS its top three by the priority it declares, and the
+ * The owner, 2026-10-02 ("Maximum three columns", DECISIONS.md): a list KEEPS every column, SHOWS its top three by the priority it declares, and the
  * chooser shows / hides / orders the rest, remembered per list.
  * Proves: default three visible (+ the pinned amount) · a 4th ticked shows · the choice and its order survive a reload · another list is not touched ·
  * storage that THROWS still renders three and still honours a tick for the session · the top column cannot be unticked · EVERY ticked column is

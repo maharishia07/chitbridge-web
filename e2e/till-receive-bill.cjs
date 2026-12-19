@@ -1,6 +1,6 @@
 /* till-receive-bill.cjs — F10 · F11: A RECEIPT THAT CARRIES THE SUPPLIER'S BILL, AND THE SUPPLIER THE DOOR KNOWS
  *
- * Athi, 14 Oct ("yes to F10, build it"): the Receive form asks for their bill no. + total, the slip echoed them — and afterwards the books
+ * The owner, 14 Oct ("yes to F10, build it"): the Receive form asks for their bill no. + total, the slip echoed them — and afterwards the books
  * said "You owe nobody". F11: typing "Sri Ganesh" at the door did not suggest the known supplier "Sri Ganesh Provisions".
  *
  * Drives the real Receive pane of public/till.html (the vendored copy) on the cloud host:

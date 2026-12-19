@@ -1,4 +1,4 @@
-/* tools/readability/touch.cjs — the TOUCH RULE: a change that touches a file leaves it better or at 0 readability failures (MNT-30, Athi 25 Oct).
+/* tools/readability/touch.cjs — the TOUCH RULE: a change that touches a file leaves it better or at 0 readability failures (MNT-30, the owner 25 Oct).
  *
  * OWNS      the verdict per touched file (zero · better · same · worse), the mode (warn or fail) and the one-line summary the §6 checklist prints.
  *           It measures nothing: the score before (base) and after (head) come from ratchet.score, the one number per file.
@@ -6,7 +6,7 @@
  * FLOW      score before · score after · mode ──▶ verdict ──▶ finding (better or 0 passes; same or a new file not at 0 fails) ──▶ summary line
  * CARD      qa/readability-guard
  *
- * THE RATCHET (Athi, 2 Dec 2026, replaces the 0-only switch): a touched EXISTING file passes at 0 or strictly lower than its base (better); same or worse fails;
+ * THE RATCHET (the owner, 2 Dec 2026, replaces the 0-only switch): a touched EXISTING file passes at 0 or strictly lower than its base (better); same or worse fails;
  * a NEW file must be at 0.
  * THE FINDING WAIVER (ATHI-DECISIONS 13, 18 Dec 2026): a PR whose BODY names the finding it fixes (walk row FW-/W-/AW-<n>, "FINDINGS row <n>", SEC-<n> or "cb-security finding") may touch an EXISTING
  * file that stays the same (not higher: the ratchet check still fails a rise). Any other touch still needs better or 0. The body is read by ONE regex match (findingNamed), never run, never a label or branch name. The date FAIL_FROM (already past) decides only whether a miss is red; an old --today in a fixture reads warn. api tools/touched-routes.cjs reads the date from here too.

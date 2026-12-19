@@ -3,7 +3,7 @@
 // @type: static
 /**
  * e2e/guard-browser-sum.cjs — THE SCREEN-CALCULATION GUARD: the browser does not calculate, sum or judge a money figure the server answers
- * (pattern class 7, FINDINGS-MAP 30 Nov 2026; rebuilt as an AST pass 11 Dec 2026 from PM/SCREEN-CALC-SWEEP-2026-12-11.md section 6, Athi yes 11 Dec).
+ * (pattern class 7, FINDINGS-MAP 30 Nov 2026; rebuilt as an AST pass 11 Dec 2026 from PM/SCREEN-CALC-SWEEP-2026-12-11.md section 6, the owner yes 11 Dec).
  * ONE enforcer (the regex scanner and its CRM twin e2e/guard-crm-no-money-arithmetic.cjs are merged in here; the file name and the CI step stay).
  *
  * It parses every .js under public/ and every inline <script> and inline on...="" handler of every public html page with the vendored tools/vendor/acorn.cjs

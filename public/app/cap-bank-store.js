@@ -6,7 +6,7 @@
  * FLOW      bankRun → bankStoreLoad → GET /bank/log → replay → bankStoreState.view.rec · a step → bkbStep → bankStoreAppend → POST /bank/marks · Sign off → confirm → POST /bank/statements
  * ⭐ ONE CALCULATION: nothing is worked out here. The replay is CBBankRecon.step, the sign-off carries CBBankRecon.brs's own figures (bankStoreState.view.brs), the server stamps who and when.
  * ⭐ UNTIL THE SQL RUNS (api b864) every door answers 503 "arrives after the next update": the marks stay in localStorage as today, one line says so, and nothing is lost.
- *    localStorage is ALWAYS kept as the offline cache; marks made before the server store existed are NOT copied up (trial data is mock; ask Athi if ever wanted).
+ *    localStorage is ALWAYS kept as the offline cache; marks made before the server store existed are NOT copied up (trial data is mock; ask the owner if ever wanted).
  * ⚠️ A statement line, a narration and the file name are never sent: a mark carries a line fingerprint, ids, the owner's note text; the statement carries figures and the hash.
  * IDS       BKS014-B08 (Sign off this reconciliation). The confirm is the page's one popup (CBAction.ask). CARD 16-finance/bank-reconciliation-and-bank-rail
  */

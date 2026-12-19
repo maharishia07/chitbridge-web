@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * bulk-resume.test.cjs — a bulk job survives a restart (Athi 11 Nov; PM/designs/BULK-RESUME-AUDIT.md section c; SEC-140).
+ * bulk-resume.test.cjs — a bulk job survives a restart (the owner 11 Nov; PM/designs/BULK-RESUME-AUDIT.md section c; SEC-140).
  *
  * Each "page" is a fresh sandbox (the real cb-offline.js, ui.js and the saved-job block of app.html) over the SAME localStorage, so a reload is a new page with the old storage.
  * Cases: a job of 25 → the page dies after 12 steps → a fresh page resumes the other 13 and every key is called once (job:<id>:<n>, 200 characters at most);

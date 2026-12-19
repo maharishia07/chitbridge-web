@@ -2,7 +2,7 @@
 /**
  * report-card.cjs — WHICH SCREEN IS WORST, AND WHY?
  *
- * Athi, 2026-09-01: *"do you have any product assessment tool… to look into each aspect of the build and
+ * The owner, 2026-09-01: *"do you have any product assessment tool… to look into each aspect of the build and
  * highlight issues in terms of usability and suggest better way of using the same?"*
  *
  * ⚠️⚠️ THE ANSWER WAS "PARTS, NOT A TOOL". Fourteen audits exist and each answers ONE question across the whole

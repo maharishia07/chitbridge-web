@@ -1,7 +1,7 @@
 /**
  * rtl-audit.cjs — MEASURE whether this app can render right-to-left, rather than assert it.
  *
- * Athi, 2026-08-19: *"if at all you can work on language backlog you can work on it, arabic."*
+ * The owner, 2026-08-19: *"if at all you can work on language backlog you can work on it, arabic."*
  *
  * ⚠️ RTL IS NOT A TRANSLATION PROBLEM. A fully translated Arabic app with physical CSS is broken; an untranslated
  * one with logical CSS and bidi isolation is merely English, and correct. Translation is the LAST step, not the

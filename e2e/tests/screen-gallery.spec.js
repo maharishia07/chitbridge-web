@@ -1,4 +1,4 @@
-// [SCREEN-01] THE SCREEN LIBRARY, ON ONE PAGE. Athi, 2026-09-17: *"a library of different designs and colour schemes so
+// [SCREEN-01] THE SCREEN LIBRARY, ON ONE PAGE. the owner, 2026-09-17: *"a library of different designs and colour schemes so
 // people, or their system, can pick up the required format."* lib/screen-kit (served as /engine/screen.js) holds the
 // registries; /screen-gallery.html draws every entry of every one. This proves nothing in a registry is missing from the
 // page someone chooses from, and that each colour scheme actually repaints it.

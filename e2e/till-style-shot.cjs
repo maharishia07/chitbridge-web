@@ -1,7 +1,7 @@
 /* till-style-shot.cjs — SCREEN STYLE, ITS OWN ROOM ([TILL-84], design-style/png/StyleStudio.png)
  *
- * Athi 2026-09-17: "bring the miniature version in the popup to show this is how it looks and then ask for
- * the apply."  Athi 2026-09-19: "it has its own content and deserves own panel."
+ * The owner 2026-09-17: "bring the miniature version in the popup to show this is how it looks and then ask for
+ * the apply."  the owner 2026-09-19: "it has its own content and deserves own panel."
  *
  * ⚠️⚠️ THE RULE THIS RUN ENFORCES, and the one the old preview broke: A STYLE PREVIEW SHOWS THE WHOLE SCREEN.
  * Of the seven settings, five used to change nothing you could see in a grid of six tiles. So every check

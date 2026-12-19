@@ -10,7 +10,7 @@
  * FLOW      argv ──▶ scan the web side and/or the api side ──▶ search | index | --write | --check ──▶ stdout / docs/SEAMS.md / exit code
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/seams-index
  *
- * Athi, 2026-08-24, after the second reinvention in two days: "I would assume you know what you have built and know to reuse."
+ * The owner, 2026-08-24, after the second reinvention in two days: "I would assume you know what you have built and know to reuse."
  * `inventory.cjs` says what KIND of file each thing is; this says what already does the job. The list of seams used once is where the next
  * duplicate is born, because a thing used once looks private and gets rebuilt.
  *

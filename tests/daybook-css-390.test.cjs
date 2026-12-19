@@ -1,5 +1,5 @@
 'use strict';
-/* Day book at 390 (Athi 10 Dec 2026, "the leaders' mobile list toolbars"): the stylesheet keeps what the shots proved: nothing in the toolbar slot wraps (the list's chip rule lets a chip wrap its words),
+/* Day book at 390 (the owner 10 Dec 2026, "the leaders' mobile list toolbars"): the stylesheet keeps what the shots proved: nothing in the toolbar slot wraps (the list's chip rule lets a chip wrap its words),
    the no-file note shares a row with the Needs you pill, the search has a full row (the hint "Search party, bill, amount" is read whole), Words rows breathe (12px), and the expand arrow sits beside the date, not over it.
    Run: node tests/daybook-css-390.test.cjs */
 const fs = require('fs'), assert = require('assert');

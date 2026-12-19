@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * accounts-switch-on-wired.test.cjs - DW-07 (Athi's walk, 4 Dec): with the books off, pressing "Switch on" on Accounts must reach the ONE enable route.
+ * accounts-switch-on-wired.test.cjs - DW-07 (the owner's walk, 4 Dec): with the books off, pressing "Switch on" on Accounts must reach the ONE enable route.
  *
  * OWNS      the proof that the press is wired end to end: (1) the card's button (offCard) gets its click handler when the owner may switch and the setup is done, and the handler runs the
  *           confirm and then the one call; (2) CBLedger.run asks first, and only the confirm's OK sends: POST /api/books/enable through the page's api('booksEnable'); (3) the To do row's

@@ -1,6 +1,6 @@
 /* till-apply-again.cjs — APPLY, AND APPLY AGAIN, AND AGAIN ([TILL-95])
  *
- * Athi, 2026-09-19: "apply to counter is not working, i changed to vertical, and couldn't change to different
+ * The owner, 2026-09-19: "apply to counter is not working, i changed to vertical, and couldn't change to different
  * other settings. can you do me a favour. do a playwright script change different combinations, and apply the
  * same combination multiple times and see it works?"
  *
@@ -12,7 +12,7 @@
  * So this does three things a person does and a happy-path test does not:
  *   1. walks MANY combinations, applying each and reading back what the counter actually holds
  *   2. applies the SAME combination twice in a row — the second must be a no-op, not a failure
- *   3. goes BACK to a previous combination after a shape change, which is Athi's exact complaint
+ *   3. goes BACK to a previous combination after a shape change, which is the owner's exact complaint
  */
 'use strict';
 const { chromium } = require('@playwright/test');

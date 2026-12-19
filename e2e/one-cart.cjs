@@ -2,7 +2,7 @@
  * one-cart.cjs — THE CART IS THE ONLY PLACE MONEY IS COMPUTED FOR A BUYER'S EYES.
  *   node e2e/one-cart.cjs
  *
- * Athi, 2026-09-05: "either storefront or supplier or through API, all should have the same principle … single source of
+ * The owner, 2026-09-05: "either storefront or supplier or through API, all should have the same principle … single source of
  * truth … keep it as a practice". The storefront had its own basket math for two days and drifted (no GST on the Suppliers
  * screen, a badge no screen could show). This guard fails the moment a second implementation appears:
  *   – only app/cart.js (the CART capability) may build the "Total incl. tax" row or a per-rate tax table (`byRate`);

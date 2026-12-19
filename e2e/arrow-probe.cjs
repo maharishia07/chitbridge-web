@@ -1,4 +1,4 @@
-/* Athi, 2026-09-08: "the search works, but the first item gets picked up — how do I scroll down with the down key?"
+/* The owner, 2026-09-08: "the search works, but the first item gets picked up — how do I scroll down with the down key?"
    This drives the real counter and reports what the arrow keys actually do. */
 'use strict';
 const { chromium } = require('@playwright/test');

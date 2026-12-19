@@ -2,10 +2,10 @@
 //
 // ── ⭐⭐⭐ WHY THIS SPEC EXISTS ─────────────────────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"use playwright to test the testing tool."*
+// The owner, 2026-09-13: *"use playwright to test the testing tool."*
 //
 // ⚠️⚠️ THIS IS THE TOOL A TESTER USES, so when it is wrong it does not fail loudly — it records the wrong thing,
-// or nothing, and everybody trusts the board anyway. In one sitting Athi found SIX faults in it by hand and not
+// or nothing, and everybody trusts the board anyway. In one sitting the owner found SIX faults in it by hand and not
 // one was caught by a guard, because every one of them lived where two STATES met rather than inside a feature:
 //
 //     test mode        on · off

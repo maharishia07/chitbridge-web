@@ -1,7 +1,7 @@
 'use strict';
 /**
  * tests/country-literals.test.cjs — THE COUNTRY-LITERAL RATCHET, web twin of chitbridge-engines tests/country-literals.test.js
- * (CTRY-DATA, Athi 11 Nov 2026: "country rules should be data" / "we should not be having any country rule in the code").
+ * (CTRY-DATA, the owner 11 Nov 2026: "country rules should be data" / "we should not be having any country rule in the code").
  *
  * The engines guard holds src/ (outside the packs) to its baseline. This one holds public/ (the pages and public/app/) to theirs. It counts, in CODE
  * (comments are stripped; a citation in a comment is not a rule), the same four kinds as engines #116:
@@ -17,7 +17,7 @@
  *   a  a country rule that belongs in a pack: `to` names the pack member it should become (COUNTRY-STANDARD Part B)
  *   b  generic or legitimate: an ISO / currency list, test or seed or design-mock data, display text naming a country on a standards page
  *   c  a country-specific ADAPTER, legitimately country-bound (a Tally / Zoho / Xero / GoFrugal mapping, an India registry check)
- * Moving an (a) row into a pack is a separate, dated pack version (Athi's yes for tax, money and law) with its adopt in api and web.
+ * Moving an (a) row into a pack is a separate, dated pack version (the owner's yes for tax, money and law) with its adopt in api and web.
  *
  * NOT SCANNED (named, so nothing is skipped silently): adopted engine copies (public/engine/*, public/app/workflow.js: header "ADOPTED"); public/vendor/ (third-party code; xlsx.full.min.js has 7 accidental matches); GENERATED files (public/app/screens.js: 19 label-register hits that follow public/till.html and disappear with them); e2e/, tests/, tools/.
  *

@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * bank-add-party-w26.test.cjs - W-26 (Athi's walk note): a Bank line's new party is added through the CRM's ONE add sheet, never a second form on the line.
+ * bank-add-party-w26.test.cjs - W-26 (the owner's walk note): a Bank line's new party is added through the CRM's ONE add sheet, never a second form on the line.
  *
  * OWNS      the proof that (1) the Bank line's party box holds a button and no field of its own (no name box, no kind box, no "Use this party" form), and no script draws one under the old
  *           data-act names (pname, pkind) - this FAILS if the inline form comes back; (2) the press opens the CRM sheet (CBPartyAdd) prefilled with the line's name, and the kind money

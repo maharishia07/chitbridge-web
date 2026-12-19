@@ -1,6 +1,6 @@
 // [TILL-32] LEFT HAND / RIGHT HAND — the whole mirror, and the one place it deliberately does nothing.
 //
-// Athi, 2026-09-18: *"left hander / right hander, not just the menu, do we need to switch anything else, can
+// The owner, 2026-09-18: *"left hander / right hander, not just the menu, do we need to switch anything else, can
 // you check the standard?"* → *"do the full mirror"*. The standard is the thumb zone: the comfortable arc
 // mirrors with the hand, so what a thumb touches EVERY SALE has to move — the + on a shelf row, the phone's
 // primary step button, the pay row and Save & print, and a key tile's corner controls.

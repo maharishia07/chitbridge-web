@@ -1,4 +1,4 @@
-/* home2.js — CBHome2: the one-page Home (index.html, UX-127, Athi 18 and 21 Nov 2026). The old long Home is gone: one Home, no switch.
+/* home2.js — CBHome2: the one-page Home (index.html, UX-127, the owner 18 and 21 Nov 2026). The old long Home is gone: one Home, no switch.
  * OWNS      the layout of the one Home (Fable review 18 Nov): a Do-first row, six pillar rows as an accordion (one open, at most 5 lines laptop / 6 phone, then the pillar sheet), Labs · Standards · Setup in the foot, and the switch with its per-viewer preference.
  * CALLED BY index.html (mount; `out` = signed out, which draws the showcase tiles, not the shop's rows)
  * FLOW      CBShell.mount draws the frame and the cards and READS their facts as ever (one source, no second fetch path); this file only MOVES those same

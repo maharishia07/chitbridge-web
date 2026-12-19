@@ -1,4 +1,4 @@
-// counter-key.spec.js — [TILL-04] THE COUNTER BILLS FOR THE SHOP YOU CLICKED IT FROM. Athi, 2026-09-08, on a counter opened from tallytest:
+// counter-key.spec.js — [TILL-04] THE COUNTER BILLS FOR THE SHOP YOU CLICKED IT FROM. the owner, 2026-09-08, on a counter opened from tallytest:
 // "i dont know what is happening, this is counter for tallytest?" — it was not. The header read `e2eco-mts0e88b673`, a throwaway
 // entity a test run had made that morning, and the footer correctly said "No GSTIN on this shop, so no GST is charged".
 //
@@ -10,7 +10,7 @@
 // ⭐ Driven through the app's OWN controls — the rail, then the door — because the bug was in what the BUTTON hands over, and a
 // test that called counterMint() directly would have passed on the broken build.
 // ⚠️ ADDING IS A DELIBERATE ACT SINCE 2026-09-10. A click on a row CHOOSES it; the + button (or Enter) puts it
-// on the bill. Athi: "by just clicking the list it gets added to the cart, that is not my intention." These specs
+// on the bill. the owner: "by just clicking the list it gets added to the cart, that is not my intention." These specs
 // clicked the row and expected a bill line — so they are what caught the change, correctly, and they drive the
 // new control rather than the old one.
 const { test, expect } = require('@playwright/test');

@@ -1,4 +1,4 @@
-// POWERPLAY — Athi's meat scenario, end to end, registering the stores against prod. Person A (Meat-bp-store) authors
+// POWERPLAY — the owner's meat scenario, end to end, registering the stores against prod. Person A (Meat-bp-store) authors
 // a meat catalogue (names + AI-enrich + photos) and publishes it as a blueprint; wholesale + retail inherit it BY
 // REFERENCE, each with its own price. Screenshots at each stage into wizard-shots/meat-*.
 const { test, expect } = require('@playwright/test');

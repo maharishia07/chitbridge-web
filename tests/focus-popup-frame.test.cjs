@@ -1,5 +1,5 @@
 'use strict';
-// tests/focus-popup-frame.test.cjs: the Focus popup opens at 90% x 90%, moves, resizes and remembers (Athi 7 Dec 2026: "Focus popup 90%, movable, resizable").
+// tests/focus-popup-frame.test.cjs: the Focus popup opens at 90% x 90%, moves, resizes and remembers (the owner 7 Dec 2026: "Focus popup 90%, movable, resizable").
 // OWNS      drag bounds (never outside the window), resize minimum (the table stays readable), the 90% opening (94% wide on a phone), the restore per box, blocked storage, keyboard parity
 // CALLED BY CI (every tests/*.test.cjs)
 // FLOW      load focus-pop-frame.js in a bare vm with a stub window and storage; call clamp / opening / recall / remember / attach with fake elements

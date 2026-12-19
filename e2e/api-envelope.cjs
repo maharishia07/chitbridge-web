@@ -9,9 +9,9 @@
  *
  * It has now eaten five fields, and each one looked like a different bug:
  *   · `truncated`        → the catalogue search never asked the server and answered "no such product" about
- *                          96 products that exist. Athi found it.
+ *                          96 products that exist. the owner found it.
  *   · `status_counts`    → the availability chips counted the 500 loaded rows and reported "495 / 5" for a
- *                          shop of 10,441. Athi found that one too.
+ *                          shop of 10,441. the owner found that one too.
  *   · `counts` / `open`  → the incident and requirement boards lost their filter chips.
  *   · `category_counts`  → the Categories screen read undefined and fell back to counting one page:
  *     and `uncategorised`  "Biscuits 19" for a shop holding 400 (2026-09-16).

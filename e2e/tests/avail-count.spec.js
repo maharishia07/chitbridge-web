@@ -2,7 +2,7 @@
 //
 // ── ⚠️⚠️⚠️ THE FAULT THIS FILE STANDS AGAINST ────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13 (CAT001): *"available count says 495, not available 5 — that is for the 500 you fetched
+// The owner, 2026-09-13 (CAT001): *"available count says 495, not available 5 — that is for the 500 you fetched
 // initially, out of 10,000 products. I guess the overall count is wrong here."*
 //
 // AND THE SERVER HAD ALWAYS SENT THE RIGHT ANSWER. `status_counts` is computed over EVERY row — the tally query

@@ -2,7 +2,7 @@
 //
 // ── ⭐⭐⭐ WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"we are using the same dialog box for creating requirement, observation or incident? So
+// The owner, 2026-09-13: *"we are using the same dialog box for creating requirement, observation or incident? So
 // possibly those chips should be on top, based on the chip the information received can be changed, and finally
 // a proper save or cancel button."* · *"when I click requirement, if there is a text that states you are writing
 // a requirement, that would be good."* · *"I am not sure what those chips are doing while creating a case."* ·

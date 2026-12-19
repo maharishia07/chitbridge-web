@@ -2,7 +2,7 @@
  * OWNS      the proof that every customer page loads only neutral scripts, links to no back-office page, reads no staff session, installs no back-office worker; and that a customer token is no staff session
  * CALLED BY ci.yml (the Guards step)
  * CARD      10-online-shop-and-storefront-orders/functions/the-online-shop-public-page
- * Athi: "our customer app should not open backoffice app at all … completely delinked".
+ * The owner: "our customer app should not open backoffice app at all … completely delinked".
  *  A · each customer page (shop · store · network-shop · embed · promo) loads ONLY the scripts on ALLOW below (a new script must be named here, i.e. judged neutral);
  *  B · neither the page nor any script it loads names a back-office page (app · accounts · finance · crm · catalogue · settings · employees · operations · tasks · till · network · books …);
  *  C · none reads the staff session (cb_sess), no exception for the owner preview: that goes through the one-way hand-off key cb_preview@<shop> (app/preview-key.js writes it, shop.html reads only it);

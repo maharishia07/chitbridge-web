@@ -1,5 +1,5 @@
 /**
- * focus-pop-frame.js - the FRAME of a Focus popup: where it opens, how it moves and resizes, what it remembers (Athi 7 Dec 2026: "Focus popup 90%, movable, resizable").
+ * focus-pop-frame.js - the FRAME of a Focus popup: where it opens, how it moves and resizes, what it remembers (the owner 7 Dec 2026: "Focus popup 90%, movable, resizable").
  *
  * ID        CMP069
  * OWNER     cb-ux-locale
