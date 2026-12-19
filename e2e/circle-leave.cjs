@@ -120,6 +120,7 @@ W.run('circle-leave', Object.assign(async (w) => {
       } catch (e) { row(name, 'menu', 'after Save no question', false, 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
     }
   }
+  if (process.argv.includes('--local-sheet')) await page.route(/app\/sheet-dialog\.js/, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, '..', 'public/app/sheet-dialog.js'), 'utf8') })); /* iteration only: try the local helper on the box's page */
   const go = async (p) => { await page.goto(BASE + p); await quietly(); await page.waitForTimeout(800); };
   const first = (sel) => page.locator(sel).first();
   const read = (sel) => async () => first(sel).inputValue({ timeout: 3000 }).catch(() => '');
@@ -327,8 +328,8 @@ W.run('circle-leave', Object.assign(async (w) => {
         const fr = feeRow(); await fr.waitFor({ timeout: 15000 }); const cr = fr.locator('[data-caret]').first(); if (await cr.count()) await cr.click(); else await fr.click(); await page.waitForTimeout(1200);
         await page.locator('[data-testid=bank-add]:visible').first().click({ timeout: 8000 }); await page.waitForSelector('dialog[open] select', { timeout: 10000 });
       },
-      type: async () => { const s = page.locator('dialog[open] select').first(); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < 6 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); return 'the Add missing sheet, GST kind select (chosen with the keyboard)'; },
-      read: async () => MARK + (await page.locator('dialog[open] select').first().inputValue({ timeout: 3000 }).catch(() => '')),
+      type: async () => { const s = page.locator('dialog[open] select').first(); await s.focus(); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(800); return 'the Add missing sheet, GST kind select (chosen with the keyboard; the sheet suggests the last kind, so Up)'; },
+      read: async () => MARK + (await page.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? d.innerText.replace(/\\s+/g, ' ').slice(0, 300) : 'none'; })),
       exits: ['back', 'reload'], exits_: {},
     });
   }

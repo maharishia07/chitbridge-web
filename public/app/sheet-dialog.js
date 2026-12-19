@@ -218,7 +218,7 @@
   function wasKey(f) { return /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && f.type !== 'checkbox' ? keyOf(f) : ''; }
   function touchKey(sheet, field, trusted) { var k = trusted && keyOf(field); if (k && sheet._cbWas && k in sheet._cbWas) (sheet._cbKeys = sheet._cbKeys || {})[k] = 1; }
   function noteWas(event) { var f = event.target, d = f.closest && f.closest('dialog'), k = d && wasKey(f); if (!k) return; d._cbWas = d._cbWas || {}; if (!(k in d._cbWas)) d._cbWas[k] = f.value; }
-  function choiceMoved(d) { return Object.keys(d._cbKeys || {}).some(function (k) { return Array.prototype.some.call(d.querySelectorAll('input,select,textarea'), function (f) { return keyOf(f) === k && f.value !== d._cbWas[k]; }); }); }
+  function choiceMoved(d) { var all = Array.prototype.slice.call(d.querySelectorAll('input,select,textarea')); return Object.keys(d._cbKeys || {}).some(function (k) { var hit = all.filter(function (f) { return keyOf(f) === k; }); return !hit.length || hit.some(function (f) { return f.value !== d._cbWas[k]; }); }); } /* a touched field the sheet replaced by its answer counts as moved */
   /** 8: Escape on a sheet - ask first when something was typed, otherwise let the page close it as before */
   function onCancel(event) {
     var dialog = event.target;
@@ -233,7 +233,7 @@
   document.addEventListener('focusin', trackOpener, true);
   document.addEventListener('click', trackOpener, true);
   document.addEventListener('click', onSavePress, true);
-  ['input', 'change'].forEach(function (name) { document.addEventListener(name, onType); }); ['focusin', 'pointerdown', 'keydown'].forEach(function (name) { document.addEventListener(name, noteWas, true); });
+  ['input', 'change'].forEach(function (name) { document.addEventListener(name, onType, true); }); /* capture: a sheet that repaints on the change (bank Add missing) detaches the field before a bubbling listener runs */ ['focusin', 'pointerdown', 'keydown'].forEach(function (name) { document.addEventListener(name, noteWas, true); });
   document.addEventListener('keydown', onEnter);
   document.addEventListener('cancel', onCancel, true);
   new MutationObserver(onOpenChange).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'], attributeOldValue: true });
