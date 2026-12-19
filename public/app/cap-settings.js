@@ -1458,8 +1458,7 @@ var CBSettings = (function () {
   }
   /** wire a policy list: typing shows Save/Cancel; Save and Cancel do their one thing */
   function policyRowEdit(listEl, ctx) {
-    if (window.CBUnsaved) CBUnsaved.watch(listEl); /* UNSAVED-LEAVE: a rule changed and not saved asks first; the list keeps its node, so once per wiring */
-    listEl.addEventListener('input', policyTouched);
+    if (window.CBUnsaved) CBUnsaved.watch(listEl); listEl.addEventListener('input', policyTouched); /* a rule changed and not saved asks first; the list keeps its node, so once per wiring */
     listEl.addEventListener('change', policyTouched);
     listEl.addEventListener('click', function (event) {
       policyPressed(event, ctx);
