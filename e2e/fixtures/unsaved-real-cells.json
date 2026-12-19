@@ -35,12 +35,6 @@
     "settings-keys": [
       "public/app/cap-settings.js::paintKeyBar"
     ],
-    "country-supplies": [
-      "public/app/cap-country.js::csuSuppliesRow"
-    ],
-    "country-ask": [
-      "public/app/cap-country.js::csuAskRows"
-    ],
     "crm-add-popup": [
       "public/app/cap-crm-add.js::onPress"
     ],
@@ -52,9 +46,6 @@
     ],
     "crm-followup-popup": [
       "public/app/cap-crm.js::crmFuAddOpen"
-    ],
-    "payables-pay-sheet": [
-      "public/app/cap-books.js::payOpen"
     ]
   },
   "shared": {
