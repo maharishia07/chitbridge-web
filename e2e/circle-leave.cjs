@@ -71,6 +71,14 @@ W.run('circle-leave', Object.assign(async (w) => {
     if (ONLY && !ONLY.split(',').includes(name)) return;
     for (const exit of A.exits) {
       try {
+        if (A.typedHold && exit === 'back') { /* a Confirm with a typed box: the first Back holds it open and says so; the next closes it as No (sheet-dialog.js holdTyped) */
+          nativeAnswer = 'dismiss'; await page.goto('about:blank').catch(() => {}); await A.open(); dialogs = 0; const how = await A.type(); await page.goBack().catch(() => {}); await page.waitForTimeout(1200);
+          const hint = await page.locator('[data-testid=confirm-typed]').isVisible().catch(() => false), kept = ((await A.read()) || '').includes(MARK);
+          row(name, exit, 'question', hint, hint ? 'first Back kept the box open with its hint, typed here: ' + how : 'no hint shown');
+          row(name, exit, 'Stay keeps', kept && hint, kept ? 'typed text still there, same screen' : 'text lost');
+          await page.goBack().catch(() => {}); await page.waitForTimeout(1200); const closed = (await page.locator('#cb_confirm[open]').count()) === 0;
+          row(name, exit, 'Discard leaves', closed, closed ? 'the next Back closed it as No' : 'still open after the second Back'); continue;
+        }
         for (const answer of ['stay', 'discard']) {
           nativeAnswer = 'accept'; await page.goto('about:blank').catch(() => {}); await A.open(); nativeAnswer = answer === 'discard' ? 'accept' : 'dismiss'; dialogs = 0;
           const typedHow = (await A.type()) + ' (CBUnsaved.isDirty=' + (await page.evaluate(() => (window.CBUnsaved ? String(CBUnsaved.isDirty()) : 'no CBUnsaved')).catch(() => '?')) + ')';
@@ -165,10 +173,15 @@ W.run('circle-leave', Object.assign(async (w) => {
   if (process.argv.includes('--probe-pay')) { console.log('SEED ' + await seedBill()); await go('/accounts.html#payables'); await page.waitForTimeout(2500); await page.reload(); await page.waitForTimeout(5000); console.log('PROBE view ' + JSON.stringify(await page.evaluate(() => ({ h: location.hash, count: (document.querySelector('[data-testid=dues-count]') || {}).innerText, list: ((document.querySelector('[data-testid=dues-list]') || {}).innerText || '').slice(0, 200), empty: ((document.querySelector('[data-testid=cbl-empty-dues]') || {}).innerText || '').slice(0, 200), head: ((document.querySelector('[data-testid=needs-head]') || {}).innerText || '').slice(0, 120) })))); console.log('PROBE paybtns ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#dues-list button, [data-testid=dues-list] button, [data-testid=dues-list] [data-testid]')].map((e) => e.getAttribute('data-testid') + '|' + (e.innerText || '').trim().slice(0, 12)).slice(0, 20))));
   console.log('PROBE dues ' + JSON.stringify(await page.evaluate(async () => { const o = {}; for (const side of ['supplier', 'customer']) { try { const r = await api('booksDues', { query: { side } }); o[side] = JSON.stringify(r).slice(0, 500); } catch (e) { o[side] = 'err ' + String((e && (e.detail || e.message)) || e).slice(0, 120); } } try { const ev = await api('booksEvents'); const l = (ev && (ev.events || ev.items || ev)) || []; o.events = JSON.stringify(Array.isArray(l) ? l.slice(0, 3) : ev).slice(0, 700); } catch (e) { o.events = 'err ' + String(e && e.message).slice(0, 80); } return o; })));
   console.log('PROBE payrows ' + JSON.stringify(await page.evaluate((nm) => ({ hits: [...document.querySelectorAll('body *')].filter((e) => e.children.length === 0 && (e.innerText || '').includes(nm.slice(0, 10))).map((e) => e.tagName + '.' + e.className + '|' + (e.closest('[data-testid]') || {getAttribute(){return ''}}).getAttribute('data-testid') + '|' + (e.closest('button,a,[role=button],tr,li') || {tagName:'-'}).tagName).slice(0, 6), tids: [...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')).filter((t) => !/^(acc-|shell|bell)/.test(t)).slice(0, 40) }), T.sup))); }
+  if (process.argv.includes('--probe-fin')) {
+    console.log('SEED ' + await seedBill()); await go('/finance.html'); await page.evaluate(() => { location.hash = '#/payables'; }); await page.waitForTimeout(4000);
+    console.log('PROBE fin ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')).filter((t) => /fp-|pay|row|fin-/.test(t)).slice(0, 40))));
+    const r = page.locator('[data-testid^=fp-row-]').first(); if (await r.count()) { await r.click().catch(() => {}); await page.waitForTimeout(2500); console.log('PROBE finopen ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('[data-testid^=fp-]')].map((e) => e.getAttribute('data-testid') + ':' + !!e.offsetParent).slice(0, 20)))); }
+  }
   if (process.argv.includes('--probe-hold')) {
-    console.log('SEED ' + await seedBill()); await go('/accounts.html#payables'); await page.waitForTimeout(3000);
+    console.log('SEED ' + await seedBill()); await page.reload(); await page.waitForTimeout(4000);
     console.log('PROBE holdapi ' + JSON.stringify(await page.evaluate(async () => { const o = {}; try { const d = await api('booksDues', { query: { side: 'supplier' } }); const p = (d.parties || [])[0] || {}; o.party = p.party_id; o.payable = JSON.stringify(p.payable || null).slice(0, 500); o.keys = Object.keys(p).join(','); const r = await api('booksPayPreview', { body: { party_id: p.party_id, direction: 'out', amount_minor: 1, currency: d.currency, allocate: 'none' } }); o.preview = JSON.stringify(r).slice(0, 600); } catch (e) { o.err = String((e && (e.detail || e.message)) || e).slice(0, 160); } return o; })));
-    await page.locator('[data-testid=dues-list] [data-testid^=dues-]').filter({ hasText: /P-0/ }).first().click().catch(() => {}); await page.waitForTimeout(1500);
+    const rowSel = '[data-testid=dues-list] [data-testid^="dues-"]:not([data-testid^="dues-pay-"]):not([data-testid^="dues-next-"]):not([data-testid="dues-count"]):not([data-testid="dues-side-pay"])'; console.log('PROBE rows ' + JSON.stringify(await page.evaluate((q) => [...document.querySelectorAll(q)].map((e) => e.getAttribute('data-testid') + ':' + e.tagName + ':' + (e.innerText || '').replace(/\\s+/g, ' ').slice(0, 40)), rowSel))); await page.locator(rowSel).first().click().catch((e) => console.log('rowclick ' + e.message.slice(0, 60))); await page.waitForTimeout(2500); console.log('PROBE after ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('[data-testid^=dues-next-] *[data-testid], [data-testid^=dues-next-] button')].map((e) => e.getAttribute('data-testid') + '|' + (e.innerText || '').trim().slice(0, 14)).slice(0, 25))));
     for (const t of ['bills-tab-all', 'bills-tab-open', 'bills-tab-needs']) { await page.click('[data-testid=' + t + ']').catch(() => {}); await page.waitForTimeout(900); console.log('PROBE holdtab ' + t + ' ' + JSON.stringify(await page.evaluate(() => ({ fp: [...document.querySelectorAll('[data-testid^=fp-]')].map((e) => e.getAttribute('data-testid') + ':' + !!e.offsetParent).slice(0, 6), next: ((document.querySelector('[data-testid^=dues-next-]') || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 300) })))); }
   }
   if (process.argv.includes('--probe-next')) {
@@ -252,7 +265,9 @@ W.run('circle-leave', Object.assign(async (w) => {
   /* payOpen: a supplier bill made through the page's own api() so Payables has a row to pay; the page is loaded fresh AFTER the seed (a page loaded before it keeps its old empty list) */
   console.log('SEED ' + await seedBill());
   await popup('payables-pay-sheet', '/accounts.html', '#payables', '[data-testid=dues-list] button:text-is("Pay")');
-  /* fpHold (Hold this bill): the bill's fp-* buttons did not show under the supplier row's Open tab on this shop; no cell yet */
+  /* fpHold (Finance > Payables, finance.html): the supplier row opens to its bills, each with Hold this bill / Note a difference; Hold asks in a Confirm with a note box */
+  const HOLDBOX = '#cb_confirm textarea, #cb_confirm input:not([type=hidden]):not([type=checkbox]):not([type=radio]), dialog[open] textarea';
+  await area('payables-hold', { open: async () => { await go('/finance.html'); await page.evaluate(() => { location.hash = '#/payables'; }); await page.waitForSelector('[data-testid^=fp-row-]', { timeout: 15000 }); await page.locator('[data-testid^=fp-row-]').first().click(); await page.locator('[data-testid^=fp-hold-]:visible').first().click({ timeout: 10000 }); await page.waitForSelector(HOLDBOX, { timeout: 8000 }).catch(async (e) => { console.log('DIAG hold ' + JSON.stringify(await page.evaluate(() => ({ dlg: [...document.querySelectorAll('dialog[open]')].map((d) => d.id + ':' + d.innerText.replace(/\\s+/g, ' ').slice(0, 160) + ':' + [...d.querySelectorAll('input,textarea,select')].map((x) => x.tagName + x.type).join(',')) })))); throw e; }); }, type: typeIn(HOLDBOX, 'the Hold this bill note box'), read: read(HOLDBOX), exits: ['back', 'reload'], exits_: {}, typedHold: true });
   /* settings: Profile, the Your business section */
   await area('settings-profile', {
     open: hashTo('/settings.html#/country', '#/shop'), type: typeIn('#pf_shopname', 'Your business, shop name box'), read: read('#pf_shopname'),
@@ -269,7 +284,7 @@ W.run('circle-leave', Object.assign(async (w) => {
     open: hashTo('/finance.html#/cash', '#/terms'), type: typeIn('#fts_days', 'Terms, days box'), read: read('#fts_days'),
     exits: ['menu', 'back', 'reload'], exits_: { menu: async () => { await page.locator('[data-testid="fin-nav-cash"]').click({ timeout: 6000 }); } },
   });
-  if (!ONLY || ['bank-line-note', 'bank-note-popup'].some((n) => ONLY.split(',').includes(n))) {   /* bank: a 5-line statement, then what the open line offers */
+  if (!ONLY || ['bank-line-note', 'bank-note-popup', 'bank-add-sheet'].some((n) => ONLY.split(',').includes(n))) {   /* bank: a 5-line statement, then what the open line offers */
     const d0 = new Intl.DateTimeFormat('en-GB', { timeZone: T.tz, day: '2-digit', month: '2-digit', year: 'numeric' }).format(now());
     const rows = [['EXAMPLE CATERING', '', 1100], ['PAYMENT BY AUTHORITY TO EXAMPLE PROPERTY RENT', 1650, ''], ['ACCOUNT SERVICING FEE', T.fee, ''], ['CREDIT INTEREST', '', 12.5], ['EXAMPLE CUSTOMER INV3001', '', T.inv]]; let bal = 5000;
     const csv = 'Bank Account,Date,Description,Debit Amount,Credit Amount,Balance,Categories,Serial\n' + rows.map((r) => { bal += (r[2] || 0) - (r[1] || 0); return T.acct + ',' + d0 + ',' + r[0] + ',' + r[1] + ',' + r[2] + ',' + bal.toFixed(2) + ',OTHER,'; }).join('\n') + '\n';
@@ -305,7 +320,17 @@ W.run('circle-leave', Object.assign(async (w) => {
       type: typeIn('textarea:visible', 'the line Note popup box'), read: read('textarea:visible'),
       exits: ['back', 'reload'], exits_: {},
     });
-    /* bkbBookActions (Add missing): the sheet's first answer is a select (the GST kind); choosing it asks nothing on Back or reload (UNS-REAL-6, see the PR); no cell until that is decided */
+    await area('bank-add-sheet', {
+      open: async () => {
+        await go('/accounts.html#todo'); await uploadStmt();
+        const al = page.locator('button:visible, a:visible').filter({ hasText: /^\s*(See )?[Aa]ll( \d+)? lines/ }).first(); await al.waitFor({ timeout: 12000 }).catch(() => {}); if (await al.count()) { await al.click().catch(() => {}); await quietly(); }
+        const fr = feeRow(); await fr.waitFor({ timeout: 15000 }); const cr = fr.locator('[data-caret]').first(); if (await cr.count()) await cr.click(); else await fr.click(); await page.waitForTimeout(1200);
+        await page.locator('[data-testid=bank-add]:visible').first().click({ timeout: 8000 }); await page.waitForSelector('dialog[open] select', { timeout: 10000 });
+      },
+      type: async () => { const s = page.locator('dialog[open] select').first(); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < 6 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); return 'the Add missing sheet, GST kind select (chosen with the keyboard)'; },
+      read: async () => MARK + (await page.locator('dialog[open] select').first().inputValue({ timeout: 3000 }).catch(() => '')),
+      exits: ['back', 'reload'], exits_: {},
+    });
   }
 
   fs.writeFileSync(path.join(SHOTS, 'unsaved-proof.json'), JSON.stringify({ box: BOX, base: BASE, shop: EMAIL, rows: ROWS }, null, 1));

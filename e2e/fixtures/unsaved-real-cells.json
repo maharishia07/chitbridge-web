@@ -62,6 +62,12 @@
     ],
     "books-opening-bill": [
       "public/app/cap-opening-bills.js::obBillDel"
+    ],
+    "bank-add-sheet": [
+      "public/app/cap-bank-rows.js::bkbBookActions"
+    ],
+    "payables-hold": [
+      "public/app/cap-finance-pay-held.js::fpHold"
     ]
   },
   "shared": {
