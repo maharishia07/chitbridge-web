@@ -43,7 +43,7 @@ ok('...but not on Back or switch (no overclaim)', byFn.guarded && byFn.guarded.e
 ok('a form that registers CBUnsaved.watch is guarded like CBUnsaved.form', byFn.watched && byFn.watched.mechanism === 'M-UNSAVED' && byFn.watched.exits.reload === 'yes', JSON.stringify(byFn.watched));
 ok('a mount that registers CBUnsaved.watch is guarded, and the part it paints is not counted as a screen of its own', byFn.mount7 && byFn.mount7.registers === true && byFn.mount7.exits.reload === 'yes' && !byFn.partField7, JSON.stringify(byFn.mount7));
 ok('...but a second form in that file that no registering function names is NOT guarded (no overclaim from a shared helper)', byFn.otherForm7 && byFn.otherForm7.registers === false && !byFn.otherForm7.guarded && byFn.otherForm7.exits.reload === 'no', JSON.stringify(byFn.otherForm7));
-ok('a field painted by a helper that opens a dialog is a popup, not a screen', byFn.askWhy8 && byFn.askWhy8.kind === 'popup' && byFn.askWhy8.exits.close === 'yes', JSON.stringify(byFn.askWhy8));
+ok('a field painted by a helper that opens a dialog is a popup (close asked on the page that loads sheet-dialog.js, part on app.html), not a screen', byFn.askWhy8 && byFn.askWhy8.kind === 'popup' && byFn.askWhy8.exits.close === 'part' && byFn.askWhy8.exits.menu === undefined, JSON.stringify(byFn.askWhy8));
 ok('the function scanner survives a template with ${} and a regex literal', inv.scanFunctions("function a(){ var t = `x ${ (function(){ return 1; })() } y`; var r = /[}{]/g; return t; }\nfunction b(){ return 2; }").filter((f) => f.name).map((f) => f.name).sort().join() === 'a,b');
 
 /* ---- the command line (tools/unsaved-inventory.cjs) prints the two lines the map reads ---- */
