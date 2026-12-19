@@ -99,7 +99,7 @@ function fpHoldDone(pid, reply) {
  * with the typed note). Payables and the cash view leave it out until Release; the answer's `words` is what the row says.
  */
 function fpHold(pid, ref, btn) {
-  /* unsaved-popup-in: public/app/cb-words.js::CBConfirm (the optional note sits in the Hold confirm, a dialog[data-pop]; sheet-dialog.js holds its Esc, X, backdrop, Back and reload while the note is typed) */
+  /* unsaved-popup-in: public/app/cb-words.js::CBConfirm (CBAction.run({confirm}) asks through it on these pages; the optional note sits in the Hold confirm, a dialog[data-pop]; sheet-dialog.js holds its Esc, X, backdrop, Back and reload while the note is typed) */
   var bill = fpBill(pid, ref);
   if (!bill) return;
   PAYABLES_TAB.note = '';

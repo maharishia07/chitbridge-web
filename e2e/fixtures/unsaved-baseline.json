@@ -1,11 +1,11 @@
 {
  "schema": "unsaved-baseline/1",
  "note": "RATCHET (only shrinks / only rises): guarded counts per exit may not fall; a unit not listed in unguarded_ids and not guarded is a NEW form screen without the helper and fails. After closing screens: node e2e/lib/unsaved-inventory.cjs --baseline",
- "commit": "379e19b52",
+ "commit": "715502a50",
  "summary": {
   "circle": {
-   "total": 57,
-   "all_exits_guarded": 56,
+   "total": 58,
+   "all_exits_guarded": 58,
    "any_exit_guarded": 0,
    "with_test": 4,
    "exits": {
@@ -15,14 +15,14 @@
      "of": 31
     },
     "back": {
-     "yes": 56,
-     "part": 1,
-     "of": 57
+     "yes": 58,
+     "part": 0,
+     "of": 58
     },
     "reload": {
-     "yes": 56,
-     "part": 1,
-     "of": 57
+     "yes": 58,
+     "part": 0,
+     "of": 58
     },
     "switch": {
      "yes": 9,
@@ -30,15 +30,15 @@
      "of": 9
     },
     "close": {
-     "yes": 25,
-     "part": 1,
-     "of": 26
+     "yes": 27,
+     "part": 0,
+     "of": 27
     }
    }
   },
   "whole": {
-   "total": 224,
-   "all_exits_guarded": 122,
+   "total": 225,
+   "all_exits_guarded": 124,
    "any_exit_guarded": 0,
    "with_test": 4,
    "exits": {
@@ -48,14 +48,14 @@
      "of": 137
     },
     "back": {
-     "yes": 124,
-     "part": 6,
-     "of": 224
+     "yes": 126,
+     "part": 5,
+     "of": 225
     },
     "reload": {
-     "yes": 124,
-     "part": 6,
-     "of": 224
+     "yes": 126,
+     "part": 5,
+     "of": 225
     },
     "switch": {
      "yes": 11,
@@ -63,9 +63,9 @@
      "of": 18
     },
     "close": {
-     "yes": 68,
-     "part": 5,
-     "of": 87
+     "yes": 70,
+     "part": 4,
+     "of": 88
     }
    }
   }
@@ -88,6 +88,7 @@
   "public/app/cap-admin.js::paintSettings",
   "public/app/cap-admin.js::publishAnswer",
   "public/app/cap-bank-home.js::bankHomeReopen",
+  "public/app/cap-bank-rows.js::bkbBookActions",
   "public/app/cap-books-lock.js::bkLockReopen",
   "public/app/cap-books-waiting-view.js::bkAccounts",
   "public/app/cap-books.js::payOpen",
@@ -107,6 +108,7 @@
   "public/app/cap-entry-preview.js::enPaidByField",
   "public/app/cap-entry.js::enFieldHTML",
   "public/app/cap-entry.js::enReverse",
+  "public/app/cap-finance-pay-held.js::fpHold",
   "public/app/cap-opening-bills.js::obBillDel",
   "public/app/cap-opening-bills.js::obSwitch",
   "public/app/cap-opening-saved.js::obWatch",
@@ -248,6 +250,9 @@
   "public/app/cap-bank-home.js::bankHomeReopen|close",
   "public/app/cap-bank-home.js::bankHomeReopen|back",
   "public/app/cap-bank-home.js::bankHomeReopen|reload",
+  "public/app/cap-bank-rows.js::bkbBookActions|close",
+  "public/app/cap-bank-rows.js::bkbBookActions|back",
+  "public/app/cap-bank-rows.js::bkbBookActions|reload",
   "public/app/cap-books-lock.js::bkLockReopen|close",
   "public/app/cap-books-lock.js::bkLockReopen|back",
   "public/app/cap-books-lock.js::bkLockReopen|reload",
@@ -306,6 +311,9 @@
   "public/app/cap-entry.js::enReverse|close",
   "public/app/cap-entry.js::enReverse|back",
   "public/app/cap-entry.js::enReverse|reload",
+  "public/app/cap-finance-pay-held.js::fpHold|close",
+  "public/app/cap-finance-pay-held.js::fpHold|back",
+  "public/app/cap-finance-pay-held.js::fpHold|reload",
   "public/app/cap-opening-bills.js::obBillDel|menu",
   "public/app/cap-opening-bills.js::obBillDel|back",
   "public/app/cap-opening-bills.js::obBillDel|reload",
@@ -578,7 +586,6 @@
   "public/app/chit-sheet.js::raiseDispute|reload"
  ],
  "unguarded_ids": [
-  "public/app/cap-finance-pay-held.js::fpHold",
   "public/app.html::apBarHTML",
   "public/app.html::groupHTML",
   "public/app.html::personLeave",
