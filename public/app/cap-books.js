@@ -4371,7 +4371,7 @@ function bkPeriodBar(options) {
 }
 /** the statements' own look: money columns right-aligned and equal, the narrow screen drops the percent columns, never a sideways scroll */
 function bkStmtCss() {
-  return '<style>.bk-st{width:100%;border-collapse:collapse;font-size:var(--fs-1)}.bk-st td,.bk-st th{padding:3px 6px;vertical-align:baseline}.bk-st th{text-align:left;color:var(--grey);font-weight:600}.bk-st .num{text-align:right;white-space:nowrap}.bk-st .bk-over td{background:var(--amber-t)}.bk-over-dot{color:var(--amber-i)}.bk-over-note{margin:6px 0;color:var(--muted);font-size:var(--fs-1)}.bk-st .bk-sec td{padding-top:12px;font-weight:700}.bk-st .bk-grp td{padding-top:8px;font-weight:600}.bk-st .bk-sub td{border-top:1px solid var(--line);font-weight:600}.bk-st .bk-tot td{border-top:2px solid var(--line);font-weight:700}.bk-st .bk-ind{padding-left:18px}.bk-dl{background:none!important;border:0!important;padding:6px 0!important;min-height:0!important;line-height:1.2!important;font:inherit!important;color:var(--link,#1a5f8a)!important;text-align:left;cursor:pointer;box-shadow:none!important;border-radius:0!important}.bk-dl:hover{text-decoration:underline}.bk-st .bk-note{color:var(--grey);font-size:calc(var(--fs-1) - 1px);margin-inline-start:6px;white-space:nowrap}@media(max-width:620px){.bk-st .bk-wide,.bk-st .bk-code{display:none}.bk-st{font-size:12px}.bk-st td,.bk-st th{padding:3px 3px}.bk-st .bk-ind{padding-left:4px;display:inline-block;max-width:100%}.bk-st .bk-note{display:block;margin:0;white-space:normal}.bk-st .bk-dl{white-space:normal;text-align:start;display:inline;vertical-align:baseline}.bk-st.bk-cols3.bk-cmp-on .bk-wide{display:table-cell}.bk-cmp-btn{display:inline-block}}.bk-cmp-btn{margin:0}.bk-st.bk-cmp-off th:nth-child(n+3),.bk-st.bk-cmp-off td:nth-child(n+3){display:none}/* FABLE-1130-12: a ledger name wraps, never cut; a statement with only three figure columns keeps all three on a phone */</style>';
+  return '<style>.bk-st{width:100%;border-collapse:collapse;font-size:var(--fs-1)}.bk-st td,.bk-st th{padding:3px 6px;vertical-align:baseline}.bk-st th{text-align:left;color:var(--grey);font-weight:600}.bk-st .num{text-align:right;white-space:nowrap}.bk-st .bk-over td{background:var(--amber-t)}.bk-over-dot{color:var(--amber-i)}.bk-over-note{margin:6px 0;color:var(--muted);font-size:var(--fs-1)}.bk-st .bk-sec td{padding-top:12px;font-weight:700}.bk-st .bk-grp td{padding-top:8px;font-weight:600}.bk-st .bk-sub td{border-top:1px solid var(--line);font-weight:600}.bk-st .bk-tot td{border-top:2px solid var(--line);font-weight:700}.bk-st .bk-ind{padding-left:18px}.bk-dl{background:none!important;border:0!important;padding:6px 0!important;min-height:0!important;line-height:1.2!important;font:inherit!important;color:var(--link,#1a5f8a)!important;text-align:left;cursor:pointer;box-shadow:none!important;border-radius:0!important}.bk-dl:hover{text-decoration:underline}.bk-st .bk-note{color:var(--grey);font-size:calc(var(--fs-1) - 1px);margin-inline-start:6px;white-space:nowrap}@media(max-width:620px){.bk-st .bk-wide,.bk-st .bk-code{display:none}.bk-st{font-size:12px}.bk-st td,.bk-st th{padding:3px 3px}.bk-st .bk-ind{padding-left:4px;display:inline-block;max-width:100%}.bk-st .bk-note{display:block;margin:0;white-space:normal}.bk-st .bk-dl{white-space:normal;text-align:start;display:inline;vertical-align:baseline}.bk-st.bk-cols3.bk-cmp-on .bk-wide{display:table-cell}.bk-cmp-btn{display:inline-block}}.bk-cmp-btn{margin:0}.bk-st.bk-cmp-off th:nth-child(n+3),.bk-st.bk-cmp-off td:nth-child(n+3){display:none}/* FABLE-1130-12: a ledger name wraps, never cut; a statement with only three figure columns keeps all three on a phone */.bk-result{margin:4px 0 10px;padding:8px 12px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--panel,#F6F3EA);font-size:var(--fs-3)}.bk-result.bad{border-color:var(--red-b);background:var(--red-t);color:var(--red-i)}.bk-result-sub{color:var(--grey);font-size:var(--fs-1)}.bk-result.bad .bk-result-sub{color:var(--red-i)}</style>';
 }
 /** one statement row: label cell, then the figures the server carried (a figure list of { v, pct?, wide? }) */
 function bkStRow(cls, label, cells) {
@@ -4525,11 +4525,11 @@ function bkExplainPaint(body) {
   });
 }
 /** the P&L's first line: Profit or Loss, its share of income and, beside last year, what it was */
-function bkPlLeadHTML(reply, cmp, c) {
+function bkPlLeadHTML(reply, comparison, currency) {
   var profit = Number(reply.profit_minor);
-  return '<div style="padding:4px 0 10px;font-size:var(--fs-3)" data-testid="pl-profit"><b>' + esc(tx(profit >= 0 ? 'Profit' : 'Loss')) + ' ' + esc(bkMoney(Math.abs(profit || 0), c)) + '</b>' +
-    (reply.profit_share_bp != null ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
-    (cmp ? ' <span style="color:var(--grey);font-size:var(--fs-1)" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(cmp.profit_minor, c)) + (cmp.profit_change_bp != null ? ' (' + bkPct(cmp.profit_change_bp, true) + ')' : '') + '</span>' : '') + '</div>';
+  return bkResultHTML('pl-profit', tx(profit >= 0 ? 'Profit' : 'Loss'), bkMoney(Math.abs(profit || 0), currency), profit < 0,
+    (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
+    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(comparison.profit_minor, currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
 function bkPlProfitRow(reply, cmp, c) {
@@ -4574,7 +4574,7 @@ async function bkPL(body) {
       period = reply.period || {},
       custom = BK_PL.preset === 'custom';
     var opts = (reply.presets || []).map(function (x) { return [x.id, x.label]; }).concat([['custom', 'Custom dates']]);
-    var dates = custom
+    var dates = custom /* unsaved-blur-ok: filter a report date only re-reads the report, nothing is saved */
       ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(period.through || reply.to) + '" onchange="bkPlDates()">'
       : '';
     var cmpSel = bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : '');
@@ -4668,11 +4668,12 @@ function bkBsWas(compare, side) {
   return { month: compare.month && !compare.month.before_books ? compare.month[side] : null, year: compare.year && !compare.year.before_books ? compare.year[side] : null }; /* a day before the books start has no figures: the server says before_books, never a $0 */
 }
 /** the Balance sheet's first line: Net assets, beside a month ago and a year ago when the server read them */
-function bkBsLeadHTML(reply, cmp, currency) {
-  return '<div style="padding:4px 0 10px;font-size:var(--fs-3)" data-testid="bs-net"><b>' + esc(tx('Net assets')) + ' ' + esc(bkMoney(reply.net_assets_minor, currency)) + '</b>' +
-    (cmp.month ? ' <span class="bk-wide" style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a month ago')) + ' ' + esc(cmp.month.before_books ? tx('before your books') : bkMoney(cmp.month.net_assets_minor, currency)) + '</span>' : '') +
-    (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, currency)) + '</span>' : '') + '</div>';
+function bkBsLeadHTML(reply, comparison, currency) {
+  return bkResultHTML('bs-net', tx('Net assets'), bkMoney(reply.net_assets_minor, currency), Number(reply.net_assets_minor) < 0 /* sum-ok: the sign of the server's figure picks the colour, nothing is added */,
+    (comparison.month ? ' <span class="bk-wide bk-result-sub">· ' + esc(tx('a month ago')) + ' ' + esc(comparison.month.before_books ? tx('before your books') : bkMoney(comparison.month.net_assets_minor, currency)) + '</span>' : '') +
+    (comparison.year ? ' <span class="bk-result-sub">· ' + esc(tx('a year ago')) + ' ' + esc(comparison.year.before_books ? tx('before your books') : bkMoney(comparison.year.net_assets_minor, currency)) + '</span>' : ''));
 }
+function bkResultHTML(testId, label, figure, bad, afterHtml) { return '<div class="bk-result' + (bad ? ' bad' : '') + '" data-testid="' + testId + '"><b>' + esc(label) + ' ' + esc(figure) + '</b>' + afterHtml + '</div>'; } /* ACC-495/496 (mock 08, 09): the P&L's Profit and the balance sheet's Net assets are ONE result line, red when a loss / net liabilities; the figure is the server's, already worded by bkMoney, only the colour is decided, from its sign */
 function bkBsComparePlace() { return typeof matchMedia === 'function' && matchMedia('(max-width:620px)').matches ? 'lead' : 'bar'; } /* the Compare dropdown: in the period bar on a wide screen, under the Net assets line on a phone (the bar has no room left there) */
 /** the Compare dates dropdown (W-87): on a phone only a sheet with no change column has the month-ago and year-ago columns to bring in; a wide screen always has it in the bar */
 function bkBsCompareButton(where, change) { return where !== bkBsComparePlace() || (where === 'lead' && change) ? '' : '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp sm bk-cmp-btn" data-testid="bs-compare" aria-label="' + esc(tx('Compare')) + '" onchange="bkBsCompare(this)"><option value="off">' + esc(tx('This date only')) + '</option><option value="on">' + esc(tx('Compare dates')) + '</option></select>'; } /* W6-19: a dropdown, not a button */
@@ -4705,7 +4706,7 @@ async function bkBS(body) {
       fyFrom = reply.fy_from || bkFyFrom(),
       change = bkBsHasChange(reply),
       noYear = bkBsNoYear(comparison);
-    var opts = [['today', 'Today'], ['month', 'Last month end'], ['year', 'Last year end'], ['custom', 'Pick a date']];
+    var opts = [['today', 'Today'], ['month', 'Last month end'], ['year', 'Last year end'], ['custom', 'Pick a date']]; /* unsaved-blur-ok: filter a report date only re-reads the report, nothing is saved */
     var dates = custom ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="bs_asof" aria-label="' + esc(tx('As of')) + '" value="' + esc(bkBsShownDay(reply)) + '" onchange="bkBsDate()">' : '';
     var wasOf = function (side) { return bkBsWas(comparison, side); };
     var lead = bkBsLeadHTML(reply, comparison, currency);
@@ -5668,12 +5669,11 @@ function bkIsOwner() {
  */
 var BK_SEAT = { write: false, post: false, said: false, writeWhy: '', postWhy: '' }; /* said = the server has answered; the two Why are ITS sentences for a refused write / post (FIN-129: a refused action is greyed WITH them) */
 function bkSeatRead(reply) {
-  var may = (reply && reply.may) || {};
-  BK_SEAT.write = !!(may.write && may.write.may === true);
-  BK_SEAT.post = !!(may.post && may.post.ok === true);
+  var may = (reply && reply.may) || {}, write = may.write || {}, post = may.post || {};
+  BK_SEAT.write = write.may === true; BK_SEAT.post = post.ok === true;
   BK_SEAT.said = !!(reply && reply.may);
-  BK_SEAT.writeWhy = BK_SEAT.write ? '' : String((may.write && may.write.why) || '');
-  BK_SEAT.postWhy = BK_SEAT.post ? '' : String((may.post && may.post.why) || '');
+  BK_SEAT.writeWhy = BK_SEAT.write ? '' : String(write.why || '');
+  BK_SEAT.postWhy = BK_SEAT.post ? '' : String(post.why || '');
 }
 function bkIsBookkeeper() {
   return bkSessionRole() === 'actor' && !bkReadOnlySeat() && BK_SEAT.write;

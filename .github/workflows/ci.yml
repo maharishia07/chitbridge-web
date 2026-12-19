@@ -274,6 +274,7 @@ jobs:
           node e2e/reviews5-price-typed.test.cjs
           node e2e/reviews5-unsaved-guard.test.cjs
           node e2e/unsaved-inventory-guard.test.cjs
+          node e2e/unsaved-onchange-guard.test.cjs
           node e2e/cap-admin-guard-minimums.test.cjs
           node e2e/cap-register-impact-minimums.test.cjs
           node e2e/cap-readiness-ai-minimums.test.cjs

@@ -253,7 +253,7 @@ function enPaidByField(field, controlId, value, wrap) { /* unsaved-popup-in: pub
         '</span><input data-cbsid="SCR022-I03" data-testid="en-f-cheque_no" value="' +
         esc(EN.v.cheque_no || '') +
         '" oninput="enSet(\'cheque_no\',this.value)"></label><label class="en-f"><span>' +
-        esc(tx('Cheque date')) +
+        esc(tx('Cheque date')) + /* unsaved-blur-ok: books-entry-sheet */
         '</span><input data-cbsid="SCR022-I04" data-testid="en-f-cheque_date" type="date" data-cbdate value="' +
         esc(EN.v.cheque_date || '') +
         '" onchange="enSet(\'cheque_date\',this.value)"></label>'
