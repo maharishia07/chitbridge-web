@@ -12,8 +12,8 @@ assert.ok(/reason\.length < 3[\s\S]{0,300}box\.focus\(\)/.test(read('books-held-
 ok('25: Return with a short reason says why and focuses the box');
 
 /* row 24 · "Open the entries" lands on the waiting entries */
-assert.ok(/todoItem\.kind === 'entries_to_ok' && todoShowWaiting\(\)/.test(page), 'todoGo goes to the waiting entries first');
-assert.ok(/function todoShowWaiting\(\)[\s\S]{0,400}held-accept-[\s\S]{0,200}scrollIntoView[\s\S]{0,60}focus\(\)/.test(page), 'it scrolls to the first waiting entry and focuses its Accept');
+assert.ok(/todoItem\.kind === 'entries_to_ok' && CBBooksHeldOk\.showFirst\(\)/.test(page), 'todoGo goes to the waiting entries first');
+assert.ok(/function showFirst\(\)[\s\S]{0,400}held-accept-[\s\S]{0,200}scrollIntoView[\s\S]{0,60}focus\(\)/.test(read('books-held-ok.js')) && /showFirst: showFirst/.test(read('books-held-ok.js')), 'it scrolls to the first waiting entry and focuses its Accept');
 ok('24: Open the entries goes to the waiting entries');
 
 /* row 35 · the Day book row names its entry number */
