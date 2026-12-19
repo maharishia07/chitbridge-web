@@ -44,6 +44,7 @@ const api = require('./lib/box-signin.cjs')(BASE, code);
 /** the shop of one country, made through the same routes the pages call */
 async function makeShop(CC) {
   const T = CTRY[CC], handle = 'circletour-' + CC.toLowerCase() + '-' + hhmm, email = handle + '@test.chitbridge';
+  process.env.CB_DEVICE_ID = 'tourdev-' + handle; /* the token is bound to ONE device id: the api calls and the browser carry the same (else 401 DEVICE_MISMATCH) */
   const reg = await api.raw(BOX, 'POST', '/api/entities/register', null, { email, user_id: handle, display_name: T.biz, context: { country: CC, currency_code: T.cur, timezone: T.tz } });
   const c = await api.signIn(BOX, email);
   const setup = await c.put('/api/governance/country-setup', { country: CC, currency: T.cur, fy_start_month: T.fyMonth, timezone: T.tz, tax: { registered: true, number: T.taxNo, scheme: T.scheme }, particulars: (T.basis || T.period) ? { basis: T.basis || undefined, period: T.period || undefined } : {}, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } });
@@ -107,7 +108,7 @@ W.run('circle-tour-cov', Object.assign(async (w) => {
       if (!ok) { const shot = 'tour-' + CC + '-waiting.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {}); FINDINGS.push({ country: CC, id: 'waiting', problems: [opened ? 'error ' + (err || seen.console[0] || seen.page[0]) : 'bkTab is not on the page'], shot }); }
       return { ok: STRICT ? ok : true, saw: ok ? 'the Waiting tab opened with no error' : 'FINDING: not opened' };
     });
-    await ctx.close().catch(() => {});
+    /* the context stays open: the recorder stops page coverage when the browser closes, a closed page keeps none */
   }
   fs.writeFileSync(path.join(SHOTS, 'tour-findings.json'), JSON.stringify({ box: BOX, base: BASE, countries: COUNTRIES, screens: SCREENS.length, findings: FINDINGS }, null, 1));
   w.results.push({ id: 'TOUR', path: SCREENS.length + ' screens x ' + COUNTRIES.length + ' countries', ok: true, saw: FINDINGS.length + ' finding(s) in e2e/shots/tour-findings.json', note: true });
