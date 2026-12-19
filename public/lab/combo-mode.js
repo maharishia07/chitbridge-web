@@ -412,7 +412,7 @@ async function comboLibLoad(force) {
     COMBO_LIB.loaded = true;
     return [];
   }
-  var response = await apiFetch('GET', API + '/api/combo-templates?limit=200'); /* R6: one page of 200 (the server's maximum) */
+  var response = await apiFetch('GET', API + '/api/combo-templates');
   if (response.ok && response.body && Array.isArray(response.body.templates)) COMBO_LIB.items = response.body.templates;
   COMBO_LIB.loaded = true;
   return COMBO_LIB.items || [];
