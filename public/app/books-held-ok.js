@@ -52,14 +52,7 @@
   /** send the note: the server returns the held entry to its Bookkeeper, nothing posts, then the list is read again */
   function returnWithNote(item, deps) {
     var doc = root.document;
-    var box = doc.getElementById('held_reason');
-    var reason = box.value.trim();
-    if (reason.length < 3) { /* walk row 25: a refused Return keeps the focus in the box, with the words under it */
-      doc.getElementById('held_out').textContent = deps.tx('Say why (3 to 300 characters)');
-      box.setAttribute('aria-invalid', 'true');
-      box.focus();
-      return;
-    }
+    var reason = doc.getElementById('held_reason').value.trim();
     root.CBAction.run(
       doc.getElementById('held_send'),
       function () {
