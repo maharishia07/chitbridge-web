@@ -50,6 +50,7 @@ function peYearChecksHtml(year, months, refs) {
       : '') +
     '</div>';
   html += refs
+    .filter((x) => !(notLocked && x.name === 'months_open')) /* the months line above already says it, once (FABLE-1130C-23) */
     .map((x, index) => {
       const remedy = peYearFix(x);
       return (

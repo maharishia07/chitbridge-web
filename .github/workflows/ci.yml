@@ -239,6 +239,7 @@ jobs:
           node tests/onep1-return-one-path.test.cjs
           node tests/ye-f07-overdue-words.test.cjs
           node tests/ye-f08-year-warnings.test.cjs
+          node tests/words-1219-year-months-once.test.cjs
           node tests/ye-f06-stage-evidence.test.cjs
           node tests/ye-f05-no-reopen-by-year.test.cjs
           node tests/ye-f04-carried-words.test.cjs
