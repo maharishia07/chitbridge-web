@@ -91,7 +91,7 @@
   }
   /** a sheet went from closed to open */
   function onOpened(dialog) {
-    dialog.__opener = opener;
+    dialog.__opener = opener; dialog._cbWas = dialog._cbKeys = null; /* one dialog element is reused (CBConfirm): what an earlier opening touched is not this one's */
     placeFocus(dialog);
     watchRepaint(dialog);
   }
@@ -233,7 +233,7 @@
   document.addEventListener('focusin', trackOpener, true);
   document.addEventListener('click', trackOpener, true);
   document.addEventListener('click', onSavePress, true);
-  ['input', 'change'].forEach(function (name) { document.addEventListener(name, onType, true); }); /* capture: a sheet that repaints on the change (bank Add missing) detaches the field before a bubbling listener runs */ ['focusin', 'pointerdown', 'keydown'].forEach(function (name) { document.addEventListener(name, noteWas, true); });
+  ['input', 'change'].forEach(function (name) { document.addEventListener(name, onType, true); }); /* capture: a sheet that repaints on the change (bank Add missing) detaches the field before a bubbling listener runs */ ['focusin', 'pointerdown', 'keydown'].forEach(function (name) { document.addEventListener(name, noteWas, true); }); document.addEventListener('click', function (event) { var b = event.target.closest && event.target.closest('button,a'), d = b && b.closest('dialog'); if (d) d._cbKeys = null; }); /* a press inside the sheet (Save, Use this) settles what was chosen: the page's handlers have run first */
   document.addEventListener('keydown', onEnter);
   document.addEventListener('cancel', onCancel, true);
   new MutationObserver(onOpenChange).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'], attributeOldValue: true });
