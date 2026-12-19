@@ -21,6 +21,7 @@ const W = require('./lib/walk.cjs');
 const { now } = require('./lib/today.cjs');
 const CTRY = require('./lib/circle-countries.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+const ONLY = arg('only', ''); /* --only=shell: the pages + shell step alone (a quick proof of the lazy caps) */
 const BASE = arg('base', ''), BOX = arg('box', 'sit-au'), COUNTRIES = arg('countries', 'AU,IN,AE,NZ').split(',').filter((c) => CTRY[c]);
 const SHOTS = path.join(__dirname, 'shots'), hhmm = new Date().toTimeString().slice(0, 5).replace(':', ''); // clock-ok: a log stamp, not a business date
 /** the screens: [id, area, address]; one row = one open. Accounts views are the page's own MENU_VIEWS keys. */
@@ -94,18 +95,33 @@ async function pagesStep(w, page, seen, CC, settle) {
       return { ok: STRICT ? problems.length === 0 : true, saw: (problems.length ? 'FINDING: ' + problems.join(' | ') + ' · ' : 'opened · ') + pressed.length + ' buttons pressed' };
     });
   }
-  /* the shell: every named screen set the way the nav does, its capability loaded by ensureCap */
-  await w.step('TOUR-shell-screens', 'shell · ' + SHELL_NAVS.length + ' screens through UI.nav + ensureCap', async () => {
+  /* the shell: every named screen reached the way the app's own deep link does (#/app/<nav>: sets UI.nav on arrival), then its capability asked for by name through ensureCap (the lazy loader), then the screen drawn.
+     20 Dec cov-lazy-1219: the old step set UI.nav by hand on ONE page load and read no answer back; it never said which capability script arrived. Now each nav is its own page address, and the step reports the cap scripts
+     the browser really fetched (performance entries), so the run shows the lazy caps loaded, not a pass flag. */
+  await w.step('TOUR-shell-screens', 'shell · ' + SHELL_NAVS.length + ' screens through #/app/<nav> + ensureCap', async () => {
     seen.console.length = seen.page.length = 0;
-    await page.goto(BASE + '/app.html#/app', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await settle();
-    const done = [], failed = [];
+    const done = [], failed = [], got = new Set();
     for (const nav of SHELL_NAVS) {
-      const r = await page.evaluate(async (n) => { try { if (typeof ensureCap === 'function') await ensureCap((typeof CAP_OF === 'object' && CAP_OF[n]) || n).catch(() => {}); if (typeof UI === 'object' && typeof renderApp === 'function') { UI.nav = n; renderApp(); } return 'ok'; } catch (e) { return 'err ' + String(e && e.message).slice(0, 80); } }, nav).catch((e) => 'err ' + String(e && e.message).slice(0, 80));
-      await page.waitForTimeout(500);
+      await page.goto(BASE + '/app.html#/app/' + nav, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+      await page.evaluate(() => window.dispatchEvent(new HashChangeEvent('hashchange'))).catch(() => {});
+      await settle();
+      const r = await page.evaluate(async (n) => {
+        try {
+          if (typeof ensureCap !== 'function') return 'no ensureCap (' + location.pathname + location.hash + ')';
+          const cap = (typeof CAP_OF === 'object' && CAP_OF[n]) || n;
+          await ensureCap(cap).catch((e) => { throw new Error('ensureCap ' + cap + ': ' + (e && e.message)); });
+          if (typeof UI === 'object' && typeof renderApp === 'function') { UI.nav = n; renderApp(); }
+          return 'ok';
+        } catch (e) { return 'err ' + String(e && e.message).slice(0, 80); }
+      }, nav).catch((e) => 'err ' + String(e && e.message).slice(0, 80));
+      await page.waitForTimeout(400);
       (r === 'ok' ? done : failed).push(nav + (r === 'ok' ? '' : ' ' + r));
+      const seenNow = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\/app\/cap-/.test(u)).map((u) => u.replace(/^.*\/app\//, '').replace(/\?.*$/, ''))).catch(() => []);
+      seenNow.forEach((c) => got.add(c));
     }
+    console.log('SHELL cap scripts fetched: ' + [...got].sort().join(' '));
     if (failed.length) FINDINGS.push({ country: CC, id: 'shell-screens', problems: failed.slice(0, 6) });
-    return { ok: STRICT ? failed.length === 0 : true, saw: done.length + ' screens set' + (failed.length ? ' · FINDING: ' + failed.slice(0, 4).join('; ') : '') };
+    return { ok: STRICT ? failed.length === 0 : true, saw: done.length + ' screens set' + (failed.length ? ' · FINDING: ' + failed.slice(0, 4).join('; ') : '') + ' · ' + got.size + ' cap scripts fetched' };
   });
 }
 
@@ -122,6 +138,7 @@ W.run('circle-tour-cov',Object.assign(async (w) => {
     page.on('pageerror', (e) => seen.page.push(String(e && e.message).slice(0, 160)));
     page.on('response', (r) => { if (r.status() >= 500 && /\/api\//.test(r.url())) seen.api5.push(r.status() + ' ' + r.url().replace(BASE, '').slice(0, 80)); });
     const settle = async () => { await page.waitForLoadState('domcontentloaded').catch(() => {}); await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 12000 }).catch(() => {}); await page.waitForTimeout(700); };
+    if (ONLY === 'shell') { await pagesStep(w, page, seen, CC, settle); continue; }
     for (const [id, area, addr] of SCREENS) {
       await w.step('TOUR-' + CC + '-' + id, CC + ' · ' + area + ' · ' + addr, async () => {
         seen.console.length = seen.page.length = seen.api5.length = 0;
