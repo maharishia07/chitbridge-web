@@ -789,7 +789,7 @@ function shopPaint() {
   if (saveButton) saveButton.onclick = function () { shopSave(saveButton); };
   if (!node._autosave) {
     node._autosave = true;
-    node.addEventListener('change', shopOnChange); node.addEventListener('input', function (event) { if (event.isTrusted) shopCardState.typed = true; });
+    node.addEventListener('change', shopOnChange); node.oninput = function (event) { if (event.isTrusted) shopCardState.typed = true; }; /* a property, not a second listener: typed words in a box not yet blurred */
   }
   shopGreyForActor(node);
   if (shopCardState.focus === 'identity') { var identityHead = node.querySelector('[data-testid="shop-forms-title"]'); if (identityHead && identityHead.scrollIntoView) identityHead.scrollIntoView(); }
