@@ -73,8 +73,7 @@ function miFresh() {
   MOVE_IN_VIEW.pre = MOVE_IN_VIEW.plan = MOVE_IN_VIEW.out = MOVE_IN_VIEW.refused = null;
   MOVE_IN_VIEW.dec = {};
   MOVE_IN_VIEW.picks = {};
-  MOVE_IN_VIEW.err = '';
-  MOVE_IN_VIEW.errCode = '';
+  MOVE_IN_VIEW.err = ''; MOVE_IN_VIEW.errCode = '';
   MOVE_IN_VIEW.startAsk = MOVE_IN_VIEW.startErr = null; /* MOVEIN-PAST-YEAR-1: a new form asks nothing earlier */
 }
 /** the shop's own country (two letters): the session's, else the books' own (GET /health country, miKnowShop), or '' while unknown */
@@ -583,12 +582,6 @@ function miPaintRows() {
     empty: { title: tx('No rows in the file') }
   });
 }
-/** the line a file that did not import leaves: WHICH file, that the books are incomplete until it loads, then the server's own reason (its code is painted beside it) */
-function miNotLoadedWords(words, failure) {
-  var name = (MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.name) || tx('This file');
-  var head = txf('{f} did not load. Your books are incomplete until it does.', { f: name });
-  return head + (failure && failure.code === 'MOVE_IN_NOT_LOADED' ? ' ' + tx('Try the same file again.') : ' ' + miSaid(words));
-}
 /* ⭐ the one write (M64): one press, one call; the outcome is painted where the preview was */
 function miImport() {
   var btn = document.querySelector('[data-testid="mi-import"]');
@@ -609,8 +602,7 @@ function miImport() {
         miPaintProof();
       },
       onFail: function (words, failure) {
-        MOVE_IN_VIEW.err = miNotLoadedWords(words, failure);
-        MOVE_IN_VIEW.errCode = (failure && failure.code) || '';
+        MOVE_IN_VIEW.err = miNotLoadedWords(words, failure); MOVE_IN_VIEW.errCode = (failure && failure.code) || '';
         MOVE_IN_VIEW.st.paintBody();
       }
     }
