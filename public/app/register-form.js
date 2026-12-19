@@ -47,8 +47,7 @@ function regReset() {
     REG.name = String((held.suggestions && held.suggestions[0]) || '');
     REG.shop = '';
   }
-  REG.base = { shop: REG.shop, name: REG.name, email: REG.email }; /* what the form was opened with: a field that left it is typed work */
-  regAskProviders();
+  REG.base = { shop: REG.shop, name: REG.name, email: REG.email }; regAskProviders(); /* base = what the form was opened with: a field that left it is typed work */
   renderRegister();
 }
 /** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
@@ -335,12 +334,7 @@ function regFormStep(regState) {
        ${door.more}
     `;
 }
-/** typed and not yet sent: a box that left what was painted, or (the first step, repainted by a country pick) a User ID, Email or Business name that left what the form opened with */
-function regMoved() {
-  var shown = REG_AT.host || document.getElementById('root');
-  var base = REG.base || {};
-  return CBUnsaved.domDirty(shown) || (REG.step === 'form' && ['shop', 'name', 'email'].some(function (key) { return (REG[key] || '') !== (base[key] || ''); }));
-}
+function regMoved() { return CBUnsaved.domDirty(REG_AT.host || document.getElementById('root')) || (REG.step === 'form' && ['shop', 'name', 'email'].some(function (key) { return (REG[key] || '') !== ((REG.base || {})[key] || ''); })); } /* typed and not yet sent: a box that left what was painted, or (a country pick repaints) a User ID, Email or Business name that left what the form opened with */
 /** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
   const regState = REG;
@@ -367,8 +361,7 @@ function renderRegister() {
       <div class="swap">Have an account <a data-cbsid="SCR053-C02" onclick="go('#/login')">${tx('Sign in')}</a></div>
     </div>
   </div></div>`;
-  if (window.CBUnsaved) CBUnsaved.form({ key: 'register-form', dirty: regMoved }); /* UNSAVED-LEAVE: typed words ask first (Discard · Stay), once per form */
-  const node = document.getElementById('r_go');
+  if (window.CBUnsaved) CBUnsaved.form({ key: 'register-form', dirty: regMoved }); const node = document.getElementById('r_go'); /* typed words ask first (Discard · Stay), once per form */
   if (node) node.onclick = doRegister;
   const later = document.getElementById('r_later');
   if (later) later.onclick = function () { regContinue(REG); };
