@@ -168,6 +168,13 @@ W.run('circle-leave', Object.assign(async (w) => {
     read: async () => { const v = await first('#entrysheet select').inputValue({ timeout: 3000 }).catch(() => ''); return v ? MARK + v : ''; },
     exits: ['back', 'reload'], exits_: {},
   });
+  /* books batch 2: the month lock's "Open again" reason (the one reason dialog, POP092: month Open again, Reopen month, Reopen year share it) */
+  const REASON = 'dialog[open] textarea, dialog[open] input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled])';
+  await area('books-lock-reopen', {
+    open: async () => { await go('/accounts.html#todo'); await page.evaluate(() => { location.hash = '#lock'; }); await page.waitForTimeout(1500); if (await page.locator('[data-testid=lk-lock-1]').count()) { await page.locator('[data-testid=lk-lock-1]').first().click({ timeout: 6000 }); await page.waitForTimeout(700); await page.locator('[data-testid=confirm-ok]').first().click({ timeout: 6000 }); await page.waitForTimeout(1500); } await page.locator('[data-testid=lk-unlock-1]').first().click({ timeout: 8000 }); await page.waitForTimeout(900); },
+    type: typeIn(REASON, 'the month-lock Open again reason box'), read: read(REASON),
+    exits: ['back', 'reload'], exits_: {},
+  });
   /* settings: Profile, the Your business section */
   await area('settings-profile', {
     open: hashTo('/settings.html#/country', '#/shop'), type: typeIn('#pf_shopname', 'Your business, shop name box'), read: read('#pf_shopname'),

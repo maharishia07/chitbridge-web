@@ -25,13 +25,19 @@
     "books-opening-switch": [
       "public/app/cap-opening-bills.js::obSwitch"
     ],
-    "books-entry-sheet": []
+    "books-entry-sheet": [],
+    "books-lock-reopen": [
+      "public/app/cap-books-lock.js::bkLockReopen"
+    ]
   },
   "shared": {
     "books-entry-sheet": [
       "public/app/cap-entry.js::enFieldHTML",
       "public/app/cap-entry.js::enItemLinesHTML",
       "public/app/cap-entry-preview.js::enPaidByField"
+    ],
+    "books-lock-reopen": [
+      "public/app/cap-period.js::peYearReopen"
     ]
   }
 }

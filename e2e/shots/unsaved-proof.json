@@ -1,108 +1,45 @@
 {
  "box": "sit-in",
  "base": "https://8-231-91-112.sslip.io",
- "shop": "leave-0454@test.chitbridge",
+ "shop": "leave-0508@test.chitbridge",
  "rows": [
   {
-   "area": "books-opening-switch",
-   "exit": "menu",
-   "step": "question",
-   "ok": true,
-   "saw": "one question \"Unsaved changes\", typed here: opening grid, first Dr/Cr switch (chosen with the keyboard) (CBUnsaved.isDirty=true)"
-  },
-  {
-   "area": "books-opening-switch",
-   "exit": "menu",
-   "step": "Stay keeps",
-   "ok": true,
-   "saw": "typed text still there, same screen"
-  },
-  {
-   "area": "books-opening-switch",
-   "exit": "menu",
-   "step": "Discard leaves",
-   "ok": true,
-   "saw": "left, now /accounts.html#accounts"
-  },
-  {
-   "area": "books-opening-switch",
+   "area": "books-lock-reopen",
    "exit": "back",
    "step": "question",
    "ok": true,
-   "saw": "one question \"Unsaved changes\", typed here: opening grid, first Dr/Cr switch (chosen with the keyboard) (CBUnsaved.isDirty=true)"
+   "saw": "one question \"Unsaved changes\", typed here: the month-lock Open again reason box (CBUnsaved.isDirty=false)"
   },
   {
-   "area": "books-opening-switch",
+   "area": "books-lock-reopen",
    "exit": "back",
    "step": "Stay keeps",
    "ok": true,
    "saw": "typed text still there, same screen"
   },
   {
-   "area": "books-opening-switch",
+   "area": "books-lock-reopen",
    "exit": "back",
    "step": "Discard leaves",
    "ok": true,
    "saw": "left, now /accounts.html#todo"
   },
   {
-   "area": "books-opening-switch",
+   "area": "books-lock-reopen",
    "exit": "reload",
    "step": "question",
    "ok": true,
-   "saw": "one native prompt (beforeunload beforeunload), typed here: opening grid, first Dr/Cr switch (chosen with the keyboard) (CBUnsaved.isDirty=true)"
+   "saw": "one native prompt (beforeunload beforeunload), typed here: the month-lock Open again reason box (CBUnsaved.isDirty=false)"
   },
   {
-   "area": "books-opening-switch",
+   "area": "books-lock-reopen",
    "exit": "reload",
    "step": "Stay keeps",
    "ok": true,
-   "saw": "still on /accounts.html#opening"
+   "saw": "still on /accounts.html#lock"
   },
   {
-   "area": "books-opening-switch",
-   "exit": "reload",
-   "step": "Discard leaves",
-   "ok": true,
-   "saw": "prompt accepted, screen reloaded"
-  },
-  {
-   "area": "books-entry-sheet",
-   "exit": "back",
-   "step": "question",
-   "ok": true,
-   "saw": "one question \"Unsaved changes\", typed here: the entry sheet, first choice box (chosen with the keyboard) (CBUnsaved.isDirty=false)"
-  },
-  {
-   "area": "books-entry-sheet",
-   "exit": "back",
-   "step": "Stay keeps",
-   "ok": true,
-   "saw": "typed text still there, same screen"
-  },
-  {
-   "area": "books-entry-sheet",
-   "exit": "back",
-   "step": "Discard leaves",
-   "ok": true,
-   "saw": "left, now /accounts.html#todo"
-  },
-  {
-   "area": "books-entry-sheet",
-   "exit": "reload",
-   "step": "question",
-   "ok": true,
-   "saw": "one native prompt (beforeunload beforeunload), typed here: the entry sheet, first choice box (chosen with the keyboard) (CBUnsaved.isDirty=false)"
-  },
-  {
-   "area": "books-entry-sheet",
-   "exit": "reload",
-   "step": "Stay keeps",
-   "ok": true,
-   "saw": "still on /accounts.html#daybook"
-  },
-  {
-   "area": "books-entry-sheet",
+   "area": "books-lock-reopen",
    "exit": "reload",
    "step": "Discard leaves",
    "ok": true,
