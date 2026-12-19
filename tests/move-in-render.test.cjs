@@ -62,6 +62,12 @@ run("MOVE_IN_VIEW.out = null; MOVE_IN_VIEW.err = 'No answer from the server in 9
 ok(run('miRender("preview")').includes('mi-error') && run('miRender("preview")').includes('90 s'), 'CON-162: a failed Import (the preview is still up) says why on the preview step');
 run("MOVE_IN_VIEW.err = '';");
 ok(!run('miRender("preview")').includes('mi-error'), 'CON-162: no failure, no error line');
+/* P1 1219: a file that did not import names the file, says the books are incomplete, and paints the server's code */
+run("MOVE_IN_VIEW.f = { name: 'gl-06.csv' }; MOVE_IN_VIEW.err = miNotLoadedWords('x', { code: 'MOVE_IN_NOT_LOADED' }); MOVE_IN_VIEW.errCode = 'MOVE_IN_NOT_LOADED';");
+const notLoaded = run('miRender("preview")');
+ok(notLoaded.includes('gl-06.csv did not load') && notLoaded.includes('books are incomplete until it does') && notLoaded.includes('data-cb-error-code="MOVE_IN_NOT_LOADED"'), 'P1 1219: the failed file is named, the books are said incomplete, the code is painted');
+ok(run("miNotLoadedWords('No answer', null)").includes('gl-06.csv did not load') && !run("miNotLoadedWords('No answer', null)").includes('undefined'), 'P1 1219: a failure with no code (the network) still names the file');
+run("MOVE_IN_VIEW.err = ''; MOVE_IN_VIEW.errCode = '';");
 run("MOVE_IN_VIEW.out = { added: 90, merged: 0, skipped: 0, held: 0 };");
 run("miView({ innerHTML: '' });");
 ok(run('MOVE_IN_VIEW.out') === null && !run('miRender("file")').includes('mi-done'), 'CON-163: opening Move in again drops the last run result and starts at the file step');

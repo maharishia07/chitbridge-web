@@ -35,7 +35,7 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var MOVE_IN_VIEW = { st: null, f: null, pre: null, dec: {}, picks: {}, plan: null, out: null, err: '', busy: false, gen: 0 };
+var MOVE_IN_VIEW = { st: null, f: null, pre: null, dec: {}, picks: {}, plan: null, out: null, err: '', errCode: '', busy: false, gen: 0 };
 var MI_SOURCES = [
   ['xero', 'Xero'],
   ['qbo', 'QuickBooks Online'],
@@ -74,6 +74,7 @@ function miFresh() {
   MOVE_IN_VIEW.dec = {};
   MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.err = '';
+  MOVE_IN_VIEW.errCode = '';
   MOVE_IN_VIEW.startAsk = MOVE_IN_VIEW.startErr = null; /* MOVEIN-PAST-YEAR-1: a new form asks nothing earlier */
 }
 /** the shop's own country (two letters): the session's, else the books' own (GET /health country, miKnowShop), or '' while unknown */
@@ -311,7 +312,7 @@ function miColumnsStepHTML() {
 }
 /** the line a failed Import leaves where the press was ('' when nothing failed) */
 function miPressError() {
-  return MOVE_IN_VIEW.err ? '<div data-testid="mi-error" role="alert" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '';
+  return MOVE_IN_VIEW.err ? '<div data-testid="mi-error" role="alert"' + (MOVE_IN_VIEW.errCode ? ' data-cb-error-code="' + esc(MOVE_IN_VIEW.errCode) + '"' : '') + ' style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '';
 }
 /** the line a refused plan says ('' when the plan is not refused) */
 function miPlanRefusal(plan) {
@@ -582,6 +583,12 @@ function miPaintRows() {
     empty: { title: tx('No rows in the file') }
   });
 }
+/** the line a file that did not import leaves: WHICH file, that the books are incomplete until it loads, then the server's own reason (its code is painted beside it) */
+function miNotLoadedWords(words, failure) {
+  var name = (MOVE_IN_VIEW.f && MOVE_IN_VIEW.f.name) || tx('This file');
+  var head = txf('{f} did not load. Your books are incomplete until it does.', { f: name });
+  return head + (failure && failure.code === 'MOVE_IN_NOT_LOADED' ? ' ' + tx('Try the same file again.') : ' ' + miSaid(words));
+}
 /* ⭐ the one write (M64): one press, one call; the outcome is painted where the preview was */
 function miImport() {
   var btn = document.querySelector('[data-testid="mi-import"]');
@@ -601,8 +608,9 @@ function miImport() {
         miPaintSkipped();
         miPaintProof();
       },
-      onFail: function (words) {
-        MOVE_IN_VIEW.err = miSaid(words);
+      onFail: function (words, failure) {
+        MOVE_IN_VIEW.err = miNotLoadedWords(words, failure);
+        MOVE_IN_VIEW.errCode = (failure && failure.code) || '';
         MOVE_IN_VIEW.st.paintBody();
       }
     }
