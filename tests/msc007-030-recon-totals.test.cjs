@@ -8,11 +8,11 @@ const fn = (src, name) => { const at = src.indexOf('function ' + name + '('); as
 const nested = (src, name) => { const at = src.indexOf('  function ' + name + '('); assert(at >= 0, name); return src.slice(at, src.indexOf('\n  }\n', at) + 5); };
 
 // MSC-007 · hand case (INR): credits 10000 + 5000, one debit 2500 -> money in 15000, out 2500
-const box = {};
+const box = { root: { CBMoney: require('../public/engine/money.js') } }; /* the band's moneyUnit() reads root.CBMoney */
 vm.createContext(box);
-vm.runInContext(nested(band, 'totalsLine') + nested(band, 'totalsFromReader'), box);
+vm.runInContext(nested(band, 'totalsLine') + nested(band, 'totalsFromReader') + nested(band, 'moneyUnit'), box);
 const fmt = (minor) => (minor / 100).toFixed(2), say = (s) => s;
-const line = (parsed) => { box.parsed = parsed; box.fmt = fmt; box.say = say; return vm.runInContext('totalsLine(parsed, fmt, say)', box); };
+const line = (parsed) => { box.parsed = parsed; box.fmt = fmt; box.say = say; box.currency = box.currency === undefined ? 'INR' : box.currency; return vm.runInContext('totalsLine(parsed, fmt, say, currency)', box); };
 const lines = [{ credit_minor: 10000, debit_minor: 0 }, { credit_minor: 5000, debit_minor: 0 }, { credit_minor: 0, debit_minor: 2500 }];
 check(line({ lines, credit_total_minor: 15000, debit_total_minor: 2500, totals_missing: [] }), 'Money in 150.00 · Money out 25.00', 'the reader totals, complete');
 const incomplete = line({ lines, credit_total_minor: 15000, debit_total_minor: 2500, totals_missing: [{ row: 4, why: 'no amount on this line', balance_moved_minor: 50000 }] });
@@ -22,6 +22,10 @@ check(line({ lines, credit_total_minor: 15000, debit_total_minor: 2500, totals_m
 check(line({ lines, credit_total_minor: 15000, debit_total_minor: 2500, totals_missing: [{ row: 2, why: 'skipped' }] }).includes('Not complete: no amount on row 2'), true, 'a row with no balance beside it is named without a question');
 check(line({ lines }), 'Money in 150.00 · Money out 25.00', 'an older engine (no totals): summed from the lines as before');
 check(line({ lines: [] }), '', 'no lines, no line');
+box.currency = null;
+check(line({ lines }), '', 'CUR-1 D0: an older engine with no statement currency does not add the lines (nothing is read as the shop\'s)');
+check(line({ lines, credit_total_minor: 15000, debit_total_minor: 2500, totals_missing: [] }), 'Money in 150.00 · Money out 25.00', 'the reader totals need no currency to be said');
+box.currency = 'INR';
 
 // MSC-030
 const ctx = { bankStoreState: { view: { brs: null } } };

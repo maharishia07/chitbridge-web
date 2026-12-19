@@ -327,7 +327,7 @@ function bankSummaryPrimaryHtml() {
 }
 /** what Details holds: money in and out, the three figures, the currency said once, who shows more, and "Not this account?" */
 function bankSummaryDetailsHtml(figures) {
-  const parts = ['<div class="bk-note" data-testid="bank-summary-totals">' + bkbE(CBBankBand.totalsLine(BANK_PAGE.parsed, bkbFig, tx)) + '</div>',
+  const parts = ['<div class="bk-note" data-testid="bank-summary-totals">' + bkbE(CBBankBand.totalsLine(BANK_PAGE.parsed, bkbFig, tx, BANK_PAGE.stmtCur)) + '</div>',
     '<div class="bk-note" data-testid="bank-summary-figures">' + bkbE(txf('Statement {s} · Your books {b} · Difference {d}', { s: figures.statement, b: figures.books, d: figures.gap })) + '</div>',
     CBBankBand.detailsHtml({ currency: bkCur(), total: BANK_PAGE.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-summary' })];
   return '<div class="bkt-details" id="bkt_details" data-testid="bank-summary-details" hidden>' + parts.join('') + (bkbReadOnly() ? '' : bkbWrongAccountButton('bank-summary-wrong', 'Not this account?')) + '</div>';

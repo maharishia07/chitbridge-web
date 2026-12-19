@@ -793,7 +793,7 @@ function bankBandCore() {
       skipOpening: !!bankOpeningFacts(), parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BANK_PAGE.stmtCur,
       booksOpening_minor: bankBooksOpeningMinor(), accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement(), transferHints: typeof bankTransferHints === 'function' ? bankTransferHints(parsed) : []
     }),
-    totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
+    totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx, BANK_PAGE.stmtCur), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,
     toGo: bkbToAnswer(), beforeWords: bankBeforeStartWords(), inBooks: bkbCount('matched'), total: parsed.lines.length,
     unexplained: figures.unexplained && /[1-9]/.test(figures.unexplained) ? figures.unexplained : '', nil: figures.nil

@@ -4,7 +4,7 @@
  "files": {
   "public/app.html": 50,
   "public/app/accounts-bills.js": 3,
-  "public/app/bank-band.js": 7,
+  "public/app/bank-band.js": 3,
   "public/app/bank-demo.js": 1,
   "public/app/bank-lines.js": 1,
   "public/app/bank-opening-offer.js": 3,
@@ -193,7 +193,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 393,
+ "total": 389,
  "total_notmoney": 294,
  "total_helper": 17,
  "total_copy": 254

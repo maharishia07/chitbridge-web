@@ -14,7 +14,7 @@ ok(/bkbReadOnly\(\) && typeof CBBankBand[^;]*CBBankBand\.watch\(/.test(read('pub
 
 /* FIG-r02/r03 (P-O): the statement's own money in and out are on the band */
 const bank = read('public/app/cap-bank.js');
-const tot = Band.totalsLine({ lines: [{ credit_minor: 100000, debit_minor: 0 }, { credit_minor: 12100, debit_minor: 0 }, { credit_minor: 0, debit_minor: 45250 }] }, (m) => (m / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 }), (x) => x);
+const tot = Band.totalsLine({ lines: [{ credit_minor: 100000, debit_minor: 0 }, { credit_minor: 12100, debit_minor: 0 }, { credit_minor: 0, debit_minor: 45250 }] }, (m) => (m / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 }), (x) => x, 'AUD');
 ok(tot === 'Money in 1,121.00 · Money out 452.50', 'the band says money in 1,121.00 and money out 452.50: ' + tot);
 ok(/totalsLine: CBBankBand\.totalsLine\(parsed/.test(bank) && /fact\.totalsLine/.test(read('public/app/bank-band.js')), 'the band is handed the totals line');
 
