@@ -75,7 +75,7 @@ of file each thing is; this says what already does the job.
 | 73 | `note` | `dbwatch.js` |  |
 | 72 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 72 | `statement` | `books-practice.js` | SPECBAL G2: |
-| 69 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
+| 70 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 68 | `money` | `cart.js` |  |
 | 68 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 68 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
@@ -200,12 +200,12 @@ of file each thing is; this says what already does the job.
 | 33 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 33 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `shows` | `edition.js` |  |
+| 31 | `pick` | `assign-bar.js` | open the person popover (ui.dialog, the library popup) → done({ id·null, note }) on a press; nothing when it i |
 | 31 | `tabs` | `books-actions-view.js` |  |
 | 31 | `label` | `books-grant-who.js` | one firm as the box shows it: |
 | 31 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
 | 31 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 31 | `textOf` | `bank-statement-file.js` | the file's text: |
 | 31 | `receipt` | `books-events-batch.js` | the receipt: |
-| 30 | `pick` | `assign-bar.js` | open the person popover (ui.dialog, the library popup) → done({ id·null, note }) on a press; nothing when it i |
 | 30 | `cblog` | `core.js` | const __cblog = []; |
 | 30 | `slot` | `one-person.js` |  |
