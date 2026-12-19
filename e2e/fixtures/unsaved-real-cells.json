@@ -75,6 +75,9 @@
     ],
     "settings-policy": [
       "public/app/cap-settings.js::policyRowEdit"
+    ],
+    "books-reverse": [
+      "public/app/cap-entry.js::enReverse"
     ]
   },
   "shared": {
