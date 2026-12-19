@@ -47,7 +47,9 @@
   /** the classification, small, under the big reason: the account the entry is counted as (P-08: "the reason is the big text and the classification small beside it") */
   function classLine(entry) {
     var first = (root.bkDvGist(entry)[0] || {}).name;
-    return first ? '<small class="dbv-cls" data-testid="db-class" style="color:var(--grey)">' + root.esc(first) + '</small>' : '';
+    var number = entry && entry.entry_no ? String(entry.entry_no) : ''; /* walk P2 row 35: a row that reads only "Sale" says WHICH sale: its entry number rides with the account */
+    var words = first && number ? first + ' · ' + number : first || number;
+    return words ? '<small class="dbv-cls" data-testid="db-class" style="color:var(--grey)">' + root.esc(words) + '</small>' : '';
   }
   /** the auditor's open question to THIS seat, said in words under the entry with Answer (P-04: it was hidden inside the entry until clicked); '' when no question waits on this seat. The mark is the api's, read by the one mark control (cap-mark.js turn / row). */
   function askLine(entry) {

@@ -116,6 +116,8 @@ jobs:
         run: node tests/fw2-words-1219.test.cjs
       - name: DUP-AUDIT 7,8 closed (months of the books, the one phone width)
         run: node tests/books-dup-closure-1216.test.cjs
+      - name: P2 screens 17 Dec (Return focus, Open the entries, Day book entry no, list wheel, + New customer, Home Customers = CRM)
+        run: node tests/p2-screens-1217.test.cjs
       - name: PRINT guard (a print page holds no money threshold and asks the pack for the buyer identity)
         run: node tests/print-no-threshold.test.cjs
       - name: "SCREEN = API (Athi 11 Dec) the screen figure reader and its join to the api figures - equal ok, a planted line-sum or profit = sales is a SCREEN-DIFF, an unknown figure is listed"

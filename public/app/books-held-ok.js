@@ -106,7 +106,15 @@
     node.after(host);
     paint(host, row.items || [], deps);
   }
+  /** walk P2 row 24: the owner's waiting entries sit under their To do row; bring the first into view with the focus on its Accept. False when none is drawn (the caller opens the Day book as before) */
+  function showFirst() {
+    var first = document.querySelector('.held-list [data-testid^="held-accept-"]');
+    if (!first) return false;
+    first.closest('.held-row').scrollIntoView({ block: 'center' });
+    first.focus();
+    return true;
+  }
   /* P1 (14 Dec): this module asks the PAGE's core api() for the grant api's accept and return doors; it registers those SAME rows (books-grant-api.js owns them) where it is loaded, never a copy */
   if (typeof EP !== 'undefined' && root.CBBooksGrantApi) root.CBBooksGrantApi.registerIn(EP, ['actionsAccept', 'actionsReturn']);
-  root.CBBooksHeldOk = { paint: paint, paintUnder: paintUnder };
+  root.CBBooksHeldOk = { paint: paint, paintUnder: paintUnder, showFirst: showFirst };
 })(window);

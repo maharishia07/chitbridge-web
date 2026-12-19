@@ -118,7 +118,7 @@
       '.cbl .cbl-mv:disabled{opacity:.3;cursor:default}.cbl .cbl-mvsp{width:24px;flex:0 0 auto}',
       '.cbl .cbl-noroom{font-size:calc(11.5px * var(--k,1));color:var(--cl-amber-i);margin-inline-start:4px}',
       /* row 3 · the column header + the rows: ONE scroll area, the header sticky inside it */
-    '.cbl .cbl-list{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--cl-line);background:var(--cl-card);container-type:inline-size;container-name:list;overscroll-behavior:contain}',
+    '.cbl .cbl-list{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--cl-line);background:var(--cl-card);container-type:inline-size;container-name:list;overscroll-behavior-x:contain;overscroll-behavior-y:auto}',
       '.cbl .cbl-grid{display:grid;min-width:max-content}.cbl .cbl-grid.cbl-lines,.cbl .cbl-grid.cbl-fit{min-width:0}',
       '.cbl .cbl-grid[aria-busy="true"] .cbl-hdr{overflow:hidden}/* the loading header is the width of the box (the declared columns are not fitted yet), so it does not jump narrower when the rows arrive (walk-home UI9-crm: 1366 then 1134) */',
       '.cbl .cbl-row.cbl-total:last-child{position:sticky;bottom:0;z-index:4;background:var(--cl-panel);border-top:1.5px solid var(--cl-line);font-weight:600}',
