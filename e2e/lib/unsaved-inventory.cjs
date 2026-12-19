@@ -118,8 +118,9 @@ const NOT_A_NAME = /^(on[a-z]+|run|leave|html|paint|init|render|show|open|load|g
 const CONTROL = /<(input|select|textarea)\b([^>]*)>|contenteditable/gi;
 const isRealControl = (attrs) => !/type\s*=\s*["']?(hidden|button|submit|reset|image)/i.test(attrs || '') && !/(search|filter|find|sort|q_|_q\b|pager|page-size|pagesize)/i.test(attrs || '');
 const WRITE_FN = /\bfetch\s*\([^)]*method\s*:\s*['"](POST|PUT|PATCH|DELETE)|\bCBAction\.(run|once|ask)\s*\(|\bapi\s*\([^)]*\bbody\s*:|\bapiSend\s*\(|\bapi\s*\(\s*['"][A-Za-z0-9_]+['"]\s*,\s*\{[^}]*\bbody\b/;
-const POPUP_USE = /\bui\.dialog\s*\(|\bmodal\s*\(|\bshowModal\s*\(|<dialog\b|class\s*=\s*["'][^"']*\bsheet\b|data-pop\b|\bopenSheet\s*\(|\bCBFocusPop\b|\bsheetOpen\s*\(|\bCBSheet/;
-const DIALOG_TECH = /\bui\.dialog\s*\(|<dialog\b|class\s*=\s*["'][^"']*\bsheet\b|showModal\s*\(|\bCBSheet|\bopenSheet\s*\(|\bsheetOpen\s*\(/;
+const REGISTER = /\bCBUnsaved\.(form|watch)\s*\(/; /* the ONE helper: a screen registers a form (form) or a plain form by its host id, once per mount (watch) */
+const POPUP_USE = /\bui\.dialog\s*\(|\.sheet\s*\(|\bmodal\s*\(|\bshowModal\s*\(|<dialog\b|class\s*=\s*["'][^"']*\bsheet\b|data-pop\b|\bopenSheet\s*\(|\bCBFocusPop\b|\bsheetOpen\s*\(|\bCBSheet/;
+const DIALOG_TECH = /\bui\.dialog\s*\(|\.sheet\s*\(|<dialog\b|class\s*=\s*["'][^"']*\bsheet\b|showModal\s*\(|\bCBSheet|\bopenSheet\s*\(|\bsheetOpen\s*\(/;
 
 /* route keys that write: { m: 'POST', p: '/api/..' } in the route tables of public/app */
 function writeKeys(files) {
@@ -234,6 +235,45 @@ function scan(files) {
     }
     return null;
   };
+  /** does a callee (same file, or a name defined once in the product; two hops) hold text the pattern finds? (a popup opened through a helper: bkReasonDialog, confirmAsk) */
+  const reaches = (fn, file, pattern) => {
+    for (const nm of new Set([...fn.text.matchAll(/\b([A-Za-z_$][\w$]{3,})\s*\(/g)].map((m) => m[1]))) {
+      if (!emitters.has(nm) || !defs[nm]) continue; /* only the helper that paints the typed control decides what the control sits in */
+      const mine = defs[nm].filter((x) => x.file === file); const pick = mine.length ? mine : defs[nm].length === 1 ? defs[nm] : [];
+      if (pick.some((x) => pattern.test(x.fn.text))) return true;
+    }
+    return false;
+  };
+  /** a form painted by a part is registered where its caller registers: a function that names it (same file, or a file that names this file) and registers itself, or has a caller that does (three hops up) */
+  /** does this function call, directly, one that holds the registration (a name of its own file, or a name defined once in the product)? */
+  const callsRegistrar = (fn, file) => [...fn.text.matchAll(/\b([A-Za-z_$][\w$]{3,})\s*\(/g)].some((m) => {
+    const all = defs[m[1]] || []; const mine = all.filter((d) => d.file === file); const pick = mine.length ? mine : all.length === 1 ? all : [];
+    return pick.some((d) => d.fn !== fn && REGISTER.test(d.fn.text));
+  });
+  /** registers itself, or calls the registrar directly, or does so through a function of its own file (two hops); a dispatcher in another file is not believed (it reaches every screen) */
+  const registeredByCallee = (fn, file, depth = 2, seen = new Set()) => {
+    if (REGISTER.test(fn.text) || callsRegistrar(fn, file)) return true;
+    if (depth <= 1) return false;
+    for (const nm of new Set([...fn.text.matchAll(/\b([A-Za-z_$][\w$]{3,})\s*\(/g)].map((m) => m[1]))) {
+      if (seen.has(nm)) continue; seen.add(nm);
+      for (const x of (defs[nm] || []).filter((d) => d.file === file)) if (x.fn !== fn && registeredByCallee(x.fn, file, depth - 1, seen)) return true;
+    }
+    return false;
+  };
+  const aliasOf = new Map(); /* var renderX = onePaint(paintX): a call to renderX is a call to paintX */
+  for (const f of files) for (const m of f.text.matchAll(/\b(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=\s*[A-Za-z_$][\w$]*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*;/g)) { if (!aliasOf.has(m[2])) aliasOf.set(m[2], []); aliasOf.get(m[2]).push(m[1]); }
+  const namedIn = new Map(); /* word -> the functions whose text holds it (built once) */
+  const indexWords = () => { for (const g of files) for (const c of perFile[g.rel] || []) for (const w of new Set(c.text.match(/[A-Za-z_$][\w$]{3,}/g) || [])) { if (!namedIn.has(w)) namedIn.set(w, []); namedIn.get(w).push({ file: g.rel, fn: c }); } };
+  const registeredByCaller = (fn, file, depth = 5, seen = new Set(), first = true) => {
+    if (!fn.name || fn.name.length < 4 || seen.has(file + '::' + fn.name)) return false; seen.add(file + '::' + fn.name);
+    if (!namedIn.size) indexWords();
+    const stem = path.basename(file).replace(/\.(js|html)$/, '');
+    for (const { file: callerFile, fn: c } of [fn.name, ...(aliasOf.get(fn.name) || [])].flatMap((word) => namedIn.get(word) || [])) {
+      if (c === fn || !c.name || (callerFile !== file && (!first || fn.name.length < 5 || !files.find((g) => g.rel === callerFile).text.includes(stem)))) continue; /* a short word is only believed inside its own file; another file counts for the first hop only (a dispatcher names every screen) */
+      if (registeredByCallee(c, callerFile) || (depth > 1 && registeredByCaller(c, callerFile, depth - 1, seen, false))) return true;
+    }
+    return false;
+  };
   /* EMITTERS: a named function that paints a real control and writes nothing, called by another function (a field helper): a call to it paints a control too */
   const emitters = new Set();
   for (const f of files) { if (WORKSHOP.test(f.rel)) continue; for (const fn of perFile[f.rel]) { if (!fn.name || fn.name.length < 4 || NOT_A_NAME.test(fn.name) || writeRe(fn.text)) continue; CONTROL.lastIndex = 0; let mm, hit = false; while ((mm = CONTROL.exec(fn.text))) if (mm[1] && isRealControl(mm[2]) || !mm[1]) { hit = true; break; } if (hit && !/^(render|paint|show|open|load|init)$/i.test(fn.name)) emitters.add(fn.name); } }
@@ -242,7 +282,7 @@ function scan(files) {
   const hostPages = (f) => {
     if (f.rel.endsWith('.html')) return [f.rel];
     const base = path.basename(f.rel); const hosts = [];
-    for (const f2 of files) if (f2.rel.endsWith('.html') && f2.rel.split('/').length === 2 && f2.text.includes('/app/' + base)) hosts.push(f2.rel);
+    for (const f2 of files) if (f2.rel.endsWith('.html') && f2.rel.split('/').length === 2 && !WORKSHOP.test(f2.rel) && f2.text.includes('/app/' + base)) hosts.push(f2.rel);
     if (/^cap-/.test(base) && !hosts.includes('public/app.html')) hosts.push('public/app.html'); /* the workshop app lazy-loads every cap-*.js (CAP_WITH / ensureCap) */
     return hosts;
   };
@@ -265,7 +305,7 @@ function scan(files) {
       add(f.rel + '::' + best.name, { id: f.rel + '::' + best.name, file: f.rel, fn: best.name, line: best.line, controls: 0, fnObj: best });
     }
     /* controls painted by a helper: ui.field / ui.select / ui.choice, a call to an emitter, and a CBUnsaved.form registration (that function holds a form by its own word) */
-    const extra = [/\bui\.(field|select|choice)\s*\(/g, /CBUnsaved\.form\s*\(/g]; if (emitRe) extra.push(new RegExp(emitRe.source, 'g'));
+    const extra = [/\bui\.(field|select|choice)\s*\(/g, /CBUnsaved\.(form|watch)\s*\(/g]; if (emitRe) extra.push(new RegExp(emitRe.source, 'g'));
     for (const re of extra) {
       let mm; re.lastIndex = 0;
       while ((mm = re.exec(f.text))) {
@@ -278,10 +318,10 @@ function scan(files) {
       const w = u.fn === 'markup' ? (writeRe(f.text) ? 'own' : null) : writes(u.fnObj, f.rel, 4, new Set());
       if (!w) continue;
       const text = u.fnObj.text;
-      const isPopup = POPUP_USE.test(text);
-      const dialogTech = DIALOG_TECH.test(text);
+      const isPopup = POPUP_USE.test(text) || reaches(u.fnObj, f.rel, POPUP_USE);
+      const dialogTech = DIALOG_TECH.test(text) || reaches(u.fnObj, f.rel, DIALOG_TECH);
       const hosts = hostPages(f);
-      const registers = /CBUnsaved\.form\s*\(/.test(text) || (/CBUnsaved\.form\s*\(/.test(f.text) && f.rel.endsWith('.js') && /(register|mount|open|screen|edit)/i.test(u.fn) && /CBUnsaved\.form/.test(f.text.slice(Math.max(0, u.fnObj.start - 0), u.fnObj.end)));
+      const registers = REGISTER.test(text) || registeredByCallee(u.fnObj, f.rel) || registeredByCaller(u.fnObj, f.rel);
       const profFile = /cap-admin\.js$/.test(f.rel);
       const circle = CIRCLE_FILE.test(f.rel) || CIRCLE_PAGES.test(f.rel) || (/app\.html$/.test(f.rel) && CIRCLE_FN.test(u.fn));
       units.push({ _text: text, id: u.id, file: u.file, fn: u.fn, line: u.line, kind: isPopup ? 'popup' : 'screen', controls: u.controls, write: w, hosts, circle, dialogTech, registers, profFile });
