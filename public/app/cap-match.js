@@ -35,16 +35,17 @@ var MATCH_WORDS = {
   differs: { label: 'Does not agree', colour: 'var(--warn)', why: 'Something does not match. The lines below say what, and why.' }
 };
 
+/** read the three-way match list (every page of it) into MATCH.rows; a failed read leaves the rows empty and says why in MATCH.error */
 async function matchLoad(force) {
   if (MATCH.rows && !force) return;
   MATCH.busy = true;
   try {
-    var reply = await api('matchList', { query: { days: MATCH.days } });
+    var reply = await apiEveryPage('matchList', 'orders', { query: { days: MATCH.days } }); /* R6: one page a request, every page read */
     MATCH.rows = (reply && reply.orders) || [];
     MATCH.error = null; /* a read that worked ends the error of the one before (EL-11 M8) */
-  } catch (e) {
+  } catch (failure) {
     MATCH.rows = [];
-    MATCH.error = failWords(e, tx('Could not read your orders'));
+    MATCH.error = failWords(failure, tx('Could not read your orders'));
   }
   MATCH.busy = false;
   /**

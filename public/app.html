@@ -2051,6 +2051,7 @@ function acIdPrev() {
    now live in /app/core.js, loaded just above this script. Panels share that one client. */
 /* ---------------- SESSION + ROUTER ---------------- */
 let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: null };
+/** the shop's currency code (session, else the shop register), or null when none is stated */
 function myCur() {
   return (typeof SESSION !== 'undefined' && SESSION.currency) || (typeof shopReg === 'function' && shopReg() && shopReg().currency) || null;
 } /* CX4 (S3): the shop's pack's money; N1: none stated -> null (fmtMoney prints the bare amount), never a guessed currency */
@@ -2131,6 +2132,7 @@ async function answer(question, contextKey) {
   }
   return matchLibrary(question, contextKey); // tier 2 — the floor (cannot be "down")
 }
+/** a promise that rejects with 'assist-timeout' after ms milliseconds (the race a slow assistant answer loses) */
 function _timeout(ms) {
   return new Promise((_, rej) => setTimeout(() => rej(new Error('assist-timeout')), ms));
 }
@@ -2455,7 +2457,7 @@ function loadAssistQ(ctx) {
   }
   _assistLoading = true;
   ASSIST_LIB = [];
-  return api('assistQuestions', { query: { context: ctx } })
+  return apiEveryPage('assistQuestions', 'data', { query: { context: ctx } }) /* R6: one page a request, every page read */
     .then(function (rows) {
       ASSIST_LIB = _assistCache[ctx] = rows || [];
       _assistLoading = false;
@@ -3289,6 +3291,7 @@ function closeAssist() {
   const node = document.getElementById('assisthost');
   if (node) node.innerHTML = '';
 }
+/** the suggestion chips of the assistant: this screen's questions first, then the general ones, each question once */
 function assistSuggest() {
   const sc = curScreen();
   const pre = !(typeof SESSION !== 'undefined' && SESSION.token);
@@ -3306,6 +3309,7 @@ function assistSuggest() {
   });
   return out.slice(0, 5);
 }
+/** one assistant entry drawn as HTML: the question, the answer, its fit note and its picture or video; the honest 'not sure' line when there is none */
 function assistEntryHTML(e) {
   if (!e) return 'I am not sure yet — try rephrasing, or pick a suggestion. I will not guess or oversell.';
   let html = '<b>' + esc(e.q) + '</b><br>' + esc(e.a);
@@ -3387,6 +3391,7 @@ function renderAssist(ans) {
    is configured + the `acted_by` deputy stamp. Honest by design: the verdict is computed, not a model opinion. */
 let _ccStds = [],
   _ccPick = null;
+/** open the compliance check: read the standards and show the picker (a failed read says so and stops) */
 async function checkCompliance() {
   try {
     _ccStds = await api('assistStandards');

@@ -33,12 +33,13 @@
   function $(id) {
     return root.document.getElementById(id);
   }
+  /** write one line to the page's log when it has one (level, message) */
   function say(lvl, msg) {
     if (typeof root.cblog === 'function') root.cblog(lvl, msg);
   }
-  function call(key, o) {
+  function call(key, o, rowsKey) {
     if (typeof EP !== 'undefined' && root.CB_ASSIST_EP) for (var k in root.CB_ASSIST_EP) if (!EP[k]) EP[k] = root.CB_ASSIST_EP[k];
-    return root.api(key, o);
+    return rowsKey ? root.apiEveryPage(key, rowsKey, o) : root.api(key, o); /* rowsKey: a list read WHOLE, page by page (R6: the server answers one page) */
   }
   function ctxList(v) {
     return String(v || '')
@@ -59,16 +60,17 @@
       function (reply) {
         return (reply && reply.actions && reply.actions.publish) || { ok: false, unknown: true, say: T('Could not check who may publish. Try again.') };
       },
-      function (e) {
-        say('error', 'Assist: who may publish could not be read — ' + ((e && e.message) || e));
+      function (failure) {
+        say('error', 'Assist: who may publish could not be read — ' + ((failure && failure.message) || failure));
         return { ok: false, unknown: true, say: T('Could not check who may publish. Try again.') };
       }
     );
-    return Promise.all([who, call('assistQuestions')]).then(function (reply) {
+    return Promise.all([who, call('assistQuestions', undefined, 'data')]).then(function (reply) {
       A.may = reply[0];
       A.items = Array.isArray(reply[1]) ? reply[1] : (reply[1] && reply[1].data) || [];
     });
   }
+  /** a failed read: log it and draw the Try again card */
   function fail(e) {
     say('error', 'Assist: the answers could not be read — ' + ((e && e.message) || e));
     A.el.innerHTML =
@@ -214,14 +216,14 @@
         failed: T("That didn't publish"),
         out: 'ca_out',
         outcome: function () {
-          var upd = !!body.qa_id;
+          var updated = !!body.qa_id;
           A.qa = null;
           A.drafted = false;
           return load().then(
             function () {
               paintReview();
               mountList();
-              $('ca_out').textContent = T(upd ? 'Updated. Assist answers with it now.' : 'Published. Assist answers with it now.');
+              $('ca_out').textContent = T(updated ? 'Updated. Assist answers with it now.' : 'Published. Assist answers with it now.');
             },
             function (e) {
               say('error', 'Assist: the list did not re-read after publishing — ' + ((e && e.message) || e));

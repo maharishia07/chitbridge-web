@@ -8,6 +8,7 @@
  * Depends on host globals defined in app.html: EP, CFG, SESSION, demoApi, go.
  * Pattern for a NEW panel: add one EP row + one mapper, then a panel module that calls api(). */
 
+/** a path with its :tokens filled from params, each encoded (a missing one is empty) */
 function fill(path, params) {
   return path.replace(/:(\w+)/g, (_, k) => encodeURIComponent((params && params[k]) ?? ''));
 }
@@ -114,12 +115,17 @@ function carrySiblings(host, j, skip, key) {
   });
   cbDropNote(key, lost);
 }
+/** the rows of an {ok, data} answer; a paged one ({ok, data[], total, page, limit}) keeps its total beside the rows, so apiEveryPage can follow the pages (R6) */
+function dataWithTotal(j, key) {
+  if (Array.isArray(j.data) && j.total != null) carrySiblings(j.data, j, 'data', key);
+  return j.data;
+}
 /* capped · cap_note (carried like every sibling) — W2-RAIL R2: a cut list SAYS SO — `capped` (the code) and `cap_note` (the sentence) ride beside the chits array on inbox · sent · folder; pgFooter prints it */
 function unwrap(j, _key) {
   if (j == null || typeof j !== 'object' || Array.isArray(j)) return j;
   if ('ok' in j && ('data' in j || 'error' in j)) {
     if (j.ok === false) throw new Error(apiErrorWords(j) || 'Request failed'); /* reviews11 GF-17: an object error is never printed as [object Object] */
-    return j.data;
+    return dataWithTotal(j, _key);
   }
   /**
    * ⚠️ `has_catalogue` JOINS THIS LIST BECAUSE THE LINE BELOW WAS EATING THE ANSWER (found 2026-08-14, driving the
@@ -1212,6 +1218,7 @@ function cbVisitTick(nav) {
  */
 var _apiInflight = {};
 
+/** read or write one api endpoint by its key: a GET shares one in-flight request per path and each caller gets its own copy; anything else goes straight to apiOnce */
 function api(key, opts) {
   var o = opts || {};
   var ep = epOf(key);

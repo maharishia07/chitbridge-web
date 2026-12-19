@@ -73,6 +73,7 @@
     } catch (_) { /* no host window to tell: standalone page */ }
   }
 
+  /** a one-line toast when the page has one */
   function say(msg) {
     if (typeof root.toast === 'function') root.toast(msg);
   }
@@ -82,14 +83,14 @@
   /* ── words ── */
   function sinceWord(iso) {
     if (!iso) return T('Not yet');
-    var d = Date.parse(iso);
-    if (!d) return T('Not yet');
-    var days = Math.floor((Date.now() - d) / 86400000);
+    var moment = Date.parse(iso);
+    if (!moment) return T('Not yet');
+    var days = Math.floor((Date.now() - moment) / 86400000);
     if (days <= 0) return T('Today');
     if (days === 1) return T('Yesterday');
     if (days < 30) return days + ' ' + T('days ago');
     try {
-      return CBShopTime.date(d, { day: 'numeric', month: 'short', year: 'numeric' });
+      return CBShopTime.date(moment, { day: 'numeric', month: 'short', year: 'numeric' });
     } catch (_) {
       return iso.slice(0, 10);
     }
@@ -117,9 +118,23 @@
   }
 
   /* ── the read ── */
+  /** the people list WHOLE: the server answers one page (R6), so every page is read (CBList.every follows total); the Add form's ?for=add answers no list, one call */
+  function readPeople() {
+    if (E.o.embed && E.o.view === 'add') return call('GET', '/api/people?for=add');
+    var head = null;
+    return root.CBList.every(function (page) {
+      return call('GET', '/api/people?page=' + page + '&limit=200').then(function (answer) {
+        if (!head) head = answer || {};
+        return answer;
+      });
+    }, 'people').then(function (rows) {
+      return Object.assign({}, head, { people: rows });
+    });
+  }
+  /** read the people list and the access facts, then what each person holds open; answers the people reply */
   function load() {
     /* the Add form (embed view=add) needs only may/why + the picker: the server answers that without reading the list */
-    return call('GET', '/api/people' + (E.o.embed && E.o.view === 'add' ? '?for=add' : '')).then(function (reply) {
+    return readPeople().then(function (reply) {
       E.people = reply.people || [];
       E.may = reply.may || E.may;
       E.choices = reply.access_choices || [];

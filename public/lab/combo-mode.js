@@ -36,6 +36,7 @@ var COMBO_LIB = { items: null, loaded: false };
 function comboMoney(n) {
   return CBLocale.money(Number(n), shopCurrency || '');
 }
+/** the money sign of the shop's currency, for the builder's price words */
 function comboSign() {
   return CBLocale.moneySign(shopCurrency || '');
 }
@@ -64,6 +65,7 @@ function comboSign() {
 function modLabOpen() {
   return !!(document.getElementById('modLabOverlay') || {}).classList.contains('on');
 }
+/** open the combo Lab with an empty draft (no product picked, nothing built, library closed) */
 function openModLab() {
   MODLAB = { pid: null, q: '', building: false, draft: [], name: '', price: '', templateId: null, libraryOpen: false, savingAs: false, tab: 'mods' };
   MODLABPREV = [];
@@ -229,6 +231,7 @@ function comboExampleFresh() {
   };
 }
 
+/** start building a new combo: a first example draft when the draft is empty, then repaint */
 function modLabBuildFresh() {
   MODLAB.building = true;
   MODLAB.savingAs = false;
@@ -246,6 +249,7 @@ function modLabResumeBuild() {
   MODLAB.savingAs = false;
   paintModLab();
 }
+/** leave the builder; with discard the draft, name and price are dropped too */
 function modLabCancelBuild(discard) {
   MODLAB.building = false;
   if (discard) {
@@ -404,6 +408,18 @@ async function modLabSaveConfirm() {
   } else toastSay('NOT saved — the update to “' + name + '” did not reach your combo library: ' + ((response.body && response.body.message) || 'try again.'));
   paintModLab();
 }
+/** every saved template, page by page until the answer's total (R6: the server answers one page); null when a page could not be read */
+async function comboTemplatesEveryPage() {
+  var items = [];
+  for (var page = 1; page <= 200; page++) {
+    var response = await apiFetch('GET', API + '/api/combo-templates?page=' + page + '&limit=200');
+    var rows = response.ok && response.body && Array.isArray(response.body.templates) ? response.body.templates : null;
+    if (!rows) return null;
+    items = items.concat(rows);
+    if (!rows.length || items.length >= (Number(response.body.total) || 0)) break;
+  }
+  return items;
+}
 /** ⭐ loaded once per Lab session (cached on COMBO_LIB), forced fresh right after a save or a delete */
 async function comboLibLoad(force) {
   if (COMBO_LIB.loaded && !force) return COMBO_LIB.items || [];
@@ -412,8 +428,8 @@ async function comboLibLoad(force) {
     COMBO_LIB.loaded = true;
     return [];
   }
-  var response = await apiFetch('GET', API + '/api/combo-templates');
-  if (response.ok && response.body && Array.isArray(response.body.templates)) COMBO_LIB.items = response.body.templates;
+  var every = await comboTemplatesEveryPage();
+  if (every) COMBO_LIB.items = every;
   COMBO_LIB.loaded = true;
   return COMBO_LIB.items || [];
 }
