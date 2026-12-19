@@ -68,6 +68,13 @@
     ],
     "payables-hold": [
       "public/app/cap-finance-pay-held.js::fpHold"
+    ],
+    "country-tax": [
+      "public/app/cap-country-tax.js::csuTaxNumberInput",
+      "public/app/cap-country.js::csuGuard"
+    ],
+    "settings-policy": [
+      "public/app/cap-settings.js::policyRowEdit"
     ]
   },
   "shared": {
