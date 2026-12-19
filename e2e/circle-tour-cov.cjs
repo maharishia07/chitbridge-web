@@ -21,6 +21,7 @@ const W = require('./lib/walk.cjs');
 const { now } = require('./lib/today.cjs');
 const CTRY = require('./lib/circle-countries.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+const ONLY = arg('only', ''); /* --only=shell: the pages + shell step alone (a quick proof of the lazy caps) */
 const BASE = arg('base', ''), BOX = arg('box', 'sit-au'), COUNTRIES = arg('countries', 'AU,IN,AE,NZ').split(',').filter((c) => CTRY[c]);
 const SHOTS = path.join(__dirname, 'shots'), hhmm = new Date().toTimeString().slice(0, 5).replace(':', ''); // clock-ok: a log stamp, not a business date
 /** the screens: [id, area, address]; one row = one open. Accounts views are the page's own MENU_VIEWS keys. */
@@ -60,6 +61,7 @@ async function makeShop(CC) {
   const T = CTRY[CC], handle = 'circletour-' + CC.toLowerCase() + '-' + hhmm, email = handle + '@test.chitbridge';
   process.env.CB_DEVICE_ID = 'tourdev-' + handle; /* the token is bound to ONE device id: the api calls and the browser carry the same (else 401 DEVICE_MISMATCH) */
   const reg = await api.raw(BOX, 'POST', '/api/entities/register', null, { email, user_id: handle, display_name: T.biz, context: { country: CC, currency_code: T.cur, timezone: T.tz } });
+  if (reg.status >= 300) console.log('REGISTER ' + CC + ' ' + reg.status + ' ' + JSON.stringify(reg.body).slice(0, 200));
   const c = await api.signIn(BOX, email);
   const asked = (await c.get('/api/governance/country-setup')).body || {}, particulars = askedAnswers(T, asked.asks || []);
   const setup = await c.put('/api/governance/country-setup', { country: CC, currency: T.cur, fy_start_month: T.fyMonth, timezone: T.tz, tax: { registered: true, number: T.taxNo, scheme: T.scheme }, particulars, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } });
@@ -71,6 +73,8 @@ async function makeShop(CC) {
 
 /** 19 Dec cov-deeper-1219: the pages the circle tour did not open (labs, design pages, till, shop, network, tasks, ...) and the shell screens whose capability script loads on demand (app.html CAP_OF / ensureCap). Opened ONCE, with the first shop's session; each page gets the same safe button presses as DEEP. */
 const PAGES = ['/index.html', '/authority-forms.html', '/bank-demo.html', '/bill-print.html', '/cart-design.html', '/catalogue.html', '/chart-sample.html', '/cmdb/record.html', '/combo-lab.html', '/conversion-lab.html', '/country-lab.html', '/design-mock.html', '/embed.html', '/employees.html', '/illustrations/index.html', '/intake.html', '/iot-howitworks.html', '/know-your-business.html', '/lifecycle-test.html', '/list-lab.html', '/network-design.html', '/network-shop.html', '/network.html', '/offer-lab-next.html', '/offer-lab.html', '/operations.html', '/product-lab.html', '/promo.html', '/screen-gallery.html', '/shell-lab.html', '/shop.html', '/signin-lab.html', '/standards.html', '/store.html', '/storefront-design.html', '/supplier-design.html', '/tasks.html', '/testing.html', '/till.html', '/ui-standard.html', '/app.html'];
+/** the one read-only opener each lazy cap that no nav draws on its own exposes; the step CALLS it after ensureCap (20 Dec cov-lazy-1219) */
+const ENTRY = { network: ['_netMemberScreen'], worklist: ['wlRaidaLoad'], register: ['rgShell', 'rgWalkPick'], settings: ['vaultKeys'], cmdb: ['cmdbAssets'], connectors: ['acHowItWorks'], legend: ['_lifeTabHtml'], service: ['svcOpen'], adopt: ['adoptOpen'], chit2: ['c2Tab'], catalogue: ['ctTaxWordsShown'] };
 const SHELL_NAVS = ['match', 'definitions', 'categories', 'catsetup', 'mis', 'profile', 'settings', 'coassists', 'assistreview', 'connectors', 'disputes', 'folders', 'readiness', 'traceability', 'network', 'intake', 'messages', 'ledger', 'worklist', 'testing', 'cmdb', 'service', 'supplies', 'iddocs', 'adopt', 'register', 'chit2', 'standards', 'repeat', 'quotes', 'workforce', 'legend', 'catalogue'];
 async function pagesStep(w, page, seen, CC, settle) {
   for (const addr of PAGES) {
@@ -94,25 +98,41 @@ async function pagesStep(w, page, seen, CC, settle) {
       return { ok: STRICT ? problems.length === 0 : true, saw: (problems.length ? 'FINDING: ' + problems.join(' | ') + ' · ' : 'opened · ') + pressed.length + ' buttons pressed' };
     });
   }
-  /* the shell: every named screen set the way the nav does, its capability loaded by ensureCap */
-  await w.step('TOUR-shell-screens', 'shell · ' + SHELL_NAVS.length + ' screens through UI.nav + ensureCap', async () => {
+  /* the shell: every named screen reached the way the app's own deep link does (#/app/<nav>: sets UI.nav on arrival), then its capability asked for by name through ensureCap (the lazy loader), then the screen drawn.
+     20 Dec cov-lazy-1219: the old step set UI.nav by hand on ONE page load and read no answer back; it never said which capability script arrived. Now each nav is its own page address, and the step reports the cap scripts
+     the browser really fetched (performance entries), so the run shows the lazy caps loaded, not a pass flag. */
+  await w.step('TOUR-shell-screens', 'shell · ' + SHELL_NAVS.length + ' screens through #/app/<nav> + ensureCap', async () => {
     seen.console.length = seen.page.length = 0;
-    await page.goto(BASE + '/app.html#/app', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await settle();
-    const done = [], failed = [];
+    const done = [], failed = [], got = new Set();
     for (const nav of SHELL_NAVS) {
-      const r = await page.evaluate(async (n) => { try { if (typeof ensureCap === 'function') await ensureCap((typeof CAP_OF === 'object' && CAP_OF[n]) || n).catch(() => {}); if (typeof UI === 'object' && typeof renderApp === 'function') { UI.nav = n; renderApp(); } return 'ok'; } catch (e) { return 'err ' + String(e && e.message).slice(0, 80); } }, nav).catch((e) => 'err ' + String(e && e.message).slice(0, 80));
-      await page.waitForTimeout(500);
+      await page.goto(BASE + '/app.html#/app/' + nav, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+      await page.evaluate(() => window.dispatchEvent(new HashChangeEvent('hashchange'))).catch(() => {});
+      await settle();
+      const r = await page.evaluate(async ([n, entry]) => {
+        try {
+          if (typeof ensureCap !== 'function') return 'no ensureCap (' + location.pathname + location.hash + ')';
+          const cap = (typeof CAP_OF === 'object' && CAP_OF[n]) || n;
+          await ensureCap(cap).catch((e) => { throw new Error('ensureCap ' + cap + ': ' + (e && e.message)); });
+          if (typeof UI === 'object' && typeof renderApp === 'function') { UI.nav = n; renderApp(); }
+          for (const fn of entry || []) { try { const out = typeof window[fn] === 'function' ? window[fn]() : null; if (out && out.catch) out.catch(() => {}); } catch (_) { /* a draw helper that needs an argument: it was still CALLED, which is what the recorder reads */ } }
+          return 'ok';
+        } catch (e) { return 'err ' + String(e && e.message).slice(0, 80); }
+      }, [nav, ENTRY[nav]]).catch((e) => 'err ' + String(e && e.message).slice(0, 80));
+      await page.waitForTimeout(400);
       (r === 'ok' ? done : failed).push(nav + (r === 'ok' ? '' : ' ' + r));
+      const seenNow = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\/app\/cap-/.test(u)).map((u) => u.replace(/^.*\/app\//, '').replace(/\?.*$/, ''))).catch(() => []);
+      seenNow.forEach((c) => got.add(c));
     }
+    console.log('SHELL cap scripts fetched: ' + [...got].sort().join(' '));
     if (failed.length) FINDINGS.push({ country: CC, id: 'shell-screens', problems: failed.slice(0, 6) });
-    return { ok: STRICT ? failed.length === 0 : true, saw: done.length + ' screens set' + (failed.length ? ' · FINDING: ' + failed.slice(0, 4).join('; ') : '') };
+    return { ok: STRICT ? failed.length === 0 : true, saw: done.length + ' screens set' + (failed.length ? ' · FINDING: ' + failed.slice(0, 4).join('; ') : '') + ' · ' + got.size + ' cap scripts fetched' };
   });
 }
 
 W.run('circle-tour-cov',Object.assign(async (w) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   for (const CC of COUNTRIES) {
-    let shop; try { shop = await makeShop(CC); } catch (failure) { w.results.push({ id: 'TOUR-' + CC + '-SHOP', path: 'make the ' + CC + ' shop', ok: false, saw: String(failure && failure.message) }); continue; }
+    let shop; try { shop = await makeShop(CC); } catch (failure) { console.log('SHOP ' + CC + ' failed: ' + String(failure && failure.message)); w.results.push({ id: 'TOUR-' + CC + '-SHOP', path: 'make the ' + CC + ' shop', ok: false, saw: String(failure && failure.message) }); continue; }
     if (shop.setup >= 300 || shop.books >= 300) FINDINGS.push({ country: CC, id: 'setup', saw: 'country-setup ' + shop.setup + ', books/enable ' + shop.books });
     const device = 'tourdev-' + shop.handle;
     const ctx = await w.browser.newContext({ viewport: { width: 1340, height: 800 }, locale: shop.T.loc || 'en-AU', timezoneId: shop.T.tz, serviceWorkers: 'block' });
@@ -122,6 +142,7 @@ W.run('circle-tour-cov',Object.assign(async (w) => {
     page.on('pageerror', (e) => seen.page.push(String(e && e.message).slice(0, 160)));
     page.on('response', (r) => { if (r.status() >= 500 && /\/api\//.test(r.url())) seen.api5.push(r.status() + ' ' + r.url().replace(BASE, '').slice(0, 80)); });
     const settle = async () => { await page.waitForLoadState('domcontentloaded').catch(() => {}); await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 12000 }).catch(() => {}); await page.waitForTimeout(700); };
+    if (ONLY === 'shell') { await pagesStep(w, page, seen, CC, settle); continue; }
     for (const [id, area, addr] of SCREENS) {
       await w.step('TOUR-' + CC + '-' + id, CC + ' · ' + area + ' · ' + addr, async () => {
         seen.console.length = seen.page.length = seen.api5.length = 0;
