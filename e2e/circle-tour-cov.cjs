@@ -61,6 +61,7 @@ async function makeShop(CC) {
   const T = CTRY[CC], handle = 'circletour-' + CC.toLowerCase() + '-' + hhmm, email = handle + '@test.chitbridge';
   process.env.CB_DEVICE_ID = 'tourdev-' + handle; /* the token is bound to ONE device id: the api calls and the browser carry the same (else 401 DEVICE_MISMATCH) */
   const reg = await api.raw(BOX, 'POST', '/api/entities/register', null, { email, user_id: handle, display_name: T.biz, context: { country: CC, currency_code: T.cur, timezone: T.tz } });
+  if (reg.status >= 300) console.log('REGISTER ' + CC + ' ' + reg.status + ' ' + JSON.stringify(reg.body).slice(0, 200));
   const c = await api.signIn(BOX, email);
   const asked = (await c.get('/api/governance/country-setup')).body || {}, particulars = askedAnswers(T, asked.asks || []);
   const setup = await c.put('/api/governance/country-setup', { country: CC, currency: T.cur, fy_start_month: T.fyMonth, timezone: T.tz, tax: { registered: true, number: T.taxNo, scheme: T.scheme }, particulars, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } });

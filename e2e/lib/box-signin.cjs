@@ -17,7 +17,7 @@ module.exports = function box(base, codeOf) {
   async function signIn(server, email) {
     await raw(server, 'POST', '/api/signin/ask', null, { email, mode: 'login' });
     const v = await raw(server, 'POST', '/api/signin/verify', null, { email, mode: 'login', otp: codeOf() });
-    if (!(v.ok && v.body && v.body.token)) throw new Error('sign-in refused ' + server + ' ' + email);
+    if (!(v.ok && v.body && v.body.token)) throw new Error('sign-in refused ' + server + ' ' + email + ' (verify ' + v.status + ' ' + JSON.stringify(v.body).slice(0, 120) + ')');
     return client(server, v.body.token);
   }
   return { raw, signIn };
