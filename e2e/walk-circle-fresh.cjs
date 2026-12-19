@@ -359,7 +359,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   await screen('C04', 'Accounts home / To do (left menu)', async () => { await menu('todo', 'To do'); const b = await body(); return { ok: /To do|books start|owed|Nothing|up to date/i.test(b) && b.length > 10, saw: b.slice(0, 160) }; });
 
   /* 5 ── BANK */
-  await screen('C05', 'Bank home (left menu)', async () => { await menu('bank', 'Bank'); await page.waitForSelector('[data-testid=bank-file],[data-testid=bank-home-status],[data-testid=bank-stmts-add],[data-testid=bank-form]', { timeout: 25000 }).catch(() => {}); const b = await body(); return { ok: /bank/i.test(b) && b.length > 30, saw: b.slice(0, 180) }; });
+  await screen('C05', 'Bank home (left menu)', async () => { await menu('bank', 'Bank'); await page.waitForSelector('[data-testid=bank-file],[data-testid=bank-home-status],[data-testid=bank-stmts-add],[data-testid=bank-form]', { timeout: 25000 }).catch(() => {}); const b = await body(); return { ok: /bank|statement/i.test(b) && b.length > 30, saw: b.slice(0, 180) }; });   /* 19 Dec: the empty home reads "No statement yet." */
   const CLOSE = 5000 + 1100 - 1650 - T.fee + 12.5 + T.inv, CLOSE_TXT = CLOSE.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const csv = statementFile();
   await screen('C06', 'Bank: add a 5-line statement (example narrations)', async () => {
@@ -384,7 +384,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
 
   await screen('C07', 'Bank: answer one line through the flow (the account fee: pick its answer card), save', async () => {
     const recordOpening = async (why) => {
-      const rec = page.locator('[data-testid=bank-opening-record]:visible').first();
+      const rec = page.locator('[data-testid=bank-opening-record]:visible, button:visible').filter({ hasText: /^\s*First record the opening balance/ }).first();   /* 19 Dec: the words are the same, the button moved into the page header */
       if (!(await rec.count())) return false;
       findings.push('C07 owner order: ' + why + ', recording the opening balance first: "' + (await rec.innerText()).replace(/\s+/g, ' ').slice(0, 80) + '"');
       await rec.click().catch(() => {}); await quiet();
@@ -393,7 +393,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     };
     await recordOpening('summary page');
     for (let go = 0; go < 3 && !(await page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).count()); go++) {
-      const btn = page.locator('button:visible, a:visible').filter({ hasText: /^\s*See all \d+ lines/ }).first();
+      const btn = page.locator('button:visible, a:visible').filter({ hasText: /^\s*(See all \d+ lines|All lines)\s*$/ }).first();   /* 19 Dec: the link now reads All lines */
       findings.push('C07 summary buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 50).slice(0, 14).join(' | '))));
       if (!(await btn.count())) break; await btn.click().catch(() => {}); await quiet(); await snap('c07-open-lines-' + go);
     }
