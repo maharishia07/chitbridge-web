@@ -336,7 +336,7 @@ function scan(files) {
       const text = u.fnObj.text;
       const exempt = (text.match(EXEMPT) || [])[1];
       /* a named guard counts only when it is on this unit's path: the same file, or a file that names both; and every host page of the unit loads the guard's file (an unrelated function that happens to register proves nothing) */
-      const wordIn = (word, g) => new RegExp('\\b' + word.replace(/[$]/g, '\\$&') + '\\b').test(g.text);
+      const wordIn = (word, g) => new RegExp('\\b' + word.replace(/[$]/g, '\\$&') + '\\b').test(maskText(g.text));
       const loadsFile = (host, file) => host === file || ((files.find((g) => g.rel === host) || { text: '' }).text.includes('/app/' + path.basename(file))) || (/^cap-/.test(path.basename(file)) && host === 'public/app.html');
       const onPath = (hit) => (hit.file === f.rel || files.some((g) => wordIn(u.fn, g) && wordIn(hit.fn.name, g))) && hostPages(f).every((host) => loadsFile(host, hit.file));
       const named = (marker) => { const m = text.match(marker); const hit = m && (defs[m[2]] || []).find((d) => d.file === m[1]); return hit && onPath(hit) ? hit.fn.text : ''; };
