@@ -120,7 +120,7 @@ W.run('circle-leave', Object.assign(async (w) => {
       } catch (e) { row(name, 'menu', 'after Save no question', false, 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
     }
   }
-  if (process.argv.includes('--local-sheet')) for (const f of ['sheet-dialog.js', 'cap-country.js', 'cap-admin.js']) await page.route(new RegExp('app/' + f.replace('.', '\\.')), (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, '..', 'public/app/' + f), 'utf8') })); /* iteration only: try the local helpers on the box's page */
+  if (process.argv.includes('--local-sheet')) for (const f of ['sheet-dialog.js', 'cap-country.js', 'cap-admin.js', 'cap-settings.js']) await page.route(new RegExp('app/' + f.replace('.', '\\.')), (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, '..', 'public/app/' + f), 'utf8') })); /* iteration only: try the local helpers on the box's page */
   const go = async (p) => { await page.goto(BASE + p); await quietly(); await page.waitForTimeout(800); };
   const first = (sel) => page.locator(sel).first();
   const read = (sel) => async () => first(sel).inputValue({ timeout: 3000 }).catch(() => '');
