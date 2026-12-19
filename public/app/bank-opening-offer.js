@@ -17,6 +17,14 @@
   function dayOf(value) {
     return String(value || '').slice(0, 10);
   }
+  /** the one money door (the page has CBMoney; a node test loads the vendored engine) */
+  function moneyUnit() {
+    return root.CBMoney || require('../engine/money.js');
+  }
+  /** CUR-1 D0: the ONE currency the statement's figures are in: the statement's own, else the books' account's; '' when neither is named (then no figure is comparable) */
+  function currencyOf(facts) {
+    return String(facts.statementCurrency || facts.booksCurrency || '').toUpperCase();
+  }
   /** true when both sides name a currency and they differ (no currency named on either side is not a difference) */
   function otherCurrency(facts) {
     if (!facts.statementCurrency || !facts.booksCurrency) return false;
@@ -32,13 +40,24 @@
   /** THE one running balance (the offer reads it, and so does the saved opening's adjuster in cap-bank-opening.js: a second reduce is refused by tests/books-dup-1211.test.cjs) - the statement's running balance at the books' start: its opening plus the lines dated before that day (credit minus debit), and how many those lines are */
   function runningAt(facts, start) {
     var at = beforeStart(facts.lines, start).at, early = (facts.lines || []).filter(function (item, index) { return at[index]; }); /* ACC-510: the engine's classification, never a second date test */
-    var minor = early.reduce(function (sum, item) { return sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0); }, facts.statementOpeningMinor);
-    return { minor: minor, before: early.length, at: at, early: early };
+    return { minor: runningMinor(facts, early), before: early.length, at: at, early: early };
+  }
+  /** CUR-1 D0: the opening plus the early lines' credit less debit, through the money value type in the statement's currency; null (not known, never summed as the shop's) when no currency is named or a figure is not whole */
+  function runningMinor(facts, early) {
+    var money = moneyUnit(), currency = currencyOf(facts), total = facts.statementOpeningMinor;
+    if (!currency || !Number.isSafeInteger(total)) return null;
+    for (var index = 0; index < early.length; index++) {
+      var credit = Number(early[index].credit_minor) || 0, debit = Number(early[index].debit_minor) || 0;
+      if (!Number.isSafeInteger(credit) || !Number.isSafeInteger(debit)) return null;
+      total = money.addMinor(total, money.diffMinor(credit, debit, currency), currency);
+    }
+    return total;
   }
   /** true when no opening can be offered: a day that is not a day · an overdrawn bank, or books that already hold a figure (a different question) · a statement in another currency (never the books' opening figure) · books that start after today */
   function offerBlocked(facts, from, start, today) {
     if (!ISO_DAY.test(from) || !ISO_DAY.test(start) || !ISO_DAY.test(today)) return true;
-    if (!(facts.statementOpeningMinor > 0) || facts.booksOpeningMinor !== 0) return true;
+    if (!currencyOf(facts) || !Number.isSafeInteger(facts.statementOpeningMinor) || !Number.isSafeInteger(facts.booksOpeningMinor)) return true; /* CUR-1 D0: no currency, or a figure that is not whole, is not comparable */
+    if (moneyUnit().signMinor(facts.statementOpeningMinor) <= 0 || !moneyUnit().isZeroMinor(facts.booksOpeningMinor)) return true;
     return otherCurrency(facts) || start > today;
   }
   /** { minor, date } when the statement's opening may become the books' opening bank balance, else null. in: statementOpeningMinor, booksOpeningMinor (the books' balance the day before the statement), statementFrom, booksStart, today (days 'YYYY-MM-DD') */
@@ -49,7 +68,7 @@
     if (from >= start) return { minor: facts.statementOpeningMinor, date: dayBefore > start ? dayBefore : start, before: 0 };
     /* W-53 (walk 3 Dec, critic): a statement that starts BEFORE the books do: the opening is the statement's running balance at the books' start minus a day = its opening plus the lines dated before the start; those lines are in the figure, so they are counted and said, never posted again */
     var running = runningAt(facts, start);
-    return running.minor > 0 ? { minor: running.minor, date: start, before: running.before } : null;
+    return running.minor !== null && moneyUnit().signMinor(running.minor) > 0 ? { minor: running.minor, date: start, before: running.before } : null;
   }
   /** the lines dated after the shop's today: { count, last } (last = the latest day), or null when none */
   function afterToday(lines, today) {

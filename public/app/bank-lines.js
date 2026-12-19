@@ -24,6 +24,10 @@
     expense: 'Expense', other_income: 'Other income', payment_received: 'Customer receipt', payment_made: 'Supplier payment', contra: 'Transfer', cheque_dishonoured: 'Returned cheque'
   };
   var CLASS_WORDS = { bank_charges: 'Bank fee', interest_received: 'Interest', interest_paid: 'Interest' };
+  /** the one money door (the page has CBMoney; a node test loads the vendored engine) */
+  function moneyUnit() {
+    return root.CBMoney || require('../engine/money.js');
+  }
   function sayText(text) {
     return typeof root.tx === 'function' ? root.tx(text) : text;
   }
@@ -58,7 +62,7 @@
   /** one controller item (+ its result) → the row the list draws. `standing` is CBBankPreview.standing(item, result): the ONE split of a file. */
   function rowOfItem(item, result, standing) {
     var line = item.line || {},
-      out = (line.debit_minor || 0) > 0;
+      out = moneyUnit().signMinor(line.debit_minor || 0) > 0; /* CUR-1 D0: the sign of one whole figure through the money door */
     return {
       id: item.key,
       item: item,

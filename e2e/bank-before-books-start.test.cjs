@@ -9,9 +9,9 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-opening.js'), 'utf8');
 const bodyOf = (name) => { const at = src.indexOf('function ' + name + '('); assert.ok(at >= 0, name + ' exists'); const open = src.indexOf('{', at); let depth = 0, end = open; for (; end < src.length; end++) { if (src[end] === '{') depth++; else if (src[end] === '}' && --depth === 0) break; } return src.slice(at, end + 1); };
-const BANK_PAGE = { openingSaved: { day: '2026-12-05', figure: 'A$12,360.00', date: '05 Dec' } };
-const run = new Function('BANK_PAGE', 'bankOpeningSaved', 'bkbE', 'txf', 'CBBankOpening', bodyOf('bankOpeningAfterParse') + bodyOf('bankReadThroughOpening') + bodyOf('bankBeforeBooksStartHtml') + 'return { bankReadThroughOpening, bankBeforeBooksStartHtml };');
-const unit = run(BANK_PAGE, () => BANK_PAGE.openingSaved, (t) => t, (t, v) => t.replace('{figure}', v.figure).replace('{date}', v.date), require('../public/app/bank-opening-offer.js'));
+const BANK_PAGE = { stmtCur: 'AUD', openingSaved: { day: '2026-12-05', figure: 'A$12,360.00', date: '05 Dec' } };
+const run = new Function('BANK_PAGE', 'bankOpeningSaved', 'bkbE', 'txf', 'CBBankOpening', 'bkbAcctCur', bodyOf('bankOpeningAfterParse') + bodyOf('bankReadThroughOpening') + bodyOf('bankBeforeBooksStartHtml') + 'return { bankReadThroughOpening, bankBeforeBooksStartHtml };');
+const unit = run(BANK_PAGE, () => BANK_PAGE.openingSaved, (t) => t, (t, v) => t.replace('{figure}', v.figure).replace('{date}', v.date), require('../public/app/bank-opening-offer.js'), () => 'AUD');
 const line = (date, credit, debit) => ({ date, credit_minor: credit || 0, debit_minor: debit || 0 });
 BANK_PAGE.parsedRaw = { opening_minor: 1000000, closing_minor: 1236000, lines: [line('2026-11-03', 110000), line('2026-11-05', 0, 33000), line('2026-11-10', 220000), line('2026-11-12', 0, 66000), line('2026-11-17', 55000), line('2026-11-20', 0, 50000)] };
 BANK_PAGE.parsed = BANK_PAGE.parsedRaw;
@@ -27,6 +27,11 @@ assert.strictEqual(unit.bankBeforeBooksStartHtml(), '', 'a mixed statement is re
 BANK_PAGE.parsedRaw = { opening_minor: 1000000, lines: [line('2026-12-06', 100)] };
 BANK_PAGE.parsed = BANK_PAGE.parsedRaw;
 assert.strictEqual(unit.bankReadThroughOpening(), false, 'none before the day: unchanged');
+/* CUR-1 D0: a statement whose currency is not named is not comparable with the opening: it is left as read, never summed */
+const bare = { stmtCur: undefined, openingSaved: BANK_PAGE.openingSaved, parsedRaw: { opening_minor: 1000000, lines: [line('2026-11-03', 110000)] } };
+bare.parsed = bare.parsedRaw;
+const noCurrency = run(bare, () => bare.openingSaved, (t) => t, (t) => t, require('../public/app/bank-opening-offer.js'), () => '');
+assert.strictEqual(noCurrency.bankReadThroughOpening(), false, 'no currency named: the statement is left as read');
 const bank = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8');
 assert.ok(/parsedRaw: parsed\b/.test(bank), 'bankTake keeps the file as read (cap-bank.js sets it in one Object.assign(BANK_PAGE, { ..., parsedRaw: parsed, parsed, ... }))');
 console.log('ok bank-before-books-start: 9 checks');

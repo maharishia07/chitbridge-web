@@ -34,7 +34,7 @@ ok('4: one getter, one month key, no second store (undefined = unread, null = no
 
 /* 5 · one running balance */
 const O = require(path.join(app, 'bank-opening-offer.js'));
-const facts = { statementOpeningMinor: 10000, booksOpeningMinor: 0, statementFrom: '2026-06-20', booksStart: '2026-07-01', today: '2026-12-11', lines: [{ date: '2026-06-25', credit_minor: 5000, debit_minor: 0 }, { date: '2026-06-28', credit_minor: 0, debit_minor: 2000 }, { date: '2026-07-02', credit_minor: 1000, debit_minor: 0 }] };
+const facts = { statementCurrency: 'AUD', statementOpeningMinor: 10000, booksOpeningMinor: 0, statementFrom: '2026-06-20', booksStart: '2026-07-01', today: '2026-12-11', lines: [{ date: '2026-06-25', credit_minor: 5000, debit_minor: 0 }, { date: '2026-06-28', credit_minor: 0, debit_minor: 2000 }, { date: '2026-07-02', credit_minor: 1000, debit_minor: 0 }] };
 const running = O.runningAt(facts, '2026-07-01');
 assert.strictEqual(running.minor, 13000, 'running balance at the start: 100.00 + 50.00 - 20.00');
 assert.strictEqual(running.before, 2);
@@ -42,13 +42,14 @@ assert.strictEqual(O.offerOf(facts).minor, running.minor, 'the offered opening I
 const opening = read('cap-bank-opening.js');
 assert.ok(/CBBankOpening\.runningAt\(/.test(opening), 'the saved opening applies runningAt');
 assert.ok(!/credit_minor\) \|\| 0\) - \(Number\(item\.debit_minor/.test(strip(opening)), 'cap-bank-opening.js holds no second credit-minus-debit reduce');
-const c5 = { CBBankOpening: O, bankOpeningSaved: () => ({ day: '2026-07-01' }), Object, Array, Number };
+const c5 = { CBBankOpening: O, BANK_PAGE: { stmtCur: 'AUD' }, bkbAcctCur: () => 'AUD', bankOpeningSaved: () => ({ day: '2026-07-01' }), Object, Array, Number };
 vm.createContext(c5);
 vm.runInContext(lift(opening, 'bankOpeningAfterParse'), c5);
 const applied = c5.bankOpeningAfterParse({ opening_minor: 10000, lines: facts.lines.map((x) => Object.assign({}, x)) });
 assert.strictEqual(applied.opening_minor, O.offerOf(facts).minor, 'applied opening = offered opening');
 assert.strictEqual(applied.lines.length, 1);
 assert.strictEqual(applied.left_in_opening, 2);
+assert.strictEqual(O.runningAt(Object.assign({}, facts, { statementCurrency: '' }), '2026-07-01').minor, null, 'CUR-1 D0: no currency named is not summed');
 ok('5: offered opening = applied opening = runningAt (13000), 2 lines left in it');
 
 /* 7 · one "which month holds this day" */

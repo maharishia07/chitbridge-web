@@ -16,7 +16,7 @@ let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
 /* W-16 the walk case: books switched on 2 Dec, December statement from 3 Dec opens at 20,000.00 over books 0.00 */
-const walk = { statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-03', booksStart: '2026-12-02', today: '2026-12-02' };
+const walk = { statementCurrency: 'AUD', statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-03', booksStart: '2026-12-02', today: '2026-12-02' };
 assert.deepStrictEqual(O.offerOf(walk), { minor: 2000000, date: '2026-12-02', before: 0 }); /* before: 0 = no lines dated before the books start (W-53, offerOf now says how many) */ /* from 3 Dec: the day before it */
 assert.strictEqual(O.offerOf(Object.assign({}, walk, { statementFrom: '2026-12-10', today: '2026-12-12' })).date, '2026-12-09');
 ok("W-16: the walk case is offered, the figure and the books' start day");
@@ -34,7 +34,7 @@ assert.ok(O.offerOf(Object.assign({}, walk, { booksStart: '2026-12-01', statemen
 no('the books already hold a figure', { booksOpeningMinor: 500000 });
 no('the bank is overdrawn (a negative opening)', { statementOpeningMinor: -2000000 });
 /* W-53 (walk 3 Dec): a statement from 2 Dec, books start 3 Dec: offered at the books' start with the RUNNING balance (opening 20,000.00 + the 550.00 line of 2 Dec = 20,550.00), the early line counted for the note */
-const early = { statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-02', booksStart: '2026-12-03', today: '2026-12-03', lines: [{ date: '2026-12-02', credit_minor: 55000, debit_minor: 0 }, { date: '2026-12-03', credit_minor: 0, debit_minor: 1500 }] };
+const early = { statementCurrency: 'AUD', statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-02', booksStart: '2026-12-03', today: '2026-12-03', lines: [{ date: '2026-12-02', credit_minor: 55000, debit_minor: 0 }, { date: '2026-12-03', credit_minor: 0, debit_minor: 1500 }] };
 assert.deepStrictEqual(O.offerOf(early), { minor: 2055000, date: '2026-12-03', before: 1 });
 ok("W-53: a statement starting before the books' start is offered at the start with the running balance, the early line counted");
 assert.strictEqual(O.offerOf(Object.assign({}, early, { lines: [{ date: '2026-12-02', credit_minor: 0, debit_minor: 3000000 }] })), null, 'a running balance that is not above nothing is no offer');
@@ -44,6 +44,10 @@ no("the books' start is after today", { booksStart: '2026-12-09', statementFrom:
 no('the statement is in another currency than the books', { statementCurrency: 'NZD', booksCurrency: 'AUD' });
 assert.ok(O.offerOf(Object.assign({}, walk, { statementCurrency: 'aud', booksCurrency: 'AUD' })), 'the same currency, any case, still offers');
 no('the books figure was not read (null)', { booksOpeningMinor: null });
+no('CUR-1 D0: no currency is named on either side (not comparable, never offered)', { statementCurrency: '', booksCurrency: '' });
+no('CUR-1 D0: a statement opening that is not a whole figure', { statementOpeningMinor: 2000000.5 });
+assert.strictEqual(O.runningAt(Object.assign({}, early, { statementCurrency: '' }), '2026-12-03').minor, null, 'CUR-1 D0: running balance with no currency is not known');
+assert.ok(O.offerOf(Object.assign({}, walk, { statementCurrency: '', booksCurrency: 'AUD' })), "the books' currency stands in when the statement names none");
 
 /* W-17 */
 const lines = [{ date: '2026-12-01' }, { date: '2026-12-02' }, { date: '2026-12-03' }, { date: '2026-12-05' }];
