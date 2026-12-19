@@ -495,4 +495,14 @@ var CBAction = (function () {
   }
   return { run: actRun, once: actOnce, words: actWords, ask: actAsk };
 })();
+/** a small app's side menu of #/ links: a press while typed words are unsaved asks first (Save · Discard · Stay), then goes; nothing moved = the link works as it always did (UNSAVED-LEAVE-2, finance.html and crm.html; the same helper accounts.html's menu asks through) */
+function cbGuardNavLinks(nav) {
+  if (!nav) return;
+  nav.addEventListener('click', function (event) {
+    var link = event.target.closest && event.target.closest('a[href^="#/"]');
+    if (!link || !window.CBUnsaved || !CBUnsaved.isDirty()) return;
+    event.preventDefault();
+    CBUnsaved.leave(function () { location.hash = link.getAttribute('href'); });
+  });
+}
 (function () { var tag = document.createElement('script'); tag.src = '/app/books-start.js'; document.head.appendChild(tag); })(); /* W-05: the books-start day box and Settings line (app/books-start.js), loaded beside the shell on every page that uses the switch */

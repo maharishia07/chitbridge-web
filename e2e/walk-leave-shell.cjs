@@ -205,6 +205,36 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
     await h.page.click('#wf'); await h.page.keyboard.type(MARK); await h.page.click('#menu_a'); await settle(h.page);
     say(await questions(h.page) === 1, 'E watched twice (a repaint registers again) · one question, never two', 'questions=' + await questions(h.page)); await h.ctx.close(); }
 
+  /* ---- F: the small apps' side menu (finance.html, crm.html: <a href="#/..."> links) runs the REAL cbGuardNavLinks of accounts-shell.js: typed words ask once, nothing typed moves at once ---- */
+  const shellSrc = fs.readFileSync(path.join(PUB, 'app', 'accounts-shell.js'), 'utf8');
+  const navFn = (shellSrc.match(/function cbGuardNavLinks\(nav\) \{[\s\S]*?\n\}\n/) || [''])[0];
+  const withNav = async () => { const h = await open(); await h.page.evaluate((src) => { document.getElementById('main').innerHTML = '<nav id="nav"><a id="lk" href="#/parties">Parties</a></nav><div id="host"><input id="nf" value=""></div>'; (0, eval)(src + '\ncbGuardNavLinks(document.getElementById("nav"));'); CBUnsaved.reset(); CBUnsaved.watch("host", { save: function () { window.saved++; CBUnsaved.settle("host"); return Promise.resolve(); } }); }, navFn); return h; };
+  say(navFn.length > 0 && /CBUnsaved\.leave\(/.test(navFn), 'F accounts-shell.js has cbGuardNavLinks and it asks through CBUnsaved.leave');
+  say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(fs.readFileSync(path.join(PUB, 'finance.html'), 'utf8')), 'F finance.html guards its side menu (cbGuardNavLinks)');
+  say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(fs.readFileSync(path.join(PUB, 'crm.html'), 'utf8')), 'F crm.html guards its side menu (cbGuardNavLinks)');
+  { const h = await withNav(); await h.page.click('#nf'); await h.page.keyboard.type(MARK); await h.page.click('#lk'); await settle(h.page);
+    say(await questions(h.page) === 1 && await h.page.evaluate(() => location.hash) !== '#/parties' && await value(h.page, '#nf') === MARK, 'F small-app menu link · typed · asks once and stays with the words');
+    await h.page.click('[data-testid="confirm-ok"]'); await settle(h.page);
+    say(await h.page.evaluate(() => window.saved) === 1 && await h.page.evaluate(() => location.hash) === '#/parties', 'F small-app menu link · typed · Save saves, then the link goes');
+    await h.ctx.close(); }
+  { const h = await withNav(); await h.page.click('#nf'); await h.page.keyboard.type(MARK); await h.page.click('#lk'); await settle(h.page); await h.page.click('[data-testid="confirm-discard"]'); await settle(h.page);
+    say(await h.page.evaluate(() => window.saved) === 0 && await h.page.evaluate(() => location.hash) === '#/parties', 'F small-app menu link · typed · Discard goes without saving'); await h.ctx.close(); }
+  { const h = await withNav(); await h.page.click('#lk'); await settle(h.page);
+    say(await questions(h.page) === 0 && await h.page.evaluate(() => location.hash) === '#/parties', 'F small-app menu link · nothing typed · goes at once, no question'); await h.ctx.close(); }
+
+  /* ---- G: each circle area registers its typed fields on the host that holds them (finance: the menu above; CRM: the consent reason; Settings: counter, key, rule rows; Register): the host id in the code is a real element of its own markup ---- */
+  const code = (f) => fs.readFileSync(path.join(PUB, 'app', f), 'utf8');
+  const hostOf = (src, host) => src.includes("CBUnsaved.watch('" + host + "'") && src.includes('id="' + host + '"') || src.includes("CBUnsaved.watch('" + host + "'") && src.includes("'" + host + "'");
+  say(hostOf(code('cap-crm-privacy.js'), 'crm_consent_ask') && /id="crm_consent_ask"/.test(code('cap-crm.js') + code('cap-crm-privacy.js') + fs.readFileSync(path.join(PUB, 'crm.html'), 'utf8')), 'G CRM: the consent reason box is watched on #crm_consent_ask, an element of the record');
+  say(hostOf(code('cap-settings.js'), 'sx_ctr_bar') && hostOf(code('cap-settings.js'), 'sx_key_bar') && /CBUnsaved\.watch\(listEl\)/.test(code('cap-settings.js')), 'G Settings: the counter bar, the key bar and the rules list are each watched');
+  say(/CBUnsaved\.form\(\{ key: 'register-form', dirty: regMoved \}\)/.test(code('register-form.js')), 'G Settings > New shop: the register form is registered');
+  say(/CBUnsaved\.watch\(node\)/.test(code('cap-admin.js')), 'G Help desk: the knowledge-base answer is watched');
+  { const h = await open(); await h.page.evaluate(() => { document.getElementById('main').innerHTML = '<div id="crm_consent_ask"><input id="why" value=""></div>'; CBUnsaved.reset(); CBUnsaved.watch('crm_consent_ask'); });
+    await h.page.click('#why'); await h.page.keyboard.type(MARK); await h.page.click('#menu_a'); await settle(h.page);
+    say(await questions(h.page) === 1 && await value(h.page, '#why') === MARK, 'G CRM consent reason typed (watched exactly as the code does) · side menu · asks once, Discard or Stay (no Save)');
+    await h.page.click('[data-testid="confirm-ok"]'); await settle(h.page);
+    say(await questions(h.page) === 0 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a', 'G CRM consent reason · Discard goes on'); await h.ctx.close(); }
+
   /* ---- the real app.html carries what the made-up page stands for ---- */
   const app = fs.readFileSync(path.join(PUB, 'app.html'), 'utf8');
   const at = (needle) => app.indexOf(needle);

@@ -182,6 +182,7 @@ $('crm_sheet').addEventListener('click', (e) => {
 });
 
 /* ── the chrome ── */
+cbGuardNavLinks($('nav')); /* UNSAVED-LEAVE-2: the side menu asks first when typed words are unsaved */
 $('toggleNav').addEventListener('click', () => {
   const open = $('side').classList.toggle('collapsed') === false;
   $('toggleNav').setAttribute('aria-expanded', String(open));

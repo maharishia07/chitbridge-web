@@ -360,6 +360,7 @@ var CBSettings = (function () {
           btn('sx_ctr_add', translate('Add a counter'), manage(), '', 'ACC002-B15') +
           '</span>'
       );
+      if (window.CBUnsaved) CBUnsaved.watch('sx_ctr_bar'); /* UNSAVED-LEAVE: typed and not added asks first (Discard · Stay), once per paint */
       var node = $('sx_ctr_add');
       if (node && !grey(manage()))
         node.onclick = function () {
@@ -683,6 +684,7 @@ var CBSettings = (function () {
           btn('sx_key_mint', translate('Make a key'), null, '', 'ACC002-B16') +
           '</span>'
       );
+      if (window.CBUnsaved) CBUnsaved.watch('sx_key_bar'); /* UNSAVED-LEAVE: typed and not added asks first (Discard · Stay), once per paint */
       $('sx_key_mint').onclick = function () {
         var node = $('sx_key_mint');
         CBAction.run(
@@ -1458,6 +1460,7 @@ var CBSettings = (function () {
   }
   /** wire a policy list: typing shows Save/Cancel; Save and Cancel do their one thing */
   function policyRowEdit(listEl, ctx) {
+    if (window.CBUnsaved) CBUnsaved.watch(listEl); /* UNSAVED-LEAVE: a rule changed and not saved asks first (Discard · Stay); the list keeps its node, so once per wiring */
     listEl.addEventListener('input', policyTouched);
     listEl.addEventListener('change', policyTouched);
     listEl.addEventListener('click', function (event) {

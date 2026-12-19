@@ -30,6 +30,10 @@ const files = [shell, sheet, page, app,
   cap(6, "function watched(){ CBUnsaved.watch('host6', { save: function(){ return api('x', { body: { a: 1 } }); } }); return '<input id=\"w\">'; }"),
   cap(7, "function mount7(){ CBUnsaved.watch('host7', {}); return partField7(); }\nfunction partField7(){ return '<input id=\"p\">' + saveSeven(); }\nfunction saveSeven(){ return api('x', { body: { a: 1 } }); }\nfunction otherForm7(){ return '<input id=\"o\">' + saveSeven(); }"),
   cap(8, "function reasonBox8(){ return ui.dialog({ body: '<input id=\"why\">' }); }\nfunction askWhy8(){ reasonBox8(); return api('x', { body: { a: 1 } }); }"),
+  cap(9, "function coveredNamed9(){ /* unsaved-covered-by: public/app/cap-fx5.js::guarded */ return '<input id=\"c9\">' + saveNine(); }\nfunction saveNine(){ return api('x', { body: { a: 1 } }); }"),
+  cap(10, "function coveredWrong10(){ /* unsaved-covered-by: public/app/cap-fx1.js::bareForm */ return '<input id=\"c10\">' + saveTen(); }\nfunction saveTen(){ return api('x', { body: { a: 1 } }); }"),
+  cap(11, "function exempt11(){ /* unsaved-exempt: a read-only month pick */ return '<select id=\"m\"></select>' + saveEleven(); }\nfunction saveEleven(){ return api('x', { body: { a: 1 } }); }"),
+  cap(12, "function openAdd12(){ return ui.dialog({ body: '<input id=\"a12\">' }); }\nfunction press12(){ /* unsaved-popup-in: public/app/cap-fx12.js::openAdd12 */ return '<input id=\"p12\">' + saveTwelve(); }\nfunction saveTwelve(){ return api('x', { body: { a: 1 } }); }"),
   cap(5, "function guarded(){ CBUnsaved.form({ dirty: function(){ return false; }, save: function(){ return api('x', { body: { a: 1 } }); } }); return '<input id=\"g\">'; }"),
 ];
 const r = inv.scan(files); const byFn = {}; r.units.forEach((u) => { byFn[u.fn] = u; });
@@ -44,6 +48,9 @@ ok('a form that registers CBUnsaved.watch is guarded like CBUnsaved.form', byFn.
 ok('a mount that registers CBUnsaved.watch is guarded, and the part it paints is not counted as a screen of its own', byFn.mount7 && byFn.mount7.registers === true && byFn.mount7.exits.reload === 'yes' && !byFn.partField7, JSON.stringify(byFn.mount7));
 ok('...but a second form in that file that no registering function names is NOT guarded (no overclaim from a shared helper)', byFn.otherForm7 && byFn.otherForm7.registers === false && !byFn.otherForm7.guarded && byFn.otherForm7.exits.reload === 'no', JSON.stringify(byFn.otherForm7));
 ok('a field painted by a helper that opens a dialog is a popup (close asked on the page that loads sheet-dialog.js, part on app.html), not a screen', byFn.askWhy8 && byFn.askWhy8.kind === 'popup' && byFn.askWhy8.exits.close === 'part' && byFn.askWhy8.exits.menu === undefined, JSON.stringify(byFn.askWhy8));
+ok('a unit that names a registering function (unsaved-covered-by) is guarded like it; one that names a function holding no registration is NOT (no overclaim)', byFn.coveredNamed9 && byFn.coveredNamed9.registers === true && byFn.coveredNamed9.exits.reload === 'yes' && byFn.coveredWrong10 && byFn.coveredWrong10.registers === false && !byFn.coveredWrong10.guarded, JSON.stringify([byFn.coveredNamed9, byFn.coveredWrong10]));
+ok('a unit that says unsaved-exempt leaves the count and is listed with its reason, never guarded', !byFn.exempt11 && r.exempt.some((x) => x.id.endsWith('cap-fx11.js::exempt11') && /read-only/.test(x.reason)), JSON.stringify(r.exempt));
+ok('a unit that names its dialog (unsaved-popup-in) is a popup', byFn.press12 && byFn.press12.kind === 'popup', JSON.stringify(byFn.press12));
 ok('the function scanner survives a template with ${} and a regex literal', inv.scanFunctions("function a(){ var t = `x ${ (function(){ return 1; })() } y`; var r = /[}{]/g; return t; }\nfunction b(){ return 2; }").filter((f) => f.name).map((f) => f.name).sort().join() === 'a,b');
 
 /* ---- the command line (tools/unsaved-inventory.cjs) prints the two lines the map reads ---- */
@@ -67,6 +74,8 @@ for (const set of ['circle', 'whole']) {
   for (const e of inv.EXITS) if (b.exits[e]) ok(set + ' ' + e + ': guarded count ' + n.exits[e].yes + ' >= baseline ' + b.exits[e].yes, n.exits[e].yes >= b.exits[e].yes);
   ok(set + ': units guarded on every exit ' + n.all_exits_guarded + ' >= baseline ' + b.all_exits_guarded, n.all_exits_guarded >= b.all_exits_guarded);
 }
+const newExempt = now.exempt.filter((x) => !(base.exempt_ids || []).includes(x.id));
+ok('no NEW exemption (' + now.exempt.length + ' exempt): a screen that says unsaved-exempt is added only with the baseline, so a reviewer reads its reason', newExempt.length === 0, newExempt.map((x) => x.id + ': ' + x.reason).join('\n       ') + '\n       then: node e2e/lib/unsaved-inventory.cjs --baseline');
 const stale = base.unguarded_ids.filter((id) => { const u = now.units.find((x) => x.id === id); return u && u.guarded; });
 ok('the baseline lists no unit that is guarded now (tighten it: node e2e/lib/unsaved-inventory.cjs --baseline)', stale.length === 0, stale.slice(0, 10).join('\n       '));
 

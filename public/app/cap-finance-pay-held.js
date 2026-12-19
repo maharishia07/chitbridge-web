@@ -99,6 +99,7 @@ function fpHoldDone(pid, reply) {
  * with the typed note). Payables and the cash view leave it out until Release; the answer's `words` is what the row says.
  */
 function fpHold(pid, ref, btn) {
+  /* unsaved-exempt: the optional note sits inside the Hold confirm, whose Cancel, Esc and Back answer No and keep the bill as it was; nothing is held until Hold this bill is pressed */
   var bill = fpBill(pid, ref);
   if (!bill) return;
   PAYABLES_TAB.note = '';

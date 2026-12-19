@@ -344,6 +344,7 @@ function crmConsentAsk(channel) {
     '<button data-cbsid="CRM010-B09" type="button" class="act sm ghost" data-crm="consentcancel" data-testid="crm-consent-note-cancel">' +
     esc(tx('Cancel')) +
     '</button></div>';
+  if (window.CBUnsaved) CBUnsaved.watch('crm_consent_ask'); /* UNSAVED-LEAVE: a typed reason not yet noted asks first (Discard · Stay) */
   document.getElementById('crm_consent_note').focus();
 }
 /** closes the reason field */

@@ -118,6 +118,7 @@ const NOT_A_NAME = /^(on[a-z]+|run|leave|html|paint|init|render|show|open|load|g
 const CONTROL = /<(input|select|textarea)\b([^>]*)>|contenteditable/gi;
 const isRealControl = (attrs) => !/type\s*=\s*["']?(hidden|button|submit|reset|image)/i.test(attrs || '') && !/(search|filter|find|sort|q_|_q\b|pager|page-size|pagesize)/i.test(attrs || '');
 const WRITE_FN = /\bfetch\s*\([^)]*method\s*:\s*['"](POST|PUT|PATCH|DELETE)|\bCBAction\.(run|once|ask)\s*\(|\bapi\s*\([^)]*\bbody\s*:|\bapiSend\s*\(|\bapi\s*\(\s*['"][A-Za-z0-9_]+['"]\s*,\s*\{[^}]*\bbody\b/;
+const COVERED_BY = /unsaved-covered-by:\s*([\w./-]+)::([\w$]+)/, POPUP_IN = /unsaved-popup-in:\s*([\w./-]+)::([\w$]+)/, EXEMPT = /unsaved-exempt:\s*([^\n*]+)/; /* a unit may NAME the function that guards it (checked: that function must hold the registration / the dialog), or say in words why it holds no unsaved work (listed in the report, never counted as guarded) */
 const REGISTER = /\bCBUnsaved\.(form|watch)\s*\(/; /* the ONE helper: a screen registers a form (form) or a plain form by its host id, once per mount (watch) */
 const POPUP_USE = /\bui\.dialog\s*\(|\.sheet\s*\(|\bmodal\s*\(|\bshowModal\s*\(|<dialog\b|class\s*=\s*["'][^"']*\bsheet\b|data-pop\b|\bopenSheet\s*\(|\bCBFocusPop\b|\bsheetOpen\s*\(|\bCBSheet/;
 const DIALOG_TECH = /\bui\.dialog\s*\(|\.sheet\s*\(|<dialog\b|class\s*=\s*["'][^"']*\bsheet\b|showModal\s*\(|\bCBSheet|\bopenSheet\s*\(|\bsheetOpen\s*\(/;
@@ -152,7 +153,7 @@ function evidence(files) {
   const un = by('public/app/accounts-shell-unsaved.js'), sd = by('public/app/sheet-dialog.js'), app = by('public/app.html');
   const nav = (app.match(/function navTo\(k\)\s*\{[\s\S]{0,2500}?\n\}/) || [''])[0];
   const pages = {}; for (const f of files) if (f.rel.endsWith('.html') && f.rel.split('/').length === 2) {
-    pages[f.rel] = { sheetDialog: /sheet-dialog\.js/.test(f.text), unsavedJs: /accounts-shell-unsaved\.js/.test(f.text), leaveCall: /CBUnsaved\.leave\s*\(/.test(f.text), popstate: /popstate/.test(f.text), modalLeave: /modal-leave\.js/.test(f.text), switchSurface: /books-acting\.js/.test(f.text) };
+    pages[f.rel] = { sheetDialog: /sheet-dialog\.js/.test(f.text), unsavedJs: /accounts-shell-unsaved\.js/.test(f.text), leaveCall: /CBUnsaved\.leave\s*\(|\bcbGuardNavLinks\s*\(/.test(f.text) && /function cbGuardNavLinks[\s\S]{0,600}CBUnsaved\.leave/.test(by('public/app/accounts-shell.js')), popstate: /popstate/.test(f.text), modalLeave: /modal-leave\.js/.test(f.text), switchSurface: /books-acting\.js/.test(f.text) };
   }
   return {
     unsavedBeforeunload: /addEventListener\(\s*['"]beforeunload/.test(un),
@@ -278,7 +279,7 @@ function scan(files) {
   const emitters = new Set();
   for (const f of files) { if (WORKSHOP.test(f.rel)) continue; for (const fn of perFile[f.rel]) { if (!fn.name || fn.name.length < 4 || NOT_A_NAME.test(fn.name) || writeRe(fn.text)) continue; CONTROL.lastIndex = 0; let mm, hit = false; while ((mm = CONTROL.exec(fn.text))) if (mm[1] && isRealControl(mm[2]) || !mm[1]) { hit = true; break; } if (hit && !/^(render|paint|show|open|load|init)$/i.test(fn.name)) emitters.add(fn.name); } }
   const emitRe = emitters.size ? new RegExp('\\b(' + [...emitters].join('|').replace(/[$]/g, (c) => '\\' + c) + ')\\s*\\(', 'g') : null;
-  const units = [];
+  const units = [], exempted = [];
   const hostPages = (f) => {
     if (f.rel.endsWith('.html')) return [f.rel];
     const base = path.basename(f.rel); const hosts = [];
@@ -318,22 +319,25 @@ function scan(files) {
       const w = u.fn === 'markup' ? (writeRe(f.text) ? 'own' : null) : writes(u.fnObj, f.rel, 4, new Set());
       if (!w) continue;
       const text = u.fnObj.text;
-      const isPopup = POPUP_USE.test(text) || reaches(u.fnObj, f.rel, POPUP_USE);
-      const dialogTech = DIALOG_TECH.test(text) || reaches(u.fnObj, f.rel, DIALOG_TECH);
+      const exempt = (text.match(EXEMPT) || [])[1];
+      const named = (marker) => { const m = text.match(marker); const hit = m && (defs[m[2]] || []).find((d) => d.file === m[1]); return hit ? hit.fn.text : ''; };
+      const popupIn = named(POPUP_IN), coveredBy = named(COVERED_BY);
+      const isPopup = POPUP_USE.test(text) || reaches(u.fnObj, f.rel, POPUP_USE) || DIALOG_TECH.test(popupIn);
+      const dialogTech = DIALOG_TECH.test(text) || reaches(u.fnObj, f.rel, DIALOG_TECH) || DIALOG_TECH.test(popupIn);
       const hosts = hostPages(f);
-      const registers = REGISTER.test(text) || registeredByCallee(u.fnObj, f.rel) || registeredByCaller(u.fnObj, f.rel);
+      const registers = REGISTER.test(text) || REGISTER.test(coveredBy) || registeredByCallee(u.fnObj, f.rel) || registeredByCaller(u.fnObj, f.rel);
       const profFile = /cap-admin\.js$/.test(f.rel);
       const circle = CIRCLE_FILE.test(f.rel) || CIRCLE_PAGES.test(f.rel) || (/app\.html$/.test(f.rel) && CIRCLE_FN.test(u.fn));
-      units.push({ _text: text, id: u.id, file: u.file, fn: u.fn, line: u.line, kind: isPopup ? 'popup' : 'screen', controls: u.controls, write: w, hosts, circle, dialogTech, registers, profFile });
+      units.push({ exemptReason: exempt ? exempt.trim() : '', _text: text, id: u.id, file: u.file, fn: u.fn, line: u.line, kind: isPopup ? 'popup' : 'screen', controls: u.controls, write: w, hosts, circle, dialogTech, registers, profFile });
     }
   }
   /* ROOTS ONLY: a candidate that another candidate of the same file calls or names (and that does not call it back) is a part of that form - a field painter, a footer - not a screen of its own */
   const named = (a, b) => a.fn !== 'markup' && new RegExp('\\b' + a.fn.replace(/[$]/g, '\\$&') + '\\b').test(b._text);
   const kept = units.filter((a) => !units.some((b) => b !== a && b.file === a.file && named(a, b) && !named(b, a)));
-  units.length = 0; kept.forEach((k) => units.push(k));
+  units.length = 0; kept.forEach((k) => (k.exemptReason ? exempted.push({ id: k.id, reason: k.exemptReason }) : units.push(k)));
   /* guard evidence per unit and exit */
   for (const unit of units) setExits(unit, ev);
-  return { units, ev };
+  return { units, ev, exempt: exempted };
 }
 
 /* the tests: which e2e files name the unit's function or file AND are about leaving */
@@ -360,7 +364,7 @@ function summarize(units) {
 const gitHead = () => { try { return cp.execSync('git rev-parse --short HEAD', { cwd: ROOT, windowsHide: true }).toString().trim(); } catch (_) { return null; } };
 
 function build() {
-  const files = loadFiles(); const { units, ev } = scan(files);
+  const files = loadFiles(); const { units, ev, exempt } = scan(files);
   attachTests(units);
   units.sort((a, b) => (b.circle - a.circle) || a.id.localeCompare(b.id));
   const clean = units.map((u) => ({ id: u.id, file: u.file, fn: u.fn, line: u.line, kind: u.kind, circle: u.circle, controls: u.controls, write: u.write, mechanism: u.mechanism, exits: u.exits, guarded: u.guarded, guarded_any: u.guardedAny, tests: u.tests, hosts: u.hosts, note: u.note }));
@@ -368,7 +372,7 @@ function build() {
   return {
     schema: 'unsaved-inventory/1', commit: gitHead(),
     definition: 'unit = innermost named function that paints a real input/select/textarea/contenteditable and reaches a write call (own text or two hops); guarded = every exit that applies says yes by evidence in the helper source',
-    evidence: ev, summary: summarize(clean), units: clean,
+    evidence: ev, summary: summarize(clean), units: clean, exempt: exempt.sort((a, b) => a.id.localeCompare(b.id)),
     top_unguarded_circle: unguardedCircle.slice(0, 10).map((u) => u.id),
     helper_tests: fs.readdirSync(path.join(ROOT, 'e2e')).filter((e) => e !== 'unsaved-inventory-guard.test.cjs' && /unsaved|dirty|leave|dropout|discard|hold-?back/i.test(e) && /\.(cjs|js)$/.test(e)).map((e) => 'e2e/' + e),
     helpers: { home: 'CBUnsaved (public/app/accounts-shell-unsaved.js) + sheet-dialog.js (popups)', also: ['profGuard (cap-admin-guard.js: Profile/Settings sections)', 'cbConfirmHoldBack (cb-words.js, branches p2-setup-1217 and p2scr, not merged)', 'ui.js guardLeaving (a running batch, not a form)', 'cap-network.js _netIsDirty (a draft flush, not a question)'] },
@@ -381,11 +385,13 @@ function main(argv) {
   const jsonAt = argv.indexOf('--json'); if (jsonAt > 0) { fs.writeFileSync(argv[jsonAt + 1], JSON.stringify(inv, null, 1) + '\n'); console.log('wrote ' + argv[jsonAt + 1]); }
   const mdAt = argv.indexOf('--md'); if (mdAt > 0) { fs.writeFileSync(argv[mdAt + 1], renderMd(inv)); console.log('wrote ' + argv[mdAt + 1]); }
   if (arg('--baseline')) {
-    const b = { schema: 'unsaved-baseline/1', note: 'RATCHET (only shrinks / only rises): guarded counts per exit may not fall; a unit not listed in unguarded_ids and not guarded is a NEW form screen without the helper and fails. After closing screens: node e2e/lib/unsaved-inventory.cjs --baseline', commit: inv.commit, summary: { circle: inv.summary.circle, whole: inv.summary.whole }, guarded_ids: inv.units.filter((u) => u.guarded).map((u) => u.id), yes_exits: inv.units.flatMap((u) => Object.keys(u.exits).filter((e) => u.exits[e] === 'yes').map((e) => u.id + '|' + e)), unguarded_ids: inv.units.filter((u) => !u.guarded).map((u) => u.id) };
+    const b = { schema: 'unsaved-baseline/1', note: 'RATCHET (only shrinks / only rises): guarded counts per exit may not fall; a unit not listed in unguarded_ids and not guarded is a NEW form screen without the helper and fails. After closing screens: node e2e/lib/unsaved-inventory.cjs --baseline', commit: inv.commit, summary: { circle: inv.summary.circle, whole: inv.summary.whole }, guarded_ids: inv.units.filter((u) => u.guarded).map((u) => u.id), yes_exits: inv.units.flatMap((u) => Object.keys(u.exits).filter((e) => u.exits[e] === 'yes').map((e) => u.id + '|' + e)), unguarded_ids: inv.units.filter((u) => !u.guarded).map((u) => u.id), exempt_ids: inv.exempt.map((x) => x.id) };
     fs.writeFileSync(BASE, JSON.stringify(b, null, 1) + '\n'); console.log('wrote ' + rel(BASE));
   }
   const S = inv.summary; const line = (n, s) => n + ': ' + s.all_exits_guarded + '/' + s.total + ' all exits; per exit ' + EXITS.filter((e) => s.exits[e].of).map((e) => e + ' ' + s.exits[e].yes + (s.exits[e].part ? '(+' + s.exits[e].part + ' part)' : '') + '/' + s.exits[e].of).join(' · ') + '; with a test ' + s.with_test;
   console.log(line('circle', S.circle)); console.log(line('whole', S.whole));
+  const exemptCircle = inv.exempt.filter((x) => CIRCLE_FILE.test(x.id.split('::')[0]) || CIRCLE_PAGES.test(x.id.split('::')[0]));
+  console.log('circle: guarded ' + S.circle.all_exits_guarded + ' / needs-guard ' + S.circle.total + ' / exempt ' + exemptCircle.length + ' (' + (exemptCircle.map((x) => x.id.replace('public/app/', '') + ': ' + x.reason).join(' | ') || 'none') + ')');
   if (arg('--summary')) inv.top_unguarded_circle.forEach((id, i) => console.log((i + 1) + '. ' + id));
 }
 /** the report, for PM/UNSAVED-INVENTORY.md in the docs repo */
@@ -397,7 +403,7 @@ function renderMd(inv) {
     row('Circle (all)', S.circle), row('Circle screens', S.circle_screens), row('Circle popups', S.circle_popups), row('Whole product', S.whole), '',
     '"part" = asked on the pages that load the helper, not on the other host pages of the same file. Exits that cannot apply (a popup is modal: no side menu, no switch) are left out of the denominator.', '',
     '## Helpers', '', '- Home: ' + inv.helpers.home, ...inv.helpers.also.map((x) => '- Also: ' + x), '', '## Top unguarded circle units', '', ...inv.top_unguarded_circle.map((id, i) => (i + 1) + '. `' + id + '`'), '',
-    '## Every unit', '', '| Unit | Kind | Circle | Mechanism | menu | close | back | reload | switch | Test |', '|---|---|---|---|---|---|---|---|---|---|'];
+    '## Exempt (a screen that holds no unsaved work; named in its own code with the reason, never counted as guarded)', '', ...(inv.exempt.length ? inv.exempt.map((x) => '- `' + x.id.replace('public/', '') + '`: ' + x.reason) : ['- none']), '', '## Every unit', '', '| Unit | Kind | Circle | Mechanism | menu | close | back | reload | switch | Test |', '|---|---|---|---|---|---|---|---|---|---|'];
   for (const u of inv.units) out.push('| `' + u.id.replace('public/', '') + '` | ' + u.kind + ' | ' + (u.circle ? 'circle' : '') + ' | ' + u.mechanism + ' | ' + ['menu', 'close', 'back', 'reload', 'switch'].map((e) => u.exits[e] || '-').join(' | ') + ' | ' + (u.tests.length ? u.tests.join(', ') : '-') + ' |');
   return out.join('\n') + '\n';
 }

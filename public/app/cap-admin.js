@@ -9837,6 +9837,7 @@ async function loadGaps() {
     '<div style="font-size:var(--fs-2);color:var(--grey);margin:12px 0 6px">' +
     tx('Published answers (') +
     '<span id="kb_n">…</span>)</div><div id="kb_list"><div class="loadwrap"><span class="spin"></span> loading…</div></div>';
+  if (window.CBUnsaved) CBUnsaved.watch(node); /* UNSAVED-LEAVE: a typed answer not yet published asks first (Discard · Stay) */
   if (window.CBOffline) CBOffline.autodraft(node, 'kb.form'); // draft the question/answer/context you're writing
   try {
     _kbItems = (await api('assistQuestions')) || [];
