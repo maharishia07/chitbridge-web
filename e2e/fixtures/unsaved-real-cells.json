@@ -85,9 +85,6 @@
     "grants-invite": [
       "public/app/books-grant-firms.js::openInvite"
     ],
-    "held-ok": [
-      "public/app/books-held-ok.js::paint"
-    ],
     "admin-abroad": [
       "public/app/cap-admin.js::bizAbroadSave"
     ]
@@ -102,5 +99,13 @@
       "public/app/cap-period.js::peYearReopen",
       "public/app/cap-bank-home.js::bankHomeReopen"
     ]
+  },
+  "stubbed": {
+    "held-ok": {
+      "units": [
+        "public/app/books-held-ok.js::paint"
+      ],
+      "why": "the To do answer is a route stub, not a real second seat; not counted as a real-screen proof"
+    }
   }
 }
