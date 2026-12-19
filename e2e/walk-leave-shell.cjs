@@ -238,6 +238,29 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
     await h.page.click('[data-testid="confirm-ok"]'); await settle(h.page);
     say(await questions(h.page) === 0 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a', 'G CRM consent reason · Discard goes on'); await h.ctx.close(); }
 
+  /* ---- H: a question (CBConfirm) with a typed box (Reverse's reason, Hold's note): Esc, the dimmed area, Back and a refresh do not drop it silently ---- */
+  const askTyped = async (h, typed) => {
+    await h.page.addScriptTag({ url: '/app/sheet-dialog.js' });
+    await h.page.evaluate(() => { window.said = { yes: 0, no: 0 }; CBConfirm('Reverse this entry?', '<input id="en_reason" name="en_reason" class="inp">', 'Reverse', function () { window.said.yes++; }, true, function () { window.said.no++; }); });
+    if (typed) { await h.page.click('#en_reason'); await h.page.keyboard.type(MARK); }
+  };
+  const said = (h) => h.page.evaluate(() => window.said);
+  const hinted = (h) => h.page.locator('#cb_confirm [data-testid="confirm-typed"]').count();
+  { const h = await open(); await askTyped(h, false); await h.page.keyboard.press('Escape'); await settle(h.page);
+    say(await questions(h.page) === 0 && (await said(h)).no === 1, 'H confirm, nothing typed · Esc · closes as No at once, no extra question'); await h.ctx.close(); }
+  { const h = await open(); await askTyped(h, true); await h.page.keyboard.press('Escape'); await settle(h.page);
+    say(await questions(h.page) === 1 && await hinted(h) === 1 && await value(h.page, '#en_reason') === MARK && (await said(h)).no === 0, 'H confirm, reason typed · Esc · stays open with the words and says what is lost');
+    await h.page.keyboard.press('Escape'); await settle(h.page);
+    say(await questions(h.page) === 0 && (await said(h)).no === 1, 'H confirm, reason typed · second Esc · closes as No'); await h.ctx.close(); }
+  { const h = await open(); await askTyped(h, true); await h.page.mouse.click(5, 5); await settle(h.page);
+    say(await questions(h.page) === 1 && await hinted(h) === 1 && await value(h.page, '#en_reason') === MARK, 'H confirm, reason typed · the dimmed area · stays open with the words'); await h.ctx.close(); }
+  { const h = await open(); await askTyped(h, true); await h.page.goBack(); await settle(h.page);
+    say(await questions(h.page) === 1 && await hinted(h) === 1 && await value(h.page, '#en_reason') === MARK && (await said(h)).no === 0, 'H confirm, reason typed · browser Back · stays open with the words'); await h.ctx.close(); }
+  { const h = await open(); await askTyped(h, true); await h.page.reload(); await settle(h.page);
+    say(h.seen.unload >= 1, 'H confirm, reason typed · refresh · the browser asks (beforeunload)', 'prompts=' + h.seen.unload); await h.ctx.close(); }
+  { const h = await open(); await askTyped(h, true); await h.page.click('[data-testid="confirm-cancel"]'); await settle(h.page);
+    say(await questions(h.page) === 0 && (await said(h)).no === 1, 'H confirm, reason typed · its own Cancel button · closes as No (the person chose it)'); await h.ctx.close(); }
+
   /* ---- the real app.html carries what the made-up page stands for ---- */
   const app = fs.readFileSync(path.join(PUB, 'app.html'), 'utf8');
   const at = (needle) => app.indexOf(needle);

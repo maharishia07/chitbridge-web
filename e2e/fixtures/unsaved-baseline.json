@@ -1,13 +1,13 @@
 {
  "schema": "unsaved-baseline/1",
  "note": "RATCHET (only shrinks / only rises): guarded counts per exit may not fall; a unit not listed in unguarded_ids and not guarded is a NEW form screen without the helper and fails. After closing screens: node e2e/lib/unsaved-inventory.cjs --baseline",
- "commit": "41abcd5b6",
+ "commit": "b93591272",
  "summary": {
   "circle": {
-   "total": 55,
-   "all_exits_guarded": 55,
+   "total": 57,
+   "all_exits_guarded": 57,
    "any_exit_guarded": 0,
-   "with_test": 3,
+   "with_test": 4,
    "exits": {
     "menu": {
      "yes": 31,
@@ -15,14 +15,14 @@
      "of": 31
     },
     "back": {
-     "yes": 55,
+     "yes": 57,
      "part": 0,
-     "of": 55
+     "of": 57
     },
     "reload": {
-     "yes": 55,
+     "yes": 57,
      "part": 0,
-     "of": 55
+     "of": 57
     },
     "switch": {
      "yes": 9,
@@ -30,17 +30,17 @@
      "of": 9
     },
     "close": {
-     "yes": 24,
+     "yes": 26,
      "part": 0,
-     "of": 24
+     "of": 26
     }
    }
   },
   "whole": {
-   "total": 220,
-   "all_exits_guarded": 118,
+   "total": 224,
+   "all_exits_guarded": 123,
    "any_exit_guarded": 0,
-   "with_test": 3,
+   "with_test": 4,
    "exits": {
     "menu": {
      "yes": 54,
@@ -48,14 +48,14 @@
      "of": 137
     },
     "back": {
-     "yes": 120,
+     "yes": 125,
      "part": 5,
-     "of": 220
+     "of": 224
     },
     "reload": {
-     "yes": 120,
+     "yes": 125,
      "part": 5,
-     "of": 220
+     "of": 224
     },
     "switch": {
      "yes": 11,
@@ -63,9 +63,9 @@
      "of": 18
     },
     "close": {
-     "yes": 64,
+     "yes": 69,
      "part": 4,
-     "of": 83
+     "of": 87
     }
    }
   }
@@ -95,8 +95,8 @@
   "public/app/cap-country-tax.js::csuTaxSinceInput",
   "public/app/cap-country.js::csuAskRows",
   "public/app/cap-country.js::csuFactsFold",
+  "public/app/cap-country.js::csuGuard",
   "public/app/cap-country.js::csuSuppliesRow",
-  "public/app/cap-country.js::mount",
   "public/app/cap-crm-add.js::onPress",
   "public/app/cap-crm-calls.js::run",
   "public/app/cap-crm-groups.js::crmGroupsClick",
@@ -106,6 +106,8 @@
   "public/app/cap-crm.js::crmFuAddOpen",
   "public/app/cap-entry-preview.js::enPaidByField",
   "public/app/cap-entry.js::enFieldHTML",
+  "public/app/cap-entry.js::enReverse",
+  "public/app/cap-finance-pay-held.js::fpHold",
   "public/app/cap-opening-bills.js::obBillDel",
   "public/app/cap-opening-bills.js::obSwitch",
   "public/app/cap-opening-saved.js::obWatch",
@@ -155,23 +157,24 @@
   "public/app.html::setLoginCust",
   "public/app.html::setWStep",
   "public/app.html::startFromStandardSet",
-  "public/app.html::supportBoxesFor",
+  "public/app.html::supEdit",
+  "public/app.html::supportForm",
   "public/app.html::supStepReview",
   "public/app/cap-catalogue.js::onOpen",
   "public/app/cap-catalogue.js::openItem",
   "public/app/cap-catalogue.js::sheetHTML",
   "public/app/cap-catalogue.js::show",
+  "public/app/cap-categories.js::cbcatSeedPick",
   "public/app/cap-catsetup.js::catsetBody",
   "public/app/cap-chit2.js::c2PaneOrd",
   "public/app/cap-connector-reissue.js::acReissueGate",
   "public/app/cap-connector.js::acRegenKey",
   "public/app/cap-definitions.js::_cbDefRetire",
   "public/app/cap-dispute.js::disputeBanner",
-  "public/app/cap-dispute.js::disputeResolveBtns",
   "public/app/cap-dispute.js::quickDispute",
   "public/app/cap-employees.js::start",
   "public/app/cap-folders.js::_fldPaint",
-  "public/app/cap-match.js::matchDetail",
+  "public/app/cap-match.js::matchDispute",
   "public/app/cap-messages.js::messagesScreen",
   "public/app/cap-network.js::_netAddNode",
   "public/app/cap-network.js::netNewNetwork",
@@ -182,11 +185,13 @@
   "public/app/cap-service.js::svcPauseAsk",
   "public/app/cap-service.js::svcResolveAsk",
   "public/app/cap-shop.js::vaultCardHTML",
-  "public/app/cap-supplies.js::supPaint",
+  "public/app/cap-supplies.js::supAddModal",
+  "public/app/cap-supplies.js::supBuyModal",
+  "public/app/cap-supplies.js::supUseModal",
   "public/app/cap-tasks.js::reload",
   "public/app/cap-tasks.js::start",
   "public/app/cap-worklist.js::wlPaintCard",
-  "public/app/cart.js::create",
+  "public/app/cart.js::pickerHTML",
   "public/app/chit-pay.js::chitMarkPaid",
   "public/app/chit-sheet.js::raiseDispute"
  ],
@@ -266,12 +271,12 @@
   "public/app/cap-country.js::csuFactsFold|menu",
   "public/app/cap-country.js::csuFactsFold|back",
   "public/app/cap-country.js::csuFactsFold|reload",
+  "public/app/cap-country.js::csuGuard|menu",
+  "public/app/cap-country.js::csuGuard|back",
+  "public/app/cap-country.js::csuGuard|reload",
   "public/app/cap-country.js::csuSuppliesRow|menu",
   "public/app/cap-country.js::csuSuppliesRow|back",
   "public/app/cap-country.js::csuSuppliesRow|reload",
-  "public/app/cap-country.js::mount|menu",
-  "public/app/cap-country.js::mount|back",
-  "public/app/cap-country.js::mount|reload",
   "public/app/cap-crm-add.js::onPress|close",
   "public/app/cap-crm-add.js::onPress|back",
   "public/app/cap-crm-add.js::onPress|reload",
@@ -299,6 +304,12 @@
   "public/app/cap-entry.js::enFieldHTML|close",
   "public/app/cap-entry.js::enFieldHTML|back",
   "public/app/cap-entry.js::enFieldHTML|reload",
+  "public/app/cap-entry.js::enReverse|close",
+  "public/app/cap-entry.js::enReverse|back",
+  "public/app/cap-entry.js::enReverse|reload",
+  "public/app/cap-finance-pay-held.js::fpHold|close",
+  "public/app/cap-finance-pay-held.js::fpHold|back",
+  "public/app/cap-finance-pay-held.js::fpHold|reload",
   "public/app/cap-opening-bills.js::obBillDel|menu",
   "public/app/cap-opening-bills.js::obBillDel|back",
   "public/app/cap-opening-bills.js::obBillDel|reload",
@@ -452,9 +463,12 @@
   "public/app.html::startFromStandardSet|close",
   "public/app.html::startFromStandardSet|back",
   "public/app.html::startFromStandardSet|reload",
-  "public/app.html::supportBoxesFor|close",
-  "public/app.html::supportBoxesFor|back",
-  "public/app.html::supportBoxesFor|reload",
+  "public/app.html::supEdit|close",
+  "public/app.html::supEdit|back",
+  "public/app.html::supEdit|reload",
+  "public/app.html::supportForm|close",
+  "public/app.html::supportForm|back",
+  "public/app.html::supportForm|reload",
   "public/app.html::supStepReview|menu",
   "public/app.html::supStepReview|back",
   "public/app.html::supStepReview|reload",
@@ -472,6 +486,9 @@
   "public/app/cap-catalogue.js::show|reload",
   "public/app/cap-categories.js::categoriesScreen|back",
   "public/app/cap-categories.js::categoriesScreen|reload",
+  "public/app/cap-categories.js::cbcatSeedPick|close",
+  "public/app/cap-categories.js::cbcatSeedPick|back",
+  "public/app/cap-categories.js::cbcatSeedPick|reload",
   "public/app/cap-catsetup.js::catsetBody|close",
   "public/app/cap-catsetup.js::catsetBody|back",
   "public/app/cap-catsetup.js::catsetBody|reload",
@@ -490,9 +507,6 @@
   "public/app/cap-dispute.js::disputeBanner|menu",
   "public/app/cap-dispute.js::disputeBanner|back",
   "public/app/cap-dispute.js::disputeBanner|reload",
-  "public/app/cap-dispute.js::disputeResolveBtns|close",
-  "public/app/cap-dispute.js::disputeResolveBtns|back",
-  "public/app/cap-dispute.js::disputeResolveBtns|reload",
   "public/app/cap-dispute.js::quickDispute|close",
   "public/app/cap-dispute.js::quickDispute|back",
   "public/app/cap-dispute.js::quickDispute|reload",
@@ -506,9 +520,9 @@
   "public/app/cap-folders.js::_fldPaint|back",
   "public/app/cap-folders.js::_fldPaint|reload",
   "public/app/cap-folders.js::_fldPaint|switch",
-  "public/app/cap-match.js::matchDetail|close",
-  "public/app/cap-match.js::matchDetail|back",
-  "public/app/cap-match.js::matchDetail|reload",
+  "public/app/cap-match.js::matchDispute|close",
+  "public/app/cap-match.js::matchDispute|back",
+  "public/app/cap-match.js::matchDispute|reload",
   "public/app/cap-messages.js::messagesScreen|menu",
   "public/app/cap-messages.js::messagesScreen|back",
   "public/app/cap-messages.js::messagesScreen|reload",
@@ -539,9 +553,15 @@
   "public/app/cap-shop.js::vaultCardHTML|menu",
   "public/app/cap-shop.js::vaultCardHTML|back",
   "public/app/cap-shop.js::vaultCardHTML|reload",
-  "public/app/cap-supplies.js::supPaint|close",
-  "public/app/cap-supplies.js::supPaint|back",
-  "public/app/cap-supplies.js::supPaint|reload",
+  "public/app/cap-supplies.js::supAddModal|close",
+  "public/app/cap-supplies.js::supAddModal|back",
+  "public/app/cap-supplies.js::supAddModal|reload",
+  "public/app/cap-supplies.js::supBuyModal|close",
+  "public/app/cap-supplies.js::supBuyModal|back",
+  "public/app/cap-supplies.js::supBuyModal|reload",
+  "public/app/cap-supplies.js::supUseModal|close",
+  "public/app/cap-supplies.js::supUseModal|back",
+  "public/app/cap-supplies.js::supUseModal|reload",
   "public/app/cap-tasks.js::reload|menu",
   "public/app/cap-tasks.js::reload|back",
   "public/app/cap-tasks.js::reload|reload",
@@ -551,9 +571,9 @@
   "public/app/cap-worklist.js::wlPaintCard|close",
   "public/app/cap-worklist.js::wlPaintCard|back",
   "public/app/cap-worklist.js::wlPaintCard|reload",
-  "public/app/cart.js::create|menu",
-  "public/app/cart.js::create|back",
-  "public/app/cart.js::create|reload",
+  "public/app/cart.js::pickerHTML|menu",
+  "public/app/cart.js::pickerHTML|back",
+  "public/app/cart.js::pickerHTML|reload",
   "public/app/chit-pay.js::chitMarkPaid|close",
   "public/app/chit-pay.js::chitMarkPaid|back",
   "public/app/chit-pay.js::chitMarkPaid|reload",
@@ -610,6 +630,7 @@
   "public/app/core.js::cbCatgAskNew",
   "public/app/list-ctl-click.js::needsToggle",
   "public/app/tax-slab-ui.js::cbcatSlabPickHTML",
+  "public/till.html::afterBillSaved",
   "public/till.html::agentParkedAnswer",
   "public/till.html::byCatToggle",
   "public/till.html::catHideAt",
@@ -623,6 +644,7 @@
   "public/till.html::dspScan",
   "public/till.html::escapeClaimed",
   "public/till.html::floorSync",
+  "public/till.html::handOver",
   "public/till.html::heldRenumber",
   "public/till.html::ibToggle",
   "public/till.html::keyShapePick",
@@ -630,11 +652,9 @@
   "public/till.html::markup",
   "public/till.html::modKey",
   "public/till.html::openStorage",
-  "public/till.html::openWho",
   "public/till.html::orderReady",
   "public/till.html::orderSettle",
   "public/till.html::orderToBill",
-  "public/till.html::paintHealth",
   "public/till.html::paintLine",
   "public/till.html::parkedDrop",
   "public/till.html::qkArrangeToggle",
@@ -658,7 +678,6 @@
   "public/till.html::setupGroupFilter",
   "public/till.html::startMintSend",
   "public/till.html::startPriceRows",
-  "public/till.html::styleScreen",
   "public/till.html::subPaint",
   "public/till.html::tillShowSet",
   "public/till.html::todoOpen",
@@ -666,13 +685,9 @@
   "public/till.html::upRead"
  ],
  "exempt_ids": [
-  "public/app/books-practice.js::practiceCss",
   "public/app/cap-books.js::bkDvCsv",
   "public/app/cap-books.js::bkPacks",
   "public/app/cap-books.js::bkPbTableHTML",
-  "public/app/cap-entry.js::enReverse",
-  "public/app/cap-finance-pay-held.js::fpHold",
-  "public/app/cap-finance-pay.js::fpBillRow",
   "public/app/cap-finance-returns.js::frPaint",
   "public/app/cap-move-in-start.js::miStartHTML",
   "public/app/cap-period-year.js::peYearActionsHtml"

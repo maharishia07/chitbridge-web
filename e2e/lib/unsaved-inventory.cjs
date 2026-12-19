@@ -40,6 +40,20 @@ const CIRCLE_FN = /bank|book|\bbas\b|ledger|recon|part(y|ies)|crm|finance|entry|
 const read = (p) => fs.readFileSync(p, 'utf8');
 const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
 
+/** the text with the insides of comments and of '...' / "..." literals blanked (same length, so offsets keep): a word followed by ( inside a CSS string or a comment is not a call */
+function maskText(src) {
+  const out = src.split(''); const n = src.length; let i = 0;
+  const blank = (from, to) => { for (let k = from; k < to; k++) if (out[k] !== '\n') out[k] = ' '; };
+  while (i < n) {
+    const c = src[i], d = src[i + 1];
+    if (c === '/' && d === '/') { let e = src.indexOf('\n', i); if (e < 0) e = n; blank(i, e); i = e; continue; }
+    if (c === '/' && d === '*') { let e = src.indexOf('*/', i + 2); e = e < 0 ? n : e + 2; blank(i, e); i = e; continue; }
+    if (c === '"' || c === "'") { let k = i + 1; while (k < n && src[k] !== c && src[k] !== '\n') { if (src[k] === '\\') k++; k++; } blank(i + 1, k); i = k + 1; continue; }
+    if (c === '`') { i++; while (i < n && src[i] !== '`') { if (src[i] === '\\') i++; i++; } i++; continue; }
+    i++;
+  }
+  return out.join('');
+}
 /* ---------------------------------------------------------------- scanner: function ranges, string / template / comment / regex aware */
 function scanFunctions(src) {
   const fns = []; const stack = []; let i = 0, line = 1; const n = src.length;
@@ -307,9 +321,10 @@ function scan(files) {
     }
     /* controls painted by a helper: ui.field / ui.select / ui.choice, a call to an emitter, and a CBUnsaved.form registration (that function holds a form by its own word) */
     const extra = [/\bui\.(field|select|choice)\s*\(/g, /CBUnsaved\.(form|watch)\s*\(/g]; if (emitRe) extra.push(new RegExp(emitRe.source, 'g'));
+    const masked = maskText(f.text);
     for (const re of extra) {
       let mm; re.lastIndex = 0;
-      while ((mm = re.exec(f.text))) {
+      while ((mm = re.exec(masked))) {
         const off = mm.index; let best = null;
         for (const fn of list) if (fn.name && fn.start <= off && off < fn.end && (!best || fn.end - fn.start < best.end - best.start)) best = fn;
         if (best && best.name !== mm[1]) add(f.rel + '::' + best.name, { id: f.rel + '::' + best.name, file: f.rel, fn: best.name, line: best.line, controls: 0, fnObj: best });
@@ -320,7 +335,11 @@ function scan(files) {
       if (!w) continue;
       const text = u.fnObj.text;
       const exempt = (text.match(EXEMPT) || [])[1];
-      const named = (marker) => { const m = text.match(marker); const hit = m && (defs[m[2]] || []).find((d) => d.file === m[1]); return hit ? hit.fn.text : ''; };
+      /* a named guard counts only when it is on this unit's path: the same file, or a file that names both; and every host page of the unit loads the guard's file (an unrelated function that happens to register proves nothing) */
+      const wordIn = (word, g) => new RegExp('\\b' + word.replace(/[$]/g, '\\$&') + '\\b').test(g.text);
+      const loadsFile = (host, file) => host === file || ((files.find((g) => g.rel === host) || { text: '' }).text.includes('/app/' + path.basename(file))) || (/^cap-/.test(path.basename(file)) && host === 'public/app.html');
+      const onPath = (hit) => (hit.file === f.rel || files.some((g) => wordIn(u.fn, g) && wordIn(hit.fn.name, g))) && hostPages(f).every((host) => loadsFile(host, hit.file));
+      const named = (marker) => { const m = text.match(marker); const hit = m && (defs[m[2]] || []).find((d) => d.file === m[1]); return hit && onPath(hit) ? hit.fn.text : ''; };
       const popupIn = named(POPUP_IN), coveredBy = named(COVERED_BY);
       const isPopup = POPUP_USE.test(text) || reaches(u.fnObj, f.rel, POPUP_USE) || POPUP_USE.test(popupIn);
       const dialogTech = DIALOG_TECH.test(text) || reaches(u.fnObj, f.rel, DIALOG_TECH) || DIALOG_TECH.test(popupIn);

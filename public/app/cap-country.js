@@ -273,9 +273,9 @@ function csuYearFromPack(edit, sources) {
 /** the prefill: the server's answer first (it knows what registration stored), else what the browser worked out (M196) — each with its source */
 function csuPrefill() {
   var p = CSU.p,
-    g = null;
+    govContext = null;
   try {
-    g = govCtx();
+    govContext = govCtx();
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
   var e = {
     country: '',
@@ -293,17 +293,17 @@ function csuPrefill() {
   var src = {};
   if (p) {
     csuStoredFields(p, e);
-    src = csuStoredSources(p, g, e);
+    src = csuStoredSources(p, govContext, e);
   }
-  csuClockFills(e, src, p, g);
+  csuClockFills(e, src, p, govContext);
   csuMoneyReason(e, src, p);
   csuYearFromPack(e, src);
   if (!src.tax) src.tax = tx('not set yet');
   /* CS2: the zone — the pack's one, or the held / device one when the pack names several (the step asks), or what registration wrote */
-  var z = csuZoneFor(e.country, (p && p.timezone) || csuDeviceZone());
-  e.timezone = z.value;
-  src.timezone = src.timezone || z.from;
-  if (z.ask && !z.value) CSU.open.timezone = true; /* nothing to preselect: the picker is open from the start */
+  var zone = csuZoneFor(e.country, (p && p.timezone) || csuDeviceZone());
+  e.timezone = zone.value;
+  src.timezone = src.timezone || zone.from;
+  if (zone.ask && !zone.value) CSU.open.timezone = true; /* nothing to preselect: the picker is open from the start */
   CSU.edit = e;
   CSU.src = src;
 }
@@ -894,9 +894,14 @@ function csuBodyHTML(edit, answer) {
     '</div>'
   );
 }
+/** W24: the step's one registration with CBUnsaved, on every page that paints it (settings.html's mount, app.html's #/country route): typed and not saved asks first (Save · Discard · Stay); a repaint replaces it by its key */
+function csuGuard() {
+  if (window.CBUnsaved) CBUnsaved.form({ key: 'country-setup', dirty: function () { return !!CSU.touched; }, save: function () { return new Promise(function (ok, no) { if (!document.getElementById('cs-save')) return ok(); csuSaveThen(ok, no); }); } });
+}
 /** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card (renderCountrySetup below runs it one at a time) */
 function paintCountrySetup() {
   if (!SESSION.token && !CSU.host) return go('#/login'); /* a host page holds its own sign-in window (CBFrame) */
+  csuGuard();
   if (!CSU.p && !CSU.loading && !CSU.readErr) {
     csuRead();
   }
@@ -1040,19 +1045,6 @@ var CBCountry = {
     CSU.host = host;
     CSU.onDone = onDone || null;
     CSU.touched = false;
-    if (window.CBUnsaved)
-      CBUnsaved.form({
-        dirty: function () {
-          return !!CSU.touched;
-        },
-        save: function () {
-          return new Promise(function (ok, no) {
-            var node = document.getElementById('cs-save');
-            if (!node) return ok();
-            csuSaveThen(ok, no);
-          });
-        }
-      }); /* W24 */
     renderCountrySetup();
   }
 };

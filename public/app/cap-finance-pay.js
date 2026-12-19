@@ -257,7 +257,7 @@ function fpAgeRows(buckets, currency) {
 }
 /** one bill under a supplier: its date | amount row, then its age, terms, note, MSME and early-payment sentences, then its actions */
 function fpBillRow(party, item, currency) {
-  /* unsaved-exempt: the row only offers the Hold confirm (fpHold) and the debit-note sheet (its own guard); it holds no typed field itself */
+ 
   var label = (fpSet().keys.filter(function (k) {
     return k.key === fpBillKey(item);
   })[0] || { label: '' }).label;

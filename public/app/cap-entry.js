@@ -1018,7 +1018,7 @@ function enReverseSend(id, reason, fromSheet, done) {
   });
 }
 /** the Reverse press: the question with its Reason box; a blank reason is refused in words and the question opens again, a typed one is sent (enReverseSend) */
-function enReverse(id, no, fromSheet, done) { /* unsaved-exempt: the reason box sits inside the Reverse confirm, whose Cancel, Esc and Back answer No and reverse nothing; the reversal is sent only when Reverse is pressed with a reason */
+function enReverse(id, no, fromSheet, done) { /* unsaved-popup-in: public/app/cb-words.js::CBConfirm (the reason sits in the Reverse confirm, a dialog[data-pop]; sheet-dialog.js holds its Esc, X, backdrop, Back and reload while the reason is typed) */
   if (!id) return;
   confirmAsk(tx('Reverse this entry?'), enReverseBody(no), tx('Reverse'), function (values) {
     var why = String(values.en_reason || '').trim();
