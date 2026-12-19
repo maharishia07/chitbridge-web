@@ -7,7 +7,7 @@
  * CARD      04-network/ACC-176-AUDITOR-GRANT · 04-network/ACC-176B-ADVISER-REQUIREMENT
  *
  * Decides nothing: who may grant, who may look, who may prepare, review or accept, and why not, are the server's answers (api PRs #1302, #1313). The web reads a grant's `state` code and a refusal's `code` and says them in words.
- *   CBBooksGrantApi.run · .held · .withHeld · .stateWords · .refusalWords · .HEADER · .ROLE_HEADER
+ *   CBBooksGrantApi.run · .changedSinceWords · .held · .withHeld · .stateWords · .refusalWords · .HEADER · .ROLE_HEADER
  */
 (function (root) {
   'use strict';
@@ -229,5 +229,9 @@
   function stateWords(state) {
     return words(STATE[state] || state || '');
   }
-  root.CBBooksGrantApi = { run: callEndpoint, registerIn: registerIn, held: held, heldSplit: heldSplit, doorsFor: doorsFor, clientColumns: clientColumns, endedWords: endedWords, visible: visible, endedToggle: endedToggle, wireEnded: wireEnded, withHeld: withHeld, stateWords: stateWords, refusalWords: refusalWords, closedBooks: closedBooks, closedFrame: closedFrame, HEADER: HEADER, ROLE_HEADER: ROLE_HEADER };
+  /** FABLE-1130-8 P-A: the ONE label of the reference point (the Day book button on network.html, the practice column, filter and link on app.html): both pages load this file */
+  function changedSinceWords() {
+    return words('Changed since my last check');
+  }
+  root.CBBooksGrantApi = { changedSinceWords: changedSinceWords, run: callEndpoint, registerIn: registerIn, held: held, heldSplit: heldSplit, doorsFor: doorsFor, clientColumns: clientColumns, endedWords: endedWords, visible: visible, endedToggle: endedToggle, wireEnded: wireEnded, withHeld: withHeld, stateWords: stateWords, refusalWords: refusalWords, closedBooks: closedBooks, closedFrame: closedFrame, HEADER: HEADER, ROLE_HEADER: ROLE_HEADER };
 })(typeof window !== 'undefined' ? window : globalThis);

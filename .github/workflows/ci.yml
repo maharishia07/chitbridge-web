@@ -902,6 +902,7 @@ jobs:
             tests/ev-bank-line-chip.test.cjs \
             tests/evidence-attach-receipt.test.cjs \
             tests/fable-1130-8-one-reference-point.test.cjs \
+            tests/words-said-once.test.cjs \
             tests/fin-15-dispute-row.test.cjs \
             tests/fin-cash-opening-figure.test.cjs \
             tests/fin-pay-no-terms-flag.test.cjs \
