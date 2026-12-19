@@ -376,6 +376,26 @@ W.run('circle-leave', Object.assign(async (w) => {
     });
   }
 
+  /* batch 5: the books-access forms (a firm must be the shop's parent: made through the same public routes firm-door.cjs uses: the firm asks, the shop approves) and a party opened by its address */
+  if (!ONLY || ['grants-give', 'grants-invite', 'crm-call'].some((n) => ONLY.split(',').includes(n))) {
+    const firmH = 'leavefirm-' + hhmm, firmMail = firmH + '@test.chitbridge';
+    await call('POST', '/api/entities/register', null, { email: firmMail, user_id: firmH, display_name: 'Leave Advisers (test)', context: { country: 'AU', currency_code: T.cur, timezone: T.tz } });
+    await call('POST', '/api/signin/ask', null, { email: firmMail, mode: 'login' });
+    const fv = await call('POST', '/api/signin/verify', null, { email: firmMail, mode: 'login', otp: code() }); const ftoken = fv.body && fv.body.token;
+    const meShop = ((await call('GET', '/api/entities/me', shop.token)).body || {}).entity || {};
+    const edge = ftoken ? await call('POST', '/api/network/connections', ftoken, { childBridgeId: meShop.bridge_id, type: 'agency' }) : { status: 0, body: null };
+    const edgeId = edge.body && (edge.body.id || (edge.body.edge && edge.body.edge.id));
+    const ap = edgeId ? await call('POST', '/api/network/connections/' + edgeId + '/approve', shop.token, {}) : { status: 0 };
+    console.log('SETUP firm ' + fv.status + ' edge ' + edge.status + ' approve ' + ap.status);
+    const FORMBOX = 'main input:visible:not([type=search]):not([type=checkbox]):not([type=radio]):not([type=hidden]), main textarea:visible, dialog[open] input:visible:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog[open] textarea:visible';
+    const diagForm = async (tag) => console.log('DIAG ' + tag + ' ' + JSON.stringify(await page.evaluate(() => ({ bg: [...document.querySelectorAll('[data-testid^=bg-]')].map((e) => e.getAttribute('data-testid')).slice(0, 14), inputs: [...document.querySelectorAll('main input, main select, main textarea')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || e.id || e.tagName) + ':' + e.type).slice(0, 10) }))));
+    const grantsCell = (name, opener) => ({ open: async () => { await go('/accounts.html'); await page.evaluate(() => { location.hash = '#access'; }); await page.waitForSelector('[data-testid=' + opener + ']', { timeout: 15000 }); await page.click('[data-testid=' + opener + ']'); await page.waitForTimeout(2500); await diagForm(name); await page.waitForSelector(FORMBOX, { timeout: 8000 }); }, type: typeIn(FORMBOX, name + ' form, first box'), read: read(FORMBOX), exits: ['back', 'reload'], exits_: {} });
+    await area('grants-give', grantsCell('grants-give', 'bg-give'));
+    await area('grants-invite', grantsCell('grants-invite', 'bg-invite'));
+    /* CRM calls: a party opened by its own address, then its Call button */
+    await area('crm-call', { open: async () => { await go('/crm.html'); await page.evaluate((x) => { location.hash = '#/party/' + x; }, party.party_id || party.id); await page.waitForSelector('[data-testid=crm-act-call]', { timeout: 15000 }); await page.click('[data-testid=crm-act-call]'); await page.waitForTimeout(1500); console.log('DIAG call ' + JSON.stringify(await page.evaluate(() => ({ dlg: document.querySelectorAll('dialog[open]').length, boxes: [...document.querySelectorAll('dialog[open] input, dialog[open] textarea, main input, main textarea')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || e.id || e.tagName) + ':' + e.type).slice(0, 10) })))); await page.waitForSelector(POPBOX, { timeout: 8000 }); }, type: typeIn(POPBOX, 'the call note box'), read: read(POPBOX), exits: ['back', 'reload'], exits_: {} });
+  }
+
   fs.writeFileSync(path.join(SHOTS, 'unsaved-proof.json'), JSON.stringify({ box: BOX, base: BASE, shop: EMAIL, rows: ROWS }, null, 1));
   const bad = ROWS.filter((r) => !r.ok).length;
   w.results.push({ id: 'LEAVE', path: 'every cell', ok: bad === 0, saw: ROWS.length + ' cells, ' + bad + ' failed' });

@@ -78,6 +78,12 @@
     ],
     "books-reverse": [
       "public/app/cap-entry.js::enReverse"
+    ],
+    "grants-give": [
+      "public/app/books-grant-member.js::openGive"
+    ],
+    "grants-invite": [
+      "public/app/books-grant-firms.js::openInvite"
     ]
   },
   "shared": {
