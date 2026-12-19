@@ -100,9 +100,19 @@ function bkPlHideShare(body, reply) {
 }
 /** after the plain P&L is drawn: with columns, the columns table and chart take the table's place; without, only the all-dash share is hidden */
 function bkPlColsPaint(body, reply, currency) {
+  bkPlBasisNote(body);
   if (!reply.columns || !reply.columns.length) return bkPlHideShare(body, reply);
   const plain = body.querySelector('[data-testid=pl-table]'),
     holder = plain && plain.closest('.bk-scroll');
   if (holder) holder.outerHTML = plcTable(reply, reply.columns, currency);
   plcChartMount(body, reply, reply.columns, currency);
+}
+/** PF-9: one quiet line under the P&L saying what its profit is: before income tax, with unrealised exchange gains and losses in it (the same words on every P&L, one place) */
+function bkPlBasisNote(body) {
+  if (!body || body.querySelector('[data-testid=pl-basis-note]')) return;
+  const note = document.createElement('div');
+  note.setAttribute('data-testid', 'pl-basis-note');
+  note.style.cssText = 'padding:6px 0;font-size:var(--fs-1);color:var(--grey)';
+  note.textContent = tx('Profit is before income tax and includes exchange gains and losses not yet realised.');
+  body.appendChild(note);
 }
