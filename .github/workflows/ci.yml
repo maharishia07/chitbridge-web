@@ -884,6 +884,7 @@ jobs:
             tests/crm-late-words.test.cjs \
             tests/crm-max-data-rows.test.cjs \
             tests/crm-one-lead-test.test.cjs \
+            tests/crm-helper-rules.test.cjs \
             tests/crm-one-name.test.cjs \
             tests/date-face-placeholder.test.cjs \
             tests/date-typed-day.test.cjs \
