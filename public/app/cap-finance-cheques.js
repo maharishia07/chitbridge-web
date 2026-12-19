@@ -291,20 +291,12 @@ function fqSortDue(rank) {
     }
   };
 }
-/** CUR-1 D0: by currency first (a cheque names its own, '' when none), a figure that is not a safe whole number last (a missing amount is never 0), then the difference through the money door */
-function fqAmountOrder(a, b) {
-  const first = String(a.currency || ''), second = String(b.currency || '');
-  if (first !== second) return first < second ? -1 : 1;
-  const wholeA = Number.isSafeInteger(a.amount_minor), wholeB = Number.isSafeInteger(b.amount_minor);
-  if (!wholeA || !wholeB) return wholeA === wholeB ? 0 : wholeA ? -1 : 1;
-  return CBMoney.diffWhole(a.amount_minor, b.amount_minor);
-}
 /** the Amount sort: smallest first */
 function fqSortAmount() {
   return {
     key: 'amount',
     label: tx('Amount'),
-    cmp: fqAmountOrder
+    cmp: CBUiMoney.amountOrder
   };
 }
 /** the Cheques list's sort choices: to deposit (overdue first), dated, party, cheque, amount, status */

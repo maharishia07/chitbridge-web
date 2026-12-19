@@ -78,10 +78,16 @@ ok('the page paints the offer and the note; the seed fills the existing opening 
 
 /* CUR-1 D0: the two Amount sorts (bank lines, cheques) never throw on a blank or non-whole figure, never compare across currencies, and put an unreadable figure last */
 {
-  const lines = require(pub('app/bank-lines.js')), M = require(pub('engine/money.js'));
-  const src = fs.readFileSync(pub('app/cap-finance-cheques.js'), 'utf8'), at = src.indexOf('function fqAmountOrder('), end = src.indexOf('\n}\n', at) + 2;
-  const cheques = new Function('CBMoney', src.slice(at, end) + '; return fqAmountOrder;')(M);
-  [['bank lines', lines.amountOrder], ['cheques', cheques]].forEach(([what, order]) => {
+  const M = require(pub('engine/money.js')), vm = require('vm'), ctx = { CBMoney: M, Number, String };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(pub('app/ui-money.js'), 'utf8') + '\nthis.CBUiMoney = CBUiMoney;', ctx);
+  const one = ctx.CBUiMoney.amountOrder;
+  /* ONE comparator: neither caller keeps a copy (rule 2b); both read CBUiMoney.amountOrder */
+  ['bank-lines.js', 'cap-finance-cheques.js'].forEach((file) => {
+    const src = fs.readFileSync(pub('app/' + file), 'utf8');
+    assert.ok(/amountOrder/.test(src) && !/isSafeInteger\(a\.amount_minor/.test(src) && !/function (fq)?[aA]mountOrder/.test(src), file + ': reads the one ordering helper, holds no local copy');
+  });
+  [['bank lines and cheques', one]].forEach(([what, order]) => {
     const row = (amount_minor, currency) => ({ amount_minor, currency });
     const sort = (list) => list.slice().sort(order).map((r) => (r.currency || '') + ':' + r.amount_minor);
     assert.deepStrictEqual(sort([row(500, 'AUD'), row(100, 'AUD'), row(300, 'AUD')]), ['AUD:100', 'AUD:300', 'AUD:500'], what + ': one currency, smallest first');

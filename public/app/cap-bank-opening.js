@@ -225,7 +225,7 @@ function bankOpeningSaved() {
 /** the third answer's html: the offer button, or (an opening already saved for this account) the sentence with View, never a dead button; '' when neither */
 function bankOpeningAnswer(facts) {
   if (facts.offer) return '<button data-cbsid="BKS014-B69" type="button" class="act" data-testid="bank-opening-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance on {start} (books start)', facts.offer)) + '</button> ' + bankReviewButton('bank-opening-use', 'Review first', 'act', 'use') + '' + (facts.offer.before ? '<span class="pe-note" data-testid="bank-opening-before">' + bkbE(txn('{count} line is dated before your books start: it is already in this figure, so it is not added again.', '{count} lines are dated before your books start: they are already in this figure, so they are not added again.', facts.offer.before)) + '</span>' : '');
-  if (facts.needCurrency) return '<span class="pe-note" data-testid="bank-opening-unworked">' + bkbE(tx('The opening is not worked out: say which currency this statement is in.')) + '</span>';
+  if (facts.needCurrency) return bankOpeningUnworkedHtml(true);
   if (!facts.saved) return '';
   return '<span data-testid="bank-opening-saved">' + bkbE(txf('Opening balance already set: {figure} on {date}', facts.saved)) + '</span> <button data-cbsid="BKS014-B68" type="button" class="act" data-testid="bank-opening-view" onclick="bkTab(&quot;opening&quot;)">' + bkbE(tx('View')) + '</button>';
 }
@@ -247,13 +247,13 @@ function bankPaintInstead(res, parsed) {
 /** ACC-509 (one objective once): a broken running balance is already a line of the band's "Right account?" facts ("Balance breaks on N lines of M"), so the amber box does not say it a second time, in cents; kept when no band is drawn (the file states no closing balance) */
 const bankWarnSaidByBand = (words) => /does not follow from the line before/.test(words) && !!bankFigures();
 /** CUR-1 D0: the one sentence when an opening is not worked out because the statement names no currency (its early lines are already off the Add list) */
-function bankOpeningUnworkedHtml(parsed) {
-  return parsed && parsed.opening_unworked ? '<div class="pe-note" role="status" data-testid="bank-opening-unworked">' + bkbE(tx('The opening is not worked out: say which currency this statement is in.')) + '</div>' : '';
+function bankOpeningUnworkedHtml(unworked) {
+  return unworked ? '<div class="pe-note" role="status" data-testid="bank-opening-unworked">' + bkbE(tx('The opening is not worked out: say which currency this statement is in.')) + '</div>' : '';
 }
 /** the warnings above a statement (up to three, then an ellipsis) as one amber box; '' when there are none */
 function bankWarnHtml(parsed) {
   const warnings = bankWarnings(parsed).filter((words) => !bankWarnSaidByBand(words));
-  return bankOpeningUnworkedHtml(parsed) + (warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '');
+  return bankOpeningUnworkedHtml(!!parsed.opening_unworked) + (warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '');
 }
 /** the band's actions: the one primary button and the More menu */
 function bankBandActsHtml(figures) {

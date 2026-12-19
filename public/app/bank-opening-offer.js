@@ -25,9 +25,9 @@
   function currencyOf(facts) {
     return String(facts.statementCurrency || '').toUpperCase();
   }
-  /** true when an opening would be offered if the statement named its currency: the shop is then asked to say it */
+  /** true when the statement names no currency and nothing else blocks an offer: the shop is then asked to say it (no stand-in currency is made up: the one test that needs a currency is skipped) */
   function offerNeedsCurrency(facts) {
-    return !currencyOf(facts) && !!offerOf(Object.assign({}, facts, { statementCurrency: String(facts.booksCurrency || 'USD') }));
+    return !currencyOf(facts) && !offerBlocked(facts, dayOf(facts.statementFrom), dayOf(facts.booksStart), dayOf(facts.today), true);
   }
   /** true when both sides name a currency and they differ (no currency named on either side is not a difference) */
   function otherCurrency(facts) {
@@ -58,9 +58,9 @@
     return total;
   }
   /** true when no opening can be offered: a day that is not a day · an overdrawn bank, or books that already hold a figure (a different question) · a statement in another currency (never the books' opening figure) · books that start after today */
-  function offerBlocked(facts, from, start, today) {
+  function offerBlocked(facts, from, start, today, currencyAsked) {
     if (!ISO_DAY.test(from) || !ISO_DAY.test(start) || !ISO_DAY.test(today)) return true;
-    if (!currencyOf(facts) || !Number.isSafeInteger(facts.statementOpeningMinor) || !Number.isSafeInteger(facts.booksOpeningMinor)) return true; /* CUR-1 D0: no currency, or a figure that is not whole, is not comparable */
+    if ((!currencyOf(facts) && !currencyAsked) || !Number.isSafeInteger(facts.statementOpeningMinor) || !Number.isSafeInteger(facts.booksOpeningMinor)) return true; /* CUR-1 D0: no currency, or a figure that is not whole, is not comparable */
     if (moneyUnit().signMinor(facts.statementOpeningMinor) <= 0 || !moneyUnit().isZeroMinor(facts.booksOpeningMinor)) return true;
     return otherCurrency(facts) || start > today;
   }
