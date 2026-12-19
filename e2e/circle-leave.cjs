@@ -209,7 +209,13 @@ W.run('circle-leave', Object.assign(async (w) => {
   const navTid = (tid) => async () => { await page.locator('[data-testid=' + tid + ']').first().click({ timeout: 6000 }); };
   await area('settings-counters', { open: hashTo('/settings.html#/country', '#/counters'), type: typeIn('#sx_ctr_name', 'Counters, name box'), read: read('#sx_ctr_name'), exits: ['menu', 'back', 'reload'], exits_: { menu: navTid('skel-nav-print') } });
   await area('settings-keys', { open: hashTo('/settings.html#/country', '#/account'), type: typeIn('#sx_key_name', 'Account, new key name box'), read: read('#sx_key_name'), exits: ['menu', 'back', 'reload'], exits_: { menu: navTid('skel-nav-print') } });
-  /* country (cs-supplies, cs-ask-*): a probe on sit-in showed the question on menu and reload but Stay lost the choice and Back showed no dialog (UNS-REAL-5, for cb-settings: see the PR); no cell until that is fixed */
+  /* country: the selects carry a data-testid (cs-supplies, cs-ask-*), no id. A keyboard choice closes its row with the answer, so the proof reads the rows' text; the page is reached from another section so Back has an in-app step to return to */
+  const COUNTRY_SEL = { 'country-supplies': '[data-testid=cs-supplies]', 'country-ask': 'select[data-testid^=cs-ask-]' };
+  const countryRows = () => page.evaluate(() => { const r = document.querySelector('[data-testid=cs-rows]'); return r ? r.innerText.replace(/\s+/g, ' ').slice(0, 400) : 'none'; });
+  const countryOpen = async () => { await go('/settings.html'); await page.waitForTimeout(1500); await page.evaluate(() => { location.hash = '#/print'; }); await page.waitForTimeout(1200); await page.evaluate(() => { location.hash = '#/country'; }); await page.waitForSelector('[data-testid=cs-supplies]', { state: 'visible', timeout: 20000 }); await page.waitForTimeout(800); };
+  const countryCell = (name) => { const sel = COUNTRY_SEL[name]; return { open: countryOpen, type: async () => { await page.focus(sel); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(800); return name + ' chosen with the keyboard (the row then closes with the answer)'; }, read: async () => MARK + (await countryRows()), exits: ['menu', 'back', 'reload'], exits_: { menu: navTid('skel-nav-print') } }; };
+  await area('country-supplies', countryCell('country-supplies'));
+  await area('country-ask', countryCell('country-ask'));
   await popup('crm-add-popup', '/crm.html', '#/', '[data-testid=crm-add]');
   await popup('crm-lead-popup', '/crm.html', '#/leads', '[data-testid=crm-lead-add]');
   await popup('crm-group-popup', '/crm.html', '#/groups', '[data-testid=crm-grp-add]');

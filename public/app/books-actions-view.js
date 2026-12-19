@@ -88,11 +88,21 @@
   function dayWords(value) {
     return root.shopStamp(value);
   }
+  /** CUR-1 D0: one row's total added to its own currency's running sum through the money door; a row with no currency, or a figure that is not whole, is not comparable: it is left out of the sums, never added as the shop's currency and never thrown */
+  function addReach(sum, row) {
+    try {
+      return root.CBMoney.addMinor(sum || 0, row.total_minor, row.currency);
+    } catch (refusal) {
+      if (root.cbQuiet) root.cbQuiet('books-actions: a total that is not comparable is left out of the reach words', refusal); /* MONEY_AMOUNT_INVALID / MONEY_CURRENCY_*: the person sees the other totals */
+      return null;
+    }
+  }
   /** the reach of a write in words: how many actions, in which store, and the total of each currency (never one sum across currencies) */
   function reachWords(rows) {
     var sums = {};
     rows.forEach(function (row) {
-      if (row.total_minor != null) sums[row.currency] = (sums[row.currency] || 0) + Number(row.total_minor);
+      var next = row.total_minor != null && row.currency ? addReach(sums[row.currency], row) : null;
+      if (next != null) sums[row.currency] = next;
     });
     var totals = Object.keys(sums).map(function (code) {
       return root.CBBooksActing.figure(sums[code], code);

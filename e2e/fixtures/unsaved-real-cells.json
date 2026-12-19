@@ -49,6 +49,12 @@
     ],
     "payables-pay-sheet": [
       "public/app/cap-books.js::payOpen"
+    ],
+    "country-supplies": [
+      "public/app/cap-country.js::csuSuppliesRow"
+    ],
+    "country-ask": [
+      "public/app/cap-country.js::csuAskRows"
     ]
   },
   "shared": {
@@ -58,7 +64,8 @@
       "public/app/cap-entry-preview.js::enPaidByField"
     ],
     "books-lock-reopen": [
-      "public/app/cap-period.js::peYearReopen"
+      "public/app/cap-period.js::peYearReopen",
+      "public/app/cap-bank-home.js::bankHomeReopen"
     ]
   }
 }

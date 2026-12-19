@@ -97,7 +97,7 @@ async function bkChequesView(body) {
       id: function (c) { return c.payment_id; },
       columns: bkChequeCols(),
       rowTid: function (c) { return 'chq-' + c.payment_id; },
-      search: function (c) { return [c.name, c.cheque_no, c.cheque_bank, c.status, (Number(c.amount_minor || 0) / Math.pow(10, bkDec(c.currency))).toFixed(bkDec(c.currency))].join(' '); },
+      search: function (c) { return [c.name, c.cheque_no, c.cheque_bank, c.status, bkPlainMinor(c.amount_minor, c.currency)].join(' '); },
       sorts: bkChequeSorts(),
       filters: bkChequeFilters(),
       next: bkChequeBillsNext,
