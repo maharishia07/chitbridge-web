@@ -462,7 +462,7 @@ function fcSorts() {
       key: 'bal',
       label: tx('Balance'),
       cmp: function (a, b) {
-        return CBMoney.diffWhole(a.balance_minor || 0, b.balance_minor || 0); /* CUR-1 D0: one whole figure each, through the money door */
+        return Number(a.balance_minor || 0) - Number(b.balance_minor || 0);
       }
     }
   ];
