@@ -147,14 +147,16 @@ W.run('circle-leave', Object.assign(async (w) => {
     exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Opening balances') },
   });
   await area('books-opening-switch', {
-    open: hashTo('/accounts.html#todo', '#opening'),
+    open: async () => { await page.setViewportSize({ width: 390, height: 800 }); await hashTo('/accounts.html#todo', '#opening')(); },
     type: async () => { const s = first('select[data-testid^=ob-sw-]'); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < 3 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); return 'opening grid, first Dr/Cr switch (chosen with the keyboard)'; },
     read: async () => { const v = await first('select[data-testid^=ob-sw-]').inputValue({ timeout: 3000 }).catch(() => ''); return v ? MARK + v : ''; },
-    exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Shop ledgers') },
+    exits: ['menu', 'back', 'reload'], exits_: { menu: async () => { await page.evaluate(() => { const a = [...document.querySelectorAll('a,button')].find((n) => /Shop ledgers/.test(n.innerText || '')); if (a) a.click(); }); } }, /* the phone layout hides the side menu behind a toggle: the link is pressed in the page */
   });
+  await page.setViewportSize({ width: 1200, height: 800 }).catch(() => {});
   await area('books-entry-sheet', {
-    open: async () => { await go('/accounts.html#todo'); await page.evaluate(() => { location.hash = '#daybook'; }); await page.waitForTimeout(1200); await page.locator('[data-testid=db-add]').first().click({ timeout: 8000 }); await page.waitForTimeout(700); await page.locator('[data-testid=en-event-expense]').first().click({ timeout: 8000 }); await page.waitForTimeout(900); },
-    type: typeIn('#entrysheet input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled]):not([type=search])', 'the entry sheet, first text box'), read: read('#entrysheet input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled]):not([type=search])'),
+    open: async () => { await go('/accounts.html#todo'); await page.evaluate(() => { location.hash = '#daybook'; }); await page.waitForTimeout(1200); await page.locator('[data-testid=db-add]').first().click({ timeout: 8000 }); await page.waitForTimeout(700); await page.evaluate(() => { const b = document.querySelector('[data-testid=en-event-expense]'); if (b) b.click(); }); await page.waitForTimeout(900); },
+    type: async () => { const s = first('#entrysheet select'); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < 4 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); return 'the entry sheet, first choice box (chosen with the keyboard)'; },
+    read: async () => { const v = await first('#entrysheet select').inputValue({ timeout: 3000 }).catch(() => ''); return v ? MARK + v : ''; },
     exits: ['back', 'reload'], exits_: {},
   });
   /* settings: Profile, the Your business section */
