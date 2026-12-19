@@ -32,7 +32,7 @@
 /* ── the CRM API (chitbridge-api PR #15). The party routes it also calls (custAdd · supAdd · custGroup · supPatch · supDel · entitySearch
    · crmParties · booksTerms — shared with CB Finance) are CB_PARTY_EP in accounts-shell.js ── */
 var CRM_EP = {
-  crmParty: { m: 'GET', p: '/api/crm/parties/:id', ok: 'y' }, // the list row + contacts · prefs · followups · timeline_head …
+  /* crmParty → CB_PARTY_EP (app/accounts-shell.js): the Accounts page's add-party and the Bank line read it without this file */
   crmTimeline: { m: 'GET', p: '/api/crm/parties/:id/timeline', ok: 'y' }, // ?kind=&q=&before= — server-paged, 50 a page
   crmLog: { m: 'POST', p: '/api/crm/parties/:id/interactions', ok: 'y' }, // 503 "not migrated yet" before b276
   crmFollowups: { m: 'GET', p: '/api/crm/followups', ok: 'y' }, // ?scope=mine|all&done=0|1

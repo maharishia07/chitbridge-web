@@ -88,6 +88,7 @@ var CB_PARTY_EP = {
   custRewards: { m: 'GET', p: '/api/relationships/customers/:id/rewards', ok: '✓' }, // what this customer holds in points, and what it means — the ONE rewards pane (app/cap-rewards.js), read by the workshop's Customers pane and CB CRM's record (T3-P2-CRM; moved from app.html)
   /* ⭐ read by BOTH CB CRM and CB Finance — one name, one place (the registry guard fails a second declaration) */
   crmParties: { m: 'GET', p: '/api/crm/parties', ok: 'y' }, // { parties:[…], alerts:{…} } — one read, no per-row fetch; terms.customer per party
+  crmParty: { m: 'GET', p: '/api/crm/parties/:id', ok: 'y' }, // the list row + contacts · prefs · followups · timeline_head … — read by CRM, the Accounts page's add-party (cap-crm-add.js) and the chit sheet
   booksTerms: { m: 'GET', p: '/api/books/terms', ok: 'y' }, // ?party_id&side → { terms_migrated, may_set, why_not, default, party, events } — CB Finance sets, CRM reads
   /* ⭐ T3-P1-MONEY: written by BOTH CB CRM (the follow-up sheet) and CB Finance › Cheques (Remind me = a follow-up due on the cheque's date) — one name, one place */
   crmFollowAdd: { m: 'POST', p: '/api/crm/followups', ok: 'y' } // { party_id, what, due_at, source: manual|dues|interaction, assignee_user_id? } → 201 { followup }
