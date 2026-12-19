@@ -1,6 +1,399 @@
 {
  "box": "sit-in",
  "base": "https://8-231-91-112.sslip.io",
- "shop": "leave-0515@test.chitbridge",
- "rows": []
+ "shop": "leave-0516@test.chitbridge",
+ "rows": [
+  {
+   "area": "settings-counters",
+   "exit": "menu",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: Counters, name box (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "settings-counters",
+   "exit": "menu",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "typed text still there, same screen"
+  },
+  {
+   "area": "settings-counters",
+   "exit": "menu",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /settings.html#/print"
+  },
+  {
+   "area": "settings-counters",
+   "exit": "back",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: Counters, name box (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "settings-counters",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "typed text still there, same screen"
+  },
+  {
+   "area": "settings-counters",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /settings.html#/country"
+  },
+  {
+   "area": "settings-counters",
+   "exit": "reload",
+   "step": "question",
+   "ok": true,
+   "saw": "one native prompt (beforeunload beforeunload), typed here: Counters, name box (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "settings-counters",
+   "exit": "reload",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "still on /settings.html#/counters"
+  },
+  {
+   "area": "settings-counters",
+   "exit": "reload",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "prompt accepted, screen reloaded"
+  },
+  {
+   "area": "settings-keys",
+   "exit": "menu",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: Account, new key name box (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "settings-keys",
+   "exit": "menu",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "typed text still there, same screen"
+  },
+  {
+   "area": "settings-keys",
+   "exit": "menu",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /settings.html#/print"
+  },
+  {
+   "area": "settings-keys",
+   "exit": "back",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: Account, new key name box (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "settings-keys",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "typed text still there, same screen"
+  },
+  {
+   "area": "settings-keys",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /settings.html#/country"
+  },
+  {
+   "area": "settings-keys",
+   "exit": "reload",
+   "step": "question",
+   "ok": true,
+   "saw": "one native prompt (beforeunload beforeunload), typed here: Account, new key name box (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "settings-keys",
+   "exit": "reload",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "still on /settings.html#/account"
+  },
+  {
+   "area": "settings-keys",
+   "exit": "reload",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "prompt accepted, screen reloaded"
+  },
+  {
+   "area": "country-supplies",
+   "exit": "menu",
+   "step": "script",
+   "ok": false,
+   "saw": "stopped: locator.inputValue: Timeout 30000ms exceeded."
+  },
+  {
+   "area": "country-supplies",
+   "exit": "back",
+   "step": "script",
+   "ok": false,
+   "saw": "stopped: locator.inputValue: Timeout 30000ms exceeded."
+  },
+  {
+   "area": "country-supplies",
+   "exit": "reload",
+   "step": "script",
+   "ok": false,
+   "saw": "stopped: locator.inputValue: Timeout 30000ms exceeded."
+  },
+  {
+   "area": "country-ask",
+   "exit": "menu",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: Country, first asked row (chosen with the keyboard) (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "country-ask",
+   "exit": "menu",
+   "step": "Stay keeps",
+   "ok": false,
+   "saw": "text/screen changed:  @ /settings.html#/country"
+  },
+  {
+   "area": "country-ask",
+   "exit": "menu",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /settings.html#/print"
+  },
+  {
+   "area": "country-ask",
+   "exit": "back",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: Country, first asked row (chosen with the keyboard) (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "country-ask",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": false,
+   "saw": "text/screen changed:  @ /settings.html#/country"
+  },
+  {
+   "area": "country-ask",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now about:blank"
+  },
+  {
+   "area": "country-ask",
+   "exit": "reload",
+   "step": "question",
+   "ok": true,
+   "saw": "one native prompt (beforeunload beforeunload), typed here: Country, first asked row (chosen with the keyboard) (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "country-ask",
+   "exit": "reload",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "still on /settings.html#/country"
+  },
+  {
+   "area": "country-ask",
+   "exit": "reload",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "prompt accepted, screen reloaded"
+  },
+  {
+   "area": "crm-add-popup",
+   "exit": "back",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: crm-add-popup popup, first box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "crm-add-popup",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": false,
+   "saw": "text/screen changed:  @ /crm.html#/"
+  },
+  {
+   "area": "crm-add-popup",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /crm.html#/"
+  },
+  {
+   "area": "crm-add-popup",
+   "exit": "reload",
+   "step": "question",
+   "ok": true,
+   "saw": "one native prompt (beforeunload beforeunload), typed here: crm-add-popup popup, first box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "crm-add-popup",
+   "exit": "reload",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "still on /crm.html#/parties"
+  },
+  {
+   "area": "crm-add-popup",
+   "exit": "reload",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "prompt accepted, screen reloaded"
+  },
+  {
+   "area": "crm-lead-popup",
+   "exit": "back",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: crm-lead-popup popup, first box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "crm-lead-popup",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": false,
+   "saw": "text/screen changed:  @ /crm.html"
+  },
+  {
+   "area": "crm-lead-popup",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /crm.html"
+  },
+  {
+   "area": "crm-lead-popup",
+   "exit": "reload",
+   "step": "question",
+   "ok": true,
+   "saw": "one native prompt (beforeunload beforeunload), typed here: crm-lead-popup popup, first box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "crm-lead-popup",
+   "exit": "reload",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "still on /crm.html#/leads"
+  },
+  {
+   "area": "crm-lead-popup",
+   "exit": "reload",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "prompt accepted, screen reloaded"
+  },
+  {
+   "area": "crm-group-popup",
+   "exit": "back",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: crm-group-popup popup, first box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "crm-group-popup",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": false,
+   "saw": "text/screen changed:  @ /crm.html"
+  },
+  {
+   "area": "crm-group-popup",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /crm.html"
+  },
+  {
+   "area": "crm-group-popup",
+   "exit": "reload",
+   "step": "question",
+   "ok": true,
+   "saw": "one native prompt (beforeunload beforeunload), typed here: crm-group-popup popup, first box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "crm-group-popup",
+   "exit": "reload",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "still on /crm.html#/groups"
+  },
+  {
+   "area": "crm-group-popup",
+   "exit": "reload",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "prompt accepted, screen reloaded"
+  },
+  {
+   "area": "crm-followup-popup",
+   "exit": "back",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: crm-followup-popup popup, first box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "crm-followup-popup",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": false,
+   "saw": "text/screen changed:  @ /crm.html"
+  },
+  {
+   "area": "crm-followup-popup",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /crm.html"
+  },
+  {
+   "area": "crm-followup-popup",
+   "exit": "reload",
+   "step": "question",
+   "ok": true,
+   "saw": "one native prompt (beforeunload beforeunload), typed here: crm-followup-popup popup, first box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "crm-followup-popup",
+   "exit": "reload",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "still on /crm.html#/followups"
+  },
+  {
+   "area": "crm-followup-popup",
+   "exit": "reload",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "prompt accepted, screen reloaded"
+  },
+  {
+   "area": "payables-pay-sheet",
+   "exit": "back",
+   "step": "script",
+   "ok": false,
+   "saw": "stopped: locator.click: Timeout 30000ms exceeded."
+  },
+  {
+   "area": "payables-pay-sheet",
+   "exit": "reload",
+   "step": "script",
+   "ok": false,
+   "saw": "stopped: locator.click: Timeout 30000ms exceeded."
+  }
+ ]
 }

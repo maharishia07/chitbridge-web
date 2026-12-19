@@ -275,7 +275,7 @@
   /** the browser Back: put the page back where it was and ask once */
   function onBack(event) {
     var dialog = movedPopup(), question = !!dialog && dialog.id === 'cb_confirm';
-    if (!dialog || (question && !holdTyped(event, dialog))) return;
+    if (!dialog || (question && !holdTyped(event, dialog))) return; event.stopImmediatePropagation(); routerHeldUntil = Date.now() + 400; /* UNS-REAL-4: the page's own popstate router (CRM) must not repaint behind the question: Stay would find the popup gone */
     root.history.pushState(question ? { cbConfirm: true } : root.history.state, '', root.location.href);
     if (!question) askDiscard(dialog);
   }
@@ -289,7 +289,7 @@
   document.addEventListener('click', onClosePress, true);
   document.addEventListener('click', onBackdropPress, true);
   root.addEventListener('beforeunload', onLeavePage);
-  root.addEventListener('popstate', onBack);
+  var routerHeldUntil = 0; root.addEventListener('hashchange', function (event) { if (Date.now() < routerHeldUntil) event.stopImmediatePropagation(); }, true); root.addEventListener('popstate', onBack); /* the Back the popup answered must not reach the page's hashchange router (CRM) either */
   root.CBSheetPop = { set: setPop };
   root.CBSheetDialog = { firstTarget: firstTarget, refuse: refuse };
 })(typeof window !== 'undefined' ? window : this);
