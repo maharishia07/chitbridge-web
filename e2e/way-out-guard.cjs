@@ -39,7 +39,8 @@ function judge(text) {
 function scan() {
   const found = [];
   for (const file of files(path.join(WEB, 'public'), [])) {
-    for (const rule of judge(fs.readFileSync(file, 'utf8'))) found.push(path.relative(WEB, file).split(path.sep).join('/') + ' ' + rule);
+    const own = /[\\/]crm\.html$/.test(file) ? ['crm-page-globals.js', 'crm-page.js'].map((g) => fs.readFileSync(path.join(WEB, 'public', 'app', g), 'utf8')).join('\n') : '';   /* a page is judged with its own scripts (crm.html's moved out of line, 20 Dec) */
+    for (const rule of judge(fs.readFileSync(file, 'utf8') + own)) found.push(path.relative(WEB, file).split(path.sep).join('/') + ' ' + rule);
   }
   return found.sort();
 }

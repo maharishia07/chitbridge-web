@@ -9,7 +9,7 @@ const W = path.join(__dirname, '..');
 const BR = require('./lib/break-run.cjs');
 /* the checks run from a throw-away copy of the checkout (BR.site): the repo's own public/, index.html and e2e/shots are never touched, so a kill cannot leave them broken */
 const SITE = BR.site(W); process.on('exit', () => SITE.dispose());
-const PAGE = 'public/crm.html', HOME = 'public/app/cap-crm.js', REC = 'public/app/cap-crm-record.js', TLF = 'public/app/cap-crm-timeline.js';
+const PAGE = 'public/crm.html', PAGE_JS = 'public/app/crm-page.js' /* the page's own code, out of line since 20 Dec */, HOME = 'public/app/cap-crm.js', REC = 'public/app/cap-crm-record.js', TLF = 'public/app/cap-crm-timeline.js';
 const H = 'e2e/crm.cjs';
 const BREAKS = [
   /* the five the task names */
@@ -52,9 +52,9 @@ const BREAKS = [
   /* the lists round (2026-10-09): the handle is never an e-mail · the stripe · the whole frame in the first paint */
   ['an internal .cr handle is shown as an e-mail', HOME, `  if (!/@[^@.\\s]+\\.(cr|br)$/i.test(s)) return s;`, `  if (true) return s;`, H],
   ['the zebra stripe is gone', 'public/app/list-ctl.js', "var zb = count++ % 2 === 1;", "var zb = false; count++;", H],
-  ['the first paint is not the whole frame (the menu waits for the data)', PAGE, `  crmRoute(true);`, `  /* crmRoute(true); */`, H],
+  ['the first paint is not the whole frame (the menu waits for the data)', PAGE_JS, `  crmRoute(true);`, `  /* crmRoute(true); */`, H],
   ['an alert() sneaks in', HOME, `function crmOwner() {`, `function crmOwner() { alert('hi');`, H],
-  ['the one-shop gate is not attached', PAGE, `CBOnePerson.attach({ quiet: true, who: () => MINE,`, `void ({ quiet: true, who: () => MINE,`, H],
+  ['the one-shop gate is not attached', PAGE_JS, `CBOnePerson.attach({\n  quiet: true,`, `void ({\n  quiet: true,`, H],
 ];
 const ONLY = process.env.BREAK_ONLY || '';
 if (process.env.BREAK_CHECK) {

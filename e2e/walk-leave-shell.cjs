@@ -211,7 +211,7 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
   const withNav = async () => { const h = await open(); await h.page.evaluate((src) => { document.getElementById('main').innerHTML = '<nav id="nav"><a id="lk" href="#/parties">Parties</a></nav><div id="host"><input id="nf" value=""></div>'; (0, eval)(src + '\ncbGuardNavLinks(document.getElementById("nav"));'); CBUnsaved.reset(); CBUnsaved.watch("host", { save: function () { window.saved++; CBUnsaved.settle("host"); return Promise.resolve(); } }); }, navFn); return h; };
   say(navFn.length > 0 && /CBUnsaved\.leave\(/.test(navFn), 'F accounts-shell.js has cbGuardNavLinks and it asks through CBUnsaved.leave');
   say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(fs.readFileSync(path.join(PUB, 'finance.html'), 'utf8')), 'F finance.html guards its side menu (cbGuardNavLinks)');
-  say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(fs.readFileSync(path.join(PUB, 'crm.html'), 'utf8')), 'F crm.html guards its side menu (cbGuardNavLinks)');
+  say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(fs.readFileSync(path.join(PUB, 'app', 'crm-page.js'), 'utf8')), 'F crm.html guards its side menu (cbGuardNavLinks)');
   { const h = await withNav(); await h.page.click('#nf'); await h.page.keyboard.type(MARK); await h.page.click('#lk'); await settle(h.page);
     say(await questions(h.page) === 1 && await h.page.evaluate(() => location.hash) !== '#/parties' && await value(h.page, '#nf') === MARK, 'F small-app menu link · typed · asks once and stays with the words');
     await h.page.click('[data-testid="confirm-ok"]'); await settle(h.page);
