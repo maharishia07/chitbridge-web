@@ -1,0 +1,49 @@
+{
+ "box": "sit-in",
+ "base": "https://8-231-91-112.sslip.io",
+ "shop": "leave-0508@test.chitbridge",
+ "rows": [
+  {
+   "area": "books-lock-reopen",
+   "exit": "back",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: the month-lock Open again reason box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "books-lock-reopen",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "typed text still there, same screen"
+  },
+  {
+   "area": "books-lock-reopen",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /accounts.html#todo"
+  },
+  {
+   "area": "books-lock-reopen",
+   "exit": "reload",
+   "step": "question",
+   "ok": true,
+   "saw": "one native prompt (beforeunload beforeunload), typed here: the month-lock Open again reason box (CBUnsaved.isDirty=false)"
+  },
+  {
+   "area": "books-lock-reopen",
+   "exit": "reload",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "still on /accounts.html#lock"
+  },
+  {
+   "area": "books-lock-reopen",
+   "exit": "reload",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "prompt accepted, screen reloaded"
+  }
+ ]
+}

@@ -125,12 +125,55 @@ W.run('circle-leave', Object.assign(async (w) => {
   const PROBE = process.argv.includes('--probe');
   const dump = async (tag) => { await snap('probe-' + tag); console.log('PROBE ' + tag + ' ' + JSON.stringify(await page.evaluate(() => ({ url: location.hash, inputs: [...document.querySelectorAll('input,textarea,select')].filter((e) => e.offsetParent && e.type !== 'hidden').map((e) => (e.id || e.getAttribute('data-act') || e.getAttribute('data-testid') || e.tagName) + ':' + e.type).slice(0, 16), acts: [...document.querySelectorAll('[data-pu],[data-act]')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-pu') || e.getAttribute('data-act')) + '/' + (e.getAttribute('data-ch') || e.getAttribute('data-v') || '')).slice(0, 14) })))); };
 
+  if (process.argv.includes('--probe-books')) { /* list every accounts.html screen the side menu reaches: its text boxes and testids, to pick the real cell for each unit */
+    for (const h of ['#accounts', '#lock', '#yearclose', '#payables', '#receivables', '#daybook', '#ledgers', '#opening', '#bank', '#cheques', '#bills', '#packs']) { await go('/accounts.html'); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(1500); await dump(h.replace(/\W+/g, '_')); const btns = await page.evaluate(() => [...document.querySelectorAll('button,[role=button]')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || (e.innerText || '').trim().slice(0, 24))).slice(0, 30)); console.log('PROBE buttons ' + h + ' ' + JSON.stringify(btns)); }
+  }
+  if (process.argv.includes('--probe-books2')) { /* the popups and panels the books views open */
+    const after = async (h, clickSel, tag) => { await go('/accounts.html'); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(1500); await page.locator(clickSel).first().click({ timeout: 6000 }).catch((e) => console.log('PROBE click fail ' + tag)); await page.waitForTimeout(1500); await dump(tag); const d = await page.evaluate(() => [...document.querySelectorAll('dialog[open],.modal')].map((n) => n.id + '.' + n.className + '|' + (n.getAttribute('data-pop') || '') + '|' + [...n.querySelectorAll('input,textarea,select,button')].filter((e) => e.offsetParent).map((e) => (e.id || e.getAttribute('data-testid') || e.getAttribute('data-act') || e.tagName) + ':' + e.type).slice(0, 18).join(','))); console.log('PROBE dialogs ' + tag + ' ' + JSON.stringify(d)); };
+    await after('#opening', '[data-testid=ob-bills-1300]', 'ob_bills'); await after('#opening', '[data-testid=ob-more-go]', 'ob_more');
+    await after('#daybook', '[data-testid=db-add]', 'db_add'); await after('#lock', '[data-testid=lk-lock-1]', 'lock1'); await after('#yearclose', '[data-testid=py-close]', 'yclose');
+    await after('#payables', '[data-testid=en-door-supplier_bill]', 'door_bill'); await after('#receivables', '[data-testid=en-door-sale_invoice]', 'door_sale');
+  }
+  if (process.argv.includes('--probe-books3')) { /* lock a month, find its Reopen; the opening bills row */
+    await go('/accounts.html'); await page.evaluate(() => { location.hash = '#lock'; }); await page.waitForTimeout(1500);
+    await page.locator('[data-testid=lk-lock-1]').first().click({ timeout: 6000 }).catch(() => {}); await page.waitForTimeout(700); await page.locator('[data-testid=confirm-ok]').first().click({ timeout: 6000 }).catch(() => {}); await page.waitForTimeout(1500);
+    console.log('PROBE lock buttons ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('button')].filter((e) => e.offsetParent).map((e) => e.getAttribute('data-testid') || (e.innerText || '').trim().slice(0, 20)).filter((x) => /lk-|lock|reopen|open/i.test(x)))));
+    await page.locator('[data-testid^=lk-reopen]').first().click({ timeout: 6000 }).catch((e) => console.log('PROBE no reopen')); await page.waitForTimeout(900); await dump('lock_reopen');
+    console.log('PROBE dialogs ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((n) => n.id + '|' + (n.getAttribute('data-pop') || '') + '|' + [...n.querySelectorAll('input,textarea,select,button')].filter((e) => e.offsetParent).map((e) => (e.id || e.getAttribute('data-testid')) + ':' + e.type).join(',')))));
+    await go('/accounts.html'); await page.evaluate(() => { location.hash = '#opening'; }); await page.waitForTimeout(1500); await page.locator('[data-testid=ob-bills-2100]').first().click({ timeout: 6000 }).catch(() => {}); await page.waitForTimeout(900);
+    console.log('PROBE ob buttons ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('main button,#ob_host button,button')].filter((e) => e.offsetParent && /ob-|bill/i.test(e.getAttribute('data-testid') || e.innerText)).map((e) => e.getAttribute('data-testid') || (e.innerText || '').trim().slice(0, 20)).slice(0, 20))));
+  }
   if (PROBE) { await go('/crm.html'); await page.evaluate((id) => { location.hash = '#/party/' + id; }, partyId); await page.waitForTimeout(2500); console.log('PROBE crm ' + JSON.stringify(await page.evaluate(() => ({ pu: [...document.querySelectorAll('[data-pu]')].map((e) => e.getAttribute('data-pu') + '/' + e.getAttribute('data-v') + '/' + e.getAttribute('data-ch') + '/' + !!e.offsetParent), heads: [...document.querySelectorAll('h2,h3,summary,[data-testid*=section]')].map((e) => (e.innerText || '').trim().slice(0, 30)).slice(0, 20) })))); await page.locator('text=More').first().click().catch(() => {}); await page.waitForTimeout(800); console.log('PROBE crm-more ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('button,a')].filter((e) => e.offsetParent).map((e) => (e.innerText || '').trim().slice(0, 24)).filter(Boolean).slice(0, 40)))); await snap('probe-crm'); }
   /* books: the opening-balances grid (accounts.html#opening) */
   const OPEN = 'main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]):not([type=search])';
   await area('books-opening', {
     open: hashTo('/accounts.html#todo', 'opening'), type: typeIn('#ob_dr_0', 'opening grid, first debit box'), read: read('#ob_dr_0'),
     exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Shop ledgers') },
+  });
+  /* books batch 1 (UNS-PROVEN): Shop ledgers add-account name, the Dr/Cr switch of an opening row, the entry sheet (one cell for its dialog kind) */
+  await area('books-accounts', {
+    open: hashTo('/accounts.html#todo', '#accounts'), type: typeIn('#ac_name', 'Shop ledgers, new account name box'), read: read('#ac_name'),
+    exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Opening balances') },
+  });
+  await area('books-opening-switch', {
+    open: async () => { await page.setViewportSize({ width: 390, height: 800 }); await hashTo('/accounts.html#todo', '#opening')(); },
+    type: async () => { const s = first('select[data-testid^=ob-sw-]'); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < 3 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); return 'opening grid, first Dr/Cr switch (chosen with the keyboard)'; },
+    read: async () => { const v = await first('select[data-testid^=ob-sw-]').inputValue({ timeout: 3000 }).catch(() => ''); return v ? MARK + v : ''; },
+    exits: ['menu', 'back', 'reload'], exits_: { menu: async () => { await page.evaluate(() => { const a = [...document.querySelectorAll('a,button')].find((n) => /Shop ledgers/.test(n.innerText || '')); if (a) a.click(); }); } }, /* the phone layout hides the side menu behind a toggle: the link is pressed in the page */
+  });
+  await page.setViewportSize({ width: 1200, height: 800 }).catch(() => {});
+  await area('books-entry-sheet', {
+    open: async () => { await go('/accounts.html#todo'); await page.evaluate(() => { location.hash = '#daybook'; }); await page.waitForTimeout(1200); await page.locator('[data-testid=db-add]').first().click({ timeout: 8000 }); await page.waitForTimeout(700); await page.evaluate(() => { const b = document.querySelector('[data-testid=en-event-expense]'); if (b) b.click(); }); await page.waitForTimeout(900); },
+    type: async () => { const s = first('#entrysheet select'); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < 4 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); return 'the entry sheet, first choice box (chosen with the keyboard)'; },
+    read: async () => { const v = await first('#entrysheet select').inputValue({ timeout: 3000 }).catch(() => ''); return v ? MARK + v : ''; },
+    exits: ['back', 'reload'], exits_: {},
+  });
+  /* books batch 2: the month lock's "Open again" reason (the one reason dialog, POP092: month Open again, Reopen month, Reopen year share it) */
+  const REASON = 'dialog[open] textarea, dialog[open] input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled])';
+  await area('books-lock-reopen', {
+    open: async () => { await go('/accounts.html#todo'); await page.evaluate(() => { location.hash = '#lock'; }); await page.waitForTimeout(1500); if (await page.locator('[data-testid=lk-lock-1]').count()) { await page.locator('[data-testid=lk-lock-1]').first().click({ timeout: 6000 }); await page.waitForTimeout(700); await page.locator('[data-testid=confirm-ok]').first().click({ timeout: 6000 }); await page.waitForTimeout(1500); } await page.locator('[data-testid=lk-unlock-1]').first().click({ timeout: 8000 }); await page.waitForTimeout(900); },
+    type: typeIn(REASON, 'the month-lock Open again reason box'), read: read(REASON),
+    exits: ['back', 'reload'], exits_: {},
   });
   /* settings: Profile, the Your business section */
   await area('settings-profile', {
