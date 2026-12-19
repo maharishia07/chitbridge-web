@@ -104,6 +104,8 @@ jobs:
         run: node tests/msc028-books-start-one-reader.test.cjs
       - name: BANK-UNDO-1 a reversal needs a reason the person typed
         run: node tests/bank-undo-1-reverse-needs-reason.test.cjs
+      - name: COV-LOAD the circle browser scripts load and answer (29 modules no other node test loads)
+        run: node tests/circle-modules-load-1219.test.cjs
       - name: DUP-11 the confirm helper hands the typed values to onOk; no caller keeps its own copy
         run: node tests/confirm-hands-values-no-caller-copy.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
