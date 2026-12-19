@@ -14,7 +14,7 @@ const crmApi = require('./lib/crm-api.cjs');
 const json = (r, status, o) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
 const tok = (c) => { const e = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return e({ alg: 'none' }) + '.' + e(c) + '.x'; };
 const OWNER = { token: tok({ identity_id: 'ent-M', identity_type: 'entity' }), role: 'entity', name: 'Coastal', entity: 'Coastal Supplies' };
-const row = (id, no, name, roles, o) => Object.assign({ party_id: id, party_no: no, display_name: name, roles, kind: 'business', on_chitbridge: false, why_not: 'local', tax_ids: [], groups: [], txn_count: 3, last_at: '2026-12-01T00:00:00Z', balance_minor: 0 }, o);
+const row = (id, no, name, roles, o) => Object.assign({ party_id: id, party_no: no, display_name: name, roles, kind: 'business', user_id: null, bridge_id: null, on_chitbridge: false, why_not: 'local', tax_ids: [], groups: [], txn_count: 3, last_at: '2026-12-01T00:00:00Z', balance_minor: 0 }, o);
 const ROWS = [
   row('p-dis', 'C-0001', 'Disputing Dairy', ['customer'], { balance_minor: 100000, oldest_due: '2026-09-01', dues_overdue: true, disputed_minor: 25000 }),
   row('p-sup', 'S-0001', 'Late Supplier', ['supplier'], { balance_minor: -48165, supplier_oldest_due: '2026-10-05', supplier_overdue: true }),
