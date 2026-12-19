@@ -1051,6 +1051,7 @@ jobs:
             e2e/bank-line-undo-row48.test.cjs \
             e2e/bank-hub-add-find.test.cjs \
             e2e/adviser-bank.test.cjs \
+            e2e/bank-refund-sales-return.test.cjs \
             e2e/bank-guess-tiers.test.cjs \
             e2e/bank-guess-tabs.test.cjs \
             e2e/bank-fee-like-1218.test.cjs \

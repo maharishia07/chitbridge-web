@@ -296,6 +296,59 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.strictEqual(b.get('bkrEngineRule')({ side: 'out', key: 'COFFEE SHOP', max_minor: 1, answer: { type: 'expense', party: 'Acme' }, at: '2026-11-03T01:00:00Z', by: 'sam' }).id, 'out:COFFEE_SHOP');
     assert.strictEqual(b.get('bkrPackStamp')(), '');
   });
+  await say('bank-demo-sample: the sample books hand-add to 19,963.00 and the statement closes 18,280.75 (EXPECTED.md)', () => {
+    const x = load('bank-demo-sample').CBBankDemoSample;
+    assert.strictEqual(x.SAMPLE_CSV.split('\n').length, 13); /* a heading and the twelve lines */
+    const books = x.SAMPLE_BOOKS.reduce((sum, row) => sum + row[1] - row[2], x.OPENING_MINOR);
+    assert.strictEqual(books, 1996300);
+    assert.strictEqual(1828075 - books, -168225);
+    assert.deepStrictEqual(x.PARTIES.map((one) => one.kind), ['supplier', 'customer', 'customer', 'customer']);
+  });
+  await say('bank-demo-ask: the column map offers every heading; the confirm popup says Dr and Cr and the new payee', () => {
+    const ask = load('bank-demo-ask').CBBankDemoAsk;
+    assert.strictEqual(ask.mapCard(''), '');
+    const card = ask.mapCard('Date,"Memo",Amount\n1,2,3', true);
+    assert.strictEqual((card.match(/data-map="/g) || []).length, 6);
+    assert.ok(card.includes('<option value="Memo">Memo</option>') && card.includes('onclick="bankMapRead()"'));
+    const host = {
+      CURRENCY: 'AUD', doc: { querySelectorAll: () => [{ value: 'Date', getAttribute: () => 'date' }, { value: '', getAttribute: () => 'debit' }] },
+      controller: () => ({ view: () => ({ items: [{ key: 'a', line: { date: '2026-10-02' }, entry: { balanced: true, lines: [{ account: '6000', dr_minor: 24200 }, { account: '1500', cr_minor: 24200 }] } }], results: {}, projection: { brs: { difference_after: { amount_minor: 0 } } } }) }),
+      standing: () => 'ready', amountText: (a) => (a.amount_minor / 100).toFixed(2), nameOf: (c) => 'Acct ' + c, payeeOf: () => 'Origin', accountOf: () => 'Electricity', preview: { dateText: (d) => d }
+    };
+    const page = ask.create(host), html = page.confirmBody({ lines: ['1 line', '1 new party', 'x'] });
+    assert.ok(html.includes('Acct 6000') && html.includes('242.00') && html.includes('Dr = Cr ✓') && html.includes('1 new payee'));
+    assert.deepStrictEqual(page.mapping(), { date: 'Date' }); /* an unchosen select is not in the mapping */
+  });
+  await say('bank-hub-add: the day before a day, how an account was found, the remembered layouts once each, the file read with the next layout', () => {
+    const seen = [], layouts = { 1500: { preset: 'CBA', columns: { date: 1 } }, 1501: { preset: 'CBA', columns: { date: 1 } }, 1502: null };
+    const b = load('bank-hub-add', {
+      bkbLoad: (k, d) => d, bhtBankState: () => ({ data: { accounts: [{ code: 1500 }, { code: 1501 }, { code: 1502 }] } }), blStoredFor: (data, code) => layouts[code], BANK_PAGE: { preset: '' }, bkbCountry: () => 'AU',
+      CBBankRecon: { parse: (text, o) => { seen.push(String(o.preset)); return { ok: o.preset === 'CBA' }; } }
+    });
+    assert.strictEqual(b.get('bhdDayBefore')('2026-03-01'), '2026-02-28');
+    assert.strictEqual(b.get('bhdDayBefore')('2027-01-01T05:00'), '2026-12-31');
+    assert.strictEqual(b.get('bhdHowWords')({ how: 'number' }, 'Main'), 'For Main: the account number matches.');
+    assert.strictEqual(b.get('bhdHowWords')({ how: 'books' }, 'Main'), 'For Main: the opening balance matches.');
+    assert.strictEqual(b.get('bhdHowWords')({ how: 'only' }, 'Main'), 'For Main: your only bank account.');
+    assert.strictEqual(b.get('bhdRemembered')().length, 1);
+    assert.strictEqual(b.get('bhdParse')('x').ok, true);
+    assert.deepStrictEqual(seen, ['undefined', 'CBA']);
+  });
+  await say('bank-frame: a skeleton holds one card and one chart space per account (never fewer than one); the quiet line speaks only when something is wrong', () => {
+    const slot = { innerHTML: '' }, body = { innerHTML: '' };
+    const b = load('bank-frame', { document: { getElementById: () => slot }, bkbLoad: () => '3', bankHomeMayAdd: () => true, bkbSeatNo: () => 'No.', bkstSummary: () => '2 kept', bkstE: esc, BKST: { mode: 'server', fileTotal: 2 }, bkstFailedLine: () => false });
+    const count = (html, word) => (html.match(new RegExp(word, 'g')) || []).length;
+    assert.deepStrictEqual([count(b.get('bkstSkeletonHtml')(2), 'bhc bhc-sk'), count(b.get('bkstSkeletonHtml')(2), 'bkc-sk')], [2, 2]);
+    assert.deepStrictEqual([count(b.get('bkstSkeletonHtml')(0), 'bhc bhc-sk'), count(b.get('bkstSkeletonHtml')(0), 'bkc-sk')], [1, 1]);
+    b.get('bkstFrameStart')(body);
+    assert.strictEqual(count(body.innerHTML, 'bhc bhc-sk'), 3);
+    assert.ok(slot.innerHTML.includes('bank-primary-wait'));
+    b.get('bkstFrameEnd')(body, '<p>refused</p>');
+    assert.strictEqual(body.innerHTML + '|' + slot.innerHTML, '<p>refused</p>|');
+    assert.ok(b.get('bkstPrimaryButton')(false).includes('bank-stmts-toggle"') && b.get('bkstPrimaryButton')(false).includes('onclick="bankAddOpen()"'));
+    assert.strictEqual(b.get('bkstQuietSum')(true), true);
+    assert.strictEqual(b.get('bkstQuietSum')(false), false);
+  });
   console.log(failed ? failed + ' FAILED' : 'all circle modules loaded and called');
   process.exit(failed ? 1 : 0);
 })();
