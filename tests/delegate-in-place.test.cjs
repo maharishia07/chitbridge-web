@@ -12,6 +12,7 @@ const ctx = {
   console, Promise, encodeURIComponent, tx: (s) => s, esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), scrErr: (e) => 'ERR ' + e.message,
   fetch: (url, o) => { calls.push({ url, method: o.method, body: o.body && JSON.parse(o.body) }); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(o.method === 'GET' ? { people, access_choices: choices, may: { add: { ok: true } }, counts: { on: 1, off: 1 } } : {}) }); },
   CBAction: { run: (btn, fn, opts) => fn().then(() => opts.outcome && opts.outcome()) },
+  CBList: { every: (fetchPage, key) => Promise.resolve(fetchPage(1)).then((reply) => (reply && reply[key]) || []) }, /* R6: the people list is read page by page */
 };
 ctx.window = ctx; ctx.location = { set href(v) { navigated.push(v); }, get href() { return ''; } };
 ctx.document = { getElementById: (id) => node(id), querySelector: (q) => (q === 'input[name="emp_lvl"]:checked' ? { value: '1' } : null), addEventListener() {} };

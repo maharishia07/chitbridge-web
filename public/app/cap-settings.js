@@ -25,7 +25,6 @@
  * Flow step: Onboarding · counters & keys / connectors / policy / plan (docs/process/flows.json, the SET rows).
  */
 'use strict';
-
 /* ---- POLICY FLAGS — per-entity governance toggles, SERVER-PERSISTED (b130).
  *
  * Athi, 2026-08-09: *"make the policy flags real, move it to settings."*
@@ -101,21 +100,17 @@ function _keyAgo(isoDate) {
   return Math.round(schema / 86400) + ' days ago';
 }
 /** ⭐ a user-agent is unreadable; the shop only needs to recognise WHICH MACHINE this was */
+var AGENT_OS = [[/Windows/, 'Windows'], [/Android/, 'Android'], [/iPhone|iPad/, 'iPhone/iPad'], [/Mac OS X/, 'Mac'], [/Linux/, 'Linux']];
+var AGENT_BROWSER = [[/Edg\//, 'Edge'], [/Chrome\//, 'Chrome'], [/Firefox\//, 'Firefox'], [/Safari\//, 'Safari']];
 function _agentName(userAgent) {
   var agent = String(userAgent || '');
-  var os = /Windows/.test(agent)
-    ? 'Windows'
-    : /Android/.test(agent)
-      ? 'Android'
-      : /iPhone|iPad/.test(agent)
-        ? 'iPhone/iPad'
-        : /Mac OS X/.test(agent)
-          ? 'Mac'
-          : /Linux/.test(agent)
-            ? 'Linux'
-            : '';
-  var browser = /Edg\//.test(agent) ? 'Edge' : /Chrome\//.test(agent) ? 'Chrome' : /Firefox\//.test(agent) ? 'Firefox' : /Safari\//.test(agent) ? 'Safari' : '';
-  return [os, browser].filter(Boolean).join(' · ') || tx('unknown');
+  var named = function (table) {
+    var hit = table.find(function (pair) {
+      return pair[0].test(agent);
+    });
+    return hit ? hit[1] : '';
+  };
+  return [named(AGENT_OS), named(AGENT_BROWSER)].filter(Boolean).join(' · ') || tx('unknown');
 }
 /* what a minted key may do — [value, words]; a connector key also evaluates offers (routes/keys.js · middleware/auth.js KEY_ROUTES) */
 var KEY_SCOPES = [
