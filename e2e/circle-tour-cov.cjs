@@ -83,7 +83,7 @@ async function pagesStep(w, page, seen, CC, settle) {
       await page.goto(BASE + addr, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await settle();
       const pressed = [];
       for (let n = 0; n < 6; n++) {
-        const names = await page.evaluate((skip) => [...document.querySelectorAll('button:not([disabled]), [role=tab], a.tab')].filter((b) => b.offsetParent !== null).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 40)).filter((t) => t && !new RegExp(skip, 'i').test(t)), SKIP);
+        const names = await page.evaluate((skip) => [...document.querySelectorAll('button:not([disabled]), [role=tab], a.tab')].filter((b) => b.offsetParent !== null).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 40)).filter((t) => t && !new RegExp(skip, 'i').test(t)), SKIP).catch(() => []); /* a page that redirects under us (app.html) destroys the context: no buttons left, not a failed step */
         const name = names.find((t) => !pressed.includes(t)); if (!name) break;
         pressed.push(name);
         await page.getByRole('button', { name, exact: true }).first().click({ timeout: 3000 }).catch(() => page.getByText(name, { exact: true }).first().click({ timeout: 2000 }).catch(() => {}));
