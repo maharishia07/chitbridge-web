@@ -957,7 +957,7 @@ function csuFirstSetup() {
 }
 /** what a saved Country setup does next: hold the answer, tell the header, say what was set again, then move on (first setup) or say Saved here */
 function csuSavedOutcome(saved, first) {
-  CSU.touched = false;
+  CSU.touched = false; ['cs-tax-number', 'cs-tax-registered-on', 'cs-currency'].forEach(function (id) { var n = document.getElementById(id); if (n) n.defaultValue = n.value; }); /* UNS-REAL-9: what stands typed is now the saved state, so the move on (csuDone) asks nothing */
   CSU.p = saved || CSU.p;
   if (saved && saved.pack) SESSION.booksOn = false;
   if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged(); /* SET-REG-26: the Trade-ready ABN / GST ticks follow the save */
