@@ -1,5 +1,5 @@
 /* app/cap-opening-saved.js — OPENING BALANCES, the SAVED VIEW capability: who entered it, when and from where, every line the server kept, and the year strip under it. Split out of cap-opening.js, code moved verbatim; nothing is added up here, every figure is the server's.
- * OWNS      obSourceWord · obSavedDay · obPartyName · obShowSaved
+ * OWNS      obSourceWord · obSavedDay · obPartyName · obShowSaved · obWatch (the leave guard of the grid)
  * CALLED BY public/accounts.html (script tag, before cap-opening.js) · public/app.html (CAP_WITH books: opening-saved); cap-opening.js calls obShowSaved at run time; its functions are global
  * FLOW      obView (cap-opening.js) → obShowSaved → obEnsureParties (cap-opening-bills.js) → the saved rows + obYearsHtml (cap-opening-years.js)
  * CARD      14-accounting/README
@@ -57,4 +57,31 @@ async function obShowSaved() {
     savedBy +
     '<div class="ob-rows" data-testid="ob-rows"><div class="ob-row ob-hd"><div class="ob-name">' + tx('Ledger') + '</div><div class="ob-num">' + tx('Debit') + '</div><div class="ob-num">' + tx('Credit') + '</div></div>' + rows + '</div>' +
     '<div id="ob_years" data-testid="ob-years">' + obYearsHtml() + '</div></div>';
+}
+/** UNSAVED-LEAVE-2: the grid is repainted from its rows (typed figures become the painted values), so "moved" is the model's: a person typed in the grid and Save has not gone through. The side menu, Back, reload and a client switch ask through the one helper; once per mount (key) */
+function obWatch(body) {
+  OPENING.edited = false;
+  if (!body.dataset.obWatched) {
+    body.dataset.obWatched = '1';
+    body.addEventListener('input', function (event) {
+      if (event.isTrusted && OPENING.mode !== 'saved') OPENING.edited = true;
+    });
+  }
+  if (!window.CBUnsaved) return;
+  CBUnsaved.form({
+    key: 'opening-grid',
+    dirty: function () {
+      return OPENING.edited && OPENING.mode !== 'saved' && !!OPENING.body && document.body.contains(OPENING.body);
+    },
+    get save() {
+      /* a change of a saved opening asks WHY first: that one is Discard or Stay, no Save */
+      return OPENING.mode === 'replace' ? undefined : obSaveThenCheck;
+    }
+  });
+}
+/** Save from the leave question: goes on only when the figures were kept (a refused save leaves them typed and the person here) */
+function obSaveThenCheck() {
+  return obSaveGo().then(function () {
+    if (OPENING.edited) throw new Error('not saved');
+  });
 }

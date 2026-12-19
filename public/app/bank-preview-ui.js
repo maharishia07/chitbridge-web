@@ -416,6 +416,8 @@
     host.addEventListener('change', changeHandler(cfg, chosenFor, pressing));
     host.addEventListener('input', filterAccounts); /* bank flow row 40: the search box narrows the account list under it as the person types */
     wayOut(host, paintLines.state, pressing);
+    /* UNSAVED-LEAVE-2: words typed in a line's boxes (a new party, an own account, a note) or an account chosen but not yet answered ask before the side menu, Back, reload or a client switch drop them; the account search narrows a list and is not work */
+    if (root.CBUnsaved && root.CBUnsaved.watch) root.CBUnsaved.watch(host, { skip: function (field) { return field.type === 'search' || field.getAttribute('data-act') === 'acctfilter'; } });
     return {
       paint: function (model) {
         host.innerHTML = paintLines.linesHtml(model);

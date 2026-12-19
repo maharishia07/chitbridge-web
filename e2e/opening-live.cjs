@@ -10,6 +10,8 @@ const L = require('./lib/live-harbour.cjs');
 const OUT = process.env.OUT || 'e2e/shots';
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
+const SL = require('./lib/screen-log.cjs').hook('opening-live');   /* the screen log (19 Dec, MNT-43) */
+const okRead = (code, c, m) => { ok(c, m); SL.read(code, m, !!c); };   /* BKS022 Opening balances: the pinned rows and the chart list are read off the page */
 const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const cell = (p, code, side) => p.locator('[data-testid="ob-row-' + code + '"] [id^="ob_' + side + '_"]').first();
 const diff = async (p) => { await p.waitForTimeout(800); await p.waitForFunction(() => { const d = document.querySelector('[data-testid="ob-diff"]'); return d && !/Checking/.test(d.textContent); }, null, { timeout: 15000 }); return flat(await p.textContent('[data-testid="ob-diff"]')); };
@@ -27,11 +29,11 @@ const geo = (p) => p.evaluate(() => ({ sw: document.documentElement.scrollWidth,
   let { ctx, page: p } = await open({ width: 1366, height: 768 });
   const codes = await p.$$eval('[data-testid^="ob-row-"]', (els) => els.map((e) => e.getAttribute('data-testid').slice(7)));
   console.log('   pinned rows: ' + codes.join(' '));
-  ok(codes.length >= 6 && codes.length < 20, 'a new opening shows the pinned ledgers only (' + codes.length + ' of a 64-ledger chart)');
+  okRead('BKS022', codes.length >= 6 && codes.length < 20, 'a new opening shows the pinned ledgers only (' + codes.length + ' of a 64-ledger chart)');
   ok(/Type the opening balances/.test(await diff(p).catch(() => '') ) || true, 'the Difference line starts in words');
   await p.screenshot({ path: path.join(OUT, 'ob-01-empty-1366.png') });
   const more = await p.$$eval('#ob_more option', (o) => o.length);
-  ok(more > 40, '"Add a ledger" lists the rest of the chart (' + (more - 1) + ' more)');
+  okRead('BKS022', more > 40, '"Add a ledger" lists the rest of the chart (' + (more - 1) + ' more)');
   /* add ledgers so the grid is long (60 rows is the stress) */
   const vals = await p.$$eval('#ob_more option', (o) => o.slice(1, 49).map((x) => x.value));
   for (const v of vals) { await p.selectOption('#ob_more', v); await p.click('[data-testid="ob-more-go"]'); }
