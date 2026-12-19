@@ -28,6 +28,33 @@
     "books-entry-sheet": [],
     "books-lock-reopen": [
       "public/app/cap-books-lock.js::bkLockReopen"
+    ],
+    "settings-counters": [
+      "public/app/cap-settings.js::paintCtrBar"
+    ],
+    "settings-keys": [
+      "public/app/cap-settings.js::paintKeyBar"
+    ],
+    "country-supplies": [
+      "public/app/cap-country.js::csuSuppliesRow"
+    ],
+    "country-ask": [
+      "public/app/cap-country.js::csuAskRows"
+    ],
+    "crm-add-popup": [
+      "public/app/cap-crm-add.js::onPress"
+    ],
+    "crm-lead-popup": [
+      "public/app/cap-crm-leads.js::crmLeadClick"
+    ],
+    "crm-group-popup": [
+      "public/app/cap-crm-groups.js::crmGroupsClick"
+    ],
+    "crm-followup-popup": [
+      "public/app/cap-crm.js::crmFuAddOpen"
+    ],
+    "payables-pay-sheet": [
+      "public/app/cap-books.js::payOpen"
     ]
   },
   "shared": {

@@ -144,12 +144,28 @@ W.run('circle-leave', Object.assign(async (w) => {
     console.log('PROBE ob buttons ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('main button,#ob_host button,button')].filter((e) => e.offsetParent && /ob-|bill/i.test(e.getAttribute('data-testid') || e.innerText)).map((e) => e.getAttribute('data-testid') || (e.innerText || '').trim().slice(0, 20)).slice(0, 20))));
   }
   /** a supplier bill on the made-up shop (so Payables has a row to pay), made through the page's own api() the way a person's form would */
-  const seedBill = async () => { await go('/accounts.html#payables'); return page.evaluate(async (T) => { try { const added = await api('supAdd', { body: { name: T.sup } }); const m = (added && (added.supplier || added)) || {}; const id = m.supplier_list_id || m.id || m.party_id || ''; const classes = []; const body = { event: 'supplier_bill', client_ref: 'cl-bill-' + Date.now(), date: new Date().toISOString().slice(0, 10), price_includes_tax: 'true', supplier: id, supplier_gstin: T.supGstin, lines: [{ name: 'Supplies', qty: 1, unit_price: T.bill, gst_rate: T.rate }] }; const r = await api('booksEventPost', { body }); return 'ok ' + JSON.stringify(r).slice(0, 80); } catch (e) { return 'err ' + String((e && (e.detail || e.message)) || JSON.stringify(e)).slice(0, 160); } }, T); };
+  const seedBill = async () => {
+    await go('/accounts.html#payables'); let classes = [];
+    try { await page.getByTestId('en-door-supplier_bill').click({ timeout: 8000 }); await page.waitForSelector('#bd_account', { timeout: 10000 }); classes = await page.evaluate(() => Array.from(document.querySelectorAll('#bd_account option')).map((o) => o.value).filter(Boolean)); await page.keyboard.press('Escape').catch(() => {}); } catch (_) { /* no door: no class list */ }
+    return page.evaluate(async ({ T, classes }) => {
+      const out = {};
+      try {
+        let id = ''; try { const added = await api('supAdd', { body: { name: T.sup } }); const m = (added && (added.supplier || added)) || {}; id = m.supplier_list_id || m.id || m.party_id || ''; out.partyId = m.party_id || ''; out.entity = m.supplier_entity_id || ''; } catch (e) { out.addErr = String((e && (e.detail || e.message)) || e).slice(0, 80); }
+        if (!id) { const found = await api('crmParties', { query: { q: T.sup, limit: 4 } }); const p = ((found && (found.parties || found.items || found.rows)) || [])[0] || {}; id = p.supplier_list_id || p.id || p.party_id || ''; out.partyId = p.party_id || out.partyId; }
+        const ids = [...new Set([id, out.partyId, out.entity].filter(Boolean))]; out.tried = [];
+        for (const pid of ids) for (const cls of (classes.length ? classes.slice(0, 8) : [''])) {
+          const b = { event: 'supplier_bill', client_ref: 'cl-bill-' + Date.now() + '-' + out.tried.length, date: new Date().toISOString().slice(0, 10), price_includes_tax: 'true', supplier: pid, supplier_gstin: T.supGstin, lines: [{ name: 'Supplies', qty: 1, unit_price: T.bill, gst_rate: T.rate }] }; if (cls) b.class = cls;
+          try { await api('booksEventPost', { body: b }); return 'ok ' + String(pid).slice(0, 8) + '/' + (cls || '-'); } catch (e) { out.tried.push(String((e && (e.detail || e.message || e.code)) || JSON.stringify(e)).slice(0, 60)); }
+        }
+      } catch (e) { out.err = String((e && (e.message || e.detail)) || e).slice(0, 120); }
+      return 'err ' + JSON.stringify(out).slice(0, 300);
+    }, { T, classes });
+  };
   const rows = async (tag) => console.log('PROBE ' + tag + ' ' + JSON.stringify(await page.evaluate(() => ({ url: location.hash, inputs: [...document.querySelectorAll('input,textarea,select')].filter((e) => e.offsetParent && e.type !== 'hidden').map((e) => (e.id || e.getAttribute('data-testid') || e.tagName) + ':' + e.type).slice(0, 14), buttons: [...document.querySelectorAll('button,a[href]')].filter((e) => e.offsetParent).map((e) => e.getAttribute('data-testid') || (e.innerText || '').trim().slice(0, 18)).filter((x) => x && !/^(acc-|shell|bell|avatar|Collapse)/.test(x)).slice(0, 34) }))));
   if (process.argv.includes('--probe-areas')) {
-    console.log('SEED ' + await seedBill()); await go('/accounts.html#payables'); await rows('payables');
-    for (const h of ['#/counters', '#/keys', '#/country', '#/shop', '#/policy', '#/admin', '#/people']) { await go('/settings.html'); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(1500); await rows('settings' + h); }
-    for (const h of ['#/', '#/leads', '#/groups', '#/followups', '#/calls', '#/party/' + partyId]) { await go('/crm.html'); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(1500); await rows('crm' + h); }
+    console.log('SEED ' + await seedBill()); await go('/accounts.html#payables'); await rows('payables'); await page.locator('[data-testid^=cbl-row-]').first().click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(800); await rows('payables-row');
+    for (const h of ['#/connectors', '#/account', '#/identity', '#/print', '#/plan']) { await go('/settings.html'); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(1500); await rows('settings' + h); }
+    for (const h of []) { await go('/crm.html'); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(1500); await rows('crm' + h); }
   }
   if (PROBE) { await go('/crm.html'); await page.evaluate((id) => { location.hash = '#/party/' + id; }, partyId); await page.waitForTimeout(2500); console.log('PROBE crm ' + JSON.stringify(await page.evaluate(() => ({ pu: [...document.querySelectorAll('[data-pu]')].map((e) => e.getAttribute('data-pu') + '/' + e.getAttribute('data-v') + '/' + e.getAttribute('data-ch') + '/' + !!e.offsetParent), heads: [...document.querySelectorAll('h2,h3,summary,[data-testid*=section]')].map((e) => (e.innerText || '').trim().slice(0, 30)).slice(0, 20) })))); await page.locator('text=More').first().click().catch(() => {}); await page.waitForTimeout(800); console.log('PROBE crm-more ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('button,a')].filter((e) => e.offsetParent).map((e) => (e.innerText || '').trim().slice(0, 24)).filter(Boolean).slice(0, 40)))); await snap('probe-crm'); }
   /* books: the opening-balances grid (accounts.html#opening) */
@@ -183,6 +199,21 @@ W.run('circle-leave', Object.assign(async (w) => {
     type: typeIn(REASON, 'the month-lock Open again reason box'), read: read(REASON),
     exits: ['back', 'reload'], exits_: {},
   });
+  /* batch 3: the rest of settings, country, CRM popups and the Payables pay sheet. A popup cell: open a page, press the opener, type in the first box of the dialog (Back and reload) */
+  const POPBOX = 'dialog[open] textarea, dialog[open] input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled]):not([type=search])';
+  const popup = async (name, pageUrl, hash, opener) => area(name, { open: async () => { await go(pageUrl); await page.evaluate((x) => { location.hash = x; }, hash); await page.waitForTimeout(1300); await page.locator(opener).first().click({ timeout: 8000 }); await page.waitForTimeout(900); }, type: typeIn(POPBOX, name + ' popup, first box'), read: read(POPBOX), exits: ['back', 'reload'], exits_: {} });
+  const keyChoose = (sel, how) => async () => { const s = first(sel); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < 4 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); return how + ' (chosen with the keyboard)'; };
+  const navTid = (tid) => async () => { await page.locator('[data-testid=' + tid + ']').first().click({ timeout: 6000 }); };
+  await area('settings-counters', { open: hashTo('/settings.html#/country', '#/counters'), type: typeIn('#sx_ctr_name', 'Counters, name box'), read: read('#sx_ctr_name'), exits: ['menu', 'back', 'reload'], exits_: { menu: navTid('skel-nav-print') } });
+  await area('settings-keys', { open: hashTo('/settings.html#/country', '#/account'), type: typeIn('#sx_key_name', 'Account, new key name box'), read: read('#sx_key_name'), exits: ['menu', 'back', 'reload'], exits_: { menu: navTid('skel-nav-print') } });
+  await area('country-supplies', { open: hashTo('/settings.html#/shop', '#/country'), type: keyChoose('#cs-supplies', 'Country, what you sell'), read: async () => { const v = await first('#cs-supplies').inputValue({ timeout: 3000 }).catch(() => ''); return v ? MARK + v : ''; }, exits: ['menu', 'back', 'reload'], exits_: { menu: navTid('skel-nav-print') } });
+  await area('country-ask', { open: hashTo('/settings.html#/shop', '#/country'), type: keyChoose('select[data-testid^=cs-ask-]', 'Country, first asked row'), read: async () => { const v = await first('select[data-testid^=cs-ask-]').inputValue({ timeout: 3000 }).catch(() => ''); return v ? MARK + v : ''; }, exits: ['menu', 'back', 'reload'], exits_: { menu: navTid('skel-nav-print') } });
+  await popup('crm-add-popup', '/crm.html', '#/', '[data-testid=crm-add]');
+  await popup('crm-lead-popup', '/crm.html', '#/leads', '[data-testid=crm-lead-add]');
+  await popup('crm-group-popup', '/crm.html', '#/groups', '[data-testid=crm-grp-add]');
+  await popup('crm-followup-popup', '/crm.html', '#/followups', '[data-testid=crm-fu-add]');
+  console.log('SEED ' + await seedBill());
+  await popup('payables-pay-sheet', '/accounts.html', '#payables', '[data-testid^=fp-pay], [data-testid^=cbl-act-pay], button:has-text("Pay")');
   /* settings: Profile, the Your business section */
   await area('settings-profile', {
     open: hashTo('/settings.html#/country', '#/shop'), type: typeIn('#pf_shopname', 'Your business, shop name box'), read: read('#pf_shopname'),
