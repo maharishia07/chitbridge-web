@@ -136,8 +136,8 @@ function crmShopDay() {
 
 /* ── small things every screen uses ── */
 /* the party's link key (the URL #/party/<key>): its number when it has one, the id otherwise — a different fact from the books' dedupe key (api lib/books-opening.js keyOf: id first) */
-function crmKey(p) {
-  return p.party_no || p.party_id;
+function crmKey(party) {
+  return party.party_no || party.party_id;
 }
 function crmDay0(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -224,8 +224,8 @@ function crmRailChip(party) {
 }
 var CRM_ROLE = { customer: 'Customer', supplier: 'Supplier' };
 /** a LIVE lead: the server's `is_lead` (lib/crm.js isLead: stage, open money, supplier role), READ here and never decided — the stage chip is its one word, "Customer" / "New customer" / "Settled" beside it would say three things at once (WX-L2C, W-47) */
-function crmIsLead(p) {
-  return !!(p && p.is_lead);
+function crmIsLead(party) {
+  return !!(party && party.is_lead);
 }
 /** "3 orders not billed yet · A$40.00", or '' when every order is billed */
 function crmUnbilledSentence(facts) {
@@ -1287,8 +1287,7 @@ function crmHome(frame) {
     actions: crmMiniActions()
   });
   if (frame) return; /* the frame only: the rows are asked for once the shop is known */
-  if (!CRM.loaded) crmLoad();
-  else crmLoad(true);
+  crmLoad(!!CRM.loaded); /* loaded before: a quiet refresh, else the loud first read */
 }
 
 /* ═══ 2 · FOLLOW-UPS — the Task table, grouped Late · Today · This week · Later ══════════════════════════════════ */
