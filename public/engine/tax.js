@@ -1,4 +1,4 @@
-/* ADOPTED BUNDLE from chitbridge-engines · pack-kit v1.136.0 + reg-in-bank v1.99.0 + reg-in-movein v1.110.0 + reg-in-filing v1.152.0 + reg-in v1.152.0 + reg-au-movein v1.98.0 + reg-au-adjust v1.110.15 + reg-au-v104 v1.128.0 + reg-au-v105 v1.128.0 + reg-au-v106 v1.150.0 + reg-au-v107 v1.128.0 + reg-au-v108 v1.136.0 + reg-au-v109 v1.143.0 + reg-au-v1010 v1.150.0 + reg-au-movein2 v1.151.0 + reg-au-v1011 v1.151.0 + reg-au-v1012 v1.153.0 + reg-au-v1013 v1.156.0 + reg-au-v1014 v1.157.0 + reg-au-v1015 v1.158.0 + reg-au v1.158.0 + reg-ae-law v1.116.0 + reg-ae v1.116.0 + reg-sg v1.110.0 + reg-my v1.110.0 + reg-us v1.110.0 + reg-jp v1.110.0 + reg-nz-data v1.116.0 + reg-nz-movein v1.136.0 + reg-nz v1.136.0 + regulation v1.136.0 + country v1.136.0 + tax-packs v1.111.4 + tax-slab-words v1.112.0 + tax-slab v1.112.0 + tax-export v1.99.0 + tax v1.111.4 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED BUNDLE from chitbridge-engines · pack-kit v1.136.0 + reg-in-bank v1.99.0 + reg-in-movein v1.110.0 + reg-in-filing v1.152.0 + reg-in v1.152.0 + reg-au-movein v1.98.0 + reg-au-adjust v1.110.15 + reg-au-v104 v1.128.0 + reg-au-v105 v1.128.0 + reg-au-v106 v1.150.0 + reg-au-v107 v1.128.0 + reg-au-v108 v1.136.0 + reg-au-v109 v1.143.0 + reg-au-v1010 v1.150.0 + reg-au-movein2 v1.151.0 + reg-au-v1011 v1.151.0 + reg-au-v1012 v1.153.0 + reg-au-v1013 v1.156.0 + reg-au-v1014 v1.157.0 + reg-au-v1015 v1.158.0 + reg-au v1.158.0 + reg-ae-law v1.116.0 + reg-ae v1.116.0 + reg-sg v1.110.0 + reg-my v1.110.0 + reg-us v1.110.0 + reg-jp v1.110.0 + reg-nz-data v1.116.0 + reg-nz-movein v1.136.0 + reg-nz-v103 v1.160.0 + reg-nz v1.160.0 + regulation v1.136.0 + country v1.136.0 + tax-packs v1.111.4 + tax-slab-words v1.112.0 + tax-slab v1.112.0 + tax-export v1.99.0 + tax v1.111.4 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
 /* ADOPTED from chitbridge-engines v1.136.0 · pack-kit · sha256 d1fe18781e2f31894c1c7cb9d0a959c0c7f968a899870399ba9ccbd0e03756a8 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · pack-kit. Edited ONLY in chitbridge-engines/src/pack-kit.js; every platform adopts a released version of it.
  * CALLED BY src/reg-ae.js, src/reg-au.js, src/reg-jp.js, src/reg-my.js, src/reg-sg.js (+1 more)   [from the knowledge graph, 2026-10-18 - regenerate: node tools/graph/trace.cjs]
@@ -9662,14 +9662,40 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZData = EXPORT
   if (root && typeof root.window !== 'undefined') root.window.CBRegNZMoveIn = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.136.0 · reg-nz · sha256 f26899c8953aa4f12366933891f487b92999c1404a0efff240ebd6c726255036 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.160.0 · reg-nz-v103 · sha256 1e7a6023d769451ab4490f02ff8244e520ca01bdf316b236335dda9d505b8db8 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* src/reg-nz-v103.js — New Zealand's pack 1.0.3 member; edited ONLY here in chitbridge-engines, every platform adopts a released version (tools/adopt.cjs). */
+/*
+ * OWNER     cb-country (the chart is its data); cb-accounting reads it for the books
+ * RISK      money
+ * COUNTRY   NZ
+ * OWNS      the one member NZ pack 1.0.3 adds to 1.0.2: the ledger role `fx_gain_loss` (4260, other_income), the account posting fx_settlement and fx_revalue post to (W-120, 19 Dec 2026)
+ * CALLED BY reg-nz.js (overlay → the 1.0.2 pack); AU, IN and AE already carry the same role and code in their own charts
+ * FLOW      reg-nz.js builds 1.0.2 exactly as written ──▶ overlay(PACK_1_0_2) ──▶ ledgers + fx_gain_loss; 1.0.0 to 1.0.2 stay registered as written (previous)
+ * CARD      15-tax-and-country-packs/country-packs-jurisdiction
+ */
+(function (root) {
+  'use strict';
+  // @stage tested
+  // @stage-note NZ 1.0.3 (19 Dec 2026, lane ae-nz-circle-1219): no tax rule, no GST box reads this ledger; IAS 21 is the NZ basis, as the pack's fx member already says.
+  var FX_LEDGER = Object.freeze({ role: 'fx_gain_loss', code: '4260', name: 'Foreign exchange gain or loss', group: 'other_income' });
+  /** overlay(pack102) → { version, ledgers, previous }: the 1.0.2 ledgers plus the exchange gain or loss ledger; 1.0.2 joins `previous` */
+  function overlay(pack102) {
+    return { version: '1.0.3', ledgers: pack102.ledgers.concat([FX_LEDGER]), previous: Object.freeze(pack102.previous.concat([pack102])) };
+  }
+  var EXPORTS = { overlay: overlay, FX_LEDGER: FX_LEDGER };
+  /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBRegNZV103 (loaded before the pack that reads it). */
+  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
+  if (root && typeof root.window !== 'undefined') root.window.CBRegNZV103 = EXPORTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ADOPTED from chitbridge-engines v1.160.0 · reg-nz · sha256 390a6f29a46cb64d9fd62e8af05bde60b63756ebdee24cbcae02dc625e804686 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · reg-nz. Edited ONLY in chitbridge-engines/src/reg-nz.js; every platform adopts a released version of it. */
 (function (root) {
 'use strict';
 /* the shared country helpers (R1) — src/pack-kit.js, loaded before this pack */
 var KIT = (root && root.CBPackKit) || (typeof require === 'function' ? require('./pack-kit') : null);
 /* New Zealand's Xero move-in map (src/reg-nz-movein.js), loaded before this pack */
-var MOVE_IN_MAP = (root && root.CBRegNZMoveIn) || (typeof require === 'function' ? require('./reg-nz-movein') : null);
+var MOVE_IN_MAP = (root && root.CBRegNZMoveIn) || (typeof require === 'function' ? require('./reg-nz-movein') : null); var V103 = (root && root.CBRegNZV103) || (typeof require === 'function' ? require('./reg-nz-v103') : null); /* pack 1.0.3 member (W-120) */
 var refuse_ = KIT.refuse, pad2_ = KIT.pad2, ymd_ = KIT.ymd, lastDay_ = KIT.lastDay;
 // @stage poc
 // @stage-note [BOOKS · REGULATION PACK] New Zealand · GST: the chart of accounts, the statement lines, GST as data, and the country's own rule functions.
@@ -10156,7 +10182,8 @@ const PACK = {
 /* NZ pack 1.0.1 (2 Dec 2026, W-43): 1.0.0 stays as written in `previous`; the one new member is returns.periodChoices (src/reg-nz-data.js) */ const PACK_1_0_1 = Object.assign({}, PACK, { version: '1.0.1', returns: Object.assign({}, PACK.returns, { periodChoices: DATA.PERIOD_CHOICES }), previous: Object.freeze((PACK.previous || []).concat([PACK])) });
 
 /* ⭐ NZ pack 1.0.2 (5 Dec 2026, W-57): 1.0.0 and 1.0.1 stay as written in `previous`; the one new member is `moveIn`, the Xero NZ map (src/reg-nz-movein.js). Data only, no tax rule: it says where a Xero export's code and account land; a code it does not map is held. */
-const EXPORTS = Object.assign({}, PACK_1_0_1, { version: '1.0.2', moveIn: MOVE_IN_MAP.moveIn(PACK.tax.supplyKinds), scope: Object.assign({}, PACK.scope, { out: Object.assign({}, PACK.scope.out, { moveIn: 'a Xero NZ map (accounts, system accounts, three tax codes); NONE and GST on Imports are recognised but unmapped; MYOB NZ and QBO have no sourced table: none built' }) }), previous: Object.freeze(PACK_1_0_1.previous.concat([PACK_1_0_1])) });
+const PACK_1_0_2 = Object.assign({}, PACK_1_0_1, { version: '1.0.2', moveIn: MOVE_IN_MAP.moveIn(PACK.tax.supplyKinds), scope: Object.assign({}, PACK.scope, { out: Object.assign({}, PACK.scope.out, { moveIn: 'a Xero NZ map (accounts, system accounts, three tax codes); NONE and GST on Imports are recognised but unmapped; MYOB NZ and QBO have no sourced table: none built' }) }), previous: Object.freeze(PACK_1_0_1.previous.concat([PACK_1_0_1])) });
+const EXPORTS = Object.assign({}, PACK_1_0_2, V103.overlay(PACK_1_0_2)); /* NZ pack 1.0.3 (W-120): the fx_gain_loss ledger, src/reg-nz-v103.js */
 
 /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page, the TV and the shop PC take window.CBRegNZ. */
 if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;

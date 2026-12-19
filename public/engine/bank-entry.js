@@ -1,5 +1,5 @@
-/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.148.0 + bank-entry-takings v1.148.0 + bank-entry v1.159.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
-/* ADOPTED from chitbridge-engines v1.148.0 · bank-entry-rated · sha256 13530e6f0ef01b72151262223ee4f7e326487ffe626529f9a1b578c27df4456f — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.160.0 + bank-entry-takings v1.160.0 + bank-entry v1.160.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED from chitbridge-engines v1.160.0 · bank-entry-rated · sha256 05f6b361d0d05d54b4c186870b0e647bbc7674aa68105cb37d106339aa237c29 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-rated.js — the rated-purchase steps of a bank line's tax, for a pack with several tax heads (FIN-new-1)
  * OWNER cb-finance
@@ -171,8 +171,21 @@
     taxRow.heads = headsOf_({ cgst: parts.heads.cgst, sgst: parts.heads.sgst, igst: parts.heads.igst }, kind.rate);
     return { by_rate: [Object.assign({ taxable: (ctx.minor - taxRow.tax_minor) / scale }, taxRow.heads)], tax: taxRow };
   }
+  /**
+   * FIN-175 slice 1: money IN from a named customer with no open invoice, taken as a SALE on a rated pack. The legs are returnTaxOf_'s (ONE rule, per head through the one splitter); the only difference is the door: no kind named by the owner = the line WAITS (door 'sale_kind', billNeed 'sale_tax_kind'), never a default rate and never silently untaxed.
+   */
+  function saleTaxOf_(ctx, split) {
+    var scale = Math.pow(10, ctx.decimals);
+    if (ctx.registration_unknown) return { by_rate: [{ taxable: ctx.minor / scale }], tax: { kind: null, rate: null, tax_minor: 0, credit: false, direction: 'output', door: 'registration', basis: ctx.basis || null, invoice: null, invoice_answer: null } }; /* critic 19 Dec: an unconfirmed registration lays no tax and WAITS, never taken as collecting */
+    if (!ctx.sale_kind) return { by_rate: [{ taxable: ctx.minor / scale }], tax: { kind: null, rate: null, tax_minor: 0, credit: false, direction: 'output', door: 'sale_kind', basis: ctx.basis || null, invoice: null, invoice_answer: null } };
+    var where = supplyOf_(ctx),
+      legs = returnTaxOf_(Object.assign({}, ctx, { supply: where.supply }), split);
+    if (legs && legs.tax && where.place) legs.tax.place_of_supply = where.place;
+    return legs;
+  }
   /** what a rated line still waits for, asked before anything else: a sale's place of supply; a purchase's supplier number (or 'no number, no credit'), then the tax split by the books; undefined when it waits for none */
   function billNeedOf_(tax) {
+    if (tax.door === 'registration') return 'registration';
     if (tax.door === 'sale_kind') return 'sale_tax_kind'; /* a sale's tax kind, asked of the owner before the pack's default stands (bank-entry-takings) */
     if (tax.door === 'supply') return tax.supply ? undefined : 'place_of_supply';
     if (tax.door !== 'bill') return undefined;
@@ -180,13 +193,13 @@
     return tax.supplier_answer === 'gstin' && !tax.heads ? 'tax_heads' : undefined;
   }
 
-  var EXPORTS = { taxKinds: taxKinds, ratedPack: ratedPack_, billTax: billTaxOf_, outputTax: outputTaxOf_, returnTax: returnTaxOf_, billNeed: billNeedOf_ };
+  var EXPORTS = { taxKinds: taxKinds, ratedPack: ratedPack_, billTax: billTaxOf_, outputTax: outputTaxOf_, returnTax: returnTaxOf_, saleTax: saleTaxOf_, billNeed: billNeedOf_ };
   /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBBankEntryRated. */
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryRated = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.148.0 · bank-entry-takings · sha256 26a543caac64c02e61884b39cb2f80c9a2835dd541be9ee6af2fe852257288f1 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.160.0 · bank-entry-takings · sha256 564e0b54b71fbc778fe3d5930c8574ea59a9072fcbe8c7c882bc24fecaaaff3d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-takings.js — A BANK FIGURE TAKEN AS SALES: card takings paid in (W-56) and a named customer's sale paid by bank (B2)
  * OWNER cb-finance
@@ -247,10 +260,10 @@
     return { event: { type: 'walkin_day', date: ctx.date, currency: ctx.currency, modes: { bank: ctx.minor / Math.pow(10, ctx.decimals) }, by_rate: takings.by_rate }, tax: takings.tax };
   }
   /**
-   * customerSale(ctx, split) → { event, tax } | null: B2. Money in from a NAMED, EXISTING customer with no open invoice is a new sale paid by bank: the existing sale_bill event (Dr bank the whole figure, Cr sales, Cr output tax; the customer is on the entry and nets to nil). null when the pack cannot say it or no party is named.
+   * customerSale(ctx, split, ratedSale) → { event, tax } | null: B2. Money in from a NAMED, EXISTING customer with no open invoice is a new sale paid by bank: the existing sale_bill event (Dr bank the whole figure, Cr sales, Cr output tax; the customer is on the entry and nets to nil). null when the pack cannot say it or no party is named.
    */
-  function customerSale(ctx, split) {
-    var takings = takingsOf(ctx, split);
+  function customerSale(ctx, split, ratedSale) {
+    var takings = ctx.rated ? (ratedSale ? ratedSale(ctx, split) : null) : takingsOf(ctx, split); /* a pack with several tax heads (India) lays the sale per head: the rated engine, the same splitter */
     if (!takings || !ctx.party) return null;
     return { event: { type: 'sale_bill', party: ctx.party, date: ctx.date, currency: ctx.currency, by_rate: takings.by_rate, paid: { bank: ctx.minor / Math.pow(10, ctx.decimals) } }, tax: takings.tax };
   }
@@ -271,7 +284,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryTakings = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.159.0 · bank-entry · sha256 b8ed717419aa78289c648aa83726f4f624574aa77b0c177b4740e37579bdbfea — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.160.0 · bank-entry · sha256 23fe9d70ba94d54b3297f0234466e3be944e08c5b5092cfaabaea897f4ff9096 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS cardSales and customerSale (their rule now lives in bank-entry-takings.js; this engine hands in its one tax splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
@@ -723,7 +736,7 @@
   }
   /** customerSale(ctx) → { event, tax } | null (B2): money in from a named, existing customer with no open invoice is a sale paid by bank; see bank-entry-takings */
   function customerSale(ctx) {
-    return takings_().customerSale(ctx, splitOf_);
+    return takings_().customerSale(Object.assign({}, ctx, { rated: !!ctx.rated_sale && ratedPack_(ctx.pack) }), splitOf_, ctx.rated_sale ? (rated_() || {}).saleTax : null); /* opt-in: ctx.rated_sale (the sheet names a kind or asks for it); a pack with several heads lays the sale per head */
   }
   /** salesReturn(ctx) → { event, tax } | null (FIN-new-2, Athi 4 Dec: a refund paid to a customer from a bank line is a SALES RETURN): the existing return event with the bank as the refund; its rule is bank-entry-takings (the one takingsOf), the tax splitter handed in */
   function salesReturn(ctx) {
