@@ -55,6 +55,11 @@ function crmDuesSortKey(party) {
 function crmOldestDay(party, weOwe) {
   return party.oldest_due || (weOwe ? party.supplier_oldest_due : null);
 }
+/** " · oldest due <day>" for the title of a due; nothing when no day */
+function crmOldestSaid(party, weOwe) {
+  var dueDay = crmOldestDay(party, weOwe);
+  return dueDay ? ' · ' + tx('oldest due') + ' ' + bkDate(dueDay) : '';
+}
 /** late by the server's own flag, or (a supplier we owe) by the supplier half's own flag */
 function crmIsLate(party, weOwe) {
   return party.dues_overdue || (weOwe && party.supplier_overdue);
@@ -98,8 +103,7 @@ function crmDueCell(party) {
   var balance = Number(party.balance_minor || 0),
     weOwe = balance < 0,
     late = [crmDueLate(party, balance), crmDueFacts(party, balance)].join('');
-  var testAttr = ' data-testid="party-due-' + esc(party.party_id) + '"', oldestDay = crmOldestDay(party, weOwe),
-    oldest = oldestDay ? ' · ' + tx('oldest due') + ' ' + bkDate(oldestDay) : '';
+  var testAttr = ' data-testid="party-due-' + esc(party.party_id) + '"', oldest = crmOldestSaid(party, weOwe);
   if (!balance) return crmNothingDueCell(party, testAttr);
   return balance > 0
     ? '<span class="due get"' +

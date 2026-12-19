@@ -18,7 +18,7 @@ globalThis.tx = (s) => s; globalThis.esc = (s) => String(s);
 globalThis.bkMoney = (m, c) => (c === 'AUD' ? 'A$' : c + ' ') + (m / 100).toFixed(2);
 globalThis.bkDate = (d) => d;
 globalThis.CRM = { ledger: true, currency: 'AUD' }; globalThis.crmRolesList = (r) => r; globalThis.crmRealEmail = (e) => e;
-eval(['crmMoneyWord', 'crmNothingDueCell', 'crmDueLate', 'crmOldestDay', 'crmIsLate', 'crmHasNoTerms', 'crmDueFacts', 'crmDisputedSaid', 'crmLateUsSaid', 'crmDueCell', 'crmDuesFrom', 'crmPartyFrom'].map(fn).join('\n') + '\nglobalThis.due = crmDueCell; globalThis.from = crmPartyFrom;');
+eval(['crmMoneyWord', 'crmNothingDueCell', 'crmDueLate', 'crmOldestDay', 'crmOldestSaid', 'crmIsLate', 'crmHasNoTerms', 'crmDueFacts', 'crmDisputedSaid', 'crmLateUsSaid', 'crmDueCell', 'crmDuesFrom', 'crmPartyFrom'].map(fn).join('\n') + '\nglobalThis.due = crmDueCell; globalThis.from = crmPartyFrom;');
 const row = (dues) => from({ party_id: 'p1', dues: Object.assign({ balance_minor: 0, overdue: false }, dues), customer: {}, supplier: {} });
 
 let h = due(row({ balance_minor: 100000, customer_disputed_minor: 25000 }));
