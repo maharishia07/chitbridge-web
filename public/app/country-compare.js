@@ -1,7 +1,7 @@
 /**
  * OWNS  CTRY-49 · how the Country Lab's Side by side view compares ONE ROW of two countries: it splits the row into its PARTS (Currency = the money,
  *       its decimals, the bill's rounding, the line-tax rule), compares part by part and says what changed in one short line —
- *       "Changes: ₹ → A$ · same rule: 2 decimals" — or just "Same". The whole cell is never compared as one lump (the owner, 2026-10-23: the
+ *       "Changes: ₹ → A$ · same rule: 2 decimals" — or just "Same". The whole cell is never compared as one lump (Athi, 2026-10-23: the
  *       currency code alone made the row DIFFERENT while the rule parts were alike).
  * READS the facts the Lab already reads from the engine packs (CBRegulation packs, via its factsOf). It holds NO country fact of its own: no
  *       currency, decimals, month, tax word or id lives here, only the way a fact is split and worded. Money, symbol and month words come from

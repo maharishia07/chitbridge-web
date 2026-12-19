@@ -6,7 +6,7 @@
  * OWNER     cb-finance
  * RISK      money
  * OWNS      reading an OFX (v1 SGML, v2 XML), QFX or QIF bank statement into statement lines, and telling those files from the others by their first words.
- * CALLED BY bank-recon.js parse (the one caller; it hands in ctx with its own ymd / minorOf / fail and the currency, so the date and amount readers stay written once). the owner, 19 Nov 2026: no bank feed, more statement FILE formats.
+ * CALLED BY bank-recon.js parse (the one caller; it hands in ctx with its own ymd / minorOf / fail and the currency, so the date and amount readers stay written once). Athi, 19 Nov 2026: no bank feed, more statement FILE formats.
  * FLOW      text ──▶ parseOfx | parseQif (text, ctx) ──▶ { ok, lines, warnings, account?, closing_minor? } or a refusal in plain words; a row that cannot be read is skipped and warned by its number. MT940 and CAMT.053 are next.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */

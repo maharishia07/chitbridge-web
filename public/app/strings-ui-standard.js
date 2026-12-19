@@ -7,7 +7,7 @@
  * CALLED BY  public/ui-standard.html (loaded after the four packs, before ui-standard.js)
  * FLOW       load -> merge each pack into CBSTR (an existing key is never overwritten)
  * CARD       29-qa-test-tooling-ux-locale-and-design-system/ui-action-set
- * ⚠️ Written by the page's builder, not by a native speaker: Tamil first for the owner's eye, then Hindi, Arabic and French.
+ * ⚠️ Written by the page's builder, not by a native speaker: Tamil first for Athi's eye, then Hindi, Arabic and French.
  */
 (function () {
   if (typeof CBSTR === 'undefined') return;
