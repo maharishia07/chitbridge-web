@@ -1,13 +1,13 @@
 {
  "schema": "unsaved-baseline/1",
  "note": "RATCHET (only shrinks / only rises): guarded counts per exit may not fall; a unit not listed in unguarded_ids and not guarded is a NEW form screen without the helper and fails. After closing screens: node e2e/lib/unsaved-inventory.cjs --baseline",
- "commit": "6772c68b1",
+ "commit": "52a016aff",
  "summary": {
   "circle": {
    "total": 62,
    "all_exits_guarded": 37,
    "any_exit_guarded": 0,
-   "with_test": 2,
+   "with_test": 3,
    "exits": {
     "menu": {
      "yes": 27,
@@ -40,7 +40,7 @@
    "total": 227,
    "all_exits_guarded": 98,
    "any_exit_guarded": 0,
-   "with_test": 2,
+   "with_test": 3,
    "exits": {
     "menu": {
      "yes": 48,
