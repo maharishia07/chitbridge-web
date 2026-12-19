@@ -112,7 +112,7 @@ function bkPlBasisNote(body) {
   if (!body || body.querySelector('[data-testid=pl-basis-note]')) return;
   const note = document.createElement('div');
   note.setAttribute('data-testid', 'pl-basis-note');
-  note.style.cssText = 'padding:6px 0;font-size:var(--fs-1);color:var(--grey)';
+  note.style.cssText = 'order:99;padding:6px 0;font-size:var(--fs-1);color:var(--grey)';
   note.textContent = tx('Profit is before income tax and includes exchange gains and losses not yet realised.');
   body.appendChild(note);
 }
