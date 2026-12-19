@@ -79,8 +79,7 @@ function obOffered(account, registration) {
 /* ── load ── */
 async function obView(body) {
   obCss();
-  OPENING.body = body;
-  obWatch(body);
+  OPENING.body = body; obWatch(body);
   body.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + tx('Reading…') + '</div>';
   try {
     var loaded = await Promise.all([api('booksOpeningSaved', { fresh: true }), api('booksAccounts'), api('booksOpeningYears', { fresh: true })]);
@@ -96,32 +95,6 @@ async function obView(body) {
   } catch (e) {
     body.innerHTML = '<div data-testid="ob-err" style="color:var(--warn-2)">' + esc(obErr(e, tx('Could not be read'))) + '</div>';
   }
-}
-/** UNSAVED-LEAVE-2: the grid is repainted from its rows (typed figures become the painted values), so "moved" is the model's: a person typed in the grid and Save has not gone through. The side menu, Back, reload and a client switch ask through the one helper; once per mount (key) */
-function obWatch(body) {
-  OPENING.edited = false;
-  if (!body.dataset.obWatched) {
-    body.dataset.obWatched = '1';
-    body.addEventListener('input', function (event) {
-      if (event.isTrusted && OPENING.mode !== 'saved') OPENING.edited = true;
-    });
-  }
-  if (!window.CBUnsaved) return;
-  CBUnsaved.form({
-    key: 'opening-grid',
-    dirty: function () {
-      return OPENING.edited && OPENING.mode !== 'saved' && !!OPENING.body && document.body.contains(OPENING.body);
-    },
-    get save() {
-      /* a change of a saved opening asks WHY first: that one is Discard or Stay, no Save */
-      return OPENING.mode === 'replace' ? undefined : obSaveThenCheck;
-    }
-  });
-}
-function obSaveThenCheck() {
-  return obSaveGo().then(function () {
-    if (OPENING.edited) throw new Error('not saved');
-  });
 }
 /** a new opening: the ledgers the pack pins, empty, the shop's first day of the year */
 function obNew() {
@@ -511,8 +484,7 @@ async function obSaveGo() {
       if (OPENING.mode === 'replace') reply = await api('booksOpeningReplace', { body: { rows: rows, date: OPENING.date, reason: OPENING.reason, client_ref: OPENING.ref } });
       else reply = await api('booksOpening', { body: { rows: rows, date: OPENING.date, client_ref: OPENING.ref, require_balanced: true } });
       toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
-      OPENING.ref = null;
-      OPENING.edited = false;
+      OPENING.ref = null; OPENING.edited = false;
       await obView(OPENING.body);
     } catch (e) {
       toast(obErr(e, tx('Could not save')));
