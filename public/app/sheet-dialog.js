@@ -157,8 +157,8 @@
   }
   /** a field marked invalid is typed in: the mark and its line go away */
   function onType(event) {
-    var field = event.target, sheet = field.closest && field.closest('dialog'), key = event.isTrusted && keyOf(field);
-    if (sheet) { sheet._cbTouched = true; if (key && sheet._cbWas && key in sheet._cbWas) (sheet._cbKeys = sheet._cbKeys || {})[key] = 1; }
+    var field = event.target, sheet = field.closest && field.closest('dialog');
+    if (sheet) { sheet._cbTouched = true; touchKey(sheet, field, event.isTrusted); }
     if (!field.matches || field.getAttribute('aria-invalid') !== 'true' || !field.closest(SHEET)) return;
     if (root.ui && root.ui.field && root.ui.field.error) root.ui.field.error(field, null);
     field.removeAttribute('aria-invalid');
@@ -170,10 +170,7 @@
     return event.key === 'Enter' && plain && !event.isComposing && !event.defaultPrevented;
   }
   /** 4: a one-line field whose Enter is ours: not a textarea, select or button, and not a <form> that has its own submit button */
-  function isOneLineField(field) {
-    if (field.tagName !== 'INPUT' || !ONE_LINE.test(field.type)) return false;
-    return !(field.form && field.form.querySelector('[type=submit]'));
-  }
+  function isOneLineField(field) { return field.tagName === 'INPUT' && ONE_LINE.test(field.type) && !(field.form && field.form.querySelector('[type=submit]')); }
   /** 4: Enter in a one-line field of a sheet presses its save button */
   function onEnter(event) {
     var field = event.target;
@@ -218,7 +215,9 @@
   function hasMoved(dialog) { return !!dialog._cbTouched && !!root.CBUnsaved && (root.CBUnsaved.domDirty(dialog) || choiceMoved(dialog)); }
   /** UNS-REAL-6: a sheet that repaints on a choice (bank Add missing) paints the chosen option as its default, so domDirty reads clean: a field touched by the person is also measured against the value it had before they first reached it (_cbWas, taken on focus / press / key, kept per sheet, cleared on Save and on close) */
   function keyOf(field) { return (field.getAttribute && (field.getAttribute('data-testid') || field.name || field.id)) || ''; }
-  function noteWas(event) { var f = event.target, d = f.closest && f.closest('dialog'), k = d && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && f.type !== 'checkbox' && keyOf(f); if (k) { d._cbWas = d._cbWas || {}; if (!(k in d._cbWas)) d._cbWas[k] = f.value; } }
+  function wasKey(f) { return /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && f.type !== 'checkbox' ? keyOf(f) : ''; }
+  function touchKey(sheet, field, trusted) { var k = trusted && keyOf(field); if (k && sheet._cbWas && k in sheet._cbWas) (sheet._cbKeys = sheet._cbKeys || {})[k] = 1; }
+  function noteWas(event) { var f = event.target, d = f.closest && f.closest('dialog'), k = d && wasKey(f); if (!k) return; d._cbWas = d._cbWas || {}; if (!(k in d._cbWas)) d._cbWas[k] = f.value; }
   function choiceMoved(d) { return Object.keys(d._cbKeys || {}).some(function (k) { var f = d.querySelector('[data-testid="' + k + '"],[name="' + k + '"],[id="' + k + '"]'); return !!f && f.value !== d._cbWas[k]; }); }
   /** 8: Escape on a sheet - ask first when something was typed, otherwise let the page close it as before */
   function onCancel(event) {
