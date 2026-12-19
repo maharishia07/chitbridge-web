@@ -1116,7 +1116,8 @@ window.CBSCREENS = {
 "Component › List row • List row":"CMP077",
 "Component › Link • Link":"CMP070",
 "Component › Focus popup • Focus popup":"CMP069",
-"Popup › CBFocusPop":"POP221"
+"Popup › CBFocusPop":"POP221",
+"Component › Toast • Toast":"CMP078"
 },
 "rows":[
 {"code":"CTR001","path":"Counter › Counter","group":"Counter","screen":"Counter","nav":"counter","cases":10,"since":"2026-09-12","reached_from":null,"purpose":null,"walk":1},
@@ -1553,7 +1554,7 @@ window.CBSCREENS = {
 {"code":"PNL004","path":"Panel › Test lab","group":"Panel","screen":"Test lab","nav":null,"cases":0,"since":"2026-09-12","reached_from":null,"purpose":null,"walk":436},
 {"code":"PNL005","path":"Panel › Line card","group":"Panel","screen":"Line card","nav":null,"cases":0,"since":"2026-09-12","reached_from":null,"purpose":null,"walk":437},
 {"code":"BUS009","path":"Business › Supplier detail","group":"Business","screen":"Supplier detail","nav":"supplier-detail","cases":0,"since":"2026-09-12","reached_from":"suppliers","purpose":null,"walk":22},
-{"code":"BUS010","path":"Business › Customer detail","group":"Business","screen":"Customer detail","nav":"customer-detail","cases":0,"since":"2026-09-12","reached_from":"customers","purpose":null,"walk":1068},
+{"code":"BUS010","path":"Business › Customer detail","group":"Business","screen":"Customer detail","nav":"customer-detail","cases":0,"since":"2026-09-12","reached_from":"customers","purpose":null,"walk":1069},
 {"code":"BUS011","path":"Business › Find a product","group":"Business","screen":"Find a product","nav":"supplier-find","cases":0,"since":"2026-09-12","reached_from":"suppliers","purpose":null,"walk":23},
 {"code":"BUS012","path":"Business › Required certificates","group":"Business","screen":"Required certificates","nav":"supplier-certs","cases":0,"since":"2026-09-12","reached_from":"suppliers","purpose":null,"walk":24},
 {"code":"DTL007","path":"Detail › Chit input","group":"Detail","screen":"Chit input","nav":"chit-input","cases":0,"since":"2026-09-12","reached_from":"chit-detail","purpose":null,"walk":7},
@@ -2186,7 +2187,8 @@ window.CBSCREENS = {
 {"code":"CMP077","path":"Component › List row • List row","group":"Component","screen":"List row • List row","nav":null,"cases":0,"since":"2026-12-15","reached_from":null,"purpose":null,"walk":1064},
 {"code":"CMP070","path":"Component › Link • Link","group":"Component","screen":"Link • Link","nav":null,"cases":0,"since":"2026-12-15","reached_from":null,"purpose":null,"walk":1065},
 {"code":"CMP069","path":"Component › Focus popup • Focus popup","group":"Component","screen":"Focus popup • Focus popup","nav":null,"cases":0,"since":"2026-12-06","reached_from":null,"purpose":null,"walk":1066},
-{"code":"POP221","path":"Popup › CBFocusPop","group":"Popup","screen":"CBFocusPop","nav":null,"cases":0,"since":"2026-12-06","reached_from":null,"purpose":null,"walk":1067}
+{"code":"POP221","path":"Popup › CBFocusPop","group":"Popup","screen":"CBFocusPop","nav":null,"cases":0,"since":"2026-12-06","reached_from":null,"purpose":null,"walk":1067},
+{"code":"CMP078","path":"Component › Toast • Toast","group":"Component","screen":"Toast • Toast","nav":null,"cases":0,"since":"2026-12-19","reached_from":null,"purpose":null,"walk":1068}
 ],
 "byFn":{
 "_aiCtxExporter":{"code":"POP001","file":"cap-readiness.js","ambiguous":false},
