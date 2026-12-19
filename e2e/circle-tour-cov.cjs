@@ -128,7 +128,7 @@ async function pagesStep(w, page, seen, CC, settle) {
 W.run('circle-tour-cov',Object.assign(async (w) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   for (const CC of COUNTRIES) {
-    let shop; try { shop = await makeShop(CC); } catch (failure) { w.results.push({ id: 'TOUR-' + CC + '-SHOP', path: 'make the ' + CC + ' shop', ok: false, saw: String(failure && failure.message) }); continue; }
+    let shop; try { shop = await makeShop(CC); } catch (failure) { console.log('SHOP ' + CC + ' failed: ' + String(failure && failure.message)); w.results.push({ id: 'TOUR-' + CC + '-SHOP', path: 'make the ' + CC + ' shop', ok: false, saw: String(failure && failure.message) }); continue; }
     if (shop.setup >= 300 || shop.books >= 300) FINDINGS.push({ country: CC, id: 'setup', saw: 'country-setup ' + shop.setup + ', books/enable ' + shop.books });
     const device = 'tourdev-' + shop.handle;
     const ctx = await w.browser.newContext({ viewport: { width: 1340, height: 800 }, locale: shop.T.loc || 'en-AU', timezoneId: shop.T.tz, serviceWorkers: 'block' });
