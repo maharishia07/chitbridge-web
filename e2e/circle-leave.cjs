@@ -198,6 +198,13 @@ W.run('circle-leave', Object.assign(async (w) => {
     await page.click('[data-testid=bg-invite]').catch((e) => console.log('inviteclick ' + e.message.slice(0, 40))); await page.waitForTimeout(2500); console.log('PROBE invite ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('input, select, textarea')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || e.id || e.tagName) + ':' + e.type).slice(0, 14))));
     await go('/accounts.html'); await page.evaluate(() => { location.hash = '#daybook'; }); await page.waitForTimeout(3500); const dr = page.locator('main [data-testid^=cbl-row], main tr, main [data-row]').filter({ hasText: /Bill from supplier/ }).first(); console.log('PROBE dbrow ' + await dr.count()); await dr.click().catch((e) => console.log('dbclick ' + e.message.slice(0, 50))); await page.waitForTimeout(2000); console.log('PROBE dbopen ' + JSON.stringify(await tids(/en-|rev|entry|sheet/)));
   }
+  if (process.argv.includes('--probe-conn')) {
+    page.on('pageerror', (e) => console.log('PAGEERR ' + String(e.message).slice(0, 160) + ' | ' + String(e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 200)));
+    for (const seq of [['#/connectors', '#/account'], ['#/country', '#/connectors', '#/account'], ['#/shop', '#/connectors', '#/account']]) {
+      await go('/settings.html'); await page.waitForTimeout(1500);
+      for (const h of seq) { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(1800); console.log('PROBE ' + seq.join('>') + ' at ' + h + ' q=' + await page.evaluate(() => !!document.querySelector('#cb_confirm'))); }
+    }
+  }
   if (process.argv.includes('--probe-slice')) {
     const tids = (re) => page.evaluate((src) => [...document.querySelectorAll('[data-testid],[data-act]')].filter((e) => e.offsetParent && new RegExp(src, 'i').test((e.getAttribute('data-testid') || '') + ' ' + (e.getAttribute('data-act') || ''))).map((e) => (e.getAttribute('data-testid') || '') + '/' + (e.innerText || '').trim().slice(0, 12)).slice(0, 40), re.source);
     console.log('SEED ' + await seedBill());
