@@ -8,6 +8,7 @@
  * Depends on host globals defined in app.html: EP, CFG, SESSION, demoApi, go.
  * Pattern for a NEW panel: add one EP row + one mapper, then a panel module that calls api(). */
 
+/** a path with its :tokens filled from params, each encoded (a missing one is empty) */
 function fill(path, params) {
   return path.replace(/:(\w+)/g, (_, k) => encodeURIComponent((params && params[k]) ?? ''));
 }
@@ -114,12 +115,17 @@ function carrySiblings(host, j, skip, key) {
   });
   cbDropNote(key, lost);
 }
+/** the rows of an {ok, data} answer; a paged one ({ok, data[], total, page, limit}) keeps its total beside the rows, so apiEveryPage can follow the pages (R6) */
+function dataWithTotal(j, key) {
+  if (Array.isArray(j.data) && j.total != null) carrySiblings(j.data, j, 'data', key);
+  return j.data;
+}
 /* capped · cap_note (carried like every sibling) — W2-RAIL R2: a cut list SAYS SO — `capped` (the code) and `cap_note` (the sentence) ride beside the chits array on inbox · sent · folder; pgFooter prints it */
 function unwrap(j, _key) {
   if (j == null || typeof j !== 'object' || Array.isArray(j)) return j;
   if ('ok' in j && ('data' in j || 'error' in j)) {
     if (j.ok === false) throw new Error(apiErrorWords(j) || 'Request failed'); /* reviews11 GF-17: an object error is never printed as [object Object] */
-    return j.data;
+    return dataWithTotal(j, _key);
   }
   /**
    * ⚠️ `has_catalogue` JOINS THIS LIST BECAUSE THE LINE BELOW WAS EATING THE ANSWER (found 2026-08-14, driving the
@@ -649,7 +655,6 @@ function cbDefsFlush() {
       )
   );
 }
-
 function cbDefsLive(kind, force) {
   if (!force && _DEFS[kind]) return Promise.resolve(_DEFS[kind]);
   if (!force && _defsReq[kind]) return _defsReq[kind];
@@ -734,7 +739,6 @@ async function cbCatgCreate(name) {
   await cbCatgLive(true);
   return { id: id, name: name };
 }
-
 function cbCatgAskNew(onDone) {
   if (typeof promptAsk !== 'function') return;
   promptAsk(
@@ -758,7 +762,6 @@ function cbCatgAskNew(onDone) {
     }
   );
 }
-
 function cbCatgLive(force) {
   if (!force && _CATG) return Promise.resolve(_CATG);
   if (!force && _catgReq) return _catgReq;
@@ -1211,14 +1214,13 @@ function cbVisitTick(nav) {
  * load together, which is the hardest kind to reproduce. A clone costs microseconds against a 600 ms trip.
  */
 var _apiInflight = {};
-
+/** read or write one api endpoint by its key: a GET shares one in-flight request per path and each caller gets its own copy; anything else goes straight to apiOnce */
 function api(key, opts) {
   var o = opts || {};
   var ep = epOf(key);
   if (!ep || ep.m !== 'GET') return apiOnce(key, opts);
   /* NET-42: { fresh: true } never joins a read already in flight — a read that started BEFORE a write would hand back the answer from before it */
   if (o.fresh) return apiOnce(key, opts);
-
   var dk;
   try {
     dk = key + '|' + JSON.stringify(o.params || null) + '|' + JSON.stringify(o.query || null) + '|' + JSON.stringify(actingHeaders()); /* reviews11 GF-17 M6: a read for store A never joins one started for store B */
@@ -1228,7 +1230,6 @@ function api(key, opts) {
 
   var live = _apiInflight[dk];
   if (live) return live.then(_apiCopy);
-
   var reply = apiOnce(key, opts);
   _apiInflight[dk] = reply;
   /* ⚠ cleared on failure too, or one dead request poisons that read for the life of the tab */
@@ -1248,7 +1249,6 @@ function cbIdemKey(endpoint, outboxSafe, CB, requestId, attempt, stepKey) {
   if (endpoint.idem && endpoint.m !== 'GET') return fresh();
   return null;
 }
-
 /** P1 (14 Dec): a name this page never registered is a PROGRAMMING fault: console.error keeps it in CBERRS (sent with an incident); the Error the caller shows keeps its old words */
 function unknownEndpoint(key) { if (typeof console !== 'undefined') console.error('no endpoint ' + key + ': not registered on this page'); return new Error('no endpoint ' + key); }
 /* ⭐ FIN-63 · ONE KEY PER ATTEMPT for a money write (EP row idem:'attempt'), the same rule as shop.html attemptKey (API-3 S36).

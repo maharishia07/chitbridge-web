@@ -16,7 +16,7 @@ let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
 /* W-16 the walk case: books switched on 2 Dec, December statement from 3 Dec opens at 20,000.00 over books 0.00 */
-const walk = { statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-03', booksStart: '2026-12-02', today: '2026-12-02' };
+const walk = { statementCurrency: 'AUD', statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-03', booksStart: '2026-12-02', today: '2026-12-02' };
 assert.deepStrictEqual(O.offerOf(walk), { minor: 2000000, date: '2026-12-02', before: 0 }); /* before: 0 = no lines dated before the books start (W-53, offerOf now says how many) */ /* from 3 Dec: the day before it */
 assert.strictEqual(O.offerOf(Object.assign({}, walk, { statementFrom: '2026-12-10', today: '2026-12-12' })).date, '2026-12-09');
 ok("W-16: the walk case is offered, the figure and the books' start day");
@@ -34,7 +34,7 @@ assert.ok(O.offerOf(Object.assign({}, walk, { booksStart: '2026-12-01', statemen
 no('the books already hold a figure', { booksOpeningMinor: 500000 });
 no('the bank is overdrawn (a negative opening)', { statementOpeningMinor: -2000000 });
 /* W-53 (walk 3 Dec): a statement from 2 Dec, books start 3 Dec: offered at the books' start with the RUNNING balance (opening 20,000.00 + the 550.00 line of 2 Dec = 20,550.00), the early line counted for the note */
-const early = { statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-02', booksStart: '2026-12-03', today: '2026-12-03', lines: [{ date: '2026-12-02', credit_minor: 55000, debit_minor: 0 }, { date: '2026-12-03', credit_minor: 0, debit_minor: 1500 }] };
+const early = { statementCurrency: 'AUD', statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-02', booksStart: '2026-12-03', today: '2026-12-03', lines: [{ date: '2026-12-02', credit_minor: 55000, debit_minor: 0 }, { date: '2026-12-03', credit_minor: 0, debit_minor: 1500 }] };
 assert.deepStrictEqual(O.offerOf(early), { minor: 2055000, date: '2026-12-03', before: 1 });
 ok("W-53: a statement starting before the books' start is offered at the start with the running balance, the early line counted");
 assert.strictEqual(O.offerOf(Object.assign({}, early, { lines: [{ date: '2026-12-02', credit_minor: 0, debit_minor: 3000000 }] })), null, 'a running balance that is not above nothing is no offer');
@@ -44,6 +44,13 @@ no("the books' start is after today", { booksStart: '2026-12-09', statementFrom:
 no('the statement is in another currency than the books', { statementCurrency: 'NZD', booksCurrency: 'AUD' });
 assert.ok(O.offerOf(Object.assign({}, walk, { statementCurrency: 'aud', booksCurrency: 'AUD' })), 'the same currency, any case, still offers');
 no('the books figure was not read (null)', { booksOpeningMinor: null });
+no('CUR-1 D0: no currency is named on either side (not comparable, never offered)', { statementCurrency: '', booksCurrency: '' });
+no('CUR-1 D0: a statement opening that is not a whole figure', { statementOpeningMinor: 2000000.5 });
+assert.strictEqual(O.runningAt(Object.assign({}, early, { statementCurrency: '' }), '2026-12-03').minor, null, 'CUR-1 D0: running balance with no currency is not known');
+no("the statement names no currency (the books' account currency never stands in: CUR-1 D0)", { statementCurrency: '', booksCurrency: 'AUD' });
+assert.strictEqual(O.offerNeedsCurrency(Object.assign({}, walk, { statementCurrency: '', booksCurrency: 'AUD' })), true, 'an offer that waits only for the currency says so');
+assert.strictEqual(O.offerNeedsCurrency(walk), false, 'a named currency needs no asking');
+assert.strictEqual(O.offerNeedsCurrency(Object.assign({}, walk, { statementCurrency: '', booksOpeningMinor: 500000 })), false, 'no offer for another reason is not a currency question');
 
 /* W-17 */
 const lines = [{ date: '2026-12-01' }, { date: '2026-12-02' }, { date: '2026-12-03' }, { date: '2026-12-05' }];
@@ -68,4 +75,27 @@ assert.ok(/bank-opening-offer\.js"><\/script><script type="cb-late" data-late-gr
 assert.ok(words.includes('function bankOpeningSaved()') && words.includes('saved === undefined || saved) return { offer: null'), 'an opening already saved for this account: no offer');
 assert.ok(words.includes('Opening balance already set: {figure} on {date}') && words.includes('data-testid="bank-opening-view"') && bank.includes('bankOpeningAnswer(facts)'), 'the saved case says so and offers View, never a dead button');
 ok('the page paints the offer and the note; the seed fills the existing opening grid; accounts.html loads the helper first');
+
+/* CUR-1 D0: the two Amount sorts (bank lines, cheques) never throw on a blank or non-whole figure, never compare across currencies, and put an unreadable figure last */
+{
+  const M = require(pub('engine/money.js')), vm = require('vm'), ctx = { CBMoney: M, Number, String };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(pub('app/ui-money.js'), 'utf8') + '\nthis.CBUiMoney = CBUiMoney;', ctx);
+  const one = ctx.CBUiMoney.amountOrder;
+  /* ONE comparator: neither caller keeps a copy (rule 2b); both read CBUiMoney.amountOrder */
+  ['bank-lines.js', 'cap-finance-cheques.js'].forEach((file) => {
+    const src = fs.readFileSync(pub('app/' + file), 'utf8');
+    assert.ok(/amountOrder/.test(src) && !/isSafeInteger\(a\.amount_minor/.test(src) && !/function (fq)?[aA]mountOrder/.test(src), file + ': reads the one ordering helper, holds no local copy');
+  });
+  [['bank lines and cheques', one]].forEach(([what, order]) => {
+    const row = (amount_minor, currency) => ({ amount_minor, currency });
+    const sort = (list) => list.slice().sort(order).map((r) => (r.currency || '') + ':' + r.amount_minor);
+    assert.deepStrictEqual(sort([row(500, 'AUD'), row(100, 'AUD'), row(300, 'AUD')]), ['AUD:100', 'AUD:300', 'AUD:500'], what + ': one currency, smallest first');
+    assert.deepStrictEqual(sort([row(undefined, 'AUD'), row(100, 'AUD'), row(null, 'AUD')]), ['AUD:100', 'AUD:undefined', 'AUD:null'], what + ': a blank figure sorts last and never throws');
+    assert.deepStrictEqual(sort([row(1.5, 'AUD'), row(100, 'AUD')]), ['AUD:100', 'AUD:1.5'], what + ': a non-whole figure sorts last and never throws');
+    assert.deepStrictEqual(sort([row(100, 'NZD'), row(900, 'AUD'), row(200, 'AUD')]), ['AUD:200', 'AUD:900', 'NZD:100'], what + ': mixed currencies are grouped by currency, never compared');
+    assert.deepStrictEqual(sort([row(100, 'AUD'), row(50, undefined)]), [':50', 'AUD:100'], what + ': a row with no currency is its own group');
+    ok('CUR-1 D0 sort: ' + what + ' (null, non-whole, mixed currencies)');
+  });
+}
 console.log(ran + ' checks');

@@ -296,9 +296,7 @@ function fqSortAmount() {
   return {
     key: 'amount',
     label: tx('Amount'),
-    cmp: function (a, b) {
-      return Number(a.amount_minor || 0) - Number(b.amount_minor || 0);
-    }
+    cmp: CBUiMoney.amountOrder
   };
 }
 /** the Cheques list's sort choices: to deposit (overdue first), dated, party, cheque, amount, status */

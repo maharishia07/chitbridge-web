@@ -91,7 +91,7 @@ ok('3c the statement list: More stays beside the buttons from 761px (one action 
   const opening = pub('app', 'cap-bank-opening.js');
   const ctx = { bankFigures: () => ({}), tx: (s) => s, bkbE: String, bankLaterNote: () => [] };
   vm.createContext(ctx);
-  vm.runInContext(fn(opening, 'bankWarnings') + opening.match(/const bankWarnSaidByBand = .*;/)[0] + fn(opening, 'bankWarnHtml') + "this.said = bankWarnHtml({ warnings: ['line 3 (row 5) 2026-09-25: the balance 10901640 does not follow from the line before (expected 11050000 cents)', 'Check the lines'] });", ctx);
+  vm.runInContext(fn(opening, 'bankWarnings') + opening.match(/const bankWarnSaidByBand = .*;/)[0] + fn(opening, 'bankOpeningUnworkedHtml') + fn(opening, 'bankWarnHtml') + "this.said = bankWarnHtml({ warnings: ['line 3 (row 5) 2026-09-25: the balance 10901640 does not follow from the line before (expected 11050000 cents)', 'Check the lines'] });", ctx);
   assert.ok(!/does not follow/.test(ctx.said) && /Check the lines/.test(ctx.said), 'the break is left to the facts; other warnings stay: ' + ctx.said);
   ctx.bankFigures = () => null;
   vm.runInContext("this.said2 = bankWarnHtml({ warnings: ['the balance 1 does not follow from the line before'] });", ctx);

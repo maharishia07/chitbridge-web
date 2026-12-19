@@ -46,7 +46,7 @@ const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 {
   const node = () => new Proxy({ style: {} }, { get: (t, k) => (k in t ? t[k] : () => node()), set: (t, k, v) => { t[k] = v; return true; } });
   const run = (publish) => {
-    const cx = vm.createContext({ console, esc: (s) => String(s == null ? '' : s), tx: (s) => s, document: { getElementById: () => node() }, EP: {}, CBList: { mount: () => ({}) }, CBTasks: { actRow: (id) => '<button id="' + id + '"></button>' }, CBAction: {}, api: (key) => (key === 'assistWhoami' ? Promise.resolve({ actions: { publish } }) : Promise.resolve([{ id: 'q1', q: 'Q', a: 'A', context: ['*'] }])) });
+    const cx = vm.createContext({ console, esc: (s) => String(s == null ? '' : s), tx: (s) => s, document: { getElementById: () => node() }, EP: {}, CBList: { mount: () => ({}) }, CBTasks: { actRow: (id) => '<button id="' + id + '"></button>' }, CBAction: {}, api: (key) => (key === 'assistWhoami' ? Promise.resolve({ actions: { publish } }) : Promise.resolve([{ id: 'q1', q: 'Q', a: 'A', context: ['*'] }])), apiEveryPage: () => Promise.resolve([{ id: 'q1', q: 'Q', a: 'A', context: ['*'] }]) });
     cx.window = cx; cx.globalThis = cx;
     vm.runInContext(read('public/app/cap-assist.js'), cx);
     return cx.CBAssistReview.mount(node()).then(() => cx.CBAssistReview.reviewHTML());

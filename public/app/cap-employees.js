@@ -36,7 +36,6 @@
   function $(id) {
     return root.document.getElementById(id);
   }
-
   /** the one call: a server refusal keeps its own words and its status, so CBAction.words can say it */
   function call(method, path, body) {
     return root
@@ -64,7 +63,6 @@
           });
       });
   }
-
   /** what a host page hears (embed only) */
   function tell(event, person) {
     if (!E.o.embed || !root.parent || root.parent === root) return;
@@ -72,7 +70,7 @@
       root.parent.postMessage({ cb: 'employees', event: event, person: person || null }, root.location.origin);
     } catch (_) { /* no host window to tell: standalone page */ }
   }
-
+  /** a one-line toast when the page has one */
   function say(msg) {
     if (typeof root.toast === 'function') root.toast(msg);
   }
@@ -82,14 +80,14 @@
   /* ── words ── */
   function sinceWord(iso) {
     if (!iso) return T('Not yet');
-    var d = Date.parse(iso);
-    if (!d) return T('Not yet');
-    var days = Math.floor((Date.now() - d) / 86400000);
+    var moment = Date.parse(iso);
+    if (!moment) return T('Not yet');
+    var days = Math.floor((Date.now() - moment) / 86400000);
     if (days <= 0) return T('Today');
     if (days === 1) return T('Yesterday');
     if (days < 30) return days + ' ' + T('days ago');
     try {
-      return CBShopTime.date(d, { day: 'numeric', month: 'short', year: 'numeric' });
+      return CBShopTime.date(moment, { day: 'numeric', month: 'short', year: 'numeric' });
     } catch (_) {
       return iso.slice(0, 10);
     }
@@ -117,9 +115,16 @@
   }
 
   /* ── the read ── */
+  /** the people list WHOLE: the server answers one page (R6), so every page is read (CBList.every follows total); the Add form's ?for=add answers no list, one call */
+  function readPeople() {
+    if (E.o.embed && E.o.view === 'add') return call('GET', '/api/people?for=add');
+    var head = null, keepHead = function (answer) { return (head = head || answer || {}), answer; };
+    return root.CBList.every(function (page) { return call('GET', '/api/people?page=' + page + '&limit=200').then(keepHead); }, 'people').then(function (rows) { return Object.assign({}, head, { people: rows }); });
+  }
+  /** read the people list and the access facts, then what each person holds open; answers the people reply */
   function load() {
     /* the Add form (embed view=add) needs only may/why + the picker: the server answers that without reading the list */
-    return call('GET', '/api/people' + (E.o.embed && E.o.view === 'add' ? '?for=add' : '')).then(function (reply) {
+    return readPeople().then(function (reply) {
       E.people = reply.people || [];
       E.may = reply.may || E.may;
       E.choices = reply.access_choices || [];
@@ -362,7 +367,6 @@
       empty: { title: T('No one added yet') }
     });
   }
-
   function paintBar() {
     var node = $('emp_bar');
     if (!node) return;
@@ -490,7 +494,6 @@
     closeSheet();
     root.CBAssign.handOverAll({ fromId: p.id, reload: reload });
   }
-
   /** after a write: re-read the one list, repaint the sheet on the fresh row, tell the host */
   function changed(id, event) {
     return load().then(function () {
@@ -552,7 +555,6 @@
     if (reply && reply.otp) return T('Their first code is') + ' ' + reply.otp + (lasts ? ' — ' + T('good for') + ' ' + lasts + '.' : '.');
     return (reply && reply.delivery_note) || T('A new code is ready.');
   }
-
   function resetPin(person, btn) {
     ask(
       { title: T('Reset code?'), body: esc(person.name) + ' ' + esc(T('will sign in with a new code.')), yes: T('Reset'), danger: false },
@@ -576,7 +578,6 @@
       }
     );
   }
-
   function switchIt(p, btn) {
     var turningOn = p.may.switch.to === 'on';
     var run = function () {
@@ -608,7 +609,6 @@
       opts
     );
   }
-
   function accessPanel(p) {
     var cur = p.access;
     var cs = E.choices
@@ -689,7 +689,6 @@
       );
     };
   }
-
   function coverPanel(p) {
     var opts =
       '<option value="">' +
@@ -886,7 +885,6 @@
         : '<div class="empty"><div class="t">' + esc(T('No one is on')) + '</div></div>') +
       '</div>';
   }
-
   function start() {
     E.el.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + esc(T('Loading')) + '</div>';
     return load().then(
@@ -918,7 +916,6 @@
       }
     );
   }
-
   function mount(el, o) {
     E.el = el;
     E.o = o || {};

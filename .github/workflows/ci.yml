@@ -271,6 +271,7 @@ jobs:
           node e2e/reviews5-price-typed.test.cjs
           node e2e/reviews5-unsaved-guard.test.cjs
           node e2e/unsaved-inventory-guard.test.cjs
+          node e2e/unsaved-onchange-guard.test.cjs
           node e2e/cap-admin-guard-minimums.test.cjs
           node e2e/cap-register-impact-minimums.test.cjs
           node e2e/cap-readiness-ai-minimums.test.cjs
@@ -850,6 +851,7 @@ jobs:
             tests/ae-f07-slab-pack-words.test.cjs \
             tests/ae-f21-language-coming.test.cjs \
             tests/api-every-page.test.cjs \
+            tests/paged-reads-r6-1219.test.cjs \
             tests/assign-roster-pages.test.cjs \
             tests/aud-drill-one-path.test.cjs \
             tests/bank-chart-ties.test.cjs \

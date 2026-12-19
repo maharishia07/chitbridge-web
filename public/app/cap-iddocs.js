@@ -48,6 +48,7 @@ var CBIdDocs = (function () {
   /* CX4 (R3): the documents the SERVER lists for the shop's country (GET's `catalogue`, from identities.country) — an Australian or
      UAE shop is never offered PAN or Aadhaar. null until a GET answered: the full list, as before. */
   var LIST = null;
+  /** the document schemes in display order, cut to the ones this country's catalogue offers (all of them until the catalogue is read) */
   function order() {
     return LIST
       ? ORDER.filter(function (item) {
@@ -87,18 +88,18 @@ var CBIdDocs = (function () {
     function row(sc, editable) {
       var h = HINT[sc],
         d = byScheme[sc];
-      var st = STATUS[(d && d.status) || 'unverified'];
+      var statusWords = STATUS[(d && d.status) || 'unverified'];
       /* ⚠️ NAMES ITS INK — this surface paints a ground, and guard check 11 exists because one that did not
          was unreadable in every light theme. */
       return (
         '<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);' +
         'border-radius:9px;margin-bottom:6px;background:var(--card);color:var(--on-card)">' +
         '<span style="color:' +
-        st[1] +
+        statusWords[1] +
         ';font-size:var(--fs-2);line-height:1.5" title="' +
-        esc(st[2]) +
+        esc(statusWords[2]) +
         '">' +
-        st[0] +
+        statusWords[0] +
         '</span>' +
         '<div style="flex:1;min-width:0">' +
         '<div style="font-size:var(--fs-2);font-weight:600">' +
@@ -109,7 +110,7 @@ var CBIdDocs = (function () {
             esc(d.value_masked) +
             '</div>' +
             '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:2px">' +
-            esc(st[2]) +
+            esc(statusWords[2]) +
             /* ⭐ WHO FILED IT. An employee reading their own record deserves to know it was not them. */
             (d.submitted_by && d.submitted_by !== 'self' ? ' · entered by your employer' : '') +
             '</div>'
@@ -224,18 +225,25 @@ var CBIdDocs = (function () {
     );
   }
 
+  /** every page of a person's identity documents until the answer's total (R6: the server answers one page); [] when the first page is refused (503 before the migration), and the scheme catalogue is kept from the first page */
+  async function everyDocumentPage(subjectId) {
+    var q = subjectId ? '?identity_id=' + encodeURIComponent(subjectId) + '&' : '?';
+    var documents = [];
+    for (var page = 1; page <= 200; page++) {
+      var reply = await fetch(CFG.API_BASE + '/api/identity/documents' + q + 'page=' + page + '&limit=200', { headers: { Authorization: 'Bearer ' + SESSION.token } });
+      if (!reply.ok) return []; // 503 before the migration — an empty record, not an error screen
+      var body = await reply.json();
+      if (page === 1 && Array.isArray(body.catalogue)) LIST = body.catalogue.map(function (item) { return item.scheme; });
+      var pageRows = body.documents || [];
+      documents = documents.concat(pageRows);
+      if (!pageRows.length || documents.length >= (Number(body.total) || 0)) break;
+    }
+    return documents;
+  }
   /** Load — returns [] rather than throwing when b174 has not been run, so the block still renders. */
   async function load(subjectId) {
     try {
-      var q = subjectId ? '?identity_id=' + encodeURIComponent(subjectId) : '';
-      var reply = await fetch(CFG.API_BASE + '/api/identity/documents' + q, { headers: { Authorization: 'Bearer ' + SESSION.token } });
-      if (!reply.ok) return []; // 503 before the migration — an empty record, not an error screen
-      var j = await reply.json();
-      if (Array.isArray(j.catalogue))
-        LIST = j.catalogue.map(function (item) {
-          return item.scheme;
-        });
-      return j.documents || [];
+      return await everyDocumentPage(subjectId);
     } catch (_) {
       return [];
     }

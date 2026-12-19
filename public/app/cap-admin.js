@@ -5979,7 +5979,6 @@ function _locStaged(fn, live) {
   });
   return last ? last.args[0].slice() : live();
 }
-
 function localeToggleWorkday(n) {
   var list = _locStaged('setWorkdays', function () {
       return CBLocale.workdays();
@@ -6275,6 +6274,7 @@ function intCarriesHTML(r) {
     '</div>'
   );
 }
+/** the Integrations section: the connectors this shop runs (every page of the status read) beside the catalogue of ones it could add */
 function intConnectorsHTML() {
   if (_INT_CAT === undefined) {
     _INT_CAT = null;
@@ -6290,7 +6290,7 @@ function intConnectorsHTML() {
   }
   if (_INT_RUN === undefined) {
     _INT_RUN = null;
-    api('intStatus')
+    apiEveryPage('intStatus', 'connectors')
       .then(function (reply) {
         _INT_RUN = (reply && reply.connectors) || [];
         if (setSec() === 'integrations') loadSettings();
@@ -8637,7 +8637,6 @@ function bizChoice(group, val, cur, rows) {
     })
     .join('');
 }
-
 function businessSettingsHTML(s) {
   var me = (s && s.entity) || UI._me || {};
   /* ⚠️ unknown is never OFFERED. It is what the column holds until somebody answers, and showing it as a
@@ -8720,7 +8719,7 @@ async function bizAbroadLoad() {
       esc(tx('Show my shop to buyers on other ChitBridge installations and abroad')) +
       '</span></label><div style="margin-top:8px"><button data-cbsid="CMP001" type="button" class="act" data-testid="biz-abroad-save" onclick="bizAbroadSave()">' +
       esc(tx('Save')) +
-      '</button></div>';
+      '</button></div>'; if (window.CBUnsaved) CBUnsaved.watch('biz_abroad'); /* UNS-REAL-8: the tick box asks before it is lost */
   } catch (ex) {
     box.textContent = tx('Could not read this setting. Try again.');
     console.warn('bizAbroadLoad: profile unread', ex && ex.message);
@@ -8743,7 +8742,7 @@ function bizAbroadSave() {
         UI._abroadProfile = await api('profilePut', {
           body: { trade_mode: on ? 'export' : 'domestic', markets: profile.markets || [], sectors: profile.sectors || [], adopted: profile.adopted || [] }
         });
-        toast(tx(on ? 'Saved ✓ — your shop shows outside your own ChitBridge' : 'Saved ✓ — your shop shows only on your own ChitBridge'));
+        toast(tx(on ? 'Saved ✓ — your shop shows outside your own ChitBridge' : 'Saved ✓ — your shop shows only on your own ChitBridge')); if (window.CBUnsaved) CBUnsaved.settle('biz_abroad');
       } catch (ex) {
         toast(ex && ex.message ? ex.message : tx('Not saved. Try again.'));
         bizAbroadLoad();
@@ -9800,6 +9799,7 @@ function assistReviewScreen() {
 }
 var _kbItems = [],
   _kbEditId = '';
+/** the knowledge-base screen's load: every assist question, then the list drawn */
 async function loadGaps() {
   const node = document.getElementById('kbbody');
   if (!node) return;
@@ -9839,7 +9839,7 @@ async function loadGaps() {
     '<span id="kb_n">…</span>)</div><div id="kb_list"><div class="loadwrap"><span class="spin"></span> loading…</div></div>';
   if (window.CBUnsaved) CBUnsaved.watch(node); if (window.CBOffline) CBOffline.autodraft(node, 'kb.form'); // asks before a typed answer is lost; draft the question/answer/context you're writing
   try {
-    _kbItems = (await api('assistQuestions')) || [];
+    _kbItems = (await apiEveryPage('assistQuestions', 'data')) || []; /* R6: the server answers one page; every page is read */
     const element = document.getElementById('kb_n');
     if (element) element.textContent = _kbItems.length;
     const target = document.getElementById('kb_list');

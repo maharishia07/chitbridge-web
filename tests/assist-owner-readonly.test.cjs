@@ -7,7 +7,8 @@ const node = () => new Proxy({ style: {} }, { get: (t, k) => (k in t ? t[k] : ()
 function run(whoami) {
   const cx = vm.createContext({ console, esc: (s) => String(s == null ? '' : s), tx: (s) => s, document: { getElementById: () => node() }, EP: {}, CBList: { mount: () => ({}) },
     CBTasks: { actRow: (id) => '<button id="' + id + '"></button>' }, CBAction: {},
-    api: (key) => (key === 'assistWhoami' ? whoami() : Promise.resolve([{ id: 'q1', q: 'Q', a: 'A', context: ['*'] }])) });
+    api: (key) => (key === 'assistWhoami' ? whoami() : Promise.resolve([{ id: 'q1', q: 'Q', a: 'A', context: ['*'] }])),
+    apiEveryPage: () => Promise.resolve([{ id: 'q1', q: 'Q', a: 'A', context: ['*'] }]) });
   cx.window = cx; cx.globalThis = cx;
   vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-assist.js', 'utf8'), cx);
   return cx.CBAssistReview.mount(node()).then(() => cx.CBAssistReview.reviewHTML());
