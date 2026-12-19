@@ -1113,7 +1113,7 @@ window.CBSCREENS = {
 "Popup › askReturn":"POP217",
 "Popup › catKindAsk":"POP218",
 "Popup › bkhChoose":"POP219",
-"Component › List row • List row":"CMP069",
+"Component › List row • List row":"CMP077",
 "Component › Link • Link":"CMP070",
 "Component › Focus popup • Focus popup":"CMP069",
 "Popup › CBFocusPop":"POP221"
@@ -2183,7 +2183,7 @@ window.CBSCREENS = {
 {"code":"POP217","path":"Popup › askReturn","group":"Popup","screen":"askReturn","nav":null,"cases":0,"since":"2026-11-22","reached_from":null,"purpose":null,"walk":1061},
 {"code":"POP218","path":"Popup › catKindAsk","group":"Popup","screen":"catKindAsk","nav":null,"cases":0,"since":"2026-11-22","reached_from":null,"purpose":null,"walk":1062},
 {"code":"POP219","path":"Popup › bkhChoose","group":"Popup","screen":"bkhChoose","nav":null,"cases":0,"since":"2026-11-29","reached_from":null,"purpose":null,"walk":1063},
-{"code":"CMP069","path":"Component › List row • List row","group":"Component","screen":"List row • List row","nav":null,"cases":0,"since":"2026-12-15","reached_from":null,"purpose":null,"walk":1064},
+{"code":"CMP077","path":"Component › List row • List row","group":"Component","screen":"List row • List row","nav":null,"cases":0,"since":"2026-12-15","reached_from":null,"purpose":null,"walk":1064},
 {"code":"CMP070","path":"Component › Link • Link","group":"Component","screen":"Link • Link","nav":null,"cases":0,"since":"2026-12-15","reached_from":null,"purpose":null,"walk":1065},
 {"code":"CMP069","path":"Component › Focus popup • Focus popup","group":"Component","screen":"Focus popup • Focus popup","nav":null,"cases":0,"since":"2026-12-06","reached_from":null,"purpose":null,"walk":1066},
 {"code":"POP221","path":"Popup › CBFocusPop","group":"Popup","screen":"CBFocusPop","nav":null,"cases":0,"since":"2026-12-06","reached_from":null,"purpose":null,"walk":1067}
