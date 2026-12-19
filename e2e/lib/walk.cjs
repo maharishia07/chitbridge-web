@@ -74,6 +74,7 @@ async function start(name, opts) {
      and named — a loud FAIL at the end, whoever answered it (a later stand-in route can win the route; the request event still sees it).
      Every context the walk opens (contextAt, GOV-SPIN) carries the same guard. */
   const rec = PR.make(name);
+  const SL = require('./screen-log.cjs').make(path.basename(process.argv[1] || name).replace(/\.cjs$/, '')), reads = [];   /* the screen log (19 Dec, MNT-43): w.screen(code, what) inside a step */
   const PROD = opts.base ? require('./stack-local.cjs').productionHost() : null, refused = [];
   /**
    * GOV-SPIN: WHERE THE BROWSER SAYS IT IS — opts.timezoneId · opts.locale · opts.geolocation (default India, as every walk had). A walk that
@@ -108,6 +109,7 @@ async function start(name, opts) {
       let ok = false, saw = '';
       try { const r = await fn(); ok = !!(r && r.ok); saw = (r && r.saw) || ''; } catch (e) { ok = false; saw = 'it stopped: ' + String(e && e.message || e).split('\n')[0].slice(0, 160); }
       results.push({ id, path: pathText, ok, saw }); await rec.end(id, ok);
+      for (const r of reads.splice(0)) SL.read(r[0], r[1], ok, id);   /* a read counts for the step it happened in, and only as that step's verdict */
       await banner(page, (ok ? 'PASS' : 'FAIL') + ' · ' + pathText + (saw ? '  -  ' + saw : ''), ok ? 'pass' : 'fail');
       try { await page.screenshot({ path: path.join(SHOTS, 'walk-' + name + '-' + String(n).padStart(2, '0') + '.png') }); } catch (_) {}
       console.log(id + ' · ' + pathText + ' · ' + (ok ? 'PASS' : 'FAIL') + ' (' + saw + ')');
@@ -115,13 +117,15 @@ async function start(name, opts) {
     },
     /** LEVEL 2: inside a step, say it READ a result: w.checked('closed'|'saved-read-back'|'refusal-code'|'figure-equals', '<data-cbsid or data-pop code>'). Counts only if the step passes. */
     checked(how, ref) { rec.check(how, ref); },
+    /** SCREEN LOG: inside a step, say which whole screen (its code in PM/SCREEN-CROSSWALK.json) this step READ a value on, and what: w.screen('BKS014', 'matched 2, bank-only 1'). Credited only if the step passes (MNT-38). */
+    screen(code, what) { reads.push([code, what]); },
     /** a path that is not testable yet - printed, never silent */
     note(id, pathText, why) { results.push({ id, path: pathText, ok: true, saw: why, note: true }); console.log(id + ' · ' + pathText + ' · NOTE (' + why + ')'); },
     /** the end: print the verdict, in show mode leave a results page open, then close and exit */
     async finish() {
       if (refused.length) results.push({ id: 'LOCAL', path: 'a local walk never reaches the production host (' + PROD + ')', ok: false, saw: refused.length + ' request(s) refused: ' + refused.slice(0, 3).join(' | ') });
       const bad = results.filter((r) => !r.ok).length;
-      rec.finish();
+      rec.finish(); try { SL.write(bad ? 1 : 0); } catch (_) { /* the log never breaks a walk */ }
       console.log('\nwalk ' + name + ': ' + (results.length - bad) + ' of ' + results.length + ' paths passed' + (errs.length ? ' · page errors: ' + errs.slice(0, 2).join(' | ') : ''));
       if (SHOW) {
         try {

@@ -16,7 +16,7 @@
  * RPT2: #/reports/trend hands fmMount/fmLoad to app/cap-mis-trend.js (trMount/trLoad); fmViews links the two views.
  * CALLED BY public/finance.html (script tag) · public/app/cap-finance.js (fmLoad · fmMount) · public/app/cap-mis-trend.js (fmLoad · fmViews · fmMount) · public/app/cap-admin.js (misWindow · misReadAt, at 1112 and 1323;
  *           app.html only loads this file through ensureCap, CAP_WITH admin: shop · settings · mis)
- * FLOW  Reports tab → fmMount() → fmLoad() → GET /api/folders/mis?since=misWindow(period) → fmPaintTop() (misReadAt) + CBList rows (fmRows) → a figure → ftNav(list)
+ * FLOW  Reports tab → fmMount() → fmLoad() → GET /api/folders/mis?since=misWindow(period) + GET /api/books/dues?limit=1 (FW2-06: the money line, fmMoneyLine) → fmPaintTop() (misReadAt) + CBList rows (fmRows) → a figure → ftNav(list)
  * Flow step: R2R · reports (docs/process/flows.json).
  */
 'use strict';
@@ -32,7 +32,7 @@ function misReadAt(readAtMs) {
   return tx('live') + ' · ' + CBLocale.time(readAtMs);
 }
 
-var FM = { gen: 0, period: '30', r: null, state: 'loading', err: null, api: null, asOf: null };
+var FM = { gen: 0, period: '30', r: null, state: 'loading', err: null, api: null, asOf: null, dues: null };
 
 function fmSetPeriod(p) {
   FM.period = p;
@@ -131,8 +131,10 @@ async function fmLoad(quiet) {
     if (FM.api) FM.api.refresh();
   }
   try {
-    var reply = await api('misMetrics', { query: { since: misWindow(FM.period) } });
+    var read = await Promise.all([api('misMetrics', { query: { since: misWindow(FM.period) } }), fmDuesRead()]);
     if (generation !== FM.gen) return;
+    var reply = read[0];
+    FM.dues = read[1];
     FM.r = reply || null;
     FM.asOf = Date.now();
     FM.state = 'ready';
@@ -144,6 +146,28 @@ async function fmLoad(quiet) {
   }
   fmPaintTop();
   if (FM.api) FM.api.refresh();
+}
+/** FW2-06: the money this tab used to leave out — the SAME dues read the Pictures cards and the Dues tab paint (booksDues aged_totals, the whole set's, one row asked);
+ *  a seat that may not read money (403) or a shop with no books gets no strip, never a failed tab */
+function fmDuesRead() {
+  return api('booksDues', { query: { limit: '1' } }).then(
+    function (answer) {
+      return answer || null;
+    },
+    function () {
+      return null;
+    }
+  );
+}
+/** FW2-06: the one money line over the counts — what customers owe the shop and what it owes suppliers, as the server's aged_totals carry them (nothing added here;
+ *  a supplier's total is signed negative as its rows are, painted as an amount like books-grant-list tieOutLine); a side the server did not send is left out */
+function fmMoneyLine() {
+  var totals = (FM.dues && FM.dues.aged_totals) || {},
+    cur = FM.dues && FM.dues.currency,
+    parts = [];
+  if (totals.customer && totals.customer.balance_minor != null) parts.push(tx('Owed to you') + ' ' + bkMoney(totals.customer.balance_minor, cur));
+  if (totals.supplier && totals.supplier.balance_minor != null) parts.push(tx('You owe suppliers') + ' ' + bkMoney(Math.abs(Number(totals.supplier.balance_minor)), cur));
+  return parts.join(' · ');
 }
 function fmRetry() {
   fmLoad();
@@ -272,6 +296,8 @@ function fmHead() {
       text:
         tx('Stuck = open for more than') + ' ' + txn('{count} day', '{count} days', Number(report.overdue_days)) + '. ' + tx('Change it under Settings › Policy.')
     });
+    var money = fmMoneyLine();
+    if (money) notices.unshift({ tid: 'fm-money', text: money });
     if (report.truncated)
       notices.push({ cls: 'warn', tid: 'fm-truncated', text: tx('Counted over the first 5,000 chits only — the rest are not in these figures.') });
   }

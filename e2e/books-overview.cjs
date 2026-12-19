@@ -27,6 +27,8 @@ const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
+const SL = require('./lib/screen-log.cjs').hook('books-overview');   /* the screen log (19 Dec, MNT-43) */
+const okRead = (code, c, m) => { ok(c, m); SL.read(code, m, !!c); };   /* BKS026 How we are doing: each tile is read against the api's own figure */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function j(p, token, body) {
@@ -74,7 +76,7 @@ function compare(tag, a, got, period) {
   for (const k of Object.keys(want)) {
     const tile = got.tiles[k];
     if (want[k] == null) { ok(!tile, tag + ' ' + k + ': the api sent no figure -> no tile' + (tile ? ' (drew "' + tile.v + '")' : '')); continue; }
-    ok(!!tile && minorOf(tile.v) === want[k], tag + ' ' + k + ': tile "' + (tile && tile.v) + '" = api ' + want[k] + ' minor');
+    okRead('BKS026', !!tile && minorOf(tile.v) === want[k], tag + ' ' + k + ': tile "' + (tile && tile.v) + '" = api ' + want[k] + ' minor');
     if (tile && CODES[k]) ok(tile.code === CODES[k], tag + ' ' + k + ' tile wears ' + CODES[k] + ' (' + tile.code + ')');
     const fig = { sales: a.sales, income: a.income, profit: a.profit }[k];
     if (fig && tile) {
