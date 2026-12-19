@@ -498,9 +498,3 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=p
 /* bank-redesign-1217 step 1: the title row's ONE primary button (accounts.html #title_act). Absolute inside the sticky titlebar, so an empty slot moves nothing on any page. */
 .titlebar .title-act{position:absolute;inset-inline-end:40px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;z-index:11}.titlebar .title-act:empty{display:none}
 @media (max-width:700px){.titlebar .title-act{inset-inline-end:16px}}body:has(#bk_body .pe-bank):not(.bk-on) .titlebar{min-height:56px}
-
-/* ACC-495/496: the one result line of the P&L (Profit) and the balance sheet (Net assets); red when a loss / net liabilities */
-.bk-result{margin:4px 0 10px;padding:8px 12px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--panel,#F6F3EA);font-size:var(--fs-3)}
-.bk-result.bad{border-color:var(--red-b);background:var(--red-t);color:var(--red-i)}
-.bk-result-sub{color:var(--grey);font-size:var(--fs-1)}
-.bk-result.bad .bk-result-sub{color:var(--red-i)}
