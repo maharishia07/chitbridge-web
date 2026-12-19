@@ -707,6 +707,7 @@ jobs:
           node tests/nw14-opening-saved-day.test.cjs
           node tests/nw01-statement-accept.test.cjs
           node tests/p2-pl-foot.test.cjs
+          node tests/books-pl-no-profit-1220.test.cjs
           node tests/wx-chit-door.test.cjs
           node tests/wx-pay-name.test.cjs
           node tests/till-pay-qr-link.test.cjs
