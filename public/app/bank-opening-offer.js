@@ -60,9 +60,13 @@
   /** true when no opening can be offered: a day that is not a day · an overdrawn bank, or books that already hold a figure (a different question) · a statement in another currency (never the books' opening figure) · books that start after today */
   function offerBlocked(facts, from, start, today, currencyAsked) {
     if (!ISO_DAY.test(from) || !ISO_DAY.test(start) || !ISO_DAY.test(today)) return true;
-    if ((!currencyOf(facts) && !currencyAsked) || !Number.isSafeInteger(facts.statementOpeningMinor) || !Number.isSafeInteger(facts.booksOpeningMinor)) return true; /* CUR-1 D0: no currency, or a figure that is not whole, is not comparable */
-    if (moneyUnit().signMinor(facts.statementOpeningMinor) <= 0 || !moneyUnit().isZeroMinor(facts.booksOpeningMinor)) return true;
-    return otherCurrency(facts) || start > today;
+    if (!currencyOf(facts) && !currencyAsked) return true; /* CUR-1 D0: no currency is not comparable */
+    return figuresBlock(facts) || otherCurrency(facts) || start > today;
+  }
+  /** true when the two opening figures cannot be compared or do not allow an offer: not whole numbers (CUR-1 D0), a statement opening that is not above nothing, or books that already hold a figure */
+  function figuresBlock(facts) {
+    if (!Number.isSafeInteger(facts.statementOpeningMinor) || !Number.isSafeInteger(facts.booksOpeningMinor)) return true;
+    return moneyUnit().signMinor(facts.statementOpeningMinor) <= 0 || !moneyUnit().isZeroMinor(facts.booksOpeningMinor);
   }
   /** { minor, date } when the statement's opening may become the books' opening bank balance, else null. in: statementOpeningMinor, booksOpeningMinor (the books' balance the day before the statement), statementFrom, booksStart, today (days 'YYYY-MM-DD') */
   function offerOf(facts) {
