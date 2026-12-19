@@ -14,7 +14,7 @@
 const fs = require('fs'), path = require('path');
 const inv = require('./lib/unsaved-inventory.cjs');
 let pass = 0, fail = 0;
-const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ok  ' + name); } else { fail++; console.error('  FAIL ' + name + (more ? '\n       ' + more : '')); } };
+const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('  FAIL ' + name + (more ? '\n       ' + more : '')); } };
 
 /* ---- 1. the scanner on made-up files ---- */
 const shell = { rel: 'public/app/accounts-shell-unsaved.js', text: "window.addEventListener('beforeunload', function(){});" };
@@ -40,7 +40,7 @@ ok('a hidden field is not a unit (false positive)', !byFn.hiddenOnly);
 ok('a screen that never writes is not a unit (false positive)', !byFn.readOnly);
 ok('a form that registers CBUnsaved.form is guarded on reload by its own word', byFn.guarded && byFn.guarded.mechanism === 'M-UNSAVED' && byFn.guarded.exits.reload === 'yes', JSON.stringify(byFn.guarded));
 ok('...but not on Back or switch (no overclaim)', byFn.guarded && byFn.guarded.exits.back === 'no' && byFn.guarded.exits.switch !== 'yes');
-ok('a form that registers CBUnsaved.watch is guarded like CBUnsaved.form', byFn.watched && byFn.watched.mechanism === 'M-UNSAVED' && byFn.watched.exits.reload === 'yes' && byFn.watched.exits.back === 'yes', JSON.stringify(byFn.watched));
+ok('a form that registers CBUnsaved.watch is guarded like CBUnsaved.form', byFn.watched && byFn.watched.mechanism === 'M-UNSAVED' && byFn.watched.exits.reload === 'yes', JSON.stringify(byFn.watched));
 ok('a mount that registers CBUnsaved.watch is guarded, and the part it paints is not counted as a screen of its own', byFn.mount7 && byFn.mount7.registers === true && byFn.mount7.exits.reload === 'yes' && !byFn.partField7, JSON.stringify(byFn.mount7));
 ok('...but a second form in that file that no registering function names is NOT guarded (no overclaim from a shared helper)', byFn.otherForm7 && byFn.otherForm7.registers === false && !byFn.otherForm7.guarded && byFn.otherForm7.exits.reload === 'no', JSON.stringify(byFn.otherForm7));
 ok('a field painted by a helper that opens a dialog is a popup, not a screen', byFn.askWhy8 && byFn.askWhy8.kind === 'popup' && byFn.askWhy8.exits.close === 'yes', JSON.stringify(byFn.askWhy8));

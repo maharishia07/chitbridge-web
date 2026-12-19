@@ -20,7 +20,7 @@ function page(dirtyNames, saveResult) {
     modal: (html) => { seen.modal = html; }, closeModal() {}, toast: (words) => seen.toasts.push(words),
     saveProfile: async () => saveResult, saveSettings: async () => saveResult, saveAutoAssign: async () => saveResult
   });
-  vm.runInContext(liftFns('public/app/cap-admin-guard.js', ['profSnapshot', 'profDirtySections', 'profGuard', 'profSaveSections', 'profGuardDo']) + '\nthis.f = { profGuard, profGuardDo };', context);
+  vm.runInContext(liftFns('public/app/cap-admin-guard.js', ['profSnapshot', 'profDirtySections', 'profGuardModalHtml', 'profGuard', 'profSaveSections', 'profGuardDo']) + '\nthis.f = { profGuard, profGuardDo };', context);
   context.profDirtySections = () => dirtyNames;
   context.profSnapshot = () => {};
   return { context, seen, ask: () => context.f.profGuard(() => { seen.went++; }) };
