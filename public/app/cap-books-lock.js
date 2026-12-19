@@ -264,7 +264,7 @@ function bkReasonDialog(options) {
     titleText: options.title,
     bodyStyle: 'display:flex;flex-direction:column;gap:8px',
     body:
-      (options.caution ? '<div class="pe-note" data-testid="lk-caution" role="note">' + esc(options.caution) + '</div>' : '') + '<label>' + tx(options.ask || 'Why are you opening it again?') + '<input class="inp" data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' id="lk_why" data-testid="lk_why" maxlength="200" autocomplete="off" placeholder="' + esc(tx(options.hint || 'Needed to open a month again')) + '"></label>' +
+      (options.caution ? '<div class="pe-note" data-testid="lk-caution" role="note">' + esc(options.caution) + '</div>' : '') + '<label>' + tx(options.ask || 'Why are you opening it again?') + '<input class="inp" data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' id="lk_why" data-testid="lk_why" maxlength="200" autocomplete="off" placeholder="' + esc((options.hint ? tx(options.hint) : CBLockWords.reasonWords('hint'))) + '"></label>' +
       '<div id="lk_whyout" data-testid="lk-whyout" role="alert" style="color:var(--warn-2)"></div>',
     footerHtml:
       '<button type="button" data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' onclick="closeModal()">' + tx('Cancel') + '</button>' +
@@ -275,7 +275,7 @@ function bkReasonGo() {
   var reason = String((document.getElementById('lk_why') || {}).value || '').trim(),
     out = document.getElementById('lk_whyout');
   if (!reason) {
-    if (out) out.textContent = tx('Say why — the reason is kept');
+    if (out) out.textContent = CBLockWords.reasonWords('missing');
     return;
   }
   closeModal();

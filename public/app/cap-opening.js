@@ -468,7 +468,7 @@ function obReasonGo() {
     out = document.getElementById('ob_whyout');
   OPENING.reason = String((box && box.value) || '').trim();
   if (!OPENING.reason) {
-    if (out) out.textContent = tx('Say why — the reason is kept');
+    if (out) out.textContent = CBLockWords.reasonWords('missing');
     return;
   }
   closeModal();
