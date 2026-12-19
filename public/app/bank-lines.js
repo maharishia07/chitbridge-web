@@ -69,6 +69,7 @@
       narration: String(line.narration || '').trim() || 'This line',
       out: out,
       amount_minor: out ? line.debit_minor : line.credit_minor || 0,
+      currency: line.currency || '',
       kind: kindOf(item),
       gst: gstOf(item),
       sure: sureOf(item),
@@ -212,7 +213,7 @@
         sorts: [
           { key: 'status', label: sayText('Pending first'), cmp: function (a, b) { return ORDER[a.status] - ORDER[b.status]; } },
           { key: 'date', label: sayText('Date'), cmp: function (a, b) { return String(a.date).localeCompare(String(b.date)); } },
-          { key: 'amount', label: sayText('Amount'), cmp: function (a, b) { return a.amount_minor - b.amount_minor; } }
+          { key: 'amount', label: sayText('Amount'), cmp: function (a, b) { return root.CBUiMoney.amountOrder(a, b); } }
         ],
         next: cfg.panel,
         empty: { title: sayText('Nothing in that file') }

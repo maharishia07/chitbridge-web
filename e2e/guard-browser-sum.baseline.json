@@ -5,8 +5,6 @@
   "public/app.html": 50,
   "public/app/accounts-bills.js": 3,
   "public/app/bank-band.js": 3,
-   "public/app/bank-lines.js": 1,
-  "public/app/bank-opening-offer.js": 3,
   "public/app/bank-preview-line.js": 6,
   "public/app/bank-preview-ui-asks.js": 1,
   "public/app/bank-preview.js": 2,
@@ -30,7 +28,6 @@
   "public/app/cap-crm-record.js": 1,
   "public/app/cap-dispute.js": 2,
   "public/app/cap-finance-cash.js": 2,
-  "public/app/cap-finance-cheques.js": 1,
   "public/app/cap-flag.js": 2,
   "public/app/cap-folders-metrics.js": 1,
   "public/app/cap-mark.js": 2,
@@ -189,7 +186,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 381,
+ "total": 376,
  "total_notmoney": 294,
  "total_helper": 17,
  "total_copy": 254

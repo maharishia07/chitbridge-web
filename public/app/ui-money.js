@@ -276,8 +276,16 @@ var CBUiMoney = (function () {
     if (!isFinite(number) || tenths === 0) return isFinite(number) ? '0.0%' : '';
     return (number < 0 ? '-' : signed ? '+' : '') + Math.floor(tenths / 10) + '.' + (tenths % 10) + '%';
   }
+  /** the Amount sort every list shares (CUR-1 D0): by currency first (a row names its own, '' when none), a figure that is not a safe whole number last (a missing amount is never 0), then the difference through CBMoney.diffWhole; nothing is summed or compared across currencies. Moves into the money engine at the next engines adopt (queued). */
+  function amountOrder(a, b) {
+    var first = String(a.currency || ''), second = String(b.currency || '');
+    if (first !== second) return first < second ? -1 : 1;
+    var wholeA = Number.isSafeInteger(a.amount_minor), wholeB = Number.isSafeInteger(b.amount_minor);
+    if (!wholeA || !wholeB) return wholeA === wholeB ? 0 : wholeA ? -1 : 1;
+    return CBMoney.diffWhole(a.amount_minor, b.amount_minor);
+  }
   return {
-    percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, symbol: symbol, minorText: minorText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
+    amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, symbol: symbol, minorText: minorText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
     input: inputHtml, draw: draw
   };
 })();
