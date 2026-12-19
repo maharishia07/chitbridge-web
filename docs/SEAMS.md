@@ -116,24 +116,24 @@ of file each thing is; this says what already does the job.
 | 48 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 47 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 47 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
+| 47 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 47 | `guard` | `amend.js` | would disturb what has gone out. |
 | 47 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 47 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 47 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
-| 46 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 46 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 46 | `card` | `shell.js` | one tile of the home grid: |
 | 46 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
+| 45 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 44 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 44 | `next` | `cap-stock.js` | the next level: |
 | 44 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 44 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 44 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
-| 44 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `modal` | `app.html` |  |
+| 43 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 42 | `held` | `books-grant-api.js` |  |
-| 42 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 42 | `shown` | `country-compare.js` | one side's value for the line: |
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 42 | `group` | `identity.js` | again in a different costume. |
