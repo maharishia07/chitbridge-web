@@ -24,6 +24,9 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k
 const BASE = arg('base', ''), BOX = arg('box', 'sit-au'), COUNTRIES = arg('countries', 'AU,IN,AE,NZ').split(',').filter((c) => CTRY[c]);
 const SHOTS = path.join(__dirname, 'shots'), hhmm = new Date().toTimeString().slice(0, 5).replace(':', ''); // clock-ok: a log stamp, not a business date
 /** the screens: [id, area, address]; one row = one open. Accounts views are the page's own MENU_VIEWS keys. */
+/** the screens driven one press deeper: opening, move in, month lock, period close, tax close/returns, finance tabs, CRM pages, the bank page (buttons that post, delete, send or leave are never pressed) */
+const SKIP = 'delete|remove|discard|sign.?out|log.?out|post|pay now|send|submit|confirm|save|import now|reverse|void|purge|erase|unlock all|close the books|close year|switch off|disable|deregister';
+const DEEP = [['opening', '/accounts.html#opening'], ['movein', '/accounts.html#movein'], ['lock', '/accounts.html#lock'], ['closingstock', '/accounts.html#closingstock'], ['assets', '/accounts.html#assets'], ['accruals', '/accounts.html#accruals'], ['gstclose', '/accounts.html#gstclose'], ['yearclose', '/accounts.html#yearclose'], ['bank', '/accounts.html#bank'], ['fin-cash', '/finance.html#/cash'], ['fin-pay', '/finance.html#/payables'], ['fin-terms', '/finance.html#/terms'], ['fin-repeat', '/finance.html#/repeat'], ['fin-returns', '/finance.html#/returns'], ['crm-parties', '/crm.html#/parties'], ['crm-groups', '/crm.html#/groups'], ['crm-sent', '/crm.html#/sent'], ['crm-privacy', '/crm.html#/privacy']];
 const SCREENS = [
   ['acc-overview', 'books', '/accounts.html#overview'], ['acc-daybook', 'books', '/accounts.html#daybook'], ['acc-ledgers', 'books', '/accounts.html#ledgers'], ['acc-tb', 'books', '/accounts.html#tb'],
   ['acc-pl', 'books', '/accounts.html#pl'], ['acc-bs', 'books', '/accounts.html#bs'], ['acc-compare', 'books', '/accounts.html#compare'], ['acc-receivables', 'books', '/accounts.html#receivables'],
@@ -37,17 +40,29 @@ const SCREENS = [
   ['crm-results', 'marketing', '/crm.html#/results'], ['crm-privacy', 'privacy', '/crm.html#/privacy'], ['crm-showcase', 'marketing', '/crm.html#/showcase'], ['crm-chits', 'crm', '/crm.html#/chits'],
   ['set-shop', 'settings', '/settings.html#/shop']
 ];
+const EXPECT = { crm: 'cap-crm', fin: 'cap-finance', acc: 'cap-books' };
 const FINDINGS = [], STRICT = process.argv.includes('--strict')||process.env.TOUR_STRICT==='1'; /* default: a failing screen is a FINDING (shot + row) and the run still passes, so the screens that painted count as run; --strict fails the walk on any finding */
 const code = () => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Etc/UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now()).split('-'); return String(process.env.TC || '').replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]); };
 const api = require('./lib/box-signin.cjs')(BASE, code);
 
+/** the answers the country setup page would send: every question the pack asks (GET country-setup .asks), answered from the country's answers table (picks, label regexes), else a required one takes its first option */
+function askedAnswers(T, asks) {
+  const out = {};
+  for (const ask of asks) {
+    const pick = (T.picks || []).find(([word]) => String(ask.label || '').toLowerCase().includes(String(word).toLowerCase()));
+    const opts = ask.options || [], hit = pick && opts.find((o) => pick[1].test(String(o.label)));
+    if (hit) out[ask.key] = hit.value; else if (ask.required && opts[0]) out[ask.key] = opts[0].value;
+  }
+  return out;
+}
 /** the shop of one country, made through the same routes the pages call */
 async function makeShop(CC) {
   const T = CTRY[CC], handle = 'circletour-' + CC.toLowerCase() + '-' + hhmm, email = handle + '@test.chitbridge';
   process.env.CB_DEVICE_ID = 'tourdev-' + handle; /* the token is bound to ONE device id: the api calls and the browser carry the same (else 401 DEVICE_MISMATCH) */
   const reg = await api.raw(BOX, 'POST', '/api/entities/register', null, { email, user_id: handle, display_name: T.biz, context: { country: CC, currency_code: T.cur, timezone: T.tz } });
   const c = await api.signIn(BOX, email);
-  const setup = await c.put('/api/governance/country-setup', { country: CC, currency: T.cur, fy_start_month: T.fyMonth, timezone: T.tz, tax: { registered: true, number: T.taxNo, scheme: T.scheme }, particulars: (T.basis || T.period) ? { basis: T.basis || undefined, period: T.period || undefined } : {}, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } });
+  const asked = (await c.get('/api/governance/country-setup')).body || {}, particulars = askedAnswers(T, asked.asks || []);
+  const setup = await c.put('/api/governance/country-setup', { country: CC, currency: T.cur, fy_start_month: T.fyMonth, timezone: T.tz, tax: { registered: true, number: T.taxNo, scheme: T.scheme }, particulars, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } });
   const books = await c.post('/api/books/enable', { start_date: T.fyIso });
   console.log('SETUP ' + CC + ' register ' + reg.status + ' country-setup ' + setup.status + ' books ' + books.status);
   const me = (await c.get('/api/entities/me')).body || {}, ent = me.entity || {};
@@ -73,9 +88,10 @@ W.run('circle-tour-cov', Object.assign(async (w) => {
         await page.goto(BASE + addr, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
         await page.evaluate(() => { if (location.hash !== undefined) window.dispatchEvent(new HashChangeEvent('hashchange')); }).catch(() => {});
         await settle();
-        const state = await page.evaluate(() => ({ words: (document.body.innerText || '').trim().length, err: [...document.querySelectorAll('[data-cb-error-code]')].filter((n) => n.offsetParent !== null).map((n) => n.getAttribute('data-cb-error-code')).join(','), url: location.pathname + location.hash }));
+        const state = await page.evaluate(() => ({ scripts: performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /\/app\/cap-/.test(n)).length, words: (document.body.innerText || '').trim().length, err: [...document.querySelectorAll('[data-cb-error-code]')].filter((n) => n.offsetParent !== null).map((n) => n.getAttribute('data-cb-error-code')).join(','), url: location.pathname + location.hash }));
         const problems = [];
         if (/#\/?login/.test(state.url)) problems.push('sent to the sign-in page: this session is not accepted here');
+        if (EXPECT[id.split('-')[0]] && !state.scripts) problems.push('its page script (' + EXPECT[id.split('-')[0]] + ') never loaded: the page did not open');
         if (state.words < 40) problems.push('did not paint (' + state.words + ' characters)');
         if (state.err) problems.push('error code ' + state.err);
         if (seen.console.length) problems.push('console error: ' + seen.console[0]);
@@ -88,6 +104,37 @@ W.run('circle-tour-cov', Object.assign(async (w) => {
         return { ok: STRICT ? problems.length === 0 : true, saw: problems.length ? 'FINDING: ' + problems.join(' | ') : 'painted, no error card, no console error (' + state.words + ' characters at ' + state.url + ')' };
       });
     }
+    for (const [id, addr] of DEEP) {
+      await w.step('TOUR-' + CC + '-deep-' + id, CC + ' · deeper · ' + addr, async () => {
+        seen.console.length = seen.page.length = seen.api5.length = 0;
+        await page.goto(BASE + addr, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await settle();
+        const pressed = [], bad = [];
+        for (let n = 0; n < 12; n++) {
+          const names = await page.evaluate((skip) => [...document.querySelectorAll('button:not([disabled]), [role=tab], a.tab')].filter((b) => b.offsetParent !== null).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 40)).filter((t) => t && !new RegExp(skip, 'i').test(t)), SKIP);
+          const name = names.find((t) => !pressed.includes(t)); if (!name) break;
+          pressed.push(name);
+          await page.getByRole('button', { name, exact: true }).first().click({ timeout: 4000 }).catch(() => page.getByText(name, { exact: true }).first().click({ timeout: 3000 }).catch(() => {}));
+          await page.waitForTimeout(500);
+          const err = await page.evaluate(() => [...document.querySelectorAll('[data-cb-error-code]')].filter((x) => x.offsetParent !== null).map((x) => x.getAttribute('data-cb-error-code')).join(','));
+          if (err || seen.console.length || seen.page.length) { bad.push(name + ': ' + (err || seen.console[0] || seen.page[0])); seen.console.length = seen.page.length = 0; }
+          await page.keyboard.press('Escape').catch(() => {});
+          if (!page.url().includes(addr.split('#')[0])) { await page.goto(BASE + addr, { waitUntil: 'domcontentloaded' }).catch(() => {}); await settle(); }
+        }
+        if (bad.length) { const shot = 'tour-' + CC + '-deep-' + id + '.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {}); FINDINGS.push({ country: CC, id: 'deep-' + id, address: addr, problems: bad.slice(0, 4), shot }); console.log('FINDING ' + CC + ' deep-' + id + ': ' + bad[0]); }
+        return { ok: STRICT ? !bad.length : true, saw: (bad.length ? 'FINDING: ' + bad.slice(0, 3).join(' | ') + ' · ' : '') + pressed.length + ' buttons pressed (' + pressed.slice(0, 6).join(', ') + ')' };
+      });
+    }
+    await w.step('TOUR-' + CC + '-movein-file', CC + ' · move in · a one-line CSV', async () => {
+      seen.console.length = seen.page.length = 0;
+      await page.goto(BASE + '/accounts.html#movein', { waitUntil: 'domcontentloaded' }).catch(() => {}); await settle();
+      const file = path.join(os.tmpdir(), 'tour-movein-' + hhmm + '.csv'); fs.writeFileSync(file, 'Code,Name,Type\n1000,Example Cash,Asset\n');
+      const input = page.locator('input[type=file]').first(); const has = await input.count();
+      if (has) { await input.setInputFiles(file).catch(() => {}); await settle(); }
+      const err = await page.evaluate(() => [...document.querySelectorAll('[data-cb-error-code]')].filter((x) => x.offsetParent !== null).map((x) => x.getAttribute('data-cb-error-code')).join(','));
+      const ok = !!has && !err && !seen.console.length && !seen.page.length;
+      if (!ok) { const shot = 'tour-' + CC + '-movein-file.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {}); FINDINGS.push({ country: CC, id: 'movein-file', problems: [has ? 'error ' + (err || seen.console[0] || seen.page[0]) : 'no file box on Move in'], shot }); }
+      return { ok: STRICT ? ok : true, saw: ok ? 'the one-line CSV was taken by Move in with no error' : 'FINDING: ' + (has ? err || seen.console[0] || seen.page[0] : 'no file box') };
+    });
     /* the Bank page's Add-a-statement box and the Waiting tab: one press each, then the same checks */
     await w.step('TOUR-' + CC + '-bank-add', CC + ' · bank · Add a statement', async () => {
       seen.console.length = seen.page.length = 0;
