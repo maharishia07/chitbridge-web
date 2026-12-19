@@ -36,7 +36,9 @@
   /** why this line cannot be added by this person from here (the seat, the kind, a proposing adviser's payment), in words; null when it can */
   function lineRefusal(who, type) { return ownerRefusal(who) || refusalOf(type) || proposeRefusal(who, type); }
   /** an adviser never makes a party (those doors are outside /api/books and refused): a line that needs a new one waits for the owner to add it */
-  function newPartyRefusal(who, name) { return who && who.role === 'adviser' ? (typeof root.txf === 'function' ? root.txf('Ask the owner to add {name} to the party list first, then add this line.', { name: name || catalogueText('this party') }) : 'Ask the owner to add ' + (name || 'this party') + ' to the party list first, then add this line.') : null; }
+  function newPartyRefusal(who, name) {
+    return who && who.role === 'adviser' ? (typeof root.txf === 'function' ? root.txf('Ask the owner to add {name} to the party list first, then add this line.', { name: name || catalogueText('this party') }) : 'Ask the owner to add ' + (name || 'this party') + ' to the party list first, then add this line.') : null;
+  }
   /** the id of the party a party door answered with, whichever shape that door uses; null when it sent none */
   function idOfParty(reply) {
     return (root.CBPartyId || require('./party-id.js')).of(reply); /* the one reading (party-id.js) */ /* a NEW customer answers customer_identity_id (BNK-new-4) */
@@ -175,9 +177,7 @@
   /** the statement line's own figure in minor units, whichever side it is on, read in the ACCOUNT's currency through the money door (CUR-1 D0): null when no currency is known or a figure is not whole, never the shop's currency and never thrown */
   function lineFigure(line, currency) {
     if (!currency) return null;
-    try {
-      return Math.abs(moneyUnit().diffMinor(+line.credit_minor || 0, +line.debit_minor || 0, currency));
-    } catch (failure) {
+    try { return Math.abs(moneyUnit().diffMinor(+line.credit_minor || 0, +line.debit_minor || 0, currency)); } catch (failure) {
       if (root.cbQuiet) root.cbQuiet('bank-post: a statement line that is not a whole figure in ' + currency + ' is not added', failure);
       return null;
     }
