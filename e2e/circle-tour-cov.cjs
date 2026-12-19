@@ -75,6 +75,7 @@ W.run('circle-tour-cov', Object.assign(async (w) => {
         await settle();
         const state = await page.evaluate(() => ({ words: (document.body.innerText || '').trim().length, err: [...document.querySelectorAll('[data-cb-error-code]')].filter((n) => n.offsetParent !== null).map((n) => n.getAttribute('data-cb-error-code')).join(','), url: location.pathname + location.hash }));
         const problems = [];
+        if (/#\/?login/.test(state.url)) problems.push('sent to the sign-in page: this session is not accepted here');
         if (state.words < 40) problems.push('did not paint (' + state.words + ' characters)');
         if (state.err) problems.push('error code ' + state.err);
         if (seen.console.length) problems.push('console error: ' + seen.console[0]);
