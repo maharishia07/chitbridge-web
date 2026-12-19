@@ -487,8 +487,7 @@
   /** one receipt or payment through POST /payments, the door Dues records through; a bank line the api cannot place asks its question (nothing posted) and is never marked added */
   async function postPayment(deps, item, partyId) { return figureRefusal(item) || recordPayment(deps, item, partyId); }
   async function recordPayment(deps, item, partyId) {
-    var reply;
-    try {
+    var reply; try {
       reply = await deps.api('booksPayRecord', { body: paymentBodyOf(item, partyId, deps.modeOf) });
     } catch (failure) {
       return paymentQuestion(failure, deps);
