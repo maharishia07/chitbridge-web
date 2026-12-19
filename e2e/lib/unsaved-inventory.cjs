@@ -424,17 +424,18 @@ function main(argv) {
   console.log(line('circle', S.circle)); console.log(line('whole', S.whole));
   const exemptCircle = inv.exempt.filter((x) => CIRCLE_FILE.test(x.id.split('::')[0]) || CIRCLE_PAGES.test(x.id.split('::')[0]));
   console.log('circle: guarded ' + S.circle.all_exits_guarded + ' / needs-guard ' + S.circle.total + ' / exempt ' + exemptCircle.length + ' (' + (exemptCircle.map((x) => x.id.replace('public/app/', '') + ': ' + x.reason).join(' | ') || 'none') + ')');
-  const real = realCells(inv); console.log('real screens: ' + real.proven + ' of ' + S.circle.total + ' circle units proven by a real-screen cell (' + real.cells + ' cells in e2e/circle-leave.cjs)' + (real.problems.length ? ' · PROBLEMS: ' + real.problems.join('; ') : ''));
+  const real = realCells(inv); console.log('real screens: ' + real.proven + ' of ' + S.circle.total + ' circle units proven by a real-screen cell + ' + real.shared + ' more through a shared dialog cell (' + real.cells + ' cells in e2e/circle-leave.cjs)' + (real.problems.length ? ' · PROBLEMS: ' + real.problems.join('; ') : ''));
   if (arg('--summary')) inv.top_unguarded_circle.forEach((id, i) => console.log((i + 1) + '. ' + id));
 }
 /** the link between the code's registrations and the real screens: every unit a cell names must be a unit of the scan, every cell must exist in circle-leave.cjs (a name that drifts is a problem, never a silent zero) */
 function realCells(inv) {
-  const fsx = require('fs'), pathx = require('path'); const root = pathx.join(__dirname, '..', '..'); const problems = []; let proven = 0, cells = 0;
+  const fsx = require('fs'), pathx = require('path'); const root = pathx.join(__dirname, '..', '..'); const problems = []; let proven = 0, cells = 0, shared = 0;
   try {
-    const map = JSON.parse(fsx.readFileSync(pathx.join(root, 'e2e', 'fixtures', 'unsaved-real-cells.json'), 'utf8')).cells; const walk = fsx.readFileSync(pathx.join(root, 'e2e', 'circle-leave.cjs'), 'utf8'); const ids = new Map(inv.units.map((u) => [u.id, u]));
+    const doc = JSON.parse(fsx.readFileSync(pathx.join(root, 'e2e', 'fixtures', 'unsaved-real-cells.json'), 'utf8')), map = doc.cells; const walk = fsx.readFileSync(pathx.join(root, 'e2e', 'circle-leave.cjs'), 'utf8'); const ids = new Map(inv.units.map((u) => [u.id, u]));
     for (const name of Object.keys(map)) { cells++; if (!walk.includes("area('" + name + "'")) problems.push('cell ' + name + ' is not in circle-leave.cjs'); for (const id of map[name]) { const u = ids.get(id); if (!u) problems.push(name + ' names ' + id + ' which is not a unit'); else if (u.circle) proven++; } }
+    for (const name of Object.keys(doc.shared || {})) { if (!map[name]) problems.push('shared cell ' + name + ' is not a cell'); for (const id of doc.shared[name]) { const u = ids.get(id); if (!u) problems.push(name + ' shares ' + id + ' which is not a unit'); else if (u.circle) shared++; } }
   } catch (err) { problems.push('unsaved-real-cells.json unreadable: ' + err.message); }
-  return { proven, cells, problems };
+  return { proven, shared, cells, problems };
 }
 /** the report, for PM/UNSAVED-INVENTORY.md in the docs repo */
 function renderMd(inv) {

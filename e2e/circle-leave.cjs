@@ -141,6 +141,22 @@ W.run('circle-leave', Object.assign(async (w) => {
     open: hashTo('/accounts.html#todo', 'opening'), type: typeIn('#ob_dr_0', 'opening grid, first debit box'), read: read('#ob_dr_0'),
     exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Shop ledgers') },
   });
+  /* books batch 1 (UNS-PROVEN): Shop ledgers add-account name, the Dr/Cr switch of an opening row, the entry sheet (one cell for its dialog kind) */
+  await area('books-accounts', {
+    open: hashTo('/accounts.html#todo', '#accounts'), type: typeIn('#ac_name', 'Shop ledgers, new account name box'), read: read('#ac_name'),
+    exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Opening balances') },
+  });
+  await area('books-opening-switch', {
+    open: hashTo('/accounts.html#todo', '#opening'),
+    type: async () => { const s = first('select[data-testid^=ob-sw-]'); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < 3 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); return 'opening grid, first Dr/Cr switch (chosen with the keyboard)'; },
+    read: async () => { const v = await first('select[data-testid^=ob-sw-]').inputValue({ timeout: 3000 }).catch(() => ''); return v ? MARK + v : ''; },
+    exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Shop ledgers') },
+  });
+  await area('books-entry-sheet', {
+    open: async () => { await go('/accounts.html#todo'); await page.evaluate(() => { location.hash = '#daybook'; }); await page.waitForTimeout(1200); await page.locator('[data-testid=db-add]').first().click({ timeout: 8000 }); await page.waitForTimeout(700); await page.locator('[data-testid=en-event-expense]').first().click({ timeout: 8000 }); await page.waitForTimeout(900); },
+    type: typeIn('#entrysheet input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled]):not([type=search])', 'the entry sheet, first text box'), read: read('#entrysheet input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([disabled]):not([type=search])'),
+    exits: ['back', 'reload'], exits_: {},
+  });
   /* settings: Profile, the Your business section */
   await area('settings-profile', {
     open: hashTo('/settings.html#/country', '#/shop'), type: typeIn('#pf_shopname', 'Your business, shop name box'), read: read('#pf_shopname'),
