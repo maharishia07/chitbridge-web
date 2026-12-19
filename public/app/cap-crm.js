@@ -32,7 +32,7 @@
 /* ── the CRM API (chitbridge-api PR #15). The party routes it also calls (custAdd · supAdd · custGroup · supPatch · supDel · entitySearch
    · crmParties · booksTerms — shared with CB Finance) are CB_PARTY_EP in accounts-shell.js ── */
 var CRM_EP = {
-  crmParty: { m: 'GET', p: '/api/crm/parties/:id', ok: 'y' }, // the list row + contacts · prefs · followups · timeline_head …
+  /* crmParty → CB_PARTY_EP (app/accounts-shell.js): the Accounts page's add-party and the Bank line read it without this file */
   crmTimeline: { m: 'GET', p: '/api/crm/parties/:id/timeline', ok: 'y' }, // ?kind=&q=&before= — server-paged, 50 a page
   crmLog: { m: 'POST', p: '/api/crm/parties/:id/interactions', ok: 'y' }, // 503 "not migrated yet" before b276
   crmFollowups: { m: 'GET', p: '/api/crm/followups', ok: 'y' }, // ?scope=mine|all&done=0|1
@@ -136,8 +136,8 @@ function crmShopDay() {
 
 /* ── small things every screen uses ── */
 /* the party's link key (the URL #/party/<key>): its number when it has one, the id otherwise — a different fact from the books' dedupe key (api lib/books-opening.js keyOf: id first) */
-function crmKey(p) {
-  return p.party_no || p.party_id;
+function crmKey(party) {
+  return party.party_no || party.party_id;
 }
 function crmDay0(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -1287,8 +1287,7 @@ function crmHome(frame) {
     actions: crmMiniActions()
   });
   if (frame) return; /* the frame only: the rows are asked for once the shop is known */
-  if (!CRM.loaded) crmLoad();
-  else crmLoad(true);
+  crmLoad(!!CRM.loaded); /* loaded before: a quiet refresh, else the loud first read */
 }
 
 /* ═══ 2 · FOLLOW-UPS — the Task table, grouped Late · Today · This week · Later ══════════════════════════════════ */

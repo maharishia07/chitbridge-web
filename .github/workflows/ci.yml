@@ -884,6 +884,7 @@ jobs:
             tests/connector-trace-lists-follow-pages.test.cjs \
             tests/crm-add-tax-number.test.cjs \
             tests/crm-late-words.test.cjs \
+            tests/crm-party-endpoint-shared.test.cjs \
             tests/crm-max-data-rows.test.cjs \
             tests/crm-one-lead-test.test.cjs \
             tests/crm-helper-rules.test.cjs \
