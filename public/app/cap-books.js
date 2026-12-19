@@ -4525,11 +4525,11 @@ function bkExplainPaint(body) {
   });
 }
 /** the P&L's first line: Profit or Loss, its share of income and, beside last year, what it was */
-function bkPlLeadHTML(reply, cmp, c) {
+function bkPlLeadHTML(reply, comparison, currency) {
   var profit = Number(reply.profit_minor);
-  return bkResultHTML('pl-profit', tx(profit >= 0 ? 'Profit' : 'Loss'), Math.abs(profit || 0), c, profit < 0,
+  return bkResultHTML('pl-profit', tx(profit >= 0 ? 'Profit' : 'Loss'), bkMoney(Math.abs(profit || 0), currency), profit < 0,
     (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
-    (cmp ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(cmp.profit_minor, c)) + (cmp.profit_change_bp != null ? ' (' + bkPct(cmp.profit_change_bp, true) + ')' : '') + '</span>' : ''));
+    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(comparison.profit_minor, currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
 function bkPlProfitRow(reply, cmp, c) {
@@ -4668,14 +4668,14 @@ function bkBsWas(compare, side) {
   return { month: compare.month && !compare.month.before_books ? compare.month[side] : null, year: compare.year && !compare.year.before_books ? compare.year[side] : null }; /* a day before the books start has no figures: the server says before_books, never a $0 */
 }
 /** the Balance sheet's first line: Net assets, beside a month ago and a year ago when the server read them */
-function bkBsLeadHTML(reply, cmp, currency) {
-  return bkResultHTML('bs-net', tx('Net assets'), reply.net_assets_minor, currency, Number(reply.net_assets_minor) < 0,
-    (cmp.month ? ' <span class="bk-wide bk-result-sub">· ' + esc(tx('a month ago')) + ' ' + esc(cmp.month.before_books ? tx('before your books') : bkMoney(cmp.month.net_assets_minor, currency)) + '</span>' : '') +
-    (cmp.year ? ' <span class="bk-result-sub">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, currency)) + '</span>' : ''));
+function bkBsLeadHTML(reply, comparison, currency) {
+  return bkResultHTML('bs-net', tx('Net assets'), bkMoney(reply.net_assets_minor, currency), Number(reply.net_assets_minor) < 0,
+    (comparison.month ? ' <span class="bk-wide bk-result-sub">· ' + esc(tx('a month ago')) + ' ' + esc(comparison.month.before_books ? tx('before your books') : bkMoney(comparison.month.net_assets_minor, currency)) + '</span>' : '') +
+    (comparison.year ? ' <span class="bk-result-sub">· ' + esc(tx('a year ago')) + ' ' + esc(comparison.year.before_books ? tx('before your books') : bkMoney(comparison.year.net_assets_minor, currency)) + '</span>' : ''));
 }
-/** ACC-495 / ACC-496 (mock 08, 09: "the result is one clear line"): the P&L's Profit and the balance sheet's Net assets are ONE result line, bold, in a tinted bar, red when it is a loss or net liabilities. The figure is the server's; only the colour is decided, from its sign. */
-function bkResultHTML(testId, label, minor, currency, bad, afterHtml) {
-  return '<div class="bk-result' + (bad ? ' bad' : '') + '" data-testid="' + testId + '"><b>' + esc(label) + ' ' + esc(bkMoney(minor, currency)) + '</b>' + afterHtml + '</div>';
+/** ACC-495 / ACC-496 (mock 08, 09: "the result is one clear line"): the P&L's Profit and the balance sheet's Net assets are ONE result line, bold, in a tinted bar, red when it is a loss or net liabilities. The figure is the server's, already worded by bkMoney; only the colour is decided, from its sign. */
+function bkResultHTML(testId, label, figure, bad, afterHtml) {
+  return '<div class="bk-result' + (bad ? ' bad' : '') + '" data-testid="' + testId + '"><b>' + esc(label) + ' ' + esc(figure) + '</b>' + afterHtml + '</div>';
 }
 function bkBsComparePlace() { return typeof matchMedia === 'function' && matchMedia('(max-width:620px)').matches ? 'lead' : 'bar'; } /* the Compare dropdown: in the period bar on a wide screen, under the Net assets line on a phone (the bar has no room left there) */
 /** the Compare dates dropdown (W-87): on a phone only a sheet with no change column has the month-ago and year-ago columns to bring in; a wide screen always has it in the bar */
@@ -5671,13 +5671,14 @@ function bkIsOwner() {
  * (lock, year close, reverse and the rest stay on bkIsOwner). BK_SEAT.post = may record entries (POST /events), so a bank line can be added from the sheet.
  */
 var BK_SEAT = { write: false, post: false, said: false, writeWhy: '', postWhy: '' }; /* said = the server has answered; the two Why are ITS sentences for a refused write / post (FIN-129: a refused action is greyed WITH them) */
+/** keep the server's answer of what this seat may do: write, post, whether it answered at all, and its own sentence for each refusal */
 function bkSeatRead(reply) {
-  var may = (reply && reply.may) || {};
-  BK_SEAT.write = !!(may.write && may.write.may === true);
-  BK_SEAT.post = !!(may.post && may.post.ok === true);
+  var may = (reply && reply.may) || {}, write = may.write || {}, post = may.post || {};
+  BK_SEAT.write = write.may === true;
+  BK_SEAT.post = post.ok === true;
   BK_SEAT.said = !!(reply && reply.may);
-  BK_SEAT.writeWhy = BK_SEAT.write ? '' : String((may.write && may.write.why) || '');
-  BK_SEAT.postWhy = BK_SEAT.post ? '' : String((may.post && may.post.why) || '');
+  BK_SEAT.writeWhy = BK_SEAT.write ? '' : String(write.why || '');
+  BK_SEAT.postWhy = BK_SEAT.post ? '' : String(post.why || '');
 }
 function bkIsBookkeeper() {
   return bkSessionRole() === 'actor' && !bkReadOnlySeat() && BK_SEAT.write;
