@@ -1144,7 +1144,7 @@ var CBSettings = (function () {
       return reply.last_seen ? _keyAgo(reply.last_seen) : translate('Not yet');
     }
     function readRun() {
-      return load('run', 'intStatus', null, function () {
+      return load('run', function () { return apiEveryPage('intStatus', 'connectors'); }, null, function () { /* R6: every page of connectors, the whole reply kept */
         if (runList) runList.refresh();
       });
     }
