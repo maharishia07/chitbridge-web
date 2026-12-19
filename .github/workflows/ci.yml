@@ -850,6 +850,7 @@ jobs:
             tests/ae-f07-slab-pack-words.test.cjs \
             tests/ae-f21-language-coming.test.cjs \
             tests/api-every-page.test.cjs \
+            tests/paged-reads-r6-1219.test.cjs \
             tests/assign-roster-pages.test.cjs \
             tests/aud-drill-one-path.test.cjs \
             tests/bank-chart-ties.test.cjs \

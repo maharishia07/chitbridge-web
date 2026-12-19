@@ -56,7 +56,7 @@ const has = (f, text) => src(f).includes(text);
 
   // EL-11 M8 / M9: Match
   const MATCH = { rows: null, days: 90, error: 'old', busy: false };
-  const cmx = vm.createContext({ MATCH, api: () => Promise.resolve({ orders: [] }), UI: { nav: 'x' }, bgRenderApp: () => {}, failWords: () => 'w', tx: (s) => s });
+  const cmx = vm.createContext({ MATCH, api: () => Promise.resolve({ orders: [] }), apiEveryPage: () => Promise.resolve({ orders: [] }), UI: { nav: 'x' }, bgRenderApp: () => {}, failWords: () => 'w', tx: (s) => s });
   vm.runInContext(liftFns('public/app/cap-match.js', ['matchLoad']) + '\nthis.f = { matchLoad };', cmx);
   await cmx.f.matchLoad(true);
   t('a read that worked clears the old Match error', MATCH.error === null, String(MATCH.error));
