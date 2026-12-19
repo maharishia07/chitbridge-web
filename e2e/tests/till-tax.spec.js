@@ -1,4 +1,4 @@
-// [TILL-03] THE TAX ACTUALLY REACHES THE COUNTER. Athi, at a live counter on 2026-09-08: "no, tax is not there" — and the health
+// [TILL-03] THE TAX ACTUALLY REACHES THE COUNTER. the owner, at a live counter on 2026-09-08: "no, tax is not there" — and the health
 // panel he had asked for that morning said exactly why: "No tax slabs reached this counter."
 //
 // ⚠️⚠️ WHY NO TEST CAUGHT IT. taxShelf.readShelf() returns `slabs` as a Map. Four in-process callers hand it straight to
@@ -9,7 +9,7 @@
 //
 // So this spec exists to hold the one case the suite never had: a REGISTERED shop. It asserts the wire, not the code.
 // ⚠️ ADDING IS A DELIBERATE ACT SINCE 2026-09-10. A click on a row CHOOSES it; the + button (or Enter) puts it
-// on the bill. Athi: "by just clicking the list it gets added to the cart, that is not my intention." These specs
+// on the bill. the owner: "by just clicking the list it gets added to the cart, that is not my intention." These specs
 // clicked the row and expected a bill line — so they are what caught the change, correctly, and they drive the
 // new control rather than the old one.
 const { test, expect } = require('@playwright/test');

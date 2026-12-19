@@ -6,7 +6,7 @@
  *                                                 { generated, files: [{ file, strings, labels, long_labels, explanations, words, over_budget }] }
  *        Both come from ONE pass: the buckets below are counted once, and the JSON is a per-file filter over them.
  *
- * Athi, 2026-08-19: *"this product is not supposed to have a lot of text inside. It should be simple like a
+ * The owner, 2026-08-19: *"this product is not supposed to have a lot of text inside. It should be simple like a
  * mailbox, no explanation whatsoever… without giving explanation how should people be able to understand how to
  * operate. That is where the challenge is going to be."*
  *
@@ -15,7 +15,7 @@
  * sentence deleted costs nothing in any language. So the cheapest way to finish localisation is to find the copy
  * that should not exist, and the second cheapest is to translate what is left.
  *
- * ⚠️ THIS COUNTS, IT DOES NOT DELETE. Which explanations earn their place is a product judgement and Athi's call
+ * ⚠️ THIS COUNTS, IT DOES NOT DELETE. Which explanations earn their place is a product judgement and the owner's call
  * — a mailbox has no manual, but it does have an empty state. The tool's job is to make the size of the problem
  * visible, not to decide it.
  */

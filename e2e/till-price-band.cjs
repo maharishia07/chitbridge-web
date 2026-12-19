@@ -1,4 +1,4 @@
-/* till-price-band.cjs — INDIA APPAREL AND FOOTWEAR GST BY PRICE PER PIECE OR PAIR, ON THE COUNTER (CTRY-139, Athi 11 Nov 2026)
+/* till-price-band.cjs — INDIA APPAREL AND FOOTWEAR GST BY PRICE PER PIECE OR PAIR, ON THE COUNTER (CTRY-139, the owner 11 Nov 2026)
  *
  * The rate the LAW sets by price band is applied by the engine (CBTax.determine, asOf = the shop's calendar day) and SHOWN on the cart row, the bill slip
  * and the duplicate, in the engine's own words; nobody can lower it. Drives the real till page (the vendored copy), intra-state, price exclusive:

@@ -1,6 +1,6 @@
 // till-verify.spec.js — [TILL-05] A COUNTER CAN PROVE ITSELF, AND A DELETED ROW CANNOT HIDE IN IT.
 //
-// Athi, 2026-09-09, after emptying a catalogue in SQL and reloading it while his counter went on listing the old rows:
+// The owner, 2026-09-09, after emptying a catalogue in SQL and reloading it while his counter went on listing the old rows:
 // "i am going crazy now — how to gain confidence it is reading the entire catalogue and also not mixing up, and counter works fine
 // and rightly synced."
 //
@@ -11,7 +11,7 @@
 //
 // ⚠️ CTR-VERIFY (T3-FIXES, 2026-10-14) — THE COUNTER'S OWN REPORT IS RETIRED HERE, HONESTLY. verifyCounter() (the "agrees with
 // ChitBridge" slip: right shop, full count, 8 sampled rows, clock age) was deleted from the till on 25 Sep (api be02d62b): it was a
-// dead twin no click could reach, and Athi chose delete over reviving it. Its steps here could no longer pass. What still stands,
+// dead twin no click could reach, and the owner chose delete over reviving it. Its steps here could no longer pass. What still stands,
 // and is still proven below: the SERVER's second opinion (GET /api/till/verify — count, shop, a sample spread to the shelf's end),
 // compared against the counter's copy by this spec; the ghost row a delete leaves behind, healed by ↻; every row stamped with one
 // shop; another shop's catalogue and queue refused. Restoring the report in the counter is a till change for its own round.

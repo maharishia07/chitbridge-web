@@ -1,6 +1,6 @@
 /* offer-nudge-gap.cjs — "ADD ONE MORE AND IT IS FREE": THE SILENCE, PROVED FIRST. (M60 · a KNOWN GAP, pinned)
  *
- * Athi, 2026-09-11: *"When you have buy 2 get 1 free … in online, if two selected, are we notifying that add one more
+ * The owner, 2026-09-11: *"When you have buy 2 get 1 free … in online, if two selected, are we notifying that add one more
  * at free of cost?"* — and *"keep it as a backlog as one of the testing we will do that later."* So this is the
  * test he asked for FIRST: the real offers engine, a storefront basket, the one unit short.
  *

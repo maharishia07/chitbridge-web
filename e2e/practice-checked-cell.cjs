@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* practice-checked-cell.cjs — REP-73 W3 (Athi, 16 Nov): the Checked FY cell says the share WITH the counts, rounds DOWN, never shows 100% unless all are checked, and sorts by entries still to check.
+/* practice-checked-cell.cjs — REP-73 W3 (the owner, 16 Nov): the Checked FY cell says the share WITH the counts, rounds DOWN, never shows 100% unless all are checked, and sorts by entries still to check.
  * Run: node e2e/practice-checked-cell.cjs   (no browser: the page file is loaded against a stub window) */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const root = { Promise, tx: (s) => s, document: { readyState: 'loading', addEventListener() {}, createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }), head: { appendChild() {} }, querySelector: () => null, getElementById: () => null }, location: { hostname: 'x' } };
-for (const part of ['books-practice-band.js', 'books-practice-cells.js', 'books-practice.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', part), 'utf8'), { window: root, globalThis: root, esc: (s) => String(s), setInterval() {}, setTimeout() {} }, {});
+for (const part of ['books-practice-band.js', 'books-practice-cells.js', 'books-grant-api.js', 'books-practice.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', part), 'utf8'), { window: root, globalThis: root, esc: (s) => String(s), setInterval() {}, setTimeout() {} }, {});
 const P = root.CBPractice;
 let bad = 0;
 const t = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, '\n      ', e.message); } };

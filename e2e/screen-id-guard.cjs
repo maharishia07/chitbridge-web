@@ -2,7 +2,7 @@
 /**
  * e2e/screen-id-guard.cjs — A PAGE, A SECTION OR A SHEET WITHOUT A SCREEN CODE FAILS (round SCREEN-ID, 2026-10-14).
  *
- * Athi, 2026-10-14: *"if we have not numbered each screen it has to be numbered."* The register is ONE (public/app/screens.js for the
+ * The owner, 2026-10-14: *"if we have not numbered each screen it has to be numbered."* The register is ONE (public/app/screens.js for the
  * workshop + the declared rows of public/app/screen-id.js, merged into CBSCREENS in the browser). This guard reads the PRODUCT, not the
  * register — the frames and their sections as the pages declare them, and the chit sheet's kinds — and fails on any that has no code.
  * ⚠️ A source check: it proves every screen HAS a code and that the chip is wired; e2e/walk-screen-id.cjs proves the chip is SEEN.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @type: unit
 /**
- * seams-index-cache.test.cjs — a seam SEARCH reads a cached index: the second search of an unchanged code state does not rescan (Athi, 16 Dec 2026:
+ * seams-index-cache.test.cjs — a seam SEARCH reads a cached index: the second search of an unchanged code state does not rescan (the owner, 16 Dec 2026:
  * six lanes searching at once scanned every source file six times). A changed file is a miss; --write never uses the cache.
  * Throw-away fixture folders and cache folder; no checkout, no network.
  * CALLED BY .github/workflows/ci.yml (Offline guards).

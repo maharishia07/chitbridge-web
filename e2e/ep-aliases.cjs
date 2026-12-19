@@ -1,7 +1,7 @@
 /**
  * ep-aliases.cjs — ⭐⭐ ONE ENDPOINT, ONE NAME.
  *
- * Athi's backlog, 2026-09-04: *"EP TRIPLICATION — /api/governance/profile is registered three times (vaultGet ·
+ * The owner's backlog, 2026-09-04: *"EP TRIPLICATION — /api/governance/profile is registered three times (vaultGet ·
  * profileGet ×2)."*
  *
  * ⚠️⚠️ WHY A SECOND NAME IS NOT HARMLESS. The endpoint map is also a REGISTER: `OUTBOX_KEYS` in core.js decides

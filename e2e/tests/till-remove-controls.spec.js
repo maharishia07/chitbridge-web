@@ -1,4 +1,4 @@
-// [TILL-09] THE × THAT DID NOT REMOVE. Athi, 2026-09-16: *"two bill just saved, but when I click the x mark it
+// [TILL-09] THE × THAT DID NOT REMOVE. the owner, 2026-09-16: *"two bill just saved, but when I click the x mark it
 // is not getting removed."*
 //
 // ⚠️ THERE ARE TWO × CONTROLS HE COULD MEAN and guessing between them is how a wrong fix ships. A cart LINE has

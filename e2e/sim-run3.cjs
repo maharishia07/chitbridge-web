@@ -1,6 +1,6 @@
 /* sim-run3.cjs — A DAY AT desktop3, WORKED AS A PERSON WOULD ([TILL-129])
  *
- * Athi: *"sign-in as entity, do the start of the day ritual, change the billing seq to julian date. then create
+ * The owner: *"sign-in as entity, do the start of the day ritual, change the billing seq to julian date. then create
  * couple of bills. then sign-out. sign-in as coassist a, do couple of bills, then sign-out, sign-in as coassist
  * b, do couple of bills, then sign-out. then login as entity, do couple of bills, check todays sale."*
  *

@@ -1,7 +1,7 @@
 /**
  * lab-thin.cjs — A LAB IS A THIN PAGE OVER THE REAL ENGINES (T2-LABS, 2026-10-14). Offline: no browser, no server.
  *
- * Athi: "our labs should not use a separate piece of code". The IP/labs audit found ~5,700 duplicated lines in two labs: the
+ * The owner: "our labs should not use a separate piece of code". The IP/labs audit found ~5,700 duplicated lines in two labs: the
  * Combo Lab was a whole copy of the Offer Lab, and the Offer Lab held the only offer-clash check and its own offer maths.
  * Both are gone (CBOffers.covers · clashes · compound, engines v1.46.0; the Combo Lab is offer-lab-next.html?mode=combo).
  * This keeps them gone. Three counts, each a RATCHET — it may only go down:

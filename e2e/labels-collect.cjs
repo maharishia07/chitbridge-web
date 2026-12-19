@@ -2,7 +2,7 @@
  * labels-collect.cjs — every string now reachable by tx(), written out as the translator's worklist.
  *
  * This is the file a translator is handed. It contains LABELS ONLY: l3-wrap refuses sentences, so nothing here
- * is copy that might be deleted in the trim Athi described on 2026-08-19.
+ * is copy that might be deleted in the trim the owner described on 2026-08-19.
  */
 const fs = require('fs');
 const path = require('path');

@@ -1,6 +1,6 @@
 /* combo-lab.cjs — TRY A MODIFIER, THEN APPLY IT TO THE REAL PRODUCT
  *
- * Athi: "modifiers are part of product creation / offer creation, so can we include as a facility in offer
+ * The owner: "modifiers are part of product creation / offer creation, so can we include as a facility in offer
  * lab, so people can try how the modifiers can be created and once if they are happy, we would be able to
  * save that modifier and apply it to the real product. which is apply button so it will be part of the
  * product catalogue." Combo Lab started life as a modal inside offer-lab-next.html; [Labs split, 2026-09-26]

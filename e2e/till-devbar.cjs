@@ -1,6 +1,6 @@
 /* till-devbar.cjs — THE BUILD RIBBON ([TILL-177])
  *
- * Athi: *"can you bring similar to this in counter app also — I couldn't check various sizes and can't trace
+ * The owner: *"can you bring similar to this in counter app also — I couldn't check various sizes and can't trace
  * for speed etc. also number the screens."*
  *
  * ⚠️⚠️ THE FIRST THING ASSERTED IS THAT IT IS OFF. A ribbon a cashier can see is a row of controls that do

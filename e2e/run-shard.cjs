@@ -2,7 +2,7 @@
 /**
  * e2e/run-shard.cjs — run ONE SHARD of the browser walks + screen harnesses (e2e/walk-*.cjs · e2e/till-*.cjs).
  *
- * ⭐ WHY (2026-10-11, the governance review): the walks ran on Athi's laptop — RAM pressure, Chrome hangs, the page server
+ * ⭐ WHY (2026-10-11, the governance review): the walks ran on the owner's laptop — RAM pressure, Chrome hangs, the page server
  * killed for low memory mid-tour. They are fixture walks (the site served from this checkout, the API a stand-in inside the
  * page), so they need no database and no secret: GitHub's machines run them for free on this PUBLIC repo, on every PR.
  * The laptop keeps only the one walk being worked on.

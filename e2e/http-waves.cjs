@@ -2,7 +2,7 @@
  * e2e/http-waves.cjs — which network calls a screen makes IN SEQUENCE, and which overlap.
  *
  * ⚠⚠⚠ THIS TOOL EXISTS BECAUSE IT CAUGHT ME OVERSTATING A WIN. I measured the profile at "four HTTP round
- * trips" and told Athi it cost "over a second", by COUNTING CALL SITES. Counting is not measuring: three of
+ * trips" and told the owner it cost "over a second", by COUNTING CALL SITES. Counting is not measuring: three of
  * those four were kicked off by the renderer without being awaited, so they overlapped each other. The real
  * shape was TWO waves — /me, then trade ∥ channels ∥ vault — not four in a line. Bundling them was still
  * right (one wave, one connection, less server work), but roughly HALVED the wait rather than quartering it.

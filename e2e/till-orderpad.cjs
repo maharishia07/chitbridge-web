@@ -1,6 +1,6 @@
 /* till-orderpad.cjs — AN ORDER HELD OPEN AGAINST A SUBJECT ([TILL-179] · [TILL-180])
  *
- * Athi: *"he has to feed table number for every order, and part order placement under the table number, so
+ * The owner: *"he has to feed table number for every order, and part order placement under the table number, so
  * multiple part orders will be there; on completion the bill to be prepared for that table number… the same
  * waiter can manage more than one table at any time."*
  *

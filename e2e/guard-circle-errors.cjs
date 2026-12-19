@@ -1,5 +1,5 @@
 'use strict';
-/* OWNS: the auditor-circle ERROR CAPTURE measure (Athi 6 Dec: "100 percent error capture for the auditor circle"): lists every api()/apiRead()/fetch() call in the circle
+/* OWNS: the auditor-circle ERROR CAPTURE measure (the owner 6 Dec: "100 percent error capture for the auditor circle"): lists every api()/apiRead()/fetch() call in the circle
    files and says whether its failure reaches the ONE renderer (scrErr card, toast, failWords/cbRefusalSaid line: data-cb-error-code), so N captured / M total = %.
    A call LEAKS when its failure is swallowed (empty catch, a catch that only logs or sets an empty value) or nothing handles it at all.
    CALLED BY: CI (node e2e/guard-circle-errors.cjs --leaks; exit 1 when the leaks rise above e2e/circle-errors.baseline.json); --table prints the per-file table for a PR body.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * e2e/walk-offer-lab.cjs - THE OFFER LAB ON THE LAB STANDARD, WALKED (W16-W20, Athi 21-22 Oct: "pick on the left, form in the middle, the cart on the right").
+ * e2e/walk-offer-lab.cjs - THE OFFER LAB ON THE LAB STANDARD, WALKED (W16-W20, the owner 21-22 Oct: "pick on the left, form in the middle, the cart on the right").
  * Black box: the real page, the real offers engine; the api is answered INSIDE the browser by a small stand-in of routes/definitions.js (status without rules
  * never mints a version, a PUT of rules replaces them) and of GET /api/relationships/customers/groups - nothing leaves this machine.
  *   O1  TRIAL: before any tap the left menu lists the eight types under four headings (one thing's price, two things together, bill size, allows or blocks)
@@ -19,7 +19,7 @@
  *   V3  the right side says, word for word, what the confirm popup of the same next step says (draft, approved, live, paused)
  *   V4  390 px: no icons-only rail; a "New | Your offers (N)" switch (44 px); the shelf under it; the sentence right above the action button; AA in Cream and Dark
  *   M1  390 px, Cream and Dark: a saved percent offer says "Margin on these items: X% → Y%" in the pane and the popup; a cost-blind viewer sees none
- *  UX-109 / walk W21-W48 (Athi 22 Oct: every action that commits a money promise is a deliberate act):
+ *  UX-109 / walk W21-W48 (the owner 22 Oct: every action that commits a money promise is a deliberate act):
  *   L1  the landing has no "Create an offer" / "Saved offers", no empty circle, no type lit in the menu, and a line saying what to do (W30 W31 W36)
  *   L2  Settings "Change": each of the four boxes is tall enough for its own label, chips and help (W29)
  *   P1  every one of the eight types opens with NOTHING chosen: no category, items, shape, gift or pair; loyalty off; "Work it out" off with a reason (W21-W24)

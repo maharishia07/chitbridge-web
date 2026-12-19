@@ -2,7 +2,7 @@
 //
 // ── ⭐⭐⭐ WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"Clear this screen and Clear everything have to be a chip, not visible as an action icon.
+// The owner, 2026-09-13: *"Clear this screen and Clear everything have to be a chip, not visible as an action icon.
 // Also, at the bottom, Write this up and Snapshot — it has to be on the top as a chip with clear instruction,
 // so people know it. These options are not going to change, so let them be on the top."*
 //

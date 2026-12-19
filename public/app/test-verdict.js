@@ -5,7 +5,7 @@
  *
  * ── ⭐⭐ WHY THIS IS ITS OWN FILE ────────────────────────────────────────────────────────────────────────────
  *
- * Athi, 2026-09-12, on the lab: *"this is nothing but the cases tab in the report — those information should be
+ * The owner, 2026-09-12, on the lab: *"this is nothing but the cases tab in the report — those information should be
  * here as well."*
  *
  * He is right, and carrying it across meant writing the verdict a second time: once in testing.html for the

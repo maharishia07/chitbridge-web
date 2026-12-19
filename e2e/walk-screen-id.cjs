@@ -2,7 +2,7 @@
 /**
  * e2e/walk-screen-id.cjs — EVERY SMALL APP SHOWS ITS SCREEN CODE, AND A SHEET SHOWS ITS OWN CODE WHEREVER IT IS OPENED (round SCREEN-ID).
  *
- * Athi, 2026-10-14: *"if we are calling the task details from accounts, task screen name should be visible in the task screen. so we know
+ * The owner, 2026-10-14: *"if we are calling the task details from accounts, task screen name should be visible in the task screen. so we know
  * that we are calling the same function."* Black box: it opens every small app and reads the chip in its header (the code of the section on
  * show, following a section change); then it opens the three chit-sheet kinds — Task details, Bill, Supplier bill — from CB Accounts,
  * CB Finance and CB CRM and reads the SAME code in each sheet's title row while the page's own chip keeps the page's code. A tap copies the

@@ -1,5 +1,5 @@
 'use strict';
-/* Athi 10 Dec 2026 (ACC-512, the books switch-on dialog): a day TYPED in the shared date box ("1 July 2026" or 2026-07-01) was not the value the form sent (books started today).
+/* The owner 10 Dec 2026 (ACC-512, the books switch-on dialog): a day TYPED in the shared date box ("1 July 2026" or 2026-07-01) was not the value the form sent (books started today).
    The ONE date field (app/ui-date-face.js) now reads the typed text whenever its .value is read, even before any input event, and a day assigned in words is read like a typed one.
    The books-start box carries the calendar limits (start of this financial year .. today) when the page knows them.
    Run: node tests/date-typed-day.test.cjs */

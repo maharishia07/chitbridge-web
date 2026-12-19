@@ -3,7 +3,7 @@
 // ⚠️⚠️ TWO DIFFERENT ACTS, AND THEY MUST NOT BE CONFUSED:
 //   · a PROBE ("filing it now, to prove the loop") is not a finding at all → closed, with the reason.
 //   · something I FIXED → `resolved`, which is the fixer's claim, NOT closed. Closing it myself would be me
-//     marking my own homework; it lands on Athi's "Yours to retest" shelf, which is the whole point of the loop.
+//     marking my own homework; it lands on the owner's "Yours to retest" shelf, which is the whole point of the loop.
 //
 // Run: npx playwright test tests/zz-sweep.spec.js --reporter=line
 const { test, expect } = require('@playwright/test');

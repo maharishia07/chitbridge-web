@@ -1,10 +1,10 @@
 /* till-shelf-row.cjs — NOTHING IN A SHELF ROW MAY WRAP ONTO ITS OWN LINE ([TILL-92])
  *
- * Athi, 2026-09-19: "if i click photos on the product list + sign comes below."
+ * The owner, 2026-09-19: "if i click photos on the product list + sign comes below."
  *
  * A CSS grid never complains that it is short a column — it wraps, silently, and the row doubles in height.
  * Three separate rules had the wrong column count (the left-hand mouse exemption, and both narrow-screen
- * rules), and only ONE of the sixteen combinations showed it to Athi. So this measures all sixteen:
+ * rules), and only ONE of the sixteen combinations showed it to the owner. So this measures all sixteen:
  * two widths x two modes x two hands x photos on/off. [[feedback-shoot-the-screen-not-the-dom]]
  */
 'use strict';

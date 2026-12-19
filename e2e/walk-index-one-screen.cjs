@@ -1,7 +1,7 @@
-/* walk-index-one-screen.cjs - THE ONE HOME FITS ONE SCREEN (Athi 21 Nov: "a single page app, not scroll, but to showcase all"), 1366x768 and 390x844.
+/* walk-index-one-screen.cjs - THE ONE HOME FITS ONE SCREEN (the owner 21 Nov: "a single page app, not scroll, but to showcase all"), 1366x768 and 390x844.
  * Mocked api (the pattern of phone-card.cjs / index-page.cjs); no live site. Seats: out (signed out: the showcase) · shop (a new shop) · live (a shop with figures) · firm (the practice list).
  * Proves (exit 1 on any failure): the page is no taller or wider than the viewport; no clipped child; no page error; every tile (signed out) opens its in-page panel
- * listing each entry Live or Coming; every row (signed in) opens and the page still does not scroll; and the REPEAT RULE (Athi 21 Nov): no visible string repeats more
+ * listing each entry Live or Coming; every row (signed in) opens and the page still does not scroll; and the REPEAT RULE (the owner 21 Nov): no visible string repeats more
  * than 3 times on one screen except data values. The firm's practice list (FIRM_N=150 clients, health groups, holders) is held to it too; FIRM_REPEATS=0 switches it off.
  * Run:  NODE_PATH=e2e/node_modules node e2e/walk-index-one-screen.cjs   (env WHO=out,shop,live,firm  VIEWS=1366x768,390x844  THEMES=cream,dark  SHOTS=dir) */
 const { chromium } = require('@playwright/test');

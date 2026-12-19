@@ -2,7 +2,7 @@
 /**
  * offers-kinds.test.cjs — EVERY KIND IN THE REGISTRY, on a real basket, with the rules the FORM writes.
  *
- * Athi, 2026-09-03: *"check offer effectively for each type of offers"*.
+ * The owner, 2026-09-03: *"check offer effectively for each type of offers"*.
  *
  * ⚠️⚠️ WHY THIS IS NOT COVERED BY THE TWO FILES BESIDE IT. offers-promise tests promise() and offers-combined
  * tests stacking, and both were written by reading offers.js — so both fed it the keys offers.js reads. The

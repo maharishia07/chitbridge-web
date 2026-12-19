@@ -2,13 +2,13 @@
  *
  * DECIDED (2026-10 cycle): *"A phone is a person session (ID + PIN), not a device key."* Until M08 a browser counter spent
  * its sign-in on POST /api/till/enrol, became "Counter C1" (the shop PC's number), and the PC's next sign-in closed it —
- * the ping-pong behind Athi's phone showing "Due to maintenance" with its bills stuck (DESIGN §1.1).
+ * the ping-pong behind the owner's phone showing "Due to maintenance" with its bills stuck (DESIGN §1.1).
  *
  * Driven through the screen at phone size (390×844, touch, typed code), against a stand-in ChitBridge that answers
  * /api/signin/ask·verify, /api/till/snapshot and /api/chits/send exactly as the M05/M06 server does (a listed session
  * bound to X-Device-Id; a key keeps working). Every state is photographed to e2e/shots/person-signin-*.png.
  *
- *   T0  ⚠️⚠️ A PHONE THAT ALREADY HOLDS A KEY (Athi's own phone, with UNSENT bills in its key store): after the M08 page
+ *   T0  ⚠️⚠️ A PHONE THAT ALREADY HOLDS A KEY (the owner's own phone, with UNSENT bills in its key store): after the M08 page
  *       loads, the same store is read, its bills are still listed, and they still go under the key. Nothing moved, renamed
  *       or cleared until the person signs in (M10, T7); the phone is asked once to sign in as itself.
  *   T1  a fresh phone signs in as a PERSON: no POST /api/till/enrol, no /api/counters, no key; a 30-day session bound to

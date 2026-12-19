@@ -1,6 +1,6 @@
 /* till-shop-switch.cjs — ⚠️⚠️⚠️ A PERSON FROM ANOTHER SHOP SIGNING IN SWITCHES THE WHOLE COUNTER, OR NOBODY IS SIGNED IN
  *
- * Athi, 2026-09-28: "i have signed in shop x and trying to load new products etc, then signed out and sign-in
+ * The owner, 2026-09-28: "i have signed in shop x and trying to load new products etc, then signed out and sign-in
  * again into another shop, but still i could see the products of shop x. when sign-in, if the shop credentials
  * are different, then the till has to switch to new shop and it should not allow to carry on."
  *

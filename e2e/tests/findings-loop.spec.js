@@ -2,7 +2,7 @@
 //
 // ── ⭐⭐⭐ WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"if you can look at the entire loop for a couple of cycles, it may complete our test tool
+// The owner, 2026-09-13: *"if you can look at the entire loop for a couple of cycles, it may complete our test tool
 // work."* Driving it twice found a fault that reading the code could not: the closing reason was written
 // correctly, read back correctly ONCE, and was gone an hour later — stripped by the next import, because
 // `importCases` composes `rules` from a named list and rebuilds the row without anything it does not mention.

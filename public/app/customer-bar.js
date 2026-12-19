@@ -7,7 +7,7 @@
  * CALLED BY public/shop.html · store.html · network-shop.html · embed.html · promo.html (grep -ln 'CBCustomerBar.mount' public/*.html)
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/shell
  * FLOW      mount({ host, screen, title, homeHref }) → one <header> in `host`
- * CUSTOMER-DELINK (Athi, 21 Nov 2026: "our customer app should not open backoffice app at all"): the staff frame (shell.js + page-frame.js + avatar menu)
+ * CUSTOMER-DELINK (the owner, 21 Nov 2026: "our customer app should not open backoffice app at all"): the staff frame (shell.js + page-frame.js + avatar menu)
  * reads the staff session (cb_sess), loads the staff app list and draws staff chips; a customer page never loads it. This bar reads NO session and NO
  * manifest, and its only link is the page's own front (homeHref). e2e/customer-delink.cjs keeps it so.
  * Same test ids as the staff bar for what the two share (shell-header · shell-bar · shell-mark · shell-title · shell-home), so a walk reads both alike.

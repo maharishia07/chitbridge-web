@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * bank-answer-flow.test.cjs - W-116 (5 Dec 2026, Athi: "make it as a flow"): the open Bank line asks ONE question at a time.
+ * bank-answer-flow.test.cjs - W-116 (5 Dec 2026, the owner: "make it as a flow"): the open Bank line asks ONE question at a time.
  *
  * OWNS      the proof that public/app/bank-answer-flow.js (1) draws step 1 with the engine's guess first, at most four cards and "Something else…", the objective once above the lines, and none of the
  *           old stacked boxes or the duplicate "Nothing here says who or what this is." (at most 6 controls at once, Ask · Add missing · Note not among them), (1b) puts those three and a short ranked list behind ONE "Something else…" and the party and account boxes behind one more step (W-116b: at most 8 controls on any step, counted here, failing if it grows back), (2) goes to step 2 only for an answer that needs an account, with ONE list, (3) keeps

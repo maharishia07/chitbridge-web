@@ -1,5 +1,5 @@
 /**
- * e2e/lib/press-rec.cjs — THE PRESS RECORDER: what a walk really pressed, filled and opened (MAP-new-1, Athi 14 Dec 2026).
+ * e2e/lib/press-rec.cjs — THE PRESS RECORDER: what a walk really pressed, filled and opened (MAP-new-1, the owner 14 Dec 2026).
  * OWNS      attach(context, getStep) · make(walkName) -> {attach, begin, finish, events} · the page script PAGE_SCRIPT · the one small JSON per walk (press-<walk>.json).
  * CALLED BY e2e/lib/walk.cjs (contextAt, step, finish); a walk that opens its own browser calls hookBrowser(browser, rec) once.
  * FLOW      page script (capture-phase click/change + a MutationObserver) ──▶ window.__cbPressRec (an exposed function, node side) ──▶ events[] tagged with the running step ──▶ finish() joins each step's PASS/FAIL ──▶ press-<walk>.json

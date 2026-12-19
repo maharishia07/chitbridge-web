@@ -4,7 +4,7 @@
  * FLOW      mount(host, chitId) ──▶ load: GET chit + GET proposals ──▶ paint (banner · tracker · rounds · buttons · form) ──▶ accept / reject / send ──▶ writeRound: confirm ──▶ steps ──▶ load again ──▶ paint
  * CARD      01-rail-core-the-chit/chit-proposal
  *
- * Athi, 2026-10-25 (DECISIONS 13:10 · 13:50 · 14:10): a price from another installation or in another currency is a QUOTATION until the seller
+ * The owner, 2026-10-25 (DECISIONS 13:10 · 13:50 · 14:10): a price from another installation or in another currency is a QUOTATION until the seller
  * confirms it; the buyer sees the steps, not a spinner; RFQ ("Ask for a quote") is a deal type, the cart stays the default.
  *
  * ⭐ THE SELLER COMPUTES, EVERYONE ELSE SHOWS. This file never works a price, a tax or a total out: the buyer sends a quantity and an asked price

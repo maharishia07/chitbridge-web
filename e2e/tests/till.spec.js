@@ -1,9 +1,9 @@
-// till.spec.js — [TILL-01] THE COUNTER BILLS, WITH THE LINE UP AND WITH IT DOWN. Athi, 2026-09-07: "someone runs a store without a computer… why can't
+// till.spec.js — [TILL-01] THE COUNTER BILLS, WITH THE LINE UP AND WITH IT DOWN. the owner, 2026-09-07: "someone runs a store without a computer… why can't
 // we develop a desktop application — the minimum sits on the desktop so the billing works faster" and "it works with IndexedDB and syncs
 // with the cloud regularly". This drives the REAL page (/till.html) against the REAL API: pair once with a till key, take the shop in one
 // call, bill, and find the sale in Task as an ordinary chit. Then pull the plug and bill again — the counter must not care.
 // ⚠️ ADDING IS A DELIBERATE ACT SINCE 2026-09-10. A click on a row CHOOSES it; the + button (or Enter) puts it
-// on the bill. Athi: "by just clicking the list it gets added to the cart, that is not my intention." These specs
+// on the bill. the owner: "by just clicking the list it gets added to the cart, that is not my intention." These specs
 // clicked the row and expected a bill line — so they are what caught the change, correctly, and they drive the
 // new control rather than the old one.
 const { test, expect } = require('@playwright/test');

@@ -1,6 +1,6 @@
 // mode-survives-order.spec.js — does the DECLARED MODE survive the transaction?
 //
-// Athi, 2026-08-06: "you only looked at visibility. Make a chit and send it to the supplier and see the result as a
+// The owner, 2026-08-06: "you only looked at visibility. Make a chit and send it to the supplier and see the result as a
 // chit as well. What is selected should reach the supplier — if it is a cart it should reach as a cart, if it is a
 // range it should reach as a range."
 //

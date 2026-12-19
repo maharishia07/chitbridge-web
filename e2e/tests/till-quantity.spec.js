@@ -1,6 +1,6 @@
 // [TILL-49] [TILL-50] HOW A PERSON ASKS FOR FIVE OF SOMETHING.
 //
-// Athi, across an afternoon of testing: *"when i say upma 5 plate, it is typing all, instead, upma and qty should
+// The owner, across an afternoon of testing: *"when i say upma 5 plate, it is typing all, instead, upma and qty should
 // be 5?"* · *"we already had convention 5* on up, it should bring, onion upma, 5 qty"* · *"when the count comes
 // first before an item or after an item, can it be considered as count, also tamil it is not picking up. oru,
 // rendu etc?"*

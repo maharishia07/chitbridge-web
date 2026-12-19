@@ -59,7 +59,7 @@ W.run('finance', async (w) => {
       const bill = Object.assign({}, (ex.proposal || [])[0] || {}, { against_ref: 'ev:bill-1', bill_no: 'B-77', due_minor: 12000000, open_minor: 12000000, due_date: '2026-07-01', disputed: false, apply_minor: 12000000 });
       return J(r, 200, Object.assign(ex, { proposal: S.bill ? [bill] : [], warnings: [], currency: 'INR', open_minor: S.bill ? 12000000 : 0, apply_minor: 0, on_account_minor: 0, skipped: [], party: Object.assign({}, ex.party || {}, { party_id: 'pa', name: 'Sri Hardware', on_rail: false }) }));
     }
-    if (/^\/api\/crm\/parties\/[^/]+$/.test(p) && q.method() === 'GET') return J(r, 200, { party_id: 'pa', name: 'Sri Hardware', phone: '+91 98450 00001' });   /* no open bill: Remind has nothing to remind about */
+    if (/^\/api\/crm\/parties\/[^/]+$/.test(p) && q.method() === 'GET') return J(r, 200, Object.assign(crmApi.party({ party_id: 'pa', display_name: 'Sri Hardware', user_id: null, bridge_id: null, phone: '+91 98450 00001', kind: 'business', roles: ['customer'] }), { may: crmApi.mayOf(r), merged_from: null, relationship: null, points: null, migrated: true, unbilled: { n: 0, minor: 0, currency: null }, bills: { n: 0, on_account: 0, last_at: null }, contact_prefs: crmApi.prefsBefore(), followups: [] }));   /* the contract's party record, from the one builder (api #2006 restored its keys) */   /* no open bill: Remind has nothing to remind about */
     if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Fixture Shop', currency_code: 'INR' } });
     if (p === '/api/facts/rail') return J(r, 200, crmApi.railFacts({ suppliers: 1, customers: 3, in: 0, out: 0, stuck: 0 }));
     return J(r, 404, { error: 'not found' });

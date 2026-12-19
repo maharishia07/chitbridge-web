@@ -2,7 +2,7 @@
 // Suppliers cart, sends the order, and opens it on the Order page. The row there must print what the cart row printed (name · unit ·
 // offer · slab · ~~₹200.00~~ ₹180.00 · +5% GST · ₹189.00 incl.) and the money block must print the cart's block line for line
 // (Flat 10% −₹40.00 · After offers ₹360.00 · GST · 5% ₹18.00 · Total incl. tax ₹378.00).
-// Athi, 2026-09-06 10:19: "4 products selected, but the order page is not reflecting the exact cart… it has to be the exact cart and the
+// The owner, 2026-09-06 10:19: "4 products selected, but the order page is not reflecting the exact cart… it has to be the exact cart and the
 // values and the information — ditto, including the format." Found: the send path priced with the SENDER's shelf, the chit carried list
 // prices and no offer, and the Order tab drew its own rows. This spec is the proof that closes it, and the guard that keeps it closed.
 const { test, expect } = require('@playwright/test');

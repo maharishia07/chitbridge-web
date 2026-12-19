@@ -1,7 +1,7 @@
-// [TILL-31] THE COUNTER MENU, PHONE FIRST — Athi's own menu style (quick-keys-design-handoff_2 /
+// [TILL-31] THE COUNTER MENU, PHONE FIRST — the owner's own menu style (quick-keys-design-handoff_2 /
 // mobile-first-instructions.md §4), checked at the two widths that decide its shape.
 //
-// Athi, 2026-09-18: *"i gave a different menu style, so it can fit into mobile also"* — so the thing worth
+// The owner, 2026-09-18: *"i gave a different menu style, so it can fit into mobile also"* — so the thing worth
 // testing is not that the menu exists but that it CHANGES SHAPE and still carries everything: a full-height
 // sheet with folded sections on a phone, a centred card on a terminal, the same five groups in the same order
 // at both, and no horizontal scroll at 390px (§7's first acceptance line for every screen).

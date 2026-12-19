@@ -1,13 +1,13 @@
 /* till-plain-signin.cjs — [TILL-193] A SHOPKEEPER IS NEVER TOLD TO "PASTE A KEY"
  *
- * Athi, live, 2026-09-25, right after [TILL-192]: "we cannot showcase paste a key at all to the user, he
+ * The owner, live, 2026-09-25, right after [TILL-192]: "we cannot showcase paste a key at all to the user, he
  * will not understand... if it is not mapping, then say that due to maintenance, signout and sign-in again
  * is required... sign-in again and upload a new key as long as the user is authorised."
  *
  * The mechanism was already right (pairAgain() -> usignOpen(true) -> a real, authorised re-enrol, proven by
  * till-reenrol.cjs). What this checks is the WORDS a browser counter puts in front of the person: nowhere
  * does "key" or "paste" appear on the surfaces a shopkeeper actually sees, and the story is the plain one
- * Athi gave — "due to maintenance" — not a diagnosis of which key is wrong. [[feedback-assume-they-cannot-read]]
+ * The owner gave — "due to maintenance" — not a diagnosis of which key is wrong. [[feedback-assume-they-cannot-read]]
  *
  * Run: node e2e/till-plain-signin.cjs
  */

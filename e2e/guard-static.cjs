@@ -3,7 +3,7 @@
 /**
  * guard-static.cjs — the checks a parser will never make for you.
  *
- * Athi, 2026-08-15: *"go one by one, check industry standard and provide a best outcome."*
+ * The owner, 2026-08-15: *"go one by one, check industry standard and provide a best outcome."*
  *
  * Every defect below cost real time today and EVERY ONE OF THEM PASSED `node -c`. That is the point of this file:
  * syntax checking proves a file parses, not that it means what it says.

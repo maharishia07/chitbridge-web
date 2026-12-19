@@ -6,7 +6,7 @@
  *
  * ── ⭐⭐ WHY THIS IS ITS OWN FILE ────────────────────────────────────────────────────────────────────────────
  *
- * Athi, 2026-09-12: *"yes, give the lab its own tree as well."*
+ * The owner, 2026-09-12: *"yes, give the lab its own tree as well."*
  *
  * The Report grew a menu tree an hour ago. Giving the lab one means answering the same three questions again —
  * which doors exist, what is behind each, and how much of it has ever been run — and answering them a second

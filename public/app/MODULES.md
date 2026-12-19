@@ -26,10 +26,10 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-attach.js` | — |  |
 | `cap-attention.js` | — |  |
 | `cap-bank-brs.js` | — | CB ACCOUNTS · BANK: the reconciliation statement's CSV, print and download, and its lists of unmatched lines. Split out of cap-bank.js, code moved ver |
-| `cap-bank-chart.js` | — | cap-bank-chart.js — the BANK HOME's one figure and its one month-end balance chart (ACC-459, BKS014; design FROZEN by Athi 6 Dec 2026, mock docs/walks |
+| `cap-bank-chart.js` | — | cap-bank-chart.js — the BANK HOME's one figure and its one month-end balance chart (ACC-459, BKS014; design FROZEN by the owner 6 Dec 2026, mock docs/ |
 | `cap-bank-currency.js` | — | CB ACCOUNTS · BANK: the currency of a statement: what the file says, what the person confirmed, the question asked once when it says nothing, and the |
 | `cap-bank-details.js` | — | the BANK DETAILS capability of a bank account: bank, branch code and the last four digits of the account number, asked once, kept on this device. Spli |
-| `cap-bank-home.js` | — | cap-bank-home.js — the BANK HOME and the way back to it (l16, W15-84; Athi 16 Nov: "you always need to land on one page when you press the bank") |
+| `cap-bank-home.js` | — | cap-bank-home.js — the BANK HOME and the way back to it (l16, W15-84; the owner 16 Nov: "you always need to land on one page when you press the bank") |
 | `cap-bank-line-undo.js` | — | the "↶ Undo" of one accepted Bank line: it TAKES THE ENTRY BACK (walk row 48, 14 Dec 2026) |
 | `cap-bank-map.js` | — | cap-bank-map.js — the column map on the Bank screen (FIN-115) |
 | `cap-bank-opening.js` | — | cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rul |
@@ -230,7 +230,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-acting.js` | — |  |
 | `books-actions-view.js` | — |  |
 | `books-clients-door.js` | eager |  |
-| `books-doc.js` | — | ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, Athi 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup with a |
+| `books-doc.js` | — | ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, the owner 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup w |
 | `books-grant-api.js` | eager |  |
 | `books-grant-asks.js` | — |  |
 | `books-grant-cells.js` | — |  |
@@ -251,7 +251,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-practice-cells.js` | — |  |
 | `books-practice-mine.js` | — | public/app/books-practice-mine.js — 'Your books today: <client> · <country>': the first line of a firm seat's Home ID HOM001 OWNER cb |
 | `books-practice.js` | — |  |
-| `books-start.js` | — | THE DAY THE BOOKS START (W-05, Athi YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in") |
+| `books-start.js` | — | THE DAY THE BOOKS START (W-05, the owner YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in") |
 | `books-suspense-list.js` | — | books-suspense-list.js — the aged list on the Suspense ledger (2900): what was parked from a bank line, what is cleared, what is still open and for ho |
 | `cart.js` | eager |  |
 | `catalogue-lines.js` | eager |  |
@@ -287,7 +287,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `focus-pop.js` | — |  |
 | `helpers.js` | eager | generic, dependency-free helpers (module 2 of the app split). Classic script, shared global scope. Loaded by /app.html AFTER core.js and BEFORE the ma |
 | `home2-first.js` | — | home2-first.js — CBHome2First: the Start here steps of the one Home (split out of home2.js, which sits at its file-size ceiling) |
-| `home2.js` | — | home2.js — CBHome2: the one-page Home (index.html, UX-127, Athi 18 and 21 Nov 2026). The old long Home is gone: one Home, no switch |
+| `home2.js` | — | home2.js — CBHome2: the one-page Home (index.html, UX-127, the owner 18 and 21 Nov 2026). The old long Home is gone: one Home, no switch |
 | `kbd-press.js` | eager | ONE keyboard rule for a control that is not a native button: Enter or Space presses it. Register code CMP053 |
 | `kural.js` | — |  |
 | `lab-kit.js` | — |  |
@@ -297,7 +297,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `list-ctl-wire.js` | eager | list-ctl-wire.js — the listeners of a mounted CBList (the change, key and drag half of app/list-ctl.js) |
 | `list-ctl.js` | eager |  |
 | `list-legacy.js` | eager | public/app/list-legacy.js — the legacy list names (listCtl search, filter, sort, count; lazyWrap) kept until the lists move onto CBList |
-| `lock-words.js` | — |  |
+| `lock-words.js` | eager |  |
 | `mis-charts.js` | — | the owner's MIS pictures: the data ADAPTERS from the server's answers to CBDraw's shapes (MISCH, 2026-11-17) |
 | `modal-dialog.js` | eager | THE DIALOG PATTERN for every shop popup: a name, focus in, Tab kept inside |
 | `modal-host.js` | — |  |
@@ -308,7 +308,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `offer-add-confirm.js` | eager |  |
 | `one-person.js` | eager | one-person.js — ONE BROWSER, ONE SHOP AT A TIME |
 | `page-frame.js` | — |  |
-| `page-more-nav.js` | — | page-more-nav.js — the two reading modes of the shared pager: SCROLL and PAGE BY PAGE, over the same pages (REQ-1133b, Athi 2 Dec) |
+| `page-more-nav.js` | — | page-more-nav.js — the two reading modes of the shared pager: SCROLL and PAGE BY PAGE, over the same pages (REQ-1133b, the owner 2 Dec) |
 | `page-more-ui.js` | — | page-more-ui.js — the bar of the shared pager: the indicator, the mode toggle and the page-by-page controls, drawn from the pager's navigation model ( |
 | `page-more.js` | eager | page-more.js — ONE "more rows as you scroll" pager for every server-paged screen that draws its own rows (REQ-1133b) |
 | `page.js` | eager | CBPage: WHICH DETAIL PAGE OPENS A CHIT (N03, 2026-10-07 · decisions M-D6 / M-D7) |
@@ -327,7 +327,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `rail-bell.js` | — | public/app/rail-bell.js — CBBell: the bell, mountable in any header |
 | `rail-thread-words.js` | eager |  |
 | `rail-thread.js` | eager | rail-thread.js — CBThread.mount: ONE composer + ONE list for a chit's messages, threaded by line (R02, 2026-10-09) |
-| `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, Athi 30 Nov 2026) |
+| `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, the owner 30 Nov 2 |
 | `register-form.js` | eager | register-form.js — THE REGISTER FORM: a new shop's User ID · e-mail → the code · the gov panel (reg-agree) → verify (FX-UX2, 2026-10-14) |
 | `role-names.js` | eager |  |
 | `sample-set.js` | — | public/app/sample-set.js — CBSample: the one place the web keeps SAMPLE data per country (CBSample.forCountry(cc)) |
@@ -391,7 +391,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | page | app/ scripts | what it is |
 |---|---|---|
 | `accounts.html` | 170 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
-| `app.html` | 72 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
+| `app.html` | 73 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 20 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 4 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |

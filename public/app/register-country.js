@@ -1,4 +1,4 @@
-/* register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, Athi 30 Nov 2026).
+/* register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, the owner 30 Nov 2026).
  * ID        SCR053
  * OWNER     cb-country
  * RISK      plain

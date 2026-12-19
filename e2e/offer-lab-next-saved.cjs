@@ -1,6 +1,6 @@
 /* offer-lab-next-saved.cjs — SAVED OFFERS, ON THE REAL SHELF ([TILL-187])
  *
- * Athi: "we have already built the offer engine, that is being served everywhere as a capability... how we
+ * The owner: "we have already built the offer engine, that is being served everywhere as a capability... how we
  * enhance it to adopt this." routes/definitions.js already does create/list/version/retire for kind='offer' —
  * this proves offer-lab-next.html's Saved-offers bucket actually calls it (via a stub that mirrors its real
  * shape) rather than reinventing persistence, that draft→approved→live→PAUSED are four real states (v5's own

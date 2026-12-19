@@ -1,4 +1,4 @@
-/* app/books-doc.js — ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, Athi 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup with a smart default inline").
+/* app/books-doc.js — ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, the owner 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup with a smart default inline").
  * OWNS      CBBooksDoc.open(kind, tab): one dialog with the party, the day, what for, the amount and the tax, each a value that shows its current answer; the rest behind "More"; ONE main action (Save invoice / Save bill)
  * CALLED BY app/books-start.js docOpenSheet (the New sales invoice / New bill doors on Receivables, Payables and Unpaid bills)
  * FLOW      open -> GET /api/books/events (the tax choices of the pack, the expense accounts) + the shop's whole party list (crmPartiesAll, ACC-493) + the dues -> ui.dialog -> Save -> POST /api/books/events { event: sale_invoice | supplier_bill, client_ref, lines[] } -> the list it was opened from reads again

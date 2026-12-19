@@ -1,9 +1,9 @@
-/* crm-themes.cjs — EVERY THEME READABLE, MEASURED (CB CRM + CB Accounts). Athi, 2026-10-03: in Dark the CRM's title, the selected row's name and the
+/* crm-themes.cjs — EVERY THEME READABLE, MEASURED (CB CRM + CB Accounts). the owner, 2026-10-03: in Dark the CRM's title, the selected row's name and the
  * group label were invisible. A look at a screenshot is a guess; this measures.
  *
  * For each page/screen below, in EVERY theme of CBScreen.APP_THEMES (all 16) + Cream, the theme is applied THE WAY THE AVATAR DOES (CBAvatar.applyTheme:
  * the theme's tokens inline on <html>, data-theme + data-themed stamped), then EVERY visible text element on the screen is measured — its colour (alpha
- * included) against the colour actually painted behind it (the ancestors' backgrounds composited) — and sorted into the categories Athi named:
+ * included) against the colour actually painted behind it (the ancestors' backgrounds composited) — and sorted into the categories the owner named:
  *   title · row · SELECTED row (the class CBList's keyboard cursor sets) · group label · toolbar button · chip · column head · sidebar · bar · other
  * ≥ 4.5:1 for text, ≥ 3:1 for large text (≥ 24 px, or ≥ 18.66 px bold). Every failing pair is printed; exit 1 on any.
  *

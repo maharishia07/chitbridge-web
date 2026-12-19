@@ -2,7 +2,7 @@
 //
 // ⚠️ WHY THIS EXISTS, BEYOND THE FEATURE: three times in one session a generator-only constant (`BT`, then `Q`
 // twice) was emitted into shipped code. Each one PARSES — a bare identifier is valid syntax — so node --check,
-// the guard and the parse loop all pass, and the failure only arrives when the line RUNS. Each reached Athi as
+// the guard and the parse loop all pass, and the failure only arrives when the line RUNS. Each reached the owner as
 // "the menu doesn't open" / "selection doesn't work", never as an error.
 //
 // A test that RENDERS the screen and presses its controls is the only thing that catches that class.

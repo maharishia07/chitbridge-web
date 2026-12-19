@@ -3,7 +3,7 @@
  * CALLED BY e2e/a11y-axe-report.cjs (the baseline report); any walk may call check(page) after it has painted its screen.
  * CARD  none yet (a function card is the librarian's to cut)
  *
- * Athi, 8 Nov 2026: accessibility assessment becomes a built-in, reusable part of how we build. This is the engine of step 1.
+ * The owner, 8 Nov 2026: accessibility assessment becomes a built-in, reusable part of how we build. This is the engine of step 1.
  * The baseline is WCAG 2.2 AA: axe tags wcag2a + wcag2aa + wcag21aa + wcag22aa. axe finds about 57% of issues by its own README: a clean result is
  * "nothing axe can see", never "accessible". Pair it with e2e/a11y-contrast.cjs (the themes' declared levels) and the manual keyboard/screen-reader walk.
  *

@@ -1,5 +1,5 @@
 /**
- * ui-date-face.js — THE DATE BOX IN THE SHOP'S FORMAT (W-31/W-51, Athi 3 Dec 2026). A native date input draws itself in the BROWSER's order (03-12-2026) while every label says
+ * ui-date-face.js — THE DATE BOX IN THE SHOP'S FORMAT (W-31/W-51, the owner 3 Dec 2026). A native date input draws itself in the BROWSER's order (03-12-2026) while every label says
  * 03 Dec 2026; a box marked data-cbdate becomes a text box that shows the day in the shop's words (the Region setting changes it with every label), with a native date input kept
  * beside it to open the picker. The page keeps its element, id, class, aria-label and onchange; its .value is still the ISO day (YYYY-MM-DD) that the API takes.
  *

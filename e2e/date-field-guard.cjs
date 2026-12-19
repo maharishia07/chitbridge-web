@@ -1,6 +1,6 @@
 'use strict';
 /**
- * e2e/date-field-guard.cjs: EVERY DATE A PERSON ENTERS IS THE ONE SHARED DATE FIELD (Athi, 10 Dec 2026, ATHI-DECISIONS d012e298d: ui-field kind 'date', CMP055-I02, the calendar picker; never a plain text box
+ * e2e/date-field-guard.cjs: EVERY DATE A PERSON ENTERS IS THE ONE SHARED DATE FIELD (the owner, 10 Dec 2026, ATHI-DECISIONS d012e298d: ui-field kind 'date', CMP055-I02, the calendar picker; never a plain text box
  * or a hand-built <input type="date">).
  * OWNS      the one rule below and the baseline e2e/date-field-baseline.json (the screens not converted yet; it only shrinks).
  *           rule  a line of a page or script that writes <input type="date"> without data-cbdate (the mark that app/ui-date-face.js turns into the shared date box in the shop's words with its picker) is a raw date box.

@@ -1,4 +1,4 @@
-/* one-person.cjs — ONE BROWSER, ONE SHOP, PROVED (Athi, 2026-10-01).
+/* one-person.cjs — ONE BROWSER, ONE SHOP, PROVED (the owner, 2026-10-01).
  * *"the very first check is to see any fingerprint of any other entity here. if so make sure that it logs out and
  * very clear. do not allow the shop to open until the browser or session is clear out of danger."*
  *

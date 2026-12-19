@@ -1,4 +1,4 @@
-/* cap-bank-chart.js — the BANK HOME's one figure and its one month-end balance chart (ACC-459, BKS014; design FROZEN by Athi 6 Dec 2026, mock docs/walks/mocks/journey/01-bank.html).
+/* cap-bank-chart.js — the BANK HOME's one figure and its one month-end balance chart (ACC-459, BKS014; design FROZEN by the owner 6 Dec 2026, mock docs/walks/mocks/journey/01-bank.html).
  * ID        BKS014
  * OWNER     cb-accounting
  * RISK      money

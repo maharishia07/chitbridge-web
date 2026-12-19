@@ -11,5 +11,5 @@ for (const f of ['books-grant-marks.js', 'books-practice-band.js', 'books-practi
 }
 assert.ok(/Clients changed since my last check/.test(rd('books-practice-band.js')), 'the tile says my last check');
 assert.ok(/not checked yet/.test(rd('books-practice-cells.js')) && /since my last check/.test(rd('books-practice-cells.js')), 'the practice link says my last check / not checked yet');
-assert.ok(/You have not checked this client yet/.test(rd('books-grant-marks.js')) && /Changed since my last check/.test(rd('books-grant-marks.js')), 'the Day book line and button');
+assert.ok(/You have not checked this client yet/.test(rd('books-grant-marks.js')) && /changedSinceWords/.test(rd('books-grant-marks.js')), 'the Day book line and button');
 console.log('fable-1130-8-one-reference-point: ok');

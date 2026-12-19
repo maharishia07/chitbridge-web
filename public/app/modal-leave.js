@@ -3,7 +3,7 @@
  * OWNS      CBModalLeave (moved · askDiscard): the question on the corner X, the dimmed area, a Cancel / Close button, Escape, the browser Back and a reload or closed tab, only while the person has touched a field of the popup and a field differs from what was painted
  * CALLED BY app.html (one script tag, after accounts-shell-unsaved.js, cb-words.js and modal-dialog.js); no other page draws popups into #modalhost
  * FLOW      a click or key on a way out of #modalhost ──▶ CBModalLeave.moved() (touched by a person AND CBUnsaved.domDirty, search boxes left out) ──▶ no: the page's own close runs as before ──▶ yes: CBConfirm "Unsaved changes" (Discard · Stay), Discard calls closeModal()
- * WHY       sheet-dialog.js gives this to a native <dialog>; the popups of app.html are divs, so none of its listeners reach them (UNSAVED-LEAVE-2, Athi 2026-08-20 and 17 Dec 2026). The test, the words and the question are CBUnsaved's (domDirty, askDiscard), drawn by CBConfirm (a native dialog of its own, so it does not replace the popup the way confirmAsk would).
+ * WHY       sheet-dialog.js gives this to a native <dialog>; the popups of app.html are divs, so none of its listeners reach them (UNSAVED-LEAVE-2, the owner 2026-08-20 and 17 Dec 2026). The test, the words and the question are CBUnsaved's (domDirty, askDiscard), drawn by CBConfirm (a native dialog of its own, so it does not replace the popup the way confirmAsk would).
  *           A close that the page makes itself after a Save (closeModal() from code) is not a way out and is never asked about.
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
  * OWNER     cb-ux-locale

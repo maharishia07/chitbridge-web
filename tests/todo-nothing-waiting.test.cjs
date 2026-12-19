@@ -1,5 +1,5 @@
 'use strict';
-/* To do reads the api's ONE nothing_waiting (Athi 10 Dec 2026: no duplicate calculation): the "Books up to date" line is asked of GET /api/books/daybook?waiting=1,
+/* To do reads the api's ONE nothing_waiting (the owner 10 Dec 2026: no duplicate calculation): the "Books up to date" line is asked of GET /api/books/daybook?waiting=1,
    and says "Needs you" with a way to the Day book when the api says false; true or a failed read leaves the line as it was.
    Run: node tests/todo-nothing-waiting.test.cjs */
 const fs = require('fs'), assert = require('assert'), vm = require('vm');

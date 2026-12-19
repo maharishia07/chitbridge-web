@@ -1,6 +1,6 @@
 /* till-pin.cjs — ⭐⭐⭐ G2: THE COUNTER PIN SIGNS A PERSON IN WITH THE LINE DOWN, AND A NAME ALONE SIGNS NOBODY IN
  *
- * Athi, 2026-09-28: *"PIN should work offline."* And, on the name picker: *"is there multiple entry path? different
+ * The owner, 2026-09-28: *"PIN should work offline."* And, on the name picker: *"is there multiple entry path? different
  * piece of code allowing the application to sign-in?"* — there were two, and the picker asked for no proof at all.
  * [SPEC-counter-identity.md §2–3]
  *

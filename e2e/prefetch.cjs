@@ -1,7 +1,7 @@
 /**
  * e2e/prefetch.cjs — the /me request starts at sign-in, and the first screen consumes it.
  *
- * Athi, 2026-08-21: *"go ahead with prefetch on sign-in."*
+ * The owner, 2026-08-21: *"go ahead with prefetch on sign-in."*
  *
  * ⭐ THE FIRST SCREEN SHOULD NOT BE THE FIRST REQUEST. The session is established, the shell paints, and then
  * whichever screen you landed on asks for /me and waits 200–400ms. Nothing about /me depends on which screen

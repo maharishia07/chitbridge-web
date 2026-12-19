@@ -5,7 +5,7 @@
  * CARD 29-qa-test-tooling-ux-locale-and-design-system/screen-id
  * tools/screen-list.cjs — THE SCREEN LIST, GENERATED FROM THE REGISTER (round SCREEN-ID, 2026-10-14).
  *
- * Athi, 2026-10-14: *"assuming we call one function from another screen, and it has a screen, it should be reflecting"* — so the list says,
+ * The owner, 2026-10-14: *"assuming we call one function from another screen, and it has a screen, it should be reflecting"* — so the list says,
  * for every small-app screen and every sheet: code · name · page · how to reach it · which screens OPEN it. A sheet opened from three apps is
  * one row with three openers: visibly one screen.
  *

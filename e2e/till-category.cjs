@@ -1,5 +1,5 @@
 /* till-category.cjs — THE CATEGORY, SHOWN LIKE A QUICK KEY ([TILL-71])
- * Athi: "category also to be showcased like quick key format... with images if the option chosen,
+ * The owner: "category also to be showcased like quick key format... with images if the option chosen,
  *        then the quick key product to be sorted based on category... give a break as a line break."
  */
 'use strict';

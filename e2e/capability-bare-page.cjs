@@ -2,7 +2,7 @@
 /**
  * capability-bare-page.cjs — A CAPABILITY IS ATTACHED WHEN IT RUNS ON A BLANK PAGE WITH A TOKEN (CAP-5 · SEC-29 · SEC-30)
  *
- * Athi, 2026-09-12: *"it has to be light weight."* The SIT run of 2026-11-08 put cap-testing.js on till.html by hand: it painted and
+ * The owner, 2026-09-12: *"it has to be light weight."* The SIT run of 2026-11-08 put cap-testing.js on till.html by hand: it painted and
  * loaded 0 cases, because till.html has no api / tx / esc / ensureCap. One tag now closes that: public/app/cap-attach.js.
  *
  * ⭐ NODE-LEVEL, NOT A BROWSER: the page is a stub document (innerHTML kept as a string) and the api is a stand-in behind a fetch that

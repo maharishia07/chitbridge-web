@@ -1,6 +1,6 @@
 'use strict';
 /**
- * tests/support/pattern-scan.cjs (web) — the code SHAPES of four root-cause patterns (Athi 29 Nov 2026: fix the pattern, not the symptom).
+ * tests/support/pattern-scan.cjs (web) — the code SHAPES of four root-cause patterns (the owner 29 Nov 2026: fix the pattern, not the symptom).
  * OWNS      the scans over public/app: PA one sentence or one money format written in two files · PB a list cut narrower than its headline · PC one function asking the api for two as-at days · PD an id shown where words belong
  * CALLED BY tests/patterns-guard.test.cjs (the guard) · by hand: node tests/support/pattern-scan.cjs [PA|PB|PC|PD] prints every occurrence
  * CARD      capability/patterns (PM/sim-year/PATTERNS-2026-11-29.md holds the verdict of each occurrence; the api twin is chitbridge-api tests/support/pattern-scan.cjs)

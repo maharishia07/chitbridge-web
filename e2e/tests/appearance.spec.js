@@ -3,7 +3,7 @@
 // ⚠️ EVERY CONTROL HERE IS PRESSED, not merely rendered. The Appearance screen is generated code, and generated
 // code in this app has failed four times by emitting a constant that only the GENERATOR had — `BT`, then `Q`
 // twice, then `Q` again on this very screen. Each one parses (a bare identifier is valid syntax), so node
-// --check and the static guard pass, and it dies only when the line runs. Two of those reached Athi as "the
+// --check and the static guard pass, and it dies only when the line runs. Two of those reached the owner as "the
 // menu doesn't open" and "selection doesn't work". Rendering the HTML is not enough; the buttons must be clicked.
 
 const { test, expect } = require('@playwright/test');

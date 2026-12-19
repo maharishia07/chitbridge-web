@@ -57,7 +57,7 @@ function bkshReopen(key) {
   ui.dialog({
     mount: 'BKS014-U05', pop: 'POP092', titleText: txf('Reopen {month}?', { month: group.label }),
     bodyStyle: 'display:flex;flex-direction:column;gap:8px',
-    body: peField('bk_lkwhy', 'Reason', peInput('bk_lkwhy', '', tx('Needed to open a month again'), 'text', ' maxlength="200" autocomplete="off"')) + '<div id="bk_lkout" class="pe-slot" role="alert"></div>',
+    body: peField('bk_lkwhy', 'Reason', peInput('bk_lkwhy', '', CBLockWords.reasonWords('hint'), 'text', ' maxlength="200" autocomplete="off"')) + '<div id="bk_lkout" class="pe-slot" role="alert"></div>',
     footerHtml: '<button data-cbsid="BKS014-B63" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B64" type="button" class="pri" data-testid="bank-lock-reopen-go" data-gk="' + bkbE(key) + '" onclick="bkshReopenGo(this.dataset.gk)">' + bkbE(tx('Reopen')) + '</button>'
   });
 }
@@ -67,7 +67,7 @@ async function bkshReopenGo(key) {
     reason = String(peVal('bk_lkwhy') || '').trim(),
     out = bkbEl('bk_lkout');
   if (!group) return closeModal();
-  if (!reason) return void (out && (out.textContent = tx('Say why — the reason is kept')));
+  if (!reason) return void (out && (out.textContent = CBLockWords.reasonWords('missing')));
   try {
     await api('booksUnlock', { params: { fy: group.fy, p: group.period }, body: { reason, hard: false } });
   } catch (failure) {

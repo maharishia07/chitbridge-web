@@ -149,6 +149,9 @@ jobs:
       - name: 1206 repaired test - bank preview build calls
         if: ${{ !cancelled() }}
         run: node tests/bank-preview-build-calls.test.cjs
+      - name: MNT-94 module headers name the owner, not a person
+        if: ${{ !cancelled() }}
+        run: node tests/header-no-person-name.test.cjs
       - name: 1206 repaired test - currency words one reader
         if: ${{ !cancelled() }}
         run: node tests/currency-words-one-reader-1204.test.cjs
@@ -885,6 +888,7 @@ jobs:
             tests/connector-trace-lists-follow-pages.test.cjs \
             tests/crm-add-tax-number.test.cjs \
             tests/crm-late-words.test.cjs \
+            tests/crm-party-endpoint-shared.test.cjs \
             tests/crm-max-data-rows.test.cjs \
             tests/crm-one-lead-test.test.cjs \
             tests/crm-helper-rules.test.cjs \
@@ -899,6 +903,7 @@ jobs:
             tests/ev-bank-line-chip.test.cjs \
             tests/evidence-attach-receipt.test.cjs \
             tests/fable-1130-8-one-reference-point.test.cjs \
+            tests/words-said-once.test.cjs \
             tests/fin-15-dispute-row.test.cjs \
             tests/fin-cash-opening-figure.test.cjs \
             tests/fin-pay-no-terms-flag.test.cjs \

@@ -1,5 +1,5 @@
 'use strict';
-/* CBList's optional row template (P-08, Athi 5 Dec: the Day book's A row is the reason BIG and the classification small): `gistHtml(row)` gives the gist line as trusted markup the caller has escaped;
+/* CBList's optional row template (P-08, the owner 5 Dec: the Day book's A row is the reason BIG and the classification small): `gistHtml(row)` gives the gist line as trusted markup the caller has escaped;
    without it the line is the plain gist text, escaped, exactly as before. One small generic option, default unchanged.
    Run: node tests/list-gist-html.test.cjs */
 const fs = require('fs'), assert = require('assert');

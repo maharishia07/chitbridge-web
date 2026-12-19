@@ -1,10 +1,10 @@
 /* offer-lab-live-combo-smoke.cjs — [OFFR-06] LIVE, AGAINST REAL PRODUCTION, DRIVING THE REAL BROWSER
  *
- * Athi: "can you check using playwright script try multiple combination and if any failure fix it. i'll
+ * The owner: "can you check using playwright script try multiple combination and if any failure fix it. i'll
  * check in the morning."
  *
  * ⚠️⚠️⚠️ THIS HITS REAL PRODUCTION — chitbridge-web.vercel.app and chitbridge-api-production.up.railway.app —
- * signed in as the real mayuri123@demo-cb.com ("Mayur Bhavan") account, the one Athi actually tests with.
+ * signed in as the real mayuri123@demo-cb.com ("Mayur Bhavan") account, the one the owner actually tests with.
  * Every UI action in here is a REAL click/fill on the REAL rendered page, not a page.evaluate() shortcut
  * calling internal functions directly — that is what every other e2e/offer-lab-next-*.cjs file already does
  * (against a local static server, no network), and it is not what "try multiple combination" asked for.
@@ -12,7 +12,7 @@
  * ⚠️ TOUCHES NOTHING REAL. A disposable scratch product ("OFFR-06 Playwright scratch item") is created
  * through the real API before the browser opens, every combo built/saved during the run is deleted again at
  * the end (a try/finally, so a FAILED run still cleans up), and the scratch product itself is deleted last.
- * Nothing Athi already has in his real catalogue is read, let alone touched.
+ * Nothing the owner already has in his real catalogue is read, let alone touched.
  *
  * This is a live smoke check, not a CI regression test — it is not wired into scripts/guards.cjs or any
  * roster; run it by hand: node e2e/offer-lab-live-combo-smoke.cjs

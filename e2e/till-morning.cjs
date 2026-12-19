@@ -1,6 +1,6 @@
 /* till-morning.cjs — SETTING THE COUNTER UP FOR THE DAY ([TILL-182])
  *
- * Athi: *"once you sign-in, set up begins, say 'Loading product data', once done say completed, assigning a
+ * The owner: *"once you sign-in, set up begins, say 'Loading product data', once done say completed, assigning a
  * counter, find which counter was already associated and provide that number, before that find if it is not
  * used by someone, receive the money in hand, and anything else, so the counter is setting up for the day."*
  *

@@ -2,7 +2,7 @@
 //
 // ── ⚠️⚠️⚠️ THE FAULT THIS FILE STANDS AGAINST ────────────────────────────────────────────────────────────────
 //
-// Athi, INC-260912-0XJN: *"it says 500 products but only 12 rows are listed."*
+// The owner, INC-260912-0XJN: *"it says 500 products but only 12 rows are listed."*
 //
 // AND THE COUNT WAS RIGHT. `lazyWrap` reset its window to 50 on every rebuild — and the catalogue rebuilds
 // constantly: the twenty-second refresh, the categories arriving, the tax slabs, the offers. Press "Show 50

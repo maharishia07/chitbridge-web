@@ -2,7 +2,7 @@
 /**
  * e2e/neutral-literals-guard.cjs — NEUTRAL-CORE N1 (2026-10-17): NO PAGE GUESSES INDIA'S MONEY, ZONE OR LOCALE.
  *
- * Athi, 2026-10-17: "a record states its own country/currency/zone/language; a reader that finds none says so — never guesses India."
+ * The owner, 2026-10-17: "a record states its own country/currency/zone/language; a reader that finds none says so — never guesses India."
  * The web had ~50 `x || 'INR'` fallbacks. Each now asks ONE helper (helpers.js moneyCode / fmtMoney: a row's own code, else the shop's myCur(), else
  * none — and none prints the bare amount). This guard keeps it so, the way india-words-guard.cjs keeps GSTIN / PAN / the rupee sign out:
  *

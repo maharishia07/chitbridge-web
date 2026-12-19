@@ -1,6 +1,6 @@
 /* till-shopedit.cjs — THE COUNTER FILLS IN ITS OWN SHOP ([TILL-105])
  *
- * Athi, 2026-09-19, across several messages that are one design:
+ * The owner, 2026-09-19, across several messages that are one design:
  *   *"yes, counter can edit the shop profile… counter has no password, use the till key alone for the time being."*
  *   *"for initial set-up and anything which requires hard core rule, then do not hesitate to restrict."*
  *   *"if the gstn is given, we can call the validation module from till application and confirm."*

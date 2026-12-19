@@ -1,5 +1,5 @@
 'use strict';
-/* O4 (Athi 28 Nov): the employees screen shows the typed sign-in name (the api's `sign_in_as`, built by lib/handle.js typedForm), never the stored name@shop.br.
+/* O4 (the owner 28 Nov): the employees screen shows the typed sign-in name (the api's `sign_in_as`, built by lib/handle.js typedForm), never the stored name@shop.br.
    Static guard, offline: no employees file shows `user_id`, and none strips a kind suffix itself (the rendered text is held by e2e/walk-employees.cjs).
    Run: node tests/o4-typed-signin.test.cjs */
 const fs = require('fs'), assert = require('assert');

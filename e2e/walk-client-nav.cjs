@@ -1,6 +1,6 @@
 'use strict';
 /**
- * e2e/walk-client-nav.cjs — l16 R4-2b (Athi walking sit-au): inside an acting-as client, Back (browser AND in-app) goes up ONE level within that client and never to the network page.
+ * e2e/walk-client-nav.cjs — l16 R4-2b (the owner walking sit-au): inside an acting-as client, Back (browser AND in-app) goes up ONE level within that client and never to the network page.
  * practice -> client (Open books) -> Books tab -> Bank (auditor) / Day book (adviser) -> browser Back x3 (Books, client Home, practice) -> Forward x3; then in-app back (client page, then practice list).
  * Also: the header names the client (plainly, no "Working on") with one press back to Clients; the Clients crumb leads to the practice list; the practice list marks the last-opened client ("Last opened" chip in its row), scrolled into view and focused.
  * env: API, WEB (tree with public/), TOK (json of tokens), SEATS (auditor:coastal-advisers-au,adviser:bayside-books-au), OUT. Read only; the browser runs on a SIT box, never the laptop.

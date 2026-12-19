@@ -1,7 +1,7 @@
 /* offer-lab-next-pricelist.cjs — THE PRICE LIST IS ONE WINDOW: EVERY ROW STAYS, THE SALE PRICE SITS RIGHT
  * BESIDE THE COST, AND NOTHING VANISHES WHEN YOU EDIT IT
  *
- * Athi, on the old inline "no cost" list: "when i updated the cost price, that row is getting removed, it
+ * The owner, on the old inline "no cost" list: "when i updated the cost price, that row is getting removed, it
  * has to be there so if required that can be adjusted... it has to showcase all the updated value and the
  * empty row also, filter should enable to filter the rows without cost." And: "bring the product list as a
  * overlay... bring the sale price also on the right hand side... follow the window style, close button,

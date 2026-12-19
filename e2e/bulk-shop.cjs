@@ -1,5 +1,5 @@
 /**
- * bulk-shop.cjs — A SHOP WITH TEN THOUSAND THINGS IN IT (Athi, 2026-09-08: "can you add a product catalogue size of say 10,000 or
+ * bulk-shop.cjs — A SHOP WITH TEN THOUSAND THINGS IN IT (the owner, 2026-09-08: "can you add a product catalogue size of say 10,000 or
  * 100,000 with real data and category etc, maximum attributes and variants, and see how it behaves on desktop, mobile and the browser?").
  *
  * Builds a REAL catalogue — not lorem: an Indian general store's departments, real units, real HSN codes, real GST rates, prices that

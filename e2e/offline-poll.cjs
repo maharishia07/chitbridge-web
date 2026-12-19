@@ -1,7 +1,7 @@
 /**
  * e2e/offline-poll.cjs — the background refresh must not run when there is no network.
  *
- * Athi, 2026-08-21: *"the screen keeps refreshing — even if net is not there, it is refreshing and stating
+ * The owner, 2026-08-21: *"the screen keeps refreshing — even if net is not there, it is refreshing and stating
  * reading data."*
  *
  * ⚠️⚠️ autoRefresh() HAD SIX GUARDS AND NOT ONE OF THEM ASKED WHETHER THERE WAS A NETWORK. No token, hidden

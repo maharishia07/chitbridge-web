@@ -1,6 +1,6 @@
 /* till-verticals.cjs — THE SAME COUNTER SELLING TWO DIFFERENT TRADES ([TILL-104])
  *
- * Athi, 2026-09-19: *"we have to ensure that end to end hotel is working and end to end veg shop is working…
+ * The owner, 2026-09-19: *"we have to ensure that end to end hotel is working and end to end veg shop is working…
  * none of them are super set, it is the small subset that makes both as a separate application. so we need to
  * see both working as well. how to differentiate at the app level."*
  *

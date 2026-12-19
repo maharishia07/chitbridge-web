@@ -1,6 +1,6 @@
 /* till-labs-link.cjs — OFFER LAB AND COMBO LAB, ONE LINK EACH OUT OF THE TILL ([TILL-187], Labs split 2026-09-26)
  *
- * Athi: "embed as a capability under till as well." Not a second implementation inside the counter — the
+ * The owner: "embed as a capability under till as well." Not a second implementation inside the counter — the
  * same pages chitbridge-web already serves, one door each, opened plain. Neither authenticates with a paired
  * counter's key (both read a PERSON's cb_sess instead), so neither link carries anything of the till's own —
  * unlike openScreen() (the promo/TV screen), which does carry the till's key because that page reads it.

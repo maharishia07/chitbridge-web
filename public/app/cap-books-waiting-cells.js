@@ -7,7 +7,7 @@
 'use strict';
 /**
  * ⚠️⚠️ A SALE THE LEDGER COULD NOT RECORD WAS VISIBLE ONLY TO SOMEONE CALLING THE API BY HAND. /health has always
- * named them (`waiting[]`, each with the reason). Athi, 2026-10-02: the list is the Task table — Supplier · Bill no · Amount ·
+ * named them (`waiting[]`, each with the reason). the owner, 2026-10-02: the list is the Task table — Supplier · Bill no · Amount ·
  * Date · Step — no chit id, no "tries". A supplier bill waits on a person: its row opens the bill in the popup, where Accept asks
  * what the goods are for (resale · own use · asset). A posting that genuinely FAILED shows its reason in the Step column, and
  * the one control that helps — Try again. Supplier, bill number and step are the chit's own (CBSheet.model); the amount is

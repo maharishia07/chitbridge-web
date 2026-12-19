@@ -1,7 +1,7 @@
 /**
  * e2e/movable-panels.cjs — the movable primitive, checked without a browser.
  *
- * ⚠️⚠️ THE PART THAT COULD STRAND SOMEONE IS THE REMOVAL, NOT THE ADDITION. Athi, 2026-08-29: *"A+, A- as
+ * ⚠️⚠️ THE PART THAT COULD STRAND SOMEONE IS THE REMOVAL, NOT THE ADDITION. the owner, 2026-08-29: *"A+, A- as
  * font resizing is not required any more as we have the visuals standards."* Deleting the two buttons is easy;
  * the danger is the CSS `zoom` they wrote to localStorage. A reader who shrank a panel months ago and forgot
  * would keep that panel small forever, with the only control that could undo it gone from the screen. So the

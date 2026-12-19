@@ -1,5 +1,5 @@
 'use strict';
-/* Athi 10 Dec 2026: the books-start dialog showed "3 Dec" in the date box when it should be empty. Cause: ui-date-face.js gave every date box the placeholder dateWords('2026-12-03'), a greyed example day that reads as a value.
+/* The owner 10 Dec 2026: the books-start dialog showed "3 Dec" in the date box when it should be empty. Cause: ui-date-face.js gave every date box the placeholder dateWords('2026-12-03'), a greyed example day that reads as a value.
    Now the placeholder is a hint ("Pick a day"), never a day. The box's value stays empty until a person picks one.
    Run: node tests/date-face-placeholder.test.cjs */
 const fs = require('fs'), assert = require('assert');

@@ -1,7 +1,7 @@
 /**
  * e2e/manual-cases.cjs — which of TEST-CASES.md's manual cases the automated suite already covers.
  *
- * Athi, 2026-08-21: *"we have created a lot of documents, but many would have been stale as we moved on… if
+ * The owner, 2026-08-21: *"we have created a lot of documents, but many would have been stale as we moved on… if
  * out of sync or not fit for purpose, retire them."*
  *
  * ⚠️⚠️ `TEST-CASES.md` WAS DELIBERATELY **NOT** RETIRED IN THAT SWEEP. 74 manual cases written 2026-07-28,

@@ -5,7 +5,7 @@
  * CALLED BY cap-books.js (Month lock) · books-grant-view.js (the auditor's Months) · loaded by accounts.html and network.html
  * FLOW      whoOf(row, state) → { line, note, all[] } · whyOf(row, 'lock'|'reopen', monthNames) → the sentence
  * ⭐ NOTHING IS RE-DERIVED: names, days and reasons are the server's rows; a month locked before the trail existed has only locked_at, so the line says "Locked · day" and leaves the name out rather than guess it.
- *   CBLockWords.eventWords · .whoOf · .whyOf · .stateWord · .profitMinor
+ *   CBLockWords.eventWords · .reasonWords · .whoOf · .whyOf · .stateWord · .profitMinor
  * CARD      16-finance/month-lock
  */
 (function (root) {
@@ -75,5 +75,9 @@
     var profit = info && info.profit_minor;
     return profit === undefined || profit === null || profit === '' ? null : profit;
   }
-  root.CBLockWords = { eventWords: eventWords, whoOf: whoOf, whyOf: whyOf, stateWord: stateWord, profitMinor: profitMinor };
+  /** FABLE-1130 P-A: the two sentences every Open-again reason box says (the hint inside it, the line when it is left empty), said once for the owner's Month lock, the Bank sheet and Edit-opening */
+  function reasonWords(which) {
+    return sayWords(which === 'hint' ? 'Needed to open a month again' : 'Say why — the reason is kept');
+  }
+  root.CBLockWords = { reasonWords: reasonWords, eventWords: eventWords, whoOf: whoOf, whyOf: whyOf, stateWord: stateWord, profitMinor: profitMinor };
 })(typeof window !== 'undefined' ? window : globalThis);

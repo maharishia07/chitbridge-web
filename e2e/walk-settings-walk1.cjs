@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * e2e/walk-settings-walk1.cjs — CB SETTINGS after Athi's walk on the live AU shop (SET-WALK1, 2026-10-15; W6–W28), WALKED on an AU stand-in AND an IN one.
+ * e2e/walk-settings-walk1.cjs — CB SETTINGS after the owner's walk on the live AU shop (SET-WALK1, 2026-10-15; W6–W28), WALKED on an AU stand-in AND an IN one.
  * Black box: it presses what an owner presses and reads what the screen says. A FIXTURE shop; the API is a stand-in answering inside the page.
  *   W28  Country is the FIRST screen; Money confirms symbol · number format · big-number words · decimals · date, each a LIVE example (CBLocale/CBMoney);
  *        the readiness block is gone from the step and lives under Standards (?ready=<cc>) · W10 the money's reason names the SHOP's country ·

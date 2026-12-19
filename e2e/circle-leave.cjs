@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @type: system
 /**
- * e2e/circle-leave.cjs - UNSAVED-PROOF (19 Dec 2026, Athi: "the unsaved-changes warning at 100%, proven on REAL screens").
+ * e2e/circle-leave.cjs - UNSAVED-PROOF (19 Dec 2026, the owner: "the unsaved-changes warning at 100%, proven on REAL screens").
  * OWNS      one REAL screen per circle area (bank line account box, books opening grid, Settings Profile, CRM consent ask, finance side menu with typed work held):
  *           type into a field, then try each exit (side menu, browser Back, reload, client switch where it applies). Each exit must give ONE question;
  *           Stay keeps the typed words, Discard leaves; after Save there is no question. One shot per cell in e2e/shots/unsaved-*.png and a table in e2e/shots/unsaved-proof.json.

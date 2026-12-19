@@ -1,4 +1,4 @@
-// [TILL-07] POINTS AT THE COUNTER. Athi, 2026-09-10: "exactly like offer — instead of discount you add reward, so
+// [TILL-07] POINTS AT THE COUNTER. the owner, 2026-09-10: "exactly like offer — instead of discount you add reward, so
 // it can be encashed during next visit, so a repeated customer can be invented." REW-01…12 on the test sheet had
 // no automation at all, which made them the least-proven thing in the product; this drives the REAL page against
 // the REAL API for the parts a person cannot check quickly by eye.
@@ -7,7 +7,7 @@
 // a spec that billed the same shop twice would accumulate points for ever and its assertions would drift until
 // somebody "fixed" them by loosening them. A new shop starts at zero, so every number below can be exact.
 // ⚠️ ADDING IS A DELIBERATE ACT SINCE 2026-09-10. A click on a row CHOOSES it; the + button (or Enter) puts it
-// on the bill. Athi: "by just clicking the list it gets added to the cart, that is not my intention." These specs
+// on the bill. the owner: "by just clicking the list it gets added to the cart, that is not my intention." These specs
 // clicked the row and expected a bill line — so they are what caught the change, correctly, and they drive the
 // new control rather than the old one.
 const { test, expect } = require('@playwright/test');

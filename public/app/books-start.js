@@ -1,4 +1,4 @@
-/* app/books-start.js — THE DAY THE BOOKS START (W-05, Athi YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in").
+/* app/books-start.js — THE DAY THE BOOKS START (W-05, the owner YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in").
  * LOADS     app/books-doc.js (the invoice / bill form) after itself
  * OWNS      CBBooksStart: the New sales invoice / New bill doors (docDoor · docOpen, W-17) and the "Books start on" date box asked at switch-on (fieldHTML · remember · take) and the Settings line "Your books start on <day> · Change" (paintInSettings · change)
  * CALLED BY app/accounts-shell.js CBLedger (words · run · call: the one switch used by Settings, CB Accounts and CRM) · app/cap-admin.js bizLedgerLoad (the Settings card)

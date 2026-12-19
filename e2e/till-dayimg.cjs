@@ -1,6 +1,6 @@
 /* till-dayimg.cjs — THE SHOP'S OWN PICTURE ACTUALLY GETS KEPT ([TILL-100])
  *
- * Athi: "start your day, i was trying to update the photo, it is not getting uploaded... the image is not
+ * The owner: "start your day, i was trying to update the photo, it is not getting uploaded... the image is not
  * loading." The write went through ls.set(), which does NOT throw — it returns false — so the try/catch around
  * it was dead code and a refused picture vanished without a word.
  *

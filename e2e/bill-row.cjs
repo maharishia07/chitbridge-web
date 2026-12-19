@@ -1,4 +1,4 @@
-/* bill-row.cjs — THE CUSTOMER'S COPY OF A COUNTER BILL READS AS A BILL (Athi, 2026-10-01)
+/* bill-row.cjs — THE CUSTOMER'S COPY OF A COUNTER BILL READS AS A BILL (the owner, 2026-10-01)
  *
  * The send route writes the customer's copy as purpose 'invoice' with summary_json.bill_received { from, no, total }. In the
  * app's list it must read "Bill from Tally Test Shop · ₹481.65 · to accept" — not as a task — and the move that accepts it

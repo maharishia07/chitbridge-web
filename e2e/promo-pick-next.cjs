@@ -1,7 +1,7 @@
 /**
  * e2e/promo-pick-next.cjs — A PRODUCT JUST SWITCHED ONTO THE SHOP SCREEN IS THE NEXT SLIDE (2026-09-27).
  *
- * Athi: "i switched one item to be shared on the screen and it is not appearing in the tv?" The pick had reached
+ * The owner: "i switched one item to be shared on the screen and it is not appearing in the tv?" The pick had reached
  * ChitBridge; the TV put it first in the run but carried on rotating from wherever it was, so it waited for the loop.
  * This drives the real promo.html: rotate a few slides in, mark one product, re-read the shop, and the very next
  * slide must be that product. Run: node e2e/promo-pick-next.cjs

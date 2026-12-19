@@ -4,7 +4,7 @@
  * OWNS      the proof, on the REAL tableFits / suggestedOf / priceOf / localOf / unitLine from public/product-lab.html (lifted into a vm sandbox), that:
  *           an INR shop gets the starter table's price (Tomato kg 40 → "INR 40" tagged "suggested"); an AED shop gets a BLANK ("—", no "suggested" tag, no
  *           local-name words) — never "AED 40", the rupee number relabelled; a shop with no money (no country) gets blank too; a row the shop already sells
- *           shows THE SHOP'S price (AED 55 "yours") whatever the table says. Round 2 (a sourced price table per country) is Athi's call and not tested here.
+ *           shows THE SHOP'S price (AED 55 "yours") whatever the table says. Round 2 (a sourced price table per country) is the owner's call and not tested here.
  * CALLED BY .github/workflows/ci.yml (Offline guards). No browser, no network.
  * FLOW      DATA.currency + a starter row → tableFits → suggestedOf / priceOf → unitLine HTML
  *   node e2e/ctry-18-starter-price-follows-country.test.cjs

@@ -1,4 +1,4 @@
-// MODULE: UX fine-tuning — Athi's list of 2026-09-01.
+// MODULE: UX fine-tuning — the owner's list of 2026-09-01.
 // FLOW: sign-in copy · sign-out lands on the login step · the detail action row is the reader's choice.
 // LOCATORS: l_id · dact-open · dact-picker · dact-forward · dact-reset · chit-void · dchip-picker · dchip-more · dchip-reset
 const { test, expect } = require('@playwright/test');

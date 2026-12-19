@@ -2,7 +2,7 @@
 /**
  * screen-reads.cjs — HOW MANY ROUND TRIPS DOES ONE SCREEN COST TO PAINT?
  *
- * Athi, 2026-08-20: *"Just to bring the profile, are we looping or does it all get in a single read? If
+ * The owner, 2026-08-20: *"Just to bring the profile, are we looping or does it all get in a single read? If
  * multiple reads that has to be optimised... we have to see how to reduce."*
  *
  * ⚠️⚠️ THE PROFILE HAD GROWN TO FIVE INDEPENDENT READS AND I WROTE FOUR OF THEM MYSELF, ONE PER FEATURE, IN A

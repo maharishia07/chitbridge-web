@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * group-actions.test.cjs — the group actions of app.html go through the one batch progress (ui.progress.batch.run), in steps of their speed class (Athi 11 Nov).
+ * group-actions.test.cjs — the group actions of app.html go through the one batch progress (ui.progress.batch.run), in steps of their speed class (the owner 11 Nov).
  *
  * Cases (a stand-in api, the real ui.js and the real app.html functions cut out by name): the three speed classes (step quick 10 / slow 5 / tray 5; the tray class starts in the tray, the others in the panel and move to it after 2 s);
  * 25 ids on quick → 3 calls of at most 10 and the corner tray, with the done / left / failed counts; one failing step counted failed while the rest still go;

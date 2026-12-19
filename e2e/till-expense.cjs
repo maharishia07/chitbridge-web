@@ -1,6 +1,6 @@
 /* till-expense.cjs — MONEY PAID OUT OF THE DRAWER, RECORDED, AND SUBTRACTED WHERE IT SHOULD BE
  *
- * Athi: "no way of recording other expenses which is being done at the counter... so the counter will have
+ * The owner: "no way of recording other expenses which is being done at the counter... so the counter will have
  * the right balance amount. it can be anything like Gpay... or cash or card, need to know what the expense is
  * and the mode of payment and amount." And: "in to do, you have rent to be paid at 4:00 PM... when the rent
  * paid in whatever mode, it has to be registered."

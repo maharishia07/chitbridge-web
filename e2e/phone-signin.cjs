@@ -1,6 +1,6 @@
 /* phone-signin.cjs — ⚠️⚠️ A PHONE THAT HAS NEVER BEEN PAIRED MUST BE ABLE TO SIGN IN, AS A PERSON WOULD
  *
- * Athi, 2026-10-01: *"i couldn't login at all in the mobile, it is not accepting the user id and the otp code
+ * The owner, 2026-10-01: *"i couldn't login at all in the mobile, it is not accepting the user id and the otp code
  * 123456. also, the empty counter application in mobile seems to be complicated."* He opened the deployed browser
  * counter (till.html) on a phone that had never been paired.
  *

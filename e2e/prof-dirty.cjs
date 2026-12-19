@@ -1,7 +1,7 @@
 /**
  * e2e/prof-dirty.cjs — "you edited and did not save" must fire when it should, and never when it should not.
  *
- * Athi, 2026-08-20: *"if the user edit something and came out without saving, we have to ask confirmation —
+ * The owner, 2026-08-20: *"if the user edit something and came out without saving, we have to ask confirmation —
  * you have edited but not saved — and a confirmation message for both save and cancel."*
  *
  * ⚠️⚠️ THE FAILURE THAT MATTERS IS THE FALSE POSITIVE. A guard that asks on every navigation gets clicked

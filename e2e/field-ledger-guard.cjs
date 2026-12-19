@@ -1,4 +1,4 @@
-/* field-ledger-guard.cjs — NO FIELD LEFT UNTURNED, the web half (Athi, 2026-10-09).
+/* field-ledger-guard.cjs — NO FIELD LEFT UNTURNED, the web half (the owner, 2026-10-09).
  *
  * The product FIELD LEDGER lives in the API (data/cmdb/CAP-FIELDS-PRODUCT-*.json; guard tests/field-ledger.test.cjs). This repo
  * holds a byte copy of the form inputs that ledger knows (e2e/fixtures/field-ledger-product.json, written by

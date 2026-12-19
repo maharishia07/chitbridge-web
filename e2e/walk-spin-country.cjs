@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * e2e/walk-spin-country.cjs — A REGIONAL SPIN STATES ITS COUNTRY; THE REGISTRANT ACCEPTS IT (GOV-SPIN, 2026-10-14). TESTABLE FROM ONE PC.
- * Athi: "if we select based on browser details, how are we going to test the australia or UAE from here?" — both sides are set here:
+ * The owner: "if we select based on browser details, how are we going to test the australia or UAE from here?" — both sides are set here:
  *   the INSTALLATION side  INSTALLATION_KEY=au-test | ae-test | in-test | platform-0 (none stated) — the api's env (e2e/lib/real-stack.cjs passes
  *                          it through; scripts/seed-local-installations.sql in the api makes the three rows on a local database)
  *   the BROWSER side       Playwright timezoneId + locale + geolocation per context (w.contextAt, e2e/lib/walk.cjs)

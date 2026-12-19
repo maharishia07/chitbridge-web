@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * e2e/visual-tour.cjs — THE VISUAL TOUR (round VTOUR, Athi 14 Oct: "do a visual verification of each of the screen starting from the very
+ * e2e/visual-tour.cjs — THE VISUAL TOUR (round VTOUR, the owner 14 Oct: "do a visual verification of each of the screen starting from the very
  * first index page, and each page scroll up down, click each of the boxes before login in … next sign-in and walkthrough each page, scroll up
  * down and perform random operations in each of the screen").
  *

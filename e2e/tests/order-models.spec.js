@@ -1,5 +1,5 @@
 // [OM-01..06] Order models — change the model and watch every other row follow: Order model · Pricing & tax · Invoice ·
-// Offers · Storefront. Athi, 2026-09-04: "write specific use cases to change the order model and see how each model
+// Offers · Storefront. the owner, 2026-09-04: "write specific use cases to change the order model and see how each model
 // behaves — for example, invoice, if it is negotiation or price range?"
 const { test, expect } = require('@playwright/test');
 const { mintEntity, addProduct, clickNav, settle } = require('../fixtures');

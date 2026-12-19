@@ -1,6 +1,6 @@
 /* till-currency.cjs — THE COUNTER IN A CURRENCY THAT IS NOT THE RUPEE ([TILL-103])
  *
- * Athi, 2026-09-19: *"we should have done one more testing. that is currency and language. if we change the
+ * The owner, 2026-09-19: *"we should have done one more testing. that is currency and language. if we change the
  * currency, does the till application behaves correctly."*
  *
  * ⚠️⚠️ EVERY TILL HARNESS EVER WRITTEN SEEDS `currency: 'INR'`. Twenty-five of them. So the counter has been

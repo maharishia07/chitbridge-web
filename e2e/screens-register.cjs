@@ -4,7 +4,7 @@
  *
  * ── ⭐⭐ WHY THIS EXISTS ──────────────────────────────────────────────────────────────────────────────────────
  *
- * Athi, 2026-09-12: *"maybe a table that remembers the codes and the system should use it to refer. It is like a
+ * The owner, 2026-09-12: *"maybe a table that remembers the codes and the system should use it to refer. It is like a
  * CMDB kind of."* — so `C:\dev\SCREENS.json` is the register, and `public/app/screens.js` is a GENERATED copy of
  * it for the browser.
  *

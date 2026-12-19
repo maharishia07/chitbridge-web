@@ -6,7 +6,7 @@
  * CALLED BY app/books-suspense-list.js (the first screen on it); the next screens to page follow by calling create(): ledger lines, bank log, party bills.
  * FLOW      spec.fetch(page) → { rows, total } (the api's page; the TOTAL is the server's, never summed here) ──▶ more() appends the next page ──▶ the screen repaints through keepScroll ──▶ a scroll near the end asks for the next page
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/paged-reads
- * LIFTED    from the till's own pattern (till.html showAgain / showMore / hitsScrolled: SHOWN, HAS_MORE, one screen ahead, position put back). The till keeps its copy until the kit master is re-vendored (Athi 2 Dec: not tonight).
+ * LIFTED    from the till's own pattern (till.html showAgain / showMore / hitsScrolled: SHOWN, HAS_MORE, one screen ahead, position put back). The till keeps its copy until the kit master is re-vendored (the owner 2 Dec: not tonight).
  * ⚠️ one pager per list: reset() when the QUESTION changes (a filter, a day, a search), never when the answer merely repaints.
  * LIST CONTROLS (REQ-1133 section 14, 4 Dec 2026): the QUESTION (q, sort, filter) lives in the pager (ask / sortBy / search): a new question resets the pages and keeps the selection; the selection is a set of row ids (tickPage,
  *           selectAllMatching = the ids from spec.fetchIds with a ceiling the server enforces, unselectAll, selectedIds, selectedCount). A list screen never keeps its own select-all, sort or search (guard: tools/paged-reads-web.cjs).

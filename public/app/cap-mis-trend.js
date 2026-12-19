@@ -1,7 +1,7 @@
 /* app/cap-mis-trend.js — CB FINANCE › REPORTS › TREND: sales by week, month, quarter and year, each beside the same period last year (RPT2, 2026-10-17).
  * CARD 26-reporting-mis-and-bi/charts
  *
- * Athi, 17 Oct: "no one wants to see the text, only pictures, comparison, chart … 52 weeks, 12 months, quarter, say 7 years". The full view lives
+ * The owner, 17 Oct: "no one wants to see the text, only pictures, comparison, chart … 52 weeks, 12 months, quarter, say 7 years". The full view lives
  * here; Home's Till card carries only the teaser (app/shell.js, from GET /api/facts/till figures.trend).
  * ⭐ ONE CALCULATION: every figure, every "short" and every change % is the server's — GET /api/till/summary?compare=1 → rollup.series (engines
  *   v1.66.0). This page formats (money via bkMoney → CBLocale in the shop's currency) and draws (CBDraw); it adds, rounds and compares NOTHING.

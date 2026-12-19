@@ -1,6 +1,6 @@
 /* till-netsim.cjs — A LINE YOU CAN TURN DOWN ([TILL-116])
  *
- * Athi: *"give an icon to set-up network capability like switch off network reduce the speed to 2g and so on,
+ * The owner: *"give an icon to set-up network capability like switch off network reduce the speed to 2g and so on,
  * so we can see how it works… you will be able to simulate the combinations, can you?"*
  *
  * ⚠️⚠️ THE SIMULATOR IS ONLY WORTH HAVING IF IT IS FAITHFUL. Almost every "should I queue a bill, offer Send

@@ -4,7 +4,7 @@
  * ⚠⚠⚠ M12b WAS WRITTEN AS A MECHANICAL SWEEP AND IT IS NOT ONE. The backlog said "collapse 25 distinct
  * sizes onto the existing --fs-* scale" — measured, only **9 of 1,042** raw declarations match a token
  * exactly. Swapping the other 1,033 would resize 656 of them DOWN and 377 UP, the largest by 39%. That is not
- * tokenisation, it is a visual redesign of every screen, and it is Athi's call rather than a sweep.
+ * tokenisation, it is a visual redesign of every screen, and it is the owner's call rather than a sweep.
  *
  * ⭐⭐ THE REAL FINDING IS THAT THERE ARE TWO SCALES AND NEITHER KNOWS ABOUT THE OTHER:
  *     declared   11 · 12.5 · 14 · 16 · 20 · 28      (--fs-1..6, and 1,392 uses obey it)

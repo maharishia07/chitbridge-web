@@ -2,7 +2,7 @@
  *
  * SET1 (2026-10-13): the door is /settings.html#/shop — the small app that edits the GSTIN (docs/design/INDEX-NOT-APP.md); app.html is the workshop.
  *
- * Two real, live bugs on the same one-line URL, both from Athi actually clicking the button:
+ * Two real, live bugs on the same one-line URL, both from the owner actually clicking the button:
  *   [TILL-163] "add button opens in another window but erroring" — an invented hash, '#profile/tax', that
  *              does not exist anywhere in app.html. Fixed by using a real one, '#/app'.
  *   [TILL-170] "if you click add, it is not working, it is giving some error" — the SAME fix still opened

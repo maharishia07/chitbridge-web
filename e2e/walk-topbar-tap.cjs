@@ -1,4 +1,4 @@
-/* walk-topbar-tap.cjs - THE MAIN APP'S TOP BAR MEETS THE ONE TAP RULE ON A PHONE (Athi 10 Nov, wave 2 step 1b, UX-137)
+/* walk-topbar-tap.cjs - THE MAIN APP'S TOP BAR MEETS THE ONE TAP RULE ON A PHONE (the owner 10 Nov, wave 2 step 1b, UX-137)
  *
  * Web #520 put the shared shell header on 44 px and its tests passed while the real app header (public/app.html .topbar) stayed at 34 px and 24 px:
  * they read the shell's CSS text. This walk renders app.html itself and measures the BOX of every control in the bar (getBoundingClientRect):

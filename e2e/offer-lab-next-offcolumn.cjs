@@ -1,6 +1,6 @@
 /* offer-lab-next-offcolumn.cjs — THE COMBINED % PER ROW, NOT ONE EXAMPLE FOR THE WHOLE TABLE
  *
- * Athi: "one more column to show 10+5%=14.5%... otherwise someone has to compute" — then, live on the
+ * The owner: "one more column to show 10+5%=14.5%... otherwise someone has to compute" — then, live on the
  * deployed page, on the Rupees-off screen: "25% + 5% = 28.8% off, computation showing is wrong here... we
  * cannot show this value?" Both are the same finding. The single note this replaced used items()[0]'s price
  * to stand in for every row: right on the flat-% screen (every item takes the same rate), wrong on the ₹

@@ -1,6 +1,6 @@
 // lifecycle.spec.js — [LIFE-01] THE WHOLE CHAIN, ONE SHOP, ONE RUN.
 //
-// Athi, 2026-09-10: *"one shop connects to 3 different shops … so the receiver shop A can have the details of each
+// The owner, 2026-09-10: *"one shop connects to 3 different shops … so the receiver shop A can have the details of each
 // of the product with its attributes and can it show in the catalogue so it can reflect in counter, storefront?"*
 //
 // Every piece of that has now been proved separately. This proves it as ONE THING, because a chain of features

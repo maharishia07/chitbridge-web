@@ -1,7 +1,7 @@
 'use strict';
 /* ── e2e/flows/design2.js — THE DESIGN 2 DRIVER ────────────────────────────────────────────────────────────────
  *
- * Athi, 2026-08-23: *"create a playwright script and complete the transaction, I am wasting my time here… this
+ * The owner, 2026-08-23: *"create a playwright script and complete the transaction, I am wasting my time here… this
  * has to clearly navigate through design 2 and keep it as a module so we should be able to plug in anywhere."*
  *
  * ⭐⭐ SO THIS IS A MODULE, NOT A TEST. It holds no assertions about a particular job, knows nothing about car

@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * pay-no-bucket-logic.test.cjs - RC11 (Athi 28 Nov 2026): the Pay screen paints the SERVER's ageing sets (payables.sets, payable.buckets, payable.buckets_msme); the web holds no
+ * pay-no-bucket-logic.test.cjs - RC11 (the owner 28 Nov 2026): the Pay screen paints the SERVER's ageing sets (payables.sets, payable.buckets, payable.buckets_msme); the web holds no
  * bucket key, edge or label. Fails if cap-finance-pay.js spells a bucket key (0_30 · 31_45 · 46_60 · 60_plus · not_due · d0_30 · d31_60 · d61_90 · d90_plus), and unless the
  * toggle reads the server's titles. Undo test: put the old FP_BUCKETS table back and this goes red.
  */

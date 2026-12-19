@@ -1,6 +1,6 @@
 /* offer-lab-next-search.cjs — SEARCH, NOT A DROPDOWN TO SCROLL
  *
- * Athi: "the real catalogue, and the search function all should be in place here? like till application for
+ * The owner: "the real catalogue, and the search function all should be in place here? like till application for
  * the catalogue." Item and category pickers were plain <select> dropdowns — fine for eight sample items,
  * unusable for a real shop's hundreds. Replaced everywhere selectOf() was called (item, category, gift,
  * bundle A/B, pair A/B) with a native <input list=datalist> — the browser's own type-to-filter.

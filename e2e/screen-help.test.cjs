@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * screen-help.test.cjs — CMP019, the screen's "?": dormant until a note exists for the screen's code (by design, Athi 10 Nov).
+ * screen-help.test.cjs — CMP019, the screen's "?": dormant until a note exists for the screen's code (by design, the owner 10 Nov).
  *
  * Cases: with no note for the screen code no button is drawn; the moment a note exists for that code the "?" is drawn through the
  * standard action set (screenhelp) and shown; pressing it opens the note for that code; a screen without a note keeps it hidden.

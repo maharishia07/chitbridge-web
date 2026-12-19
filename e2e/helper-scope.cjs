@@ -4,7 +4,7 @@
  *
  * ⚠️ WHY. `grey()` and `none()` are locals of prodOutcomeHTML; ptabWrap has its own `grey()`. On 2026-09-04 the new
  * Lifecycle/History tabs called `grey(...)` at top level of their own functions — parse clean, boot clean — and the
- * product detail pane threw on the first product opened, on production, in front of Athi. The parse check cannot
+ * product detail pane threw on the first product opened, on production, in front of the owner. The parse check cannot
  * see it; this can: for every top-level `function name(...)` in app.html, if its body calls one of the KNOWN LOCAL
  * helpers and neither defines it, nor receives it as a parameter, fail. String literals are blanked first, so
  * "row(s) read" in a message is not a call.

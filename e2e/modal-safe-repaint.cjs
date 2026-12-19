@@ -21,7 +21,7 @@
  * ⚠️ `bgRenderApp()` is not a weaker paint: with no modal open it repaints identically. It only declines to
  * destroy something a person is in the middle of.
  *
- * Athi, 2026-08-23, on the third occurrence: *"add the guard."*
+ * The owner, 2026-08-23, on the third occurrence: *"add the guard."*
  */
 const fs = require('fs');
 const path = require('path');

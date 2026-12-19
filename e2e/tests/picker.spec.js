@@ -1,7 +1,7 @@
 /**
  * picker.spec.js — AMBIGUITY RESOLUTION, end to end.
  *
- * Athi, 2026-08-14, after three failed attempts by hand: *"can you do a playwright test for all the flow and
+ * The owner, 2026-08-14, after three failed attempts by hand: *"can you do a playwright test for all the flow and
  * confirm all works … I am struggling to test now."*
  *
  * ⚠️ THIS IS THE FLOW THAT FAILED TWICE THIS MORNING, and both failures were invisible from the screen: the card

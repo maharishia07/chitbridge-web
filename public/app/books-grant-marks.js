@@ -34,9 +34,9 @@
   /** the one control: Changed since my last check (a toggle on the Day book), and in that view the count and Mark as checked */
   function sinceBar() {
     var on = grantKit.viewState.since, seen = grantKit.viewState.seen;
-    var toggle = '<button type="button" class="act quiet" id="bv_since" aria-pressed="' + on + '" data-cbsid="' + TOGGLE_CODE + '" data-testid="bv-since">' + esc(grantKit.words(on ? 'Back to the period' : 'Changed since my last check')) + '</button>';
+    var toggle = '<button type="button" class="act quiet" id="bv_since" aria-pressed="' + on + '" data-cbsid="' + TOGGLE_CODE + '" data-testid="bv-since">' + esc((on ? grantKit.words('Back to the period') : root.CBBooksGrantApi.changedSinceWords())) + '</button>';
     var line = on && seen ? sinceLine(seen) : '';
-    return '<div class="bv-since" data-testid="bv-since-bar" role="group" aria-label="' + esc(grantKit.words('Changed since my last check')) + '" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0">' + toggle + line + '</div>';
+    return '<div class="bv-since" data-testid="bv-since-bar" role="group" aria-label="' + esc(root.CBBooksGrantApi.changedSinceWords()) + '" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0">' + toggle + line + '</div>';
   }
   /** in the since view: how many entries were posted since, and (when every one is listed) Mark as checked */
   function sinceLine(seen) {

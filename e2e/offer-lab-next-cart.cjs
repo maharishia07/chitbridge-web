@@ -1,6 +1,6 @@
 /* offer-lab-next-cart.cjs — ON A REAL BASKET, NOT JUST ONE ITEM
  *
- * Athi: "offer lab, can provide how the cart looks like with this offer in place, and also can compute
+ * The owner: "offer lab, can provide how the cart looks like with this offer in place, and also can compute
  * margin" — then, told the current offer-lab.html already shows a real cart via app/cart.js: "we should not
  * lose that functionality." This is the same ONE offer a screen is configured as (reusing subKindOf() and
  * ruleParamsOf(), built for Saved offers) shown against 2-3 everyday items together, through the real engine —

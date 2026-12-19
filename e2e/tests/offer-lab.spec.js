@@ -1,6 +1,6 @@
 // [LAB-01] THE OFFER LAB, ON THE REAL CATALOGUE — and an offer attached to a CATEGORY, overridden on one product.
 //
-// Athi, 2026-09-11: "can you bring the real catalogue into offer lab instead of test data — which entity opens and
+// The owner, 2026-09-11: "can you bring the real catalogue into offer lab instead of test data — which entity opens and
 // its catalogue", "anything should be possible", and "if it is attached to a category it applies to all products;
 // one or two products we should be able to override with different offers."
 //

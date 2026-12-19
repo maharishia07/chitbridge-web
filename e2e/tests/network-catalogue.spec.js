@@ -1,6 +1,6 @@
 // [NET-CAT-01] A BRAND PUBLISHES ITS PRODUCT CHANGES — A STORE AT THE BRAND'S PRICE MOVES WITH IT; A STORE WITH ITS OWN IS ASKED.
 //
-// Athi, 2026-09-17: "if the price changed it has to reflect to the store" → "suggest only, build publish changes as you
+// The owner, 2026-09-17: "if the price changed it has to reflect to the store" → "suggest only, build publish changes as you
 // recommended." A brand, two stores: FOLLOWS sells the kettle at the brand's price, OWN at its own. The brand changes the
 // kettle's price, adds a product, and publishes — first for a moment a few seconds ahead (applied by the next read, no
 // worker), then from the screen with "Publish now". OWN is shown the new price and answers Keep, then Use.

@@ -2,7 +2,7 @@
 /**
  * offers-combined.test.cjs — several offers on one basket, all the way to the minted line.
  *
- * Athi, 2026-09-03: *"try multiple combination and then see how all works together."*
+ * The owner, 2026-09-03: *"try multiple combination and then see how all works together."*
  *
  * ⚠️⚠️ WHY THIS FILE EXISTS SEPARATELY FROM offers-promise. That one tests each kind ALONE. Everything expensive
  * about a promotions engine happens when two of them touch the same basket: which runs first, whether one stops

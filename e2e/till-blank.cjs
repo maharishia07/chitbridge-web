@@ -1,6 +1,6 @@
 /* till-blank.cjs — WHAT A COUNTER CONNECTED TO NOTHING SAYS ([TILL-119])
  *
- * Athi, 2026-09-19: *"currently, if i give clear and reload it should say, you are not connected, no store id
+ * The owner, 2026-09-19: *"currently, if i give clear and reload it should say, you are not connected, no store id
  * exists etc?"*
  *
  * ── ⚠️⚠️⚠️ IT PARTLY DID, AND THE TWO SENTENCES THAT MATTERED MOST WERE BOTH WRONG ──────────────────────────

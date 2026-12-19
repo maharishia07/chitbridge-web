@@ -1,4 +1,4 @@
-// [TILL-18] TWO COUNTERS BOTH CALLED C1. Athi, 2026-09-17: *"from this PC the bills are pushed, but still not
+// [TILL-18] TWO COUNTERS BOTH CALLED C1. the owner, 2026-09-17: *"from this PC the bills are pushed, but still not
 // happening from the other PC."* The screen said "sent", and nothing reached Task.
 //
 // ⚠️⚠️⚠️ THE ROOT CAUSE. Only three counter bills had reached ChitBridge in five days, and his two PCs — on

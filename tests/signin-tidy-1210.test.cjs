@@ -1,4 +1,4 @@
-/* signin-tidy-1210.test.cjs — Athi's walk notes 10 Dec 22:00 (sit-au).
+/* signin-tidy-1210.test.cjs — the owner's walk notes 10 Dec 22:00 (sit-au).
  * OWNS    guards: ONE "More ways to sign in" per sign-in window · the header and band Sign in doors hide while the window is on screen (one rule, in the shell)
  *         · the register mobile step sends NO code (phone optional, no SMS: PM/ATHI-DECISIONS bf8e9752f) and keeps testid reg-second-later · the sign-in box does not offer a mobile
  * Run: node tests/signin-tidy-1210.test.cjs (CI runs it)

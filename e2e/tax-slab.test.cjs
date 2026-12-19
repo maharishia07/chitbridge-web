@@ -2,7 +2,7 @@
 /**
  * tax-slab.test.cjs — the browser really has the API's tax engine, and it really answers the same way.
  *
- * Athi, 2026-09-03: *"in india tax is not simple … define slab and attach the slab to the product"* and, on every
+ * The owner, 2026-09-03: *"in india tax is not simple … define slab and attach the slab to the product"* and, on every
  * attach screen: *"it has to showcase the outcome … so it can be verified then and there."*
  *
  * ── ⚠️⚠️ WHAT THIS FILE IS ACTUALLY GUARDING ───────────────────────────────────────────────────────────────────

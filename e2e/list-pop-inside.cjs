@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* list-pop-inside.cjs — AT-05 (Athi, sit-au, 25 Nov): a list's popup (Filters, Columns, View, Period, Notes) is ALWAYS fully inside the window.
+/* list-pop-inside.cjs — AT-05 (the owner, sit-au, 25 Nov): a list's popup (Filters, Columns, View, Period, Notes) is ALWAYS fully inside the window.
  * public/list-lab.html, every list, 1366×768 and 390×844, each popup opened with its button at the left, in the middle and pushed to the right edge
  * (the page is narrowed or shifted so the anchor sits near an edge, the way a toolbar does on a practice home). Assert: popup rect inside the viewport.
  * Run one at a time:  NODE_PATH=e2e/node_modules node e2e/list-pop-inside.cjs   (a headless browser, nothing leaves the laptop) */

@@ -1,7 +1,7 @@
 /**
  * till-all.cjs — RUN EVERY COUNTER HARNESS, AND SAY ONE NUMBER.
  *
- * Athi, 2026-09-19: *"tonight you can run the playwright script"* → *"chain them into one script"*.
+ * The owner, 2026-09-19: *"tonight you can run the playwright script"* → *"chain them into one script"*.
  *
  * The counter now has a harness per thing that has gone wrong on it, and the way to run them was to remember
  * fourteen filenames. This is the same shape as `chitbridge-api/scripts/guards.cjs` and for the same reasons.

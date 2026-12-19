@@ -1,7 +1,7 @@
 /* offer-lab-goal-audit.cjs — ONE SCREENSHOT PER GOAL KIND, SO "CONSISTENT ACROSS TYPES" CAN BE CHECKED
  * BY EYE, NOT BY ASSUMPTION.
  *
- * Athi, live: "when i change the offer type, the headers are going north... can you check for each type
+ * The owner, live: "when i change the offer type, the headers are going north... can you check for each type
  * of discount how the panel should look. it has to be consistent and the message has to be consistent.
  * do a playwright script." And: "do a thorugh check for the rest of the offers, does it create any
  * complexity for the design we have completed now" (the 'percent' goal's Result modal — percentRows()/
