@@ -896,7 +896,7 @@ function csuBodyHTML(edit, answer) {
 }
 /** W24: the step's one registration with CBUnsaved, on every page that paints it (settings.html's mount, app.html's #/country route): typed and not saved asks first (Save · Discard · Stay); a repaint replaces it by its key */
 function csuGuard() {
-  if (window.CBUnsaved) CBUnsaved.form({ key: 'country-setup', dirty: function () { var n = document.getElementById('cs-tax-number'); return !!CSU.touched || !!(n && n.value !== n.defaultValue); /* UNS-REAL-7: a tax number typed but not yet left (its change fires on blur) is work too */ }, save: function () { return new Promise(function (ok, no) { if (!document.getElementById('cs-save')) return ok(); csuSaveThen(ok, no); }); } });
+  if (window.CBUnsaved) CBUnsaved.form({ key: 'country-setup', dirty: function () { return !!CSU.touched || ['cs-tax-number', 'cs-tax-registered-on', 'cs-currency'].some(function (id) { var n = document.getElementById(id); return !!n && n.tagName === 'INPUT' && n.value !== n.defaultValue; /* a select shares the id cs-currency and has no defaultValue */ }); /* UNS-REAL-7, UNS-REAL-9: a tax number, a registered-since date or a currency typed but not yet left (their change fires on blur) is work too */ }, save: function () { return new Promise(function (ok, no) { if (!document.getElementById('cs-save')) return ok(); csuSaveThen(ok, no); }); } });
 }
 /** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card (renderCountrySetup below runs it one at a time) */
 function paintCountrySetup() {
@@ -957,7 +957,7 @@ function csuFirstSetup() {
 }
 /** what a saved Country setup does next: hold the answer, tell the header, say what was set again, then move on (first setup) or say Saved here */
 function csuSavedOutcome(saved, first) {
-  CSU.touched = false;
+  CSU.touched = false; ['cs-tax-number', 'cs-tax-registered-on', 'cs-currency'].forEach(function (id) { var n = document.getElementById(id); if (n) n.defaultValue = n.value; }); /* UNS-REAL-9: what stands typed is now the saved state, so the move on (csuDone) asks nothing */
   CSU.p = saved || CSU.p;
   if (saved && saved.pack) SESSION.booksOn = false;
   if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged(); /* SET-REG-26: the Trade-ready ABN / GST ticks follow the save */
