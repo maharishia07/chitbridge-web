@@ -13,8 +13,8 @@
  */
 const fs = require('fs'), path = require('path');
 const inv = require('./lib/unsaved-inventory.cjs');
-let pass = 0, fail = 0;
-const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('  FAIL ' + name + (more ? '\n       ' + more : '')); } };
+let pass = 0, fail = 0; const failedNames = [];
+const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ok  ' + name); } else { fail++; failedNames.push(name); console.log('  FAIL ' + name + (more ? '\n       ' + more : '')); } };
 
 /* ---- 1. the scanner on made-up files ---- */
 const shell = { rel: 'public/app/accounts-shell-unsaved.js', text: "window.addEventListener('beforeunload', function(){});" };
@@ -70,5 +70,6 @@ for (const set of ['circle', 'whole']) {
 const stale = base.unguarded_ids.filter((id) => { const u = now.units.find((x) => x.id === id); return u && u.guarded; });
 ok('the baseline lists no unit that is guarded now (tighten it: node e2e/lib/unsaved-inventory.cjs --baseline)', stale.length === 0, stale.slice(0, 10).join('\n       '));
 
+failedNames.forEach((name) => console.log('  FAILED: ' + name));
 console.log('\nunsaved-inventory-guard: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
