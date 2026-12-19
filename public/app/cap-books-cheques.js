@@ -28,7 +28,7 @@ async function bkHealthLoad() {
 }
 /** the cheques still held, from any session or the counter — the server's row wins over what this session remembers */
 async function bkChequesLoad() {
-  var reply = await api('booksCheques');
+  var reply = await apiEveryPage('booksCheques', 'cheques'); /* PG: the cheques list is a server page (200); every page is read, so a shop with more held cheques loses none (pdc_reminders ride the first page) */
   ((reply && reply.cheques) || []).forEach(bkChequeKeep);
   return reply;
 }

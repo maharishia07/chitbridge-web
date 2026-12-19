@@ -136,8 +136,8 @@ W.run(REAL ? 'finance-money-real' : 'finance-money', async (w) => {
       /* the group head is set in capitals by the list's own style: the words are held case-blind */
       return { ok: n === 5 && cur === 1 && /Received/i.test(gi) && /4 cheques/.test(gi) && /Written by you/i.test(go) && /1 cheque/.test(go) && note === '2 cheques to deposit', saw: n + ' rows; nav ' + cur + '; "' + gi + '" / "' + go + '"; notice "' + note + '"' };
     });
-    await w.step('Q2', 'Cheques -> opened by READING only: /api/books/cheques asked, nothing written', async () => {
-      return { ok: S.asked[0] === '/api/books/cheques' && S.writes.length === 0, saw: 'asked ' + S.asked.join(', ') + '; writes ' + S.writes.length };
+    await w.step('Q2', 'Cheques -> opened by READING only: /api/books/cheques asked (any page query), nothing written', async () => {
+      return { ok: String(S.asked[0]).split('?')[0] === '/api/books/cheques' && S.writes.length === 0, saw: 'asked ' + S.asked.join(', ') + '; writes ' + S.writes.length };
     });
     await w.step('Q3', 'Cheques -> each reminder in the server\'s words: Kumar "Overdue for deposit", Ravi "Deposit today", Mala "Post-dated · tomorrow"; the deposited one and the written one carry none', async () => {
       const k = await txt(T('fq-due-' + UUIDS.p2)), r = await txt(T('fq-due-' + UUIDS.p3)), m = await txt(T('fq-due-' + UUIDS.p1)), d = await txt(T('fq-due-' + UUIDS.p4)), o = await txt(T('fq-due-' + UUIDS.p5));
