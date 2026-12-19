@@ -186,15 +186,15 @@ async function enOpen(preset) {
   enShowDialog(node);
   if (enSeatDenied()) return;
   try {
-    var rr = await Promise.all([
+    var reads = await Promise.all([
       api('booksEvents'),
       api('booksAccounts').catch(function (failure) { return enAccountsRefused(failure); }),
       typeof booksDuesLoad === 'function' ? booksDuesLoad(false).catch(enDuesQuiet) : null
     ]);
-    enReadDenial(rr[0]);
-    EN.picks = (rr[0] && rr[0].picks) || {};
-    EN.accounts = (rr[1] && rr[1].accounts) || [];
-    EN.events = enOfferedEvents(rr[0]);
+    enReadDenial(reads[0]);
+    EN.picks = (reads[0] && reads[0].picks) || {};
+    EN.accounts = (reads[1] && reads[1].accounts) || [];
+    EN.events = enOfferedEvents(reads[0]);
     if (enPresetKnown(preset)) {
       enPresetStart(preset.kind);
       return;
@@ -216,8 +216,8 @@ function enDuesQuiet(failure) {
 /** the events that POST /events can preview and save, as the page lays them out; the ones with a route of their own (asset, loan …) are not offered on this sheet */
 function enOfferedEvents(first) {
   return ((first && first.events) || [])
-    .filter(function (e) {
-      return e.preview !== false && !e.route;
+    .filter(function (event) {
+      return event.preview !== false && !event.route;
     })
     .map(enNorm);
 }
@@ -625,7 +625,7 @@ function enPickHTML(f, lab, tid, v, on) {
   return f.kind === 'ledger' ? label(enLedgerSelect(tid, v, on, undefined, tid)) : '';
 }
 /** the HTML of one field of the current step, by its kind (date, amount, party, ledger, lines, photo, narration…) */
-function enFieldHTML(field) {
+function enFieldHTML(field) { /* unsaved-popup-in: public/app/cap-entry.js::enShowDialog (this field sits in the entry sheet, a native dialog[data-pop] whose Esc, X, Back and reload ask through sheet-dialog.js) */
   var key = field.key,
     value = enValueOf(key),
     label = enFieldLabel(field),
@@ -778,7 +778,7 @@ function enItemFilled(item) {
   return String(item.name || '').trim() !== '' && isFinite(Number(item.qty)) && String(item.qty).trim() !== '' && isFinite(Number(item.unit_price)) && String(item.unit_price).trim() !== '';
 }
 /** the item lines as a form: one row per line (item · qty · rate difference · tax %), Remove on each, Add a line below */
-function enItemLinesHTML() {
+function enItemLinesHTML() { /* unsaved-popup-in: public/app/cap-entry.js::enShowDialog (these lines sit in the entry sheet, a native dialog[data-pop] whose Esc, X, Back and reload ask through sheet-dialog.js) */
   var cell = function (index, key, kind) {
     return '<input data-cbsid="SCR022-I07" data-testid="en-item-' + key + '-' + index + '" ' + kind + ' placeholder="' + esc(tx(EN_ITEM[key])) + '" value="' + esc(String(EN.items[index][key] == null ? '' : EN.items[index][key])) + '" oninput="enItem(' + index + ",'" + key + '\',this.value)">';
   };
@@ -1018,7 +1018,7 @@ function enReverseSend(id, reason, fromSheet, done) {
   });
 }
 /** the Reverse press: the question with its Reason box; a blank reason is refused in words and the question opens again, a typed one is sent (enReverseSend) */
-function enReverse(id, no, fromSheet, done) {
+function enReverse(id, no, fromSheet, done) { /* unsaved-popup-in: public/app/cb-words.js::CBConfirm (CBAction.run({confirm}) asks through it on these pages; the reason sits in the Reverse confirm, a dialog[data-pop]; sheet-dialog.js holds its Esc, X, backdrop, Back and reload while the reason is typed) */
   if (!id) return;
   confirmAsk(tx('Reverse this entry?'), enReverseBody(no), tx('Reverse'), function (values) {
     var why = String(values.en_reason || '').trim();

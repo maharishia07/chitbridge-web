@@ -438,7 +438,7 @@ $('fin_sheet').addEventListener('click', (e) => {
 });
 
 /* ── the chrome ── */
-$('toggleNav').addEventListener('click', () => {
+cbGuardNavLinks($('nav')); $('toggleNav').addEventListener('click', () => { /* the side menu asks first when typed words are unsaved (UNSAVED-LEAVE-2) */
   const open = $('side').classList.toggle('collapsed') === false;
   $('toggleNav').setAttribute('aria-expanded', String(open));
   $('toggleNav').setAttribute('aria-label', open ? 'Collapse sidebar' : 'Expand sidebar');

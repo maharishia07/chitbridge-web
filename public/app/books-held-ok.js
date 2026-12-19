@@ -86,7 +86,7 @@
     doc.getElementById('held_reason').focus();
   }
   /** paint the entries under the To do row and wire their buttons; `deps` = { api, tx, esc, money, modal, closeModal, reload } from the page */
-  function paint(host, items, deps) {
+  function paint(host, items, deps) { /* unsaved-popup-in: public/accounts.html::modal (its Return note opens in the accounts page sheet, a native dialog[data-pop] that asks through sheet-dialog.js) */
     host.innerHTML = (items || []).map(function (item) { return rowHTML(item, deps); }).join('');
     (items || []).forEach(function (item) {
       var yes = host.querySelector('[data-testid="held-accept-' + item.action_id + '"]');

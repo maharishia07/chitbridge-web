@@ -176,6 +176,7 @@ function frPaintOther(node, pack) {
 }
 /** the Returns screen drawn from RETURNS_TAB: loading, the read failed, no country set, the GST rail (frPaintRail), or the country pack's own return */
 function frPaint() {
+  /* unsaved-exempt: the one box is the month whose GST is shown and filed as a download; choosing a month writes nothing, so there is nothing typed to lose */
   var node = document.getElementById('screen');
   if (!node) return;
   node.className = 'screen';

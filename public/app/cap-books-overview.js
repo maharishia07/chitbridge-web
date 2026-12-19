@@ -334,7 +334,7 @@ function ovCss() {
   ].join('');
 }
 /** paint the bar and the main area for the state the view is in: loading · error with a retry · the answer (headline, tiles, pictures) */
-function ovPaint() {
+function ovPaint() { /* unsaved-exempt: the two pickers (period, compare with) only re-read the figures shown; nothing typed or chosen is work to save */
   var bar = document.getElementById('ov_bar'),
     main = document.getElementById('ov_main');
   if (!bar || !main) return;

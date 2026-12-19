@@ -29,13 +29,9 @@
   var confirmed = false;
 
   /** the words the page gave for this control, so it can be found again after a repaint */
-  function describe(node) {
-    return { node: node, id: node.id || '', code: node.getAttribute('data-cbsid') || '' };
-  }
+  function describe(node) { return { node: node, id: node.id || '', code: node.getAttribute('data-cbsid') || '' }; }
   /** is this node really on screen (a hidden or collapsed control is no target) */
-  function shown(node) {
-    return !!node && node.isConnected && node.getClientRects().length > 0;
-  }
+  function shown(node) { return !!node && node.isConnected && node.getClientRects().length > 0; }
   /** the opener, or what replaced it: the same id, else the first control with the same register code */
   function findOpener(saved) {
     if (!saved) return null;
@@ -52,9 +48,7 @@
     opener = describe(node.closest('button,a,[role=button],[tabindex]') || node);
   }
   /** a control that only closes the sheet (the corner X) */
-  function isCloser(node) {
-    return node.classList.contains('mx') || CLOSE_WORDS.test(String(node.getAttribute('aria-label') || node.textContent || ''));
-  }
+  function isCloser(node) { return node.classList.contains('mx') || CLOSE_WORDS.test(String(node.getAttribute('aria-label') || node.textContent || '')); }
   /** the first field a person can type in, or null */
   function firstFieldOf(dialog) {
     return Array.prototype.filter.call(dialog.querySelectorAll(FIELD), function (node) {
@@ -217,14 +211,20 @@
     var stay = document.querySelector('#cb_confirm [data-testid="confirm-cancel"]');
     if (stay) stay.textContent = tx('Stay');
   }
-  /** 8: has a field of this sheet moved from what was painted (the same test CBUnsaved gives every small app), AND has the person typed or chosen in it: a value the page's own script filled in after painting (a prefilled amount) is not typed words */
-  function hasMoved(dialog) {
-    return !!dialog._cbTouched && !!root.CBUnsaved && root.CBUnsaved.domDirty(dialog);
+  /** 8: a question (CBConfirm) holding a typed box: the first way out other than its own buttons stays open and says so; the next one closes it as No (the question cannot ask itself, it would replace the box the person typed in) */
+  function holdTyped(event, dialog) {
+    if (!hasMoved(dialog) || dialog._cbHinted) return false;
+    dialog._cbHinted = true; event.preventDefault(); event.stopImmediatePropagation();
+    var line = dialog.querySelector('[data-testid="confirm-typed"]') || dialog.querySelector('form').insertBefore(document.createElement('p'), dialog.querySelector('form').lastElementChild);
+    line.setAttribute('data-testid', 'confirm-typed'); line.setAttribute('role', 'alert'); line.style.margin = '0'; line.textContent = tx('What you typed here is not kept if this closes. Press Cancel to close it, or keep typing.'); return true;
   }
+  /** 8: has a field of this sheet moved from what was painted (the same test CBUnsaved gives every small app), AND has the person typed or chosen in it: a value the page's own script filled in after painting (a prefilled amount) is not typed words */
+  function hasMoved(dialog) { return !!dialog._cbTouched && !!root.CBUnsaved && root.CBUnsaved.domDirty(dialog); }
   /** 8: Escape on a sheet - ask first when something was typed, otherwise let the page close it as before */
   function onCancel(event) {
     var dialog = event.target;
     if (confirmed || !dialog.matches || !dialog.matches(SHEET) || typeof CBConfirm !== 'function') return;
+    if (dialog.id === 'cb_confirm') return void holdTyped(event, dialog);
     if (!hasMoved(dialog)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -251,7 +251,8 @@
   }
   /** hold the page's own close and ask, when this popup holds typed words; false when nothing was asked */
   function holdAndAsk(event, dialog) {
-    if (!dialog || !dialog.matches(POPUP) || dialog.id === 'cb_confirm' || !hasMoved(dialog) || typeof CBConfirm !== 'function') return false;
+    if (!dialog || !dialog.matches(POPUP) || !hasMoved(dialog) || typeof CBConfirm !== 'function') return false;
+    if (dialog.id === 'cb_confirm') return holdTyped(event, dialog);
     event.preventDefault();
     event.stopImmediatePropagation();
     askDiscard(dialog);
@@ -269,16 +270,14 @@
   }
   /** a refresh or a closed tab: the browser's own question, only while a popup holds typed words */
   function onLeavePage(event) {
-    if (!movedPopup()) return;
-    event.preventDefault();
-    event.returnValue = '';
+    if (movedPopup()) { event.preventDefault(); event.returnValue = ''; }
   }
   /** the browser Back: put the page back where it was and ask once */
-  function onBack() {
-    var dialog = movedPopup();
-    if (!dialog) return;
-    root.history.pushState(root.history.state, '', root.location.href);
-    askDiscard(dialog);
+  function onBack(event) {
+    var dialog = movedPopup(), question = !!dialog && dialog.id === 'cb_confirm';
+    if (!dialog || (question && !holdTyped(event, dialog))) return;
+    root.history.pushState(question ? { cbConfirm: true } : root.history.state, '', root.location.href);
+    if (!question) askDiscard(dialog);
   }
   /** the one place a small page's modal(html, wide, {pop}) names its popup: the option when given, else the sheet's own code (kept once in data-pop-base) */
   function setPop(node, options) {

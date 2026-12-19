@@ -314,7 +314,7 @@ function ftSaveBarState(prefix, rules) {
 }
 /** the form is on the page: remember what it held (so "changed" is known), listen once, paint the first preview */
 function ftWire(prefix, root) {
-  TERMS_TAB.base[prefix] = JSON.stringify(ftRead(prefix).body);
+  TERMS_TAB.base[prefix] = JSON.stringify(ftRead(prefix).body); if (window.CBUnsaved) CBUnsaved.form({ key: 'terms-' + prefix, dirty: function () { return root.isConnected && TERMS_TAB.base[prefix] !== JSON.stringify(ftRead(prefix).body); } }); /* UNS-REAL-1: typed terms not yet saved ask before the menu, Back or reload (the screen's own Save bar compares the same two) */
   if (!root.dataset.wired) {
     root.dataset.wired = '1';
     ['input', 'change'].forEach(function (name) {

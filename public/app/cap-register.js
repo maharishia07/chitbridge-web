@@ -108,11 +108,11 @@ function rgTabs() {
   );
 }
 
-function rgGo(v) {
-  RG.view = v;
+function rgGo(view) {
+  RG.view = view;
   RG.err = null;
   rgPaint();
-  if (v === 'impact' && !RG.walk) rgWalkPick();
+  if (view === 'impact' && !RG.walk) rgWalkPick();
 }
 
 /* ── loading ────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -142,14 +142,14 @@ async function rgLoad(force) {
     /* Subjects only exist after b185. A phase-0 database answers the report and not this, which is not a fault. */
     if (reply && reply.full) {
       try {
-        var s = await api('regSubjects');
-        RG.subjects = (s && s.subjects) || [];
+        var subjectsReply = await api('regSubjects');
+        RG.subjects = (subjectsReply && subjectsReply.subjects) || [];
       } catch (_) {
         RG.subjects = [];
       }
       try {
-        var a = await api('regAttachables');
-        RG.attach = (a && a.attachables) || [];
+        var attachReply = await api('regAttachables');
+        RG.attach = (attachReply && attachReply.attachables) || [];
       } catch (_) {
         RG.attach = [];
       }
@@ -790,7 +790,7 @@ function rgIntoChanged() {
   if (node) node.style.display = rgVal('rgInto') === '__new' ? 'flex' : 'none';
 }
 
-function rgAddBar() {
+function rgAddBar() { /* unsaved-popup-in: public/app/cap-register.js::rgPaint (this part is drawn inside the register modal (modal(), POP067) that rgPaint opens; modal-leave.js asks on its Esc, X, Back and reload) */
   /* ⭐ Nothing recorded and nowhere to record it: the form IS the screen. No link, no second click. */
   if (!rgEntries().length && !(RG.subjects || []).length) return rgAddPanel({ bare: true });
   if (!RG.adding) {
@@ -1086,7 +1086,7 @@ function rgScopeFields() {
   );
 }
 
-function rgScope(whole) {
+function rgScope(whole) { /* unsaved-popup-in: public/app/cap-register.js::rgPaint (this part is drawn inside the register modal (modal(), POP067) that rgPaint opens; modal-leave.js asks on its Esc, X, Back and reload) */
   RG.ctxWhole = !!whole;
   var host = document.querySelector('[data-testid="raida-quickadd"]');
   if (host) host.innerHTML = rgAddPanel({ kind: rgVal('rgKind'), bare: true });
@@ -1160,13 +1160,13 @@ async function rgQuickAdd(opt) {
  * form that submits everything would record a "revision" of nine fields when one was touched, and the changed
  * list is what a reader scans.
  */
-function rgEditAsk(id) {
+function rgEditAsk(id) { /* unsaved-popup-in: public/app/cap-register.js::rgPaint (this part is drawn inside the register modal (modal(), POP067) that rgPaint opens; modal-leave.js asks on its Esc, X, Back and reload) */
   RG.editing = RG.editing === id ? null : id;
   rgPaint();
   if (RG.editing) rgEditPaint(id);
 }
 
-function rgEditPaint(id) {
+function rgEditPaint(id) { /* unsaved-popup-in: public/app/cap-register.js::rgPaint (this part is drawn inside the register modal (modal(), POP067) that rgPaint opens; modal-leave.js asks on its Esc, X, Back and reload) */
   var el = document.querySelector('[data-rid="' + id + '"]');
   if (!el) return;
   var e =
@@ -1270,7 +1270,7 @@ async function rgEditSave(id) {
   }
 }
 
-function rgCloseAsk(id) {
+function rgCloseAsk(id) { /* unsaved-popup-in: public/app/cap-register.js::rgPaint (this part is drawn inside the register modal (modal(), POP067) that rgPaint opens; modal-leave.js asks on its Esc, X, Back and reload) */
   RG.closing = RG.closing === id ? null : id;
   rgPaint();
   if (RG.closing) rgClosePaint(id);
@@ -1284,7 +1284,7 @@ function rgCloseAsk(id) {
  * ⚠️ AND IT IS A SIBLING, not a child. The row is a grid track: anything put inside it becomes a fourteenth
  * column and lands under one heading rather than across the row.
  */
-function rgClosePaint(id) {
+function rgClosePaint(id) { /* unsaved-popup-in: public/app/cap-register.js::rgPaint (this part is drawn inside the register modal (modal(), POP067) that rgPaint opens; modal-leave.js asks on its Esc, X, Back and reload) */
   var el = document.querySelector('[data-rid="' + id + '"]');
   if (!el) return;
   var moves = (RG.subjects || []).filter(function (item) {

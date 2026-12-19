@@ -220,6 +220,7 @@ function csuTaxWhy(e) {
 }
 /** the tax number box; empty unless registered, or the pack keeps a business number whatever the answer */
 function csuTaxNumberInput(e) {
+  /* unsaved-covered-by: public/app/cap-country.js::csuGuard (this box is a row of the Country screen, whose one registration there asks on every exit, on settings.html and on app.html) */
   if (!e.registered && !csuKeepsNumber()) return '';
   return (
     '<label for="cs-tax-number" data-testid="cs-tax-number-label" style="font-size:.9em">' + esc(taxIdWord(e.country)) + '</label>' + /* the pack's own word (ABN · GST/IRD number · GSTIN · TRN), never a country in code */
@@ -234,6 +235,7 @@ function csuTaxNumberInput(e) {
 }
 /** the registered-since date box; empty unless registered */
 function csuTaxSinceInput(e) {
+  /* unsaved-covered-by: public/app/cap-country.js::csuGuard (this date is a row of the Country screen, whose one registration there asks on every exit, on settings.html and on app.html) */
   if (!e.registered) return '';
   return (
     '<label style="display:flex;align-items:center;gap:6px;font-size:.9em">' +

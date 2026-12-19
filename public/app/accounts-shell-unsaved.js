@@ -223,12 +223,12 @@ var CBUnsaved = (function () {
   ['click', 'cancel', 'close'].forEach(function (name) {
     if (typeof document !== 'undefined') document.addEventListener(name, function (event) { if (event.target && event.target.closest && event.target.closest('#cb_confirm')) lastAnswerAt = Date.now(); }, true);
   });
-  function onBackPress() {
-    if (held.returning) { held.returning = false; return; }
+  function onBackPress(event) {
+    if (held.returning) { held.returning = false; event.stopImmediatePropagation(); return; } /* the put-back popstate is no Back: a page's own popstate router (the bank pages) must not repaint the screen on it either */
     if (document.getElementById('cb_confirm') || Date.now() - lastAnswerAt < 800) return;
     var guard = held.asking ? null : backGuards.filter(function (item) { return item.moved(); })[0];
     if (!guard) return;
-    held.until = Date.now() + HOLD_MS;
+    held.until = Date.now() + HOLD_MS; event.stopImmediatePropagation(); /* UNS-REAL-3: this helper's listener is first on the page; the bank pages route on popstate and painted the screen behind the question, dropping the typed choice */
     held.asking = true;
     held.returning = true;
     window.history.go(1);

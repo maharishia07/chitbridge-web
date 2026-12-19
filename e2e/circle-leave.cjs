@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+// @type: system
+/**
+ * e2e/circle-leave.cjs - UNSAVED-PROOF (19 Dec 2026, Athi: "the unsaved-changes warning at 100%, proven on REAL screens").
+ * OWNS      one REAL screen per circle area (bank line account box, books opening grid, Settings Profile, CRM consent ask, finance side menu with typed work held):
+ *           type into a field, then try each exit (side menu, browser Back, reload, client switch where it applies). Each exit must give ONE question;
+ *           Stay keeps the typed words, Discard leaves; after Save there is no question. One shot per cell in e2e/shots/unsaved-*.png and a table in e2e/shots/unsaved-proof.json.
+ * RUN       on a SIT box through the box runner (toolset-side: docs/walks/unsaved-proof-1219/run-circle-leave.sh): the shop is made through the api with the box tester code (env TC), never printed.
+ *           node e2e/circle-leave.cjs --box=sit-x3 --base=https://<ip>.sslip.io     (own test shop leave-<hhmm>@test.chitbridge; never production)
+ * REUSE     e2e/lib/walk.cjs (start, today) and e2e/lib/circle-countries.cjs (the AU answers table); the question is CBConfirm (#cb_confirm) from public/app/accounts-shell-unsaved.js.
+ * CARD      qa/real-data-flow-walks
+ */
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path');
+const PW = require('@playwright/test'), launch0 = PW.chromium.launch.bind(PW.chromium);
+if (!process.env.BOX_RUN) PW.chromium.launch = (o) => launch0(Object.assign({ channel: process.env.WALK_CHANNEL || 'chrome' }, o));
+const W = require('./lib/walk.cjs');
+const { now } = require('./lib/today.cjs');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+const BASE = arg('base', ''), BOX = arg('box', 'sit-x3'), ONLY = arg('only', '');
+const T = require('./lib/circle-countries.cjs').AU;
+const SHOTS = path.join(__dirname, 'shots');
+const hhmm = new Date().toTimeString().slice(0, 5).replace(':', ''); // clock-ok: log stamp, not a business date
+const HANDLE = 'leave-' + hhmm, EMAIL = HANDLE + '@test.chitbridge', DEV = 'lvdev-' + HANDLE;
+const MARK = 'zqLeave' + hhmm;
+
+/** the box tester code for today, never printed (TC is read from the api container by the runner) */
+function code() {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Etc/UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now()).split('-');
+  return String(process.env.TC || '').replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]);
+}
+async function call(method, p, token, body) {
+  const r = await fetch(BASE + p, { method, headers: Object.assign({ 'content-type': 'application/json', 'x-device-id': DEV }, token ? { authorization: 'Bearer ' + token } : {}), body: body ? JSON.stringify(body) : undefined });
+  let b = null; try { b = await r.json(); } catch (_) { /* no body */ }
+  return { status: r.status, body: b };
+}
+/** the shop: register, sign in, country, books on - the same routes the pages call */
+async function makeShop() {
+  const log = (k, r) => console.log('SETUP ' + k + ' -> ' + r.status);
+  log('register', await call('POST', '/api/entities/register', null, { email: EMAIL, user_id: HANDLE, display_name: T.biz, context: { country: 'AU', currency_code: T.cur, timezone: T.tz } }));
+  await call('POST', '/api/signin/ask', null, { email: EMAIL, mode: 'login' });
+  let token = null;
+  for (const otp of [code()]) { const v = await call('POST', '/api/signin/verify', null, { email: EMAIL, mode: 'login', otp }); if (v.body && v.body.token) { token = v.body.token; break; } }
+  if (!token) throw new Error('sign-in refused');
+  log('country-setup', await call('PUT', '/api/governance/country-setup', token, { country: 'AU', currency: T.cur, fy_start_month: T.fyMonth, timezone: T.tz, tax: { registered: true, number: T.taxNo, scheme: T.scheme }, particulars: (T.basis || T.period) ? { basis: T.basis || undefined, period: T.period || undefined } : {}, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } }));
+  log('books/enable', await call('POST', '/api/books/enable', token, { start_date: T.fyIso }));
+  const me = (await call('GET', '/api/entities/me', token)).body.entity || {};
+  return { token, sess: JSON.stringify({ token, role: 'entity', name: me.display_name || T.biz, entity: me.display_name || T.biz, bridgeId: me.bridge_id || null, shop: 'open' }) };
+}
+
+const ROWS = []; let shotN = 0;
+W.run('circle-leave', Object.assign(async (w) => {
+  const { page } = w; let dialogs = 0, dialogMsg = '';
+  /* the native beforeunload prompt: counted, and answered by the cell (accept = Discard, dismiss = Stay) */
+  let nativeAnswer = 'accept';
+  page.on('dialog', async (d) => { dialogs++; dialogMsg = d.type(); if (nativeAnswer === 'accept') await d.accept().catch(() => {}); else await d.dismiss().catch(() => {}); });
+  await page.addInitScript(() => { window.__q = 0; const arm = () => new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.id === 'cb_confirm' || (n.querySelector && n.querySelector('#cb_confirm')))) window.__q++; }).observe(document.documentElement, { childList: true, subtree: true }); if (document.documentElement) arm(); else document.addEventListener('DOMContentLoaded', arm); });
+  const shop = await makeShop();
+  await w.ctx.addInitScript(([dev, ss]) => { try { localStorage.setItem('cb_device_id', dev); localStorage.setItem('cb_sess', ss); } catch (_) { /* private mode */ } }, [DEV, shop.sess]);
+  const snap = async (tag) => { shotN++; await page.screenshot({ path: path.join(SHOTS, 'unsaved-' + String(shotN).padStart(2, '0') + '-' + tag.replace(/[^\w-]+/g, '_').slice(0, 50) + '.png') }).catch(() => {}); };
+  const quietly = () => page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+  const asked = () => page.evaluate(() => !!document.querySelector('#cb_confirm') && /Unsaved changes/.test(document.querySelector('#cb_confirm').innerText));
+  const qCount = () => page.evaluate(() => window.__q || 0).catch(() => 0);
+  const row = (area, exit, step, ok, saw) => { ROWS.push({ area, exit, step, ok, saw }); console.log((ok ? 'PASS ' : 'FAIL ') + area + ' · ' + exit + ' · ' + step + ' · ' + saw); };
+
+  /** one area: open + type are the area's own; exits are tried each on a freshly opened screen */
+  async function area(name, A) {
+    try { await areaBody(name, A); } finally { nativeAnswer = 'accept'; }
+  }
+  async function areaBody(name, A) {
+    if (ONLY && !ONLY.split(',').includes(name)) return;
+    for (const exit of A.exits) {
+      try {
+        for (const answer of ['stay', 'discard']) {
+          nativeAnswer = 'accept'; await page.goto('about:blank').catch(() => {}); await A.open(); nativeAnswer = answer === 'discard' ? 'accept' : 'dismiss'; dialogs = 0;
+          const typedHow = (await A.type()) + ' (CBUnsaved.isDirty=' + (await page.evaluate(() => (window.CBUnsaved ? String(CBUnsaved.isDirty()) : 'no CBUnsaved')).catch(() => '?')) + ')';
+          const before = await A.read();
+          await page.evaluate(() => { window.__q = 0; });
+          const url0 = page.url();
+          if (exit === 'reload') { await page.reload().catch(() => {}); await quietly().catch(() => {}); }
+          else if (exit === 'back') await page.goBack().catch(() => {});
+          else await A.exits_[exit]().catch((e) => console.log('exit error ' + e.message.slice(0, 100)));
+          await page.waitForTimeout(1200);
+          const q = (await qCount()) + dialogs, shown = await asked();
+          if (answer === 'stay') {
+            await snap(name + '-' + exit + '-question');
+            const one = q === 1;
+            if (exit === 'reload') { const kept = dialogs === 1 && page.url() === url0; row(name, exit, 'question', one, one ? 'one native prompt (beforeunload ' + dialogMsg + '), typed here: ' + typedHow : 'questions seen ' + q); row(name, exit, 'Stay keeps', kept, kept ? 'still on ' + page.url().replace(BASE, '') : 'left the screen'); continue; }
+            row(name, exit, 'question', one && shown, one && shown ? 'one question "Unsaved changes", typed here: ' + typedHow : 'questions seen ' + q + ', dialog visible ' + shown + ', typed here: ' + typedHow + (q === 0 ? ' · NOTHING ASKED, page now ' + page.url().replace(BASE, '') : ''));
+            if (shown) { const stay = page.locator('#cb_confirm [data-testid="confirm-cancel"]').first(); await stay.click().catch(() => {}); await page.waitForTimeout(500); }
+            const after = await A.read(); const kept = after && before && after.includes(MARK) && (exit === 'back' || page.url() === url0);
+            row(name, exit, 'Stay keeps', !!kept, kept ? 'typed text still there, same screen' : 'text/screen changed: ' + String(after).slice(0, 60) + ' @ ' + page.url().replace(BASE, ''));
+            await snap(name + '-' + exit + '-stayed');
+          } else {
+            if (exit === 'reload') { const gone = dialogs === 1; row(name, exit, 'Discard leaves', gone, gone ? 'prompt accepted, screen reloaded' : 'prompts ' + dialogs); continue; }
+            if (shown) { const d = page.locator('#cb_confirm [data-testid="confirm-discard"], #cb_confirm [data-testid="confirm-ok"]').first(); await d.click().catch(() => {}); await page.waitForTimeout(1500); }
+            const after = await A.read(); const left = page.url() !== url0 || !(after || '').includes(MARK);
+            row(name, exit, 'Discard leaves', shown && left, shown && left ? 'left, now ' + page.url().replace(BASE, '') : 'shown ' + shown + ' left ' + left);
+            await snap(name + '-' + exit + '-discarded');
+          }
+        }
+      } catch (e) { row(name, exit, 'script', false, 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); await snap(name + '-' + exit + '-error'); }
+    }
+    /* after Save there is no question */
+    if (A.save) {
+      try {
+        await A.open(); dialogs = 0; await A.type(); await A.save(); await page.waitForTimeout(1500);
+        await page.evaluate(() => { window.__q = 0; });
+        await A.exits_.menu().catch(() => {}); await page.waitForTimeout(1200);
+        const q = (await qCount()) + dialogs; await snap(name + '-after-save');
+        row(name, 'menu', 'after Save no question', q === 0, q === 0 ? 'left with no question' : 'asked ' + q + ' after Save');
+      } catch (e) { row(name, 'menu', 'after Save no question', false, 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
+    }
+  }
+  const go = async (p) => { await page.goto(BASE + p); await quietly(); await page.waitForTimeout(800); };
+  const first = (sel) => page.locator(sel).first();
+  const read = (sel) => async () => first(sel).inputValue({ timeout: 3000 }).catch(() => '');
+  const menuClick = (text) => async () => { await page.locator('a:has-text("' + text + '"), button:has-text("' + text + '")').filter({ visible: true }).first().click({ timeout: 6000 }); };
+  let typeN = 0;
+  const typeIn = (sel, how) => async () => { const f = first(sel); await f.click(); await f.fill(MARK + (++typeN)); return how; };
+  const hashTo = (page0, h) => async () => { await go(page0); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(900); };
+  const party = ((await call('POST', '/api/crm/walk-ins/add', shop.token, { phone: '0400000001', name: 'Example Customer One' })).body || {}).party || {};
+  const partyId = party.party_id || party.id || '';
+  console.log('PARTY ' + partyId);
+  const PROBE = process.argv.includes('--probe');
+  const dump = async (tag) => { await snap('probe-' + tag); console.log('PROBE ' + tag + ' ' + JSON.stringify(await page.evaluate(() => ({ url: location.hash, inputs: [...document.querySelectorAll('input,textarea,select')].filter((e) => e.offsetParent && e.type !== 'hidden').map((e) => (e.id || e.getAttribute('data-act') || e.getAttribute('data-testid') || e.tagName) + ':' + e.type).slice(0, 16), acts: [...document.querySelectorAll('[data-pu],[data-act]')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-pu') || e.getAttribute('data-act')) + '/' + (e.getAttribute('data-ch') || e.getAttribute('data-v') || '')).slice(0, 14) })))); };
+
+  if (PROBE) { await go('/crm.html'); await page.evaluate((id) => { location.hash = '#/party/' + id; }, partyId); await page.waitForTimeout(2500); console.log('PROBE crm ' + JSON.stringify(await page.evaluate(() => ({ pu: [...document.querySelectorAll('[data-pu]')].map((e) => e.getAttribute('data-pu') + '/' + e.getAttribute('data-v') + '/' + e.getAttribute('data-ch') + '/' + !!e.offsetParent), heads: [...document.querySelectorAll('h2,h3,summary,[data-testid*=section]')].map((e) => (e.innerText || '').trim().slice(0, 30)).slice(0, 20) })))); await page.locator('text=More').first().click().catch(() => {}); await page.waitForTimeout(800); console.log('PROBE crm-more ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('button,a')].filter((e) => e.offsetParent).map((e) => (e.innerText || '').trim().slice(0, 24)).filter(Boolean).slice(0, 40)))); await snap('probe-crm'); }
+  /* books: the opening-balances grid (accounts.html#opening) */
+  const OPEN = 'main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]):not([type=search])';
+  await area('books-opening', {
+    open: hashTo('/accounts.html#todo', 'opening'), type: typeIn('#ob_dr_0', 'opening grid, first debit box'), read: read('#ob_dr_0'),
+    exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Shop ledgers') },
+  });
+  /* settings: Profile, the Your business section */
+  await area('settings-profile', {
+    open: hashTo('/settings.html#/country', '#/shop'), type: typeIn('#pf_shopname', 'Your business, shop name box'), read: read('#pf_shopname'),
+    exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Counters') },
+  });
+  /* CRM: the consent ask on a customer page */
+  await area('crm-consent', {
+    open: async () => { await go('/crm.html'); await page.evaluate((id) => { location.hash = '#/party/' + id; }, partyId); await page.waitForTimeout(1500); await page.locator('summary:has-text("Consent"), h2:has-text("Consent"), h3:has-text("Consent"), [role=button]:has-text("Consent")').first().click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(500); const mk = page.locator('[data-pu="marketing"][data-v="1"][data-ch="email"]').first(); await mk.scrollIntoViewIfNeeded().catch(() => {}); await mk.click({ timeout: 8000 }); await page.waitForSelector('#crm_consent_note', { timeout: 8000 }); },
+    type: typeIn('#crm_consent_note', 'consent reason box'), read: read('#crm_consent_note'), save: async () => { await page.locator('[data-testid=crm-consent-note-save]').click({ timeout: 6000 }); },
+    exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Follow-ups') },
+  });
+  /* finance: the side menu with typed work held on another screen (Terms) */
+  await area('finance-terms', {
+    open: hashTo('/finance.html#/cash', '#/terms'), type: typeIn('#fts_days', 'Terms, days box'), read: read('#fts_days'),
+    exits: ['menu', 'back', 'reload'], exits_: { menu: async () => { await page.locator('[data-testid="fin-nav-cash"]').click({ timeout: 6000 }); } },
+  });
+  if (!ONLY || ONLY.split(',').includes('bank-line-note')) {   /* bank: a 5-line statement, then what the open line offers */
+    const d0 = new Intl.DateTimeFormat('en-GB', { timeZone: T.tz, day: '2-digit', month: '2-digit', year: 'numeric' }).format(now());
+    const rows = [['EXAMPLE CATERING', '', 1100], ['PAYMENT BY AUTHORITY TO EXAMPLE PROPERTY RENT', 1650, ''], ['ACCOUNT SERVICING FEE', T.fee, ''], ['CREDIT INTEREST', '', 12.5], ['EXAMPLE CUSTOMER INV3001', '', T.inv]]; let bal = 5000;
+    const csv = 'Bank Account,Date,Description,Debit Amount,Credit Amount,Balance,Categories,Serial\n' + rows.map((r) => { bal += (r[2] || 0) - (r[1] || 0); return T.acct + ',' + d0 + ',' + r[0] + ',' + r[1] + ',' + r[2] + ',' + bal.toFixed(2) + ',OTHER,'; }).join('\n') + '\n';
+    const f = path.join(os.tmpdir(), 'leave-statement.csv'); fs.writeFileSync(f, csv);
+    const uploadStmt = async () => {
+    await go('/accounts.html#bank'); { const add = page.getByTestId('bank-stmts-add'); if (await add.count()) await add.click().catch(() => {}); } await page.waitForSelector('[data-testid=bank-file]', { state: 'attached', timeout: 20000 }).catch(() => {});
+    await page.setInputFiles('[data-testid=bank-file]', f).catch((e) => console.log('upload ' + e.message.slice(0, 80))); await quietly();
+    if (await page.locator('[data-testid=bank-currency]').isVisible().catch(() => false)) { await page.fill('[data-testid=bank-currency]', T.cur); await page.click('[data-testid=bank-currency-go]'); await quietly(); }
+    await page.waitForTimeout(2500);
+    };
+    const feeRow = () => page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).filter({ hasNotText: /CATERING/i }).first();
+    const NOTEBOX = 'textarea:visible, input:visible:not([type=search]):not([type=checkbox]):not([type=file]):not([type=hidden])';
+    if (PROBE) { await go('/accounts.html#todo'); await uploadStmt(); const al = page.locator('button:visible, a:visible').filter({ hasText: /^\s*(See )?[Aa]ll( \d+)? lines/ }).first(); await al.waitFor({ timeout: 12000 }).catch(() => {}); await al.click().catch(() => {}); await quietly();
+      for (const re of [/PROPERTY RENT/]) { const r = page.locator('[data-testid^=bank-row-]').filter({ hasText: re }).first(); const c = r.locator('[data-caret]').first(); if (await c.count()) await c.click(); else await r.click(); await page.waitForTimeout(1200);
+        console.log('PROBE bank ' + re + ' ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('button,select,input,textarea')].filter((e) => e.offsetParent && !/^(Collapse|Home)$/.test((e.innerText || '').trim())).map((e) => e.tagName[0] + ':' + (e.getAttribute('data-act') || (e.innerText || e.id || '').trim().slice(0, 22))).slice(0, 60)))); await snap('probe-bank-rent'); await page.locator('[data-act=flowmore]:visible').first().click().catch(() => {}); await page.waitForTimeout(900); console.log('PROBE bank-more ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('[data-act],select,input,textarea')].filter((e) => e.offsetParent).map((e) => e.tagName[0] + ':' + (e.getAttribute('data-act') || e.id) + ':' + (e.innerText || '').trim().slice(0, 18)).slice(-14)))); await snap('probe-bank-more'); const fo = page.locator('[data-act=flowown]:visible').first(); if (await fo.count()) { await fo.click().catch(() => {}); await page.waitForTimeout(900); console.log('PROBE bank-own ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('[data-act],select,input,textarea')].filter((e) => e.offsetParent).map((e) => e.tagName[0] + ':' + (e.getAttribute('data-act') || e.id) + ':' + (e.innerText || '').trim().slice(0, 18)).slice(-14)))); await snap('probe-bank-own'); } } }
+    await area('bank-line-note', {
+      open: async () => {
+        await go('/accounts.html#todo'); await uploadStmt();
+        const all2 = page.locator('button:visible, a:visible').filter({ hasText: /^\s*(See )?[Aa]ll( \d+)? lines/ }).first(); await all2.waitFor({ timeout: 12000 }).catch(() => {}); if (await all2.count()) { await all2.click().catch(() => {}); await quietly(); }
+        const fr = page.locator('[data-testid^=bank-row-]').filter({ hasText: /PROPERTY RENT/ }).first(); await fr.waitFor({ timeout: 15000 }); const cr = fr.locator('[data-caret]').first(); if (await cr.count()) await cr.click(); else await fr.click(); await page.waitForTimeout(1200);
+        await page.locator('[data-act=flowmore]:visible').first().click({ timeout: 8000 }); await page.waitForTimeout(700); await page.locator('[data-act=flowown]:visible').first().click({ timeout: 8000 }); await page.locator('select[data-act=acct]:visible').first().waitFor({ timeout: 8000 });
+      },
+      type: async () => { const s = page.locator('select[data-act=acct]:visible').first(); const v = await s.locator('option').evaluateAll((o) => o.map((x) => x.value).filter(Boolean)); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < v.length + 1 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); /* a person's choice: the keys give TRUSTED input/change events; selectOption dispatches untrusted ones that CBUnsaved rightly ignores (UNS-REAL-3 first looked like a gap for that reason) */ return 'the line account box (an account chosen, Use this account not pressed)'; }, read: async () => { const s = page.locator('select[data-act=acct]:visible').first(); const val = await s.inputValue({ timeout: 3000 }).catch(() => ''); return val ? MARK + val : ''; },
+      exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Trial balance') },
+    });
+    await area('bank-note-popup', {
+      open: async () => {
+        await go('/accounts.html#todo'); await uploadStmt();
+        const al = page.locator('button:visible, a:visible').filter({ hasText: /^\s*(See )?[Aa]ll( \d+)? lines/ }).first(); await al.waitFor({ timeout: 12000 }).catch(() => {}); if (await al.count()) { await al.click().catch(() => {}); await quietly(); }
+        const fr = feeRow(); await fr.waitFor({ timeout: 15000 }); const cr = fr.locator('[data-caret]').first(); if (await cr.count()) await cr.click(); else await fr.click(); await page.waitForTimeout(1200);
+        await page.locator('[data-act=note]:visible').first().click({ timeout: 8000 }); await page.waitForSelector('textarea:visible', { timeout: 8000 });
+      },
+      type: typeIn('textarea:visible', 'the line Note popup box'), read: read('textarea:visible'),
+      exits: ['back', 'reload'], exits_: {},
+    });
+  }
+
+  fs.writeFileSync(path.join(SHOTS, 'unsaved-proof.json'), JSON.stringify({ box: BOX, base: BASE, shop: EMAIL, rows: ROWS }, null, 1));
+  const bad = ROWS.filter((r) => !r.ok).length;
+  w.results.push({ id: 'LEAVE', path: 'every cell', ok: bad === 0, saw: ROWS.length + ' cells, ' + bad + ' failed' });
+}, { opts: { base: BASE, viewport: { width: 1340, height: 800 } } }));

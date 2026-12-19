@@ -360,7 +360,7 @@ var CBSettings = (function () {
           btn('sx_ctr_add', translate('Add a counter'), manage(), '', 'ACC002-B15') +
           '</span>'
       );
-      var node = $('sx_ctr_add');
+      if (window.CBUnsaved) CBUnsaved.watch('sx_ctr_bar'); var node = $('sx_ctr_add'); /* UNSAVED-LEAVE: a typed counter not yet added asks first, once per paint */
       if (node && !grey(manage()))
         node.onclick = function () {
           CBAction.run(
@@ -661,8 +661,8 @@ var CBSettings = (function () {
       var data = H.data.keys;
       return (data && data.r && data.r.keys) || [];
     };
-    function heard(k) {
-      return k.seen && k.seen.at ? _keyAgo(k.seen.at) + (k.seen.ip ? ' · ' + k.seen.ip : '') : translate('Never reached us');
+    function heard(keyRow) {
+      return keyRow.seen && keyRow.seen.at ? _keyAgo(keyRow.seen.at) + (keyRow.seen.ip ? ' · ' + keyRow.seen.ip : '') : translate('Never reached us');
     }
     function paintKeyBar() {
       $('sx_key_bar').innerHTML = bar(
@@ -683,7 +683,7 @@ var CBSettings = (function () {
           btn('sx_key_mint', translate('Make a key'), null, '', 'ACC002-B16') +
           '</span>'
       );
-      $('sx_key_mint').onclick = function () {
+      if (window.CBUnsaved) CBUnsaved.watch('sx_key_bar'); /* UNSAVED-LEAVE: a typed key name not yet made asks first, once per paint */ $('sx_key_mint').onclick = function () {
         var node = $('sx_key_mint');
         CBAction.run(
           node,
@@ -893,9 +893,9 @@ var CBSettings = (function () {
         '<div class="sx-list" id="sx_con_list" data-testid="sx-con-list"></div>'
       ].concat(keysHTML())
     );
-    var pol = null;
+    var connectorPolicy = null;
     function inUse() {
-      var rows = (pol && pol.connectors_in_use) || [];
+      var rows = (connectorPolicy && connectorPolicy.connectors_in_use) || [];
       return Array.isArray(rows)
         ? rows.filter(function (x) {
             return x !== 'none';
@@ -917,7 +917,7 @@ var CBSettings = (function () {
         }),
         api('policyGet').then(
           function (reply) {
-            pol = (reply && reply.flags) || {};
+            connectorPolicy = (reply && reply.flags) || {};
             H.polMay = (reply && reply.may) || {};
             if (closeBtn) closeBtn.refresh();
           },
@@ -932,7 +932,7 @@ var CBSettings = (function () {
       return (H.polMay && H.polMay.connectors_in_use) || null;
     }
     function setUse(row, on) {
-      if (useListUnread(pol)) return;
+      if (useListUnread(connectorPolicy)) return;
       var now = useListWith(inUse(), row.id, on);
       CBAction.run(
         btnOf(on ? 'use' : 'unuse', row.id),
@@ -944,8 +944,8 @@ var CBSettings = (function () {
           failed: translate('Could not save'),
           out: 'sx_con_out',
           outcome: function (reply) {
-            pol = (reply && reply.flags) || pol;
-            if (typeof SESSION !== 'undefined') SESSION.policy_flags = pol;
+            connectorPolicy = (reply && reply.flags) || connectorPolicy;
+            if (typeof SESSION !== 'undefined') SESSION.policy_flags = connectorPolicy;
             $('sx_con_out').textContent = translate('Saved.');
             closeBtn.refresh();
           }
@@ -1458,7 +1458,7 @@ var CBSettings = (function () {
   }
   /** wire a policy list: typing shows Save/Cancel; Save and Cancel do their one thing */
   function policyRowEdit(listEl, ctx) {
-    listEl.addEventListener('input', policyTouched);
+    if (window.CBUnsaved) CBUnsaved.watch(listEl); listEl.addEventListener('input', policyTouched); /* a rule changed and not saved asks first; the list keeps its node, so once per wiring */
     listEl.addEventListener('change', policyTouched);
     listEl.addEventListener('click', function (event) {
       policyPressed(event, ctx);

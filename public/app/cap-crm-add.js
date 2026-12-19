@@ -255,6 +255,7 @@
     })[0];
   }
   function onPress(event) {
+    /* unsaved-popup-in: public/app/cap-crm-add.js::open (this sheet is a ui.dialog popup; its Esc, X, Back and reload ask through sheet-dialog.js) */
     var control = event.target.closest && event.target.closest('[data-pa]');
     if (!control) return;
     var action = control.getAttribute('data-pa');

@@ -47,7 +47,7 @@ function regReset() {
     REG.name = String((held.suggestions && held.suggestions[0]) || '');
     REG.shop = '';
   }
-  regAskProviders();
+  REG.base = { shop: REG.shop, name: REG.name, email: REG.email }; regAskProviders(); /* base = what the form was opened with: a field that left it is typed work */
   renderRegister();
 }
 /** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
@@ -115,8 +115,8 @@ function govCtx() {
  * Flow step: Onboarding · Register (docs/process/flows.json).
  */
 function regPackOf(code) {
-  var l = REG.spin && Array.isArray(REG.spin.countries) ? REG.spin.countries : [];
-  for (var index = 0; index < l.length; index++) if (l[index] && l[index].code === code) return l[index];
+  var countries = REG.spin && Array.isArray(REG.spin.countries) ? REG.spin.countries : [];
+  for (var index = 0; index < countries.length; index++) if (countries[index] && countries[index].code === code) return countries[index];
   return null;
 }
 function regInstCountry() {
@@ -293,16 +293,16 @@ function govPanel() {
 /** what verify sends: the browser's context, with the country the person ACCEPTED and where it came from (the server re-decides the source) */
 function regPayload() {
   if (!window.CBGov) return undefined;
-  var p = CBGov.payload(govCtx());
+  var payload = CBGov.payload(govCtx());
   if (REG.spin && REG.country) {
     var pk = regPackOf(REG.country);
     /* the source the SERVER said it will record (countries[].offer.source); an older api sent none → 'chosen' (verify re-decides it from the facts) */
-    p.country = REG.country;
-    p.country_source = (regOfferOf(REG.country) || {}).source || 'chosen';
-    if (pk && pk.currency) p.currency_code = pk.currency;
-    if (REG.zone && pk && Array.isArray(pk.zones) && pk.zones.indexOf(REG.zone) >= 0) p.timezone = REG.zone; /* W-03: the city the person picked, one of the pack's */
+    payload.country = REG.country;
+    payload.country_source = (regOfferOf(REG.country) || {}).source || 'chosen';
+    if (pk && pk.currency) payload.currency_code = pk.currency;
+    if (REG.zone && pk && Array.isArray(pk.zones) && pk.zones.indexOf(REG.zone) >= 0) payload.timezone = REG.zone; /* W-03: the city the person picked, one of the pack's */
   }
-  return p;
+  return payload;
 }
 /** the code step's html (W3-03: for an e-mail that already had a sign-in the sentence replaces the fields and the one button goes on); `who` names the shop and User ID */
 function regCodeStep(regState, who) {
@@ -334,6 +334,7 @@ function regFormStep(regState) {
        ${door.more}
     `;
 }
+function regMoved() { return CBUnsaved.domDirty(REG_AT.host || document.getElementById('root')) || (REG.step === 'form' && ['shop', 'name', 'email'].some(function (key) { return (REG[key] || '') !== ((REG.base || {})[key] || ''); })); } /* typed and not yet sent: a box that left what was painted, or (a country pick repaints) a User ID, Email or Business name that left what the form opened with */
 /** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
   const regState = REG;
@@ -360,7 +361,7 @@ function renderRegister() {
       <div class="swap">Have an account <a data-cbsid="SCR053-C02" onclick="go('#/login')">${tx('Sign in')}</a></div>
     </div>
   </div></div>`;
-  const node = document.getElementById('r_go');
+  if (window.CBUnsaved) CBUnsaved.form({ key: 'register-form', dirty: regMoved }); const node = document.getElementById('r_go'); /* typed words ask first (Discard · Stay), once per form */
   if (node) node.onclick = doRegister;
   const later = document.getElementById('r_later');
   if (later) later.onclick = function () { regContinue(REG); };
