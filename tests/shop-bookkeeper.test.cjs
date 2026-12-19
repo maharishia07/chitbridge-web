@@ -63,7 +63,7 @@ const entry = read('cap-entry.js');
 assert(/post.ok === false && !enActingAdviser()/.test(entry) && /first.may/.test(entry), 'the first read decides');
 assert(/EN\.deniedWhy \? tx\(EN\.deniedWhy\)/.test(entry), 'the server sentence is shown');
 const open = entry.indexOf('async function enOpen'), saveAt = entry.indexOf('function enSaveWrite');
-assert(/EN.deniedWhy = post/.test(entry) && entry.indexOf('enReadDenial(rr[0])') > open && entry.indexOf('enReadDenial(rr[0])') < saveAt, 'told while the sheet opens, not at Save');
+assert(/EN.deniedWhy = post/.test(entry) && entry.indexOf('enReadDenial(reads[0])') > open && entry.indexOf('enReadDenial(reads[0])') < saveAt, 'told while the sheet opens, not at Save');
 ok('the entry form says a seat that cannot post on its first step, with the server\'s sentence, not at Save');
 
 const emp = read('cap-employees.js');
