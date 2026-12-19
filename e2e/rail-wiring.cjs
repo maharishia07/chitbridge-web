@@ -170,7 +170,7 @@ async function route(S, r) {
     await ctx.close();
   }
   for (const f of ['accounts.html', 'crm.html']) {
-    const src = fs.readFileSync(path.join(PUB, f), 'utf8');
+    const src = ['crm.html' === f ? ['crm.html', 'app/crm-page-globals.js', 'app/crm-page.js'] : [f]][0].map((g) => fs.readFileSync(path.join(PUB, g), 'utf8')).join('\n'); /* crm.html's own scripts moved to app/crm-page*.js (20 Dec) */
     ok(!/function go\([^)]*\)\s*\{[^}]*app\.html/.test(src) && !/function openChit\([^)]*\)\s*\{[^}]*app\.html/.test(src), 'C · ' + f + ': go() and openChit() no longer point at app.html');
     ok(!/hatAssignable|function statusWordFor/.test(src), 'D · ' + f + ': no own eligibility function');
   }
