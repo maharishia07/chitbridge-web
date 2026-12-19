@@ -225,7 +225,7 @@ function go() {
     }
   }
   /* open Tasks for this session: sign-in line when there is no token, else set the session and mount the tasks app into the page */
-  function start(token, api, v, oid) {
+  function start(token, api, startView, oid) {
     if (!token) {
       host.innerHTML = '<div class="empty" data-testid="tk-signin"><div class="t">' + (embed ? 'Sign in first' : 'Sign in above') + '</div></div>';
       return;
@@ -236,7 +236,7 @@ function go() {
       token: token,
       base: CFG.API_BASE,
       embed: embed,
-      view: v || view,
+      view: startView || view,
       open: oid || openId,
       onEnded: window.CB_TASKS_ENDED,
       onView: function (nestedV) {
@@ -261,8 +261,8 @@ function go() {
           tabs.map(function (item) {
             return { k: item.id, label: item.label, icon: ICON[item.id] || ICON.tasks };
           }),
-          EXTRA.map(function (x) {
-            return { k: x.k, label: tx(x.label), icon: ICON[x.k] };
+          EXTRA.map(function (extra) {
+            return { k: extra.k, label: tx(extra.label), icon: ICON[extra.k] };
           })
         ) /* through the catalogue (walk-locale) */,
         onSection: function (k) { /* UNSAVED-LEAVE-2: typed words ask first; Stay puts the highlight back */

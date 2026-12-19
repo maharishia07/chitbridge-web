@@ -63,8 +63,8 @@ function bkLgLeadCols(ctrl) {
       sort: 'date',
       w: 112,
       html: true,
-      cell: function (l) {
-        return bkNoWrap(esc(bkDvFmt(String(l.date).slice(0, 10), { day: '2-digit', month: 'short' })));
+      cell: function (line) {
+        return bkNoWrap(esc(bkDvFmt(String(line.date).slice(0, 10), { day: '2-digit', month: 'short' })));
       }
     }
   ];
@@ -1222,15 +1222,15 @@ function payDiscHTML(early) {
 }
 /* record the early-pay discount the server offered, as its ready entry body */
 function payDiscRecord(btn) {
-  var f = PAY && PAY.offer;
-  if (!f || !f.record || !f.record.ok) return;
+  var discountOffer = PAY && PAY.offer;
+  if (!discountOffer || !discountOffer.record || !discountOffer.record.ok) return;
   return CBAction.run(
     btn,
     function () {
-      return api('booksEntryPost', { body: Object.assign({ date: bkToday() }, f.record.body) });
+      return api('booksEntryPost', { body: Object.assign({ date: bkToday() }, discountOffer.record.body) });
     },
     {
-      key: 'pay-disc:' + f.record.body.client_ref,
+      key: 'pay-disc:' + discountOffer.record.body.client_ref,
       out: 'pay_disc_out',
       failed: tx('Could not record the discount'),
       /* the outcome where it happened: the button becomes the fact (a second press would only replay the same client_ref) */

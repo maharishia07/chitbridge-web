@@ -115,8 +115,8 @@ function govCtx() {
  * Flow step: Onboarding · Register (docs/process/flows.json).
  */
 function regPackOf(code) {
-  var l = REG.spin && Array.isArray(REG.spin.countries) ? REG.spin.countries : [];
-  for (var index = 0; index < l.length; index++) if (l[index] && l[index].code === code) return l[index];
+  var countries = REG.spin && Array.isArray(REG.spin.countries) ? REG.spin.countries : [];
+  for (var index = 0; index < countries.length; index++) if (countries[index] && countries[index].code === code) return countries[index];
   return null;
 }
 function regInstCountry() {
@@ -293,16 +293,16 @@ function govPanel() {
 /** what verify sends: the browser's context, with the country the person ACCEPTED and where it came from (the server re-decides the source) */
 function regPayload() {
   if (!window.CBGov) return undefined;
-  var p = CBGov.payload(govCtx());
+  var payload = CBGov.payload(govCtx());
   if (REG.spin && REG.country) {
     var pk = regPackOf(REG.country);
     /* the source the SERVER said it will record (countries[].offer.source); an older api sent none → 'chosen' (verify re-decides it from the facts) */
-    p.country = REG.country;
-    p.country_source = (regOfferOf(REG.country) || {}).source || 'chosen';
-    if (pk && pk.currency) p.currency_code = pk.currency;
-    if (REG.zone && pk && Array.isArray(pk.zones) && pk.zones.indexOf(REG.zone) >= 0) p.timezone = REG.zone; /* W-03: the city the person picked, one of the pack's */
+    payload.country = REG.country;
+    payload.country_source = (regOfferOf(REG.country) || {}).source || 'chosen';
+    if (pk && pk.currency) payload.currency_code = pk.currency;
+    if (REG.zone && pk && Array.isArray(pk.zones) && pk.zones.indexOf(REG.zone) >= 0) payload.timezone = REG.zone; /* W-03: the city the person picked, one of the pack's */
   }
-  return p;
+  return payload;
 }
 /** the code step's html (W3-03: for an e-mail that already had a sign-in the sentence replaces the fields and the one button goes on); `who` names the shop and User ID */
 function regCodeStep(regState, who) {

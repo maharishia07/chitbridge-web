@@ -186,15 +186,15 @@ async function enOpen(preset) {
   enShowDialog(node);
   if (enSeatDenied()) return;
   try {
-    var rr = await Promise.all([
+    var reads = await Promise.all([
       api('booksEvents'),
       api('booksAccounts').catch(function (failure) { return enAccountsRefused(failure); }),
       typeof booksDuesLoad === 'function' ? booksDuesLoad(false).catch(enDuesQuiet) : null
     ]);
-    enReadDenial(rr[0]);
-    EN.picks = (rr[0] && rr[0].picks) || {};
-    EN.accounts = (rr[1] && rr[1].accounts) || [];
-    EN.events = enOfferedEvents(rr[0]);
+    enReadDenial(reads[0]);
+    EN.picks = (reads[0] && reads[0].picks) || {};
+    EN.accounts = (reads[1] && reads[1].accounts) || [];
+    EN.events = enOfferedEvents(reads[0]);
     if (enPresetKnown(preset)) {
       enPresetStart(preset.kind);
       return;
@@ -216,8 +216,8 @@ function enDuesQuiet(failure) {
 /** the events that POST /events can preview and save, as the page lays them out; the ones with a route of their own (asset, loan …) are not offered on this sheet */
 function enOfferedEvents(first) {
   return ((first && first.events) || [])
-    .filter(function (e) {
-      return e.preview !== false && !e.route;
+    .filter(function (event) {
+      return event.preview !== false && !event.route;
     })
     .map(enNorm);
 }

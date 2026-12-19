@@ -25,7 +25,7 @@ const POPUPS = [
   ['P05', 'POP099', 'crmImportOpen', 'crmImportOpen()', 'crm-import-sheet'],
   ['P06', 'POP100', 'crmLeadAddOpen', 'crmLeadAddOpen()', 'crm-lead-sheet'],
   ['P07', 'POP101', 'crmLogOpen', "crmLogOpen({ party_id: 'p-1', display_name: 'Asha Stores' })", 'crm-log-sheet'],
-  ['P08', 'POP102', 'crmPrivAnswerOpen', "PRV.rows = [{ request_id: 'r-1', who: 'Asha', kind: 'access', due_at: '2026-12-01' }]; PRV.mayAnswer = true; crmPrivAnswerOpen('r-1')", 'crm-prv-answer-sheet'],
+  ['P08', 'POP102', 'crmPrivAnswerOpen', "PRIV_REQUESTS.rows = [{ request_id: 'r-1', who: 'Asha', kind: 'access', due_at: '2026-12-01' }]; PRIV_REQUESTS.mayAnswer = true; crmPrivAnswerOpen('r-1')", 'crm-prv-answer-sheet'],
   ['P09', 'POP103', 'crmPrivReqOpen', 'crmPrivReqOpen()', 'crm-prv-sheet'],
   ['P10', 'POP104', 'crmSendOpen', "crmSendOpen({ name: 'Regulars', count: 3 }, null)", 'crm-send-sheet'],
   ['P11', 'POP105', 'crmShareGroup', "GROUPS.loaded = true; GROUPS.rows = [{ key: 'g-1', name: 'Regulars', count: 3 }]; crmShareGroup()", 'crm-sc-groups'],

@@ -261,7 +261,7 @@ const CRM_REVIEWED = [ /* lines that carry a money word but make no party money 
   { file: 'public/app/cap-crm-assign.js', snippet: 'Number(reply.total) + (reply.walk_ins', why: 'a COUNT of rows (the headline), not money' },
   { file: 'public/app/cap-crm-groups-send.js', snippet: "(reply.refused_by || []).reduce(function (total, group)", why: 'a count of people not asked, not money' },
   { file: 'public/app/cap-crm-groups-send.js', snippet: 'return total + (Number(group.n) || 0);', why: 'a count of people, not money' },
-  { file: 'public/app/cap-crm-privacy-register.js', snippet: 'Math.ceil(PRV.total / PRV.limit)', why: 'a page count' },
+  { file: 'public/app/cap-crm-privacy-register.js', snippet: 'Math.ceil(PRIV_REQUESTS.total / PRIV_REQUESTS.limit)', why: 'a page count' },
   { file: 'public/app/cap-crm.js', snippet: 'esc(String(rec.points.balance))', why: 'reward POINTS balance joined to the programme name with + (a string), not money; found 11 Dec 2026 when the twin was merged here (it had never been wired into a runner)' },
   { file: 'public/app/cap-crm-record.js', snippet: "crmKV('Points'", why: 'reward POINTS and a sentence joined with + (a string), not money' },
   { file: 'public/app/cap-crm-record.js', snippet: "crmKV('Credit limit'", why: 'a sentence built with + (a string) around the credit limit the server sent; nothing is added' }

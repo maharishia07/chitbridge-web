@@ -13,7 +13,7 @@
  *   GET/POST contact-prefs and the b307 register had no client since CO1 (13 Oct).
  * The server decides: a viewer's Yes/No is greyed with its sentence; before b306/b307 the block says so in words, never "nothing here". */
 'use strict';
-var PRV = {
+var PRIV_REQUESTS = {
   rows: [],
   total: 0,
   page: 1,
@@ -367,8 +367,8 @@ function crmConsentAskSave(party) {
 }
 /** a Yes / No / Stop / Allow → ONE POST (the same route the shopper's own page writes through); the record re-reads. A staff Yes to offers carries source staff + its note */
 async function crmConsentSet(party, channel, purpose, allowed, note) {
-  if (PRV.busy) return;
-  PRV.busy = true;
+  if (PRIV_REQUESTS.busy) return;
+  PRIV_REQUESTS.busy = true;
   var field = document.getElementById('crm_consent_note_err');
   try {
     var body = { channel: channel, purpose: purpose, allowed: allowed };
@@ -383,7 +383,7 @@ async function crmConsentSet(party, channel, purpose, allowed, note) {
   } catch (failure) {
     crmConsentSetFailed(failure, field);
   } finally {
-    PRV.busy = false;
+    PRIV_REQUESTS.busy = false;
   }
 }
 /** a refused consent write: the api's own 400 / 422 words on the field, else a toast (update pending, level gate, or try again) */
@@ -427,7 +427,7 @@ var CRM_PRIV_CLICKS = {
     return true;
   },
   prvadd: function () {
-    crmPrivReqOpen(PRV.params);
+    crmPrivReqOpen(PRIV_REQUESTS.params);
     return true;
   },
   prvsave: function () {
@@ -443,7 +443,7 @@ var CRM_PRIV_CLICKS = {
     return true;
   },
   prvpage: function (node) {
-    PRV.page = Math.max(1, Number(node.getAttribute('data-v')) || 1);
+    PRIV_REQUESTS.page = Math.max(1, Number(node.getAttribute('data-v')) || 1);
     crmPrivLoad();
     return true;
   },

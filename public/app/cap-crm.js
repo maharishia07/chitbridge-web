@@ -204,18 +204,18 @@ function crmRealEmail(v) {
   return eq > 0 && eq < local.length - 1 ? local.slice(0, eq) + '@' + local.slice(eq + 1) : '';
 }
 
+/** the word on a local party's chip: why it is not on the network */
+function crmWhyNotWord(party, shop) { return party.why_not === 'inactive' ? tx('Account inactive') : party.why_not === 'other_population' ? tx('Test space') : shop ? tx('Shopper account') : tx('Local'); }
 /* ── the chips: a status is an icon AND a word; the server's verdict (on_chitbridge · why_not · kind) decides, the page only words it ── */
 function crmRailChip(party) {
   if (party.kind === 'walk-in')
     return '<span class="tag walk" title="' + esc(tx('Phone only — points at the counter')) + '">' + crmIcon('walk') + esc(tx('Walk-in')) + '</span>';
   if (party.on_chitbridge)
-    return (
-      '<span class="tag on" title="' + esc(tx('Bills and messages reach them in their app')) + '">' + crmIcon('link') + esc(tx('On the network')) + '</span>'
-    );
+    return '<span class="tag on" title="' + esc(tx('Bills and messages reach them in their app')) + '">' + crmIcon('link') + esc(tx('On the network')) + '</span>';
   /* WX-L2C (2026-10-13, real stack): a MINTED party (the server's kind 'local' — every lead, every party added by name) carries a bridge_id too;
      it is Local, never a shopper account. The server's kind decides first; the bridge_id heuristic only for a party the server did not call local. */
   var shop = party.why_not === 'shopper' || (party.kind !== 'local' && !!party.bridge_id && party.why_not !== 'inactive' && party.why_not !== 'other_population');
-  var whyNot = party.why_not === 'inactive' ? tx('Account inactive') : party.why_not === 'other_population' ? tx('Test space') : shop ? tx('Shopper account') : tx('Local');
+  var whyNot = crmWhyNotWord(party, shop);
   return (
     '<span class="tag local" title="' +
     esc(shop ? tx('A shopper account on the network — they order from your shop. Bills are yours only') : tx('Not on the network — bills are yours only')) +
@@ -630,7 +630,7 @@ function crmNavFollowupsBadge() {
 }
 /** the Privacy menu's badge: how many privacy requests are late */
 function crmNavPrivacyBadge() {
-  return typeof PRV !== 'undefined' && PRV.state === 'ready' && PRV.late ? '<span class="n" data-testid="crm-nav-n-privacy" title="' + esc(tx('Late privacy requests')) + '">' + PRV.late + '</span>' : '';
+  return typeof PRIV_REQUESTS !== 'undefined' && PRIV_REQUESTS.state === 'ready' && PRIV_REQUESTS.late ? '<span class="n" data-testid="crm-nav-n-privacy" title="' + esc(tx('Late privacy requests')) + '">' + PRIV_REQUESTS.late + '</span>' : '';
 }
 /** draw the side menu: every page of the CRM with its badge, the open one marked */
 function crmNav(active) {

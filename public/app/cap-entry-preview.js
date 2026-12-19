@@ -94,21 +94,18 @@ function enBody() {
   else if (EN.items.length) previewBody.lines = enItemsBody(); /* R106: the item lines, as typed */
   return previewBody;
 }
+/** the button back to the form that goes with one refusal: another date for a locked period, the box the server says it lacks, else the first step */
+function enFixOf(firstCode, index, dateStep, needs) {
+  if (firstCode === 'PERIOD_LOCKED') return { label: tx('Pick another date'), step: dateStep || 3, focus: 'date' };
+  if (index === 0 && needs && enFieldStep(needs)) return { label: tx('Add it'), step: enFieldStep(needs), focus: needs }; /* C-F-06: the server names the box it lacks; the button goes to that box */
+  return { label: tx('Change it'), step: enSteps()[1] };
+}
 /** the server's refusals are plain sentences (and `code` for the first); give each a button back to the form. Nothing here decides anything. */
 function enWords(list, code, dateStep, needs) {
   return (list || []).map(function (item, index) {
     var firstCode = index === 0 && code ? code : null,
       msg = typeof item === 'object' && item ? item.message : item;
-    return {
-      code: firstCode || (typeof item === 'object' && item && item.code) || 'R' + index,
-      message: String(msg),
-      fix:
-        firstCode === 'PERIOD_LOCKED'
-          ? { label: tx('Pick another date'), step: dateStep || 3, focus: 'date' }
-          : index === 0 && needs && enFieldStep(needs)
-            ? { label: tx('Add it'), step: enFieldStep(needs), focus: needs } /* C-F-06: the server names the box it lacks; the button goes to that box */
-            : { label: tx('Change it'), step: enSteps()[1] }
-    };
+    return { code: firstCode || (typeof item === 'object' && item && item.code) || 'R' + index, message: String(msg), fix: enFixOf(firstCode, index, dateStep, needs) };
   });
 }
 /** the step a field of the open event sits on (0 when this event has no such field) */
@@ -205,20 +202,20 @@ function enFocusField(key) {
 function enRefusalHTML(list, listKey) {
   listKey = listKey || 'date';
   return (list || [])
-    .map(function (x, index) {
+    .map(function (refusal, index) {
       return (
         '<div class="en-bad" data-testid="en-refusal-' +
-        esc(x.code || index) +
+        esc(refusal.code || index) +
         '">' +
-        esc(x.message) +
+        esc(refusal.message) +
         '<button data-cbsid="SCR022-B05" type="button" data-testid="en-fix-' +
-        esc(x.code || index) +
+        esc(refusal.code || index) +
         '" onclick="enFixGo(' +
         index +
         ",'" +
         listKey +
         '\')">' +
-        esc((x.fix && x.fix.label) || tx('Change it')) +
+        esc((refusal.fix && refusal.fix.label) || tx('Change it')) +
         '</button></div>'
       );
     })

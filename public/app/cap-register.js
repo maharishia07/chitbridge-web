@@ -108,11 +108,11 @@ function rgTabs() {
   );
 }
 
-function rgGo(v) {
-  RG.view = v;
+function rgGo(view) {
+  RG.view = view;
   RG.err = null;
   rgPaint();
-  if (v === 'impact' && !RG.walk) rgWalkPick();
+  if (view === 'impact' && !RG.walk) rgWalkPick();
 }
 
 /* ── loading ────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -142,14 +142,14 @@ async function rgLoad(force) {
     /* Subjects only exist after b185. A phase-0 database answers the report and not this, which is not a fault. */
     if (reply && reply.full) {
       try {
-        var s = await api('regSubjects');
-        RG.subjects = (s && s.subjects) || [];
+        var subjectsReply = await api('regSubjects');
+        RG.subjects = (subjectsReply && subjectsReply.subjects) || [];
       } catch (_) {
         RG.subjects = [];
       }
       try {
-        var a = await api('regAttachables');
-        RG.attach = (a && a.attachables) || [];
+        var attachReply = await api('regAttachables');
+        RG.attach = (attachReply && attachReply.attachables) || [];
       } catch (_) {
         RG.attach = [];
       }

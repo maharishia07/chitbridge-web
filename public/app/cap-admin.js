@@ -56,7 +56,7 @@ var PF_EXPOSURE = [
 ];
 var PF_EXPOSURE_DEFAULTS = { tax: true, offers: true, stock: true, synonyms: false, hsn: false, description: true, media: true };
 function pfExposureDefaultsHTML(e) {
-  var cur = Object.assign({}, PF_EXPOSURE_DEFAULTS, (e && e.policy_flags && e.policy_flags.storefront_exposure) || {});
+  var current = Object.assign({}, PF_EXPOSURE_DEFAULTS, (e && e.policy_flags && e.policy_flags.storefront_exposure) || {});
   return (
     '<label class="fl" style="margin-top:12px">' +
     tx('Shown to customers by default') +
@@ -67,7 +67,7 @@ function pfExposureDefaultsHTML(e) {
         '<label style="display:flex;gap:6px;align-items:center;font-size:var(--fs-2);cursor:pointer"><input data-cbsid="ACC002-I14" type="checkbox" data-testid="pf-expose-' +
         x[0] +
         '"' +
-        (cur[x[0]] ? ' checked' : '') +
+        (current[x[0]] ? ' checked' : '') +
         ' onchange="pfExposureSet(\'' +
         x[0] +
         '\', this.checked)">' +
@@ -9846,10 +9846,10 @@ async function loadGaps() {
     if (target)
       target.innerHTML = _kbItems.length
         ? _kbItems
-            .map(function (e) {
+            .map(function (answer) {
               const eb = isHelp
                 ? '<button data-cbsid="CMP012" class="composebtn" style="padding:2px 9px;font-size:var(--fs-1);flex:none" onclick="kbEdit(\'' +
-                  escJs(e.id) +
+                  escJs(answer.id) +
                   '\')">' +
                   tx('Edit') +
                   '</button>'
@@ -9858,11 +9858,11 @@ async function loadGaps() {
                 '<div style="' +
                 _CARD +
                 ';padding:9px 11px"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:var(--fs-2)">' +
-                esc(e.q) +
+                esc(answer.q) +
                 '</div><div style="font-size:var(--fs-1);color:var(--grey);margin-top:2px">' +
-                esc(e.a) +
+                esc(answer.a) +
                 '</div><div style="font-size:var(--fs-1);color:var(--grey-4);margin-top:3px">' +
-                esc(Array.isArray(e.context) ? e.context.join(', ') : '') +
+                esc(Array.isArray(answer.context) ? answer.context.join(', ') : '') +
                 '</div></div>' +
                 eb +
                 '</div></div>'

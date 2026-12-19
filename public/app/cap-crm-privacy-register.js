@@ -1,6 +1,6 @@
 /* cap-crm-privacy-register.js — CB CRM: the shop's PRIVACY REQUESTS register (#/privacy): the list, Log a request, Answer a request.
  * OWNS      the register (crmPrivacy, a CBList) · its footer and load (crmPrivFoot, crmPrivLoad, crmPrivRefresh) · Log a request (crmPrivReqOpen, crmPrivReqSave) · Answer a request (crmPrivAnswerOpen, crmPrivAnswerSave) · the register's error words (crmPrivWhy); moved out of cap-crm-privacy.js (2026-11-17, size ratchet; behaviour unchanged)
- * CALLED BY crm.html (<script src>, after cap-crm-privacy.js: it reads PRV and the CRM_REQ_* words declared there) · cap-crm.js (crmRoute → crmPrivacy on #/privacy) · cap-crm-privacy.js (crmPrivacyClick hands the register's clicks here)
+ * CALLED BY crm.html (<script src>, after cap-crm-privacy.js: it reads PRIV_REQUESTS and the CRM_REQ_* words declared there) · cap-crm.js (crmRoute → crmPrivacy on #/privacy) · cap-crm-privacy.js (crmPrivacyClick hands the register's clicks here)
  * FLOW      #/privacy → crmPrivacy draws the CBList → crmPrivLoad reads the register → a row opens Answer (crmPrivAnswerOpen → crmPrivAnswerSave), Log a request opens crmPrivReqOpen → crmPrivReqSave → crmPrivRefresh
  * CARD      11-crm-and-marketing/crm-privacy
  * The server decides: nothing is computed here; the due date, the late flag and the law's words are the server's.
@@ -100,15 +100,15 @@ function crmPrivListStates() {
   return {
     head: function () {
       var chips = [];
-      if (PRV.state === 'ready' && PRV.late) chips.push({ text: crmPlural(PRV.late, 'late', 'late'), tid: 'crm-prv-late' });
-      if (PRV.state === 'ready' && !PRV.open && PRV.total) chips.push({ text: tx('All answered'), tid: 'crm-prv-allanswered' });
+      if (PRIV_REQUESTS.state === 'ready' && PRIV_REQUESTS.late) chips.push({ text: crmPlural(PRIV_REQUESTS.late, 'late', 'late'), tid: 'crm-prv-late' });
+      if (PRIV_REQUESTS.state === 'ready' && !PRIV_REQUESTS.open && PRIV_REQUESTS.total) chips.push({ text: tx('All answered'), tid: 'crm-prv-allanswered' });
       return { title: tx('Privacy requests'), chips: chips };
     },
     state: function () {
-      return PRV.state === 'loading' ? 'loading' : PRV.state === 'error' ? 'error' : null;
+      return PRIV_REQUESTS.state === 'loading' ? 'loading' : PRIV_REQUESTS.state === 'error' ? 'error' : null;
     },
     error: function () {
-      return crmErrWords(PRV.err, 'privacy requests');
+      return crmErrWords(PRIV_REQUESTS.err, 'privacy requests');
     },
     onRetry: function () {
       crmPrivLoad();
@@ -134,11 +134,11 @@ function crmPrivFilters() {
 function crmPrivRemote() {
   return {
     total: function () {
-      return PRV.total;
+      return PRIV_REQUESTS.total;
     },
     onQuery: function (query) {
-      PRV.openOnly = query.filt.open === '1';
-      PRV.page = 1;
+      PRIV_REQUESTS.openOnly = query.filt.open === '1';
+      PRIV_REQUESTS.page = 1;
       crmPrivLoad();
     },
     foot: crmPrivFoot
@@ -153,7 +153,7 @@ function crmPrivRowActions() {
       icon: '✓',
       tid: 'crm-prv-answer',
       why: function (request) {
-        return request.answered_at ? tx('Answered once') : PRV.mayAnswer ? '' : PRV.why || tx('Only the owner answers');
+        return request.answered_at ? tx('Answered once') : PRIV_REQUESTS.mayAnswer ? '' : PRIV_REQUESTS.why || tx('Only the owner answers');
       },
       run: function (request) {
         crmPrivAnswerOpen(request.request_id);
@@ -163,24 +163,24 @@ function crmPrivRowActions() {
 }
 /** the #/privacy screen: mounts the register and loads it (page 1); ?add=1 opens Log a request */
 function crmPrivacy(frame, params) {
-  PRV.params = params || {};
+  PRIV_REQUESTS.params = params || {};
   crmPrivBar();
   var node = document.getElementById('screen');
   node.className = 'screen flush';
   node.innerHTML = '<div id="crm_prv" data-testid="crm-prv-list"></div>';
-  if (PRV.api && PRV.api.destroy) {
+  if (PRIV_REQUESTS.api && PRIV_REQUESTS.api.destroy) {
     try {
-      PRV.api.destroy();
+      PRIV_REQUESTS.api.destroy();
     } catch (failure) {
       cbQuiet('privacy register: the old list was not torn down, the new one mounts anyway', failure);
     }
   }
   var host = document.getElementById('crm_prv');
-  PRV.api = CBList.mount(host, Object.assign(crmPrivListStates(), {
+  PRIV_REQUESTS.api = CBList.mount(host, Object.assign(crmPrivListStates(), {
     key: 'crm-privacy',
     t: tx,
     rows: function () {
-      return PRV.state === 'ready' ? PRV.rows : [];
+      return PRIV_REQUESTS.state === 'ready' ? PRIV_REQUESTS.rows : [];
     },
     id: function (request) {
       return request.request_id;
@@ -198,29 +198,29 @@ function crmPrivacy(frame, params) {
   }));
   if (!frame) {
     crmPrivLoad();
-    if (PRV.params.add === '1' && crmEdit()) crmPrivReqOpen(PRV.params);
+    if (PRIV_REQUESTS.params.add === '1' && crmEdit()) crmPrivReqOpen(PRIV_REQUESTS.params);
   }
 }
 /** the page's own pager under the rows (the unit's `foot`): the server's total · page · limit, two buttons */
 function crmPrivFoot() {
-  if (PRV.state !== 'ready' || !PRV.total) return '';
-  var pages = Math.max(1, Math.ceil(PRV.total / PRV.limit));
+  if (PRIV_REQUESTS.state !== 'ready' || !PRIV_REQUESTS.total) return '';
+  var pages = Math.max(1, Math.ceil(PRIV_REQUESTS.total / PRIV_REQUESTS.limit));
   if (pages <= 1) return '';
   return (
     '<span data-testid="crm-prv-page">' +
-    esc(txf('Page {p} of {n}', { p: PRV.page, n: pages })) +
+    esc(txf('Page {p} of {n}', { p: PRIV_REQUESTS.page, n: pages })) +
     '</span> ' +
     '<button data-cbsid="CRM010-B04" type="button" class="crm-mini" data-crm="prvpage" data-v="' +
-    (PRV.page - 1) +
+    (PRIV_REQUESTS.page - 1) +
     '"' +
-    (PRV.page <= 1 ? ' disabled' : '') +
+    (PRIV_REQUESTS.page <= 1 ? ' disabled' : '') +
     ' data-testid="crm-prv-prev">‹ ' +
     esc(tx('Previous')) +
     '</button> ' +
     '<button data-cbsid="CRM010-B05" type="button" class="crm-mini" data-crm="prvpage" data-v="' +
-    (PRV.page + 1) +
+    (PRIV_REQUESTS.page + 1) +
     '"' +
-    (PRV.page >= pages ? ' disabled' : '') +
+    (PRIV_REQUESTS.page >= pages ? ' disabled' : '') +
     ' data-testid="crm-prv-next">' +
     esc(tx('Next')) +
     ' ›</button>'
@@ -228,45 +228,45 @@ function crmPrivFoot() {
 }
 /** the words of an empty register: refused (403, need-to-know) · not yet (503) · none logged */
 function crmPrivEmpty() {
-  if (PRV.state === 'refused') return { title: tx('Your login cannot see privacy requests.'), sub: tx('Ask the owner to open them for you.') };
-  if (PRV.state === 'notyet') return { title: tx('Privacy requests start after an update.'), sub: tx('Nothing is lost.') };
+  if (PRIV_REQUESTS.state === 'refused') return { title: tx('Your login cannot see privacy requests.'), sub: tx('Ask the owner to open them for you.') };
+  if (PRIV_REQUESTS.state === 'notyet') return { title: tx('Privacy requests start after an update.'), sub: tx('Nothing is lost.') };
   return { title: tx('No privacy requests.'), sub: tx('Log one when a person asks to see, correct or erase their data.') };
 }
-/** keeps the register's answer in PRV: the rows, total, open and late counts, whether this seat may answer, and why not */
+/** keeps the register's answer in PRIV_REQUESTS: the rows, total, open and late counts, whether this seat may answer, and why not */
 function crmPrivApply(reply) {
-  PRV.rows = Array.isArray(reply) ? reply : reply.requests || [];
-  PRV.total = Number(reply.total) || PRV.rows.length;
-  PRV.open = Number(reply.open) || 0;
-  PRV.late = Number(reply.late) || 0;
-  PRV.mayAnswer = !!reply.may_answer;
-  PRV.why = reply.why || null;
-  PRV.limit = Number(reply.limit) || PRV.limit;
-  PRV.state = 'ready';
-  PRV.err = null;
+  PRIV_REQUESTS.rows = Array.isArray(reply) ? reply : reply.requests || [];
+  PRIV_REQUESTS.total = Number(reply.total) || PRIV_REQUESTS.rows.length;
+  PRIV_REQUESTS.open = Number(reply.open) || 0;
+  PRIV_REQUESTS.late = Number(reply.late) || 0;
+  PRIV_REQUESTS.mayAnswer = !!reply.may_answer;
+  PRIV_REQUESTS.why = reply.why || null;
+  PRIV_REQUESTS.limit = Number(reply.limit) || PRIV_REQUESTS.limit;
+  PRIV_REQUESTS.state = 'ready';
+  PRIV_REQUESTS.err = null;
 }
 /** the state a failed register read shows: 'notyet' (503), 'refused' (403), else 'error' */
 function crmPrivFailState(failure) {
   return failure && failure.status === 503 ? 'notyet' : failure && failure.status === 403 ? 'refused' : 'error'; /* DRIFT 6: a refusal is drawn as a refusal (CRM-40, need-to-know), never a connection fault with a retry that cannot succeed */
 }
-/** reads the register's page (and the open-only filter) from the server into PRV and repaints; a 503 is 'not yet', a 403 is a refusal (need-to-know) */
+/** reads the register's page (and the open-only filter) from the server into PRIV_REQUESTS and repaints; a 503 is 'not yet', a 403 is a refusal (need-to-know) */
 async function crmPrivLoad() {
-  PRV.state = 'loading';
+  PRIV_REQUESTS.state = 'loading';
   crmPrivRefresh();
   try {
-    var query = { page: PRV.page, limit: PRV.limit };
-    if (PRV.openOnly) query.open = '1';
+    var query = { page: PRIV_REQUESTS.page, limit: PRIV_REQUESTS.limit };
+    if (PRIV_REQUESTS.openOnly) query.open = '1';
     var reply = await api('crmPrivReqs', { query: query });
     /* core.js api() collapses { requests[], … } to the array and carries total · page · limit · open · late · may_answer · why on it (SIBS) */
     crmPrivApply(reply);
   } catch (failure) {
-    PRV.state = crmPrivFailState(failure);
-    PRV.err = failure;
+    PRIV_REQUESTS.state = crmPrivFailState(failure);
+    PRIV_REQUESTS.err = failure;
   }
   crmPrivRefresh();
 }
 /** repaints the register when it is on the page, and the nav's late count */
 function crmPrivRefresh() {
-  var listApi = PRV.api;
+  var listApi = PRIV_REQUESTS.api;
   if (listApi && document.getElementById('crm_prv')) listApi.refresh();
   if (CRM.route && CRM.route.view === 'privacy') crmNav('privacy');
 } /* the nav's late count follows the load */
@@ -325,7 +325,7 @@ function crmPrivReqOpen(preset) {
 }
 /** saves the logged request (who and kind; the due date is the server's) and reloads page 1 */
 async function crmPrivReqSave() {
-  if (PRV.busy) return;
+  if (PRIV_REQUESTS.busy) return;
   var node = function (id) {
       return String((document.getElementById(id) || {}).value || '').trim();
     },
@@ -334,19 +334,19 @@ async function crmPrivReqSave() {
     msg.textContent = tx('Who asked? A name, phone or e-mail.');
     return;
   }
-  PRV.busy = true;
+  PRIV_REQUESTS.busy = true;
   try {
     var body = { who: node('crm_prv_who'), kind: node('crm_prv_kind'), received_at: new Date(node('crm_prv_when') + 'T09:00:00').toISOString() };
     if (node('crm_prv_party')) body.party_id = node('crm_prv_party');
     await api('crmPrivReqAdd', { body: body });
     closeModal();
     toast(tx('Logged'));
-    PRV.page = 1;
+    PRIV_REQUESTS.page = 1;
     crmPrivLoad();
   } catch (failure) {
     msg.textContent = crmPrivWhy(failure);
   } finally {
-    PRV.busy = false;
+    PRIV_REQUESTS.busy = false;
   }
 }
 /** the Answer form: what was asked and when it is due, the erase note, the outcome picker and the text of what was done */
@@ -384,12 +384,12 @@ function crmPrivAnswerBodyHtml(request) {
 /* ── Answer: once, by the owner; what was done or why not ── */
 /** opens the Answer sheet for request `id` (owner only; says why when this login may not) */
 function crmPrivAnswerOpen(id) {
-  var request = PRV.rows.filter(function (candidate) {
+  var request = PRIV_REQUESTS.rows.filter(function (candidate) {
     return candidate.request_id === id;
   })[0];
   if (!request) return;
-  if (!PRV.mayAnswer) {
-    toast(PRV.why || tx('Only the owner answers'));
+  if (!PRIV_REQUESTS.mayAnswer) {
+    toast(PRIV_REQUESTS.why || tx('Only the owner answers'));
     return;
   }
   ui.dialog({
@@ -410,7 +410,7 @@ function crmPrivAnswerOpen(id) {
 }
 /** saves the answer (outcome and what was done) for request `id` and reloads */
 async function crmPrivAnswerSave(id) {
-  if (PRV.busy) return;
+  if (PRIV_REQUESTS.busy) return;
   var node = function (fieldId) {
       return String((document.getElementById(fieldId) || {}).value || '').trim();
     },
@@ -419,7 +419,7 @@ async function crmPrivAnswerSave(id) {
     msg.textContent = tx('Write what was done, or why not.');
     return;
   }
-  PRV.busy = true;
+  PRIV_REQUESTS.busy = true;
   try {
     await api('crmPrivReqAnswer', { params: { id: id }, body: { outcome: node('crm_prv_out'), answer: node('crm_prv_ans') } });
     closeModal();
@@ -428,7 +428,7 @@ async function crmPrivAnswerSave(id) {
   } catch (failure) {
     msg.textContent = crmPrivWhy(failure);
   } finally {
-    PRV.busy = false;
+    PRIV_REQUESTS.busy = false;
   }
 }
 /** the server's refusal in the shop's words (its `why` or `message` when it is a sentence; never a raw error) */
