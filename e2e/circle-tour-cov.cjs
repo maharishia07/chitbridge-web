@@ -69,7 +69,47 @@ async function makeShop(CC) {
   return { T, handle, setup: setup.status, books: books.status, sess: JSON.stringify({ token: c.token, role: 'entity', name: ent.display_name || T.biz, entity: ent.display_name || T.biz, bridgeId: ent.bridge_id || null, shop: 'open' }) };
 }
 
-W.run('circle-tour-cov', Object.assign(async (w) => {
+/** 19 Dec cov-deeper-1219: the pages the circle tour did not open (labs, design pages, till, shop, network, tasks, ...) and the shell screens whose capability script loads on demand (app.html CAP_OF / ensureCap). Opened ONCE, with the first shop's session; each page gets the same safe button presses as DEEP. */
+const PAGES = ['/index.html', '/authority-forms.html', '/bank-demo.html', '/bill-print.html', '/cart-design.html', '/catalogue.html', '/chart-sample.html', '/cmdb/record.html', '/combo-lab.html', '/conversion-lab.html', '/country-lab.html', '/design-mock.html', '/embed.html', '/employees.html', '/illustrations/index.html', '/intake.html', '/iot-howitworks.html', '/know-your-business.html', '/lifecycle-test.html', '/list-lab.html', '/network-design.html', '/network-shop.html', '/network.html', '/offer-lab-next.html', '/offer-lab.html', '/operations.html', '/product-lab.html', '/promo.html', '/screen-gallery.html', '/shell-lab.html', '/shop.html', '/signin-lab.html', '/standards.html', '/store.html', '/storefront-design.html', '/supplier-design.html', '/tasks.html', '/testing.html', '/till.html', '/ui-standard.html', '/app.html'];
+const SHELL_NAVS = ['match', 'definitions', 'categories', 'catsetup', 'mis', 'profile', 'settings', 'coassists', 'assistreview', 'connectors', 'disputes', 'folders', 'readiness', 'traceability', 'network', 'intake', 'messages', 'ledger', 'worklist', 'testing', 'cmdb', 'service', 'supplies', 'iddocs', 'adopt', 'register', 'chit2', 'standards', 'repeat', 'quotes', 'workforce', 'legend', 'catalogue'];
+async function pagesStep(w, page, seen, CC, settle) {
+  for (const addr of PAGES) {
+    await w.step('TOUR-pages-' + addr.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, ''), 'pages · ' + addr, async () => {
+      seen.console.length = seen.page.length = seen.api5.length = 0;
+      await page.goto(BASE + addr, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await settle();
+      const pressed = [];
+      for (let n = 0; n < 6; n++) {
+        const names = await page.evaluate((skip) => [...document.querySelectorAll('button:not([disabled]), [role=tab], a.tab')].filter((b) => b.offsetParent !== null).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 40)).filter((t) => t && !new RegExp(skip, 'i').test(t)), SKIP);
+        const name = names.find((t) => !pressed.includes(t)); if (!name) break;
+        pressed.push(name);
+        await page.getByRole('button', { name, exact: true }).first().click({ timeout: 3000 }).catch(() => page.getByText(name, { exact: true }).first().click({ timeout: 2000 }).catch(() => {}));
+        await page.waitForTimeout(400); await page.keyboard.press('Escape').catch(() => {});
+        if (!page.url().includes(addr.split('#')[0])) { await page.goto(BASE + addr, { waitUntil: 'domcontentloaded' }).catch(() => {}); await settle(); }
+      }
+      const words = await page.evaluate(() => (document.body.innerText || '').trim().length).catch(() => 0);
+      const problems = [];
+      if (words < 20) problems.push('did not paint (' + words + ' characters)');
+      if (seen.page.length) problems.push('page error: ' + seen.page[0]);
+      if (problems.length) { FINDINGS.push({ country: CC, id: 'pages-' + addr, address: addr, problems }); console.log('FINDING pages ' + addr + ': ' + problems.join(' | ')); }
+      return { ok: STRICT ? problems.length === 0 : true, saw: (problems.length ? 'FINDING: ' + problems.join(' | ') + ' · ' : 'opened · ') + pressed.length + ' buttons pressed' };
+    });
+  }
+  /* the shell: every named screen set the way the nav does, its capability loaded by ensureCap */
+  await w.step('TOUR-shell-screens', 'shell · ' + SHELL_NAVS.length + ' screens through UI.nav + ensureCap', async () => {
+    seen.console.length = seen.page.length = 0;
+    await page.goto(BASE + '/app.html#/app', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await settle();
+    const done = [], failed = [];
+    for (const nav of SHELL_NAVS) {
+      const r = await page.evaluate(async (n) => { try { if (typeof ensureCap === 'function') await ensureCap((typeof CAP_OF === 'object' && CAP_OF[n]) || n).catch(() => {}); if (typeof UI === 'object' && typeof renderApp === 'function') { UI.nav = n; renderApp(); } return 'ok'; } catch (e) { return 'err ' + String(e && e.message).slice(0, 80); } }, nav).catch((e) => 'err ' + String(e && e.message).slice(0, 80));
+      await page.waitForTimeout(500);
+      (r === 'ok' ? done : failed).push(nav + (r === 'ok' ? '' : ' ' + r));
+    }
+    if (failed.length) FINDINGS.push({ country: CC, id: 'shell-screens', problems: failed.slice(0, 6) });
+    return { ok: STRICT ? failed.length === 0 : true, saw: done.length + ' screens set' + (failed.length ? ' · FINDING: ' + failed.slice(0, 4).join('; ') : '') };
+  });
+}
+
+W.run('circle-tour-cov',Object.assign(async (w) => {
   fs.mkdirSync(SHOTS, { recursive: true });
   for (const CC of COUNTRIES) {
     let shop; try { shop = await makeShop(CC); } catch (failure) { w.results.push({ id: 'TOUR-' + CC + '-SHOP', path: 'make the ' + CC + ' shop', ok: false, saw: String(failure && failure.message) }); continue; }
@@ -156,6 +196,7 @@ W.run('circle-tour-cov', Object.assign(async (w) => {
       if (!ok) { const shot = 'tour-' + CC + '-waiting.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {}); FINDINGS.push({ country: CC, id: 'waiting', problems: [opened ? 'error ' + (err || seen.console[0] || seen.page[0]) : 'bkTab is not on the page'], shot }); }
       return { ok: STRICT ? ok : true, saw: ok ? 'the Waiting tab opened with no error' : 'FINDING: not opened' };
     });
+    if (CC === COUNTRIES[0]) await pagesStep(w, page, seen, CC, settle); /* once: the other pages and the shell screens are not country-shaped */
     /* the context stays open: the recorder stops page coverage when the browser closes, a closed page keeps none */
   }
   fs.writeFileSync(path.join(SHOTS, 'tour-findings.json'), JSON.stringify({ box: BOX, base: BASE, countries: COUNTRIES, screens: SCREENS.length, findings: FINDINGS }, null, 1));
