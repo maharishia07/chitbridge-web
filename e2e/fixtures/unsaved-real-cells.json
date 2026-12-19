@@ -46,6 +46,9 @@
     ],
     "crm-followup-popup": [
       "public/app/cap-crm.js::crmFuAddOpen"
+    ],
+    "payables-pay-sheet": [
+      "public/app/cap-books.js::payOpen"
     ]
   },
   "shared": {
