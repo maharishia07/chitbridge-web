@@ -52,26 +52,34 @@ function crmDuesSortKey(party) {
   return Number((supplierOnly ? party.we_owe_minor : party.owes_us_minor) || 0);
 }
 /** the oldest due day a due is said by: the customer half's, else (a supplier we owe) the supplier half's own */
-function crmOldestDay(party) {
-  return party.oldest_due || (party.balance_minor < 0 ? party.supplier_oldest_due : null);
+function crmOldestDay(party, weOwe) {
+  return party.oldest_due || (weOwe ? party.supplier_oldest_due : null);
+}
+/** late by the server's own flag, or (a supplier we owe) by the supplier half's own flag */
+function crmIsLate(party, weOwe) {
+  return party.dues_overdue || (weOwe && party.supplier_overdue);
+}
+/** no terms on the half the due belongs to */
+function crmHasNoTerms(party, weOwe) {
+  return party.no_terms || (weOwe && party.supplier_no_terms);
 }
 /** the late / no-terms words beside a due: the server's own flag (dues.overdue) and its oldest due day; no terms = never late (Q3) */
 function crmDueLate(party, balance) {
-  var owe = balance < 0,
-    day = crmOldestDay(party);
-  return party.dues_overdue || (owe && party.supplier_overdue)
+  var weOwe = balance < 0,
+    dueDay = crmOldestDay(party, weOwe);
+  return crmIsLate(party, weOwe)
     ? ' <span class="late red" data-testid="party-due-late-' +
         esc(party.party_id) +
         '">· ' +
-        esc(tx(day ? 'late since' : 'late')) +
-        (day ? ' ' + esc(bkDate(day)) : '') +
+        esc(tx(dueDay ? 'late since' : 'late')) +
+        (dueDay ? ' ' + esc(bkDate(dueDay)) : '') +
         '</span>'
-    : (party.no_terms || (owe && party.supplier_no_terms)) && balance ? ' <span class="sub" data-testid="party-due-noterms-' + esc(party.party_id) + '">· ' + esc(tx('no terms set')) + '</span>' : '';
+    : crmHasNoTerms(party, weOwe) && balance ? ' <span class="sub" data-testid="party-due-noterms-' + esc(party.party_id) + '">· ' + esc(tx('no terms set')) + '</span>' : '';
 }
 /** the two facts a due can carry besides its late word: the customer half's DISPUTED part (a money key: the server sends null to a reader who may not see it, so nothing is said), and, on a party we are owed by whose supplier half is late, that we are the late ones */
 function crmDueFacts(party, balance) {
   var id = esc(party.party_id),
-    disputed = Number(party.customer_disputed_minor) > 0 ? [' <span class="sub" data-testid="party-due-disputed-', id, '">· ', esc(tx('Disputed')), ' ', esc(bkMoney(party.customer_disputed_minor, CRM.currency)), '</span>'] : [],
+    disputed = Number(party.customer_disputed_minor) ? [' <span class="sub" data-testid="party-due-disputed-', id, '">· ', esc(tx('Disputed')), ' ', esc(bkMoney(party.customer_disputed_minor, CRM.currency)), '</span>'] : [],
     lateUs = balance > 0 && party.supplier_overdue && !party.dues_overdue ? [' <span class="late red" data-testid="party-due-supplier-late-', id, '">· ', esc(tx('You are late paying')), '</span>'] : [];
   return disputed.concat(lateUs).join('');
 }
@@ -82,7 +90,8 @@ function crmDueCell(party) {
   if (party.balance_minor == null) return party.dues && party.dues.cost_hidden ? '<span class="sub" data-testid="party-due-hidden-' + esc(party.party_id) + '">' + esc(tx('hidden')) + '</span>' : '<span class="sub">—</span>';
   var balance = Number(party.balance_minor || 0),
     late = [crmDueLate(party, balance), crmDueFacts(party, balance)].join('');
-  var testAttr = ' data-testid="party-due-' + esc(party.party_id) + '"', oldest = crmOldestDay(party) ? ' · ' + tx('oldest due') + ' ' + bkDate(crmOldestDay(party)) : '';
+  var testAttr = ' data-testid="party-due-' + esc(party.party_id) + '"', oldestDay = crmOldestDay(party, balance < 0),
+    oldest = oldestDay ? ' · ' + tx('oldest due') + ' ' + bkDate(oldestDay) : '';
   if (!balance) return crmNothingDueCell(party, testAttr);
   return balance > 0
     ? '<span class="due get"' +
