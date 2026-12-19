@@ -108,7 +108,7 @@ async function pagesStep(w, page, seen, CC, settle) {
       await page.goto(BASE + '/app.html#/app/' + nav, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
       await page.evaluate(() => window.dispatchEvent(new HashChangeEvent('hashchange'))).catch(() => {});
       await settle();
-      const r = await page.evaluate(async (n, entry) => {
+      const r = await page.evaluate(async ([n, entry]) => {
         try {
           if (typeof ensureCap !== 'function') return 'no ensureCap (' + location.pathname + location.hash + ')';
           const cap = (typeof CAP_OF === 'object' && CAP_OF[n]) || n;
@@ -117,7 +117,7 @@ async function pagesStep(w, page, seen, CC, settle) {
           for (const fn of entry || []) { try { const out = typeof window[fn] === 'function' ? window[fn]() : null; if (out && out.catch) out.catch(() => {}); } catch (_) { /* a draw helper that needs an argument: it was still CALLED, which is what the recorder reads */ } }
           return 'ok';
         } catch (e) { return 'err ' + String(e && e.message).slice(0, 80); }
-      }, nav, ENTRY[nav]).catch((e) => 'err ' + String(e && e.message).slice(0, 80));
+      }, [nav, ENTRY[nav]]).catch((e) => 'err ' + String(e && e.message).slice(0, 80));
       await page.waitForTimeout(400);
       (r === 'ok' ? done : failed).push(nav + (r === 'ok' ? '' : ' ' + r));
       const seenNow = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\/app\/cap-/.test(u)).map((u) => u.replace(/^.*\/app\//, '').replace(/\?.*$/, ''))).catch(() => []);
