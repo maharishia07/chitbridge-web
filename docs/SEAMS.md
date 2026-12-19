@@ -89,9 +89,9 @@ of file each thing is; this says what already does the job.
 | 62 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
 | 61 | `entries` | `books-store.js` |  |
 | 60 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
+| 59 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 59 | `mine` | `crm.js` | `opt.removedOk`: |
 | 58 | `state` | `bank-waiting.js` |  |
-| 58 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 57 | `closeModal` | `app.html` |  |
 | 57 | `sentence` | `one-person.js` |  |
 | 57 | `shell` | `pick.js` |  |
@@ -135,13 +135,13 @@ of file each thing is; this says what already does the job.
 | 43 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 42 | `held` | `books-grant-api.js` |  |
 | 42 | `shown` | `country-compare.js` | one side's value for the line: |
+| 42 | `note` | `device-id.js` | note(where, problem) — |
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 42 | `group` | `identity.js` | again in a different costume. |
 | 41 | `start` | `app.html` |  |
 | 41 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 41 | `bkDate` | `cap-books.js` |  |
 | 41 | `step` | `cart.js` |  |
-| 41 | `note` | `device-id.js` | note(where, problem) — |
 | 41 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 41 | `head` | `list-ctl.js` |  |
 | 41 | `guess` | `move-in.js` | `table` (optional, PR1): |
