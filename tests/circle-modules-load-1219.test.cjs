@@ -7,6 +7,8 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+/* a vm context has its own Object/Array: compare the values, not the prototypes */
+assert.deepStrictEqual = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
 const ROOT = path.resolve(__dirname, '..');
 let failed = 0;
 const say = (name, fn) => { try { const out = fn(); if (out && out.then) return out.then(() => console.log('ok  ' + name), (e) => { failed++; console.log('FAIL ' + name + ': ' + e.message); }); console.log('ok  ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + e.message); } };
