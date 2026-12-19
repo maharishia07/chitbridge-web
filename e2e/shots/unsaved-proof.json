@@ -1,45 +1,129 @@
 {
  "box": "sit-in",
  "base": "https://8-231-91-112.sslip.io",
- "shop": "leave-0508@test.chitbridge",
+ "shop": "leave-0631@test.chitbridge",
  "rows": [
   {
-   "area": "books-lock-reopen",
-   "exit": "back",
+   "area": "country-supplies",
+   "exit": "menu",
    "step": "question",
    "ok": true,
-   "saw": "one question \"Unsaved changes\", typed here: the month-lock Open again reason box (CBUnsaved.isDirty=false)"
+   "saw": "one question \"Unsaved changes\", typed here: country-supplies chosen with the keyboard: Goods ->  (CBUnsaved.isDirty=true)"
   },
   {
-   "area": "books-lock-reopen",
-   "exit": "back",
+   "area": "country-supplies",
+   "exit": "menu",
    "step": "Stay keeps",
-   "ok": true,
-   "saw": "typed text still there, same screen"
+   "ok": false,
+   "saw": "text/screen changed:  @ /settings.html#/country"
   },
   {
-   "area": "books-lock-reopen",
-   "exit": "back",
+   "area": "country-supplies",
+   "exit": "menu",
    "step": "Discard leaves",
    "ok": true,
-   "saw": "left, now /accounts.html#todo"
+   "saw": "left, now /settings.html#/print"
   },
   {
-   "area": "books-lock-reopen",
+   "area": "country-supplies",
+   "exit": "back",
+   "step": "question",
+   "ok": false,
+   "saw": "questions seen 1, dialog visible false, typed here: country-supplies chosen with the keyboard: Goods ->  (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "country-supplies",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": false,
+   "saw": "text/screen changed:  @ /settings.html#/country"
+  },
+  {
+   "area": "country-supplies",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": false,
+   "saw": "shown false left true"
+  },
+  {
+   "area": "country-supplies",
    "exit": "reload",
    "step": "question",
    "ok": true,
-   "saw": "one native prompt (beforeunload beforeunload), typed here: the month-lock Open again reason box (CBUnsaved.isDirty=false)"
+   "saw": "one native prompt (beforeunload beforeunload), typed here: country-supplies chosen with the keyboard: Goods ->  (CBUnsaved.isDirty=true)"
   },
   {
-   "area": "books-lock-reopen",
+   "area": "country-supplies",
    "exit": "reload",
    "step": "Stay keeps",
    "ok": true,
-   "saw": "still on /accounts.html#lock"
+   "saw": "still on /settings.html#/country"
   },
   {
-   "area": "books-lock-reopen",
+   "area": "country-supplies",
+   "exit": "reload",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "prompt accepted, screen reloaded"
+  },
+  {
+   "area": "country-ask",
+   "exit": "menu",
+   "step": "question",
+   "ok": true,
+   "saw": "one question \"Unsaved changes\", typed here: country-ask chosen with the keyboard: Pick one -> Pick one (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "country-ask",
+   "exit": "menu",
+   "step": "Stay keeps",
+   "ok": false,
+   "saw": "text/screen changed:  @ /settings.html#/country"
+  },
+  {
+   "area": "country-ask",
+   "exit": "menu",
+   "step": "Discard leaves",
+   "ok": true,
+   "saw": "left, now /settings.html#/print"
+  },
+  {
+   "area": "country-ask",
+   "exit": "back",
+   "step": "question",
+   "ok": false,
+   "saw": "questions seen 1, dialog visible false, typed here: country-ask chosen with the keyboard: Pick one -> Pick one (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "country-ask",
+   "exit": "back",
+   "step": "Stay keeps",
+   "ok": false,
+   "saw": "text/screen changed:  @ /settings.html#/country"
+  },
+  {
+   "area": "country-ask",
+   "exit": "back",
+   "step": "Discard leaves",
+   "ok": false,
+   "saw": "shown false left true"
+  },
+  {
+   "area": "country-ask",
+   "exit": "reload",
+   "step": "question",
+   "ok": true,
+   "saw": "one native prompt (beforeunload beforeunload), typed here: country-ask chosen with the keyboard: Pick one -> Pick one (CBUnsaved.isDirty=true)"
+  },
+  {
+   "area": "country-ask",
+   "exit": "reload",
+   "step": "Stay keeps",
+   "ok": true,
+   "saw": "still on /settings.html#/country"
+  },
+  {
+   "area": "country-ask",
    "exit": "reload",
    "step": "Discard leaves",
    "ok": true,

@@ -432,7 +432,7 @@ function realCells(inv) {
   const fsx = require('fs'), pathx = require('path'); const root = pathx.join(__dirname, '..', '..'); const problems = []; let proven = 0, cells = 0, shared = 0;
   try {
     const doc = JSON.parse(fsx.readFileSync(pathx.join(root, 'e2e', 'fixtures', 'unsaved-real-cells.json'), 'utf8')), map = doc.cells; const walk = fsx.readFileSync(pathx.join(root, 'e2e', 'circle-leave.cjs'), 'utf8'); const ids = new Map(inv.units.map((u) => [u.id, u]));
-    for (const name of Object.keys(map)) { cells++; if (!walk.includes("area('" + name + "'")) problems.push('cell ' + name + ' is not in circle-leave.cjs'); for (const id of map[name]) { const u = ids.get(id); if (!u) problems.push(name + ' names ' + id + ' which is not a unit'); else if (u.circle) proven++; } }
+    for (const name of Object.keys(map)) { cells++; if (!walk.includes("area('" + name + "'") && !walk.includes("popup('" + name + "'")) problems.push('cell ' + name + ' is not in circle-leave.cjs'); for (const id of map[name]) { const u = ids.get(id); if (!u) problems.push(name + ' names ' + id + ' which is not a unit'); else if (u.circle) proven++; } }
     for (const name of Object.keys(doc.shared || {})) { if (!map[name]) problems.push('shared cell ' + name + ' is not a cell'); for (const id of doc.shared[name]) { const u = ids.get(id); if (!u) problems.push(name + ' shares ' + id + ' which is not a unit'); else if (u.circle) shared++; } }
   } catch (err) { problems.push('unsaved-real-cells.json unreadable: ' + err.message); }
   return { proven, shared, cells, problems };
