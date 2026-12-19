@@ -129,7 +129,7 @@ const money = (minor) => (minor / 100).toFixed(2);
     const api = b.CBHeldOk || b.CBBooksHeldOk || Object.values(b).find((v) => v && typeof v === 'object' && typeof v.paint === 'function');
     assert.ok(api, 'the script publishes its api');
     const deps = { esc, tx: (s) => s, money: (m, c) => c + ' ' + money(m), api() {}, reload() {} };
-    const host = {}; api.paint(host, [{ action_id: 'h1', narration: 'Rent', total_minor: 120000, currency: 'AUD', by: 'Sam' }, { action_id: 'h2', kind: 'journal', total_minor: null }], deps);
+    const host = { querySelector: () => ({}) }; api.paint(host, [{ action_id: 'h1', narration: 'Rent', total_minor: 120000, currency: 'AUD', by: 'Sam' }, { action_id: 'h2', kind: 'journal', total_minor: null }], deps);
     assert.ok(host.innerHTML.includes('held-row-h1') && host.innerHTML.includes('AUD 1200.00') && host.innerHTML.includes('from Sam') && host.innerHTML.includes('Journal'));
   });
   await say('country-ready: one sentence per area state, the pack line, an unknown country says so', () => {
