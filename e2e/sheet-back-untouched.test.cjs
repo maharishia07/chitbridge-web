@@ -14,7 +14,7 @@ let fail = 0;
 const t = (name, ok, why) => { console.log((ok ? '  ok  ' : '  FAIL') + ' ' + name + (ok ? '' : ' - ' + why)); if (!ok) fail++; };
 
 /** the real sheet-dialog.js in a sandbox window; returns its popstate listener and what it pushed to the history */
-function load(dialogs) {
+function load(dialogs, withNavigation) {
   const pushed = [], listeners = {};
   const doc = { documentElement: {}, addEventListener() {}, querySelectorAll: (sel) => (sel === 'dialog[open]' ? dialogs : []) };
   const sb = { document: doc, MutationObserver: function () { this.observe = () => {}; }, console, Date, setTimeout, clearTimeout };
@@ -22,9 +22,10 @@ function load(dialogs) {
   sb.history = { state: null, pushState: (...a) => pushed.push(a) };
   sb.location = { href: 'https://shop.example.com/accounts.html#home' };
   sb.addEventListener = (name, fn) => { listeners[name] = fn; };
+  if (withNavigation) sb.navigation = { addEventListener: (name, fn) => { listeners['nav-' + name] = fn; } };
   vm.createContext(sb);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'sheet-dialog.js'), 'utf8'), sb);
-  return { pushed, popstate: listeners.popstate };
+  return { pushed, popstate: listeners.popstate, navigate: (type) => listeners['nav-navigate']({ navigationType: type }) };
 }
 const popup = (id) => ({ id, closed: false, _cbHref: 'https://shop.example.com/accounts.html#todo', matches: () => true, close() { this.closed = true; } });
 const backEvent = () => ({ stopped: false, stopImmediatePropagation() { this.stopped = true; } });
@@ -45,5 +46,12 @@ const backEvent = () => ({ stopped: false, stopImmediatePropagation() { this.sto
   const q = popup('cb_confirm'); const w = load([q]); const e = backEvent();
   w.popstate(e);
   t('the question box is not closed by this path', !q.closed, 'closed');
+}
+{
+  const d = popup('acc_sheet'); const w = load([d], true); const e = backEvent();
+  w.navigate('push'); w.popstate(e);
+  t('a pushed #hash (the Accounts door, #books) is not a Back: popup left, address not reset', !d.closed && !e.stopped && w.pushed.length === 0, JSON.stringify(w.pushed));
+  w.navigate('traverse'); w.popstate(backEvent());
+  t('a real Back (traverse) still closes it', d.closed === true, 'popup still open');
 }
 process.exit(fail ? 1 : 0);

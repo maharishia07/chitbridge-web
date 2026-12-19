@@ -272,6 +272,8 @@
   function onLeavePage(event) {
     if (movedPopup()) { event.preventDefault(); event.returnValue = ''; }
   }
+  var lastNavType = 'traverse'; /* the Navigation API says whether a popstate was a Back/Forward (traverse) or a new address; a browser without it is treated as a Back, as before */
+  if (root.navigation && root.navigation.addEventListener) root.navigation.addEventListener('navigate', function (event) { lastNavType = event.navigationType; });
   /** the open popup nothing was typed in (not the question itself), or null */
   function untouchedPopup() {
     var open = document.querySelectorAll('dialog[open]');
@@ -283,7 +285,7 @@
   /** 14 Dec row 25: the browser Back with a popup open and nothing typed closes the popup and keeps the page, as Esc does (it used to leave the page) */
   function closeUntouched(event) {
     var dialog = untouchedPopup();
-    if (!dialog) return;
+    if (!dialog || lastNavType !== 'traverse') return; /* a link or a typed #hash (the Accounts door, #books) is a push, not a Back: it goes on to the page */
     event.stopImmediatePropagation(); routerHeldUntil = Date.now() + 400;
     root.history.pushState(root.history.state, '', dialog._cbHref || root.location.href);
     dialog.close();
