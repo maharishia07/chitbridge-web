@@ -197,7 +197,8 @@ async function route(S, r) {
 
   /* ── 1 · THE PAGE'S OWN SOURCE ───────────────────────────────────────────────────────────────────────────── */
   {
-    const html = fs.readFileSync(path.join(PUB, 'crm.html'), 'utf8'), js = ['cap-crm.js', 'cap-crm-dues.js', 'cap-crm-add.js', 'cap-crm-assign.js', 'cap-crm-record.js', 'cap-crm-timeline.js'].map((f) => fs.readFileSync(path.join(PUB, 'app', f), 'utf8')).join('\n');
+    const html = ['crm.html', 'app/crm-page-globals.js', 'app/crm-page.js'].map((f) => fs.readFileSync(path.join(PUB, f), 'utf8')).join('\n'), /* the page = its markup + its own two scripts (they were inline until 20 Dec) */
+      js = ['cap-crm.js', 'cap-crm-dues.js', 'cap-crm-add.js', 'cap-crm-assign.js', 'cap-crm-record.js', 'cap-crm-timeline.js'].map((f) => fs.readFileSync(path.join(PUB, 'app', f), 'utf8')).join('\n');
     const all = html + '\n' + js;
     ok(/<title>CRM<\/title>/.test(html), 'the page is named CRM');
     ok(!/\balert\s*\(/.test(all), 'no alert() anywhere');

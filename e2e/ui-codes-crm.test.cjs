@@ -16,7 +16,8 @@ const fs = require('fs'), path = require('path');
 const mutate = process.env.CRM_ID_MUTATE || '';
 const PUB = path.join(__dirname, '..', 'public');
 const SET = {
-  'crm.html': 'CRM001-B01 CRM001-B02',
+  'crm.html': 'CRM001-B01',
+  'app/crm-page.js': 'CRM001-B02',
   'app/cap-crm.js': 'CRM001-B03 CRM001-B04 CRM001-B05 CRM001-B06 CRM001-I02 CRM001-I03 CRM001-I04 CRM001-B12 CRM001-S01 CRM001-B13',
   'app/cap-crm-add.js': 'CRM001-B14 CRM001-B11 CRM001-B08 CRM001-B09 CRM001-B10 CRM001-I07 CRM001-I01 CRM001-I05 CRM001-I06',
   'app/cap-crm-record.js': 'CRM006-B01 CRM006-B02 CRM006-B03 CRM006-B04 CRM006-B08 CRM006-B14 CRM006-B15 CRM006-B10 CRM006-B11 CRM006-B12 CRM006-B13 CRM006-B09 CRM006-B05 CRM006-B06 CRM006-B16 CRM006-B17 CRM006-B18 CRM006-C01',
@@ -34,7 +35,7 @@ const SET = {
 };
 /** [file, marker the tag carries within 6 lines of its code, the code it must wear] */
 const NEAR = [
-  ['crm.html', 'id="toggleNav"', 'CRM001-B01'], ['crm.html', 'close-first-go', 'CRM001-B02'],
+  ['crm.html', 'id="toggleNav"', 'CRM001-B01'], ['app/crm-page.js', 'close-first-go', 'CRM001-B02'],
   ['app/cap-crm.js', 'data-testid="crm-add"', 'CRM001-B04'], ['app/cap-crm.js', 'data-testid="crm-fu-add"', 'CRM001-B05'], ['app/cap-crm-add.js', 'id="crm_addq"', 'CRM001-I01'],
   ['app/cap-crm-add.js', 'crm-add-role-customer', 'CRM001-B08'], ['app/cap-crm.js', 'id="crm_fu_who"', 'CRM001-S01'],
   ['app/cap-crm-record.js', 'crm-more-remove', 'CRM006-B04'], ['app/cap-crm-record.js', 'crm-act-more', 'CRM006-B17'], ['app/cap-crm-record-log.js', 'id="crm_log_body"', 'CRM006-T01'],
