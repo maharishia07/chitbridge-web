@@ -314,7 +314,7 @@ const make = (over) => {
   const paid = [];
   const payApi = async (key, o) => { paid.push([key, o.body]); return key === 'custAdd' ? { customer: { customer_identity_id: 'c-1' } } : { payment: { duplicate: false }, posted: { entry_no: 'RC-1' } }; };
   const payPost = POST.adapter({ api: payApi, who: { role: 'owner' }, modeOf: (b) => Object.assign({}, b, { paid_from: 'bank' }) });
-  const recv = { ref: 'bank:r1', event: { type: 'payment_received', mode: 'bank', date: '2026-10-05' }, line: { date: '2026-10-05', credit_minor: 165000, debit_minor: 0 }, party: { status: 'new', name: 'Smith', kind: 'customer' } };
+  const recv = { ref: 'bank:r1', currency: 'AUD', event: { type: 'payment_received', mode: 'bank', date: '2026-10-05' }, line: { date: '2026-10-05', credit_minor: 165000, debit_minor: 0 }, party: { status: 'new', name: 'Smith', kind: 'customer' } };
   const r1 = await payPost(recv);
   assert.strictEqual(r1.ok, true);
   assert.deepStrictEqual(paid.map((x) => x[0]), ['custAdd', 'booksPayRecord']);

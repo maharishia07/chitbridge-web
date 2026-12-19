@@ -14,7 +14,7 @@ let failures = 0;
 const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (!ok) failures++; };
 const fill = (s, h) => Object.keys(h || {}).reduce((t, k) => t.split('{' + k + '}').join(h[k]), s);
 const box = { tx: (s) => s, txf: fill, esc: (s) => String(s), console };
-box.window = box; box.globalThis = box; vm.createContext(box);
+box.CBMoney = require('../public/engine/money.js'); box.window = box; box.globalThis = box; vm.createContext(box);
 for (const f of ['books-grant-api.js', 'books-acting.js', 'bank-words.js', 'cap-bank-post.js']) vm.runInContext(read(f), box, { filename: f });
 const A = box.CBBooksActing, G = box.CBBooksGrantApi, P = box.CBBankPost;
 const BAYSIDE = 'Bayside Bookkeeping - demo';
@@ -48,7 +48,7 @@ const callOf = (list) => () => Promise.resolve({ received: list.map((g) => Objec
   /* (3) the post adapter */
   const calls = [];
   const api = async (key) => { calls.push(key); return { ok: true, entry_no: 'E1' }; };
-  const item = (type, party) => ({ ref: 'bank:abc-1', event: { type, date: '2026-11-01', amount: 100, narration: 'n' }, line: { credit_minor: 100 }, party });
+  const item = (type, party) => ({ ref: 'bank:abc-1', event: { type, date: '2026-11-01', amount: 100, narration: 'n' }, line: { credit_minor: 100 }, currency: 'AUD', party });
   const run = (who, it) => P.adapter({ api, who })(it);
   let r = await run({ role: 'adviser', posts: false }, item('expense'));
   check(!r.ok && /owner has not let you post straight into these books\. Prepare a journal for the owner to accept instead\./.test(r.why) && !calls.length, 'an adviser whose grant does not post is refused up front, nothing sent');

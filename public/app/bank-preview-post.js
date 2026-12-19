@@ -12,9 +12,9 @@
   'use strict';
   var BATCH_MAX = 100; /* BATCH_MAX: lines per POST /events/batch (the server's own ceiling) */
   /** the line as the adapter takes it: the item with what the owner ticked, typed and picked for it */
-  function itemForPost_(preview, item) {
+  function itemForPost_(opts, preview, item) {
     var billed = Object.assign(preview.billPick[item.key] && !(item.event && item.event.type === 'payment_received') ? { against: [preview.billPick[item.key]] } : {}, preview.notBill[item.key] ? { notThisBill: true } : {}); /* BB-P1-3: the open bill the owner said yes to (money out; a receipt carries its capped, de-duplicated allocation in item.against already) */
-    return Object.assign({}, item, billed, { ack: preview.dupAck[item.key], ticked: !!preview.ticks[item.key], interestMinor: preview.interest[item.key], loanRef: preview.loan[item.key] });
+    return Object.assign({}, item, billed, { ack: preview.dupAck[item.key], ticked: !!preview.ticks[item.key], interestMinor: preview.interest[item.key], loanRef: preview.loan[item.key], currency: opts.currency }); /* the ACCOUNT's currency: the post adapter reads the line's figure in it (CUR-1 D0) */
   }
   /** the adapter's reply as the preview keeps it */
   function resultOf_(reply) {
@@ -28,7 +28,7 @@
   /** one adapter call, one line; a throw or a refusal is that line's reason, never the end of the others */
   async function postOne(opts, preview, item) {
     try {
-      var reply = await opts.post(itemForPost_(preview, item));
+      var reply = await opts.post(itemForPost_(opts, preview, item));
       preview.results[item.key] = resultOf_(reply);
     } catch (failure) {
       preview.results[item.key] = { ok: false, why: (failure && failure.message) || 'Not added.' };
@@ -110,7 +110,7 @@
   /** one call for a run of plain-entry lines: the adapter's replies in order, or null when the call could not be used (the caller then goes line by line) */
   async function postMany_(opts, preview, run) {
     try {
-      var replies = await opts.post.many(run.map(function (item) { return itemForPost_(preview, item); }));
+      var replies = await opts.post.many(run.map(function (item) { return itemForPost_(opts, preview, item); }));
       return Array.isArray(replies) && replies.length === run.length ? replies : null;
     } catch (failure) {
       if (typeof root.cbQuiet === 'function') root.cbQuiet('bank-preview: the many-lines call could not be used, the lines go one at a time', failure);

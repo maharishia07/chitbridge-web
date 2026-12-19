@@ -26,9 +26,7 @@
     return who && who.role && who.role !== 'owner' && who.role !== 'bookkeeper' ? catalogueText('Adding entries is for the owner. Ask the owner to confirm this statement.') : null;
   }
   /** one catalogue sentence: the page's tx() when it has one */
-  function catalogueText(s) {
-    return typeof root.tx === 'function' ? root.tx(s) : s;
-  }
+  function catalogueText(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   /** BB-P1-2: an adviser whose grant PROPOSES (owner_approves) sends entries to the owner to approve; a receipt or payment with a named party, and a loan instalment, have no held form yet (the server refuses them), so they are said up front */
   function proposeRefusal(who, type) {
     var proposing = !!who && !who.posts && !!who.proposes; /* only an adviser grant carries proposes (cap-bank-sheet.js seat object): no second role compare here */
@@ -36,9 +34,7 @@
     return proposing && noHeldForm ? catalogueText('The owner records payments and loan instalments. Send the other lines to the owner to approve.') : null;
   }
   /** why this line cannot be added by this person from here (the seat, the kind, a proposing adviser's payment), in words; null when it can */
-  function lineRefusal(who, type) {
-    return ownerRefusal(who) || refusalOf(type) || proposeRefusal(who, type);
-  }
+  function lineRefusal(who, type) { return ownerRefusal(who) || refusalOf(type) || proposeRefusal(who, type); }
   /** an adviser never makes a party (those doors are outside /api/books and refused): a line that needs a new one waits for the owner to add it */
   function newPartyRefusal(who, name) {
     return who && who.role === 'adviser' ? (typeof root.txf === 'function' ? root.txf('Ask the owner to add {name} to the party list first, then add this line.', { name: name || catalogueText('this party') }) : 'Ask the owner to add ' + (name || 'this party') + ' to the party list first, then add this line.') : null;
@@ -95,9 +91,7 @@
     return event.type === 'return' && event.refund ? salesReturnBodyOf(item, event) : bodyOf(item, partyId, modeOf);
   }
   /** the kind an engine proposal posts as: the owner's drawings answer is the engine's manual event flagged drawings (bank-entry whatIsThis), posted as the api's drawings kind; every other event is its own type */
-  function typeOf(event) {
-    return event && event.type === 'manual' && event.drawings ? 'drawings' : event && event.type;
-  }
+  function typeOf(event) { return event && event.type === 'manual' && event.drawings ? 'drawings' : event && event.type; }
   function kindOf(event, item, partyId) {
     if (billDoorOf(item)) return 'expense'; /* the bill door is the Books Pay-expense form's: a plain expense with the rate and the supplier's number (the api's bank-supplier kind takes no rate) */
     if (event.type === SUPPLIER_EXPENSE) return SUPPLIER_EXPENSE;
@@ -179,14 +173,19 @@
    * account's mode, the line's own client_ref (a replay answers the first payment). allocate 'none': the receipt waits on account and Dues settles it against bills; the owner decides, nothing is allocated here.
    * acknowledge same_again: a second identical line on the SAME statement whose running balance is printed on both (item.twin) is a real second payment the bank itself shows, so the server's "Already paid?" is answered; a tick answers nothing.
    */
-  /** the statement line's own figure in minor units, whichever side it is on (nothing is worked out) */
-  function lineFigure(line) {
-    return Math.abs((+line.credit_minor || 0) - (+line.debit_minor || 0));
+  function moneyUnit() { return root.CBMoney || require('../engine/money.js'); }
+  /** the statement line's own figure in minor units, whichever side it is on, read in the ACCOUNT's currency through the money door (CUR-1 D0): null when no currency is known or a figure is not whole, never the shop's currency and never thrown */
+  function lineFigure(line, currency) {
+    if (!currency) return null;
+    try { return Math.abs(moneyUnit().diffMinor(+line.credit_minor || 0, +line.debit_minor || 0, currency)); } catch (failure) {
+      if (root.cbQuiet) root.cbQuiet('bank-post: a statement line that is not a whole figure in ' + currency + ' is not added', failure);
+      return null;
+    }
   }
+  /** a payment or a sale needs the line's figure: with no account currency it is not comparable, so the line is refused in words before any door is called; null when the figure is readable */
+  function figureRefusal(item) { return lineFigure(item.line || {}, item.currency) === null ? { ok: false, why: catalogueText(LOAN_WORDS.no_currency) } : null; }
   /** the payment mode of the statement's own account (cap-bank.js bkbModeOf via the host's modeOf), else what the proposal said */
-  function statementMode(modeOf, event) {
-    return (modeOf && modeOf({ paid_from: 'bank' }).paid_from) || event.mode || 'bank';
-  }
+  function statementMode(modeOf, event) { return (modeOf && modeOf({ paid_from: 'bank' }).paid_from) || event.mode || 'bank'; }
   /** the server's acknowledgements this line answers: "same_again" only for a real twin (two identical lines on THIS statement); the warnings the person SAW and chose to go on with (item.ack, { code, over_minor }); "excess" when the owner ticked a proposal that says A$X stays on the customer's account. A tick alone answers no question nobody asked */
   function acknowledgementsOf(item) {
     var said = (item.ack || []).map(function (one) { return one.over_minor === undefined ? one.code : { code: one.code, over_minor: one.over_minor }; });
@@ -196,7 +195,7 @@
   }
   function paymentBodyOf(item, partyId, modeOf) {
     var line = item.line || {}, event = item.event || {};
-    var body = { party_id: partyId, direction: PAYMENT_DIRECTION[event.type], amount_minor: lineFigure(line), mode: statementMode(modeOf, event), received_at: event.date || line.date, reference: item.ref, allocate: 'none', client_ref: item.ref };
+    var body = { party_id: partyId, direction: PAYMENT_DIRECTION[event.type], amount_minor: lineFigure(line, item.currency), mode: statementMode(modeOf, event), received_at: event.date || line.date, reference: item.ref, allocate: 'none', client_ref: item.ref };
     if (body.direction === 'out') body.bank_line = true; /* BB-P1-3: the api refuses a money-out bank line with no bill and no account (422 NEEDS_WHICH_*) instead of leaving it on account; money in is unchanged */
     if (item.against && item.against.length) {
       body.allocations = item.against.map(function (one) { return { against_ref: one.against_ref, amount_minor: one.amount_minor }; }); /* the engine found the open document this line IS: the receipt settles it, nothing is worked out here */
@@ -292,9 +291,7 @@
     return post;
   }
   /** a party the books already know: the engine's proposal names it by id in event.party when the line carries no party record (a taught rule or a name found in the narration) */
-  function namedPartyId(event) {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(event.party || '')) ? event.party : null;
-  }
+  function namedPartyId(event) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(event.party || '')) ? event.party : null; }
   /** the kinds that post through a door of their own, each (deps, item, partyId) → result */
   var OWN_DOORS = { loan_repaid: postLoanEmi, cheque_dishonoured: postChequeReturn, sale_bill: postSaleBill };
   /** one line: its party first (made once), then its one door: POST /payments for money in from / out to a party, else POST /events */
@@ -315,21 +312,25 @@
     return POSTABLE.indexOf(type) < 0 ? 'This kind of line cannot be added from here yet.' : null;
   }
   /** the words of what a loan instalment line still lacks, by the need code the sheet shows (bank-preview-line.js NEEDS_WORDS carries the short labels) */
-  var LOAN_WORDS = { no_loan: 'No loan in your books to pay. Add the loan in Books first, then load the statement again.', which_loan: 'Choose which loan this pays first.', interest: "Type the interest from the lender's statement first.", interest_too_big: 'The interest is more than the payment.' };
+  var LOAN_WORDS = { no_currency: 'The statement currency is not known yet, so this line cannot be added. Pick the currency, then load the statement again.', no_loan: 'No loan in your books to pay. Add the loan in Books first, then load the statement again.', which_loan: 'Choose which loan this pays first.', interest: "Type the interest from the lender's statement first.", interest_too_big: 'The interest is more than the payment.' };
   /** THE one test of a loan instalment line (BB-P1-1: the sheet's Ready and the press both read it): the need code it still has (no loan listed, no loan picked, no interest typed, interest above the payment), or null when the api can take it */
   function loanNeed(item, loans) {
     if (!(loans || []).length) return 'no_loan';
     if (!item.loanRef) return 'which_loan';
-    if (typeof item.interestMinor !== 'number' || !(item.interestMinor >= 0)) return 'interest';
-    return lineFigure(item.line || {}) - item.interestMinor < 0 ? 'interest_too_big' : null;
+    if (!Number.isInteger(item.interestMinor) || !(item.interestMinor >= 0)) return 'interest';
+    return loanFigureNeed(item);
+  }
+  /** the money half of loanNeed: the line's figure in the account currency (no currency: not comparable) against the typed interest */
+  function loanFigureNeed(item) {
+    var figure = lineFigure(item.line || {}, item.currency);
+    if (figure === null) return 'no_currency';
+    return moneyUnit().compareMinor(figure, item.interestMinor, item.currency) < 0 ? 'interest_too_big' : null;
   }
   /** why a loan instalment line cannot be posted yet, in words, or null: the press asks the same loanNeed (a picked loan means the host listed some) */
-  function loanEmiRefusal(item) {
-    return LOAN_WORDS[loanNeed(item, [item.loanRef])] || null;
-  }
+  function loanEmiRefusal(item) { return LOAN_WORDS[loanNeed(item, [item.loanRef])] || null; }
   /** the body of POST /loans/:ref/emi: the bank's split as given, paid from the mode the till chose */
   function loanEmiBody(item, modeOf) {
-    var body = { principal_minor: lineFigure(item.line || {}) - item.interestMinor, interest_minor: item.interestMinor, from: 'bank', date: (item.event && item.event.date) || (item.line || {}).date, client_ref: item.ref };
+    var body = { principal_minor: moneyUnit().diffMinor(lineFigure(item.line || {}, item.currency), item.interestMinor, item.currency), interest_minor: item.interestMinor, from: 'bank', date: (item.event && item.event.date) || (item.line || {}).date, client_ref: item.ref };
     return modeOf ? Object.assign(body, { from: modeOf({ paid_from: 'bank' }).paid_from }) : body;
   }
   /** M-06: a loan instalment through POST /loans/:ref/emi, the bank's split AS GIVEN: the interest the owner typed (never computed here) and the rest of the line as principal; the loan is the one the owner picked */
@@ -360,9 +361,7 @@
     return entryOrHeld(reply);
   }
   /** the answer of POST /events as the preview keeps it: held for the owner (a 202), or the entry made (a repeat says duplicate) */
-  function entryOrHeld(reply) {
-    return heldOf(reply) ? { ok: true, held: true, action_id: reply.action_id || null } : entryOf(reply);
-  }
+  function entryOrHeld(reply) { return heldOf(reply) ? { ok: true, held: true, action_id: reply.action_id || null } : entryOf(reply); }
   /** the entry POST /events made, as the preview keeps it (a repeat says duplicate) */
   function entryOf(reply) {
     var one = reply || {}; if (one.reversed === true || (one.duplicate && /since been reversed/.test(String(one.note || '')))) return { ok: false, why: 'This line was added and then undone, and it cannot be added again yet. Record it in the Day book.' }; /* never "added" for an entry the books reversed (the api posts a fresh one once b947 has run) */
@@ -412,7 +411,7 @@
    * business_json.bank_line = the line's ref so the books count the entry as posted from it, client_ref = the same ref so a second press answers the first. No invoice and no number are built here.
    */
   function saleBillBody(item, partyId, modeOf) {
-    var line = item.line || {}, event = item.event || {}, figure = lineFigure(line) / 100, rate = item.tax && item.tax.rate ? Number(item.tax.rate) : 0;
+    var line = item.line || {}, event = item.event || {}, figure = lineFigure(line, item.currency) / 100, rate = item.tax && item.tax.rate ? Number(item.tax.rate) : 0;
     var name = (item.party && item.party.name) || 'Customer', how = statementMode(modeOf, { mode: 'bank' });
     var row = { particulars: 'Sale', quantity: 1, unit: 'piece', price: figure, total: figure };
     if (rate > 0) row.gst_rate = rate;
@@ -421,7 +420,8 @@
       line_items: [row] };
   }
   /** B2: one customer sale from a bank line: the customer is an existing party (the engine proposes it for no other), the send door does the rest; the reply says the chit was taken (a repeat says duplicate) */
-  async function postSaleBill(deps, item, partyId) {
+  async function postSaleBill(deps, item, partyId) { return figureRefusal(item) || sendSaleBill(deps, item, partyId); }
+  async function sendSaleBill(deps, item, partyId) {
     if (!partyId) return { ok: false, why: 'Pick the customer first, then add this line.' };
     if (!deps.sendChit) return { ok: false, why: 'The page could not send this sale. Reload it and try again.' };
     var said = '', reply = await deps.sendChit(Object.assign(saleBillBody(item, partyId, deps.modeOf), { onError: function (words) { said = words; } })); /* the app's ONE send (CBChitSend.send): freeze, the one createChit, the same body */
@@ -485,9 +485,9 @@
     return Object.assign({ ok: false, why: asked.needs === 'which_bill' ? 'Same amount as an open bill. Use it?' : CBBankWords.say('whichAccount') }, asked);
   }
   /** one receipt or payment through POST /payments, the door Dues records through; a bank line the api cannot place asks its question (nothing posted) and is never marked added */
-  async function postPayment(deps, item, partyId) {
-    var reply;
-    try {
+  async function postPayment(deps, item, partyId) { return figureRefusal(item) || recordPayment(deps, item, partyId); }
+  async function recordPayment(deps, item, partyId) {
+    var reply; try {
       reply = await deps.api('booksPayRecord', { body: paymentBodyOf(item, partyId, deps.modeOf) });
     } catch (failure) {
       return paymentQuestion(failure, deps);

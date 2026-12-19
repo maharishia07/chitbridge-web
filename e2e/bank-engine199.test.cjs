@@ -21,7 +21,7 @@ const ok = (n) => console.log('ok  ' + n) || ran++;
   const paid = [];
   const api = async (key, o) => (paid.push(o.body), { payment: { duplicate: false }, posted: { entry_no: 'RC-1' } });
   const post = POST.adapter({ api, who: { role: 'owner' }, modeOf: (b) => Object.assign({}, b, { paid_from: 'bank' }) });
-  const over = { ref: 'bank:o1', event: { type: 'payment_received', mode: 'bank', date: '2026-11-05' }, line: { date: '2026-11-05', credit_minor: 150000, debit_minor: 0 },
+  const over = { ref: 'bank:o1', currency: 'AUD', event: { type: 'payment_received', mode: 'bank', date: '2026-11-05' }, line: { date: '2026-11-05', credit_minor: 150000, debit_minor: 0 },
     party: { status: 'existing', id: 'c-1', name: 'Coogee', kind: 'customer' }, against: [{ against_ref: 'inv-1', amount_minor: 100000 }], onAccount: 50000 };
   await post(Object.assign({}, over, { ticked: true }));
   assert.deepStrictEqual(paid[0].acknowledge, ['excess'], 'a tick answers the excess only; it never answers a question nobody asked (BANK-TICK-SAME-AGAIN-1)');
@@ -63,7 +63,7 @@ const ok = (n) => console.log('ok  ' + n) || ran++;
   assert.strictEqual(dr.ok, true, JSON.stringify(dr));
   assert.strictEqual(evs[0][1].body.kind, 'drawings');
   assert.strictEqual(evs[0][1].body.paid_from, 'bank');
-  const loan = { ref: 'bank:l1', event: { type: 'loan_repaid', date: '2026-11-10' }, line: { date: '2026-11-10', debit_minor: 150000, credit_minor: 0 } };
+  const loan = { ref: 'bank:l1', currency: 'AUD', event: { type: 'loan_repaid', date: '2026-11-10' }, line: { date: '2026-11-10', debit_minor: 150000, credit_minor: 0 } };
   assert.strictEqual((await post2(loan)).ok, false, 'no loan picked: says so, posts nothing');
   assert.strictEqual((await post2(Object.assign({}, loan, { loanRef: 'L-1' }))).ok, false, 'no interest typed: says so, posts nothing');
   assert.strictEqual(evs.length, 1);

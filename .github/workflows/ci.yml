@@ -983,6 +983,7 @@ jobs:
             tests/money-hand2-1217-web.test.cjs \
             tests/money-std-bank-bills-used.test.cjs \
             tests/money-std-1219a-bank-opening-net.test.cjs \
+            tests/money-std-1219w-bank-post.test.cjs \
             tests/money-std-1219w-web.test.cjs \
             tests/msc-acc-1216-plain-minor-entry-total.test.cjs \
             tests/msc011-015-money-reads.test.cjs \

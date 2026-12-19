@@ -156,7 +156,7 @@
   /** BB-P1-1: what a loan instalment line still lacks, from the ONE loan test (cap-bank-post.js loanNeed): never Ready without a loan and the interest; null for any other line or a host without the test (the demo) */
   function loanHold_(type, opts, preview, ref, line) {
     if (type !== 'loan_repaid' || !opts.loanNeed) return null;
-    return opts.loanNeed({ loanRef: preview.loan[ref], interestMinor: preview.interest[ref], line: line }, opts.loans ? opts.loans() : []);
+    return opts.loanNeed({ loanRef: preview.loan[ref], interestMinor: preview.interest[ref], line: line, currency: opts.currency }, opts.loans ? opts.loans() : []);
   }
   /** the one `needs` code a proposal that is not yet ready gets, in the order the rules ask: not_here, the loan's question, which_account, tax_kind; null when nothing holds it */
   function heldNeedOf_(proposal, type, opts, preview, ref, line) {

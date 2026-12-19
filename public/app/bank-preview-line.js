@@ -37,6 +37,7 @@
     place_of_supply: 'Which state is the sale in?',
     which_invoice: BankWords.say('whichInvoice'),
     interest_too_big: 'Interest is more than the payment',
+    no_currency: 'Statement currency not known',
     no_entry: 'Needs you'
   };
   /** the blockers a person answers on the line, in the order they are asked (is it new at all? then the tax, then the tick); every other blocker is only shown */
