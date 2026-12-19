@@ -7,12 +7,11 @@
 module.exports = function box(base, codeOf) {
   const device = () => process.env.CB_DEVICE_ID || 'boxwalk-device-0001';
   async function raw(_server, method, p, token, body, headers) {
-    const t0 = Date.now();
     try {
       const res = await fetch(base + p, { method, headers: Object.assign({ 'content-type': 'application/json', 'x-device-id': device() }, token ? { authorization: 'Bearer ' + token } : {}, headers || {}), body: body === undefined ? undefined : JSON.stringify(body) });
       const text = await res.text(); let parsed = null; try { parsed = JSON.parse(text); } catch (_) { parsed = { _text: text.slice(0, 200) }; }
-      return { status: res.status, body: parsed, ms: Date.now() - t0, ok: res.status < 300 };
-    } catch (failure) { return { status: 0, body: { error: String(failure && failure.message) }, ms: Date.now() - t0, ok: false }; }
+      return { status: res.status, body: parsed, ok: res.status < 300 };
+    } catch (failure) { return { status: 0, body: { error: String(failure && failure.message) }, ok: false }; }
   }
   const client = (server, token) => ({ token, get: (p) => raw(server, 'GET', p, token), put: (p, b) => raw(server, 'PUT', p, token, b), post: (p, b) => raw(server, 'POST', p, token, b) });
   async function signIn(server, email) {
