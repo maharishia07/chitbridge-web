@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 let cap = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8').replace(/\r\n/g, '\n');
 const M = process.env.P74_MUTATE || '';
-if (M === 'lead') cap = cap.replace("if (typeof reply.profit_minor !== 'number') return ''; /* BOOKS-TAX row 74: no profit figure from the server = no line, never 'Profit 0.00' */\n  var profit = reply.profit_minor;", 'var profit = Number(reply.profit_minor);');
+if (M === 'lead') cap = cap.replace("var profit = reply.profit_minor; if (typeof profit !== 'number') return ''; /* BOOKS-TAX row 74: no figure = no line, never 'Profit 0.00' */", 'var profit = Number(reply.profit_minor);');
 if (M === 'row') cap = cap.replace("if (!BK_PL_FOOT_ON || typeof reply.profit_minor !== 'number') return ''; /* row 74: the same, no figure = no row */\n  var profit = reply.profit_minor;", "if (!BK_PL_FOOT_ON) return '';\n  var profit = Number(reply.profit_minor);");
 const NL = '\n';
 const fn = (name) => { const at = cap.indexOf('function ' + name + '('); assert.ok(at >= 0, name); return cap.slice(at, cap.indexOf(NL + '}' + NL, at) + 2); };
