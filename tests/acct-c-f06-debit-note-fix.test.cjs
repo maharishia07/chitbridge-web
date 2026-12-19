@@ -1,6 +1,6 @@
 /* tests/acct-c-f06-debit-note-fix.test.cjs — Walk C C-F-06 (21 Nov): a refusal that names the box it lacks has a button that goes to that box.
  * HAND-COMPUTED  The server says needs = supplier_gstin; the box is a step-3 field of the debit note, so the button reads "Add it" and goes to step 3 with focus on the box (not "Change it" back to step 2).
- * OWNS the offline guard of enWords / enFieldStep in public/app/cap-entry-preview.js.   CARD 14-accounting */
+ * OWNS the offline guard of enWords / enFixOf / enFieldStep in public/app/cap-entry-preview.js.   CARD 14-accounting */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const text = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-entry-preview.js'), 'utf8').split('\r\n').join('\n');
@@ -8,7 +8,7 @@ const pick = (name) => { const at = text.indexOf('function ' + name + '('); retu
 const ctx = { tx: (s) => s, enSteps: () => [1, 2, 3, 4], EN: {} };
 ctx.enFields = (step) => [{ key: 'supplier', step: 2 }, { key: 'supplier_gstin', step: 3 }].filter((f) => f.step === step);
 vm.createContext(ctx);
-vm.runInContext(pick('enWords') + pick('enFieldStep') + ';this.words=enWords;', ctx);
+vm.runInContext(pick('enWords') + pick('enFixOf') + pick('enFieldStep') + ';this.words=enWords;', ctx);
 let pass = 0;
 const ok = (name, fn) => { fn(); pass++; console.log('  ok   ' + name); };
 ok('needs = supplier_gstin: the first refusal says Add it and goes to step 3, focus on the box', () => {
