@@ -62,7 +62,7 @@
   /** one controller item (+ its result) → the row the list draws. `standing` is CBBankPreview.standing(item, result): the ONE split of a file. */
   function rowOfItem(item, result, standing) {
     var line = item.line || {},
-      out = moneyUnit().signMinor(line.debit_minor || 0) > 0; /* CUR-1 D0: the sign of one whole figure through the money door */
+      out = (line.debit_minor || 0) > 0;
     return {
       id: item.key,
       item: item,
@@ -216,7 +216,7 @@
         sorts: [
           { key: 'status', label: sayText('Pending first'), cmp: function (a, b) { return ORDER[a.status] - ORDER[b.status]; } },
           { key: 'date', label: sayText('Date'), cmp: function (a, b) { return String(a.date).localeCompare(String(b.date)); } },
-          { key: 'amount', label: sayText('Amount'), cmp: function (a, b) { return a.amount_minor - b.amount_minor; } }
+          { key: 'amount', label: sayText('Amount'), cmp: function (a, b) { return moneyUnit().diffWhole(a.amount_minor, b.amount_minor); } }
         ],
         next: cfg.panel,
         empty: { title: sayText('Nothing in that file') }
