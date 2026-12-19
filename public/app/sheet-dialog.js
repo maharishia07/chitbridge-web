@@ -11,7 +11,7 @@
  *           4   Enter in a one-line field presses the sheet's save button: the button marked data-sheet-save (a textarea keeps its Enter; a <form> keeps its own).
  *           5   the save button (data-sheet-save) with a [required] field empty does not run: the focus goes to the first empty field, marked aria-invalid, with its sentence
  *               in the line under it (aria-describedby) through ui.field.error; the sentence is the field's data-required-msg, else "Required".
- *           8   Escape on a sheet whose fields moved from what was painted asks "Unsaved changes ... Discard / Stay" (CBConfirm; CBUnsaved.domDirty is the test); no moved field, no question. The corner X, a click on the backdrop, the browser Back and a refresh ask the same way (UNSAVED-LEAVE-1, 15 Dec; the red test is e2e/walk-leave-sweep.cjs); CBSheetPop.set names a small page's popup from modal(html, wide, {pop}).
+ *           8   Escape on a sheet whose fields moved from what was painted asks "Unsaved changes ... Discard / Stay" (CBConfirm; CBUnsaved.domDirty is the test); no moved field, no question. The corner X, a click on the backdrop, the browser Back and a refresh ask the same way (an untouched popup + Back just closes it and keeps the page, 14 Dec row 25) (UNSAVED-LEAVE-1, 15 Dec; the red test is e2e/walk-leave-sweep.cjs); CBSheetPop.set names a small page's popup from modal(html, wide, {pop}).
  * CALLED BY catalogue.html, crm.html, employees.html, finance.html, tasks.html (one script tag, after accounts-shell.js and ui-field.js). A sheet with no data-sheet-save and no [required] gets 1b 2c 8 only.
  * FLOW      UX-6 (14 Nov 2026), docs PM/PROOF-RUNS/sit-grund-2026-11-14/FAILS.md. Pairs with sheet-keys.js (the same contract for a sheet drawn into a host div, shop.html).
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
@@ -91,6 +91,7 @@
   }
   /** a sheet went from closed to open */
   function onOpened(dialog) {
+    dialog._cbHref = root.location.href; /* where the page stood when it opened: a Back that closes it puts the page back here */
     dialog.__opener = opener; dialog._cbWas = dialog._cbKeys = null; /* one dialog element is reused (CBConfirm): what an earlier opening touched is not this one's */
     placeFocus(dialog);
     watchRepaint(dialog);
@@ -271,11 +272,30 @@
   function onLeavePage(event) {
     if (movedPopup()) { event.preventDefault(); event.returnValue = ''; }
   }
-  /** the browser Back: put the page back where it was and ask once */
+  var lastNavType = 'traverse'; /* the Navigation API says whether a popstate was a Back/Forward (traverse) or a new address; a browser without it is treated as a Back, as before */
+  if (root.navigation && root.navigation.addEventListener) root.navigation.addEventListener('navigate', function (event) { lastNavType = event.navigationType; });
+  /** the open popup nothing was typed in (not the question itself), or null */
+  function untouchedPopup() {
+    var open = document.querySelectorAll('dialog[open]');
+    for (var index = 0; index < open.length; index += 1) {
+      if (open[index].matches(POPUP) && open[index].id !== 'cb_confirm') return open[index];
+    }
+    return null;
+  }
+  /** 14 Dec row 25: the browser Back with a popup open and nothing typed closes the popup and keeps the page, as Esc does (it used to leave the page) */
+  function closeUntouched(event) {
+    var dialog = untouchedPopup();
+    if (!dialog || lastNavType !== 'traverse') return; /* a link or a typed #hash (the Accounts door, #books) is a push, not a Back: it goes on to the page */
+    event.stopImmediatePropagation(); routerHeldUntil = Date.now() + 400;
+    root.history.pushState(root.history.state, '', dialog._cbHref || root.location.href);
+    dialog.close();
+  }
+  /** the browser Back: put the page back where it was and ask once (a popup with nothing typed just closes) */
   function onBack(event) {
     var dialog = movedPopup(), question = !!dialog && dialog.id === 'cb_confirm';
-    if (!dialog || (question && !holdTyped(event, dialog))) return; event.stopImmediatePropagation(); routerHeldUntil = Date.now() + 400; /* UNS-REAL-4: the page's own popstate router (CRM) must not repaint behind the question: Stay would find the popup gone */
-    root.history.pushState(question ? { cbConfirm: true } : root.history.state, '', root.location.href);
+    if (!dialog) return void closeUntouched(event);
+    if (question && !holdTyped(event, dialog)) return; event.stopImmediatePropagation(); routerHeldUntil = Date.now() + 400; /* UNS-REAL-4: the page's own popstate router (CRM) must not repaint behind the question: Stay would find the popup gone */
+    root.history.pushState(question ? { cbConfirm: true } : root.history.state, '', question ? root.location.href : dialog._cbHref || root.location.href);
     if (!question) askDiscard(dialog);
   }
   /** the one place a small page's modal(html, wide, {pop}) names its popup: the option when given, else the sheet's own code (kept once in data-pop-base) */
