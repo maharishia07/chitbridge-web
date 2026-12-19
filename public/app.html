@@ -16886,7 +16886,6 @@ function prodAvailFilter(v) {
   }
   renderApp();
 }
-
 function prodAvailChipsHTML() {
   const all = UI.prods || [];
   if (!all.length) return '';
@@ -16948,7 +16947,6 @@ function prodAvailChipsHTML() {
     '</div>'
   );
 }
-
 function prodCatgFilter(v) {
   UI._prodCatg = UI._prodCatg === v ? '' : v;
   renderApp();
@@ -19222,7 +19220,6 @@ async function _prodStatus(id, status, extra) {
     toast(MSG.fail('set the status', e));
   }
 }
-
 function prodViewFields(d) {
   const kv = (l, v) =>
     `<div class="kv" style="display:flex;gap:8px;padding:8px 12px;border-bottom:1px dashed var(--line);font-size:var(--fs-2)"><b style="min-width:96px;color:var(--grey);font-weight:600;font-size:var(--fs-1);text-transform:uppercase">${l}</b><span style="font-weight:600">${v === '' || v == null ? '—' : esc(v)}</span></div>`;
@@ -26342,7 +26339,6 @@ function askedByLine(via, opts) {
     '</span>'
   );
 }
-
 function viaBlock(c) {
   var v = c && c.via;
   if (!v || !v.channel) return '';
@@ -28724,7 +28720,6 @@ function dchipMore() {
     ' style="cursor:pointer">⋯</button>'
   );
 }
-
 function applyPrefs() {
   /* ⚠️ THEME FIRST, and inside applyPrefs rather than after it. This runs before the first paint, so the chosen
      theme is already on <html> when anything renders — applying it later gives a visible flash of the default,

@@ -28,7 +28,7 @@ check('integration status and the three-way match are read page by page', () => 
 });
 check('people (cap-employees), combo templates and identity documents follow the pages to the answer total', () => {
   assert.ok(/CBList\.every\(function \(page\)[\s\S]*?\/api\/people\?page='/.test(src('public/app/cap-employees.js')));
-  assert.ok(/combo-templates\?page=' \+ page/.test(src('public/lab/combo-mode.js')));
+  assert.ok(src('public/lab/combo-mode.js').includes('/api/combo-templates?limit=200'));
   assert.ok(src('public/app/cap-iddocs.js').includes("/api/identity/documents' + q + 'page=' + page + '&limit=200"));
 });
 check('unwrap keeps the total of a paged {ok, data[], total} list beside its rows', () => {

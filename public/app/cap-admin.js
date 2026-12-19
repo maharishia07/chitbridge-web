@@ -5979,7 +5979,6 @@ function _locStaged(fn, live) {
   });
   return last ? last.args[0].slice() : live();
 }
-
 function localeToggleWorkday(n) {
   var list = _locStaged('setWorkdays', function () {
       return CBLocale.workdays();
@@ -8638,7 +8637,6 @@ function bizChoice(group, val, cur, rows) {
     })
     .join('');
 }
-
 function businessSettingsHTML(s) {
   var me = (s && s.entity) || UI._me || {};
   /* ⚠️ unknown is never OFFERED. It is what the column holds until somebody answers, and showing it as a
