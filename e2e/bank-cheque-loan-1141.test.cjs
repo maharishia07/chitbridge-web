@@ -140,7 +140,7 @@ const refusal = (code, data) => Object.assign(new Error('refused'), { code, data
   /* 6 - the sheet and the press read ONE test */
   assert.strictEqual(POST.loanEmiRefusal({ line: LOAN }), 'Choose which loan this pays first.');
   assert.strictEqual(POST.loanEmiRefusal({ line: LOAN, loanRef: 'x' }), "Type the interest from the lender's statement first.");
-  assert.strictEqual(POST.loanEmiRefusal({ line: LOAN, loanRef: 'x', interestMinor: 4000 }), null);
+  assert.strictEqual(POST.loanEmiRefusal({ line: LOAN, currency: 'AUD', loanRef: 'x', interestMinor: 4000 }), null);
   ok('the press refuses with the words of the same loanNeed the sheet holds the line on');
   /* 7 - the receipts a returned cheque can reverse come from the bank ledger lines the api already returns: money in, a party, a payment received, not reversed, from 90 days before the statement */
   const line = (extra) => Object.assign({ dr_minor: 30000, entry_id: 'e1', event_type: 'payment_received', party_name: 'Ravi Stores', date: '2026-10-12' }, extra);

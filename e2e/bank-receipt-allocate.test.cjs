@@ -15,7 +15,7 @@ const src = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 const line = { date: '2026-10-14', credit_minor: 110000, debit_minor: 0, narration: 'ACME PAYMENTS REF 8812' };
-const base = { ref: 'bank:abc-1', line, event: { type: 'payment_received', mode: 'bank', party: 'c1', date: '2026-10-14' }, ticked: true };
+const base = { ref: 'bank:abc-1', currency: 'AUD', line, event: { type: 'payment_received', mode: 'bank', party: 'c1', date: '2026-10-14' }, ticked: true };
 
 const withInvoice = POST.paymentBodyOf(Object.assign({}, base, { against: [{ against_ref: 'INV-1', bill_no: 'INV-1', amount_minor: 110000 }] }), 'c1', null);
 assert.deepStrictEqual(withInvoice.allocations, [{ against_ref: 'INV-1', amount_minor: 110000 }], 'the ONE allocation: the invoice and the whole figure');

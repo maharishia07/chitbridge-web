@@ -17,7 +17,7 @@ const src = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
-const item = () => ({ ref: 'bank:abc-1', line: { credit_minor: 110000, date: '2026-10-14', narration: 'HARBOUR CAFE EFT' }, event: { type: 'sale_bill', date: '2026-10-14', party: 'c1' }, tax: { rate: 10 }, party: { status: 'existing', id: 'c1', name: 'Harbour Cafe' } });
+const item = () => ({ ref: 'bank:abc-1', currency: 'AUD', line: { credit_minor: 110000, date: '2026-10-14', narration: 'HARBOUR CAFE EFT' }, event: { type: 'sale_bill', date: '2026-10-14', party: 'c1' }, tax: { rate: 10 }, party: { status: 'existing', id: 'c1', name: 'Harbour Cafe' } });
 const noApi = () => { throw new Error('the sale must not call api() itself'); };
 
 (async () => {

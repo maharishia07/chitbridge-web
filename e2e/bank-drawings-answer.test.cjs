@@ -21,7 +21,7 @@ assert.ok(src('app/bank-preview.js').includes('opts.typeOf ? opts.typeOf(proposa
 assert.ok(src('app/cap-bank-sheet.js').includes('typeOf: CBBankPost.typeOf'), 'the sheet hands the preview the adapter typeOf');
 assert.strictEqual(POST.typeOf(drawing), 'drawings');
 /* B2: a customer sale from a bank line is a counter bill through the send door: the figure the bank shows, tax included, no invoice and no number built here */
-const sale = POST.saleBillBody({ ref: 'bank:abc-1', line: { credit_minor: 110000, date: '2026-10-14' }, event: { type: 'sale_bill', date: '2026-10-14' }, tax: { rate: 10 }, party: { name: 'Harbour Cafe' } }, 'c1', null);
+const sale = POST.saleBillBody({ ref: 'bank:abc-1', currency: 'AUD', line: { credit_minor: 110000, date: '2026-10-14' }, event: { type: 'sale_bill', date: '2026-10-14' }, tax: { rate: 10 }, party: { name: 'Harbour Cafe' } }, 'c1', null);
 assert.strictEqual(sale.purpose, 'order');
 assert.strictEqual(sale.client_ref, 'bank:abc-1');
 assert.strictEqual(sale.business_json.bank_line, 'bank:abc-1');
