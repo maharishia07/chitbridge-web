@@ -4526,15 +4526,16 @@ function bkExplainPaint(body) {
 }
 /** the P&L's first line: Profit or Loss, its share of income and, beside last year, what it was */
 function bkPlLeadHTML(reply, comparison, currency) {
-  var profit = Number(reply.profit_minor);
+  if (typeof reply.profit_minor !== 'number') return ''; /* BOOKS-TAX row 74: no profit figure from the server = no line, never 'Profit 0.00' */
+  var profit = reply.profit_minor;
   return bkResultHTML('pl-profit', tx(profit >= 0 ? 'Profit' : 'Loss'), bkMoney(Math.abs(profit || 0), currency), profit < 0,
     (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
     (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(comparison.profit_minor, currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
 function bkPlProfitRow(reply, cmp, c) {
-  if (!BK_PL_FOOT_ON) return '';
-  var profit = Number(reply.profit_minor);
+  if (!BK_PL_FOOT_ON || typeof reply.profit_minor !== 'number') return ''; /* row 74: the same, no figure = no row */
+  var profit = reply.profit_minor;
   var cells = [{ v: bkFig(Math.abs(profit || 0), c), tid: 'pl-total-profit' }];
   if (cmp) cells.push({ v: bkFig(cmp.profit_minor, c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
   cells.push({ v: bkPct(reply.profit_share_bp), wide: true });
