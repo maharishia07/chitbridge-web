@@ -19,7 +19,7 @@ const ok = (name, cond, more) => { if (cond) { pass++; console.log('  ok  ' + na
 /* ---- 1. the scanner on made-up files ---- */
 const shell = { rel: 'public/app/accounts-shell-unsaved.js', text: "window.addEventListener('beforeunload', function(){});" };
 const sheet = { rel: 'public/app/sheet-dialog.js', text: "document.addEventListener('cancel', f); function onClosePress(){} root.addEventListener('popstate', b); root.addEventListener('beforeunload', l);" };
-const page = { rel: 'public/finance.html', text: '<script src="/app/accounts-shell-unsaved.js"></script><script src="/app/sheet-dialog.js"></script><script src="/app/cap-fx1.js"></script><script src="/app/cap-fx2.js"></script><script src="/app/cap-fx3.js"></script><script src="/app/cap-fx4.js"></script><script src="/app/cap-fx5.js"></script>' };
+const page = { rel: 'public/finance.html', text: '<script src="/app/accounts-shell-unsaved.js"></script><script src="/app/sheet-dialog.js"></script><script src="/app/cap-fx1.js"></script><script src="/app/cap-fx2.js"></script><script src="/app/cap-fx3.js"></script><script src="/app/cap-fx4.js"></script><script src="/app/cap-fx5.js"></script><script src="/app/cap-fx6.js"></script><script src="/app/cap-fx7.js"></script><script src="/app/cap-fx8.js"></script>' };
 const cap = (n, body) => ({ rel: 'public/app/cap-fx' + n + '.js', text: body });
 const app = { rel: 'public/app.html', text: page.text };
 const files = [shell, sheet, page, app,
@@ -27,6 +27,9 @@ const files = [shell, sheet, page, app,
   cap(2, "function searchOnly(){ return '<input id=\"find_q\" placeholder=\"Search\">'; }\nfunction doSearch(){ return api('x', { body: { q: 1 } }); }"),
   cap(3, "function hiddenOnly(){ return '<input type=\"hidden\" id=\"h\">'; }\nfunction saveH(){ return api('x', { body: { a: 1 } }); }"),
   cap(4, "function readOnly(){ return '<input id=\"ro\" readonly>'; }"),
+  cap(6, "function watched(){ CBUnsaved.watch('host6', { save: function(){ return api('x', { body: { a: 1 } }); } }); return '<input id=\"w\">'; }"),
+  cap(7, "function mount7(){ CBUnsaved.watch('host7', {}); return partField7(); }\nfunction partField7(){ return '<input id=\"p\">' + saveSeven(); }\nfunction saveSeven(){ return api('x', { body: { a: 1 } }); }\nfunction otherForm7(){ return '<input id=\"o\">' + saveSeven(); }"),
+  cap(8, "function reasonBox8(){ return ui.dialog({ body: '<input id=\"why\">' }); }\nfunction askWhy8(){ reasonBox8(); return api('x', { body: { a: 1 } }); }"),
   cap(5, "function guarded(){ CBUnsaved.form({ dirty: function(){ return false; }, save: function(){ return api('x', { body: { a: 1 } }); } }); return '<input id=\"g\">'; }"),
 ];
 const r = inv.scan(files); const byFn = {}; r.units.forEach((u) => { byFn[u.fn] = u; });
@@ -37,6 +40,10 @@ ok('a hidden field is not a unit (false positive)', !byFn.hiddenOnly);
 ok('a screen that never writes is not a unit (false positive)', !byFn.readOnly);
 ok('a form that registers CBUnsaved.form is guarded on reload by its own word', byFn.guarded && byFn.guarded.mechanism === 'M-UNSAVED' && byFn.guarded.exits.reload === 'yes', JSON.stringify(byFn.guarded));
 ok('...but not on Back or switch (no overclaim)', byFn.guarded && byFn.guarded.exits.back === 'no' && byFn.guarded.exits.switch !== 'yes');
+ok('a form that registers CBUnsaved.watch is guarded like CBUnsaved.form', byFn.watched && byFn.watched.mechanism === 'M-UNSAVED' && byFn.watched.exits.reload === 'yes' && byFn.watched.exits.back === 'yes', JSON.stringify(byFn.watched));
+ok('a mount that registers CBUnsaved.watch is guarded, and the part it paints is not counted as a screen of its own', byFn.mount7 && byFn.mount7.registers === true && byFn.mount7.exits.reload === 'yes' && !byFn.partField7, JSON.stringify(byFn.mount7));
+ok('...but a second form in that file that no registering function names is NOT guarded (no overclaim from a shared helper)', byFn.otherForm7 && byFn.otherForm7.registers === false && !byFn.otherForm7.guarded && byFn.otherForm7.exits.reload === 'no', JSON.stringify(byFn.otherForm7));
+ok('a field painted by a helper that opens a dialog is a popup, not a screen', byFn.askWhy8 && byFn.askWhy8.kind === 'popup' && byFn.askWhy8.exits.close === 'yes', JSON.stringify(byFn.askWhy8));
 ok('the function scanner survives a template with ${} and a regex literal', inv.scanFunctions("function a(){ var t = `x ${ (function(){ return 1; })() } y`; var r = /[}{]/g; return t; }\nfunction b(){ return 2; }").filter((f) => f.name).map((f) => f.name).sort().join() === 'a,b');
 
 /* ---- the command line (tools/unsaved-inventory.cjs) prints the two lines the map reads ---- */

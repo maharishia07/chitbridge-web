@@ -571,6 +571,8 @@ function accessView(host) {
   });
 } /* the Ledgers view is cap-books.js's own: the folder tree + the Task table */
 function show(view) {
+  /* UNSAVED-LEAVE-2: a side-menu move asks first when a registered form holds typed words (Save · Discard), as app.html navTo does */
+  if (window.CBUnsaved && CBUnsaved.isDirty()) return CBUnsaved.leave(function () { show(view); });
   if (!ON) {
     chrome(MENU_VIEWS.some((item) => item[0] === view) ? view : 'todo');
     return;

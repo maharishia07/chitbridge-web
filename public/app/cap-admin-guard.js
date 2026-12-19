@@ -18,6 +18,20 @@ function profSnapshot(map) {
       if (el) _profSnap[pair[0]] = el.value;
     });
   });
+  if (window.CBUnsaved) CBUnsaved.form(profForm(map)); /* UNSAVED-LEAVE-2: the screen was just painted; once per screen (key), not once per paint */
+}
+
+/** what the screen registers with CBUnsaved (the ONE helper) so the side menu, Back, reload and a client switch ask too: the same dirty test as the section prompt below; key = once per screen, not once per paint */
+function profForm(map) {
+  return {
+    key: map === PROF_FIELDS ? 'prof:profile' : 'prof:settings',
+    dirty: function () { return profDirtySections(map).length > 0; },
+    save: function () {
+      return profSaveSections(map, profDirtySections(map)).then(function (refused) {
+        if (refused) throw new Error('refused'); /* a refused save keeps the person here with the edit in it */
+      });
+    }
+  };
 }
 
 /** Which sections have an on-screen field whose value differs from the snapshot. */
@@ -36,38 +50,10 @@ function profDirtySections(map) {
   return out;
 }
 
-/**
- * profGuard(go) — run `go`, or ask first if something is unsaved.
- *
- * ⚠️ THE PROMPT NAMES WHAT IS UNSAVED. "You have unsaved changes" makes a person hunt through five collapsed
- * sections for something they may not have touched; naming the section turns the question into an answer.
- *
- * ⚠️ THREE OUTCOMES, NOT TWO. Save-and-go, discard-and-go, and STAY — because a person interrupted mid-edit
- * often wants neither. A two-button dialog forces a decision about the data in order to answer a question
- * about the navigation.
- */
-function profGuard(proceed, map, nameMap) {
-  /* ⚠️ THE MAP IS REMEMBERED FOR profGuardDo — it saves the dirty sections after the person chooses, and
-     without this it would save PROFILE fields when the prompt came from Settings. */
-  UI._guardMap = map || PROF_FIELDS;
-  var dirty = profDirtySections(UI._guardMap);
-  if (!dirty.length) return proceed();
+/** the markup of the three-outcome prompt (Stay here · Discard · Save and continue); what = the names of the sections that moved */
+function profGuardModalHtml(what) {
   var quote = String.fromCharCode(39);
-  var names = nameMap || { ident: tx('Identity'), profile: tx('Business'), governed: tx('Storefront') };
-  var what = dirty
-    .map(function (item) {
-      return names[item] || item;
-    })
-    .join(', ');
-
-  UI._profGo = proceed;
-  /**
-   * ⚠️ modal() TAKES ONE HTML STRING, NOT (title, body, buttons). I wrote the three-argument call from memory
-   * and only the first would have rendered — the fourth remembered-signature mistake today, after
-   * SESSION.identity_type, PURPOSE.profile and the borrowed `capped`. The house markup is mhd / mbody / mfoot,
-   * as confirmAsk builds it; confirmAsk itself is two-button and this needs three.
-   */
-  modal(
+  return (
     '<div class="mhd"><div class="t">' +
       esc(tx('Not saved')) +
       '</div></div>' +
@@ -102,6 +88,39 @@ function profGuard(proceed, map, nameMap) {
       '</button>' +
       '</div>'
   );
+}
+
+/**
+ * profGuard(go) — run `go`, or ask first if something is unsaved.
+ *
+ * ⚠️ THE PROMPT NAMES WHAT IS UNSAVED. "You have unsaved changes" makes a person hunt through five collapsed
+ * sections for something they may not have touched; naming the section turns the question into an answer.
+ *
+ * ⚠️ THREE OUTCOMES, NOT TWO. Save-and-go, discard-and-go, and STAY — because a person interrupted mid-edit
+ * often wants neither. A two-button dialog forces a decision about the data in order to answer a question
+ * about the navigation.
+ */
+function profGuard(proceed, map, nameMap) {
+  /* ⚠️ THE MAP IS REMEMBERED FOR profGuardDo — it saves the dirty sections after the person chooses, and
+     without this it would save PROFILE fields when the prompt came from Settings. */
+  UI._guardMap = map || PROF_FIELDS;
+  var dirty = profDirtySections(UI._guardMap);
+  if (!dirty.length) return proceed();
+  var names = nameMap || { ident: tx('Identity'), profile: tx('Business'), governed: tx('Storefront') };
+  var what = dirty
+    .map(function (item) {
+      return names[item] || item;
+    })
+    .join(', ');
+
+  UI._profGo = proceed;
+  /**
+   * ⚠️ modal() TAKES ONE HTML STRING, NOT (title, body, buttons). I wrote the three-argument call from memory
+   * and only the first would have rendered — the fourth remembered-signature mistake today, after
+   * SESSION.identity_type, PURPOSE.profile and the borrowed `capped`. The house markup is mhd / mbody / mfoot,
+   * as confirmAsk builds it; confirmAsk itself is two-button and this needs three.
+   */
+  modal(profGuardModalHtml(what));
   /* ⚠️ ESCAPE AND THE BACKDROP MEAN STAY, NOT DISCARD. A dialog dismissed by accident must never be the thing
      that throws away work — the safe default is the one that changes nothing. */
   UI._modalDismiss = function () {
