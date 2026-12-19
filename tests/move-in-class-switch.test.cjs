@@ -1,6 +1,6 @@
 'use strict';
 // @type: unit
-/* MOVEIN-DEPRECIATN-1 (Athi 15 Dec 2026: "make it as a switch rather than changing the type completely, it can be corrected as well"): the Move in preview of a chart
+/* MOVEIN-DEPRECIATN-1 (the owner 15 Dec 2026: "make it as a switch rather than changing the type completely, it can be corrected as well"): the Move in preview of a chart
    of accounts paints a two-option class SWITCH (the shared ui.choice) on each row whose data.choices has options; a HELD row (code group) shows the same switch with
    "Pick a class" until a class is picked; a press sends {line, ref, action:'group', value} in decisions and reads the preview again. The api (PR 1870) offers the options
    and refuses a value not offered; nothing here names a class.

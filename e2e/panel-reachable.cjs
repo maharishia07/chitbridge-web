@@ -4,7 +4,7 @@
  *
  * ── ⚠️⚠️⚠️ THE TRAP ───────────────────────────────────────────────────────────────────────────────────────────
  *
- * Athi, 2026-09-12, with the Test lab filling more than his screen: *"current window is bigger than my screen,
+ * The owner, 2026-09-12, with the Test lab filling more than his screen: *"current window is bigger than my screen,
  * i couldn't move left side as the movement is only on the right side, now i couldn't close the window or
  * reduce the size? what is this?"*
  *

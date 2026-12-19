@@ -2,7 +2,7 @@
  * e2e/till-unpriced.cjs — A BLANK PRICE IS UNPRICED, NOT FREE (decision D3, C:\dev\SPEC-money-one-reader.md).
  *
  * External review §21: a product imported with an empty price cell sold for ₹0.00 at the counter while the
- * storefront refused it. Athi chose "refuse to bill it". The snapshot now sends price:null for it (money.priceOf);
+ * storefront refused it. the owner chose "refuse to bill it". The snapshot now sends price:null for it (money.priceOf);
  * the counter refuses it while SELLING, keeps an explicit ₹0 (a decision somebody made), and still lets goods with
  * no price be RECEIVED. Run: node e2e/till-unpriced.cjs
  */

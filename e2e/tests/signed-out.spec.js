@@ -1,6 +1,6 @@
 // signed-out.spec.js — a tab with no session must STAY on the login screen.
 //
-// THE BUG (Athi, 2026-08-08): *"I copied the URL and opened another incognito window… initially it opened the
+// THE BUG (the owner, 2026-08-08): *"I copied the URL and opened another incognito window… initially it opened the
 // original store and on pressing again I got the null store, and not able to log out as well."* The header read
 // `null null ·` above a fully rendered app shell, at #/login.
 //

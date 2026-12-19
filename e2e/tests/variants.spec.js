@@ -1,6 +1,6 @@
 // variants.spec.js — one product, several purchasable lines: does a SHOPPER see it that way?
 //
-// Athi, 2026-08-06: "so each variant can have its own price?" and "will the variant come one after another in the
+// The owner, 2026-08-06: "so each variant can have its own price?" and "will the variant come one after another in the
 // storefront or to the supplier?"
 //
 // The Medusa comparison measured the gap: one paint with three pack sizes rendered as THREE UNRELATED PRODUCTS.

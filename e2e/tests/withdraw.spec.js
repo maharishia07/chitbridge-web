@@ -2,7 +2,7 @@
  * CARD  03-disputes-service-and-register/cancel-request-confirm
  * withdraw.spec.js — THE WHOLE LOOP: A withdraws, B is told, and B's copy does not move.
  *
- * Athi, 2026-09-02: *"wire the button and rename it to Withdraw"* · *"it has to be flagged against the order
+ * The owner, 2026-09-02: *"wire the button and rename it to Withdraw"* · *"it has to be flagged against the order
  * right away, so we need a flag to show cancel requested"* · *"set it up on test entities and run the full loop"*.
  *
  * ── ⚠️⚠️ WHY A TWO-PARTY SPEC AND NOT THREE UNIT CHECKS ────────────────────────────────────────────────────────
@@ -18,7 +18,7 @@
  * status looks tidier and passes every test that only checks A's side. So B's status is read BEFORE and AFTER
  * and compared. That single assertion is the reason this file will still be worth running in a year.
  *
- * ⚠️ IT SENDS A REAL CHIT between two freshly minted test entities, which is why it is not in the default run. Athi approved
+ * ⚠️ IT SENDS A REAL CHIT between two freshly minted test entities, which is why it is not in the default run. the owner approved
  * exactly this on 2026-09-02 ("just t1, t2 level, possibly you can use the existing test entity"). It never
  * touches a customer entity and never leaves an obligation on one.
  *

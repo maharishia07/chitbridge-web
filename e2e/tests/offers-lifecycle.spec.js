@@ -4,7 +4,7 @@
 // LOCATORS: catset-sec-offers · catset-offer-new · cbdef-sub · cbdef-name · cbdef-rule-percent · cbdef-save ·
 //           .catset-drow (Edit / Make live / Retire) · cat-edit · prod-tab-offers · cat-offer-<id> · prod-pane-offers
 //
-// Athi, 2026-09-03: "i created one, couldn't edit and how will you attach to a product" → "run the life cycle using
+// The owner, 2026-09-03: "i created one, couldn't edit and how will you attach to a product" → "run the life cycle using
 // playwright and fix the bugs". Two bugs came out of the first sentence alone: Edit from Catalogue setup looked the
 // offer up in a list only the Definitions screen loads (silent no-op), and Setup had no way to make an offer LIVE —
 // while a product's Offers tab lists live offers only. This spec is the guard against both, and the rest of the cycle.

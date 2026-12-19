@@ -1,4 +1,4 @@
-/* tools/readability/moves.cjs — a function moved between files keeps its score: moving code is not writing new code (Athi, 31 Oct 2026, R-moved (a)).
+/* tools/readability/moves.cjs — a function moved between files keeps its score: moving code is not writing new code (the owner, 31 Oct 2026, R-moved (a)).
  *
  * OWNS      find(entries, removed): which functions in the ADDED side of a diff are an EXACT move of a function in its DELETED side, and
  *           the per-file view of it (ranges moved in / out, the score carried, old twin of each moved function).

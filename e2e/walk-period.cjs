@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * e2e/walk-period.cjs — THE PERIOD CONTROL of a firm viewing a client's books (Athi 16 Nov: W8 · W14 · W15 · W17 · W18 · W20), on a MOCKED api.
+ * e2e/walk-period.cjs — THE PERIOD CONTROL of a firm viewing a client's books (the owner 16 Nov: W8 · W14 · W15 · W17 · W18 · W20), on a MOCKED api.
  *
  * OWNS      the proof that ONE dropdown in the header line picks the year or a month for every read: the page opens on the year under review (FY 2025-26 on Seed E), each line says
  *           "Sep 2025 · 40 entries · Locked · 40/40 checked", the trial balance reads 'as at the year end', the P&L says "For 1 Jul 2025 – 30 Jun 2026" with a gross profit line, the Day book opens on

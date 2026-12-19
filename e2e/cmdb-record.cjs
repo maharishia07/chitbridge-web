@@ -1,6 +1,6 @@
 /* cmdb-record.cjs — the ONE record page draws a stored CMDB record in the three views, and says so when it cannot.
  *
- * Athi, 2026-09-28: "can it be linked in the cmdb database as part of this capability, so anyone can look at this?"
+ * The owner, 2026-09-28: "can it be linked in the cmdb database as part of this capability, so anyone can look at this?"
  * ⭐ Against a stand-in API that answers with the record the real API SHIPS (chitbridge-api/data/cmdb/*.json), so
  * what is drawn is the real record, and every count below is read off that file rather than typed here.
  * Run: node e2e/cmdb-record.cjs

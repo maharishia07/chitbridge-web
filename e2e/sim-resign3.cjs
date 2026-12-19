@@ -1,6 +1,6 @@
 /* sim-resign3.cjs — RECOVERING A CLOSED COUNTER, AND WATCHING THE QUEUE GO ([TILL-131])
  *
- * Athi: *"i could see 10 receipts waiting … can it reach the backoffice? how to trigger that"*
+ * The owner: *"i could see 10 receipts waiting … can it reach the backoffice? how to trigger that"*
  *
  * The counter could always reach ChitBridge. It was REFUSED, because opening the counter from the back office
  * mints a key for that device and releases the previous holder — one PC at a time, working as designed. The

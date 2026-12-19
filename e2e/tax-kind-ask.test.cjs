@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * tax-kind-ask.test.cjs - THE 0% QUESTION (supply kind, AE-F-11; Athi 21 Nov 2026: ask the owner, never a default), the ONE builder in public/app/tax-slab-ui.js
+ * tax-kind-ask.test.cjs - THE 0% QUESTION (supply kind, AE-F-11; the owner 21 Nov 2026: ask the owner, never a default), the ONE builder in public/app/tax-slab-ui.js
  * (cbKindAskOf, cbKindAskHTML) that the slab dialog (POP025, cap-definitions.js) and the item rate buttons (cap-catalogue.js) both draw.
  *
  * Cases (hand-checked against the pack's own table, nothing typed here): the pack's own kinds at rate 0 become ONE button each, in the pack's order; no button starts selected;

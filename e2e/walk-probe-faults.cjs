@@ -2,7 +2,7 @@
 // @type: smoke
 /**
  * e2e/walk-probe-faults.cjs — THE FAULT PROBE: every page, every screen of app.html's register, every tab and the first popups, opened on the
- * walks' fixture api, and every SWALLOWED fault written down (Athi, 17 Nov: the size split keeps leaving faults no check sees — list-ctl safe()
+ * walks' fixture api, and every SWALLOWED fault written down (the owner, 17 Nov: the size split keeps leaving faults no check sees — list-ctl safe()
  * swallows a throw, so a list just paints empty).
  *
  * WHAT IT RECORDS (per screen):

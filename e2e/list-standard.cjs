@@ -2,7 +2,7 @@
 /**
  * list-standard.cjs — THE GUARD: a column-header row that is not a CBList mount fails the run (docs/design/list-standard, DECISIONS.md "FROZEN").
  *
- * Athi, 2026-10-02: *"whenever such type of control established anywhere, it is a must that column adjustable should be there, and also,
+ * The owner, 2026-10-02: *"whenever such type of control established anywhere, it is a must that column adjustable should be there, and also,
  * the scrolling should be allowed only below the column header … create a control in place so i don't need to repeat."*  So the rule is
  * enforced where he cannot see it: over app.html, accounts.html (and every file they load) and the Labs, ANY element that draws a column
  * header — role="columnheader", a .lhead, or a <thead> — must belong to a CBList mount. The only place that may write one is
@@ -14,9 +14,9 @@
  *  DEBT        hand-drawn tables that are NOT yet CBList mounts and are outside the nine lists this change moved (Task · Waiting · Day book ·
  *              Dues · Ledgers · Cheques · Suppliers · Customers · Platform). Recorded by name so the run is honest, and a RATCHET like
  *              list-controls.cjs: a header that is not listed fails (a new hand-drawn list is caught the day it is written); a name that is
- *              listed but no longer draws one fails too (take it out — the number only goes down). Do not add a name without Athi.
+ *              listed but no longer draws one fails too (take it out — the number only goes down). Do not add a name without the owner.
  *
- * ZEBRA (Athi, 2026-10-09: "in the CRM and ledger each line to show in alternate colors?"): one rule in the unit (every other data row, a THEME TOKEN shade, group heads · hover · selected stay
+ * ZEBRA (the owner, 2026-10-09: "in the CRM and ledger each line to show in alternate colors?"): one rule in the unit (every other data row, a THEME TOKEN shade, group heads · hover · selected stay
  * distinct) and one rule for the ledger / statement tables (cap-books.js) — checked here in source and on the lab's real DOM; e2e/a11y-contrast.cjs measures the shade in all 16 themes.
  *
  * It reads SOURCE (comments blanked, strings kept: the markup lives in strings) because the pages paint after a sign-in the harness

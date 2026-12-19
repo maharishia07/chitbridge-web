@@ -1,4 +1,4 @@
-/* offer-lab-next-offline.cjs — MUST WORK OFFLINE TOO (Athi's own words)
+/* offer-lab-next-offline.cjs — MUST WORK OFFLINE TOO (the owner's own words)
  *
  * Offer Lab reads a shopkeeper's own catalogue and cost figures when signed in — this proves the offline half
  * of that: a successful read is cached (its own IndexedDB, offerlab — NOT till.html's, which is keyed per

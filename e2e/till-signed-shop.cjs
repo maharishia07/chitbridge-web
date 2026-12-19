@@ -1,6 +1,6 @@
 /* till-signed-shop.cjs — SIGNING IN ALWAYS OPENS THE SHOP THE PERSON SIGNED IN TO, NEVER THE ONE THIS DEVICE HAD
  *
- * Athi, 2026-10-09: signed in as mayri123 on the till and "veg shop" (the shop signed in earlier) appeared. Each shop has
+ * The owner, 2026-10-09: signed in as mayri123 on the till and "veg shop" (the shop signed in earlier) appeared. Each shop has
  * its own store; the counter must not carry the previous shop. "Otherwise we are back to square 1."
  *
  * Driven through the dialog's own controls against a stand-in ChitBridge that answers PER KEY. Veg Shop's send is REFUSED

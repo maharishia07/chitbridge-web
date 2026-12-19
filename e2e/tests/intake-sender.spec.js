@@ -1,7 +1,7 @@
 'use strict';
 /* intake-sender.spec.js — ── A CAPTURED JOB MUST KNOW WHO ASKED ────────────────────────────────────────────────────────────────────────
  *
- * Athi, 2026-08-24, after testing design 2 on WhatsApp jobs: *"data was not moving from customer to supplier."*
+ * The owner, 2026-08-24, after testing design 2 on WhatsApp jobs: *"data was not moving from customer to supplier."*
  *
  * ⚠️⚠️ IT NEVER HAD BEEN, AND THE REASON WAS ONE EMPTY BOX. Those jobs were recorded through Intake with the
  * "from" field blank, so `sender_ref` was null → `summary_json.via.from` was null → every screen that asks *who

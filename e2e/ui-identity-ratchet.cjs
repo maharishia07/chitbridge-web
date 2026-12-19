@@ -1,5 +1,5 @@
 'use strict';
-/* e2e/ui-identity-ratchet.cjs — TAG AT BUILD TIME, NOT AFTER (UX-199, Athi 20 Nov): the identity census as a CI ratchet.
+/* e2e/ui-identity-ratchet.cjs — TAG AT BUILD TIME, NOT AFTER (UX-199, the owner 20 Nov): the identity census as a CI ratchet.
  *
  * OWNS      the one CI reading of "every popup and control carries its code, and the code has a register row": the open count may not rise
  *           above e2e/ui-identity.baseline.json, and a code with no register row is open.

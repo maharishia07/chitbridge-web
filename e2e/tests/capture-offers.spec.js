@@ -2,7 +2,7 @@
 // live 10% offer. A WhatsApp message "2 kg grapes" becomes a chit through the one send path (to self, with its channel in
 // business_json.via — exactly what the intake page posts after a human confirms). The chit's line carries the list price,
 // the discount, the offer's name and the rate; its invoice says ₹378 — the storefront's figure for the same basket.
-// Athi, 2026-09-05: "how does it become a chit when it comes through WhatsApp? check there also — the offer and tax applied."
+// The owner, 2026-09-05: "how does it become a chit when it comes through WhatsApp? check there also — the offer and tax applied."
 const { test, expect } = require('@playwright/test');
 const { mintEntity, addProduct, clickNav } = require('../fixtures');
 

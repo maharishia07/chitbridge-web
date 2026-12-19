@@ -1,6 +1,6 @@
 // stock-guard.spec.js — [STK-02] The stamped stock reaches the ORDER. A fresh zero (under an hour old) refuses the line with the time of the count;
 // a shortfall never refuses — it rides the line as `stock` and the seller's chit shows "short by N". Without a stamp
-// nothing changes. Athi, 2026-09-05: "stock with stamp first".
+// nothing changes. the owner, 2026-09-05: "stock with stamp first".
 const { test, expect } = require('@playwright/test');
 require('../fixtures').needCode(test);   // SEC1: no sign-in code for this target (E2E_TESTER_CODE) → the file SKIPS with a CI warning
 const { mintEntity, addProduct, clickNav, settle } = require('../fixtures');

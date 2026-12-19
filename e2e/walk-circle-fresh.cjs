@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @type: system
 /**
- * e2e/walk-circle-fresh.cjs — THE AUDITOR CIRCLE WALKED ON A FRESH AU SHOP, FROM REGISTRATION, ON A RUNNING SIT SITE (Athi 10 Dec 2026: "a fable walk for a shop in the screen
+ * e2e/walk-circle-fresh.cjs — THE AUDITOR CIRCLE WALKED ON A FRESH AU SHOP, FROM REGISTRATION, ON A RUNNING SIT SITE (the owner 10 Dec 2026: "a fable walk for a shop in the screen
  * ... from registration ... say if there is an error ... interval of 30 seconds across various screens").
  * OWNS     one path on the shared skeleton (e2e/lib/walk.cjs, opts.base = the running site): register -> country setup -> books on -> To do -> Bank (a 5-line statement, one line answered)
  *          -> Day book -> Ledgers -> Trial balance -> P&L -> Balance sheet -> GST/BAS -> How we are doing -> Receivables (+ New sales invoice, new customer) -> Payables (+ New bill, new supplier)

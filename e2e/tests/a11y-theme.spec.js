@@ -2,7 +2,7 @@
 //
 // ⚠️ e2e/a11y-contrast.cjs already proves the COLOUR MATHS holds for all 15 themes. This spec proves the other
 // half, which maths cannot reach: that the themes are reachable, that clicking one actually repaints, and that
-// the card says out loud who it is for and which standard it meets. Athi asked for exactly that — *"can we
+// the card says out loud who it is for and which standard it meets. the owner asked for exactly that — *"can we
 // build theme related to special needs so it can be spelt loud and clear?"* — and a theme that is measured but
 // unfindable, or findable but unexplained, has not answered it.
 

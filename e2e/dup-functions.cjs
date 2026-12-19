@@ -8,7 +8,7 @@
  *     if (CATSET_FACE === undefined) { catsetFaceLoad().then(catsetPaintDetail); … }
  *
  * re-entered on every paint: load → repaint → still undefined → load. **An infinite repaint loop — a frozen
- * tab**, reported by Athi as *"declare variants chip, when clicked page become unresponsive."*
+ * tab**, reported by the owner as *"declare variants chip, when clicked page become unresponsive."*
  *
  * ⭐⭐ AND NOTHING COULD HAVE CAUGHT IT. A duplicate top-level function is legal JavaScript. `node --check`
  * passes. html-syntax, guard-static, token-check, theme-literals and the panel-render guard all passed — the

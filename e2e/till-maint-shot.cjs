@@ -1,6 +1,6 @@
 /* till-maint-shot.cjs — DOES THE MAINTENANCE SCREEN LOOK LIKE png/MaintV2.png? (2026-09-18)
  *
- * ⚠️⚠️ THIS EXISTS BECAUSE I BUILT THREE SCREENS FROM PROSE WITH THE RENDERS SITTING ON DISK, and Athi had to
+ * ⚠️⚠️ THIS EXISTS BECAUSE I BUILT THREE SCREENS FROM PROSE WITH THE RENDERS SITTING ON DISK, and the owner had to
  * send them back twice. The guards prove the wiring; nothing proved the LOOK, so "it passes" and "it resembles
  * the drawing" were unrelated facts. [[feedback-open-the-render-first]]
  *

@@ -2,7 +2,7 @@
 /**
  * e2e/walk-shell-frame.cjs — THE TOUR: EVERY PAGE WEARS THE SAME FRAME AS HOME (round SHELL-ONE, 2026-10-15).
  *
- * Athi, 14 Oct (VTOUR): *"i could find lot of in-consistencies in each page before sign-in itself"* — five different headers, four body fonts,
+ * The owner, 14 Oct (VTOUR): *"i could find lot of in-consistencies in each page before sign-in itself"* — five different headers, four body fonts,
  * most apps without Home or a sign-in door. This walks EVERY customer page (Home, every manifest route, the storefront, the shop screen, the
  * labs) and holds each to the frame Home draws (public/app/shell.js through public/app/page-frame.js):
  *

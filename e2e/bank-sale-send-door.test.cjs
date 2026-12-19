@@ -3,7 +3,7 @@
 /**
  * bank-sale-send-door.test.cjs - a customer sale raised from a bank line goes through the app's ONE send construct (sendChit, quiet), never its own createChit.
  *
- * FINDING   web #1060 put deps.api('createChit', ...) in cap-bank-post.js: a second chit-minting path (Athi, 10 Sep 2026: "never create a different path"); the api guard
+ * FINDING   web #1060 put deps.api('createChit', ...) in cap-bank-post.js: a second chit-minting path (the owner, 10 Sep 2026: "never create a different path"); the api guard
  *           "nothing mints a chit except sendChit" failed and reddened every api PR. The web did not catch it: the same scan now runs here too (guard-one-mint-path.cjs).
  * OWNS      the proof that (1) postSaleBill hands the app's one send (CBChitSend.send, app/chit-send.js) the SAME body fields (counter bill: purpose order, recipients self, client_ref = the line ref, business_json.bank_line) and calls no api createChit,
  *           (2) a refusal said through onError becomes the line's why (never read as added), (3) a repeat answers duplicate, (4) with no sendChit handed in the line is refused in words,

@@ -1,4 +1,4 @@
-/* e2e/books-start-dialog-removed.test.cjs — ACC-512 (Athi 11 Dec 2026): the day typed in the Switch-on box reaches POST /api/books/enable
+/* e2e/books-start-dialog-removed.test.cjs — ACC-512 (the owner 11 Dec 2026): the day typed in the Switch-on box reaches POST /api/books/enable
  * OWNS      the proof that the switch-on confirm and the Change dialog send start_date although the real confirm dialogs REMOVE themselves before they call back
  *           (app/cb-words.js CBConfirm, public/app.html confirmAsk); web #1115 read the box in the callback, where it no longer exists, so the body went out as {}.
  * CALLED BY node e2e/books-start-dialog-removed.test.cjs (offline: the real CBLedger + CBBooksStart in a fake page whose confirm removes the box first, as the real ones do)

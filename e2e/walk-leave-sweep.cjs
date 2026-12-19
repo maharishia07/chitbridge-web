@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * e2e/walk-leave-sweep.cjs - COV-DROPOUT-1 (Athi 14 Dec 2026: "we have to measure it as part of coverage map", "how many silent dropouts").
+ * e2e/walk-leave-sweep.cjs - COV-DROPOUT-1 (the owner 14 Dec 2026: "we have to measure it as part of coverage map", "how many silent dropouts").
  *
  * OWNS      the SWEEP over forms and popups: open one, type ONE harmless marker into ONE field, leave by each way out (Esc, the X, browser Back, the side menu, refresh) and record what the page did:
  *             asked   = the page asked before throwing it away (a beforeunload prompt, or a question dialog with its own words)

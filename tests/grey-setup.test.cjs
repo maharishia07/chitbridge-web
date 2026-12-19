@@ -1,5 +1,5 @@
 'use strict';
-/* GREY-VERT (Athi, 21 Nov) + W-60 (5 Dec: no empty dashed card): at sign-up a business setup the api marks ready:false sits behind "Other setups ▸" as a plain
+/* GREY-VERT (the owner, 21 Nov) + W-60 (5 Dec: no empty dashed card): at sign-up a business setup the api marks ready:false sits behind "Other setups ▸" as a plain
    disabled line with the Home tile's sentence "Being finished · not ready yet", cannot be chosen, and is never the default; a ready one stays choosable. regVerticalChooser and the default
    pick from public/app/register-form.js run in a vm with stand-in globals. Run: node tests/grey-setup.test.cjs */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');

@@ -6,7 +6,7 @@
  * It prints ONE LINE per path ("H10 · Home -> 21 stuck -> Chits (stuck) · PASS (the chip opens ...)"), shoots the screen after each step
  * (e2e/shots/walk-<name>-<n>.png), and EXITS (finally: close the browser, process.exit) - a walk that never exits holds the one-browser lock.
  *
- * ⭐ SHOW MODE (Athi, 2026-10-09: "I can only check the screens ... walking the till and running the test cases ... possibly for a customer demo"):
+ * ⭐ SHOW MODE (the owner, 2026-10-09: "I can only check the screens ... walking the till and running the test cases ... possibly for a customer demo"):
  *     node e2e/walk-bill.cjs --show        (or WALK_SHOW=1, which `node toolset/pack.cjs bill --show` sets)
  *   a HEADED browser at a readable pace (slowMo), a caption banner on the page for each step in plain words, green/red on screen after each
  *   step, and at the end a RESULTS PAGE (one line per path) that stays open until the window is closed. Default is headless and fast.

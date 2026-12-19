@@ -1,5 +1,5 @@
 'use strict';
-/* Day book redesign (Athi 10 Dec 2026, "no duplicate calculation"): the Day book shows NO per-day sales and NO per-tender chips. The day heading is the date and the
+/* Day book redesign (the owner 10 Dec 2026, "no duplicate calculation"): the Day book shows NO per-day sales and NO per-tender chips. The day heading is the date and the
    server's ONE total (drcr_by_day); the till's day close keeps the per-tender view. A guard against a second calculation coming back:
    no sales/tender sum in cap-books.js, no sales or tender word in the group head, and the day-close notice reads presence only (no amount).
    Run: node tests/daybook-no-day-sales.test.cjs */

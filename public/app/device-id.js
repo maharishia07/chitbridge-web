@@ -3,7 +3,7 @@
  * WHY. A sign-in that names its device gets a LISTED session (api lib/person-session.js, M05): it can be logged out, renewed and
  * revoked, and a lifted token is useless on another device. The api binds that token to the device, so EVERY later request must
  * carry `X-Device-Id` equal to it, or it answers 401 DEVICE_MISMATCH. Only the till did that, so every other page kept getting
- * the old unlisted 7-day token (no jti) — the one the api will refuse once Athi sets LEGACY_TOKEN_REFUSE. cb_sess is shared by
+ * the old unlisted 7-day token (no jti) — the one the api will refuse once the owner sets LEGACY_TOKEN_REFUSE. cb_sess is shared by
  * every page, so a session made on one page reaches all of them: the header has to ride on every page's calls, not just the
  * sign-in. 51 call sites set `Authorization` by hand; ONE fetch wrapper here stamps the header instead of editing each of them.
  *

@@ -1,6 +1,6 @@
 // [TILL-30] THE COUNTER'S OWN KEYBOARD — F-KEYS DO WHAT THE BUTTONS SAY THEY DO.
 //
-// Athi, 2026-09-17: asked for Playwright coverage of the counter's shortcuts and function keys, so a human does
+// The owner, 2026-09-17: asked for Playwright coverage of the counter's shortcuts and function keys, so a human does
 // not have to press each one by hand to know they still work. till.html binds F2/F4/F6/F7/F8/F9/F10 and Escape
 // globally (its own `keydown` listener) — separate from keyboard.spec.js/keymap.spec.js, which drive the
 // back-office app (compose, ?, Escape) and never open the counter at all. Until this spec, none of the

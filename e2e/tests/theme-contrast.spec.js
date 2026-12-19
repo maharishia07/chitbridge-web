@@ -1,6 +1,6 @@
 // theme-contrast.spec.js — EVERY THEME, EVERY SCREEN, CHECKED BY MACHINE.
 //
-// Athi, 2026-08-17: *"interms of maintenance, is it kind of tabled and easily done or everytime we have to test
+// The owner, 2026-08-17: *"interms of maintenance, is it kind of tabled and easily done or everytime we have to test
 // for all colors? it has to be done in a way easy to maintain."*
 //
 // Adding a theme IS a table entry — eight lines in THEMES. What was NOT maintainable is that ~1,500 colours are

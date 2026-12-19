@@ -2,7 +2,7 @@
 //
 // ── ⭐⭐⭐ WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"a message back stating that this issue has been fixed — that feedback loop is not there.
+// The owner, 2026-09-13: *"a message back stating that this issue has been fixed — that feedback loop is not there.
 // Say I test it, I create an incident, you fix it and then update the message back that it has been fixed, so I
 // can retest and confirm that this has been resolved and close it."*
 //

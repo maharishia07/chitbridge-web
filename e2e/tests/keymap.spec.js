@@ -1,6 +1,6 @@
 // keymap.spec.js — the global keyboard map: does every advertised key actually do its job?
 //
-// Athi, 2026-08-16: *"may be you can create a keyboard mapping, each icon works with which key stroke."*
+// The owner, 2026-08-16: *"may be you can create a keyboard mapping, each icon works with which key stroke."*
 //
 // ⚠️ THE POINT OF THIS SPEC IS THE THREE RULES, not the shortcuts. A global keydown handler is easy to write and
 // easy to make hostile: firing while someone types, stealing Ctrl-F, or closing every layer at once. Each of

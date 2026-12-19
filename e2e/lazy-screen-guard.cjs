@@ -2,7 +2,7 @@
 /**
  * lazy-screen-guard.cjs — A LAZY SCREEN IS NEVER CALLED BEFORE IT EXISTS.
  *
- * Athi, 2026-08-23: *"I have moved from task tab to coassist tab, right side still showing task data.
+ * The owner, 2026-08-23: *"I have moved from task tab to coassist tab, right side still showing task data.
  * Co-assist data should come in the right side — the same consistency issue here."*
  *
  * ⚠️⚠️ ELEVEN OF SIXTEEN LAZY SCREENS CALLED THEIR RENDERER WITH NO GUARD. `cap-workforce.js` and its

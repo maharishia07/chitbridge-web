@@ -1,4 +1,4 @@
-// [TILL-28] THE COUNTER WEARS A SCREEN FROM THE LIBRARY. Athi, 2026-09-17: *"a library of different designs and colour
+// [TILL-28] THE COUNTER WEARS A SCREEN FROM THE LIBRARY. the owner, 2026-09-17: *"a library of different designs and colour
 // schemes so people, or their system, can pick up the required format."* The quick keys are drawn by lib/screen-kit
 // (/engine/screen.js). This drives the counter the way a cashier does:
 //   · the × on a key marks it SOLD OUT for today — it leaves the keys and waits in the tray, and the tray brings it back;

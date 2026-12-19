@@ -1,5 +1,5 @@
 /* till-settings.cjs — ⚙ SETTINGS OPENS AND SAVES, AND NOTHING VISUAL IS IN TWO PLACES ([TILL-81])
- * Athi: "there are duplication in menu and in settings, is it deliberate? can you merge if not?"
+ * The owner: "there are duplication in menu and in settings, is it deliberate? can you merge if not?"
  * ⚠️ A guard reads the file as TEXT. Only running the page finds a null dereference, which is exactly what
  *    removing the Screen tab left behind in openSettings() and saveSettings().
  */

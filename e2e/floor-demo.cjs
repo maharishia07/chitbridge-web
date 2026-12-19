@@ -1,6 +1,6 @@
 /* floor-demo.cjs — A SHOP PC ON THIS MACHINE, so the floor can be tried by hand ([TILL-178b])
  *
- * Athi: *"is the changes reflects in localhost, if so, can you show the localhost please and i'll test the
+ * The owner: *"is the changes reflects in localhost, if so, can you show the localhost please and i'll test the
  * settings, what is it for?"*
  *
  * This is the shop counter, and nothing else: it serves the counter page and it holds the floor. The rules it
@@ -9,7 +9,7 @@
  *
  * ── ⭐⭐⭐ THE LINE IS A SWITCH, WHICH IS THE WHOLE DEMONSTRATION ─────────────────────────────────────────
  *
- * Athi: *"the empty counter opens, when i try to sign-in, it has to open up the sign-in window, but it is not
+ * The owner: *"the empty counter opens, when i try to sign-in, it has to open up the sign-in window, but it is not
  * opening"* — because the first draft refused every cloud call, so there was nothing to sign in TO. That was
  * the wrong shape: a shop PC does not pretend the internet never existed, it FORWARDS to it while it can and
  * carries on when it cannot. So this forwards /api/* to the real ChitBridge, exactly as till.js does.

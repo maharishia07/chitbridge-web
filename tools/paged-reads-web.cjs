@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* tools/paged-reads-web.cjs — which web screens read a list route without asking for a page, and whether the screen can show more
- * OWNS      the web half of the paged-read check (PERF1, Athi 26 Nov 2026): which screens read a LIST route without asking for a page, and whether the screen has "show more" / lazy loading.
+ * OWNS      the web half of the paged-read check (PERF1, the owner 26 Nov 2026): which screens read a LIST route without asking for a page, and whether the screen has "show more" / lazy loading.
  * CALLED BY by hand and `npm run check:pagedreads` (--check, a ratchet: the counts may only go down, and a screen not yet in the ratchet may not read a list whole) · the PM report C:/dev/PM/PAGED-READS-*.md (--json)
  * FLOW      e2e/fixtures/paged-read-routes.json (api docs/contracts/paged-read-routes.json, a byte copy: the GET list routes and what each answers when nothing is asked) ──▶ every '/api/…' literal in public/app/*.js and public/*.html
  *           that names a list route ──▶ does the call carry limit / page / after / before ──▶ does its file carry a "more" control ──▶ per screen (a module that reads a list): lazy · whole range · first page only

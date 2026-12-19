@@ -7,7 +7,7 @@
 // — and that sentence was wrong in the product for as long as `closed` only blocked orders while leaving the
 // catalogue public. A person read a true-sounding note and drew a false conclusion about their own privacy.
 //
-// ⚠️ IT SIGNS IN AS A FRESH ENTITY. Athi, 2026-08: a shared account ACCUMULATES, so any assertion about counts
+// ⚠️ IT SIGNS IN AS A FRESH ENTITY. the owner, 2026-08: a shared account ACCUMULATES, so any assertion about counts
 // or lists is sound alone and unsound in a batch. This asserts only about the entity it just created.
 //
 //   npx playwright test iam --project=noauth

@@ -4,7 +4,7 @@
  * RISK      plain
  * CARD 26-reporting-mis-and-bi/charts
  *
- * Athi, 6 Dec walk: a period chart offers Line (default) · Columns · Bars (horizontal) · Table; the viewer's choice is remembered; every month's value is shown WITH its currency symbol
+ * The owner, 6 Dec walk: a period chart offers Line (default) · Columns · Bars (horizontal) · Table; the viewer's choice is remembered; every month's value is shown WITH its currency symbol
  * (rotated upright on Line and Columns, at the bar end on Bars); the period is Financial year (default) · Last 13 months · Calendar year, stepped by ‹ ›.
  * ⭐ ONE CALCULATION: nothing here adds, rounds or compares money. The component takes a SERIES (months, each a figure or null); the text of a figure comes from opts.fmt
  *   (the caller's ONE shop-currency formatter, so the symbol is always there). A null month is blank (no value, no zero): future months and months before the books start.

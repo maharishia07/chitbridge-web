@@ -1,4 +1,4 @@
-/* Athi, 2026-09-08: "search is not working, can you check?" — drive the deployed counter and report what each query returns. */
+/* The owner, 2026-09-08: "search is not working, can you check?" — drive the deployed counter and report what each query returns. */
 'use strict';
 const { chromium } = require('@playwright/test');
 const KEY = process.env.TILL_KEY;

@@ -1,6 +1,6 @@
 /* till-lan.cjs — THE WHOLE CYCLE, THREE DEVICES, NO INTERNET ([TILL-178b])
  *
- * Athi: *"also should be known, does it work offline, when the network is off? …because it is multiple
+ * The owner: *"also should be known, does it work offline, when the network is off? …because it is multiple
  * participants"* — and then the one this file exists for:
  *   *"how do we prove without internet the entire cycle works, as a local network?"*
  *
@@ -23,7 +23,7 @@
  *
  * lib/orderhub.js behind four routes, which is exactly what tools/tally-connector/till.js now mounts — the
  * same file, required by both. The one difference from a real shop is the interface it listens on: this binds
- * loopback, a shop would bind its wifi. That is the single remaining decision and it is deliberately Athi's.
+ * loopback, a shop would bind its wifi. That is the single remaining decision and it is deliberately the owner's.
  *
  * Run: node e2e/till-lan.cjs [--shots]
  */

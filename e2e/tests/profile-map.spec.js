@@ -2,7 +2,7 @@
 // CARD  23-connectors-and-integrations/profile-map
 // records (here profile.csv; Tally's company master answers the same shape), each value copied with source + date, then
 // CHECKED where a check can be done alone (GSTIN check digit, PAN inside the GSTIN, state = GSTIN state, PIN in that
-// state) — and a held higher rung is never overwritten by a lower one. Athi, 2026-09-05.
+// state) — and a held higher rung is never overwritten by a lower one. the owner, 2026-09-05.
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const fs = require('fs');

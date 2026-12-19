@@ -1,4 +1,4 @@
-/* page-more-nav.js — the two reading modes of the shared pager: SCROLL and PAGE BY PAGE, over the same pages (REQ-1133b, Athi 2 Dec)
+/* page-more-nav.js — the two reading modes of the shared pager: SCROLL and PAGE BY PAGE, over the same pages (REQ-1133b, the owner 2 Dec)
  * ID        CMP037-PN
  * OWNER     cb-speed
  * RISK      plain

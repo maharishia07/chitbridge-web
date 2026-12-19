@@ -1,7 +1,7 @@
 'use strict';
 /**
  * e2e/guard-one-mint-path.cjs - nothing in public/app/cap-*.js mints a chit except through sendChit (app.html): the web half of the api guard
- * "⭐⭐⭐ nothing mints a chit except sendChit" (api tests/local-supplier.test.js; Athi, 10 Sep 2026: "never create a different path"; THE LIST ONLY EVER SHRINKS).
+ * "⭐⭐⭐ nothing mints a chit except sendChit" (api tests/local-supplier.test.js; the owner, 10 Sep 2026: "never create a different path"; THE LIST ONLY EVER SHRINKS).
  *
  * WHY HERE TOO  the api guard reads the web checkout, so a web PR that added a second minting path merged green and reddened every api PR afterwards (web #1060, cap-bank-post.js, 6 Dec 2026).
  *               The same scan runs in web CI now, so a web PR cannot merge a new path. DECLARED is the SAME list as the api test's; it only ever shrinks, a new name is never added.

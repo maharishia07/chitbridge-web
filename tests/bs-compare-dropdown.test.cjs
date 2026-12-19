@@ -1,5 +1,5 @@
 'use strict';
-/* W6-19 (Athi 6 Dec: options are dropdowns everywhere): the Balance sheet's "Compare dates" is a dropdown (This date only / Compare dates), not a toggle button; the choice shows or hides the month-ago and year-ago columns.
+/* W6-19 (the owner 6 Dec: options are dropdowns everywhere): the Balance sheet's "Compare dates" is a dropdown (This date only / Compare dates), not a toggle button; the choice shows or hides the month-ago and year-ago columns.
    Run: node tests/bs-compare-dropdown.test.cjs */
 const fs = require('fs'), assert = require('assert');
 const src = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');

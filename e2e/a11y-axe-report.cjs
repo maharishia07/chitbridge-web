@@ -4,7 +4,7 @@
  * CALLED BY hand on the SIT box (npm run a11y:axe -> docs/testing/A11Y-BASELINE.md) and .github/workflows/a11y-report.yml (workflow_dispatch, never blocking).
  * CARD  none yet (a function card is the librarian's to cut)
  *
- * Athi, 8 Nov 2026: accessibility check built into how we build; step 1 = the automatic check + a baseline across all screens.
+ * The owner, 8 Nov 2026: accessibility check built into how we build; step 1 = the automatic check + a baseline across all screens.
  * It is a REPORT, not a gate: it always exits 0 unless it cannot run at all. The proposed gate is in docs/testing/A11Y-BASELINE.md.
  *
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/a11y-axe-report.cjs [--out <dir>] [--only <substr,substr>] [--themes cream,dark,hc] [--sizes m,xl]

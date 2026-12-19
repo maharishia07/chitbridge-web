@@ -1,5 +1,5 @@
 /* till-menu-steady.cjs — THE HUB HOLDS ITS PLACE, AND A PRESS IS ACKNOWLEDGED ([TILL-83])
- * Athi: "we have jumping problem in the menu, when i click an icon, not sure where it is and what the response is."
+ * The owner: "we have jumping problem in the menu, when i click an icon, not sure where it is and what the response is."
  */
 'use strict';
 const { chromium } = require('@playwright/test');

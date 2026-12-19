@@ -1,5 +1,5 @@
 /**
- * tests/pr-ready.test.cjs - LEVER 6 (Athi 12 Nov, DECISIONS 44058aeb): tools/pr-ready.cjs is the one pre-push check; each failure it names must be caught here.
+ * tests/pr-ready.test.cjs - LEVER 6 (the owner 12 Nov, DECISIONS 44058aeb): tools/pr-ready.cjs is the one pre-push check; each failure it names must be caught here.
  * Pass mark: control bytes found, a drifted §6 number found, an unenrolled new test file found in a real temp git repo, a stale branch found, every
  * failure line carries a fix command. No network, no CI.
  * Run: node tests/pr-ready.test.cjs

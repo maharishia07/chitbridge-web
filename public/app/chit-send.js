@@ -7,7 +7,7 @@
  * FLOW      send(v) / mint(v) → freezeTerms(v) → api('createChit', body) → the api's reply (mint throws, send answers null and says the words through v.onError)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * RISK      money
- * Athi, 10 Sep 2026: "never ever go out of the product construct and create a different path". The api guard "nothing mints a chit except sendChit" scans cap-*.js; e2e/guard-one-mint-path.cjs runs the same scan in web CI.
+ * The owner, 10 Sep 2026: "never ever go out of the product construct and create a different path". The api guard "nothing mints a chit except sendChit" scans cap-*.js; e2e/guard-one-mint-path.cjs runs the same scan in web CI.
  */
 (function (root) {
   'use strict';

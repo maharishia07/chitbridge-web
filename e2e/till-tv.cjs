@@ -2,7 +2,7 @@
  * e2e/till-tv.cjs — 📺 SHOP SCREEN FROM THE COUNTER'S OWN MENU: the address, a one-time code, a share icon,
  * how many screens are paired, and a switch that turns one off (2026-09-27).
  *
- * Athi: "can we give the URL and the code to display as a share icon in the screen menu itself, so no one need
+ * The owner: "can we give the URL and the code to display as a share icon in the screen menu itself, so no one need
  * to search that" · "can we show how many connection exists already and a switch to revoke".
  * Drives the REAL dialog in till.html; the three API answers are local stand-ins, so this proves the screen,
  * while tests/key-scopes proves the server's rules. Run: node e2e/till-tv.cjs

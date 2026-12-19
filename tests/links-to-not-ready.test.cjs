@@ -1,5 +1,5 @@
 /**
- * tests/links-to-not-ready.test.cjs — AT-02 / FW-01 (Athi, 25 Nov 2026): a working screen never sends a person into the grey "Being finished" cover.
+ * tests/links-to-not-ready.test.cjs — AT-02 / FW-01 (the owner, 25 Nov 2026): a working screen never sends a person into the grey "Being finished" cover.
  *  1. every in-app link (href, location, go(), open()) whose ADDRESS resolves (shell.entryOfAddress, the same reader the cover uses) to a ready:false entry must be on
  *     tests/links-to-not-ready.known.json, the work list: each is rendered grey through the one helper (CBShell.greyLink) or removed. A NEW one fails this test.
  *  2. a ready sub-view on a not-ready host page (network.html?open=<client>&view=…) is ready: gateUnready never covers it (manifest `ready_for`).

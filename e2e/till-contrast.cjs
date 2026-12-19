@@ -4,7 +4,7 @@
  * ⚠️⚠️ WHY THIS EXISTS. `a11y-contrast.cjs` measures app.html and has done for months — 575 checks, green. The
  * counter was never in it. The till is a separate file with its OWN tokens, so the one screen that is read at
  * arm's length, in a bright shop, by somebody counting money in front of a customer, was the one screen whose
- * colours nobody had ever measured. Athi, 2026-09-16: *"pass our screen through design gateway, so the look and
+ * colours nobody had ever measured. the owner, 2026-09-16: *"pass our screen through design gateway, so the look and
  * feel should be prominent."* A look-and-feel claim that has not been measured is an opinion.
  *
  * ⭐ IT MEASURES WHAT A COUNTER ACTUALLY READS, not every token pair that exists:

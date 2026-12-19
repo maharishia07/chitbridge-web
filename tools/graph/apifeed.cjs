@@ -1,7 +1,7 @@
 /**
  * tools/graph/apifeed.cjs — FEEDGRAPH: the api's own generated registers become graph facts (KG-FEED, 2026-10-23).
  *
- * Athi, 2026-10-23: "create feedgraph and the other one and will see which one should be useful". This is candidate A: the KG1 graph
+ * The owner, 2026-10-23: "create feedgraph and the other one and will see which one should be useful". This is candidate A: the KG1 graph
  * (graph.cjs) widened, never a second graph. graph.cjs calls feed() once, after the route nodes exist and before the graph is written.
  * The api registers and test results are READ from generated files. The one hand-written source is the lessons audit (cb-api writes it
  * by hand): its verdicts are the audit's word, so a file it merely names is a `mentions` edge (via 'audit'), and only a test / tool / CI file is `enforced-by`.

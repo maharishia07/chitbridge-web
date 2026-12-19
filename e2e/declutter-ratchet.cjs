@@ -1,6 +1,6 @@
 /* declutter-ratchet (5 Dec 2026, laneDeclutter2): static, no browser. THE BASE SCREEN KEEPS ONE VIEW MENU, NOT FIVE LOOSE TOOLS.
  * CARD  29-qa-test-tooling-ux-locale-and-design-system/design-system
-   Athi, 5 Dec: "reduce the UI clutter by 50% where possible ... if a single screen has too much information, make it a popup".
+   The owner, 5 Dec: "reduce the UI clutter by 50% where possible ... if a single screen has too much information, make it a popup".
    The count is the one runner's (toolset/sit-hunt/ui/sweep.cjs --circle --measure, m.clutter.n at 1366: visible buttons, inputs, selects,
    links, chips and text blocks above the fold, dialogs and shell left out). docs/declutter-1205.json holds the ceiling per screen and country.
    Two checks, both fail when undone:

@@ -1,6 +1,6 @@
 /* till-lock.cjs — ⭐⭐⭐ S3/S4: 🔒 LOCKS THE COUNTER WITH THE BILL KEPT; 🔓 IS THE ONE SIGN-IN OVER THE COVER
  *
- * Athi, 2026-09-28: *"simply if we lock the screen and ask for sign-in, that will be good … we need to have an icon
+ * The owner, 2026-09-28: *"simply if we lock the screen and ask for sign-in, that will be good … we need to have an icon
  * for lock screen for the application, and unlock screen."* [SPEC-counter-identity.md §4]
  *
  * ⭐ Through the real controls: the 🔒 pill, the cover's 🔓 button, the sign-in dialog. The keyboard is pressed at

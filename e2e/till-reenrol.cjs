@@ -1,6 +1,6 @@
 /* till-reenrol.cjs — [TILL-192] A KEY THE SHOP JUST REFUSED IS RE-MINTED ON RE-SIGN-IN, NOT SILENTLY KEPT
  *
- * Athi, live, 2026-09-25, after the shop rejected this device's counter key: "i signed out and signed in
+ * The owner, live, 2026-09-25, after the shop rejected this device's counter key: "i signed out and signed in
  * again, but it's still not working." Traced to: paired() answers "is there A key on file", never "is the
  * key on file the one the shop just refused" — so pairAgain()'s own re-sign-in, entered ONLY because the
  * current key had already failed, still saw `paired()===true` and usignEnrolIfNeeded() skipped minting a

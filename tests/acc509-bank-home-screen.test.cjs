@@ -1,4 +1,4 @@
-/* tests/acc509-bank-home-screen.test.cjs — ACC-509 (P1, Athi 10 Dec 2026, walk P-01 · P-02 · W-111): the Bank home (BKS014) and the statement header read cleanly.
+/* tests/acc509-bank-home-screen.test.cjs — ACC-509 (P1, the owner 10 Dec 2026, walk P-01 · P-02 · W-111): the Bank home (BKS014) and the statement header read cleanly.
  * Each check fails when its fix is taken out (the fix named in the message):
  *   1 a month box says what to do: Done · Check · Sign off · Add (Missing for a seat that may not add) · "N to answer"; before the books / not begun / in progress say nothing (bkcNoteOf)
  *   2 the chart's value labels stand level (valueLabels 'ends') and a long figure on the first or last month is held inside the frame (chart-draw-views.js upright)

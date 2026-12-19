@@ -7,7 +7,7 @@
  * CALLED BY public/app.html (the product Storefront tab) · public/app/cap-showcase.js (the shop-look preview) · till.html writes the same key itself (the till loads no app/ script)
  * CARD      10-online-shop-and-storefront-orders/functions/the-online-shop-public-page
  * FLOW      hand(shopId) → the staff session asks POST /api/entities/me/preview-token → ONLY the token it answers (aud cb-shop-preview, this shop, 15 min, reads the preview and no other door) is kept under the key → the frame sends it on the one catalogue GET (?preview=1) → expired keys are dropped
- * CUSTOMER-DELINK (Athi, 21 Nov 2026): a customer page never reads the staff session (cb_sess). The staff side hands over, one way; the customer
+ * CUSTOMER-DELINK (the owner, 21 Nov 2026): a customer page never reads the staff session (cb_sess). The staff side hands over, one way; the customer
  * page reads only this key. The staff bearer is used here once, as the Authorization of the mint call, and is never stored under cb_preview
  * (e2e/customer-delink.cjs fails if it is). hand() answers a promise: callers that open the frame wait for it.
  */

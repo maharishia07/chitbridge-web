@@ -2,7 +2,7 @@
 //
 // ── ⚠️⚠️ THE FAULT THIS FILE STANDS AGAINST ─────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"what field, where does it come from? From the current API? Can we figure this out and
+// The owner, 2026-09-13: *"what field, where does it come from? From the current API? Can we figure this out and
 // show these are the fields that have to be checked?"* and *"the screen has to be a little more usable — what
 // field, highest, lowest — it has to be prominent. Also give some example as a 'try this', so people
 // understand what we are saying here."*

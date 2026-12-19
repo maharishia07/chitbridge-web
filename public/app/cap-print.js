@@ -1,6 +1,6 @@
 /* app/cap-print.js — PRINT SETUP: what prints on the bill, set ONCE and previewed LIVE (SET-WALK1 · W27 / W27b, 2026-10-15).
  *
- * Athi's direction on the live AU shop (15 Oct): "something like signature in mail box" — the bill's SIGNATURE / LETTERHEAD: trading name ·
+ * The owner's direction on the live AU shop (15 Oct): "something like signature in mail box" — the bill's SIGNATURE / LETTERHEAD: trading name ·
  * legal name · tax ID (the pack's word: ABN · GSTIN · TRN) · address · phone · e-mail · a footer line · a logo slot, each with a "shows on the
  * bill" tick and an order; paper A4 / 80 mm / 58 mm; and the LIVE SAMPLE BILL beside it, painted by the real renderer (bill-print.html — the
  * standalone slip the till's paper was proven from) with sample lines, per country (AU: "Tax invoice" + ABN + GST 10 %).

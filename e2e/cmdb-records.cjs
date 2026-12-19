@@ -1,6 +1,6 @@
 /* cmdb-records.cjs — every capability that names a CMDB record points at the ONE record page, with an id the API
  * actually ships a record for (chitbridge-api/data/cmdb/<CI>.json — what POST /api/testing/cmdb/seed loads).
- * Athi, 2026-09-28: "can it be linked in the cmdb database as part of this capability, so anyone can look at this?"
+ * The owner, 2026-09-28: "can it be linked in the cmdb database as part of this capability, so anyone can look at this?"
  * ⚠️ A link to a record nobody seeded opens a page that says "No such record" — a dead end nobody reports. This
  * reports it, offline, before it ships.
  * Run: node e2e/cmdb-records.cjs

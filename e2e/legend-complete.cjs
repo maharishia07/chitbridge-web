@@ -1,7 +1,7 @@
 /**
  * e2e/legend-complete.cjs — every mark a row can show must be explained in the key.
  *
- * Athi, 2026-08-22: *"in the flag, we added resolved when dispute resolved. Can you check in code if we have
+ * The owner, 2026-08-22: *"in the flag, we added resolved when dispute resolved. Can you check in code if we have
  * any other flag created and it has to be added in the legend."*
  *
  * ⚠️⚠️ THREE OF FIVE WERE MISSING BY THE TIME HE ASKED. `⚑ resolved`, `⚑ flagged` and the `?` beside an

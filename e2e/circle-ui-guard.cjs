@@ -1,5 +1,5 @@
 'use strict';
-/* OWNS: stored source guards for the circle UI rules (Athi 5 Dec: "check if the UI is not proper"); each fails when its fix is undone.
+/* OWNS: stored source guards for the circle UI rules (the owner 5 Dec: "check if the UI is not proper"); each fails when its fix is undone.
    W-40 the shared "Not ready yet" chip is never cut by an ellipsis ·
    W-48 the Add-rate example comes from the shop's own rates, never a fixed rupee example · W-61 a new shop's Start here has one primary and
    not-ready cards sit behind one "Coming soon" line · spacing: one gap scale (--sp-1..6, shell --sh-sp-1..6).

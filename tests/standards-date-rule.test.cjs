@@ -1,4 +1,4 @@
-/* The Standards page lists the date rule (Athi, walk 3 Dec 2026): one build row, with its sources and its two checks. Fails if the row is removed. */
+/* The Standards page lists the date rule (the owner, walk 3 Dec 2026): one build row, with its sources and its two checks. Fails if the row is removed. */
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const PUB = path.join(__dirname, '..', 'public', 'app');
 const ctx = { window: {}, tx: (s) => s }; /* cap-standards.js paints its proof rows with tx() at load */ vm.createContext(ctx);

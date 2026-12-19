@@ -1,7 +1,7 @@
 /**
  * app/catalogue-starter-categories.js — A SMALL STANDARD SET OF CATEGORIES, PER TRADE.
  *
- * Athi, 2026-08-16: *"seed the small standard set first… bring the proper standard here."*
+ * The owner, 2026-08-16: *"seed the small standard set first… bring the proper standard here."*
  *
  * ⭐ EVERY NODE IS REAL. Names and `gid` come from the **Google Product Taxonomy** (version 2021-09-21, the
  * full 5,595-row file is kept at REF-google-product-taxonomy-2021-09-21.txt). Nothing here was invented,

@@ -7,7 +7,7 @@
  * engine has to give the same answer in the cart, on the storefront, in a quote, and again at seal time months
  * later, and a function that touches nothing is the only kind that can promise that.
  *
- * ⚠️ NOT WIRED TO ANY SCREEN YET (Athi: "need not complete now, let us finish cart flow correct"). This proves
+ * ⚠️ NOT WIRED TO ANY SCREEN YET (the owner: "need not complete now, let us finish cart flow correct"). This proves
  * the arithmetic and the REFUSALS; where it gets called is a later decision. See C:\dev\SPEC-offers-tax.md.
  */
 import { readFileSync } from 'node:fs';

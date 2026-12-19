@@ -1,5 +1,5 @@
 /**
- * OWNS      the "build" kind of the ONE standards register (CAP-STD-1, Athi 14 Nov 2026): the standards we BUILD to, one row each, with its source, the rule and the
+ * OWNS      the "build" kind of the ONE standards register (CAP-STD-1, the owner 14 Nov 2026): the standards we BUILD to, one row each, with its source, the rule and the
  *           check that proves it. It widens STANDARDS (cap-standards.js) in place: the same array, the same row shape, never a second list.
  * CALLED BY /standards.html (the "How we build" view) and the generator toolset/ui-identity/std-cmdb.cjs (docs repo), which loads this file to learn each row's check key.
  * FLOW      TABLE (one array per standard) → row() → STANDARDS.push + STD_KINDS gets 'build' → the page paints it; the generator stamps `standards: [{code, status, by, at}]`

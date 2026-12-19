@@ -1,6 +1,6 @@
 // [NET-SF-01] A MEMBER STORE'S STOREFRONT SHOWS THE OFFER ITS BRAND RELEASED — AND THE ORDER CHARGES IT.
 //
-// Athi, 2026-09-17: "make network offers work on the member storefronts too." The counter already honoured a released
+// The owner, 2026-09-17: "make network offers work on the member storefronts too." The counter already honoured a released
 // network offer; the storefront showed the same product at full price, and its checkout had no way to apply one. One key
 // per adopted line (lib/network-offers.lineKey) now ties the row's promise to the order's arithmetic.
 const { test, expect } = require('@playwright/test');

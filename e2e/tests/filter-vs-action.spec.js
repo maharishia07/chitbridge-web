@@ -2,7 +2,7 @@
 //
 // ── ⚠️⚠️⚠️ THE FAULT THIS FILE STANDS AGAINST ────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"when I update as resolved, it is not getting reflected?"* and *"the status is not changing
+// The owner, 2026-09-13: *"when I update as resolved, it is not getting reflected?"* and *"the status is not changing
 // when I close it — it has to change the status, and the closed one should leave the queue."*
 //
 // Driving it from outside settled it in one run: **the wire carried no PATCH at all**, only

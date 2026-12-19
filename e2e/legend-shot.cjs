@@ -1,7 +1,7 @@
 /**
  * legend-shot.cjs — does the all-fields legend fold away, and can anyone tell it opens?
  *
- * Athi, 2026-09-01: *"The information on all 14 field from catalogue, the below screen, the text is it
+ * The owner, 2026-09-01: *"The information on all 14 field from catalogue, the below screen, the text is it
  * necessary? If it is required, we can provide it as a slider or something so it should be distracting the
  * value content."*
  *

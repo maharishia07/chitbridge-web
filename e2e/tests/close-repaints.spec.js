@@ -2,7 +2,7 @@
 //
 // ── ⚠️⚠️⚠️ THE FAULT THIS FILE STANDS AGAINST ────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"when I close a case in the Cases tab, the closed one should leave the queue or change the
+// The owner, 2026-09-13: *"when I close a case in the Cases tab, the closed one should leave the queue or change the
 // status — it is still the same."*
 //
 // AND THE WRITE HAD WORKED EVERY TIME. The case was retired on the server, both lists were dropped and re-read,

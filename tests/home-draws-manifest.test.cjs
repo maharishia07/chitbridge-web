@@ -1,5 +1,5 @@
 'use strict';
-/* the one Home draws every manifest entry (Athi 18 Nov): each entry id sits in exactly one home2 group (six pillars + the foot's Labs · Standards · Setup),
+/* the one Home draws every manifest entry (the owner 18 Nov): each entry id sits in exactly one home2 group (six pillars + the foot's Labs · Standards · Setup),
    the six pillars are the decided six in order, and index2 is a layout over the SAME frame and facts (no second fetch path). Run: node tests/home-draws-manifest.test.cjs */
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..');

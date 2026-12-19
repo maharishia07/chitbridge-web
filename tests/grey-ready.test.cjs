@@ -1,5 +1,5 @@
 /**
- * tests/grey-ready.test.cjs - READY-GREY (Athi 21 Nov 2026): "if any of the functionality is not fully done yet or fully tested, make it grey".
+ * tests/grey-ready.test.cjs - READY-GREY (the owner 21 Nov 2026): "if any of the functionality is not fully done yet or fully tested, make it grey".
  * OWNS  the guard that EVERY Home card (public/app/manifest.json entry) states `ready` true or false; a not-ready one draws the grey tile with the note and no link;
  *       a typed address to its page shows the same note; a ready one is untouched. Runs the real shell.js in a stub window. No browser.
  * Run: node tests/grey-ready.test.cjs

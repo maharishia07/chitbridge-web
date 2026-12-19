@@ -9,7 +9,7 @@
  */
 'use strict';
 /* ── price from catalogue — PREVIEW, then apply ─────────────────────────────────────────────────────────────────
-   Athi, 2026-08-13: *"either wholistically or for an individual item the price should be pulled in"* and
+   The owner, 2026-08-13: *"either wholistically or for an individual item the price should be pulled in"* and
    *"always bring the entire content as an overlay box and perform the activity"*.
 
    ⚠️ THE PREVIEW IS NOT A COURTESY. Pricing a whole chit in one tap is the useful version and also the dangerous

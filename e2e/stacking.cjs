@@ -4,7 +4,7 @@
  *
  * ── ⚠️⚠️ THE FAULT THIS EXISTS FOR, 2026-09-12 ───────────────────────────────────────────────────────────────
  *
- * Athi: *"when I click the information icon, the information has gone behind the current screen — it has to be
+ * The owner: *"when I click the information icon, the information has gone behind the current screen — it has to be
  * on top."*
  *
  * ⚠️ AND IT WAS NOT THAT ICON. `.mover` is the backdrop for EVERY modal in the app and sat at z-index 280,

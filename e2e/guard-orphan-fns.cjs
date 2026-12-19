@@ -3,7 +3,7 @@
 /**
  * e2e/guard-orphan-fns.cjs — A FUNCTION NOBODY CALLS (the split's quietest fault: a part keeps its function, the call to it is lost).
  *
- * Athi, 17 Nov: the size split leaves faults no check sees (bank preview addChoices was never called, so the "What is this" panel never drew). Every
+ * The owner, 17 Nov: the size split leaves faults no check sees (bank preview addChoices was never called, so the "What is this" panel never drew). Every
  * `function name(` under public/ and index.html is counted against every other mention of `name`; a function with NO other mention anywhere is an
  * ORPHAN. The orphans standing today are in e2e/guard-orphan-fns.baseline.json (dead since a redesign: janitor's list, not this guard's); a NEW orphan
  * fails, so a split that drops a call (or a new part nobody calls) is caught the day it is written. The list may only SHRINK: `--write` records it.

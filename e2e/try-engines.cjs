@@ -1,7 +1,7 @@
 /**
  * e2e/try-engines.cjs — the "Try it" answers, computed outside the browser.
  *
- * Athi, 2026-09-11: *"provide an execute function to run the test there itself and show the result… so each
+ * The owner, 2026-09-11: *"provide an execute function to run the test there itself and show the result… so each
  * function is validated by a human and confirmed."*
  *
  * ⭐⭐ THE POINT OF THIS PROBE IS THAT THE PAGE MUST NOT BE THE ONLY WITNESS. The Try view runs the vendored

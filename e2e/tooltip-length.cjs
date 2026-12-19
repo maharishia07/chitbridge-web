@@ -1,7 +1,7 @@
 /**
  * e2e/tooltip-length.cjs — a tooltip is a label, not a paragraph.
  *
- * Athi, 2026-08-22: *"the messages you are showing are going away from the screen… I am talking about the
+ * The owner, 2026-08-22: *"the messages you are showing are going away from the screen… I am talking about the
  * fingertip message, many of them are overflowing, you may have to correct all."*
  *
  * ⚠️⚠️ AND THE WORST ONE WAS WRITTEN AN HOUR EARLIER, BY ME. Turning Metrics / Group sum / Rules into icons

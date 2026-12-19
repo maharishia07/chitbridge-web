@@ -1,7 +1,7 @@
 'use strict';
 // @type: accessibility
 // PROOF PACK a11y: axe-core (serious + critical) on the 19 customer pages (proof/pages.json) at --widths, after opening every tab/summary/expander. MEASURE ONLY:
-// every write to the app is aborted and counted (proof/guard.cjs). From the Wave 1b SIT driver (Athi 11 Nov), now parameterised by base URL and run on GitHub (proof.yml).
+// every write to the app is aborted and counted (proof/guard.cjs). From the Wave 1b SIT driver (the owner 11 Nov), now parameterised by base URL and run on GitHub (proof.yml).
 //   node e2e/proof/a11y.cjs [--base http://localhost:5173] [--api http://localhost:3000] [--widths 1366,390] [--only crm,till] [--out out/proof/a11y.json]
 const fs = require('fs');
 const L = require('./lib.cjs'); const { BASE, PAGES, VPS, sleep } = L;

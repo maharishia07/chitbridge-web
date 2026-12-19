@@ -1,6 +1,6 @@
 /* day-one.cjs — A SHOP THAT OPENED THIS MORNING, WALKED FROM NOTHING TO ITS FIRST BILL
  *
- * Athi, 2026-09-27: *"assume one shop, one counter, he signed in, if no product, lab to be showcased to add
+ * The owner, 2026-09-27: *"assume one shop, one counter, he signed in, if no product, lab to be showcased to add
  * products... so they can add the product, price... then the offer if at all any, combo if at all any, then
  * make the product available. so they can start using the till application from the day 1, without much help
  * from others. can we simulate that flow."*

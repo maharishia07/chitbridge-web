@@ -1,6 +1,6 @@
 /* counter-follows-shop.cjs — THE COUNTER THAT OPENS MUST BE THE SHOP YOU SIGNED IN AS
  *
- * Athi, 2026-09-27, cancelling a demo over it:
+ * The owner, 2026-09-27, cancelling a demo over it:
  *   *"i am going to sign-in a new store in front of them and then open the counter app, and it is going to
  *   open completely a different shop, they will immediately say, go away, we cannot trust your product."*
  *

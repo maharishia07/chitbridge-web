@@ -19,7 +19,7 @@
  *  7  ROLES: a co-assist sees no Import / Export / Merge · a viewer sees every action greyed with the server's sentence (FX-L2C)
  *  8  STATES: migration not run (409) · calls and follow-ups before b276 (503) · the list fails → Try again · Ledger off → no Dues column
  *  9  PHONE: 390 px — document.scrollWidth === 390 on every screen
- *  10 THE LISTS ROUND (Athi 2026-10-09): ONE LINE per party in columns (Role with its heading filter · On ChitBridge · Dues "you'll get/give" · Last activity · Next follow-up red when late) ·
+ *  10 THE LISTS ROUND (the owner 2026-10-09): ONE LINE per party in columns (Role with its heading filter · On ChitBridge · Dues "you'll get/give" · Last activity · Next follow-up red when late) ·
  *     saved views as tabs · Group as ONE labelled dropdown (None · Role · Connection · Segment; heads show count + dues) · zebra rows · ▸ opens a formatted MINI-CARD (contact · money · last 3 chits ·
  *     every action shown, the refused one greyed WITH its sentence) · an internal …@<shop>.cr handle is never an e-mail · only the rows scroll · the whole frame is in the first paint
  * Screenshots: e2e/shots/crm-{home,record,timeline,followups,add}-{laptop,phone}.png · e2e/shots/lists/crm-{oneline,minicard}-{1366,390}.png

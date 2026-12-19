@@ -1,6 +1,6 @@
 /* cmdb-fields.cjs — the CMDB record page draws a record's FIELD LEDGER (View 4): chips by status, find, click for detail.
  *
- * Athi, 2026-10-09: "create the ledger and connect to cmdb". The real ledger is the API's data/cmdb/CAP-FIELDS-PRODUCT-*.json;
+ * The owner, 2026-10-09: "create the ledger and connect to cmdb". The real ledger is the API's data/cmdb/CAP-FIELDS-PRODUCT-*.json;
  * this spec serves a small FIXED sample (e2e/fixtures/cmdb-fields-sample.json) so it needs no sibling checkout, and checks the
  * page against it: every count is read off the file, none typed here.
  * Run: sh C:/dev/toolset/e2e.sh <checkout> e2e/cmdb-fields.cjs

@@ -1,4 +1,4 @@
-/* tests/font-faces-guard.test.cjs: a named web font must be one the product LOADS (Athi, 15 Nov walk: "letters look scattered"; computed font-family said IBM Plex, document.fonts held none, so the system font showed).
+/* tests/font-faces-guard.test.cjs: a named web font must be one the product LOADS (the owner, 15 Nov walk: "letters look scattered"; computed font-family said IBM Plex, document.fonts held none, so the system font showed).
  * Rules (one way): (1) every quoted family named in a font-family / font: / --f-* / --font-* value under index.html + public/ is self-hosted (an @font-face in public/fonts/cb-fonts.css),
  * or a web font a page loads on purpose through its own Google link (ALLOW_LINKED below), or a system face (SYSTEM below);
  * (2) no page links Google for a self-hosted family; (3) a page that names a self-hosted family links /fonts/cb-fonts.css, or loads shell.js (addFonts adds it); (4) every @font-face file exists, the licence ships, a preload names a file that exists.

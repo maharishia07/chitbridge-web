@@ -1,6 +1,6 @@
 /* till-hub-shape.cjs — ONE HUB, ONE SHAPE PER WIDTH ([TILL-86])
  *
- * Athi, 2026-09-19, with a screenshot: "when you click the menu, the white panel is coming and the popup is
+ * The owner, 2026-09-19, with a screenshot: "when you click the menu, the white panel is coming and the popup is
  * not tied to it, it is coming in the center, i guess you have two different css mixed up."
  *
  * ⚠️⚠️ He was right. Above 900px the menu becomes a centred card and LEAVES the rail — while the rail was

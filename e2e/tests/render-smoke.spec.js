@@ -3,7 +3,7 @@
  * app.html, shop.html or app/*.js.
  *
  * ── WHY THIS EXISTS ──────────────────────────────────────────────────────────────────────────────────────────────
- * Athi, 2026-08-09, after the cart integration: *"i should have fixed the cart first, then should have built all,
+ * The owner, 2026-08-09, after the cart integration: *"i should have fixed the cart first, then should have built all,
  * as it is the basic element."*
  *
  * Five defects came out of that integration, three of them introduced while fixing the previous one, two of which

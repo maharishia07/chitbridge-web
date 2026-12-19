@@ -1,6 +1,6 @@
 /* offer-lab-next-typing.cjs — EVERY NUMBER FIELD, MID-KEYSTROKE ([TILL-187] follow-up)
  *
- * Athi: "couldn't edit loyalty bonus in setting page, something happening there... check in next page as
+ * The owner: "couldn't edit loyalty bonus in setting page, something happening there... check in next page as
  * well." Not just loyalty — every input on every screen called edit() on oninput, and render() rebuilt the
  * WHOLE screen on every call, destroying and recreating the very input being typed into. One character
  * worked; a second character landed nowhere, because the field had already lost focus rebuilding itself

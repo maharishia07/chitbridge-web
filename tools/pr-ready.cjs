@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* tools/pr-ready.cjs — ONE command before `git push`: will CI go red for a reason we already know? (LEVER 6, Athi 12 Nov, DECISIONS 44058aeb)
+/* tools/pr-ready.cjs — ONE command before `git push`: will CI go red for a reason we already know? (LEVER 6, the owner 12 Nov, DECISIONS 44058aeb)
  *
  * OWNS      the pre-push check of a branch in web, api or engines: current with origin/develop · nothing uncommitted · no control characters in changed files ·
  *           every new test file enrolled · each generated file equals its regeneration (the repo's own --check tools) · the PR body carries the §6 block, filled,

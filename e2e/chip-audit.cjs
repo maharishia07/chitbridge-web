@@ -2,7 +2,7 @@
  * chip-audit.cjs — every chip, badge, pill, tag and icon: where it is used, what it says, and whether that
  * text can be translated.
  *
- * Athi, 2026-08-19: *"every screen, every panel has to be checked, how many chips we got, what is the purpose
+ * The owner, 2026-08-19: *"every screen, every panel has to be checked, how many chips we got, what is the purpose
  * of the chip… and where those chip, icon is used, and what it translates to. If you think something are dead
  * which can be removed, that also we have to do — mark it as dead and later if it is not accessed at all, then
  * remove."*

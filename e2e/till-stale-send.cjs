@@ -1,10 +1,10 @@
 /* till-stale-send.cjs — A BILL RUNG OFFLINE AT A PRICE THE SHOP HAD ALREADY CHANGED IS LOOKED AT BEFORE IT IS SENT (CTR-243, 13 Nov)
  *
  * Twin of api CTR-243 (tools/tally-connector/till.html staleGate, vendored here). Drives the real page with the real IndexedDB queue and a stand-in shop on the wire.
- *   a. PRICE ONLY (Athi A1): the bill goes as sold; the body the shop receives carries price_basis.stale_ack (via auto) and the bill's own total (236.00), unchanged.
+ *   a. PRICE ONLY (the owner A1): the bill goes as sold; the body the shop receives carries price_basis.stale_ack (via auto) and the bill's own total (236.00), unchanged.
  *   b. RATE MOVED (B1): the bill is HELD (_price_hold), the shop is not sent it, the rest of the queue goes, a reload keeps the hold, the popup is NOT raised while a bill is on the screen,
  *      then at an idle moment it is raised; "Not yet" sends nothing; the chip's decide button asks again; the owner PIN lets it go (stale_ack via send_as_sold, owner_pin true).
- *   c. THE DOOR FAILS (Athi, DECISIONS 0b876ee1): the bills wait on the ladder, the next drain asks again, at the ceiling they go with the mark stale_unchecked (chip "Prices not checked").
+ *   c. THE DOOR FAILS (the owner, DECISIONS 0b876ee1): the bills wait on the ladder, the next drain asks again, at the ceiling they go with the mark stale_unchecked (chip "Prices not checked").
  * Hand figures: 2 x 100.00 excl at 18 intra = 236.00 (23600 minor); at 120.00 it would be 283.20 and at rate 12 it would be 224.00; neither is ever shown or sent.
  * Shots (when SHOTS=<dir> is set): the Bills list with the chip at 1366x768 and 390x844.
  * Run: node e2e/till-stale-send.cjs        (SHOTS=<dir> node e2e/till-stale-send.cjs  for the screenshots)   NODE_PATH must reach @playwright/test; run on SIT, not on a laptop that is busy.

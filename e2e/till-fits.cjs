@@ -1,6 +1,6 @@
 /* till-fits.cjs — THE COUNTER FITS ITS SCREEN, AND ONLY ITS PANES SCROLL ([TILL-94])
  *
- * Athi, 2026-09-19, on the vertical layout: "everything become scrolling, the entire screen scrolls, the
+ * The owner, 2026-09-19, on the vertical layout: "everything become scrolling, the entire screen scrolls, the
  * entire application has to rightly fit into to the screen and also the cart comes on the top?"
  *
  * ⚠️⚠️ A TILL IS AN APPLICATION, NOT A DOCUMENT. If the page itself scrolls, the bill can slide off the top

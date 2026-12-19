@@ -2,7 +2,7 @@
 /**
  * price-origin.test.mjs — where a price is referred from.
  *
- * Athi, 2026-08-16: *"can we say where prices are refered from, or accessed from, example, url, website"*.
+ * The owner, 2026-08-16: *"can we say where prices are refered from, or accessed from, example, url, website"*.
  *
  * ⭐ THE POINT IS NOT THE FIELDS. It is that a price WITH a named source, a link and a reading date must be
  * distinguishable from one without — because the first is evidence and the second is an assertion, and in a

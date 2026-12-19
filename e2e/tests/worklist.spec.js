@@ -2,7 +2,7 @@
 //
 // ── ⭐⭐⭐ WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────────────
 //
-// Athi, 2026-09-13: *"assume I create 9 records, 3 are pass, 3 are incidents and 3 are requirements — we need to
+// The owner, 2026-09-13: *"assume I create 9 records, 3 are pass, 3 are incidents and 3 are requirements — we need to
 // have a list and each one is expected to retest and close … this is really confusing: what am I looking at,
 // where do I find the existing one, where do I see the closed one?"*
 //

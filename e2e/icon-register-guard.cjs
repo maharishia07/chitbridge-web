@@ -1,4 +1,4 @@
-/* Icon register guard (icon-clash-1216, Athi 16 Dec 2026): ONE ICON = ONE MEANING across the app, and every icon has words. Static - no browser.
+/* Icon register guard (icon-clash-1216, the owner 16 Dec 2026): ONE ICON = ONE MEANING across the app, and every icon has words. Static - no browser.
  * OWNS      docs/design/ICON-REGISTER.md (the app's icon -> meaning table; docs/design/ICON-MAP.md keeps the till and the online shop; no icon sits in both).
  * CALLED BY .github/workflows/ci.yml (Offline guards).   node e2e/icon-register-guard.cjs [--write]
  *   R1  the register: an icon in two rows fails, an icon also in ICON-MAP.md fails, a meaning with two icons fails

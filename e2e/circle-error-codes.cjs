@@ -1,4 +1,4 @@
-/* circle-error-codes.cjs — STORED TEST for the auditor-circle error capture (Athi 7 Dec 2026: "error capture 74% to 100%"). The static measure is e2e/guard-circle-errors.cjs;
+/* circle-error-codes.cjs — STORED TEST for the auditor-circle error capture (the owner 7 Dec 2026: "error capture 74% to 100%"). The static measure is e2e/guard-circle-errors.cjs;
  * this is its runtime twin: for each screen family of the circle, ONE read is forced to fail (only that call, a 500 problem body with a code) and the screen must paint the
  * standard failure with data-cb-error-code, never a blank pane. Seats: the owner, and the auditor (a firm owner acting for a client: ?acting=<store>&role=auditor). 1366 px.
  * OWNS the proof that a failed circle read says why. CALLED BY a SIT box: sh C:/dev/toolset/sit-box-run.sh <box> e2e <web-ref> e2e/circle-error-codes.cjs   (OUT=<dir> for shots)

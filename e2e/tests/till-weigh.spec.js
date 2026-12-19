@@ -1,6 +1,6 @@
 // [TILL-34] THE LABEL A WEIGHING MACHINE PRINTS — a veg market does not type weights.
 //
-// Athi, 2026-09-18: *"i wanted to have the till which can caters to demands very quickly, say veg market,
+// The owner, 2026-09-18: *"i wanted to have the till which can caters to demands very quickly, say veg market,
 // hotel, simple shops"* and *"i'll arrange the real shop to test with weighing machine and so on"*. So this is
 // tested the way that shop will use it: the scale weighs, prints a sticker, and the counter scans the sticker.
 //

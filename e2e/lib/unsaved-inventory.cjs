@@ -2,7 +2,7 @@
 'use strict';
 /**
  * e2e/lib/unsaved-inventory.cjs - the UNSAVED-LEAVE INVENTORY: every place where a person types or chooses something that a Save/OK sends,
- * and whether leaving it by each way out asks first (Athi, 2026-08-20: "if the user edits something and comes out without saving, we have to ask
+ * and whether leaving it by each way out asks first (the owner, 2026-08-20: "if the user edits something and comes out without saving, we have to ask
  * for confirmation"; 17 Dec 2026: "do we have a measure how many such areas there are and how many are closed?").
  *
  * OWNS      the static scan of public/*.html and public/app/*.js: units (a function that paints inputs, selects, textareas or contenteditable AND

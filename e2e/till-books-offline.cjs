@@ -1,6 +1,6 @@
 /* till-books-offline.cjs — ⭐⭐⭐ THE OFFLINE PROOF: a day at two counters, taken with the line DOWN, arrives exactly once
  *
- * Athi, 2026-09-29: *"we are running offline and we have to have a bullet proof system which i am not confident
+ * The owner, 2026-09-29: *"we are running offline and we have to have a bullet proof system which i am not confident
  * enough … we don't claim as an accounting system until we are well confident, but still record the information
  * according to principle."* [SPEC-books-v2 §7.4 · SPEC-credit-lifecycle §11]
  *

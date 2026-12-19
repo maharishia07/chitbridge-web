@@ -3,7 +3,7 @@
 // print the SAME rows, label for label and rupee for rupee (Flat 10% −₹40 · After offers ₹360 · GST 5% ₹18 · Total incl. tax
 // ₹378); and the storefront block and the Suppliers block, screenshotted in the same browser, must match pixel for pixel
 // within a hairline (the storefront keeps its own accent colour by design — the block itself carries none).
-// Athi, 2026-09-05: "open the cart in different browsers at the same time, various channels, check pixel by pixel."
+// The owner, 2026-09-05: "open the cart in different browsers at the same time, various channels, check pixel by pixel."
 const { test, expect } = require('@playwright/test');
 const { mintEntity, mintInContext, addProduct, clickNav, settle } = require('../fixtures');
 const API = process.env.CB_API_BASE || 'https://chitbridge-api-production.up.railway.app';

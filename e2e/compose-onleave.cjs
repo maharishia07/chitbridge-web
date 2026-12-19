@@ -1,7 +1,7 @@
 'use strict';
 /* ── e2e/compose-onleave.cjs — TICKED ITEMS MUST SURVIVE LEAVING THE STEP ───────────────────────────────────────
  *
- * Athi, 2026-09-02: *"i clicked two items, but the chit came out with zero item, i understood, it asks add these
+ * The owner, 2026-09-02: *"i clicked two items, but the chit came out with zero item, i understood, it asks add these
  * items again."*
  *
  * ⭐⭐ THE CAUSE: `ccAddPicked` was the cart's onCheckout, so ticking put lines in the CART and only a separate

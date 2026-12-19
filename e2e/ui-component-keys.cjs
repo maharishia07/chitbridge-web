@@ -3,7 +3,7 @@
 /**
  * ui-component-keys.cjs — UX-137: the visible text of a standard component is a KEY, English is only the default.
  *
- * RULE (Athi 8 Nov: "can the component text be a variable rather than a value, so a language change can adopt quickly?"):
+ * RULE (the owner 8 Nov: "can the component text be a variable rather than a value, so a language change can adopt quickly?"):
  * every text a component draws (label, shown, aria) reaches tx()/txf() with its stable key CMP###.label / .shown / .aria, tied to
  * the register's component code, never to the English words. Rewording English then never breaks a translation.
  * The guard fails when (1) a component's text is drawn without its key (a raw value), (2) a key is missing from a language pack,

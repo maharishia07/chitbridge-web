@@ -1,5 +1,5 @@
 /* till-modedit.cjs — CAN A CASHIER CHANGE "mild" TO "hot" WITHOUT DELETING THE LINE? ([TILL-70])
- * Athi, 2026-09-19: "once you added, you do not have a way of edit the choice."
+ * The owner, 2026-09-19: "once you added, you do not have a way of edit the choice."
  * Drives the CONTROLS: the key, the dialog, the choices on the row.
  */
 'use strict';

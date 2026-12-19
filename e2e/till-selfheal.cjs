@@ -1,6 +1,6 @@
 /* till-selfheal.cjs — THE LINE GOES, THE SHOP KEEPS SELLING, THE COUNTER PUTS ITSELF RIGHT ([TILL-150])
  *
- * Athi: *"simulate the issue and show how self heal works, so it is well understood."*
+ * The owner: *"simulate the issue and show how self heal works, so it is well understood."*
  *
  * ── ⚠️⚠️⚠️ WHY THIS IS A HARNESS AND NOT A DOCUMENT ────────────────────────────────────────────────────
  *

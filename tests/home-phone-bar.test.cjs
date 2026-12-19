@@ -1,6 +1,6 @@
 /**
  * tests/home-phone-bar.test.cjs - HOME DESIGN PASS (19 Oct 2026): the phone's FIVE tabs and where the tiles now sit.
- * Pass mark: docs/design/home-phone-bar/REQUIREMENT.md + NAV-MAP section 6 items 1-9 (Athi 19 Oct: Marketing in Selling, Assist in Running, Country and Conversion Lab tiles).
+ * Pass mark: docs/design/home-phone-bar/REQUIREMENT.md + NAV-MAP section 6 items 1-9 (the owner 19 Oct: Marketing in Selling, Assist in Running, Country and Conversion Lab tiles).
  * Runs the real shell.js in a stub window (its own sectionOf decides each tile's section) and reads the real manifest. No browser.
  * Run: node tests/home-phone-bar.test.cjs
  */

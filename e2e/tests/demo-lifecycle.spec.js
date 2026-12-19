@@ -1,4 +1,4 @@
-// DEMO — THE FILE-BASED LIFECYCLE, END TO END, WITH SCREENS (Athi, 2026-09-05: "create a complex product list as csv from
+// DEMO — THE FILE-BASED LIFECYCLE, END TO END, WITH SCREENS (the owner, 2026-09-05: "create a complex product list as csv from
 // my system and test the life cycle: open the catalogue from another system, place an order, see how the system receives
 // it … or you run it and show me the outcome").
 //   1 · a business mints a connector key           2 · the CSV connector syncs 30 products from products.csv (samples/)

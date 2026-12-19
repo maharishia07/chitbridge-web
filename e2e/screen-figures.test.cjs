@@ -1,6 +1,6 @@
 'use strict';
 // @type: unit
-/* TEST of e2e/lib/screen-figures.cjs (SCREEN = API, Athi 11 Dec 2026). Offline: a fake page answers the one evaluate() the capture makes; api rows are the api-compare.cjs rowsOf() shape.
+/* TEST of e2e/lib/screen-figures.cjs (SCREEN = API, the owner 11 Dec 2026). Offline: a fake page answers the one evaluate() the capture makes; api rows are the api-compare.cjs rowsOf() shape.
    Both directions: an equal figure is ok; a planted difference (the firm Day book summing debit lines of a cut entry; Months profit = sales) is SCREEN-DIFF; a figure with no api reader is SCREEN-UNKNOWN.
    Run: node e2e/screen-figures.test.cjs  ->  prints "N checks" */
 const assert = require('assert');

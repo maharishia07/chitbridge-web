@@ -1,6 +1,6 @@
 /* till-catorder.cjs — A MENU HAS AN ORDER, AND IT IS NOT THE ALPHABET ([TILL-87])
  *
- * Athi, 2026-09-19: "can we order the category, when a menu is showcased, first starters, Drinks, main course
+ * The owner, 2026-09-19: "can we order the category, when a menu is showcased, first starters, Drinks, main course
  * and so on, so it has to be in that order. but it is coming here in alphabetic or something."
  *
  * ⚠️⚠️ There were TWO orders, which is worse than one wrong one: the chip row sorted by COUNT DESCENDING and
