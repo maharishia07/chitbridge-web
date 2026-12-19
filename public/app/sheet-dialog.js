@@ -91,7 +91,7 @@
   }
   /** a sheet went from closed to open */
   function onOpened(dialog) {
-    dialog.__opener = opener;
+    dialog.__opener = opener; dialog._cbWas = dialog._cbKeys = null; /* one dialog element is reused (CBConfirm): what an earlier opening touched is not this one's */
     placeFocus(dialog);
     watchRepaint(dialog);
   }
@@ -149,20 +149,16 @@
   }
   /** 5: the save button pressed with a required field empty does not run */
   function onSavePress(event) {
-    var button = event.target.closest ? event.target.closest('[data-sheet-save]') : null;
-    var dialog = button && button.closest(SHEET);
+    var button = event.target.closest ? event.target.closest('[data-sheet-save]') : null, dialog = button && button.closest(SHEET);
     if (!dialog) return;
     var missing = firstMissing(dialog);
-    if (!missing) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    refuse(missing);
+    if (!missing) { dialog._cbWas = dialog._cbKeys = null; return; } /* saving: what was chosen is the saved state */
+    event.preventDefault(); event.stopImmediatePropagation(); refuse(missing);
   }
   /** a field marked invalid is typed in: the mark and its line go away */
   function onType(event) {
-    var field = event.target;
-    var sheet = field.closest && field.closest('dialog');
-    if (sheet) sheet._cbTouched = true;
+    var field = event.target, sheet = field.closest && field.closest('dialog');
+    if (sheet) { sheet._cbTouched = true; touchKey(sheet, field, event.isTrusted); }
     if (!field.matches || field.getAttribute('aria-invalid') !== 'true' || !field.closest(SHEET)) return;
     if (root.ui && root.ui.field && root.ui.field.error) root.ui.field.error(field, null);
     field.removeAttribute('aria-invalid');
@@ -174,10 +170,7 @@
     return event.key === 'Enter' && plain && !event.isComposing && !event.defaultPrevented;
   }
   /** 4: a one-line field whose Enter is ours: not a textarea, select or button, and not a <form> that has its own submit button */
-  function isOneLineField(field) {
-    if (field.tagName !== 'INPUT' || !ONE_LINE.test(field.type)) return false;
-    return !(field.form && field.form.querySelector('[type=submit]'));
-  }
+  function isOneLineField(field) { return field.tagName === 'INPUT' && ONE_LINE.test(field.type) && !(field.form && field.form.querySelector('[type=submit]')); }
   /** 4: Enter in a one-line field of a sheet presses its save button */
   function onEnter(event) {
     var field = event.target;
@@ -219,7 +212,13 @@
     line.setAttribute('data-testid', 'confirm-typed'); line.setAttribute('role', 'alert'); line.style.margin = '0'; line.textContent = tx('What you typed here is not kept if this closes. Press Cancel to close it, or keep typing.'); return true;
   }
   /** 8: has a field of this sheet moved from what was painted (the same test CBUnsaved gives every small app), AND has the person typed or chosen in it: a value the page's own script filled in after painting (a prefilled amount) is not typed words */
-  function hasMoved(dialog) { return !!dialog._cbTouched && !!root.CBUnsaved && root.CBUnsaved.domDirty(dialog); }
+  function hasMoved(dialog) { return !!dialog._cbTouched && !!root.CBUnsaved && (root.CBUnsaved.domDirty(dialog) || choiceMoved(dialog)); }
+  /** UNS-REAL-6: a sheet that repaints on a choice (bank Add missing) paints the chosen option as its default, so domDirty reads clean: a field touched by the person is also measured against the value it had before they first reached it (_cbWas, taken on focus / press / key, kept per sheet, cleared on Save and on close) */
+  function keyOf(field) { var d = field.closest && field.closest('dialog'); return (field.getAttribute && (field.getAttribute('data-testid') || field.name || field.id)) || (d ? '#' + Array.prototype.indexOf.call(d.querySelectorAll('input,select,textarea'), field) : ''); } /* a control with no name is told by its place in the sheet */
+  function wasKey(f) { return /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && f.type !== 'checkbox' ? keyOf(f) : ''; }
+  function touchKey(sheet, field, trusted) { var k = trusted && keyOf(field); if (k && sheet._cbWas && k in sheet._cbWas) (sheet._cbKeys = sheet._cbKeys || {})[k] = 1; }
+  function noteWas(event) { var f = event.target, d = f.closest && f.closest('dialog'), k = d && wasKey(f); if (!k) return; d._cbWas = d._cbWas || {}; if (!(k in d._cbWas)) d._cbWas[k] = f.value; }
+  function choiceMoved(d) { var all = Array.prototype.slice.call(d.querySelectorAll('input,select,textarea')); return Object.keys(d._cbKeys || {}).some(function (k) { var hit = all.filter(function (f) { return keyOf(f) === k; }); return !hit.length || hit.some(function (f) { return f.value !== d._cbWas[k]; }); }); } /* a touched field the sheet replaced by its answer counts as moved */
   /** 8: Escape on a sheet - ask first when something was typed, otherwise let the page close it as before */
   function onCancel(event) {
     var dialog = event.target;
@@ -234,7 +233,7 @@
   document.addEventListener('focusin', trackOpener, true);
   document.addEventListener('click', trackOpener, true);
   document.addEventListener('click', onSavePress, true);
-  ['input', 'change'].forEach(function (name) { document.addEventListener(name, onType); });
+  ['input', 'change'].forEach(function (name) { document.addEventListener(name, onType, true); }); /* capture: a sheet that repaints on the change (bank Add missing) detaches the field before a bubbling listener runs */ ['focusin', 'pointerdown', 'keydown'].forEach(function (name) { document.addEventListener(name, noteWas, true); }); document.addEventListener('click', function (event) { var b = event.target.closest && event.target.closest('button,a'), d = b && b.closest('dialog'); if (d) d._cbKeys = null; }); /* a press inside the sheet (Save, Use this) settles what was chosen: the page's handlers have run first */
   document.addEventListener('keydown', onEnter);
   document.addEventListener('cancel', onCancel, true);
   new MutationObserver(onOpenChange).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'], attributeOldValue: true });
@@ -285,7 +284,7 @@
     var code = (options && options.pop) || node.getAttribute('data-pop-base');
     if (code) node.setAttribute('data-pop', code);
   }
-  document.addEventListener('close', function (event) { event.target._cbTouched = false; if (event.target.hasAttribute && event.target.hasAttribute('data-pop-base')) setPop(event.target); }, true); /* a closed sheet is its own popup again */
+  document.addEventListener('close', function (event) { event.target._cbTouched = false; event.target._cbWas = event.target._cbKeys = null; if (event.target.hasAttribute && event.target.hasAttribute('data-pop-base')) setPop(event.target); }, true); /* a closed sheet is its own popup again */
   document.addEventListener('click', onClosePress, true);
   document.addEventListener('click', onBackdropPress, true);
   root.addEventListener('beforeunload', onLeavePage);

@@ -55,6 +55,19 @@
     ],
     "country-ask": [
       "public/app/cap-country.js::csuAskRows"
+    ],
+    "books-opening-balance": [
+      "public/app/cap-opening.js::obBalance",
+      "public/app/cap-opening.js::obNew"
+    ],
+    "books-opening-bill": [
+      "public/app/cap-opening-bills.js::obBillDel"
+    ],
+    "bank-add-sheet": [
+      "public/app/cap-bank-rows.js::bkbBookActions"
+    ],
+    "payables-hold": [
+      "public/app/cap-finance-pay-held.js::fpHold"
     ]
   },
   "shared": {
