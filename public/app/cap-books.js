@@ -4527,9 +4527,9 @@ function bkExplainPaint(body) {
 /** the P&L's first line: Profit or Loss, its share of income and, beside last year, what it was */
 function bkPlLeadHTML(reply, cmp, c) {
   var profit = Number(reply.profit_minor);
-  return '<div style="padding:4px 0 10px;font-size:var(--fs-3)" data-testid="pl-profit"><b>' + esc(tx(profit >= 0 ? 'Profit' : 'Loss')) + ' ' + esc(bkMoney(Math.abs(profit || 0), c)) + '</b>' +
-    (reply.profit_share_bp != null ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
-    (cmp ? ' <span style="color:var(--grey);font-size:var(--fs-1)" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(cmp.profit_minor, c)) + (cmp.profit_change_bp != null ? ' (' + bkPct(cmp.profit_change_bp, true) + ')' : '') + '</span>' : '') + '</div>';
+  return bkResultHTML('pl-profit', tx(profit >= 0 ? 'Profit' : 'Loss'), Math.abs(profit || 0), c, profit < 0,
+    (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
+    (cmp ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(cmp.profit_minor, c)) + (cmp.profit_change_bp != null ? ' (' + bkPct(cmp.profit_change_bp, true) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
 function bkPlProfitRow(reply, cmp, c) {
@@ -4669,9 +4669,13 @@ function bkBsWas(compare, side) {
 }
 /** the Balance sheet's first line: Net assets, beside a month ago and a year ago when the server read them */
 function bkBsLeadHTML(reply, cmp, currency) {
-  return '<div style="padding:4px 0 10px;font-size:var(--fs-3)" data-testid="bs-net"><b>' + esc(tx('Net assets')) + ' ' + esc(bkMoney(reply.net_assets_minor, currency)) + '</b>' +
-    (cmp.month ? ' <span class="bk-wide" style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a month ago')) + ' ' + esc(cmp.month.before_books ? tx('before your books') : bkMoney(cmp.month.net_assets_minor, currency)) + '</span>' : '') +
-    (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, currency)) + '</span>' : '') + '</div>';
+  return bkResultHTML('bs-net', tx('Net assets'), reply.net_assets_minor, currency, Number(reply.net_assets_minor) < 0,
+    (cmp.month ? ' <span class="bk-wide bk-result-sub">· ' + esc(tx('a month ago')) + ' ' + esc(cmp.month.before_books ? tx('before your books') : bkMoney(cmp.month.net_assets_minor, currency)) + '</span>' : '') +
+    (cmp.year ? ' <span class="bk-result-sub">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, currency)) + '</span>' : ''));
+}
+/** ACC-495 / ACC-496 (mock 08, 09: "the result is one clear line"): the P&L's Profit and the balance sheet's Net assets are ONE result line, bold, in a tinted bar, red when it is a loss or net liabilities. The figure is the server's; only the colour is decided, from its sign. */
+function bkResultHTML(testId, label, minor, currency, bad, afterHtml) {
+  return '<div class="bk-result' + (bad ? ' bad' : '') + '" data-testid="' + testId + '"><b>' + esc(label) + ' ' + esc(bkMoney(minor, currency)) + '</b>' + afterHtml + '</div>';
 }
 function bkBsComparePlace() { return typeof matchMedia === 'function' && matchMedia('(max-width:620px)').matches ? 'lead' : 'bar'; } /* the Compare dropdown: in the period bar on a wide screen, under the Net assets line on a phone (the bar has no room left there) */
 /** the Compare dates dropdown (W-87): on a phone only a sheet with no change column has the month-ago and year-ago columns to bring in; a wide screen always has it in the bar */
