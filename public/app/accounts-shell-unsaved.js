@@ -34,7 +34,7 @@ var CBUnsaved = (function () {
     pending.forms.push(registration);
     return registration;
   }
-  /** a person's own typing or choosing (a script's `.value =` fires no such event), noted per watched host: the screen is "moved" only when it was touched AND a field left what was painted */
+  /** a person's own typing or choosing (a script's `.value =` fires no such event), noted per watched host: the screen is "moved" only when a field the person touched left what was painted (a field the page filled by script is never counted) */
   var touchedHosts = [];
   var hostCount = 0;
   function hostNode(item) {
@@ -44,14 +44,14 @@ var CBUnsaved = (function () {
     if (!event.isTrusted || !event.target) return;
     touchedHosts.forEach(function (item) {
       var node = hostNode(item);
-      if (node && node.contains(event.target)) item.touched = true;
+      if (node && node.contains(event.target)) item.touched.push(event.target);
     });
   }
   if (typeof document !== 'undefined' && document.addEventListener) ['input', 'change'].forEach(function (name) { document.addEventListener(name, noteTouch, true); });
   /** a Save that keeps the same fields on screen: what stands there now is the saved state (a repaint after Save does this by itself) */
   function settle(host) {
     var node = typeof host === 'string' ? document.getElementById(host) : host;
-    touchedHosts.forEach(function (item) { if (item.host === host) item.touched = false; });
+    touchedHosts.forEach(function (item) { if (item.host === host) item.touched = []; });
     if (!node) return;
     Array.prototype.forEach.call(node.querySelectorAll('input,textarea,select'), function (input) {
       if (input.tagName === 'SELECT') { Array.prototype.forEach.call(input.options, function (option) { option.defaultSelected = option.selected; }); input._cbUnsavedBase = input.selectedIndex; }
@@ -68,8 +68,8 @@ var CBUnsaved = (function () {
     var settings = options || {};
     var key = typeof host === 'string' ? host : host.id || host._cbWatchKey || (host._cbWatchKey = 'node' + ++hostCount);
     touchedHosts = touchedHosts.filter(function (item) { return item.key !== key; });
-    var entry = { key: key, host: host, touched: false };
-    entry.registration = form({ key: 'watch:' + key, dirty: function () { var node = hostNode(entry); return entry.touched && !!node && domDirty(node, settings.skip); }, save: settings.save });
+    var entry = { key: key, host: host, touched: [] };
+    entry.registration = form({ key: 'watch:' + key, dirty: function () { var node = hostNode(entry); return !!node && entry.touched.some(function (input) { return node.contains(input) && !(settings.skip && settings.skip(input)) && inputMoved(input); }); }, save: settings.save });
     touchedHosts.push(entry);
     return entry.registration;
   }
