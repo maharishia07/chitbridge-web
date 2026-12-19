@@ -120,7 +120,7 @@ W.run('circle-leave', Object.assign(async (w) => {
       } catch (e) { row(name, 'menu', 'after Save no question', false, 'stopped: ' + String(e.message).split('\n')[0].slice(0, 160)); }
     }
   }
-  if (process.argv.includes('--local-sheet')) for (const f of ['sheet-dialog.js', 'cap-country.js']) await page.route(new RegExp('app/' + f.replace('.', '\\.')), (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, '..', 'public/app/' + f), 'utf8') })); /* iteration only: try the local helpers on the box's page */
+  if (process.argv.includes('--local-sheet')) for (const f of ['sheet-dialog.js', 'cap-country.js', 'cap-admin.js']) await page.route(new RegExp('app/' + f.replace('.', '\\.')), (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, '..', 'public/app/' + f), 'utf8') })); /* iteration only: try the local helpers on the box's page */
   const go = async (p) => { await page.goto(BASE + p); await quietly(); await page.waitForTimeout(800); };
   const first = (sel) => page.locator(sel).first();
   const read = (sel) => async () => first(sel).inputValue({ timeout: 3000 }).catch(() => '');
@@ -394,6 +394,17 @@ W.run('circle-leave', Object.assign(async (w) => {
     await area('grants-invite', grantsCell('grants-invite', 'bg-invite'));
     /* CRM calls: a party opened by its own address, then its Call button */
     await area('crm-call', { open: async () => { await go('/crm.html'); await page.evaluate((x) => { location.hash = '#/party/' + x; }, party.party_id || party.id); await page.waitForSelector('[data-testid=crm-act-call]', { timeout: 15000 }); await page.click('[data-testid=crm-act-call]'); await page.waitForTimeout(1500); console.log('DIAG call ' + JSON.stringify(await page.evaluate(() => ({ dlg: document.querySelectorAll('dialog[open]').length, boxes: [...document.querySelectorAll('dialog[open] input, dialog[open] textarea, main input, main textarea')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || e.id || e.tagName) + ':' + e.type).slice(0, 10) })))); await page.waitForSelector(POPBOX, { timeout: 8000 }); }, type: typeIn(POPBOX, 'the call note box'), read: read(POPBOX), exits: ['back', 'reload'], exits_: {} });
+  }
+
+  /* batch 6: the owner's OK sheet (the server's To do answer is stood in with ONE held entry: the Return sheet is the page's own code), the developer shell's Settings > Your business, and the register's add form */
+  const ACTION = '58bc1114-8e10-4971-950d-2a98ca22cf57';
+  let heldStub = false;
+  await page.route('**/api/books/todo**', async (r) => { if (!heldStub) return r.continue(); await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ kind: 'entries_to_ok', count: 1, words: '1 entry is waiting for your OK.', items: [{ action_id: ACTION, store_id: 'e0000000-0000-4000-8000-0000000000aa', kind: 'journal', narration: 'Held expense (test)', total_minor: 33000, currency: 'AUD', body_hash: 'hash-58bc', by: 'Sam Bookkeeper' }] }] }) }); });
+  if (!ONLY || ['held-ok', 'admin-abroad'].some((n) => ONLY.split(',').includes(n))) {
+    heldStub = true;
+    await area('held-ok', { open: async () => { await go('/accounts.html#/todo?from=1'); await page.waitForTimeout(1500); await page.evaluate(() => { location.hash = '#/todo'; }); await page.waitForSelector('[data-testid=held-return-' + ACTION + ']', { timeout: 20000 }); await page.click('[data-testid=held-return-' + ACTION + ']'); await page.waitForSelector('#held_reason', { timeout: 8000 }); }, type: typeIn('#held_reason', 'the Return note box'), read: read('#held_reason'), exits: ['back', 'reload'], exits_: {} });
+    heldStub = false;
+    await area('admin-abroad', { open: async () => { await go('/app.html#/app/settings?from=1'); await page.waitForTimeout(3500); await page.evaluate(() => { location.hash = '#/app/settings'; }); await page.waitForTimeout(1500); await page.click('[data-testid=set-sec-business]'); await page.waitForSelector('#biz_abroad_on', { timeout: 10000 }); }, type: async () => { await page.locator('#biz_abroad_on').click(); return 'the sell-abroad tick box'; }, read: async () => ((await page.locator('#biz_abroad_on').isChecked().catch(() => false)) ? MARK + '-abroad-on' : ''), exits: ['back', 'reload'], exits_: {} });
   }
 
   fs.writeFileSync(path.join(SHOTS, 'unsaved-proof.json'), JSON.stringify({ box: BOX, base: BASE, shop: EMAIL, rows: ROWS }, null, 1));

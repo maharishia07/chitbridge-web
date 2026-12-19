@@ -8720,7 +8720,7 @@ async function bizAbroadLoad() {
       esc(tx('Show my shop to buyers on other ChitBridge installations and abroad')) +
       '</span></label><div style="margin-top:8px"><button data-cbsid="CMP001" type="button" class="act" data-testid="biz-abroad-save" onclick="bizAbroadSave()">' +
       esc(tx('Save')) +
-      '</button></div>';
+      '</button></div>'; if (window.CBUnsaved) CBUnsaved.watch('biz_abroad'); /* UNS-REAL-8: the tick box asks before it is lost */
   } catch (ex) {
     box.textContent = tx('Could not read this setting. Try again.');
     console.warn('bizAbroadLoad: profile unread', ex && ex.message);
@@ -8743,7 +8743,7 @@ function bizAbroadSave() {
         UI._abroadProfile = await api('profilePut', {
           body: { trade_mode: on ? 'export' : 'domestic', markets: profile.markets || [], sectors: profile.sectors || [], adopted: profile.adopted || [] }
         });
-        toast(tx(on ? 'Saved ✓ — your shop shows outside your own ChitBridge' : 'Saved ✓ — your shop shows only on your own ChitBridge'));
+        toast(tx(on ? 'Saved ✓ — your shop shows outside your own ChitBridge' : 'Saved ✓ — your shop shows only on your own ChitBridge')); if (window.CBUnsaved) CBUnsaved.settle('biz_abroad');
       } catch (ex) {
         toast(ex && ex.message ? ex.message : tx('Not saved. Try again.'));
         bizAbroadLoad();
