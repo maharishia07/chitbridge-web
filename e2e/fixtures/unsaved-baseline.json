@@ -1,7 +1,7 @@
 {
  "schema": "unsaved-baseline/1",
  "note": "RATCHET (only shrinks / only rises): guarded counts per exit may not fall; a unit not listed in unguarded_ids and not guarded is a NEW form screen without the helper and fails. After closing screens: node e2e/lib/unsaved-inventory.cjs --baseline",
- "commit": "27b14418a",
+ "commit": "154e70ad6",
  "summary": {
   "circle": {
    "total": 64,
@@ -11,21 +11,21 @@
    "exits": {
     "menu": {
      "yes": 15,
-     "part": 0,
+     "part": 1,
      "of": 49
     },
     "back": {
-     "yes": 24,
+     "yes": 25,
      "part": 5,
      "of": 64
     },
     "reload": {
-     "yes": 24,
+     "yes": 25,
      "part": 5,
      "of": 64
     },
     "switch": {
-     "yes": 5,
+     "yes": 6,
      "part": 0,
      "of": 18
     },
@@ -44,21 +44,21 @@
    "exits": {
     "menu": {
      "yes": 18,
-     "part": 0,
+     "part": 1,
      "of": 155
     },
     "back": {
-     "yes": 67,
+     "yes": 68,
      "part": 9,
      "of": 229
     },
     "reload": {
-     "yes": 67,
+     "yes": 68,
      "part": 9,
      "of": 229
     },
     "switch": {
-     "yes": 5,
+     "yes": 6,
      "part": 0,
      "of": 27
     },
@@ -172,6 +172,9 @@
   "public/app/cap-books-lock.js::bkLockReopen|close",
   "public/app/cap-books-lock.js::bkLockReopen|back",
   "public/app/cap-books-lock.js::bkLockReopen|reload",
+  "public/app/cap-books-waiting-view.js::bkAccounts|back",
+  "public/app/cap-books-waiting-view.js::bkAccounts|reload",
+  "public/app/cap-books-waiting-view.js::bkAccounts|switch",
   "public/app/cap-books.js::payOpen|close",
   "public/app/cap-books.js::payOpen|back",
   "public/app/cap-books.js::payOpen|reload",
