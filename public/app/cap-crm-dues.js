@@ -40,7 +40,10 @@ function crmDuesFrom(row, dues) {
   row.owes_us_minor = dues ? dues.owes_us_minor : null;
   row.we_owe_minor = dues ? dues.we_owe_minor : null;
   row.net_label = dues ? dues.net_label : null;
-  /* DISP-G1 / P1-1b: the server's own facts, kept as sent: null or absent (an older api, a cost-blind reader: R2 hides the money key, the date and the late word stay) paints nothing, never 0 */
+  crmDuesFactsFrom(row, dues);
+}
+/** DISP-G1 / P1-1b: the server's own facts, kept as sent: null or absent (an older api, or a cost-blind reader: R2 hides the money key, the date and the late word stay) paints nothing, never 0 */
+function crmDuesFactsFrom(row, dues) {
   row.customer_disputed_minor = dues ? dues.customer_disputed_minor : null;
   row.supplier_oldest_due = dues ? dues.supplier_oldest_due : null;
   row.supplier_no_terms = !!(dues && dues.supplier_no_terms);
@@ -95,11 +98,15 @@ function crmLateUsSaid(party, balance) {
   if (!(balance > 0 && party.supplier_overdue && !party.dues_overdue)) return '';
   return [' <span class="late red" data-testid="party-due-supplier-late-', esc(party.party_id), '">· ', esc(tx('You are late paying')), '</span>'].join('');
 }
+/** no balance on the row: "hidden" when the server says the reader may not see purchase money (cost_hidden), else a dash */
+function crmDueHiddenCell(party) {
+  return party.dues && party.dues.cost_hidden ? '<span class="sub" data-testid="party-due-hidden-' + esc(party.party_id) + '">' + esc(tx('hidden')) + '</span>' : '<span class="sub">—</span>';
+}
 /** ⭐ A DUE IS SAID THE WAY A SHOPKEEPER SAYS IT: "₹12,450 you'll get" (green) / "₹4,816 you'll give" (red) — a symbol AND a word AND a colour, never the colour alone.
  *  The figure is the server's stored balance (+ they owe you), painted by bkMoney; the sign only picks the word. */
 function crmDueCell(party) {
   if (!CRM.ledger) return '<span class="sub">—</span>';
-  if (party.balance_minor == null) return party.dues && party.dues.cost_hidden ? '<span class="sub" data-testid="party-due-hidden-' + esc(party.party_id) + '">' + esc(tx('hidden')) + '</span>' : '<span class="sub">—</span>';
+  if (party.balance_minor == null) return crmDueHiddenCell(party);
   var balance = Number(party.balance_minor || 0),
     weOwe = balance < 0,
     late = [crmDueLate(party, balance), crmDueFacts(party, balance)].join('');
