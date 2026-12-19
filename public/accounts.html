@@ -619,11 +619,20 @@ function todoTab(screen) {
 }
 /* an item the server could not check (503 · not migrated yet) is not a task: it says so, and its button waits */
 const todoOff = (item) => item && (item.status === 503 || item.not_migrated === true || item.migrated === false || item.available === false);
+/** the owner's waiting entries sit under their To do row (CBBooksHeldOk): bring them into view with the focus on the first Accept; false when none is drawn (the caller opens the Day book as before) */
+function todoShowWaiting() {
+  const first = document.querySelector('.held-list [data-testid^="held-accept-"]');
+  if (!first) return false;
+  first.closest('.held-row').scrollIntoView({ block: 'center' });
+  first.focus();
+  return true;
+}
 /** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */
 function todoGo(i) {
   const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
   if (!todoItem) return;
   const screen = TODO_KIND_SCREEN[todoItem.kind] || (todoItem.action || {}).screen;
+  if (todoItem.kind === 'entries_to_ok' && todoShowWaiting()) return; /* walk P2 row 24: the button lands ON the waiting entries, not on the whole Day book */
   if (TODO_HOME[screen]) {
     navTo(TODO_HOME[screen]);
     return;

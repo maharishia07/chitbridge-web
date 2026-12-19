@@ -20,7 +20,7 @@
     { k: 'review', label: 'To review', query: { state: 'waiting_review' } },
     { k: 'accept', label: 'To accept', query: { state: 'waiting_accept' } }
   ];
-  var KIND = { journal: 'Journal', reverse: 'Reversal', lock: 'Lock a month', unlock: 'Open a month', year_close: 'Close the year' };
+  var KIND = { event: 'Entry', journal: 'Journal', reverse: 'Reversal', lock: 'Lock a month', unlock: 'Open a month', year_close: 'Close the year' };
   var STATE = { waiting_review: 'Waiting for review', waiting_accept: 'Waiting for the owner', open: 'Open', returned: 'Sent back', accepted: 'Posted', withdrawn: 'Withdrawn: access ended' };
   var OPEN = { waiting_review: 1, waiting_accept: 1, open: 1 };
   /** the owner accepts work that is reviewed or not (DECISIONS.md 1736; api acceptableFirst), so a row still waiting for review is offered Accept as well, with its review state in words beside it */
@@ -52,7 +52,13 @@
   /** R19: a row is named by what a person would call it (the narration or reason it carries), never by the client's own reference */
   function nameOf(row) {
     var body = row.body || {};
-    return String(body.narration || body.reason || body.note || '').trim();
+    return withoutAmount(String(body.narration || body.reason || body.note || '').trim(), row.total_minor);
+  }
+  /** walk P2 row 53: a bank narration ends with its amount ("EFT TELCO TWO 330.00") and the Total column says it already: the name keeps the words only */
+  function withoutAmount(text, totalMinor) {
+    var tail = /\s+([\d,]+\.\d{2})$/.exec(text);
+    var same = tail && totalMinor != null && Math.round(Number(tail[1].replace(/,/g, '')) * 100) === Math.abs(Number(totalMinor));
+    return same ? text.slice(0, tail.index) : text;
   }
   function kindWords(row) {
     return words(KIND[row.kind] || row.kind) + (nameOf(row) ? ' · ' + nameOf(row) : '');
@@ -180,7 +186,7 @@
   }
   function columns() {
     return [
-      col('what', words('What'), 1, 200, kindWords),
+      col('what', words('What'), 1, 260, kindWords),
       col('total', words('Total'), 1, 140, figure, function (row) { return row.total_minor == null ? 0 : Number(row.total_minor); }),
       col('at', words('When'), 2, 150, function (row) { return dayWords(row.prepared && row.prepared.at); }, function (row) { return (row.prepared && row.prepared.at) || ''; }),
       col('state', words('Step and who'), 1, 300, standsWords),

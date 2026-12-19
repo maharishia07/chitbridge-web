@@ -630,7 +630,7 @@
       })
       .join('');
     $('emp_more').innerHTML =
-      '<div class="emp-panel">' + cs + '<button data-cbsid="EMP001-B09" type="button" class="act" id="emp_access_go" data-testid="emp-access-go">' + esc(T('Save')) + '</button></div>';
+      '<div class="emp-panel">' + cs + '<button data-cbsid="EMP001-B09" type="button" class="act" id="emp_access_go" data-testid="emp-access-go">' + esc(T('Save')) + '</button></div>'; var chosen = root.document.querySelector('input[name="emp_lvl"]:checked'); if (chosen && chosen.scrollIntoView) chosen.scrollIntoView({ block: 'nearest' }); /* row 54: the current role is in view */
     $('emp_access_go').onclick = function () {
       var node = root.document.querySelector('input[name="emp_lvl"]:checked');
       if (!node) return;
