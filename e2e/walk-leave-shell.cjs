@@ -207,7 +207,7 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
 
   /* ---- F: the small apps' side menu (finance.html, crm.html: <a href="#/..."> links) runs the REAL cbGuardNavLinks of accounts-shell.js: typed words ask once, nothing typed moves at once ---- */
   const shellSrc = fs.readFileSync(path.join(PUB, 'app', 'accounts-shell.js'), 'utf8');
-  const navFn = (shellSrc.match(/function cbGuardNavLinks\(nav\) \{[\s\S]*?\n\}\n/) || [''])[0];
+  const navFn = (shellSrc.match(/function cbGuardNavLinks\(nav\) \{[^\n]*\n/) || [''])[0];
   const withNav = async () => { const h = await open(); await h.page.evaluate((src) => { document.getElementById('main').innerHTML = '<nav id="nav"><a id="lk" href="#/parties">Parties</a></nav><div id="host"><input id="nf" value=""></div>'; (0, eval)(src + '\ncbGuardNavLinks(document.getElementById("nav"));'); CBUnsaved.reset(); CBUnsaved.watch("host", { save: function () { window.saved++; CBUnsaved.settle("host"); return Promise.resolve(); } }); }, navFn); return h; };
   say(navFn.length > 0 && /CBUnsaved\.leave\(/.test(navFn), 'F accounts-shell.js has cbGuardNavLinks and it asks through CBUnsaved.leave');
   say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(fs.readFileSync(path.join(PUB, 'finance.html'), 'utf8')), 'F finance.html guards its side menu (cbGuardNavLinks)');
