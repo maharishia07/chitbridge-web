@@ -68,6 +68,22 @@
     ],
     "payables-hold": [
       "public/app/cap-finance-pay-held.js::fpHold"
+    ],
+    "country-tax": [
+      "public/app/cap-country-tax.js::csuTaxNumberInput",
+      "public/app/cap-country.js::csuGuard"
+    ],
+    "settings-policy": [
+      "public/app/cap-settings.js::policyRowEdit"
+    ],
+    "books-reverse": [
+      "public/app/cap-entry.js::enReverse"
+    ],
+    "grants-give": [
+      "public/app/books-grant-member.js::openGive"
+    ],
+    "grants-invite": [
+      "public/app/books-grant-firms.js::openInvite"
     ]
   },
   "shared": {

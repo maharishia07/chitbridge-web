@@ -896,7 +896,7 @@ function csuBodyHTML(edit, answer) {
 }
 /** W24: the step's one registration with CBUnsaved, on every page that paints it (settings.html's mount, app.html's #/country route): typed and not saved asks first (Save · Discard · Stay); a repaint replaces it by its key */
 function csuGuard() {
-  if (window.CBUnsaved) CBUnsaved.form({ key: 'country-setup', dirty: function () { return !!CSU.touched; }, save: function () { return new Promise(function (ok, no) { if (!document.getElementById('cs-save')) return ok(); csuSaveThen(ok, no); }); } });
+  if (window.CBUnsaved) CBUnsaved.form({ key: 'country-setup', dirty: function () { var n = document.getElementById('cs-tax-number'); return !!CSU.touched || !!(n && n.value !== n.defaultValue); /* UNS-REAL-7: a tax number typed but not yet left (its change fires on blur) is work too */ }, save: function () { return new Promise(function (ok, no) { if (!document.getElementById('cs-save')) return ok(); csuSaveThen(ok, no); }); } });
 }
 /** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card (renderCountrySetup below runs it one at a time) */
 function paintCountrySetup() {
