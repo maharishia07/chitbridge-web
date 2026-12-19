@@ -195,7 +195,15 @@ function bankLaterNote(parsed) {
 function bankOpeningNetOf(reply, own) {
   const entry = ((reply && reply.by_account) || {})[String(BANK_PAGE.acct)];
   if (entry) return Number.isInteger(entry.net_minor) ? entry.net_minor : null; /* anything but a whole number is not known */
-  return own.reduce((sum, line) => sum + (Number(line.dr_minor) || 0) - (Number(line.cr_minor) || 0), 0);
+  return openingNetOfLines(own);
+}
+/** CUR-1 D0: the net (Dr less Cr) of one bank ledger's lines through the money value type in the lines' own currency (CBMoney.addMinor / diffMinor); a line with no currency, or two currencies in one ledger, is NOT KNOWN (null), never summed as if in the shop's */
+function openingNetOfLines(own) {
+  const currency = own.length ? own[0].currency : null;
+  if (own.some((line) => !line.currency || line.currency !== currency)) return own.length ? null : 0;
+  let net = 0;
+  own.forEach((line) => { net = CBMoney.addMinor(net, CBMoney.diffMinor(Number(line.dr_minor) || 0, Number(line.cr_minor) || 0, currency), currency); });
+  return net;
 }
 /** the opening already saved for THIS bank ledger: { figure, date } · null = none · undefined = not read yet (the read is started, the page repaints when it lands). Kept per statement (BANK_PAGE.curKey). */
 function bankOpeningSaved() {
