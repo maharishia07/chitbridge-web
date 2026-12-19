@@ -165,6 +165,17 @@ W.run('circle-leave', Object.assign(async (w) => {
   if (process.argv.includes('--probe-pay')) { console.log('SEED ' + await seedBill()); await go('/accounts.html#payables'); await page.waitForTimeout(2500); await page.reload(); await page.waitForTimeout(5000); console.log('PROBE view ' + JSON.stringify(await page.evaluate(() => ({ h: location.hash, count: (document.querySelector('[data-testid=dues-count]') || {}).innerText, list: ((document.querySelector('[data-testid=dues-list]') || {}).innerText || '').slice(0, 200), empty: ((document.querySelector('[data-testid=cbl-empty-dues]') || {}).innerText || '').slice(0, 200), head: ((document.querySelector('[data-testid=needs-head]') || {}).innerText || '').slice(0, 120) })))); console.log('PROBE paybtns ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#dues-list button, [data-testid=dues-list] button, [data-testid=dues-list] [data-testid]')].map((e) => e.getAttribute('data-testid') + '|' + (e.innerText || '').trim().slice(0, 12)).slice(0, 20))));
   console.log('PROBE dues ' + JSON.stringify(await page.evaluate(async () => { const o = {}; for (const side of ['supplier', 'customer']) { try { const r = await api('booksDues', { query: { side } }); o[side] = JSON.stringify(r).slice(0, 500); } catch (e) { o[side] = 'err ' + String((e && (e.detail || e.message)) || e).slice(0, 120); } } try { const ev = await api('booksEvents'); const l = (ev && (ev.events || ev.items || ev)) || []; o.events = JSON.stringify(Array.isArray(l) ? l.slice(0, 3) : ev).slice(0, 700); } catch (e) { o.events = 'err ' + String(e && e.message).slice(0, 80); } return o; })));
   console.log('PROBE payrows ' + JSON.stringify(await page.evaluate((nm) => ({ hits: [...document.querySelectorAll('body *')].filter((e) => e.children.length === 0 && (e.innerText || '').includes(nm.slice(0, 10))).map((e) => e.tagName + '.' + e.className + '|' + (e.closest('[data-testid]') || {getAttribute(){return ''}}).getAttribute('data-testid') + '|' + (e.closest('button,a,[role=button],tr,li') || {tagName:'-'}).tagName).slice(0, 6), tids: [...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')).filter((t) => !/^(acc-|shell|bell)/.test(t)).slice(0, 40) }), T.sup))); }
+  if (process.argv.includes('--probe-next')) {
+    const tids = (re) => page.evaluate((src) => [...document.querySelectorAll('[data-testid],[data-act]')].filter((e) => e.offsetParent && new RegExp(src).test((e.getAttribute('data-testid') || '') + ' ' + (e.getAttribute('data-act') || ''))).map((e) => (e.getAttribute('data-testid') || '') + '/' + (e.getAttribute('data-act') || '') + '/' + (e.innerText || '').trim().slice(0, 14)).slice(0, 40), re.source);
+    await go('/accounts.html#todo'); await page.evaluate(() => { location.hash = 'opening'; }); await page.waitForTimeout(2500);
+    console.log('PROBE open0 ' + JSON.stringify(await tids(/^ob|ob-|^ob_/)));
+    await page.fill('#ob_dr_0', '1000').catch((e) => console.log('fill ' + e.message.slice(0, 60))); await page.waitForTimeout(2500);
+    console.log('PROBE open1 ' + JSON.stringify(await tids(/ob-|balance|new/i)));
+    console.log('SEED ' + await seedBill()); await go('/accounts.html'); await page.evaluate(() => { location.hash = '#payables'; }); await page.waitForTimeout(3000);
+    await page.locator('[data-testid=dues-list] button:text-is("Pay")').first().click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(1500);
+    console.log('PROBE pay ' + JSON.stringify(await tids(/fp-|pay|hold|note/i)));
+    await go('/accounts.html#bank'); await page.waitForTimeout(2500); console.log('PROBE bankhome ' + JSON.stringify(await tids(/bank-home|reopen|bank-stmts|bank-sign/i)));
+  }
   if (process.argv.includes('--probe-areas')) {
     console.log('SEED ' + await seedBill()); await go('/accounts.html#payables'); await rows('payables'); await page.locator('[data-testid^=cbl-row-]').first().click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(800); await rows('payables-row');
     for (const h of ['#/connectors', '#/account', '#/identity', '#/print', '#/plan']) { await go('/settings.html'); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(1500); await rows('settings' + h); }
@@ -176,6 +187,17 @@ W.run('circle-leave', Object.assign(async (w) => {
   await area('books-opening', {
     open: hashTo('/accounts.html#todo', 'opening'), type: typeIn('#ob_dr_0', 'opening grid, first debit box'), read: read('#ob_dr_0'),
     exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Shop ledgers') },
+  });
+  /* batch 4: the Balance press and the removed bill of the opening grid */
+  await area('books-opening-balance', {
+    open: async () => { await hashTo('/accounts.html#todo', 'opening')(); await page.waitForSelector('#ob_dr_0', { timeout: 15000 }); await page.fill('#ob_dr_0', '1000'); await page.waitForSelector('[data-testid=ob-balance]', { timeout: 15000 }); await page.click('[data-testid=ob-balance]'); await page.waitForTimeout(1500); },
+    type: typeIn('#ob_dr_0', 'opening grid, first debit box (after Balance with the owner capital)'), read: read('#ob_dr_0'),
+    exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Shop ledgers') },
+  });
+  await area('books-opening-bill', {
+    open: async () => { await hashTo('/accounts.html#todo', 'opening')(); await page.waitForSelector('[data-testid=ob-bills-2100]', { timeout: 15000 }); await page.click('[data-testid=ob-bills-2100]'); await page.waitForSelector('[data-testid=ob_badd_3]', { timeout: 10000 }); await page.click('[data-testid=ob_badd_3]'); await page.click('[data-testid=ob_badd_3]'); await page.waitForSelector('[data-testid=ob_bn_3_1]', { timeout: 8000 }); },
+    type: async () => { await page.fill('[data-testid=ob_bn_3_1]', MARK + (++typeN)); await page.press('[data-testid=ob_bn_3_1]', 'Tab'); await page.click('[data-testid=ob_bx_3_0]'); await page.waitForSelector('[data-testid=ob_bn_3_0]', { timeout: 8000 }); return 'opening grid, a bill number typed, then the first bill removed'; },
+    read: read('[data-testid=ob_bn_3_0]'), exits: ['menu', 'back', 'reload'], exits_: { menu: menuClick('Shop ledgers') },
   });
   /* books batch 1 (UNS-PROVEN): Shop ledgers add-account name, the Dr/Cr switch of an opening row, the entry sheet (one cell for its dialog kind) */
   await area('books-accounts', {
@@ -224,6 +246,7 @@ W.run('circle-leave', Object.assign(async (w) => {
   /* payOpen: a supplier bill made through the page's own api() so Payables has a row to pay; the page is loaded fresh AFTER the seed (a page loaded before it keeps its old empty list) */
   console.log('SEED ' + await seedBill());
   await popup('payables-pay-sheet', '/accounts.html', '#payables', '[data-testid=dues-list] button:text-is("Pay")');
+  /* fpHold (Hold this bill): the bill's fp-* buttons did not show under the supplier row's Open tab on this shop; no cell yet */
   /* settings: Profile, the Your business section */
   await area('settings-profile', {
     open: hashTo('/settings.html#/country', '#/shop'), type: typeIn('#pf_shopname', 'Your business, shop name box'), read: read('#pf_shopname'),
@@ -240,7 +263,7 @@ W.run('circle-leave', Object.assign(async (w) => {
     open: hashTo('/finance.html#/cash', '#/terms'), type: typeIn('#fts_days', 'Terms, days box'), read: read('#fts_days'),
     exits: ['menu', 'back', 'reload'], exits_: { menu: async () => { await page.locator('[data-testid="fin-nav-cash"]').click({ timeout: 6000 }); } },
   });
-  if (!ONLY || ONLY.split(',').includes('bank-line-note')) {   /* bank: a 5-line statement, then what the open line offers */
+  if (!ONLY || ['bank-line-note', 'bank-note-popup'].some((n) => ONLY.split(',').includes(n))) {   /* bank: a 5-line statement, then what the open line offers */
     const d0 = new Intl.DateTimeFormat('en-GB', { timeZone: T.tz, day: '2-digit', month: '2-digit', year: 'numeric' }).format(now());
     const rows = [['EXAMPLE CATERING', '', 1100], ['PAYMENT BY AUTHORITY TO EXAMPLE PROPERTY RENT', 1650, ''], ['ACCOUNT SERVICING FEE', T.fee, ''], ['CREDIT INTEREST', '', 12.5], ['EXAMPLE CUSTOMER INV3001', '', T.inv]]; let bal = 5000;
     const csv = 'Bank Account,Date,Description,Debit Amount,Credit Amount,Balance,Categories,Serial\n' + rows.map((r) => { bal += (r[2] || 0) - (r[1] || 0); return T.acct + ',' + d0 + ',' + r[0] + ',' + r[1] + ',' + r[2] + ',' + bal.toFixed(2) + ',OTHER,'; }).join('\n') + '\n';
@@ -276,6 +299,7 @@ W.run('circle-leave', Object.assign(async (w) => {
       type: typeIn('textarea:visible', 'the line Note popup box'), read: read('textarea:visible'),
       exits: ['back', 'reload'], exits_: {},
     });
+    /* bkbBookActions (Add missing): the sheet's first answer is a select (the GST kind); choosing it asks nothing on Back or reload (UNS-REAL-6, see the PR); no cell until that is decided */
   }
 
   fs.writeFileSync(path.join(SHOTS, 'unsaved-proof.json'), JSON.stringify({ box: BOX, base: BASE, shop: EMAIL, rows: ROWS }, null, 1));
