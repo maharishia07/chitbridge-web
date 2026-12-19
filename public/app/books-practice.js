@@ -329,7 +329,7 @@
       emptyFor: queue.emptyFor /* H3: one empty state, "Nothing waiting for you · N unassigned · Pick up the next one" */
     };
   }
-  function practiceCss() {
+  function practiceCss() { /* unsaved-exempt: it returns style rules (its input selectors are CSS text); no field is painted here */
     if (root.document.getElementById('bp_css')) return;
     var styleNode = root.document.createElement('style');
     styleNode.id = 'bp_css';

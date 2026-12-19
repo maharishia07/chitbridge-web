@@ -129,7 +129,7 @@ function obRowOf(code, pinned) {
   return { code: String(code), name: account.name || String(code), role: account.role || null, dr: null, cr: null, bills: [], open: false, pinned: !!pinned };
 }
 /** the saved lines → grid rows for a change: a party line is a bill under its ledger, the rest are the ledger's own figure */
-function obEdit() {
+function obEdit() { /* unsaved-covered-by: public/app/cap-opening-saved.js::obWatch (the change form it paints is the grid obWatch registers) */
   OPENING.mode = 'replace';
   OPENING.reason = '';
   OPENING.ref = 'grid:' + (typeof bkRef === 'function' ? bkRef() : String(Date.now()));

@@ -229,6 +229,9 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
   say(hostOf(code('cap-settings.js'), 'sx_ctr_bar') && hostOf(code('cap-settings.js'), 'sx_key_bar') && /CBUnsaved\.watch\(listEl\)/.test(code('cap-settings.js')), 'G Settings: the counter bar, the key bar and the rules list are each watched');
   say(/CBUnsaved\.form\(\{ key: 'register-form', dirty: regMoved \}\)/.test(code('register-form.js')), 'G Settings > New shop: the register form is registered');
   say(/CBUnsaved\.watch\(node\)/.test(code('cap-admin.js')), 'G Help desk: the knowledge-base answer is watched');
+  say(/CBUnsaved\.watch\(body\)/.test(code('cap-books-waiting-view.js')), 'G Books: the add-account form (bkAccounts) is watched');
+  say(/CBUnsaved\.leave\(function \(\) \{ pane\(k\); \}/.test(fs.readFileSync(path.join(PUB, 'tasks.html'), 'utf8')), 'G Tasks: the side menu asks through CBUnsaved.leave before it moves a section');
+  say(/OPENING\.edited = true; OPENING\.rows\[i\]\.bills\.splice/.test(code('cap-opening-bills.js')), 'G Books: removing an opening bill counts as an unsaved change');
   { const h = await open(); await h.page.evaluate(() => { document.getElementById('main').innerHTML = '<div id="crm_consent_ask"><input id="why" value=""></div>'; CBUnsaved.reset(); CBUnsaved.watch('crm_consent_ask'); });
     await h.page.click('#why'); await h.page.keyboard.type(MARK); await h.page.click('#menu_a'); await settle(h.page);
     say(await questions(h.page) === 1 && await value(h.page, '#why') === MARK, 'G CRM consent reason typed (watched exactly as the code does) · side menu · asks once, Discard or Stay (no Save)');

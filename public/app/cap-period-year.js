@@ -85,7 +85,7 @@ function peYearCloseButton(yearState) {
   );
 }
 /** under the checks: the lodged tick (owner, when the server allows closing once lodged), Close the year (owner), or why a non-owner cannot */
-function peYearActionsHtml(yearState) {
+function peYearActionsHtml(yearState) { /* unsaved-exempt: its only field is the "returns lodged outside" tick, read when Close year is pressed and asked again in that confirm; a tick alone is a choice, not typed work */
   let html = '';
   const isOwner = peOwner(); /* asked once: the one owner test (bkIsOwner) */
   if (!yearState.closed && isOwner && yearState.can_close_if_lodged) html += peYearLodgedTick();

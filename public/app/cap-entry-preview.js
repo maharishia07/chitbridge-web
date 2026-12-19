@@ -245,7 +245,7 @@ function enWarnHTML(list) {
     .join('');
 }
 /** the Paid by pick for a field, and the cheque number and date it asks for when the answer is cheque (wrap puts the label round the control) */
-function enPaidByField(field, controlId, value, wrap) {
+function enPaidByField(field, controlId, value, wrap) { /* unsaved-popup-in: public/app/cap-entry.js::enShowDialog (this field sits in the entry sheet, a native dialog[data-pop] whose Esc, X, Back and reload ask through sheet-dialog.js) */
   var methods = field.options && field.options.length ? enOptions(field) : enPaidByFallback();
   var cheque = value === 'cheque';
   return (

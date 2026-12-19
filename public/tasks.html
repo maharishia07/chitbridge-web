@@ -163,7 +163,7 @@ function go() {
     { k: 'disputes', label: 'Disputes' },
     { k: 'assist', label: 'Assist' }
   ]; /* T3: the work beside the folders */
-  var panes = { tk: document.getElementById('tk'), dp: document.getElementById('dp'), ca: document.getElementById('ca') },
+  var shownPane = null, panes = { tk: document.getElementById('tk'), dp: document.getElementById('dp'), ca: document.getElementById('ca') },
     extraOn = {};
   /** a 401 from the API: the session is no longer good (core.js api() calls go() → this) */
   window.CB_TASKS_ENDED = function () {
@@ -189,7 +189,7 @@ function go() {
     panes.tk.hidden = !isTask;
     panes.dp.hidden = k !== 'disputes';
     panes.ca.hidden = k !== 'assist';
-    if (frame && frame.skeleton) frame.skeleton.setActive(k);
+    shownPane = k; if (frame && frame.skeleton) frame.skeleton.setActive(k);
     try {
       var address = new URL(location.href);
       address.searchParams.set('view', k);
@@ -265,8 +265,8 @@ function go() {
             return { k: x.k, label: tx(x.label), icon: ICON[x.k] };
           })
         ) /* through the catalogue (walk-locale) */,
-        onSection: function (k) {
-          pane(k);
+        onSection: function (k) { /* UNSAVED-LEAVE-2: typed words ask first; Stay puts the highlight back */
+          if (window.CBUnsaved && shownPane) CBUnsaved.leave(function () { pane(k); }, function () { if (frame && frame.skeleton) frame.skeleton.setActive(shownPane); }); else pane(k);
         }
       }
     });

@@ -322,7 +322,7 @@ function scan(files) {
       const exempt = (text.match(EXEMPT) || [])[1];
       const named = (marker) => { const m = text.match(marker); const hit = m && (defs[m[2]] || []).find((d) => d.file === m[1]); return hit ? hit.fn.text : ''; };
       const popupIn = named(POPUP_IN), coveredBy = named(COVERED_BY);
-      const isPopup = POPUP_USE.test(text) || reaches(u.fnObj, f.rel, POPUP_USE) || DIALOG_TECH.test(popupIn);
+      const isPopup = POPUP_USE.test(text) || reaches(u.fnObj, f.rel, POPUP_USE) || POPUP_USE.test(popupIn);
       const dialogTech = DIALOG_TECH.test(text) || reaches(u.fnObj, f.rel, DIALOG_TECH) || DIALOG_TECH.test(popupIn);
       const hosts = hostPages(f);
       const registers = REGISTER.test(text) || REGISTER.test(coveredBy) || registeredByCallee(u.fnObj, f.rel) || registeredByCaller(u.fnObj, f.rel);

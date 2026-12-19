@@ -50,7 +50,7 @@ function miStartUnderHTML(offer, allowed) {
   return '<div data-testid="mi-start-why" data-code="' + esc(offer.code || '') + '" style="color:var(--grey);font-size:var(--fs-1);margin-top:4px">' + esc(offer.why || '') + '</div>';
 }
 /** the one row "Start my books on <day>": a tick with the server's sentence; refused, it is greyed with the server's reason */
-function miStartHTML(plan) {
+function miStartHTML(plan) { /* unsaved-exempt: its only field is the "start my books on the earliest day" tick, which only re-reads the plan preview; nothing is written until the import itself is confirmed */
   var offer = plan.books_start;
   if (!miStartOffered(offer) && !MOVE_IN_VIEW.startErr) return '';
   var allowed = !offer || offer.may !== false;

@@ -2190,7 +2190,7 @@ function bkDvCsvRow(entry, currency, decimalText) {
   ];
 }
 /** the shown rows as a CSV — client-side, one line per row; a cell that starts like a formula is quoted as text */
-function bkDvCsv(list, currency) {
+function bkDvCsv(list, currency) { /* unsaved-exempt: it builds the Day book CSV text for a download; it paints no field */
   var amountText = function (minor) {
       return bkPlainMinor(minor, currency);
     };
@@ -5207,7 +5207,7 @@ function bkPbStripHTML(pbState, answer, currency) {
   return '<div class="cbl-nstrip" data-b="tab-strip">' + tabs + '</div>' + (bands || onAccount ? '<div class="cbl-nstrip bk-bands" data-b="band-strip">' + bands + onAccount + '</div>' : '');
 }
 /** the table of a party's bills: the columns this tab needs, one row a bill, the server's sort */
-function bkPbTableHTML(pid, pbState, answer, currency) {
+function bkPbTableHTML(pid, pbState, answer, currency) { /* unsaved-exempt: a read-only table of bills; its one tick marks a bill reviewed and is sent by that press itself (bkMarkControl), so nothing typed waits for a Save */
   var grey = 'color:var(--grey);font-size:var(--fs-1)',
     on = pbState.q.tab,
     kind = bkPartyKind(pid),
@@ -5839,7 +5839,7 @@ function bkPackRowHTML(item) {
   );
 }
 /* the Packs tab: the handover packs built so far and the form to build one */
-async function bkPacks(body) {
+async function bkPacks(body) { /* unsaved-exempt: its one box is the month a pack is read and downloaded for; choosing a month writes nothing */
   try {
     var reads = await Promise.all([api('booksPacks'), bkPeriodsLoad()]),
       packs = reads[0];

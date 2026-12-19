@@ -625,7 +625,7 @@ function enPickHTML(f, lab, tid, v, on) {
   return f.kind === 'ledger' ? label(enLedgerSelect(tid, v, on, undefined, tid)) : '';
 }
 /** the HTML of one field of the current step, by its kind (date, amount, party, ledger, lines, photo, narration…) */
-function enFieldHTML(field) {
+function enFieldHTML(field) { /* unsaved-popup-in: public/app/cap-entry.js::enShowDialog (this field sits in the entry sheet, a native dialog[data-pop] whose Esc, X, Back and reload ask through sheet-dialog.js) */
   var key = field.key,
     value = enValueOf(key),
     label = enFieldLabel(field),
@@ -1018,7 +1018,7 @@ function enReverseSend(id, reason, fromSheet, done) {
   });
 }
 /** the Reverse press: the question with its Reason box; a blank reason is refused in words and the question opens again, a typed one is sent (enReverseSend) */
-function enReverse(id, no, fromSheet, done) {
+function enReverse(id, no, fromSheet, done) { /* unsaved-exempt: the reason box sits inside the Reverse confirm, whose Cancel, Esc and Back answer No and reverse nothing; the reversal is sent only when Reverse is pressed with a reason */
   if (!id) return;
   confirmAsk(tx('Reverse this entry?'), enReverseBody(no), tx('Reverse'), function (values) {
     var why = String(values.en_reason || '').trim();

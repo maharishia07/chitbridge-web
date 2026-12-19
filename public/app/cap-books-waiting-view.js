@@ -125,7 +125,7 @@ async function bkAccounts(body) {
     var groups = list.filter(function (item) {
       return item.is_group;
     });
-    body.innerHTML = bkAccountFormHTML(groups) + bkAccountTableHTML(list);
+    body.innerHTML = bkAccountFormHTML(groups) + bkAccountTableHTML(list); if (window.CBUnsaved) CBUnsaved.watch(body); /* a typed account name not yet added asks first (Discard · Stay) */
   } catch (e) {
     body.innerHTML = bkErr(e);
   }

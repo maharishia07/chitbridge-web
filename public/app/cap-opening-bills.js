@@ -66,8 +66,8 @@ function obBillAdd(i) {
   OPENING.rows[i].bills.push({ party_id: '', ref: '', date: '', due: '', minor: null });
   obRender();
 }
-function obBillDel(i, j) {
-  OPENING.rows[i].bills.splice(j, 1);
+function obBillDel(i, j) { /* unsaved-covered-by: public/app/cap-opening-saved.js::obWatch (the grid it changes is registered once by obWatch) */
+  OPENING.edited = true; OPENING.rows[i].bills.splice(j, 1); /* a removed bill is a change the grid has not saved */
   obRender();
   obPreviewSoon();
 }
@@ -106,10 +106,10 @@ function obSwitchHtml(row, i) {
   );
 }
 /** the phone's Dr/Cr switch on a row: the figure moves to the other side and the preview reads again */
-function obSwitch(i, side) {
+function obSwitch(i, side) { /* unsaved-covered-by: public/app/cap-opening-saved.js::obWatch (the grid it changes is registered once by obWatch) */
   var row = OPENING.rows[i],
     other = side === 'dr' ? 'cr' : 'dr';
-  row.view = side;
+  row.view = side; OPENING.edited = true;
   if (row[other]) {
     row[side] = row[other];
     row[other] = null;
