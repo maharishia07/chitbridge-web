@@ -31,7 +31,10 @@ assert.strictEqual(unit.bankReadThroughOpening(), false, 'none before the day: u
 const bare = { stmtCur: undefined, openingSaved: BANK_PAGE.openingSaved, parsedRaw: { opening_minor: 1000000, lines: [line('2026-11-03', 110000)] } };
 bare.parsed = bare.parsedRaw;
 const noCurrency = run(bare, () => bare.openingSaved, (t) => t, (t) => t, require('../public/app/bank-opening-offer.js'), () => '');
-assert.strictEqual(noCurrency.bankReadThroughOpening(), false, 'no currency named: the statement is left as read');
+assert.strictEqual(noCurrency.bankReadThroughOpening(), true, 'no currency named: the early lines still leave the Add list (a date fact, never posted twice)');
+assert.strictEqual(bare.parsed.lines.length, 0, 'the early line is off the list');
+assert.strictEqual(bare.parsed.opening_minor, null, 'the opening is not worked out without a currency');
+assert.strictEqual(bare.parsed.opening_unworked, true, 'and it says so');
 const bank = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8');
 assert.ok(/parsedRaw: parsed\b/.test(bank), 'bankTake keeps the file as read (cap-bank.js sets it in one Object.assign(BANK_PAGE, { ..., parsedRaw: parsed, parsed, ... }))');
 console.log('ok bank-before-books-start: 9 checks');

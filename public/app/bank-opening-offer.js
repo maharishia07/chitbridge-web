@@ -21,9 +21,13 @@
   function moneyUnit() {
     return root.CBMoney || require('../engine/money.js');
   }
-  /** CUR-1 D0: the ONE currency the statement's figures are in: the statement's own, else the books' account's; '' when neither is named (then no figure is comparable) */
+  /** CUR-1 D0: the ONE currency the statement's figures are in: the statement's own, read from nowhere else (never the books' account or the shop setting); '' when it names none (then no figure is comparable) */
   function currencyOf(facts) {
-    return String(facts.statementCurrency || facts.booksCurrency || '').toUpperCase();
+    return String(facts.statementCurrency || '').toUpperCase();
+  }
+  /** true when an opening would be offered if the statement named its currency: the shop is then asked to say it */
+  function offerNeedsCurrency(facts) {
+    return !currencyOf(facts) && !!offerOf(Object.assign({}, facts, { statementCurrency: String(facts.booksCurrency || 'USD') }));
   }
   /** true when both sides name a currency and they differ (no currency named on either side is not a difference) */
   function otherCurrency(facts) {
@@ -75,6 +79,6 @@
     var day = String(today || '').slice(0, 10), later = (lines || []).map(function (item) { return String(item.date || '').slice(0, 10); }).filter(function (one) { return ISO_DAY.test(one) && ISO_DAY.test(day) && one > day; }).sort();
     return later.length ? { count: later.length, last: later[later.length - 1] } : null;
   }
-  root.CBBankOpening = { offerOf: offerOf, afterToday: afterToday, beforeStart: beforeStart, runningAt: runningAt };
+  root.CBBankOpening = { offerOf: offerOf, afterToday: afterToday, offerNeedsCurrency: offerNeedsCurrency, beforeStart: beforeStart, runningAt: runningAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankOpening;
 })(typeof window !== 'undefined' ? window : globalThis);

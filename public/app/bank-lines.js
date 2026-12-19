@@ -28,6 +28,14 @@
   function moneyUnit() {
     return root.CBMoney || require('../engine/money.js');
   }
+  /** the Amount sort (CUR-1 D0): by currency first (a line names its own, '' when none), a figure that is not a safe whole number last, then the difference through the money door; never a figure summed or compared across currencies */
+  function amountOrder(a, b) {
+    var first = String(a.currency || ''), second = String(b.currency || '');
+    if (first !== second) return first < second ? -1 : 1;
+    var wholeA = Number.isSafeInteger(a.amount_minor), wholeB = Number.isSafeInteger(b.amount_minor);
+    if (!wholeA || !wholeB) return wholeA === wholeB ? 0 : wholeA ? -1 : 1;
+    return moneyUnit().diffWhole(a.amount_minor, b.amount_minor);
+  }
   function sayText(text) {
     return typeof root.tx === 'function' ? root.tx(text) : text;
   }
@@ -73,6 +81,7 @@
       narration: String(line.narration || '').trim() || 'This line',
       out: out,
       amount_minor: out ? line.debit_minor : line.credit_minor || 0,
+      currency: line.currency || '',
       kind: kindOf(item),
       gst: gstOf(item),
       sure: sureOf(item),
@@ -216,7 +225,7 @@
         sorts: [
           { key: 'status', label: sayText('Pending first'), cmp: function (a, b) { return ORDER[a.status] - ORDER[b.status]; } },
           { key: 'date', label: sayText('Date'), cmp: function (a, b) { return String(a.date).localeCompare(String(b.date)); } },
-          { key: 'amount', label: sayText('Amount'), cmp: function (a, b) { return moneyUnit().diffWhole(a.amount_minor, b.amount_minor); } }
+          { key: 'amount', label: sayText('Amount'), cmp: amountOrder }
         ],
         next: cfg.panel,
         empty: { title: sayText('Nothing in that file') }
@@ -268,6 +277,6 @@
       }
     };
   }
-  root.CBBankLines = { options: options, mount: mount, rowOfItem: rowOfItem, rowsOfModel: rowsOfModel, sorted: sorted, statusOfStanding: statusOfStanding, STATUS: STATUS, markLookAlikes: markLookAlikes, weekOf: weekOf };
+  root.CBBankLines = { amountOrder: amountOrder, options: options, mount: mount, rowOfItem: rowOfItem, rowsOfModel: rowsOfModel, sorted: sorted, statusOfStanding: statusOfStanding, STATUS: STATUS, markLookAlikes: markLookAlikes, weekOf: weekOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankLines;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

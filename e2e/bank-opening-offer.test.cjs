@@ -47,7 +47,10 @@ no('the books figure was not read (null)', { booksOpeningMinor: null });
 no('CUR-1 D0: no currency is named on either side (not comparable, never offered)', { statementCurrency: '', booksCurrency: '' });
 no('CUR-1 D0: a statement opening that is not a whole figure', { statementOpeningMinor: 2000000.5 });
 assert.strictEqual(O.runningAt(Object.assign({}, early, { statementCurrency: '' }), '2026-12-03').minor, null, 'CUR-1 D0: running balance with no currency is not known');
-assert.ok(O.offerOf(Object.assign({}, walk, { statementCurrency: '', booksCurrency: 'AUD' })), "the books' currency stands in when the statement names none");
+no("the statement names no currency (the books' account currency never stands in: CUR-1 D0)", { statementCurrency: '', booksCurrency: 'AUD' });
+assert.strictEqual(O.offerNeedsCurrency(Object.assign({}, walk, { statementCurrency: '', booksCurrency: 'AUD' })), true, 'an offer that waits only for the currency says so');
+assert.strictEqual(O.offerNeedsCurrency(walk), false, 'a named currency needs no asking');
+assert.strictEqual(O.offerNeedsCurrency(Object.assign({}, walk, { statementCurrency: '', booksOpeningMinor: 500000 })), false, 'no offer for another reason is not a currency question');
 
 /* W-17 */
 const lines = [{ date: '2026-12-01' }, { date: '2026-12-02' }, { date: '2026-12-03' }, { date: '2026-12-05' }];
@@ -72,4 +75,21 @@ assert.ok(/bank-opening-offer\.js"><\/script><script type="cb-late" data-late-gr
 assert.ok(words.includes('function bankOpeningSaved()') && words.includes('saved === undefined || saved) return { offer: null'), 'an opening already saved for this account: no offer');
 assert.ok(words.includes('Opening balance already set: {figure} on {date}') && words.includes('data-testid="bank-opening-view"') && bank.includes('bankOpeningAnswer(facts)'), 'the saved case says so and offers View, never a dead button');
 ok('the page paints the offer and the note; the seed fills the existing opening grid; accounts.html loads the helper first');
+
+/* CUR-1 D0: the two Amount sorts (bank lines, cheques) never throw on a blank or non-whole figure, never compare across currencies, and put an unreadable figure last */
+{
+  const lines = require(pub('app/bank-lines.js')), M = require(pub('engine/money.js'));
+  const src = fs.readFileSync(pub('app/cap-finance-cheques.js'), 'utf8'), at = src.indexOf('function fqAmountOrder('), end = src.indexOf('\n}\n', at) + 2;
+  const cheques = new Function('CBMoney', src.slice(at, end) + '; return fqAmountOrder;')(M);
+  [['bank lines', lines.amountOrder], ['cheques', cheques]].forEach(([what, order]) => {
+    const row = (amount_minor, currency) => ({ amount_minor, currency });
+    const sort = (list) => list.slice().sort(order).map((r) => (r.currency || '') + ':' + r.amount_minor);
+    assert.deepStrictEqual(sort([row(500, 'AUD'), row(100, 'AUD'), row(300, 'AUD')]), ['AUD:100', 'AUD:300', 'AUD:500'], what + ': one currency, smallest first');
+    assert.deepStrictEqual(sort([row(undefined, 'AUD'), row(100, 'AUD'), row(null, 'AUD')]), ['AUD:100', 'AUD:undefined', 'AUD:null'], what + ': a blank figure sorts last and never throws');
+    assert.deepStrictEqual(sort([row(1.5, 'AUD'), row(100, 'AUD')]), ['AUD:100', 'AUD:1.5'], what + ': a non-whole figure sorts last and never throws');
+    assert.deepStrictEqual(sort([row(100, 'NZD'), row(900, 'AUD'), row(200, 'AUD')]), ['AUD:200', 'AUD:900', 'NZD:100'], what + ': mixed currencies are grouped by currency, never compared');
+    assert.deepStrictEqual(sort([row(100, 'AUD'), row(50, undefined)]), [':50', 'AUD:100'], what + ': a row with no currency is its own group');
+    ok('CUR-1 D0 sort: ' + what + ' (null, non-whole, mixed currencies)');
+  });
+}
 console.log(ran + ' checks');
