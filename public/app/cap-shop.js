@@ -789,7 +789,7 @@ function shopPaint() {
   if (saveButton) saveButton.onclick = function () { shopSave(saveButton); };
   if (!node._autosave) {
     node._autosave = true;
-    node.addEventListener('change', shopOnChange);
+    node.addEventListener('change', shopOnChange); node.addEventListener('input', function (event) { if (event.isTrusted) shopCardState.typed = true; });
   }
   shopGreyForActor(node);
   if (shopCardState.focus === 'identity') { var identityHead = node.querySelector('[data-testid="shop-forms-title"]'); if (identityHead && identityHead.scrollIntoView) identityHead.scrollIntoView(); }
@@ -806,7 +806,7 @@ function shopPaint() {
 var shopAutosave = { timer: null, saving: false, again: false, dirty: [] };
 /** the leave guard's question: a change waits for the autosave's pause, or its save is on the way */
 function shopHasPending() {
-  return shopAutosave.dirty.length > 0 || shopAutosave.saving;
+  return shopAutosave.dirty.length > 0 || shopAutosave.saving || !!shopCardState.typed; /* typed: words in a box that has not lost focus yet (no change event, so nothing is queued) */
 }
 /** the leave guard's Save: send what waits now, without the pause (a save already on its way finishes by itself) */
 function shopFlushPending() {
@@ -823,7 +823,7 @@ function shopOnChange(event) {
   if (!shopField && !target.closest('#vaulthost')) return;
   var old = target.nextElementSibling;
   if (old && old.getAttribute('data-saved')) old.remove();
-  if (shopAutosave.dirty.indexOf(target) < 0) shopAutosave.dirty.push(target);
+  shopCardState.typed = false; if (shopAutosave.dirty.indexOf(target) < 0) shopAutosave.dirty.push(target); /* typed → queued */
   shopSaveSoon();
 }
 /** save after a short pause; one save at a time, and a change made while one is on its way saves again after it */

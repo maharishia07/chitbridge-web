@@ -417,7 +417,7 @@
     host.addEventListener('input', filterAccounts); /* bank flow row 40: the search box narrows the account list under it as the person types */
     wayOut(host, paintLines.state, pressing);
     /* UNSAVED-LEAVE-2: words typed in a line's boxes (a new party, an own account, a note) or an account chosen but not yet answered ask before the side menu, Back, reload or a client switch drop them; the account search narrows a list and is not work */
-    if (root.CBUnsaved && root.CBUnsaved.watch) root.CBUnsaved.watch(host, { skip: function (field) { return field.type === 'search' || field.getAttribute('data-act') === 'acctfilter'; } });
+    if (root.CBUnsaved && root.CBUnsaved.watch) root.CBUnsaved.watch(host, { skip: function (field) { return field.type === 'search' || field.getAttribute('data-act') === 'acctfilter'; } }); host.addEventListener('change', function (event) { if (event.isTrusted && event.target.tagName === 'SELECT') event.target._cbPicked = true; }, true); if (root.CBUnsaved && root.CBUnsaved.form) root.CBUnsaved.form({ key: 'bank-picks:' + (host.id || 'host'), dirty: function () { return Array.prototype.some.call(host.querySelectorAll('select[data-act="acct"],select[data-act="taxkind"],select[data-act="taxkind1"]'), function (box) { return box._cbPicked && !!box.value; }); } }); /* UNS-REAL-3: an account or tax kind CHOSEN on a line (not yet answered with Use this account) is work, even when the page repaints the box */
     return {
       paint: function (model) {
         host.innerHTML = paintLines.linesHtml(model);

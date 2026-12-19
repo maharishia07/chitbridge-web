@@ -778,7 +778,7 @@ function enItemFilled(item) {
   return String(item.name || '').trim() !== '' && isFinite(Number(item.qty)) && String(item.qty).trim() !== '' && isFinite(Number(item.unit_price)) && String(item.unit_price).trim() !== '';
 }
 /** the item lines as a form: one row per line (item · qty · rate difference · tax %), Remove on each, Add a line below */
-function enItemLinesHTML() {
+function enItemLinesHTML() { /* unsaved-popup-in: public/app/cap-entry.js::enShowDialog (these lines sit in the entry sheet, a native dialog[data-pop] whose Esc, X, Back and reload ask through sheet-dialog.js) */
   var cell = function (index, key, kind) {
     return '<input data-cbsid="SCR022-I07" data-testid="en-item-' + key + '-' + index + '" ' + kind + ' placeholder="' + esc(tx(EN_ITEM[key])) + '" value="' + esc(String(EN.items[index][key] == null ? '' : EN.items[index][key])) + '" oninput="enItem(' + index + ",'" + key + '\',this.value)">';
   };

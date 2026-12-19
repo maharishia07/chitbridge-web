@@ -33,7 +33,7 @@ const BASE = path.join(ROOT, 'e2e', 'fixtures', 'unsaved-baseline.json');
 /* workshop and design pages, tester tools: not the product a shop uses, never counted (the reason is printed in the report) */
 const WORKSHOP = /(^|\/)(design-mock|cart-design|screen-gallery|ui-standard|standards|testing|chart-sample|lifecycle-test|shell-lab|signin-lab|conversion-lab|list-lab|product-lab|combo-lab|country-lab|offer-lab|offer-lab-next|network-design|storefront-design|supplier-design|bank-demo|governance-stack|embed|promo|bill-print)\.html$|(^|\/)lab\/|(^|\/)cap-testing\.js$|(^|\/)chit-sheet-sample\.js$|(^|\/)bank-demo-[a-z]+\.js$/;
 /* the circle (Athi 2 Dec): circle.json file_regex of the docs repo (toolset/coverage/circle.json, copied here because CI of this repo cannot read the docs repo) + Athi 17 Dec: entries, firm and settings */
-const CIRCLE_FILE = /(^|\/)(cap-)?(books?|bank|bas|ledger|recon|party|parties|crm|collections?|payables?|finance|gst|period|voucher|journal|daybook|dues|cheque|entry|entries|register|move-in|opening|settings|admin|country|firm|grant|accounts|statement)[-_.a-z]*$/i;
+const CIRCLE_FILE = /(^|\/)(cap-)?(books?|bank|bas|ledger|recon|party|parties|crm|collections?|payables?|finance|gst|period|voucher|journal|daybook|dues|cheque|entry|entries|register|move-in|opening|settings|shop|admin|country|firm|grant|accounts|statement)[-_.a-z]*$/i;
 const CIRCLE_PAGES = /(^|\/)(finance|crm|accounts|settings)\.html$/;
 const CIRCLE_FN = /bank|book|\bbas\b|ledger|recon|part(y|ies)|crm|finance|entry|statement|daybook|voucher|journal|period|profile|setting|firm|grant|iam/i;
 
@@ -41,7 +41,12 @@ const read = (p) => fs.readFileSync(p, 'utf8');
 const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
 
 /** the text with the insides of comments and of '...' / "..." literals blanked (same length, so offsets keep): a word followed by ( inside a CSS string or a comment is not a call */
+const maskCache = new Map();
 function maskText(src) {
+  if (maskCache.has(src)) return maskCache.get(src);
+  const res = maskRaw(src); if (maskCache.size < 5000) maskCache.set(src, res); return res;
+}
+function maskRaw(src) {
   const out = src.split(''); const n = src.length; let i = 0;
   const blank = (from, to) => { for (let k = from; k < to; k++) if (out[k] !== '\n') out[k] = ' '; };
   while (i < n) {
@@ -331,9 +336,15 @@ function scan(files) {
         if (best && best.name !== mm[1]) add(f.rel + '::' + best.name, { id: f.rel + '::' + best.name, file: f.rel, fn: best.name, line: best.line, controls: 0, fnObj: best });
       }
     }
-    for (const u of buckets.values()) {
-      const w = u.fn === 'markup' ? (writeRe(f.text) ? 'own' : null) : writes(u.fnObj, f.rel, 4, new Set());
-      if (!w) continue;
+    /** a painter of typed boxes that reaches no write itself (ftForm paints the boxes; its caller wires Save by name): the unit is the nearest caller in this file that does reach one, so a form whose Save sits in a sibling is still counted (UNS-REAL-1: the Terms form was invisible) */
+    /* the caller wires a handler by name in a string ('ftSaveShop(this)', onclick="save(this)") and that function, in this file, reaches a write: the real Save of the painted form */
+    const handlerWrites = (caller) => { for (const m of caller.text.matchAll(/['"]\s*([A-Za-z_$][\w$]{3,})\s*\((?:this|event|[^)'"]{0,40})\)\s*['"]/g)) { const d = list.find((x) => x.name === m[1] && x !== caller); if (d && writes(d, f.rel, 4, new Set())) return true; } return false; };
+    const liftToWriter = (fn, depth) => { if (depth <= 0 || !fn.name) return null; const callRe = new RegExp('\\b' + fn.name.replace(/[$]/g, '\\$&') + '\\s*\\('); for (const caller of list) { if (!caller.name || caller === fn || !callRe.test(caller.text)) continue; if (handlerWrites(caller)) return caller; const up = liftToWriter(caller, depth - 1); if (up) return up; } return null; };
+    const done = new Set();
+    for (let u of [...buckets.values()]) {
+      let w = u.fn === 'markup' ? (writeRe(f.text) ? 'own' : null) : writes(u.fnObj, f.rel, 4, new Set());
+      if (!w && u.fn !== 'markup') { const up = liftToWriter(u.fnObj, 2); if (up) { u = Object.assign({}, u, { id: f.rel + '::' + up.name, fn: up.name, line: up.line, fnObj: up }); w = 'via caller'; } }
+      if (!w || done.has(u.id)) continue; done.add(u.id);
       const text = u.fnObj.text;
       const exempt = (text.match(EXEMPT) || [])[1];
       /* a named guard counts only when it is on this unit's path: the same file, or a file that names both; and every host page of the unit loads the guard's file (an unrelated function that happens to register proves nothing) */
@@ -413,7 +424,17 @@ function main(argv) {
   console.log(line('circle', S.circle)); console.log(line('whole', S.whole));
   const exemptCircle = inv.exempt.filter((x) => CIRCLE_FILE.test(x.id.split('::')[0]) || CIRCLE_PAGES.test(x.id.split('::')[0]));
   console.log('circle: guarded ' + S.circle.all_exits_guarded + ' / needs-guard ' + S.circle.total + ' / exempt ' + exemptCircle.length + ' (' + (exemptCircle.map((x) => x.id.replace('public/app/', '') + ': ' + x.reason).join(' | ') || 'none') + ')');
+  const real = realCells(inv); console.log('real screens: ' + real.proven + ' of ' + S.circle.total + ' circle units proven by a real-screen cell (' + real.cells + ' cells in e2e/circle-leave.cjs)' + (real.problems.length ? ' · PROBLEMS: ' + real.problems.join('; ') : ''));
   if (arg('--summary')) inv.top_unguarded_circle.forEach((id, i) => console.log((i + 1) + '. ' + id));
+}
+/** the link between the code's registrations and the real screens: every unit a cell names must be a unit of the scan, every cell must exist in circle-leave.cjs (a name that drifts is a problem, never a silent zero) */
+function realCells(inv) {
+  const fsx = require('fs'), pathx = require('path'); const root = pathx.join(__dirname, '..', '..'); const problems = []; let proven = 0, cells = 0;
+  try {
+    const map = JSON.parse(fsx.readFileSync(pathx.join(root, 'e2e', 'fixtures', 'unsaved-real-cells.json'), 'utf8')).cells; const walk = fsx.readFileSync(pathx.join(root, 'e2e', 'circle-leave.cjs'), 'utf8'); const ids = new Map(inv.units.map((u) => [u.id, u]));
+    for (const name of Object.keys(map)) { cells++; if (!walk.includes("area('" + name + "'")) problems.push('cell ' + name + ' is not in circle-leave.cjs'); for (const id of map[name]) { const u = ids.get(id); if (!u) problems.push(name + ' names ' + id + ' which is not a unit'); else if (u.circle) proven++; } }
+  } catch (err) { problems.push('unsaved-real-cells.json unreadable: ' + err.message); }
+  return { proven, cells, problems };
 }
 /** the report, for PM/UNSAVED-INVENTORY.md in the docs repo */
 function renderMd(inv) {
@@ -428,4 +449,4 @@ function renderMd(inv) {
   for (const u of inv.units) out.push('| `' + u.id.replace('public/', '') + '` | ' + u.kind + ' | ' + (u.circle ? 'circle' : '') + ' | ' + u.mechanism + ' | ' + ['menu', 'close', 'back', 'reload', 'switch'].map((e) => u.exits[e] || '-').join(' | ') + ' | ' + (u.tests.length ? u.tests.join(', ') : '-') + ' |');
   return out.join('\n') + '\n';
 }
-module.exports = { main, renderMd, build, scan, scanFunctions, loadFiles, EXITS, BASE };
+module.exports = { main, renderMd, build, scan, realCells, scanFunctions, loadFiles, EXITS, BASE };

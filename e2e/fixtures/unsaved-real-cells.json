@@ -1,0 +1,11 @@
+{
+  "note": "Each real-screen cell of e2e/circle-leave.cjs (area('<name>')) and the inventory units it exercises on a real screen (menu, Back, reload, Stay keeps the text). The inventory says what the CODE registers; a cell proves the QUESTION appears. RATCHET: the report prints how many circle units a real cell proves; a cell name here must exist in circle-leave.cjs, a unit id here must exist in the scan. A unit is added when its cell is added; nothing is added for a screen no cell has run.",
+  "cells": {
+    "books-opening": ["public/app/cap-opening.js::obEdit", "public/app/cap-opening-saved.js::obWatch"],
+    "settings-profile": ["public/app/cap-shop.js::vaultCardHTML"],
+    "crm-consent": ["public/app/cap-crm-privacy.js::consent", "public/app/cap-crm-privacy.js::crmConsentAsk"],
+    "finance-terms": ["public/app/cap-finance-terms.js::ftShopPaint"],
+    "bank-line-note": ["public/app/bank-preview-ui-parts.js::accountBox"],
+    "bank-note-popup": []
+  }
+}
