@@ -37,6 +37,7 @@ const files = [shell, sheet, page, app,
   cap(13, "function wire13(){ coveredNamed9(); guarded(); }"),
   cap(14, "function registersElsewhere14(){ CBUnsaved.form({ dirty: function(){ return false; } }); return '<input id=\"r14\">'; }"),
   cap(15, "function coveredUnrelated15(){ /* unsaved-covered-by: public/app/cap-fx14.js::registersElsewhere14 */ return '<input id=\"c15\">' + saveFifteen(); }\nfunction saveFifteen(){ return api('x', { body: { a: 1 } }); }"),
+  cap(16, "function commentedOnly16(){ /* CBUnsaved.form({ dirty: f }) is planned */ return 1; }\nfunction coveredByComment16(){ /* unsaved-covered-by: public/app/cap-fx16.js::commentedOnly16 */ return '<input id=\"c16\">' + saveSixteen(); }\nfunction saveSixteen(){ return api('x', { body: { a: 1 } }); }"),
   cap(5, "function guarded(){ CBUnsaved.form({ dirty: function(){ return false; }, save: function(){ return api('x', { body: { a: 1 } }); } }); return '<input id=\"g\">'; }"),
 ];
 const r = inv.scan(files); const byFn = {}; r.units.forEach((u) => { byFn[u.fn] = u; });
@@ -53,6 +54,7 @@ ok('...but a second form in that file that no registering function names is NOT 
 ok('a field painted by a helper that opens a dialog is a popup (close asked on the page that loads sheet-dialog.js, part on app.html), not a screen', byFn.askWhy8 && byFn.askWhy8.kind === 'popup' && byFn.askWhy8.exits.close === 'part' && byFn.askWhy8.exits.menu === undefined, JSON.stringify(byFn.askWhy8));
 ok('a unit that names a registering function (unsaved-covered-by) is guarded like it; one that names a function holding no registration is NOT (no overclaim)', byFn.coveredNamed9 && byFn.coveredNamed9.registers === true && byFn.coveredNamed9.exits.reload === 'yes' && byFn.coveredWrong10 && byFn.coveredWrong10.registers === false && !byFn.coveredWrong10.guarded, JSON.stringify([byFn.coveredNamed9, byFn.coveredWrong10]));
 ok('a covered-by marker whose target registers but is on no path of the unit (no file names both) does NOT count (no gaming by naming any registering function)', byFn.coveredUnrelated15 && byFn.coveredUnrelated15.registers === false && !byFn.coveredUnrelated15.guarded, JSON.stringify(byFn.coveredUnrelated15));
+ok('a registration that sits only in a comment is no registration: a unit covered by it does NOT count', byFn.coveredByComment16 && byFn.coveredByComment16.registers === false && !byFn.coveredByComment16.guarded, JSON.stringify(byFn.coveredByComment16));
 ok('a unit that says unsaved-exempt leaves the count and is listed with its reason, never guarded', !byFn.exempt11 && r.exempt.some((x) => x.id.endsWith('cap-fx11.js::exempt11') && /read-only/.test(x.reason)), JSON.stringify(r.exempt));
 ok('a unit that names its dialog (unsaved-popup-in) is a popup', byFn.press12 && byFn.press12.kind === 'popup', JSON.stringify(byFn.press12));
 ok('the function scanner survives a template with ${} and a regex literal', inv.scanFunctions("function a(){ var t = `x ${ (function(){ return 1; })() } y`; var r = /[}{]/g; return t; }\nfunction b(){ return 2; }").filter((f) => f.name).map((f) => f.name).sort().join() === 'a,b');

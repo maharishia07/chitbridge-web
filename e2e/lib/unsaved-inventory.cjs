@@ -134,6 +134,7 @@ const isRealControl = (attrs) => !/type\s*=\s*["']?(hidden|button|submit|reset|i
 const WRITE_FN = /\bfetch\s*\([^)]*method\s*:\s*['"](POST|PUT|PATCH|DELETE)|\bCBAction\.(run|once|ask)\s*\(|\bapi\s*\([^)]*\bbody\s*:|\bapiSend\s*\(|\bapi\s*\(\s*['"][A-Za-z0-9_]+['"]\s*,\s*\{[^}]*\bbody\b/;
 const COVERED_BY = /unsaved-covered-by:\s*([\w./-]+)::([\w$]+)/, POPUP_IN = /unsaved-popup-in:\s*([\w./-]+)::([\w$]+)/, EXEMPT = /unsaved-exempt:\s*([^\n*]+)/; /* a unit may NAME the function that guards it (checked: that function must hold the registration / the dialog), or say in words why it holds no unsaved work (listed in the report, never counted as guarded) */
 const REGISTER = /\bCBUnsaved\.(form|watch)\s*\(/; /* the ONE helper: a screen registers a form (form) or a plain form by its host id, once per mount (watch) */
+const regTest = (text) => REGISTER.test(maskText(text)); /* a registration inside a comment or a string is no registration */
 const POPUP_USE = /\bui\.dialog\s*\(|\.sheet\s*\(|\bmodal\s*\(|\bshowModal\s*\(|<dialog\b|class\s*=\s*["'][^"']*\bsheet\b|data-pop\b|\bopenSheet\s*\(|\bCBFocusPop\b|\bsheetOpen\s*\(|\bCBSheet/;
 const DIALOG_TECH = /\bui\.dialog\s*\(|\.sheet\s*\(|<dialog\b|class\s*=\s*["'][^"']*\bsheet\b|showModal\s*\(|\bCBSheet|\bopenSheet\s*\(|\bsheetOpen\s*\(/;
 
@@ -263,11 +264,11 @@ function scan(files) {
   /** does this function call, directly, one that holds the registration (a name of its own file, or a name defined once in the product)? */
   const callsRegistrar = (fn, file) => [...fn.text.matchAll(/\b([A-Za-z_$][\w$]{3,})\s*\(/g)].some((m) => {
     const all = defs[m[1]] || []; const mine = all.filter((d) => d.file === file); const pick = mine.length ? mine : all.length === 1 ? all : [];
-    return pick.some((d) => d.fn !== fn && REGISTER.test(d.fn.text));
+    return pick.some((d) => d.fn !== fn && regTest(d.fn.text));
   });
   /** registers itself, or calls the registrar directly, or does so through a function of its own file (two hops); a dispatcher in another file is not believed (it reaches every screen) */
   const registeredByCallee = (fn, file, depth = 2, seen = new Set()) => {
-    if (REGISTER.test(fn.text) || callsRegistrar(fn, file)) return true;
+    if (regTest(fn.text) || callsRegistrar(fn, file)) return true;
     if (depth <= 1) return false;
     for (const nm of new Set([...fn.text.matchAll(/\b([A-Za-z_$][\w$]{3,})\s*\(/g)].map((m) => m[1]))) {
       if (seen.has(nm)) continue; seen.add(nm);
@@ -345,7 +346,7 @@ function scan(files) {
       const isPopup = POPUP_USE.test(text) || reaches(u.fnObj, f.rel, POPUP_USE) || POPUP_USE.test(popupIn);
       const dialogTech = DIALOG_TECH.test(text) || reaches(u.fnObj, f.rel, DIALOG_TECH) || DIALOG_TECH.test(popupIn);
       const hosts = hostPages(f);
-      const registers = REGISTER.test(text) || REGISTER.test(coveredBy) || registeredByCallee(u.fnObj, f.rel) || registeredByCaller(u.fnObj, f.rel);
+      const registers = regTest(text) || regTest(coveredBy) || registeredByCallee(u.fnObj, f.rel) || registeredByCaller(u.fnObj, f.rel);
       const profFile = /cap-admin\.js$/.test(f.rel);
       const circle = CIRCLE_FILE.test(f.rel) || CIRCLE_PAGES.test(f.rel) || (/app\.html$/.test(f.rel) && CIRCLE_FN.test(u.fn));
       units.push({ exemptReason: exempt ? exempt.trim() : '', _text: text, id: u.id, file: u.file, fn: u.fn, line: u.line, kind: isPopup ? 'popup' : 'screen', controls: u.controls, write: w, hosts, circle, dialogTech, registers, profFile });
