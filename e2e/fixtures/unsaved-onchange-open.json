@@ -1,0 +1,11 @@
+{
+ "note": "RATCHET: typed boxes with a blur-time change that no cell walks yet (UNS-REAL-7/8/9 pattern), per file. A count may only fall; when you walk or mark one, lower it. A file not listed holds none.",
+ "open": {
+  "public/app/cap-catsetup.js": 1,
+  "public/app/cap-country.js": 1,
+  "public/app/cap-network.js": 4,
+  "public/app/cap-repeat.js": 2,
+  "public/app/cap-worklist.js": 1,
+  "public/app/cart.js": 4
+ }
+}

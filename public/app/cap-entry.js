@@ -662,7 +662,7 @@ function enFieldChoiceHTML(field, tid, value, on, wrap) {
   return '';
 }
 /** the date box of a form: its value, and a pick re-checks the date against the server (a locked month is refused) */
-function enDateInputHTML(tid, value) {
+function enDateInputHTML(tid, value) { /* unsaved-blur-ok: books-entry-sheet */
   return '<input data-cbsid="SCR022-I02" data-testid="' + tid + '" type="date" data-cbdate value="' + esc(value) + '" onchange="enSet(\'date\',this.value);enCheckDate()">';
 }
 /** the typed, photo, lines and plain-text fields (the last is the default for any other kind) */

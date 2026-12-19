@@ -4574,7 +4574,7 @@ async function bkPL(body) {
       period = reply.period || {},
       custom = BK_PL.preset === 'custom';
     var opts = (reply.presets || []).map(function (x) { return [x.id, x.label]; }).concat([['custom', 'Custom dates']]);
-    var dates = custom
+    var dates = custom /* unsaved-blur-ok: filter a report date only re-reads the report, nothing is saved */
       ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(period.through || reply.to) + '" onchange="bkPlDates()">'
       : '';
     var cmpSel = bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : '');
@@ -4705,7 +4705,7 @@ async function bkBS(body) {
       fyFrom = reply.fy_from || bkFyFrom(),
       change = bkBsHasChange(reply),
       noYear = bkBsNoYear(comparison);
-    var opts = [['today', 'Today'], ['month', 'Last month end'], ['year', 'Last year end'], ['custom', 'Pick a date']];
+    var opts = [['today', 'Today'], ['month', 'Last month end'], ['year', 'Last year end'], ['custom', 'Pick a date']]; /* unsaved-blur-ok: filter a report date only re-reads the report, nothing is saved */
     var dates = custom ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="bs_asof" aria-label="' + esc(tx('As of')) + '" value="' + esc(bkBsShownDay(reply)) + '" onchange="bkBsDate()">' : '';
     var wasOf = function (side) { return bkBsWas(comparison, side); };
     var lead = bkBsLeadHTML(reply, comparison, currency);

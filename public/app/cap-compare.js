@@ -550,7 +550,7 @@ function cmpLoadRender(k) {
       return { v: item.source, label: item.label };
     });
     var date = function (id, key) {
-      return (
+      return ( /* unsaved-blur-ok: filter a statement date and header row only re-read the preview, nothing is saved */
         '<input data-cbsid="BKS007-I01" class="inp" type="date" data-cbdate id="' +
         id +
         '" data-testid="' +
@@ -584,7 +584,7 @@ function cmpLoadRender(k) {
           miRow(tx('To'), date('cmp-to', 'to'))) +
       miRow(tx('Which statement'), cmpLoadSel('cmp-part', 'part', parts, L.part)) +
       miRow(
-        tx('Headings on row'),
+        tx('Headings on row'), /* unsaved-blur-ok: filter a statement date and header row only re-read the preview, nothing is saved */
         '<input data-cbsid="BKS007-I03" class="inp" type="number" min="1" max="40" id="cmp-hrow" data-testid="cmp-hrow" value="' +
           esc(L.header_row) +
           '" onchange="cmpLoadSet(\'header_row\', this.value)" style="width:80px">'
