@@ -891,6 +891,7 @@ jobs:
             tests/chit-sheet-expense.test.cjs \
             tests/connector-trace-lists-follow-pages.test.cjs \
             tests/crm-add-tax-number.test.cjs \
+            tests/crm-dues-facts.test.cjs \
             tests/crm-late-words.test.cjs \
             tests/crm-party-endpoint-shared.test.cjs \
             tests/crm-max-data-rows.test.cjs \
