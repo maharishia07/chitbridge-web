@@ -154,7 +154,7 @@ W.run('circle-leave', Object.assign(async (w) => {
         if (!id) { const found = await api('crmParties', { query: { q: T.sup, limit: 4 } }); const p = ((found && (found.parties || found.items || found.rows)) || [])[0] || {}; id = p.supplier_list_id || p.id || p.party_id || ''; out.partyId = p.party_id || out.partyId; }
         const ids = [...new Set([id, out.partyId, out.entity].filter(Boolean))]; out.tried = [];
         for (const pid of ids) for (const cls of (classes.length ? classes.slice(0, 8) : [''])) {
-          const b = { event: 'supplier_bill', client_ref: 'cl-bill-' + Date.now() + '-' + out.tried.length, date: new Date().toISOString().slice(0, 10), price_includes_tax: 'true', supplier: pid, supplier_gstin: T.supGstin, lines: [{ name: 'Supplies', qty: 1, unit_price: T.bill, gst_rate: T.rate }] }; if (cls) b.class = cls;
+          const b = { event: 'supplier_bill', client_ref: 'cl-bill-' + Date.now() + '-' + out.tried.length, date: new Date().toISOString().slice(0, 10), price_includes_tax: 'true', supplier: pid, supplier_gstin: T.supGstin, lines: [{ name: 'Supplies', qty: 1, unit_price: T.bill, gst_rate: T.rate }] }; if (cls) b.class = cls; // utc-ok: a throwaway bill date on a made-up SIT shop, not a business-day check
           try { await api('booksEventPost', { body: b }); return 'ok ' + String(pid).slice(0, 8) + '/' + (cls || '-'); } catch (e) { out.tried.push(String((e && (e.detail || e.message || e.code)) || JSON.stringify(e)).slice(0, 60)); }
         }
       } catch (e) { out.err = String((e && (e.message || e.detail)) || e).slice(0, 120); }
