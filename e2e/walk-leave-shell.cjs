@@ -23,12 +23,13 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const MARK = 'zq' + 'Shell9';
 
 /* a page the shape of app.html: the real helper scripts, a made-up router, one registered form screen, one popup drawn the way modal() draws it */
-const PAGE = '<!doctype html><title>shell</title><style>.mover{position:fixed;inset:0;background:rgba(0,0,0,.3)}.modal{margin:120px auto;width:420px;background:#fff;padding:12px}</style><button id="menu_a" onclick="navTo(\'a\')">A</button><button id="menu_b" onclick="navTo(\'b\')">B</button><button id="open_modal" onclick="openModal(0)">Open</button><button id="open_prefilled" onclick="openModal(1)">Open prefilled</button>'
+const PAGE = '<!doctype html><title>shell</title><style>.mover{position:fixed;inset:0;background:rgba(0,0,0,.3)}.modal{margin:120px auto;width:420px;background:#fff;padding:12px}</style><button id="menu_a" onclick="navTo(\'a\')">A</button><button id="menu_b" onclick="navTo(\'b\')">B</button><button id="menu_c" onclick="navTo(\'c\')">C</button><button id="open_modal" onclick="openModal(0)">Open</button><button id="open_prefilled" onclick="openModal(1)">Open prefilled</button>'
   + '<div id="main"></div><div id="modalhost"></div>'
   + '<script>function tx(s){return s}function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}</script>'
   + '<script src="/app/cb-words.js"></script><script src="/app/accounts-shell-unsaved.js"></script><script src="/app/modal-leave.js"></script>'
   + '<script>var routed=[];window.saved=0;'
-  + 'function paint(k){routed.push(k);CBUnsaved.reset();document.getElementById("main").innerHTML=k==="b"?"<input id=\\"sf\\" value=\\"\\">":"<p id=\\"screen\\">"+k+"</p>";'
+  + 'function paint(k){routed.push(k);CBUnsaved.reset();document.getElementById("main").innerHTML=k==="b"?"<input id=\\"sf\\" value=\\"\\">":k==="c"?"<input id=\\"wf\\" value=\\"\\"><input id=\\"ws\\" type=\\"search\\"><input id=\\"wp\\" value=\\"\\">":"<p id=\\"screen\\">"+k+"</p>";'
+  + 'if(k==="c"){CBUnsaved.watch("main",{skip:function(i){return i.type==="search"},save:function(){window.saved++;CBUnsaved.settle("main");return Promise.resolve()}});document.getElementById("wp").value="filled by the page"}'
   + 'if(k==="b")CBUnsaved.form({dirty:function(){return CBUnsaved.domDirty("main")},save:function(){window.saved++;return Promise.resolve()}})}'
   + 'function route(){paint((location.hash||"#a").slice(1))}window.addEventListener("hashchange",route);'
   + 'function navTo(k){if(window.CBUnsaved&&CBUnsaved.isDirty())return CBUnsaved.leave(function(){navTo(k)});location.hash="#"+k}'
@@ -178,6 +179,31 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
     await h.page.evaluate(() => { window.pops = 0; window.addEventListener('popstate', function () { window.pops++; }); CBConfirm('Sure?', 'x', 'Yes', function () {}, false, function () {}); });
     await h.page.goBack(); await settle(h.page);
     say(await h.page.evaluate(() => window.pops) >= 1 && await questions(h.page) === 0, "D a question and the person's own Back · Back still answers No and is seen once", 'pops=' + await h.page.evaluate(() => window.pops)); await h.ctx.close(); }
+
+  /* ---- E: a plain form registered with CBUnsaved.watch (the circle screens: no model of their own, a host element): asks on every exit once a person typed; never for a search box, a page-filled field, nothing typed, or after Save ---- */
+  const toC = async (h) => { await h.page.click('#menu_c'); await settle(h.page); };
+  { const h = await open(); await toC(h); await h.page.click('#wf'); await h.page.keyboard.type(MARK); await h.page.click('#menu_a'); await settle(h.page);
+    say(await questions(h.page) === 1 && await h.page.evaluate(() => routed[routed.length - 1]) === 'c' && await value(h.page, '#wf') === MARK, 'E watched form typed · side menu · asks once and stays with the words', 'questions=' + await questions(h.page));
+    await h.page.click('[data-testid="confirm-ok"]'); await settle(h.page);
+    say(await h.page.evaluate(() => window.saved) === 1 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a', 'E watched form typed · side menu · Save saves, then goes on');
+    await h.ctx.close(); }
+  { const h = await open(); await toC(h); await h.page.click('#wf'); await h.page.keyboard.type(MARK); await h.page.click('#menu_a'); await settle(h.page);
+    await h.page.click('[data-testid="confirm-discard"]'); await settle(h.page);
+    say(await h.page.evaluate(() => window.saved) === 0 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a' && await questions(h.page) === 0, 'E watched form typed · side menu · Discard goes on without saving'); await h.ctx.close(); }
+  { const h = await open(); await toC(h); await h.page.click('#wf'); await h.page.keyboard.type(MARK);
+    const before = await h.page.evaluate(() => routed.length); await h.page.goBack(); await settle(h.page);
+    say(await questions(h.page) === 1 && await h.page.evaluate((from) => routed.slice(from).indexOf('a'), before) === -1 && await value(h.page, '#wf') === MARK, 'E watched form typed · browser Back · asks once, the screen stays with the words'); await h.ctx.close(); }
+  { const h = await open(); await toC(h); await h.page.click('#wf'); await h.page.keyboard.type(MARK); await h.page.reload(); await settle(h.page);
+    say(h.seen.unload >= 1, 'E watched form typed · refresh · the browser asks (beforeunload)', 'prompts=' + h.seen.unload); await h.ctx.close(); }
+  { const h = await open(); await toC(h); await h.page.click('#menu_a'); await settle(h.page);
+    say(await questions(h.page) === 0 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a', 'E watched form only opened (one field filled by the page) · side menu · no question'); await h.ctx.close(); }
+  { const h = await open(); await toC(h); await h.page.click('#ws'); await h.page.keyboard.type('find me'); await h.page.click('#menu_a'); await settle(h.page);
+    say(await questions(h.page) === 0 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a', 'E watched form, only a search box typed · side menu · no question'); await h.ctx.close(); }
+  { const h = await open(); await toC(h); await h.page.click('#wf'); await h.page.keyboard.type(MARK); await h.page.evaluate(() => CBUnsaved.settle('main')); await h.page.click('#menu_a'); await settle(h.page);
+    say(await questions(h.page) === 0 && await h.page.evaluate(() => routed[routed.length - 1]) === 'a', 'E watched form typed, then saved (settled) · side menu · no question'); await h.ctx.close(); }
+  { const h = await open(); await toC(h); await h.page.evaluate(() => { CBUnsaved.watch('main', { save: function () { return Promise.resolve(); } }); CBUnsaved.watch('main', { save: function () { return Promise.resolve(); } }); });
+    await h.page.click('#wf'); await h.page.keyboard.type(MARK); await h.page.click('#menu_a'); await settle(h.page);
+    say(await questions(h.page) === 1, 'E watched twice (a repaint registers again) · one question, never two', 'questions=' + await questions(h.page)); await h.ctx.close(); }
 
   /* ---- the real app.html carries what the made-up page stands for ---- */
   const app = fs.readFileSync(path.join(PUB, 'app.html'), 'utf8');

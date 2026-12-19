@@ -1,7 +1,7 @@
 /* app/accounts-shell-unsaved.js — the UNSAVED-CHANGES GUARD capability: a screen registers how it knows it moved and how it saves, and the page's router asks before it paints the next screen (Save · Discard · Stay); the browser's own leave while something moved. Split out of accounts-shell.js, code moved verbatim; no money, no calls to the server of its own.
- * OWNS      CBUnsaved (form · reset · leave · isDirty · domDirty · backWhen · askDiscard) · the browser Back inside the page while something moved (UNSAVED-LEAVE-2)
+ * OWNS      CBUnsaved (form · watch · settle · reset · leave · isDirty · domDirty · backWhen · askDiscard) · the browser Back inside the page while something moved (UNSAVED-LEAVE-2)
  * CALLED BY every page that loads accounts-shell.js (script tag, right before it); cap-country.js, cap-print.js, sheet-dialog.js and the Settings screens call it at run time; it asks through CBConfirm and tx / esc, which are there by then
- * FLOW      a screen: CBUnsaved.form({ dirty, save }) → the router: CBUnsaved.leave(go) → nothing moved → go() · moved → CBConfirm Save then go / Discard / Stay · beforeunload while dirty
+ * FLOW      a screen: CBUnsaved.form({ dirty, save }) (or, for a plain form, CBUnsaved.watch(hostId, { save, skip }) once per mount) → the router: CBUnsaved.leave(go) → nothing moved → go() · moved → CBConfirm Save then go / Discard / Stay · beforeunload while dirty
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
  * ID        CMP069
  * OWNER     cb-ux-locale
@@ -25,10 +25,53 @@ var CBUnsaved = (function () {
   var IGNORED_TYPES = ['hidden', 'button', 'submit'];
   function reset() {
     pending.forms = [];
+    touchedHosts = [];
   }
+  /** registration.key (optional): a second registration with the same key replaces the first, so a screen that registers on every paint still stands once */
   function form(registration) {
-    if (registration && typeof registration.dirty === 'function') pending.forms.push(registration);
+    if (!registration || typeof registration.dirty !== 'function') return registration;
+    if (registration.key) pending.forms = pending.forms.filter(function (item) { return item.key !== registration.key; });
+    pending.forms.push(registration);
     return registration;
+  }
+  /** a person's own typing or choosing (a script's `.value =` fires no such event), noted per watched host: the screen is "moved" only when a field the person touched left what was painted (a field the page filled by script is never counted) */
+  var touchedHosts = [];
+  var hostCount = 0;
+  function hostNode(item) {
+    return typeof item.host === 'string' ? document.getElementById(item.host) : item.host;
+  }
+  function noteTouch(event) {
+    if (!event.isTrusted || !event.target) return;
+    touchedHosts.forEach(function (item) {
+      var node = hostNode(item);
+      if (node && node.contains(event.target)) item.touched.push(event.target);
+    });
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) ['input', 'change'].forEach(function (name) { document.addEventListener(name, noteTouch, true); });
+  /** a Save that keeps the same fields on screen: what stands there now is the saved state (a repaint after Save does this by itself) */
+  function settle(host) {
+    var node = typeof host === 'string' ? document.getElementById(host) : host;
+    touchedHosts.forEach(function (item) { if (item.host === host) item.touched = []; });
+    if (!node) return;
+    Array.prototype.forEach.call(node.querySelectorAll('input,textarea,select'), function (input) {
+      if (input.tagName === 'SELECT') { Array.prototype.forEach.call(input.options, function (option) { option.defaultSelected = option.selected; }); input._cbUnsavedBase = input.selectedIndex; }
+      else if (input.type === 'checkbox' || input.type === 'radio') input.defaultChecked = input.checked;
+      else input.defaultValue = input.value;
+    });
+  }
+  /**
+   * watch(host, { save, skip }): the ONE registration for a plain form painted inside host (an element, or its id). Once per mount: watching the same host again replaces the earlier
+   * registration (a repaint of the same screen never stacks a second question). It counts as moved when a person typed or chose in it and a field now differs from what was painted;
+   * a Save that repaints leaves nothing moved (a Save that does not repaint calls settle(host)). skip(input) leaves a search or filter box out. save is optional (none: the question is Discard or Stay).
+   */
+  function watch(host, options) {
+    var settings = options || {};
+    var key = typeof host === 'string' ? host : host.id || host._cbWatchKey || (host._cbWatchKey = 'node' + ++hostCount);
+    touchedHosts = touchedHosts.filter(function (item) { return item.key !== key; });
+    var entry = { key: key, host: host, touched: [] };
+    entry.registration = form({ key: 'watch:' + key, dirty: function () { var node = hostNode(entry); return !!node && entry.touched.some(function (input) { return node.contains(input) && !(settings.skip && settings.skip(input)) && inputMoved(input); }); }, save: settings.save });
+    touchedHosts.push(entry);
+    return entry.registration;
   }
   /** what a select is measured against: the choice recorded AFTER the page's own script had set it (selectRemember, on first idle or on the person's first touch), else the option the screen painted. A select set by script after paint is therefore not "unsaved". */
   function selectBase(select) {
@@ -210,5 +253,5 @@ var CBUnsaved = (function () {
     window.addEventListener('popstate', onBackPress);
     window.addEventListener('hashchange', holdRouter, true);
   }
-  return { form: form, reset: reset, leave: leave, isDirty: isDirty, domDirty: domDirty, backWhen: backWhen, askDiscard: askDiscard };
+  return { form: form, watch: watch, settle: settle, reset: reset, leave: leave, isDirty: isDirty, domDirty: domDirty, backWhen: backWhen, askDiscard: askDiscard };
 })();

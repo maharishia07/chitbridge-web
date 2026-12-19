@@ -20,7 +20,7 @@ if (typeof EP !== 'undefined') {
     booksOpeningYears: { m: 'GET', p: '/api/books/opening/years' }
   });
 }
-var OPENING = { mode: 'new', date: '', rows: [], chart: [], parties: null, pv: null, checking: false, again: false, timer: null, ref: null, saved: null, years: null, reason: '', body: null };
+var OPENING = { mode: 'new', date: '', rows: [], chart: [], parties: null, pv: null, checking: false, again: false, timer: null, ref: null, saved: null, years: null, reason: '', body: null, edited: false };
 var OB_SOURCE = { typed: 'Typed', moved_in: 'Moved in', posted: 'Entered' }; /* a source KIND the server keeps → the words the page says (no system is named in code) */
 
 /* ── words and small helpers ── */
@@ -79,7 +79,7 @@ function obOffered(account, registration) {
 /* ── load ── */
 async function obView(body) {
   obCss();
-  OPENING.body = body;
+  OPENING.body = body; obWatch(body);
   body.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + tx('Reading…') + '</div>';
   try {
     var loaded = await Promise.all([api('booksOpeningSaved', { fresh: true }), api('booksAccounts'), api('booksOpeningYears', { fresh: true })]);
@@ -484,7 +484,7 @@ async function obSaveGo() {
       if (OPENING.mode === 'replace') reply = await api('booksOpeningReplace', { body: { rows: rows, date: OPENING.date, reason: OPENING.reason, client_ref: OPENING.ref } });
       else reply = await api('booksOpening', { body: { rows: rows, date: OPENING.date, client_ref: OPENING.ref, require_balanced: true } });
       toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
-      OPENING.ref = null;
+      OPENING.ref = null; OPENING.edited = false;
       await obView(OPENING.body);
     } catch (e) {
       toast(obErr(e, tx('Could not save')));
