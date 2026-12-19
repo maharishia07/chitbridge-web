@@ -51,10 +51,14 @@ function crmDuesSortKey(party) {
   var supplierOnly = !(party.roles || []).includes('customer') && (party.roles || []).includes('supplier');
   return Number((supplierOnly ? party.we_owe_minor : party.owes_us_minor) || 0);
 }
+/** the oldest due day a due is said by: the customer half's, else (a supplier we owe) the supplier half's own */
+function crmOldestDay(party) {
+  return party.oldest_due || (party.balance_minor < 0 ? party.supplier_oldest_due : null);
+}
 /** the late / no-terms words beside a due: the server's own flag (dues.overdue) and its oldest due day; no terms = never late (Q3) */
 function crmDueLate(party, balance) {
   var owe = balance < 0,
-    day = party.oldest_due || (owe ? party.supplier_oldest_due : null); /* a supplier we owe has its own oldest due day (the customer one is empty) */
+    day = crmOldestDay(party);
   return party.dues_overdue || (owe && party.supplier_overdue)
     ? ' <span class="late red" data-testid="party-due-late-' +
         esc(party.party_id) +
@@ -66,11 +70,10 @@ function crmDueLate(party, balance) {
 }
 /** the two facts a due can carry besides its late word: the customer half's DISPUTED part (a money key: the server sends null to a reader who may not see it, so nothing is said), and, on a party we are owed by whose supplier half is late, that we are the late ones */
 function crmDueFacts(party, balance) {
-  var said = '',
-    id = esc(party.party_id);
-  if (Number(party.customer_disputed_minor) > 0) said += ' <span class="sub" data-testid="party-due-disputed-' + id + '">· ' + esc(tx('Disputed')) + ' ' + esc(bkMoney(party.customer_disputed_minor, CRM.currency)) + '</span>';
-  if (balance > 0 && party.supplier_overdue && !party.dues_overdue) said += ' <span class="late red" data-testid="party-due-supplier-late-' + id + '">· ' + esc(tx('You are late paying')) + '</span>';
-  return said;
+  var id = esc(party.party_id),
+    disputed = Number(party.customer_disputed_minor) > 0 ? [' <span class="sub" data-testid="party-due-disputed-', id, '">· ', esc(tx('Disputed')), ' ', esc(bkMoney(party.customer_disputed_minor, CRM.currency)), '</span>'] : [],
+    lateUs = balance > 0 && party.supplier_overdue && !party.dues_overdue ? [' <span class="late red" data-testid="party-due-supplier-late-', id, '">· ', esc(tx('You are late paying')), '</span>'] : [];
+  return disputed.concat(lateUs).join('');
 }
 /** ⭐ A DUE IS SAID THE WAY A SHOPKEEPER SAYS IT: "₹12,450 you'll get" (green) / "₹4,816 you'll give" (red) — a symbol AND a word AND a colour, never the colour alone.
  *  The figure is the server's stored balance (+ they owe you), painted by bkMoney; the sign only picks the word. */
@@ -78,8 +81,8 @@ function crmDueCell(party) {
   if (!CRM.ledger) return '<span class="sub">—</span>';
   if (party.balance_minor == null) return party.dues && party.dues.cost_hidden ? '<span class="sub" data-testid="party-due-hidden-' + esc(party.party_id) + '">' + esc(tx('hidden')) + '</span>' : '<span class="sub">—</span>';
   var balance = Number(party.balance_minor || 0),
-    late = crmDueLate(party, balance) + crmDueFacts(party, balance);
-  var testAttr = ' data-testid="party-due-' + esc(party.party_id) + '"', oldest = party.oldest_due || (balance < 0 && party.supplier_oldest_due) ? ' · ' + tx('oldest due') + ' ' + bkDate(party.oldest_due || party.supplier_oldest_due) : '';
+    late = [crmDueLate(party, balance), crmDueFacts(party, balance)].join('');
+  var testAttr = ' data-testid="party-due-' + esc(party.party_id) + '"', oldest = crmOldestDay(party) ? ' · ' + tx('oldest due') + ' ' + bkDate(crmOldestDay(party)) : '';
   if (!balance) return crmNothingDueCell(party, testAttr);
   return balance > 0
     ? '<span class="due get"' +
