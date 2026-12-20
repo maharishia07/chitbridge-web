@@ -7,16 +7,18 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public/app', f), 'utf8').replace(/\r\n/g, '\n');
-const ctx = { tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]) };
+const ctx = { tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), ui: { words: (english) => english, escape: (text) => text, style() {} }, CBLocale: { number: () => '1' } };
+ctx.CBMoney = require('../public/engine/money.js');
 vm.createContext(ctx);
+['ui-field.js', 'ui-money.js'].forEach((name) => vm.runInContext(read(name) + (name === 'ui-money.js' ? '\nthis.CBUiMoney = CBUiMoney;' : ''), ctx)); /* the gist adds through CBUiMoney; each api line names its currency */
 vm.runInContext(read('day-book-kind.js') + '\n;globalThis.G = dayBookGist; globalThis.C = dayBookCountedAs;', ctx);
 const money = (m) => 'A$' + (m / 100).toFixed(2);
-const inv = { lines: [{ code: '4000', name: 'Sales', cr_minor: 30000 }, { code: '2200', name: 'GST payable', cr_minor: 3000 }, { code: '1100', name: 'Debtors', dr_minor: 33000 }] };
+const inv = { lines: [{ code: '4000', name: 'Sales', currency: 'AUD', cr_minor: 30000 }, { code: '2200', name: 'GST payable', currency: 'AUD', cr_minor: 3000 }, { code: '1100', name: 'Debtors', currency: 'AUD', dr_minor: 33000 }] };
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };
 ok('invoice: Counted as Sales A$300.00 Cr', () => assert.strictEqual(ctx.C(inv, money), 'Counted as Sales A$300.00 Cr'));
 ok('tax-only credit takes the caller tax word, else Tax', () => {
-  const e = { lines: [{ code: '2205', name: 'x', cr_minor: 500 }, { code: '1100', name: 'Debtors', dr_minor: 500 }] };
+  const e = { lines: [{ code: '2205', name: 'x', currency: 'AUD', cr_minor: 500 }, { code: '1100', name: 'Debtors', currency: 'AUD', dr_minor: 500 }] };
   assert.strictEqual(ctx.C(e, money, 'VAT'), 'Counted as VAT A$5.00 Cr');
   assert.strictEqual(ctx.C(e, money), 'Counted as Tax A$5.00 Cr');
 });
