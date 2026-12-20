@@ -16,7 +16,6 @@ const fs = require('fs'),
   assert = require('assert');
 const { ratio } = require('./lib/contrast.cjs');
 const { pageText } = require('./lib/page-text.cjs');
-const page = (name) => pageText(name); /* the html plus its own app/<page>-page*.js, where its code lives */
 let bad = 0;
 const ok = (cond, what) => {
   if (!cond) bad++;
@@ -36,14 +35,14 @@ function pairsOf(html) {
 }
 
 for (const name of ['design-mock.html', 'screen-gallery.html']) {
-  const html = page(name);
+  const html = pageText(name); /* the html plus its own app/<page>-page*.js */
   const reads = (html.match(/\bfetch\(|\bapi\(|XMLHttpRequest/g) || []).length;
   ok(reads === 0, 'public/' + name + ': no api read or fetch (' + reads + '), so nothing here could not be read: sample content only');
   const pairs = pairsOf(html);
   const low = pairs.filter(([ink, ground]) => !(ratio(ink, ground) >= 4.5));
   ok(low.length === 0, 'public/' + name + ': AA contrast, ' + pairs.length + ' literal ink-on-ground pairs measured, ' + low.length + ' below 4.5:1');
 }
-ok(!/#[0-9a-fA-F]{6}\b/.test(page('screen-gallery.html')), 'public/screen-gallery.html: no hex colour, tokens only (follows the cream and dark theme)');
+ok(!/#[0-9a-fA-F]{6}\b/.test(pageText('screen-gallery.html')), 'public/screen-gallery.html: no hex colour, tokens only (follows the cream and dark theme)');
 
 assert.strictEqual(bad, 0, bad + ' check(s) failed');
 console.log('\n  ✓ lab page checks passed');
