@@ -18,17 +18,19 @@ const oldText = (money, currency) => {
 };
 let seed = 12345;
 const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-for (const code of ['AUD', 'INR', 'JPY', 'KWD', 'AED', 'NZD', undefined]) {
+for (const code of ['AUD', 'INR', 'JPY', 'KWD', 'AED', 'NZD']) {
   for (let at = 0; at < 3000; at++) {
     const minor = Math.floor((rand() * 2 - 0.4) * Math.pow(10, Math.floor(rand() * 13))), carried = at % 3 ? { amount_minor: minor, currency: code } : minor;
     assert.strictEqual(Line.moneyText(carried, at % 3 ? undefined : code), oldText(carried, at % 3 ? undefined : code), 'same text for ' + JSON.stringify([carried, code]));
   }
 }
-ok('moneyText = the old formatter on 21,000 random amounts (odd cents, 0/2/3 decimals, negatives, no code)');
+ok('moneyText = the old formatter on 18,000 random amounts (odd cents, 0/2/3 decimals, negatives)');
 assert.strictEqual(sandbox.Unit.groupedText(220000, 'AUD'), '2,200.00');
 assert.strictEqual(sandbox.Unit.groupedText(-5, 'JPY'), '-5');
 assert.strictEqual(sandbox.Unit.groupedText(-1235, 'KWD'), '-1.235');
 assert.strictEqual(sandbox.Unit.groupedText(7, 'AUD'), '0.07');
+assert.throws(() => sandbox.Unit.groupedText(5), /currency code/, 'no code is refused');
+assert.throws(() => Line.moneyText(5), /currency code/, 'moneyText with no code is refused too');
 ok('groupedText: grouping, sign, the currency\'s own decimals');
 
 for (let at = 0; at < 3000; at++) {

@@ -83,6 +83,7 @@ var CBUiMoney = (function () {
   }
   /** minor units -> the amount as a bill reads it, thousands grouped by commas and a point before the currency's own decimals, sign in front: 220000 AUD -> "2,200.00", -5 JPY -> "-5" (string arithmetic, no float; the grouped twin of minorText, for text that carries its currency code: the bank preview's "AUD 2,200.00") */
   function groupedText(minorUnits, code) {
+    if (!code) throw new Error('CBUiMoney.groupedText needs the currency code: an amount with none is refused, never given the shop\'s decimals');
     var plain = minorText(minorUnits, code, { mark: '.' }),
       point = plain.indexOf('.') < 0 ? plain.length : plain.indexOf('.'),
       sign = plain.charAt(0) === '-' ? '-' : '';
