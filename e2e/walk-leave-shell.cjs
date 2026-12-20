@@ -231,7 +231,7 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
   say(/CBUnsaved\.form\(\{ key: 'register-form', dirty: regMoved \}\)/.test(code('register-form.js')), 'G Settings > New shop: the register form is registered');
   say(/CBUnsaved\.watch\(node\)/.test(code('cap-admin.js')), 'G Help desk: the knowledge-base answer is watched');
   say(/CBUnsaved\.watch\(body\)/.test(code('cap-books-waiting-view.js')), 'G Books: the add-account form (bkAccounts) is watched');
-  say(/CBUnsaved\.leave\(function \(\) \{ pane\(k\); \}/.test(fs.readFileSync(path.join(PUB, 'tasks.html'), 'utf8')), 'G Tasks: the side menu asks through CBUnsaved.leave before it moves a section');
+  say(/CBUnsaved\.leave\(function \(\) \{ pane\(k\); \}/.test(pageText('tasks.html')), 'G Tasks: the side menu asks through CBUnsaved.leave before it moves a section');
   say(/OPENING\.edited = true; OPENING\.rows\[i\]\.bills\.splice/.test(code('cap-opening-bills.js')), 'G Books: removing an opening bill counts as an unsaved change');
   { const h = await open(); await h.page.evaluate(() => { document.getElementById('main').innerHTML = '<div id="crm_consent_ask"><input id="why" value=""></div>'; CBUnsaved.reset(); CBUnsaved.watch('crm_consent_ask'); });
     await h.page.click('#why'); await h.page.keyboard.type(MARK); await h.page.click('#menu_a'); await settle(h.page);

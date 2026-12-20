@@ -12,10 +12,12 @@
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/themes-contrast-accessibility
  */
 const fs = require('fs'),
+const { pageText } = require('../e2e/lib/page-text.cjs');
   path = require('path'),
   assert = require('assert');
 const { ratio } = require('./lib/contrast.cjs');
-const page = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', name), 'utf8');
+const { pageText } = require('./lib/page-text.cjs');
+const page = (name) => pageText(name); /* the html plus its own app/<page>-page*.js, where its code lives */
 let bad = 0;
 const ok = (cond, what) => {
   if (!cond) bad++;
