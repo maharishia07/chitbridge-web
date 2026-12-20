@@ -16,8 +16,8 @@ function fn(text, name) {
 }
 const POST = require('../public/app/cap-bank-post.js');
 const book = { acct: '1500', accts: [{ code: '1500', role: 'bank' }, { code: '1510', role: 'cash' }, { code: '1540', role: null }] };
-const calls = [];
-const cx = vm.createContext({ bkshBook: () => book, CBBankPost: POST, toast() {}, window: {} });
+const calls = [], said = [];
+const cx = vm.createContext({ bkshBook: () => book, CBBankPost: POST, toast: (words) => { said.push(words); }, refusalFacts: (err, body) => { said.code = body.code; return err; }, window: {} });
 vm.runInContext(app('bank-words.js'), cx);
 vm.runInContext(fn(app('cap-bank.js'), 'bkbModeOf') + fn(app('cap-bank-sheet.js'), 'bkshModeOf') + app('cap-bank-settle.js'), cx);
 const api = async (key) => { calls.push(key); return { entry_no: 'E-1', posted: { entry_no: 'E-1' }, payment: {}, duplicate: false }; };
@@ -55,6 +55,8 @@ let ran = 0; const ok = (c, m) => { assert(c, m); ran++; console.log('  ok  ' + 
   ok(post.batchable(itemOf('expense', KINDS.expense)) === false, 'the batch door skips a plain entry of the account with no role, so it is refused one by one');
   book.acct = '1500';
   ok(post.batchable(itemOf('expense', KINDS.expense)) === true, 'the batch door still takes a plain entry of the role-bank account');
+  said.length = 0; vm.runInContext('bkbNoRoleToast()', cx);
+  ok(said.code === 'BANK_ACCOUNT_NO_ROLE' && /no cash or bank role/.test(said[0]), 'the pay sheet press says it in a toast that carries the code');
   book.acct = '9999';
   ok((await post(itemOf('expense', KINDS.expense))).ok === true, 'an account the chart does not list is left as before (not refused by a guess)');
   console.log(ran + ' passed');

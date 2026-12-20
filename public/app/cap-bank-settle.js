@@ -19,7 +19,7 @@ function bkbNoRoleRefusal() { return { ok: false, code: BKB_NO_ROLE, why: CBBank
 /** the same refusal as a toast that carries its code (data-cb-error-code), for a press that has no line to mark */
 function bkbNoRoleToast() {
   const words = CBBankWords.say('noRole');
-  if (typeof window !== 'undefined') window.CB_LAST_REFUSAL = { code: BKB_NO_ROLE, message: words, said: words, at: Date.now() };
+  refusalFacts(new Error(words), { code: BKB_NO_ROLE }); /* the one place a refusal's code is kept for the toast (core.js) */
   toast(words);
 }
 /** the post adapter, refusing every kind but a transfer for an account with no cash or bank role before any door is called; its batch door skips such a line so it comes here one by one */
