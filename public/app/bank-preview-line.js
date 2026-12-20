@@ -102,12 +102,12 @@
     return Object.assign({}, proposal, { needs: 'closed_month' });
   }
   /** BB-P1-3: the bill the owner said yes to ("same amount as an open bill, use it?") is the bill this payment settles */
-  function withBillPick(proposal, pick) {
+  function withBillPick(proposal, pick, currency) {
     var type = pick && proposal && proposal.event && proposal.event.type;
     if (type === 'payment_made') return Object.assign({}, proposal, { against: [pick] });
     if (type !== 'payment_received') return proposal;
     var paid = Math.min(+pick.amount_minor || 0, +proposal.amount_minor || 0); /* a receipt settles the invoice up to what is open; the rest stays on the customer's account (the existing excess acknowledge), never auto-split */
-    return Object.assign({}, proposal, { against: [{ against_ref: pick.against_ref, bill_no: pick.bill_no || null, amount_minor: paid }], on_account_minor: Math.max(0, (+proposal.amount_minor || 0) - paid) });
+    return Object.assign({}, proposal, { against: [{ against_ref: pick.against_ref, bill_no: pick.bill_no || null, amount_minor: paid }], on_account_minor: Math.max(0, moneyUnit().diffMinor(+proposal.amount_minor || 0, paid, currency)) });
   }
   /** bank P1: a guess made from a past answer carries that answer's word on the tax invoice (rule.tax_invoice): when the line waits only for that word and the owner has not said it, the same line is read again with the rule's word, so the rule's whole answer (ledger, tax kind, invoice) lands once; the engine stays the one calculation */
   function withRuleInvoice(proposal, recon, line, suggestOpts, said) {
@@ -153,9 +153,9 @@
     return Object.assign({}, out, { open_bills: out.open_bills.map(function (bill) { return Object.assign({}, bill, { open_minor: moneyUnit().diffMinor(bill.open_minor, used[bill.ref] || 0, acctCurrency) }); }).filter(function (bill) { return bill.open_minor > 0; }) });
   }
   /** W-56: the card takings the books hold are cleared ONCE: a settlement of this statement that the engine settles against the card ledger (a contra from it to the bank) uses its amount; returns the proposal */
-  function cardUsed(preview, proposal) {
+  function cardUsed(preview, proposal, currency) {
     var event = proposal && proposal.event;
-    if (event && event.type === 'contra' && event.to === 'bank' && proposal.amount_minor > 0 && proposal.what && proposal.what.kind === 'card_settlement') preview.cardUsed = (preview.cardUsed || 0) + proposal.amount_minor;
+    if (event && event.type === 'contra' && event.to === 'bank' && proposal.amount_minor > 0 && proposal.what && proposal.what.kind === 'card_settlement') preview.cardUsed = moneyUnit().addMinor(preview.cardUsed || 0, proposal.amount_minor, currency);
     return proposal;
   }
   /** the place of supply the host settles for one line of a state-split pack (opts.place: the person's pick, else the shop's own state tagged assumed); undefined when the host settles none */
@@ -163,10 +163,10 @@
     return opts.place ? opts.place(preview.place[ref]) : undefined;
   }
   /** the card takings still open for THIS line: the books' open takings less what the lines before it settled (one entry summing the rest; the engine reads only the sum) */
-  function cardSalesLeft(shown, used) {
+  function cardSalesLeft(shown, used, currency) {
     if (!Array.isArray(shown) || !used) return shown;
-    var open = shown.reduce(function (sum, one) { return sum + Math.max(0, Math.round(+(one && one.open_minor) || 0)); }, 0);
-    return [{ code: (shown[0] && shown[0].code) || null, open_minor: Math.max(0, open - used) }];
+    var open = moneyUnit().sumMinor(shown, currency, function (one) { return Math.max(0, +(one && one.open_minor) || 0); });
+    return [{ code: (shown[0] && shown[0].code) || null, open_minor: Math.max(0, moneyUnit().diffMinor(open, used, currency)) }];
   }
   /** what the engine carried about a line besides its entry: the tax record, what made the proposal, the books entries it may already be */
   function carriedOf_(projected) {

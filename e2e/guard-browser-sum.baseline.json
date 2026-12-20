@@ -5,7 +5,7 @@
   "public/app.html": 50,
   "public/app/accounts-bills.js": 3,
   "public/app/bank-band.js": 3,
-  "public/app/bank-preview-line.js": 6,
+  "public/app/bank-preview-line.js": 1,
   "public/app/bank-preview-ui-asks.js": 1,
   "public/app/bank-preview.js": 2,
   "public/app/bill-print-rows.js": 2,
@@ -185,7 +185,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 367,
+ "total": 362,
  "total_notmoney": 293,
  "total_helper": 17,
  "total_copy": 254
