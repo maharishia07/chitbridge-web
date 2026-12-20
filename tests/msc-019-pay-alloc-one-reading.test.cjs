@@ -23,7 +23,7 @@ const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day
 vm.createContext(ctx);
 loadMoneyHelper(ctx);
 vm.runInContext(kindSrc.slice(kindSrc.indexOf('function docWordOfSide('), kindSrc.indexOf('\n}\n', kindSrc.indexOf('function docWordOfSide(')) + 3), ctx);
-vm.runInContext(['payBillsCurrency', 'payAllocSums', 'payLeftOf', 'payAllocWords', 'payLeftSaid', 'payLeftPaint', 'payRefusal'].map(part).join('\n'), ctx);
+vm.runInContext(['payBillsCurrency', 'payAllocSums', 'payLeftOf', 'payAllocWords', 'payLeftSaid', 'payLeftNote', 'payLeftPaint', 'payRefusal'].map(part).join('\n'), ctx);
 const alloc = (ref, amount, open) => ({ against_ref: ref, amount_minor: amount, open_minor: open, disputed: false });
 const line = (list, amount) => { ctx.list = list; ctx.amount = amount; vm.runInContext('payLeftPaint()', ctx); return box.textContent; };
 

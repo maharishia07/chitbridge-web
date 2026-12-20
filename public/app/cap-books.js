@@ -1531,19 +1531,20 @@ function payLeftOf(amount, sums, currency) {
   if (sums.used === 0) return amount;
   return sums.used == null ? null : CBUiMoney.wholeOp('diffWhole', amount, sums.used, currency);
 }
+/** the line when there is no sum to say yet: the amount is not typed, or a cheque (it counts against bills only when it clears); null when the sum can be said */
+function payLeftNote(amount) {
+  if (!(amount > 0)) return tx('Type the amount');
+  return payMode() === 'cheque' ? tx('Counts against bills when the cheque clears') : null;
+}
 /** the line under the table — says where the money goes, and follows every edit */
 function payLeftPaint() {
   var box = document.getElementById('pay_left');
   if (!box) return;
   var amount = bkMoneyRead('pay_amt'),
-    preview = PAY.preview;
-  if (!(amount > 0)) {
-    box.textContent = tx('Type the amount');
-    box.style.color = 'var(--grey)';
-    return;
-  }
-  if (payMode() === 'cheque') {
-    box.textContent = tx('Counts against bills when the cheque clears');
+    preview = PAY.preview,
+    note = payLeftNote(amount);
+  if (note) {
+    box.textContent = note;
     box.style.color = 'var(--grey)';
     return;
   }
