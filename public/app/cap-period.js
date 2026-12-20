@@ -556,7 +556,9 @@ function peGstRcmStill(answer) {
   const owed = answer.rcm_minor || {}, still = {};
   if (typeof answer.still_to_pay_total_minor !== 'number') return owed;
   const forward = peGstStillMinor(answer);
-  let left = answer.still_to_pay_total_minor - peGstHeadsOf(answer).reduce((sum, item) => sum + (forward[item + '_minor'] || 0), 0);
+  const forwardSum = CBUiMoney.sumMinor(peGstHeadsOf(answer).map((item) => forward[item + '_minor'] || 0), answer.currency); /* the answer's own currency: none → no figure, never the shop's */
+  let left = CBUiMoney.wholeOp('diffWhole', answer.still_to_pay_total_minor, forwardSum, answer.currency);
+  if (left === null) return still;
   Object.keys(owed).forEach((item) => {
     still[item] = Math.max(0, Math.min(owed[item] || 0, left));
     left -= still[item];
