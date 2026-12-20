@@ -39,8 +39,7 @@ const C = require('./lib/contract.cjs');   /* every answer served for a route in
 const J = C.json;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
-const crmApi = require('./lib/crm-api.cjs'), books = require('./lib/books-api.cjs');
-const { pageText } = require('./lib/page-text.cjs');
+const crmApi = require('./lib/crm-api.cjs'), books = require('./lib/books-api.cjs'); const { pageText } = require('./lib/page-text.cjs');
 const resolve = crmApi.resolve;   /* "@-26h" / "@+3d" → an ISO time relative to the run */
 function standIn(over) {
   const fx = resolve(JSON.parse(fs.readFileSync(FIX, 'utf8')), Date.now());

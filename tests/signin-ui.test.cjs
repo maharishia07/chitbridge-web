@@ -13,8 +13,7 @@
  */
 'use strict';
 const path = require('path');
-const assert = require('assert');
-const { pageText } = require('../e2e/lib/page-text.cjs');
+const assert = require('assert'); const { pageText } = require('../e2e/lib/page-text.cjs');
 const ROOT = path.join(__dirname, '..');
 /* ⚠️ this package is "type": "module", so require() of these browser files yields no exports — they attach to window, as in a page */
 globalThis.window = globalThis;

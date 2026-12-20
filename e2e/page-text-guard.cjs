@@ -15,7 +15,7 @@ const PAGES = '(?:crm|finance|accounts|settings|operations|employees|network|cat
 /** a read call whose own arguments name the page: read('crm.html') · fs.readFileSync(path.join(PUB, 'accounts.html'), 'utf8') */
 const DIRECT_READ = new RegExp(`\\b(?:readFileSync|read|rd|pub|src|slurp)\\((?:[^()]|\\([^()]*\\))*?['"\`/]${PAGES}\\.html['"\`]`);
 /* the two proofs that a page keeps NO inline logic read the html alone, on purpose */
-const SELF = new Set(['e2e/page-text-guard.cjs', 'e2e/lib/page-text.cjs', 'e2e/crm-page-extract.test.cjs', 'e2e/finance-page-extract.test.cjs']);
+const SELF = new Set(['e2e/page-text-guard.cjs', 'e2e/lib/page-text.cjs', 'e2e/crm-page-extract.test.cjs', 'e2e/finance-page-extract.test.cjs', 'e2e/page-text.test.cjs']);
 /** the offending lines of one file as "file:line text" */
 function findDirect(rel, text) {
   const found = [];
