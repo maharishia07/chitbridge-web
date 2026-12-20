@@ -509,6 +509,7 @@ jobs:
           node e2e/page-text.test.cjs
           node e2e/pay-no-bucket-logic.test.cjs
           node e2e/ui-codes-accounts.test.cjs
+          node e2e/accounts-page-extract.test.cjs
           node e2e/ui-codes-w2-fin.test.cjs
           node e2e/ui-codes-crm.test.cjs
           node e2e/crm-page-extract.test.cjs
