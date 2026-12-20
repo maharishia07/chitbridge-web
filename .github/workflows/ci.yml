@@ -347,6 +347,7 @@ jobs:
           node e2e/folders-guard.cjs
           node e2e/group-sum.cjs
           node e2e/guard-static.test.cjs
+          node e2e/known-lines-guard.cjs
           node e2e/helper-scope.cjs
           node e2e/html-syntax.cjs
           node e2e/legend-complete.cjs

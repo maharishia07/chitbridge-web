@@ -415,14 +415,15 @@ function route(S, r) {
     ok(await dumpA(pa) === before, '11a · A\'s database, queue rows, fallback row, cb_till_key and @' + SFX + ' keys are byte-identical before and after (' + before.length + ' bytes)');
     ok(await ls(pa, 'cb_till_key') === 'KEY-A' && await ls(pa, 'cb_till_lastslot') === SLOT, '11a · the counter key and slot are still A\'s');
     await pa.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-signin.png') });
-    await pa.click('[data-testid="gate-notice-x"]');
+    /* a notice that is not there is already red above (OB-2 in e2e/known-lines.json); the click is skipped so the rest of step 11 runs */
+    if (await pa.locator('[data-testid="gate-notice-x"]').count()) await pa.click('[data-testid="gate-notice-x"]');
     ok(await pa.locator('[data-testid="gate-notice"]').count() === 0, '11a · the notice is dismissible');
     /* the index page: the same words, no button needed, the facts still show */
     const pi = await tabOf(ca, '/');
     await pi.waitForSelector('[data-testid="gate-notice"]', { timeout: 15000 }).catch(() => {});
     await pi.waitForFunction(() => /7/.test((document.getElementById('f_cat') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
     ok((await pi.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^!/, '') === WORDS + 'Dismiss' && await pi.locator('[data-testid="close-first"]').count() === 0, '11a · the index shows the same words, and no close-first row');
-    ok(/\b7\b/.test(await pi.textContent('#f_cat')), '11a · and B\'s own figures (7 products)');
+    ok(/\b7\b/.test(await pi.textContent('#f_cat', { timeout: 2000 }).catch(() => '')), '11a · and B\'s own figures (7 products)');
     await pi.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-index.png') });
 
     /* ── (e) the kept bills are still sendable: the counter opens against a stand-in, with A's key ── */
