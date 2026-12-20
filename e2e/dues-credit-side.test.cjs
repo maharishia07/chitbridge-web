@@ -20,8 +20,16 @@ const NAMES = ['bkDuesCustomerCredit', 'bkDuesAdvance', 'bkDuesSide', 'bkDuesCol
 const X = { party_id: 'P3', name: 'Walk Customer 001', side: 'customer', balance_minor: -900 };
 const Y = { party_id: 'P4', name: 'Walk Customer 002', side: 'customer', balance_minor: 1100 };
 const money = (minor) => 'A$' + (Math.abs(minor) / 100).toFixed(2);
+/* the real money engine and the page's money helper (cap-books reads its group sums through CBUiMoney.sumMinor) */
+function realMoneyUi() {
+  globalThis.window = globalThis; globalThis.ui = { words: (english) => english, escape: (text) => text, style() {} }; globalThis.CBLocale = { number: () => '1' };
+  globalThis.CBMoney = require('../public/engine/money.js');
+  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'ui-field.js'), 'utf8'));
+  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'ui-money.js'), 'utf8'));
+  return vm.runInThisContext('CBUiMoney');
+}
 const box = vm.createContext({
-  esc: String, tx: (x) => x, txf: (text, vars) => String(text).replace(/\{(\w+)\}/g, (m, k) => vars[k]), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
+  CBUiMoney: realMoneyUi(), esc: String, tx: (x) => x, txf: (text, vars) => String(text).replace(/\{(\w+)\}/g, (m, k) => vars[k]), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
   bkMoney: money, bkCur: () => 'AUD', bkFailedRead: () => {}, api: async (key) => (key === 'booksPayPreview' ? { currency: 'AUD', party: { name: 'X' }, proposal: box.proposal } : { phone: '1' }), bkMountAttribute: () => '', bkTapAttribute: () => '', bkOwedFlags: () => '', bkDuesForeign: () => '', bkNeedChips: () => '', bkPartyLabel: (id, name) => name, escJs: String,
   BK: { dues: { P3: X, P4: Y }, duesRaw: { side_groups: { rcv: { count: 1, total_minor: 1100 }, cadv: { count: 1, total_minor: -900 }, adv: { count: 0, total_minor: 0 }, pay: { count: 0, total_minor: 0 } } } }
 });

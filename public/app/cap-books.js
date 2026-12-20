@@ -1125,17 +1125,17 @@ function payFootHtml(kind) {
   );
 }
 /** open the payment sheet for a party: its kind, who it is, and the amount the page pre-fills */
-function payOpen(kind, partyId, pre) {
-  var r = partyRowOf(kind, partyId) || {};
+function payOpen(kind, partyId, prefill) {
+  var partyRow = partyRowOf(kind, partyId) || {};
   /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
      opened as "Pay ·" / "Receive · " — no name until the preview answered. The row that opened it holds the name: BK.dues (the one dues read), or
      the name the Dues / Finance row hands (a string). A prefill object (bank rec) still carries its own name; the preview's party.name wins later. */
-  var d = (BK.dues && BK.dues[partyId]) || {}, nm = typeof pre === 'string' ? pre : '';
-  var o = pre && typeof pre === 'object' && ('offer' in pre || 'after' in pre) ? pre : {},
-    offer = o.offer && o.offer.valid ? o.offer : null;
-  nm = payNameOf(nm, o);
-  if (typeof pre === 'string' || o === pre) pre = null;
-  PAY = payFresh(kind, partyId, partyNameOf(r) || d.name || nm || '', offer, o); /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+  var dueRow = (BK.dues && BK.dues[partyId]) || {}, typedName = typeof prefill === 'string' ? prefill : '';
+  var given = prefill && typeof prefill === 'object' && ('offer' in prefill || 'after' in prefill) ? prefill : {},
+    offer = given.offer && given.offer.valid ? given.offer : null;
+  typedName = payNameOf(typedName, given);
+  if (typeof prefill === 'string' || given === prefill) prefill = null;
+  PAY = payFresh(kind, partyId, partyNameOf(partyRow) || dueRow.name || typedName || '', offer, given); /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(3), pop: 'POP090', titleId: 'pay_title', titleTestid: 'pay_title', bodyId: 'pay_body',
     titleText: (kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name,
@@ -1144,7 +1144,7 @@ function payOpen(kind, partyId, pre) {
     footId: 'pay_foot', footerHtml: payFootHtml(kind)
   });
   payPaint();
-  payOpenFill(kind, d, pre, offer);
+  payOpenFill(kind, dueRow, prefill, offer);
 }
 /** after the first paint: a given prefill, else the dues figure the list already carries (opens FILLED, Bank first, the bills table at once), else the offered amount's bills */
 function payOpenFill(kind, due, pre, offer) {
@@ -2236,10 +2236,10 @@ function bkDvText(entry, currency) {
     .join(' ');
 }
 /** ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range, so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page. */
-function bkDvGroupDrCr(mode, key) {
+function bkDvGroupDrCr(mode, key, currency) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.drcr_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  return Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; }).reduce(function (total, day) { var one = byDay[day] || {}; return { dr: total.dr + Number(one.dr_minor || 0), cr: total.cr + Number(one.cr_minor || 0) }; }, { dr: 0, cr: 0 });
+  return Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; }).reduce(function (total, day) { var one = byDay[day] || {}, dr = total && CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency), cr = total && CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency); return dr == null || cr == null ? null : { dr: dr, cr: cr }; }, { dr: 0, cr: 0 }); /* a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0) */
 }
 /** ⭐ DRIFT per-day entry count (28 Nov 2026, P2 extra): a group's "n entries" is the SERVER's too — GET /daybook answers `entries_by_day` { day: n } for EVERY day of the range (the days add up to `total`). null = the server sent none (an older api): the head says no count rather than the number of rows loaded. */
 function bkDvGroupEntries(mode, key) {
@@ -2861,7 +2861,7 @@ function bkDvGroupBy(e, mode) {
 }
 /** the Day book's grouping: by day (default), week or month, each group's figure from the day view when it has one, else the entries' own sum */
 function bkDvGroup(dayLib, currency) {
-  var fig = (rows, mode, key) => (dayLib && mode === 'day' && dayLib.dayFig(bkDvGroupDrCr(mode, key), currency)) || bkDvGroupSummary(currency, bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
+  var fig = (rows, mode, key) => (dayLib && mode === 'day' && dayLib.dayFig(bkDvGroupDrCr(mode, key, currency), currency)) || bkDvGroupSummary(currency, bkDvGroupDrCr(mode, key, currency), bkDvGroupEntries(mode, key));
   return { default: 'day', tid: 'db', options: BK_DV_GROUPS, by: bkDvGroupBy, fig: fig };
 }
 /** the Day book rows' line as text (gist) and as trusted markup (gistHtml): the classification view's when it is loaded, else today's line */
@@ -3621,7 +3621,7 @@ function bkLgSearchText(line, currency) {
   ].join(' ');
 }
 /** the ledger's sorts, OLDEST first by default: a ledger reads down with its running balance, and the Date header's ▲ (aria-sort ascending) is then true; ▼ reverses it (W15-87) */
-function bkLgSorts() {
+function bkLgSorts(currencyOf) {
   var by = bkSortBy;
   return [
     { key: 'date', label: tx('Oldest first'), cmp: (a, b) => String(a.date).localeCompare(String(b.date)) || a._ix - b._ix },
@@ -3629,7 +3629,7 @@ function bkLgSorts() {
     { key: 'party', label: tx('Party'), cmp: by((l) => bkPartyLabel(l.party_id, l.party_name)) },
     { key: 'entry', label: tx('Entry no.'), cmp: by((l) => l.entry_no || l.ref || '') },
     { key: 'bal', label: tx('Balance'), cmp: by((l) => Number(l.running_minor || 0), true) },
-    { key: 'amount', label: tx('Amount'), cmp: by((l) => Number(l.dr_minor || 0) - Number(l.cr_minor || 0), true) },
+    { key: 'amount', label: tx('Amount'), cmp: by((l) => CBUiMoney.wholeOp('diffWhole', l.dr_minor || 0, l.cr_minor || 0, currencyOf()) || 0, true) },
     { key: 'spent', label: tx('Spent'), cmp: by((l) => Number(l.cr_minor || 0), true) },
     { key: 'received', label: tx('Received'), cmp: by((l) => Number(l.dr_minor || 0), true) }
   ];
@@ -3853,7 +3853,7 @@ function bkLgMount(el) {
     search: (l) => bkLgSearchText(l, currencyNow()),
     searchHint: tx('Search bill, party, amount'),
     /* OLDEST first: a ledger reads down with its running balance, and the Date header's ▲ (aria-sort ascending) is then true; ▼ reverses it (W15-87) */
-    sorts: bkLgSorts(),
+    sorts: bkLgSorts(currencyNow),
     filters: bkLgFilters(),
     group: bkLgGroup(),
     csv: (rows) => bkLgDownload(rows),
@@ -5474,9 +5474,9 @@ function bkDuesGroup(currency) {
     /* the group line: how many parties, and what they owe in all — the server's whole-set head (side_groups); a narrowed list says "n of m parties" and no money */
     fig: function (rows, mode, key) {
       var head = bkDuesServerHead(key);
-      if (head && rows.length !== head.count) return txf('{n} of {m} parties', { n: rows.length, m: head.count });
-      if (head) return txn('{count} party', '{count} parties', head.count) + ' · ' + bkOwes(head.total_minor, currency);
-      return txn('{count} party', '{count} parties', rows.length) + ' · ' + bkOwes(rows.reduce(function (total, item) { return total + Number(item.balance_minor || 0); }, 0), currency); /* an older api sends no side_groups: the page's own sum, as before */
+      if (head) return rows.length !== head.count ? txf('{n} of {m} parties', { n: rows.length, m: head.count }) : txn('{count} party', '{count} parties', head.count) + ' · ' + bkOwes(head.total_minor, currency);
+      var sum = CBUiMoney.sumMinor(rows.map(function (item) { return item.balance_minor || 0; }), currency); /* each party's own balance in the page's currency; none → no figure (CUR-1 D0) */
+      return txn('{count} party', '{count} parties', rows.length) + (sum == null ? '' : ' · ' + bkOwes(sum, currency)); /* an older api sends no side_groups: the page's own sum, as before */
     },
     headTid: function (k) {
       return 'dues-side-' + k;
