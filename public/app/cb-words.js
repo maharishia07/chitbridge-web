@@ -31,29 +31,19 @@ function cbQuiet(where, failure){
 }
 /** the ring, newest last — what 🩺 lists */
 function cbQuietLog(){ return QUIET.slice(); }
-
 /**
- * THE ONE SAFE STORAGE READ (STORE-READ, 20 Dec 2026). A browser in private mode or with storage blocked THROWS on getItem, and a
- * saved value gone bad throws on JSON.parse; each used to blank a screen unless the page had its own try/catch, and a dozen pages
- * carried their own copy that carried on without a word. A page reads a saved choice through this: it gives back `fallback` when the
- * key is absent, the store refuses, or the JSON is bad, and a refusal is recorded (cbQuiet, code STORE-READ) so "why did it forget?"
- * has an answer. opts: { json: parse the value (an empty or null value is the fallback) · session: sessionStorage · where: the caller's
- * short name for the log · root: the window to read when it is not the global one }. tests/storage-read-ratchet.test.cjs fails on a new direct read outside this.
+ * THE ONE SAFE STORAGE READ (STORE-READ, 20 Dec 2026): a saved choice comes back as `fallback` when the key is absent, the store is blocked
+ * (private mode throws on getItem) or the JSON is bad, and a refusal is logged through cbQuiet. opts: { json · session · where (caller, for the
+ * log) · root (the window when not the global) }. tests/storage-read-ratchet.test.cjs fails on a new bare read elsewhere.
  */
 function cbStoreRead(key, fallback, opts) {
   var options = opts || {};
   try {
-    var host = options.root || window; /* a page that holds its window as `root` hands it over */
-    var savedText = (options.session ? host.sessionStorage : host.localStorage).getItem(key);
-    if (savedText == null) return fallback;
-    if (!options.json) return savedText;
-    if (savedText === '') return fallback;
-    var parsed = JSON.parse(savedText);
+    var savedText = ((options.root || window)[options.session ? 'sessionStorage' : 'localStorage']).getItem(key);
+    if (savedText == null || (options.json && savedText === '')) return fallback;
+    var parsed = options.json ? JSON.parse(savedText) : savedText;
     return parsed == null ? fallback : parsed;
-  } catch (failure) {
-    cbQuiet('STORE-READ ' + (options.where || key) + ': the saved value could not be read, the default is used', failure);
-    return fallback;
-  }
+  } catch (failure) { cbQuiet('STORE-READ ' + (options.where || key) + ': the saved value could not be read, the default is used', failure); return fallback; }
 }
 
 /* ── the string door ── */
