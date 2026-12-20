@@ -197,7 +197,7 @@ const walk = async (w) => {
   }
   await w.step('C12', 'Home\'s manifest: Catalogue is BUILT, routes to /catalogue.html and reads an existing facts card; the page links nowhere into app.html', async () => {
     const m = require('./../public/app/manifest.json').entries.filter((e) => e.id === 'catalogue')[0] || {};
-    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'catalogue.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');   /* comments out, as index-not-app reads it */
+    const src = require('./lib/page-text.cjs').pageText('catalogue.html').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');   /* comments out, as index-not-app reads it */
     return { ok: m.state === 'built' && m.route === '/catalogue.html' && /^\/api\/facts\//.test(m.facts || '') && !m.via && !/app\.html/.test(src), saw: m.state + ' · ' + m.route + ' · ' + m.facts };
   });
 

@@ -226,7 +226,7 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
   /* ---- G: each circle area registers its typed fields on the host that holds them (finance: the menu above; CRM: the consent reason; Settings: counter, key, rule rows; Register): the host id in the code is a real element of its own markup ---- */
   const code = (f) => fs.readFileSync(path.join(PUB, 'app', f), 'utf8');
   const hostOf = (src, host) => src.includes("CBUnsaved.watch('" + host + "'") && src.includes('id="' + host + '"') || src.includes("CBUnsaved.watch('" + host + "'") && src.includes("'" + host + "'");
-  say(hostOf(code('cap-crm-privacy.js'), 'crm_consent_ask') && /id="crm_consent_ask"/.test(code('cap-crm.js') + code('cap-crm-privacy.js') + fs.readFileSync(path.join(PUB, 'crm.html'), 'utf8')), 'G CRM: the consent reason box is watched on #crm_consent_ask, an element of the record');
+  say(hostOf(code('cap-crm-privacy.js'), 'crm_consent_ask') && /id="crm_consent_ask"/.test(code('cap-crm.js') + code('cap-crm-privacy.js') + pageText('crm.html')), 'G CRM: the consent reason box is watched on #crm_consent_ask, an element of the record');
   say(hostOf(code('cap-settings.js'), 'sx_ctr_bar') && hostOf(code('cap-settings.js'), 'sx_key_bar') && /CBUnsaved\.watch\(listEl\)/.test(code('cap-settings.js')), 'G Settings: the counter bar, the key bar and the rules list are each watched');
   say(/CBUnsaved\.form\(\{ key: 'register-form', dirty: regMoved \}\)/.test(code('register-form.js')), 'G Settings > New shop: the register form is registered');
   say(/CBUnsaved\.watch\(node\)/.test(code('cap-admin.js')), 'G Help desk: the knowledge-base answer is watched');
