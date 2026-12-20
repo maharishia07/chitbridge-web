@@ -122,12 +122,7 @@ function bkLtPrefsApply(saved) {
 function bkLtPrefsRead() {
   if (BK.lt.prefs) return;
   BK.lt.prefs = true;
-  var saved = null;
-  try {
-    saved = JSON.parse(localStorage.getItem(bkLtPrefKey()) || 'null');
-  } catch (failure) {
-    bkQuiet('ledger-prefs-read', failure);
-  }
+  var saved = typeof cbStoreRead === 'function' ? cbStoreRead(bkLtPrefKey(), null, { json: true, where: 'ledger-prefs' }) : null;
   bkLtPrefsApply(saved || {});
 }
 /** remembers on this device which ledger groups are open, the column widths, the folded groups and the last ledger picked */

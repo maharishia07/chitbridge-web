@@ -22,7 +22,7 @@ const lgcFyFirstDay = (fy) => fy + '-' + lgcPad(bkYearStart()) + '-01';
 const lgcMonthWord = (key) => monthNames('short')[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4); /* the one month-name helper (helpers.js), as the Balance sheet chart */
 /** whether the person left the chart open last time (this device only; a blocked store is "closed") */
 function lgcWasOpen() {
-  try { return window.localStorage.getItem(LGCHART_KEY) === '1'; } catch (failure) { bkQuiet('ledger-chart-store', failure); return false; }
+  return (typeof cbStoreRead === 'function' ? cbStoreRead(LGCHART_KEY, '', { where: 'ledger-chart' }) : '') === '1';
 }
 function lgcRemember(open) {
   try { window.localStorage.setItem(LGCHART_KEY, open ? '1' : '0'); } catch (failure) { bkQuiet('ledger-chart-store', failure); }

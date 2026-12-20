@@ -119,7 +119,9 @@ function stand() {
     });
     const seed = 'try { if (!sessionStorage.getItem("w")) { sessionStorage.setItem("w","1"); localStorage.setItem("cb_sess", ' + JSON.stringify(JSON.stringify(o.who || OWNER)) + '); '
       + (o.theme ? 'localStorage.setItem("cb_theme", ' + JSON.stringify(o.theme) + '); ' : '') + (o.keep ? '' : 'Object.keys(localStorage).filter(function (k) { return /^cb_bankrec:/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); ') + '} } catch (_) {}';
-    await ctx.addInitScript({ content: seed });
+    /* STORAGE_THROWS=1 (e2e/walk-bank-storage-blocked.cjs): every saved choice except the session and theme THROWS on read, as a private-mode browser does */
+    const blocked = process.env.STORAGE_THROWS ? ' (function () { var real = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { if (/^(cb_sess|cb_theme|w)$/.test(k)) return real.call(this, k); throw new Error("storage blocked (walk stub)"); }; })();' : '';
+    await ctx.addInitScript({ content: seed + blocked });
     const pg = await ctx.newPage();
     if (process.env.WALK_CPU_SLOW) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.WALK_CPU_SLOW) });   /* WALK_CPU_SLOW=6: a slow runner on purpose (the #1194 race) */
     pg.on('pageerror', (e) => threw.push(e.message));
@@ -147,6 +149,7 @@ function stand() {
   ok('B1', (await statusOf(p, 0)) === 'settled' && (await statusOf(p, 1)) === 'told' && (await statusOf(p, 2)) === 'told' && (await statusOf(p, 3)) === 'matched', 'Ravi settled · Kumar told (ref) · the cash deposit told by two advices · my cheque matched');
   ok('B1', (await p.locator('[data-testid="bank-notice"]').count()) === 0, 'one count: the head carries no second "lines need you" number (the chips and the band count them)');
   await p.screenshot({ path: path.join(SHOTS, 'walk-bank-rec-lines.png') });
+  if (process.env.STORAGE_THROWS) { ok('BLK', threw.length === 0, 'storage blocked: the Bank screen shows its lines and the page threw nothing ' + JSON.stringify(threw)); console.log('storage-blocked walk: ' + pass + ' pass · ' + fail + ' fail'); await b.close(); srv.close(); process.exit(fail ? 1 : 0); }
 
   /* ── B2 ── */
   const railReq = S.reqs.filter((r) => /\/api\/books\/bank\/rail/.test(r.u));

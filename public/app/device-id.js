@@ -28,7 +28,7 @@
  *   CBDevice.shopOf(token)  → the shop a session token acts for, or ''
  *   CBDevice.stopped()      → true once this page has stopped for a shop switch
  *
- * OWNS    the device id of a web page and the X-Device-Id header on its api calls · the page's one shop (SEC-85)
+ * OWNS    the device id of a web page and the X-Device-Id header on its api calls · the page's one shop (SEC-85) · cbStoreRead (the ONE safe read of a saved choice in this browser, STORE-READ)
  * CALLED BY every page that holds a session (loaded before any other script), public/app/signin-ui.js (the sign-in doors)
  * FLOW    page load → wrapper installed → sign-in sends the id (body + header) → api lists the session → every call carries it
  * CARD 18-identity-sign-in-and-access/sessions-and-devices
@@ -217,6 +217,27 @@
       else if (next) shop.mine = next;
     });
   }
+
+  /** a saved JSON text read back, or `fallback` when there is none or it parses to nothing (a bad text throws: cbStoreRead logs it) */
+  function parsedOr(text, fallback) {
+    if (!text) return fallback;
+    var parsed = JSON.parse(text);
+    return parsed == null ? fallback : parsed;
+  }
+  /** a saved choice of this browser, or `fallback` when the key is absent, the store is blocked (private mode throws) or the JSON is bad; a refusal is logged through cbQuiet, never shown.
+      opts: { json: parse it · session: sessionStorage · where: the caller, for the log · root: the window when it is not the global one } (STORE-READ, 20 Dec 2026) */
+  function cbStoreRead(key, fallback, opts) {
+    var options = opts || {};
+    try {
+      var savedText = (options.root || root)[options.session ? 'sessionStorage' : 'localStorage'].getItem(key);
+      if (options.json) return parsedOr(savedText, fallback);
+      return savedText == null ? fallback : savedText;
+    } catch (failure) {
+      if (typeof root.cbQuiet === 'function') root.cbQuiet('STORE-READ ' + (options.where || key) + ': the saved value could not be read, the default is used', failure);
+      return fallback;
+    }
+  }
+  root.cbStoreRead = cbStoreRead; /* THE ONE safe storage read: every page that remembers a choice on this device reads it here; tests/storage-read-ratchet.test.cjs fails on a bare read elsewhere */
 
   root.CBDevice = { id: id, stamp: stamp, isApi: isApi, KEY: KEY, HEADER: HEADER, problems: problems, shopOf: shopOf, stopped: function () { return shop.stopped; }, SWITCHED: SWITCHED };
 
