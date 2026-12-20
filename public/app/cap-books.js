@@ -5454,12 +5454,12 @@ function bkDuesServerHead(key) {
   if (heads && !('cadv' in heads)) return null; /* an older api: its To collect head still holds the customers paid ahead, so no server head is believed and the page's own rows say it (DUES-CREDIT-SIDE-1) */
   return head && typeof head.count === 'number' && typeof head.total_minor === 'number' ? head : null;
 }
-/** DUES-CREDIT-SIDE-1: the heads are To collect and Customers paid ahead, and the big figure the shop knew (the debtors' control, the trial balance) is their NET: when a customer has paid ahead the page says all three, from the server's whole-set heads (never added here), so no number stands unexplained */
-function bkDuesNetLine(reply, currency) {
-  var heads = reply && reply.side_groups, paid = heads && heads.cadv, owed = heads && heads.rcv;
-  if (!paid || !owed || !paid.count || typeof reply.total_minor !== 'number') return '';
-  return txf('To collect {owed} · Customers paid ahead {paid} · net, what customers owe you: {net}', { owed: bkMoney(owed.total_minor, currency), paid: bkMoney(Math.abs(paid.total_minor), currency), net: bkMoney(reply.total_minor, currency) });
+/** A0-16: the ONE reader of owed · paid ahead · net, either side, from the server's whole-set heads (side_groups) and its signed total_minor, never added here: { owed, paid, net } as positives, or null (no head, none paid ahead, an older api with no 'cadv', hidden heads, a net not on the owed side). DUES-CREDIT-SIDE-1: bkDuesNetLine is the customer words of it */
+function bkDuesNetParts(reply, side) {
+  var h = reply && reply.side_groups, sup = side === 'supplier', paid = h && h[sup ? 'adv' : 'cadv'], owed = h && h[sup ? 'pay' : 'rcv'], net = reply && reply.total_minor;
+  return !h || !('cadv' in h) || !paid || !owed || !paid.count || typeof net !== 'number' || (sup ? net >= 0 : net <= 0) ? null : { owed: Math.abs(owed.total_minor), paid: Math.abs(paid.total_minor), net: Math.abs(net) }; /* sum-ok: sign only, the server's own heads */
 }
+function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · Customers paid ahead {paid} · net, what customers owe you: {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
 /** They owe you / You owe: one head each, the customers first, with the party count and the net beside it */
 function bkDuesGroup(currency) {
   return {
