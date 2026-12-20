@@ -29,7 +29,14 @@ ok('a payment that settles the invoice (or carries no open_minor) keeps its old 
 assert.ok(!/part of/.test(ctx.againstSaid(item({ against_ref: 'b1', bill_no: 'B9', amount_minor: 100, open_minor: 500 }, 'payment_made'))));
 ok('a bill we pay is not worded as a part offer');
 /* the engine wants the real regulation pack at load: run the adopted tax bundle in a vm sandbox as the page does (window is the global) and hand the pack over */
-{ const sandbox = { console }; sandbox.window = sandbox; vm.createContext(sandbox); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', 'tax.js'), 'utf8'), sandbox); globalThis.CBRegulation = sandbox.CBRegulation; }
+{
+  const sandbox = { console }; sandbox.window = sandbox; vm.createContext(sandbox);
+  const load = (name) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', name + '.js'), 'utf8'), sandbox);
+  load('tax'); globalThis.CBRegulation = sandbox.CBRegulation;
+  ['units', 'money', 'chart', 'accounts-packs', 'posting-voucher', 'posting-bad-debt', 'posting-rcm-base', 'posting-depreciation', 'posting'].forEach(load); /* the page's own order */
+  globalThis.CBPosting = sandbox.CBPosting;
+  load('bank-entry'); globalThis.CBBankEntryRated = sandbox.CBBankEntryRated; globalThis.CBBankEntryTakings = sandbox.CBBankEntryTakings;
+}
 const Recon = require(app('../engine/bank-recon.js'));
 const recon = (Recon && Recon.suggest) ? Recon : globalThis.CBBankRecon;
 if (recon && recon.suggest) {
