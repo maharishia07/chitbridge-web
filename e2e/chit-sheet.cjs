@@ -216,7 +216,7 @@ async function route(S, r) {
     await B.wideRung(env);
     /* scroll the page down to a row far from the top, remember where */
     const scroller = await p.evaluateHandle(() => { let e = document.querySelector('[data-testid="db-entry-JV/2026-27/000001"]'); while (e && e !== document.documentElement) { if (e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; e = e.parentElement; } return document.scrollingElement; });
-    await scroller.evaluate((e) => { e.scrollTop = 120; });
+    await scroller.evaluate((e) => { const a = document.querySelector('[data-testid="db-src-JV/2026-27/000001"]'); e.scrollTop = Math.max(1, Math.floor((a.getBoundingClientRect().top - e.getBoundingClientRect().top) / 2)); });   /* ACC-467: a Table row is tall, so 120 px hid the opener; closing the sheet puts focus back on the opener (sheet-dialog giveBack), which scrolls a hidden one into view. A reader taps a link they can see: the opener stays in view */
     const before = await scroller.evaluate((e) => e.scrollTop);
     const hrefBefore = await p.evaluate(() => location.href);
     /* CBList: the list scrolls INSIDE the frozen head (.cbl-list), and the first entry sits at its very top - so a Playwright click would first scroll that row
@@ -272,7 +272,7 @@ async function route(S, r) {
     const full = p.locator('[data-testid="cs-act-return"]');
     ok(await full.isDisabled() && /already been credited in full/.test((await full.getAttribute('title')) || '') && /already been credited in full/.test(await p.textContent('[data-testid="cs-why"]')), 'credited in full: Credit note is greyed and says why (hint and line)');
     await p.click('[data-testid="cs-close"]'); await p.waitForTimeout(250);
-    await p.locator('[data-testid="db-expand-all"]').click().catch(() => {});
+    await p.locator('[data-testid="db-entry-JV/2026-27/000001"] [data-caret]').click();   /* the Table has no Expand all in its tools: the row's own caret opens its actions */
     ok(await p.locator('[data-testid="db-credit"]').count() >= 1, 'the Day book sale entry offers Credit note');
     await B.windowScrollSpy(env, p);
     await p.route('**/till.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<title>till</title>' }));
