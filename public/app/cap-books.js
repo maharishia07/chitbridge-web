@@ -1512,13 +1512,10 @@ function payAllocWords(sums) {
   return sale ? txn('{amt} part-pays {count} invoice, {open} still open', '{amt} part-pays {count} invoices, {open} still open', sums.n, open) : txn('{amt} part-pays {count} bill, {open} still open', '{amt} part-pays {count} bills, {open} still open', sums.n, open);
 }
 /** the currency the bills in the preview carry themselves (CUR-1 D0: the answer's `bills_currency`, never the shop's, since the allocation rows name none); null when there are none or they differ */
-function payBillsCurrency() {
-  return (PAY && PAY.preview && PAY.preview.bills_currency) || null;
-}
+function payBillsCurrency() { return (PAY && PAY.preview && PAY.preview.bills_currency) || null; }
 /** MSC-019: the ONE reading of the allocation list the person typed → { used: the amounts applied, n: the bills they go to, open: what the part-paid bills still have open }; the words, the line under the table and the refusal all read this. `used` and `open` are null when the bills' currency is unknown or a figure is not whole (never summed as the shop's) */
 function payAllocSums(list, currency) {
-  var applied = [],
-    stillOpen = [];
+  var applied = [], stillOpen = [];
   list.forEach(function (alloc) {
     if (!(alloc.amount_minor > 0)) return;
     applied.push(alloc.amount_minor);
@@ -1528,13 +1525,11 @@ function payAllocSums(list, currency) {
 }
 /** what is left of the amount typed once the bills took theirs (a number), or null when it cannot be said; nothing allocated needs no currency */
 function payLeftOf(amount, sums, currency) {
-  if (sums.used === 0) return amount;
-  return sums.used == null ? null : CBUiMoney.wholeOp('diffWhole', amount, sums.used, currency);
+  return sums.used === 0 ? amount : sums.used == null ? null : CBUiMoney.wholeOp('diffWhole', amount, sums.used, currency);
 }
 /** the line when there is no sum to say yet: the amount is not typed, or a cheque (it counts against bills only when it clears); null when the sum can be said */
 function payLeftNote(amount) {
-  if (!(amount > 0)) return tx('Type the amount');
-  return payMode() === 'cheque' ? tx('Counts against bills when the cheque clears') : null;
+  return !(amount > 0) ? tx('Type the amount') : payMode() === 'cheque' ? tx('Counts against bills when the cheque clears') : null;
 }
 /** the line under the table — says where the money goes, and follows every edit */
 function payLeftPaint() {
@@ -1543,11 +1538,7 @@ function payLeftPaint() {
   var amount = bkMoneyRead('pay_amt'),
     preview = PAY.preview,
     note = payLeftNote(amount);
-  if (note) {
-    box.textContent = note;
-    box.style.color = 'var(--grey)';
-    return;
-  }
+  if (note) return void ((box.textContent = note), (box.style.color = 'var(--grey)'));
   var billsCurrency = payBillsCurrency(),
     sums = payAllocSums(payAllocs(), billsCurrency),
     left = payLeftOf(amount, sums, billsCurrency),
@@ -1557,14 +1548,8 @@ function payLeftPaint() {
 }
 /** the sentence under the table from the one reading of the list: where the bills' money goes, then what stays as an advance or is too much ('' when it says nothing) */
 function payLeftSaid(sums, left) {
-  var parts = [];
-  if (sums.n) parts.push(payAllocWords(sums));
-  if (left > 0)
-    parts.push(
-      txf(PAY.kind === 'supplier' ? '{amt} stays with {name} as an advance' : '{amt} is kept as an advance from {name}', { amt: bkMoney(left), name: PAY.name })
-    );
-  if (left < 0) parts.push(txf('{amt} too much', { amt: bkMoney(Math.abs(left)) }));
-  return parts.join(' · ');
+  var kept = txf(PAY.kind === 'supplier' ? '{amt} stays with {name} as an advance' : '{amt} is kept as an advance from {name}', { amt: bkMoney(left), name: PAY.name });
+  return [sums.n ? payAllocWords(sums) : '', left > 0 ? kept : '', left < 0 ? txf('{amt} too much', { amt: bkMoney(Math.abs(left)) }) : ''].filter(Boolean).join(' · ');
 }
 /** Record (viaBand = true: the band's "Pay as advance", which is what acknowledges the warnings). One call; the outcome replaces the form.
  *  R102b (walk 24 Oct): a payment is a money promise — Record asks first (payAsk); the band's own button already names who and how much, so it does not ask twice. */
@@ -1606,8 +1591,7 @@ function payRefusal(allocations, amount, currency) {
     return x.amount_minor < 0 || !isFinite(x.amount_minor) || x.amount_minor > x.open_minor || (x.disputed && x.amount_minor > 0);
   })[0];
   if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('More than that bill has open');
-  var used = payAllocSums(allocations, currency).used;
-  if (used != null && used > amount) return tx('More applied than paid'); /* no currency of the bills' own: nothing to compare, the server decides */
+  if (payAllocSums(allocations, currency).used > amount) return tx('More applied than paid'); /* a null sum (no currency of the bills' own) is never above a typed amount: the server decides */
   return null;
 }
 /** W15-96: the bills this payment would settle that the auditor has put on hold — [{ no, by, note }] (the proposal rows' mark, the Day book's own); none when nothing is held */
