@@ -51,7 +51,7 @@ const labFilesForCopies = labs.concat(fs.existsSync(path.join(ROOT, 'lab')) ? fs
 
 /* what production and the engines define */
 const owner = new Map();
-for (const f of ['app.html'].concat(fs.readdirSync(path.join(ROOT, 'app')).filter((x) => x.endsWith('.js') && !/^crm-page/.test(x)).map((x) => 'app/' + x))) {   /* crm-page*.js are one page's own code (crm.html), not a module a lab shadows */
+for (const f of ['app.html'].concat(fs.readdirSync(path.join(ROOT, 'app')).filter((x) => x.endsWith('.js') && !/^(crm|finance)-page/.test(x)).map((x) => 'app/' + x))) {   /* crm-page*.js and finance-page*.js are one page's own code, not a module a lab shadows */
   if (!fs.existsSync(path.join(ROOT, f))) continue;
   for (const n of declsOf(f)) if (!owner.has(n)) owner.set(n, f);
 }

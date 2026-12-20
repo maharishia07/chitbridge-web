@@ -15,7 +15,7 @@ const check = (ok, words) => { console.log((ok ? '  ok  ' : '  FAIL ') + words);
 check(/typeof go === 'function'\)?\s*\)?\s*go\('#\/login'\)|typeof go === 'function'\) go\('#\/login'\)/.test(read('public/app/core.js')), "core.js still answers a 401 with go('#/login')");
 const CARD_OF = { 'public/accounts.html': /signedOut|CBSignin|signin/i, 'public/finance.html': /signedOut/, 'public/crm.html': /signedOut/ };
 for (const page of Object.keys(CARD_OF)) {
-  const text = read(page === 'public/crm.html' ? 'public/app/crm-page-globals.js' : page);   /* crm.html's host hook moved to app/crm-page-globals.js (20 Dec) */
+  const text = read(/crm|finance/.test(page) ? 'public/app/' + page.slice(7, -5) + '-page-globals.js' : page);   /* the host hook of crm.html and finance.html moved to app/<page>-page-globals.js (20 Dec) */
   const hook = /\bfunction go\s*\(/.exec(text) || /\bwindow\.go\s*=\s*(\w+)/.exec(text);
   check(!!hook, page + ': the host hook is named go');
   if (!hook) continue;
