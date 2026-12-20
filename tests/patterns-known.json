@@ -648,18 +648,6 @@
    "verdict": "FINE",
    "where": "-",
    "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
-  },
-  {
-   "fp": "PA public/app/accounts-page-views.js :: sentence in two files: This starts after an update",
-   "verdict": "FINE",
-   "where": "-",
-   "why": "the page-own sentence of the accounts page (accounts-page-views.js), moved verbatim from the page's inline script on 20 Dec; bank-words.js says it too; the two never show together and no figure or status depends on it"
-  },
-  {
-   "fp": "PA public/app/bank-words.js :: sentence in two files: This starts after an update",
-   "verdict": "FINE",
-   "where": "-",
-   "why": "the page-own sentence of the accounts page (accounts-page-views.js), moved verbatim from the page's inline script on 20 Dec; bank-words.js says it too; the two never show together and no figure or status depends on it"
   }
  ],
  "rules": [

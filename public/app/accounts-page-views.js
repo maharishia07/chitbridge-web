@@ -18,8 +18,7 @@ let chromeSeen = false;
 let FRESH_LEDGER = false; /* W-10: set by a successful Switch on — the next start() reads the server, not the avatar's cached ledger_on */
 /** inside a client's books (an adviser seat, not the owner's own) a screen change after the first paint is a real history entry */
 function inClientBooks(view) {
-  const acting = window.CBBooksActing && CBBooksActing.current();
-  return !!(chromeSeen && acting && acting.role !== 'owner' && hashPageOf() !== view[0]);
+  return !!(chromeSeen && window.CBBooksActing && CBBooksActing.isFirm() && hashPageOf() !== view[0]);
 }
 /** the address follows the view, and the acting band names the screen (a failure here never stops the paint) */
 function chromeAddress(viewRow) {
@@ -44,10 +43,10 @@ const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs'];
 const SEAT_TABS_ON = false;
 /** paints the seat tabs (held back while SEAT_TABS_ON is false) with the one `active` */
 function seatTabsPaint(active) {
-  const acting = window.CBBooksActing && CBBooksActing.current();
+  const firm = !!window.CBBooksActing && CBBooksActing.isFirm();
   const band = document.getElementById('acting-band');
   let row = document.getElementById('seat_tabs');
-  if (!SEAT_TABS_ON || !acting || acting.role === 'owner' || !band) {
+  if (!SEAT_TABS_ON || !firm || !band) {
     if (row) row.remove();
     return;
   }
@@ -226,7 +225,8 @@ function todoGo(i) {
   }
   const targetTab = todoTab(screen);
   if (targetTab) show(targetTab);
-  else toast(tx('This starts after an update'));
+  else if (window.CBLate && !CBLate.isReady()) CBLate.ready('bank').then(() => toast(CBBankWords.say('afterUpdate'))); /* the one sentence lives in bank-words.js, a late file: wait for it, then say it */
+  else toast(CBBankWords.say('afterUpdate'));
 }
 /* the row's one button — only when the server named an action; a row with none (bills not in the books) is a count and a sentence, no dead button */
 function todoButton(item, index, notChecked) {
