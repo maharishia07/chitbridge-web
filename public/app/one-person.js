@@ -445,10 +445,6 @@
   function shopName(o) {
     return (o && o.name) || 'another shop';
   }
-  /** what a page says when its tab's session went: another shop opened here (next), or nobody is signed in any more (null) */
-  function goneWords(next) {
-    return next ? 'Signed out — ' + shopName(next) + ' opened in another tab.' : 'Signed out — you signed out in another tab.';
-  }
   function sentence(o) {
     var bits = [];
     if (o.tabs) bits.push(o.tabs === 1 ? 'an app tab open' : o.tabs + ' app tabs open');
@@ -678,7 +674,6 @@
     noticeSentence: noticeSentence,
     buttonLabel: buttonLabel,
     shopName: shopName,
-    goneWords: goneWords,
     counterUnsent: counterUnsent,
     counterSlots: counterSlots,
     startClean: startClean,
