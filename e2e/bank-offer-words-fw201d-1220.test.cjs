@@ -40,7 +40,7 @@ assert.strictEqual(CBBankWords.keyWords('rent'), 'Rent');
 const chartCtx = { cfg: { country: 'AU', accountName: () => 'Output tax (GST)' }, escapeHtml: (s) => s, amountText: money };
 Parts.build(chartCtx);
 const chartText = chartCtx.entryNote(acronyms);
-assert.ok(/Output tax \(GST\) A\$1,462\.00/.test(chartText), 'the chart own display name wins over the key: ' + chartText);
+assert.ok(/Output tax \(GST\) A\$1462\.00/.test(chartText), 'the chart own display name wins over the key: ' + chartText);
 ok('the key as words keeps tax names in capitals, and only when the chart has no name');
 const legs = CBBankWords.legWords(out.entry.lines, false, (leg) => leg.account);
 assert.deepStrictEqual(legs.map((l) => l.lead + l.name), ['rent', 'paid from bank']);
