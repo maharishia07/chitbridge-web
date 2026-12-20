@@ -123,10 +123,10 @@ of file each thing is; this says what already does the job.
 | 48 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 48 | `next` | `cap-stock.js` | the next level: |
 | 48 | `guard` | `amend.js` | would disturb what has gone out. |
+| 48 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 47 | `modal` | `app.html` |  |
 | 47 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 47 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
-| 47 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 46 | `held` | `books-grant-api.js` |  |
 | 46 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
 | 45 | `group` | `cart.js` | A heading's control adds ONE of each — |
@@ -178,7 +178,6 @@ of file each thing is; this says what already does the job.
 | 37 | `rail` | `home-facts.js` | action greyed with `say`; it branches on `why`, never on the words. |
 | 37 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 37 | `kinds` | `move-in-ledger.js` | the two kinds this file adds to the move-in's KINDS; `trialFields` are the trial balance kind's own (their clo |
-| 36 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 36 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 36 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 36 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
@@ -186,6 +185,7 @@ of file each thing is; this says what already does the job.
 | 36 | `governance` | `home-facts.js` | governance — |
 | 36 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
 | 35 | `figures` | `bank-demo.js` |  |
+| 35 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 35 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 35 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 35 | `currency` | `ui-money.js` | the currency a money field uses: |
