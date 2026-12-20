@@ -99,11 +99,11 @@ of file each thing is; this says what already does the job.
 | 57 | `gate` | `country-setup.js` | gate(h, entity): |
 | 57 | `hold` | `orders.js` |  |
 | 56 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
+| 55 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 55 | `column` | `books-source-gen.js` | the extra insert column of a re-post (generation above 0 only); pushes its value → { columns, marks } |
 | 55 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
 | 54 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
-| 54 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 53 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 53 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 53 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
