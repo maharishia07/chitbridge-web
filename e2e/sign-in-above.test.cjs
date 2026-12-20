@@ -15,6 +15,7 @@ const check = (ok, words) => { console.log((ok ? '  ok ' : '  FAIL ') + words); 
 const helpers = fs.readFileSync(path.join(APP, 'helpers.js'), 'utf8');
 const at = helpers.indexOf('function emptyState(');
 const box = { esc: (s) => String(s) };
+box.window = box;   /* the page's global object, as in a browser: no tx here, so the words stand as given */
 vm.createContext(box);
 vm.runInContext(helpers.slice(at, helpers.indexOf('\nfunction loader(', at)) + '\n' + fs.readFileSync(path.join(APP, 'sign-in-above.js'), 'utf8'), box);
 const host = { innerHTML: '' };
