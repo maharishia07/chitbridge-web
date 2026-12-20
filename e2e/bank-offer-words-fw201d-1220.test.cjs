@@ -37,10 +37,10 @@ assert.ok(/GST collected A\$1,462\.00/.test(acrText) && /PAYG withheld/.test(acr
 ok('GST, PAYG and BAS in an account name keep their capitals');
 assert.strictEqual(CBBankWords.keyWords('gst_collected'), 'GST collected');
 assert.strictEqual(CBBankWords.keyWords('rent'), 'Rent');
-const chartName = Object.assign({}, ctx);
-chartName.cfg = Object.assign({}, ctx.cfg, { accountName: () => 'Output tax (GST)' });
-Parts.build(chartName);
-assert.ok(/Output tax \(GST\) A\$1,462\.00/.test(chartName.entryNote(acronyms)), 'the chart\'s own display name wins over the key');
+const chartCtx = { cfg: { country: 'AU', accountName: () => 'Output tax (GST)' }, escapeHtml: (s) => s, amountText: money };
+Parts.build(chartCtx);
+const chartText = chartCtx.entryNote(acronyms);
+assert.ok(/Output tax \(GST\) A\$1,462\.00/.test(chartText), 'the chart own display name wins over the key: ' + chartText);
 ok('the key as words keeps tax names in capitals, and only when the chart has no name');
 const legs = CBBankWords.legWords(out.entry.lines, false, (leg) => leg.account);
 assert.deepStrictEqual(legs.map((l) => l.lead + l.name), ['rent', 'paid from bank']);
