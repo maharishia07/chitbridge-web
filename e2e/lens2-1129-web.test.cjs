@@ -16,7 +16,7 @@ const ok = (name) => { pass++; console.log('  ok   ' + name); };
     els.lg_email.value = email;
     const calls = [];
     const sb = {
-      console, window: {}, location: { search: '' }, URLSearchParams, esc: (s) => String(s),
+      console, window: {}, location: { search: '' }, URLSearchParams, cbRefusalError: (res) => new Error('refused ' + res.status), esc: (s) => String(s),
       document: { getElementById: (id) => els[id] || null },
       fetch: async (url) => { calls.push(url); const r = replies.shift(); return { status: r.status, json: async () => r.body }; }
     };

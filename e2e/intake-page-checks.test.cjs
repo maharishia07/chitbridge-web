@@ -61,6 +61,7 @@ function page(fetchImpl) {
   get('lg_otp').value = '123456';
   const ctx = {
     document: { getElementById: get }, location: { search: '' }, URLSearchParams, console, fetch: fetchImpl,
+    cbRefusalError: (res) => new Error('refused ' + res.status), /* accounts-shell.js, loaded by the page before its own script */
     esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
   };
   ctx.window = ctx;

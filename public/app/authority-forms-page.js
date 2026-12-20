@@ -115,7 +115,8 @@ async function api(httpMethod, path, body) {
   try {
     parsed = await reply.json();
   } catch (failure) { cbQuiet('forms: the reply was not JSON, status words are used', failure); }
-  return { status: reply.status, j: parsed };
+  var refusal = reply.ok ? null : cbRefusalError(reply, parsed); /* accounts-shell.js: the refusal keeps its code, hint and request id (laneRefusalShown) */
+  return { status: reply.status, j: parsed, refusal: refusal };
 }
 function rungChip(s) {
   var c = { documented: 'c-documented', declared: 'c-declared', derived: 'c-derived' }[s] || 'c-none';

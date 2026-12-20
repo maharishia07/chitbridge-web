@@ -61,7 +61,8 @@ async function api(httpMethod, path, body) {
   } catch (e) {
     cbQuiet('intake: the reply was not JSON, status words are used', e);
   }
-  return { status: reply.status, j: j };
+  var refusal = reply.ok ? null : cbRefusalError(reply, j); /* accounts-shell.js: the refusal keeps its code, hint and request id (laneRefusalShown) */
+  return { status: reply.status, j: j, refusal: refusal };
 }
 
 // ── login (email → OTP) ──
