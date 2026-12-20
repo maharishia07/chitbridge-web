@@ -33,7 +33,7 @@ function figuresClip(css) {
 function figureEllipsis(css) {
   return rulesOf(css).filter((rule) => /text-overflow:\s*ellipsis/.test(rule.body) && /\.(fig|amt|money|amount)\b/.test(rule.selector)).map((rule) => rule.selector);
 }
-const css = read('list-ctl-css.js'), list = read('list-ctl.js'), list = read('list-ctl.js');
+const css = read('list-ctl-css.js'), list = read('list-ctl.js');
 
 ok('the shared list: a .cbl-cell.fig clips, never an ellipsis, after the generic cell rule', figuresClip(css));
 ok('no rule of the shared list puts an ellipsis on a figure / amount selector', figureEllipsis(css).length === 0, figureEllipsis(css).join(' | '));
