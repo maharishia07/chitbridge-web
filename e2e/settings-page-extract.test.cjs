@@ -41,6 +41,7 @@ function boot(hash, session) {
     CBOnePerson: { who: () => ({ ent: 'E1', uid: 'U1' }) },
     CBSettings: { SECTIONS: ['counters', 'connectors', 'policy', 'plan', 'account'], mount: rec('CBSettings.mount') },
     CBRegistration: { mount: rec('CBRegistration.mount') }, CBCountry: { mount: rec('CBCountry.mount') }, CBPrint: { mount: rec('CBPrint.mount') }, CBShop: { mount: rec('CBShop.mount') },
+    emptyState: (icon, title) => '<div class="empty"><div class="t">' + title + '</div></div>',
     CBSignin: { keepSession: rec('CBSignin.keepSession'), sessionOf: (r) => r }, tx: (s) => s
   });
   ctx.window.CBFrame = ctx.CBFrame; ctx.window.tx = ctx.tx;

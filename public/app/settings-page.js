@@ -127,9 +127,9 @@
       host.style.display = 'none';
     } else
       host.innerHTML =
-        '<div class="empty" data-testid="set-signin" style="margin:0 auto;width:100%;max-width:420px"><div class="t">' +
-        (window.tx ? tx('Sign in above') : 'Sign in above') +
-        '</div></div>';
+        '<div data-testid="set-signin" style="margin:0 auto;width:100%;max-width:420px">' +
+        emptyState('↑', window.tx ? tx('Sign in above') : 'Sign in above') + /* helpers.js: the one empty state */
+        '</div>';
     return;
   }
   var signedIn = CBOnePerson.who(sess);
