@@ -96,8 +96,8 @@ for (const currency of ['AUD', 'JPY', 'KWD', 'INR']) {
     assert.deepStrictEqual(rcmStill(answer), oldRcm(answer), JSON.stringify(answer));
   }
 }
-assert.deepStrictEqual(rcmStill({ still_to_pay_minor: { cgst_minor: 5 }, rcm_minor: { cgst: 9 }, still_to_pay_total_minor: 20 }), {});
-ok('peGstRcmStill: 800 random answers give the old per-head figures; an answer with no currency hands out nothing, never the shop\'s');
+assert.deepStrictEqual(rcmStill({ still_to_pay_minor: { cgst_minor: 5 }, rcm_minor: { cgst: 9 }, still_to_pay_total_minor: 20 }), { cgst: 0 });
+ok('peGstRcmStill: 800 random answers give the old per-head figures; an answer with no currency hands out 0 per head, never the shop\'s');
 
 const read = (rel) => fs.readFileSync(pub('app/' + rel), 'utf8');
 assert.ok(/CBUiMoney\.wholeOp\('addWhole', row\.dr \|\| 0, line\.dr_minor, OPENING\.saved\.currency\)/.test(read('cap-opening.js')) && !/\(row\.dr \|\| 0\) \+ line/.test(read('cap-opening.js')));
