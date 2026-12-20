@@ -13,17 +13,17 @@
    BREAK TEST: a re-added qty*price product, a reduce over line tax, or the deleted functions makes secondSums() find it (the guard is run on a doctored copy of the page).
    Run: node tests/bill-print-sample.test.cjs */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 let n = 0;
 const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const PUB = __dirname + '/../public/';
 const read = (f) => fs.readFileSync(PUB + f, 'utf8');
-const inline = (html) => (html.match(/<script>([\s\S]*?)<\/script>/g) || []).map((s) => s.replace(/^<script>|<\/script>$/g, '')).join('\n');
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-const PAGE = read('bill-print.html');
+const PAGE = pageText('bill-print.html'); /* the html plus app/bill-print-page.js, where its code now lives */
 
 /** the second-sum guard, scoped to this page: any of these in its code means a second calculation is back */
 function secondSums(html) {
-  const code = stripComments(inline(html)), found = [];
+  const code = stripComments(html), found = [];
   const rules = [
     ['qty*price', /\b(?:qty|quantity)\s*\*|\*\s*[\w.]*\b(?:qty|quantity)\b|\bprice\s*\*|\*\s*[\w.]*\bprice\b/],
     ['reduce', /\.reduce\s*\(/],
@@ -44,7 +44,7 @@ function page() {
   const cx = vm.createContext(sb);
   for (const f of ['engine/money.js', 'app/helpers.js', 'engine/locale.js', 'engine/tax.js', 'engine/docnumber.js', 'engine/profilemap.js', 'app/bill-print-rows.js']) vm.runInContext(read(f), cx);
   el('kind').value = 'tax'; el('w').value = '80';
-  vm.runInContext(inline(PAGE), cx);
+  vm.runInContext(read('app/bill-print-page.js'), cx);
   const SHOPS = {
     IN: { tax: { word: 'GST', split: true, rate: 18, rates: [0, 5, 12, 18, 28], id_word: 'GSTIN' }, country: 'IN', currency: 'INR', tax_id: '33AABCK1234F1Z6' },
     AU: { tax: { word: 'GST', split: false, rate: 10, id_word: 'ABN' }, country: 'AU', currency: 'AUD', tax_id: '12345679016' },

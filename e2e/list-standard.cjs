@@ -72,7 +72,7 @@ const DEBT = {
   'offer-lab-next.html::markup': 'Lab: a static table', 'offer-lab-next.html::percentTableHTML': 'Lab: the percent table',
   'offer-lab-next.html::paintPriceOvBody': 'Lab: a price-override input grid', 'offer-lab-next.html::g3': 'Lab: a preview table',
   'offer-lab-next.html::cartPreviewHTML': 'Lab: the cart preview table', 'offer-lab-next.html::outLine': 'Lab: an output table', 'offer-lab-next.html::outQty': 'Lab: an output table',
-  'product-lab.html::paintRows': 'Lab: the product table (inputs per row)', 'product-lab.html::paintReview': 'Lab: the review table',
+  'product-lab.html::paintRows': 'Lab: the product table (inputs per row)', 'product-lab.html::paintReview': 'Lab: the review table', 'app/screen-gallery-page.js::paintMatrix': 'Lab: the gallery layout matrix, a fixed static grid of parts by layout (moved out of screen-gallery.html unchanged)',
 };
 
 /* ── the scan ── */

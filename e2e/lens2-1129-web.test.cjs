@@ -8,17 +8,15 @@ let pass = 0;
 const ok = (name) => { pass++; console.log('  ok   ' + name); };
 
 (async () => {
-  const html = fs.readFileSync(path.join(root, 'intake.html'), 'utf8');
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-  const code = scripts.find((s) => /function doLogin/.test(s));
-  assert.ok(code, 'intake.html holds doLogin');
+  const code = fs.readFileSync(path.join(root, 'app', 'intake-page.js'), 'utf8');   /* the page's own code (moved out of intake.html) */
+  assert.ok(/function doLogin/.test(code), 'intake-page.js holds doLogin');
   const run = async (email, replies) => {
     const els = {};
     ['app', 'lg_email', 'lg_otp', 'lg_btn', 'lg_err', 'otpwrap', 'netpill'].forEach((id) => { els[id] = { value: '', textContent: '', innerHTML: '', style: { display: id === 'otpwrap' ? 'none' : '' }, querySelector: () => null }; });
     els.lg_email.value = email;
     const calls = [];
     const sb = {
-      console, window: {}, location: { search: '' }, URLSearchParams, esc: (s) => String(s),
+      console, window: {}, location: { search: '' }, URLSearchParams, cbRefusalError: (res) => new Error('refused ' + res.status), esc: (s) => String(s),
       document: { getElementById: (id) => els[id] || null },
       fetch: async (url) => { calls.push(url); const r = replies.shift(); return { status: r.status, json: async () => r.body }; }
     };

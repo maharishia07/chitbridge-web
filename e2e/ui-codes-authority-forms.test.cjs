@@ -14,7 +14,7 @@
  */
 const fs = require('fs'), path = require('path');
 const mutate = process.env.AUTHFORMS_ID_MUTATE || '';
-let src = fs.readFileSync(path.join(__dirname, '..', 'public', 'authority-forms.html'), 'utf8').split('\r\n').join('\n');
+let src = require('./lib/page-text.cjs').pageText('authority-forms.html');   /* the page's html and its own app/authority-forms-page.js */
 if (mutate === 'remove') src = src.split('data-cbsid="DOC001-B01"').join('');
 if (mutate === 'swap') src = src.split('DOC001-B01').join('SWAPX').split('DOC001-B02').join('DOC001-B01').split('SWAPX').join('DOC001-B02');
 let failures = 0;

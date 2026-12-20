@@ -6,11 +6,11 @@
    BREAK TEST: a planted `total >= 100000` and the other forms are found; a buyer_identity decision with no taxInvoice call is found (doctored copies).
    Run: node tests/print-no-threshold.test.cjs */
 const fs = require('fs'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 let n = 0;
 const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const PUB = __dirname + '/../public/';
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '');
-const inline = (html) => (html.match(/<script>([\s\S]*?)<\/script>/g) || []).map((s) => s.replace(/^<script>|<\/script>$/g, '')).join('\n');
 const NUM = '(?:[1-9]\\d[\\d,]*(?:\\.\\d+)?|[1-9]\\.\\d+)'; /* 10 or more, or a decimal: a compare with 0 or 1 is not a threshold */
 const AMOUNT_NAME = '[A-Za-z_.]*(?:total|amount|minor)[A-Za-z_.]*';
 const COMPARED = new RegExp('(?:' + AMOUNT_NAME + '\\s*(?:>=|<=|>|<)\\s*' + NUM + ')|(?:' + NUM + '\\s*(?:>=|<=|>|<)\\s*' + AMOUNT_NAME + ')', 'i');
@@ -24,7 +24,7 @@ function problems(code) {
   if (/buyer_identity/.test(code) && !/taxInvoice\s*\(/.test(code)) found.push('buyer_identity without pack.taxInvoice');
   return found;
 }
-const own = stripComments(inline(fs.readFileSync(PUB + 'bill-print.html', 'utf8')) + ' ' + fs.readFileSync(PUB + 'app/bill-print-rows.js', 'utf8'));
+const own = stripComments(pageText('bill-print.html') + ' ' + fs.readFileSync(PUB + 'app/bill-print-rows.js', 'utf8'));
 ok(problems(own).length === 0, 'bill-print.html and bill-print-rows.js are clean (' + (problems(own).join(', ') || 'no threshold, buyer_identity read through taxInvoice') + ')');
 ok(/taxInvoice\s*\(/.test(own) && /buyer_identity/.test(own), 'the page decides the buyer line by pack.taxInvoice(...).buyer_identity (present)');
 /* the shared helper the page loads is not scanned: its "/ 1000" (ms to seconds) is not a threshold either way */

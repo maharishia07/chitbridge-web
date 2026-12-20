@@ -25,9 +25,9 @@ ok(w.b({ message: '<b>Legacy</b>' }, 'f') === 'Legacy', 'body: message, markup s
 ok(w.b({ detail: { a: 1 } }, 'f') === 'f' && w.b(null, 'f') === 'f', 'body: an object or nothing -> the fallback, never [object Object]');
 /* static: the screens never paint a raw message */
 const raw = /\b(?:e|err|failure|reply\.j|send\.j|j)\s*&&\s*(?:\w+\.)?\w*\.?message\)?\s*\|\||\bj\.message\b|reply\.j\.message|\(e && e\.message\)/;
-for (const f of ['app/cap-flag.js', 'app/cap-folders.js', 'app/cap-intake.js', 'app/cap-iddocs.js', 'intake.html']) {
+for (const f of ['app/cap-flag.js', 'app/cap-folders.js', 'app/cap-intake.js', 'app/cap-iddocs.js', 'app/intake-page.js']) {
   const hits = fs.readFileSync(path.join(pub, f), 'utf8').split('\n').map((l, i) => (raw.test(l) && !/NET_WORDS|regReply\.status === 0/.test(l) ? i + 1 : 0)).filter(Boolean);
   ok(!hits.length, f + ' paints no raw .message' + (hits.length ? ' (lines ' + hits.join(',') + ')' : ''));
 }
-ok(/cb-words\.js/.test(fs.readFileSync(path.join(pub, 'intake.html'), 'utf8')), 'intake.html loads cb-words.js (it calls bodyWords)');
+ok(/cb-words\.js/.test(require('./lib/page-text.cjs').pageText('intake.html')), 'intake.html loads cb-words.js (it calls bodyWords)');
 process.exit(bad ? 1 : 0);
