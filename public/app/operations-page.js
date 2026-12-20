@@ -52,7 +52,7 @@
   });
   var sess = frame.session;
   if (!sess || !sess.token) {
-    host.innerHTML = '<div class="empty" data-testid="ops-signin"><div class="t">Sign in above</div></div>';
+    signInAbove(host, 'ops-signin'); /* sign-in-above.js: the one signed-out pane */
     return;
   }
   SESSION = Object.assign({}, SESSION, { token: sess.token, role: sess.role, name: sess.name, entity: sess.entity, bridgeId: sess.bridgeId });
