@@ -3,7 +3,6 @@
  "dated": "2026-12-11",
  "files": {
   "public/app.html": 50,
-  "public/app/accounts-bills.js": 3,
   "public/app/bank-band.js": 3,
   "public/app/bank-preview-ui-asks.js": 1,
   "public/app/bill-print-rows.js": 2,
@@ -23,7 +22,7 @@
   "public/app/cap-network-member.js": 2,
   "public/app/cap-network.js": 6,
   "public/app/cap-period-stock.js": 1,
-  "public/app/cap-period.js": 2,
+  "public/app/cap-period.js": 1,
   "public/app/cap-tasks.js": 2,
   "public/app/cap-testing.js": 15,
   "public/app/cap-traceability.js": 1,
@@ -171,7 +170,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 324,
+ "total": 320,
  "total_notmoney": 292,
  "total_helper": 17,
  "total_copy": 254

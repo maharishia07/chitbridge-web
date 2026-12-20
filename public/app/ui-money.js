@@ -40,6 +40,12 @@ var CBUiMoney = (function () {
   function decimals(code) {
     return decimalsOf(currency(code));
   }
+  /** a minor-unit figure as the major number: CBMoney.toMajor (engines v1.163.0) when a listed currency resolves and the figure is whole; no currency or a non-whole figure keeps its old answer (÷ the decimals, 2 when none) until the rule on refusing it is decided */
+  function minorToMajor(minor, code) {
+    var cur = currency(code), whole = Number(minor || 0), upper = String(cur || '').trim().toUpperCase();
+    if (upper && Number.isSafeInteger(whole) && CBMoney.isReadableCurrency(upper)) return CBMoney.toMajor(whole, upper);
+    return whole / Math.pow(10, decimalsOf(cur));
+  }
   /** the currency's symbol for an input; none stated -> no symbol (N1) */
   function symbol(code) {
     try {
@@ -305,7 +311,7 @@ var CBUiMoney = (function () {
     return total;
   }
   return {
-    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, symbol: symbol, minorText: minorText, groupedText: groupedText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
+    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, minorToMajor: minorToMajor, symbol: symbol, minorText: minorText, groupedText: groupedText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
     input: inputHtml, draw: draw
   };
 })();

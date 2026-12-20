@@ -15,7 +15,7 @@ const STEP_TONE = { received: '', goods_checked: 'blue', accepted: 'amber', disp
    A row with no books fact (no books, or an "In your books" row) keeps its own value. The page adds nothing. */
 function accBillOwed(chit) {
   const bill = chit.bill || {};
-  return bill.owed_minor != null ? { owed: Number(bill.owed_minor) / Math.pow(10, bkDec(chit.currency || bkCur())), of: bill.part_paid === true && bill.of_minor != null ? Number(bill.of_minor) / Math.pow(10, bkDec(chit.currency || bkCur())) : null } : null;
+  return bill.owed_minor != null ? { owed: CBUiMoney.minorToMajor(bill.owed_minor, chit.currency || bkCur()), of: bill.part_paid === true && bill.of_minor != null ? CBUiMoney.minorToMajor(bill.of_minor, chit.currency || bkCur()) : null } : null;
 }
 /* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
 function accBillCols() {
@@ -145,7 +145,7 @@ async function accBillsFromBooks(folder, list) {
     }),
     bookRows = dueParties
       .filter((p) => (uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) > 0 : !haveChit.has(String(p.name || '').trim().toLowerCase())))
-      .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: (uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) : Math.abs(Number(p.balance_minor))) / Math.pow(10, bkDec(owed.currency)), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
+      .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: CBUiMoney.minorToMajor(uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) : Math.abs(Number(p.balance_minor)), owed.currency), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
     rowsAll = list.concat(bookRows),
     /* BF-F-01: the sentence is the api's total_minor read by its sign (bkDuesWords, the one wording Payables shares) - never abs() */
     booksWords = dueParties.length ? bkDuesWords(supplierSide ? 'supplier' : 'customer', owed.total_minor, owed.currency) : '',

@@ -13,7 +13,9 @@ let fail = 0;
 const ok = (name, cond, why) => { console.log((cond ? '   ok   ' : '   FAIL ') + name + (cond ? '' : ' ' + (why || ''))); if (!cond) fail++; };
 const fn = (src.match(/function accBillOwed\(\w+\) \{[\s\S]*?\n\}/) || [''])[0];
 ok('accBillOwed exists (accounts-bills.js, split out of accounts.html)', fn.length > 0);
-const accBillOwed = new Function('bkDec', 'bkCur', fn + '; return accBillOwed;')(() => 2, () => 'AUD');
+global.CBMoney = require('../public/engine/money.js'); /* accBillOwed reads the one helper CBUiMoney.minorToMajor (engines toMajor) */
+const CBUiMoney = require('../public/app/ui-money.js');
+const accBillOwed = new Function('bkDec', 'bkCur', 'CBUiMoney', fn + '; return accBillOwed;')(() => 2, () => 'AUD', CBUiMoney);
 const p1 = accBillOwed({ chit_id: 'P1', value: 748, currency: 'AUD', bill: { owed_minor: 21800, of_minor: 74800, part_paid: true, bill_date: '2026-07-08' } });
 ok('P1: amount 218.00 of 748.00 (the books, not the chit face value 748.00)', p1 && p1.owed === 218 && p1.of === 748, JSON.stringify(p1));
 const full = accBillOwed({ currency: 'AUD', bill: { owed_minor: 22000, of_minor: 22000, part_paid: false } });
