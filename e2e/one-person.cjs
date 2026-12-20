@@ -100,6 +100,8 @@ function route(S, r) {
     await p.fill(sel, code); await p.click('#l_go');
   }
   async function signOutVia(p) {
+    /* the sign-out door is the workshop top bar's; a tab that landed on the one Home walks into a workshop page first, as a person does */
+    if (!(await p.locator('[data-testid="icon-logout"]').count())) { await p.goto(base + '/app.html#/app/messages'); await p.waitForSelector('[data-testid="icon-logout"]', { timeout: 15000 }); }
     await p.click('[data-testid="icon-logout"]');
     await p.waitForSelector('[data-testid="confirm-ok"]', { timeout: 5000 });
     await p.click('[data-testid="confirm-ok"]');
