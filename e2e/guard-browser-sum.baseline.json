@@ -3,7 +3,7 @@
  "dated": "2026-12-11",
  "files": {
   "public/app.html": 50,
-  "public/app/accounts-bills.js": 3,
+  "public/app/accounts-bills.js": 1,
   "public/app/bank-band.js": 3,
   "public/app/bank-preview-ui-asks.js": 1,
   "public/app/bill-print-rows.js": 2,
@@ -23,14 +23,13 @@
   "public/app/cap-network-member.js": 2,
   "public/app/cap-network.js": 6,
   "public/app/cap-period-stock.js": 1,
-  "public/app/cap-period.js": 2,
+  "public/app/cap-period.js": 1,
   "public/app/cap-tasks.js": 2,
   "public/app/cap-testing.js": 15,
   "public/app/cap-traceability.js": 1,
   "public/app/cap-worklist.js": 2,
   "public/app/cart.js": 19,
   "public/app/chit-price-moved.js": 2,
-  "public/app/chit-sheet.js": 1,
   "public/app/country-compare.js": 1,
   "public/app/country-profiles.js": 9,
   "public/app/helpers.js": 1,
@@ -161,7 +160,6 @@
   "public/testing.html": 21
  },
  "helper_files": {
-  "public/app/cap-books.js": 1,
   "public/app/cart.js": 13,
   "public/app/chit-sheet.js": 1,
   "public/app/helpers.js": 1,
@@ -170,8 +168,8 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 324,
+ "total": 320,
  "total_notmoney": 292,
- "total_helper": 17,
+ "total_helper": 16,
  "total_copy": 254
 }

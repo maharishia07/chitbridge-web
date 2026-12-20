@@ -15,7 +15,7 @@ const STEP_TONE = { received: '', goods_checked: 'blue', accepted: 'amber', disp
    A row with no books fact (no books, or an "In your books" row) keeps its own value. The page adds nothing. */
 function accBillOwed(chit) {
   const bill = chit.bill || {};
-  return bill.owed_minor != null ? { owed: Number(bill.owed_minor) / Math.pow(10, bkDec(chit.currency || bkCur())), of: bill.part_paid === true && bill.of_minor != null ? Number(bill.of_minor) / Math.pow(10, bkDec(chit.currency || bkCur())) : null } : null;
+  return bill.owed_minor != null ? { owed: CBUiMoney.minorToMajor(bill.owed_minor, chit.currency || bkCur()), of: bill.part_paid === true && bill.of_minor != null ? CBUiMoney.minorToMajor(bill.of_minor, chit.currency || bkCur()) : null } : null;
 }
 /* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
 function accBillCols() {
