@@ -14,6 +14,10 @@ const fs = require('fs'), path = require('path');
 const PAGES = '(?:crm|finance|accounts|settings|operations|employees|network|catalogue)';
 /** a read call whose own arguments name the page, or a path constant for it (const file = 'public/accounts.html'): read('crm.html') · fs.readFileSync(path.join(PUB, 'accounts.html'), 'utf8') */
 const DIRECT_READ = new RegExp(`\\b(?:readFileSync|read|rd|pub|src|slurp)\\([^;]*?['"\`/]${PAGES}\\.html['"\`]|=\\s*['"\`]public/${PAGES}\\.html['"\`]\\s*;`);
+/** an UPPER-CASE constant holding a page file (PAGE = 'crm.html', ACCOUNTS = 'accounts.html'): whatever reads it reads the html alone */
+const PAGE_CONST = new RegExp(`\\b[A-Z][A-Z_]*\\s*=\\s*['"\`](?:public/)?${PAGES}\\.html['"\`]`);
+/* the break runners mutate the page FILE on purpose (they write a copy and re-run a walk), so they name the file they change */
+const BREAKERS = new Set(['e2e/cb-accounts-breaks.cjs', 'e2e/crm-breaks.cjs', 'e2e/chit-sheet-breaks.cjs', 'e2e/crm-groups-guard.cjs']);
 /** a reader helper of any name taking the page as its first argument: P('accounts.html'), load('crm.html') (not a browser go / goto / openApp / pageText) */
 const HELPER_READ = new RegExp(`(?<![.\\w])(?!go\\b|liftFns\\b|goto\\b|openApp\\b|pageText\\b|hashTo\\b|require\\b|waitForURL\\b)\\w+\\(\\s*['"\`](?:public/)?${PAGES}\\.html['"\`]\\s*[,)]`);
 /* read the html alone, on purpose: the two proofs that a page keeps no inline logic, and dup-functions.cjs, which reads a page's script TAGS to build its window */
@@ -23,7 +27,7 @@ function findDirect(rel, text) {
   const found = [];
   text.split('\n').forEach((line, index) => {
     if (/^\s*(\*|\/\/|\/\*)/.test(line)) return; /* a comment line */
-    if ((DIRECT_READ.test(line) || HELPER_READ.test(line)) && !/pageText\(/.test(line)) found.push(rel + ':' + (index + 1) + ' ' + line.trim().slice(0, 120));
+    if ((DIRECT_READ.test(line) || HELPER_READ.test(line) || (PAGE_CONST.test(line) && !BREAKERS.has(rel))) && !/pageText\(/.test(line)) found.push(rel + ':' + (index + 1) + ' ' + line.trim().slice(0, 120));
   });
   return found;
 }
