@@ -1210,7 +1210,7 @@ function crmAfterEdit(kind, partyId) {
 /* ═══ ONE click door for the record's controls (cap-crm.js hands every data-crm it does not own to this) ═══════════ */
 /** the side Receive / Pay opens on: the side the record has; a party on both sides: by who owes whom */
 function crmPaySide(p, rec) {
-  if (rec.customer && rec.supplier) return p.balance_minor > 0 ? 'customer' : 'supplier'; /* sum-ok: a more-than-zero test of who owes whom (a sign, no unit, no sum) */
+  if (rec.customer && rec.supplier) return p.balance_minor > 0 ? 'customer' : 'supplier';
   return rec.customer ? 'customer' : 'supplier';
 }
 /** the record's own re-read after a follow-up is added or done: open the record again from the current route */
