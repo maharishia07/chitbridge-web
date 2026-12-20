@@ -34,8 +34,8 @@ of file each thing is; this says what already does the job.
 | 118 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 115 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 109 | `read` | `books-grant-asks.js` |  |
+| 109 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 109 | `count` | `money-check.js` | the count /health reads |
-| 108 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 104 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 102 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
 | 102 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
@@ -116,12 +116,12 @@ of file each thing is; this says what already does the job.
 | 50 | `says` | `adopt.js` |  |
 | 49 | `opts` | `books-grant-filters.js` |  |
 | 49 | `flags` | `cmdb.js` | the flags a record raises about itself — |
+| 48 | `start` | `app.html` |  |
+| 48 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 48 | `next` | `cap-stock.js` | the next level: |
 | 48 | `guard` | `amend.js` | would disturb what has gone out. |
 | 48 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
-| 47 | `start` | `app.html` |  |
 | 47 | `modal` | `app.html` |  |
-| 47 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 47 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 47 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 47 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
@@ -192,13 +192,13 @@ of file each thing is; this says what already does the job.
 | 35 | `heads` | `tax-lines.js` | The heads, summed. |
 | 35 | `allowed` | `trips.js` | let _idsFrom = null, |
 | 34 | `figures` | `bank-demo.js` |  |
+| 34 | `frame` | `cap-settings.js` |  |
 | 34 | `check` | `network-app.js` |  |
 | 34 | `chip` | `screen-id.js` | var S = { app: |
 | 34 | `table` | `state-pick.js` | the one state table, {} while the page has not loaded it |
 | 34 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 34 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
 | 33 | `side` | `books-grant-reports.js` |  |
-| 33 | `frame` | `cap-settings.js` |  |
 | 33 | `shows` | `edition.js` |  |
 | 33 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `tabs` | `books-actions-view.js` |  |
