@@ -33,7 +33,7 @@
   },
   {
    "file": "crm-themes.cjs",
-   "reason": "every theme readable, measured in a browser on 17 CRM and Accounts screens that need the api answering (package.json check:themes; scanner-known.json carries its baseline). RED since it was re-run 20 Dec: 19 real contrast pairs (.act.sm in cool, contrast and sand: + Add party, Done, + Add follow-up, 1.25 to 3.08:1; Ledgers attn-ok in vibrant, flowery, azure, ruby), likely from f4a4ce967 (16 Dec accent change, not bisected)",
+   "reason": "every theme readable, measured in a browser on 17 CRM and Accounts screens that need the api answering (package.json check:themes; scanner-known.json carries its baseline). Green again 20 Dec (21/21 on sit-in): the 19 pairs were a custom-property cycle (--on-accent / --accent-ink) in the CRM, Accounts and Finance pages plus attn-ok on the bright --ok-3; fixed in the page tokens, guarded by e2e/reports-words-1216.test.cjs 18b",
    "run": "on a booked box or the local stack: npm run check:themes",
    "owner": "cb-ux-locale"
   }

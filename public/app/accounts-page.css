@@ -22,7 +22,7 @@
   --fs-1:12px; --fs-2:13.5px; --fs-3:15px; --grey:#6f6450;   /* = the --muted below; --muted reads it, so a chosen theme's --grey reaches both */
   --page:#FCFAF5; --card:#fffdf8; --panel:#F3EFE6;   /* SYSTEM's neutrals, literal so e2e/a11y-contrast.cjs <page> can measure them */
   /* … and the names the app's search box (.srch) and the Ledgers tree's search paint with — CBList (list-ctl.js) carries its own look */
-  --paper:var(--sub); --sel:var(--hover); --on-card:var(--ink); --ink-2:#3d3527; --on-accent:var(--accent-ink);
+  --paper:var(--sub); --sel:var(--hover); --on-card:var(--ink); --ink-2:#3d3527; --on-accent:#fbf6ec;
   /* ⚠️ LITERAL, not aliases of --amber-i / --green-d / --blue-t …: the avatar's data-tokens="list" rule points THOSE at these (--amber-t:var(--warn-tint)), so an alias back is a CYCLE — an invalid colour in every
      theme that does not carry the token. These are the Cream values the aliases resolved to. */
   --warn-2:#7A5205; --ok-2:#0D4A2B; --blue-d:#174A87; --blue-2:#174A87; --warn-tint:#FDF3DC; --blue-tint:#E4EEFA; --blue-tint-bg:#E4EEFA; --ok-tint:#E8F4ED;
