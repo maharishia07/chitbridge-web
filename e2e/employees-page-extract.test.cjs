@@ -28,7 +28,7 @@ for (const [file, shape] of PIECES) {
   let parsed = true;
   try { new vm.Script(text, { filename: file }); } catch (failure) { parsed = false; console.log('    ' + failure.message); }
   check(parsed, file + ' parses as a classic script');
-  check(/OWNER\s+cb-people/.test(text) && /CARD\s+28-platform-and-operations\/operations/.test(text) && /CLASSIC SCRIPT/.test(text), file + ' carries its header (OWNER · CARD · classic script)');
+  check(/OWNER\s+cb-people/.test(text) && /CARD\s+28-platform-and-operations\/people/.test(text) && /CLASSIC SCRIPT/.test(text), file + ' carries its header (OWNER · CARD · classic script)');
   check(shape.test(text), file + ' holds its code (' + shape + ')');
 }
 const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter((tag) => !/\bsrc\s*=/.test(tag[1]) && tag[2].trim());
