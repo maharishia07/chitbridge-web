@@ -25,7 +25,7 @@ ok(files.length > 100, 'the scan sees the shipped pages (' + files.length + ' fi
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
 
 /* the ONE named exception: public/storefront-design.html is a paper mock ("not wired, not deployed, not linked"); its own self-test sets S.otp = '123456' to prove the 6-digit rule. It is not a login screen. */
-const MOCK = 'public/storefront-design.html';
+const MOCK = 'public/app/storefront-design-page.js';
 const devHits = [], presetHits = [];
 for (const f of files) {
   const s = fs.readFileSync(f, 'utf8');

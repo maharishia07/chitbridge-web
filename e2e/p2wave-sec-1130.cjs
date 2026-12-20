@@ -98,7 +98,7 @@ t('shop.html: the qrcode script has integrity + crossorigin, equal to app.html',
   t('signin-ui.js: the person gets our sentence, the developer gets the log', said === 'The PIN could not be kept.' && seen.length === 1 && /QuotaExceededError/.test(seen[0]));
 }
 /* the public static mock carries no real-looking phone number */
-t('storefront-design.html: no real-looking Indian mobile number in the mock', !/(^|[^0-9])(\+91[ -]?)?[6-9][0-9]{4}[ -]?[0-9]{5}([^0-9]|$)/.test(read('storefront-design.html').split('9876543210').join('')));
+t('storefront-design.html: no real-looking Indian mobile number in the mock', !/(^|[^0-9])(\+91[ -]?)?[6-9][0-9]{4}[ -]?[0-9]{5}([^0-9]|$)/.test(require('./lib/page-text.cjs').pageText('storefront-design.html').split('9876543210').join('')));
 /* the offer lab: a queued write and the cached catalogue belong to the person who made them */
 (async () => {
   const lab = read('offer-lab-next.html');

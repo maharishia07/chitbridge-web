@@ -29,7 +29,8 @@
  "public/app/step-flow.js": 6,
  "public/authority-forms.html": 27,
  "public/bill-print.html": 8,
- "public/cart-design.html": 20,
+ "public/cart-design.html": 18,
+ "public/app/cart-design-page.js": 2,
  "public/design-mock.html": 26,
  "public/embed.html": 1,
  "public/intake.html": 8,
@@ -44,8 +45,10 @@
  "public/promo.html": 23,
  "public/shop.html": 97,
  "public/store.html": 5,
- "public/storefront-design.html": 20,
- "public/supplier-design.html": 18,
+ "public/storefront-design.html": 15,
+ "public/app/storefront-design-page.js": 5,
+ "public/supplier-design.html": 17,
+ "public/app/supplier-design-page.js": 1,
  "public/testing.html": 24,
  "public/till.html": 164
 }

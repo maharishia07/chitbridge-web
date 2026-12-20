@@ -26,7 +26,7 @@ const PUB = path.join(__dirname, '..', 'public');
 const LIST = process.argv.includes('--list');
 
 const NEUTRAL = /'INR'|"INR"|cu=INR|Asia\/Kolkata|en-IN/g;
-const SKIP = [/^engine\//, /^vendor\//, /^data\//, /^lab\//, /^pics\//, /^docs\//, /^till\.html$/, /^promo\.html$/, /-lab(-next)?\.html$/, /-design\.html$/, /^screen-gallery\.html$/, /^design-mock\.html$/, /^testing\.html$/];
+const SKIP = [/^engine\//, /^vendor\//, /^data\//, /^lab\//, /^pics\//, /^docs\//, /^till\.html$/, /^promo\.html$/, /-lab(-next)?\.html$/, /-design\.html$/, /-design-page\.js$/, /^screen-gallery\.html$/, /^design-mock\.html$/, /^testing\.html$/];
 const ALLOW = {
   'app/cap-admin.js': { max: 4, why: 'locale demo rows (lakh grouping shown beside USD), the en-IN entry of the format list, and the zone pickers fallback list' },
   'app/cap-standards.js': { max: 7, why: 'the Standards glossary and its "checked on" stamp (moved here from standards.html, a fixed UTC date, not a shop record): tag, zone and UPI-link EXAMPLES (en-IN, Asia/Kolkata, cu=INR) and what INR is - documentation, not a default' },
