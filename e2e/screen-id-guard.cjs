@@ -30,7 +30,7 @@ const has = (app, key) => !!(REG.byApp[app] && REG.byApp[app][key == null ? '' :
 const pages = fs.readdirSync(PUB).filter((f) => f.endsWith('.html')).map((f) => 'public/' + f).concat(['index.html']);
 const frameApps = {};
 for (const f of pages) {
-  const src = rd(f) + (f === 'public/crm.html' ? rd('public/app/crm-page.js') : '');   /* crm.html's own frame call moved to app/crm-page.js (20 Dec) */
+  const src = rd(f) + (/^public\/(crm|finance)\.html$/.test(f) ? rd('public/app/' + f.slice(7, -5) + '-page.js') : '');   /* the own frame call of crm.html and finance.html moved to app/<page>-page.js (20 Dec) */
   /* UX-90 (#352): a Lab wears the Finance frame through CBFrame.lab({ app: … }) — the same register as CBFrame.mount */
   for (const m of src.matchAll(/CBFrame\.(?:mount|lab)\(\{\s*app:\s*'([a-z-]+)'/g)) frameApps[m[1]] = f;
 }

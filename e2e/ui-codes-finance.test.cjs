@@ -16,7 +16,8 @@ const fs = require('fs'), path = require('path');
 const mutate = process.env.FIN_ID_MUTATE || '';
 const PUB = path.join(__dirname, '..', 'public');
 const SET = {
-  'finance.html': 'FIN001-B01 FIN001-B02',
+  'finance.html': 'FIN001-B01',
+  'app/finance-page.js': 'FIN001-B02',
   'app/cap-finance.js': 'FIN001-B03 FIN001-C01 FIN001-B04 FIN001-B05',
   'app/cap-finance-pay.js': 'FIN002-B04',
   'app/cap-finance-pay-held.js': 'FIN002-B01 FIN002-B02 FIN002-B03 FIN002-I01',
@@ -32,7 +33,7 @@ const SET = {
 };
 /** [file, marker the tag carries within 6 lines of its code, the code it must wear] */
 const NEAR = [
-  ['finance.html', 'id="toggleNav"', 'FIN001-B01'], ['finance.html', 'close-first-go', 'FIN001-B02'],
+  ['finance.html', 'id="toggleNav"', 'FIN001-B01'], ['app/finance-page.js', 'close-first-go', 'FIN001-B02'],
   ['app/cap-finance.js', 'id="fin_on"', 'FIN001-B03'], ['app/cap-finance.js', 'fin-queue-go-', 'FIN001-B04'],
   ['app/cap-finance-pay.js', 'fp-view-', 'FIN002-B04'], ['app/cap-finance-pay-held.js', 'fp-hold-', 'FIN002-B01'], ['app/cap-finance-pay-held.js', 'fp-release-', 'FIN002-B03'], ['app/cap-finance-pay-held.js', 'id="fp_hold_note"', 'FIN002-I01'],
   ['app/cap-finance-cash.js', 'fc-days-', 'FIN003-B01'],

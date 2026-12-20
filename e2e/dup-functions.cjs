@@ -31,7 +31,7 @@ const path = require('path');
 
 const WEB = path.join(__dirname, '..', 'public');
 /* a PAGE-OWN file is one small app's own script (crm.html's crm-page*.js): app.html never loads it, so it is checked in its own page window below, not in app.html's */
-const PAGE_OWN = new Set(['app/crm-page.js', 'app/crm-page-globals.js']);
+const PAGE_OWN = new Set(['app/crm-page.js', 'app/crm-page-globals.js', 'app/finance-page.js', 'app/finance-page-globals.js']);   /* crm.html's and finance.html's */
 const FILES = ['app.html'].concat(
   fs.readdirSync(path.join(WEB, 'app')).filter((f) => f.endsWith('.js')).map((f) => 'app/' + f).filter((f) => !PAGE_OWN.has(f))
 );
@@ -132,5 +132,7 @@ function checkBodyGroups(files) {
 
 /* the CRM page: its own two files plus exactly the app/*.js files its script tags load (it used to hold them inline, outside every window) */
 const CRM = [...fs.readFileSync(path.join(WEB, 'crm.html'), 'utf8').matchAll(/<script[^>]*src="\/?app\/([^"?]+)"/g)].map((m) => 'app/' + m[1]).filter((f) => fs.existsSync(path.join(WEB, f)));
-const bad = scan('app', FILES) + scan('storefront', SHOP) + scan('crm', CRM) + checkBodyGroups(FILES.filter((rel) => rel !== 'app.html'));
+/* the Finance page, the same way (its two page-own files moved out of line on 20 Dec) */
+const FIN = [...fs.readFileSync(path.join(WEB, 'finance.html'), 'utf8').matchAll(/<script[^>]*src="\/?app\/([^"?]+)"/g)].map((m) => 'app/' + m[1]).filter((f) => fs.existsSync(path.join(WEB, f)));
+const bad = scan('app', FILES) + scan('storefront', SHOP) + scan('crm', CRM) + scan('finance', FIN) + checkBodyGroups(FILES.filter((rel) => rel !== 'app.html'));
 process.exit(bad ? 1 : 0);
