@@ -417,5 +417,5 @@ if (sessionToken) {
   shell();
   load();
 } else {
-  signInAbove(el('app'), 'kyb-signin', 'Sign in above to continue.'); /* sign-in-above.js: the one signed-out pane */
+  signInAbove(el('app'), 'kyb-signin'); /* sign-in-above.js: the one signed-out pane */
 }

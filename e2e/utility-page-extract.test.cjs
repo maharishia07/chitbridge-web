@@ -21,9 +21,9 @@ const check = (ok, words) => { console.log((ok ? '  ok ' : '  FAIL ') + words); 
 
 /** page -> the file that holds its code, the owner and CARD its header must name, and whether it paints a signed-out pane */
 const PAGES = {
-  'authority-forms': { owner: 'cb-finance', card: '16-finance/authority-forms', shape: /CBFrame\.mount\(\{ app: 'documents'/, signIn: "signInAbove(el('app'), 'forms-signin'" },
+  'authority-forms': { owner: 'cb-finance', card: '16-finance/authority-forms', shape: /CBFrame\.mount\(\{ app: 'documents'/, signIn: "signInAbove(el('app'), 'forms-signin')" },
   intake: { owner: 'cb-connect', card: '22-channels-capture-and-messaging', shape: /async function doLogin\(/, signIn: null },
-  'know-your-business': { owner: 'cb-compliance', card: '28-platform-and-operations/know-your-business', shape: /CBFrame\.mount\(\{ app: 'kyb'/, signIn: "signInAbove(el('app'), 'kyb-signin'" }
+  'know-your-business': { owner: 'cb-compliance', card: '28-platform-and-operations/know-your-business', shape: /CBFrame\.mount\(\{ app: 'kyb'/, signIn: "signInAbove(el('app'), 'kyb-signin')" }
 };
 for (const [page, want] of Object.entries(PAGES)) {
   const html = read(page + '.html'), file = 'app/' + page + '-page.js', text = read(file);
@@ -46,7 +46,7 @@ for (const [page, want] of Object.entries(PAGES)) {
 
 /** the lifted functions run in one sandbox with the page helpers they call stood in by the plain ones */
 function sandbox(file, names) {
-  const box = { esc: (value) => String(value), billTotalOf: (summary) => (summary && summary.total != null ? summary.total : null), window: {}, document: {}, CBOffline: undefined };
+  const box = { esc: (value) => String(value), fmtMoney: (amount, code, empty) => (amount == null ? empty : code + ' ' + amount), billTotalOf: (summary) => (summary && summary.total != null ? summary.total : null), window: {}, document: {}, CBOffline: undefined };
   vm.createContext(box);
   vm.runInContext(liftFns('public/' + file, names), box);
   return box;
@@ -58,7 +58,7 @@ const run = (box, code) => vm.runInContext(code, box);
   const box = sandbox('app/authority-forms-page.js', ['orderParty', 'orderMoney', 'orderLabel', 'formBanner', 'formProvenance']);
   const order = { summary_json: { total: 1250.5, currency_code: 'NOPE' }, sender_entity_display_name: 'Acme Pty', created_at: '2026-12-01T10:00:00Z', manual_subject: 'Order 7' };
   box.order = order;
-  check(run(box, 'orderLabel(order)') === 'Order 7 · Acme Pty · 1250.5 · 2026-12-01', 'an order is named by subject, party, the plain total (a currency the browser does not know) and day');
+  check(run(box, 'orderLabel(order)') === 'Order 7 · Acme Pty · NOPE 1250.5 · 2026-12-01', 'an order is named by subject, party, the total written by fmtMoney with its own currency, and day');
   box.second = { summary_json: {}, all_recipients: [{ name: 'Me' }, { name: 'Beta Ltd' }], auto_subject: '' };
   check(run(box, 'orderLabel(second)') === 'Order · Beta Ltd', 'with no sender the second recipient is the party; no total gives no money; the subject falls back to Order');
   check(/Ready to issue/.test(run(box, 'formBanner({ ready: true })')), 'a ready form says Ready to issue');
@@ -84,7 +84,7 @@ const run = (box, code) => vm.runInContext(code, box);
   check(/expires in 9d/.test(run(box, "credentialRow({ title: 'GST', expiring: true, days_left: 9 })")), 'an expiring credential says how many days are left');
   check(run(box, 'credentialCounts({ held: 3, verified: 1, expiring: 2 })') === '3 held &middot; 1 verified &middot; 0 documented &middot; 0 declared &middot; 2 expiring', 'the count line lists held, verified, documented, declared and expiring');
   const reach = run(box, "reachBuckets({ reachable_now: [{ dest: 'NZ' }], one_step: [{ dest: 'AE', needs: 'TRN' }] })");
-  check(reach.includes('<div class="bucket now">') && reach.includes('<span class="pill">NZ</span>') && reach.includes('needs TRN') && reach.includes('<span class="note">none yet</span>') && reach.includes('<div class="bucket struct">'), 'the three reach boxes name what is reachable now, one step away, and the none words');
+  check(reach.includes('<div class="bucket now">') && reach.includes('<span class="pill">NZ</span>') && reach.includes('needs TRN') && reach.includes('<span class="note">none</span>') && !reach.includes('none yet') && reach.includes('<div class="bucket struct">'), 'the three reach boxes name what is reachable now, one step away, and the none words');
   const lane = run(box, "laneCard({ dest_name: 'Australia', readiness_pct: 50, met: 1, total: 2, gaps: [{ kind: 'closeable', title: 'GSTIN', unlocks: 2 }, { kind: 'structural', title: 'Licence', note: 'not now' }] })");
   check(lane.includes('<b>Australia</b>') && lane.includes('1/2 met') && lane.includes('width:50%') && lane.includes('(2 markets)') && lane.includes('&mdash; not now'), 'a market card shows its name, met of total, the bar and each gap');
   check(run(box, "laneCard({ dest_name: 'X', readiness_pct: 0, met: 0, total: 1 })").includes('width:2%') && /nothing missing/.test(run(box, "laneCard({ dest_name: 'X', readiness_pct: 0, met: 0, total: 1 })")), 'a market with no gaps says nothing missing, and the bar is never thinner than 2%');

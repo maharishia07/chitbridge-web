@@ -29,7 +29,7 @@ assert.strictEqual((SRC.match(/function\s+billTotalOf\s*\(/g) || []).length, 1, 
 const grab = (file, re, what) => { const m = read(file).match(re); assert(m, what + ' call not found in ' + file); return m[1]; };
 const exprApp = grab('app.html', /\bamt: (billTotalOf\(sum, null, c\.bill_total\) \|\| 0),/, 'app.html amt');
 const exprC2 = grab('app/cap-chit2.js', /\bamt: (billTotalOf\(summary, \(reply\.detail && reply\.detail\.total_value\) \|\| header\.total_value, wire\) \|\| 0),/, 'cap-chit2 amt');
-const exprAuth = grab('app/authority-forms-page.js', /\btotal = (billTotalOf\(summary\));/, 'authority-forms total');
+const exprAuth = grab('app/authority-forms-page.js', /\bfmtMoney\((billTotalOf\(summary\)), /, 'authority-forms total');
 const stripOf = (bt, expr, r) => new Function('billTotalOf', 'reply', 'header', 'summary', 'wire', 'return ' + expr)(bt,
   { header: { summary_json: r.summary }, detail: { total_value: r.detail }, delivery_summary: { lines: [] } }, { summary_json: r.summary }, r.summary, undefined);
 const listOf = (bt, r) => new Function('billTotalOf', 'sum', 'c', 'return ' + exprApp)(bt, r.summary, {});
@@ -62,7 +62,7 @@ assert.strictEqual(pick({ total_value: 0 }), 0, 'a stored 0 stays 0');
 
 /* currency is the caller's, read from the same header summary */
 assert(/currency: sum\.currency_code/.test(read('app.html')), 'list row still reads sum.currency_code');
-assert(/currency: summary\.currency_code/.test(read('app/authority-forms-page.js')), 'authority still reads summary.currency_code');
+assert(/fmtMoney\(billTotalOf\(summary\), summary\.currency_code/.test(read('app/authority-forms-page.js')), 'authority still reads summary.currency_code');
 
 /* mutations: each must turn row b red */
 const b = row('b-b2b-before-2nov');

@@ -52,7 +52,7 @@ const PILL_OFF_INK = ruleColour('.netpill.off', 'color'), PILL_OFF_GROUND = rule
 }
 
 /* the page script, run in a vm with a stubbed document and fetch */
-const script = html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
+const script = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'intake-page.js'), 'utf8');   /* the page's own code (moved out of intake.html) */
 const SENTENCE = 'Could not reach the network. Check your connection and try again.';
 function page(fetchImpl) {
   const els = {};

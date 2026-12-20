@@ -25,15 +25,9 @@ function orderParty(chit) {
   var second = Array.isArray(chit.all_recipients) ? chit.all_recipients[1] : null;
   return chit.sender_entity_display_name || (second ? second.display_name || second.name : '') || '';
 }
-/** an order's total in its own currency, or the plain number when the browser does not know that currency code; empty when it has no total */
+/** an order's total in its own currency, written by the one money helper (fmtMoney); empty when it has no total */
 function orderMoney(summary) {
-  var total = billTotalOf(summary); /* ACC-206 D1: helpers.js, money.total first */
-  if (total == null) return '';
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: summary.currency_code }).format(total);
-  } catch (e) {
-    return String(total);
-  }
+  return fmtMoney(billTotalOf(summary), summary.currency_code, ''); /* ACC-206 D1: helpers.js, money.total first */
 }
 /** one line that names an order in the picker: subject, the other side, the total, the day */
 function orderLabel(chit) {
@@ -361,9 +355,9 @@ function drawDoc(inst) {
   var signatoryText = inst.signatory
     ? '<div class="sigline">' +
       esc(inst.signatory.name) +
-      (inst.signatory.designation ? '<br><span style="color:#777">' + esc(inst.signatory.designation) + '</span>' : '') +
+      (inst.signatory.designation ? '<br><span class="sigdesc">' + esc(inst.signatory.designation) + '</span>' : '') +
       '</div>'
-    : '<div class="sigline" style="color:#aaa">Signature</div>';
+    : '<div class="sigline signblank">Signature</div>';
   var doc =
     '<div class="doc"><h2>' +
     esc(inst.title) +
@@ -372,7 +366,7 @@ function drawDoc(inst) {
     '</div>' +
     body +
     '<div class="sig"><div>' +
-    (inst.signed_at ? '<div class="note" style="color:#2f7a45;font-weight:700">Signed ' + esc(String(inst.signed_at).slice(0, 10)) + '</div>' : '') +
+    (inst.signed_at ? '<div class="note" style="color:var(--ok);font-weight:700">Signed ' + esc(String(inst.signed_at).slice(0, 10)) + '</div>' : '') +
     '</div>' +
     signatoryText +
     '</div>' + '<div class="meta">Issued via Chit &amp; Bridge &middot; content hash ' +
@@ -399,7 +393,7 @@ async function attach(id) {
   var reply = await api('POST', '/api/forms/instances/' + id + '/attach', { chit_id: chitId });
   if (reply.status === 200) {
     el('attachMsg').innerHTML =
-      '<span class="note" style="color:#2f7a45;font-weight:700">✓ Filed on the rail &mdash; attachment ' +
+      '<span class="note" style="color:var(--ok);font-weight:700">✓ Filed on the rail &mdash; attachment ' +
       esc(String(reply.j.attachment_id).slice(0, 8)) +
       '… delivered to ' +
       (reply.j.participants || 1) +
@@ -423,5 +417,5 @@ sessionToken = FRAME.token;
 if (sessionToken) {
   boot();
 } else {
-  signInAbove(el('app'), 'forms-signin', 'Sign in above to continue.'); /* sign-in-above.js: the one signed-out pane */
+  signInAbove(el('app'), 'forms-signin'); /* sign-in-above.js: the one signed-out pane */
 }
