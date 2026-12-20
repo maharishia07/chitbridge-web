@@ -460,16 +460,16 @@
 
   /* ── the paint ───────────────────────────────────────────────────────────────────────────────────── */
   /* a line's own frozen total; an unbilled ORDER line that carries only price and quantity is shown as placed (price x quantity, rounded to the paisa) */
-  function lineTotal(l, m) {
+  function lineTotal(line, m) {
     /* FX-F10W2: a receipt line's own value (counted × their rate) is `value` where a sale line says `total`: the first figure the line carries */
     function frozenValue() {
-      return l.total != null ? l.total : l.net != null ? l.net : l.line_total != null ? l.line_total : l.amount != null ? l.amount : l.value;
+      return line.total != null ? line.total : line.net != null ? line.net : line.line_total != null ? line.line_total : line.amount != null ? line.amount : line.value;
     }
     /* an unbilled order line that carries only price and quantity: price × quantity from the one money engine's rounding; without it (or without a price) the caller's figure, never a hand-rounded one */
     function placedValue(none) {
-      if (l.price == null || isNaN(Number(l.price))) return none;
-      var qty = Number(l.quantity != null ? l.quantity : l.qty != null ? l.qty : 1);
-      return !isNaN(qty) && root.CBMoney && root.CBMoney.round ? root.CBMoney.round(Number(l.price) * qty) : none;
+      if (line.price == null || isNaN(Number(line.price))) return none;
+      var qty = Number(line.quantity != null ? line.quantity : line.qty != null ? line.qty : 1);
+      return !isNaN(qty) && root.CBMoney && root.CBMoney.round ? root.CBMoney.round(Number(line.price) * qty) : none;
     }
     var frozen = frozenValue();
     return frozen == null && m.purpose === 'order' ? placedValue(frozen) : frozen;
