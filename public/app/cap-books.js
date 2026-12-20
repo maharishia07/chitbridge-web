@@ -3662,7 +3662,7 @@ function bkLgCsv(rows, currency) {
   var cell = bkCsvCell; /* the one CSV cell writer (formula guard, quoting) */
   var out = [['date', 'details', 'party', 'entry_no', 'dr', 'cr', 'balance', 'balance_side']];
   rows.forEach(function (item) {
-    out.push(bkLgCsvRow(item));
+    out.push(bkLgCsvRow(item, wholeUnits));
   });
   return (
     out
@@ -3672,8 +3672,8 @@ function bkLgCsv(rows, currency) {
       .join('\r\n') + '\r\n'
   );
 }
-/** one ledger line as the CSV row: date, details, party, entry, Dr, Cr, balance and its side */
-function bkLgCsvRow(item) {
+/** one ledger line as the CSV row (wholeUnits writes an amount in whole currency units): date, details, party, entry, Dr, Cr, balance and its side */
+function bkLgCsvRow(item, wholeUnits) {
   var source = item.source || {},
     running = Number(item.running_minor || 0);
   return [
