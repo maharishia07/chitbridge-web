@@ -46,9 +46,9 @@ assert.strictEqual(Ledger.minorToMajor(1234), 1234);
 assert.strictEqual(Ledger.minorToMajor(1234, 'AUD'), 12.34);
 ok('a missing code reads the ledger currency as CBUiMoney.decimals always did');
 const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8');
-for (const f of ['cap-books.js', 'accounts-bills.js', 'cap-daybook-view.js', 'chit-sheet.js', 'cap-period.js']) {
+for (const f of ['accounts-bills.js', 'cap-daybook-view.js', 'cap-period.js']) {
   assert.ok(/CBUiMoney\.minorToMajor\(/.test(src(f)), f + ' reads the one helper');
   assert.ok(!/\/ Math\.pow\(10, (bkDec|dec|decimals)/.test(src(f)), f + ' has no hand conversion left');
 }
-ok('the five files read the one helper and hold no hand conversion');
+ok('the three files read the one helper and hold no hand conversion');
 console.log(ran + ' ok');

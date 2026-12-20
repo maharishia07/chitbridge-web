@@ -1267,8 +1267,13 @@
   }
   /** minor units → the money words (CBMoney says the currency's decimals; fmtMoney the symbol and grouping) */
   function minorWords(minor, currency) {
-    /* XXX = no currency stated: the helper then keeps its two-decimal answer here (it would otherwise borrow the ledger's), as before */
-    return fmtMoney(root.CBUiMoney.minorToMajor(minor, currency || 'XXX'), currency, '');
+    var decimals = 2;
+    try {
+      decimals = root.CBMoney && root.CBMoney.decimals ? root.CBMoney.decimals(currency) : 2;
+    } catch (e) {
+      if (typeof cblog === 'function') cblog('warn', 'chit sheet: no decimals for ' + currency + ' — two assumed: ' + ((e && e.message) || e));
+    }
+    return fmtMoney(Number(minor || 0) / Math.pow(10, decimals), currency, '');
   }
   /**
    * R106 (OPS-60): their bill is above what was counted — the accept posts ONE entry at the COUNT and notes the gap, so the question names the

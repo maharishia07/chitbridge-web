@@ -145,7 +145,7 @@ async function accBillsFromBooks(folder, list) {
     }),
     bookRows = dueParties
       .filter((p) => (uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) > 0 : !haveChit.has(String(p.name || '').trim().toLowerCase())))
-      .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: (uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) : Math.abs(Number(p.balance_minor))) / Math.pow(10, bkDec(owed.currency)), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
+      .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: CBUiMoney.minorToMajor(uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) : Math.abs(Number(p.balance_minor)), owed.currency), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
     rowsAll = list.concat(bookRows),
     /* BF-F-01: the sentence is the api's total_minor read by its sign (bkDuesWords, the one wording Payables shares) - never abs() */
     booksWords = dueParties.length ? bkDuesWords(supplierSide ? 'supplier' : 'customer', owed.total_minor, owed.currency) : '',

@@ -306,7 +306,7 @@ function bkDec(currency) {
 }
 /** a minor-unit amount as the shop's money (A$1,234.50): the ONE formatter, fmtMoney with the currency's own decimals */
 function bkMoney(minor, currency) {
-  var major = CBUiMoney.minorToMajor(minor, currency);
+  var major = Number(minor || 0) / Math.pow(10, bkDec(currency));
   try {
     return fmtMoney(major, bkCur(currency));
   } catch (_) {
