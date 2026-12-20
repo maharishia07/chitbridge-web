@@ -49,7 +49,7 @@ function boot(hash, session) {
   return { ctx, calls, host, classes, names: (n) => calls.filter((c) => c[0] === n) };
 }
 const out = boot('#/country', null);
-check(vm.runInContext('CFG.API_BASE', out.ctx) === 'https://api.example.com' && vm.runInContext('typeof EP === "object" && typeof UI === "object" && SESSION.token === null && typeof val === "function" && typeof go === "function"', out.ctx), 'globals: CFG · EP · SESSION · UI · val · go exist');
+check(vm.runInContext('CFG.API_BASE', out.ctx) === 'https://api.example.com' && vm.runInContext('typeof EP === "object" && typeof UI === "object" && SESSION.token === null', out.ctx) && typeof out.ctx.window.val === 'function' && typeof out.ctx.window.go === 'function', 'globals: CFG · EP · SESSION · UI exist, and window.val · window.go (the names the cap files and core.js call)');
 const f = out.names('CBFrame.mount');
 check(f.length === 1 && f[0][1][0].app === 'settings' && f[0][1][0].skeleton.sections.length === 9 && f[0][1][0].skeleton.active === 'country', 'page: the frame mounts once as Settings with nine sections, Country active');
 check(/data-testid="set-signin"/.test(out.host.innerHTML) && /Sign in above/.test(out.host.innerHTML), 'page: no session and no sign-in window → the pane says "Sign in above"');

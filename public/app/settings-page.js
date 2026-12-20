@@ -1,4 +1,7 @@
 /* settings-page.js — THE SETTINGS PAGE'S OWN CODE (moved out of settings.html's inline script, 20 Dec 2026)
+ * ID        SET001
+ * OWNER     cb-settings
+ * RISK      settings
  * OWNS      THE SETTINGS PAGE'S OWN CODE: the section menu (Country · Your business · Your identity · Print · Counters · Connectors · Policy · Plan · Account · New shop), the address-bar section, the unsaved-work guard on a section change, the frame mount and the session read
  * CALLED BY settings.html (<script src>, after cap-print.js, the page's last script)
  * FLOW      load → the page boots → CBFrame.mount → the section paints through the cap files below it: CBCountry · CBShop · CBPrint · CBSettings · CBRegistration
@@ -37,6 +40,7 @@
   }
   var host = document.getElementById('set'),
     frame = null;
+  /** the section named by the address bar, or 'country' (the landing section) when the name is not one of ours */
   function secOf() {
     var h = (location.hash || '').replace(/^#\/?/, '').split(/[?&]/)[0];
     return SECTIONS.some(function (item) {
@@ -74,6 +78,17 @@
       );
     paintNow(k);
   }
+  /* mount the named section into the host: the register form, a Settings list section, Country, Print, or Your business */
+  function mountSection(section) {
+    if (section === 'new') CBRegistration.mount(host, registered);
+    else if (CBSettings.SECTIONS.indexOf(section) >= 0) CBSettings.mount(host, section);
+    else if (section === 'country')
+      CBCountry.mount(host, function () {
+        location.hash = '#/shop';
+      });
+    else if (section === 'print') CBPrint.mount(host);
+    else CBShop.mount(host, { focus: section === 'identity' ? 'identity' : '' });
+  }
   /* paint the named section into the page now: reset the unsaved guard, set the address and the side bar, then mount the section */
   function paintNow(section) {
     shown = section;
@@ -83,14 +98,7 @@
     host.innerHTML = '';
     host.classList.toggle('wide', CBSettings.SECTIONS.indexOf(section) >= 0 || section === 'print');
     host.classList.toggle('reg', section === 'new');
-    if (section === 'new') CBRegistration.mount(host, registered);
-    else if (CBSettings.SECTIONS.indexOf(section) >= 0) CBSettings.mount(host, section);
-    else if (section === 'country')
-      CBCountry.mount(host, function () {
-        location.hash = '#/shop';
-      });
-    else if (section === 'print') CBPrint.mount(host);
-    else CBShop.mount(host, { focus: section === 'identity' ? 'identity' : '' });
+    mountSection(section);
   }
   frame = CBFrame.mount({
     app: 'settings',
