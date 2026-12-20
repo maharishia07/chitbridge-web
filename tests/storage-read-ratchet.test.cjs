@@ -25,12 +25,11 @@ function walk(dir, out) {
   }
   return out;
 }
-/** direct reads per file, the helper's own file left out */
+/** direct reads per file (the helper's own bracket read is not counted) */
 function count() {
   const found = {};
   for (const file of walk(path.join(ROOT, 'public'), [])) {
     const rel = path.relative(ROOT, file).split(path.sep).join('/');
-    if (rel === 'public/app/device-id.js') continue;
     const reads = directReads(fs.readFileSync(file, 'utf8'));
     if (reads) found[rel] = reads;
   }
