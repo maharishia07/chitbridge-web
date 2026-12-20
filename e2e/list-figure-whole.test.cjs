@@ -50,7 +50,7 @@ ok(cells[4].set.has('cbl-wrap'), 'a long text in a figure column still wraps (wa
 const journal = run('nextRow')(['1500 Business bank account', '', 'A$10,000,000.00'], [110, 110]);
 ok(/width:110px;min-width:min-content;overflow-wrap:normal/.test(journal) && !/white-space:nowrap;text-align/.test(journal), 'a journal figure span keeps its width but grows to its longest word and never breaks inside it (a long text still wraps at spaces)');
 // the stylesheet: the fig rule keeps a figure one unbreakable word, never on a cell that wraps
-const iff = css.indexOf('.cbl-cell.fig:not(.cbl-wrap){');
+const iff = css.indexOf('.cbl-cell.fig.cbl-figure:not(.cbl-wrap){');
 ok(iff > 0, 'the fig rule exists and leaves a wrapped (long text) cell alone');
 const rule = css.slice(iff, css.indexOf('}', iff));
 ok(/white-space:nowrap/.test(rule) && /overflow-wrap:normal/.test(rule) && /tabular-nums/.test(rule), 'the fig rule is nowrap, overflow-wrap:normal, tabular digits');

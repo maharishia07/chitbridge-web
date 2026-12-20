@@ -2,8 +2,9 @@
 const assert = require('assert'), fs = require('fs'), vm = require('vm'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period.js'), 'utf8');
 const part = (name) => { const at = src.indexOf('function ' + name + '('); assert(at >= 0, name); return src.slice(at, src.indexOf('\n}\n', at) + 3); };
-const box = {};
+const box = { ui: { words: (english) => english, escape: (text) => text, style() {} }, CBLocale: { number: () => '1' }, CBMoney: require('../public/engine/money.js') };
 vm.createContext(box);
+['ui-field.js', 'ui-money.js'].forEach((name) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8') + (name === 'ui-money.js' ? '\nthis.CBUiMoney = CBUiMoney;' : ''), box)); /* the screen adds through CBUiMoney */
 ['peGstStillMinor', 'peGstRcmStill'].forEach((n) => vm.runInContext(part(n), box));
 vm.runInContext('function peGstHeadsOf() { return ["cgst", "sgst", "igst"]; }', box);
 const rcm = (answer) => { box.answer = answer; return vm.runInContext('peGstRcmStill(answer)', box); };
@@ -14,5 +15,5 @@ assert.strictEqual(rcm({ rcm_minor: { igst: 10000 }, still_to_pay_total_minor: 9
 // no reverse charge in the month: a known nothing
 assert.strictEqual(rcm({ rcm_minor: {}, still_to_pay_total_minor: 0, still_to_pay_rcm_minor: { igst: 0 } }).igst, 0);
 // an older server (no key) draws what it drew: the old hand-out of the total
-assert.strictEqual(rcm({ rcm_minor: { igst: 10000 }, still_to_pay_total_minor: 6000 }).igst, 6000);
+assert.strictEqual(rcm({ currency: 'INR', rcm_minor: { igst: 10000 }, still_to_pay_total_minor: 6000 }).igst, 6000);
 console.log('msc003-rcm-still ok');

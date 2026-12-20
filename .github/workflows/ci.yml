@@ -456,6 +456,7 @@ jobs:
           node e2e/mis-charts.test.cjs
           node e2e/cash-overdraft.test.cjs
           node e2e/payables-held.test.cjs
+          node e2e/money-cell-no-ellipsis.test.cjs
           node e2e/chart-draw.test.cjs
           node e2e/chart-sample.test.cjs
           node e2e/practice-rep66-pictures.cjs
@@ -511,6 +512,8 @@ jobs:
           node e2e/ui-codes-accounts.test.cjs
           node e2e/accounts-page-extract.test.cjs
           node e2e/operations-page-extract.test.cjs
+          node e2e/employees-page-extract.test.cjs
+          node e2e/network-page-extract.test.cjs
           node e2e/catalogue-page-extract.test.cjs
           node e2e/sign-in-above.test.cjs
           node e2e/ui-codes-w2-fin.test.cjs
@@ -1045,6 +1048,7 @@ jobs:
             e2e/books-start.test.cjs \
             e2e/bank-opening-offer.test.cjs \
             e2e/money-std-1220w.test.cjs \
+            e2e/money-std-acct-1220.test.cjs \
             e2e/r811-opened-entry-made-by.test.cjs \
             e2e/bank-sure-match.test.cjs \
             e2e/bank-keep-on-account-1214.test.cjs \

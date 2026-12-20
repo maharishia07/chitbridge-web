@@ -34,8 +34,8 @@ of file each thing is; this says what already does the job.
 | 118 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 115 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 109 | `read` | `books-grant-asks.js` |  |
+| 109 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 109 | `count` | `money-check.js` | the count /health reads |
-| 108 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 104 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 102 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
 | 102 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
@@ -67,9 +67,9 @@ of file each thing is; this says what already does the job.
 | 76 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 76 | `entity` | `mintuserid.js` | Registration chooses this; we only say whether it is allowed. |
 | 75 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
+| 75 | `name` | `role-names.js` | the one word for the role |
 | 75 | `shape` | `books-practice.js` | a client's practice row: |
 | 74 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
-| 74 | `name` | `role-names.js` | the one word for the role |
 | 74 | `write` | `bank-rules.js` | write: |
 | 74 | `verdict` | `bill-owed.js` | off the list and waiting to post; with no books the step decides, as before. |
 | 73 | `lines` | `cart.js` |  |
@@ -116,22 +116,22 @@ of file each thing is; this says what already does the job.
 | 50 | `says` | `adopt.js` |  |
 | 49 | `opts` | `books-grant-filters.js` |  |
 | 49 | `flags` | `cmdb.js` | the flags a record raises about itself — |
+| 48 | `start` | `app.html` |  |
+| 48 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 48 | `next` | `cap-stock.js` | the next level: |
 | 48 | `guard` | `amend.js` | would disturb what has gone out. |
 | 48 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
-| 47 | `start` | `app.html` |  |
 | 47 | `modal` | `app.html` |  |
-| 47 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 47 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 47 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 47 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 47 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 47 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 46 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
+| 45 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 45 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 44 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 44 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
-| 44 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 44 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `held` | `books-grant-api.js` |  |
@@ -186,19 +186,19 @@ of file each thing is; this says what already does the job.
 | 35 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 35 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 35 | `later` | `focus-pop.js` | var observer = null, queued = false; |
+| 35 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 35 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
 | 35 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 35 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 35 | `heads` | `tax-lines.js` | The heads, summed. |
 | 35 | `allowed` | `trips.js` | let _idsFrom = null, |
 | 34 | `figures` | `bank-demo.js` |  |
+| 34 | `frame` | `cap-settings.js` |  |
 | 34 | `check` | `network-app.js` |  |
 | 34 | `chip` | `screen-id.js` | var S = { app: |
 | 34 | `table` | `state-pick.js` | the one state table, {} while the page has not loaded it |
-| 34 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 34 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
 | 33 | `side` | `books-grant-reports.js` |  |
-| 33 | `frame` | `cap-settings.js` |  |
 | 33 | `shows` | `edition.js` |  |
 | 33 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `tabs` | `books-actions-view.js` |  |
