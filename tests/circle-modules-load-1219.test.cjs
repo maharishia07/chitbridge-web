@@ -304,8 +304,8 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.strictEqual(1828075 - books, -168225);
     assert.deepStrictEqual(x.PARTIES.map((one) => one.kind), ['supplier', 'customer', 'customer', 'customer']);
   });
-  await say('bank-demo-ask: the column map offers every heading; the confirm popup says Dr and Cr and the new payee', () => {
-    const ask = load('bank-demo-ask').CBBankDemoAsk;
+  await say('bank-demo-ask: the column map offers every heading; the confirm popup says each leg in words and the new payee', () => {
+    const ask = load('bank-demo-ask', { CBBankWords: load('bank-words').CBBankWords }).CBBankDemoAsk;
     assert.strictEqual(ask.mapCard(''), '');
     const card = ask.mapCard('Date,"Memo",Amount\n1,2,3', true);
     assert.strictEqual((card.match(/data-map="/g) || []).length, 6);
@@ -316,7 +316,7 @@ const money = (minor) => (minor / 100).toFixed(2);
       standing: () => 'ready', amountText: (a) => (a.amount_minor / 100).toFixed(2), nameOf: (c) => 'Acct ' + c, payeeOf: () => 'Origin', accountOf: () => 'Electricity', preview: { dateText: (d) => d }
     };
     const page = ask.create(host), html = page.confirmBody({ lines: ['1 line', '1 new party', 'x'] });
-    assert.ok(html.includes('Acct 6000') && html.includes('242.00') && html.includes('Dr = Cr ✓') && html.includes('1 new payee'));
+    assert.ok(html.includes('Acct 6000') && html.includes('242.00') && html.includes('Both sides agree ✓') && html.includes('Paid from') && !/\b(Dr|Cr)\b/.test(html) && html.includes('1 new payee'));
     assert.deepStrictEqual(page.mapping(), { date: 'Date' }); /* an unchosen select is not in the mapping */
   });
   await say('bank-hub-add: the day before a day, how an account was found, the remembered layouts once each, the file read with the next layout', () => {
