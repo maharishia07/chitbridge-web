@@ -214,6 +214,12 @@ function todoTab(screen) {
 }
 /* an item the server could not check (503 · not migrated yet) is not a task: it says so, and its button waits */
 const todoOff = (item) => item && (item.status === 503 || item.not_migrated === true || item.migrated === false || item.available === false);
+/** a To do screen with no page yet: say "This starts after an update" (the one sentence lives in bank-words.js, a late file: wait for it, then say it) */
+function saySoonAfterUpdate() {
+  const say = () => toast(CBBankWords.say('afterUpdate'));
+  if (window.CBLate && !CBLate.isReady()) CBLate.ready('bank').then(say);
+  else say();
+}
 /** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */
 function todoGo(i) {
   const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
@@ -225,8 +231,7 @@ function todoGo(i) {
   }
   const targetTab = todoTab(screen);
   if (targetTab) show(targetTab);
-  else if (window.CBLate && !CBLate.isReady()) CBLate.ready('bank').then(() => toast(CBBankWords.say('afterUpdate'))); /* the one sentence lives in bank-words.js, a late file: wait for it, then say it */
-  else toast(CBBankWords.say('afterUpdate'));
+  else saySoonAfterUpdate();
 }
 /* the row's one button — only when the server named an action; a row with none (bills not in the books) is a count and a sentence, no dead button */
 function todoButton(item, index, notChecked) {
