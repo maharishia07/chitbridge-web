@@ -99,7 +99,7 @@ function standIn() {
   S.chits.tk1 = { header: { chit_id: 'tk1', purpose: 'general', current_status: 'pending', manual_subject: 'Fix the shutter', created_at: TODAY + 'T03:00:00.000Z',
     all_recipients: [{ role: 'sender', display_name: 'Agro Mills', entity_id: 'ent-agro' }, { role: 'receiver', display_name: SHOP, entity_id: 'ent-books' }],
     summary_json: {}, business_json: {} }, detail: { line_items: [{ particulars: 'Shutter repair', quantity: 1, unit: 'job', price: 800, total: 800 }] } };
-  const e = (n, id, ref, kind, by, extra) => Object.assign({ entry_id: 'e' + n, entry_no: 'JV/2026-27/00000' + n, posting_date: TODAY, doc_date: TODAY, event_type: 'sale_bill', source_chit_id: id, narration: 'Sale',
+  const e = (n, id, ref, kind, by, extra) => Object.assign({ posted_by: { name: by, role: by === SHOP ? 'owner' : 'staff', firm: null } /* V2-03: the api's maker stamp */, entry_id: 'e' + n, entry_no: 'JV/2026-27/00000' + n, posting_date: TODAY, doc_date: TODAY, event_type: 'sale_bill', source_chit_id: id, narration: 'Sale',
     source: { chit_id: id, ref, kind, counter: 'C2', by, count: null, how: 'UPI', how_ref: null, split: null, doc_at: TODAY + 'T05:10:00.000Z', recorded_at: TODAY + 'T05:10:03.000Z' },
     lines: [{ code: '1400', name: 'Cash', dr_minor: 68201, cr_minor: 0 }, { code: '4000', name: 'Sales', dr_minor: 0, cr_minor: 68201 }] }, extra || {});
   S.entries = [e(1, 'ch1', 'C2/26-27/0002', 'bill', SHOP), e(2, 'sb1', 'AM-81', 'purchase', 'Mani'), e(3, 'sb2', 'SRT-7', 'purchase', 'Mani')];
@@ -188,7 +188,7 @@ async function route(S, r) {
     await ctx.addInitScript(([shop]) => { try {
       const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
       const tok = b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x';
-      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP]);
+      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); localStorage.setItem('cblist.daybook', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'mark', 'no', 'kind', 'party', 'bill', 'how', 'counter'], view: 'grid' })); /* ACC-467: the Table opens on five columns; this walk reads the source link, bill and counter ones, so it picks them as a reader does */ } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP]);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => threw.push(e.message));
     /* the Ledger lives on /accounts.html (the in-app door redirects there) — the sheet is opened from CB Accounts' own Day book */
@@ -211,7 +211,7 @@ async function route(S, r) {
   {
     const S = standIn(); const { ctx, p } = await open(S);
     const head1 = await p.textContent('[data-testid="db-entry-JV/2026-27/000001"]');
-    ok(/Books Shop \(owner\)/.test(head1), 'by == the shop\'s own name → "Books Shop (owner)" in the source line');
+    ok(!/rung by|Maker not recorded|Made by|Books Shop/.test(head1), 'by == the shop\'s own name → the owner\'s entry names no maker (V2-03/ACC-501: posted_by role owner says nothing) — got ' + head1.replace(/\s+/g, ' ').slice(0, 120));
     ok(!/Mani \(owner\)/.test(await p.textContent('[data-testid="db-head-JV/2026-27/000002"]')), 'another person is not marked (owner)');
     await B.wideRung(env);
     /* scroll the page down to a row far from the top, remember where */

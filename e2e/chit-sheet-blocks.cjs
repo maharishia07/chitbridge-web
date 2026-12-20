@@ -9,7 +9,8 @@ async function wideRung(env) {
   const { ok, open, standIn } = env;
   const wide = await open(standIn(), 2200);
   const w1 = await wide.p.textContent('[data-testid="db-entry-JV/2026-27/000001"]'), w2 = await wide.p.textContent('[data-testid="db-entry-JV/2026-27/000002"]');
-  ok(/Books Shop \(owner\)/.test(w1) && /Mani/.test(w2) && !/[(]owner[)]/.test(w2), 'the Rung by column marks the shop owner (owner) and names Mani without it — got ' + w2.replace(/\s+/g, ' ').slice(0, 100));
+  /* who made it is the api's posted_by (V2-03), never the till's sign-in name: the owner is named nowhere (ACC-501), a staff member once with the role, and nobody is marked (owner) */
+  ok(!/rung by|Maker not recorded|Made by|Books Shop/.test(w1) && /Mani \(staff\)/.test(w2) && !/[(]owner[)]/.test(w2), 'wide: the owner entry names no maker; Mani is "(staff)", never (owner) — got ' + w1.replace(/\s+/g, ' ').slice(0, 60) + ' | ' + w2.replace(/\s+/g, ' ').slice(0, 100));
   await wide.ctx.close();
 }
 
