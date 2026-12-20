@@ -56,11 +56,14 @@ for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
       if (rnd(40) === 0) row.amount_minor = amount + 0.5;
       list.push(row);
     }
-    assert.strictEqual(JSON.stringify(box.payAllocSums(list, currency)), JSON.stringify(oldAllocSums(list, currency)), JSON.stringify([currency, list]));
+    const now = box.payAllocSums(list, currency), was = oldAllocSums(list, currency);
+    if (currency === undefined) { /* no currency: no sum at all (the old open was 0 when nothing was part-paid, the used and the count are the same) */
+      assert.strictEqual(now.used, null); assert.strictEqual(now.open, null); assert.strictEqual(now.n, was.n); assert.strictEqual(was.used, null);
+    } else assert.strictEqual(JSON.stringify(now), JSON.stringify(was), JSON.stringify([currency, list]));
     cases++;
   }
 }
-ok('payAllocSums gives the old used / n / open on ' + cases + ' random lists (AUD JPY KWD INR, no currency, no open figure, a fraction)');
+ok('payAllocSums gives the old used / n / open on ' + cases + ' random lists (AUD JPY KWD INR the same figures; no currency leaves no sum; no open figure, a fraction)');
 
 cases = 0;
 for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
