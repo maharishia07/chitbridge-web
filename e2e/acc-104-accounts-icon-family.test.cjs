@@ -17,8 +17,8 @@ const { liftFns } = require('./lib/lift-fn.cjs');
 
 let bad = 0;
 const ok = (c, m, why) => { console.log((c ? '  ok   ' : '  FAIL ') + m + (!c && why ? '\n          ' + why : '')); if (!c) bad++; };
-const file = 'public/accounts.html';
-const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');
+const { pageText } = require('./lib/page-text.cjs');
+const src = pageText('accounts.html');
 
 /* MENU_VIEWS, evaluated from the page's own text: from "const MENU_VIEWS = [" to its closing "];" at column 0 */
 const start = src.indexOf('const MENU_VIEWS = [');
@@ -46,7 +46,7 @@ ok(new Set(MENU_VIEWS.map((n) => n[2])).size === MENU_VIEWS.length, 'the icons a
 ok(!MENU_VIEWS.some(([, label]) => nonAscii(label.replace(/[&]/g, ''))), 'no emoji or pictograph in a menu label');
 
 /* the one drawing function */
-const draw = liftFns(file, ['navItems']);
+const draw = liftFns('public/accounts.html', ['navItems']);
 const ctx = vm.createContext({ esc: (s) => String(s), tx: (s) => s, shutWhy: () => '' }); /* red1128: navItems now greys a shut view (WALK M M-F-08); a full seat shuts none */
 vm.runInContext(draw, ctx);
 const html = vm.runInContext('navItems', ctx)(MENU_VIEWS, 'todo');
