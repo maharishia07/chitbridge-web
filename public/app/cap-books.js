@@ -298,7 +298,7 @@ function bkDec(currency) {
 }
 /** a minor-unit amount as the shop's money (A$1,234.50): the ONE formatter, fmtMoney with the currency's own decimals */
 function bkMoney(minor, currency) {
-  var major = Number(minor || 0) / Math.pow(10, bkDec(currency));
+  var major = CBUiMoney.minorToMajor(minor, currency);
   try {
     return fmtMoney(major, bkCur(currency));
   } catch (_) {
@@ -322,7 +322,7 @@ function bkFxText(fx) {
   var num = function (n, lo, hi) {
     return typeof CBLocale !== 'undefined' && CBLocale.number ? CBLocale.number(n, { minimumFractionDigits: lo, maximumFractionDigits: hi }) : Number(n).toFixed(lo);
   };
-  return fx.currency + ' ' + num(Number(fx.foreign_minor || 0) / Math.pow(10, places), places, places) + ' @ ' + num(Number(fx.rate), 2, Math.max(2, given));
+  return fx.currency + ' ' + num(CBUiMoney.minorToMajor(fx.foreign_minor, fx.currency), places, places) + ' @ ' + num(Number(fx.rate), 2, Math.max(2, given));
 }
 /** a balance the way a ledger writes it: the amount, then Dr or Cr — never a minus sign (the server's figure is Dr − Cr) */
 function bkDrCr(v, c) {

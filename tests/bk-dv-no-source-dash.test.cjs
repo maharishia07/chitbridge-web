@@ -33,7 +33,7 @@ assert.strictEqual(E.words.none, 'No file', 'doc held, no file: one word everywh
 assert(!/nodoc: 'No source'/.test(fs.readFileSync(__dirname + '/../public/app/books-grant-filters.js', 'utf8')), 'no second wording in the firm filter fallback');
 // foreign line
 const a = src.indexOf('function bkFxText'), b = src.indexOf('/** a balance the way', a);
-const ctx = { bkDec: (c) => (c === 'JPY' ? 0 : 2), CBLocale: { number: (n, o) => n.toLocaleString('en-US', o) } };
+const ctx = { bkDec: (c) => (c === 'JPY' ? 0 : 2), CBUiMoney: { minorToMajor: (m, c) => Number(m || 0) / (c === 'JPY' ? 1 : 100) }, CBLocale: { number: (n, o) => n.toLocaleString('en-US', o) } };
 vm.createContext(ctx); vm.runInContext(src.slice(a, b), ctx);
 assert.strictEqual(ctx.bkFxText({ currency: 'AUD', rate: 54.6, foreign_minor: 35000 }), 'AUD 350.00 @ 54.60');
 assert.strictEqual(ctx.bkFxText({ currency: 'AUD', rate: '54.6025', foreign_minor: 35000 }), 'AUD 350.00 @ 54.6025');

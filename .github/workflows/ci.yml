@@ -1054,6 +1054,7 @@ jobs:
             e2e/books-start.test.cjs \
             e2e/bank-opening-offer.test.cjs \
             e2e/money-std-1220w.test.cjs \
+            e2e/money-std6-1221.test.cjs \
             e2e/money-std-acct-1220.test.cjs \
             e2e/money-std4-1220.test.cjs \
             e2e/tomajor-adopt-1220.test.cjs \

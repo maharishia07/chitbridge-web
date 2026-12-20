@@ -9,7 +9,7 @@ const vm = require('vm');
 const { liftFns } = require('./lib/lift-fn.cjs');
 const cx = vm.createContext({
   tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), esc: (s) => String(s), bkDate: (d) => '16 Nov 2026',
-  CBUiMoney: { currency: () => 'AUD', decimals: () => 2 },
+  CBUiMoney: { currency: () => 'AUD', decimals: () => 2, minorToMajor: (m) => Number(m || 0) / 100 },
   fmtMoney: (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   bkNeedChips: () => '', bkDuesNext: () => '', bkDuesAge: () => '', bkOwedFlags: () => '', CRM: { ledger: true, currency: 'AUD' },
   bkPartyLabel: (id, n) => n, bkBillNo: () => '', bkNoWrap: (s) => s, bkDuesPaid: () => ''

@@ -9,7 +9,7 @@
   "public/app/books-actions-view.js": 1,
   "public/app/cap-admin.js": 1,
   "public/app/cap-attention.js": 1,
-  "public/app/cap-books.js": 3,
+  "public/app/cap-books.js": 2,
   "public/app/cap-catalogue.js": 2,
   "public/app/cap-chit2.js": 5,
   "public/app/cap-country.js": 1,
@@ -161,7 +161,6 @@
   "public/testing.html": 21
  },
  "helper_files": {
-  "public/app/cap-books.js": 1,
   "public/app/cart.js": 13,
   "public/app/chit-sheet.js": 1,
   "public/app/helpers.js": 1,
@@ -170,8 +169,8 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 320,
+ "total": 318,
  "total_notmoney": 292,
- "total_helper": 17,
+ "total_helper": 16,
  "total_copy": 254
 }
