@@ -23,6 +23,12 @@
     adviserCannotPost: 'The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.',
     afterUpdate: 'This starts after an update',
     partOf: 'part of {bill}, {part} of {open} open',
+    nearSame: 'Same amount, same day as {entry}, already in your books. Is it the same payment?',
+    nearNear: 'Same amount as {entry}, {days} days apart, already in your books. Is it the same payment?',
+    nearMore: ' ({n} entries fit.)',
+    nearYes: 'Yes, same payment',
+    nearNo: 'No, it is new',
+    nearOther: 'Same payment as {date} {narration} {entry} ({days} days apart)',
     noRole: 'This account has no cash or bank role in your chart, so only transfers can be added from its statement. Anything else would be booked to your main bank account.'
   };
   /** the sentence of that name, through tx() when the page has it (the English is the key) */
@@ -42,12 +48,21 @@
   function partOf(bill, partText, openText) {
     return sentenceOf('partOf').replace('{bill}', bill).replace('{part}', partText).replace('{open}', openText);
   }
+  /** BNK-new-twin: the ONE question a line asks when a books entry has its amount and side nearby; `entry` is the nearest entry's number (or its day), `days` its gap, `count` how many fit */
+  function nearAsk(entry, days, count) {
+    var base = sentenceOf(+days === 0 ? 'nearSame' : 'nearNear').replace('{entry}', entry).replace('{days}', days);
+    return count > 1 ? base + sentenceOf('nearMore').replace('{n}', count) : base;
+  }
+  /** a further entry the line could be, as a button label */
+  function nearOther(date, narration, entry, days) {
+    return sentenceOf('nearOther').replace('{date}', date).replace('{narration}', narration).replace('{entry}', entry).replace('{days}', days);
+  }
   var TAX_NAMES = /\b(gst|vat|tds|tcs|payg|abn|bas|ato|igst|cgst|sgst)\b/g; /* a tax name is written in capitals, whichever country's page this is */
   /** the FALLBACK name of an account the chart does not name: its key as words ("gst_collected" → "GST collected"), tax names in capitals. The chart's own display name always wins; this is read only when the chart has none. */
   function keyWords(key) {
     var plain = String(key == null ? 'account' : key).replace(/_/g, ' ').replace(TAX_NAMES, function (word) { return word.toUpperCase(); });
     return plain.charAt(0).toUpperCase() + plain.slice(1);
   }
-  root.CBBankWords = { say: sentenceOf, W: WORDS, legWords: legWords, keyWords: keyWords, partOf: partOf };
+  root.CBBankWords = { say: sentenceOf, W: WORDS, legWords: legWords, keyWords: keyWords, partOf: partOf, nearAsk: nearAsk, nearOther: nearOther };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWords;
 })(typeof window !== 'undefined' ? window : globalThis);

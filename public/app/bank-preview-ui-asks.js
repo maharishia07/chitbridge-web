@@ -21,12 +21,13 @@
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, amountText = ctx.amountText, dataKey = ctx.dataKey, taxWordOf = ctx.taxWordOf;
     /** B5-02: books entries with this amount and side nearby: pair the line with the one it is, or say it is new */
     function nearBox(item) {
-      var entries = (item.near || [])
-        .map(function (one) {
-          return '<button data-cbsid="BKS017-B12" type="button" class="bd-btn" data-act="pair"' + dataKey(item) + ' data-id="' + escapeHtml(one.id) + '">Same payment: ' + escapeHtml(preview.dateText(one.date)) + ' ' + escapeHtml(one.narration) + ' ' + escapeHtml(one.entry_no || '') + ' (' + one.gap_days + ' days apart)</button>';
-        })
-        .join(' ');
-      return '<span class="bd-ask">May already be in your books. Is it one of these?</span> ' + entries + ' <button data-cbsid="BKS017-B13" type="button" class="bd-btn" data-act="notmatch"' + dataKey(item) + '>No, it is new</button>';
+      var near = item.near || [], first = near[0];
+      if (!first) return '';
+      var said = root.CBBankWords.nearAsk(first.entry_no || preview.dateText(first.date), first.gap_days, near.length),
+        pairButton = function (one, label, cls) { return '<button data-cbsid="BKS017-B12" type="button" class="' + cls + '" data-act="pair"' + dataKey(item) + ' data-id="' + escapeHtml(one.id) + '">' + escapeHtml(label) + '</button>'; },
+        others = near.slice(1).map(function (one) { return pairButton(one, root.CBBankWords.nearOther(preview.dateText(one.date), one.narration, one.entry_no || '', one.gap_days), 'bd-btn'); }).join(' ');
+      /* BNK-new-twin: ONE question, the likeliest answer first (the nearest entry; the engine sorts nearest day first), then "it is new"; other entries only when there are more. Never answered for the owner: a duplicate posts twice. */
+      return '<span class="bd-ask" data-testid="bd-near-ask">' + escapeHtml(said) + '</span> ' + pairButton(first, root.CBBankWords.say('nearYes'), 'bd-btn bd-go') + ' <button data-cbsid="BKS017-B13" type="button" class="bd-btn" data-act="notmatch"' + dataKey(item) + '>' + escapeHtml(root.CBBankWords.say('nearNo')) + '</button>' + (others ? ' ' + others : '');
     }
     /** B5-03: a tax credit above the pack's threshold waits for the tax invoice */
     function invoiceQuestion(item) {
