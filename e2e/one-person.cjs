@@ -260,7 +260,7 @@ function route(S, r) {
   if (await t6.locator('[data-testid="close-first-go"]').count()) await t6.click('[data-testid="close-first-go"]');
   await t6.waitForFunction(() => /7/.test((document.getElementById('f_cat') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
   ok(await fake.evaluate(() => window.__left) === 1, '9 · the A tab was told to leave');
-  ok(/\b7\b/.test(await t6.textContent('#f_cat')) && await t6.locator('[data-testid="close-first"]').count() === 0, '9 · cleared → the index shows Tally Test\'s facts');
+  ok(/\b7\b/.test(await t6.textContent('#f_cat', { timeout: 2000 }).catch(() => '')) && await t6.locator('[data-testid="close-first"]').count() === 0, '9 · cleared → the index shows Tally Test\'s facts');
 
   /* ── 10 · START WITH A CLEAN BROWSER — a fresh context where service workers may register, as in a real one ── */
   {
