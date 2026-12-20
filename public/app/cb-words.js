@@ -3,7 +3,7 @@
  * ID        SCR045
  * RISK      plain
  * OWNER     cb-ux-locale
- * OWNS      cbDialogValues · cbQuiet · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
+ * OWNS      cbDialogValues · cbQuiet · cbStoreRead (the ONE safe read of a saved choice: default on a blocked store or bad JSON, logged) · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
  * CALLED BY every page that speaks through tx() or toast(): the back-office pages (before app/accounts-shell.js) and the customer pages
  *           (shop · store · network-shop · embed), which load THIS and never accounts-shell.js (CUSTOMER-DELINK, 21 Nov 2026: a customer page loads no back-office code)
  * FLOW      loaded after helpers.js (esc) → the page's own script calls tx / toast / CBConfirm
@@ -21,9 +21,9 @@
  * could fail would need a recorder of its own.
  */
 var QUIET_MAX = 200, QUIET = [];
-function cbQuiet(where, e){
+function cbQuiet(where, failure){
   var msg = 'failed';
-  try { msg = String((e && (e.message || e.name)) || e || 'failed').slice(0, 200); } catch (_) { msg = ['failed', '(unreadable error)'].join(' '); } /* a message that cannot be read still leaves a row (the till's own test holds this) */
+  try { msg = String((failure && (failure.message || failure.name)) || failure || 'failed').slice(0, 200); } catch (_) { msg = ['failed', '(unreadable error)'].join(' '); } /* a message that cannot be read still leaves a row (the till's own test holds this) */
   try {
     QUIET.push({ where: String(where || '?'), message: msg, time: Date.now() });
     if (QUIET.length > QUIET_MAX) QUIET.splice(0, QUIET.length - QUIET_MAX);
@@ -31,6 +31,30 @@ function cbQuiet(where, e){
 }
 /** the ring, newest last — what 🩺 lists */
 function cbQuietLog(){ return QUIET.slice(); }
+
+/**
+ * THE ONE SAFE STORAGE READ (STORE-READ, 20 Dec 2026). A browser in private mode or with storage blocked THROWS on getItem, and a
+ * saved value gone bad throws on JSON.parse; each used to blank a screen unless the page had its own try/catch, and a dozen pages
+ * carried their own copy that carried on without a word. A page reads a saved choice through this: it gives back `fallback` when the
+ * key is absent, the store refuses, or the JSON is bad, and a refusal is recorded (cbQuiet, code STORE-READ) so "why did it forget?"
+ * has an answer. opts: { json: parse the value (an empty or null value is the fallback) · session: sessionStorage · where: the caller's
+ * short name for the log · root: the window to read when it is not the global one }. tests/storage-read-ratchet.test.cjs fails on a new direct read outside this.
+ */
+function cbStoreRead(key, fallback, opts) {
+  var options = opts || {};
+  try {
+    var host = options.root || window; /* a page that holds its window as `root` hands it over */
+    var savedText = (options.session ? host.sessionStorage : host.localStorage).getItem(key);
+    if (savedText == null) return fallback;
+    if (!options.json) return savedText;
+    if (savedText === '') return fallback;
+    var parsed = JSON.parse(savedText);
+    return parsed == null ? fallback : parsed;
+  } catch (failure) {
+    cbQuiet('STORE-READ ' + (options.where || key) + ': the saved value could not be read, the default is used', failure);
+    return fallback;
+  }
+}
 
 /* ── the string door ── */
 function cbLang() {
@@ -70,20 +94,20 @@ var CBSTR = { en: {}, fr: {}, ta: {}, hi: {}, ar: {} };
  * is what a translator is handed.
  */
 function tx(english, context) {
-  var m = CBSTR[cbLang()];
-  if (!m) return english;
+  var pack = CBSTR[cbLang()];
+  if (!pack) return english;
   /* a stable key (tx(english, { key: 'CMP001.label' })): the pack's entry for the KEY wins, English stays the default and the fallback, so
      rewording English never breaks a translation. hasOwnProperty, because the pseudo-locale answers every name (it has no keys, only English). */
   if (context && typeof context === 'object') {
-    var named = context.key && Object.prototype.hasOwnProperty.call(m, context.key) ? m[context.key] : '';
+    var named = context.key && Object.prototype.hasOwnProperty.call(pack, context.key) ? pack[context.key] : '';
     if (named) return named;
     context = context.context;
   }
   if (context) {
-    var c = m[context + '\u0004' + english];
-    if (c) return c;
+    var found = pack[context + '\u0004' + english];
+    if (found) return found;
   }
-  return m[english] || english;
+  return pack[english] || english;
 }
 
 /**
@@ -106,14 +130,14 @@ function tx(english, context) {
  * string comparison. Costing nothing to look at is not the same as being free, so they are added only where they
  * do work.
  */
-function bidiWrap(v) {
+function bidiWrap(value) {
   try {
-    if (document.documentElement.getAttribute('dir') !== 'rtl') return String(v);
+    if (document.documentElement.getAttribute('dir') !== 'rtl') return String(value);
   } catch (failure) {
     cbQuiet('bidi: the page direction could not be read, the text is left as typed', failure);
-    return String(v);
+    return String(value);
   }
-  return '⁨' + String(v) + '⁩';
+  return '⁨' + String(value) + '⁩';
 }
 
 function txf(english, vars, context) {

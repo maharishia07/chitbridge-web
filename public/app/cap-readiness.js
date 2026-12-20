@@ -49,17 +49,12 @@ async function rdLoadDeclaration() {
     UI.profile = { trade_mode: 'domestic', markets: [], sectors: [], adopted: [] };
   }
   // fold the explorer: restore the entity's SAVED lane (sector · destination) so it opens to their real trade
-  try {
-    var s = localStorage.getItem('cb_rd_lane');
-    if (s) {
-      var parsed = JSON.parse(s) || {};
-      if (!UI.laneVertical && parsed.vert) UI.laneVertical = parsed.vert;
-      if (!UI.laneDest && parsed.dest) {
-        UI.laneDest = parsed.dest;
-        UI.laneRd = undefined;
-      }
-    }
-  } catch (_) { /* storage blocked or full: the page works without it */ }
+  var parsed = typeof cbStoreRead === 'function' ? cbStoreRead('cb_rd_lane', {}, { json: true, where: 'readiness-lane' }) : {};
+  if (!UI.laneVertical && parsed.vert) UI.laneVertical = parsed.vert;
+  if (!UI.laneDest && parsed.dest) {
+    UI.laneDest = parsed.dest;
+    UI.laneRd = undefined;
+  }
   // ORIGIN = the entity's registered country (not a choice) — fixed home jurisdiction
   /* ⭐ meNow() — the entity's country is almost always already in UI._me by the time the readiness screen
      opens, and this only wants that one field. */

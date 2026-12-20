@@ -70,12 +70,7 @@ const bkbShop = () => {
 };
 const bkbKey = (what) => 'cb_bankrec:' + bkbShop() + ':' + what;
 function bkbLoad(what, dflt) {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(bkbKey(what)) || 'null');
-    return parsed == null ? dflt : parsed;
-  } catch (_) {
-    return dflt;
-  }
+  return typeof cbStoreRead === 'function' ? cbStoreRead(bkbKey(what), dflt, { json: true, where: 'bank-rec' }) : dflt;
 }
 function bkbSave(what, v) {
   try {

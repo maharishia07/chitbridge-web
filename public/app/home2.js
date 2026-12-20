@@ -21,7 +21,7 @@
   function quiet(where, failure) { if (typeof root.cbQuiet === 'function') root.cbQuiet(where, failure); }
   /** one stored word of this viewer, '' when the browser refuses or keeps none */
   function lsGet(key) {
-    try { return root.localStorage.getItem(key) || ''; } catch (failure) { quiet('home2:read', failure); return ''; }
+    return (typeof root.cbStoreRead === 'function' ? root.cbStoreRead(key, '', { where: 'home2', root: root }) : '') || '';
   }
   /** store one word for this viewer; a browser that keeps nothing: the choice simply does not stick */
   function lsSet(key, value) {
