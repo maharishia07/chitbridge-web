@@ -28,6 +28,7 @@ const ITEMS = [
   { id: 'expense', words: 'A cost of the business', side: 'out', ask: 'account', accounts: [] }
 ];
 globalThis.CBBankEntry = { whatIsThis: () => ({ items: ITEMS }) };
+globalThis.CBBankWords = require(pub('app/bank-words.js'));
 require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
 

@@ -12,6 +12,7 @@
  */
 const path = require('path'), assert = require('assert');
 globalThis.CBBankPreview = { NEEDS_WORDS: { zz_unboxed: 'ENGINE WORDS: one more thing is needed' } };
+globalThis.CBBankWords = require(path.join(__dirname, '..', 'public', 'app', 'bank-words.js'));
 const Parts = require(path.join(__dirname, '..', 'public', 'app', 'bank-preview-ui-parts.js'));
 const ctx = { cfg: { country: 'IN', controller: () => ({}) }, escapeHtml: (s) => s, amountText: (m) => (m / 100).toFixed(2), opened: {}, says: {}, tag: () => '', dataKey: () => '' };
 Parts.build(ctx);
