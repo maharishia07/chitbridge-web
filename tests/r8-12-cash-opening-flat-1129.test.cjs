@@ -11,7 +11,7 @@ function paint(series) {
   const el = { innerHTML: '' }, box = { innerHTML: '', style: {}, clientWidth: 640 };
   const ctx = { cashState: { state: 'ready', days: 7, r: { currency: 'AUD', drawer_minor: 8400, bank_minor: 2136100, in_transit: [{ role: 'card', name: 'Card and EFTPOS settlements', balance_minor: 92400 }], headline_includes: [], words: 'You stay above zero.', series } },
     document: { getElementById: (id) => (id === 'fc_top' ? el : box) }, tx: (s) => s, txn: (a) => a, esc: (s) => String(s), bkMoney: (m) => 'A$' + (m / 100).toFixed(2), packWord: () => 'Bank', fcDays() {}, fcChart: () => '<svg data-testid="fc-opening">Today</svg>' };
-  vm.createContext(ctx); vm.runInContext(code, ctx); vm.runInContext('fcPaintTop()', ctx);
+  ctx.CBMoney = require('../public/engine/money.js'); vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public/app/ui-money.js'), 'utf8'), ctx); /* the page's CBUiMoney, which the flat test reads */ vm.runInContext(code, ctx); vm.runInContext('fcPaintTop()', ctx);
   return el.innerHTML;
 }
 const count = (h, t) => h.split('data-testid="' + t + '"').length - 1;

@@ -832,6 +832,7 @@ jobs:
             e2e/bank-p307-fin116-1130.test.cjs \
             e2e/bank-ready-whole.test.cjs \
             e2e/bank-receipt-allocate.test.cjs \
+            e2e/money-std3-grouped-text.test.cjs \
             e2e/bank-sheet-first-answer-keeps-row.test.cjs \
             e2e/bank-till-question-first.test.cjs \
             e2e/bank-truth-1129.test.cjs \
