@@ -22,6 +22,7 @@
     statementGone: 'That statement is no longer here.',
     adviserCannotPost: 'The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.',
     afterUpdate: 'This starts after an update',
+    partOf: 'part of {bill}, {part} of {open} open',
     noRole: 'This account has no cash or bank role in your chart, so only transfers can be added from its statement. Anything else would be booked to your main bank account.'
   };
   /** the sentence of that name, through tx() when the page has it (the English is the key) */
@@ -37,12 +38,16 @@
     });
     return made.filter(function (one) { return !one.lead; }).concat(made.filter(function (one) { return one.lead; }));
   }
+  /** FW2-01 (b): a part payment offered against the one open invoice, in the owner's words: "part of S2, 1,100.00 of 2,200.00 open". `partText` and `openText` are already-formatted money (the page's own formatter); `bill` is the invoice's number. */
+  function partOf(bill, partText, openText) {
+    return sentenceOf('partOf').replace('{bill}', bill).replace('{part}', partText).replace('{open}', openText);
+  }
   var TAX_NAMES = /\b(gst|vat|tds|tcs|payg|abn|bas|ato|igst|cgst|sgst)\b/g; /* a tax name is written in capitals, whichever country's page this is */
   /** the FALLBACK name of an account the chart does not name: its key as words ("gst_collected" → "GST collected"), tax names in capitals. The chart's own display name always wins; this is read only when the chart has none. */
   function keyWords(key) {
     var plain = String(key == null ? 'account' : key).replace(/_/g, ' ').replace(TAX_NAMES, function (word) { return word.toUpperCase(); });
     return plain.charAt(0).toUpperCase() + plain.slice(1);
   }
-  root.CBBankWords = { say: sentenceOf, W: WORDS, legWords: legWords, keyWords: keyWords };
+  root.CBBankWords = { say: sentenceOf, W: WORDS, legWords: legWords, keyWords: keyWords, partOf: partOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWords;
 })(typeof window !== 'undefined' ? window : globalThis);

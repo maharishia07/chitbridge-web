@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.160.0 · bank-recon · sha256 ac3d4518437ddcda88b839fc84b057a08ead29edfd6c51a884cef38dadd5a315 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.162.0 · bank-recon · sha256 54442f18619582003d6ce4c4267991f454ab3c871ef268e0219136b516ee169d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -1026,11 +1026,11 @@
     /* a key with a letter prefix ("S2", "HPINV2") is named by that word's own prefix: "REF 2" does not stand in for "S" */
     return !!hit && (!prefix || prefix.indexOf(hit[2]) >= 0 || (hit[2] === 'INVOICE' && prefix.indexOf('INV') >= 0));
   }
-  /** the open documents (options.open_items: { ref, bill_no, party, side: 'customer'|'supplier', open_minor, currency? }) this line could be paying: this side, this very amount, this currency */
-  function openCandidates_(situation) {
+  /** the open documents (options.open_items: { ref, bill_no, party, side: 'customer'|'supplier', open_minor, currency? }) this line could be paying: this side, this very amount, this currency; `orMore` (FW2-01 b): a document whose open balance is this amount OR MORE (the part-payment reader, the same filter widened, never a second one) */
+  function openCandidates_(situation, orMore) {
     var want = situation.out ? 'supplier' : 'customer';
     return (situation.options.open_items || []).filter(function (item) {
-      return item && item.side === want && +item.open_minor === situation.minor && (!item.currency || item.currency === situation.pack.currency);
+      return item && item.side === want && (orMore ? +item.open_minor >= situation.minor && situation.minor > 0 : +item.open_minor === situation.minor) && (!item.currency || item.currency === situation.pack.currency);
     });
   }
   /**
@@ -1046,9 +1046,23 @@
     var event = proposal && proposal.event;
     if (situation.out || !event || event.type !== 'payment_received' || !event.party) return proposal;
     var mine = openCandidates_(situation).filter(function (item) { return String(item.party) === String(event.party); });
-    if (mine.length !== 1) return withOpenBills_(situation, proposal, event.party);
+    if (mine.length !== 1) return withPartPayment_(situation, withOpenBills_(situation, proposal, event.party));
     var answer = situation.base({ type: 'payment_received', mode: 'bank', party: event.party }, 'open_item_party', 'low', 'same amount as invoice ' + (mine[0].bill_no || mine[0].ref) + ' of this customer. Picked for you, check it');
     answer.against = [{ against_ref: mine[0].ref, bill_no: mine[0].bill_no || null, amount_minor: situation.minor }];
+    return answer;
+  }
+  /**
+   * FW2-01 (b), 20 Dec 2026: a part payment. A receipt from the named customer that is LESS than one open invoice of theirs is offered against it by name ("part of S2"), the way Xero and QuickBooks offer a part match for the same contact.
+   * Customers only (the web's used-balance check is money-in only). It counts the party's open invoices whose open balance is this amount OR MORE (the same openCandidates_, widened) and offers only when exactly ONE fits: equal-amount look-alikes
+   * or several candidates are never guessed (the owner picks from open_bills). The amount applied is the line (never above the open balance); the answer carries open_minor so the screen can say "1,100.00 of 2,200.00 open". Low confidence, never sure: the owner ticks it.
+   */
+  function withPartPayment_(situation, proposal) {
+    var event = proposal && proposal.event;
+    if (!event || event.type !== 'payment_received' || !event.party) return proposal;
+    var fits = openCandidates_(situation, true).filter(function (item) { return String(item.party) === String(event.party); });
+    if (fits.length !== 1 || +fits[0].open_minor === situation.minor) return proposal;
+    var answer = situation.base({ type: 'payment_received', mode: 'bank', party: event.party }, 'open_part', 'low', 'part payment of invoice ' + (fits[0].bill_no || fits[0].ref) + ': less than its open balance. Picked for you, check it');
+    answer.against = [{ against_ref: fits[0].ref, bill_no: fits[0].bill_no || null, amount_minor: situation.minor, open_minor: +fits[0].open_minor }];
     return answer;
   }
   /** the named customer's open invoices (the same open_items rows, side and currency as openCandidates_, any amount), oldest due first: carried on the proposal as `open_bills` for the owner to pick the one the receipt settles; the proposal itself is unchanged (nothing is guessed) */

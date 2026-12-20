@@ -182,7 +182,7 @@
       return guess + (guess ? '' : againstOrLegs(ctx, item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
-    Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
+    Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf, againstSaid: (item) => againstWords(item, ctx.amountText) });
   }
   /** FW-02 (c): the invoice or bill a payment line is set against, when it names a party and a payment kind; null otherwise */
   function againstOf(item) {
@@ -193,6 +193,8 @@
   function againstWords(item, amountText) {
     var found = againstOf(item), amount = found ? amountText(found.one.amount_minor) : '';
     if (!found) return '';
+    var isPart = found.received && found.one.bill_no && +found.one.open_minor > +found.one.amount_minor && root.CBBankWords; /* FW2-01 (b): the engine's part-payment offer carries open_minor; sum-ok: a comparison of two figures the engine sent, nothing is added */
+    if (isPart) return found.who + ' paid ' + root.CBBankWords.partOf(found.one.bill_no, amount, amountText(found.one.open_minor)) + '.';
     return (found.received ? found.who + ' paid ' : 'You paid ' + found.who + ' ') + (found.one.bill_no ? found.kind + ' ' + found.one.bill_no + ': ' + amount : amount + ' towards an open ' + found.kind) + '.';
   }
   /** what pressing Add does, in words: a payment against an invoice or bill by name (FW-02 c), else the legs */
