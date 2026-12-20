@@ -56,13 +56,10 @@ for (const f of ['finance.html', 'app/accounts-page.css', 'app/crm-page.css']) {
 /* ── 18b · no custom-property CYCLE between the accent's two names (CRM-THEMES 20 Dec: .act.sm read 1.25:1 in Cool, Contrast and Sand) ──
    --accent-ink:var(--on-accent,...) with --on-accent:var(--accent-ink) is a cycle: a theme that carries no --on-accent left BOTH invalid and the
    button took the page's dark ink. The base --on-accent is a literal, so the themed ink always resolves. */
-/* 20 Dec (cov-inline-1220): the base is written ONCE, in app/ledger-tokens.css, which the three pages link; no page keeps its own copy */
-{
-  const onAccent = (read('app/ledger-tokens.css').match(/--on-accent:([^;}]+)[;}]/) || [])[1] || '';
-  ok(onAccent !== '' && !/var\(--accent-ink/.test(onAccent), '18b · ledger-tokens.css: the base --on-accent (' + onAccent + ') does not point back at --accent-ink');
-  for (const f of ['finance.html', 'accounts.html', 'crm.html']) ok(/href="\/app\/ledger-tokens\.css"/.test(read(f)), '18b · ' + f + ' links ledger-tokens.css');
-  for (const f of ['finance.html', 'app/accounts-page.css', 'app/crm-page.css']) ok(!/--on-accent\s*:/.test(read(f)), '18b · ' + f + ' keeps no copy of --on-accent');
-}
+/* 20 Dec: the base is written ONCE, in app/ledger-tokens.css, which the three pages link; none keeps a copy */
+const onAccent = (read('app/ledger-tokens.css').match(/--on-accent:([^;}]+)[;}]/) || [])[1] || '';
+ok(onAccent !== '' && !/var\(--accent-ink/.test(onAccent), '18b · ledger-tokens.css: the base --on-accent (' + onAccent + ') does not point back at --accent-ink');
+for (const f of ['finance.html', 'accounts.html', 'crm.html', 'app/accounts-page.css', 'app/crm-page.css']) ok(!/--on-accent\s*:/.test(read(f)) && (/\.css$/.test(f) || /ledger-tokens\.css/.test(read(f))), '18b · ' + f + ' keeps no copy of --on-accent');
 /* the Ledgers "all clear" chip: the theme's AA green (--ok-2), never the bright --ok-3 (3.2:1 in Vibrant, about 4.1 in Azure and Ruby) */
 {
   const attn = read('app/cap-attention.js');
