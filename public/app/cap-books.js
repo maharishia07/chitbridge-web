@@ -2243,8 +2243,7 @@ function bkDvGroupDrCr(mode, key, currency) {
   if (!byDay || typeof byDay !== 'object') return null;
   var total = { dr: 0, cr: 0 }; /* a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0): the total turns null and stays null */
   Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; }).forEach(function (day) {
-    if (!total) return;
-    var one = byDay[day] || {}, dr = CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency), cr = CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency);
+    var one = byDay[day] || {}, dr = total && CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency), cr = total && CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency);
     total = dr == null || cr == null ? null : { dr: dr, cr: cr };
   });
   return total;

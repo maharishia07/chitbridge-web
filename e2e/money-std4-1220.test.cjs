@@ -56,7 +56,7 @@ for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
       if (rnd(40) === 0) row.amount_minor = amount + 0.5;
       list.push(row);
     }
-    assert.deepStrictEqual(box.payAllocSums(list, currency), oldAllocSums(list, currency), JSON.stringify([currency, list]));
+    assert.strictEqual(JSON.stringify(box.payAllocSums(list, currency)), JSON.stringify(oldAllocSums(list, currency)), JSON.stringify([currency, list]));
     cases++;
   }
 }
@@ -72,7 +72,7 @@ for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
       byDay['2026-11-' + String(d).padStart(2, '0')] = rnd(20) === 0 ? null : one;
     }
     box.BK.dv.r.drcr_by_day = byDay;
-    assert.deepStrictEqual(box.bkDvGroupDrCr('month', '2026-11', currency), oldGroupDrCr(byDay, currency), JSON.stringify([currency, byDay]));
+    assert.strictEqual(JSON.stringify(box.bkDvGroupDrCr('month', '2026-11', currency)), JSON.stringify(oldGroupDrCr(byDay, currency)), JSON.stringify([currency, byDay]));
     cases++;
   }
 }
