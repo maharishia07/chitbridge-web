@@ -172,7 +172,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (212)
+## Shared (214)
 
 | file | loading | what it is |
 |---|---|---|
@@ -262,6 +262,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cart.js` | eager |  |
 | `catalogue-lines.js` | eager |  |
 | `catalogue-model.js` | eager | catalogue-model.js — THE canonical catalogue model (single source of truth) |
+| `catalogue-page-globals.js` | — | catalogue-page-globals.js — THE CATALOGUE PAGE'S HOST GLOBALS: what the workshop's own files expect to find |
+| `catalogue-page.js` | — | catalogue-page.js — THE CATALOGUE PAGE'S OWN CODE: the frame, the three sections (Items, Categories, Import), the router and the shop read |
 | `catalogue-starter-categories.js` | eager |  |
 | `cb-lock.js` | — | public/app/cb-lock.js — CBLock: the owner's SCREEN LOCK. A 6-digit PIN covers an open screen after a quiet spell or on one tap; it is a lock, never a |
 | `cb-may.js` | — |  |
@@ -412,7 +414,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 4 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
 | `cart-design.html` | 4 | the paper drawing of the Compose (author a chit) cart: four steps, mock only, no request leaves the page. |
-| `catalogue.html` | 36 | the Catalogue page: the shop's products as it keeps them (one CBList), their offers and slabs attached with the downstream result shown beside. |
+| `catalogue.html` | 39 | the Catalogue page: the shop's products as it keeps them (one CBList), their offers and slabs attached with the downstream result shown beside. |
 | `chart-sample.html` | 25 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
@@ -453,4 +455,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*364 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*366 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
