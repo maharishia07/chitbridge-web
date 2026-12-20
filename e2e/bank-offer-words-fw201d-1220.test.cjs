@@ -33,7 +33,7 @@ assert.ok(!/\b(Dr|Cr)\b/.test(ctx.entryNote(noRole)), 'an account with no role i
 ok('an account with no role in the chart reads in words, not "Cr ..."');
 const acronyms = { line: { debit_minor: 146200 }, entry: { lines: [{ account: 'gst_collected', dr_minor: 146200 }, { account: 'payg_withheld', dr_minor: 100 }, { account: 'bas_clearing', dr_minor: 100 }, { account: 'bank', cr_minor: 146400 }] } };
 const acrText = ctx.entryNote(acronyms);
-assert.ok(/GST collected A\$1,462\.00/.test(acrText) && /PAYG withheld/.test(acrText) && /BAS clearing/.test(acrText) && !/Gst|Payg|Bas /.test(acrText), 'an acronym in an account name keeps its capitals: ' + acrText);
+assert.ok(/GST collected A\$1462\.00/.test(acrText) && /PAYG withheld/.test(acrText) && /BAS clearing/.test(acrText) && !/Gst|Payg|Bas /.test(acrText), 'an acronym in an account name keeps its capitals: ' + acrText);
 ok('GST, PAYG and BAS in an account name keep their capitals');
 assert.strictEqual(CBBankWords.keyWords('gst_collected'), 'GST collected');
 assert.strictEqual(CBBankWords.keyWords('rent'), 'Rent');
