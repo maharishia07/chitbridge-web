@@ -249,7 +249,9 @@ function route(S, r) {
     const c2 = new BroadcastChannel('cb-one-person'); window.__c = c; });
   const t6 = await tab('/');
   await t6.waitForSelector('[data-testid="close-first"]', { timeout: 10000 }).catch(() => {});
-  ok(/This browser still holds Alpha Timers: an app tab open\. Close it first\./.test(await t6.textContent('[data-slot="alerts"]')), '9 · the index with A\'s app tab open → the close-first row (it says "' + (await t6.textContent('[data-slot="alerts"]').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160) + '" at ' + await where(t6) + ')');
+  const seen9 = await t6.evaluate(() => CBOnePerson.traces({ ent: 'ent-B' }).then((r) => JSON.stringify({ clean: r.clean, others: r.others.map((o) => o.name + ':' + o.tabs) }))).catch((e) => 'traces threw ' + e.message);
+  const gone9 = await fake.evaluate(() => 'left=' + window.__left + ' channel=' + !!window.__c).catch((e) => 'fake gone: ' + e.message);
+  ok(/This browser still holds Alpha Timers: an app tab open\. Close it first\./.test(await t6.textContent('[data-slot="alerts"]')), '9 · the index with A\'s app tab open → the close-first row (it says "' + (await t6.textContent('[data-slot="alerts"]').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160) + '" at ' + await where(t6) + '; traces now: ' + seen9 + '; the A tab: ' + gone9 + ')');
   ok(await t6.locator('#f_cat .f').count() === 0, '9 · and no facts while it is there');
   ok(await t6.locator('[data-testid="till-paired"]').count() === 0, '9 · Home says nothing about what the counter is paired to (F-49)');
   await t6.screenshot({ path: path.join(__dirname, 'shots', 'one-person-index-close.png') }).catch(() => {});
