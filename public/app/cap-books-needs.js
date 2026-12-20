@@ -131,6 +131,11 @@ window.cbDuesTwin = function (active) {
   return active !== 'dues' && !!BK.duesRaw && !bkDuesRows('rcv').length !== !bkDuesRows('pay').length;
 };
 window.cbDuesNavHid = false;
+/** the menu paint asks whether the twin entry is hidden for this view, and the answer is kept for cbDuesNav below (the one writer of cbDuesNavHid) */
+window.cbDuesNavSync = function (active) {
+  window.cbDuesNavHid = window.cbDuesTwin(active);
+  return window.cbDuesNavHid;
+};
 window.cbDuesNav = function () {
   var current = document.querySelector('#nav .nav-btn.active'),
     view = current ? current.dataset.view : '';
