@@ -63,6 +63,7 @@ const SKIP = {
 };
 /* a file that needs more than the 240 s slot, with its reason (ms): the fault probe looks at ~1,200 screens (470 s on a SIT box, 18 Nov) */
 const SLOT_MS = { 'crm.cjs': 600000 /* 311 checks across 13 screens and two widths: 175 s on an idle SIT box (20 Dec) */, 'walk-leave-sweep.cjs': 900000 /* UNSAVED-LEAVE-1: 20 popups and forms, five ways out each */, 'walk-home-after-signin.cjs': 900000 /* HOME-AFTER-SIGNIN-1: eight sign-ins, four of them with a practice read held 30 s */, 'walk-probe-faults.cjs': 900000, 'labs-flow.cjs': 480000 /* 3 Labs x 4 states + the index x 4 with real ready (1128): 240 s ran out at offer out-1280 on CI */ };
+const KNOWN_LINES = { 'one-person.cjs': ['5 · same shop, second person'] };
 const KNOWN = {
   'one-person.cjs': 'one line red by a PRODUCT finding, not by the test: "5 · same shop, second person" - tab 2 took over as the shop in place (no reload), device-id.js still remembers the shop it loaded with, so the co-assist\'s sign-in covers it (SEC-85 false stop; cb-security to fix, then take this off KNOWN)',
   'walk-home.cjs': 'UI9 round: L-Home-390 the kural band overlaps its own lines; L-CRM-957/1366/1568 the header-filter rail overlaps the column heads (UI9-crm itself is green since W1)',
@@ -115,9 +116,13 @@ for (const [f, k, n] of runs) {
   const silent = r.status === 0 ? silentFailLine(String(r.stdout || '')) : null;
   if (silent) console.log('  ' + f + ' printed a FAIL line but exited 0: ' + silent);
   const ok = r.status === 0 && !r.error && !silent;
-  if (KNOWN[f]) {
+  /* a KNOWN file with a line list may fail ONLY on those lines (its product finding); any other red line is a real failure, so the rest of the file stays guarded */
+  const redLines = String((r.stdout || '') + (r.stderr || '')).split('\n').filter((l) => /\bFAIL(ED)?\b|✗|^\s*XX\s/.test(l));
+  const onlyKnownLines = !KNOWN_LINES[f] || redLines.every((l) => KNOWN_LINES[f].some((w) => l.includes(w)));
+  if (KNOWN[f] && onlyKnownLines) {
     known++;
     console.log((ok ? '  PASS ' : '  KNOWN') + ' ' + f.padEnd(33) + s + '   ' + (ok ? 'now passes — take it off KNOWN in run-shard.cjs' : KNOWN[f]));
+    if (!ok) console.log(failLines((r.stdout || '') + (r.stderr || '')));
     continue;
   }
   if (!ok) failed++;
