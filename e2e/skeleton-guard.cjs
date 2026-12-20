@@ -52,7 +52,7 @@ LABS.forEach((f) => {
   else ok(f + ': the Finance frame + the Labs switcher');
 });
 FRAMED.forEach((f) => {
-  const h = read('public/' + f);
+  const h = require('./lib/page-text.cjs').pageText(f);   /* the page's own code (CBFrame.mount) may sit in app/<page>-page*.js */
   const m = /CBFrame\.mount\(\{[\s\S]*?skeleton:\s*\{[\s\S]*?sections:\s*(?:[A-Za-z_$][\w$]*\s*=\s*)?(\[|[A-Z_]+\b)/.exec(h);   /* a literal list (also kept in a name: network.html sideSections = [...]), or the page's own constant (settings.html SECTIONS) */
   if (!m) bad(f + ': CBFrame.mount must be given skeleton: { name, icon, sections }');
   else if (h.indexOf('href="/app/page-skeleton.css"') < 0) bad(f + ': must link /app/page-skeleton.css');
