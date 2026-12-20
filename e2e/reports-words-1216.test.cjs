@@ -53,6 +53,19 @@ for (const f of ['finance.html', 'app/accounts-page.css', 'app/crm-page.css']) {
   ok(/--accent:var\(--blue,var\(--blue-2\)\)/.test(themed) && /--accent-ink:var\(--on-accent,var\(--card\)\)/.test(themed), '18 · ' + f + ': a themed accent is the theme\'s blue and its ink the theme\'s own on-accent');
 }
 
+/* ── 18b · no custom-property CYCLE between the accent's two names (CRM-THEMES 20 Dec: .act.sm read 1.25:1 in Cool, Contrast and Sand) ──
+   --accent-ink:var(--on-accent,...) with --on-accent:var(--accent-ink) is a cycle: a theme that carries no --on-accent left BOTH invalid and the
+   button took the page's dark ink. The base --on-accent is a literal, so the themed ink always resolves. */
+for (const f of ['finance.html', 'app/accounts-page.css', 'app/crm-page.css']) {
+  const onAccent = (read(f).match(/--on-accent:([^;]+);/) || [])[1] || '';
+  ok(onAccent !== '' && !/var\(--accent-ink/.test(onAccent), '18b · ' + f + ': the base --on-accent (' + onAccent + ') does not point back at --accent-ink');
+}
+/* the Ledgers "all clear" chip: the theme's AA green (--ok-2), never the bright --ok-3 (3.2:1 in Vibrant, about 4.1 in Azure and Ruby) */
+{
+  const attn = read('app/cap-attention.js');
+  ok(/\.attn-ok\{color:var\(--ok-2,/.test(attn) && !/\.attn-ok\{color:var\(--ok-3/.test(attn), '18b · attn-ok reads --ok-2, not --ok-3');
+}
+
 /* ── 23 · the default period ── */
 {
   const books = read('app/cap-books.js');
