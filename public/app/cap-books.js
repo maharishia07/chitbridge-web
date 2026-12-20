@@ -5454,19 +5454,16 @@ function bkDuesServerHead(key) {
   if (heads && !('cadv' in heads)) return null; /* an older api: its To collect head still holds the customers paid ahead, so no server head is believed and the page's own rows say it (DUES-CREDIT-SIDE-1) */
   return head && typeof head.count === 'number' && typeof head.total_minor === 'number' ? head : null;
 }
-/** A0-16: the ONE reader of 'owed · paid ahead · net' for either side, from the server's whole-set heads (GET /dues side_groups: customers rcv + cadv, suppliers pay + adv) and its signed total_minor, never added here: { owed, paid, net } as positive amounts, or null (no head, nothing paid ahead, an older api with no 'cadv' key, a seat the heads are hidden from, or a net that is not on the owed side) */
+/** A0-16: the ONE reader of owed · paid ahead · net, either side, from the server's whole-set heads (side_groups) and its signed total_minor: { owed, paid, net } as positives, or null (no head, none paid ahead, an older api with no 'cadv', hidden heads, or a net not on the owed side) */
 function bkDuesNetParts(reply, side) {
-  var heads = reply && reply.side_groups, supplier = side === 'supplier';
-  var paid = heads && heads[supplier ? 'adv' : 'cadv'], owed = heads && heads[supplier ? 'pay' : 'rcv'];
-  if (!heads || !('cadv' in heads) || !paid || !owed || !paid.count || typeof reply.total_minor !== 'number') return null;
-  if (supplier ? reply.total_minor >= 0 : reply.total_minor <= 0) return null; /* a supplier net is owed when negative; the existing credit chip speaks for the other sign */
-  return { owed: Math.abs(owed.total_minor), paid: Math.abs(paid.total_minor), net: Math.abs(reply.total_minor) };
+  var h = reply && reply.side_groups, sup = side === 'supplier', paid = h && h[sup ? 'adv' : 'cadv'], owed = h && h[sup ? 'pay' : 'rcv'], net = reply && reply.total_minor;
+  if (!h || !('cadv' in h) || !paid || !owed || !paid.count || typeof net !== 'number' || (sup ? net >= 0 : net <= 0)) return null;
+  return { owed: Math.abs(owed.total_minor), paid: Math.abs(paid.total_minor), net: Math.abs(net) }; /* sum-ok: sign only, the server's own heads */
 }
-/** DUES-CREDIT-SIDE-1: the heads are To collect and Customers paid ahead, and the big figure the shop knew (the debtors' control, the trial balance) is their NET: when a customer has paid ahead the page says all three, from the server's whole-set heads (never added here), so no number stands unexplained */
+/** DUES-CREDIT-SIDE-1: when a customer has paid ahead the page says To collect, paid ahead and the net, from the server's heads (never added here) */
 function bkDuesNetLine(reply, currency) {
-  var parts = bkDuesNetParts(reply, 'customer');
-  if (!parts) return '';
-  return txf('To collect {owed} · Customers paid ahead {paid} · net, what customers owe you: {net}', { owed: bkMoney(parts.owed, currency), paid: bkMoney(parts.paid, currency), net: bkMoney(parts.net, currency) });
+  var p = bkDuesNetParts(reply, 'customer');
+  return p ? txf('To collect {owed} · Customers paid ahead {paid} · net, what customers owe you: {net}', { owed: bkMoney(p.owed, currency), paid: bkMoney(p.paid, currency), net: bkMoney(p.net, currency) }) : '';
 }
 /** They owe you / You owe: one head each, the customers first, with the party count and the net beside it */
 function bkDuesGroup(currency) {

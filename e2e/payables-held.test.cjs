@@ -55,6 +55,7 @@ ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755, 
 ok('A0-16 an older api (no cadv key) shows no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
 ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755, side_groups: null });
 ok('A0-16 a seat the heads are hidden from (null) shows no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
+ctx.bkDuesWords = (side, minor) => 'credit ' + money(minor);
 ctx.fpKeepTotals({ payables: { total_minor: 0 }, total_minor: 600000, side_groups: heads });
 ok('A0-16 a net supplier credit (positive): the existing credit chip speaks, no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
 ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -18592755, side_groups: heads, tb_control: { supplier: { unnamed_minor: -1000000 } } });
