@@ -172,7 +172,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (221)
+## Shared (224)
 
 | file | loading | what it is |
 |---|---|---|
@@ -261,6 +261,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-practice.js` | — |  |
 | `books-start.js` | — | THE DAY THE BOOKS START (W-05, the owner YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in") |
 | `books-suspense-list.js` | — | books-suspense-list.js — the aged list on the Suspense ledger (2900): what was parked from a bank line, what is cleared, what is still open and for ho |
+| `cart-design-page.js` | — | cart-design-page.js — The paper drawing of the Compose cart: four mock steps: the page's own code |
 | `cart.js` | eager |  |
 | `catalogue-lines.js` | eager |  |
 | `catalogue-model.js` | eager | catalogue-model.js — THE canonical catalogue model (single source of truth) |
@@ -372,12 +373,14 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `state-pick.js` | — | THE ONE PLACE THAT NAMES A STATE FOR A SALE: the picker's list, the shop's own state, and whether a code is on the list |
 | `std-build-view.js` | — |  |
 | `step-flow.js` | eager | .html): accounts, app, crm, finance, shop. CBSteps.create is called in app.html (3 sites), |
+| `storefront-design-page.js` | — | storefront-design-page.js — The paper drawing of the Storefront order: four mock steps: the page's own code |
 | `strings-ar.js` | — |  |
 | `strings-fr.js` | — |  |
 | `strings-hi.js` | — |  |
 | `strings-qps.js` | — |  |
 | `strings-ta.js` | — |  |
 | `strings-ui-standard.js` | — |  |
+| `supplier-design-page.js` | — | supplier-design-page.js — The paper drawing of the Suppliers order: three mock steps: the page's own code |
 | `table-resize.js` | — | drag a column edge; the width is yours and it is remembered |
 | `tasks-page-globals.js` | — | tasks-page-globals.js — THE TASKS PAGE'S HOST GLOBALS: what core.js and the cap files expect to find |
 | `tasks-page.js` | — | tasks-page.js — THE TASKS PAGE'S OWN CODE: the frame, the folders and the Disputes and Assist panes, the embed hand-off with the till, and the sign-in |
@@ -420,7 +423,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 5 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
-| `cart-design.html` | 4 | the paper drawing of the Compose (author a chit) cart: four steps, mock only, no request leaves the page. |
+| `cart-design.html` | 5 | the paper drawing of the Compose (author a chit) cart: four steps, mock only, no request leaves the page. |
 | `catalogue.html` | 39 | the Catalogue page: the shop's products as it keeps them (one CBList), their offers and slabs attached with the downstream result shown beside. |
 | `chart-sample.html` | 25 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
@@ -451,8 +454,8 @@ Each page is a module of its own (its inline script and header). The count is th
 | `signin-lab.html` | 15 | the Sign-in Lab: the sign-in window on a practice shop, roles and access, and the Roadmap tab (every manifest entry by state, with its fits line). |
 | `standards.html` | 24 | the Standards page: the register (cap-standards.js), Works with (compat.json), Compared with (compare.json), the country matrix — one CBList. |
 | `store.html` | 7 | the network Store page: a network's shops and their catalogues as one storefront (?net=). |
-| `storefront-design.html` | 3 | the paper drawing of the Storefront order: four steps (items, delivery, review, who you are), mock only, no request leaves the page. |
-| `supplier-design.html` | 3 | the paper drawing of the Suppliers order: three steps (items, details, review), mock only, no request leaves the page. |
+| `storefront-design.html` | 4 | the paper drawing of the Storefront order: four steps (items, delivery, review, who you are), mock only, no request leaves the page. |
+| `supplier-design.html` | 4 | the paper drawing of the Suppliers order: three steps (items, details, review), mock only, no request leaves the page. |
 | `tasks.html` | 66 | the Tasks page: the rail's task list as its own page (the Task table of app.html, one CBList), a row opens the chit. |
 | `testing.html` | 11 | the test board: cases, runs and findings in one list, filters and folds; column widths through app/table-resize.js. |
 | `till.html` | 10 | the counter: sign-in · day open · the bill (CBTax · CBOffers · the rewards words) · the slip · the offline queue — ONE master, vendored to the web. |
@@ -462,4 +465,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*373 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*376 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
