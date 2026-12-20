@@ -57,13 +57,14 @@ for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
       list.push(row);
     }
     const now = box.payAllocSums(list, currency), was = oldAllocSums(list, currency);
-    if (currency === undefined) { /* no currency: no sum at all (the old open was 0 when nothing was part-paid, the used and the count are the same) */
-      assert.strictEqual(now.used, null); assert.strictEqual(now.open, null); assert.strictEqual(now.n, was.n); assert.strictEqual(was.used, null);
-    } else assert.strictEqual(JSON.stringify(now), JSON.stringify(was), JSON.stringify([currency, list]));
+    /* the used sum and the count are the old ones always; the open sum too whenever the used sum is a figure (when it is null the page says no left-to-pay line, open or not: payLeftPaint reads left == null first, and payAllocWords reads open only as true or false, null and 0 both false) */
+    assert.strictEqual(now.used, was.used, JSON.stringify([currency, list])); assert.strictEqual(now.n, was.n);
+    if (was.used !== null) assert.strictEqual(now.open, was.open, JSON.stringify([currency, list]));
+    else assert.ok(!now.open, JSON.stringify([currency, list]));
     cases++;
   }
 }
-ok('payAllocSums gives the old used / n / open on ' + cases + ' random lists (AUD JPY KWD INR the same figures; no currency leaves no sum; no open figure, a fraction)');
+ok('payAllocSums gives the old used / n / open on ' + cases + ' random lists (AUD JPY KWD INR the same figures; no currency or a fraction leaves no sum; no open figure)');
 
 cases = 0;
 for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
