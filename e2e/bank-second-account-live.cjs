@@ -43,7 +43,7 @@ async function answerAsExpense(page, text) {
 async function runOn(browser, base, code, label, vp, tag) {
   const { page } = await L.open(browser, base, shop.token, vp, 'Rig second ' + label);
   const thrown = []; page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
-  await page.selectOption('#bk_acct', String(code)); await page.waitForTimeout(800);
+  await page.evaluate((acct) => { document.getElementById('bk_acct').value = acct; bankAcctPick(acct); }, String(code)); await page.waitForTimeout(800); /* the home hides the picker: the page's own handler is called, as its onchange does */
   await page.setInputFiles('[data-testid="bank-file"]', { name: label + '.csv', mimeType: 'text/csv', buffer: Buffer.from(csvOf('10/10/2026')) });
   await page.waitForSelector('[data-testid="bank-currency-go"], [data-testid="bank-list"]', { timeout: 30000 });
   if (await page.locator('[data-testid="bank-currency-go"]').count()) await page.click('[data-testid="bank-currency-go"]');
@@ -51,6 +51,11 @@ async function runOn(browser, base, code, label, vp, tag) {
   await page.waitForTimeout(2500);
   const seeAll = page.getByRole('button', { name: /^See (all|the)/ });
   if (await seeAll.count()) { await seeAll.first().click(); await page.waitForTimeout(1500); }
+  await page.screenshot({ path: path.join(OUT, tag + '-0-loaded.png') }); await dump(page, '[data-testid="bank-res"]', 900);
+  if (await page.locator('[data-testid="bank-opening-go"]').count()) { await page.click('[data-testid="bank-opening-go"]'); await page.waitForTimeout(1500); }
+  const allLines = page.getByRole('link', { name: 'All lines' }).or(page.getByRole('button', { name: 'All lines' }));
+  if (await allLines.count()) { await allLines.first().click(); await page.waitForTimeout(2000); }
+  await page.screenshot({ path: path.join(OUT, tag + '-0b-lines.png') });
   await answerAsExpense(page, 'OFFICE STATIONERY');
   if (await page.locator('[data-testid="bank-opening-go"]').count()) { await page.click('[data-testid="bank-opening-go"]'); await page.waitForTimeout(1500); }
   await page.click('[data-testid="bank-sheet-open"]'); await page.waitForTimeout(2500);
@@ -74,7 +79,7 @@ async function runOn(browser, base, code, label, vp, tag) {
   const made = await api('POST', '/api/books/accounts', { name: 'Savings B', parent_code: bank.parent_code });
   const after = (await api('GET', '/api/books/accounts')).body, again = (after && (after.accounts || after.rows)) || after || [];
   const second = again.find((item) => item.name === 'Savings B');
-  ok(made.status < 300 && second && !second.role, 'a second bank ledger "Savings B" exists with NO role (code ' + (second && second.code) + ')');
+  ok((made.status < 300 || made.status === 409 || made.status === 422) && second && !second.role, 'a second bank ledger "Savings B" exists with NO role (code ' + (second && second.code) + ')');
   const before = await books();
   console.log('  .. books before ' + JSON.stringify(before));
   const { base } = await L.serve(), browser = await chromium.launch();

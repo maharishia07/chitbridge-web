@@ -63,6 +63,7 @@ button.bd-row:hover{background:var(--panel,#f3efe6)}
 .bd-names{display:block;min-width:0}
 .bd-why{font-size:12px;color:var(--muted,#5e594d)}
 .bd-tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1px solid var(--line,#ddd6c6);white-space:nowrap}
+.bd-tag.bd-wrap,.bks-lines .bd-tag.bd-wrap{display:block;white-space:normal;border-radius:10px;line-height:1.35}
 .bd-ok{background:var(--ok-t,#e8f4ed);color:var(--ok-d,#0d4a2b);border-color:var(--green-b,#a9d3bc)}
 .bd-go-tag{background:var(--card,#fff);color:var(--accent,#1f5f5b);border-color:var(--accent,#1f5f5b)}
 .bd-ask{background:var(--ask-t,#fdf3dc);color:var(--ask-i,#7a5205);border-color:var(--amber-b,#efd39a)}
