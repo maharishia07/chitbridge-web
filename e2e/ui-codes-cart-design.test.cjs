@@ -33,7 +33,7 @@ const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (
 const WANT = {
   'OWN004-B01': "title=\"close (mock)\"",
   'OWN004-C01': "id=\"cartov\"",
-  'OWN004-C02': "cls +",
+  'OWN004-C02': "stateClass +",
   'OWN004-I01': "class=\"srch\"",
   'OWN004-I02': "id=\"cn\"",
   'OWN004-I03': "id=\"cq\"",
@@ -46,14 +46,14 @@ const WANT = {
   'OWN004-C03': "rmTo(",
   'OWN004-S02': "North",
   'OWN004-S03': "High",
-  'OWN004-I07': "esc(S.subject)",
+  'OWN004-I07': "esc(draft.subject)",
   'OWN004-I08': "type=\"date\"",
-  'OWN004-I09': "esc(S.addr)",
-  'OWN004-I10': "esc(S.note)",
+  'OWN004-I09': "esc(draft.addr)",
+  'OWN004-I10': "esc(draft.note)",
   'OWN004-B06': "addFile()",
   'OWN004-C04': "rmFile(",
-  'OWN004-C06': "go(1)",
-  'OWN004-C07': "go(2)",
+  'OWN004-C06': "goToStep(1)",
+  'OWN004-C07': "goToStep(2)",
   'OWN004-B08': "Save draft",
   'OWN004-B09': "class=\"pri\""
 };
