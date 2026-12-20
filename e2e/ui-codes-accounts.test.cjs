@@ -16,7 +16,8 @@ const fs = require('fs'), path = require('path');
 const mutate = process.env.ACC_ID_MUTATE || '';
 const PUB = path.join(__dirname, '..', 'public');
 const SET = {
-  'accounts.html': 'BKS001-B01 BKS001-B02 BKS001-B03 BKS001-B12 BKS001-B05 BKS001-B06 BKS001-B07',
+  'accounts.html': 'BKS001-B01 BKS001-B12 BKS001-B05 BKS001-B06 BKS001-B07',
+  'app/accounts-page-chrome.js': 'BKS001-B02 BKS001-B03',
   'app/accounts-bills.js': 'BKS001-B04',
   'app/books-held-ok.js': 'BKS001-B08 BKS001-B09 BKS001-I01 BKS001-B10 BKS001-B11',
   'app/cap-period.js': 'BKS016-B01 BKS016-I01 BKS016-S01 BKS016-B02 BKS016-B03 BKS016-B05 BKS016-B10 BKS016-B13 BKS016-B06 BKS016-B11 BKS016-I02',

@@ -5,6 +5,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const P = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8').replace(/\r\n/g, '\n');
 globalThis.window = globalThis;
 globalThis.location = { hash: '' };
@@ -37,7 +38,7 @@ assert.strictEqual(SID.row('tasks', 'assist').screen, 'Assist');
 assert.strictEqual(SID.row('tasks', 'orders_in').screen, 'Orders in');
 
 /* ACC-175 · every view of the Accounts MENU_VIEWS has a menu button; Dues is one; Waiting is retired (DECISIONS 2026-10 line 397): no button, no badge, an old link lands on To do */
-const acc = P('accounts.html'), shell = P('app/accounts-shell.js');
+const acc = pageText('accounts.html'), shell = P('app/accounts-shell.js');
 const groups = acc.slice(acc.indexOf('const NAV_GROUPS'), acc.indexOf('const navFolded'));
 assert(/'dues'/.test(groups), 'dues is in a menu group');
 assert(!/'waiting'/.test(groups) && !/acc-waiting-n/.test(acc) && acc.indexOf("['waiting', 'Waiting'") < 0, 'Waiting has no button and no badge');

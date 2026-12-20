@@ -352,7 +352,8 @@ function scan(files) {
       const loadsFile = (host, file) => host === file || ((files.find((g) => g.rel === host) || { text: '' }).text.includes('/app/' + path.basename(file))) || (/^cap-/.test(path.basename(file)) && host === 'public/app.html');
       const asksViaAction = /\bCBAction\.run\s*\(/.test(text) && /\bconfirm\s*:/.test(text); /* CBAction.run({confirm}) opens the page's confirm (actAsk → CBConfirm): that edge is real though the unit never names it */
       const onPath = (hit) => (hit.file === f.rel || (asksViaAction && hit.fn.name === 'CBConfirm') || files.some((g) => wordIn(u.fn, g) && wordIn(hit.fn.name, g))) && hostPages(f).every((host) => loadsFile(host, hit.file));
-      const named = (marker) => { const m = text.match(marker); const hit = m && (defs[m[2]] || []).find((d) => d.file === m[1]); return hit && onPath(hit) ? hit.fn.text : ''; };
+      const named = (marker) => { const m = text.match(marker); const ownOf = (page) => files.filter((g) => /\.js$/.test(g.rel) && g.rel.indexOf('public/app/' + path.basename(page, '.html') + '-page') === 0).map((g) => g.rel); /* a marker naming a page also names the page's own scripts (e2e/lib/page-text.cjs) */
+      const hit = m && (defs[m[2]] || []).find((d) => d.file === m[1] || (/\.html$/.test(m[1]) && ownOf(m[1]).includes(d.file))); return hit && onPath(hit) ? hit.fn.text : ''; };
       const popupIn = named(POPUP_IN), coveredBy = named(COVERED_BY);
       const isPopup = POPUP_USE.test(text) || reaches(u.fnObj, f.rel, POPUP_USE) || POPUP_USE.test(popupIn);
       const dialogTech = DIALOG_TECH.test(text) || reaches(u.fnObj, f.rel, DIALOG_TECH) || DIALOG_TECH.test(popupIn);

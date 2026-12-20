@@ -636,6 +636,18 @@
    "verdict": "FINE",
    "where": "-",
    "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/accounts-page-chrome.js :: sentence in two files: Not built outside the workshop yet.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/accounts-page-globals.js :: sentence in two files: Your session ended. Please sign in again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
   }
  ],
  "rules": [

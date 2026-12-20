@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 function liftFns(relativeFile, names, indent) {
-  const src = fs.readFileSync(path.join(__dirname, '..', '..', relativeFile), 'utf8');
+  const src = /\.html$/.test(relativeFile) ? require('./page-text.cjs').pageText(relativeFile) : fs.readFileSync(path.join(__dirname, '..', '..', relativeFile), 'utf8'); /* a page is lifted from with its own scripts */
   const pad = indent || '';
   return names.map((name) => {
     const start = src.search(new RegExp('^' + pad + '(?:async )?function ' + name + '\\s*\\(', 'm'));
