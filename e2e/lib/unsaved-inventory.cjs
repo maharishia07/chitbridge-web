@@ -173,7 +173,7 @@ function evidence(files) {
   const un = by('public/app/accounts-shell-unsaved.js'), sd = by('public/app/sheet-dialog.js'), app = by('public/app.html');
   const nav = (app.match(/function navTo\(k\)\s*\{[\s\S]{0,2500}?\n\}/) || [''])[0];
   const pages = {}; for (const f of files) if (f.rel.endsWith('.html') && f.rel.split('/').length === 2) {
-    const pt = f.text + (f.rel === 'public/crm.html' ? by('public/app/crm-page.js') + by('public/app/crm-page-globals.js') : ''); /* crm.html's own scripts moved to app/crm-page*.js (20 Dec): the page is read with them */ pages[f.rel] = { sheetDialog: /sheet-dialog\.js/.test(pt), unsavedJs: /accounts-shell-unsaved\.js/.test(pt), leaveCall: /CBUnsaved\.leave\s*\(|\bcbGuardNavLinks\s*\(/.test(pt) && /function cbGuardNavLinks[\s\S]{0,600}CBUnsaved\.leave/.test(by('public/app/accounts-shell.js')), popstate: /popstate/.test(pt), modalLeave: /modal-leave\.js/.test(pt), switchSurface: /books-acting\.js/.test(pt) };
+    const pt = f.text + (/^public\/(crm|finance)\.html$/.test(f.rel) ? ['page', 'page-globals'].map((s) => by('public/app/' + f.rel.slice(7, -5) + '-' + s + '.js')).join('') : ''); /* crm.html's and finance.html's own scripts moved to app/<page>-page*.js (20 Dec): the page is read with them */ pages[f.rel] = { sheetDialog: /sheet-dialog\.js/.test(pt), unsavedJs: /accounts-shell-unsaved\.js/.test(pt), leaveCall: /CBUnsaved\.leave\s*\(|\bcbGuardNavLinks\s*\(/.test(pt) && /function cbGuardNavLinks[\s\S]{0,600}CBUnsaved\.leave/.test(by('public/app/accounts-shell.js')), popstate: /popstate/.test(pt), modalLeave: /modal-leave\.js/.test(pt), switchSurface: /books-acting\.js/.test(pt) };
   }
   return {
     unsavedBeforeunload: /addEventListener\(\s*['"]beforeunload/.test(un),

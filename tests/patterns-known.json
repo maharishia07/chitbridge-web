@@ -600,6 +600,42 @@
    "verdict": "FINE",
    "where": "OUTSIDE (CRM leads import, cb-crm)",
    "why": "the standard failed-read line, said by the Bank words file and by the CRM lead import; the two never show together and no figure or status hangs on it"
+  },
+  {
+   "fp": "PA public/app/crm-page-globals.js :: sentence in two files: Your session ended. Please sign in again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/finance-page-globals.js :: sentence in two files: Your session ended. Please sign in again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/crm-page.js :: sentence in two files: Not built outside the workshop yet.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/finance-page.js :: sentence in two files: Not built outside the workshop yet.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/crm-page.js :: sentence in two files: Signed out — you signed out in another tab.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/finance-page.js :: sentence in two files: Signed out — you signed out in another tab.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the page-own sentence of a small app (crm.html, finance.html; accounts.html and app.html say it too), moved verbatim from the page's inline script on 20 Dec; the pages never show together and no figure or status depends on it"
   }
  ],
  "rules": [
