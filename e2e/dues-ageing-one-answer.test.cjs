@@ -29,7 +29,7 @@ const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public/app/day-book-
 vm.runInContext(kindSrc.slice(kindSrc.indexOf('function docWordOfSide('), kindSrc.indexOf('\n}\n', kindSrc.indexOf('function docWordOfSide(')) + 3), cx);
 cx.BK = { dues: {}, stmt: {}, owed: {}, mk: null };
 const BK = cx.BK;
-vm.runInContext(varText('BK_FOLLOW') + '\n' + src.match(/^var BK_STANDING = .*;$/m)[0] + '\n' + varText('BK_PB_TABS') + '\n' + needSrc.match(/^var BK_NEED = \{[\s\S]*?\n\};$/m)[0] + '\n' + needSrc.match(/^var BK_NEED_ORDER = .*;$/m)[0] + '\nvar BK_PB_LIMIT = 25;\n' + liftFns(FILE, ['bkFollowWord', 'bkDuesAge', 'bkDuesNext', 'bkDuesNotes', 'bkBillFlags', 'bkOwedFlags', 'bkPartyBillsHTML', 'bkPbStripHTML', 'bkPbTableHTML', 'bkPbPagerHTML', 'bkPbOf', 'bkPbRead', 'bkPbRequest', 'bkPbIngestMarks', 'bkSetTermsLink', 'bkBillStatus', 'bkNeedAction', 'bkTodoCounts', 'payHeldBills']) +
+vm.runInContext(varText('BK_FOLLOW') + '\n' + src.match(/^var BK_STANDING = .*;$/m)[0] + '\n' + varText('BK_PB_TABS') + '\n' + needSrc.match(/^var BK_NEED = \{[\s\S]*?\n\};$/m)[0] + '\n' + needSrc.match(/^var BK_NEED_ORDER = .*;$/m)[0] + '\nvar BK_PB_LIMIT = 25;\n' + liftFns(FILE, ['bkFollowWord', 'bkDuesAge', 'bkDuesNext', 'bkDuesNotes', 'bkBillFlags', 'bkOwedFlags', 'bkPartyBillsHTML', 'bkPbStripHTML', 'bkPbColumns', 'bkPbTableHTML', 'bkPbPagerHTML', 'bkPbOf', 'bkPbRead', 'bkPbRequest', 'bkPbIngestMarks', 'bkSetTermsLink', 'bkBillHoldChip', 'bkBillStatus', 'bkNeedAction', 'bkTodoCounts', 'payHeldBills']) +
   '\nthis.f = { bkFollowWord, bkDuesAge, bkDuesNext, bkBillFlags, bkOwedFlags, bkPartyBillsHTML, bkTodoCounts, payHeldBills, BK_FOLLOW, bkBillStatus };', cx);
 const f = cx.f;
 let bad = 0;

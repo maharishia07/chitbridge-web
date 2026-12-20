@@ -26,7 +26,7 @@ sb.CBBankBand = band.CBBankBand;
 sb.bkDrillLink = (code, name) => '<a>' + name + '</a>';
 sb.bkMoney = (minor) => String(minor / 100);
 sb.bkFyFrom = () => '2026-07-01';
-vm.runInContext(fnText(books, 'bkAmountsIn') + fnText(books, 'bkTbRowHTML'), sb);
+vm.runInContext(fnText(books, 'bkAmountsIn') + fnText(books, 'bkStmtAmountText') + fnText(books, 'bkTbCompareCells') + fnText(books, 'bkTbRowHTML'), sb);
 
 ok("W-22: the currency line is the Bank band's own words; none without a currency", () => {
   assert.ok(sb.CBBankBand && typeof sb.CBBankBand.currencyLine === 'function', 'bank-band exports currencyLine');
