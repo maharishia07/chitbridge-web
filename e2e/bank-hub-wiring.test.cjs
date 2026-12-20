@@ -11,6 +11,7 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('./lib/page-text.cjs');
 const app = (name) => path.join(__dirname, '..', 'public', 'app', name);
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
@@ -101,7 +102,7 @@ assert.ok(!run('bankHubPageHtml()').includes('(0)'), 'no count is shown that was
 ok('the line tabs open the newest kept statement in the existing reader, with no invented count');
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
-const home = read('public/app/cap-bank-statements.js'), add = read('public/app/cap-bank-statements-add.js'), html = read('public/accounts.html');
+const home = read('public/app/cap-bank-statements.js'), add = read('public/app/cap-bank-statements-add.js'), html = pageText('accounts.html');
 assert.ok(home.includes('bankHubCardsHtml(BKST.data)') && home.includes('bankHubDrawn(host)'));
 assert.ok(home.split('\n').length < 500, 'the 500-line file stays under its line');
 const page = read('public/app/bank-add-page.js');

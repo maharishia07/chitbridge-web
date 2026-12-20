@@ -5,6 +5,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');
 const MUTATE = process.env.R6_MUTATE || '';
 let count = 0;
@@ -41,7 +42,7 @@ const period = read('public/app/cap-period.js');
     assert.ok(!/' @' : ' '/.test(books), 'cap-books keeps no second copy of the rate rule');
     assert.ok(/CBLineWords\.partyWords\(/.test(books), 'bkPartyLabel is the same one label');
     ['accounts', 'app', 'crm', 'finance', 'tasks'].forEach((page) => assert.ok(/cap-line-words|'line-words'/.test(read('public/' + page + '.html')), page + ' loads it'));
-    assert.ok(/cap-line-words/.test(read('public/network.html')), 'network loads it');
+    assert.ok(/cap-line-words/.test(pageText('network.html')), 'network loads it');
   });
   ok('P2-8: the Checked header names the quarter the count is of (the server label), else "this quarter"', () => {
     const cells = read('public/app/books-practice-cells.js');

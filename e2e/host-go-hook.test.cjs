@@ -8,6 +8,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { pageText } = require('./lib/page-text.cjs');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 let bad = 0;
 const check = (ok, words) => { console.log((ok ? '  ok  ' : '  FAIL ') + words); if (!ok) bad++; };
@@ -15,7 +16,7 @@ const check = (ok, words) => { console.log((ok ? '  ok  ' : '  FAIL ') + words);
 check(/typeof go === 'function'\)?\s*\)?\s*go\('#\/login'\)|typeof go === 'function'\) go\('#\/login'\)/.test(read('public/app/core.js')), "core.js still answers a 401 with go('#/login')");
 const CARD_OF = { 'public/accounts.html': /signedOut|CBSignin|signin/i, 'public/finance.html': /signedOut/, 'public/crm.html': /signedOut/ };
 for (const page of Object.keys(CARD_OF)) {
-  const text = read(/crm|finance/.test(page) ? 'public/app/' + page.slice(7, -5) + '-page-globals.js' : page);   /* the host hook of crm.html and finance.html moved to app/<page>-page-globals.js (20 Dec) */
+  const text = pageText(page);   /* the host hook of crm.html and finance.html moved to app/<page>-page-globals.js (20 Dec) */
   const hook = /\bfunction go\s*\(/.exec(text) || /\bwindow\.go\s*=\s*(\w+)/.exec(text);
   check(!!hook, page + ': the host hook is named go');
   if (!hook) continue;

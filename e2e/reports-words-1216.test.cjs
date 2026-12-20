@@ -9,6 +9,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const { pageText } = require('./lib/page-text.cjs');
 const pub = path.join(__dirname, '..', 'public');
 const read = (rel) => fs.readFileSync(path.join(pub, rel), 'utf8').replace(/\r\n/g, '\n');
 let bad = 0;
@@ -89,7 +90,7 @@ for (const f of ['finance.html', 'accounts.html', 'crm.html', 'app/accounts-page
   const attention = read('app/cap-attention.js');
   ok(/counts\.total === 0/.test(attention) && /data-testid="attn-empty"/.test(attention), '23 · the evidence strip says "no entries" (the server\'s total 0), never "all evidence in place", on an empty range');
 
-  const accounts = read('accounts.html');
+  const accounts = pageText('accounts.html');
   const alias = /const HASH_ALIAS = \{([^}]*)\};/.exec(accounts);
   const menu = /\['gstclose',/.test(accounts);
   const actx = { location: { hash: '#bas' } };

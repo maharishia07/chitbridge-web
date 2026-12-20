@@ -39,7 +39,7 @@ const C = require('./lib/contract.cjs');   /* every answer served for a route in
 const J = C.json;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
-const crmApi = require('./lib/crm-api.cjs'), books = require('./lib/books-api.cjs');
+const crmApi = require('./lib/crm-api.cjs'), books = require('./lib/books-api.cjs'); const { pageText } = require('./lib/page-text.cjs');
 const resolve = crmApi.resolve;   /* "@-26h" / "@+3d" → an ISO time relative to the run */
 function standIn(over) {
   const fx = resolve(JSON.parse(fs.readFileSync(FIX, 'utf8')), Date.now());
@@ -197,7 +197,7 @@ async function route(S, r) {
 
   /* ── 1 · THE PAGE'S OWN SOURCE ───────────────────────────────────────────────────────────────────────────── */
   {
-    const html = ['crm.html', 'app/crm-page-globals.js', 'app/crm-page.js'].map((f) => fs.readFileSync(path.join(PUB, f), 'utf8')).join('\n'), js = ['cap-crm.js', 'cap-crm-dues.js', 'cap-crm-add.js', 'cap-crm-assign.js', 'cap-crm-record.js', 'cap-crm-timeline.js'].map((f) => fs.readFileSync(path.join(PUB, 'app', f), 'utf8')).join('\n');
+    const html = pageText('crm.html'), js = ['cap-crm.js', 'cap-crm-dues.js', 'cap-crm-add.js', 'cap-crm-assign.js', 'cap-crm-record.js', 'cap-crm-timeline.js'].map((f) => fs.readFileSync(path.join(PUB, 'app', f), 'utf8')).join('\n');
     const all = html + '\n' + js;
     ok(/<title>CRM<\/title>/.test(html), 'the page is named CRM');
     ok(!/\balert\s*\(/.test(all), 'no alert() anywhere');

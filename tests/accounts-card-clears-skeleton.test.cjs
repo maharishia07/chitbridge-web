@@ -6,7 +6,8 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
+const { pageText } = require('../e2e/lib/page-text.cjs');
+const html = pageText('accounts.html');
 const body = (src) => { const i = src.indexOf('function card(html, bad) {'); assert.ok(i > 0, 'card() not found'); let d = 0, j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
 function run(src) {
   const el = (over) => Object.assign({ innerHTML: '', textContent: '', hidden: false, querySelector: () => null }, over);

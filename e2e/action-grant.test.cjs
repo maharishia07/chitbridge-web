@@ -19,6 +19,7 @@ const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (
 
 require('vm').runInThisContext(fs.readFileSync(path.join(root, 'public', 'app', 'helpers.js'), 'utf8')); /* the page's own esc(), which cb-may.js uses (one escaper, not a copy) */
 const CBMay = require('../public/app/cb-may.js');
+const { pageText } = require('./lib/page-text.cjs');
 const KEYS = [
   'GET /assets', 'POST /assets', 'POST /assets/:id/dispose', 'POST /assets/:id/method', 'GET /assets/:id/missed-years', 'POST /assets/:id/missed-years', 'POST /depreciation/run', 'GET /depreciation/schedule',
   'GET /recurring', 'POST /recurring', 'PATCH /recurring/:id', 'DELETE /recurring/:id', 'POST /recurring/:id/post', 'POST /recurring/:id/skip', 'POST /accruals', 'POST /accruals/:ref/reverse',
@@ -126,7 +127,7 @@ const OWNER_WORDS = 'Only the owner may do this.', MEMBER_WORDS = 'Only the owne
   check(/function phrased\(failure\) \{[^}]*CBMay\.refused\(/.test(read('app/books-grant-api.js')), "the grants screens' phrased() tells CBMay about a 403");
   check(/CBMay\.gate\('assets', 'GET \/assets'/.test(period) && /CBMay\.gate\('accruals', 'GET \/recurring'/.test(accruals), 'the asset register and the accruals read their gate from CBMay, not from a role test (an adviser who may read is no longer blocked: A1, A5, B1)');
   check(!/async function peAssetsView\(body\) \{\s*if \(!peOwner\(\)\)/.test(period) && !/async function peAccrualsView\(body\) \{\s*if \(!peOwner\(\)\)/.test(accruals), 'peAssetsView and peAccrualsView no longer open with peOwner()');
-  ['accounts.html', 'network.html'].forEach((f) => { const s = read(f); check(s.indexOf('/app/cb-may.js') > 0 && s.indexOf('/app/cb-may.js') < s.indexOf('/app/books-grant-member.js'), f + ' loads cb-may.js before the grants screen'); });
+  ['accounts.html', 'network.html'].forEach((f) => { const s = pageText(f); check(s.indexOf('/app/cb-may.js') > 0 && s.indexOf('/app/cb-may.js') < s.indexOf('/app/books-grant-member.js'), f + ' loads cb-may.js before the grants screen'); });
 
   /* 4. the dated baseline of role tests: it may only shrink (30 Nov 2026: 11 and 21, counted with git grep -c on origin/develop) */
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : /\.(js|html)$/.test(e.name) ? [path.join(dir, e.name)] : []));

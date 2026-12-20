@@ -7,6 +7,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };
@@ -19,7 +20,7 @@ ok('ACC-511: the Ledgers icon-rail fold yields to body.lg-names, and the sidebar
   assert.ok(!css.includes('body.lg-on .side{width:68px}'), 'an unconditional lg-on rail is back');
 });
 ok('ACC-511: accounts.html wires the toggle to lgNamesToggle on Ledgers and clears lg-names elsewhere', () => {
-  const page = read('public/accounts.html');
+  const page = pageText('accounts.html');
   assert.ok(page.includes("return lgNamesToggle();") && page.includes("document.body.classList.remove('lg-names')"));
 });
 ok('Day book: "amounts in" is drawn by the stepper slot, once, and no longer by the View-as strip', () => {

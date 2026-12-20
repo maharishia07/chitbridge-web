@@ -5,11 +5,12 @@
  * OWNS    the F-54 / F-67 proofs        CALLED BY npm test, .github/workflows/ci.yml        CARD    books/menu
  */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', 'public', p), 'utf8');
 const cut = (src, head, end) => { const i = src.indexOf(head); assert.ok(i >= 0, head); return src.slice(i, src.indexOf(end, i)); };
 
 /* F-54 */
-const page = read('accounts.html');
+const page = pageText('accounts.html');
 const nav = { innerHTML: '' }, store = {};
 const ctx = { window: { innerHeight: 768, innerWidth: 1366 }, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } }, esc: (x) => String(x), tx: (x) => x, $: () => nav, typeof: undefined, viewOnlyLogin: () => false /* red1128: the nav now greys shut views (WALK M); a full login shuts none */ };
 ctx.MENU_VIEWS = [['todo', 'To do', ''], ['overview', 'Overview', ''], ['daybook', 'Day book', ''], ['lock', 'Month lock', ''], ['packs', 'Packs', '']];
