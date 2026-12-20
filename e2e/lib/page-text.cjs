@@ -12,6 +12,10 @@
  */
 const fs = require('fs'), path = require('path');
 const PUBLIC = path.join(__dirname, '..', '..', 'public');
+/** THE ONE LIST of the small apps whose own code lives in app/<page>-page*.js (crm, finance, accounts have moved; the rest follow, one PR each). dup-functions, guard-static, lab-thin, undeclared and page-text-guard read it: a page joins by being added HERE, once. */
+const OWN_PAGES = ['crm', 'finance', 'accounts', 'settings', 'operations', 'employees', 'network', 'catalogue'];
+/** the file-name test for a page-own script (the name without its folder): crm-page.js · accounts-page-start.js */
+const OWN_JS = new RegExp('^(?:' + OWN_PAGES.join('|') + ')-page[\\w-]*\\.js$');
 /** the page's own html name and the public dir it lives in, from any spelling of the path */
 function locate(rel) {
   const abs = path.isAbsolute(rel) ? rel : path.join(PUBLIC, String(rel).replace(/^public[\\/]/, ''));
@@ -28,4 +32,4 @@ function pageFiles(rel) {
 function pageText(rel) {
   return pageFiles(rel).map((file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).join('\n');
 }
-module.exports = { pageText, pageFiles };
+module.exports = { pageText, pageFiles, OWN_PAGES, OWN_JS };

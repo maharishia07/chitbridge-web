@@ -11,7 +11,7 @@
  * FAILS WHEN  a reader opens one of those pages with fs.readFileSync / read / rd / pub / src and no pageText on the line. Fix: pageText('<page>.html').
  */
 const fs = require('fs'), path = require('path');
-const PAGES = '(?:crm|finance|accounts|settings|operations|employees|network|catalogue)';
+const PAGES = '(?:' + require('./lib/page-text.cjs').OWN_PAGES.join('|') + ')';   /* the ONE list */
 /** a read call whose own arguments name the page, or a path constant for it (const file = 'public/accounts.html'): read('crm.html') · fs.readFileSync(path.join(PUB, 'accounts.html'), 'utf8') */
 const DIRECT_READ = new RegExp(`\\b(?:readFileSync|read|rd|pub|src|slurp)\\([^;]*?['"\`/]${PAGES}\\.html['"\`]|=\\s*['"\`]public/${PAGES}\\.html['"\`]\\s*;`);
 /** an UPPER-CASE constant holding a page file (PAGE = 'crm.html', ACCOUNTS = 'accounts.html'): whatever reads it reads the html alone */
