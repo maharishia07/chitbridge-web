@@ -193,7 +193,7 @@
   function againstWords(item, amountText) {
     var found = againstOf(item), amount = found ? amountText(found.one.amount_minor) : '';
     if (!found) return '';
-    var isPart = found.received && found.one.bill_no && +found.one.open_minor > +found.one.amount_minor && root.CBBankWords; /* FW2-01 (b): the engine's part-payment offer carries open_minor */
+    var isPart = found.received && found.one.bill_no && +found.one.open_minor > +found.one.amount_minor && root.CBBankWords; /* FW2-01 (b): the engine's part-payment offer carries open_minor; sum-ok: a comparison of two figures the engine sent, nothing is added */
     if (isPart) return found.who + ' paid ' + root.CBBankWords.partOf(found.one.bill_no, amount, amountText(found.one.open_minor)) + '.';
     return (found.received ? found.who + ' paid ' : 'You paid ' + found.who + ' ') + (found.one.bill_no ? found.kind + ' ' + found.one.bill_no + ': ' + amount : amount + ' towards an open ' + found.kind) + '.';
   }
