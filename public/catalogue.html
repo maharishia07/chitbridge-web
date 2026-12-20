@@ -114,26 +114,7 @@ dialog.sheet .mx{position:absolute;right:8px;top:8px;border:0;background:transpa
 <body>
 <div id="cat" data-testid="cat-screen"><div class="loadwrap"><span class="spin"></span> Loading</div></div>
 <div id="toast"></div>
-<script>
-'use strict';
-/* ── the host globals the workshop's own files expect (app.html declares these with let/const; so does this page — as settings.html does) ── */
-const CFG = { API_BASE: (window.CBShell && CBShell.apiBase && CBShell.apiBase()) || window.CB_API }; /* HX1: the deploy's api address from /config.js */
-let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: null };
-const EP = {}; /* CB_SHOP_EP (accounts-shell.js) + CB_DEFS_EP (core.js) + CB_CATALOGUE_EP (cap-catalogue.js) */
-let UI = {
-  vp: 'lap',
-  lw: 340,
-  mdetail: false,
-  prods: null
-}; /* cap-categories.js reads UI.vp; the declared columns live on UI._catFields, as in the workshop */
-function val(id) {
-  const el = document.getElementById(id);
-  return el ? el.value.trim() : '';
-}
-function go() {
-  if (window.CBFrame) CBFrame.ended();
-} /* api()'s 401 → drop the session, the one sign-in window shows (page-frame.js) */
-</script>
+<script src="/app/catalogue-page-globals.js"></script>   <!-- CFG · SESSION · EP · UI · val · go: the host globals the files below expect -->
 <script src="/engine/screen.js"></script>
 <script src="/app/avatar.js"></script>
 <script src="/app/core.js"></script><script src="/app/core-answers.js"></script><script src="/app/core-copy.js"></script>          <!-- api() · the network pill · cbCatgLive / catgIdsOf · CB_DEFS_EP -->
@@ -160,78 +141,7 @@ function go() {
 <script src="/app/cap-categories.js"></script>  <!-- the categories' data layer and writers (cbcatLoad · cbcatSave · cbcatRetire · cbcatRelive); its own panel painters find nothing to paint here -->
 <script src="/app/cap-catalogue-import.js"></script><script src="/app/cap-catalogue.js"></script>   <!-- CB_CATALOGUE_EP · the catalogue primitives MOVED from app.html · CBCatalogueApp -->
 <script>Object.assign(EP, CB_SHOP_EP, CB_DEFS_EP, CB_CATALOGUE_EP);</script>
-<script>
-'use strict';
-(function () {
-  var SECTIONS = [
-    { k: 'items', label: 'Items', icon: 'M4 6h16M4 12h16M4 18h10' },
-    { k: 'categories', label: 'Categories', icon: 'M3 7l9-4 9 4-9 4-9-4M3 12l9 4 9-4M3 17l9 4 9-4' },
-    { k: 'import', label: 'Import', icon: 'M12 3v12M6 9l6 6 6-6M4 21h16' }
-  ];
-  /* FX-UX2: the head's CFG ran BEFORE shell.js loaded — asked again now (cb_api_base · localhost → :3000 · else CB_API — the one rule, shell.js apiBase) */
-  if (window.CBShell && CBShell.apiBase) CFG.API_BASE = CBShell.apiBase() || CFG.API_BASE;
-  var host = document.getElementById('cat'),
-    frame = null,
-    app = null;
-  function secOf() {
-    var h = (location.hash || '').replace(/^#\/?/, '').split(/[?&\/]/)[0];
-    return SECTIONS.some(function (item) {
-      return item.k === h;
-    })
-      ? h
-      : 'items';
-  }
-  function marked(k) {
-    if (frame && frame.skeleton) frame.skeleton.setActive(k);
-    if (location.hash !== '#/' + k) {
-      try {
-        history.replaceState(null, '', '#/' + k);
-      } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('catalogue: an optional read failed, the default applies', failure); }
-    }
-  }
-  function paint(k) {
-    if (app) app.show(k);
-    else marked(k);
-  }
-  frame = CBFrame.mount({
-    app: 'catalogue',
-    kural: 'sales',
-    work: host,
-    skeleton: { name: 'Catalogue', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sections: SECTIONS, active: secOf(), onSection: paint }
-  });
-  var sess = frame.session;
-  if (!sess || !sess.token) {
-    host.innerHTML = '<div class="empty" data-testid="cat-signin"><div class="t">Sign in above</div></div>';
-    return;
-  }
-  var person = CBOnePerson.who(sess);
-  SESSION = {
-    token: sess.token,
-    role: sess.role,
-    name: sess.name,
-    entity: sess.entity,
-    bridgeId: sess.bridgeId,
-    entityId: person && person.ent,
-    actorId: sess.role === 'actor' ? person && person.uid : null
-  };
-  window.addEventListener('hashchange', function () {
-    paint(secOf());
-  });
-  /* the shop's own record first: its currency is the symbol beside every price, its country the pack whose words the form uses */
-  api('me')
-    .then(function (reply) {
-      return (reply && reply.entity) || reply || {};
-    })
-    .catch(function (e) {
-      cblog('warn', 'catalogue: the shop record could not be read — prices show the code, not the symbol: ' + ((e && e.message) || e));
-      return {};
-    })
-    .then(function (shop) {
-      SESSION.country = shop.country_code || shop.country || SESSION.country;
-      SESSION.currency = shop.currency_code || shop.currency || SESSION.currency;
-      app = CBCatalogueApp.mount(host, { me: shop, section: secOf(), onSection: marked });
-    });
-})();
-</script>
+<script src="/app/sign-in-above.js"></script>   <!-- signInAbove: the one signed-out pane (emptyState) -->
+<script src="/app/catalogue-page.js"></script>   <!-- the page's own code: frame · sections · router · shop read -->
 </body>
 </html>
