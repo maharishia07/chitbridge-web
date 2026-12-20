@@ -16,6 +16,13 @@
   "owner": "release",
   "keys": []
  },
+ "crm-phone-head": {
+  "count": 1,
+  "owner": "ux-locale",
+  "keys": [
+   "phone head over 30% + the bar (WX-CRM-PHONE-HEAD-1220)"
+  ]
+ },
  "crm-themes": {
   "count": 0,
   "owner": "ux-locale",
