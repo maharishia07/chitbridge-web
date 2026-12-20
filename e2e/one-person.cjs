@@ -88,6 +88,8 @@ function route(S, r) {
   /* the shop is open on app.html (topbar nav-home) or on the one Home it lands on after sign-in (the shell's own Home nav, 21 Nov) */
   const OPEN_SEL = '[data-testid="nav-home"], [data-testid="shell-nav-home"]';
   const opened = (p, ms) => p.waitForSelector(OPEN_SEL, { timeout: ms || 15000 }).then(() => true, () => false);
+  /* where a tab is when the shop did not open: its address and first words, so a red line says what the person would see */
+  const where = async (p) => p.url().replace(/^https?:\/\/[^/]+/, '') + ' · "' + (await p.evaluate(() => document.body.innerText).catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 140) + '"';
   const gated = (p, ms) => p.waitForSelector('[data-testid="gate"]', { timeout: ms || 15000 }).then(() => true, () => false);
   async function signIn(p, id, code) {
     if (!/#\/login/.test(p.url())) await p.goto(base + '/app.html#/login');
@@ -106,7 +108,7 @@ function route(S, r) {
   /* ── 1 · A opens ─────────────────────────────────────────────────────────────────────────────────────────── */
   const t1 = await tab('/app.html#/login');
   await signIn(t1, 'alpha', '111111');
-  ok(await opened(t1), '1 · Alpha Timers signs in in tab 1 — the shop opens');
+  ok(await opened(t1), '1 · Alpha Timers signs in in tab 1 — the shop opens (tab 1 is at ' + await where(t1) + ')');
   ok(await sessEnt(t1) === 'ent-A', '1 · cb_sess is A\'s');
   ok(JSON.parse(await ls(t1, 'cb_owner') || '{}').ent === 'ent-A', '1 · cb_owner says the browser\'s work is A\'s');
   /* 21 Nov: sign-in lands on the one Home, which is QUIET by design (CBOnePerson.attach quiet:true - it holds no work, never stops a sign-in).
@@ -212,7 +214,7 @@ function route(S, r) {
       tx.oncomplete = () => { db.close(); localStorage.setItem('cb_till_key', 'k-c'); localStorage.setItem('cb_till_lastslot', 'cb-till-c7'); res(); }; };
   }));
   await signIn(t2, 'tallytest', '222222');
-  ok(await opened(t2), '7 · counter paired to Mayuri123, 0 unsent → Tally Test opens (the gate no longer stops for a counter)');
+  ok(await opened(t2), '7 · counter paired to Mayuri123, 0 unsent → Tally Test opens (the gate no longer stops for a counter) (tab 2 is at ' + await where(t2) + ')');
   ok(await t2.locator('[data-testid="gate"]').count() === 0 && await t2.locator('[data-testid="gate-notice"]').count() === 0, '7 · no gate screen and no notice (nothing is unsent)');
   ok(await sessEnt(t2) === 'ent-B', '7 · cb_sess is B\'s');
   const tr7 = await t2.evaluate(() => CBOnePerson.traces({ ent: 'ent-B' }).then((r) => ({ clean: r.clean, notice: r.notice, pair: r.pair.ent })));
