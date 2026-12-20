@@ -56,7 +56,7 @@
    "why": "the shop's own NAME, not a seat decision"
   },
   {
-   "fp": "PE public/app/cap-books.js :: var canAdd = typeof enOpen === 'function' && !(typeof SESSION !== 'undefined' && SESSION && SESSION.role === '",
+   "fp": "PE public/app/cap-books.js :: return typeof enOpen === 'function' && !(typeof SESSION !== 'undefined' && SESSION && SESSION.role === '",
    "verdict": "FINE",
    "where": "-",
    "why": "a shop CUSTOMER session never reaches the books; the server refuses anyway"
