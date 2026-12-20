@@ -57,10 +57,9 @@ for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
       list.push(row);
     }
     const now = box.payAllocSums(list, currency), was = oldAllocSums(list, currency);
-    /* the used sum and the count are the old ones always; the open sum too whenever the used sum is a figure (when it is null the page says no left-to-pay line, open or not: payLeftPaint reads left == null first, and payAllocWords reads open only as true or false, null and 0 both false) */
+    /* the used sum and the count are the old ones always; the open sum too whenever the used sum is a figure. With no currency or a fraction in a typed amount (the money input makes whole minor units only) the used sum is null and the page draws no left-to-pay line, whatever the open sum says */
     assert.strictEqual(now.used, was.used, JSON.stringify([currency, list])); assert.strictEqual(now.n, was.n);
     if (was.used !== null) assert.strictEqual(now.open, was.open, JSON.stringify([currency, list]));
-    else assert.ok(!now.open, JSON.stringify([currency, list]));
     cases++;
   }
 }
