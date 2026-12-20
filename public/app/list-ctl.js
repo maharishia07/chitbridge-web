@@ -2113,17 +2113,12 @@ ctx.limit = inst.limit;
       ctx.end +
       footHTML(inst);
     setHdrH(inst, ctx.box);
-    markFigures(ctx.box);
-    if (inst.o.wrapCut !== false) wrapCut(ctx.box); /* wrapCut:false = a list that keeps ONE LINE per row: a cut cell ends in … and its full words are the title and the opened row */
+    markFigures(ctx.box); if (inst.o.wrapCut !== false) wrapCut(ctx.box); /* wrapCut:false = a list that keeps ONE LINE per row: a cut cell ends in … and its full words are the title and the opened row */
     ctx.box.scrollTop = ctx.keepTop;
   }
   /** ONE LINE keeps a cell on one line while its words fit; a cell whose words do NOT fit its column wraps instead of being cut (standard: no clipped text; a person who cannot read well must never meet half a word). Read all, then write, so the paint costs one layout. */
   function isFigureCell(cell) { var text = String(cell.textContent || '').trim(); return cell.classList.contains('fig') && /\d/.test(text) && text.length <= 30 && text.split(/\s+/).length <= 2; }
-  /** markFigures: a .fig cell that really holds a figure gets .cbl-figure; the no-ellipsis rule is for those only, a long text in a figure column keeps its ellipsis (or wraps) */
-  function markFigures(box) {
-    var cells = box.querySelectorAll('.cbl-row .cbl-cell.fig'), at;
-    for (at = 0; at < cells.length; at++) if (isFigureCell(cells[at])) cells[at].classList.add('cbl-figure');
-  }
+  function markFigures(box) { var cells = box.querySelectorAll('.cbl-row .cbl-cell.fig'); for (var at = 0; at < cells.length; at++) if (isFigureCell(cells[at])) cells[at].classList.add('cbl-figure'); } /* a .fig cell that really holds a figure gets .cbl-figure; the no-ellipsis rule is for those only, a long text in a figure column keeps its ellipsis (or wraps) */
   function wrapCut(box) {
     var cells = box.querySelectorAll('.cbl-row .cbl-cell'), cut = [], at;
     for (at = 0; at < cells.length; at++) if (cells[at].scrollWidth > cells[at].clientWidth + 1 && !isFigureCell(cells[at])) cut.push(cells[at]); /* a figure is never wrapped: its column floor is its own ink; a long text in a figure column still wraps */
