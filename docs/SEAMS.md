@@ -12,7 +12,7 @@ of file each thing is; this says what already does the job.
 | 287 | `rows` | `crm-rows.js` | still in them: |
 | 272 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 255 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
-| 239 | `words` | `variant.browser.js` |  |
+| 240 | `words` | `variant.browser.js` |  |
 | 198 | `answer` | `availability.js` | from March; then nearest. |
 | 185 | `item` | `bank-band.js` |  |
 | 179 | `money` | `bill-privacy.js` | the api's line money: |
