@@ -1519,7 +1519,7 @@ function payAllocSums(list, currency) {
   list.forEach(function (alloc) {
     if (!(alloc.amount_minor > 0)) return;
     applied.push(alloc.amount_minor);
-    if (alloc.amount_minor < alloc.open_minor) stillOpen.push(CBUiMoney.wholeOp('diffWhole', alloc.open_minor, alloc.amount_minor, currency));
+    if (alloc.amount_minor < alloc.open_minor) stillOpen.push(CBUiMoney.wholeOp('diffWhole', alloc.open_minor, alloc.amount_minor, currency)); /* sum-ok: the part-payment gate, the same raw compare as before so no case moves; the leftover itself goes through wholeOp with the bills' own currency */
   });
   return { used: CBUiMoney.sumMinor(applied, currency), n: applied.length, open: CBUiMoney.sumMinor(stillOpen, currency) };
 }
@@ -2070,7 +2070,7 @@ function bkWaitN(health) {
     };
   var waitCount = todo
     ? { total: Number(health.total) || 0, accept: Number(todo.accept) || 0, add_supplier: Number(todo.add_supplier) || 0, record: Number(todo.record) || 0 }
-    : rows.reduce(
+    : rows.reduce( /* sum-ok: counts the waiting rows per kind, no money */
         function (a, item) {
           a[bkWaitTodo(item)]++;
           a.total++;
@@ -2080,7 +2080,7 @@ function bkWaitN(health) {
       ); /* an answer without counts: its rows' own todo */
   var goneCount = rows.filter(gone).length;
   waitCount.accept = Math.max(0, waitCount.accept - goneCount);
-  waitCount.total = Math.max(0, waitCount.total - goneCount);
+  waitCount.total = Math.max(0, waitCount.total - goneCount); /* sum-ok: a count of waiting rows, no money */
   return waitCount;
 }
 /**
@@ -2239,7 +2239,12 @@ function bkDvText(entry, currency) {
 function bkDvGroupDrCr(mode, key, currency) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.drcr_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  return Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; }).reduce(function (total, day) { var one = byDay[day] || {}, dr = total && CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency), cr = total && CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency); return dr == null || cr == null ? null : { dr: dr, cr: cr }; }, { dr: 0, cr: 0 }); /* a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0) */
+  var total = { dr: 0, cr: 0 }; /* a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0): the total turns null and stays null */
+  Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; }).forEach(function (day) {
+    var one = byDay[day] || {}, dr = total && CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency), cr = total && CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency);
+    total = dr == null || cr == null ? null : { dr: dr, cr: cr };
+  });
+  return total;
 }
 /** ⭐ DRIFT per-day entry count (28 Nov 2026, P2 extra): a group's "n entries" is the SERVER's too — GET /daybook answers `entries_by_day` { day: n } for EVERY day of the range (the days add up to `total`). null = the server sent none (an older api): the head says no count rather than the number of rows loaded. */
 function bkDvGroupEntries(mode, key) {
@@ -3117,7 +3122,7 @@ function bkPagerPaint(id, key, reply, word, order, onMore) {
   }
   node.innerHTML =
     '<div class="cbl-end" data-testid="' + key + '-more"><button type="button" data-cbsid="CMP037-B05"' + bkMountAttribute('CMP037') + ' data-bk-more="' + key + '"' + (reply.next ? '' : ' disabled') + '>↓ ' +
-    esc(tx(word)) + ' ' + Math.min(BK_PAGE, total - held) + '</button> <span data-testid="' + key + '-held">' + held + ' ' + esc(tx('of')) + ' ' + total + ' · ' + esc(tx(order)) + '</span></div>';
+    esc(tx(word)) + ' ' + Math.min(BK_PAGE, total - held) + '</button> <span data-testid="' + key + '-held">' + held + ' ' + esc(tx('of')) + ' ' + total + ' · ' + esc(tx(order)) + '</span></div>'; /* sum-ok: how many rows the next page button adds, a count */
   var button = node.querySelector('[data-bk-more]');
   if (button) button.onclick = onMore;
 }
@@ -3305,15 +3310,11 @@ function bkLtOpen(selection) {
 function bkLtAcct(code) {
   var foundRow = null;
   (BK.lt.model || []).forEach(function (item) {
-    item.ctrl
-      .concat(
-        item.groups.reduce(function (total, entry) {
-          return total.concat(entry.accts);
-        }, [])
-      )
-      .forEach(function (entry) {
-        if (entry.code === code) foundRow = entry;
-      });
+    var accounts = item.ctrl.slice();
+    item.groups.forEach(function (entry) { accounts = accounts.concat(entry.accts); });
+    accounts.forEach(function (entry) {
+      if (entry.code === code) foundRow = entry;
+    });
   });
   return foundRow;
 }
@@ -5256,7 +5257,7 @@ function bkPbTableHTML(pid, pbState, answer, currency) { /* unsaved-exempt: a re
 }
 /** the page line under a party's bills (Previous · Page n of m · Next); nothing when everything fits one page */
 function bkPbPagerHTML(pid, pbState, answer) {
-  var pages = Math.max(1, Math.ceil(Number(answer.total || 0) / BK_PB_LIMIT)),
+  var pages = Math.max(1, Math.ceil(Number(answer.total || 0) / BK_PB_LIMIT)), /* sum-ok: a page count of parties, no money */
     pager = '';
   if (pages > 1) {
     var press = function (side, label, off, step) {
@@ -5552,8 +5553,7 @@ function bkDuesSideFilter(onlySide) {
       ]);
 }
 const bkDuesEmptyWord = (onlySide) => ({ rcv: 'Nobody owes you money', pay: 'You owe nobody' })[onlySide] || 'Nothing is due'; const bkDuesAskOf = (onlySide, more) => (onlySide === 'rcv' ? Object.assign({ pattern: '1' }, more) : more); const bkDuesPatternBox = (onlySide, body, reply) => onlySide === 'rcv' && typeof bkPayPatternMount === 'function' && bkPayPatternMount(body, reply); /* Journey 11: the Payment pattern box under the Receivables list, where cap-books-paypattern.js is loaded */
-/** the Dues list (Receivables / Payables when `onlySide` is given): who owes what, their needs and the oldest due, from the one /dues read */
-/* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
+/** the Dues list: who owes what, their needs and the oldest due, from the one /dues read; onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
 async function bkDues(body, onlySide) {
   try {
     var reply = await bkDuesPages(function (more) { return api('booksDues', { query: bkDuesAskOf(onlySide, more) }); });
@@ -5565,9 +5565,7 @@ async function bkDues(body, onlySide) {
     CBList.mount(document.getElementById('bkl_dues'), {
       key: 'dues',
       t: tx,
-      rows: function () {
-        return bkDuesRows(BK.duesSide);
-      },
+      rows: function () { return bkDuesRows(BK.duesSide); },
       /* W15-116 / W15-117: ⚑ Needs you — the server's count of parties, the row's own needs, the most late first; Next › opens the next party */
       needs: bkDuesNeeds(),
       id: function (p) {

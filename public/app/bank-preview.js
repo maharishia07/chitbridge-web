@@ -347,7 +347,7 @@
       /** M-06: the interest part of a loan repayment, typed by the owner from the lender's statement, in minor units; never computed or remembered; blank or not a whole number clears it (the line asks again) */
       interest: function (key, minor) {
         return answerLine(opts, preview, key, function () {
-          if (minor === '' || minor == null || !(+minor >= 0) || Math.floor(+minor) !== +minor) delete preview.interest[key];
+          if (minor === '' || minor == null || !Number.isSafeInteger(+minor) || +minor < 0) delete preview.interest[key]; /* sum-ok: the typed interest must be a whole number of minor units, never negative: a validity check, no figure is made */
           else preview.interest[key] = +minor;
         });
       },

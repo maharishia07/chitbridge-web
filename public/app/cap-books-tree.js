@@ -254,7 +254,7 @@ function bkLtCounts() {
   var total = 0,
     active = 0;
   (BK.lt.model || []).forEach(function (band) {
-    total += band.ctrl.length;
+    total += band.ctrl.length; /* sum-ok: a count of control accounts, no money */
     active += band.ctrl.length;
     band.groups.forEach(function (g) {
       g.accts.forEach(function (a) {
