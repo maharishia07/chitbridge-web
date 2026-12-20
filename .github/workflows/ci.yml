@@ -456,6 +456,7 @@ jobs:
           node e2e/mis-charts.test.cjs
           node e2e/cash-overdraft.test.cjs
           node e2e/payables-held.test.cjs
+          node e2e/money-cell-no-ellipsis.test.cjs
           node e2e/chart-draw.test.cjs
           node e2e/chart-sample.test.cjs
           node e2e/practice-rep66-pictures.cjs
