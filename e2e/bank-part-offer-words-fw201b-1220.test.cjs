@@ -8,7 +8,7 @@
  * CALLED BY ci.yml (the unit checks)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
-const path = require('path'), assert = require('assert');
+const path = require('path'), assert = require('assert'), fs = require('fs'), vm = require('vm');
 const app = (f) => path.join(__dirname, '..', 'public', 'app', f);
 globalThis.CBBankEntry = { whatIsThis: () => ({ items: [] }) };
 globalThis.CBBankWords = require(app('bank-words.js'));
@@ -28,6 +28,8 @@ assert.strictEqual(ctx.againstSaid(item({ against_ref: 'r2', bill_no: 'S2', amou
 ok('a payment that settles the invoice (or carries no open_minor) keeps its old sentence');
 assert.ok(!/part of/.test(ctx.againstSaid(item({ against_ref: 'b1', bill_no: 'B9', amount_minor: 100, open_minor: 500 }, 'payment_made'))));
 ok('a bill we pay is not worded as a part offer');
+/* the engine wants the real regulation pack at load: run the adopted tax bundle in a vm sandbox as the page does (window is the global) and hand the pack over */
+{ const sandbox = { console }; sandbox.window = sandbox; vm.createContext(sandbox); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', 'tax.js'), 'utf8'), sandbox); globalThis.CBRegulation = sandbox.CBRegulation; }
 const Recon = require(app('../engine/bank-recon.js'));
 const recon = (Recon && Recon.suggest) ? Recon : globalThis.CBBankRecon;
 if (recon && recon.suggest) {
