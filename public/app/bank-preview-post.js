@@ -19,7 +19,7 @@
   /** the adapter's reply as the preview keeps it */
   function resultOf_(reply) {
     if (reply && reply.ok) return { ok: true, held: reply.held === true, duplicate: !!reply.duplicate, entry_no: reply.entry_no || null, posting_date: reply.posting_date || null, place_of_supply: reply.place_of_supply || null };
-    return Object.assign({ ok: false, why: (reply && reply.why) || 'Not added.' }, askedOf_(reply));
+    return Object.assign({ ok: false, why: (reply && reply.why) || 'Not added.', code: (reply && reply.code) || undefined }, askedOf_(reply));
   }
   /** the api's own question carried by a refused reply (which_account | which_bill), not a failure to report; nothing when the reply asks none */
   function askedOf_(reply) {

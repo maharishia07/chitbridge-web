@@ -21,7 +21,8 @@
     noFigures: 'The engine sent no figures for this press, so nothing was added.',
     statementGone: 'That statement is no longer here.',
     adviserCannotPost: 'The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.',
-    afterUpdate: 'This starts after an update'
+    afterUpdate: 'This starts after an update',
+    noRole: 'This account has no cash or bank role in your chart, so only transfers can be added from its statement. Anything else would be booked to your main bank account.'
   };
   /** the sentence of that name, through tx() when the page has it (the English is the key) */
   function sentenceOf(name) {

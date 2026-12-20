@@ -154,6 +154,7 @@
  "app/cap-bank-map.js": [],
  "app/cap-bank-opening.js": [],
  "app/cap-bank-own-ledgers.js": [],
+ "app/cap-bank-settle.js": [],
  "app/cap-bank-post.js": [],
  "app/cap-bank-rows.js": [],
  "app/cap-bank-rules.js": [],

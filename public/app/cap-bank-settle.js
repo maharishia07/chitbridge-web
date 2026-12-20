@@ -1,0 +1,30 @@
+/* app/cap-bank-settle.js — the ledger a bank line settles in: an account with no cash or bank role posts nothing but a transfer (BANK-SECOND-ACCOUNT-1 slice 1, 20 Dec 2026)
+ * OWNS      bkbRoleless (the ONE yes/no, read from bkbModeOf: the statement's ledger is in the chart and has no cash, bank, upi or card role) · bkshGuardPost (the post adapter wrapped so a line of such an account is refused before any door is called) · bkbNoRoleRefusal / bkbNoRoleToast (the refusal in words, with its code)
+ * CALLED BY cap-bank-sheet.js (the answer sheet's post) · cap-bank-rows.js bankRecord (a chit's pay sheet); loaded before both by accounts.html
+ * FLOW      the statement's account -> bkbModeOf (cap-bank.js) says its mode or null -> null on a ledger in the chart = refused with BANK_ACCOUNT_NO_ROLE; a transfer and a returned-cheque reversal pass (they name their own ledgers); an account the chart does not list is left as before
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS018
+ * OWNER     cb-finance
+ * RISK      money
+ */
+'use strict';
+const BKB_NO_ROLE = 'BANK_ACCOUNT_NO_ROLE'; /* the error-code register's code for this refusal (cb-api registers it) */
+const BKB_NO_ROLE_PASSES = ['contra', 'cheque_dishonoured']; /* a transfer names both its ledgers; a returned cheque mirrors the receipt it names: neither goes by the statement's mode */
+/** true when the account is in the chart and has no cash, bank, upi or card role: a line of it would be booked to the main bank by the fixed "bank" mode */
+function bkbRoleless(accts, code) {
+  return (accts || []).some((item) => String(item.code) === String(code)) && bkbModeOf(accts, code) === null;
+}
+/** the refusal of a line, as a post reply carries it: the words and their code */
+function bkbNoRoleRefusal() { return { ok: false, code: BKB_NO_ROLE, why: CBBankWords.say('noRole') }; }
+/** the same refusal as a toast that carries its code (data-cb-error-code), for a press that has no line to mark */
+function bkbNoRoleToast() {
+  const words = CBBankWords.say('noRole');
+  if (typeof window !== 'undefined') window.CB_LAST_REFUSAL = { code: BKB_NO_ROLE, message: words, said: words, at: Date.now() };
+  toast(words);
+}
+/** the post adapter, refusing every kind but a transfer for an account with no cash or bank role before any door is called; its batch door skips such a line so it comes here one by one */
+function bkshGuardPost(post) {
+  const refused = (item) => bkbRoleless(bkshBook().accts, bkshBook().stmtAcct || bkshBook().acct) && !BKB_NO_ROLE_PASSES.includes(CBBankPost.typeOf(item.event));
+  const guarded = async (item) => (refused(item) ? bkbNoRoleRefusal() : post(item));
+  return Object.assign(guarded, post, { batchable: (item) => !refused(item) && post.batchable(item) });
+}

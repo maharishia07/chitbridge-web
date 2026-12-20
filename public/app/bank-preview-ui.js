@@ -20,7 +20,7 @@
   function painter(cfg) {
     var ctx = { cfg: cfg, says: {}, offers: {}, picks: {}, opened: {}, groups: {}, shown: '', escapeHtml: root.esc /* helpers.js's ONE esc: every page that mounts this painter loads helpers.js first */ };
     ctx.amountText = cfg.amountText || function (value) { return preview.moneyText(value, cfg.currency); }; /* a host may draw money its own way (the in-app Bank sheet: the page's symbol form, as the band) */
-    ctx.tag = function (kind, words) { return '<span class="bd-tag bd-' + kind + '">' + ctx.escapeHtml(words) + '</span>'; };
+    ctx.tag = function (kind, words, code) { return '<span class="bd-tag bd-' + kind + '"' + (code ? ' data-cb-error-code="' + ctx.escapeHtml(code) + '"' : '') + '>' + ctx.escapeHtml(words) + '</span>'; }; /* a refusal that has a register code paints it */
     ctx.dataKey = function (item) { return ' data-key="' + ctx.escapeHtml(item.key) + '"'; };
     ctx.similarFor = function (key) { return sameAccountLines(cfg, key); };
     parts.build(ctx);

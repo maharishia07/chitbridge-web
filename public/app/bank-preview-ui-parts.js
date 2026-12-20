@@ -146,7 +146,7 @@
     if (result.needs === 'same_again') return alreadyPaidBox(ctx, item, result);
     if (result.same) return ctx.tag('plain', result.why);
     if (result.ok) return result.held ? ctx.tag('ok', 'Sent to the owner to approve') : ''; /* W-57: the line's state tag already says "Added" (STATE_WORDS.posted): said once, never twice */
-    return ctx.tag('bad', 'Not added: ' + result.why);
+    return ctx.tag('bad', 'Not added: ' + result.why, result.code);
   }
   /** the note under a line: the message of a line the sheet cannot finish, the line's note and the engine's own sentence; each function lands on the one shared `ctx` */
   function addLineNote(ctx) {
