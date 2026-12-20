@@ -378,7 +378,7 @@ async function route(S, r) {
     /* FX-F10W2: the four a person needs (defaultCols) — the top-three default left Bill no out */
     ok(JSON.stringify(heads) === JSON.stringify(['Party', 'Bill no', 'Amount', 'Step']), 'Waiting is the Task table, its columns Party · Bill no · Amount · Step: ' + heads.join(' · '));
     /* the rest are one tick away in the columns chooser (date) */
-    await p.click('[data-testid="cols-btn-waiting"]'); await p.click('[data-testid="cols-waiting-date"]'); await p.click('[data-testid="cols-btn-waiting"]');
+    const colsBtn = '[data-testid="cols-btn-waiting"]'; if (!(await p.locator(colsBtn).isVisible())) await p.click('[data-testid="cbl-view-menu-waiting"]'); /* the accounts page folds a list's tools behind View */ await p.click(colsBtn); await p.click('[data-testid="cols-waiting-date"]'); await p.keyboard.press('Escape');
     const row0 = (await p.textContent('[data-testid="wait-0"]')).replace(/\s+/g, ' ');
     ok(/Agro Mills/.test(row0) && /AM-81/.test(row0) && /2,500\.00/.test(row0) && /To accept/.test(row0), 'a supplier bill row reads supplier · bill no · amount (summary_json.money.total) · step: "' + row0.trim() + '"');
     const body = await p.textContent('#bk_body');
