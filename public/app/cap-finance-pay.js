@@ -26,7 +26,7 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var PAYABLES_TAB = { groups: null, gen: 0, rows: [], cur: null, total: null, heldMinor: 0, books: 0, unnamed: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
+var PAYABLES_TAB = { net: null, groups: null, gen: 0, rows: [], cur: null, total: null, heldMinor: 0, books: 0, unnamed: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
 var FP_HELD_WORD = 'Held — in dispute with you'; /* the books' word for a held bill (api routes/books.js STATUS_WORDS) — the dispute answer says it; the held list paints the same */
 var FP_OWNER_ONLY = 'Only the owner may see what you owe.';
 /* RC11: the age buckets are the SERVER's — payables.sets { due, <the shop pack's extra sets> } each { title, keys: [{ key, label }] } and every row's payable.buckets / buckets_<name>; the web holds no key, edge or label of its own.
@@ -66,6 +66,7 @@ function fpKeepBooks(reply) {
   PAYABLES_TAB.heldMinor = reply && reply.payables ? Number(reply.payables.held_minor) || 0 : 0;
   PAYABLES_TAB.books = reply ? Number(reply.total_minor) || 0 : 0;
   PAYABLES_TAB.unnamed = fpUnnamedOwed(reply);
+  PAYABLES_TAB.net = bkDuesNetParts(reply, 'supplier'); /* A0-16: suppliers paid ahead and the net, the server's own heads through the ONE reader the customer line uses (null when none) */
 }
 /** what is owed to suppliers the old books did not name (a moved-in Trade Payables with no contact on its lines): the server's own figure (tb_control.supplier.unnamed_minor, signed like the trial balance: a credit is negative), as a positive amount owed; an advance or none is 0 */
 function fpUnnamedOwed(reply) {
@@ -312,6 +313,7 @@ function fpHead() {
     [PAYABLES_TAB.total != null && !(PAYABLES_TAB.unnamed > 0 && !PAYABLES_TAB.total), 'fp-total', fpTotalWords], /* walk 16 Dec row 33: no 'To pay A$0.00' beside what the old books left unnamed */
     [PAYABLES_TAB.heldMinor > 0, 'fp-held', function () { return tx('Held in dispute, not in To pay') + ' ' + bkMoney(PAYABLES_TAB.heldMinor, PAYABLES_TAB.cur); }],
     [PAYABLES_TAB.unnamed > 0, 'fp-unnamed', function () { return bkMoney(PAYABLES_TAB.unnamed, PAYABLES_TAB.cur) + ' ' + fpUnnamedWords(); }],
+    [!!PAYABLES_TAB.net, 'fp-net', function () { return tx('Paid ahead to suppliers') + ' ' + bkMoney(PAYABLES_TAB.net.paid, PAYABLES_TAB.cur) + ' · ' + tx('net, what you owe suppliers') + ' ' + bkMoney(PAYABLES_TAB.net.net, PAYABLES_TAB.cur); }],
     [PAYABLES_TAB.books > 0, 'fp-credit', function () { return bkDuesWords('supplier', PAYABLES_TAB.books, PAYABLES_TAB.cur); }]
   ].filter(function (chip) { return ready && chip[0]; }).map(function (chip) { return { tid: chip[1], text: chip[2]() }; });
   return { title: tx('Payables'), chips: chips };
