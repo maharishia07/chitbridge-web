@@ -77,7 +77,7 @@
     var entry = state.entries[line.entry_id], hit = null;
     if (!entry) return '';
     (entry.lines || []).forEach(function (l) {
-      if (!hit && l.code === state.account.code && Number(l.dr_minor) === Number(line.dr_minor) && Number(l.cr_minor) === Number(line.cr_minor)) hit = l;
+      if (!hit && l.code === state.account.code && Number(l.dr_minor) === Number(line.dr_minor) && Number(l.cr_minor) === Number(line.cr_minor)) hit = l; /* sum-ok: finds the entry line that IS this ledger line (same account, the same stored Dr and Cr figures): an identity match, nothing is added or compared across currencies */
     });
     return (hit && hit.party_name) || '';
   }

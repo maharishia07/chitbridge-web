@@ -78,7 +78,7 @@
   /** a whole multiple of `step` major units (never zero); the currency's own decimals say what a minor unit is */
   function round(row, step, currency) {
     var minor = Number(row && row.amount_minor), dec = root.CBMoney && root.CBMoney.decimals ? root.CBMoney.decimals(currency) : 2;
-    return isFinite(minor) && minor > 0 && minor % (step * Math.pow(10, dec)) === 0;
+    return isFinite(minor) && minor > 0 && minor % (step * Math.pow(10, dec)) === 0; /* sum-ok: a whole-multiple test (the remainder against the step in the currency's own minor units), no figure is added or subtracted */
   }
   var LATE_DAYS = 7; /* "late" in the Risk count = over 7 days, the Recorded filter's first step (shown on the page) */
   /** the six JET rules, each ONE definition above: [key, words, test(row, period, currency)] in the order the page lists them */
