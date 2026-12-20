@@ -12,6 +12,7 @@
  * CARD      14-accounting/books-ledger
  */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('./lib/page-text.cjs');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8').split('\r\n').join('\n');
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
@@ -39,7 +40,7 @@ ok('pressing Switch on asks first: the confirm is open, no request is sent yet')
   ok('booksEnable is POST /api/books/enable (the one enable route)');
 
   /* ---- (1) and (3): the page wires the buttons ---- */
-  const page = read('accounts.html');
+  const page = pageText('accounts.html');
   const wired = (text) => ({
     card: /const node = \$\('switchOn'\);\s*\n\s*if \(node && !pending\) node\.onclick = \(\) => switchOnRun\(node\);/.test(text),
     run: /function switchOnRun\(node\) \{\s*\n\s*CBLedger\.run\(true, \{[\s\S]*?call: \(on\) => CBLedger\.call\(\{ api: api \}, on\)/.test(text),

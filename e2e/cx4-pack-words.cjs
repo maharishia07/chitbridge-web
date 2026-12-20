@@ -14,6 +14,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const { pageText } = require('./lib/page-text.cjs');
 const PUB = path.join(__dirname, '..', 'public');
 let pass = 0, fail = 0;
 const ok = (n, c, why) => { if (c) { pass++; console.log('  ok   ' + n); } else { fail++; console.log('  FAIL ' + n + (why ? ' — ' + why : '')); } };
@@ -70,7 +71,7 @@ function page(country, currency) {
   const rf = src('app/register-form.js') + src('app/register-country.js'); /* the country step moved to its own module (filesize) */
   ok('P6 register-form: no regZoneFor / regSourceOf / own months / RTL list / .in address / dev copy; reads csuCountryName · monthNames · countries[].offer',
     !/regZoneFor|regSourceOf|'January','February'|\(ar\|ur\|fa\|he\)|@business\.in|check endpoint/.test(rf) && /csuCountryName\(/.test(rf) && /monthNames\('long'\)\[/.test(rf) && /pk\.offer/.test(rf) && /query:\s*\{\s*tz:\s*\w+\s*\}/.test(rf) /* spaced since the mechanical pass */);
-  ok('P6 settings.html registered() keeps the session through CBSignin.keepSession (with duty); signin-ui exports it WITHOUT replacing the engine\'s keep (the counter\'s)', /CBSignin\.keepSession\(\{\}, CBSignin\.sessionOf\(r\)\)/.test(src('settings.html')) && !/setItem\('cb_sess'/.test(src('settings.html')) && /E\.keepSession = keep;/.test(src('app/signin-ui.js')) && !/E\.keep = /.test(src('app/signin-ui.js')));
+  ok('P6 settings.html registered() keeps the session through CBSignin.keepSession (with duty); signin-ui exports it WITHOUT replacing the engine\'s keep (the counter\'s)', /CBSignin\.keepSession\(\{\}, CBSignin\.sessionOf\(r\)\)/.test(pageText('settings.html')) && !/setItem\('cb_sess'/.test(pageText('settings.html')) && /E\.keepSession = keep;/.test(src('app/signin-ui.js')) && !/E\.keep = /.test(src('app/signin-ui.js')));
   ok('P6 cap-shop never writes the global SESSION.country', !/SESSION\.country\s*=/.test(src('app/cap-shop.js')));
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

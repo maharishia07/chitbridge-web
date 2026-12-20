@@ -14,6 +14,7 @@
 'use strict';
 const path = require('path');
 const assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const ROOT = path.join(__dirname, '..');
 /* ⚠️ this package is "type": "module", so require() of these browser files yields no exports — they attach to window, as in a page */
 globalThis.window = globalThis;
@@ -434,7 +435,7 @@ const run = (c, api) => { const st = store(); const m = E.machine(Object.assign(
     // the account tab reads the code at paint and finishes within its life
     const at = settings.indexOf("takeStored('cb_connect_code')");
     assert.ok(at > 0 && settings.indexOf("api('providerLinkFinish'", at) > at, 'account() reads cb_connect_code and calls providerLinkFinish');
-    assert.ok(/'account'/.test(read('settings.html')) || /k: 'account'/.test(read('settings.html')), 'settings.html has the account section');
+    assert.ok(/'account'/.test(pageText('settings.html')) || /k: 'account'/.test(pageText('settings.html')), 'settings.html has the account section');
   });
 
   await it('SSO P1b: a provider-proven person who is not linked gets the ONE connect screen (a code is asked blind for the hint e-mail), proves an account the ordinary way, and that session spends the ticket; the words say the same thing to everyone', async () => {

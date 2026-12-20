@@ -4,11 +4,12 @@
    · the only call is the existing booksDues row, asked with finance=1; Receive is payOpen (the one payment path), Remind is bkRemind (M28);
    · cap-finance.js computes no money (no arithmetic on *_minor), never paints a server message raw, and shows the owner-only sentence greyed. */
 const fs = require('fs'), path = require('path');
+const { pageText } = require('./lib/page-text.cjs');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let fail = 0; const bad = (m) => { fail++; console.log('FAIL ' + m); }; const ok = (m) => console.log('  ok  ' + m);
 
-const page = read('public/finance.html') + read('public/app/finance-page.js') /* the page's own code, out of line since 20 Dec */, cap = read('public/app/cap-finance.js'), man = JSON.parse(read('public/app/manifest.json'));
+const page = pageText('finance.html') /* the page's own code, out of line since 20 Dec */, cap = read('public/app/cap-finance.js'), man = JSON.parse(read('public/app/manifest.json'));
 
 ['/app/avatar.js', '/app/core.js', '/app/accounts-shell.js', '/app/list-ctl.js', '/app/cap-books.js', '/app/rail-thread.js', '/app/signin-ui.js', '/app/cap-finance.js', '/app/kural.js'].forEach((s) => { if (page.indexOf('src="' + s + '"') < 0) bad('finance.html does not load ' + s); });
 /* the frame is CBFrame.mount (page-frame.js → shell.js): the shell mounts the avatar, the bell and ⌂ Home itself (SHELL-ONE) */

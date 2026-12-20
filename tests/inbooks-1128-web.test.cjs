@@ -6,6 +6,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '');
 const token = (level) => 'h.' + b64({ access_level: level }) + '.s';
@@ -22,7 +23,7 @@ assert.strictEqual(as('user', 'viewer'), true, 'a viewer login is view-only');
 assert.strictEqual(as('user', 'owner'), false, 'the owner is not');
 assert.strictEqual(as('entity', 'viewer'), false, 'an entity session is not');
 assert(/Your seat cannot read the books. Ask the owner./.test(vm.runInContext('viewOnlyMoneyWhy()', ctx)), 'the reason is the one refusal: the seat cannot read the books, ask the owner (CBRoles, UX-224)');
-assert(read('public/accounts.html').includes('return viewOnlyLogin();') && !/=== 'viewer'/.test(read('public/accounts.html').split('const viewOnlySeat')[1].slice(0, 400)), 'Accounts uses the one reading, no second copy');
+assert(pageText('accounts.html').includes('return viewOnlyLogin();') && !/=== 'viewer'/.test(pageText('accounts.html').split('const viewOnlySeat')[1].slice(0, 400)), 'Accounts uses the one reading, no second copy');
 
 /* Returns: grey + reason for a view-only login; the month list from the shop's day */
 const returns = read('public/app/cap-finance-returns.js');

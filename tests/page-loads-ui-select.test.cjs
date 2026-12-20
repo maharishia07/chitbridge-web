@@ -8,6 +8,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const pub = path.join(__dirname, '..', 'public');
 const read = (rel) => { try { return fs.readFileSync(path.join(pub, rel.replace(/^\//, '')), 'utf8'); } catch (e) { return ''; } };
 const callsSelect = (text) => /(?:^|[^\w.])(?:root\.)?ui\.select\(/m.test(text.split('\n').filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line)).join('\n'));
@@ -30,7 +31,7 @@ for (const page of fs.readdirSync(pub).filter((name) => name.endsWith('.html')))
   pages++;
 }
 assert(drawers >= 4 && pages === drawers, 'the scan found the pages that draw a select (accounts, app, network, settings, ...)');
-assert(loadedBy(read('accounts.html')).has('/app/books-doc.js'), 'accounts.html reaches the invoice form through the shell');
+assert(loadedBy(pageText('accounts.html')).has('/app/books-doc.js'), 'accounts.html reaches the invoice form through the shell');
 console.log('page-loads-ui-select.test: ok (' + pages + ' pages draw a select)');
 
 /* the race (FIN-168): ui.select missing, the form is opened at once -> it waits for the ONE shared load, then paints */

@@ -5,8 +5,9 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const html = read('public/settings.html'), shop = read('public/app/cap-shop.js');
+const html = pageText('settings.html'), shop = read('public/app/cap-shop.js');
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };
 const keys = [...html.matchAll(/\{ k: '([a-z]+)', label: '([^']+)'/g)].map((m) => m[1] + ':' + m[2]);

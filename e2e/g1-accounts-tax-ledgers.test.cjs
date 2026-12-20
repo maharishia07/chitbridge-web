@@ -10,6 +10,7 @@
  * CARD      28-platform-and-operations/country-setup
  */
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const { pageText } = require('./lib/page-text.cjs');
 const pub = path.join(__dirname, '..', 'public');
 const read = (file) => fs.readFileSync(path.join(pub, file), 'utf8');
 let failures = 0;
@@ -30,7 +31,7 @@ const take = (src, name) => { const m = new RegExp('(?:async )?function ' + name
       vm.createContext(box);
       vm.runInContext(read('app/tax-registration.js'), box);
       vm.runInContext(['obTaxRoles', 'obOffered'].map((n) => take(read('app/cap-opening.js'), n)).join('\n'), box);
-      vm.runInContext(take(read('accounts.html'), 'taxNavHid'), box);
+      vm.runInContext(take(pageText('accounts.html'), 'taxNavHid'), box);
       const registration = await box.CBTaxReg.read();
       const taxLedger = { code: '2200', role: TAX_ROLE[country] }, bank = { code: '1010', role: 'bank' };
       const offered = (account) => box.obOffered(account, registration);
