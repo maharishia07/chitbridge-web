@@ -22,20 +22,12 @@ ok('"no source document" has one name on the strip and on the chip');
 
 const books = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8');
 const lift = (from, to) => { const a = books.indexOf(from), b = books.indexOf(to, a); assert(a >= 0 && b > a, from); return books.slice(a, b); };
-const sandbox = { tx: (text) => text, esc: (text) => String(text), bkMoney: (minor) => 'Avm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8') + lift('function bkDvGist(e)', 'function bkDvParty') + lift('/** R7-12', '/* the Details cell') + '\nthis.say = bkDvGistText;', sandbox);
-const sale = { lines: [{ code: '4000', name: 'Sales', currency: 'AUD', cr_minor: 500 }, { code: '2201', name: 'GST', currency: 'AUD', cr_minor: 50 }, { code: '1100', name: 'Cash on hand', currency: 'AUD', dr_minor: 550 }] }; /* each api line names its own currency */
-assert.strictEqual(sandbox.say(sale, 'AUD'), 'Sales A$5.00 Cr · GST A$0.50 Cr · Cash on hand A$5.50 Dr');
-ok('the gist says Cr for the credits first and Dr after (the walk: Sales, GST, Cash on hand)');
-assert.ok(/bkDvGistWords\(e, c, esc\)/.test(books) && /bkDvGistWords\(e, c, String\)/.test(books), 'the page and the CSV read the one function');
-ok('page and CSV read ONE gist function');
-console.log('\n  ' + ran + ' passed · ' + ran + ' checks');
- + (minor / 100).toFixed(2), packWord: () => 'GST', ui: { words: (english) => english, escape: (text) => text, style() {} }, CBLocale: { number: () => '1' } };
-sandbox.window = sandbox;
+const sandbox = { tx: (text) => text, esc: (text) => String(text), bkMoney: (minor) => 'A$' + (minor / 100).toFixed(2), packWord: () => 'GST', ui: { words: (english) => english, escape: (text) => text, style() {} }, CBLocale: { number: () => '1' } };
 sandbox.CBMoney = require('../public/engine/money.js');
 vm.createContext(sandbox);
-['ui-field.js', 'ui-money.js'].forEach((name) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8') + (name === 'ui-money.js' ? '\nthis.CBUiMoney = CBUiMoney;' : ''), sandbox));
+['ui-field.js', 'ui-money.js'].forEach((name) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8') + (name === 'ui-money.js' ? '\nthis.CBUiMoney = CBUiMoney;' : ''), sandbox)); /* the gist adds through CBUiMoney */
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8') + lift('function bkDvGist(e)', 'function bkDvParty') + lift('/** R7-12', '/* the Details cell') + '\nthis.say = bkDvGistText;', sandbox);
-const sale = { lines: [{ code: '4000', name: 'Sales', cr_minor: 500 }, { code: '2201', name: 'GST', cr_minor: 50 }, { code: '1100', name: 'Cash on hand', dr_minor: 550 }] };
+const sale = { lines: [{ code: '4000', name: 'Sales', currency: 'AUD', cr_minor: 500 }, { code: '2201', name: 'GST', currency: 'AUD', cr_minor: 50 }, { code: '1100', name: 'Cash on hand', currency: 'AUD', dr_minor: 550 }] };
 assert.strictEqual(sandbox.say(sale, 'AUD'), 'Sales A$5.00 Cr · GST A$0.50 Cr · Cash on hand A$5.50 Dr');
 ok('the gist says Cr for the credits first and Dr after (the walk: Sales, GST, Cash on hand)');
 assert.ok(/bkDvGistWords\(e, c, esc\)/.test(books) && /bkDvGistWords\(e, c, String\)/.test(books), 'the page and the CSV read the one function');
