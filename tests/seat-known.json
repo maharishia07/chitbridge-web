@@ -96,6 +96,18 @@
    "verdict": "FINE",
    "where": "-",
    "why": "the accounts page's isOwner, moved verbatim from accounts.html's inline script on 20 Dec (that script was never scanned; app/accounts-page-chrome.js is): it mirrors the server's isOwn (routes/books.js) to choose which menu to paint, the server still refuses by seat"
+  },
+  {
+   "fp": "PE public/app/accounts-page-views.js :: return !!(chromeSeen && acting && acting.role !== 'owner' && hashPageOf() !== view[0]);",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the accounts page's own acting-owner test, moved verbatim from accounts.html's inline script on 20 Dec (that script was never scanned; app/accounts-page-views.js is): it reads the acting seat the shared source (books-acting.js) hands the page, and decides only which tab strip shows"
+  },
+  {
+   "fp": "PE public/app/accounts-page-views.js :: if (!SEAT_TABS_ON || !acting || acting.role === 'owner' || !band) {",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the accounts page's own acting-owner test, moved verbatim from accounts.html's inline script on 20 Dec (that script was never scanned; app/accounts-page-views.js is): it reads the acting seat the shared source (books-acting.js) hands the page, and decides only which tab strip shows"
   }
  ]
 }
