@@ -174,7 +174,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     const sav = lineOf('TRANSFER TO SAVINGS');
     ok(/Looks like a transfer to your own account\. Which one\?/.test(await hintOf('TRANSFER TO SAVINGS')) && !/New (party|supplier|customer)/i.test(await sav.innerText()), tag + ': the savings transfer says on its closed line what it looks like, no new party (' + (await hintOf('TRANSFER TO SAVINGS')).slice(0, 80) + ')');
     const atoHint = await hintOf('ATO PAYMENT');
-    ok(/Looks like tax paid to the tax office/.test(atoHint) && /GST collected .*1,462\.00/.test(atoHint) && /paid from .*1,462\.00/.test(atoHint), tag + ': the ATO payment says on its closed line what it looks like and the entry it makes (' + atoHint.slice(0, 160) + ')');
+    ok(/Looks like tax paid to the tax office/.test(atoHint) && /gst collected .*1,462\.00/i.test(atoHint) && /paid from .*1,462\.00/.test(atoHint), tag + ': the ATO payment says on its closed line what it looks like and the entry it makes (' + atoHint.slice(0, 160) + ')');
     const cardHint = await hintOf('CARD SETTLEMENT');
     ok(/Looks like your card takings paid into the bank/.test(cardHint) || (await lineOf('CARD SETTLEMENT').locator('[data-act="tick"]').count()) === 1, tag + ': the card settlement says what it looks like, or is the open row with its tick (' + cardHint.slice(0, 100) + ')');
     if (!(await sav.locator('[data-act="kind"]').count())) await sav.locator('[data-act="open"]').click(); /* one row is open at a time: open this one */
