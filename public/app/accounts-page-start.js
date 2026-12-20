@@ -135,7 +135,7 @@ window.addEventListener('storage', (e) => {
   if (!MINE) return;
   const next = CBOnePerson.stored();
   if (next && next.ent === MINE.ent) return;
-  signedOut(next ? 'Signed out — ' + CBOnePerson.shopName(next) + ' opened in another tab.' : 'Signed out — you signed out in another tab.');
+  signedOut(CBOnePerson.goneWords(next));
 });
 /* the one-shop gate, attached the way the Labs attach it (offer-lab-next.html): this tab answers the roll and leaves when
    its shop is signed out or the browser is cleaned — to the home page, which reads nothing while that runs */

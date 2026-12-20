@@ -95,7 +95,7 @@ function setupItemHTML(item) {
 /** "Before your books start": one row per step, each with its state, what is missing in plain words and ONE action; step 2's button is disabled with its reason until step 1 is done */
 function stepsHTML(serverSentence, items) {
   const rows = items && items.length ? items : [{ key: 'setup', label: tx('Country setup'), done: false }];
-  const todo = rows.filter((item) => !item.done).length;
+  const todo = rows.filter((item) => !item.done).length; /* sum-ok: a count of the setup rows this card was handed, not money; the server sends no count of them */
   return (
     `<h3 class="acc-lead" id="acc-lead" data-testid="acc-lead">${tx('Before your books start')}</h3>` +
     `<ol class="acc-steps" data-testid="acc-steps" aria-labelledby="acc-lead">` +
