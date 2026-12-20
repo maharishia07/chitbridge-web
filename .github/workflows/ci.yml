@@ -1065,6 +1065,7 @@ jobs:
             e2e/bank-handler-data-1218.test.cjs \
             e2e/guard-inline-handler-sites.cjs \
             e2e/bank-against-words-1218.test.cjs \
+            e2e/bank-offer-words-fw201d-1220.test.cjs \
             e2e/bank-shop-day-1218.test.cjs \
             e2e/bank-add-kept-words-1218.test.cjs \
             e2e/bank-summary-explain-1218.test.cjs \

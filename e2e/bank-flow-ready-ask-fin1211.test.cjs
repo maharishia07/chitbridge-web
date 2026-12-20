@@ -38,7 +38,7 @@ assert.ok(/tax 9\.00 \(gst 18\)/.test(split), 'the books\' 9.00 (4.50 + 4.50) sh
 ok('answered "Use this number" and split by the books: Ready to add, tax 9.00 = 4.50 + 4.50, no ask');
 
 const none = step3(fee({ tax: { door: 'bill', kind: 'gst_18', rate: 18, tax_minor: 0, supplier_answer: 'none', heads: null } }));
-assert.ok(/Ready to add/.test(none) && !/data-act="supplier"/.test(none) && /No tax credit: no number/.test(none) && /Dr Bank charges 59\.00/.test(none), 'No number: ready with the whole 59.00 and no credit');
+assert.ok(/Ready to add/.test(none) && !/data-act="supplier"/.test(none) && /No tax credit: no number/.test(none) && /Bank charges 59\.00 · paid from Bank 59\.00/.test(none), 'No number: ready with the whole 59.00 and no credit');
 ok('answered "No number": Ready to add, 59.00, no credit, no ask');
 
 const unboxed = step3(fee({ needs: 'zz_unboxed' }));

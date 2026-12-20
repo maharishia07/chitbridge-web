@@ -131,7 +131,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   t.press('kind', 'r1', { 'data-kind': 'transfer', 'data-pick': '1' });
   assert.deepStrictEqual(t.told, [['resolve', 'r1', { kind: 'transfer', account: 'savings' }]], 'the same resolveLine answer as before');
   html = t.host.innerHTML;
-  assert.ok(/data-step="3"/.test(html) && /Dr Bank/.test(html) && /Press the Add button below/.test(html) && !/data-act="flowadd"/.test(html), 'step 3 says the effect, and the Add stays the sheet\'s one write');
+  assert.ok(/data-step="3"/.test(html) && /paid into Bank/.test(html) && /Press the Add button below/.test(html) && !/data-act="flowadd"/.test(html), 'step 3 says the effect, and the Add stays the sheet\'s one write');
   t.press('change', 'r1');
   assert.ok(/data-step="1"/.test(t.host.innerHTML), 'Change answer returns to step 1');
   ok('step 2 is one box, the answer is the same resolveLine, step 3 holds the line open with the entry sentence, Change answer returns');

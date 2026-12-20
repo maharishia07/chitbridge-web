@@ -99,11 +99,8 @@
     }
     function entryNote(item) {
       if (!item.entry) return '';
-      var legs = item.entry.lines
-        .map(function (leg) {
-          return (leg.dr_minor ? 'Dr' : 'Cr') + ' ' + legName(leg) + ' ' + amountText(leg.dr_minor || leg.cr_minor);
-        })
-        .join(' · ');
+      var moneyIn = !!(item.line && item.line.credit_minor),
+        legs = root.CBBankWords.legWords(item.entry.lines, moneyIn, legName).map(function (one) { return one.lead + one.name + ' ' + amountText(one.minor); }).join(' · '); /* FW2-01 (d): in words, the one helper CBBankWords.legWords */
       return '<span class="bd-why bd-entry">' + escapeHtml(legs + '.' + taxWordsOf(item.tax)) + '</span> ';
     }
     /** the chart the owner may pick from, read from the country pack (never a new account): expense and income classes, and the tax kinds */

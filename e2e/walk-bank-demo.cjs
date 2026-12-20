@@ -248,7 +248,7 @@ async function signedOutStates(page, tag, width, shot, fits) {
   await page.keyboard.press('Enter');
   await page.waitForSelector('.lk-confirm');
   const popup = await page.innerText('.lk-confirm-text');
-  check(/Difference to the statement after: [-\d,.]+/.test(popup) && /\bDr\b/.test(popup) && /Dr = Cr/.test(popup), tag + ': the confirm lists each entry with Dr and Cr and closes with "Difference to the statement after" (' + ((popup.match(/Difference to the statement after: [-\d,.]+/) || [''])[0]) + ')');
+  check(/Difference to the statement after: [-\d,.]+/.test(popup) && !/\b(Dr|Cr)\b/.test(popup) && /Paid from/.test(popup) && /Both sides agree/.test(popup), tag + ': the confirm lists each entry in words (Paid from, never Dr and Cr) and closes with "Difference to the statement after" (' + ((popup.match(/Difference to the statement after: [-\d,.]+/) || [''])[0]) + ')');
   await fits('popup');
   await shot('30s-16-confirm');
   await trapAndReturn(page, tag, 'popup', () => document.activeElement && document.activeElement.id === 'bd_add');
