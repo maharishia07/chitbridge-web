@@ -78,7 +78,7 @@ it('W15-87 · the first Date sort is oldest first, so the default ▲ (ascending
   assert(!/label: tx\('Newest first'\)/.test(src));
 });
 it('W15-89 · the Details line has no time and no recorded note; the opened entry has both', () => {
-  const d = fn('bkLgDetails');
+  const d = fn('bkLgDetails') + fn('bkLgSourceTail');
   assert(!/bkRecordedHTML/.test(d) && /bkBillPart\(source, testId, true\)/.test(d));
   const n = fn('bkLgNext') + fn('bkLgFacts');
   assert(/bkRecordedHTML\(line/.test(n) && /bkTime\(source\.doc_at\)/.test(n));
