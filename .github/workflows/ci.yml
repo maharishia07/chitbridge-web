@@ -511,6 +511,7 @@ jobs:
           node e2e/ui-codes-accounts.test.cjs
           node e2e/accounts-page-extract.test.cjs
           node e2e/operations-page-extract.test.cjs
+          node e2e/employees-page-extract.test.cjs
           node e2e/sign-in-above.test.cjs
           node e2e/ui-codes-w2-fin.test.cjs
           node e2e/ui-codes-crm.test.cjs

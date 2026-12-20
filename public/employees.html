@@ -90,72 +90,7 @@ dialog.sheet .mx{position:absolute;right:8px;top:8px;border:0;background:transpa
 <script src="/app/list-ctl-css.js"></script><script src="/app/list-ctl-click.js"></script><script src="/app/list-ctl-wire.js"></script><script src="/app/list-ctl.js"></script>   <!-- CBList: the one list control -->
 <script src="/app/modal-host.js"></script><script src="/app/assign-bar.js"></script>   <!-- ASSIGN-W3 L11: the Holds column's Hand over all… (the one CBAssign popover, the library popup) -->
 <script src="/app/cap-employees-copy.js"></script><script src="/app/cap-employees.js"></script>
-<script>
-'use strict';
-(function () {
-  var query = new URLSearchParams(location.search),
-    embed = query.get('embed') === '1',
-    view = query.get('view') || '';
-  var API = cbApiParam(query.get('api')) || (window.CBShell && CBShell.apiBase && CBShell.apiBase()) || window.CB_API;
-  var host = document.getElementById('emp');
-  if (embed) document.body.classList.add('embed');
-  /* embed: no frame. A host page (the till, signed in under its own shop-scoped store) is asked for its person's token over postMessage -
-     kept in memory only, never stored - so the form never acts as another shop's saved login. A host that says it has none: refused politely; one that
-     does not answer: the browser's own saved session, as before. */
-  function start(token, api) {
-    if (!token) {
-      host.innerHTML = '<div class="empty" data-testid="emp-signin"><div class="t">' + (embed ? 'Sign in first' : 'Sign in above') + '</div></div>';
-      return;
-    }
-    CBEmployees.mount(host, {
-      token: token,
-      base: api == null ? API : api,
-      embed: embed,
-      view: view,
-      onEnded: function (said) {
-        embed ? start(null) : CBFrame.ended(said);
-      }
-    });
-  }
-  if (!embed) {
-    start(
-      CBFrame.mount({
-        app: 'employees',
-        kural: 'employees',
-        work: host,
-        skeleton: {
-          name: 'Employees',
-          icon: 'M16 11a3 3 0 1 0-6 0M5 20c0-3.3 3-5 7-5s7 1.7 7 5M18 8a2.5 2.5 0 0 1 0 5',
-          active: 'people',
-          sections: [{ k: 'people', label: 'People', icon: 'M16 11a3 3 0 1 0-6 0M5 20c0-3.3 3-5 7-5s7 1.7 7 5' }]
-        }
-      }).token
-    );
-    return;
-  }
-  var ownToken = (CBFrame.session() || {}).token;
-  if (!window.parent || window.parent === window) {
-    start(ownToken);
-    return;
-  }
-  var done = false;
-  function give(t, api) {
-    if (done) return;
-    done = true;
-    window.removeEventListener('message', heard);
-    start(t, api);
-  }
-  function heard(e) {
-    var m = e.data;
-    if (e.source === window.parent && e.origin === location.origin && m && m.cb === 'host' && m.event === 'session')
-      give(m.token || null, String(m.api || '').indexOf('http') === 0 ? m.api : null);
-  }
-  window.addEventListener('message', heard);
-  window.parent.postMessage({ cb: 'employees', event: 'need-session' }, location.origin);
-  setTimeout(function () {
-    give(ownToken || null);
-  }, 2500); /* a host that does not answer: the browser's own saved session, as before */
-})();
-</script>
+<script src="/app/sign-in-above.js"></script>   <!-- signInAbove: the one signed-out pane (emptyState) -->
+<script src="/app/employees-page.js"></script>   <!-- the page's own code: frame · embed hand-off · start -->
 </body>
 </html>
