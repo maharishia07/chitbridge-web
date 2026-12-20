@@ -1547,24 +1547,23 @@ function payLeftPaint() {
     box.style.color = 'var(--grey)';
     return;
   }
-  var list = payAllocs(),
-    cur = payBillsCurrency(),
-    sums = payAllocSums(list, cur),
-    left = payLeftOf(amount, sums, cur),
-    parts = [];
-  if (left == null || sums.open == null) {
-    box.textContent = (preview && preview.words) || ''; /* no currency of the bills' own, or a figure that is not whole: the server's words, no sum (CUR-1 D0) */
-    box.style.color = 'var(--grey)';
-    return;
-  }
+  var billsCurrency = payBillsCurrency(),
+    sums = payAllocSums(payAllocs(), billsCurrency),
+    left = payLeftOf(amount, sums, billsCurrency),
+    said = left == null || sums.open == null ? '' : payLeftSaid(sums, left); /* no currency of the bills' own, or a figure that is not whole: no sum, the server's words stand (CUR-1 D0) */
+  box.textContent = said || (preview && preview.words) || '';
+  box.style.color = said && left < 0 ? 'var(--warn-2)' : 'var(--grey)';
+}
+/** the sentence under the table from the one reading of the list: where the bills' money goes, then what stays as an advance or is too much ('' when it says nothing) */
+function payLeftSaid(sums, left) {
+  var parts = [];
   if (sums.n) parts.push(payAllocWords(sums));
   if (left > 0)
     parts.push(
       txf(PAY.kind === 'supplier' ? '{amt} stays with {name} as an advance' : '{amt} is kept as an advance from {name}', { amt: bkMoney(left), name: PAY.name })
     );
   if (left < 0) parts.push(txf('{amt} too much', { amt: bkMoney(Math.abs(left)) }));
-  box.textContent = parts.length ? parts.join(' · ') : (preview && preview.words) || '';
-  box.style.color = left < 0 ? 'var(--warn-2)' : 'var(--grey)';
+  return parts.join(' · ');
 }
 /** Record (viaBand = true: the band's "Pay as advance", which is what acknowledges the warnings). One call; the outcome replaces the form.
  *  R102b (walk 24 Oct): a payment is a money promise — Record asks first (payAsk); the band's own button already names who and how much, so it does not ask twice. */
