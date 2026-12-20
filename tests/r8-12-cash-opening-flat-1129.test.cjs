@@ -9,7 +9,7 @@ const NL = String.fromCharCode(10);
 const code = [cut('function fcBal(', '/** the places'), cut('function fcWhere(', '/** the figure that leads'), cut('function fcHeadlineNote(', NL + '}' + NL) + NL + '}', cut('function fcWordsHtml', 'function fcPaintTop'), cut('function fcPaintTop', '/** the chart is drawn'), cut('function fcPaintChart', 'window.addEventListener')].join(NL);
 function paint(series) {
   const el = { innerHTML: '' }, box = { innerHTML: '', style: {}, clientWidth: 640 };
-  const ctx = { FC: { state: 'ready', days: 7, r: { currency: 'AUD', drawer_minor: 8400, bank_minor: 2136100, in_transit: [{ role: 'card', name: 'Card and EFTPOS settlements', balance_minor: 92400 }], headline_includes: [], words: 'You stay above zero.', series } },
+  const ctx = { cashState: { state: 'ready', days: 7, r: { currency: 'AUD', drawer_minor: 8400, bank_minor: 2136100, in_transit: [{ role: 'card', name: 'Card and EFTPOS settlements', balance_minor: 92400 }], headline_includes: [], words: 'You stay above zero.', series } },
     document: { getElementById: (id) => (id === 'fc_top' ? el : box) }, tx: (s) => s, txn: (a) => a, esc: (s) => String(s), bkMoney: (m) => 'A$' + (m / 100).toFixed(2), packWord: () => 'Bank', fcDays() {}, fcChart: () => '<svg data-testid="fc-opening">Today</svg>' };
   vm.createContext(ctx); vm.runInContext(code, ctx); vm.runInContext('fcPaintTop()', ctx);
   return el.innerHTML;

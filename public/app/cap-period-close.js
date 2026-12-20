@@ -12,7 +12,7 @@
 /** after POST /gst/close: a list of earlier open periods to confirm, or the finished close painted (the caller keeps its own try/catch) */
 function peGstAfterClose(answer, period, picks) {
   if (answer.needs_confirm) { peGstPaintSweep(answer, period, picks); return; }
-  PE.gst = Object.assign({ period: period.period, picks }, answer);
+  periodState.gst = Object.assign({ period: period.period, picks }, answer);
   peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
 }
 /** the close refused with a list to confirm (409 BOOKS_CLOSE_ORDER, or BOOKS_CLOSE_CHANGED when the figures moved): paint the list and say true; any other failure is not ours (false) */
@@ -49,10 +49,10 @@ function peGstPaintSweep(answer, period, picks) {
   const rows = (answer.periods || []).map((item) => ['<li>', esc(item.label), ' · ', esc(peMoney(item.amount_minor, PE_RET.r && PE_RET.r.currency)), '</li>'].join('')).join('');
   const changed = answer.code === 'BOOKS_CLOSE_CHANGED' ? '<div class="pe-note" data-testid="pr-sweep-changed">' + esc(answer.words || answer.detail || answer.message || '') + '</div>' : ''; /* the server's own words: what moved since the list was shown */
   peEl('pr_close_out').innerHTML = changed + '<div class="pe-note" data-testid="pr-sweep">' + esc(tx('Earlier periods are still open. They close first, oldest first.')) + '</div><ul>' + rows + '</ul>' + peBtn('pr-sweep-confirm', 'Close them all', 'peGstSweepConfirm(this)');
-  PE.sweep = { period: period.period, picks, previewed: (answer.periods || []).map((item) => ({ period: item.period, amount_minor: item.amount_minor })) }; /* the figures THIS list showed: the server closes only at these */
+  periodState.sweep = { period: period.period, picks, previewed: (answer.periods || []).map((item) => ({ period: item.period, amount_minor: item.amount_minor })) }; /* the figures THIS list showed: the server closes only at these */
 }
 async function peGstSweepConfirm(btn) {
-  const s = PE.sweep || {};
+  const s = periodState.sweep || {};
   await bkOnce('pe-gst-sweep', btn, async () => {
     try {
       const answer = (await api('perGstClose', { body: Object.assign({ period: s.period, sweep: true, through: s.period, previewed: s.previewed, client_ref: 'gstclose-' + s.period }, s.picks) })) || {};

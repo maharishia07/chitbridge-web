@@ -57,14 +57,12 @@
     if (money && typeof money === 'object') return +money.amount_minor || 0;
     return +money || 0;
   }
-  /** a carried amount as text in its own currency: "AUD 2,200.00"; the digits come from the money unit, never a fixed 2 */
+  /** the page's CBUiMoney, or in node the same file the page loads (never a second copy) */
+  function uiMoney() { return root.CBUiMoney || require('./ui-money.js'); }
+  /** a carried amount as text in its own currency: "AUD 2,200.00"; the digits and the grouping come from CBUiMoney.groupedText, never a fixed 2 */
   function moneyText(money, currency) {
-    var minor = minorOf(money),
-      code = (money && money.currency) || currency,
-      unit = root.CBMoney,
-      digits = unit && unit.decimals && code ? unit.decimals(code) : 2;
-    var text = (Math.abs(minor) / Math.pow(10, digits)).toLocaleString('en-AU', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-    return (code ? code + ' ' : '') + (minor < 0 ? '-' : '') + text;
+    var minor = minorOf(money), code = (money && money.currency) || currency;
+    return (code ? code + ' ' : '') + uiMoney().groupedText(minor, code);
   }
   /** "5 Nov 2026" from 'YYYY-MM-DD'; '' when there is no date */
   function dateText(iso) {

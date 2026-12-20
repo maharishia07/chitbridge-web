@@ -9,17 +9,17 @@
  * when the answer has no asOf). The walk injects one clock for the page and the stand-in, so the tab reads the same on any day and across midnight.
  * ⭐ ONE CALCULATION (rule 2): this file computes NO money. Opening, each day's in · out · running balance, the shortfall and every sentence are the
  * server's (GET /api/books/cashflow); the chart draws the server's balance_minor per day and the table shows the same figures. Nothing is added here.
- * ⭐ NEW PATHS (rule 4): FC (this tab's state) · FC_EP (the one new route) · fcChart (an inline SVG of the running balance — the owner-approved
+ * ⭐ NEW PATHS (rule 4): cashState (this tab's state) · FC_EP (the one new route) · fcChart (an inline SVG of the running balance — the owner-approved
  * bar/line; theme tokens only, every figure also in the table beneath) — nothing in the app drew a day-by-day balance before.
  * ⚠️ Never error.message on a screen: a failure says what happened and offers Try again. Finance SUGGESTS: there is no button here that posts.
  */
 /* OWNS CB Finance, Cash: today's money (cash drawer · UPI and bank), day by day for 7 or 30 days, the first short day
  * CALLED BY cap-finance.js finLoad / finMount on the Cash tab (finance.html loads it after cap-finance.js)
- * FLOW GET /api/books/cashflow -> FC.r -> the chart + CBList rows -> fcBal / bkMoney
+ * FLOW GET /api/books/cashflow -> cashState.r -> the chart + CBList rows -> fcBal / bkMoney
  * CARD 16-finance/cb-finance */
 'use strict';
 
-var FC = { gen: 0, days: 7, r: null, rows: [], state: 'loading', api: null };
+var cashState = { gen: 0, days: 7, r: null, rows: [], state: 'loading', api: null };
 var FC_EP = {
   booksCashflow: { m: 'GET', p: '/api/books/cashflow' } /* owner · ?days=7|30 → the cash position (lib/books-cashflow.project) */
 };
@@ -75,13 +75,13 @@ function fcHeadlineNote(answer) {
   return '<div class="sub" data-testid="fc-headline-note">' + esc(tx('Includes settlements not yet banked. The running balance starts from cash.')) + '</div>';
 }
 
-/** a good cash-flow read kept in FC: only the days that have money (an item) and today are listed; the rest become one line in the head (fcQuietDays) */
+/** a good cash-flow read kept in cashState: only the days that have money (an item) and today are listed; the rest become one line in the head (fcQuietDays) */
 function fcKeepReply(reply) {
-  FC.r = reply;
-  FC.rows = ((reply && reply.series) || []).filter(function (d) {
+  cashState.r = reply;
+  cashState.rows = ((reply && reply.series) || []).filter(function (d) {
     return (d.items && d.items.length) || d.date === (reply.asOf || bkToday());
   });
-  FC.state = 'ready';
+  cashState.state = 'ready';
 }
 /** a failed read: true when a door answered instead of the list (404: the Ledger is off for this shop, M212; 403: the server said who may see it), else the error line is kept */
 function fcKeepFailure(failure) {
@@ -89,34 +89,34 @@ function fcKeepFailure(failure) {
   if (off) finOff();
   if (denied) finDenied(FC_OWNER_ONLY);
   if (off || denied) return true;
-  FC.state = 'error';
+  cashState.state = 'error';
   cbRefusalSaid(failure, tx('Could not read your cash position.')); /* the api's code rides on the line painted below */
   return false;
 }
 /** read the cash-flow answer for the chosen number of days and repaint; an older read that returns late is ignored */
 async function fcLoad(quiet) {
-  var generation = ++FC.gen;
+  var generation = ++cashState.gen;
   if (!quiet) {
-    FC.state = 'loading';
-    if (FC.api) FC.api.refresh();
+    cashState.state = 'loading';
+    if (cashState.api) cashState.api.refresh();
   }
   try {
-    var reply = await api('booksCashflow', { query: { days: String(FC.days) } });
-    if (generation !== FC.gen) return;
+    var reply = await api('booksCashflow', { query: { days: String(cashState.days) } });
+    if (generation !== cashState.gen) return;
     fcKeepReply(reply);
   } catch (e) {
-    if (generation !== FC.gen) return;
+    if (generation !== cashState.gen) return;
     if (fcKeepFailure(e)) return;
   }
   fcPaintTop();
-  if (FC.api) FC.api.refresh();
+  if (cashState.api) cashState.api.refresh();
 }
 function fcRetry() {
   fcLoad();
 }
 function fcDays(n) {
-  if (FC.days === n) return;
-  FC.days = n;
+  if (cashState.days === n) return;
+  cashState.days = n;
   fcPaintTop();
   fcLoad();
 }
@@ -124,13 +124,13 @@ function fcDays(n) {
 /* ── the toggle and the chart: the frame is the page's own (.tabs pills · .card) ── */
 /** the server's sentence on top at every width: the lowest day, or the day the money runs short (a shortfall is warned in red, good news is plain) */
 function fcWordsHtml() {
-  if (!(FC.state === 'ready' && FC.r && FC.r.words)) return '';
-  return '<p class="' + (FC.r.shortfall ? 'warn' : 'sub') + '" data-testid="fc-words" style="margin:8px 20px 0">' + (FC.r.shortfall ? '⚠ ' : '') + esc(FC.r.words) + '</p>';
+  if (!(cashState.state === 'ready' && cashState.r && cashState.r.words)) return '';
+  return '<p class="' + (cashState.r.shortfall ? 'warn' : 'sub') + '" data-testid="fc-words" style="margin:8px 20px 0">' + (cashState.r.shortfall ? '⚠ ' : '') + esc(cashState.r.words) + '</p>';
 }
 /** R8-12: where today's money sits (Opening, cash drawer, bank, in transit) is a line of its own under the sentence, drawn whenever the page is ready: the chart is skipped on a flat series and used to take this row with it */
 function fcWhereHtml() {
-  if (!(FC.state === 'ready' && FC.r)) return '';
-  var row = fcWhere(FC.r, FC.r.currency);
+  if (!(cashState.state === 'ready' && cashState.r)) return '';
+  var row = fcWhere(cashState.r, cashState.r.currency);
   return row ? '<div data-testid="fc-where-top" style="margin:2px 20px 0">' + row + '</div>' : '';
 }
 /** the cash position head: the day-range buttons and the summary line, drawn from what the read holds */
@@ -141,7 +141,7 @@ function fcPaintTop() {
   var pill = function (days) {
     return (
       '<button data-cbsid="FIN003-B01" type="button" class="tab" aria-pressed="' +
-      (FC.days === days ? 'true' : 'false') +
+      (cashState.days === days ? 'true' : 'false') +
       '" data-testid="fc-days-' +
       days +
       '" onclick="fcDays(' +
@@ -167,20 +167,20 @@ function fcPaintTop() {
 function fcPaintChart() {
   var box = document.getElementById('fc_chart');
   if (!box) return;
-  if (!(FC.state === 'ready' && FC.r)) {
-    box.innerHTML = '<p class="hint">' + esc(FC.state === 'error' ? tx('Could not read your cash position.') : tx('Loading…')) + '</p>';
+  if (!(cashState.state === 'ready' && cashState.r)) {
+    box.innerHTML = '<p class="hint">' + esc(cashState.state === 'error' ? tx('Could not read your cash position.') : tx('Loading…')) + '</p>';
     return;
   }
   /* a picture of one level says nothing the sentence above does not: drawn only when at least two days differ */
-  var flat = (FC.r.series || []).every(function (d) {
-    return Number(d.balance_minor) === Number(FC.r.series[0].balance_minor);
+  var flat = (cashState.r.series || []).every(function (d) {
+    return CBUiMoney.wholeOp('diffWhole', d.balance_minor, cashState.r.series[0].balance_minor, cashState.r.currency) === 0; /* one currency, the answer's own: a figure that is not whole is not equal, so the picture is drawn */
   });
-  box.innerHTML = flat ? '' : fcChart(FC.r, Math.max(240, (box.clientWidth || 640) - 32));
+  box.innerHTML = flat ? '' : fcChart(cashState.r, Math.max(240, (box.clientWidth || 640) - 32));
   box.style.display = flat ? 'none' : '';
 }
 window.addEventListener('resize', function () {
-  clearTimeout(FC.rs);
-  FC.rs = setTimeout(fcPaintChart, 150);
+  clearTimeout(cashState.rs);
+  cashState.rs = setTimeout(fcPaintChart, 150);
 });
 /**
  * the running balance as bars, one per day (the server's balance_minor — drawn, never worked out here): the accent above zero, red below (a sale
@@ -261,7 +261,7 @@ function fcCols() {
 }
 /** the shop's currency for the figures of the report on screen */
 function fcCurrency() {
-  return bkCur(FC.r && FC.r.currency);
+  return bkCur(cashState.r && cashState.r.currency);
 }
 /** the "Day" column: the date, tagged Today on the report's own day */
 function fcDateCol() {
@@ -278,7 +278,7 @@ function fcDateCol() {
         '<span data-b="date">' +
         esc(bkDate(d.date)) +
         '</span>' +
-        (d.date === ((FC.r && FC.r.asOf) || bkToday()) ? ' <span class="tag">' + esc(tx('Today')) + '</span>' : '') +
+        (d.date === ((cashState.r && cashState.r.asOf) || bkToday()) ? ' <span class="tag">' + esc(tx('Today')) + '</span>' : '') +
         ''
       );
     }
@@ -363,7 +363,7 @@ function fcNextRow(item, dayRow, currency) {
 }
 /** what a day counts: the dues and cheques behind it, as the server listed them (the Task table's next level, CBList.nextRow) */
 function fcNext(dayRow) {
-  var currency = bkCur(FC.r && FC.r.currency);
+  var currency = bkCur(cashState.r && cashState.r.currency);
   var rows = (dayRow.items || [])
     .map(function (item) {
       return fcNextRow(item, dayRow, currency);
@@ -379,10 +379,10 @@ function fcNext(dayRow) {
 }
 /** the sentence on top (the server's words), what is left out, and GST — as the list's own notices and chips */
 function fcHead() {
-  var reply = FC.r,
+  var reply = cashState.r,
     notices = [],
     chips = [];
-  if (reply && FC.state === 'ready') {
+  if (reply && cashState.state === 'ready') {
     /* R8-19 (P-J): the server's sentence ("Lowest ... on ..." / the shortfall) is the key figure of this page: it is drawn on top by fcPaintTop at every width, never folded into a phone's one "details" chip */
     var quiet = (reply.series || []).filter(function (d) {
       return !(d.items && d.items.length) && d.date !== (reply.asOf || bkToday());
@@ -404,8 +404,8 @@ function fcMount(frame) {
   node.className = 'screen flush';
   node.innerHTML = '<div id="fc_top" data-testid="fc-top"></div><div id="fc_list" data-testid="fc-list" style="flex:1 1 auto;min-height:0"></div>';
   fcPaintTop();
-  FC.api = CBList.mount(document.getElementById('fc_list'), fcListConfig());
-  if (!frame) fcLoad(FC.rows.length > 0);
+  cashState.api = CBList.mount(document.getElementById('fc_list'), fcListConfig());
+  if (!frame) fcLoad(cashState.rows.length > 0);
 }
 /** the day list's setup: rows, columns, search, the two sorts, the Show filter, and a day's next level */
 function fcListConfig() {
@@ -413,7 +413,7 @@ function fcListConfig() {
     key: 'fin-cash',
     t: tx,
     rows: function () {
-      return FC.rows;
+      return cashState.rows;
     },
     id: function (d) {
       return d.date;
@@ -427,7 +427,7 @@ function fcListConfig() {
     fill: false,
     head: fcHead,
     state: function () {
-      return FC.state;
+      return cashState.state;
     },
     error: function () {
       return { title: tx('Could not read your cash position.'), sub: tx('Nothing was lost. Try again.') };
@@ -462,7 +462,7 @@ function fcSorts() {
       key: 'bal',
       label: tx('Balance'),
       cmp: function (a, b) {
-        return Number(a.balance_minor || 0) - Number(b.balance_minor || 0);
+        return CBUiMoney.amountOrder({ amount_minor: a.balance_minor, currency: cashState.r.currency }, { amount_minor: b.balance_minor, currency: cashState.r.currency });
       }
     }
   ];
