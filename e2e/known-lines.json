@@ -1,0 +1,96 @@
+{
+  "_why": "A browser walk that is red on a PRODUCT finding may stay enrolled: run-shard.cjs lets its file fail ONLY on the lines named here. Every entry carries a finding id (a row in docs/testing/WX-ONE-BROWSER-2026-12-20.md), an owner and a review_by date; the known-lines guard in e2e fails an entry with no id, no owner, a past date, a line the walk no longer prints or an id the findings file does not hold. No undated allowlist.",
+  "entries": [
+    {
+      "file": "one-person.cjs",
+      "line": "5 · same shop, second person",
+      "id": "OB-1",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "9 · the index with A",
+      "id": "OB-2",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "9 · the A tab was told to leave",
+      "id": "OB-2",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "9 · cleared → the index shows",
+      "id": "OB-2",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "10 · no cache left",
+      "id": "OB-3",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "11a · one line names A and the count",
+      "id": "OB-2",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "11a · the notice is dismissible",
+      "id": "OB-2",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "11a · and B",
+      "id": "OB-2",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "11a · the index shows the same words",
+      "id": "OB-2",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "11d · and the notice follows the clear-out",
+      "id": "OB-2",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "11 · phone (390 px)",
+      "id": "OB-2",
+      "owner": "cb-security",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "11e · after B",
+      "id": "OB-4",
+      "owner": "cb-counter",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "one-person.cjs",
+      "line": "11e · the stand-in got the bills",
+      "id": "OB-4",
+      "owner": "cb-counter",
+      "review_by": "2027-01-15"
+    }
+  ]
+}
