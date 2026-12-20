@@ -1,0 +1,312 @@
+/* accounts-page-views.js — THE ACCOUNTS PAGE'S VIEWS: which view the address names, the page's chrome per view, the router table and the To do list.
+ * ID        BKS001
+ * OWNER     cb-accounting
+ * RISK      money
+ * OWNS      hashPageOf · chrome(view) · show(view) · BK.views (the view -> screen table) · BK.onTab · accessView · the To do view (accTodo · todoGo · paintTodoList) · cardLabels
+ * CALLED BY accounts.html (<script src>, after accounts-page-chrome.js and before the inline rest: the states card and start())
+ * FLOW      load → the router table and the tab hooks are set on BK → start() → show(view) → chrome(view) → the view's screen paints into #bk_body
+ * CARD      16-finance/cb-accounts
+ * ⚠️ A CLASSIC SCRIPT, NOT A MODULE: its top-level let/const/function are the page's shared globals, exactly as when they sat inline.
+ */
+'use strict';
+/* ── which view, and its chrome ── */
+/** the PAGE the address names: the first segment of the # (`#bank/B-1100/2026-03` is the Bank page; the rest belongs to that page, cap-bank-home.js bankHomeRoute reads it) */
+/* row 23: the return is known by its own name (#bas, #gst, #vat) as well as by the menu's key: one alias list, read by every reader of the address */
+const HASH_ALIAS = { bas: 'gstclose', gst: 'gstclose', vat: 'gstclose' };
+const hashPageOf = () => { const page = (location.hash || '').replace(/^#\/?/, '').split('/')[0]; return HASH_ALIAS[page] || page; };
+let chromeSeen = false;
+let FRESH_LEDGER = false; /* W-10: set by a successful Switch on — the next start() reads the server, not the avatar's cached ledger_on */
+/** inside a client's books (an adviser seat, not the owner's own) a screen change after the first paint is a real history entry */
+function inClientBooks(view) {
+  return !!(chromeSeen && window.CBBooksActing && CBBooksActing.isFirm() && hashPageOf() !== view[0]);
+}
+/** the address follows the view, and the acting band names the screen (a failure here never stops the paint) */
+function chromeAddress(viewRow) {
+  try {
+    /* the page's own deep address (#bank/<account>/<month>) stays through the first paint, so a reload or a bookmark reopens it (cap-bank-home bankHomeDeepOnce); a press on the menu after that names the page alone */
+    if (hashPageOf() !== viewRow[0] || (typeof BKH !== 'undefined' && BKH.deepDone)) {
+      /* l16 R4-2b: inside a client's books each screen is a real history entry (Back steps through the screens, never out to the network); the first paint and the shop owner's own pages replace as before */
+      history[inClientBooks(viewRow) ? 'pushState' : 'replaceState'](null, '', '#' + viewRow[0]);
+    }
+    chromeSeen = true;
+    if (window.CBBooksActing) CBBooksActing.setScreen(viewRow[1]);
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('accounts: the address was not kept', failure);
+  }
+}
+/**
+ * P2-3 (Fable walk AU R4): inside a client's books the client view's TAB ROW stays on every statement screen — Day book · Ledgers · Trial balance · Profit and loss · Balance sheet —
+ * the same words as the menu (one vocabulary), so a seat never loses its place. Only a firm seat gets it, and only the tabs its menu still keeps; a press opens that view in place.
+ */
+const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs'];
+/** HELD (batch auditor-1129b): the extra row pushes the first data row past the W19 space budget (22% of the viewport, Athi 16 Nov) on six measured owner screens (walk-books-grant W19o: 28%, 27%, 27% at 1366 and 45%, 45%, 41% at 390). Switch on when the one-shell decision (the left menu beside the row) is made and the row fits the budget. */
+const SEAT_TABS_ON = false;
+/** paints the seat tabs (held back while SEAT_TABS_ON is false) with the one `active` */
+function seatTabsPaint(active) {
+  const firm = !!window.CBBooksActing && CBBooksActing.isFirm();
+  const band = document.getElementById('acting-band');
+  let row = document.getElementById('seat_tabs');
+  if (!SEAT_TABS_ON || !firm || !band) {
+    if (row) row.remove();
+    return;
+  }
+  if (!row) {
+    row = document.createElement('div');
+    row.id = 'seat_tabs';
+    row.setAttribute('role', 'group');
+    row.setAttribute('data-testid', 'acc-seat-tabs');
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 6px';
+    row.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-view]');
+      if (b) show(b.dataset.view);
+    });
+    band.after(row);
+  }
+  row.setAttribute('aria-label', tx('Books'));
+  row.innerHTML = SEAT_TAB_IDS.map((id) => MENU_VIEWS.find((item) => item[0] === id))
+    .filter(Boolean)
+    .map(([id, label]) => `<button data-cbsid="BKS001-B12" type="button" class="act${id === active ? '' : ' quiet'}" aria-pressed="${id === active}" data-testid="acc-seat-tab-${id}" data-view="${id}">${esc(tx(label))}</button>`)
+    .join('');
+}
+let chromeView = null;
+/** W-55: a sheet (the Add dialog) opened on one view never stays over another; false-to-true on the FIRST view is no change */
+function closeSheetOnMove(next) {
+  if (chromeView && chromeView !== next) closeModal();
+  chromeView = next;
+}
+/** paint the page's chrome for a view: title, menu, address, and (W-55) close the sheet of the view it replaces */
+function chrome(view) {
+  const activeNav = MENU_VIEWS.find((item) => item[0] === view) || MENU_VIEWS[0];
+  closeSheetOnMove(activeNav[0]);
+  if (window.CBScreenId) CBScreenId.here('accounts', activeNav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
+  navPaint(activeNav[0]);
+  if (window.CBTaxReg) window.CBTaxReg.read().then(() => window.CBTaxReg.known() === false && navPaint(activeNav[0])); /* the one reader's answer arrives after the first paint: a not-registered shop's menu loses the return entry then */
+  document.body.classList.toggle('lg-on', activeNav[0] === 'ledgers');
+  if (activeNav[0] === 'ledgers') lgNamesToggle(document.body.classList.contains('lg-names')); else document.body.classList.remove('lg-names');
+  if (activeNav[0] !== 'ledgers') document.body.classList.remove('lg-sel');
+  document.body.classList.remove('bk-on'); /* the Bank view sets it again while a statement's lines show (cap-bank.js bankLayout) */
+  $('title').hidden = false;
+  $('title_act').innerHTML = ''; /* a page that owns a title-row button draws it again after this */
+  $('title').textContent = TITLES[activeNav[0]] || activeNav[1];
+  $('summary').textContent = '';
+  chromeAddress(activeNav);
+  seatTabsPaint(activeNav[0]);
+  if (window.CBKural) CBKural.set(KURAL_OF[activeNav[0]] || 'accounts');
+}
+BK.onTab = (t) => chrome(t);
+/* the Ledgers view: when a ledger is open the list's own title row is the view's heading and this page's title row steps aside (the frame stays — SHELL-ONE) */
+BK.onLedger = (sel) => {
+  document.body.classList.toggle('lg-sel', !!sel);
+};
+/* the To do notices (cap-books bkNoticeGo): each opens a real place here - never a tap that does nothing */
+BK.noticeTarget = {
+  accept: () => {
+    ACCOUNTS_PAGE.billTab = 'B-2100';
+    ACCOUNTS_PAGE.billPicked = true; /* the notice names the Received side */
+    show('bills');
+  } /* bills to accept: the Received bills, where they are accepted */,
+  supplier: () => {
+    location.href = CB_HOMES.suppliers;
+  }
+}; /* suppliers to add: the CRM supplier list, where Add party lives */
+BK.views = {
+  overview: (body) => ovView(body),
+  bills: (body) => accBills(body),
+  todo: (body) => accTodo(body),
+  receivables: (b) => bkDues(b, 'rcv'),
+  payables: (b) => bkDues(b, 'pay'),
+  closingstock: (b) => peStockView(b),
+  assets: (b) => peAssetsView(b),
+  accruals: (b) => peAccrualsView(b),
+  gstclose: (b) => peGstView(b),
+  yearclose: (b) => peYearView(b),
+  bank: (b) => (CBBooksActing.hides('bank') ? CBBooksActing.hiddenView(b) : bankView(b)),
+  opening: (b) => obView(b),
+  movein: (b) => miView(b),
+  compare: (b) => cmpView(b),
+  rates: (b) => fxView(b),
+  delegate: (b) => CBEmployees.mountAccess(b, { token: SESS.token, base: CFG.API_BASE, onEnded: () => location.reload(), grants: () => CBBooksGrantApi.run(grantCall(), 'grantsList'), openAccess: () => show('access') }), /* ACC-383: people AND the firms that hold a books grant, one picker */
+  access: (b) => accessView(b) /* ACC-384: the member's grants screen mounted here, in place (books-grant-member.js, the same component the Network page mounts) */
+};
+/* SPEED (batch 1128): the views whose code loads late (type="cb-late" tags above — period, bank, opening, move in, compare, rates, delegate, overview)
+   wait for CBLate.ready() while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
+['overview', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
+  const paint = BK.views[name];
+  BK.views[name] = (body) => {
+    if (!window.CBLate || CBLate.isReady()) return paint(body);
+    CBLate.ready().then(() => {
+      if (BK.tab === name && body.isConnected) paint(body);
+    });
+  };
+});
+/** the one api call of the grant screens on this page: token + base, no acting header (the grants are the shop's own) */
+function grantCall() {
+  return CBBooksActing.grantCall(CFG.API_BASE, SESS.token);
+}
+/** Who can see my books, in place: the Network page's component in a host div; the sheet is this page's modal(); Give access offers the network parents the server names */
+function accessView(host) {
+  const listKeys = {};
+  return CBBooksGrantMember.mount(host, {
+    call: grantCall(),
+    parents: () => [],
+    ownStore: CBBooksActing.ownStore(SESS.token, tx('Your books')),
+    sheet: (html) => modal(html, false, { pop: 'POP047' }),
+    closeSheet: closeModal,
+    /** mountList(node, cfg) → the shared list mounted on node; a list already on that key is destroyed first */
+    mountList: (node, cfg) => {
+      if (listKeys[cfg.key]) {
+        try {
+          listKeys[cfg.key].destroy();
+        } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('accounts: a list already gone', failure); }
+      }
+      CBList.reset && CBList.reset(cfg.key);
+      cfg.t = tx;
+      listKeys[cfg.key] = CBList.mount(node, cfg);
+    }
+  });
+} /* the Ledgers view is cap-books.js's own: the folder tree + the Task table */
+function show(view) {
+  if (!ON) {
+    chrome(MENU_VIEWS.some((item) => item[0] === view) ? view : 'todo');
+    return;
+  } /* the frame is up before the Ledger has answered: a tap on the menu is remembered (the hash) and opened when it does */
+  $('content').innerHTML = '<div id="bk_body" data-testid="bk-body"></div>';
+  bkTab(view, true);
+}
+
+$('content').addEventListener('click', (e) => {
+  const node = e.target.closest('.tab');
+  if (node) {
+    ACCOUNTS_PAGE.billTab = node.dataset.code;
+    ACCOUNTS_PAGE.billPicked = true; /* an owner's own pick is kept, even an empty side */
+    bkTab('bills', true);
+  }
+});
+
+/* ═══ TO DO — what the owner has to do next. GET /api/books/todo lists the checks (docs/design/cb-accounts-ia §1): a row is a symbol · a count · the server's sentence · ONE button.
+   The page decides nothing: it draws what the API sends, and opens the page the row's action names. ═══ */
+/* the API's `action.screen` → the tab that opens it. A screen with no page yet is not in here: its button says it starts after an update. */
+const TODO_SCREEN = {
+  waiting: 'waiting',
+  ledgers: 'ledgers',
+  periods: 'lock',
+  daybook: 'daybook',
+  dues: 'receivables',
+  cheques: 'cheques',
+  bills: 'bills',
+  packs: 'packs',
+  opening: 'opening',
+  'closing-stock': 'closingstock',
+  gst: 'gstclose',
+  recurring: 'accruals',
+  accruals: 'accruals',
+  'year-close': 'yearclose',
+  assets: 'assets',
+  bank: 'bank'
+};
+/* the API's screens that live in another small app: the counter is the till page, the catalogue answers its own kinds (supply kind: the 0% slabs and products that wait for their kind, one tap each) */
+const TODO_HOME = { catalogue: 'catalogue', till: 'counter' };
+/* a row whose button the api sends to the typed opening balances but whose job is a past year coming in: Bring the figures in opens Move in (walk 16 Dec row 25) */
+const TODO_KIND_SCREEN = { books_start_outside: 'movein' };
+/** todoTab(screen) → the tab a To do row opens: a listed one, else any screen the api names that is already a tab here (gstclose, todo), so a new tab needs no second list; null = no page yet */
+function todoTab(screen) {
+  return TODO_SCREEN[screen] || (MENU_VIEWS.some((entry) => entry[0] === screen) ? screen : null);
+}
+/* an item the server could not check (503 · not migrated yet) is not a task: it says so, and its button waits */
+const todoOff = (item) => item && (item.status === 503 || item.not_migrated === true || item.migrated === false || item.available === false);
+/** a To do screen with no page yet: say "This starts after an update" (the one sentence lives in bank-words.js, a late file: wait for it, then say it) */
+function saySoonAfterUpdate() {
+  const say = () => toast(CBBankWords.say('afterUpdate'));
+  if (window.CBLate && !CBLate.isReady()) CBLate.ready('bank').then(say);
+  else say();
+}
+/** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */
+function todoGo(i) {
+  const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
+  if (!todoItem || (todoItem.kind === 'entries_to_ok' && CBBooksHeldOk.showFirst())) return; /* walk P2 row 24: the button lands ON the waiting entry (focus on its Accept), not on the whole Day book */
+  const screen = TODO_KIND_SCREEN[todoItem.kind] || (todoItem.action || {}).screen;
+  if (TODO_HOME[screen]) {
+    navTo(TODO_HOME[screen]);
+    return;
+  }
+  const targetTab = todoTab(screen);
+  if (targetTab) show(targetTab);
+  else saySoonAfterUpdate();
+}
+/* the row's one button — only when the server named an action; a row with none (bills not in the books) is a count and a sentence, no dead button */
+function todoButton(item, index, notChecked) {
+  const action = item.action || {};
+  if (!action.screen && !action.label) return '';
+  return `<button data-cbsid="BKS001-B05" type="button" class="act todo-go" data-testid="todo-go-${esc(item.kind)}" data-i="${index}"${notChecked ? ' disabled' : ''}>${esc(action.label || tx('Open'))}</button>`;
+}
+/* one To do row: symbol · count · sentence · the button when there is one (W-14: the return due next is calm, 🗓, never ⚠; the api lists rows late → due soon → tidy) */
+function todoRow(item, index) {
+  const notChecked = todoOff(item);
+  return `<div class="todo-row${notChecked ? ' off' : ''}" data-testid="todo-row-${esc(item.kind)}" data-kind="${esc(item.kind)}">
+    <span class="todo-sym" aria-hidden="true">${notChecked ? '⏳' : item.kind === 'return_due' ? '🗓' : '⚠'}</span>
+    <span class="todo-n mono" data-testid="todo-n-${esc(item.kind)}">${notChecked ? '' : Number(item.count) || 0}</span>
+    <span class="todo-words" data-testid="todo-words-${esc(item.kind)}">${esc(notChecked ? tx('Starts after an update') : item.words)}</span>
+    ${todoButton(item, index, notChecked)}
+  </div>`;
+}
+/** the To do read failed: 503 = the ledger update is pending; any other refusal is the ONE error card (data-cb-error-code, W-48) with Try again */
+function todoFailed(body, e) {
+  ACCOUNTS_PAGE.todoHost = body;
+  body.innerHTML = e && e.status === 503 ? '<div class="todo-ok off" data-testid="todo-503">⏳ ' + esc(tx('Starts after an update')) + '</div>' : scrErr(e, tx('the To do list'), 'accTodoAgain()');
+}
+function accTodoAgain() { accTodo(ACCOUNTS_PAGE.todoHost); } /* the error card's Try again */
+/** accTodo(body) → paints the To do list from the books' todo read, or the failure card with Try again */
+/** the To do read: the one that left with the health read (start) is used once; Try again reads fresh → the rows */
+async function todoRowsRead() {
+  const early = ACCOUNTS_PAGE.todoEarly; ACCOUNTS_PAGE.todoEarly = null;
+  const earlyRead = early ? await early : null;
+  if (earlyRead && earlyRead.e) throw earlyRead.e;
+  const reply = earlyRead ? earlyRead.r : await api('booksTodo');
+  return { reply };
+}
+/** the rows of a todo answer, an array or { items | todo } */
+function todoRowsOf(reply) {
+  return (Array.isArray(reply) ? reply : (reply && (reply.items || reply.todo)) || []).slice();
+}
+/** draws the rows (or the none card) and wires their buttons */
+function paintTodoList(body, list) {
+  ACCOUNTS_PAGE.todo = list;
+  body.innerHTML = list.length
+    ? '<div class="todo" data-testid="todo-list">' + list.map(todoRow).join('') + '</div>'
+    : todoNoneHtml(ON); /* W-33: "up to date" only for books that are on */
+  const switchOn = body.querySelector('[data-testid="todo-switch-on"]');
+  if (switchOn) switchOn.onclick = () => offCardChecked(undefined, true); /* ask the country setup FIRST: a shop with setup still to do sees the checklist, never a confirm that then refuses */
+  body.querySelectorAll('.todo-go').forEach((item) => { item.onclick = () => todoGo(+item.getAttribute('data-i')); });
+  if (typeof CBBooksHeldOk !== 'undefined') CBBooksHeldOk.paintUnder(body, list, isOwner(), { api, tx, esc, money: bkMoney, modal, closeModal, reload: () => accTodo(body) });
+}
+/** the Needs attention strip for the view on show: reads the to-do rows once, drops the answer when the view changed meanwhile (ACCOUNTS_PAGE.gen), and paints the strip */
+async function accTodo(body) {
+  const generation = ACCOUNTS_PAGE.gen;
+  try {
+    const read = await todoRowsRead();
+    if (generation !== ACCOUNTS_PAGE.gen) return;
+    const list = todoRowsOf(read.reply);
+    /* BR1: the bank lines that need a person — counted on THIS device (the statement never reaches the server), drawn by the same row */
+    addBankTodo(list, () => { if (generation === ACCOUNTS_PAGE.gen && body.isConnected) { wordBankUnexplained(list); paintTodoList(body, list); } });
+    wordBankUnexplained(list);
+    paintTodoList(body, list);
+  } catch (e) {
+    todoFailed(body, e);
+  }
+}
+
+/* a table becomes one card per row on a phone: each cell is named by its column head (SYSTEM rule 8) */
+function cardLabels(root) {
+  root.querySelectorAll('table.bktab').forEach((item) => {
+    const heads = Array.from(item.querySelectorAll('thead th')).map((node) => node.textContent.trim());
+    item.querySelectorAll('tbody tr, tfoot tr').forEach((tr) => {
+      let col = 0;
+      Array.from(tr.children).forEach((td) => {
+        if (!td.hasAttribute('data-l') && heads[col]) td.setAttribute('data-l', heads[col]);
+        col += td.colSpan || 1;
+      });
+    });
+  });
+}
+new MutationObserver(() => cardLabels($('content'))).observe($('content'), { childList: true, subtree: true });
+
