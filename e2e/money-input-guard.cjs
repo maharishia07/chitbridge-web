@@ -65,7 +65,7 @@ const HAND = /(Math\.pow\(10|\/\s*pow\b)[^\n]*\.toFixed\(|\.toFixed\([^)]*\)[^\n
 function handFormatted(src) {
   return src.split(/\r?\n/).filter((ln) => !/^\s*(\/\/|\*|\/\*)/.test(ln) && !/csv-ok/.test(ln) && HAND.test(ln)).length;
 }
-const HAND_OK = { 'app/cap-books.js': 6, 'app/cap-books-cheques.js': 1, 'app/bank-preview-line.js': 1 }; /* today's: CSV exports, bkMoney's own fallback, moneyText (carries its code); only falls */
+const HAND_OK = { 'app/cap-books.js': 6, 'app/cap-books-cheques.js': 1 }; /* today's: CSV exports, bkMoney's own fallback, moneyText (carries its code); only falls */
 for (const n of fs.readdirSync(path.join(PUB, 'app')).filter((n) => CIRCLE.test(n) && /\.js$/.test(n))) {
   const c = handFormatted(fs.readFileSync(path.join(PUB, 'app', n), 'utf8')), allowed = HAND_OK['app/' + n] || 0;
   ok(c <= allowed, 'app/' + n + ': hand-formatted amounts ' + c + ' (allowed ' + allowed + ') - use bkMoney / fmtMoney, the one formatter');

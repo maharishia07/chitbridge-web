@@ -14,14 +14,14 @@ for (let i = src.indexOf('{', start); i < src.length; i++) { if (src[i] === '{')
 let pass = 0, fail = 0;
 const ok = (name, cond, why) => { if (cond) { pass++; console.log('   ok   ' + name); } else { fail++; console.log('   FAIL ' + name + (why ? '\n          ' + why : '')); } };
 const WORDS = 'Includes a bank overdraft of ₹200, counted as cash here as the cash flow statement does; the Balance Sheet lists it as a liability.';
-const ctx = { FC: { state: 'ready', r: { asOf: '2026-11-16', words: 'You stay above zero.', series: [], overdraft_words: WORDS }, api: null }, tx: (x) => x, txf: (x) => x, bkToday: () => '2026-11-16', fcGstChips: () => [] };
+const ctx = { cashState: { state: 'ready', r: { asOf: '2026-11-16', words: 'You stay above zero.', series: [], overdraft_words: WORDS }, api: null }, tx: (x) => x, txf: (x) => x, bkToday: () => '2026-11-16', fcGstChips: () => [] };
 vm.createContext(ctx);
 vm.runInContext(src.slice(start, end), ctx);
 const chipsOf = () => ctx.fcHead().chips.map((chip) => chip.tid + ':' + chip.text);
 ok('an overdrawn bank: the Cash view says so beside its words (the server sentence, unchanged)', chipsOf().join('|') === 'fc-overdraft:' + WORDS, chipsOf().join('|'));
-ctx.FC.r.overdraft_words = null;
+ctx.cashState.r.overdraft_words = null;
 ok('no overdraft (null): no chip', chipsOf().join('|') === '');
-delete ctx.FC.r.overdraft_words;
+delete ctx.cashState.r.overdraft_words;
 ok('an older api without the key: no chip, no error', chipsOf().join('|') === '');
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

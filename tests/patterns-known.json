@@ -14,12 +14,6 @@
    "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
   },
   {
-   "fp": "PA public/app/bank-preview-line.js :: money by hand: var text = (Math.abs(minor) / Math.pow(10, digits)).toLocaleString('en-AU', { minimumFractionDigits: digi",
-   "verdict": "FINE",
-   "where": "-",
-   "why": "the demo page's own default; the in-app Bank sheet passes amountText: bkshAmountText (the one reader) in cap-bank-sheet.js:184"
-  },
-  {
    "fp": "PA public/app/books-grant-edit.js :: sentence in two files: They can see my costs and margins",
    "verdict": "FINE",
    "where": "-",

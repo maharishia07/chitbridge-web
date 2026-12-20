@@ -8,7 +8,7 @@ const pick = (name) => { const at = Math.max(text.indexOf('async function ' + na
 let asked = null, sent = 0;
 const ctx = { tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), esc: (s) => String(s), bkMoney: (m) => 'A$' + (m / 100).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ','), peBad: () => {}, bkMoneyMinor: (v) => Math.round(Number(v) * 100),
   peVal: (id) => ({ pa_name: 'Walk C laptop', pa_cost: '1200', pa_date: '2026-07-05', pa_class: 'furniture', pa_how: 'bank', pa_use: '' }[id] || ''),
-  peEl: () => ({ selectedOptions: [{ text: 'Bank' }] }), PE: { ref: { asset: 'r1' } }, api: async () => { sent++; return {}; }, bkOnce: async (k, b, fn) => fn(), peOk() {}, peAssetsList() {},
+  peEl: () => ({ selectedOptions: [{ text: 'Bank' }] }), periodState: { ref: { asset: 'r1' } }, api: async () => { sent++; return {}; }, bkOnce: async (k, b, fn) => fn(), peOk() {}, peAssetsList() {},
   CBAction: { ask: async (q) => { asked = q; return ctx.answer; } } };
 vm.createContext(ctx);
 vm.runInContext(pick('peAssetAsk') + pick('peAssetSave') + ';this.save=peAssetSave;this.askOf=peAssetAsk;', ctx);

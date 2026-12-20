@@ -30,14 +30,17 @@ assert.ok(!('allocations' in onAccount), 'nothing is allocated by guess');
 ok('a receipt carrying against posts one allocation on the line date; with none it waits on account');
 
 const proposal = (minor, extra) => Object.assign({ event: { type: 'payment_received', mode: 'bank', party: 'c1' }, amount_minor: minor }, extra || {});
-let p = Line.withBillPick(proposal(110000), { against_ref: 'INV-1', bill_no: 'INV-1', amount_minor: 80000 });
+let p = Line.withBillPick(proposal(110000), { against_ref: 'INV-1', bill_no: 'INV-1', amount_minor: 80000 }, 'AUD');
 assert.deepStrictEqual(p.against, [{ against_ref: 'INV-1', bill_no: 'INV-1', amount_minor: 80000 }], '1,100.00 against an open 800.00: the allocation is capped at what is open');
 assert.strictEqual(p.on_account_minor, 30000, 'the 300.00 stays on the customer account');
-p = Line.withBillPick(proposal(5000), { against_ref: 'INV-2', amount_minor: 12000 });
+p = Line.withBillPick(proposal(5000), { against_ref: 'INV-2', amount_minor: 12000 }, 'AUD');
 assert.deepStrictEqual(p.against, [{ against_ref: 'INV-2', bill_no: null, amount_minor: 5000 }], 'a 50.00 line against an open 120.00 allocates the 50.00; the invoice stays open');
 assert.strictEqual(p.on_account_minor, 0);
-const out = Line.withBillPick({ event: { type: 'payment_made' }, amount_minor: 5000 }, { against_ref: 'B-1', amount_minor: 5000 });
+const out = Line.withBillPick({ event: { type: 'payment_made' }, amount_minor: 5000 }, { against_ref: 'B-1', amount_minor: 5000 }, 'AUD');
 assert.deepStrictEqual(out.against, [{ against_ref: 'B-1', amount_minor: 5000 }], 'money out: the existing pick, unchanged');
+/* money-std3: odd cents and each currency's decimals give the plain figures of the old subtraction; no currency is refused */
+[[110001, 80007, 'AUD'], [333, 999, 'JPY'], [12345, 12344, 'KWD'], [1, 1, 'AUD']].forEach((one) => { const q = Line.withBillPick(proposal(one[0]), { against_ref: 'X', amount_minor: one[1] }, one[2]), paid = Math.min(one[1], one[0]); assert.strictEqual(q.on_account_minor, Math.max(0, one[0] - paid), 'on account as the plain subtraction, ' + one[2]); assert.strictEqual(q.against[0].amount_minor, paid); });
+assert.throws(() => Line.withBillPick(proposal(5000), { against_ref: 'X', amount_minor: 100 }), /currency/i, 'no currency is refused, never taken as the shop\'s');
 ok('a pick makes ONE allocation capped at the invoice open amount, the rest stays on account; money out unchanged');
 
 const preview = { items: [{ key: 'k1', openBills: [{ ref: 'INV-1', bill_no: 'INV-1', open_minor: 80000 }] }], billPick: {} };
