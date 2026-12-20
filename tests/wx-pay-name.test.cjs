@@ -7,7 +7,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); 
 /* INT5b: the third argument is `pre` (main's bank-rec prefill object) or the row's name (a string) */
 ok(/function payOpen\(kind, partyId, prefill\)/.test(books) && /typedName = typeof prefill === 'string' \? prefill : ''/.test(books) && /payFresh\(kind, partyId, partyNameOf\(partyRow\) \|\| dueRow\.name \|\| typedName \|\| '', offer, given\)/.test(books) && /function payFresh\(kind, partyId, name, offer, opened\)[\s\S]{0,80}name: name,/.test(books), 'payOpen takes the row\'s name, after the party lists, and hands it to payFresh, which keeps it');
 const handsName = /payFresh\(kind, partyId, partyNameOf\(partyRow\) \|\| dueRow\.name \|\| typedName \|\| '', offer, given\)/, callAt = books.indexOf('payFresh(kind, partyId, partyNameOf'), call = books.slice(callAt, callAt + 80);
-ok(handsName.test(call) && !handsName.test(call.replace('|| nm ||', '||')) && !handsName.test(call.replace('partyNameOf(r) || d.name ||', '')), 'the pin bites: the call as written matches; without the party lists or the row\'s name it no longer does');
+ok(handsName.test(call) && !handsName.test(call.replace('|| typedName ||', '||')) && !handsName.test(call.replace('partyNameOf(partyRow) || dueRow.name ||', '')), 'the pin bites: the call as written matches; without the party lists or the row\'s name it no longer does');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 [['Receivables (Dues)', books, 'dues-pay-'], ['Finance', fin, 'fin-receive-']].forEach(([where, src, re]) => {
   /* iter1: the pass re-wraps and re-quotes the onclick string, so look at the 900 characters after the test id, without whitespace */
