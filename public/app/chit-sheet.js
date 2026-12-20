@@ -874,7 +874,10 @@
       '<div class="cs-use" data-testid="cs-pick">' +
       cands
         .map(function (item, index) {
-          return '<button data-cbsid="SCR050-B01" type="button" class="optchip" data-testid="cs-link-' + index + '" onclick="CBSheet.link(' + index + ')"' + (CS.busy ? ' disabled' : '') + '>' + esc(isThis(item)) + '</button>';
+          return '<button data-cbsid="SCR050-B01" type="button" class="optchip" data-testid="cs-link-' + index +
+            '" onclick="CBSheet.link(' +
+            index +
+            ')"' + (CS.busy ? ' disabled' : '') + '>' + esc(isThis(item)) + '</button>';
         })
         .join('') +
       '</div>'
@@ -927,7 +930,10 @@
       refused = !!why,
       said = serverSaid(view);
     return (
-      '<button data-cbsid="SCR050-B04" type="button" class="cs-act" data-testid="cs-act-' + item + '" onclick="CBSheet.act(\'' + item + '\')"' + (CS.busy || refused ? ' disabled' : '') +
+      '<button data-cbsid="SCR050-B04" type="button" class="cs-act" data-testid="cs-act-' + item +
+      '" onclick="CBSheet.act(\'' +
+      item +
+      '\')"' + (CS.busy || refused ? ' disabled' : '') +
       ' title="' + esc(refused ? why : T(ACT[item][1])) + '"><span class="ic" aria-hidden="true">' + ACT[item][0] + '</span><span>' +
       esc(item === 'supplier' && said && said.rail ? tf('Add {name} as supplier and post', { name: said.name }) : T(ACT[item][1])) +
       '</span></button>'
