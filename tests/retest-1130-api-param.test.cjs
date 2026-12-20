@@ -34,7 +34,7 @@ const pages = { 'network.html': 'EL-web-screens-23#L72 / GF-web-screens-23#L39',
   'authority-forms.html': 'EL-web-screens-27#L53', 'network-design.html': 'EL-web-screens-23#L212', 'shop.html': 'EL-web-screens-23#L212', 'tasks.html': 'EL-web-screens-23#L212', 'cmdb/record.html': 'L-sec-web-screens-27#L29' };
 const takes = /(?:get|q\.get)\('api'\)/;
 for (const f of Object.keys(pages)) {
-  const src = fs.readFileSync(path.join(pub, f), 'utf8');
+  const src = require('../e2e/lib/page-text.cjs').pageText(f); /* the page's html and its own app/<page>-page*.js (network.html's start moved out of line) */
   const lines = src.split('\n').filter((l) => takes.test(l));
   const good = (s) => s.split('\n').filter((l) => takes.test(l)).every((l) => /cbApiParam\(\s*(?:new URLSearchParams\(location\.search\)|q|query)\.get\('api'\)\s*\)/.test(l));
   ok(pages[f] + ': ' + f + ' reads ?api= only through cbApiParam (' + lines.length + ' site)', lines.length >= 1 && good(src) && /cb-words\.js/.test(src));

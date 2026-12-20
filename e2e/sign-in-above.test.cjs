@@ -23,7 +23,7 @@ box.signInAbove(host, 'ops-signin');
 check(/^<div data-testid="ops-signin"><div class="empty">/.test(host.innerHTML) && /<div class="t">Sign in above<\/div>/.test(host.innerHTML), 'the pane carries the page testid and says Sign in above');
 box.signInAbove(host, 'emp-signin', 'Sign in first');
 check(/data-testid="emp-signin"/.test(host.innerHTML) && /<div class="t">Sign in first<\/div>/.test(host.innerHTML), 'other words (the till embed) keep their testid');
-const callers = { 'operations-page.js': 'ops-signin', 'employees-page.js': 'emp-signin' };
+const callers = { 'operations-page.js': 'ops-signin', 'employees-page.js': 'emp-signin', 'network-page.js': 'nw-signin' };
 for (const [file, id] of Object.entries(callers)) {
   const text = fs.readFileSync(path.join(APP, file), 'utf8');
   check(text.includes("signInAbove(host, '" + id + "'") && !/class="empty"/.test(text), file + ' paints its signed-out pane through signInAbove');
