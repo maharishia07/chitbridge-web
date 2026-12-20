@@ -44,7 +44,7 @@ const ALLOW = {
   'app/list-ctl.js': 2,           /* the sort's number regex lists currency marks (₹ $ € £) */
   'app/cap-crm.js': 1,            /* the CRM party's GSTIN under India's pack (CX0: the column reads taxIdWord) */
   'app/helpers.js': 1,            /* PACK_WORDS.IN — the ONE tax-ID word table */
-  'bill-print.html': 1,           /* the IN counter print's GSTIN line (showGstin) */
+  'app/bill-print-page.js': 1,    /* the IN counter print's GSTIN line (showGstin) - moved out of bill-print.html 20 Dec */
   'shop.html': 1,                 /* the storefront's symbol map (INR ₹ among others) */
 };
 

@@ -12,7 +12,6 @@
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/themes-contrast-accessibility
  */
 const fs = require('fs'),
-const { pageText } = require('../e2e/lib/page-text.cjs');
   path = require('path'),
   assert = require('assert');
 const { ratio } = require('./lib/contrast.cjs');

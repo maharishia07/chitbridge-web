@@ -11,7 +11,7 @@
 (function () {
   var screens = window.CBScreen;
   if (!screens) {
-    document.body.insertAdjacentHTML('afterbegin', '<p style="color:#a00;padding:16px">The screen library did not load.</p>');
+    document.body.insertAdjacentHTML('afterbegin', '<p style="color:var(--warn);padding:16px">The screen library did not load.</p>');
     return;
   }
   var node = document.createElement('style');
@@ -28,7 +28,7 @@
 
   /* the gallery is not a shop: the neutral sample menu, prices as plain numbers (no currency sign is told here) */
   var ITEMS = CBSample.neutral.menu.map(function (item) {
-    return { name: item.name, price: item.price.toFixed(2), unit: item.unit, group: item.group };
+    return { name: item.name, price: bareAmount(item.price), unit: item.unit, group: item.group };
   });
   var GROUPS = [
     { id: 'm', name: 'Morning', from: '06:00', to: '11:30', total: 10, available: 7, on: true },
