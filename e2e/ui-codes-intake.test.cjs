@@ -14,7 +14,7 @@
  */
 const fs = require('fs'), path = require('path');
 const mutate = process.env.INTAKE_ID_MUTATE || '';
-let src = fs.readFileSync(path.join(__dirname, '..', 'public', 'intake.html'), 'utf8').split('\r\n').join('\n');
+let src = require('./lib/page-text.cjs').pageText('intake.html');   /* the page's html and its own app/intake-page.js */
 if (mutate === 'remove') src = src.split('data-cbsid="WRK003-B02"').join('');
 if (mutate === 'swap') src = src.split('WRK003-B02').join('SWAPX').split('WRK003-B03').join('WRK003-B02').split('SWAPX').join('WRK003-B03');
 let failures = 0;

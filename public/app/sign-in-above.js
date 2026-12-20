@@ -3,7 +3,7 @@
  * OWNER     cb-ux-locale
  * RISK      plain
  * OWNS      signInAbove(host, testid, words): paints the pane through helpers.js emptyState(), inside a box that carries the page's own data-testid
- * CALLED BY operations-page.js · employees-page.js · network-page.js · catalogue-page.js (when CBFrame hands back no session); loaded after helpers.js
+ * CALLED BY operations-page.js · employees-page.js · network-page.js · catalogue-page.js · authority-forms-page.js · know-your-business-page.js (when CBFrame hands back no session); loaded after helpers.js
  * FLOW      frame.session has no token → signInAbove(host, 'ops-signin') → emptyState(↑, "Sign in above") inside <div data-testid>
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/ux-copy
  * ⚠️ A CLASSIC SCRIPT, NOT A MODULE.

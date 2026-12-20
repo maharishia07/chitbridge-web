@@ -73,7 +73,7 @@ t('shop.html: the qrcode script has integrity + crossorigin, equal to app.html',
   t('cb-offline.js: a page that stamps nothing does not read a stamped draft either', page().loadDraft('af.form1') === null);
   store['cb.draft.old'] = JSON.stringify({ at: Date.now(), data: { legacy: 1 } });
   t('cb-offline.js: a draft saved before the stamp existed still reads (the one-person gate owns that case)', JSON.stringify(page('bob').loadDraft('old')) === '{"legacy":1}');
-  const sources = ['intake.html', 'know-your-business.html', 'authority-forms.html'].map((f) => read(f));
+  const sources = ['intake.html', 'know-your-business.html', 'authority-forms.html'].map((f) => require('./lib/page-text.cjs').pageText(f));
   t('intake, know-your-business and authority-forms stamp their queued writes with the signed-in id', sources.every((x) => /CBOffline\.configure\(\{[\s\S]*?entity: function \(\) \{[\s\S]*?CBFrame\.session\(\)/.test(x)));
 }
 /* sign-out forgets the kept bank statement text (the avatar's one forget()), and keeps the marks and rules */
