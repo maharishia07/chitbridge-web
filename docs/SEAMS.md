@@ -20,7 +20,7 @@ of file each thing is; this says what already does the job.
 | 162 | `entry` | `books-store.js` |  |
 | 158 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 156 | `list` | `cap-flag.js` |  |
-| 152 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
+| 153 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 139 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 136 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 135 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
@@ -76,7 +76,7 @@ of file each thing is; this says what already does the job.
 | 73 | `note` | `dbwatch.js` |  |
 | 72 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 72 | `statement` | `books-practice.js` | SPECBAL G2: |
-| 70 | `money` | `cart.js` |  |
+| 71 | `money` | `cart.js` |  |
 | 68 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 68 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 68 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
