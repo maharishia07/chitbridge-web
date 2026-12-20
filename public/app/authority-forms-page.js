@@ -331,7 +331,7 @@ function docControls(inst) {
     '<div class="card noprint"><div class="banner ready">✓ Issued &amp; frozen' +
     (inst.signed_at ? ' &amp; signed' : '') +
     '.</div><div class="row">' +
-    (inst.signed_at ? '' : '<button data-cbsid="DOC001-B03" class="pri" onclick="sign(\'' + inst.form_id + '\')">Sign (authorised signatory)</button>') +
+    (inst.signed_at ? '' : '<button data-cbsid="DOC001-B03" class="pri" data-form-id="' + esc(inst.form_id) + '" onclick="sign(this.dataset.formId)">Sign (authorised signatory)</button>') +
     '<button data-cbsid="DOC001-B04" class="gh" onclick="window.print()">Print / Save PDF</button>' + '<button data-cbsid="DOC001-B05" class="gh" onclick="pick(\'' +
     chosenForm +
     '\')">New form</button></div><div id="signErr" class="err"></div>' + '<label style="margin-top:12px">Transfer on the rail — file onto a chit (per-copy)</label>' +

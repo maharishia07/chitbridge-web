@@ -29,5 +29,5 @@ for (const f of ['app/cap-flag.js', 'app/cap-folders.js', 'app/cap-intake.js', '
   const hits = fs.readFileSync(path.join(pub, f), 'utf8').split('\n').map((l, i) => (raw.test(l) && !/NET_WORDS|regReply\.status === 0/.test(l) ? i + 1 : 0)).filter(Boolean);
   ok(!hits.length, f + ' paints no raw .message' + (hits.length ? ' (lines ' + hits.join(',') + ')' : ''));
 }
-ok(/cb-words\.js/.test(fs.readFileSync(path.join(pub, 'intake.html'), 'utf8')), 'intake.html loads cb-words.js (it calls bodyWords)');
+ok(/cb-words\.js/.test(require('./lib/page-text.cjs').pageText('intake.html')), 'intake.html loads cb-words.js (it calls bodyWords)');
 process.exit(bad ? 1 : 0);

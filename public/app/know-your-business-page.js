@@ -61,7 +61,7 @@ function shell() {
       .map(function (item) {
         var k = item.split('|')[0],
           l = item.split('|')[1];
-        return '<button type="button" role="tab" id="kyb_tab_' + k + '" aria-selected="' + (activeTab === k) + '" tabindex="' + (activeTab === k ? 0 : -1) + '" data-cbsid="KYB001-C01" class="tab' + (activeTab === k ? ' on' : '') + '" onclick="go(\'' + k + '\')">' + l + '</button>';
+        return '<button type="button" role="tab" id="kyb_tab_' + k + '" aria-selected="' + (activeTab === k) + '" tabindex="' + (activeTab === k ? 0 : -1) + '" data-cbsid="KYB001-C01" class="tab' + (activeTab === k ? ' on' : '') + '" data-tab="' + k + '" onclick="go(this.dataset.tab)">' + l + '</button>';
       })
       .join('') +
     '</div><div id="body" role="tabpanel" aria-labelledby="kyb_tab_' + activeTab + '">' + loader('Loading…') + '</div>';
