@@ -36,7 +36,7 @@ ok('AU and AE offer-lab menus keep the ids the lab reads (masala · coffee · ra
 ok('every AU/AE menu price is a plain number (the page writes the shop currency)', ['AU', 'AE', ''].every((cc) => CBSample.forCountry(cc).menu.every((m) => typeof m.price === 'number')));
 
 const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\'"`])\/\/[^\n]*/g, '$1').replace(/<!--[\s\S]*?-->/g, ' ');
-['public/bill-print.html', 'public/screen-gallery.html', 'public/intake.html', 'public/app/intake-page.js', 'public/network-design.html', 'public/list-lab.html', 'public/app/cap-workforce.js'].forEach((f) => {
+['public/bill-print.html', 'public/app/bill-print-page.js', 'public/screen-gallery.html', 'public/app/screen-gallery-page.js', 'public/intake.html', 'public/app/intake-page.js', 'public/network-design.html', 'public/list-lab.html', 'public/app/cap-workforce.js'].forEach((f) => {
   const text = strip(fs.readFileSync(path.join(root, f), 'utf8')).replace(/₹[^\n]*/g, '').replace(/\bTally Prime\b|Tamil, as writ[^\n]*|"Tamil[^\n]*|Tamil supplier[^\n]*/g, '');
   const found = text.replace(/CB[A-Z]+[0-9]+/g, '').match(new RegExp(INDIA.source.replace('|₹', ''), 'gi')) || []; /* a bridge id is not shown as a word */
   ok(f + ' holds no India sample word in code or data', found.length === 0, [...new Set(found)].join(', '));

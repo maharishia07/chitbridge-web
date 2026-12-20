@@ -59,11 +59,11 @@ assert(/href="\/accounts\.html#gstclose"/.test(P('app/cap-finance-returns.js')) 
 assert(navIds.indexOf('gstclose') >= 0, 'Accounts has #gstclose');
 
 /* RAIL-86 / ORD-62 · the Dispute button has somewhere to go; Tasks opens the chit page, not itself */
-const sheet = P('app/chit-sheet.js'), tasks = P('tasks.html');
+const sheet = P('app/chit-sheet.js'), tasks = pageText('tasks.html');
 assert(/function disputePageHref\(id\)/.test(shell) && /disputes: '\/tasks\.html\?view=disputes&chit='/.test(shell));
 assert(/disputePageHref\(id\)/.test(sheet) && /Raise a dispute from Tasks/.test(sheet), 'no form here: go to Tasks, or say so');
 assert(/window\.openChitPage = function/.test(tasks) && /chitPageHref\(id\)/.test(tasks), 'Tasks has its own Open page');
-assert(/q\.get\('chit'\)/.test(tasks) && /CBDispute\.open\(\{ chit_id: chit \}\)/.test(tasks), 'Tasks › Disputes opens the chit');
+assert(/query\.get\('chit'\)/.test(tasks) && /CBDispute\.open\(\{ chit_id: chit \}\)/.test(tasks), 'Tasks › Disputes opens the chit');
 
 /* UX-94 · an empty default view is the empty state */
 const dp = P('app/cap-dispute.js'), lc = P('app/list-ctl.js');
