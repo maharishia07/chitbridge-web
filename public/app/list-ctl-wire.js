@@ -43,8 +43,6 @@
     var el = inst.el;
     /* every listener is remembered so teardown can remove it: a list mounted again on the same element must not leave the old one answering too */
     inst.off = [];
-    /* P1 (A0 walk, 20 Dec): a figure column is sized from the ink of its widest figure; measured before the web font arrived (a narrower fallback mono) it was 4 px short and the last digits ended in an ellipsis. Once the fonts are ready the list is measured again. */
-    if (root.document && root.document.fonts && root.document.fonts.status !== 'loaded') root.document.fonts.ready.then(function () { if (!inst.dead) paintList(inst); });
     var on = function (type, fn) {
       var h = function (ev) {
         if (!inst.dead) fn(ev);
