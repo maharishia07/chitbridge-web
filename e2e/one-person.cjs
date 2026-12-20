@@ -85,7 +85,9 @@ function route(S, r) {
   const tab = async (url) => { const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message)); if (url) await p.goto(base + url); return p; };
   const ls = (p, k) => p.evaluate((k) => localStorage.getItem(k), k);
   const sessEnt = async (p) => { const s = JSON.parse(await ls(p, 'cb_sess') || 'null'); return s ? claimsOf('Bearer ' + s.token).parent_entity_id || claimsOf('Bearer ' + s.token).identity_id : null; };
-  const opened = (p, ms) => p.waitForSelector('[data-testid="nav-home"]', { timeout: ms || 15000 }).then(() => true, () => false);
+  /* the shop is open on app.html (topbar nav-home) or on the one Home it lands on after sign-in (the shell's own Home nav, 21 Nov) */
+  const OPEN_SEL = '[data-testid="nav-home"], [data-testid="shell-nav-home"]';
+  const opened = (p, ms) => p.waitForSelector(OPEN_SEL, { timeout: ms || 15000 }).then(() => true, () => false);
   const gated = (p, ms) => p.waitForSelector('[data-testid="gate"]', { timeout: ms || 15000 }).then(() => true, () => false);
   async function signIn(p, id, code) {
     if (!/#\/login/.test(p.url())) await p.goto(base + '/app.html#/login');
@@ -123,7 +125,7 @@ function route(S, r) {
   /* the back doors: an async loader calling renderApp(), and a deep link, from behind the screen */
   await t2.evaluate(() => { try { renderApp(); } catch (_) {} });
   await t2.waitForTimeout(200);
-  ok(await t2.locator('[data-testid="nav-home"]').count() === 0, '2 · a renderApp() from behind the screen paints no shop');
+  ok(await t2.locator(OPEN_SEL).count() === 0, '2 · a renderApp() from behind the screen paints no shop');
   await t2.waitForSelector('[data-testid="gate"]', { timeout: 5000 }).catch(() => {});
   await t2.evaluate(() => { location.hash = '#/app/messages'; }); /* the Ledger moved to accounts.html (app.html:4043), so a deep link to it leaves the page; messages stays in app.html */
   await t2.waitForTimeout(700);
@@ -137,8 +139,8 @@ function route(S, r) {
   ok(await opened(t2, 15000), '3 · after the clear-out, tab 2 opens as Tally Test');
   await t1.waitForSelector('[data-testid="signed-out-why"]', { timeout: 8000 }).catch(() => {});
   const why1 = await t1.textContent('[data-testid="signed-out-why"]').catch(() => '');
-  ok(/^Signed out — Tally Test opened in another tab\.$/.test(why1.trim()), '3 · tab 1 signs out and says why ("' + why1.trim() + '")');
-  ok(await t1.locator('#l_id').count() === 1 && await t1.locator('[data-testid="nav-home"]').count() === 0, '3 · tab 1 is at sign-in — it did not re-render as B');
+  ok(why1.includes('Signed out — Tally Test opened in another tab.') /* the box also carries its icon and the Sign in word */, '3 · tab 1 signs out and says why ("' + why1.trim() + '")');
+  ok(await t1.locator('#l_id').count() === 1 && await t1.locator(OPEN_SEL).count() === 0, '3 · tab 1 is at sign-in — it did not re-render as B');
   ok(await sessEnt(t2) === 'ent-B', '3 · cb_sess is now B\'s');
   ok(await ls(t2, 'cb.draft.msg.c1') === null, '3 · A\'s unsent draft is gone');
   ok(await ls(t2, 'cb_colw@ent-A') === null, '3 · A\'s saved screen settings are gone');
