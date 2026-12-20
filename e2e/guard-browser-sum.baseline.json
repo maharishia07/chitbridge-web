@@ -14,7 +14,6 @@
   "public/app/cap-catalogue.js": 2,
   "public/app/cap-chit2.js": 5,
   "public/app/cap-country.js": 1,
-  "public/app/cap-crm-groups-send.js": 2,
   "public/app/cap-crm-record.js": 1,
   "public/app/cap-dispute.js": 2,
   "public/app/cap-flag.js": 2,
@@ -171,7 +170,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 326,
+ "total": 324,
  "total_notmoney": 292,
  "total_helper": 17,
  "total_copy": 254
