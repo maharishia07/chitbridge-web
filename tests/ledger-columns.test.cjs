@@ -92,7 +92,7 @@ it('W15-90 · a first visit opens on the bank-role ledger, else the first Cash &
   assert.strictEqual(T.bkLtMainBank().code, '1400');
   mk([{ code: '6010', role: 'rent' }]);
   assert.strictEqual(T.bkLtMainBank(), null);
-  const r = fn('bkLtRestore');
+  const r = fn('bkLtRestore') + fn('bkLtRestoreTarget') + fn('bkLtOpenBandOf');
   assert(/bkLtMainBank\(\)/.test(r) && /BK\.lt\.sel \|\| bkLtNarrow\(\)/.test(r));
 });
 console.log(pass + ' passed');
@@ -101,7 +101,7 @@ console.log(pass + ' passed');
 {
   const sb2 = { BK: { lt: { sel: { code: '6010' } } }, tx: (s) => s, esc: (s) => String(s), txn: (a) => a, bkLgKind: () => 'plain', bkEntryHeadWord: (l) => l.what, BK_SRC_WORD: {}, bkBillPart: () => '', bkLineChips: () => '' };
   vm.createContext(sb2);
-  vm.runInContext([fn('bkLgOtherWords'), fn('bkLgPlainOther'), fn('bkLgWhatHTML'), fn('bkLgDetails')].join('\n') + '\nthis.__d = { bkLgOtherWords, bkLgDetails };', sb2);
+  vm.runInContext([fn('bkLgOtherWords'), fn('bkLgPlainOther'), fn('bkLgWhatHTML'), fn('bkLgSourceTail'), fn('bkLgDetails')].join('\n') + '\nthis.__d = { bkLgOtherWords, bkLgDetails };', sb2);
   const D = sb2.__d;
   it('W15-89b · "Rent · Metro Trade Supplies" in place of the bare "Expense S042-20"; the bank\'s words and the entry number step back', () => {
     const l = { _ix: 0, what: 'Expense S042-20', ref: 'S042-20', other: { code: '6300', name: 'Rent' }, party_name: 'Metro Trade Supplies' };

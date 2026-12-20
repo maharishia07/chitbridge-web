@@ -11,7 +11,7 @@ const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
 const M = process.env.P2PL_MUTATE || '';
 let cap = read('public/app/cap-books.js'), html = pageText('accounts.html');
-if (M === 'row') cap = cap.replace("      bkPlProfitRow(reply, comparison, currency) +\n", '');
+if (M === 'row') cap = cap.replace("    bkPlProfitRow(reply, comparison, currency)\n", "    ''\n");
 if (M === 'dates') cap = cap.replace("var days = custom ? '' :", "var days = false ? '' :");
 if (M === 'note') cap = cap.replace("if (BK_PL.compare === 'none') return '';", "return '';");
 if (M === 'vocab') html = html.replace("['pl', 'Profit and loss'", "['pl', 'P&L'");
@@ -22,7 +22,7 @@ const ctx = { BK_PL_FOOT_ON: true, esc: String, tx: (s) => s, BK_PL: { compare: 
 vm.createContext(ctx); vm.runInContext(fn('bkPlProfitRow') + fn('bkPlNoCompareNote') + fn('bkPlPickedWords') + fn('bkPlRangeHTML'), ctx);
 let n = 0; const ok = (name, f) => { f(); n++; console.log('  ok   ' + name); };
 ok('P2-13: the table ends on Profit (Loss when negative), beside last year', () => {
-  assert.ok(cap.includes('bkPlSectionTotal(reply, comparison, currency, \'expense\', tx(\'Total expenses\')) +' + NL + '      bkPlProfitRow(reply, comparison, currency) +'), 'the row follows Total expenses');
+  assert.ok(cap.includes('bkPlSectionTotal(reply, comparison, currency, \'expense\', tx(\'Total expenses\')) +' + NL + '    bkPlProfitRow(reply, comparison, currency)'), 'the row follows Total expenses');
   assert.strictEqual(ctx.bkPlProfitRow({ profit_minor: 600000, profit_share_bp: 6000 }, null, 'AUD'), 'bk-tot|Profit|F600000,P6000');
   assert.strictEqual(ctx.bkPlProfitRow({ profit_minor: -500, profit_share_bp: null }, { profit_minor: 100, profit_change_bp: -6000 }, 'AUD'), 'bk-tot|Loss|F500,F100,,P-6000,');
 });

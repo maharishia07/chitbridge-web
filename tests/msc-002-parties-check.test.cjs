@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + String(e.message).split('\n')[0]); } };
 const ctx = { tx: (s) => s, bkDrCr: (m) => (m / 100).toFixed(2), BK_CTRL: { 1100: 1 }, bkLtParties: () => [{ balance_minor: 10000 }, { balance_minor: 5000 }] };
 vm.createContext(ctx);
-vm.runInContext(part('bkLgFigs'), ctx);
+vm.runInContext(part('bkLgPartiesCheck') + part('bkLgFigs'), ctx);
 const figs = (reply) => vm.runInContext('bkLgFigs', ctx)(Object.assign({ opening_minor: 0, closing_minor: 15000, lines: [{ party_id: 'p' }, { narration: 'no party' }] }, reply), 'INR', { code: 1100 });
 
 t('the server says the parties agree: "✓ parties agree"', () => {
