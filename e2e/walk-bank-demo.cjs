@@ -248,7 +248,7 @@ async function signedOutStates(page, tag, width, shot, fits) {
   await page.keyboard.press('Enter');
   await page.waitForSelector('.lk-confirm');
   const popup = await page.innerText('.lk-confirm-text');
-  check(/Difference to the statement after: [-\d,.]+/.test(popup) && !/\b(Dr|Cr)\b/.test(popup) && /Paid (from|into)/i.test(popup) && /Both sides agree/i.test(popup), tag + ': the confirm lists each entry in words (Paid from or into, never Dr and Cr) and closes with "Difference to the statement after" (dr/cr ' + /\b(Dr|Cr)\b/.test(popup) + ', paid ' + /Paid (from|into)/i.test(popup) + ', agree ' + /Both sides agree/i.test(popup) + ', ' + popup.slice(-200).replace(/\s+/g, ' ') + ') (' + ((popup.match(/Difference to the statement after: [-\d,.]+/) || [''])[0]) + ')');
+  check(/Difference to the statement after: [-\d,.]+/.test(popup) && !/\b(Dr|Cr)\b/.test(popup) && /Paid from/.test(popup) && /Paid into/.test(popup) && /Both sides agree/.test(popup), tag + ': the confirm lists each entry in words (Paid from for money out, Paid into for money in, never Dr and Cr) and closes with "Difference to the statement after" (dr/cr ' + /\b(Dr|Cr)\b/.test(popup) + ', paid from ' + /Paid from/.test(popup) + ', paid into ' + /Paid into/.test(popup) + ', agree ' + /Both sides agree/.test(popup) + ', ' + popup.slice(-200).replace(/\s+/g, ' ') + ') (' + ((popup.match(/Difference to the statement after: [-\d,.]+/) || [''])[0]) + ')');
   await fits('popup');
   await shot('30s-16-confirm');
   await trapAndReturn(page, tag, 'popup', () => document.activeElement && document.activeElement.id === 'bd_add');
