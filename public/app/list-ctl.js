@@ -457,11 +457,8 @@
   }
   /** what a short column really needs: its three longest cells set on one line in the list's own font (the character estimate runs wide, Age took 242 px for a date and a few words). Returns { key: px }. */
   function inkWidths(list, cols, sample) {
-    var host = list.el.querySelector(".cbl-list") || list.el,
-      probe = document.createElement('div'),
-      out = {};
-    probe.className = 'cbl-row';
-    probe.setAttribute('aria-hidden', 'true');
+    var host = list.el.querySelector(".cbl-list") || list.el, probe = document.createElement('div'), out = {};
+    probe.className = 'cbl-row'; probe.setAttribute('aria-hidden', 'true');
     probe.style.cssText = 'position:absolute;visibility:hidden;display:block;width:4000px;white-space:nowrap;left:0;top:0';
     host.appendChild(probe);
     cols.forEach(function (c) {
@@ -475,6 +472,7 @@
       }, 0);
     });
     host.removeChild(probe);
+    if (document.fonts && document.fonts.status === 'loading' && !list.fontsWait) { list.fontsWait = 1; document.fonts.ready.then(function () { list.fontsWait = 0; if (!list.dead) paintList(list); }); } /* P1: the probe laid out text in a webfont still arriving, so the figures were measured in the fallback face (4 px short): measure again once it is here */
     return out;
   }
   /** the R47 half of autoFit: squeeze `auto` (width per key) into `avail`; returns the keys left out. */

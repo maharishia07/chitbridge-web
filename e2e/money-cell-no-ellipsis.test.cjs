@@ -33,12 +33,17 @@ function figuresClip(css) {
 function figureEllipsis(css) {
   return rulesOf(css).filter((rule) => /text-overflow:\s*ellipsis/.test(rule.body) && /\.(fig|amt|money|amount)\b/.test(rule.selector)).map((rule) => rule.selector);
 }
-const css = read('list-ctl-css.js');
+const css = read('list-ctl-css.js'), list = read('list-ctl.js'), list = read('list-ctl.js');
 
 ok('the shared list: a .cbl-cell.fig clips, never an ellipsis, after the generic cell rule', figuresClip(css));
 ok('no rule of the shared list puts an ellipsis on a figure / amount selector', figureEllipsis(css).length === 0, figureEllipsis(css).join(' | '));
 ok('MUTATION: the stylesheet without the fig rule is red', !figuresClip(css.replace(/tabular-nums;overflow:visible;text-overflow:clip/, 'tabular-nums')));
 ok('MUTATION: an ellipsis on .cbl-cell.fig is red', figureEllipsis(css + "'.cbl .cbl-cell.fig{text-overflow:ellipsis}'").length === 1);
+/* the column floor: a figure column is sized from a probe laid out in the page; text in a webfont still arriving is measured in the fallback face (4 px short, A$27,810.28 in 107.6 px), so the probe waits for the fonts and measures again (P1, 20 Dec) */
+const waits = (text) => /function inkWidths[\s\S]*?fonts\.status === 'loading'[\s\S]*?fonts\.ready\.then\([\s\S]{0,80}paintList\(list\)[\s\S]*?return out;/.test(text);
+ok('the figure probe measures again once the webfont has arrived', waits(list));
+ok('MUTATION: a probe that does not look at the font state is red', !waits(list.replace("document.fonts.status === 'loading'", 'false')));
+ok('MUTATION: a probe that never measures again is red', !waits(list.replace('fonts.ready.then', 'noop.then')));
 /* the other list stylesheets: a figure value on its own class never ends in an ellipsis (list the offenders, so a new one is a decision) */
 const sheets = fs.readdirSync(path.join(__dirname, '..', 'public', 'app')).filter((name) => /\.css$/.test(name));
 const offenders = [];
