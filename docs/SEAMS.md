@@ -118,11 +118,11 @@ of file each thing is; this says what already does the job.
 | 49 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 49 | `opts` | `books-grant-filters.js` |  |
 | 49 | `flags` | `cmdb.js` | the flags a record raises about itself — |
+| 48 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 48 | `next` | `cap-stock.js` | the next level: |
 | 48 | `guard` | `amend.js` | would disturb what has gone out. |
 | 48 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 47 | `modal` | `app.html` |  |
-| 47 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 47 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 47 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 47 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
@@ -135,8 +135,8 @@ of file each thing is; this says what already does the job.
 | 44 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `held` | `books-grant-api.js` |  |
+| 43 | `shown` | `country-compare.js` | one side's value for the line: |
 | 43 | `group` | `identity.js` | again in a different costume. |
-| 42 | `shown` | `country-compare.js` | one side's value for the line: |
 | 42 | `note` | `device-id.js` | note(where, problem) — |
 | 42 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
