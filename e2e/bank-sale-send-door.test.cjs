@@ -13,6 +13,7 @@
  */
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const POST = require('../public/app/cap-bank-post.js');
+const { pageText } = require('./lib/page-text.cjs');
 const src = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8');
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
@@ -61,7 +62,7 @@ const noApi = () => { throw new Error('the sale must not call api() itself'); };
   const words = []; const sendReply = await SEND.send({ client_ref: 'refuse', recipients: [], line_items: [], onError: (w) => words.push(w) });
   assert.strictEqual(sendReply, null); assert.deepStrictEqual(words, ['This bank line was already added.']);
   assert.strictEqual(typeof EP.createChit, 'object', 'a page whose table lacks the endpoints gets them');
-  const html = src('app.html'), sheet = src('app/cap-bank-sheet.js'), page = src('accounts.html');
+  const html = src('app.html'), sheet = src('app/cap-bank-sheet.js'), page = pageText('accounts.html');
   assert.ok(/CBChitSend\.mint\(v\)/.test(html) && !/async function cbFreezeTerms/.test(html), 'app.html sendChit mints through the one mint; the freeze lives there too');
   assert.ok(/sendChit: \(v\) => CBChitSend\.send\(v\)/.test(sheet), 'the sheet hands the adapter the one send');
   assert.ok(/chit-send\.js/.test(html) && /chit-send\.js/.test(page), 'both pages load it');

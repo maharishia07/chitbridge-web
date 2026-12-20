@@ -11,6 +11,7 @@
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
  */
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const { pageText } = require('./lib/page-text.cjs');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
 let failures = 0;
 const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + message); if (!ok) failures++; };
@@ -75,7 +76,7 @@ const errored = source.match(/<div class="err"[^>]*>/g) || [];
 check(errored.length === 2 && errored.every((tag) => /role="alert"/.test(tag)), 'both error lines carry role=alert');
 
 console.log('settings.html loads the part');
-const settings = read('settings.html');
+const settings = pageText('settings.html');
 const at = (file) => settings.indexOf('src="/app/' + file + '"');
 check(at('ui.js') > 0 && at('ui-field.js') > at('ui.js') && at('ui-field.js') < at('register-form.js'), 'ui-field.js is loaded after ui.js and before register-form.js');
 console.log(failures ? failures + ' FAILED' : 'ALL PASS');

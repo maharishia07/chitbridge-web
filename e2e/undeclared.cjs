@@ -27,6 +27,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { pageText } = require('./lib/page-text.cjs');
 
 const PUB = path.join(__dirname, '..', 'public');
 const files = [];
@@ -71,7 +72,7 @@ const SHARED = (function () {
 const PAGE_SHARED = (function () {
   const out = new Set();
   try {
-    const src = fs.readFileSync(path.join(PUB, 'accounts.html'), 'utf8');
+    const src = pageText('accounts.html');
     (src.match(/(?:var|let|const|function)\s+([A-Z][A-Z0-9_]{1,})/g) || []).forEach(function (d) { out.add(d.trim().split(/\s+/).pop()); });
   } catch (_) { /* no page, nothing shared */ }
   return out;

@@ -4,11 +4,12 @@
    · the embed speaks one message shape on both ends (cb:'employees' · added|changed|close) and the host only hears its own iframe on its own origin;
    · the till's "Add a person" opens the embed and the web copy of till.html is the api master's (checked in the api repo). */
 const fs = require('fs'), path = require('path');
+const { pageText } = require('./lib/page-text.cjs');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let fail = 0; const bad = (m) => { fail++; console.log('FAIL ' + m); }; const ok = (m) => console.log('  ok  ' + m);
 
-const page = read('public/employees.html'), cap = read('public/app/cap-employees.js'), host = read('public/app/embed-host.js'), till = read('public/till.html');
+const page = pageText('employees.html'), cap = read('public/app/cap-employees.js'), host = read('public/app/embed-host.js'), till = read('public/till.html');
 const man = JSON.parse(read('public/app/manifest.json'));
 
 ['/app/accounts-shell.js', '/app/list-ctl.js', '/app/cap-employees.js', '/app/page-frame.js', '/app/shell.js'].forEach((s) => { if (page.indexOf('src="' + s + '"') < 0) bad('employees.html does not load ' + s); });

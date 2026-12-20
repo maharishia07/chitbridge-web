@@ -7,7 +7,8 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
+const { pageText } = require('../e2e/lib/page-text.cjs');
+const page = pageText('accounts.html');
 let fails = 0;
 const t = (name, fn) => { try { fn(); console.log('  ok  ' + name); } catch (e) { fails++; console.log('  FAIL ' + name + ' - ' + e.message); } };
 

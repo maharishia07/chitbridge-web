@@ -7,6 +7,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const PUB = path.join(__dirname, '..', 'public');
 const read = (f) => fs.readFileSync(path.join(PUB, f), 'utf8');
 const fnText = (src, head, end) => {
@@ -73,7 +74,7 @@ ok('CTR-79 the kitchen surface is declared as an option: kotOn() is true only wh
 
 ok('NET-19 shop/store/embed/network read the session only to show the login state: no page reads or writes cb_sess (customer-delink 1126: the owner preview key is handed to the preview, never read from the staff session), no writes in any of the four', () => {
   const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
-  const pages = { 'shop.html': strip(read('shop.html')), 'store.html': strip(read('store.html')), 'embed.html': strip(read('embed.html')), 'network.html': strip(read('network.html')) };
+  const pages = { 'shop.html': strip(read('shop.html')), 'store.html': strip(read('store.html')), 'embed.html': strip(read('embed.html')), 'network.html': strip(pageText('network.html')) };
   Object.keys(pages).forEach((p) => {
     assert(!/(localStorage|sessionStorage)\s*\.\s*(setItem|removeItem|clear)\s*\(\s*['"]cb_sess/.test(pages[p]), p + ' writes the session');
     assert(!/SESSION\s*(\.\w+)?\s*=[^=]/.test(pages[p]), p + ' assigns to a SESSION');

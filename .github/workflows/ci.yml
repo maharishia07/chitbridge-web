@@ -50,6 +50,8 @@ jobs:
         run: node scripts/check-app-parses.cjs
       - name: Every top-level function declared once
         run: node e2e/dup-functions.cjs
+      - name: A page is read through the one page-text helper (no direct read of a small app html)
+        run: node e2e/page-text-guard.cjs
       - name: The labs are thin pages over the engines (T2-LABS ratchet)
         run: node e2e/lab-thin.cjs
       - name: Walks run on one injected today (QW1)
@@ -504,6 +506,7 @@ jobs:
           node e2e/ui-codes-offer-lab.test.cjs
           node e2e/ui-codes-finance.test.cjs
           node e2e/finance-page-extract.test.cjs
+          node e2e/page-text.test.cjs
           node e2e/pay-no-bucket-logic.test.cjs
           node e2e/ui-codes-accounts.test.cjs
           node e2e/ui-codes-w2-fin.test.cjs

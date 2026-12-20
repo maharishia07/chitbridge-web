@@ -1,6 +1,7 @@
 /* batch 1128 fixSpeed: a page that writes <script type="cb-late"> tags must load app/late-scripts.js BEFORE the first of them (the browser never fetches a type it does not know),
    every late tag carries a group, and a screen that waits on CBLate (cap-finance.js, chit-sheet.js) only waits on what the page defers. */
 const fs = require('fs'), path = require('path'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const pub = path.join(__dirname, '..', 'public');
 let n = 0;
 for (const page of ['accounts.html', 'finance.html']) {
@@ -17,7 +18,7 @@ for (const page of ['accounts.html', 'finance.html']) {
   n += tags.length;
 }
 /* the first screen's own code stays blocking: shell, core, cap-books / cap-finance and the Collect tab */
-const acc = fs.readFileSync(path.join(pub, 'accounts.html'), 'utf8'), fin = fs.readFileSync(path.join(pub, 'finance.html'), 'utf8');
+const acc = pageText('accounts.html'), fin = pageText('finance.html');
 for (const must of ['/app/core.js', '/app/cap-books.js', '/app/shell.js', '/app/accounts-shell.js']) assert(!new RegExp('type="cb-late"[^>]*src="' + must + '"').test(acc), must + ' stays blocking');
 assert(!/cb-late"[^>]*src="\/app\/cap-finance(-terms)?\.js"/.test(fin), 'Finance: the Collect tab and the tab switch stay blocking');
 console.log('late-scripts.test: ok (' + n + ' late tags)');

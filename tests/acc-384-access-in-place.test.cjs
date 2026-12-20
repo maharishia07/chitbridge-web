@@ -2,7 +2,8 @@
  * Pure source reads: the page loads the ONE grants component (books-grant-member.js) and mounts it in the view's host div; the Network page still mounts the same component. No browser. */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
+const { pageText } = require('../e2e/lib/page-text.cjs');
+const page = pageText('accounts.html');
 const net = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'network-app.js'), 'utf8');
 let ok = 0;
 const pass = (w) => { ok++; console.log('  ok  ' + w); };

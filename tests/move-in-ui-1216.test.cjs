@@ -8,6 +8,7 @@
    r30 the file step says contacts come before journals when the export is the journals.
    Run: node tests/move-in-ui-1216.test.cjs (CI; not on the laptop) */
 const fs = require('fs'), vm = require('vm'), assert = require('assert'), path = require('path');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -98,7 +99,7 @@ ok(!/mi-order-journals/.test(run('miFileStepHTML(MOVE_IN_VIEW.f)')), 'and only t
 
 console.log('\n== rows 20 / 25: the page ==');
 ok(/Xero or QuickBooks: use Move in/.test(read('public/app/books-start.js')), 'the switch-on dialog (its start-day note) names Move in for a past year');
-const html = read('public/accounts.html');
+const html = pageText('accounts.html');
 const go = html.slice(html.indexOf('function todoGo('), html.indexOf('function todoButton('));
 ok(/TODO_KIND_SCREEN = \{ books_start_outside: 'movein' \}/.test(html) && /TODO_KIND_SCREEN\[todoItem\.kind\]/.test(go), 'Bring the figures in (the books_start_outside row) opens Move in, not the typed opening balances');
 ok(/cap-move-in-file\.js/.test(html), 'accounts.html loads the File step');

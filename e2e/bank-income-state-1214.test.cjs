@@ -29,6 +29,7 @@ globalThis.CBBankPreviewCheck = require(path.join(WEB, 'app/bank-preview-check.j
 const Place = require(path.join(WEB, 'app/bank-place.js'));
 const Preview = require(path.join(WEB, 'app/bank-preview.js'));
 const Post = require(path.join(WEB, 'app/cap-bank-post.js'));
+const { pageText } = require('./lib/page-text.cjs');
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
@@ -121,7 +122,7 @@ const heads = (item) => Object.assign({}, item.tax.heads, { rate: undefined });
 
   const sheet = fs.readFileSync(path.join(WEB, 'app/cap-bank-sheet.js'), 'utf8');
   assert.ok(/\.\.\.CBBankPlace\.shopOpt\(\)/.test(sheet) && /place: CBBankPlace\.placeOf/.test(sheet) && /CBBankPlace\.warm\(api\)/.test(sheet));
-  assert.ok(/bank-place\.js/.test(fs.readFileSync(path.join(WEB, 'accounts.html'), 'utf8')));
+  assert.ok(/bank-place\.js/.test(pageText('accounts.html')));
   ok('the sheet hands the engine the shop\'s state and the pick, and the page loads bank-place.js');
   console.log(ran + ' passed');
 })().catch((failure) => {

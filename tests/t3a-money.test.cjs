@@ -2,6 +2,7 @@
 /* T3a (M141 · M137 · M136 · M132 · M148-late-count): the money rules, run as the page runs them — functions lifted whole from the page source, no browser.
    Run: node tests/t3a-money.test.cjs */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const src = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
 /** a top-level `function name(` with its body, by brace matching */
 function fn(text, name) {
@@ -39,7 +40,7 @@ ok(/Nobody owes you money/.test(books) && /You owe nobody/.test(books), 'M136: t
 /* l16 needsyou (90b30d51): the Needs filter is on every list; only the Side chip is left off a page's own side */
 ok(/filters: bkNeedFilters\(\)\.concat\(bkDuesSideFilter\(onlySide\)\)/.test(books) && /function bkDuesSideFilter\(onlySide\) \{\s*return \(onlySide\s*\?\s*\[\]/.test(books), 'M136: a page\'s own side is not a filter chip');
 ok(/These filters match nothing here/.test(src('list-ctl.js')) && !/These filters'\) \+ ' '\) \+ esc\(T\(I, 'matches/.test(src('list-ctl.js')), 'M136: "These filters match nothing here" (grammar)');
-const acc = fs.readFileSync(__dirname + '/../public/accounts.html', 'utf8');
+const acc = pageText('accounts.html');
 ok(/\['bills', 'Invoices and bills'/.test(acc), 'M139: the menu says "Invoices and bills"');
 ok(/addEventListener\('hashchange'/.test(acc), 'M138: the # decides the page — hashchange is listened to');
 ok(/bkDayBillsLink\(s, tid\)/.test(books) && /function bkDayBillsOpen/.test(books), 'M132: a walk-in day\'s "N bills" opens the bills it covers');

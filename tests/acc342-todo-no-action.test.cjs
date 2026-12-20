@@ -2,7 +2,8 @@
 /* ACC-342 (2026-11-13): a To do row with no action (api kind bills_not_in_books) shows its count and sentence and NO button — no dead
    "Open" that toasts "starts after an update". A row with an action keeps its one button. Run: node tests/acc342-todo-no-action.test.cjs */
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
-const html = fs.readFileSync(__dirname + '/../public/accounts.html', 'utf8');
+const { pageText } = require('../e2e/lib/page-text.cjs');
+const html = pageText('accounts.html');
 const start = html.indexOf('const todoOff'), end = html.indexOf('function todoGo');
 const rowAt = html.indexOf('function todoButton'), rowEnd = html.indexOf('async function accTodo');
 assert(start > 0 && rowAt > end && rowEnd > rowAt, 'todo helpers found');

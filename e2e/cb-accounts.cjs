@@ -27,7 +27,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs');   /* every answer served for a route in the API contract is checked (e2e/fixtures/web-api.contract.json) */
 const J = C.json;
-const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */
+const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */ const { pageText } = require('./lib/page-text.cjs');
 const FYNOW = (() => { const d = new Date(), y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + '-' + String((y + 1) % 100).padStart(2, '0'); })();
 /* the menu's views in the menu's order (A1), plus Bank and the Month & year end pages — [tab id, label, a test id that only that screen paints] */
 const VIEWS = [
@@ -220,7 +220,7 @@ async function route(S, r) {
 
   /* ── the page's own source ── */
   {
-    const src = fs.readFileSync(path.join(PUB, 'accounts.html'), 'utf8');
+    const src = pageText('accounts.html');
     ok(!/\balert\s*\(/.test(src), 'no alert() anywhere in the page');
     ok(!/accounting|books of account/i.test(src), 'the source carries neither forbidden string');
     ok(/<title>Accounts<\/title>/.test(src), 'the page is named Accounts');

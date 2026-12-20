@@ -7,6 +7,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
 const M = process.env.P2SEAT_MUTATE || '';
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };
@@ -68,7 +69,7 @@ ok('P2-7 guard: every write control of the Day book asks the seat rule', () => {
   assert.ok(/function enSeatDenied[^]*?CBBooksActing.seatRefusal()/.test(entry) && /async function enOpen[^]*?enSeatDenied()[^]*?await Promise.all/.test(entry), 'the entry sheet says it before any request');
 });
 ok('P2-2: every tab the auditor keeps is a row of the accounts page menu, so none falls back to the first row', () => {
-  const html = read('public/accounts.html');
+  const html = pageText('accounts.html');
   const tabs = (acting.match(/AUDITOR_TABS = \[([^\]]*)\]/) || [])[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
   tabs.forEach((t) => assert.ok(html.includes("['" + t + "', '"), t + ' has no NAV row'));
   assert.ok(/\['daybook', 'Day book'/.test(html) && /\['ledgers', 'Ledgers'/.test(html));

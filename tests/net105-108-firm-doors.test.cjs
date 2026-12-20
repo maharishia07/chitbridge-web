@@ -10,6 +10,7 @@
  * CARD 04-network/ACC-176-AUDITOR-GRANT */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public/app', f), 'utf8').replace(/\r\n/g, '\n');
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };
@@ -48,7 +49,7 @@ ok('the Who module owns no search rule of its own; the member file uses it', () 
   assert.ok(/id="bg_who_q"[^>]*data-testid="bg-who-search"/.test(who) && /typed\.oninput/.test(who));
   assert.ok(/CBBooksGrantWho\.merge\(panel\.o\.parents\(\), panel\.parents\)/.test(member) && /CBBooksGrantWho\.options\(parents, '', picked\)/.test(member) && /CBBooksGrantWho\.wire\(parents, readConsent\)/.test(member));
   assert.ok(/!body\.grantee\) return sayInSheet/.test(member), 'no firm shown means no send');
-  ['accounts.html', 'network.html'].forEach((h) => assert.ok(/books-grant-who\.js[^]*books-grant-member\.js/.test(fs.readFileSync(path.join(__dirname, '..', 'public', h), 'utf8')), h + ' loads who.js before member.js'));
+  ['accounts.html', 'network.html'].forEach((h) => assert.ok(/books-grant-who\.js[^]*books-grant-member\.js/.test(pageText(h)), h + ' loads who.js before member.js'));
 });
 ok('How we are doing door beside the others (button, phone line, wire), both roles may open it', () => {
   assert.ok(/door: 'overview', id: 'bv_overview', testid: 'bv-overview-open', label: 'How we are doing'/.test(view));

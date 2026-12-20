@@ -7,9 +7,10 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
 const M = process.env.P2PL_MUTATE || '';
-let cap = read('public/app/cap-books.js'), html = read('public/accounts.html');
+let cap = read('public/app/cap-books.js'), html = pageText('accounts.html');
 if (M === 'row') cap = cap.replace("      bkPlProfitRow(reply, comparison, currency) +\n", '');
 if (M === 'dates') cap = cap.replace("var days = custom ? '' :", "var days = false ? '' :");
 if (M === 'note') cap = cap.replace("if (BK_PL.compare === 'none') return '';", "return '';");

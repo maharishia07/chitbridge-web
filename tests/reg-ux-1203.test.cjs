@@ -4,6 +4,7 @@
    dropped, and opening the form (New shop) starts fresh; W-45: the public New shop page is not framed as "Settings". W-03/W-27/W-31 stay covered by setup-gate-1202.
    MUTATION: each fix undone → red. Run: node tests/reg-ux-1203.test.cjs (CI only; not on the laptop) */
 const fs = require('fs'), vm = require('vm'), assert = require('assert'), path = require('path');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const ROOT = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(ROOT, 'public', f), 'utf8');
 let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, e.message); } };
 const HP = read('app/helpers.js'), SAMPLE = HP.slice(HP.indexOf('var FORMAT_SAMPLE_AMOUNT'), HP.indexOf('/* ⭐ T3-P1-MONEY: THE ONE GSTR DOWNLOAD'));
@@ -49,7 +50,7 @@ ok('W-47 opening the form (New shop) starts fresh: a pending step 2 is not carri
   assert.strictEqual(run('REG.step'), 'form'); assert.strictEqual(run('REG.shop'), ''); assert.ok(!run('REG.country'));
 });
 ok('W-45 the public New shop page is named "Register", not "Settings" (page title, bar name, side name)', () => {
-  const s = read('settings.html');
+  const s = pageText('settings.html');
   assert.ok(/document\.title = window\.tx \? tx\('Register your business'\)/.test(s));
   assert.ok(/title: isNew \? \{ icon: '[^']*', name: 'Register' \} : undefined/.test(s) && /manifest: isNew \? \{ entries: \[\] \} : undefined/.test(s));
   assert.ok(/name: isNew \? 'Register' : 'Settings'/.test(s));
@@ -62,7 +63,7 @@ ok('W-03 AU (several zones, none offered): step 2 shows the city question, or sa
   assert.ok(z.known === true && z.value === 'set in Country setup, next', JSON.stringify(z));
 });
 ok('W-03 the New shop page loads ui-select.js (the walk path had no ui.select, so the city question was empty)', () => {
-  const s = read('settings.html');
+  const s = pageText('settings.html');
   assert.ok(/<script src="\/app\/ui-select\.js"><\/script>/.test(s) && s.indexOf('ui-select.js') < s.indexOf('register-form.js'));
 });
 console.log('8 checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
