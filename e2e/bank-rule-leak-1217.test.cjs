@@ -23,8 +23,8 @@ const store = {};
 const sandbox = { console, BANK_PAGE: { acct: 'a1' }, SESSION: { entityId: 'ADVISER-OWN', name: 'Adviser' }, cbQuiet() {}, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } };
 sandbox.window = sandbox; sandbox.root = sandbox; vm.createContext(sandbox);
 vm.runInContext(src('app/books-acting.js'), sandbox);
-const words = src('app/cb-words.js'), readFrom = words.indexOf('function cbStoreRead'); /* the page's ONE safe storage read, the real one */
-vm.runInContext(words.slice(readFrom, words.indexOf('\n}\n', readFrom) + 3) + '\nthis.cbStoreRead = cbStoreRead;', sandbox);
+const words = src('app/device-id.js'), readFrom = words.indexOf('function cbStoreRead'); /* the page's ONE safe storage read, the real one */
+vm.runInContext(words.slice(readFrom, words.indexOf('\n  }\n', readFrom) + 5) + '\nthis.cbStoreRead = cbStoreRead;', sandbox);
 vm.runInContext(bank.slice(from, to) + '\nthis.bkbRules = bkbRules; this.bkbSave = bkbSave;', sandbox);
 const rulesNow = () => { sandbox.BANK_PAGE.rules = null; return Array.from(sandbox.bkbRules()); }; /* the page forgets its memory copy at each statement load (cap-bank.js bankStoreLoad) */
 const teach = (id) => { sandbox.BANK_PAGE.rules = null; sandbox.bkbSave('rules', sandbox.bkbRules().concat([{ id, has: 'CITY FUEL' }])); };

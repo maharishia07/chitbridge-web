@@ -3,7 +3,7 @@
  * ID        SCR045
  * RISK      plain
  * OWNER     cb-ux-locale
- * OWNS      cbDialogValues · cbQuiet · cbStoreRead (the ONE safe read of a saved choice: default on a blocked store or bad JSON, logged) · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
+ * OWNS      cbDialogValues · cbQuiet · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
  * CALLED BY every page that speaks through tx() or toast(): the back-office pages (before app/accounts-shell.js) and the customer pages
  *           (shop · store · network-shop · embed), which load THIS and never accounts-shell.js (CUSTOMER-DELINK, 21 Nov 2026: a customer page loads no back-office code)
  * FLOW      loaded after helpers.js (esc) → the page's own script calls tx / toast / CBConfirm
@@ -21,9 +21,9 @@
  * could fail would need a recorder of its own.
  */
 var QUIET_MAX = 200, QUIET = [];
-function cbQuiet(where, failure){
+function cbQuiet(where, e){
   var msg = 'failed';
-  try { msg = String((failure && (failure.message || failure.name)) || failure || 'failed').slice(0, 200); } catch (_) { msg = ['failed', '(unreadable error)'].join(' '); } /* a message that cannot be read still leaves a row (the till's own test holds this) */
+  try { msg = String((e && (e.message || e.name)) || e || 'failed').slice(0, 200); } catch (_) { msg = ['failed', '(unreadable error)'].join(' '); } /* a message that cannot be read still leaves a row (the till's own test holds this) */
   try {
     QUIET.push({ where: String(where || '?'), message: msg, time: Date.now() });
     if (QUIET.length > QUIET_MAX) QUIET.splice(0, QUIET.length - QUIET_MAX);
@@ -31,20 +31,6 @@ function cbQuiet(where, failure){
 }
 /** the ring, newest last — what 🩺 lists */
 function cbQuietLog(){ return QUIET.slice(); }
-/**
- * THE ONE SAFE STORAGE READ (STORE-READ, 20 Dec 2026): a saved choice comes back as `fallback` when the key is absent, the store is blocked
- * (private mode throws on getItem) or the JSON is bad, and a refusal is logged through cbQuiet. opts: { json · session · where (caller, for the
- * log) · root (the window when not the global) }. tests/storage-read-ratchet.test.cjs fails on a new bare read elsewhere.
- */
-function cbStoreRead(key, fallback, opts) {
-  var options = opts || {};
-  try {
-    var savedText = ((options.root || window)[options.session ? 'sessionStorage' : 'localStorage']).getItem(key);
-    if (savedText == null || (options.json && savedText === '')) return fallback;
-    var parsed = options.json ? JSON.parse(savedText) : savedText;
-    return parsed == null ? fallback : parsed;
-  } catch (failure) { cbQuiet('STORE-READ ' + (options.where || key) + ': the saved value could not be read, the default is used', failure); return fallback; }
-}
 
 /* ── the string door ── */
 function cbLang() {
@@ -84,20 +70,20 @@ var CBSTR = { en: {}, fr: {}, ta: {}, hi: {}, ar: {} };
  * is what a translator is handed.
  */
 function tx(english, context) {
-  var pack = CBSTR[cbLang()];
-  if (!pack) return english;
+  var m = CBSTR[cbLang()];
+  if (!m) return english;
   /* a stable key (tx(english, { key: 'CMP001.label' })): the pack's entry for the KEY wins, English stays the default and the fallback, so
      rewording English never breaks a translation. hasOwnProperty, because the pseudo-locale answers every name (it has no keys, only English). */
   if (context && typeof context === 'object') {
-    var named = context.key && Object.prototype.hasOwnProperty.call(pack, context.key) ? pack[context.key] : '';
+    var named = context.key && Object.prototype.hasOwnProperty.call(m, context.key) ? m[context.key] : '';
     if (named) return named;
     context = context.context;
   }
   if (context) {
-    var found = pack[context + '\u0004' + english];
-    if (found) return found;
+    var c = m[context + '\u0004' + english];
+    if (c) return c;
   }
-  return pack[english] || english;
+  return m[english] || english;
 }
 
 /**
@@ -120,14 +106,14 @@ function tx(english, context) {
  * string comparison. Costing nothing to look at is not the same as being free, so they are added only where they
  * do work.
  */
-function bidiWrap(value) {
+function bidiWrap(v) {
   try {
-    if (document.documentElement.getAttribute('dir') !== 'rtl') return String(value);
+    if (document.documentElement.getAttribute('dir') !== 'rtl') return String(v);
   } catch (failure) {
     cbQuiet('bidi: the page direction could not be read, the text is left as typed', failure);
-    return String(value);
+    return String(v);
   }
-  return '⁨' + String(value) + '⁩';
+  return '⁨' + String(v) + '⁩';
 }
 
 function txf(english, vars, context) {

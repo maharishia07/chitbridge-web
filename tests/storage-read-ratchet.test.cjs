@@ -1,5 +1,5 @@
 /**
- * STORE-READ ratchet (20 Dec 2026). A saved choice is read through the ONE helper cbStoreRead (public/app/cb-words.js), which gives back
+ * STORE-READ ratchet (20 Dec 2026). A saved choice is read through the ONE helper cbStoreRead (public/app/device-id.js), which gives back
  * a default on a blocked store or bad JSON and records the refusal. This counts the DIRECT reads that remain per file
  * (X.getItem(...) on localStorage/sessionStorage, and JSON.parse(...getItem...)) against tests/storage-read.baseline.json:
  * a file may only go DOWN, and a new file may not start with one. Lowered a count? run this file with --write to tighten the baseline.
@@ -30,7 +30,7 @@ function count() {
   const found = {};
   for (const file of walk(path.join(ROOT, 'public'), [])) {
     const rel = path.relative(ROOT, file).split(path.sep).join('/');
-    if (rel === 'public/app/cb-words.js') continue;
+    if (rel === 'public/app/device-id.js') continue;
     const reads = directReads(fs.readFileSync(file, 'utf8'));
     if (reads) found[rel] = reads;
   }
@@ -56,6 +56,6 @@ for (const file of new Set([...Object.keys(found), ...Object.keys(base)])) {
   if (now > was) worse.push(file + ' ' + was + ' -> ' + now);
   if (now < was) better.push(file + ' ' + was + ' -> ' + now);
 }
-assert.deepStrictEqual(worse, [], 'a new direct storage read: use cbStoreRead (public/app/cb-words.js)\n  ' + worse.join('\n  '));
+assert.deepStrictEqual(worse, [], 'a new direct storage read: use cbStoreRead (public/app/device-id.js)\n  ' + worse.join('\n  '));
 assert.deepStrictEqual(better, [], 'fewer direct reads than the baseline: run this file with --write\n  ' + better.join('\n  '));
 console.log('storage-read ratchet OK: ' + total + ' direct reads in ' + Object.keys(found).length + ' files');
