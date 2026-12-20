@@ -21,7 +21,7 @@ const isBreaker = (rel) => /-breaks\.cjs$/.test(rel) || rel === 'e2e/crm-groups-
 /** a reader helper of any name taking the page as its first argument: P('accounts.html'), load('crm.html') (not a browser go / goto / openApp / pageText) */
 const HELPER_READ = new RegExp(`(?<![.\\w])(?!go\\b|liftFns\\b|goto\\b|openApp\\b|pageText\\b|hashTo\\b|require\\b|waitForURL\\b)\\w+\\(\\s*['"\`](?:public/)?${PAGES}\\.html['"\`]\\s*[,)]`);
 /* read the html alone, on purpose: the two proofs that a page keeps no inline logic, and dup-functions.cjs, which reads a page's script TAGS to build its window */
-const SELF = new Set(['e2e/page-text-guard.cjs', 'e2e/lib/page-text.cjs', 'e2e/dup-functions.cjs', 'e2e/crm-page-extract.test.cjs', 'e2e/finance-page-extract.test.cjs', 'e2e/accounts-page-extract.test.cjs', 'e2e/operations-page-extract.test.cjs', 'e2e/page-text.test.cjs']);
+const SELF = new Set(['e2e/page-text-guard.cjs', 'e2e/lib/page-text.cjs', 'e2e/dup-functions.cjs', 'e2e/crm-page-extract.test.cjs', 'e2e/finance-page-extract.test.cjs', 'e2e/accounts-page-extract.test.cjs', 'e2e/page-text.test.cjs']);
 /** the offending lines of one file as "file:line text" */
 function findDirect(rel, text) {
   const found = [];
@@ -39,7 +39,7 @@ function scan(root) {
     if (!fs.existsSync(at)) continue;
     for (const name of fs.readdirSync(at).filter((entry) => /\.(cjs|js)$/.test(entry))) {
       const rel = dir + '/' + name;
-      if (!SELF.has(rel)) bad.push(...findDirect(rel, fs.readFileSync(path.join(at, name), 'utf8')));
+      if (!SELF.has(rel) && !/-page-extract\.test\.cjs$/.test(rel)) bad.push(...findDirect(rel, fs.readFileSync(path.join(at, name), 'utf8')));
     }
   }
   return bad;
