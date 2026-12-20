@@ -47,7 +47,7 @@ ok('a debit (an advance) or an older api without the key is no owed line', ctx.P
 const heads = { rcv: { count: 0, total_minor: 0 }, cadv: { count: 0, total_minor: 0 }, adv: { count: 16, total_minor: 6095183 }, pay: { count: 50, total_minor: -23687938 } };
 ctx.PAYABLES_TAB.heldMinor = 0; ctx.PAYABLES_TAB.unnamed = 0; ctx.PAYABLES_TAB.total = 23687938; ctx.PAYABLES_TAB.cur = 'AUD';
 ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755, side_groups: heads });
-ok('A0-16 paid ahead: the head says To pay 23687938 gross, then paid ahead 6095183 and net 17592755, all the server figures', ctx.fpHead().chips.map((chip) => chip.tid + ':' + chip.text).join('|') === 'fp-total:To pay 236879.38|fp-net:Paid ahead to suppliers 60951.83 · net, what you owe suppliers 175927.55', ctx.fpHead().chips.map((chip) => chip.text).join('|'));
+ok('A0-16 paid ahead: the head says To pay 23687938 gross, then paid ahead 6095183 and net 17592755, all the server figures', ctx.fpHead().chips.map((chip) => chip.tid + ':' + chip.text).join('|') === 'fp-total:To pay 236879.38|fp-net:Paid ahead 60951.83 · you owe 175927.55', ctx.fpHead().chips.map((chip) => chip.text).join('|'));
 ok('A0-16 hand check: To pay less paid ahead is the net (23687938 - 6095183 = 17592755), the three come from the server', 23687938 - 6095183 === 17592755 && ctx.PAYABLES_TAB.net.net === 17592755);
 ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -23687938, side_groups: Object.assign({}, heads, { adv: { count: 0, total_minor: 0 } }) });
 ok('A0-16 nobody paid ahead: no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));

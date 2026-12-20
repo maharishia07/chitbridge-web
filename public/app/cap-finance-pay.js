@@ -313,7 +313,7 @@ function fpHead() {
     [PAYABLES_TAB.total != null && !(PAYABLES_TAB.unnamed > 0 && !PAYABLES_TAB.total), 'fp-total', fpTotalWords], /* walk 16 Dec row 33: no 'To pay A$0.00' beside what the old books left unnamed */
     [PAYABLES_TAB.heldMinor > 0, 'fp-held', function () { return tx('Held in dispute, not in To pay') + ' ' + bkMoney(PAYABLES_TAB.heldMinor, PAYABLES_TAB.cur); }],
     [PAYABLES_TAB.unnamed > 0, 'fp-unnamed', function () { return bkMoney(PAYABLES_TAB.unnamed, PAYABLES_TAB.cur) + ' ' + fpUnnamedWords(); }],
-    [!!PAYABLES_TAB.net, 'fp-net', function () { return tx('Paid ahead to suppliers') + ' ' + bkMoney(PAYABLES_TAB.net.paid, PAYABLES_TAB.cur) + ' · ' + tx('net, what you owe suppliers') + ' ' + bkMoney(PAYABLES_TAB.net.net, PAYABLES_TAB.cur); }],
+    [!!PAYABLES_TAB.net, 'fp-net', function () { return tx('Paid ahead') + ' ' + bkMoney(PAYABLES_TAB.net.paid, PAYABLES_TAB.cur) + ' · ' + tx('you owe') + ' ' + bkMoney(PAYABLES_TAB.net.net, PAYABLES_TAB.cur); }],
     [PAYABLES_TAB.books > 0, 'fp-credit', function () { return bkDuesWords('supplier', PAYABLES_TAB.books, PAYABLES_TAB.cur); }]
   ].filter(function (chip) { return ready && chip[0]; }).map(function (chip) { return { tid: chip[1], text: chip[2]() }; });
   return { title: tx('Payables'), chips: chips };
