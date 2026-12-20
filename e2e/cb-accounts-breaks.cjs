@@ -71,7 +71,7 @@ const BREAKS = [
   ['ONE an entry has no next level', CAPB, "  var e = bkLgEntry(line),\n    ownsParty", "  var e = null,\n    ownsParty", A],
   ['ONE a bill number opens no sheet in the ledger', CAPB, `function bkBillPart(s, tid) {\n`, `function bkBillPart(s, tid) {\n  s = Object.assign({}, s, { chit_id: null });\n`, A],
   ['the word accounting reaches the screen', PAGE, `<span class="brand-name">Accounts</span>`, `<span class="brand-name">Accounts accounting</span>`, A],
-  ['an alert() sneaks in', CHROME, `function navTo(k){`, `function navTo(k){ alert('hi');`, A],
+  ['an alert() sneaks in', CHROME, `function navTo(k) {`, `function navTo(k) { alert('hi');`, A],
   ['the Switch on call is copied into the page', PAGE, `call: (on) => CBLedger.call({ api: api }, on),`, `call: (on) => api('booksEnable', { body: {} }),`, A],
 ];
 const ONLY = process.env.BREAK_ONLY || '';
