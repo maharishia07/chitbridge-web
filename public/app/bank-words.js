@@ -29,6 +29,20 @@
     var sentence = WORDS[name];
     return typeof root.tx === 'function' ? root.tx(sentence) : sentence;
   }
-  root.CBBankWords = { say: sentenceOf, W: WORDS };
+  /** FW2-01 (d): the legs of an entry a bank line would make, in the owner's words, never Dr and Cr. The leg on the bank's side of the line (the debit for money in, the credit for money out) is "paid into" or "paid from" the account; every other leg is just its account and amount. Returns [{ lead, name, minor }] with the account side last. `nameOf(leg)` gives the account's words. */
+  function legWords(legs, moneyIn, nameOf) {
+    var made = (legs || []).map(function (leg) {
+      var bankSide = moneyIn ? !!leg.dr_minor : !!leg.cr_minor;
+      return { lead: bankSide ? (moneyIn ? 'paid into ' : 'paid from ') : '', name: nameOf(leg), minor: leg.dr_minor || leg.cr_minor || 0 };
+    });
+    return made.filter(function (one) { return !one.lead; }).concat(made.filter(function (one) { return one.lead; }));
+  }
+  var TAX_NAMES = /\b(gst|vat|tds|tcs|payg|abn|bas|ato|igst|cgst|sgst)\b/g; /* a tax name is written in capitals, whichever country's page this is */
+  /** the FALLBACK name of an account the chart does not name: its key as words ("gst_collected" → "GST collected"), tax names in capitals. The chart's own display name always wins; this is read only when the chart has none. */
+  function keyWords(key) {
+    var plain = String(key == null ? 'account' : key).replace(/_/g, ' ').replace(TAX_NAMES, function (word) { return word.toUpperCase(); });
+    return plain.charAt(0).toUpperCase() + plain.slice(1);
+  }
+  root.CBBankWords = { say: sentenceOf, W: WORDS, legWords: legWords, keyWords: keyWords };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWords;
 })(typeof window !== 'undefined' ? window : globalThis);
