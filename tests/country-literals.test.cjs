@@ -78,15 +78,15 @@ const BASELINE = {
   'public/app/ui-standard.js': { n: [0, 1, 3, 0], split: [0, 4, 0], cls: 'b', why: 'standards gallery text and a USD mock amount' },
   'public/list-lab.html': { n: [0, 0, 0, 4], split: [0, 4, 0], cls: 'b', why: 'list lab demo ledger rows (Output CGST / SGST)' },
   'public/offer-lab-next.html': { n: [0, 4, 0, 0], split: [0, 4, 0], cls: 'b', why: 'offer lab (next): INR fallback and rupee sign in a lab page' },
-  'public/supplier-design.html': { n: [0, 4, 0, 0], split: [0, 4, 0], cls: 'b', why: 'supplier design mock data (currency_code INR)' },
+  'public/app/supplier-design-page.js': { n: [0, 4, 0, 0], split: [0, 4, 0], cls: 'b', why: 'supplier design mock data (currency_code INR)' },
   'public/app/cap-catalogue.js': { n: [0, 0, 0, 3], split: [3, 0, 0], cls: 'a', to: 'catalogue.tariffCode { lengths: [4, 6, 8], word: "HSN" } · words.productCode', why: 'catalogue code checks: HSN length rule (4, 6 or 8 digits) and the Code / HSN label' },
   'public/app/cap-settings.js': { n: [1, 1, 0, 0], split: [0, 2, 0], cls: 'b', why: 'a USD money-format probe in settings' },
   'public/app/cap-testing.js': { n: [0, 0, 0, 2], split: [0, 2, 0], cls: 'b', why: 'test-case wording "GST-registered, unregistered, overseas"' },
   'public/app/cap-network.js': { n: [0, 0, 0, 1], split: [0, 1, 0], cls: 'b', why: 'a sample TAX TREATMENT row "GST 18% inclusive" in the network demo' },
   'public/app/country-profiles.js': { n: [0, 0, 0, 1], split: [1, 0, 0], cls: 'a', to: 'words.slabWord', why: 'the hint "Rates by slab (HSN)"' },
-  'public/cart-design.html': { n: [0, 1, 0, 0], split: [0, 1, 0], cls: 'b', why: 'cart design mock data' },
+  'public/app/cart-design-page.js': { n: [0, 1, 0, 0], split: [0, 1, 0], cls: 'b', why: 'cart design mock data' },
   'public/shop.html': { n: [1, 0, 0, 0], split: [1, 0, 0], cls: 'a', to: '(none: the shop page reads the shop\'s own country)', why: 'default region _REGION = "IN"' },
-  'public/storefront-design.html': { n: [0, 1, 0, 0], split: [0, 1, 0], cls: 'b', why: 'storefront design mock data' },
+  'public/app/storefront-design-page.js': { n: [0, 1, 0, 0], split: [0, 1, 0], cls: 'b', why: 'storefront design mock data' },
 };
 
 /** every .js / .cjs / .html file under public/ except vendor/ (third-party minified code); adopted copies and generated files are skipped by their header */

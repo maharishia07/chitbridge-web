@@ -18,7 +18,7 @@ const BS = String.fromCharCode(92);
 const PAGE = path.join(__dirname, '..', 'public', 'cart-design.html');
 const WINDOW = 400; /* how far after a code its own marker may sit when no other code starts first */
 
-let src = fs.readFileSync(PAGE, 'utf8').split('\r\n').join('\n');
+let src = require('./lib/page-text.cjs').pageText('cart-design.html'); /* the html plus app/cart-design-page.js */
 /* the code is written plain, or escaped (a backslash before each quote) inside a double-quoted JS string */
 const literal = (code, escaped) => (escaped ? 'data-cbsid=' + BS + '"' + code + BS + '"' : 'data-cbsid="' + code + '"');
 const cut = (code, escaped) => src.split(literal(code, escaped)).join('');
