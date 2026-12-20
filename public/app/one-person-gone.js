@@ -1,7 +1,7 @@
 /* one-person-gone.js — the ONE sentence a page says when its tab's session went (the pages that read the storage event: crm, finance, accounts).
- * ID        ONEP-GONE
+ * ID        ONEP001
  * OWNER     cb-platform
- * RISK      low
+ * RISK      plain
  * OWNS      CBOnePerson.goneWords(next): "Signed out — <shop> opened in another tab." or "Signed out — you signed out in another tab."
  * CALLED BY crm-page.js · finance-page.js · accounts-page-start.js (their storage listeners); loaded right after one-person.js on those three pages
  * FLOW      storage event → the page reads CBOnePerson.stored() → goneWords(next) → the page's signed-out card says it
