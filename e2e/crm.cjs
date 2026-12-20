@@ -661,8 +661,7 @@ async function route(S, r) {
     await homeReady(p);
     let w = await sw(p); ok(w.sw === 390 && w.over <= 0, 'phone home: document.scrollWidth === ' + w.sw + ' (390), the screen scrolls sideways by ' + w.over + ' px');
     const hd = await p.evaluate(() => ({ top: document.querySelector('#crm_list .cbl-list').getBoundingClientRect().top / innerHeight, bar: (document.querySelector('.cbsh-hdr') ? document.querySelector('.cbsh-hdr').getBoundingClientRect().height : 0) / innerHeight }));
-    /* CRMW-01 fixed 20 Dec: the search shares the row with Filters and View (crm-page.css), so the head is three rows; the budget is strict again, no known-findings ratchet */
-    ok(hd.top <= 0.30 + hd.bar, 'phone: everything above the rows is ' + Math.round(100 * hd.top) + '% of the window (budget 30% + the bar, ' + Math.round(100 * hd.bar) + '%)');
+    ok(hd.top <= 0.30 + hd.bar, 'phone: everything above the rows is ' + Math.round(100 * hd.top) + '% of the window (budget 30% + the bar, ' + Math.round(100 * hd.bar) + '%)');   /* CRMW-01 fixed 20 Dec: search shares the row with Filters and View (crm-page.css); strict budget, no ratchet */
     ok(await p.evaluate(() => getComputedStyle(document.querySelector('#crm_list [data-row]')).display !== 'none') && (await p.locator('#crm_list [data-row]').count()) === 7, 'phone: one card per party');
     ok(await p.locator('[data-testid="crm-add"]').isVisible(), 'phone: Add party stays reachable');
     await p.screenshot({ path: path.join(SHOTS, 'crm-home-phone.png') });
