@@ -461,18 +461,18 @@
   /* ── the paint ───────────────────────────────────────────────────────────────────────────────────── */
   /* a line's own frozen total; an unbilled ORDER line that carries only price and quantity is shown as placed (price x quantity, rounded to the paisa) */
   function lineTotal(l, m) {
-    var frozen = lineFrozenValue(l);
-    return frozen == null && m.purpose === 'order' ? placedLineTotal(l, frozen) : frozen;
-  }
-  /** FX-F10W2: a receipt line's own value (counted × their rate) is `value` where a sale line says `total`: the first figure the line carries */
-  function lineFrozenValue(l) {
-    return l.total != null ? l.total : l.net != null ? l.net : l.line_total != null ? l.line_total : l.amount != null ? l.amount : l.value;
-  }
-  /** an unbilled order line that carries only price and quantity: price × quantity from the one money engine's rounding; without it (or without a price) the caller's figure, never a hand-rounded one */
-  function placedLineTotal(l, none) {
-    if (l.price == null || isNaN(Number(l.price))) return none;
-    var qty = Number(l.quantity != null ? l.quantity : l.qty != null ? l.qty : 1);
-    return !isNaN(qty) && root.CBMoney && root.CBMoney.round ? root.CBMoney.round(Number(l.price) * qty) : none;
+    /* FX-F10W2: a receipt line's own value (counted × their rate) is `value` where a sale line says `total`: the first figure the line carries */
+    function frozenValue() {
+      return l.total != null ? l.total : l.net != null ? l.net : l.line_total != null ? l.line_total : l.amount != null ? l.amount : l.value;
+    }
+    /* an unbilled order line that carries only price and quantity: price × quantity from the one money engine's rounding; without it (or without a price) the caller's figure, never a hand-rounded one */
+    function placedValue(none) {
+      if (l.price == null || isNaN(Number(l.price))) return none;
+      var qty = Number(l.quantity != null ? l.quantity : l.qty != null ? l.qty : 1);
+      return !isNaN(qty) && root.CBMoney && root.CBMoney.round ? root.CBMoney.round(Number(l.price) * qty) : none;
+    }
+    var frozen = frozenValue();
+    return frozen == null && m.purpose === 'order' ? placedValue(frozen) : frozen;
   }
   /** the line's own tax as the frozen invoice holds it (CBTax.moneyOf lines[i].tax) — read, never worked out; a nil-tax line says nothing */
   function lineTaxHTML(frozenLine, index, currency) {
@@ -914,10 +914,10 @@
   /** UX-116 R60: a greyed action says why in a line on the page, not only in a tooltip a phone never shows: the first refusal of an action that is offered (none in the sample, none the body already says) */
   function actsWhyLine(view, items, refusals) {
     if (CS.sample) return '';
-    var line =
-      ['accept', 'reject', 'return'].reduce(function (found, item) {
-        return found || (items.indexOf(item) >= 0 && refusals[item]) || '';
-      }, '') || '';
+    var line = '';
+    ['accept', 'reject', 'return'].forEach(function (item) {
+      line = line || (items.indexOf(item) >= 0 && refusals[item]) || '';
+    });
     var said = serverSaid(view);
     return said && said.why === line ? '' : line; /* the body already says it */
   }
