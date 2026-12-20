@@ -242,7 +242,7 @@ function route(S, r) {
   ok(await opened(t5) && await sessEnt(t5) === 'ent-B', '8 · cleared → Tally Test opens, cb_sess is B\'s');
 
   /* ── 9 · the index, with another shop's app tab still open ───────────────────────────────────────────────── */
-  const fake = await tab('/app.html#/login');   /* a tab that answers as A over the channel, as an old A tab would */
+  const fake = await tab('/app/one-person.js');   /* a tab that answers as A over the channel, as an old A tab would. Not app.html: with B's session held, that page now walks on to the Home and the listener would die with it */
   await fake.evaluate(() => { window.__left = 0; const c = new BroadcastChannel('cb-one-person');
     c.onmessage = (e) => { const m = e.data || {}; if (m.t === 'who') c.postMessage({ t: 'here', q: m.q, tab: 'fake', ent: 'ent-A', uid: 'ent-A', name: 'Alpha Timers' });
       if (m.t === 'leave' && m.ent === 'ent-A') { window.__left++; c.close(); c2.postMessage({ t: 'left', q: m.q, tab: 'fake' }); } };
