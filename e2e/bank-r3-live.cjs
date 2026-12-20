@@ -58,7 +58,7 @@ const band = async (p) => flat(await p.textContent('[data-testid="bank-finish"]'
   const closedRow = (needle) => p.locator('[data-testid="bank-sheet-lines"] .bd-row', { hasText: needle }).first();
   const savClosed = flat(await closedRow('TRANSFER TO SAVINGS').innerText()), atoClosed = flat(await closedRow('ATO PAYMENT').innerText());
   ok(/Looks like a transfer to your own account\. Which one\?/.test(savClosed) && !/New (party|supplier|customer)|Nothing here says/i.test(savClosed), 'l16-bank-rules: Savings, closed, says "Looks like a transfer to your own account. Which one?" (' + savClosed.slice(0, 160) + ')');
-  ok(/Looks like tax paid to the tax office\./.test(atoClosed) && /gst collected 1,462\.00/i.test(atoClosed), 'l16-bank-rules: ATO, closed, says what it looks like and its entry (' + atoClosed.slice(0, 200) + ')');
+  ok(/Looks like tax paid to the tax office\./.test(atoClosed) && /GST collected 1,462\.00/.test(atoClosed), 'l16-bank-rules: ATO, closed, says what it looks like and its entry (' + atoClosed.slice(0, 200) + ')');
   await p.screenshot({ path: path.join(OUT, 'rules-00-all-closed-1366.png') });
   await p.click('[data-testid="bank-sheet-close"]');
   await p.waitForTimeout(500);
@@ -140,7 +140,7 @@ const band = async (p) => flat(await p.textContent('[data-testid="bank-finish"]'
   const atoWords = flat(await row('ATO PAYMENT').innerText());
   console.log('   ATO row before any answer: ' + atoWords.slice(0, 260));
   const cardClosed = flat(await row('CARD SETTLEMENT').innerText());
-  ok(/Looks like tax paid to the tax office/.test(atoWords) && /gst collected 1,462\.00/i.test(atoWords) && /paid from Business bank account 1,462\.00/.test(atoWords) && !/New party|New supplier|New customer/i.test(atoWords), 'l16-bank-rules: the ATO line, CLOSED, says what it looks like and the entry it makes, no new supplier (' + atoWords.slice(0, 200) + ')');
+  ok(/Looks like tax paid to the tax office/.test(atoWords) && /GST collected 1,462\.00/.test(atoWords) && /paid from Business bank account 1,462\.00/.test(atoWords) && !/New party|New supplier|New customer/i.test(atoWords), 'l16-bank-rules: the ATO line, CLOSED, says what it looks like and the entry it makes, no new supplier (' + atoWords.slice(0, 200) + ')');
   ok(/Looks like your card takings paid into the bank|Cr Card and EFTPOS settlements 451\.00/.test(cardClosed) && !/New party|New supplier|New customer/i.test(cardClosed), 'l16-bank-rules: the card line says what it is, no new customer (' + cardClosed.slice(0, 200) + ')');
   for (let round = 0; round < 24; round++) {
     const basis = p.locator(lines + ' button[data-act=gst][data-v=cash]');
@@ -179,7 +179,7 @@ const band = async (p) => flat(await p.textContent('[data-testid="bank-finish"]'
   await p.waitForTimeout(300);
   const entryWords = flat(await row('ATO PAYMENT').innerText());
   console.log('   entry words: ' + entryWords);
-  ok(/gst collected/i.test(entryWords) && !/New party|New supplier/i.test(entryWords) && !/gst collected|Dr bank |Cr card/.test(entryWords), 'ITEM 3: the entry prints the chart account names (' + entryWords.slice(0, 160) + ')');
+  ok(/GST collected/.test(entryWords) && !/New party|New supplier/i.test(entryWords) && !/gst collected|Dr bank |Cr card/.test(entryWords), 'ITEM 3: the entry prints the chart account names (' + entryWords.slice(0, 160) + ')');
   const rows = await p.$$eval('[data-testid="bank-sheet-lines"] .bd-row', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').slice(0, 170)));
   rows.forEach((r, i) => console.log('   row ' + i + ': ' + r));
   await p.screenshot({ path: path.join(OUT, 'r3-02-sheet-answered-1366.png') });

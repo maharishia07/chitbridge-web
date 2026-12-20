@@ -95,7 +95,8 @@
         own = (cfg.ownAccounts ? cfg.ownAccounts() : []).filter(function (one) { return String(one.code) === String(raw); })[0];
       var named = !own && cfg.accountName ? cfg.accountName(raw) : '';
       var plain = String(raw == null ? 'account' : raw).replace(/_/g, ' ');
-      return own ? own.name : named || plain.charAt(0).toUpperCase() + plain.slice(1); /* the chart's own name for the account, never its key */
+      var sentence = plain.charAt(0).toUpperCase() + plain.slice(1).replace(/\b(gst|vat|tds|tcs|payg|abn|bas|ato|igst|cgst|sgst)\b/g, function (word) { return word.toUpperCase(); }); /* a tax name is capitals: "GST collected", never "Gst collected" */
+      return own ? own.name : named || sentence.replace(/^(gst|vat|tds|tcs|payg|abn|bas|ato|igst|cgst|sgst)\b/i, function (word) { return word.toUpperCase(); }); /* the chart's own name for the account as it is written, never its key */
     }
     function entryNote(item) {
       if (!item.entry) return '';
