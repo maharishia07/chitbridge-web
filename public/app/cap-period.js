@@ -277,7 +277,7 @@ async function peAssetSave(btn) {
       supplier_gstin: peVal('pa_theirs'),
       my_gstin: peVal('pa_mine'),
       price_includes_tax: peVal('pa_inc') === 'yes',
-      lines: [{ name: peVal('pa_name'), qty: 1, unit_price: cost / Math.pow(10, bkDec()), gst_rate: Number(peVal('pa_rate')) }]
+      lines: [{ name: peVal('pa_name'), qty: 1, unit_price: CBUiMoney.minorToMajor(cost), gst_rate: Number(peVal('pa_rate')) }]
     };
     delete body.cost_minor;
   }

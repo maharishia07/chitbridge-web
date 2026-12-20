@@ -15,7 +15,7 @@ const CLIENT = 'ent-CL', NAME = 'Eastlake Fresh';
 const Z = { not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok' };
 const party = (id, name, side, balance, f) => ({ party_id: id, name, side, balance_minor: balance, oldest_due: '2026-08-01', disputed_minor: 0, buckets: {}, follow_up: Object.assign({}, Z, f) });
 const dues = (control) => ({ currency: 'AUD', asOf: '2026-11-16', total_minor: 514000, parties: [party('p1', 'Ravi', 'customer', 544000, { d0_30: 544000 }), party('p4', 'Anand', 'supplier', -30000, { d90_plus: 30000 })],
-  aged_totals: { customer: Object.assign({}, Z, { d0_30: 544000, balance_minor: 544000 }), supplier: Object.assign({}, Z, { d90_plus: 30000, balance_minor: -30000 }) }, tb_control: control });
+  aged_totals: { customer: Object.assign({}, Z, { d0_30: 544000, balance_minor: 544000, not_itemised_minor: 0, books_minor: 544000 }), supplier: Object.assign({}, Z, { d90_plus: 30000, balance_minor: -30000 }) }, tb_control: control });
 const CASES = {
   agrees: { control: { customer: { list_minor: 544000, tb_minor: 544000, differs_minor: 0 }, supplier: { list_minor: -30000, tb_minor: -30000, differs_minor: 0 } }, want: /^Agrees with trial balance · Debtors A\$5,440\.00 · Creditors A\$300\.00$/ },
   differs: { control: { customer: { list_minor: 544000, tb_minor: 551000, differs_minor: -7000 }, supplier: { list_minor: -30000, tb_minor: -30000, differs_minor: 0 } }, want: /^Differs from trial balance · Debtors by A\$70\.00 · see Trial balance$/ }
