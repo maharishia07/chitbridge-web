@@ -284,8 +284,20 @@ var CBUiMoney = (function () {
     if (!wholeA || !wholeB) return wholeA === wholeB ? 0 : wholeA ? -1 : 1;
     return CBMoney.diffWhole(a.amount_minor, b.amount_minor);
   }
+  /** two minor figures of ONE named currency added ('addWhole') or subtracted ('diffWhole') through CBMoney (CUR-1 D0): no currency, or a figure that is not a whole number, is not comparable → null, never summed as the shop's and never thrown. */
+  function wholeOp(op, first, second, currency) {
+    var whole = function (figure) { return figure !== null && figure !== '' && figure !== undefined && Number.isSafeInteger(Number(figure)); };
+    if (!currency || !whole(first) || !whole(second)) return null;
+    return CBMoney[op](Number(first), Number(second));
+  }
+  /** the minor figures of ONE named currency added through CBMoney.addWhole (CUR-1 D0): no currency or any figure that is not whole → null, never thrown. */
+  function sumMinor(list, currency) {
+    var total = 0;
+    for (var at = 0; at < list.length && total != null; at++) total = wholeOp('addWhole', total, list[at], currency);
+    return total;
+  }
   return {
-    amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, symbol: symbol, minorText: minorText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
+    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, symbol: symbol, minorText: minorText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
     input: inputHtml, draw: draw
   };
 })();
