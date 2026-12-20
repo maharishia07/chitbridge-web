@@ -152,7 +152,7 @@ function navIdsShown(ids, active, duesHidden) {
 }
 /** paints the top menu row for the page on show (`active`), or clears it when the page is a card */
 function navPaint(active) {
-  taxCloseWord(); const duesNavHid = (window.cbDuesNavHid = typeof window.cbDuesTwin === 'function' && window.cbDuesTwin(active)); /* UX-211: cap-books-needs.js */ /* the menu names the shop's own tax: GST · VAT · Consumption tax close & pay ("Tax close & pay" when no pack is known) */
+  taxCloseWord(); const duesNavHid = typeof window.cbDuesTwin === 'function' && window.cbDuesTwin(active); Reflect.set(window, 'cbDuesNavHid', duesNavHid); /* an update of cap-books-needs.js's global, not a second definition */ /* UX-211: cap-books-needs.js */ /* the menu names the shop's own tax: GST · VAT · Consumption tax close & pay ("Tax close & pay" when no pack is known) */
   const byId = Object.fromEntries(MENU_VIEWS.map((item) => [item[0], item])),
     fold = navFolded();
   $('nav').innerHTML = NAV_GROUPS.map(([text, ids]) => {
