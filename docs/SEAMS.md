@@ -14,8 +14,8 @@ of file each thing is; this says what already does the job.
 | 255 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 239 | `words` | `variant.browser.js` |  |
 | 198 | `answer` | `availability.js` | from March; then nearest. |
+| 179 | `item` | `bank-band.js` |  |
 | 179 | `money` | `bill-privacy.js` | the api's line money: |
-| 178 | `item` | `bank-band.js` |  |
 | 175 | `withEntity` | `books-hooks.js` |  |
 | 162 | `entry` | `books-store.js` |  |
 | 158 | `problem` | `problem.js` | problem(req, res, spec) — |
@@ -32,7 +32,7 @@ of file each thing is; this says what already does the job.
 | 118 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 117 | `again` | `signin-ui.js` |  |
 | 116 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
-| 111 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
+| 112 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 109 | `count` | `money-check.js` | the count /health reads |
 | 106 | `read` | `books-grant-asks.js` |  |
 | 104 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
@@ -47,8 +47,8 @@ of file each thing is; this says what already does the job.
 | 94 | `host` | `cap-books-where.js` | the report's own body |
 | 94 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 93 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
+| 91 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 91 | `register` | `regulation.js` | register(pack) → the pack — |
-| 90 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 90 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
 | 90 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
 | 89 | `named` | `bank-rec-log.js` | W15-71: |
@@ -74,8 +74,8 @@ of file each thing is; this says what already does the job.
 | 73 | `view` | `books-payables.js` | group: |
 | 73 | `note` | `dbwatch.js` |  |
 | 72 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
+| 72 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 72 | `statement` | `books-practice.js` | SPECBAL G2: |
-| 71 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 70 | `money` | `cart.js` |  |
 | 68 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 68 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
@@ -153,6 +153,7 @@ of file each thing is; this says what already does the job.
 | 40 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 40 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 39 | `ensureCap` | `app.html` |  |
+| 39 | `account` | `cap-settings.js` |  |
 | 39 | `panel` | `sides.js` |  |
 | 39 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
 | 39 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
@@ -161,7 +162,6 @@ of file each thing is; this says what already does the job.
 | 39 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 38 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
 | 38 | `value` | `books-doc.js` |  |
-| 38 | `account` | `cap-settings.js` |  |
 | 38 | `control` | `period-pick.js` | the control: |
 | 38 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
@@ -190,10 +190,10 @@ of file each thing is; this says what already does the job.
 | 35 | `heads` | `tax-lines.js` | The heads, summed. |
 | 35 | `allowed` | `trips.js` | let _idsFrom = null, |
 | 34 | `figures` | `bank-demo.js` |  |
+| 34 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 34 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 34 | `chip` | `screen-id.js` | var S = { app: |
 | 34 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
-| 33 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 33 | `side` | `books-grant-reports.js` |  |
 | 33 | `check` | `network-app.js` |  |
 | 33 | `table` | `state-pick.js` | the one state table, {} while the page has not loaded it |
