@@ -39,7 +39,7 @@ const css = read('list-ctl-css.js'), wire = read('list-ctl-wire.js');
 ok('the shared list: a .cbl-cell.fig clips, never an ellipsis, after the generic cell rule', figuresClip(css));
 ok('no rule of the shared list puts an ellipsis on a figure / amount selector', figureEllipsis(css).length === 0, figureEllipsis(css).join(' | '));
 ok('a mounted list measures its columns again once the fonts are ready (figure ink measured with a fallback font was 4 px short)', /document\.fonts[\s\S]{0,160}fonts\.ready\.then\([\s\S]{0,80}paintList\(inst\)/.test(wire));
-ok('MUTATION: the stylesheet without the fig rule is red', !figuresClip(css.replace(/overflow:visible;text-overflow:clip/, '')));
+ok('MUTATION: the stylesheet without the fig rule is red', !figuresClip(css.replace(/tabular-nums;overflow:visible;text-overflow:clip/, 'tabular-nums')));
 ok('MUTATION: an ellipsis on .cbl-cell.fig is red', figureEllipsis(css + "'.cbl .cbl-cell.fig{text-overflow:ellipsis}'").length === 1);
 ok('MUTATION: the wire file without the fonts.ready repaint is red', !/fonts\.ready\.then\([\s\S]{0,80}paintList\(inst\)/.test(wire.replace('paintList(inst)', 'noop(inst)')));
 /* the other list stylesheets: a figure value on its own class never ends in an ellipsis (list the offenders, so a new one is a decision) */
