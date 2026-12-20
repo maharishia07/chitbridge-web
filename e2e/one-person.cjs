@@ -85,8 +85,8 @@ function route(S, r) {
   const tab = async (url) => { const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message)); if (url) await p.goto(base + url); return p; };
   const ls = (p, k) => p.evaluate((k) => localStorage.getItem(k), k);
   const sessEnt = async (p) => { const s = JSON.parse(await ls(p, 'cb_sess') || 'null'); return s ? claimsOf('Bearer ' + s.token).parent_entity_id || claimsOf('Bearer ' + s.token).identity_id : null; };
-  /* the shop is open on app.html (topbar nav-home) or on the one Home it lands on after sign-in (the shell's own Home nav, 21 Nov) */
-  const OPEN_SEL = '[data-testid="nav-home"], [data-testid="shell-nav-home"]';
+  /* the shop is open on app.html (topbar nav-home) or on the one Home it lands on after sign-in (the shell's bar with the shop's name, shell-shop, 21 Nov) */
+  const OPEN_SEL = '[data-testid="nav-home"], [data-testid="shell-shop"]';
   const opened = (p, ms) => p.waitForSelector(OPEN_SEL, { timeout: ms || 15000 }).then(() => true, () => false);
   /* where a tab is when the shop did not open: its address and first words, so a red line says what the person would see */
   const where = async (p) => p.url().replace(/^https?:\/\/[^/]+/, '') + ' · "' + (await p.evaluate(() => document.body.innerText).catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 140) + '"';
