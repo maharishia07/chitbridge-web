@@ -35,7 +35,7 @@ function boot(hash, session) {
   const host = { innerHTML: '', style: {}, classList: { toggle: (c, on) => { classes[c] = !!on; } } };
   const win = { CB_API: 'https://api.example.com', addEventListener: rec('win.addEventListener'), CBShell: { apiBase: () => 'https://api.example.com' }, tx: (s) => s };
   const ctx = vm.createContext({
-    window: win, console, location: { hash, href: '' }, history: { replaceState: rec('history.replaceState') },
+    CBShell: win.CBShell, window: win, console, location: { hash, href: '' }, history: { replaceState: rec('history.replaceState') },
     document: { getElementById: () => host, querySelector: () => null, title: '' },
     CBFrame: { mount: (o) => { calls.push(['CBFrame.mount', [o]]); return { session, skeleton: { setActive: rec('setActive') } }; }, ended: rec('CBFrame.ended') },
     CBOnePerson: { who: () => ({ ent: 'E1', uid: 'U1' }) },

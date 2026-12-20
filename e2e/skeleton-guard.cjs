@@ -4,7 +4,8 @@
    so "employees and network are not in the standard layout" cannot come back a third time. Run: node e2e/skeleton-guard.cjs */
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), pub = path.join(root, 'public');
-const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const { pageText } = require('./lib/page-text.cjs');
+const read = (f) => (/\.html$/.test(f) ? pageText(f) : fs.readFileSync(path.join(root, f), 'utf8'));   /* a page is its html and its own app/<page>-page*.js (the one helper) */
 let fail = 0; const bad = (m) => { fail++; checks++; console.log('FAIL ' + m); };
 let checks = 0;
 const ok = (m) => { checks++; console.log('  ok  ' + m); };
