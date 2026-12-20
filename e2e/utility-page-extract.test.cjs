@@ -56,9 +56,11 @@ const run = (box, code) => vm.runInContext(code, box);
 /* authority forms: the order picker's label, the banner, the provenance line */
 {
   const box = sandbox('app/authority-forms-page.js', ['orderParty', 'orderMoney', 'orderLabel', 'formBanner', 'formProvenance']);
-  const order = { summary_json: { total: 1250.5, currency_code: 'NOPE' }, sender_entity_display_name: 'Acme Pty', created_at: '2026-12-01T10:00:00Z', manual_subject: 'Order 7' };
+  const order = { summary_json: { total: 1250.5, currency_code: 'AUD' }, sender_entity_display_name: 'Acme Pty', created_at: '2026-12-01T10:00:00Z', manual_subject: 'Order 7' };
   box.order = order;
-  check(run(box, 'orderLabel(order)') === 'Order 7 · Acme Pty · NOPE 1250.5 · 2026-12-01', 'an order is named by subject, party, the total written by fmtMoney with its own currency, and day');
+  check(run(box, 'orderLabel(order)') === 'Order 7 · Acme Pty · AUD 1250.5 · 2026-12-01', 'an order is named by subject, party, the total written by fmtMoney with its own currency, and day');
+  box.nocode = { summary_json: { total: 9 }, sender_entity_display_name: 'Acme Pty', manual_subject: 'Order 8' };
+  check(run(box, 'orderLabel(nocode)') === 'Order 8 · Acme Pty', 'an order that states no currency shows no figure (a missing code refuses, web #1376)');
   box.second = { summary_json: {}, all_recipients: [{ name: 'Me' }, { name: 'Beta Ltd' }], auto_subject: '' };
   check(run(box, 'orderLabel(second)') === 'Order · Beta Ltd', 'with no sender the second recipient is the party; no total gives no money; the subject falls back to Order');
   check(/Ready to issue/.test(run(box, 'formBanner({ ready: true })')), 'a ready form says Ready to issue');

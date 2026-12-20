@@ -62,7 +62,7 @@ assert.strictEqual(pick({ total_value: 0 }), 0, 'a stored 0 stays 0');
 
 /* currency is the caller's, read from the same header summary */
 assert(/currency: sum\.currency_code/.test(read('app.html')), 'list row still reads sum.currency_code');
-assert(/fmtMoney\(billTotalOf\(summary\), summary\.currency_code/.test(read('app/authority-forms-page.js')), 'authority still reads summary.currency_code');
+assert(/fmtMoney\(billTotalOf\(summary\), code/.test(read('app/authority-forms-page.js')), 'authority still reads summary.currency_code');
 
 /* mutations: each must turn row b red */
 const b = row('b-b2b-before-2nov');

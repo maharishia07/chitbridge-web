@@ -25,9 +25,11 @@ function orderParty(chit) {
   var second = Array.isArray(chit.all_recipients) ? chit.all_recipients[1] : null;
   return chit.sender_entity_display_name || (second ? second.display_name || second.name : '') || '';
 }
-/** an order's total in its own currency, written by the one money helper (fmtMoney); empty when it has no total */
+/** an order's total in its own currency, written by the one money helper (fmtMoney); empty when it has no total, and empty (never a guessed format) when the order states no currency code */
 function orderMoney(summary) {
-  return fmtMoney(billTotalOf(summary), summary.currency_code, ''); /* ACC-206 D1: helpers.js, money.total first */
+  var code = summary.currency_code;
+  if (!/^[A-Z]{3}$/.test(code || '')) return ''; /* web #1376: a missing currency code refuses, it never falls back to a plain figure */
+  return fmtMoney(billTotalOf(summary), code, ''); /* ACC-206 D1: helpers.js, money.total first */
 }
 /** one line that names an order in the picker: subject, the other side, the total, the day */
 function orderLabel(chit) {
