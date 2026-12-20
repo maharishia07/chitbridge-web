@@ -155,8 +155,8 @@ function obEdit() { /* unsaved-covered-by: public/app/cap-opening-saved.js::obWa
     if (line.party_id) {
       row.bills.push({ party_id: line.party_id, ref: line.bill_ref || '', date: line.bill_date || '', due: line.due_date || '', minor: line.dr_minor || line.cr_minor });
       row.open = true;
-    } else if (line.dr_minor) row.dr = (row.dr || 0) + line.dr_minor;
-    else row.cr = (row.cr || 0) + line.cr_minor;
+    } else if (line.dr_minor) row.dr = CBUiMoney.wholeOp('addWhole', row.dr || 0, line.dr_minor, OPENING.saved.currency); /* the saved opening's own currency (GET /opening sends it): none → no figure, never the shop's */
+    else row.cr = CBUiMoney.wholeOp('addWhole', row.cr || 0, line.cr_minor, OPENING.saved.currency);
   });
   OPENING.rows = rows;
   OPENING.pv = null;

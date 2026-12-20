@@ -86,14 +86,13 @@ function dayBookGist(entry, taxName) {
     var gst = /^22(0\d|1[0-2])$/.test(String(item.code)),
       key = gst ? 'tax' : String(item.code);
     if (!merged[key]) {
-      merged[key] = { name: gst ? taxName || 'Tax' : item.name, amt: 0, cr: 0 };
+      merged[key] = { name: gst ? taxName || 'Tax' : item.name, lines: [] };
       order.push(key);
     }
-    merged[key].amt += Number(item.dr_minor || 0) + Number(item.cr_minor || 0);
-    merged[key].cr += Number(item.cr_minor || 0) - Number(item.dr_minor || 0);
+    merged[key].lines.push(item);
   });
   var all = order.map(function (key) {
-    return merged[key];
+    return dayBookGistPart(merged[key]);
   });
   return all
     .filter(function (part) {
@@ -101,9 +100,27 @@ function dayBookGist(entry, taxName) {
     })
     .concat(
       all.filter(function (part) {
-        return part.cr <= 0;
+        return !(part.cr > 0);
       })
     );
+}
+/** one merged ledger of the gist: the amount (Dr + Cr) and the net credit (Cr - Dr) of its lines, added through CBUiMoney in the ONE currency its lines name (each api line carries its own); a line with none, or two currencies, or a figure that is not whole, leaves both null (CUR-1 D0: not comparable, never read as the shop's) */
+function dayBookGistPart(group) {
+  var currencies = group.lines.map(function (line) {
+      return line.currency || '';
+    }),
+    currency = currencies.every(function (one) {
+      return one === currencies[0];
+    }) ? currencies[0] : '';
+  var both = function (op) {
+    return CBUiMoney.sumMinor(
+      group.lines.map(function (line) {
+        return op === 'addWhole' ? CBUiMoney.wholeOp(op, line.dr_minor || 0, line.cr_minor || 0, currency) : CBUiMoney.wholeOp(op, line.cr_minor || 0, line.dr_minor || 0, currency);
+      }),
+      currency
+    );
+  };
+  return { name: group.name, amt: both('addWhole'), cr: both('diffWhole'), currency: currency || null };
 }
 /** ONE sentence: 'Counted as Sales A$300.00 Cr' - the first merged line, its amount through the caller's money formatter (the owner's bkMoney, the firm's CBBooksActing.figure); '' when the entry has no lines */
 function dayBookCountedAs(entry, money, taxName) {
