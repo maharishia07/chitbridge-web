@@ -461,13 +461,13 @@
     probe.className = 'cbl-row'; probe.setAttribute('aria-hidden', 'true');
     probe.style.cssText = 'position:absolute;visibility:hidden;display:block;width:4000px;white-space:nowrap;left:0;top:0';
     host.appendChild(probe);
-    cols.forEach(function (c) {
+    cols.forEach(function (column) {
       var longest = sample
-        .map(function (row) { return cellOf(list, c, row); })
+        .map(function (row) { return cellOf(list, column, row); })
         .sort(function (first, second) { return plainText(second).length - plainText(first).length; })
         .slice(0, 3);
-      out[c.key] = longest.reduce(function (widest, html) {
-        probe.innerHTML = '<div class="cbl-cell' + cellClasses(c, 1) + '" style="display:inline-block;width:auto">' + html + '</div>'; /* the cell's own classes: a figure is set in the mono face and bold of its real cell, not the row's (walk 18 Nov: 480.00 and 12,000.00 cut at 1366) */
+      out[column.key] = longest.reduce(function (widest, html) {
+        probe.innerHTML = '<div class="cbl-cell' + cellClasses(column, 1) + '" style="display:inline-block;width:auto">' + html + '</div>'; /* the cell's own classes: a figure is set in the mono face and bold of its real cell, not the row's (walk 18 Nov: 480.00 and 12,000.00 cut at 1366) */
         return Math.max(widest, Math.ceil(probe.firstChild.getBoundingClientRect().width) + 4);
       }, 0);
     });
@@ -2113,11 +2113,17 @@ ctx.limit = inst.limit;
       ctx.end +
       footHTML(inst);
     setHdrH(inst, ctx.box);
+    markFigures(ctx.box);
     if (inst.o.wrapCut !== false) wrapCut(ctx.box); /* wrapCut:false = a list that keeps ONE LINE per row: a cut cell ends in … and its full words are the title and the opened row */
     ctx.box.scrollTop = ctx.keepTop;
   }
   /** ONE LINE keeps a cell on one line while its words fit; a cell whose words do NOT fit its column wraps instead of being cut (standard: no clipped text; a person who cannot read well must never meet half a word). Read all, then write, so the paint costs one layout. */
   function isFigureCell(cell) { var text = String(cell.textContent || '').trim(); return cell.classList.contains('fig') && /\d/.test(text) && text.length <= 30 && text.split(/\s+/).length <= 2; }
+  /** markFigures: a .fig cell that really holds a figure gets .cbl-figure; the no-ellipsis rule is for those only, a long text in a figure column keeps its ellipsis (or wraps) */
+  function markFigures(box) {
+    var cells = box.querySelectorAll('.cbl-row .cbl-cell.fig'), at;
+    for (at = 0; at < cells.length; at++) if (isFigureCell(cells[at])) cells[at].classList.add('cbl-figure');
+  }
   function wrapCut(box) {
     var cells = box.querySelectorAll('.cbl-row .cbl-cell'), cut = [], at;
     for (at = 0; at < cells.length; at++) if (cells[at].scrollWidth > cells[at].clientWidth + 1 && !isFigureCell(cells[at])) cut.push(cells[at]); /* a figure is never wrapped: its column floor is its own ink; a long text in a figure column still wraps */

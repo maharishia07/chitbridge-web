@@ -1,5 +1,5 @@
 /**
- * e2e/money-cell-no-ellipsis.test.cjs - a books figure is always shown in full (Athi's rule; A0 walk 20 Dec 2026: the To pay column of Payables ended "A$27,810.…").
+ * e2e/money-cell-no-ellipsis.test.cjs - a books figure is always shown in full (the owner's rule; A0 walk 20 Dec 2026: the To pay column of Payables ended "A$27,810.…").
  * Cause (measured on a booked box, xero2 shop, 1366): the figure column was 107.6 px wide, the widest figure needs 112 (11 characters, bold mono, 12 px padding each side), and the shared list cell (.cbl-cell: nowrap + overflow hidden + ellipsis) cut it. The column floor is the list's own estimate (list-ctl inkWidths) and was 4 px short.
  * One fix in the shared list, for every list that uses it: a figure cell (.cbl-cell.fig) never carries text-overflow: ellipsis; a figure that is a few px wider than its column runs on into the cell's own padding, in full.
  * Guard, both directions: the shared list's stylesheet must give every .fig cell text-overflow: clip + overflow: visible after the generic ellipsis rule, and no rule of any app stylesheet may put an ellipsis on a figure / amount selector. The MUTATION lines prove each check is red when its fix is undone.
@@ -39,6 +39,11 @@ ok('the shared list: a .cbl-cell.fig clips, never an ellipsis, after the generic
 ok('no rule of the shared list puts an ellipsis on a figure / amount selector', figureEllipsis(css).length === 0, figureEllipsis(css).join(' | '));
 ok('MUTATION: the stylesheet without the fig rule is red', !figuresClip(css.replace(/tabular-nums;overflow:visible;text-overflow:clip/, 'tabular-nums')));
 ok('MUTATION: an ellipsis on .cbl-cell.fig is red', figureEllipsis(css + "'.cbl .cbl-cell.fig{text-overflow:ellipsis}'").length === 1);
+/* the no-ellipsis rule is for a cell that really holds a figure (.cbl-figure, set by the list), never for a long text in a figure column: that keeps its ellipsis, or the list would run sideways (Standards > Works with, C7, 20 Dec) */
+const marks = (text, sheet) => /\.cbl-cell\.fig\.cbl-figure:not\(\.cbl-wrap\)\{[^}]*overflow:visible/.test(sheet) && /function markFigures[\s\S]*?isFigureCell\([^)]*\)\)[^\n]*cbl-figure/.test(text) && /markFigures\(ctx\.box\)/.test(text);
+ok('the fig rule applies to .cbl-figure cells only, marked by the list', marks(list, css));
+ok('MUTATION: a rule on every .fig cell is red', !marks(list, css.replace('.cbl-cell.fig.cbl-figure:not', '.cbl-cell.fig:not')));
+ok('MUTATION: a list that never marks its figures is red', !marks(list.replace('markFigures(ctx.box);', ''), css));
 /* the column floor: a figure column is sized from a probe laid out in the page; text in a webfont still arriving is measured in the fallback face (4 px short, A$27,810.28 in 107.6 px), so the probe waits for the fonts and measures again (P1, 20 Dec) */
 const waits = (text) => /function inkWidths[\s\S]*?fonts\.status === 'loading'[\s\S]*?fonts\.ready\.then\([\s\S]{0,80}paintList\(list\)[\s\S]*?return out;/.test(text);
 ok('the figure probe measures again once the webfont has arrived', waits(list));
