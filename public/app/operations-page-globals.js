@@ -13,6 +13,8 @@
 const CFG = { API_BASE: window.CB_API };
 let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: null };
 const EP = {};
-function go() {
+/** the session ended: the page's one sign-in window shows (page-frame.js) */
+function signedOutHere() {
   if (window.CBFrame) CBFrame.ended();
-} /* api()'s 401 → drop the session, the one sign-in window shows (page-frame.js) */
+}
+window.go = signedOutHere; /* api()'s 401 → core.js calls the page's `go` hook by that name */

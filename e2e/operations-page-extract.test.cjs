@@ -34,7 +34,7 @@ for (const [file, shape] of PIECES) {
 const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter((tag) => !/\bsrc\s*=/.test(tag[1]) && tag[2].trim());
 const functions = inline.reduce((sum, tag) => sum + (tag[2].match(/\bfunction\b|=>/g) || []).length, 0);
 check(functions === 0, 'the inline script left in operations.html declares ' + functions + ' functions (none)');
-check(!/function (secOf|paint|go)\b/.test(html), 'none of the moved functions is back inline');
+check(!/function (secOf|paint|signedOutHere)\b/.test(html), 'none of the moved functions is back inline');
 
 console.log(failures ? '\noperations-page-extract: ' + failures + ' FAIL' : '\noperations-page-extract: all ok');
 process.exit(failures ? 1 : 0);
