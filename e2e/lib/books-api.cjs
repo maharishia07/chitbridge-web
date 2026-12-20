@@ -155,7 +155,7 @@ const payPreview = (bills, body, name, o) => {
   const prop = payProposal(bills, body.amount_minor), n = prop.proposal.filter((p) => p.apply_minor > 0).length, parts = [];
   if (n) parts.push(rs(prop.apply_minor) + ' settles ' + n + (n === 1 ? ' bill' : ' bills'));
   if (prop.on_account_minor > 0) parts.push(rs(prop.on_account_minor) + (body.direction === 'out' ? ' stays with ' + name + ' as an advance' : ' is kept as an advance from ' + name));
-  return { currency: 'INR', party: { party_id: body.party_id, name, on_rail: !(o && o.on_rail === false) }, open_minor: prop.open_minor, proposal: prop.proposal, apply_minor: prop.apply_minor, on_account_minor: prop.on_account_minor,
+  return { currency: 'INR', bills_currency: prop.proposal.length ? 'INR' : null /* the open bills' own currency, null with none (api proposeFor) */, party: { party_id: body.party_id, name, on_rail: !(o && o.on_rail === false) }, open_minor: prop.open_minor, proposal: prop.proposal, apply_minor: prop.apply_minor, on_account_minor: prop.on_account_minor,
     skipped: [], why: null, warnings: payWarnings(prop, body, name, o), words: parts.join(' · ') || 'Nothing to settle' };
 };
 /** the 409 a warning not named in acknowledge[] gets (nothing written) */
