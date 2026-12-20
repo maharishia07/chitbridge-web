@@ -57,13 +57,11 @@ for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
       list.push(row);
     }
     const now = box.payAllocSums(list, currency), was = oldAllocSums(list, currency);
-    /* the used sum and the count are the old ones always; the open sum too whenever the used sum is a figure. With no currency or a fraction in a typed amount (the money input makes whole minor units only) the used sum is null and the page draws no left-to-pay line, whatever the open sum says */
-    assert.strictEqual(now.used, was.used, JSON.stringify([currency, list])); assert.strictEqual(now.n, was.n);
-    if (was.used !== null) assert.strictEqual(now.open, was.open, JSON.stringify([currency, list]));
+    assert.strictEqual(JSON.stringify(box.payAllocSums(list, currency)), JSON.stringify(oldAllocSums(list, currency)), JSON.stringify([currency, list])); /* identical in every case: no currency, a fraction, no open figure */
     cases++;
   }
 }
-ok('payAllocSums gives the old used / n / open on ' + cases + ' random lists (AUD JPY KWD INR the same figures; no currency or a fraction leaves no sum; no open figure)');
+ok('payAllocSums gives the old used / n / open on ' + cases + ' random lists (AUD JPY KWD INR, no currency, a fraction, no open figure: identical in every case)');
 
 cases = 0;
 for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
@@ -99,6 +97,7 @@ sumOk('cap-books.js', 'waitCount.total - goneCount');
 sumOk('cap-books.js', 'Math.min(BK_PAGE, total - held)');
 sumOk('cap-books.js', 'Number(answer.total || 0) / BK_PB_LIMIT');
 sumOk('cap-books.js', ': rows.reduce(');
-assert.ok(!/alloc\.amount_minor < alloc\.open_minor/.test(src) && !/\.reduce\(function \(total, day\)/.test(src) && !/item\.groups\.reduce\(/.test(src));
+sumOk('cap-books.js', 'alloc.amount_minor < alloc.open_minor');
+assert.ok(!/\.reduce\(function \(total, day\)/.test(src) && !/item\.groups\.reduce\(/.test(src));
 ok('the flagged counts and tests carry a sum-ok reason; payAllocSums, bkDvGroupDrCr and the ledger-tree find hold no bare compare or reduce');
 console.log(ran + ' ok');

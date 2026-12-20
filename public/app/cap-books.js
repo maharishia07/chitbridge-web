@@ -1519,9 +1519,7 @@ function payAllocSums(list, currency) {
   list.forEach(function (alloc) {
     if (!(alloc.amount_minor > 0)) return;
     applied.push(alloc.amount_minor);
-    if (alloc.open_minor == null) return; /* a row that names no open figure leaves nothing open */
-    var rest = CBUiMoney.wholeOp('diffWhole', alloc.open_minor, alloc.amount_minor, currency); /* what the bill still has open after this amount; null when no currency or a figure that is not whole */
-    if (rest === null || rest > 0) stillOpen.push(rest);
+    if (alloc.amount_minor < alloc.open_minor) stillOpen.push(CBUiMoney.wholeOp('diffWhole', alloc.open_minor, alloc.amount_minor, currency)); /* sum-ok: the part-payment gate, the same raw compare as before so no case moves; the leftover itself goes through wholeOp with the bills' own currency */
   });
   return { used: CBUiMoney.sumMinor(applied, currency), n: applied.length, open: CBUiMoney.sumMinor(stillOpen, currency) };
 }
