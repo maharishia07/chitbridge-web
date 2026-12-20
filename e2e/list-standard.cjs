@@ -34,7 +34,7 @@ const UNIT = new Set(['app/list-ctl.js']);
 const EXCEPTIONS = {
   'app/cap-period-year.js::peReturnPrintHtml': 'the RETURN (BAS, VAT return) PRINTED: every box the server answered in the order the return gives them (Box · Label · Amount · Tax), a printed document read top to bottom, like the final accounts. Not a list a person sorts or resizes. (SPEC-DOC-GALLERY 8.1)',
   'app/chit-sheet.js::linesHTML': 'the BILL SLIP: the lines of one frozen invoice (Item · Qty · Price · Total), a printed document. Not a list a person sorts or resizes.',
-  'app/chit-sheet.js::gstHTML': 'the BILL SLIP: the GST summary of one frozen invoice (rate · taxable · CGST · SGST), a printed document.',
+  'app/chit-sheet.js::gstTableHTML': 'the BILL SLIP: the GST summary of one frozen invoice (rate · taxable · CGST · SGST), a printed document.',
   'app/cap-books.js::bkTable': 'the FINAL ACCOUNTS printout: trial balance, profit and loss and balance sheet are statements with a totals foot, read top to bottom and printed.',
   'app/cap-books.js::statementHTML': 'a party STATEMENT printout (opening … running balance … closing), a printed document.',
   'app/country-profiles.js::invoiceHTML': 'the sample e-invoice a country pack would issue (Item · Qty · Price · Rate · Tax · Total): a printed-document preview of one frozen sample, like the bill slip.',

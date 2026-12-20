@@ -47,7 +47,7 @@ rows.forEach((r) => {
 
 /* the chit sheet: histWord + histRowHTML inside the IIFE at indent 2 */
 const sheet = pub('app/chit-sheet.js');
-const sheetCode = between(sheet, '  var STEP = {', '\n  };') + '\n' + between(sheet, '  var LOGWORD = {', '\n  };') + '\n' + liftFns('public/app/chit-sheet.js', ['histWord', 'histRowHTML'], '  ');
+const sheetCode = between(sheet, '  var STEP = {', '\n  };') + '\n' + between(sheet, '  var LOGWORD = {', '\n  };') + '\n' + liftFns('public/app/chit-sheet.js', ['histWord', 'stepWordOf', 'histRowHTML'], '  ');
 const S = vm.createContext({ T: (s) => s, tf: (s, v) => s.replace('{what}', v.what).replace('{who}', v.who), esc: (s) => String(s), when: () => '10:32', statusWord: (c) => word(c) }); vm.runInContext(sheetCode, S);
 const sheetRows = [
   { path: 'local', e: { action: 'status_in_progress', action_by_display_name: 'Asha', created_at: 't' }, said: 'In progress by Asha' },
