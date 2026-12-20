@@ -14,7 +14,7 @@ of file each thing is; this says what already does the job.
 | 255 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 239 | `words` | `variant.browser.js` |  |
 | 198 | `answer` | `availability.js` | from March; then nearest. |
-| 182 | `item` | `bank-band.js` |  |
+| 183 | `item` | `bank-band.js` |  |
 | 179 | `money` | `bill-privacy.js` | the api's line money: |
 | 175 | `withEntity` | `books-hooks.js` |  |
 | 162 | `entry` | `books-store.js` |  |
@@ -35,7 +35,7 @@ of file each thing is; this says what already does the job.
 | 115 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 109 | `read` | `books-grant-asks.js` |  |
 | 109 | `count` | `money-check.js` | the count /health reads |
-| 106 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 108 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 104 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 102 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
 | 102 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
@@ -44,8 +44,8 @@ of file each thing is; this says what already does the job.
 | 97 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 96 | `items` | `books-store.js` | PERF1: |
 | 96 | `account` | `home-facts.js` | OMITTED: |
+| 95 | `host` | `cap-books-where.js` | the report's own body |
 | 95 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
-| 94 | `host` | `cap-books-where.js` | the report's own body |
 | 94 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 93 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 91 | `register` | `regulation.js` | register(pack) → the pack — |
@@ -95,16 +95,16 @@ of file each thing is; this says what already does the job.
 | 59 | `mine` | `crm.js` | `opt.removedOk`: |
 | 58 | `state` | `bank-waiting.js` |  |
 | 58 | `sentence` | `one-person.js` |  |
+| 57 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
+| 57 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 57 | `status` | `books-backfill.js` | read: |
 | 57 | `gate` | `country-setup.js` | gate(h, entity): |
 | 57 | `hold` | `orders.js` |  |
-| 56 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 56 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 56 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
-| 55 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
+| 55 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 55 | `column` | `books-source-gen.js` | the extra insert column of a re-post (generation above 0 only); pushes its value → { columns, marks } |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
-| 54 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 53 | `card` | `accounts-page-states.js` | A CLASSIC SCRIPT, NOT A MODULE: |
 | 53 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 53 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
@@ -135,8 +135,8 @@ of file each thing is; this says what already does the job.
 | 44 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `held` | `books-grant-api.js` |  |
-| 43 | `shown` | `country-compare.js` | one side's value for the line: |
 | 43 | `group` | `identity.js` | again in a different costume. |
+| 42 | `shown` | `country-compare.js` | one side's value for the line: |
 | 42 | `note` | `device-id.js` | note(where, problem) — |
 | 42 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
@@ -198,14 +198,14 @@ of file each thing is; this says what already does the job.
 | 34 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 34 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
 | 33 | `side` | `books-grant-reports.js` |  |
+| 33 | `frame` | `cap-settings.js` |  |
+| 33 | `shows` | `edition.js` |  |
 | 33 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `tabs` | `books-actions-view.js` |  |
-| 32 | `shows` | `edition.js` |  |
+| 32 | `label` | `books-grant-who.js` | one firm as the box shows it: |
 | 32 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
 | 31 | `pick` | `assign-bar.js` | open the person popover (ui.dialog, the library popup) → done({ id·null, note }) on a press; nothing when it i |
-| 31 | `label` | `books-grant-who.js` | one firm as the box shows it: |
+| 31 | `cblog` | `core.js` | const __cblog = []; |
 | 31 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 31 | `textOf` | `bank-statement-file.js` | the file's text: |
 | 31 | `receipt` | `books-events-batch.js` | the receipt: |
-| 30 | `frame` | `cap-settings.js` |  |
-| 30 | `cblog` | `core.js` | const __cblog = []; |

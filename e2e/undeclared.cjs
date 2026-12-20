@@ -31,7 +31,7 @@ const { pageText, pageFiles } = require('./lib/page-text.cjs');
 
 const PUB = path.join(__dirname, '..', 'public');
 /** a small app's own scripts (app/<page>-page*.js): its code moved out of the html, so the page and they are ONE file for this scan (e2e/lib/page-text.cjs joins them) */
-const PAGE_OWN_JS = /^(?:crm|finance|accounts)-page[\w-]*\.js$/;
+const PAGE_OWN_JS = require('./lib/page-text.cjs').OWN_JS;   /* the ONE list of pages with own scripts */
 const files = [];
 ['', 'app'].forEach((sub) => {
   const d = path.join(PUB, sub);

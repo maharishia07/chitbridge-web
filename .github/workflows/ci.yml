@@ -510,6 +510,8 @@ jobs:
           node e2e/pay-no-bucket-logic.test.cjs
           node e2e/ui-codes-accounts.test.cjs
           node e2e/accounts-page-extract.test.cjs
+          node e2e/operations-page-extract.test.cjs
+          node e2e/sign-in-above.test.cjs
           node e2e/ui-codes-w2-fin.test.cjs
           node e2e/ui-codes-crm.test.cjs
           node e2e/crm-page-extract.test.cjs
@@ -832,6 +834,7 @@ jobs:
             e2e/bank-p307-fin116-1130.test.cjs \
             e2e/bank-ready-whole.test.cjs \
             e2e/bank-receipt-allocate.test.cjs \
+            e2e/money-std3-grouped-text.test.cjs \
             e2e/bank-sheet-first-answer-keeps-row.test.cjs \
             e2e/bank-till-question-first.test.cjs \
             e2e/bank-truth-1129.test.cjs \

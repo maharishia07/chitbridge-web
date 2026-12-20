@@ -172,7 +172,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (207)
+## Shared (210)
 
 | file | loading | what it is |
 |---|---|---|
@@ -318,6 +318,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `offer-add-confirm.js` | eager |  |
 | `one-person-gone.js` | — | one-person-gone.js — the ONE sentence a page says when its tab's session went (the pages that read the storage event: crm, finance, accounts) |
 | `one-person.js` | eager | one-person.js — ONE BROWSER, ONE SHOP AT A TIME |
+| `operations-page-globals.js` | — | operations-page-globals.js — THE OPERATIONS PAGE'S HOST GLOBALS: what the app's own files expect to find |
+| `operations-page.js` | — | operations-page.js — THE OPERATIONS PAGE'S OWN CODE: the frame, the two sections (Stock, Suppliers) and the router |
 | `page-frame.js` | — |  |
 | `page-more-nav.js` | — | page-more-nav.js — the two reading modes of the shared pager: SCROLL and PAGE BY PAGE, over the same pages (REQ-1133b, the owner 2 Dec) |
 | `page-more-ui.js` | — | page-more-ui.js — the bar of the shared pager: the indicator, the mode toggle and the page-by-page controls, drawn from the pager's navigation model ( |
@@ -354,6 +356,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `shortcuts.js` | — |  |
 | `showcase-templates.js` | eager |  |
 | `sides.js` | — |  |
+| `sign-in-above.js` | — | sign-in-above.js — the ONE signed-out pane of a small app: the page has no session, so its work area says "Sign in above" (the shell's sign-in window |
 | `signin-more-ways.js` | eager | signin-more-ways.js — OTHER WAYS TO SIGN IN: the provider doors (Google, Microsoft) of the one sign-in window |
 | `signin-session.js` | eager | signin-session.js — THE SESSION A SIGN-IN LEAVES: reading a verify answer into the apps' session, and keeping it |
 | `signin-ui.js` | eager | signin-ui.js — CBSignin.mount: THE ONE SIGN-IN WINDOW, for every app (M14, DECISIONS 2026-10-08) |
@@ -427,7 +430,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `network.html` | 67 | the Network page: the networks this shop is in, the requests to join and the offers across them (may/why per row). |
 | `offer-lab-next.html` | 18 | the Offer lab (and its combo mode): the offers engine on a bare page — a cart priced live by engine/offers.js, never a second sum. |
 | `offer-lab.html` | 0 | the retired old Offer Lab address: it only forwards |
-| `operations.html` | 31 | the Operations page: counters · connectors · the day (open · close) · the queue — what runs in the shop and whether it is well. |
+| `operations.html` | 34 | the Operations page: counters · connectors · the day (open · close) · the queue — what runs in the shop and whether it is well. |
 | `product-lab.html` | 15 | the Product Lab: adopt a ready-made list, one row per product with its units as choices (each with its GST unit code), then price and shelf. |
 | `promo.html` | 4 | the shop screen (a second screen / TV): the shop's offers as a carousel drawn on one canvas, the same drawing saved as a PNG |
 | `screen-gallery.html` | 2 | the Screen Library: every entry of every screen registry drawn on one page |
@@ -448,4 +451,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*359 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*362 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

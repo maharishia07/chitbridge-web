@@ -11,7 +11,7 @@
  * FAILS WHEN  a reader opens one of those pages with fs.readFileSync / read / rd / pub / src and no pageText on the line. Fix: pageText('<page>.html').
  */
 const fs = require('fs'), path = require('path');
-const PAGES = '(?:crm|finance|accounts|settings|operations|employees|network|catalogue)';
+const PAGES = '(?:' + require('./lib/page-text.cjs').OWN_PAGES.join('|') + ')';   /* the ONE list */
 /** a read call whose own arguments name the page, or a path constant for it (const file = 'public/accounts.html'): read('crm.html') · fs.readFileSync(path.join(PUB, 'accounts.html'), 'utf8') */
 const DIRECT_READ = new RegExp(`\\b(?:readFileSync|read|rd|pub|src|slurp)\\([^;]*?['"\`/]${PAGES}\\.html['"\`]|=\\s*['"\`]public/${PAGES}\\.html['"\`]\\s*;`);
 /** an UPPER-CASE constant holding a page file (PAGE = 'crm.html', ACCOUNTS = 'accounts.html'): whatever reads it reads the html alone */
@@ -21,7 +21,7 @@ const isBreaker = (rel) => /-breaks\.cjs$/.test(rel) || rel === 'e2e/crm-groups-
 /** a reader helper of any name taking the page as its first argument: P('accounts.html'), load('crm.html') (not a browser go / goto / openApp / pageText) */
 const HELPER_READ = new RegExp(`(?<![.\\w])(?!go\\b|liftFns\\b|goto\\b|openApp\\b|pageText\\b|hashTo\\b|require\\b|waitForURL\\b)\\w+\\(\\s*['"\`](?:public/)?${PAGES}\\.html['"\`]\\s*[,)]`);
 /* read the html alone, on purpose: the two proofs that a page keeps no inline logic, and dup-functions.cjs, which reads a page's script TAGS to build its window */
-const SELF = new Set(['e2e/page-text-guard.cjs', 'e2e/lib/page-text.cjs', 'e2e/dup-functions.cjs', 'e2e/crm-page-extract.test.cjs', 'e2e/finance-page-extract.test.cjs', 'e2e/accounts-page-extract.test.cjs', 'e2e/page-text.test.cjs']);
+const SELF = new Set(['e2e/page-text-guard.cjs', 'e2e/lib/page-text.cjs', 'e2e/dup-functions.cjs', 'e2e/crm-page-extract.test.cjs', 'e2e/finance-page-extract.test.cjs', 'e2e/accounts-page-extract.test.cjs', 'e2e/operations-page-extract.test.cjs', 'e2e/page-text.test.cjs']);
 /** the offending lines of one file as "file:line text" */
 function findDirect(rel, text) {
   const found = [];

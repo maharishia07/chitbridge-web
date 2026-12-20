@@ -22,19 +22,24 @@ const asked = asks.split('function cardSalesAsk')[1].split('function')[0];
 assert.ok(/data-act="tick"/.test(asked) && /data-act="kind"/.test(asked) && /data-kind="' \+ escapeHtml\(yes\.kind\)/.test(asked) && /if \(item\.ask && item\.ask\.answers && item\.ask\.answers\.length === 2\) return cardSalesAsk\(ctx, item\)/.test(asks), 'the question has No (the tick) and Yes (the card_settlement answer)');
 assert.ok(/data-cbsid="BKS017-B09"[^>]*data-testid="bd-card-sales-no"/.test(asks) && /data-cbsid="BKS017-B19"[^>]*data-testid="bd-card-sales-yes"/.test(asks), 'the two buttons carry the codes of the controls they are (the tick, the kind choice), no new register row');
 ok('the question is painted with both answers, each coded');
-assert.ok(prev.includes('preview.cardUsed = 0') && prev.includes('Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed)') && prev.includes('Line.cardUsed(preview, Line.lockHold(') && line.includes("proposal.what.kind === 'card_settlement'"), 'the running open takings across the lines of one statement');
+assert.ok(prev.includes('preview.cardUsed = 0') && prev.includes('Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed, opts.currency)') && prev.includes('Line.cardUsed(preview, Line.lockHold(') && line.includes("proposal.what.kind === 'card_settlement'"), 'the running open takings across the lines of one statement');
 ok('two settlements against one open takings: the second sees what is left');
 /* the arithmetic of the reduction, from the source's own function */
 const left = L.cardSalesLeft;
 const preview = {};
-L.cardUsed(preview, { event: { type: 'contra', from: 'card', to: 'bank' }, amount_minor: 55000, what: { kind: 'card_settlement' } });
+L.cardUsed(preview, { event: { type: 'contra', from: 'card', to: 'bank' }, amount_minor: 55000, what: { kind: 'card_settlement' } }, 'AUD');
 assert.strictEqual(preview.cardUsed, 55000, 'a settlement against the card ledger uses its amount');
-L.cardUsed(preview, { event: { type: 'walkin_day' }, amount_minor: 55000 });
+L.cardUsed(preview, { event: { type: 'walkin_day' }, amount_minor: 55000 }, 'AUD');
 assert.strictEqual(preview.cardUsed, 55000, 'a sales proposal uses none of the open takings');
-assert.deepStrictEqual(left([{ code: '1520', open_minor: 55000 }], 55000), [{ code: '1520', open_minor: 0 }], 'a first settlement of 550.00 used all 550.00 open: nothing is left for the second');
-assert.deepStrictEqual(left([{ code: '1520', open_minor: 55000 }], 0), [{ code: '1520', open_minor: 55000 }], "nothing used yet: the books' figure as it is");
-assert.strictEqual(left(undefined, 100), undefined, 'a caller that sends no card_sales stays as before (the engine proposes the clearing)');
-assert.deepStrictEqual(left([{ code: '1520', open_minor: 30000 }], 55000), [{ code: '1520', open_minor: 0 }], 'never below nothing');
+assert.deepStrictEqual(left([{ code: '1520', open_minor: 55000 }], 55000, 'AUD'), [{ code: '1520', open_minor: 0 }], 'a first settlement of 550.00 used all 550.00 open: nothing is left for the second');
+assert.deepStrictEqual(left([{ code: '1520', open_minor: 55000 }], 0, 'AUD'), [{ code: '1520', open_minor: 55000 }], "nothing used yet: the books' figure as it is");
+assert.strictEqual(left(undefined, 100, 'AUD'), undefined, 'a caller that sends no card_sales stays as before (the engine proposes the clearing)');
+assert.deepStrictEqual(left([{ code: '1520', open_minor: 30000 }], 55000, 'AUD'), [{ code: '1520', open_minor: 0 }], 'never below nothing');
+/* money-std3: odd cents, a two-row open list and the old plain arithmetic give the same figures through the money unit (the old code: sum of max(0, round(open)), then max(0, open - used)) */
+const plainLeft = (shown, used) => [{ code: shown[0].code, open_minor: Math.max(0, shown.reduce((sum, one) => sum + Math.max(0, Math.round(+one.open_minor || 0)), 0) - used) }];
+[[[{ code: '1520', open_minor: 55001 }, { code: '1520', open_minor: 3333 }], 1], [[{ code: '1520', open_minor: 12345 }, { code: '1520', open_minor: 7 }], 12351], [[{ code: '1520', open_minor: 99 }], 100], [[{ code: '1520', open_minor: -5 }, { code: '1520', open_minor: 1999 }], 17]].forEach((one) => assert.deepStrictEqual(left(one[0], one[1], 'AUD'), plainLeft(one[0], one[1]), 'odd cents: same as the plain sum'));
+[['AUD', 55003], ['JPY', 55003], ['KWD', 55003]].forEach((one) => { const p = {}; L.cardUsed(p, { event: { type: 'contra', to: 'bank' }, amount_minor: 1, what: { kind: 'card_settlement' } }, one[0]); L.cardUsed(p, { event: { type: 'contra', to: 'bank' }, amount_minor: one[1], what: { kind: 'card_settlement' } }, one[0]); assert.strictEqual(p.cardUsed, 1 + one[1], 'two settlements add as before in ' + one[0]); });
+assert.throws(() => L.cardUsed({}, { event: { type: 'contra', to: 'bank' }, amount_minor: 5, what: { kind: 'card_settlement' } }), /currency/i, 'no currency is refused, never added as the shop\'s');
 ok('the reduction: 550.00 open, 550.00 used leaves 0; none used leaves 550.00; no card_sales stays absent');
 /* W-56 the DOOR: the engine's own sales proposal for A$550 (nothing on the card clearing) becomes the bank_sale body POST /events takes (api PR: lib/books-manual.js BUILD.bank_sale). Before this the kind was not postable. */
 /* the engine wants the real regulation pack at load. In a page the adopted tax bundle sets window.CBRegulation; in node its module.exports is the last section (CBTax), so run the bundle in a vm sandbox as the page does (window is the global) and hand the pack over */
