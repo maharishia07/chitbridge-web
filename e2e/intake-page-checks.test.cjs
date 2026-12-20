@@ -12,7 +12,7 @@
  * FLOW      UX-137 step 3 (utility page intake.html); with e2e/ui-codes-intake.test.cjs it is the readability minimums of that page.
  */
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'intake.html'), 'utf8').split('\r\n').join('\n');
+const html = require('./lib/page-text.cjs').pageText('intake.html');   /* the page's html and its own app/intake-page.js */
 let failures = 0;
 const check = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) failures++; };
 

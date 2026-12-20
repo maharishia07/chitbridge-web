@@ -613,7 +613,7 @@
           "test": ["api:tests/trade-srv1.test.cjs"],
           "status": "warn", "note": "TRADE-SRV1 G8: refused 403 with the rail's sentence and a code; the reads carry may.gather — the screen does not grey with it yet." },
         { "n": 3, "step": "the deal's papers: commercial invoice (with the day's rate), packing list, certificate of origin", "module": "Operations", "who": "the owner or an editor issues · signs · attaches",
-          "screen": [{ "file": "web:public/authority-forms.html", "fn": "resolve" }, { "file": "web:public/authority-forms.html", "fn": "issue" }, { "file": "web:public/authority-forms.html", "fn": "attach" }],
+          "screen": [{ "file": "web:public/app/authority-forms-page.js", "fn": "resolve" }, { "file": "web:public/app/authority-forms-page.js", "fn": "issue" }, { "file": "web:public/app/authority-forms-page.js", "fn": "attach" }],
           "engine": [{ "file": "api:lib/forms.js", "fn": "resolveForm" }, { "file": "api:lib/forms.js", "fn": "shopOf" }, { "file": "api:lib/forms.js", "fn": "listInstances" }, { "file": "api:lib/fx-rates.js", "fn": "rateOn" }],
           "route": [{ "m": "POST", "p": "/api/forms/:key/resolve", "file": "api:routes/forms.js" }, { "m": "POST", "p": "/api/forms/:key/issue", "file": "api:routes/forms.js" }, { "m": "GET", "p": "/api/forms/instances/all", "file": "api:routes/forms.js" }],
           "chit": "read (the order, context_ref) · the issued paper attaches to it, one copy per party", "ledger": "none",
