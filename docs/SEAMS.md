@@ -135,8 +135,8 @@ of file each thing is; this says what already does the job.
 | 44 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `held` | `books-grant-api.js` |  |
-| 43 | `shown` | `country-compare.js` | one side's value for the line: |
 | 43 | `group` | `identity.js` | again in a different costume. |
+| 42 | `shown` | `country-compare.js` | one side's value for the line: |
 | 42 | `note` | `device-id.js` | note(where, problem) — |
 | 42 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
