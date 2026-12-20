@@ -17,7 +17,7 @@ function fn(text, name) {
 const POST = require('../public/app/cap-bank-post.js');
 const book = { acct: '1500', accts: [{ code: '1500', role: 'bank' }, { code: '1510', role: 'cash' }, { code: '1540', role: null }] };
 const calls = [], said = [];
-const cx = vm.createContext({ bkshBook: () => book, CBBankPost: POST, toast: (words) => { said.push(words); }, refusalFacts: (err, body) => { said.code = body.code; return err; }, window: {} });
+const cx = vm.createContext({ bkshBook: () => book, CBBankPost: POST, toast: (words) => { said.push(words); }, refusalFacts: (err, body) => { said.code = body.code; return err; }, window: undefined });
 vm.runInContext(app('bank-words.js'), cx);
 vm.runInContext(fn(app('cap-bank.js'), 'bkbModeOf') + fn(app('cap-bank-sheet.js'), 'bkshModeOf') + app('cap-bank-settle.js'), cx);
 const api = async (key) => { calls.push(key); return { entry_no: 'E-1', posted: { entry_no: 'E-1' }, payment: {}, duplicate: false }; };
