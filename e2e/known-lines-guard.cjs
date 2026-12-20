@@ -10,7 +10,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const E2E = __dirname, DOCS = path.join(E2E, '..', 'docs', 'testing');
-const TODAY = process.env.KNOWN_LINES_TODAY || new Date().toISOString().slice(0, 10);
+const TODAY = process.env.KNOWN_LINES_TODAY || new Date().toISOString().slice(0, 10); // utc-ok: a review date is a calendar day, compared with the runner's own today
 const list = JSON.parse(fs.readFileSync(path.join(E2E, 'known-lines.json'), 'utf8')).entries;
 const findings = fs.readdirSync(DOCS).filter((f) => /^WX-.*\.md$/.test(f)).map((f) => fs.readFileSync(path.join(DOCS, f), 'utf8')).join('\n');
 let failures = 0;
