@@ -179,7 +179,7 @@
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
       var guess = guessHead(ctx, item, result);
-      return guess + (guess ? '' : againstOrLegs(ctx, item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      return guess + (guess || ctx.inPanel === 'against' ? '' : againstOrLegs(ctx, item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf, againstSaid: (item) => againstWords(item, ctx.amountText) });

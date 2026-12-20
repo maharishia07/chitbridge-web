@@ -90,6 +90,12 @@
    "verdict": "SAME FAULT",
    "where": "OUTSIDE (Network: the opened store)",
    "why": "its own owner test on the network page; keeper: the grant row; backlog to cb-network"
+  },
+  {
+   "fp": "PE public/app/accounts-page-chrome.js :: const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is its owner (routes/books.js isOwn",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the accounts page's isOwner, moved verbatim from accounts.html's inline script on 20 Dec (that script was never scanned; app/accounts-page-chrome.js is): it mirrors the server's isOwn (routes/books.js) to choose which menu to paint, the server still refuses by seat"
   }
  ]
 }

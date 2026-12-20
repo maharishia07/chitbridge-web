@@ -32,14 +32,13 @@
       skipBox: ctx.skipBox,
       /** the OPEN ROW of one line (W15-14), for any list that draws the line: what it looks like, the entry it would make (Dr and Cr), and the answer controls it asks (the same boxes the sheet's table rows use) */
       panelHtml: function (item, result) {
-        ctx.inPanel = true; /* the sentence is the panel's headline: the boxes under it do not say it again */
-        var key = ctx.escapeHtml(item.key),
-          said = preview.looksLike(item) || (item.state === 'proposed' || item.state === 'needs_you' ? ctx.sentenceOf(item) : ''),
+        var headline = headlineOf(ctx, preview, item, result), /* also marks the panel open: the sentence is its headline, the boxes under it do not say it again */
+          key = ctx.escapeHtml(item.key),
           boxes = panelBoxesHtml(ctx, item, result);
         var note = ctx.lineNote(item, result), flowed = item.needs === 'which_liability' ? '' : ctx.flowHtml(item, result) || ruleFitHtml(ctx, item, result);
         ctx.inPanel = false;
         if (flowed) return '<div class="bd-openrow" data-line="' + key + '" data-testid="bd-panel"><div class="bd-sub">' + flowed + '</div></div>'; /* W-116: the flow carries its own question */
-        return '<div class="bd-openrow" data-line="' + key + '" data-testid="bd-panel">' + (said ? '<p class="bd-looks-line"><b>' + ctx.escapeHtml(said) + '</b></p>' : '') + '<div class="bd-sub">' + boxes + note + '</div></div>';
+        return '<div class="bd-openrow" data-line="' + key + '" data-testid="bd-panel">' + (headline.said ? '<p class="bd-looks-line"><b>' + ctx.escapeHtml(headline.said) + '</b></p>' : '') + '<div class="bd-sub">' + boxes + note + '</div></div>';
       },
       chartOf: ctx.chartOf,
       taxWordOf: ctx.taxWordOf,
@@ -96,6 +95,13 @@
     var minor = interestMinor(typed, cfg.currency);
     if (minor.why) return { ok: false, line: true, why: minor.why };
     return cfg.controller().interest(key, minor.value);
+  }
+  /** the panel's headline: an offer set against a named invoice or bill says THAT, in CBBankWords words (FW2-01: the engine's own reason stays in the Why row, never twice); else what the words look like, else the engine's sentence */
+  function headlineOf(ctx, preview, item, result) {
+    var open = item.state === 'proposed' || item.state === 'needs_you',
+      against = !result && open ? ctx.againstSaid(item) : '';
+    ctx.inPanel = against ? 'against' : true; /* 'against': the body under the headline does not say the same offer again (bank-preview-ui-parts.js lineNoteCore) */
+    return { against: against, said: against || preview.looksLike(item) || (open ? ctx.sentenceOf(item) : '') };
   }
   /** the interest as typed -> minor units through the ONE money reader (CBUiMoney, the shop's locale marks: "250,50" is 250.50 where the comma is the decimal mark). A page without the reader (the no-login demo, point-decimal) takes digits with one point, or thousands commas in their place, and refuses anything else, never a guess */
   function interestMinor(typed, currency) {
