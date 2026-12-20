@@ -1144,7 +1144,7 @@ function payOpen(kind, partyId, prefill) {
     footId: 'pay_foot', footerHtml: payFootHtml(kind)
   });
   payPaint();
-  payOpenFill(kind, d, pre, offer);
+  payOpenFill(kind, dueRow, prefill, offer);
 }
 /** after the first paint: a given prefill, else the dues figure the list already carries (opens FILLED, Bank first, the bills table at once), else the offered amount's bills */
 function payOpenFill(kind, due, pre, offer) {
