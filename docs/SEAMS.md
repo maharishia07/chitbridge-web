@@ -22,8 +22,8 @@ of file each thing is; this says what already does the job.
 | 156 | `list` | `cap-flag.js` |  |
 | 153 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 139 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
+| 136 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 136 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
-| 135 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 133 | `pack` | `books-store-packs.js` |  |
 | 131 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 130 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
@@ -143,11 +143,11 @@ of file each thing is; this says what already does the job.
 | 41 | `bkDate` | `cap-books.js` |  |
 | 41 | `step` | `cart.js` |  |
 | 41 | `place` | `focus-pop.js` | the buttons follow their boxes: |
+| 41 | `more` | `lab-kit.js` | idKey: |
 | 41 | `head` | `list-ctl.js` |  |
 | 41 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 41 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 40 | `done` | `attach-ui.js` |  |
-| 40 | `more` | `lab-kit.js` | idKey: |
 | 40 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 40 | `plan` | `books-missed-years.js` |  |
 | 40 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
