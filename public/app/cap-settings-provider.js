@@ -175,6 +175,7 @@
   /** paints the row and reads its list; the same calls the Account section made inline before the split */
   function mount(ctx) {
     if (root.CBSettingsLock) root.CBSettingsLock.mount(ctx); /* the owner's screen-lock PIN card (cap-settings-lock.js), loaded with the avatar */
+    if (root.CBSettingsPay) root.CBSettingsPay.mount(); /* PPL-59: the Pay runs card, under the Lock PIN card (cap-settings-pay.js) */
     paintProvBar(ctx);
     readProv(ctx).then(function () {
       sayLandedWord();
