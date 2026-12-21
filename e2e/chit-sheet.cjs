@@ -618,8 +618,8 @@ async function route(S, r) {
     const txt = (sel) => p.locator(sel).first().textContent().then((t) => t.replace(/[₹,\s]/g, ''), () => null);
     /* the frozen invoice: the detail's total, GST rows and round-off equal CBTax.moneyOf(invoice) to the paisa */
     await tab('ch1', 'content');
-    ok(await txt('[data-testid="chit-total"]') === f2(EXP.total), 'Task detail › Content: the total is the frozen invoice\'s ' + f2(EXP.total) + ' (the header said 1)');
-    for (const rt of Object.keys(EXP.by_rate)) { const c = await p.$$eval('[data-testid="chit-money"] [data-testid="cs-gst-' + rt + '"] td', (els) => els.map((e) => e.textContent.replace(/[₹,\s]/g, ''))); ok(c[1] === f2(EXP.by_rate[rt].taxable) && c[2] === f2(EXP.by_rate[rt].cgst), 'Task detail › Content: GST ' + rt + '% rate-wise equals the invoice'); }
+    ok(await txt('[data-testid="chit-total"]') === f2(EXP.total), 'Task detail › Content: the total is the frozen invoice\'s ' + f2(EXP.total) + ' (the header said 1) — got ' + await txt('[data-testid="chit-total"]') + ' in ' + (await p.locator('[data-testid="chit-money"]').first().textContent().catch(() => 'no chit-money')).replace(/\s+/g, ' ').slice(0, 300));
+    for (const rt of Object.keys(EXP.by_rate)) { const c = await p.$$eval('[data-testid="chit-money"] [data-testid="cs-gst-' + rt + '"] td', (els) => els.map((e) => e.textContent.replace(/[₹,\s]/g, ''))); ok(c[1] === f2(EXP.by_rate[rt].taxable) && c[2] === f2(EXP.by_rate[rt].cgst), 'Task detail › Content: GST ' + rt + '% rate-wise equals the invoice — got ' + c.join('|')); }
     ok(EXP.round_off ? /roundoff|Round/i.test(await p.locator('[data-testid="chit-money"]').first().textContent()) : true, 'Task detail › Content: the round-off is the invoice\'s');
     await tab('ch1', 'summary');
     ok(await txt('[data-testid="chit-summary-grand"]') === f2(EXP.total) && await txt('[data-testid="chit-summary-total"]') === f2(EXP.total), 'Task detail › Summary: the tile and the block both say the frozen total');
