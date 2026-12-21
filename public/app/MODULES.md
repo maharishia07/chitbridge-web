@@ -172,7 +172,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (232)
+## Shared (238)
 
 | file | loading | what it is |
 |---|---|---|
@@ -287,6 +287,12 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `core-copy.js` | eager | copies and redaction for core.js's api client, split out of core.js (web split 1129), code moved verbatim |
 | `core.js` | eager | shared client module for the Task Panel (module 1 of the app split) |
 | `country-compare.js` | — |  |
+| `country-lab-page-bill.js` | — | Country Lab bill: the page's own code |
+| `country-lab-page-cells.js` | — | Country Lab cells: the page's own code |
+| `country-lab-page-facts.js` | — | Country Lab facts: the page's own code |
+| `country-lab-page-readers.js` | — | Country Lab readers: the page's own code |
+| `country-lab-page-rows.js` | — | Country Lab rows: the page's own code |
+| `country-lab-page.js` | — | Country Lab page: the page's own code |
 | `country-profiles.js` | — | OWNS the Country lab's "Countries" view: every registered country on the left, everything its engine says on the right — money · tax · tax I |
 | `country-ready.js` | — |  |
 | `crm-page-globals.js` | — | crm-page-globals.js — THE CRM PAGE'S HOST GLOBALS: what the app's own files expect to find |
@@ -436,7 +442,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `chart-sample.html` | 25 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
-| `country-lab.html` | 17 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
+| `country-lab.html` | 23 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
 | `crm.html` | 89 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
@@ -473,4 +479,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*384 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*390 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
