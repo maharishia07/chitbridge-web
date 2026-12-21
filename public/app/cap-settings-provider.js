@@ -172,10 +172,20 @@
   function readProv(ctx) {
     return ctx.load('prov', function () { return api('providerLinks'); }, null, function () { paintProvBar(ctx); });
   }
+  /** the Pay runs card (cap-settings-pay.js) is a second script, added once; it mounts when it is there */
+  function mountPay() {
+    if (root.CBSettingsPay) return root.CBSettingsPay.mount();
+    var tag = root.document.createElement('script');
+    tag.src = '/app/cap-settings-pay.js';
+    tag.onload = function () {
+      root.CBSettingsPay.mount();
+    };
+    root.document.head.appendChild(tag);
+  }
   /** paints the row and reads its list; the same calls the Account section made inline before the split */
   function mount(ctx) {
     if (root.CBSettingsLock) root.CBSettingsLock.mount(ctx); /* the owner's screen-lock PIN card (cap-settings-lock.js), loaded with the avatar */
-    if (root.CBSettingsPay) root.CBSettingsPay.mount(); /* PPL-59: the Pay runs card, under the Lock PIN card (cap-settings-pay.js) */
+    mountPay(); /* PPL-59: the Pay runs card, under the Lock PIN card */
     paintProvBar(ctx);
     readProv(ctx).then(function () {
       sayLandedWord();

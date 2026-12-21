@@ -176,8 +176,7 @@ var CB_SETTINGS_EP = {
   intStatus: { m: 'GET', p: '/api/integrations/status', ok: 'y' }, // the connectors that have checked in
   intApprove: { m: 'POST', p: '/api/integrations/:id/approve', ok: '✓' }, // the owner approves a connector's PC (the handshake)
   policyGet: { m: 'GET', p: '/api/entities/policy', ok: '✓' }, // b130 — per-entity flags, on the ENTITY; + may per flag (T3-SETTINGS)
-  policySet: { m: 'PATCH', p: '/api/entities/policy', ok: '✓' },
-  paySettings: { m: 'GET', p: '/api/people/pay-settings', ok: 'y' }, // PPL-59 owner only: { pay_run_owner_approves, accounts:[{ role, code, name }], pack_version }; a staff seat gets 403
+  policySet: { m: 'PATCH', p: '/api/entities/policy', ok: '✓' }, paySettings: { m: 'GET', p: '/api/people/pay-settings', ok: 'y' }, /* PPL-59 owner only: { pay_run_owner_approves, accounts, pack_version }; staff 403 */
   /* The billing ledger for the CALLER's own entity — there is no entity parameter, so it cannot be asked about
      anyone else. Read on demand when the Usage section is opened, never as part of painting a profile. */
   entityUsage: { m: 'GET', p: '/api/entities/usage', ok: '✓' },

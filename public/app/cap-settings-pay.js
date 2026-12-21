@@ -3,7 +3,7 @@
  * OWNER     cb-people
  * RISK      privacy (payroll is personal data; the api answers the owner only and re-checks every write)
  * OWNS      the Pay runs card: the one switch (pay_run_owner_approves, written through CBSettings.policyRun, the ONE policy write), the three accounts a pay run posts to and the pack version, as plain read-only lines; nothing is computed here
- * CALLED BY public/app/cap-settings-provider.js (CBSettingsPay.mount, in the Account section, under the Lock PIN card); loaded by public/settings.html
+ * CALLED BY public/app/cap-settings-provider.js (CBSettingsPay.mount, in the Account section, under the Lock PIN card); loaded by public/app/cap-settings-provider.js (mountPay)
  * FLOW      mount() ──▶ GET /api/people/pay-settings (paySettings; 403 for a staff seat: no card) ──▶ the card ──▶ the switch ──▶ CBSettings.policyRun ──▶ PATCH /api/entities/policy ──▶ the card is read again
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
  * Host globals: api · CBSettings · esc · tx.
@@ -46,6 +46,18 @@
     out.textContent = text ? words(text) : '';
     out.style.color = isBad ? 'var(--danger,#b00020)' : '';
   }
+  /** Save asks first, then writes through the one policy write; the card is read again after */
+  function onSave(flag, save) {
+    root.CBSettings.policyRun(save, 'pay_run_owner_approves', flag.value, words('Change who approves pay runs?'), {
+      onFail: function (why) {
+        sayOut(why, true);
+      },
+      outcome: function () {
+        sayOut('Saved.');
+        paint();
+      }
+    });
+  }
   /** Save shows only when the choice differs from the painted one */
   function wire() {
     var flag = byId('sx_pay_flag'),
@@ -54,15 +66,7 @@
       save.hidden = flag.value === flag.getAttribute('data-orig');
     };
     save.onclick = function () {
-      root.CBSettings.policyRun(save, 'pay_run_owner_approves', flag.value, words('Change who approves pay runs?'), {
-        onFail: function (why) {
-          sayOut(why, true);
-        },
-        outcome: function () {
-          sayOut('Saved.');
-          paint();
-        }
-      });
+      onSave(flag, save);
     };
   }
   /** the card, its heading and its line, removed */
