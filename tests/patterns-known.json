@@ -2,6 +2,12 @@
  "about": "Occurrences of the four root-cause patterns (PA one fact two writers, PB list narrower than headline, PC two sides two dates, PD id in words). tests/patterns-guard.test.cjs fails on an occurrence NOT listed here and on a listed one that is gone. Verdict: SAME FAULT (to fix: where = circle cell or OUTSIDE) | FINE (why) | COVERED BY PR #n. Full reading: PM/sim-year/PATTERNS-2026-11-29.md",
  "entries": [
   {
+   "fp": "PA public/app/list-lab-page-sample.js :: money by hand: return (negative ? '−' : '') + '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, ma",
+   "verdict": "FINE",
+   "where": "OUTSIDE (design reference lab)",
+   "why": "the List Lab draws fixed sample rupees by hand ON PURPOSE: the unit's lab runs with CBLocale and fmtMoney trapped (e2e/list-unit.cjs), so its sample figures cannot borrow the formatter; no shop figure goes through it (moved out of list-lab.html unchanged)"
+  },
+  {
    "fp": "PA public/app/accounts-shell-unsaved.js :: sentence in two files: What you typed here is not saved. Discard it?",
    "verdict": "FINE",
    "where": "-",
