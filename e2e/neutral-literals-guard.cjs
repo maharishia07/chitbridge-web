@@ -26,6 +26,7 @@ const PUB = path.join(__dirname, '..', 'public');
 const LIST = process.argv.includes('--list');
 
 const NEUTRAL = /'INR'|"INR"|cu=INR|Asia\/Kolkata|en-IN/g;
+/* a lab's own code, moved out of its html into app/<lab>-page*.js, keeps the scope its html has (labs and design mocks are not a shop's page; same rule as -design-page.js) */
 const SKIP = [/^engine\//, /^vendor\//, /^data\//, /^lab\//, /^pics\//, /^docs\//, /^till\.html$/, /^promo\.html$/, /-lab(-next)?\.html$/, /-lab(-next)?-page[\w-]*\.js$/, /-design\.html$/, /-design-page[\w-]*\.js$/, /^screen-gallery\.html$/, /^design-mock\.html$/, /^testing\.html$/];
 const ALLOW = {
   'app/cap-admin.js': { max: 4, why: 'locale demo rows (lakh grouping shown beside USD), the en-IN entry of the format list, and the zone pickers fallback list' },
