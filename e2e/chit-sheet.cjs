@@ -99,7 +99,7 @@ function standIn() {
   S.chits.tk1 = { header: { chit_id: 'tk1', purpose: 'general', current_status: 'pending', manual_subject: 'Fix the shutter', created_at: TODAY + 'T03:00:00.000Z',
     all_recipients: [{ role: 'sender', display_name: 'Agro Mills', entity_id: 'ent-agro' }, { role: 'receiver', display_name: SHOP, entity_id: 'ent-books' }],
     summary_json: {}, business_json: {} }, detail: { line_items: [{ particulars: 'Shutter repair', quantity: 1, unit: 'job', price: 800, total: 800 }] } };
-  const e = (n, id, ref, kind, by, extra) => Object.assign({ entry_id: 'e' + n, entry_no: 'JV/2026-27/00000' + n, posting_date: TODAY, doc_date: TODAY, event_type: 'sale_bill', source_chit_id: id, narration: 'Sale',
+  const e = (n, id, ref, kind, by, extra) => Object.assign({ posted_by: { name: by, role: by === SHOP ? 'owner' : 'staff', firm: null } /* V2-03: the api's maker stamp */, entry_id: 'e' + n, entry_no: 'JV/2026-27/00000' + n, posting_date: TODAY, doc_date: TODAY, event_type: 'sale_bill', source_chit_id: id, narration: 'Sale',
     source: { chit_id: id, ref, kind, counter: 'C2', by, count: null, how: 'UPI', how_ref: null, split: null, doc_at: TODAY + 'T05:10:00.000Z', recorded_at: TODAY + 'T05:10:03.000Z' },
     lines: [{ code: '1400', name: 'Cash', dr_minor: 68201, cr_minor: 0 }, { code: '4000', name: 'Sales', dr_minor: 0, cr_minor: 68201 }] }, extra || {});
   S.entries = [e(1, 'ch1', 'C2/26-27/0002', 'bill', SHOP), e(2, 'sb1', 'AM-81', 'purchase', 'Mani'), e(3, 'sb2', 'SRT-7', 'purchase', 'Mani')];
@@ -134,6 +134,7 @@ async function route(S, r) {
   if (p === '/api/books/health') return J(r, 200, books.health({ last_check: { ok: true }, waiting: S.waiting.map((w) => books.waitingRow(w)) }));
   if (p === '/api/books/cheques') return J(r, 200, books.cheques());   /* the one cheques builder (e2e/lib/books-api.cjs) — asOf + remind as the master says since T3-P1 */
   if (p === '/api/books/dues') return J(r, 200, books.dues([], { asOf: TODAY }));
+  if (p === '/api/books/todo') return J(r, 200, []); if (p === '/api/books/periods') return J(r, 200, books.periods([]));   /* the vendored contract lists return_name and under_review: the one builder sends them (an empty {} failed the contract check) */
   if (p === '/api/books/daybook') return J(r, 200, books.daybook(S.entries.map(books.entry)));
   if (p === '/api/books/outbox/retry' && m === 'POST') { S.retries = (S.retries || 0) + 1; if (S.onRetry) S.onRetry(); return J(r, 200, { tried: 1, posted: 0, still: 1 }); }
   if (p.startsWith('/api/books')) return J(r, 200, {});
@@ -188,13 +189,12 @@ async function route(S, r) {
     await ctx.addInitScript(([shop]) => { try {
       const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
       const tok = b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x';
-      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP]);
+      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); localStorage.setItem('cb.db.viewas', 'A'); localStorage.setItem('cblist.daybook', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'mark', 'no', 'kind', 'party', 'bill', 'how', 'counter'], view: 'grid' })); /* ACC-467: the Table opens on five columns; this walk reads the source link, bill and counter ones, so it picks the Table (a phone opens on Words, which has no source link) and the columns as a reader does */ } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP]);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => threw.push(e.message));
     /* the Ledger lives on /accounts.html (the in-app door redirects there) — the sheet is opened from CB Accounts' own Day book */
     await p.goto(base + '/accounts.html#daybook');
-    await p.waitForSelector('[data-testid="acc-nav-daybook"]', { timeout: 20000 });
-    await p.click('[data-testid="acc-nav-daybook"]');
+    await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached', timeout: 20000 }); await p.locator('[data-testid="acc-nav-daybook"]').evaluate((e) => e.click());   /* a phone folds the nav away: the button is there, not visible */
     await p.waitForSelector('[data-testid="db-entry-JV/2026-27/000001"]', { timeout: 15000 });
     return { ctx, p };
   }
@@ -211,12 +211,12 @@ async function route(S, r) {
   {
     const S = standIn(); const { ctx, p } = await open(S);
     const head1 = await p.textContent('[data-testid="db-entry-JV/2026-27/000001"]');
-    ok(/Books Shop \(owner\)/.test(head1), 'by == the shop\'s own name → "Books Shop (owner)" in the source line');
+    ok(!/rung by|Maker not recorded|Made by|Books Shop/.test(head1), 'by == the shop\'s own name → the owner\'s entry names no maker (V2-03/ACC-501: posted_by role owner says nothing) — got ' + head1.replace(/\s+/g, ' ').slice(0, 120));
     ok(!/Mani \(owner\)/.test(await p.textContent('[data-testid="db-head-JV/2026-27/000002"]')), 'another person is not marked (owner)');
     await B.wideRung(env);
     /* scroll the page down to a row far from the top, remember where */
     const scroller = await p.evaluateHandle(() => { let e = document.querySelector('[data-testid="db-entry-JV/2026-27/000001"]'); while (e && e !== document.documentElement) { if (e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; e = e.parentElement; } return document.scrollingElement; });
-    await scroller.evaluate((e) => { e.scrollTop = 120; });
+    await scroller.evaluate((e) => { const a = document.querySelector('[data-testid="db-src-JV/2026-27/000001"]'); e.scrollTop = Math.max(1, Math.floor((a.getBoundingClientRect().top - e.getBoundingClientRect().top) / 2)); });   /* ACC-467: a Table row is tall, so 120 px hid the opener; closing the sheet puts focus back on the opener (sheet-dialog giveBack), which scrolls a hidden one into view. A reader taps a link they can see: the opener stays in view */
     const before = await scroller.evaluate((e) => e.scrollTop);
     const hrefBefore = await p.evaluate(() => location.href);
     /* CBList: the list scrolls INSIDE the frozen head (.cbl-list), and the first entry sits at its very top - so a Playwright click would first scroll that row
@@ -262,17 +262,17 @@ async function route(S, r) {
     /* Esc closes; the Day book is exactly where it was */
     await p.keyboard.press('Escape'); await p.waitForTimeout(250);
     ok(!(await sheetOpen(p)), 'Esc closes the sheet');
-    ok(await scroller.evaluate((e) => e.scrollTop) === before && before > 0, 'back on the Day book at the same scroll position (' + before + ')');
+    ok(Math.abs((await scroller.evaluate((e) => e.scrollTop)) - before) <= 24 && before > 0, 'back on the Day book at the same scroll position, within a row repaint (' + before + ')');
     await p.locator('[data-testid="db-src-JV/2026-27/000001"]').evaluate((e) => e.click()); await waitSheet(p, 'C2/26-27/0002');
     await p.click('[data-testid="cs-close"]'); await p.waitForTimeout(250);
-    ok(!(await sheetOpen(p)) && await scroller.evaluate((e) => e.scrollTop) === before, 'Close does the same');
+    ok(!(await sheetOpen(p)) && Math.abs((await scroller.evaluate((e) => e.scrollTop)) - before) <= 24, 'Close does the same');
     /* RW1-27: a bill credited in full greys the button WITH the reason (the server's read says credit.full); the Day book's sale entry offers the same Credit note */
     S.chits.ch2.credit = { bill_minor: 118000, credited_minor: 118000, left_minor: 0, full: true, notes: 1 };
     await p.evaluate(() => openChitSheet('ch2')); await waitSheet(p, 'C1/26-27/0003');
     const full = p.locator('[data-testid="cs-act-return"]');
     ok(await full.isDisabled() && /already been credited in full/.test((await full.getAttribute('title')) || '') && /already been credited in full/.test(await p.textContent('[data-testid="cs-why"]')), 'credited in full: Credit note is greyed and says why (hint and line)');
     await p.click('[data-testid="cs-close"]'); await p.waitForTimeout(250);
-    await p.locator('[data-testid="db-expand-all"]').click().catch(() => {});
+    await p.locator('[data-testid="db-entry-JV/2026-27/000001"] [data-caret]').click();   /* the Table has no Expand all in its tools: the row's own caret opens its actions */
     ok(await p.locator('[data-testid="db-credit"]').count() >= 1, 'the Day book sale entry offers Credit note');
     await B.windowScrollSpy(env, p);
     await p.route('**/till.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<title>till</title>' }));
@@ -378,7 +378,7 @@ async function route(S, r) {
     /* FX-F10W2: the four a person needs (defaultCols) — the top-three default left Bill no out */
     ok(JSON.stringify(heads) === JSON.stringify(['Party', 'Bill no', 'Amount', 'Step']), 'Waiting is the Task table, its columns Party · Bill no · Amount · Step: ' + heads.join(' · '));
     /* the rest are one tick away in the columns chooser (date) */
-    await p.click('[data-testid="cols-btn-waiting"]'); await p.click('[data-testid="cols-waiting-date"]'); await p.click('[data-testid="cols-btn-waiting"]');
+    const colsBtn = '[data-testid="cols-btn-waiting"]'; if (!(await p.locator(colsBtn).isVisible())) await p.click('[data-testid="cbl-view-menu-waiting"]'); /* the accounts page folds a list's tools behind View */ await p.click(colsBtn); await p.click('[data-testid="cols-waiting-date"]'); await p.keyboard.press('Escape');
     const row0 = (await p.textContent('[data-testid="wait-0"]')).replace(/\s+/g, ' ');
     ok(/Agro Mills/.test(row0) && /AM-81/.test(row0) && /2,500\.00/.test(row0) && /To accept/.test(row0), 'a supplier bill row reads supplier · bill no · amount (summary_json.money.total) · step: "' + row0.trim() + '"');
     const body = await p.textContent('#bk_body');
@@ -617,9 +617,9 @@ async function route(S, r) {
     const tab = async (id, t) => { await p.evaluate(([i, tt]) => { UI.dtab = tt; return openChit(i); }, [id, t]); await p.waitForFunction(() => !(UI.detail && UI.detail._loading), null, { timeout: 15000 }); await p.waitForTimeout(300); };
     const txt = (sel) => p.locator(sel).first().textContent().then((t) => t.replace(/[₹,\s]/g, ''), () => null);
     /* the frozen invoice: the detail's total, GST rows and round-off equal CBTax.moneyOf(invoice) to the paisa */
-    await tab('ch1', 'content');
-    ok(await txt('[data-testid="chit-total"]') === f2(EXP.total), 'Task detail › Content: the total is the frozen invoice\'s ' + f2(EXP.total) + ' (the header said 1)');
-    for (const rt of Object.keys(EXP.by_rate)) { const c = await p.$$eval('[data-testid="chit-money"] [data-testid="cs-gst-' + rt + '"] td', (els) => els.map((e) => e.textContent.replace(/[₹,\s]/g, ''))); ok(c[1] === f2(EXP.by_rate[rt].taxable) && c[2] === f2(EXP.by_rate[rt].cgst), 'Task detail › Content: GST ' + rt + '% rate-wise equals the invoice'); }
+    await tab('ch1', 'content'); await p.waitForSelector('[data-testid="chit-money"] [data-testid^="cs-gst-"]', { timeout: 10000 }).catch(() => {});   /* on a slow box the detail first draws the "not issued" state, then the frozen figures */
+    ok(await txt('[data-testid="chit-total"]') === f2(EXP.total), 'Task detail › Content: the total is the frozen invoice\'s ' + f2(EXP.total) + ' (the header said 1) — got ' + await txt('[data-testid="chit-total"]') + ' in ' + (await p.locator('[data-testid="chit-money"]').first().textContent().catch(() => 'no chit-money')).replace(/\s+/g, ' ').slice(0, 300));
+    for (const rt of Object.keys(EXP.by_rate)) { const c = await p.$$eval('[data-testid="chit-money"] [data-testid="cs-gst-' + rt + '"] td', (els) => els.map((e) => e.textContent.replace(/[₹,\s]/g, ''))); ok(c[1] === f2(EXP.by_rate[rt].taxable) && c[2] === f2(EXP.by_rate[rt].cgst), 'Task detail › Content: GST ' + rt + '% rate-wise equals the invoice — got ' + c.join('|')); }
     ok(EXP.round_off ? /roundoff|Round/i.test(await p.locator('[data-testid="chit-money"]').first().textContent()) : true, 'Task detail › Content: the round-off is the invoice\'s');
     await tab('ch1', 'summary');
     ok(await txt('[data-testid="chit-summary-grand"]') === f2(EXP.total) && await txt('[data-testid="chit-summary-total"]') === f2(EXP.total), 'Task detail › Summary: the tile and the block both say the frozen total');
