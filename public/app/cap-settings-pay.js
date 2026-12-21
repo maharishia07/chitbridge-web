@@ -82,6 +82,10 @@
     if (!host) return Promise.resolve();
     return Promise.resolve(root.api('policyGet', { query: { with: 'pay' } })).then(function (answer) {
       if (!answer || !answer.pay) return dropCard(host); /* a staff seat's policy read has no `pay` key: nothing of the card shows */
+      if (root.CBUnsaved && !host.getAttribute('data-watched')) {
+        root.CBUnsaved.watch(host); /* a switch changed and not saved asks first, like every policy row (once per card) */
+        host.setAttribute('data-watched', '1');
+      }
       host.innerHTML = cardHtml({ pay_run_owner_approves: (answer.flags || {}).pay_run_owner_approves, accounts: answer.pay.accounts, pack_version: answer.pay.pack_version });
       wire();
     }, function () {

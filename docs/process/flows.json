@@ -592,7 +592,14 @@
           "route": [{ "m": "PUT", "p": "/country-setup", "file": "api:routes/governance.js" }, { "m": "PATCH", "p": "/policy", "file": "api:routes/entities.js" }, { "m": "PATCH", "p": "/profile", "file": "api:routes/entities.js" }],
           "chit": "none", "ledger": "none",
           "test": ["web:e2e/walk-settings-walk1.cjs"],
-          "status": "warn", "note": "SET-WALK1 W28 (2026-10-15). The grouping is the currency's own (CBLocale.MONEY_LOCALE); the WORDS are the shop's (policy_flags.number_words — a choice only where the money is lakh-grouped). The live example of the words is Intl's compact notation under the engine's tag: a CBMoney.words engine (lakh/crore · million) is the engines ask for the coordinator; until it lands no bill prints words. The readiness block moved to standards.html ?ready=<cc> (CBCountryReady, the one unit)." }
+          "status": "warn", "note": "SET-WALK1 W28 (2026-10-15). The grouping is the currency's own (CBLocale.MONEY_LOCALE); the WORDS are the shop's (policy_flags.number_words — a choice only where the money is lakh-grouped). The live example of the words is Intl's compact notation under the engine's tag: a CBMoney.words engine (lakh/crore · million) is the engines ask for the coordinator; until it lands no bill prints words. The readiness block moved to standards.html ?ready=<cc> (CBCountryReady, the one unit)." },
+        { "n": 8, "step": "pay runs: the owner chooses whether a Bookkeeper's pay run waits for the owner's OK, and reads the pay accounts and tax pack version", "module": "Settings", "who": "the owner only (a staff seat's policy answer has no pay key, so no card)",
+          "screen": [{ "file": "web:public/app/cap-settings-pay.js", "fn": "paint" }, { "file": "web:public/app/cap-settings-pay.js", "fn": "onSave" }],
+          "engine": [{ "file": "api:lib/policy-payroll.js", "fn": "payRunApproves" }],
+          "route": [{ "m": "GET", "p": "/policy", "file": "api:routes/entities.js" }, { "m": "PATCH", "p": "/policy", "file": "api:routes/entities.js" }],
+          "chit": "none", "ledger": "none",
+          "test": ["web:e2e/walk-settings-pay.cjs"],
+          "status": "ok", "note": "PPL-59 (21 Dec 2026). The write is the one policy write (CBSettings.policyRun); the facts are the owner-only pay key of GET /policy?with=pay." }
       ]
     },
     {
