@@ -188,7 +188,7 @@ async function route(S, r) {
     await ctx.addInitScript(([shop]) => { try {
       const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
       const tok = b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x';
-      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); localStorage.setItem('cblist.daybook', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'mark', 'no', 'kind', 'party', 'bill', 'how', 'counter'], view: 'grid' })); /* ACC-467: the Table opens on five columns; this walk reads the source link, bill and counter ones, so it picks them as a reader does */ } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP]);
+      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); localStorage.setItem('cb.db.viewas', 'A'); localStorage.setItem('cblist.daybook', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'mark', 'no', 'kind', 'party', 'bill', 'how', 'counter'], view: 'grid' })); /* ACC-467: the Table opens on five columns; this walk reads the source link, bill and counter ones, so it picks the Table (a phone opens on Words, which has no source link) and the columns as a reader does */ } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP]);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => threw.push(e.message));
     /* the Ledger lives on /accounts.html (the in-app door redirects there) — the sheet is opened from CB Accounts' own Day book */
