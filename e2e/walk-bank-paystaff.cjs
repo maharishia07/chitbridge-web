@@ -64,6 +64,8 @@ const walk = async (w) => {
     await page.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await page.waitForFunction((h) => typeof BANK_PAGE !== 'undefined' && BANK_PAGE.file && BANK_PAGE.file.hash === h, hash16(csv), { timeout: 10000 });
     await page.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 15000 });
+    if (await page.locator('[data-testid="bank-currency"]').count()) { await page.fill('[data-testid="bank-currency"]', 'INR'); await page.click('[data-testid="bank-currency-go"]'); }
+    await page.waitForSelector('[data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 15000 });
     if (await page.locator('[data-testid="bank-summary-all"]').count()) await page.click('[data-testid="bank-summary-all"]');
     await page.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
   };
