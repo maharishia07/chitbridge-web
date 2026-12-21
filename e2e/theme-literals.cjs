@@ -46,6 +46,7 @@ const EXEMPT = {
   'app/cart-design-page.js': 'the paper design mock of the Compose cart (a design reference, not a screen): its own fixed light drawing, moved out of cart-design.html unchanged',
   'app/storefront-design-page.js': 'the paper design mock of the Storefront order (a design reference, not a screen): its own fixed light drawing, moved out of storefront-design.html unchanged',
   'app/supplier-design-page.js': 'the paper design mock of the Suppliers order (a design reference, not a screen): its own fixed light drawing, moved out of supplier-design.html unchanged',
+  'app/network-design-page.js': 'the Network Lab (a design reference of the member screen, not a screen): one grey hint at a fixed colour, moved out of network-design.html unchanged',
   'app/cap-readiness.js': 'the printable readiness card — it is exported and printed, so it is white paper by design',
 };
 
