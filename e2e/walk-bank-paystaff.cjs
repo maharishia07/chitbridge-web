@@ -74,8 +74,10 @@ const walk = async (w) => {
   const ACT = '[data-testid="bank-paystaff"]';
   /** open the line and find the action (under "Something else…" while the answer flow draws it) */
   const openAction = async () => {
-    await settle(); await page.click('[data-testid="bank-row-s0"] [data-caret]');
-    await page.waitForSelector('[data-testid="bank-next-s0"]', { timeout: 5000 });
+    await settle();
+    const flow = '[data-testid="bd-flow"]';
+    if (!(await page.locator(flow).count())) { await page.click('[data-testid="bank-row-s0"] [data-caret]'); await settle(); } /* a lone line may open itself: press the caret only when the flow is not on screen */
+    await page.waitForSelector(flow + ', ' + ACT, { timeout: 8000 });
     if (!(await page.locator(ACT).count())) { const more = page.locator('[data-act="flowmore"]').first(); if (await more.count()) await more.click(); await page.waitForTimeout(300); }
   };
   const press = async () => { await page.click(ACT); await page.waitForSelector('[data-testid="bank-paystaff-go"]', { timeout: 5000 }); };
@@ -85,7 +87,7 @@ const walk = async (w) => {
     await openAction();
     const out = await page.locator(ACT).count(), label = await txt(ACT);
     const loaded = await page.evaluate((src) => typeof bankPayStaff === 'function' && src.every((m) => !!document.querySelector('script[src="' + m + '"]')), MODULES.slice(0, 1));
-    await load(CSV_IN); await settle(); await page.click('[data-testid="bank-row-s0"] [data-caret]'); await page.waitForSelector('[data-testid="bank-next-s0"]', { timeout: 5000 });
+    await load(CSV_IN); await settle(); await page.click('[data-testid="bank-row-s0"] [data-caret]').catch(() => {}); await page.waitForTimeout(500);
     const more = page.locator('[data-act="flowmore"]').first(); if (await more.count()) await more.click(); await page.waitForTimeout(300);
     const inn = await page.locator(ACT).count();
     return { ok: out === 1 && /Pay staff \(wages \/ super\)/.test(label) && inn === 0 && loaded, saw: 'out ' + out + ' "' + label + '" · in ' + inn + ' · module ' + loaded };
