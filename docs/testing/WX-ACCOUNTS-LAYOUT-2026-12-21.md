@@ -13,5 +13,5 @@ Fixed in the same PR (no longer known):
 - the phone Menu: FW-08 / V-07 (app/phone-menu.css) made the 64 px rail one "Menu" button that costs no height, the list a sheet under the shell bar; the walk still expected the rail, and now proves the button, the closed list and the opened sheet;
 - the page-two title: ACC-470 (BACKLOG-DONE, walk W6-16) says the number then the whole name, "1300 Customers (Sundry Debtors)"; the walk still expected "Customers";
 - the walk stopping at `acc-grp-books`: at 390 px the Menu is closed, so the click goes to the nav button the way the menu does (the laptop path is unchanged);
-- the phone Ledgers page one head 32%: the tree page's title row kept the roomy 14 px padding that every other list page drops at 700 px and under; now 29%;
+- the phone Ledgers page one head 32%: the tree page's title row kept the roomy 14 px padding that every other list page drops at 700 px and under; now 30% (limit 30%);
 - the stand-in's missing `/api/books/attention` answer (the tree showed "no stand-in for ..." as a notice).
