@@ -124,7 +124,8 @@ const walk = async (w) => {
     const seen = await page.evaluate(() => { const was = window.tx; let n = 0; window.tx = (t) => { n++; return was ? was(t) : t; }; const row = BANK_PAGE.rows[0]; document.querySelectorAll('dialog[open]').forEach((d) => d.close()); bankPayStaff(row); window.tx = was; return n; });
     return { ok: seen >= 5, saw: seen + ' words through tx' };
   });
-  await page.click('[data-testid="bank-paystaff-go"]'); await page.waitForSelector('[data-testid="bank-paystaff-part"]', { timeout: 5000 });
+  await load(CSV); S.owed = 800000;
+  await openAction(); await press(); await page.click('[data-testid="bank-paystaff-go"]'); await page.waitForSelector('[data-testid="bank-paystaff-part"]', { timeout: 5000 });
   await page.setViewportSize({ width: 1366, height: 900 });
   const restore = async () => { if (!(await page.locator('[data-testid="bank-paystaff-part"]').count())) { await page.click('[data-testid="bank-paystaff-go"]').catch(() => {}); await page.waitForSelector('[data-testid="bank-paystaff-part"]', { timeout: 5000 }); } };
   await require('./lib/rule13.cjs').rule13(w, 'R1', 'Bank line › Pay staff dialog asking about a part payment', 'bk_staff_say', page, restore);
