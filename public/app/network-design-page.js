@@ -174,7 +174,7 @@ function stepsHTML() {
     '<div class="steps">' +
     STEPS.map(function (item, index) {
       var cls = index === labState.step ? 'stp0 now' : index < labState.step ? 'stp0 done' : 'stp0';
-      return '<div data-cbsid="NLB001-C05" class="' + cls + '"' + (index < labState.step ? ' onclick="goToStep(' + index + ')" role="button" tabindex="0"' : '') + '>' + (index < labState.step ? '✓ ' : '') + item.n + '</div>';
+      return '<div data-cbsid="NLB001-C05" class="' + cls + '"' + (index < labState.step ? ' data-step="' + index + '" onclick="goToStep(+this.dataset.step)" role="button" tabindex="0"' : '') + '>' + (index < labState.step ? '✓ ' : '') + item.n + '</div>';
     }).join('') +
     '</div>'
   );
@@ -311,7 +311,7 @@ function paintFoot() {
   var last = labState.step === STEPS.length - 1,
     reason = blockedBecause();
   document.getElementById('rfoot').innerHTML =
-    (labState.step ? '<button data-cbsid="NLB001-B06" onclick="goToStep(' + (labState.step - 1) + ')"><span class=arw>←</span> Back</button>' : '<button data-cbsid="NLB001-B07" onclick="openOv()">Store details</button>') +
+    (labState.step ? '<button data-cbsid="NLB001-B06" data-step="' + (labState.step - 1) + '" onclick="goToStep(+this.dataset.step)"><span class=arw>←</span> Back</button>' : '<button data-cbsid="NLB001-B07" onclick="openOv()">Store details</button>') +
     '<button data-cbsid="NLB001-B08">Save draft</button>' +
     '<button data-cbsid="NLB001-B09" class="pri"' +
     (reason ? ' disabled title="' + esc(reason) + '"' : '') +
