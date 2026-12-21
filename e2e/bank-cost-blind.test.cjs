@@ -35,7 +35,7 @@ const SAY = 'Your seat cannot open the bank statements. Ask the owner.'; /* UX-2
   ok(cx2.BKH.blind === true && cx2.BKH.known === false, 'bankHomeSigned records the 403 COST_BLIND (blind, not known)');
   ok(cx2.g.bkstSummary() === SAY, 'the Bank home Statements line says the sentence, not "Kept": ' + cx2.g.bkstSummary());
   /* the log line the Bank page paints (bankStoreLine) leads with the blind sentence; .say is never painted */
-  ok(/const bankStoreLine = \(\) =>\n  bankStoreState\.blind\n    \? bksCostBlindSay\(\)/.test(store) && (store.match(/bankStoreState\.blind = bksCostBlind\(failure\)/g) || []).length === 2, 'the log refusal paints through bankStoreLine at both catch paths');
+  ok(/const bankStoreLine = \(\) =>\n  bankStoreState\.blind\n    \? bksCostBlindSay\(\)( \/\*[^\n]*\*\/)?\n/.test(store) && (store.match(/bankStoreState\.blind = bksCostBlind\(failure\)/g) || []).length === 2, 'the log refusal paints through bankStoreLine at both catch paths');
   if (bad) { console.log(bad + ' FAILED'); process.exit(1); }
   console.log('all ok');
 })();

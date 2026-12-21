@@ -22,6 +22,8 @@ function bankPayStaffBody(row, pays, part) {
   const body = typeof bkshModeOf === 'function' ? bkshModeOf({ paid_from: 'bank' }) : { paid_from: 'bank' };
   return Object.assign({ kind: 'staff_payment', pays, amount_minor: row.amount_minor, date: row.date, client_ref: bankPayStaffRef(row) }, { paid_from: body.paid_from }, part ? { part: true } : {});
 }
+/** one button, from the page's ONE button builder (peBtn, cap-period.js: its code and its look); '-' = it asks no may-key, the server judges the post */
+const bankPayStaffButton = (testId, label, call) => peBtn(testId, label, call, 'pri', '-');
 /** the server's words under the dialog: a refusal says its code (data-cb-error-code); a part payment asks first, with its one button */
 function bankPayStaffSaid(failure, row) {
   const saidBox = document.getElementById('bk_staff_say');
@@ -30,8 +32,7 @@ function bankPayStaffSaid(failure, row) {
   saidBox.setAttribute('data-cb-error-code', code);
   saidBox.innerHTML = bkbE(String((failure && failure.message) || tx('Could not add this payment.'))) +
     (code === PART_CODE
-      ? '<p>' + bkbE(tx("Part of what's owed?")) + (owed != null ? ' ' + bkbE(tx('Owed') + ': ' + bkbFig(owed)) : '') + '</p>' +
-        '<button data-cbsid="BKS014-B88" type="button" class="pri" data-testid="bank-paystaff-part" onclick="bankPayStaffSend(\'' + escJs(row.id) + '\', true)">' + bkbE(tx('Yes, this is a part payment')) + '</button>'
+      ? '<p>' + bkbE(tx("Part of what's owed?")) + (owed != null ? ' ' + bkbE(tx('Owed') + ': ' + bkbFig(owed)) : '') + '</p>' + bankPayStaffButton('bank-paystaff-part', 'Yes, this is a part payment', "bankPayStaffSend('" + escJs(row.id) + "', true)")
       : '');
 }
 /** one POST /events; posted → the dialog closes and the bank is read again, refused → the server's words */
@@ -50,16 +51,14 @@ async function bankPayStaffSend(id, part) {
 }
 /** the dialog: who is paid, the line's day and amount, one Pay button */
 function bankPayStaff(row) {
-  const options = PAYS_WORDS.map((one) => '<option value="' + one[0] + '">' + bkbE(tx(one[1])) + '</option>').join('');
   ui.dialog({
     mount: 'BKS014-U07', pop: 'POP092',
     titleText: tx('Pay staff (wages / super)'),
     bodyStyle: 'display:flex;flex-direction:column;gap:8px',
     body: '<div class="pe-note">' + bkbE(bkDate(row.date) + ' · ' + tx('Out') + ' ' + bkbFig(row.amount_minor)) + '</div>' +
-      '<label for="bk_staff_pays">' + bkbE(tx('What is being paid?')) + '</label>' +
-      '<select data-cbsid="BKS014-S04" class="inp" id="bk_staff_pays" data-testid="bank-paystaff-pays">' + options + '</select>' +
+      peField('bk_staff_pays', 'What is being paid?', peSel('bk_staff_pays', PAYS_WORDS, 'net_wages')) +
       '<div class="pe-note" id="bk_staff_say" role="alert" data-testid="bank-paystaff-say"></div>',
-    footerHtml: '<button data-cbsid="BKS014-B89" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button>' +
-      '<button data-cbsid="BKS014-B87" type="button" class="pri" data-testid="bank-paystaff-go" onclick="bankPayStaffSend(\'' + escJs(row.id) + '\', false)">' + bkbE(tx('Pay')) + '</button>'
+    footerHtml: '<button data-cbsid="BKS014-B03" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button>' +
+      bankPayStaffButton('bank-paystaff-go', 'Pay', "bankPayStaffSend('" + escJs(row.id) + "', false)")
   });
 }

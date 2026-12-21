@@ -91,7 +91,7 @@ const walk = async (w) => {
   await load(CSV);
   await w.step('S2', 'owed equals the line: ONE POST /events staff_payment, 500000 minor, no part; the dialog closes', async () => {
     S.owed = 500000; S.sent.length = 0; await openAction(); await press();
-    await page.selectOption('[data-testid="bank-paystaff-pays"]', 'net_wages'); await page.click('[data-testid="bank-paystaff-go"]');
+    await page.selectOption('[data-testid="bk_staff_pays"]', 'net_wages'); await page.click('[data-testid="bank-paystaff-go"]');
     await page.waitForFunction(() => !document.querySelector('[data-testid="bank-paystaff-go"]'), null, { timeout: 5000 }).catch(() => {});
     const one = S.sent[0] || {}, closed = (await page.locator('[data-testid="bank-paystaff-go"]').count()) === 0;
     return { ok: S.sent.length === 1 && one.kind === 'staff_payment' && one.pays === 'net_wages' && one.amount_minor === 500000 && one.part === undefined && /^bank:/.test(String(one.client_ref)) && closed, saw: JSON.stringify(S.sent) + ' · closed ' + closed };
