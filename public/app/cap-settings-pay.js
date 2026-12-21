@@ -3,7 +3,7 @@
  * OWNER     cb-people
  * RISK      privacy (payroll is personal data; the api answers the owner only and re-checks every write)
  * OWNS      the Pay runs card: the one switch (pay_run_owner_approves, written through CBSettings.policyRun, the ONE policy write), the three accounts a pay run posts to and the pack version, as plain read-only lines; nothing is computed here
- * CALLED BY public/app/cap-settings-provider.js (CBSettingsPay.mount, in the Account section, under the Lock PIN card); loaded by public/app/cap-settings-provider.js (mountPay)
+ * CALLED BY public/app/cap-settings-provider.js (CBSettingsPay.mount, in the Account section, under the Lock PIN card); loaded by a script tag on public/settings.html
  * FLOW      mount() ──▶ GET /api/entities/policy (policyGet; its owner-only `pay` key, absent for a staff seat: no card) ──▶ the card ──▶ the switch ──▶ CBSettings.policyRun ──▶ PATCH /api/entities/policy ──▶ the card is read again
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
  * Host globals: api · CBSettings · esc · tx.

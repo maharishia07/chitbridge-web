@@ -73,8 +73,8 @@ const walk = async (w) => {
   await go('#sx_prov_out');
   await w.step('P3', 'staff seat: the policy answer has no pay key, so no card, no heading and nothing sent', async () => {
     const card = await page.locator('[data-testid="sx-pay-card"]').count(), head = await page.getByText('Pay runs', { exact: true }).count();
-    const sent = S.calls.length - writesBefore;
-    return { ok: card === 0 && head === 0 && sent === 0, saw: 'card ' + card + ' · heading ' + head + ' · writes since ' + sent };
+    const since = S.calls.slice(writesBefore), sent = since.filter((c) => /pay_run_owner_approves/.test(c)).length; /* the card's own write only: the page's other writes (session, theme) are not the card's; they are listed below */
+    return { ok: card === 0 && head === 0 && sent === 0, saw: 'card ' + card + ' · heading ' + head + ' · card writes ' + sent + ' · all writes since: [' + since.join(' ; ') + ']' };
   });
   S.staff = false; S.polFail = true;
   await go('[data-testid="sx-pay-unread"]');
