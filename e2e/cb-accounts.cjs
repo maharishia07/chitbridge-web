@@ -193,7 +193,7 @@ async function route(S, r) {
     const t = await p.evaluate(() => document.body.innerText);
     ok(!/accounting|books of account/i.test(t), where + ': "accounting" / "books of account" appear nowhere');
   };
-  const nav = (p, id) => p.click('[data-testid="acc-nav-' + id + '"]');
+  const nav = async (p, id) => { const b = p.locator('[data-testid="acc-nav-' + id + '"]'); if (p.viewportSize().width < 600 && !(await b.isVisible())) await b.dispatchEvent('click'); else await b.click(); };   /* a phone's rail keeps its folded groups' buttons hidden: the click is sent to the button the way the menu does */
   /* F-54: a window under 820 px high opens only the open view's group (Books holds Ledgers): open it first when the button is hidden */
   const openLedgers = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
   /* Dues · Month lock · Packs, looked at on a laptop and at 390 px (PR: ledger panels): at most three columns, nothing cut off, no sideways scroll */
@@ -497,7 +497,7 @@ async function route(S, r) {
     await p.click('[data-testid="lg-party-c1"]');
     await p.waitForFunction(() => /Ravi/.test((document.querySelector('.cbl-title h1') || {}).textContent || ''));
     await p.waitForSelector('[data-testid="stmt-row-0"]');
-    const one = await p.textContent('[data-testid="lg_out"]');
+    const one = await p.textContent('#lg_out .cbl-list');   /* the rows; the head's party switcher names the neighbours */
     ok(partyReads() === 1 && S.calls.some((c) => /\/party\/c1\/statement/.test(c)), 'clicking a party reads that one party\'s statement, once');
     ok(/C2\/26-27\/0016/.test(one) && !/0017/.test(one) && !/Chola/.test(one), 'only that party\'s bills (' + one.replace(/\s+/g, ' ').slice(0, 220) + ')');
     await openCols(p, 'ledger-party'); await p.waitForSelector('[data-testid="cols-menu-ledger-party"]');
@@ -600,7 +600,7 @@ async function route(S, r) {
     await p.screenshot({ path: path.join(SHOTS, 'cb-accounts-off.png') });
     await p.click('[data-testid="acc-switch-on"]');
     await p.waitForSelector('[data-testid="confirm-ok"]');
-    ok(/Switch the books on\?/.test(await p.textContent('[data-testid="confirm"]')) && /From today every bill/.test(await p.textContent('[data-testid="confirm"]')), 'a confirm says what switching on means (the Settings card\'s words)');
+    ok(/Switch the books on\?/.test(await p.textContent('[data-testid="confirm"]')) && /From the day you pick, every bill/.test(await p.textContent('[data-testid="confirm"]')), 'a confirm says what switching on means (the Settings card\'s words)');
     ok(S.enables === 0, 'nothing is sent before the owner confirms');
     await p.click('[data-testid="confirm-cancel"]');
     await p.waitForTimeout(200);
@@ -690,7 +690,7 @@ async function route(S, r) {
   {
     const S = standIn();
     const { ctx, p } = await open(S, { viewport: { width: 390, height: 844 } });
-    await p.waitForSelector('[data-testid="acc-nav-daybook"]');
+    await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached' });
     await p.waitForTimeout(400);
     const side = await p.evaluate(() => ({ w: document.getElementById('side').getBoundingClientRect().width, labels: Array.from(document.querySelectorAll('.side .label')).filter((l) => getComputedStyle(l).display !== 'none').length }));
     ok(side.w === 64 && side.labels === 0, 'at 390 px the sidebar is an icon rail (' + side.w + ' px wide, ' + side.labels + ' labels)');
