@@ -97,7 +97,7 @@ fs.readdirSync(pub).filter((f) => /\.html$/.test(f)).sort().forEach((f) => {
 SHELL_NOT_YET.forEach((f) => { if (!fs.existsSync(path.join(pub, f))) bad(f + ': listed in SHELL_NOT_YET but gone — strike it'); });
 ok('the standard shell: ' + shellPages.join(' · ') + ' (' + SHELL_NOT_YET.length + ' not yet, a list that only shrinks)');
 /* the Country lab is public: CBFrame with signin:false (no sign-in window over it; the avatar's door says Sign in) */
-if (!/CBFrame\.lab\(/.test(read('public/country-lab.html'))) bad('country-lab.html: a public lab wears CBFrame.lab (public: no sign-in window over it)');
+if (!/CBFrame\.lab\(/.test(require('./lib/page-text.cjs').pageText('country-lab.html'))) bad('country-lab.html: a public lab wears CBFrame.lab (public: no sign-in window over it)');
 else ok('country-lab.html: public (signin:false), the avatar still drawn');
 if (fail) { console.log('\nskeleton-guard: ' + fail + ' failure(s)'); process.exit(1); }
 console.log('\nskeleton-guard: ' + checks + ' checks');

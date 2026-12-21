@@ -30,24 +30,41 @@ function kindOptions(current) {
   });
   return out.join('');
 }
-/** one text or number cell of a cart line (the line's number and field ride in data attributes, the handler is constant) */
-function cartInputHTML(code, label, field, input, index, value) {
-  var number = input.type === 'number' ? ' data-num="1"' : '';
+/** every cart input says its line and field in data attributes, so its handler is constant (no value is interpolated into it) */
+var CART_INPUT_HANDLER = 'oninput="setVal(+this.dataset.line,this.dataset.field,this.value,!!this.dataset.num)"';
+/** the item-name cell of a cart line */
+function cartNameCell(item, index) {
   return (
-    '<td' + (field === 'name' ? '' : ' class="r"') + ' data-l="' + label + '"><input data-cbsid="' + code + '" type="' + input.type + '" aria-label="' + input.aria + '"' +
-    input.limits + ' value="' + esc(value) + '" data-line="' + index + '" data-field="' + field + '"' + number +
-    ' oninput="setVal(+this.dataset.line,this.dataset.field,this.value,!!this.dataset.num)"></td>'
+    '<td data-l="item"><input data-cbsid="CLB001-I05" type="text" aria-label="item" value="' + esc(item.name) +
+    '" data-line="' + index + '" data-field="name" ' + CART_INPUT_HANDLER + '></td>'
+  );
+}
+/** the quantity cell of a cart line */
+function cartQtyCell(item, index) {
+  return (
+    '<td class="r" data-l="qty"><input data-cbsid="CLB001-I06" type="number" aria-label="qty" min="0" step="1" value="' + esc(item.qty) +
+    '" data-line="' + index + '" data-field="qty" data-num="1" ' + CART_INPUT_HANDLER + '></td>'
+  );
+}
+/** the price cell of a cart line */
+function cartPriceCell(item, index) {
+  return (
+    '<td class="r" data-l="price"><input data-cbsid="CLB001-I07" type="number" aria-label="price" min="0" step="0.01" value="' + esc(item.price) +
+    '" data-line="' + index + '" data-field="price" data-num="1" ' + CART_INPUT_HANDLER + '></td>'
+  );
+}
+/** the slab-rate cell of a cart line */
+function cartRateCell(item, index) {
+  return (
+    '<td class="r" data-l="rate"><input data-cbsid="CLB001-I08" type="number" aria-label="rate %" min="0" step="0.01" value="' + esc(item.rate) +
+    '" data-line="' + index + '" data-field="rate" data-num="1" ' + CART_INPUT_HANDLER + '></td>'
   );
 }
 /** one row of the cart: item, qty, price, rate, the supply kind and the remove button */
 function cartRowHTML(item, index) {
   /* data-l names the cell for the stacked (card) layout's labels — see .cart's container query */
   return (
-    '<tr data-testid="cl-cart-line-' + index + '">' +
-    cartInputHTML('CLB001-I05', 'item', 'name', { type: 'text', aria: 'item', limits: '' }, index, item.name) +
-    cartInputHTML('CLB001-I06', 'qty', 'qty', { type: 'number', aria: 'qty', limits: ' min="0" step="1"' }, index, item.qty) +
-    cartInputHTML('CLB001-I07', 'price', 'price', { type: 'number', aria: 'price', limits: ' min="0" step="0.01"' }, index, item.price) +
-    cartInputHTML('CLB001-I08', 'rate', 'rate', { type: 'number', aria: 'rate %', limits: ' min="0" step="0.01"' }, index, item.rate) +
+    '<tr data-testid="cl-cart-line-' + index + '">' + cartNameCell(item, index) + cartQtyCell(item, index) + cartPriceCell(item, index) + cartRateCell(item, index) +
     '<td data-l="kind"><select data-cbsid="CLB001-S04" data-testid="cl-kind-' + index + '" aria-label="supply kind" data-line="' + index +
     '" data-field="kind" onchange="setVal(+this.dataset.line,this.dataset.field,this.value)">' + kindOptions(item.kind) + '</select></td>' +
     '<td data-l="x"><button data-cbsid="CLB001-B05" class="btn x" data-line="' + index + '" onclick="delLine(+this.dataset.line)" title="remove" aria-label="remove line">×</button></td></tr>'
@@ -99,11 +116,11 @@ function billCardWithoutBill(side, pack, bill) {
   return '<div class="card nopack" data-testid="cl-bill-' + side + '"><b>' + esc(pack.name) + '</b> — the engine refused: ' + esc(bill.refused) + '</div>';
 }
 /** the tax lines of a bill: each head, its rate, base and amount; a head the other bill does not have in the same figures is marked */
-function billHeadsHTML(pack, money, otherMoney) {
+function billHeadsHTML(pack, money, against) {
   return (money.heads || []).map(function (head) {
     var differs =
-      otherMoney &&
-      !(otherMoney.heads || []).some(function (item) {
+      against &&
+      !(against.heads || []).some(function (item) {
         return item.name === head.name && item.rate === head.rate && item.amount === head.amount;
       });
     return (
@@ -119,9 +136,9 @@ function billLinesHTML(pack, bill) {
     var kind = kinds.filter(function (entry) {
       return entry.line === index;
     })[0];
-    var tax = (item.CgstAmt || 0) + (item.SgstAmt || 0) + (item.IgstAmt || 0) + (item.TaxAmt || 0);
+    var levied = (item.CgstAmt || 0) + (item.SgstAmt || 0) + (item.IgstAmt || 0) + (item.TaxAmt || 0);
     var chip = kind ? ' <span class="chip">' + esc(kind.kind) + (kind.bas ? ' · ' + esc(kind.bas) : '') + (kind.box ? ' · Box ' + esc(kind.box) : '') + '</span>' : '';
-    return esc(item.PrdDesc || 'line ' + (index + 1)) + ' · ' + esc(item.GstRt) + '% on ' + moneyText(item.AssAmt, pack.currency) + ' → tax ' + moneyText(tax, pack.currency) + chip;
+    return esc(item.PrdDesc || 'line ' + (index + 1)) + ' · ' + esc(item.GstRt) + '% on ' + moneyText(item.AssAmt, pack.currency) + ' → tax ' + moneyText(levied, pack.currency) + chip;
   });
 }
 /** a list of already-escaped items as list items inside the given opening tag (the engine's words, one per item) */
@@ -142,9 +159,9 @@ function billTitleHTML(pack, notes) {
   return '<div><b>' + esc(pack.name) + '</b> <span class="chip">' + esc(notes.scheme) + ' · ' + esc(notes.supply) + '</span> ' + verified + '</div>';
 }
 /** the bill's figures: total, goods, tax and round-off, a figure marked when the other bill's differs */
-function billFiguresHTML(side, pack, money, otherMoney) {
+function billFiguresHTML(side, pack, money, against) {
   var differs = function (key, value) {
-    return otherMoney && JSON.stringify(otherMoney[key]) !== JSON.stringify(value) ? ' class="diff"' : '';
+    return against && JSON.stringify(against[key]) !== JSON.stringify(value) ? ' class="diff"' : '';
   };
   return (
     '<div class="big"' + differs('total', money.total) + ' data-testid="cl-total-' + side + '">' + moneyText(money.total, pack.currency) + '</div>' +

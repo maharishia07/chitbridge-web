@@ -29,17 +29,17 @@ var FUEL = (function () {
 })();
 
 /** ⚠️ never a bare toFixed with a guessed symbol — locale.js already knows how each currency is written */
-function moneyText(amount, currency) {
+function moneyText(figure, code) {
   try {
-    return CBLocale.money(amount, currency);
+    return CBLocale.money(figure, code);
   } catch (_) {
-    return currency + ' ' + Number(amount).toFixed(2);
+    return code + ' ' + Number(figure).toFixed(2);
   }
 }
 /** minor units → the pack's major unit, through money.decimals (Intl's table, never ours) */
-function fromMinor(minor, currency) {
-  var decimals = CBMoney.decimals(currency);
-  return moneyText(Number(minor) / Math.pow(10, decimals), currency);
+function fromMinor(units, code) {
+  var places = CBMoney.decimals(code);
+  return moneyText(Number(units) / Math.pow(10, places), code);
 }
 /** CTRY-49: the month's name from helpers.monthNames, the ONE reader (this page kept its own Intl copy until now) */
 function monthName(month) {
