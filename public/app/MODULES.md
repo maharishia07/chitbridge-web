@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (152)
+## Capabilities (153)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -152,6 +152,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-service.js` | lazy · on demand | cap-service.js — a chit AS A SERVICE REQUEST. Lazy-loaded (ensureCap('service')) |
 | `cap-settings-guide.js` | — | public/app/cap-settings-guide.js — CB Settings › Connectors: the "Get it" column (Download · Guide) and the Guide row action (WALK-REG R32). Split out |
 | `cap-settings-lock.js` | — | public/app/cap-settings-lock.js — CB Settings › Account › Lock PIN: set, change and remove the owner's screen-lock PIN, and the idle minutes (GOV flag |
+| `cap-settings-pay.js` | — | public/app/cap-settings-pay.js — CB Settings › Account › Pay runs: who approves a pay run, and the read-only facts behind it (PPL-59) |
 | `cap-settings-provider.js` | — | public/app/cap-settings-provider.js — CB Settings › Account: "Sign in with Google", the Connect and Disconnect row (SSO-1129, SEC-112 P1a). Split out |
 | `cap-settings.js` | — | CB SETTINGS › Counters & keys · Connectors · Policy · Plan & usage (T3-SETTINGS, 2026-10-14; SET2 of INDEX-NOT-APP.md) |
 | `cap-shop-patch.js` | — | the vault's merge-patch, split out of cap-shop.js (web split 1129), code moved verbatim |
@@ -479,4 +480,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*390 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*391 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
