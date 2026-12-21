@@ -5,12 +5,13 @@
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const read = (f) => fs.readFileSync(__dirname + '/../public/' + f, 'utf8');
+const { pageText } = require('../e2e/lib/page-text.cjs');   /* the page's html and its own app/<page>-page*.js */
 const code = (s) => s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 
 /* ── CMP-1 · the readiness screens ── */
 const rd = read('app/cap-readiness.js') + '\n' + read('app/cap-readiness-ai.js'); /* the lane query lives with the AI co-assist half (web split 1129) */
 ok(!/\|\|\s*'paint'|vertical:\s*'paint'|\|\|\s*'IN'\b|origin:\s*'IN'/.test(code(rd)), "CMP-1: cap-readiness.js has no 'paint' or 'IN' fallback left");
-ok(!/vertical=paint|origin=IN/.test(read('know-your-business.html')), 'CMP-1: know-your-business asks /api/kyb/position with no paint / IN');
+ok(!/vertical=paint|origin=IN/.test(pageText('know-your-business.html')), 'CMP-1: know-your-business asks /api/kyb/position with no paint / IN');
 const lift = (name) => { const at = rd.indexOf('function ' + name + '('); return rd.slice(at, rd.indexOf('\n}', at) + 2); };
 const cx = vm.createContext({ UI: {} });
 vm.runInContext([lift('_laneVert'), lift('_laneOrigin'), lift('_laneQuery'), rd.slice(rd.indexOf('function _mapOrigin('), rd.indexOf('function _rdDestSelectors('))].join('\n'), cx);
@@ -30,6 +31,6 @@ const hs = till.slice(till.indexOf('function holdsStock(){'), till.indexOf('func
 ok(hs.indexOf('kotOn') < 0 && hs.indexOf('purposeHas') < 0 && /holds_stock === false/.test(hs), "CTR-2: holdsStock is the counter override, else the server's holds_stock — no kitchen / open-order branch");
 
 /* ── VERT-8 · the Product Lab ── */
-ok(/DATA\.pick \|\| DATA\.lists\[0\]\.key/.test(read('product-lab.html')), "VERT-8: the Product Lab opens on the list the server picked from the shop's trade");
+ok(/DATA\.pick \|\| DATA\.lists\[0\]\.key/.test(require('../e2e/lib/page-text.cjs').pageText('product-lab.html')), "VERT-8: the Product Lab opens on the list the server picked from the shop's trade");
 
 console.log(n + ' checks');

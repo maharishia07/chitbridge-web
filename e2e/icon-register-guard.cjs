@@ -72,7 +72,7 @@ Object.keys(worn).forEach((i) => {
 
 /* R5 ---------------------------------------------------------------------------------------------------------------- */
 const files = [].concat(fs.readdirSync(path.join(root, 'public/app')).filter((f) => /\.js$/.test(f)).map((f) => 'public/app/' + f), fs.readdirSync(path.join(root, 'public')).filter((f) => /\.html$/.test(f)).map((f) => 'public/' + f), ['index.html']);
-const SKIP = /^public\/(till|shop|app|cart-design|design-mock|promo|offer-lab-next|screen-gallery|ui-standard|list-lab|shell-lab|signin-lab|country-lab)\.html$|^public\/app\/(cart|cap-testing)\.js$/;   /* till + shop: ICON-MAP guard; workshop and mock pages: not product */
+const SKIP = /^public\/(till|shop|app|cart-design|design-mock|promo|offer-lab-next|screen-gallery|ui-standard|list-lab|shell-lab|signin-lab|country-lab)\.html$|^public\/app\/(cart|cap-testing|cart-design-page)\.js$/;   /* till + shop: ICON-MAP guard; workshop and mock pages: not product */
 const counts = {};
 files.filter((f) => !SKIP.test(f)).forEach((f) => {
   const src = read(f); let n = 0;

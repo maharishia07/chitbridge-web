@@ -241,7 +241,7 @@ function bkWaitGone(chitId) {
   });
   if (BK.waitN && left) {
     BK.waitN.accept = Math.max(0, BK.waitN.accept - left);
-    BK.waitN.total = Math.max(0, BK.waitN.total - left);
+    BK.waitN.total = Math.max(0, BK.waitN.total - left); /* sum-ok: a count of waiting rows, no money */
   }
   bkWaitingCount();
   var waitingList = CBList.get('waiting');

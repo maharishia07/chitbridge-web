@@ -64,7 +64,7 @@
    "app/ui-standard.js::themesPanel",
    "app/ui-standard.js::tokensPanel",
    "country-lab.html::markup",
-   "country-lab.html::partsTable"
+   "app/country-lab-page-rows.js::partsTable"
   ]
  },
  "policy-reachable": {

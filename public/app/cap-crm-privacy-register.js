@@ -204,7 +204,7 @@ function crmPrivacy(frame, params) {
 /** the page's own pager under the rows (the unit's `foot`): the server's total · page · limit, two buttons */
 function crmPrivFoot() {
   if (PRIV_REQUESTS.state !== 'ready' || !PRIV_REQUESTS.total) return '';
-  var pages = Math.max(1, Math.ceil(PRIV_REQUESTS.total / PRIV_REQUESTS.limit));
+  var pages = Math.max(1, Math.ceil(PRIV_REQUESTS.total / PRIV_REQUESTS.limit)); /* sum-ok: a page count of requests, no money */
   if (pages <= 1) return '';
   return (
     '<span data-testid="crm-prv-page">' +

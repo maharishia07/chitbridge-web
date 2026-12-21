@@ -12,7 +12,7 @@
  * FLOW      UX-137 step 3 (utility page intake.html); with e2e/ui-codes-intake.test.cjs it is the readability minimums of that page.
  */
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'intake.html'), 'utf8').split('\r\n').join('\n');
+const html = require('./lib/page-text.cjs').pageText('intake.html');   /* the page's html and its own app/intake-page.js */
 let failures = 0;
 const check = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) failures++; };
 
@@ -52,7 +52,7 @@ const PILL_OFF_INK = ruleColour('.netpill.off', 'color'), PILL_OFF_GROUND = rule
 }
 
 /* the page script, run in a vm with a stubbed document and fetch */
-const script = html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
+const script = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'intake-page.js'), 'utf8');   /* the page's own code (moved out of intake.html) */
 const SENTENCE = 'Could not reach the network. Check your connection and try again.';
 function page(fetchImpl) {
   const els = {};
@@ -61,6 +61,7 @@ function page(fetchImpl) {
   get('lg_otp').value = '123456';
   const ctx = {
     document: { getElementById: get }, location: { search: '' }, URLSearchParams, console, fetch: fetchImpl,
+    cbRefusalError: (res) => new Error('refused ' + res.status), /* accounts-shell.js, loaded by the page before its own script */
     esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
   };
   ctx.window = ctx;

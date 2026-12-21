@@ -18,8 +18,8 @@ let failures = 0;
 const check = (ok, words) => { console.log((ok ? '  ok ' : '  FAIL ') + words); if (!ok) failures++; };
 
 /* the pieces out of line so far, in the order the page loads them; and the inline script lines still left (each PR lowers it) */
-const PIECES = [['app/accounts-page-globals.js', 'CFG'], ['app/accounts-page-chrome.js', 'whoPaint']];
-const INLINE_MAX = 615;
+const PIECES = [['app/accounts-page-globals.js', 'CFG'], ['app/accounts-page-chrome.js', 'whoPaint'], ['app/accounts-page-views.js', 'chrome'], ['app/accounts-page-states.js', 'card'], ['app/accounts-page-start.js', 'start']];
+const INLINE_MAX = 6;
 
 const html = read('accounts.html');
 const tags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
@@ -38,7 +38,7 @@ for (const [file, name] of PIECES) {
 const inline = tags.filter((tag) => !/\bsrc\s*=/.test(tag[1]) && tag[2].trim());
 const inlineLines = inline.reduce((sum, tag) => sum + tag[2].split('\n').length, 0);
 check(inlineLines <= INLINE_MAX, 'the inline script left in accounts.html is ' + inlineLines + ' lines (at most ' + INLINE_MAX + ')');
-check(!/function (railFit|whoPaint|navPaint|closeModal)\b/.test(html), "none of the moved functions is back inline");
+check(!/function (railFit|whoPaint|navPaint|closeModal|chrome|show|accTodo|cardLabels|hashPageOf|card|signedOut|start|offCard|showFirstTab)\b/.test(html), "none of the moved functions is back inline");
 
 console.log(failures ? '\naccounts-page-extract: ' + failures + ' FAIL' : '\naccounts-page-extract: all ok');
 process.exit(failures ? 1 : 0);

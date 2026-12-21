@@ -96,6 +96,8 @@ jobs:
         run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
+      - name: A saved choice is read through cbStoreRead, never a bare getItem (storage-read ratchet; only goes down)
+        run: node tests/storage-read-ratchet.test.cjs
       - name: AU R6 quarter sign-off P2-7/8/13 (BAS opens on the overdue quarter, Checked names its quarter, one line reading for every seat)
         run: node tests/r6-quarter-signoff.test.cjs
       - name: Misfix 1121 (F-54 menu fits 1366x768, F-67 P&L head to today)
@@ -108,8 +110,16 @@ jobs:
         run: node tests/bank-undo-1-reverse-needs-reason.test.cjs
       - name: COV-LOAD the circle browser scripts load and answer (29 modules no other node test loads)
         run: node tests/circle-modules-load-1219.test.cjs
+      - name: COV-LOAD-2 ten circle scripts only a guard read are now loaded and called (bank-hub-add, entry preview, waiting cells, opening saved, move-in class and skipped, bill-print rows, tax choice, pay held, groups send)
+        run: node tests/guard-only-circle-load-1221.test.cjs
+      - name: COV-LOAD-2 four more scripts only a guard read are now loaded and called (folders metrics, chit unpay, offer add confirm, network lab check)
+        run: node tests/guard-only-rest-load-1221.test.cjs
       - name: DUP-11 the confirm helper hands the typed values to onOk; no caller keeps its own copy
         run: node tests/confirm-hands-values-no-caller-copy.test.cjs
+      - name: COV-LOAD-3 the Entry sheet (cap-entry.js) loaded and its main paths called
+        run: node tests/cap-entry-load-1221.test.cjs
+      - name: COV-LOAD-3 test-menu-tree, the service worker and the sign-up country checks loaded and called
+        run: node tests/guard-only-misc-load-1221.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
@@ -347,6 +357,7 @@ jobs:
           node e2e/folders-guard.cjs
           node e2e/group-sum.cjs
           node e2e/guard-static.test.cjs
+          node e2e/known-lines-guard.cjs
           node e2e/helper-scope.cjs
           node e2e/html-syntax.cjs
           node e2e/legend-complete.cjs
@@ -456,6 +467,7 @@ jobs:
           node e2e/mis-charts.test.cjs
           node e2e/cash-overdraft.test.cjs
           node e2e/payables-held.test.cjs
+          node e2e/money-cell-no-ellipsis.test.cjs
           node e2e/chart-draw.test.cjs
           node e2e/chart-sample.test.cjs
           node e2e/practice-rep66-pictures.cjs
@@ -511,9 +523,22 @@ jobs:
           node e2e/pay-no-bucket-logic.test.cjs
           node e2e/ui-codes-accounts.test.cjs
           node e2e/accounts-page-extract.test.cjs
+          node e2e/operations-page-extract.test.cjs
+          node e2e/employees-page-extract.test.cjs
+          node e2e/network-page-extract.test.cjs
+          node e2e/catalogue-page-extract.test.cjs
+          node e2e/utility-page-extract.test.cjs
+          node e2e/tasks-bill-gallery-page-extract.test.cjs
+          node e2e/design-pages-page-extract.test.cjs
+          node e2e/lab-pages-page-extract.test.cjs
+          node e2e/list-lab-page-extract.test.cjs
+          node e2e/country-lab-page-extract.test.cjs
+          node e2e/lab-page-scope-guards.test.cjs
+          node e2e/sign-in-above.test.cjs
           node e2e/ui-codes-w2-fin.test.cjs
           node e2e/ui-codes-crm.test.cjs
           node e2e/crm-page-extract.test.cjs
+          node e2e/one-person-gone.test.cjs
           node e2e/ui-codes-w2-crm.test.cjs
           node e2e/ui-codes-g2.test.cjs
           node e2e/ui-codes-std-actions.test.cjs
@@ -832,6 +857,7 @@ jobs:
             e2e/bank-p307-fin116-1130.test.cjs \
             e2e/bank-ready-whole.test.cjs \
             e2e/bank-receipt-allocate.test.cjs \
+            e2e/money-std3-grouped-text.test.cjs \
             e2e/bank-sheet-first-answer-keeps-row.test.cjs \
             e2e/bank-till-question-first.test.cjs \
             e2e/bank-truth-1129.test.cjs \
@@ -1041,6 +1067,9 @@ jobs:
             e2e/books-start.test.cjs \
             e2e/bank-opening-offer.test.cjs \
             e2e/money-std-1220w.test.cjs \
+            e2e/money-std-acct-1220.test.cjs \
+            e2e/money-std4-1220.test.cjs \
+            e2e/tomajor-adopt-1220.test.cjs \
             e2e/r811-opened-entry-made-by.test.cjs \
             e2e/bank-sure-match.test.cjs \
             e2e/bank-keep-on-account-1214.test.cjs \

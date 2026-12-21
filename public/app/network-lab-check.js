@@ -18,10 +18,10 @@ function labToken() {
     return '';
   }
 }
-/** the sample draft the lab posts: a root and one node per sketch row (LAB), each holding the catalogue */
+/** the sample draft the lab posts: a root and one node per sketch row (SKETCH_ROWS), each holding the catalogue */
 function labSampleNodes() {
   return [{ key: 'r', name: 'Sample', root: true, owned: true, parent_key: null, holds: [] }].concat(
-    LAB.map(function (item, index) {
+    SKETCH_ROWS.map(function (item, index) {
       return { key: 'n' + index, name: item.name, owned: item.owned, partner_ref: item.ref, parent_key: 'r', holds: ['catalogue'] };
     })
   );

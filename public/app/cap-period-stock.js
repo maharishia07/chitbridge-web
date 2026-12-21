@@ -122,7 +122,7 @@ async function peStockSave(btn) {
   await bkOnce('pe-stock', btn, async () => {
     try {
       const reply = await api('perStock', { body });
-      PE.ref.stock = null;
+      periodState.ref.stock = null;
       peOk('ps_out', reply && reply.entry_no ? esc(txf('Saved · {no}', { no: reply.entry_no })) : esc(tx((reply && reply.why) || 'Saved')));
       peStockAdd(body, valueMinor, reply);
     } catch (e) {

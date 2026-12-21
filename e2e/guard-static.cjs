@@ -25,7 +25,7 @@ const path = require('path');
 
 const WEB = path.join(__dirname, '..', 'public');
 const APP = path.join(WEB, 'app.html');
-const CAPS = fs.readdirSync(path.join(WEB, 'app')).filter((f) => f.endsWith('.js') && !/^(crm|finance|accounts|settings|operations|employees|network|catalogue)-page/.test(f));   /* crm-page*.js, finance-page*.js and settings-page*.js are those pages' own code: app.html never loads them, so their CFG/EP/UI are that page's globals */
+const CAPS = fs.readdirSync(path.join(WEB, 'app')).filter((f) => f.endsWith('.js') && !require('./lib/page-text.cjs').OWN_JS.test(f));   /* crm-page*.js and finance-page*.js are those pages' own code: app.html never loads them, so their CFG/EP/UI are that page's globals */
 
 let hard = 0, soft = 0;
 const fail = (m) => { hard++; console.log('  ✗ ' + m); };

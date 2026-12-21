@@ -26,8 +26,11 @@ const cut = (from, to) => {
 };
 const code =
   cut('/** the heads this close answered', 'const peHeadWord') + cut('/** ACC-336: the amounts a pay form may ask for', "/** the close's answer painted");
-const sandbox = { peHeads: ['cgst', 'sgst', 'igst', 'cess'] };
+const sandbox = { peHeads: ['cgst', 'sgst', 'igst', 'cess'], ui: { words: (english) => english, escape: (text) => text, style() {} }, CBLocale: { number: () => '1' }, window: null };
+sandbox.window = sandbox;
+sandbox.CBMoney = require('../public/engine/money.js');
 vm.createContext(sandbox);
+['ui-field.js', 'ui-money.js'].forEach((name) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8') + (name === 'ui-money.js' ? '\nthis.CBUiMoney = CBUiMoney;' : ''), sandbox)); /* the screen reads its sums through CBUiMoney with the answer's currency */
 vm.runInContext(code + '\nthis.still = peGstStillMinor; this.total = peGstStillTotal; this.rcm = peGstRcmStill;', sandbox);
 
 let failed = 0;
@@ -38,6 +41,7 @@ const ok = (cond, what) => {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const closed = {
+  currency: 'INR',
   payable_minor: { cgst_minor: 10000, sgst_minor: 4200 },
   rcm_minor: { cgst: 900, sgst: 500 },
   pay_total_minor: 15600,

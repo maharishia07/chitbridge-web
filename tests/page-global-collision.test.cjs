@@ -23,6 +23,13 @@ function definedNames(text) {
   return names;
 }
 
+/** shell.js holds `renderApp` behind a setter ON PURPOSE (app/shell.js: a language pack calls renderApp(); the page assigns its own AFTER the frame is drawn and the setter chains the frame's words after it): the page's own assignment is the documented way in, not a second owner. Only a page-own script (app/<page>-page*.js) may do it. */
+const HELD_BEHIND_SETTER = { renderApp: '/app/shell.js' };
+function heldBehindSetter(name, files) {
+  const holder = HELD_BEHIND_SETTER[name];
+  return !!holder && files.has(holder) && [...files].every((file) => file === holder || /^\/app\/[a-z]+-page[\w-]*\.js$/.test(file));
+}
+
 function collisions(html, read) {
   const srcs = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script[^>]*\ssrc="(\/[^"?]+)[^"]*"/g)].map((m) => m[1]);
   const seen = {};
@@ -31,7 +38,7 @@ function collisions(html, read) {
     if (text == null) continue;
     for (const name of definedNames(text)) (seen[name] = seen[name] || new Set()).add(s);
   }
-  return Object.entries(seen).filter(([, files]) => files.size > 1).map(([name, files]) => name + ' <- ' + [...files].join(' + '));
+  return Object.entries(seen).filter(([name, files]) => files.size > 1 && !heldBehindSetter(name, files)).map(([name, files]) => name + ' <- ' + [...files].join(' + '));
 }
 
 // the check itself must catch the CRM-255 shape
@@ -42,6 +49,8 @@ for (const [form, text] of [['Reflect.set', "Reflect.set(window, 'CBRewards', 1)
 const html = '<script src="/a.js"></script><!-- <script src="/z.js"></script> --><script src="/b.js"></script><script src="/c.js"></script>';
 const caught = collisions(html, (s) => fake[s]);
 if (caught.length !== 1 || !/^CBRewards <- \/a\.js \+ \/b\.js$/.test(caught[0])) { console.error('self-check failed', caught); process.exit(1); }
+
+if (!heldBehindSetter('renderApp', new Set(['/app/shell.js', '/app/network-page.js'])) || heldBehindSetter('renderApp', new Set(['/app/shell.js', '/app/cap-x.js'])) || heldBehindSetter('CBRewards', new Set(['/app/shell.js', '/app/network-page.js']))) { console.error('self-check failed: the setter-held hook exemption is too wide or too narrow'); process.exit(1); }
 
 let bad = 0, pages = 0;
 for (const h of fs.readdirSync(PUB).filter((f) => f.endsWith('.html'))) {

@@ -22,8 +22,8 @@ const PUB = path.join(__dirname, '..', 'public');
 const LIST = process.argv.includes('--list');
 
 const INDIA = /\bGSTIN\b|\bPAN\b|₹/g;
-/* not read: vendored / adopted copies, data, design mocks and labs (not a shop's page) */
-const SKIP = [/^engine\//, /^vendor\//, /^data\//, /^lab\//, /^pics\//, /^docs\//, /^till\.html$/, /^promo\.html$/, /-lab(-next)?\.html$/, /-design\.html$/, /^screen-gallery\.html$/, /^design-mock\.html$/, /^testing\.html$/, /\.min\./];
+/* not read: vendored / adopted copies, data, design mocks and labs (not a shop's page). A lab's own code, moved out of its html into app/<lab>-page*.js, keeps the scope its html has: the header line above ("the design mocks and labs are not pages a shop sees"), as -design-page.js already does */
+const SKIP = [/^engine\//, /^vendor\//, /^data\//, /^lab\//, /^pics\//, /^docs\//, /^till\.html$/, /^promo\.html$/, /-lab(-next)?\.html$/, /-lab(-next)?-page[\w-]*\.js$/, /-design\.html$/, /-design-page[\w-]*\.js$/, /^screen-gallery\.html$/, /^design-mock\.html$/, /^testing\.html$/, /\.min\./];
 /* the India-pack paths and their ceilings (counts with comments stripped, 2026-10-15). A NEW file is not here: it may hold none. */
 const ALLOW = {
   'app/cap-standards.js': 12,     /* the glossary: what a GSTIN / PAN IS (India's registry rows, named as such) */
@@ -44,7 +44,7 @@ const ALLOW = {
   'app/list-ctl.js': 2,           /* the sort's number regex lists currency marks (₹ $ € £) */
   'app/cap-crm.js': 1,            /* the CRM party's GSTIN under India's pack (CX0: the column reads taxIdWord) */
   'app/helpers.js': 1,            /* PACK_WORDS.IN — the ONE tax-ID word table */
-  'bill-print.html': 1,           /* the IN counter print's GSTIN line (showGstin) */
+  'app/bill-print-page.js': 1,    /* the IN counter print's GSTIN line (showGstin) - moved out of bill-print.html 20 Dec */
   'shop.html': 1,                 /* the storefront's symbol map (INR ₹ among others) */
 };
 

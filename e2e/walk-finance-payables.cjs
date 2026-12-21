@@ -173,6 +173,8 @@ W.run('finance-payables', async (w) => {
       if (el.closest('svg,.sr-only,[aria-hidden="true"],.cbl-live,option,select')) continue;
       const cs = getComputedStyle(el);
       if ((cs.textOverflow === 'ellipsis' || cs.overflowX === 'hidden' || cs.overflow === 'hidden') && el.scrollWidth > el.clientWidth + 1) clipped.push('"' + el.textContent.trim().slice(0, 30) + '"');
+      const cell = el.closest('.cbl-cell.fig'); /* a figure may never run past its own cell (overflow visible hides no ellipsis, so the check above is blind to it) */
+      if (cell) { const range = document.createRange(); range.selectNodeContents(el); const tr = range.getBoundingClientRect(), cr = cell.getBoundingClientRect(); if (tr.left < cr.left - 0.5 || tr.right > cr.right + 0.5) clipped.push('spill "' + el.textContent.trim().slice(0, 30) + '"'); }
     }
     /* inner sideways scroll: an element that scrolls sideways (the page itself must not either) */
     const sideways = []; if (document.documentElement.scrollWidth > window.innerWidth + 1) sideways.push('page ' + document.documentElement.scrollWidth + '>' + window.innerWidth);

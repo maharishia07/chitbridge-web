@@ -40,6 +40,12 @@ var CBUiMoney = (function () {
   function decimals(code) {
     return decimalsOf(currency(code));
   }
+  /** a minor-unit figure as the major number: CBMoney.toMajor (engines v1.163.0) when a listed currency resolves and the figure is whole; no currency or a non-whole figure keeps its old answer (÷ the decimals, 2 when none) until the rule on refusing it is decided */
+  function minorToMajor(minor, code) {
+    var cur = currency(code), whole = Number(minor || 0), upper = String(cur || '').trim().toUpperCase();
+    if (upper && Number.isSafeInteger(whole) && CBMoney.isReadableCurrency(upper)) return CBMoney.toMajor(whole, upper);
+    return whole / Math.pow(10, decimalsOf(cur));
+  }
   /** the currency's symbol for an input; none stated -> no symbol (N1) */
   function symbol(code) {
     try {
@@ -80,6 +86,14 @@ var CBUiMoney = (function () {
     if (!places) return sign + text;
     text = text.padStart(places + 1, '0');
     return sign + text.slice(0, -places) + mark + text.slice(-places);
+  }
+  /** minor units -> the amount as a bill reads it, thousands grouped by commas and a point before the currency's own decimals, sign in front: 220000 AUD -> "2,200.00", -5 JPY -> "-5" (string arithmetic, no float; the grouped twin of minorText, for text that carries its currency code: the bank preview's "AUD 2,200.00") */
+  function groupedText(minorUnits, code) {
+    if (!code) throw new Error('CBUiMoney.groupedText needs the currency code: an amount with none is refused, never given the shop\'s decimals');
+    var plain = minorText(minorUnits, code, { mark: '.' }),
+      point = plain.indexOf('.') < 0 ? plain.length : plain.indexOf('.'),
+      sign = plain.charAt(0) === '-' ? '-' : '';
+    return sign + plain.slice(sign.length, point).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + plain.slice(point);
   }
   /** keep what was typed; only a digit of another script (and the Arabic decimal mark) becomes its ASCII / shop-mark twin, so the box never empties and never changes the number */
   function clamp(el) {
@@ -297,7 +311,8 @@ var CBUiMoney = (function () {
     return total;
   }
   return {
-    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, symbol: symbol, minorText: minorText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
+    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, minorToMajor: minorToMajor, symbol: symbol, minorText: minorText, groupedText: groupedText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
     input: inputHtml, draw: draw
   };
 })();
+if (typeof module !== 'undefined' && module.exports) module.exports = CBUiMoney; /* node: the same file the page loads, so a test and the page cannot disagree */

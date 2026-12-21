@@ -195,7 +195,7 @@ window.addEventListener('storage', (e) => {
   if (!MINE) return;
   const next = CBOnePerson.stored();
   if (next && next.ent === MINE.ent) return;
-  signedOut(next ? 'Signed out — ' + CBOnePerson.shopName(next) + ' opened in another tab.' : 'Signed out — you signed out in another tab.');
+  signedOut(CBOnePerson.goneWords(next));
 });
 CBOnePerson.attach({
   quiet: true,

@@ -9,7 +9,7 @@ const W = path.join(__dirname, '..');
 const BR = require('./lib/break-run.cjs');
 /* the checks run from a throw-away copy of the checkout (BR.site): the repo's own public/, index.html and e2e/shots are never touched, so a kill cannot leave them broken */
 const SITE = BR.site(W); process.on('exit', () => SITE.dispose());
-const K = 'public/app/kural.js', DATA = 'public/app/kurals.json', ACC = 'public/accounts.html', CRM = 'public/crm.html', IDX = 'index.html', MSG = 'public/app/cap-messages.js', CRMJS = 'public/app/cap-crm.js';
+const K = 'public/app/kural.js', DATA = 'public/app/kurals.json', ACC = 'public/accounts.html', ACC_VIEWS = 'public/app/accounts-page-views.js', CRM = 'public/crm.html', IDX = 'index.html', MSG = 'public/app/cap-messages.js', CRMJS = 'public/app/cap-crm.js';
 const H = 'e2e/kural-footer.cjs';
 const BREAKS = [
   /* the decision's own rules */
@@ -38,7 +38,7 @@ const BREAKS = [
   ['Accounts does not mount the footer', ACC, `<script src="/app/kural.js"></script>   <!-- CBKural: the kural footer — ONE band at the foot of every CB page, mounted here the way CBAvatar is -->`, ``, H],
   ['CRM does not mount the footer', CRM, `<script src="/app/kural.js"></script>   <!-- CBKural: the kural footer — one band at the foot, outside the head; never in a message -->`, ``, H],
   ['the index page does not mount the footer', IDX, `<script src="/app/kural.js"></script>       <!-- CBKural: the kural band; the shell gives it its place -->`, ``, H],
-  ['every Accounts view shows the same kural', ACC, `if (window.CBKural) CBKural.set(KURAL_OF[activeNav[0]] || 'accounts');`, `if (window.CBKural) CBKural.set('accounts');`, H],
+  ['every Accounts view shows the same kural', ACC_VIEWS, `if (window.CBKural) CBKural.set(KURAL_OF[activeNav[0]] || 'accounts');`, `if (window.CBKural) CBKural.set('accounts');`, H],
   ['the CRM follow-ups page shares the parties kural', CRMJS, `segments[0] === 'followups' ? 'crm-party' : 'crm-parties'`, `segments[0] === 'followups' ? 'crm-parties' : 'crm-parties'`, H],
 ];
 const ONLY = process.env.BREAK_ONLY || '';

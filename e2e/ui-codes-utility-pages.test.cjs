@@ -25,7 +25,7 @@ let failures = 0;
 const check = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) failures++; };
 const allCodes = [];
 const read = (page) => {
-  let src = fs.readFileSync(path.join(__dirname, '..', 'public', page), 'utf8').split('\r\n').join('\n');
+  let src = require('./lib/page-text.cjs').pageText(page);   /* the page's html and its own app/<page>-page*.js (the pages that keep their code inline are the html alone) */
   const first = PAGES[page].want[0][1];
   const second = PAGES[page].want[1][1];
   if (mutate === 'remove') src = src.split(' data-cbsid="' + first + '"').join('');

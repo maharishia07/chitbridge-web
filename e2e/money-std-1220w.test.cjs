@@ -53,4 +53,7 @@ assert.ok(/bkDvGroupDrCr\(mode, key, currency\)/.test(src) && /function bkDvGrou
 assert.ok(/CBUiMoney\.sumMinor\(rows\.map\(function \(item\) \{ return item\.balance_minor \|\| 0; \}\), currency\)/.test(src) && !/total \+ Number\(item\.balance_minor/.test(src));
 assert.ok(/bkLgSorts\(currencyNow\)/.test(src) && /CBUiMoney\.wholeOp\('diffWhole', l\.dr_minor \|\| 0, l\.cr_minor \|\| 0, currencyOf\(\)\)/.test(src));
 ok('cap-books.js reads the group Dr/Cr, the dues group line and the Amount sort through them, with the answer\'s own currency');
+assert.ok(/function payAllocSums\(list, currency\)/.test(src) && /CBUiMoney\.sumMinor\(applied, currency\)/.test(src) && /preview\.bills_currency/.test(src) && /payRefusal\(payAllocs\(\), amount, payBillsCurrency\(\)\)/.test(src));
+assert.ok(!/sums\.used \+= |amount - sums\.used/.test(src));
+ok('the pay form\'s allocation sums, left-to-pay line and refusal read the preview\'s bills_currency through CBUiMoney (rows carry none; never the shop\'s bkCur)');
 console.log(ran + ' ok');

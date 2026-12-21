@@ -105,7 +105,7 @@
   /** chart 1: the listed clients whose sales fell most and rose most (only state ok; the bar is the carried change), the caption says how many of the list it shows */
   function yoyRanked(clients) {
     var ok = clients.filter(function (r) { return r.health && r.health.sales_yoy_state === 'ok' && r.health.sales_yoy_pct != null; });
-    var by = function (sign) { return function (a, b) { return sign * (a.health.sales_yoy_pct - b.health.sales_yoy_pct); }; };
+    var by = function (sign) { return function (a, b) { return sign * (a.health.sales_yoy_pct - b.health.sales_yoy_pct); }; }; /* sum-ok: a sort on the sales growth percentage, a ratio not a money figure */
     return { fall: ok.filter(function (r) { return r.health.sales_yoy_pct < 0; }).sort(by(1)), rise: ok.filter(function (r) { return r.health.sales_yoy_pct > 0; }).sort(by(-1)) };
   }
   /** one ranked list of the compare strip drawn by CBDraw (nothing when the list is empty) */

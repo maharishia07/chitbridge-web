@@ -154,11 +154,7 @@ function _aiPolKey() {
   return 'cb_aipolicy_' + ((typeof SESSION !== 'undefined' && (SESSION.name || SESSION.entityId)) || 'me');
 }
 function aiPolicy() {
-  try {
-    return JSON.parse(localStorage.getItem(_aiPolKey()) || '{}') || {};
-  } catch (_) {
-    return {};
-  }
+  return typeof cbStoreRead === 'function' ? cbStoreRead(_aiPolKey(), {}, { json: true, where: 'ai-policy' }) : {};
 }
 function _aiPolSet(key, patch) {
   var p = aiPolicy();

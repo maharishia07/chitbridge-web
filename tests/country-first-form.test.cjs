@@ -57,7 +57,7 @@ run('REG = { step: "form", shop: "", name: "", email: "", busy: false, err: "" }
   ok(run('REG.spin') === null && /could not load/.test(run('REG.choicesErr')), 'an answer with no countries is a failure with a sentence, not an empty list');
   console.log('\n== the guard: no country list built in the browser ==');
   ok(!/CBRegulation/.test(SRC) && !/regulation\.list|\.list\(\)/.test(SRC), 'register-form.js never reads the packs: no CBRegulation, no .list()');
-  const ALLOWED = ['public/app/cap-move-in.js', 'public/app/country-profiles.js', 'public/country-lab.html'];
+  const ALLOWED = ['public/app/cap-move-in.js', 'public/app/country-profiles.js', 'public/app/country-lab-page-readers.js', 'public/app/country-lab-page.js'];
   const found = [];
   const walk = (dir) => { for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) { const rel = dir + '/' + e.name; if (e.isDirectory()) { if (!/node_modules|^public\/vendor/.test(rel)) walk(rel); } else if (/\.(js|html)$/.test(e.name) && /CBRegulation\.list\(/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8'))) found.push(rel); } };
   walk('public');

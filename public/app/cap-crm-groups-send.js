@@ -141,8 +141,8 @@ function crmSendDoneLine(reply) {
   var notSent = (reply.sent || []).filter(function (line) {
       return line.status !== 'sent';
     }).length,
-    notAsked = (reply.refused_by || []).reduce(function (total, group) {
-      return total + (Number(group.n) || 0);
+    notAsked = (reply.refused_by || []).reduce(function (total, group) { /* sum-ok: a count of parties not asked, not money */
+      return total + (Number(group.n) || 0); /* sum-ok: a count of parties not asked, not money */
     }, 0);
   return [
     txf('{n} sent', { n: reply.sent_n || 0 }),

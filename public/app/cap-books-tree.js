@@ -38,7 +38,7 @@ async function bkBalances(range) {
     map = {},
     moved = null;
   ((reply && reply.rows) || []).forEach(function (x) {
-    map[String(x.code)] = Number(x.dr_minor || 0) - Number(x.cr_minor || 0);
+    map[String(x.code)] = CBUiMoney.wholeOp('diffWhole', x.dr_minor || 0, x.cr_minor || 0, reply.currency); /* the answer's own currency: none → no figure */
     if (before) {
       moved = moved || {};
       if (before[String(x.code)] !== bkTotalsWord(x)) moved[String(x.code)] = true;
@@ -78,7 +78,7 @@ function bkLtBal(code) {
   var list = BK.lt.bal;
   if (!list) return '';
   var v = list.map[code];
-  if (v === undefined) return '<span class="am nil" data-testid="bal-' + esc(code) + '" title="' + esc(tx('Not on the trial balance')) + '">—</span>';
+  if (v === undefined || v === null) return '<span class="am nil" data-testid="bal-' + esc(code) + '" title="' + esc(tx('Not on the trial balance')) + '">—</span>';
   var over = v < 0 && BK_CASHBANK.test(String(code)); /* a bank or cash ledger on the credit side is overdrawn: said in words, never left as "Cr" (W15-104) */
   return '<span class="am' + (v ? '' : ' nil') + (over ? ' over' : '') + '" data-testid="bal-' + esc(code) + '"' + (over ? ' title="' + esc(tx('Overdrawn: more has gone out than came in')) + '"' : '') + '>' + (v ? esc(bkDrCr(v, list.cur)) + (over ? ' ' + esc(tx('overdrawn')) : '') : '—') + '</span>';
 }
@@ -122,12 +122,7 @@ function bkLtPrefsApply(saved) {
 function bkLtPrefsRead() {
   if (BK.lt.prefs) return;
   BK.lt.prefs = true;
-  var saved = null;
-  try {
-    saved = JSON.parse(localStorage.getItem(bkLtPrefKey()) || 'null');
-  } catch (failure) {
-    bkQuiet('ledger-prefs-read', failure);
-  }
+  var saved = typeof cbStoreRead === 'function' ? cbStoreRead(bkLtPrefKey(), null, { json: true, where: 'ledger-prefs' }) : null;
   bkLtPrefsApply(saved || {});
 }
 /** remembers on this device which ledger groups are open, the column widths, the folded groups and the last ledger picked */
@@ -254,7 +249,7 @@ function bkLtCounts() {
   var total = 0,
     active = 0;
   (BK.lt.model || []).forEach(function (band) {
-    total += band.ctrl.length;
+    total += band.ctrl.length; /* sum-ok: a count of control accounts, no money */
     active += band.ctrl.length;
     band.groups.forEach(function (g) {
       g.accts.forEach(function (a) {

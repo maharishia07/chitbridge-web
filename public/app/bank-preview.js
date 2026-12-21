@@ -75,16 +75,16 @@
   }
   /** the proposal for one line the books lack: what suggest() says, or, once the owner has answered the line, what CBBankEntry.resolve() composes from the answer (the same path, one taught rule) */
   function proposalFor(opts, preview, line, ref) {
-    return Line.billsUsed(preview, opts, Line.cardUsed(preview, Line.lockHold(proposalCore_(opts, preview, line, ref), line, opts, preview)));
+    return Line.billsUsed(preview, opts, Line.cardUsed(preview, Line.lockHold(proposalCore_(opts, preview, line, ref), line, opts, preview), opts.currency));
   }
   function proposalCore_(opts, preview, line, ref) {
     /* the person's tick (B5-01) and word on the tax invoice (B5-03) for THIS line ride into the same engine call */
     var suggestOpts = Object.assign({}, opts.suggestOpts, preview.answers, { learned: Line.learnedWith(opts, preview.taught, ref), confirmed: !!preview.ticks[ref], tax_invoice: preview.invoice[ref], fee_tax: preview.feeTax[ref], interest_minor: preview.interest[ref], supplier: preview.supplier[ref], heads: preview.heads[ref], place_of_supply: Line.placeFor(opts, preview, ref) }), /* FIN-new-1: the supplier's number (or none) and the BOOKS' split of the tax, for a rated pack's purchase line */
       asked = preview.resolved[ref],
       entry = opts.engine.entry;
-    suggestOpts.card_sales = Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed); /* W-56: running open across the lines */
+    suggestOpts.card_sales = Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed, opts.currency); /* W-56: running open across the lines */
     if (preview.receipt[ref]) suggestOpts.receipts = (opts.suggestOpts.receipts || []).filter(function (one) { return one.ref === preview.receipt[ref]; }); /* BB-P1-1: the receipt the owner said the bank returned */
-    var proposal = Line.withBillPick(Line.withRuleInvoice(opts.engine.recon.suggest(line, suggestOpts), opts.engine.recon, line, suggestOpts, preview.invoice[ref]), preview.billPick[ref]);
+    var proposal = Line.withBillPick(Line.withRuleInvoice(opts.engine.recon.suggest(line, suggestOpts), opts.engine.recon, line, suggestOpts, preview.invoice[ref]), preview.billPick[ref], opts.currency);
     delete preview.taught[ref];
     if (!asked || !entry || !entry.resolve) return holdProposal_(proposal, opts, preview, ref, line);
     var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind, sale: asked.sale };
@@ -95,7 +95,7 @@
     }
     delete preview.resolveRefusal[ref];
     if (resolved.taught) preview.taught[ref] = resolved.taught;
-    return holdProposal_(Line.withBillPick(resolved, preview.billPick[ref]), opts, preview, ref, line);
+    return holdProposal_(Line.withBillPick(resolved, preview.billPick[ref], opts.currency), opts, preview, ref, line);
   }
   /** the statement as the engine's project() reads it: its currency is what the FILE or the person said (B5-05), its balances and the rows the reader skipped */
   function statementOf_(opts, parsed) {
@@ -347,7 +347,7 @@
       /** M-06: the interest part of a loan repayment, typed by the owner from the lender's statement, in minor units; never computed or remembered; blank or not a whole number clears it (the line asks again) */
       interest: function (key, minor) {
         return answerLine(opts, preview, key, function () {
-          if (minor === '' || minor == null || !(+minor >= 0) || Math.floor(+minor) !== +minor) delete preview.interest[key];
+          if (minor === '' || minor == null || !Number.isSafeInteger(+minor) || +minor < 0) delete preview.interest[key]; /* sum-ok: the typed interest must be a whole number of minor units, never negative: a validity check, no figure is made */
           else preview.interest[key] = +minor;
         });
       },

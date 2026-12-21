@@ -35,7 +35,7 @@ function seatWorld(role) {
   const ctx = Object.assign({}, base); ctx.window = ctx; vm.createContext(ctx); vm.runInContext(acting, ctx);
   if (role) ctx.CBBooksActing.enter({ id: 's1', name: 'One' }, role);
   ctx.enOpen = () => {}; ctx.esc = String; ctx.tx = (s) => s; ctx.bkMountAttribute = () => ''; ctx.bkDbStep = () => null; ctx.bkDbPeriodRoot = null; ctx.SESSION = { role: 'entity' };
-  let src = fn('bkSeatChores') + fn('bkSeatWhy') + fn('bkDvStepSlot');
+  let src = fn('bkSeatChores') + fn('bkSeatWhy') + fn('bkDvCanAdd') + fn('bkDvStepSlot');
   if (M === 'live') src = src.replace("function bkSeatWhy() {", "function bkSeatWhy() { return '';");
   if (M === 'chores') src = src.replace("day: !acting || acting.ownerChores()", "day: true");
   vm.runInContext(src, ctx);

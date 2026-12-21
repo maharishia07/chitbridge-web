@@ -73,7 +73,7 @@ t('shop.html: the qrcode script has integrity + crossorigin, equal to app.html',
   t('cb-offline.js: a page that stamps nothing does not read a stamped draft either', page().loadDraft('af.form1') === null);
   store['cb.draft.old'] = JSON.stringify({ at: Date.now(), data: { legacy: 1 } });
   t('cb-offline.js: a draft saved before the stamp existed still reads (the one-person gate owns that case)', JSON.stringify(page('bob').loadDraft('old')) === '{"legacy":1}');
-  const sources = ['intake.html', 'know-your-business.html', 'authority-forms.html'].map((f) => read(f));
+  const sources = ['intake.html', 'know-your-business.html', 'authority-forms.html'].map((f) => require('./lib/page-text.cjs').pageText(f));
   t('intake, know-your-business and authority-forms stamp their queued writes with the signed-in id', sources.every((x) => /CBOffline\.configure\(\{[\s\S]*?entity: function \(\) \{[\s\S]*?CBFrame\.session\(\)/.test(x)));
 }
 /* sign-out forgets the kept bank statement text (the avatar's one forget()), and keeps the marks and rules */
@@ -98,7 +98,7 @@ t('shop.html: the qrcode script has integrity + crossorigin, equal to app.html',
   t('signin-ui.js: the person gets our sentence, the developer gets the log', said === 'The PIN could not be kept.' && seen.length === 1 && /QuotaExceededError/.test(seen[0]));
 }
 /* the public static mock carries no real-looking phone number */
-t('storefront-design.html: no real-looking Indian mobile number in the mock', !/(^|[^0-9])(\+91[ -]?)?[6-9][0-9]{4}[ -]?[0-9]{5}([^0-9]|$)/.test(read('storefront-design.html').split('9876543210').join('')));
+t('storefront-design.html: no real-looking Indian mobile number in the mock', !/(^|[^0-9])(\+91[ -]?)?[6-9][0-9]{4}[ -]?[0-9]{5}([^0-9]|$)/.test(require('./lib/page-text.cjs').pageText('storefront-design.html').split('9876543210').join('')));
 /* the offer lab: a queued write and the cached catalogue belong to the person who made them */
 (async () => {
   const lab = read('offer-lab-next.html');
