@@ -21,7 +21,7 @@ const MODULES = ['/app/cap-bank-paystaff.js', '/app/cap-bank-rows.js', '/app/cap
 
 const HEAD = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance'];
 const OUT_LINE = '07/09/26,NEFT-PAYROLL RUN SEPTEMBER,N77001,07/09/26,5000.00,,118200.00'; /* 500000 minor out */
-const IN_LINE = '09/09/26,NEFT-SOME CUSTOMER,N77002,09/09/26,,2000.00,120200.00';
+const IN_LINE = '09/09/26,NEFT-SOME CUSTOMER,N77002,09/09/26,,2000.00,125200.00';
 const CSV = HEAD.concat([OUT_LINE]).join('\n');
 const CSV_IN = HEAD.concat([IN_LINE]).join('\n');
 const EVENTS = { events: [{ kind: 'expense', words: 'Pay expense', icon: 'receipt', band: 'paid', preview: true, fields: [{ key: 'class', kind: 'pick', pick: 'expense_class', required: true }, { key: 'amount', kind: 'amount' }, { key: 'paid_from', kind: 'pick', pick: 'mode' }, { key: 'date', kind: 'date' }, { key: 'narration', kind: 'text' }] }],
@@ -43,7 +43,7 @@ const walk = async (w) => {
     if (p === '/api/books/periods') return J(r, 200, books.periods([]));
     if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
     if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer(EVENTS));
-    if (p === '/api/books/ledger/1500') return J(r, 200, books.ledger('1500', 'Bank', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10000000 }));
+    if (p === '/api/books/ledger/1500') return J(r, 200, books.ledger('1500', 'Bank', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 12320000, closing_minor: 12320000 }));
     if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Fixture Shop', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
     if (p === '/api/books/ledger/debtors') return J(r, 200, books.ledger('debtors', 'Sundry debtors', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 }));
     if (p === '/api/books/dues') return J(r, 200, books.dues([]));
