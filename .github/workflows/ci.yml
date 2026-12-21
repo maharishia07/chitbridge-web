@@ -112,6 +112,10 @@ jobs:
         run: node tests/circle-modules-load-1219.test.cjs
       - name: DUP-11 the confirm helper hands the typed values to onOk; no caller keeps its own copy
         run: node tests/confirm-hands-values-no-caller-copy.test.cjs
+      - name: COV-LOAD-3 the Entry sheet (cap-entry.js) loaded and its main paths called
+        run: node tests/cap-entry-load-1221.test.cjs
+      - name: COV-LOAD-3 test-menu-tree, the service worker and the sign-up country checks loaded and called
+        run: node tests/guard-only-misc-load-1221.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
