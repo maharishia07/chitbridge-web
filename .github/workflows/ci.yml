@@ -518,6 +518,7 @@ jobs:
           node e2e/ui-codes-offer-lab.test.cjs
           node e2e/ui-codes-finance.test.cjs
           node e2e/finance-page-extract.test.cjs
+          node e2e/settings-page-extract.test.cjs
           node e2e/page-text.test.cjs
           node e2e/pay-no-bucket-logic.test.cjs
           node e2e/ui-codes-accounts.test.cjs

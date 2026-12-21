@@ -33,7 +33,8 @@ const STATUSES = ['ok', 'warn', 'missing'];
 let bad = 0, shapeOnly = 0, checked = 0, quiet = false;
 const fail = (what) => { bad++; if (!quiet) console.log('  ✗ ' + what); };
 const srcCache = new Map();
-const readSrc = (abs) => { if (!srcCache.has(abs)) srcCache.set(abs, fs.readFileSync(abs, 'utf8')); return srcCache.get(abs); };
+const { pageText } = require('./lib/page-text.cjs');
+const readSrc = (abs) => { if (!srcCache.has(abs)) srcCache.set(abs, /\.html$/.test(abs) ? pageText(abs) : fs.readFileSync(abs, 'utf8')); return srcCache.get(abs); };   /* a page is its html plus its own app/<page>-page*.js (the one helper) */
 
 /** "repo:path" → { repo, rel, abs, present: true | false | null (no sibling) } */
 function resolveRef(ref) {

@@ -135,9 +135,11 @@ function checkBodyGroups(files) {
 const CRM = [...fs.readFileSync(path.join(WEB, 'crm.html'), 'utf8').matchAll(/<script[^>]*src="\/?app\/([^"?]+)"/g)].map((m) => 'app/' + m[1]).filter((f) => fs.existsSync(path.join(WEB, f)));
 /* the Finance page, the same way (its two page-own files moved out of line on 20 Dec) */
 const FIN = [...fs.readFileSync(path.join(WEB, 'finance.html'), 'utf8').matchAll(/<script[^>]*src="\/?app\/([^"?]+)"/g)].map((m) => 'app/' + m[1]).filter((f) => fs.existsSync(path.join(WEB, f)));
+/* the Settings page, the same way */
+const SET = [...fs.readFileSync(path.join(WEB, 'settings.html'), 'utf8').matchAll(/<script[^>]*src="\/?app\/([^"?]+)"/g)].map((m) => 'app/' + m[1]).filter((f) => fs.existsSync(path.join(WEB, f)));
 /* the Accounts page, the same way (its own scripts move out of line from 20 Dec) */
 const ACC = [...fs.readFileSync(path.join(WEB, 'accounts.html'), 'utf8').matchAll(/<script[^>]*src="\/?app\/([^"?]+)"/g)].map((m) => 'app/' + m[1]).filter((f) => fs.existsSync(path.join(WEB, f)));
 /* operations (20 Dec): the same window, for the one page that is not crm, finance or accounts yet */
 const OPS = [...fs.readFileSync(path.join(WEB, 'operations.html'), 'utf8').matchAll(/<script[^>]*src="\/?app\/([^"?]+)"/g)].map((m) => 'app/' + m[1]).filter((f) => fs.existsSync(path.join(WEB, f)));
-const bad = scan('app', FILES) + scan('storefront', SHOP) + scan('crm', CRM) + scan('finance', FIN) + scan('accounts', ACC) + scan('operations', OPS) + checkBodyGroups(FILES.filter((rel) => rel !== 'app.html'));
+const bad = scan('app', FILES) + scan('storefront', SHOP) + scan('crm', CRM) + scan('finance', FIN) + scan('accounts', ACC) + scan('operations', OPS) + scan('settings', SET) + checkBodyGroups(FILES.filter((rel) => rel !== 'app.html'));
 process.exit(bad ? 1 : 0);
