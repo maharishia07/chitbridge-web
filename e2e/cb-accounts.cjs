@@ -56,8 +56,8 @@ const L2 = LINE('k2', '2026-09-06', 'C2/26-27/0017', 'c2', 300000, 0, 600000, 'b
 const P1 = LINE('k3', '2026-09-03', 'AM-81', 's1', 0, 150000, -150000, 'purchase', 'Ravi');
 const P2 = LINE('k4', '2026-09-04', 'KV-12', 's2', 0, 100000, -250000, 'purchase', 'Ravi');
 const CONTROL = {
-  '1300': books.ledger('1300', 'Customers (Sundry Debtors)', [L1, L2], { closing_minor: 600000 }),
-  '2100': books.ledger('2100', 'Suppliers (Sundry Creditors)', [P1, P2], { closing_minor: -250000 }),
+  '1300': books.ledger('1300', 'Customers (Sundry Debtors)', [L1, L2], { closing_minor: 600000, parties_check: { agree: true, amount_minor: 0, entries: 0, list_minor: 600000, ledger_minor: 600000, currency: 'INR' } }),
+  '2100': books.ledger('2100', 'Suppliers (Sundry Creditors)', [P1, P2], { closing_minor: -250000, parties_check: { agree: true, amount_minor: 0, entries: 0, list_minor: -250000, ledger_minor: -250000, currency: 'INR' } }),
 };
 /* the journal behind a sale: its Dr/Cr lines, each tax and sales line carrying its rate the way the frozen invoice holds it.
    PERF1: an opened ledger line reads its own entry by id (GET /daybook?entries=<entry_id>), so the entry's id must be the one the statement line names ('e-' + date, lib/books-api.cjs) */
@@ -121,7 +121,7 @@ async function route(S, r) {
   if (p.startsWith('/api/books')) {
     if (p === '/api/books/enable' && m === 'POST') { S.enables++; S.enabled = true; return J(r, 200, books.enable()); }
     if (!S.enabled) return J(r, 404, { error: 'Not found' });
-    if (p === '/api/books/health') { if (S.healthStatus) return J(r, S.healthStatus, { error: 'down' }); return J(r, 200, books.health({ waiting: S.waiting.map((w) => books.waitingRow({ id: w.id, chit_id: w.chit_id, ref: w.ref, reason: w.why, tries: w.tries, since: w.since, todo: w.todo || 'record', name: w.name || null })) })); }
+    if (p === '/api/books/may') return J(r, 200, books.may({ owner: true })); if (p === '/api/books/health') { if (S.healthStatus) return J(r, S.healthStatus, { error: 'down' }); return J(r, 200, books.health({ waiting: S.waiting.map((w) => books.waitingRow({ id: w.id, chit_id: w.chit_id, ref: w.ref, reason: w.why, tries: w.tries, since: w.since, todo: w.todo || 'record', name: w.name || null })) })); }
     if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { accounts: S.accounts.map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
     if (p === '/api/books/opening' && m === 'GET') return J(r, 200, { date: null, default_date: '2026-04-01', lines: [], pinned: [{ code: '1400' }, { code: '3000' }] }); /* the opening page (l16): nothing saved yet, the pack's pinned ledgers */
     if (p === '/api/books/opening/years' && m === 'GET') return J(r, 200, { years: [] });
@@ -222,7 +222,7 @@ async function route(S, r) {
   {
     const src = pageText('accounts.html');
     ok(!/\balert\s*\(/.test(src), 'no alert() anywhere in the page');
-    ok(!/accounting|books of account/i.test(src.replace(/<!--[\s\S]*?-->/g, '')), 'the source carries neither forbidden string');   /* an HTML comment (the owner header, MNT-94) never reaches a person */
+    ok(!/accounting|books of account/i.test(src.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '')), 'the source carries neither forbidden string');   /* a header comment (the owner line, MNT-94) never reaches a person */
     ok(/<title>Accounts<\/title>/.test(src), 'the page is named Accounts');
     ok(/CBOnePerson\.attach\(/.test(src), 'the one-shop gate is attached');
     ok(/CBLedger\.run\(/.test(src) && !/booksEnable/.test(src.replace(/CB_BOOKS_EP/g, '')), 'the Switch on goes through CBLedger — the page holds no copy of the enable call');
@@ -320,8 +320,8 @@ async function route(S, r) {
     ok(await p.locator('[data-testid="lt-band-income"]').getAttribute('aria-expanded') === 'false' && await p.locator('[data-testid="lg-acc-4000"]').count() === 0, 'a band folds: its groups and ledgers go');
     await p.click('[data-testid="lt-band-income"]');
     ok(await p.locator('[data-testid="lg-acc-4000"]').count() === 1, 'and opens again');
-    /* the names are the shopkeeper's: the official name's bracket is dropped; the full name is the tooltip */
-    ok((await p.textContent('[data-testid="lg-acc-1300"] .nm')).trim() === 'Customers' && (await p.getAttribute('[data-testid="lg-acc-1300"]', 'title')) === 'Customers (Sundry Debtors)', 'a ledger is called "Customers", its official name "Customers (Sundry Debtors)" is the tooltip (display only)');
+    /* ACC-470 (7 Dec): a ledger's line says its number, then its whole name; the official name is the tooltip */
+    ok((await p.textContent('[data-testid="lg-acc-1300"] .nm')).trim() === '1300 Customers (Sundry Debtors)' && (await p.getAttribute('[data-testid="lg-acc-1300"]', 'title')) === 'Customers (Sundry Debtors)', 'a ledger line says its number then its whole name ("1300 Customers (Sundry Debtors)"), the official name is the tooltip (ACC-470, display only)');
     /* the balances: Dr / Cr, from ONE trial-balance read */
     ok(/Dr/.test(await p.textContent('[data-testid="bal-1400"]')) && /12,400/.test(await p.textContent('[data-testid="bal-1400"]')), 'Cash: ₹12,400.00 Dr on its leaf');
     ok(/Cr/.test(await p.textContent('[data-testid="bal-4000"]')), 'Sales: a Cr balance');
@@ -338,9 +338,9 @@ async function route(S, r) {
         const am = rows.map((r) => r.querySelector('.am')).filter((a) => a && a.textContent.trim());
         return { h: rows.map((r) => ({ id: r.getAttribute('data-testid'), name: r.querySelector('.nm').textContent.trim(), h: Math.round(r.getBoundingClientRect().height) })), rights: Array.from(new Set(am.map((a) => { const r = document.createRange(); r.selectNodeContents(a); return Math.round(r.getBoundingClientRect().right); }))),   /* where the TEXT ends, not the box */
           cut: rows.filter((r) => r.lastElementChild.getBoundingClientRect().right > tr.right + 0.5 || r.querySelector('.nm').scrollWidth > r.querySelector('.nm').clientWidth + 1).length, sw: document.querySelector('#lt_tree').scrollWidth <= document.querySelector('#lt_tree').clientWidth + 1 }; });
-      const long = t.h.filter((x) => x.name.length > 22), oneLine = t.h.filter((x) => x.name.length <= 22);
-      ok(oneLine.length > 12 && oneLine.every((x) => x.h <= 40), 'the tree: one node on one line (heights ' + oneLine.map((x) => x.h).join(',') + ')');
-      ok(long.length === 1 && long[0].h > 40, 'a long name WRAPS — it is never clipped ("' + (long[0] && long[0].name) + '", ' + (long[0] && long[0].h) + ' px)');
+      const long = t.h.filter((x) => x.name.length > 22), oneLine = t.h.filter((x) => x.name.length <= 14);   /* ACC-470: the number joins the name, so a node wraps by its width: a short one stays on one line, a long one wraps */
+      ok(oneLine.length > 12 && oneLine.every((x) => x.h <= 40), 'the tree: a short node is on one line (heights ' + oneLine.map((x) => x.h).join(',') + ')');
+      ok(long.length >= 3 && long.every((x) => x.h > 40), 'a long name WRAPS — it is never clipped (' + long.map((x) => '"' + x.name + '" ' + x.h + ' px').join(' · ') + ')');
       ok(t.rights.length === 1 && t.cut === 0 && t.sw, 'every figure and count sits in ONE aligned column (' + t.rights.join(',') + '); nothing is cut short; no sideways scroll');
     }
     ok(await p.locator('#lt_tree .tn[tabindex="0"]').count() === 1, 'the tree has one tab stop');
@@ -425,10 +425,10 @@ async function route(S, r) {
       const fit = await p.evaluate(() => { const l = document.querySelector('#lg_out').getBoundingClientRect(), k = document.querySelector('[data-testid="kural-footer"]'), kr = k && !k.hidden ? k.getBoundingClientRect() : null; return { bottom: Math.round(l.bottom), limit: Math.round(kr ? kr.top : innerHeight), kural: !!kr, doc: document.documentElement.scrollHeight <= innerHeight + 1 }; });
       ok(fit.bottom <= fit.limit + 1 && fit.doc, 'only the rows scroll: the list ends where the kural footer begins (' + fit.bottom + ' ≤ ' + fit.limit + '), the page itself does not scroll');
     }
-    { const h = await p.$$eval("#lg_out .cbl-hdr .cbl-hc", (n) => n.map((x) => x.textContent.trim())); ok(h.map((x) => x.replace(/[⇅▲▼]/g, "").trim()).join() === "Date,Details,Spent,Received,Balance" && /▲/.test(h[0]), "W15-87/88 · a cash ledger: Date (▲ = oldest first, the order the rows are in) · Details · Spent · Received · Balance (" + h.join(" | ") + ")"); }
+    { const h = await p.$$eval("#lg_out .cbl-hdr .cbl-hc", (n) => n.map((x) => x.textContent.trim())); ok(h.map((x) => x.replace(/[⇅▲▼]/g, "").trim()).join() === "Date,Details,Spent,Received,Balance,Entry no." && /▲/.test(h[0]), "W15-87/88 · a cash ledger: Date (▲ = oldest first, the order the rows are in) · Details · Spent · Received · Balance · Entry no. (" + h.join(" | ") + ")"); }
     /* only the rows scroll: a LONG ledger (80 lines) scrolls inside the list; the page does not, and its last row is reachable above the kural footer */
     await p.click('[data-testid="lg-acc-4000"]'); await p.waitForSelector('#lg_out .lrow', { timeout: 8000 });
-    { const h = await p.$$eval("#lg_out .cbl-hdr .cbl-hc", (n) => n.map((x) => x.textContent.replace(/[⇅▲▼]/g, "").trim())); ok(h.join() === "Date,Details,Amount,Balance", "a plain ledger's default columns: Date · Details · Amount (Dr/Cr) · Balance (W15-88) (" + h.join(" | ") + ")"); }
+    { const h = await p.$$eval("#lg_out .cbl-hdr .cbl-hc", (n) => n.map((x) => x.textContent.replace(/[⇅▲▼]/g, "").trim())); ok(h.join() === "Date,Details,Amount,Balance,Entry no.", "a plain ledger's default columns: Date · Details · Amount (Dr/Cr) · Balance · Entry no. (W15-88, R8-06) (" + h.join(" | ") + ")"); }
     {
       const fit = await p.evaluate(async () => { const out = document.querySelector('#lg_out'), l = out.querySelector('.cbl-list'), k = document.querySelector('[data-testid="kural-footer"]'), kr = k && !k.hidden ? k.getBoundingClientRect() : null, limit = kr ? kr.top : innerHeight;
         l.scrollTop = l.scrollHeight; await new Promise((r) => setTimeout(r, 400)); l.scrollTop = l.scrollHeight; await new Promise((r) => setTimeout(r, 300)); const rows = l.querySelectorAll('.lrow'), last = rows[rows.length - 1].getBoundingClientRect();
@@ -469,14 +469,14 @@ async function route(S, r) {
     ok(await p.locator('[data-testid="lg-parties-total"]').count() === 0 && await p.locator('[data-testid="lg-parties-closing"]').count() === 0 && sum1.split('6,000.00').length === 2 && !/Total of the parties|Ledger closing/.test(await p.textContent('.cbl-title')), 'the closing figure is said once in the head, not three times');
     ok(await p.locator('[data-testid="lg-parties-diff"]').count() === 0, 'no amber chip while they agree');
     ok(dueReads() === 1 && partyReads() === 0, 'one /api/books/dues read names every party; no statement per party (' + dueReads() + ' / ' + partyReads() + ')');
-    ok(JSON.stringify(await p.$$eval('#lg_out .cbl-hdr .cbl-hc', (h) => h.map((x) => x.textContent.replace(/[⇅▲▼]/g, '').trim()))) === JSON.stringify(['Date', 'Party', 'Details', 'Amount']), 'a control account\'s default columns: Date · Party · Details, and the Amount (the Balance is kept in ⚙)');
+    ok(JSON.stringify(await p.$$eval('#lg_out .cbl-hdr .cbl-hc', (h) => h.map((x) => x.textContent.replace(/[⇅▲▼]/g, '').trim()))) === JSON.stringify(['Date', 'Party', 'Details', 'Amount', 'Entry no.']), 'a control account\'s default columns: Date · Party · Details · Amount · Entry no. (R8-06; the Balance is kept in ⚙)');
     let rt = await stmtText(), pc = await partyCells();
     ok(rt.length === 2 && pc.length === 2 && /^P-00001 · Ravi Stores$/.test(pc[0]) && /^P-00002 · Chola Auto Care$/.test(pc[1]), 'every 1300 row leads with its party — oldest first (W15-87), "P-00001 · Ravi Stores" (' + pc.join(' | ') + ')');
     ok(pc.every((t) => t && !/Mayur|Counter/.test(t)), 'no row shows the owner or the counter as its party');
     ok(rt.every((t) => /^Sale · Bill C2\/26-27\/001[67]( recorded \d\d \w+)?$/.test(t)), 'Details is the kind and the bill, once (' + rt[0] + ')');
     await openCols(p, 'ledger-control'); await p.waitForSelector('[data-testid="cols-menu-ledger-control"]');
     const colsOff = await p.$$eval('[data-testid="cols-menu-ledger-control"] input[type=checkbox]', (c) => c.map((x) => x.getAttribute('data-testid').replace('cols-ledger-control-', '') + ':' + (x.checked ? 1 : 0)));
-    ok(JSON.stringify(colsOff) === JSON.stringify(['date:1', 'party:1', 'what:1', 'amount:1', 'bal:0', 'entry:0', 'tender:0', 'counter:0', 'person:0']), 'the gear keeps Balance · Entry no. · Tender · Counter · Rung by (' + colsOff.join(' ') + ')');
+    ok(JSON.stringify(colsOff) === JSON.stringify(['date:1', 'party:1', 'what:1', 'amount:1', 'bal:0', 'entry:1', 'tender:0', 'counter:0', 'person:0']), 'Entry no. is open by default (R8-06); the gear keeps Balance · Tender · Counter · Rung by (' + colsOff.join(' ') + ')');
     await p.keyboard.press('Escape');
     await p.screenshot({ path: path.join(SHOTS, 'party-ledgers-debtors.png'), fullPage: true });
 
@@ -503,7 +503,7 @@ async function route(S, r) {
     await openCols(p, 'ledger-party'); await p.waitForSelector('[data-testid="cols-menu-ledger-party"]');
     ok(await p.locator('[data-testid="cols-ledger-party-party"]').count() === 0 && await p.locator('[data-testid="cols-ledger-party-what"]').count() === 1, 'a party\'s ledger offers no Party column, not even in the gear');
     await p.keyboard.press('Escape');
-    ok(await p.locator('#lg_out .lg-party').count() === 0 && ((await p.textContent('#lg_out .cbl-list')).match(/Ravi Stores/g) || []).length === 0 && JSON.stringify(await p.$$eval('#lg_out .cbl-hdr .cbl-hc', (h) => h.map((x) => x.textContent.replace(/[⇅▲▼]/g, '').trim()))) === JSON.stringify(['Date', 'Details', 'Amount', 'Balance']), 'on a party\'s own ledger there is NO Party column and the party is not repeated on any row (it is said once, in the title)');
+    ok(await p.locator('#lg_out .lg-party').count() === 0 && ((await p.textContent('#lg_out .cbl-list')).match(/Ravi Stores/g) || []).length === 0 && JSON.stringify(await p.$$eval('#lg_out .cbl-hdr .cbl-hc', (h) => h.map((x) => x.textContent.replace(/[⇅▲▼]/g, '').trim()))) === JSON.stringify(['Date', 'Details', 'Amount', 'Balance', 'Entry no.']), 'on a party\'s own ledger there is NO Party column and the party is not repeated on any row (it is said once, in the title)');
     await p.click('[data-testid="stmt-row-0"] [role="button"]'); await p.waitForSelector('[data-testid="db-lines-JV/2026-27/000011"]', { timeout: 8000 });
     const own = await p.evaluate(() => { const n = document.querySelector('[data-testid="db-lines-JV/2026-27/000011"]'), l = document.querySelector('#lg_out .cbl-list'); return { t: n.textContent, nsw: n.scrollWidth, ncw: n.clientWidth, lsw: l.scrollWidth, lcw: l.clientWidth }; });
     ok(!/Ravi Stores/.test(own.t) && /Output CGST/.test(own.t), 'inside the opened entry the party is not repeated either');
