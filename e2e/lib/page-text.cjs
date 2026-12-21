@@ -13,7 +13,7 @@
 const fs = require('fs'), path = require('path');
 const PUBLIC = path.join(__dirname, '..', '..', 'public');
 /** THE ONE LIST of the small apps whose own code lives in app/<page>-page*.js (crm, finance, accounts have moved; the rest follow, one PR each). dup-functions, guard-static, lab-thin, undeclared and page-text-guard read it: a page joins by being added HERE, once. */
-const OWN_PAGES = ['crm', 'finance', 'accounts', 'settings', 'operations', 'employees', 'network', 'catalogue', 'authority-forms', 'intake', 'know-your-business', 'tasks', 'bill-print', 'screen-gallery', 'storefront-design', 'cart-design', 'supplier-design', 'list-lab'];
+const OWN_PAGES = ['crm', 'finance', 'accounts', 'settings', 'operations', 'employees', 'network', 'catalogue', 'authority-forms', 'intake', 'know-your-business', 'tasks', 'bill-print', 'screen-gallery', 'storefront-design', 'cart-design', 'supplier-design', 'list-lab', 'network-design', 'product-lab'];
 /** the file-name test for a page-own script (the name without its folder): crm-page.js · accounts-page-start.js */
 const OWN_JS = new RegExp('^(?:' + OWN_PAGES.join('|') + ')-page[\\w-]*\\.js$');
 /** the page's own html name and the public dir it lives in, from any spelling of the path */

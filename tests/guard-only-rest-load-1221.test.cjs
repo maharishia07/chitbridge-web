@@ -166,7 +166,7 @@ function load(name, extra) {
     const out = { innerHTML: '' }, btn = { disabled: false };
     const b = load('network-lab-check', {
       localStorage: { getItem: () => sess.value }, cbQuiet: (why) => quiet.push(why),
-      LAB: [{ name: 'North', owned: true, ref: 'N1' }, { name: 'South', owned: false, ref: 'S1' }],
+      SKETCH_ROWS: [{ name: 'North', owned: true, ref: 'N1' }, { name: 'South', owned: false, ref: 'S1' }],
       document: { getElementById: (id) => (id === 'labOut' ? out : btn) }, location: { search: '' }, URLSearchParams
     });
     assert.strictEqual(b.labToken(), 'tok-1');

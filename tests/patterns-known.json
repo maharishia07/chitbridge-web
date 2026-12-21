@@ -2,6 +2,30 @@
  "about": "Occurrences of the four root-cause patterns (PA one fact two writers, PB list narrower than headline, PC two sides two dates, PD id in words). tests/patterns-guard.test.cjs fails on an occurrence NOT listed here and on a listed one that is gone. Verdict: SAME FAULT (to fix: where = circle cell or OUTSIDE) | FINE (why) | COVERED BY PR #n. Full reading: PM/sim-year/PATTERNS-2026-11-29.md",
  "entries": [
   {
+   "fp": "PA public/app/cap-network-member.js :: sentence in two files: This is your own store — pick another.",
+   "verdict": "FINE",
+   "where": "OUTSIDE (design reference lab)",
+   "why": "the Network Lab (network-design-page.js) draws the member screen's own-store refusal on sample data, to show it: the lab is the design reference of that screen, outside the circle; the member screen is the writer"
+  },
+  {
+   "fp": "PA public/app/network-design-page.js :: sentence in two files: This is your own store — pick another.",
+   "verdict": "FINE",
+   "where": "OUTSIDE (design reference lab)",
+   "why": "the Network Lab shows the member screen's own-store refusal on sample data (a design reference, not a second writer), and its own smoke test pins it"
+  },
+  {
+   "fp": "PA public/app/network-design-page.js :: sentence in two files: Model Yard (all 6 order models)",
+   "verdict": "FINE",
+   "where": "OUTSIDE (design reference lab)",
+   "why": "a sample store NAME in two design references (Network Lab and Suppliers order): made-up demo data, not a shop record"
+  },
+  {
+   "fp": "PA public/app/supplier-design-page.js :: sentence in two files: Model Yard (all 6 order models)",
+   "verdict": "FINE",
+   "where": "OUTSIDE (design reference lab)",
+   "why": "a sample store NAME in two design references (Network Lab and Suppliers order): made-up demo data, not a shop record"
+  },
+  {
    "fp": "PA public/app/list-lab-page-sample.js :: money by hand: return (negative ? '−' : '') + '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, ma",
    "verdict": "FINE",
    "where": "OUTSIDE (design reference lab)",

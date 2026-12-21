@@ -87,10 +87,9 @@ const run = (cx, src) => vm.runInContext(src, cx);
 
 /* ── 3 · product-lab.html ─────────────────────────────────────────────────────────────────────────────── */
 {
-  const html = read('product-lab.html');
   const { cx, el } = sandbox();
   run(cx, read('app/helpers.js'));
-  const code = inline(html);
+  const code = pageText('product-lab.html'); /* the html and the page's own script files: its inline script moved out */
   const fns = ['tableFits', 'suggestedOf', 'paintNoMoney'].map((f) => { const m = code.match(new RegExp('function ' + f + '\\([\\s\\S]*?\\n\\}')); assert(m, f + ' found'); return m[0]; }).join('\n');
   run(cx, "var TABLE_CURRENCY = 'INR'; var DATA = null;\n" + fns);
   const set = (d) => vm.runInContext('DATA = ' + JSON.stringify(d) + ';', cx);

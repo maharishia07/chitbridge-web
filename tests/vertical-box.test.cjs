@@ -31,6 +31,6 @@ const hs = till.slice(till.indexOf('function holdsStock(){'), till.indexOf('func
 ok(hs.indexOf('kotOn') < 0 && hs.indexOf('purposeHas') < 0 && /holds_stock === false/.test(hs), "CTR-2: holdsStock is the counter override, else the server's holds_stock — no kitchen / open-order branch");
 
 /* ── VERT-8 · the Product Lab ── */
-ok(/DATA\.pick \|\| DATA\.lists\[0\]\.key/.test(read('product-lab.html')), "VERT-8: the Product Lab opens on the list the server picked from the shop's trade");
+ok(/DATA\.pick \|\| DATA\.lists\[0\]\.key/.test(require('../e2e/lib/page-text.cjs').pageText('product-lab.html')), "VERT-8: the Product Lab opens on the list the server picked from the shop's trade");
 
 console.log(n + ' checks');

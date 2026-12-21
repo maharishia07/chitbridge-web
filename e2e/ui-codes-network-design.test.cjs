@@ -18,7 +18,7 @@ const BS = String.fromCharCode(92);
 const PAGE = path.join(__dirname, '..', 'public', 'network-design.html');
 const WINDOW = 400; /* how far after a code its own marker may sit when no other code starts first */
 
-let src = fs.readFileSync(PAGE, 'utf8').split('\r\n').join('\n');
+let src = require('./lib/page-text.cjs').pageText('network-design.html').split('\r\n').join('\n');
 /* the code is written plain, or escaped (a backslash before each quote) inside a double-quoted JS string */
 const literal = (code, escaped) => (escaped ? 'data-cbsid=' + BS + '"' + code + BS + '"' : 'data-cbsid="' + code + '"');
 const cut = (code, escaped) => src.split(literal(code, escaped)).join('');
@@ -32,7 +32,7 @@ const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (
 const WANT = {
   'NLB001-I01': "class=\"nm\"",
   'NLB001-I02': "their handle",
-  'NLB001-B01': "LAB.splice(",
+  'NLB001-B01': "SKETCH_ROWS.splice(",
   'NLB001-B02': "labAdd(true)",
   'NLB001-B03': "labAdd(false)",
   'NLB001-B04': "id=\"labGo\"",
@@ -44,12 +44,12 @@ const WANT = {
   'NLB001-C05': "item.n",
   'NLB001-I04': "class=\"srch\"",
   'NLB001-I05': "type=\"date\"",
-  'NLB001-I06': "S.addr",
-  'NLB001-I07': "S.note",
-  'NLB001-C06': "go(0)",
-  'NLB001-C07': "go(1)",
+  'NLB001-I06': "labState.addr",
+  'NLB001-I07': "labState.note",
+  'NLB001-C06': "goToStep(0)",
+  'NLB001-C07': "goToStep(1)",
   'NLB001-B05': "closeOv()",
-  'NLB001-B06': "S.step - 1",
+  'NLB001-B06': "labState.step - 1",
   'NLB001-B07': "Store details",
   'NLB001-B08': "Save draft",
   'NLB001-B09': "class=\"pri\""

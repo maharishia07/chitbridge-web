@@ -14,12 +14,12 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { liftFns } = require('./lib/lift-fn.cjs');
-const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'product-lab.html'), 'utf8');
+const html = require('./lib/page-text.cjs').pageText('product-lab.html');   /* the page's html and its own app/product-lab-page*.js */
 let pass = 0, fail = 0;
 const ok = (name, cond, info) => { if (cond) { pass++; console.log('   ok   ' + name); } else { fail++; console.log('   FAIL ' + name + (info ? '\n          ' + String(info).slice(0, 400) : '')); } };
 
 const tableCurrency = (html.match(/^var TABLE_CURRENCY = '[A-Z]+';/m) || [''])[0];
-const code = [tableCurrency, 'var SEP = String.fromCharCode(1);', liftFns('public/product-lab.html', ['keyOf', 'have', 'tableFits', 'suggestedOf', 'priceOf', 'localOf', 'unitLine'])].join('\n');
+const code = [tableCurrency, 'var KEY_SEPARATOR = String.fromCharCode(1);', liftFns('public/product-lab.html', ['keyOf', 'have', 'tableFits', 'suggestedOf', 'priceOf', 'localOf', 'unitLine'])].join('\n');
 function world(data, langs) {
   const sb = { DATA: data, LANGS: langs || [], PICKED: {}, esc: (s) => String(s), fmtMoneyWhole: (n, cur, dash) => (n === null || n === undefined ? dash : cur + ' ' + n) };
   vm.createContext(sb); vm.runInContext(code, sb); return sb;

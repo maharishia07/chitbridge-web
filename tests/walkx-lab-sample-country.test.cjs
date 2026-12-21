@@ -10,7 +10,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'public', 'network-design.html'), 'utf8');
+const html = require('../e2e/lib/page-text.cjs').pageText('network-design.html');   /* the page's html and its own app/network-design-page*.js */
 const CBSample = require(path.join(root, 'public', 'app', 'sample-set.js'));
 let fail = 0;
 const ok = (name, fn) => { try { fn(); console.log('  ok ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + String(e.message).slice(0, 300)); } };

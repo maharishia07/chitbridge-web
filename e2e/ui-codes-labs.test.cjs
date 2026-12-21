@@ -18,7 +18,7 @@ const fs = require('fs'), path = require('path');
 const mutate = process.env.LABS_ID_MUTATE || '';
 const BS = String.fromCharCode(92);
 const WINDOW = 400; /* how far after a code its own marker may sit when no other code starts first */
-const read = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8').split('\r\n').join('\n');
+const read = (rel) => (/\.html$/.test(rel) ? require('./lib/page-text.cjs').pageText(rel) : fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8')).split('\r\n').join('\n');   /* a page: its html and its own app/<page>-page*.js */
 
 /** screen code -> files, and per code the file and a marker only its element carries */
 const SCREENS = {
@@ -62,7 +62,7 @@ const SCREENS = {
 
 const files = {};
 for (const s of Object.values(SCREENS)) for (const w of s.WANT) files[w[1]] = files[w[1]] || read(w[1]);
-files['network-design.html'] = read('network-design.html');
+files['network-design.html'] = require('./lib/page-text.cjs').pageText('network-design.html');
 const literal = (code, escaped) => (escaped ? 'data-cbsid=' + BS + '"' + code + BS + '"' : 'data-cbsid="' + code + '"');
 const cut = (name, code) => { files[name] = files[name].split(literal(code, false)).join('').split(literal(code, true)).join(''); };
 const swapFirst = (a, b) => Object.keys(files).forEach((n) => { files[n] = files[n].split(a).join('SWAPX').split(b).join(a).split('SWAPX').join(b); });
