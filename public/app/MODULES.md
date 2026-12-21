@@ -172,7 +172,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (227)
+## Shared (232)
 
 | file | loading | what it is |
 |---|---|---|
@@ -325,6 +325,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `modal-leave.js` | eager | a popup drawn by modal() into #modalhost (app.html) asks before it throws away what the person typed or chose in it |
 | `network-app.js` | — |  |
 | `network-books.js` | — |  |
+| `network-design-page-sketch.js` | — | Network Lab sketch rows: the page's own code |
+| `network-design-page.js` | — | Network Lab: the page's own code |
 | `network-lab-check.js` | — | the Network Lab's CHECK: post the sketch to the server's validate and show what would break or be made. Split out of network-design.html (file-size ra |
 | `network-page.js` | — | network-page.js — THE NETWORK PAGE'S OWN CODE: the frame with its four sections, the old shop-link redirect, and the member app's mount |
 | `offer-add-confirm.js` | eager |  |
@@ -343,6 +345,9 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `pick.js` | eager | CBPick: open the catalogue over any screen and hand the selection back. · CARD 06-catalogue-pim/catalogue-picker |
 | `preview-key.js` | eager |  |
 | `price-resolve.js` | eager | WHICH PRICE APPLIES, AND WHY. (classic script, shared global scope) |
+| `product-lab-page-leave.js` | — | Product Lab leave rule: the page's own code |
+| `product-lab-page-views.js` | — | Product Lab: the two steps (choose, then price and shelf), the controls and the adopt call: the page's own code, second half |
+| `product-lab-page.js` | — | Product Lab: the page's own code |
 | `product-lab-rows.js` | — |  |
 | `product-lab-steps.js` | — | PRODUCT LAB'S STEP STRIP: Choose, then Price & shelf |
 | `queue-back.js` | — |  |
@@ -442,13 +447,13 @@ Each page is a module of its own (its inline script and header). The count is th
 | `know-your-business.html` | 22 | the Know your business page: the shop's registrations, licences and filings as the server knows them. |
 | `lifecycle-test.html` | 2 | the IoT lifecycle live check: register, connect a device, ingest, verify. |
 | `list-lab.html` | 18 | the List Lab: the list control (app/list-ctl.js · CBList) on a sample day book, dues list and stock list, with the prototype switches. |
-| `network-design.html` | 16 | the Network Lab: a network sketched on sample stores and checked by the server's dry run (POST /api/network-design/validate with sample:true: nothing is saved or made), p |
+| `network-design.html` | 18 | the Network Lab: a network sketched on sample stores and checked by the server's dry run (POST /api/network-design/validate with sample:true: nothing is saved or made), p |
 | `network-shop.html` | 6 | a network member's shop front: the brand's catalogue as this shop sells it (?bridge=). |
 | `network.html` | 69 | the Network page: the networks this shop is in, the requests to join and the offers across them (may/why per row). |
 | `offer-lab-next.html` | 18 | the Offer lab (and its combo mode): the offers engine on a bare page — a cart priced live by engine/offers.js, never a second sum. |
 | `offer-lab.html` | 0 | the retired old Offer Lab address: it only forwards |
 | `operations.html` | 34 | the Operations page: counters · connectors · the day (open · close) · the queue — what runs in the shop and whether it is well. |
-| `product-lab.html` | 15 | the Product Lab: adopt a ready-made list, one row per product with its units as choices (each with its GST unit code), then price and shelf. |
+| `product-lab.html` | 18 | the Product Lab: adopt a ready-made list, one row per product with its units as choices (each with its GST unit code), then price and shelf. |
 | `promo.html` | 4 | the shop screen (a second screen / TV): the shop's offers as a carousel drawn on one canvas, the same drawing saved as a PNG |
 | `screen-gallery.html` | 3 | the Screen Library: every entry of every screen registry drawn on one page |
 | `settings.html` | 42 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
@@ -468,4 +473,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*379 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*384 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

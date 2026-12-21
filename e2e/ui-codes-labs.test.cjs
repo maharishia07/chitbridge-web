@@ -62,7 +62,7 @@ const SCREENS = {
 
 const files = {};
 for (const s of Object.values(SCREENS)) for (const w of s.WANT) files[w[1]] = files[w[1]] || read(w[1]);
-files['network-design.html'] = read('network-design.html');
+files['network-design.html'] = require('./lib/page-text.cjs').pageText('network-design.html');
 const literal = (code, escaped) => (escaped ? 'data-cbsid=' + BS + '"' + code + BS + '"' : 'data-cbsid="' + code + '"');
 const cut = (name, code) => { files[name] = files[name].split(literal(code, false)).join('').split(literal(code, true)).join(''); };
 const swapFirst = (a, b) => Object.keys(files).forEach((n) => { files[n] = files[n].split(a).join('SWAPX').split(b).join(a).split('SWAPX').join(b); });

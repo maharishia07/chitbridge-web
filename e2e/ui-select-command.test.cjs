@@ -13,6 +13,7 @@
  */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
+const { pageText } = require('./lib/page-text.cjs');   /* a page's html and its own app/<page>-page*.js */
 let failures = 0;
 const check = (condition, message) => { console.log((condition ? '  ok ' : '  FAIL ') + message); if (!condition) failures++; };
 const refused = (call, word) => { try { call(); return false; } catch (error) { return error.message.indexOf(word) >= 0; } };
@@ -107,7 +108,7 @@ listeners.click({ target: { closest: () => ({ getAttribute: (name) => ({ 'data-c
 check(pressed.indexOf('write') >= 0 && runs.length === 1, 'a write goes through CBAction.run (busy, one press one write: M64)');
 
 console.log('the converted usage');
-const lab = read('product-lab.html');
+const lab = pageText('product-lab.html');
 check(/ui\.action\('command', \{ mount: 'PLB001-U01', label: 'Tick all shown', verb: 'TICK'/.test(lab) && !/<button[^>]*PLB001-B04/.test(lab), 'product-lab: Tick all shown is the library\'s command, not a hand-written button');
 check(/ui\.select\(\{ mount: 'PLB001-U02', id: 'cat'/.test(lab) && !/<select[^>]*PLB001-S01/.test(lab), 'product-lab: the shelf filter is the library\'s select, not a hand-written <select>');
 check(lab.indexOf('src="/app/ui-select.js"') > lab.indexOf('src="/app/ui.js"') && lab.indexOf('src="/app/ui-select.js"') > 0, 'ui-select.js is loaded after ui.js');

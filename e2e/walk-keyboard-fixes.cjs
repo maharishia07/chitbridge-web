@@ -47,7 +47,7 @@ const unreachable = (page) => page.evaluate(() => Array.from(document.querySelec
         await page.goto(s.url('/' + name + '.html')); await page.waitForTimeout(700);
         const steps = await page.evaluate(() => (typeof STEPS !== 'undefined' ? STEPS.length : 0));
         for (let i = 0; i < Math.max(steps, 1); i++) {
-          await page.evaluate((k) => { var st = typeof draft !== 'undefined' ? draft : typeof S !== 'undefined' ? S : null; if (st) { st.step = k; var step = typeof goToStep === 'function' ? goToStep : typeof go === 'function' ? go : null; if (step) step(k); } }, i); /* the moved pages call their own step function goToStep and keep their state in draft */
+          await page.evaluate((k) => { var st = typeof draft !== 'undefined' ? draft : typeof S !== 'undefined' ? S : typeof labState !== 'undefined' ? labState : null; if (st) { st.step = k; var step = typeof goToStep === 'function' ? goToStep : typeof go === 'function' ? go : null; if (step) step(k); } }, i); /* the moved pages call their own step function goToStep and keep their state in draft */
           await page.waitForTimeout(120);
           const bad = await unreachable(page);
           ok(bad.length === 0, name + ' step ' + (i + 1) + ': every click handler is a tab stop' + (bad.length ? ' - not: ' + bad.slice(0, 4).join(', ') : ''));
@@ -73,7 +73,7 @@ const unreachable = (page) => page.evaluate(() => Array.from(document.querySelec
       console.log('\n-- ' + w + 'x' + h + ' (2c) network design: a store row takes Enter');
       await page.goto(s.url('/network-design.html')); await page.waitForSelector('.st0', { timeout: 10000 });
       await page.focus('.st0'); await page.keyboard.press('Enter');
-      ok(await page.evaluate(() => !!(S.st && S.st.id)), 'Enter on a store row picks the store');
+      ok(await page.evaluate(() => !!(labState.st && labState.st.id)), 'Enter on a store row picks the store');
 
 
       console.log('\n-- ' + w + 'x' + h + ' (2c) the shared cart: bar, clear, add all and remove are pressed from the keyboard');
@@ -113,7 +113,7 @@ const unreachable = (page) => page.evaluate(() => Array.from(document.querySelec
       console.log('\n-- ' + w + 'x' + h + ' (4) AA contrast of the controls made keyboard-reachable, and no request that could fail without words');
       for (const name of PAGES) {
         await page.goto(s.url('/' + name + '.html')); await page.waitForTimeout(500);
-        await page.evaluate(() => { var st = typeof draft !== 'undefined' ? draft : typeof S !== 'undefined' ? S : null; if (st) { st.step = 2; var step = typeof goToStep === 'function' ? goToStep : typeof go === 'function' ? go : null; if (step) step(2); } });
+        await page.evaluate(() => { var st = typeof draft !== 'undefined' ? draft : typeof S !== 'undefined' ? S : typeof labState !== 'undefined' ? labState : null; if (st) { st.step = 2; var step = typeof goToStep === 'function' ? goToStep : typeof go === 'function' ? go : null; if (step) step(2); } });
         const low = await page.evaluate(() => {
           const lum = (c) => { const v = c.match(/[0-9.]+/g).slice(0, 3).map((n) => { const x = +n / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
           const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && !/rgba[(]0, 0, 0, 0[)]|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; };
