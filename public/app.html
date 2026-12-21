@@ -24652,11 +24652,14 @@ function keepRollupReply(reply) {
   UI.rollup = (reply && reply.groups) || [];
   UI.disputeOpen = (reply && reply.dispute_open) || 0;
 }
+/** SHELL-BOOT-SEL: a chit the person opened (or a door opened by id, WX-P2P-09) is pinned — a late list load or the first-visit tab pick leaves it alone; the list's own auto-select (silent) never pins, picking another chit un-pins */
+function chitIsPinned() { return !!(UI._byId && UI.sel === UI._byId); }
+function pinChit(id, silent) { UI._byId = silent ? (UI._byId === id ? id : null) : id; }
 /** WALK-X X-F-03: once per session the inbox opens on the tab that holds the work (a tab the person then picks is theirs); true when it switched tab and the list must be read again */
 function openTabWithWork() {
   const pick = UI._tabAutoDone ? null : firstTabWithWork(rollupBuckets(), UI.state);
   UI._tabAutoDone = true;
-  if (!pick || UI.search) return false;
+  if (!pick || UI.search || chitIsPinned()) return false;
   UI.state = pick;
   UI.sel = null;
   UI.detail = null;
@@ -24730,9 +24733,7 @@ async function loadList(silent) {
     /* ⚠️ THE ONE THAT MATTERED — everything below this line writes to the screen. `UI.loading` is still cleared
        above, because the flag describes THIS load and must not be left true for a screen nobody is watching. */
     if (_left()) return;
-    // select the first record and kick off its detail load IMMEDIATELY — don't wait on the rollup below.
-    // The rollup only refines the per-state counts; it must not sit between "list shown" and "record selected".
-    // Foreground load only — a silent refresh must not hijack the detail pane or flash anything.
+    // select the first record and kick off its detail load IMMEDIATELY (the rollup below only refines counts) — foreground load only: a silent refresh must not hijack the detail pane.
     if (!silent) {
       /**
        * ── ⚠️⚠️⚠️ "LOADING RECORD" FOREVER — THE CONDITION WAS `!UI.sel` AND THAT WAS THE BUG ──────────────
@@ -24756,9 +24757,8 @@ async function loadList(silent) {
        * reports it for the first minute and everybody blames the network after that.
        */
       /* WX-P2P-09: a chit opened by its id (#/app/chit/<id> — a bill from CB Accounts) stays open whether or not this page lists it */
-      const pinned = !!(UI._byId && UI.sel === UI._byId);
+      const pinned = chitIsPinned();
       if (UI.rows.length) {
-        /* …or the chit a door opened by id (UI._byId, #/app/chit/<id>) — it stays open even when it is not on the first page (WX-O2C) */
         const here = UI.sel && (UI.rows.some((item) => item.id === UI.sel) || UI.sel === UI._byId);
         const want = here ? UI.sel : (UI.rows.find((item) => item.state === UI.state) || UI.rows[0] || {}).id || null;
         if (!pinned && want && (!UI.detail || UI.detail.id !== want)) openChit(want, true);
@@ -25659,8 +25659,17 @@ function openChitDetail(chit_id) {
     openChit(chit_id);
   }
 }
+/* LEAVE THE OTHER CHIT'S READING BEHIND: design 2 paints into #mainbody, so clearing the flag needs a renderApp() or the next chit opens into the previous one's lines */
+function forgetOtherChit2(id) {
+  if (!UI.chit2 || UI.chit2 === id) return;
+  UI.chit2 = null;
+  try {
+    if (typeof C2 !== 'undefined') C2.id = null;
+  } catch (e) { cbQuiet('chit2 not loaded yet (declared when design 2 loads): nothing to clear', e); }
+  renderApp();
+}
 async function openChit(id, silent) {
-  if (UI._byId && id !== UI._byId) UI._byId = null; /* WX-P2P-09: picking another chit un-pins the one opened by id */
+  pinChit(id, silent);
   UI.sel = id;
   /**
    * ⚠️⚠️ LEAVE THE OTHER CHIT'S READING BEHIND. `UI.chit2` is what makes `renderDetail()` return design 2, and
@@ -25671,16 +25680,7 @@ async function openChit(id, silent) {
    * ⭐ Cleared unconditionally here; the chit's own stamp puts it back a few lines below if it earns it. That
    * ordering is deliberate — a per-chit reading must never outlive the chit it was chosen for.
    */
-  if (UI.chit2 && UI.chit2 !== id) {
-    UI.chit2 = null;
-    try {
-      if (typeof C2 !== 'undefined') C2.id = null;
-    } catch (e) {}
-    /* ⚠️ AND REBUILD THE SHELL. Design 2 paints into #mainbody; design 1 repaints only #detailpane. Clearing
-       the flag without a renderApp() leaves design 2's markup sitting in mainbody, so the next chit opens
-       "into" the previous chit's line-by-line screen — which is what the flag was supposed to stop. */
-    renderApp();
-  }
+  forgetOtherChit2(id);
   if (UI.vp === 'mob' && !silent) {
     UI.mdetail = true;
     const node = document.getElementById('panel');
