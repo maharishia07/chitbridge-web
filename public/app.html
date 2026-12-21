@@ -25665,7 +25665,7 @@ function forgetOtherChit2(id) {
   UI.chit2 = null;
   try {
     if (typeof C2 !== 'undefined') C2.id = null;
-  } catch (e) {}
+  } catch (e) { cbQuiet('chit2 not loaded yet (declared when design 2 loads): nothing to clear', e); }
   renderApp();
 }
 async function openChit(id, silent) {
