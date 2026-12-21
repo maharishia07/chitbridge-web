@@ -126,6 +126,14 @@ function bkbBookActions(mayAct) {
       run: (r) => bankAddBound(r)
     },
     {
+      id: 'paystaff',
+      icon: '＋',
+      label: 'Pay staff (wages / super)',
+      tid: 'bank-paystaff',
+      when: (r) => mayAct && !r.in && (r.status === 'suggested' || r.status === 'bank-only' || r.status === 'check'),
+      run: (r) => bankPayStaff(r)
+    },
+    {
       id: 'dues',
       icon: bkSymbol(bkCur()) || '¤',
       label: 'Record it in Dues',

@@ -477,7 +477,7 @@ function bankStorePaintLine() {
 /** every action a line can have, in one list (the row's buttons and the flow's "Something else…" both read it) */
 const bkbRowActions = (mayAct, askRight) => bkbRailActionsFor(askRight).concat(bkbBookActions(mayAct));
 /** W-116b: Ask the party · Add missing · Note belong to the answer flow while the flow draws the line (one question per step); the row keeps its own buttons for the lines the flow does not draw */
-const bkbFlowOwns = ['ask', 'add', 'note'];
+const bkbFlowOwns = ['ask', 'add', 'note', 'paystaff'];
 const bkbFoldIntoFlow = (item) =>
   bkbFlowOwns.indexOf(item.id) < 0 ? item : Object.assign({}, item, { when: (row) => !(BANK_PAGE.ui && row.item && BANK_PAGE.ui.flowDraws(row.item, row.result)) && (!item.when || item.when(row)) });
 /** the flow's list of this line's actions (the ones its row would show, with the server's reason when one is held), by the line's key in the answers controller */
