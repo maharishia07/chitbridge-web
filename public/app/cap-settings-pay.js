@@ -4,7 +4,7 @@
  * RISK      privacy (payroll is personal data; the api answers the owner only and re-checks every write)
  * OWNS      the Pay runs card: the one switch (pay_run_owner_approves, written through CBSettings.policyRun, the ONE policy write), the three accounts a pay run posts to and the pack version, as plain read-only lines; nothing is computed here
  * CALLED BY public/app/cap-settings-provider.js (CBSettingsPay.mount, in the Account section, under the Lock PIN card); loaded by public/app/cap-settings-provider.js (mountPay)
- * FLOW      mount() ──▶ GET /api/people/pay-settings (paySettings; 403 for a staff seat: no card) ──▶ the card ──▶ the switch ──▶ CBSettings.policyRun ──▶ PATCH /api/entities/policy ──▶ the card is read again
+ * FLOW      mount() ──▶ GET /api/entities/policy (policyGet; its owner-only `pay` key, absent for a staff seat: no card) ──▶ the card ──▶ the switch ──▶ CBSettings.policyRun ──▶ PATCH /api/entities/policy ──▶ the card is read again
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
  * Host globals: api · CBSettings · esc · tx.
  */
@@ -80,12 +80,12 @@
   function paint() {
     var host = byId(CARD_ID);
     if (!host) return Promise.resolve();
-    return Promise.resolve(root.api('paySettings')).then(function (found) {
-      if (!found || !found.accounts) return dropCard(host);
-      host.innerHTML = cardHtml(found);
+    return Promise.resolve(root.api('policyGet')).then(function (answer) {
+      if (!answer || !answer.pay) return dropCard(host); /* a staff seat's policy read has no `pay` key: nothing of the card shows */
+      host.innerHTML = cardHtml({ pay_run_owner_approves: (answer.flags || {}).pay_run_owner_approves, accounts: answer.pay.accounts, pack_version: answer.pay.pack_version });
       wire();
     }, function () {
-      dropCard(host); /* 403 for a staff seat: the api said no, so nothing of the card shows */
+      dropCard(host);
     });
   }
   /** put the card under the Lock PIN card (or the Google row), once per paint of the section, then fill it */
