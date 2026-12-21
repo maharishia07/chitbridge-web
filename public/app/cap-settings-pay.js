@@ -32,10 +32,10 @@
   function cardHtml(found) {
     var on = found.pay_run_owner_approves === 'on';
     return (
-      '<p class="sx-help">' + root.esc(words('When this is on, a pay run your Bookkeeper saves waits for your OK, and only you can see the names and pay in it. Other entries are not held by this.')) + '</p>' +
+      '<p class="sx-help">' + root.esc(words('On: a pay run your Bookkeeper saves waits for your OK. Only you see its names and pay.')) + '</p>' +
       '<div class="sx-row"><label for="sx_pay_flag"><span>' + root.esc(words('Pay runs need your OK')) + '</span> <select data-cbsid="ACC002-S06" id="sx_pay_flag" data-testid="sx-pay-flag" data-orig="' + (on ? 'on' : 'off') + '">' +
       '<option value="off"' + (on ? '' : ' selected') + '>' + root.esc(words('Bookkeeper posts')) + '</option><option value="on"' + (on ? ' selected' : '') + '>' + root.esc(words('You OK first')) + '</option></select></label>' +
-      ' <button data-cbsid="ACC002-B15" type="button" class="btn gold" id="sx_pay_save" data-testid="sx-pay-save" hidden>' + root.esc(words('Save')) + '</button></div>' +
+      ' <button data-cbsid="ACC002-B15" type="button" class="btn gold" id="sx_pay_save" data-testid="sx-pay-save" style="display:none">' + root.esc(words('Save')) + '</button></div>' +
       factsHtml(found)
     );
   }
@@ -63,7 +63,7 @@
     var flag = byId('sx_pay_flag'),
       save = byId('sx_pay_save');
     flag.onchange = function () {
-      save.hidden = flag.value === flag.getAttribute('data-orig');
+      save.style.display = flag.value === flag.getAttribute('data-orig') ? 'none' : '';
     };
     save.onclick = function () {
       onSave(flag, save);

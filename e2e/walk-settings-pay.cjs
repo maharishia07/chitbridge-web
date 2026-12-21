@@ -51,7 +51,7 @@ const walk = async (w) => {
     return { ok: flag === 'off' && /5100 Wages/.test(acc) && /2220 PAYG withholding payable/.test(acc) && /2420 Wages payable/.test(acc) && /1\.0\.8/.test(pack) && asked, saw: flag + ' · ' + acc + ' · ' + pack };
   });
   await w.step('P2', 'the switch goes through CBSettings.policyRun: Save hidden until it differs, asks first (No sends nothing), Yes sends ONE PATCH, the card says Saved', async () => {
-    const hidden = await page.locator(SAVE).isHidden();
+    const hidden = !(await page.locator(SAVE).isVisible());
     await page.selectOption(FLAG, 'on');
     const shown = await page.locator(SAVE).isVisible();
     await page.click(SAVE); await page.waitForSelector('[data-testid="confirm-cancel"]', { timeout: 5000 }); await page.click('[data-testid="confirm-cancel"]'); await page.waitForTimeout(300);
@@ -69,11 +69,12 @@ const walk = async (w) => {
     return { ok: seen >= 6, saw: seen + ' words through tx' };
   });
   S.staff = true;
+  const writesBefore = S.calls.length;
   await go('#sx_prov_out');
   await w.step('P3', 'staff seat: the policy answer has no pay key, so no card, no heading and nothing sent', async () => {
     const card = await page.locator('[data-testid="sx-pay-card"]').count(), head = await page.getByText('Pay runs', { exact: true }).count();
-    const before = S.calls.length;
-    return { ok: card === 0 && head === 0 && before === 1, saw: 'card ' + card + ' · heading ' + head + ' · writes so far ' + before };
+    const sent = S.calls.length - writesBefore;
+    return { ok: card === 0 && head === 0 && sent === 0, saw: 'card ' + card + ' · heading ' + head + ' · writes since ' + sent };
   });
   S.staff = false; S.polFail = true;
   await go('[data-testid="sx-pay-unread"]');
