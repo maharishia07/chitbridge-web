@@ -213,7 +213,7 @@ async function route(S, r) {
     const head1 = await p.textContent('[data-testid="db-entry-JV/2026-27/000001"]');
     ok(!/rung by|Maker not recorded|Made by|Books Shop/.test(head1), 'by == the shop\'s own name → the owner\'s entry names no maker (V2-03/ACC-501: posted_by role owner says nothing) — got ' + head1.replace(/\s+/g, ' ').slice(0, 120));
     ok(!/Mani \(owner\)/.test(await p.textContent('[data-testid="db-head-JV/2026-27/000002"]')), 'another person is not marked (owner)');
-    await B.wideRung(env);
+    await B.wideRung(env); await B.openDuringBoot(env);   /* 3g · a chit opened before the boot list load finishes stays open */
     /* scroll the page down to a row far from the top, remember where */
     const scroller = await p.evaluateHandle(() => { let e = document.querySelector('[data-testid="db-entry-JV/2026-27/000001"]'); while (e && e !== document.documentElement) { if (e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; e = e.parentElement; } return document.scrollingElement; });
     await scroller.evaluate((e) => { const a = document.querySelector('[data-testid="db-src-JV/2026-27/000001"]'); e.scrollTop = Math.max(1, Math.floor((a.getBoundingClientRect().top - e.getBoundingClientRect().top) / 2)); });   /* ACC-467: a Table row is tall, so 120 px hid the opener; closing the sheet puts focus back on the opener (sheet-dialog giveBack), which scrolls a hidden one into view. A reader taps a link they can see: the opener stays in view */
@@ -614,7 +614,7 @@ async function route(S, r) {
   {
     const S = standIn(); const { ctx, p } = await open(S);
     await p.goto(base + '/app.html#/app'); await p.waitForSelector('[data-testid="nav-task"]', { timeout: 20000 });
-    const tab = async (id, t) => { for (let n = 0; n < 4; n++) { await p.evaluate(([i, tt]) => { UI.dtab = tt; return openChit(i); }, [id, t]); if (await p.waitForFunction((i) => UI.sel === i && UI.detail && !UI.detail._loading && Object.keys(UI.detail).length > 0, id, { timeout: 5000 }).then(() => true, () => false)) break; } await p.waitForTimeout(300); };   /* ready signal: UI.sel is this chit and its body has loaded; a late boot of the shell can wipe an openChit made too early (CI: UI.sel null, no detail), so the open repeats until it holds */
+    const tab = async (id, t) => { await p.evaluate(([i, tt]) => { UI.dtab = tt; return openChit(i); }, [id, t]); await p.waitForFunction((i) => UI.sel === i && UI.detail && !UI.detail._loading, id, { timeout: 15000 }); await p.waitForTimeout(300); };   /* one open, no retry: a boot's list load no longer wipes it (SHELL-BOOT-SEL, walk 3g) */
     const txt = (sel) => p.locator(sel).first().textContent().then((t) => t.replace(/[₹,\s]/g, ''), () => null);
     /* the frozen invoice: the detail's total, GST rows and round-off equal CBTax.moneyOf(invoice) to the paisa */
     await tab('ch1', 'content'); await p.waitForSelector('[data-testid="chit-money"] [data-testid^="cs-gst-"]', { timeout: 10000 }).catch(() => {});   /* on a slow box the detail first draws the "not issued" state, then the frozen figures */

@@ -80,4 +80,18 @@ async function acceptUseBlocks(env) {
   }
 }
 
-module.exports = { wideRung, windowScrollSpy, spyOnPageDoor, checkPageDoorCall, billStepBlocks, acceptUseBlocks };
+/* SHELL-BOOT-SEL (21 Dec): a chit the person opens before the shell's own first list load lands must STAY. The stand-in's list is empty, so the old boot load
+   (loadList: empty list → sel = null, detail = null) wiped it. Fails without UI._byId pinning in openChit + chitIsPinned() in loadList/openTabWithWork. */
+async function openDuringBoot(env) {
+  const { ok, open, standIn } = env;
+  const { ctx, p } = await open(standIn());
+  await p.goto(p.url().split('/accounts.html')[0] + '/app.html#/app'); await p.waitForSelector('[data-testid="nav-task"]', { timeout: 20000 });
+  await p.evaluate(() => { openChit('ch1'); return loadList(); });   /* the click lands, then the boot's foreground list load (empty) finishes after it */
+  await p.waitForFunction(() => UI.sel === 'ch1' && UI.detail && !UI.detail._loading, null, { timeout: 15000 }).catch(() => {});
+  await p.evaluate(() => { UI._tabAutoDone = false; UI.rollup = []; return openTabWithWork(); }).catch(() => {});   /* the first-visit tab pick must leave it too */
+  const st = await p.evaluate(() => ({ sel: UI.sel, id: UI.detail && UI.detail.id }));
+  ok(st.sel === 'ch1' && st.id === 'ch1', 'a chit opened before the boot list load finishes stays open (UI.sel ' + st.sel + ', UI.detail ' + st.id + ')');
+  await ctx.close();
+}
+
+module.exports = { openDuringBoot, wideRung, windowScrollSpy, spyOnPageDoor, checkPageDoorCall, billStepBlocks, acceptUseBlocks };
