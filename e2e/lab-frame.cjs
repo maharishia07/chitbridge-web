@@ -32,7 +32,7 @@ function staticChecks() {
     const file = lab.file.split('?')[0];
     if (seen.has(file)) continue;
     seen.add(file);
-    const src = require('./lib/page-text.cjs').pageText(file);   /* a lab's own code (its CBFrame.lab call) may sit in app/<page>-page*.js */
+    const src = require('./lib/page-text.cjs').pageText(file.replace(/^\//, ''));   /* a lab's own code (its CBFrame.lab call) may sit in app/<page>-page*.js */
     ok(/app\/page-frame\.js/.test(src) && /app\/lab-kit\.js/.test(src) && /CBFrame\.lab\(/.test(src), file + ' · static · loads the frame and the lab kit and calls CBFrame.lab');
     ok(!/CBFrame\.mount\(\s*\{\s*app/.test(src.replace(/<!--[\s\S]*?-->/g, '')), file + ' · static · no bar-only mount of its own');
     ok(/page-skeleton\.css/.test(src) && /lab-kit\.css/.test(src), file + ' · static · links the one skeleton stylesheet and the lab kit');
