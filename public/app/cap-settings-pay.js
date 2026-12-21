@@ -85,7 +85,7 @@
       host.innerHTML = cardHtml({ pay_run_owner_approves: (answer.flags || {}).pay_run_owner_approves, accounts: answer.pay.accounts, pack_version: answer.pay.pack_version });
       wire();
     }, function () {
-      dropCard(host);
+      host.innerHTML = '<p class="sx-help" data-testid="sx-pay-unread">' + root.esc(words('Could not read the pay settings. Try again in a moment.')) + '</p>'; /* a failed read says so in words; only a staff seat's answer (no pay key) shows nothing */
     });
   }
   /** put the card under the Lock PIN card (or the Google row), once per paint of the section, then fill it */
