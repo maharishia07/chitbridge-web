@@ -693,15 +693,10 @@ async function route(S, r) {
     const { ctx, p } = await open(S, { viewport: { width: 390, height: 844 } });
     await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached' });
     await p.waitForTimeout(400);
-    /* FW-08 / V-07 (walk 18 Dec 2026, app/phone-menu.css): at 390 px the icon rail is ONE "Menu" button that costs no height; opened, the area list is a sheet under the shell bar, with its words */
-    const side = await p.evaluate(() => { const t = document.getElementById('toggleNav'); return { h: document.getElementById('side').getBoundingClientRect().height, btn: t && t.offsetParent ? t.textContent.trim() : '', nav: getComputedStyle(document.getElementById('nav')).display }; });
-    ok(side.h === 0 && side.btn === 'Menu' && side.nav === 'none', 'at 390 px the menu is one "Menu" button that costs no height, the list closed (' + side.h + ' px high, button "' + side.btn + '", list ' + side.nav + ')');
-    await p.click('#toggleNav'); await p.waitForTimeout(250);
-    const shut = await p.evaluate(() => { const n = document.getElementById('nav'), c = getComputedStyle(n); return { nav: c.display, pos: c.position, top: Math.round(n.getBoundingClientRect().top), words: Array.from(n.querySelectorAll('.nav-btn .label')).filter((l) => getComputedStyle(l).display !== 'none').length }; });
-    ok(shut.nav === 'block' && shut.pos === 'fixed' && shut.top === 56 && shut.words > 8, 'the Menu opens the area list as a sheet under the shell bar, with its words (' + shut.nav + ', ' + shut.pos + ' at ' + shut.top + ' px, ' + shut.words + ' words)');
+    const side = await p.evaluate(() => { const t = document.getElementById('toggleNav'); return { h: document.getElementById('side').getBoundingClientRect().height, btn: t && t.offsetParent ? t.textContent.trim() : '', nav: getComputedStyle(document.getElementById('nav')).display }; }); await p.click('#toggleNav'); await p.waitForTimeout(250); const shut = await p.evaluate(() => { const n = document.getElementById('nav'), c = getComputedStyle(n); return { nav: c.display, pos: c.position, top: Math.round(n.getBoundingClientRect().top), words: Array.from(n.querySelectorAll('.nav-btn .label')).filter((l) => getComputedStyle(l).display !== 'none').length }; });
+    ok(side.h === 0 && side.btn === 'Menu' && side.nav === 'none', 'at 390 px the menu is one "Menu" button that costs no height, the list closed (' + side.h + ' px high, button "' + side.btn + '", list ' + side.nav + ')'); ok(shut.nav === 'block' && shut.pos === 'fixed' && shut.top === 56 && shut.words > 8, 'the Menu opens the area list as a sheet under the shell bar, with its words (' + shut.nav + ', ' + shut.pos + ' at ' + shut.top + ' px, ' + shut.words + ' words)');   /* FW-08 / V-07 (walk 18 Dec 2026, app/phone-menu.css): at 390 px the icon rail is ONE "Menu" button that costs no height; opened, the area list is a sheet under the shell bar, with its words */
     /* A1 shot: the phone's menu opened - Outstandings with Receivables · Payables · Bills · Cheques */
-    await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-390.png') }).catch(() => {});
-    await p.click('#toggleNav'); await p.waitForTimeout(150);
+    await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-390.png') }).catch(() => {}); await p.click('#toggleNav'); await p.waitForTimeout(150);
     ok(await p.locator('[data-testid="acc-nav-receivables"]').count() === 1 && await p.locator('[data-testid="acc-nav-waiting"]').count() === 0, 'A1 @390: the menu rail has Receivables and no Waiting');
     for (const [id, label] of VIEWS) {
       await nav(p, id);
@@ -770,11 +765,7 @@ async function route(S, r) {
       const pick = async (id) => { if (!(await p.locator('[data-testid="' + id + '"]').isVisible())) { if (await p.locator('[data-lt="back"]').isVisible()) await p.click('[data-lt="back"]'); else if (await p.locator('[data-lt="unfold"]').isVisible()) await p.click('[data-lt="unfold"]'); await p.waitForTimeout(200); }
         await p.click('[data-testid="' + id + '"]'); await p.waitForFunction(() => !document.querySelector('#lg_out .cbl-skel') && document.querySelector('#lg_out .cbl-list'), null, { timeout: 8000 }); await p.waitForTimeout(250); };
       await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached' });
-      if (phone) await nav(p, 'ledgers');   /* the phone's Menu is closed: the click goes to the button the way the menu does */
-      else {
-        if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]');   /* F-54: a window under 820 px high opens only the open view's group; Ledgers is in Books */
-        await p.click('[data-testid="acc-nav-ledgers"]');
-      }
+      await openLedgers(p);   /* F-54 (a window under 820 px high opens only the open view's group) and the phone's closed Menu are both handled there */
       await p.waitForSelector('[data-testid="lt-band-people"]');
       await p.click('[data-testid="lt-act-all"]');   /* ACC-367: the tree opens on "With activity"; these states pick ledgers that did not move */
       await p.waitForTimeout(250);
