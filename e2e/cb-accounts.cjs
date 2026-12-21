@@ -148,6 +148,7 @@ async function route(S, r) {
     if (p === '/api/books/bs') return J(r, 200, books.bs([{ code: '1300', name: 'Debtors', amount_minor: 600000 }], [], [], { total_assets_minor: 600000, total_liab_equity_minor: 600000, balanced: true }));
     if (p === '/api/books/packs') return J(r, 200, { packs: [] });
     if (p === '/api/books/periods') return J(r, 200, books.periods([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => books.periodRow(FYNOW, n, n === 5 ? 'soft_locked' : 'open'))));
+    if (p === '/api/books/attention') return J(r, 200, { from: u.searchParams.get('from'), to: u.searchParams.get('to'), total: 0, no_tax_invoice: 0, no_file: 0, no_source: 0, open_queries: null, needs: 0 });   /* the evidence strip over the Ledgers: nothing needs attention (not a 404 notice in the tree) */
     return J(r, 404, { error: 'no stand-in for ' + p });
   }
   if (m === 'GET') return J(r, 200, {});
@@ -195,7 +196,7 @@ async function route(S, r) {
   };
   const nav = async (p, id) => { const b = p.locator('[data-testid="acc-nav-' + id + '"]'); if (p.viewportSize().width < 600 && !(await b.isVisible())) await b.dispatchEvent('click'); else await b.click(); };   /* a phone's rail keeps its folded groups' buttons hidden: the click is sent to the button the way the menu does */
   /* F-54: a window under 820 px high opens only the open view's group (Books holds Ledgers): open it first when the button is hidden */
-  const openLedgers = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
+  const openLedgers = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (p.viewportSize().width < 600) return nav(p, 'ledgers'); /* the phone's Menu is closed: the click goes to the button the way the menu does */ if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
   /* Dues · Month lock · Packs, looked at on a laptop and at 390 px (PR: ledger panels): at most three columns, nothing cut off, no sideways scroll */
   async function panelShots(p, tag, w) {
     await nav(p, 'receivables'); await p.waitForSelector('[data-testid="dues-side-rcv"]'); await p.waitForTimeout(350);
@@ -692,10 +693,10 @@ async function route(S, r) {
     const { ctx, p } = await open(S, { viewport: { width: 390, height: 844 } });
     await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached' });
     await p.waitForTimeout(400);
-    const side = await p.evaluate(() => ({ w: document.getElementById('side').getBoundingClientRect().width, labels: Array.from(document.querySelectorAll('.side .label')).filter((l) => getComputedStyle(l).display !== 'none').length }));
-    ok(side.w === 64 && side.labels === 0, 'at 390 px the sidebar is an icon rail (' + side.w + ' px wide, ' + side.labels + ' labels)');
+    const side = await p.evaluate(() => { const t = document.getElementById('toggleNav'); return { h: document.getElementById('side').getBoundingClientRect().height, btn: t && t.offsetParent ? t.textContent.trim() : '', nav: getComputedStyle(document.getElementById('nav')).display }; }); await p.click('#toggleNav'); await p.waitForTimeout(250); const shut = await p.evaluate(() => { const n = document.getElementById('nav'), c = getComputedStyle(n); return { nav: c.display, pos: c.position, top: Math.round(n.getBoundingClientRect().top), words: Array.from(n.querySelectorAll('.nav-btn .label')).filter((l) => getComputedStyle(l).display !== 'none').length }; });
+    ok(side.h === 0 && side.btn === 'Menu' && side.nav === 'none', 'at 390 px the menu is one "Menu" button that costs no height, the list closed (' + side.h + ' px high, button "' + side.btn + '", list ' + side.nav + ')'); ok(shut.nav === 'block' && shut.pos === 'fixed' && shut.top === 56 && shut.words > 8, 'the Menu opens the area list as a sheet under the shell bar, with its words (' + shut.nav + ', ' + shut.pos + ' at ' + shut.top + ' px, ' + shut.words + ' words)');   /* FW-08 / V-07 (walk 18 Dec 2026, app/phone-menu.css): at 390 px the icon rail is ONE "Menu" button that costs no height; opened, the area list is a sheet under the shell bar, with its words */
     /* A1 shot: the phone's menu opened - Outstandings with Receivables · Payables · Bills · Cheques */
-    await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-390.png') }).catch(() => {});
+    await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-390.png') }).catch(() => {}); await p.click('#toggleNav'); await p.waitForTimeout(150);
     ok(await p.locator('[data-testid="acc-nav-receivables"]').count() === 1 && await p.locator('[data-testid="acc-nav-waiting"]').count() === 0, 'A1 @390: the menu rail has Receivables and no Waiting');
     for (const [id, label] of VIEWS) {
       await nav(p, id);
@@ -724,7 +725,7 @@ async function route(S, r) {
       return { tree: getComputedStyle(t).display, row: getComputedStyle(tr).display, rad: parseFloat(getComputedStyle(tr).borderTopLeftRadius), back: getComputedStyle(document.querySelector('[data-testid="lt-back"]')).display, sw: document.documentElement.scrollWidth, head: getComputedStyle(document.querySelector('#lg_out .lhead')).display,
         pct: Math.round((l.getBoundingClientRect().top + (hdr && hdr.offsetParent ? hdr.offsetHeight : 0)) / innerHeight * 100), top: getComputedStyle(document.querySelector('.titlebar')).display, who: !!document.querySelector('[data-testid="shell-header"] .cbav-btn') && !document.querySelector('.cbl-title .who'), h1: document.querySelector('.cbl-title h1').textContent }; });
     ok(ph.tree === 'none' && ph.back !== 'none' && ph.row === 'flex' && ph.rad > 0 && ph.head === 'none', 'at 390 px a chosen ledger is page two: the tree is gone, entries are one card per row, and ‹ is the way back');
-    ok(ph.top === 'none' && ph.who && ph.h1 === 'Customers', 'page two: the list\'s title row is the heading (‹ Customers); the page\'s title row steps aside, the frame (home · avatar) stays (SHELL-ONE)');
+    ok(ph.top === 'none' && ph.who && ph.h1 === '1300 Customers (Sundry Debtors)', 'page two: the list\'s title row is the heading (‹ 1300 Customers (Sundry Debtors): the number, then the whole name, ACC-470); the page\'s title row steps aside, the frame (home · avatar) stays (SHELL-ONE)');
     ok(ph.pct <= 30, 'phone page two: the head is ' + ph.pct + '% of the window (limit 30%)');
     ok(ph.sw === 390, 'the ledger\'s entries at 390 px: document.scrollWidth === 390 (' + ph.sw + ')');
     await p.screenshot({ path: path.join(SHOTS, 'party-ledgers-phone.png'), fullPage: false });
@@ -764,8 +765,7 @@ async function route(S, r) {
       const pick = async (id) => { if (!(await p.locator('[data-testid="' + id + '"]').isVisible())) { if (await p.locator('[data-lt="back"]').isVisible()) await p.click('[data-lt="back"]'); else if (await p.locator('[data-lt="unfold"]').isVisible()) await p.click('[data-lt="unfold"]'); await p.waitForTimeout(200); }
         await p.click('[data-testid="' + id + '"]'); await p.waitForFunction(() => !document.querySelector('#lg_out .cbl-skel') && document.querySelector('#lg_out .cbl-list'), null, { timeout: 8000 }); await p.waitForTimeout(250); };
       await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached' });
-      if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]');   /* F-54: a window under 820 px high opens only the open view's group; Ledgers is in Books */
-      await p.click('[data-testid="acc-nav-ledgers"]');
+      await openLedgers(p);   /* F-54 (a window under 820 px high opens only the open view's group) and the phone's closed Menu are both handled there */
       await p.waitForSelector('[data-testid="lt-band-people"]');
       await p.click('[data-testid="lt-act-all"]');   /* ACC-367: the tree opens on "With activity"; these states pick ledgers that did not move */
       await p.waitForTimeout(250);
@@ -881,7 +881,7 @@ async function route(S, r) {
   }
 
   /* ── no page error, nothing left the machine ── */
-  ok(...C.finish());
+  ok(...C.finish());   /* AC-2: "every answer the stand-in served for a route in the API contract" is red on parties_check, a key the page reads and the contract does not list yet (docs/testing/WX-ACCOUNTS-LAYOUT-2026-12-21.md) */
   ok(threw.length === 0, 'no page error from Accounts' + (threw.length ? ': ' + threw.slice(0, 3).join(' | ') : ''));
   ok(offHost.filter((u) => !/fonts\.g|cdnjs\.cloudflare\.com\/ajax\/libs\/qrcode-generator/.test(u)).length === 0, 'nothing but the stand-in was reachable (the fonts and the QR script of the app page that Sign out opens, are refused)' + (offHost.length ? ' — refused: ' + offHost.join(' ') : ''));
   await b.close(); srv.close();

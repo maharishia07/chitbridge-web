@@ -67,7 +67,7 @@ const SLOT_MS = { 'one-person.cjs': 600000 /* 11 steps in ~8 browser contexts: 2
 const KNOWN_LINES = {};
 for (const e of JSON.parse(fs.readFileSync(path.join(E2E, 'known-lines.json'), 'utf8')).entries) (KNOWN_LINES[e.file] = KNOWN_LINES[e.file] || []).push(e.line);
 const KNOWN = {
-  'cb-accounts.cjs': 'walk-triage-1221 (21 Dec): follows the page up to the Ledgers head; red on five lines that are page-layout findings for cb-accounting + cb-ux-locale, NOT loosened here: the phone menu opens as a 390 px panel not a 64 px rail; the Ledgers head is 25-29% of the window (limit 20%) with the party switcher row; phone page one head 32% (limit 30%); the page-two title; then the walk stops at acc-grp-books (the Ledgers view folds the menu to its rail). Evidence PM/area-queue/books-tax.md 2026-12-21',
+  'cb-accounts.cjs': 'acc-layout-1221 (21 Dec): fails ONLY on the lines in e2e/known-lines.json (AC-1 the Ledgers head over its budget on a laptop and for a party on a phone, AC-2 the stand-in vs the contract); the phone Menu, the page-two title and the phone open-Ledgers lines now guard. Evidence docs/testing/WX-ACCOUNTS-LAYOUT-2026-12-21.md',
   'one-person.cjs': 'red only on the product findings OB-1..OB-4 in docs/testing/WX-ONE-BROWSER-2026-12-20.md (lines in e2e/known-lines.json, owner cb-security, review by 15 Jan 2027); any other red line fails the shard',
   'walk-home.cjs': 'UI9 round: L-Home-390 the kural band overlaps its own lines; L-CRM-957/1366/1568 the header-filter rail overlaps the column heads (UI9-crm itself is green since W1)',
 };
