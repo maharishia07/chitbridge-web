@@ -28,6 +28,7 @@
     "signin-more-ways.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
     "signin-ui.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
     "std-build-view.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
-    "ui-standard.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)"
+    "ui-standard.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "country-lab-page.js": "a lab page, outside the auditor circle: its fetch sat inline in the html where this guard did not look; moved to its own file unchanged (no behaviour change)"
   }
 }

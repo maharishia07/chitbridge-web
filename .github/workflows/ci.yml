@@ -530,6 +530,7 @@ jobs:
           node e2e/tasks-bill-gallery-page-extract.test.cjs
           node e2e/design-pages-page-extract.test.cjs
           node e2e/list-lab-page-extract.test.cjs
+          node e2e/country-lab-page-extract.test.cjs
           node e2e/lab-page-scope-guards.test.cjs
           node e2e/sign-in-above.test.cjs
           node e2e/ui-codes-w2-fin.test.cjs

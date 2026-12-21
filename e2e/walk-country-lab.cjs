@@ -360,11 +360,11 @@ const walk = async (w) => {
   await w.step('K2', '(CTRY-39) the pack rows the lab did not show: records, tax heads paid, time zones, dates and numbers, voucher numbers - read from the engine, none blank, for every pack pair', async () => {
     const r = await page.evaluate(() => {
       const ids = CBRegulation.list().map((p) => p.id), keys = ['retention', 'kept', 'payheads', 'zones', 'formats', 'voucher'], blank = [];
-      ids.forEach((id) => { LAB.from = id; LAB.to = id; repaint(); keys.forEach((k) => { const t = document.querySelector('[data-testid="cl-row-' + k + '"] td.v.from').textContent.trim(); if (!t || /undefined|NaN|[?]$/.test(t)) blank.push(id + '/' + k); }); });
+      ids.forEach((id) => { labState.from = id; labState.to = id; repaint(); keys.forEach((k) => { const t = document.querySelector('[data-testid="cl-row-' + k + '"] td.v.from').textContent.trim(); if (!t || /undefined|NaN|[?]$/.test(t)) blank.push(id + '/' + k); }); });
       const rt = CBCountries.rulesTable({ year: 2026 });
-      LAB.from = 'IN'; LAB.to = 'AU'; repaint();
+      labState.from = 'IN'; labState.to = 'AU'; repaint();
       return { ids, blank, inYears: document.querySelector('[data-testid="cl-row-retention"] td.v.from').textContent.trim(), engineIn: rt.rules.filter((x) => x.key === 'records')[0].values.IN,
-        gst: document.querySelector('[data-testid="cl-row-kept"] td.v.from').textContent, aeKept: (LAB.from = 'AE', repaint(), document.querySelector('[data-testid="cl-row-kept"] td.v.from').textContent) };
+        gst: document.querySelector('[data-testid="cl-row-kept"] td.v.from').textContent, aeKept: (labState.from = 'AE', repaint(), document.querySelector('[data-testid="cl-row-kept"] td.v.from').textContent) };
     });
     await pick(page, 'from', 'IN'); await pick(page, 'to', 'AU');
     const ok = !r.blank.length && r.inYears === r.engineIn && /72/.test(r.gst) && /real estate vat/.test(r.aeKept);

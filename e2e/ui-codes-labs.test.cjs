@@ -18,7 +18,7 @@ const fs = require('fs'), path = require('path');
 const mutate = process.env.LABS_ID_MUTATE || '';
 const BS = String.fromCharCode(92);
 const WINDOW = 400; /* how far after a code its own marker may sit when no other code starts first */
-const read = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8').split('\r\n').join('\n');
+const read = (rel) => (/\.html$/.test(rel) ? require('./lib/page-text.cjs').pageText(rel) : fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8')).split('\r\n').join('\n');   /* a page: its html and its own app/<page>-page*.js */
 
 /** screen code -> files, and per code the file and a marker only its element carries */
 const SCREENS = {

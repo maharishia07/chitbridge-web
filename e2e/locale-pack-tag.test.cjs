@@ -87,8 +87,8 @@ const admin = read('app/cap-admin.js'),
 const teach = read('app/shop-time.js'), teachAt = teach.indexOf('teachRegions: function');
 assert.ok(head > 0 && admin.indexOf('CBShopTime.teachRegions()', head) > head && admin.indexOf('CBShopTime.teachRegions()', head) < admin.indexOf('_localeSettingsBody()', head), 'cap-admin: the region picker asks to be taught the packs first');
 assert.ok(teachAt > 0 && teach.indexOf('Object.keys(regions).length', teachAt) > teachAt && teach.indexOf('node.loadPacks()', teachAt) > teachAt, 'cap-admin: the region picker reads the pack list first when REGIONS is empty (CBShopTime.teachRegions)');
-const lab = read('country-lab.html');
-assert.ok(lab.indexOf('engine/tax.js') >= 0 && lab.indexOf('engine/tax.js') < lab.indexOf('var R = CBLocale.REGIONS'), 'country-lab: loads the packs (CBRegulation) before it reads REGIONS, so the engine learns them itself');
+const lab = require('./lib/page-text.cjs').pageText('country-lab.html');   /* the page's html, then its own app/country-lab-page*.js */
+assert.ok(lab.indexOf('engine/tax.js') >= 0 && lab.indexOf('engine/tax.js') < lab.indexOf('var regions = CBLocale.REGIONS'), 'country-lab: loads the packs (CBRegulation) before it reads REGIONS, so the engine learns them itself');
 assert.ok(/loadPacks: function/.test(read('app/shop-time.js')) && read('app/shop-time.js').indexOf("api('countrySetup')") >= 0, 'the one pack-list read is the existing countries call');
 ok('every REGIONS reader is taught from the pack list first (register · cap-country · cap-admin · country-lab)');
 
