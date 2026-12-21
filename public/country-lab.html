@@ -281,12 +281,12 @@
     </table></div>
     <div class="line" style="margin-top:6px">
       <label>the buyer is
-        <select data-cbsid="CLB001-S03" id="buyer" data-testid="cl-buyer" onchange="LAB.buyer=this.value; paintBill()">
+        <select data-cbsid="CLB001-S03" id="buyer" data-testid="cl-buyer" onchange="labState.buyer=this.value; paintBill()">
           <option value="same">in the shop's state</option>
           <option value="other_state">in another state</option>
           <option value="abroad">in another country</option>
         </select></label>
-      <label><input data-cbsid="CLB001-I01" type="checkbox" id="incl" onchange="LAB.incl=this.checked; paintBill()"> prices include tax</label>
+      <label><input data-cbsid="CLB001-I01" type="checkbox" id="incl" onchange="labState.incl=this.checked; paintBill()"> prices include tax</label>
     </div>
     <div class="hint" style="margin-top:6px">The same figures, read in each pack's currency: the number stays, the money word changes.</div>
     <details class="why hint"><summary>why</summary><div>Converting money is the Conversion lab's job, with a rate and its source; this page shows what the TAX does to one cart. A supply kind is the pack's own word (taxable · GST-free · input-taxed; standard · zero-rated · exempt); a kind the other pack does not know is said by the engine on that side, never guessed. The rate column is read only by a pack that names no kinds (India: the product's slab).</div></details>
@@ -295,8 +295,8 @@
          may still be corrected; after it, a shop in another country is a NEW entity registered there. Nothing here moves a shop. -->
     <div class="sec">This shop</div>
     <div class="line">
-      <label><input data-cbsid="CLB001-I02" type="radio" name="fixed" value="no" checked data-testid="cl-fixed-no" onchange="LAB.fixed=false; paintExisting()"> no product or transaction yet</label>
-      <label><input data-cbsid="CLB001-I03" type="radio" name="fixed" value="yes" data-testid="cl-fixed-yes" onchange="LAB.fixed=true; paintExisting()"> has a product or a transaction</label>
+      <label><input data-cbsid="CLB001-I02" type="radio" name="fixed" value="no" checked data-testid="cl-fixed-no" onchange="labState.fixed=false; paintExisting()"> no product or transaction yet</label>
+      <label><input data-cbsid="CLB001-I03" type="radio" name="fixed" value="yes" data-testid="cl-fixed-yes" onchange="labState.fixed=true; paintExisting()"> has a product or a transaction</label>
     </div>
     <div id="existing" style="margin-top:6px"></div>
   </section>

@@ -39,6 +39,7 @@ for (const file of FILES) {
   check(/OWNER\s+cb-/.test(text) && /CLASSIC SCRIPT/.test(text) && /\bOWNS\b/.test(text), file + ' carries its header (OWNER, OWNS, classic script)');
   check(text.split('\n').length <= 500, file + ' stays at or under 500 lines (' + text.split('\n').length + ')');
 }
+check(!/\bLAB\./.test(html), 'country-lab.html: no inline handler reads the old name LAB (the radios, the buyer picker and the tax-inclusive box write labState)');
 GONE.forEach((old) => check(!old.test(all), 'the old cryptic name ' + old + ' is no longer declared'));
 
 const page = read('app/country-lab-page.js');
