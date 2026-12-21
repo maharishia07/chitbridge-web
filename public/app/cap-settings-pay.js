@@ -80,7 +80,7 @@
   function paint() {
     var host = byId(CARD_ID);
     if (!host) return Promise.resolve();
-    return Promise.resolve(root.api('policyGet')).then(function (answer) {
+    return Promise.resolve(root.api('policyGet', { query: { with: 'pay' } })).then(function (answer) {
       if (!answer || !answer.pay) return dropCard(host); /* a staff seat's policy read has no `pay` key: nothing of the card shows */
       host.innerHTML = cardHtml({ pay_run_owner_approves: (answer.flags || {}).pay_run_owner_approves, accounts: answer.pay.accounts, pack_version: answer.pay.pack_version });
       wire();
