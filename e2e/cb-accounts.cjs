@@ -222,8 +222,7 @@ async function route(S, r) {
   {
     const src = pageText('accounts.html');
     ok(!/\balert\s*\(/.test(src), 'no alert() anywhere in the page');
-    /* an HTML comment (the owner header, MNT-94) never reaches a person: the wording rule reads what the page ships to one */
-    ok(!/accounting|books of account/i.test(src.replace(/<!--[\s\S]*?-->/g, '')), 'the source carries neither forbidden string');
+    ok(!/accounting|books of account/i.test(src.replace(/<!--[\s\S]*?-->/g, '')), 'the source carries neither forbidden string');   /* an HTML comment (the owner header, MNT-94) never reaches a person */
     ok(/<title>Accounts<\/title>/.test(src), 'the page is named Accounts');
     ok(/CBOnePerson\.attach\(/.test(src), 'the one-shop gate is attached');
     ok(/CBLedger\.run\(/.test(src) && !/booksEnable/.test(src.replace(/CB_BOOKS_EP/g, '')), 'the Switch on goes through CBLedger — the page holds no copy of the enable call');
