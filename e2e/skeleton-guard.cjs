@@ -46,7 +46,7 @@ CUSTOMER_BAR.forEach((f) => {
   else ok(f + ': the customer bar over its own body');
 });
 LABS.forEach((f) => {
-  const h = read('public/' + f).replace(/<!--[\s\S]*?-->/g, '');
+  const h = require('./lib/page-text.cjs').pageText(f).replace(/<!--[\s\S]*?-->/g, '');   /* a lab's own code (its CBFrame.lab call) may sit in app/<page>-page*.js */
   if (!/CBFrame\.lab\(/.test(h)) bad(f + ': a lab must wear the Finance frame — CBFrame.lab({ app, name, icon })');
   else if (!/href="\/app\/page-skeleton\.css"/.test(h) || !/src="\/app\/lab-kit\.js"/.test(h)) bad(f + ': a lab links /app/page-skeleton.css and loads /app/lab-kit.js (the Labs switcher)');
   else ok(f + ': the Finance frame + the Labs switcher');
@@ -97,7 +97,7 @@ fs.readdirSync(pub).filter((f) => /\.html$/.test(f)).sort().forEach((f) => {
 SHELL_NOT_YET.forEach((f) => { if (!fs.existsSync(path.join(pub, f))) bad(f + ': listed in SHELL_NOT_YET but gone — strike it'); });
 ok('the standard shell: ' + shellPages.join(' · ') + ' (' + SHELL_NOT_YET.length + ' not yet, a list that only shrinks)');
 /* the Country lab is public: CBFrame with signin:false (no sign-in window over it; the avatar's door says Sign in) */
-if (!/CBFrame\.lab\(/.test(read('public/country-lab.html'))) bad('country-lab.html: a public lab wears CBFrame.lab (public: no sign-in window over it)');
+if (!/CBFrame\.lab\(/.test(require('./lib/page-text.cjs').pageText('country-lab.html'))) bad('country-lab.html: a public lab wears CBFrame.lab (public: no sign-in window over it)');
 else ok('country-lab.html: public (signin:false), the avatar still drawn');
 if (fail) { console.log('\nskeleton-guard: ' + fail + ' failure(s)'); process.exit(1); }
 console.log('\nskeleton-guard: ' + checks + ' checks');

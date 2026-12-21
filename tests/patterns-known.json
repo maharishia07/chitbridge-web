@@ -2,6 +2,12 @@
  "about": "Occurrences of the four root-cause patterns (PA one fact two writers, PB list narrower than headline, PC two sides two dates, PD id in words). tests/patterns-guard.test.cjs fails on an occurrence NOT listed here and on a listed one that is gone. Verdict: SAME FAULT (to fix: where = circle cell or OUTSIDE) | FINE (why) | COVERED BY PR #n. Full reading: PM/sim-year/PATTERNS-2026-11-29.md",
  "entries": [
   {
+   "fp": "PA public/app/country-lab-page-readers.js :: money by hand: return code + ' ' + Number(figure).toFixed(2);",
+   "verdict": "FINE",
+   "where": "OUTSIDE (design reference lab)",
+   "why": "the Country Lab writes a figure by hand only when CBLocale.money throws (the locale engine is missing): the fallback shows the code and the number, still true; no shop figure goes through it (moved out of country-lab.html unchanged)"
+  },
+  {
    "fp": "PA public/app/cap-network-member.js :: sentence in two files: This is your own store — pick another.",
    "verdict": "FINE",
    "where": "OUTSIDE (design reference lab)",
