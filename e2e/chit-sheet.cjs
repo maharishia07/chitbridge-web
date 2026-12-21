@@ -614,7 +614,7 @@ async function route(S, r) {
   {
     const S = standIn(); const { ctx, p } = await open(S);
     await p.goto(base + '/app.html#/app'); await p.waitForSelector('[data-testid="nav-task"]', { timeout: 20000 });
-    const tab = async (id, t) => { await p.evaluate(([i, tt]) => { UI.dtab = tt; return openChit(i); }, [id, t]); await p.waitForFunction(() => !(UI.detail && UI.detail._loading), null, { timeout: 15000 }); await p.waitForTimeout(300); };
+    const tab = async (id, t) => { for (let n = 0; n < 4; n++) { await p.evaluate(([i, tt]) => { UI.dtab = tt; return openChit(i); }, [id, t]); if (await p.waitForFunction((i) => UI.sel === i && UI.detail && !UI.detail._loading && Object.keys(UI.detail).length > 0, id, { timeout: 5000 }).then(() => true, () => false)) break; } await p.waitForTimeout(300); };   /* ready signal: UI.sel is this chit and its body has loaded; a late boot of the shell can wipe an openChit made too early (CI: UI.sel null, no detail), so the open repeats until it holds */
     const txt = (sel) => p.locator(sel).first().textContent().then((t) => t.replace(/[₹,\s]/g, ''), () => null);
     /* the frozen invoice: the detail's total, GST rows and round-off equal CBTax.moneyOf(invoice) to the paisa */
     await tab('ch1', 'content'); await p.waitForSelector('[data-testid="chit-money"] [data-testid^="cs-gst-"]', { timeout: 10000 }).catch(() => {});   /* on a slow box the detail first draws the "not issued" state, then the frozen figures */
