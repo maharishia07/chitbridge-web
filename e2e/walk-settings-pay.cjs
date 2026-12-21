@@ -42,12 +42,14 @@ const walk = async (w) => {
   const txt = (sel) => page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const go = async (ready) => { await page.goto(base + '/settings.html#/account'); await page.reload(); await page.waitForSelector(ready, { timeout: 20000 }); await page.waitForTimeout(500); };
   const yes = async () => { await page.waitForSelector('[data-testid="confirm-ok"]', { timeout: 5000 }); await page.click('[data-testid="confirm-ok"]'); await page.waitForTimeout(500); };
+  const MODULE = '/app/cap-settings-pay.js'; /* the script the card lives in: P1 asks the page that it loaded it (this string also names the module for the trace row) */
   const FLAG = '[data-testid="sx-pay-flag"]', SAVE = '[data-testid="sx-pay-save"]';
 
   await go('[data-testid="sx-pay-flag"]');
   await w.step('P1', 'owner: the card shows the flag (Bookkeeper posts), the three pay accounts with their codes and the tax pack version; the read asked ?with=pay', async () => {
     const acc = await txt('[data-testid="sx-pay-accounts"]'), pack = await txt('[data-testid="sx-pay-pack"]'), flag = await page.inputValue(FLAG);
-    const asked = S.gets.some((g) => /\/api\/entities\/policy\?with=pay/.test(g));
+    const loaded = await page.evaluate((src) => !!document.querySelector('script[src="' + src + '"]') && !!window.CBSettingsPay, MODULE);
+    const asked = loaded && S.gets.some((g) => /\/api\/entities\/policy\?with=pay/.test(g));
     return { ok: flag === 'off' && /5100 Wages/.test(acc) && /2220 PAYG withholding payable/.test(acc) && /2420 Wages payable/.test(acc) && /1\.0\.8/.test(pack) && asked, saw: flag + ' · ' + acc + ' · ' + pack };
   });
   await w.step('P2', 'the switch goes through CBSettings.policyRun: Save hidden until it differs, asks first (No sends nothing), Yes sends ONE PATCH, the card says Saved', async () => {

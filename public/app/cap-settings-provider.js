@@ -172,9 +172,15 @@
   function readProv(ctx) {
     return ctx.load('prov', function () { return api('providerLinks'); }, null, function () { paintProvBar(ctx); });
   }
-  /** the Pay runs card (cap-settings-pay.js, a script tag on settings.html) mounts under the Lock PIN card */
+  /** the Pay runs card (cap-settings-pay.js) is a second script, added once; it mounts when it is there */
   function mountPay() {
     if (root.CBSettingsPay) return root.CBSettingsPay.mount();
+    var tag = root.document.createElement('script');
+    tag.src = '/app/cap-settings-pay.js';
+    tag.onload = function () {
+      root.CBSettingsPay.mount();
+    };
+    root.document.head.appendChild(tag);
   }
   /** paints the row and reads its list; the same calls the Account section made inline before the split */
   function mount(ctx) {
