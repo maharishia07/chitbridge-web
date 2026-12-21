@@ -25659,6 +25659,15 @@ function openChitDetail(chit_id) {
     openChit(chit_id);
   }
 }
+/* LEAVE THE OTHER CHIT'S READING BEHIND: design 2 paints into #mainbody, so clearing the flag needs a renderApp() or the next chit opens into the previous one's lines */
+function forgetOtherChit2(id) {
+  if (!UI.chit2 || UI.chit2 === id) return;
+  UI.chit2 = null;
+  try {
+    if (typeof C2 !== 'undefined') C2.id = null;
+  } catch (e) {}
+  renderApp();
+}
 async function openChit(id, silent) {
   pinChit(id, silent);
   UI.sel = id;
@@ -25671,16 +25680,7 @@ async function openChit(id, silent) {
    * ⭐ Cleared unconditionally here; the chit's own stamp puts it back a few lines below if it earns it. That
    * ordering is deliberate — a per-chit reading must never outlive the chit it was chosen for.
    */
-  if (UI.chit2 && UI.chit2 !== id) {
-    UI.chit2 = null;
-    try {
-      if (typeof C2 !== 'undefined') C2.id = null;
-    } catch (e) {}
-    /* ⚠️ AND REBUILD THE SHELL. Design 2 paints into #mainbody; design 1 repaints only #detailpane. Clearing
-       the flag without a renderApp() leaves design 2's markup sitting in mainbody, so the next chit opens
-       "into" the previous chit's line-by-line screen — which is what the flag was supposed to stop. */
-    renderApp();
-  }
+  forgetOtherChit2(id);
   if (UI.vp === 'mob' && !silent) {
     UI.mdetail = true;
     const node = document.getElementById('panel');
