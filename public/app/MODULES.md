@@ -172,7 +172,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (224)
+## Shared (227)
 
 | file | loading | what it is |
 |---|---|---|
@@ -314,6 +314,9 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `list-ctl-css.js` | eager | list-ctl-css.js — the look of CBList (app/list-ctl.js): the one stylesheet the list unit injects once (#cblist_css) |
 | `list-ctl-wire.js` | eager | list-ctl-wire.js — the listeners of a mounted CBList (the change, key and drag half of app/list-ctl.js) |
 | `list-ctl.js` | eager |  |
+| `list-lab-page-lists.js` | — | List Lab: the three list declarations (day book, dues, stock), the page's own code (second of three files) |
+| `list-lab-page-sample.js` | — | List Lab: the sample data and its two formatters, the page's own code (first of three files) |
+| `list-lab-page.js` | — | List Lab: the page's own code (third of three files): it mounts one list and draws the prototype bar |
 | `list-legacy.js` | eager | public/app/list-legacy.js — the legacy list names (listCtl search, filter, sort, count; lazyWrap) kept until the lists move onto CBList |
 | `lock-words.js` | eager |  |
 | `mis-charts.js` | — | the owner's MIS pictures: the data ADAPTERS from the server's answers to CBDraw's shapes (MISCH, 2026-11-17) |
@@ -438,7 +441,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
 | `know-your-business.html` | 22 | the Know your business page: the shop's registrations, licences and filings as the server knows them. |
 | `lifecycle-test.html` | 2 | the IoT lifecycle live check: register, connect a device, ingest, verify. |
-| `list-lab.html` | 15 | the List Lab: the list control (app/list-ctl.js · CBList) on a sample day book, dues list and stock list, with the prototype switches. |
+| `list-lab.html` | 18 | the List Lab: the list control (app/list-ctl.js · CBList) on a sample day book, dues list and stock list, with the prototype switches. |
 | `network-design.html` | 16 | the Network Lab: a network sketched on sample stores and checked by the server's dry run (POST /api/network-design/validate with sample:true: nothing is saved or made), p |
 | `network-shop.html` | 6 | a network member's shop front: the brand's catalogue as this shop sells it (?bridge=). |
 | `network.html` | 69 | the Network page: the networks this shop is in, the requests to join and the offers across them (may/why per row). |
@@ -465,4 +468,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*376 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*379 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
