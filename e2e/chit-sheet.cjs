@@ -614,10 +614,10 @@ async function route(S, r) {
   {
     const S = standIn(); const { ctx, p } = await open(S);
     await p.goto(base + '/app.html#/app'); await p.waitForSelector('[data-testid="nav-task"]', { timeout: 20000 });
-    const tab = async (id, t) => { await p.evaluate(([i, tt]) => { UI.dtab = tt; return openChit(i); }, [id, t]); await p.waitForFunction(() => !(UI.detail && UI.detail._loading), null, { timeout: 15000 }); await p.waitForSelector('[data-testid^="chit-money"], [data-testid^="chit-summary"]', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300); };   /* a slow box: the detail has drawn its money block before it is read */
+    const tab = async (id, t) => { await p.evaluate(([i, tt]) => { UI.dtab = tt; return openChit(i); }, [id, t]); await p.waitForFunction(() => !(UI.detail && UI.detail._loading), null, { timeout: 15000 }); await p.waitForTimeout(300); };
     const txt = (sel) => p.locator(sel).first().textContent().then((t) => t.replace(/[₹,\s]/g, ''), () => null);
     /* the frozen invoice: the detail's total, GST rows and round-off equal CBTax.moneyOf(invoice) to the paisa */
-    await tab('ch1', 'content');
+    await tab('ch1', 'content'); await p.waitForSelector('[data-testid="chit-money"] [data-testid^="cs-gst-"]', { timeout: 10000 }).catch(() => {});   /* on a slow box the detail first draws the "not issued" state, then the frozen figures */
     ok(await txt('[data-testid="chit-total"]') === f2(EXP.total), 'Task detail › Content: the total is the frozen invoice\'s ' + f2(EXP.total) + ' (the header said 1) — got ' + await txt('[data-testid="chit-total"]') + ' in ' + (await p.locator('[data-testid="chit-money"]').first().textContent().catch(() => 'no chit-money')).replace(/\s+/g, ' ').slice(0, 300));
     for (const rt of Object.keys(EXP.by_rate)) { const c = await p.$$eval('[data-testid="chit-money"] [data-testid="cs-gst-' + rt + '"] td', (els) => els.map((e) => e.textContent.replace(/[₹,\s]/g, ''))); ok(c[1] === f2(EXP.by_rate[rt].taxable) && c[2] === f2(EXP.by_rate[rt].cgst), 'Task detail › Content: GST ' + rt + '% rate-wise equals the invoice — got ' + c.join('|')); }
     ok(EXP.round_off ? /roundoff|Round/i.test(await p.locator('[data-testid="chit-money"]').first().textContent()) : true, 'Task detail › Content: the round-off is the invoice\'s');
