@@ -41,15 +41,15 @@ function load(name, extra) {
     assert.strictEqual(b.freeWordOf(sample, 2), 'Input taxed');
     assert.strictEqual(b.freeWordOf(sample, 0), '');
     /* the walk-in names nobody; the tax id is trimmed and upper-cased */
-    assert.deepStrictEqual(b.buyerFacts({ customer: { name: 'Walk-in', tax_id: ' 51 824 ' } }), { name: '', taxId: '51 824' });
+    assert.deepStrictEqual(b.buyerFacts({ customer: { name: 'Walk-in', tax_id: ' 12 345 ' } }), { name: '', taxId: '12 345' });
     assert.deepStrictEqual(b.buyerFacts({ customer: { name: 'Acme', tax_id: 'ab12' } }), { name: 'Acme', taxId: 'AB12' });
     /* A$1,500.00 = 150000 minor is at the pack's 100000 line: the pack asks; A$50.00 does not */
     assert.strictEqual(b.packAsksBuyer({ money: { total: 1500 } }, true, 'AUD'), true);
     assert.strictEqual(b.packAsksBuyer({ money: { total: 50 } }, true, 'AUD'), false);
-    const bill = { customer: { name: 'Acme', tax_id: '51824753556' }, currency: 'AUD' };
-    assert.strictEqual(b.buyerLineOf(sample, bill), 'Acme · ABN 51824753556');
+    const bill = { customer: { name: 'Acme', tax_id: '12345679016' }, currency: 'AUD' };
+    assert.strictEqual(b.buyerLineOf(sample, bill), 'Acme · ABN 12345679016');
     assert.strictEqual(b.buyerLineOf({ money: { total: 50 } }, bill), '');
-    assert.ok(b.buyerRowHTML('tax', sample, bill).includes('Buyer Acme · ABN 51824753556'));
+    assert.ok(b.buyerRowHTML('tax', sample, bill).includes('Buyer Acme · ABN 12345679016'));
     assert.strictEqual(b.buyerRowHTML('receipt', sample, bill), '');
     assert.ok(b.freeMarkHTML('tax', { rate: 0, index: 1 }, sample).includes('data-testid="slip-free">GST-free'));
     assert.strictEqual(b.freeMarkHTML('tax', { rate: 10, index: 1 }, sample), '');
