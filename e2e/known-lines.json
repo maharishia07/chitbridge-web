@@ -91,6 +91,27 @@
       "id": "OB-4",
       "owner": "cb-counter",
       "review_by": "2027-01-15"
+    },
+    {
+      "file": "cb-accounts.cjs",
+      "line": "the head stays within ",
+      "id": "AC-1",
+      "owner": "cb-accounting",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "cb-accounts.cjs",
+      "line": "narrow laptop (1080×768): the head is ",
+      "id": "AC-1",
+      "owner": "cb-accounting",
+      "review_by": "2027-01-15"
+    },
+    {
+      "file": "cb-accounts.cjs",
+      "line": "every answer the stand-in served for a route in the API contract",
+      "id": "AC-2",
+      "owner": "cb-api",
+      "review_by": "2027-01-15"
     }
   ]
 }
