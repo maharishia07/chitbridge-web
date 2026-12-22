@@ -174,10 +174,15 @@ function bkbBanks(accts) {
     g = main ? main.parent_code : null;
   return accts.filter((item) => bkbIsBank(item, g) && item.active !== false);
 }
-/** the payment mode of the ledger a statement belongs to (its own role: 1520 Card settlements is 'card'); null when the ledger has no mode, so nothing is posted to another account by guess */
-function bkbModeOf(accts, code) {
-  const a = (accts || []).filter((x) => String(x.code) === String(code))[0];
-  return a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null;
+const bkbRoleOf = (a) => (a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null); /* the role of a ledger when it is a cash, bank, upi or card one, else null */
+function bkbPaymentEnd(list, a) { /* where a payment line of the statement settles: { mode, account } (account only for a bank ledger the owner added, role null), null for a ledger that is no active cash or bank ledger */
+  const mode = bkbRoleOf(a), main = list.filter((x) => x.role === 'bank')[0];
+  return !a || a.active === false || !(mode || bkbIsBank(a, main ? main.parent_code : null)) ? null : mode ? { mode } : { mode: 'bank', account: String(a.code) };
+}
+/** the payment mode of the ledger a statement belongs to (its own role: 1520 Card settlements is 'card'); null when the ledger has no mode, so nothing is posted to another account by guess. as 'payment' (BANK-SECOND-ACCOUNT-1) it is the ONE reader of where a payment line settles = bkbPaymentEnd */
+function bkbModeOf(accts, code, as) {
+  const list = accts || [], a = list.filter((x) => String(x.code) === String(code))[0];
+  return as === 'payment' ? bkbPaymentEnd(list, a) : bkbRoleOf(a);
 }
 /* ── the file: read and hashed on this device ── */
 async function bkbHash(text) {
@@ -676,8 +681,7 @@ function bankFigures() {
   if (!worked || !worked.ok) return null;
   const plain = (minor) => (minor < 0 ? figureWords(-minor) + ' ' + tx('overdrawn') : figureWords(minor)),
     difference = worked.gap_minor, /* the engine's own gap (bank-brs v1.111.1): statement figure less books figure, before any listed item */
-    notIn = bkbCount('books'),
-    notBank = bkbCount('bank');
+    notIn = bkbCount('books'), notBank = bkbCount('bank');
   const opened = BANK_PAGE.parsed && BANK_PAGE.parsed.opening_minor; /* the statement's OWN opening, as the file states it (the same field the line checks of bank-band.js word): shown beside what it closes at */
   return {
     opening: Number.isSafeInteger(opened) ? plain(opened) : '',
@@ -807,8 +811,7 @@ const BKB_BRS_ITEMS = [
   ['Credits by the bank not in your books', 'bank_credits_not_in_books'],
   ['Debits by the bank not in your books', 'bank_debits_not_in_books']
 ];
-/** ＋ Entry with the engine's suggestion filled in; the owner confirms in its preview, and the entry is posted through the API */
-/** B5-07: an entry opened from a line belongs to the account the statement was read for */
+/** ＋ Entry with the engine's suggestion filled in; the owner confirms in its preview, and the entry is posted through the API. B5-07: an entry opened from a line belongs to the account the statement was read for */
 function bankAddBound(row) {
   if (bkbBound()) bankAdd(row);
 }
