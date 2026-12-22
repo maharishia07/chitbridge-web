@@ -3,7 +3,7 @@
  * Runs the real helper out of cap-books-tree.js on the walk's line shape. OWNS: the guard for R8-10. CALLED BY: ci. */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-drill.js'), 'utf8'); /* the drill body lives in cap-books-drill.js (ACC-497b) */
 const tree = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-tree.js'), 'utf8');
 const body = /function bkDrillEntryNo\(line\) \{[^]*?\r?\n\}\r?\n/.exec(tree);
 assert.ok(body, 'bkDrillEntryNo exists (cap-books-tree.js)');
@@ -13,7 +13,7 @@ const line = { date: '2026-10-30', what: 'ACCOUNT KEEPING FEE', entry_no: 'MJ/20
 assert.match(box.f(line), /MJ\/2026-27\/000006/, 'the walk\'s line names its entry');
 assert.strictEqual(box.f({ what: 'x' }), '', 'a line with no number says nothing, never "undefined"');
 assert.match(box.f({ ref: 'RV/2026-27/000002' }), /RV\/2026-27\/000002/, 'the ref stands in when entry_no is absent (older api)');
-assert.ok(/bkDrillEntryNo\(l\) \+ esc\(l\.what/.test(src), 'the drill line draws it');
+assert.ok(/bkDrillEntryNo\(entry\) \+ esc\(entry\.what/.test(src), 'the drill line draws it');
 const col = /label: tx\('Entry no\.'\),\s*prio: (\d+)/.exec(src);
 assert.ok(col && Number(col[1]) <= 3, 'the Entry no. column is not among the first to go (prio ' + (col && col[1]) + ')');
 console.log('  ok  R8-10 ledger line names its entry');

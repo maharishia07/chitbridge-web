@@ -5,7 +5,7 @@
  * CARD      14-accounting/books-reports-drill
  * OWNS      bkDrillToggle (open or close the entries under a row) · bkDrillReadAll (all pages of one ledger, by the server's cursor) · bkDrillMembers · bkDrillMemberHTML · bkDrillFigure (the figure clicked: P&L movement, else the balance) · bkDrillBody (one ledger's entries and its total line)
  * CALLED BY the onclick of bkDrillLink in cap-books.js · cap-books-focus.js (bkDrillBody) · tests/acc497b-drill-sum-1222.test.cjs; loaded by accounts-start.js
- * FLOW      click → bkDrillReadAll(account) pages with limit + after=next until none left → bkDrillBody paints the entries and "All N entries make this figure · balance X" (the ledger's own closing_minor, so the entries and the figure agree)
+ * FLOW      click → bkDrillReadAll(account) pages with limit + after=next until none left → bkDrillBody paints the entries and "All N entries make this figure · balance X" (the ledger's own closing_minor, so the entries and the figure agree); "Open all" goes on to the Ledgers page, Back returning here
  * ⭐ ONE FIGURE: the total is the figure the clicked line shows (P&L: closing less opening by CBMoney.diffMinor; Balance sheet and Trial balance: the server's closing_minor); the running sum of the lines is the server's running_minor (oldest first), never worked out here.
  */
 'use strict';
@@ -84,6 +84,8 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
             })
             .join('')
         : '<span style="color:var(--grey)">' + esc(tx('No entries in this period')) + '</span>') +
+      (total > 0 ? '<div style="margin-top:4px"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-all-' + esc(code) + '" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\')">' +
+        esc(txn('Open the {count} entry ▸', 'Open all {count} entries ▸', total, { count: total })) + '</button></div>' : '') +
       (total > 0 ? '<div data-testid="drill-total-' + esc(code) + '" style="margin-top:4px;font-weight:600">' + esc(txn('The {count} entry makes this figure', 'All {count} entries make this figure', total, { count: total })) + ' · ' + esc(tx(figure.words)) + ' ' + esc(bkDrCr(figure.minor, currency)) + (ledgerReply.next ? ' · ' + esc(tx('more entries are in the ledger itself')) : '') + '</div>' : '') +
       '</div>'
     );

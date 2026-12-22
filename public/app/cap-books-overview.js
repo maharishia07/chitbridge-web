@@ -289,7 +289,7 @@ function ovTrim(points, rows) {
 }
 /** the one plain sentence that says what fills the months not drawn; '' when none were left out */
 function ovFillWords(hidden) {
-  return hidden ? ' ' + tx('Only months with figures are drawn; the others fill in as each month closes.') : '';
+  return hidden ? ' · ' + tx('Only months with figures are drawn; the others fill in as each month closes.') : '';
 }
 function ovHas(points) {
   return points.some(function (point) { return point.value !== null && point.value !== undefined; });

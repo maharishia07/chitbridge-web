@@ -20,10 +20,10 @@ ok('the auditor seat keeps Day book and Ledgers (so #ledgers from "Open all N en
 });
 ok('the auditor still has no owner-only screens (returns, packs, todo)', () => { const m = menuFor('auditor'); assert.ok(!['returns', 'packs', 'todo'].some((k) => m.menu.includes(k))); });
 ok('the adviser keeps both too (unchanged)', () => { const m = menuFor('adviser'); assert.ok(m.menu.includes('ledgers') && m.menu.includes('daybook')); });
-const cap = read('public/app/cap-books.js');
+const cap = read('public/app/cap-books.js') + '\n' + read('public/app/cap-books-drill.js'); /* the drill body moved to cap-books-drill.js (ACC-497b) */
 ok('drill-all and every inline line open the same ledger through bkOpenLedgerIn', () => {
   assert.ok(/data-testid="drill-all-' \+ esc\(code\) \+ '" onclick="bkOpenLedgerIn\(/.test(cap));
-  assert.ok(/data-testid="drill-line-' \+ esc\(code\) \+ '-' \+ at \+ '"[^]*?onclick="bkOpenLedgerIn\(/.test(cap));
+  assert.ok(/data-testid="drill-line-' \+ esc\(code\) \+ '-' \+ position \+ '"[^]*?onclick="bkOpenLedgerIn\(/.test(cap));
   assert.ok(/function bkOpenLedger\(code\) \{[^]*?location\.hash = 'ledgers'/.test(cap));
 });
 console.log(n + ' passed');
