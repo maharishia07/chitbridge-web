@@ -43,6 +43,6 @@ const dataOf = (files) => ({ files, accounts: [acct] });
   cx.BKST.data = dataOf([file({ open_lines: 3 })]);
   ok(vm.runInContext('bkcToAnswer', cx)(acct, '2026-12') === 3, 'FW4-04: the chart note reads the server count too');
   const sheet = app('cap-bank-sheet.js');
-  ok(/end && end\.account/.test(fn(sheet, 'bkshModeOf')), 'FW4-02: a bank ledger the owner added stands in by its code in the entry body');
+  ok(/\.account \|\| null/.test(fn(sheet, 'bkshModeOf')), 'FW4-02: a bank ledger the owner added stands in by its code in the entry body');
   console.log(ran + ' passed');
 })().catch((e) => { console.error(e); process.exit(1); });

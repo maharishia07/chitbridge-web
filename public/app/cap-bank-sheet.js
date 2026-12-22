@@ -78,8 +78,8 @@ async function bkshRegistered() {
 function bkshGstBasisOpt() { return ['cash', 'accrual'].includes(BKSH.gstBasis) ? { gst_basis: BKSH.gstBasis } : {}; } /* W-11: only exactly cash or accrual from Country setup (asked.basis); unset stays asked, never defaulted; the sheet only reads it */
 /** the shop's own bank ledger stands in for "bank" on the entry: the statement's own account, never a fixed Bank */
 function bkshModeOf(body) {
-  const own = bkshBook().stmtAcct || bkshBook().acct, end = bkbModeOf(bkshBook().accts, own, 'payment'),
-    mode = bkbModeOf(bkshBook().accts, own) || (end && end.account) || null, /* FW4-02: a bank ledger the owner added (no role) stands in by its CODE; the engine's one resolver (end_) checks it is a cash or bank ledger */
+  const own = bkshBook().stmtAcct || bkshBook().acct,
+    mode = bkbModeOf(bkshBook().accts, own) || (bkbModeOf(bkshBook().accts, own, 'payment') || {}).account || null, /* FW4-02: a bank ledger the owner added (no role) stands in by its CODE; the engine's one resolver (end_) checks it is a cash or bank ledger */
     swap = (key) => (body[key] === 'bank' ? mode : body[key]);
   if (!mode) return body;
   return Object.assign({}, body, { paid_from: swap('paid_from'), into: swap('into'), from: swap('from'), to: swap('to') });

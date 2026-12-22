@@ -61,7 +61,7 @@ function bkcServerFiles(account, month) {
 }
 /** the device's own count of lines to answer, when it was counted for this account and month (bankTodoItem's record; never invented) */
 function bkcToAnswer(account, month) {
-  const kept = bkcServerFiles(account, month);
+  const kept = typeof bkcServerFiles === 'function' ? bkcServerFiles(account, month) : null;
   if (kept) return bhcOpenOf(kept); /* FW4-04: the SERVER's count when the box sends it */
   const todo = typeof bkbLoad === 'function' ? bkbLoad('todo', null) : null;
   return todo && Number(todo.n) > 0 && String(todo.acct) === String(account.code) && String(todo.to || '').slice(0, 7) === month ? Number(todo.n) : 0;
