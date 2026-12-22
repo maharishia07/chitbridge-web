@@ -4186,10 +4186,6 @@ function bkPct(bp, signed) {
 function bkSpan(from, to) {
   return bkDate(from) + ' – ' + bkDate(to);
 }
-/** FW3-03, ONE heading for a period (the leaders: a P&L is headed with its period, a balance sheet "as at" its day): "<the period's name> · 01 Jul 2026 – 22 Dec 2026"; the name is left out when none is given. The P&L's range line and the Balance sheet's year-profit line both say it here, so the same year never reads as two different spans */
-function bkPeriodHead(from, to, name) {
-  return (name ? name + ' · ' : '') + bkSpan(from, to);
-}
 /** the figure cell: right-aligned money, "—" when the server sent none */
 function bkFig(minor, c) {
   return minor == null ? '<span style="color:var(--grey)">—</span>' : esc(bkMoney(minor, c));

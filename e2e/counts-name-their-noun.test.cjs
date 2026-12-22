@@ -37,7 +37,7 @@ check(/cbCount\(value, row\.noun\)/.test(mis), 'the figure the owner points at s
 
 /* Home: the To do's rows and the door that is one of them are one count (walk: "5 Do first" beside "4 to do") */
 const home = app('home2.js');
-check(/door\.covered \? 0 : door\.n \|\| 1/.test(home) && /TODO_LISTED_IN = \['finance'\]/.test(home) && /covered: todoCounted && TODO_LISTED_IN\.indexOf\(idOf\(card\)\) >= 0/.test(home), 'a door the To do list already counts is drawn but added once (4 to do + the late-customer door = 4, not 5)');
+check(/door\.covered \? 0 : door\.n \|\| 1/.test(home) && /todoCounted = allCards\.some\(/.test(home) && /covered: todoCounted && idOf\(card\) === 'finance'/.test(home), 'a door the To do list already counts is drawn but added once (4 to do + the late-customer door = 4, not 5)');
 const needsBox = {}; vm.createContext(needsBox); vm.runInContext(lift(home, 'needsCount') + ';this.needs = needsCount;', needsBox);
 check(needsBox.needs([{ n: 4 }, { n: 1, covered: true }]) === 4 && needsBox.needs([{ n: 4 }, { n: 1 }]) === 5 && needsBox.needs([{ n: 2 }]) === 2, 'needsCount: covered = 0, an own door still counts');
 
@@ -58,13 +58,13 @@ check(/item\.keep \? noteHTML\(/.test(ctl) && /keep: true, tid: 'fc-uncounted'/.
 /* the one period heading */
 const books = app('cap-books.js');
 const headBox = { bkDate: (d) => d, tx: (s) => s }; vm.createContext(headBox);
-vm.runInContext(lift(books, 'bkSpan') + '\n' + lift(books, 'bkPeriodHead') + ';this.head = bkPeriodHead;', headBox);
+vm.runInContext(lift(books, 'bkSpan') + '\n' + lift(app('day-book-kind.js'), 'bkPeriodHead') + ';this.head = bkPeriodHead;', headBox);
 check(headBox.head('2026-07-01', '2026-12-22') === '2026-07-01 – 2026-12-22' && headBox.head('2026-07-01', '2026-12-22', 'Financial year') === 'Financial year · 2026-07-01 – 2026-12-22', 'bkPeriodHead: a span, with the period\'s name in front when it has one');
 check(/bkPeriodHead\(reply\.from, period\.through \|\| reply\.to\)/.test(books) && /bkPeriodHead\(reply\.fy_from, to, tx\('Financial year'\)\)/.test(books), 'the P&L range line and the Balance sheet year-profit line both head their period through the one helper');
 
 /* BAS: the label is the form's own name, the server's how-it-was-read note opens with the row */
 const period = app('cap-period.js');
-check(/const labelCell = \(b\) => esc\(b\.label\) \+ peReturnClaimMark/.test(period) && /peBoxNoteHtml\(boxRow\) \+ none/.test(period), 'BAS W1 / W2 are the ATO form names; the long note moved into the opened row');
+check(/const labelCell = \(b\) => esc\(b\.label\) \+ peReturnClaimMark/.test(period) && /peBoxNoteHtml\(boxRow\) \+ none/.test(period) && /function peBoxNoteHtml\(/.test(app('cap-period-year.js')), 'BAS W1 / W2 are the ATO form names; the long note moved into the opened row');
 
 /* the Day book: a bank row with no party names its ledger */
 const kind = app('day-book-kind.js');

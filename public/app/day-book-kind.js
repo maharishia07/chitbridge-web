@@ -47,6 +47,10 @@ function docWordOfSide(side) {
   if (side === 'customer' || side === 'rcv' || side === 'in') return 'Invoice';
   return side === 'supplier' || side === 'pay' || side === 'out' ? 'Bill' : 'Invoice or bill';
 }
+/** FW3-03, ONE heading for a period (the leaders: a P&L is headed with its period, a balance sheet "as at" its day): "<the period's name> · 01 Jul 2026 – 22 Dec 2026"; the name is left out when none is given. The P&L's range line and the Balance sheet's year-profit line both say it here, so the same year never reads as two different spans */
+function bkPeriodHead(from, to, name) {
+  return (name ? name + ' · ' : '') + bkSpan(from, to);
+}
 /** FW3-03: the same word as a lower-case noun inside a sentence ("Oldest invoice first"), singular or plural; a list that mixes both says "invoices or bills". ONE source: the word above, never a second spelling of it */
 function docNounOfSide(side, plural) {
   var noun = docWordOfSide(side).toLowerCase();

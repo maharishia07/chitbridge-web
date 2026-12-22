@@ -848,8 +848,7 @@
       '"' + (n.cls === 'ask' ? ' aria-pressed="' + (n.pressed ? 'true' : 'false') + '"' : '') + ' data-notice="' +
       (n.at == null ? i : n.at) +
       '"' +
-      (n.tid ? ' data-testid="' + esc(n.tid) + '"' : '') +
-      (n.keep ? ' style="white-space:normal;text-align:start;max-width:100%"' : '') +
+      (n.tid ? ' data-testid="' + esc(n.tid) + '"' : '') + (n.keep ? ' style="white-space:normal;text-align:start;max-width:100%"' : '') +
       '>' +
       esc(n.text) +
       '</button>'
@@ -889,11 +888,9 @@
   }
   /** the head's chips and notices: a narrow container folds them into ONE chip that opens them (a phone's head stays within its 30%); a laptop that asked for foldHead keeps the figures inline (the Closing figure, "Dr with no party" stay visible without a tap) and folds only the notices */
   function titleChipsHTML(list, h, foldPeriod) {
-    var chips = h.chips || [],
-      all = h.notices || [],
-      kept = all.map(function (item, at) { return item.keep ? noteHTML(Object.assign({}, item, { at: at }), at) : ''; }).join(''), /* FW3-04: a notice that carries money ({ keep: true }: "A$1,650.00 not counted") stays in plain sight on a phone, never behind "Notices" */
-      notes = all.map(function (item, at) { return Object.assign({}, item, { at: at }); }).filter(function (item) { return !item.keep; }),
-      inline = chips.map(chipHTML).join('') + notes.map(noteHTML).join('') + kept;
+    var chips = h.chips || [], all = (h.notices || []).map(function (item, at) { return Object.assign({}, item, { at: at }); });
+    var kept = all.filter(function (item) { return item.keep; }).map(noteHTML).join(''), notes = all.filter(function (item) { return !item.keep; }); /* FW3-04: a notice that carries money ({ keep: true }: "A$1,650.00 not counted") stays in plain sight on a phone, never behind "Notices" */
+    var inline = chips.map(chipHTML).join('') + notes.map(noteHTML).join('') + kept;
     list.narrow = foldsHead(list);
     if (!list.narrow) return inline;
     if (isPhone() || foldPeriod) return foldPeriod || foldsToOneChip(chips, notes) ? foldedChipHTML(list, Object.assign({}, h, { notices: notes }), foldPeriod) + kept : inline;

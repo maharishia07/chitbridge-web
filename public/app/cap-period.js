@@ -1079,10 +1079,6 @@ function peReturnList(returnAnswer) {
     next: (b) => peReturnLedgers(returnAnswer, b, hasTaxColumn) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
   });
 }
-/** FW3-03: the server's one-line note on how a box was read (W1: "from the pay runs entered in this period; check it against your payroll tool"), said once at the top of the box's opened panel; '' when the box has none */
-function peBoxNoteHtml(boxRow) {
-  return boxRow.note ? '<div class="pe-note" data-testid="pr-box-note-' + esc(boxRow.code) + '">' + esc(boxRow.note) + '</div>' : '';
-}
 /** the panel under a box: its own header row, one line per ledger (largest first, the server's figures), "and n more" with what they add up to when the server cut the list; each ledger opens its entries for the period */
 function peReturnLedgers(answer, boxRow, taxColumns) {
   const none = peReturnNoLines(boxRow);

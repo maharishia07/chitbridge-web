@@ -279,14 +279,11 @@
   }
   /** FW-06: a door's words are in the unit of its digit: a card with a To do row count (data-needs-n, Accounts only) says "{n} to do"; any other says its first fact */
   function doorWords(card) { return card.hasAttribute && card.hasAttribute('data-needs-n') ? needsOf(card) + ' ' + sayText('to do') : factOf(card) || nameOf(card) + ' · ' + sayText('needs you'); }
-  /** FW3-04: the cards whose needs-you facts (a late customer, a bill to pay) are ROWS of the To do list: with the To do's own count on Home, their door is drawn but not added a second time */
-  var TODO_LISTED_IN = ['finance'];
   /** the doors of the Do-first row, in order: each card that needs you, then new orders, then tasks for you (a figure above zero only) */
   function doorsOf(home, allCards) {
-    var doors = [], figures = (home.work.figures && home.work.figures.figures) || {};
-    var todoCounted = allCards.some(function (card) { return card.hasAttribute && card.hasAttribute('data-needs-n'); });
+    var doors = [], figures = (home.work.figures && home.work.figures.figures) || {}, todoCounted = allCards.some(function (card) { return card.hasAttribute && card.hasAttribute('data-needs-n'); }); /* FW3-04: the finance door (a late customer, a bill to pay) is a ROW of the To do list: with the To do's own count on Home it is drawn but not added a second time */
     allCards.filter(function (card) { return rank(card) === 0; }).forEach(function (card) {
-      doors.push({ n: needsOf(card), t: doorWords(card), h: card.getAttribute('href'), covered: todoCounted && TODO_LISTED_IN.indexOf(idOf(card)) >= 0 });
+      doors.push({ n: needsOf(card), t: doorWords(card), h: card.getAttribute('href'), covered: todoCounted && idOf(card) === 'finance' });
     });
     if (Number(figures.orders_new) > 0) doors.push({ n: Number(figures.orders_new), t: figures.orders_new + ' ' + sayText('new orders'), h: home.base + '?view=orders_in' });
     if (Number(figures.tasks_mine) > 0) doors.push({ n: Number(figures.tasks_mine), t: figures.tasks_mine + ' ' + sayText('tasks for you'), h: home.base + '?view=tasks' });

@@ -203,6 +203,10 @@ function peReturnSeeWaiting() {
   books.dvPreset = { filt: { evidence: 'flag' } }; books.dvClaim = null; books.dvForm = answer.short || answer.form || '';
   if (typeof show === 'function') show('daybook');
 }
+/** FW3-03: the server's one-line note on how a box was read (W1: "from the pay runs entered in this period; check it against your payroll tool"), said once at the top of the box's opened panel; '' when the box has none */
+function peBoxNoteHtml(boxRow) {
+  return boxRow.note ? '<div class="pe-note" data-testid="pr-box-note-' + esc(boxRow.code) + '">' + esc(boxRow.note) + '</div>' : '';
+}
 /** BKS019 N4: a box with no lines opens to ONE plain sentence, never to empty titles; '' when the box has lines (the table is drawn) */
 function peReturnNoLines(boxRow) {
   if ((boxRow.accounts || []).length || boxRow.accounts_more_n) return '';

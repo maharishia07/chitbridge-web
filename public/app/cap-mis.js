@@ -43,8 +43,8 @@ function fmSetPeriod(p) {
 /** the measures of one answer: the rows of the list — label · the three figures · where each opens (null = a duration, not a door) */
 var FM_ROWS = [
   {
-    key: 'count',
     noun: 'document',
+    key: 'count',
     label: 'Documents' /* FW2-06: the owner reads documents made or accepted, not "chits" (CRM's own list keeps its name) */,
     pick: function (m) {
       return m.count;
@@ -53,8 +53,8 @@ var FM_ROWS = [
     opens: 'Tasks & Orders'
   },
   {
-    key: 'open',
     noun: 'document',
+    key: 'open',
     label: 'Open',
     pick: function (m) {
       return m.open;
@@ -63,8 +63,8 @@ var FM_ROWS = [
     opens: 'CRM › Chits'
   },
   {
-    key: 'overdue',
     noun: 'document',
+    key: 'overdue',
     label: 'Stuck',
     pick: function (m) {
       return m.overdue;
@@ -73,8 +73,8 @@ var FM_ROWS = [
     opens: 'CRM › Chits › Stuck'
   },
   {
-    key: 'unread',
     noun: 'document',
+    key: 'unread',
     label: 'Not read yet',
     pick: function (m) {
       return m.unread;
@@ -83,8 +83,8 @@ var FM_ROWS = [
     opens: 'CRM › Chits'
   },
   {
-    key: 'closed',
     noun: 'document',
+    key: 'closed',
     label: 'Closed',
     pick: function (m) {
       return m.closed;
@@ -93,8 +93,8 @@ var FM_ROWS = [
     opens: 'Tasks & Orders › Done'
   },
   {
-    key: 'disputed',
     noun: 'dispute',
+    key: 'disputed',
     label: 'In dispute',
     pick: function (m) {
       return m.disputes && m.disputes.open;

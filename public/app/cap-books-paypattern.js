@@ -20,7 +20,7 @@ const PAYPAT_TONES = {
 const PAYPAT_MIN_PAID = 3;
 /** the tone the page may say: the server's own from PAYPAT_MIN_PAID paid invoices up; below it, a customer with SOME payments says too_few (none at all stays no_history) */
 function payPatternToneOf(pattern) {
-  const paid = (pattern.paid || []).length;
+  const paid = (pattern.paid || []).length; /* sum-ok: a count of paid invoices, not money */
   return paid > 0 && paid < PAYPAT_MIN_PAID ? 'too_few' : pattern.tone;
 }
 const PAYPAT_BOX = { w: 120, h: 26, pad: 4 };
