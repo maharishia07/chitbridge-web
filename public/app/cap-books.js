@@ -4264,6 +4264,7 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
             })
             .join('')
         : '<span style="color:var(--grey)">' + esc(tx('No entries in this period')) + '</span>') +
+      (total > lines.length && lines.length ? '<div class="ov-n" data-testid="drill-cut-' + esc(code) + '" style="color:var(--grey)">' + esc(txf('The newest {shown} of {count} entries. Open all to see every entry that makes up this figure.', { shown: lines.length, count: total })) + '</div>' : '') + /* ACC-497b: a figure over more than the first page says so, never lets ten lines pass for the whole */
       (total > 0 ? '<div style="margin-top:4px"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-all-' + esc(code) + '" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\')">' +
         esc(txn('Open the {count} entry ▸', 'Open all {count} entries ▸', total, { count: total })) + '</button></div>' : '') +
       '</div>'

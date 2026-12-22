@@ -488,6 +488,15 @@
     return { period: current };
   }
 
+  /** ACC-499: the stretch of a series that has figures: { from, to } (indexes of the first and last point with a value or a last-year line), or null when none has. A month before the books began or still to come, at either end, is not drawn; a gap INSIDE the stretch stays an empty tick */
+  function dataSpan(points) {
+    var list = points || [], from = -1, to = -1;
+    list.forEach(function (point, at) {
+      if ((point.value !== null && point.value !== undefined) || (point.line !== null && point.line !== undefined)) { if (from < 0) from = at; to = at; }
+    });
+    return from < 0 ? null : { from: from, to: to };
+  }
+  CBDraw.dataSpan = dataSpan;
   CBDraw.series = series;
   CBDraw.seriesMount = seriesMount;
   CBDraw.seriesViews = VIEWS.slice();
