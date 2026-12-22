@@ -38,9 +38,8 @@ function noteHealth(reply) {
   if (health.currency) BK.cur = health.currency; /* the ledger's money — bkCur's answer when a figure names none */
   ON = !!(reply && reply.enabled !== false);
   if (health.currency) SESSION.currency = health.currency; /* CX0: the ledger's currency (AUD · AED · INR) — Receive / Pay send it; 'INR' typed here refused an AU shop (routes/books.js:520) */
-  if (reply && typeof CBAvatar !== 'undefined' && CBAvatar.noteBooksCountry) CBAvatar.noteBooksCountry(health.country && health.country.country && health.country.country.code); /* the books' country, also when the ledger names none: the viewer's own is then never used */
   const countryCode = health.country && health.country.country && health.country.country.code;
-  if (countryCode) SESSION.country = countryCode; /* CX0: the shop's country (CS1 status) — the pack's words on this page (shopReg) */
+  if (countryCode) { SESSION.country = countryCode; BK.country = countryCode; } /* CX0: the shop's country (CS1 status) — the pack's words on this page (shopReg) */
 }
 /** ⭐ UI9: the WHOLE frame at once — the menu, the title and the rows' room — before anything is read; the views then fill only the rows. */
 function paintFrame() {

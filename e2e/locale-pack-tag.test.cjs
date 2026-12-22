@@ -32,7 +32,7 @@ global.window = global;
 let region = null; /* the engine's row for the shop's country: null = the adopted engine has no row (NZ) */
 global.CBLocale = { tag: () => 'en-US', lang: () => 'en', regionInfo: () => region, ltr: (x) => x };
 let shop = 'NZ';
-global.CBAvatar = { shopCountry: () => shop, booksCountry: () => shop };
+global.CBAvatar = { shopCountry: () => shop };
 require(pub('app/shop-time.js'));
 const T = global.CBShopTime;
 

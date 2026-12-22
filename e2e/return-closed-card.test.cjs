@@ -42,7 +42,7 @@ cy.api = async (name, o) => { sent.push(o.body); throw refusedWith('BOOKS_CLOSE_
 const railCalls = [];
 const rail = (country, registered, viewerCountry) => {
   const env = vm.createContext({
-    tx: (x) => x, CBAvatar: { shopCountry: () => viewerCountry === undefined ? country : viewerCountry, booksCountry: () => country }, PE_RET: { why: '' }, PE_RAIL_WHY: "Your return is made from your bills, not from these books. Close and pay the month's {tax} here.",
+    tx: (x) => x, BK: { country }, CBAvatar: { shopCountry: () => viewerCountry === undefined ? country : viewerCountry }, PE_RET: { why: '' }, PE_RAIL_WHY: "Your return is made from your bills, not from these books. Close and pay the month's {tax} here.",
     CBTaxReg: { read: async () => registered, showsTaxWords: (state) => state !== false }, packWord: () => 'GST', txf: (t, v) => t.replace('{tax}', v.tax),
     packRegForm: (cc) => ({ railReturn: cc === 'IN' }), peReturnQuery: () => ({}), peReturnNotFromLedgers: () => false, peReturnForget: () => false,
     api: async (name) => { railCalls.push(name + ':' + country); return { form: { boxes: [] } }; }

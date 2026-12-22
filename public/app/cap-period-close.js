@@ -31,7 +31,7 @@ function peGstCloseFailed(failure, period, picks, outId, resId) {
 /** the pack's own word that this shop's return is read from the rail, not from the ledgers (India: pack.tax.registrationForm.railReturn, the ONE reader packRegForm); GET /returns is then not asked */
 const PE_RAIL_WHY = "Your return is made from your bills, not from these books. Close and pay the month's {tax} here."; /* the shop's tax word is the pack's (packWord), never a law named here */
 function peReturnFromRail() {
-  const country = String((typeof CBAvatar !== 'undefined' && CBAvatar.booksCountry && CBAvatar.booksCountry()) || '').toUpperCase(); /* the BOOKS' country (CBAvatar.booksCountry), never the viewer's /me: a firm seat's /me is the firm (BAS-FIRM-SEAT-1); '' = unknown, the server decides */
+  const country = String((typeof BK !== 'undefined' && BK && BK.country) || '').toUpperCase(); /* the BOOKS' country (BK.country, set from the ledger status), never the viewer's /me: a firm seat's /me is the firm (BAS-FIRM-SEAT-1); '' = unknown, the server decides */
   return !!country && packRegForm(country).railReturn === true;
 }
 /** the sentence the GST page shows above its close when GET /returns answered a shop whose return is not read from the ledgers (200 { form: null, code: RETURN_FROM_RAIL, why }) */

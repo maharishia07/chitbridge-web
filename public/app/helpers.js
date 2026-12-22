@@ -219,9 +219,9 @@ function bankBranchRule(cc) {
 function packRowKey(pack, countryCode) {
   return String((pack && pack.id) || countryCode || '').toUpperCase();
 }
-/** the shop's word for its goods (NAMES-1): Inventory · Stock. The page's country when it holds one; else the books' (CBAvatar.booksCountry) */
+/** the shop's word for its goods (NAMES-1): Inventory · Stock. The page's country when it holds one; else the one /me read's (CBAvatar.shopCountry) */
 function stockWord(countryCode) {
-  var country = countryCode || (window.CBAvatar && CBAvatar.booksCountry && CBAvatar.booksCountry()) || '';
+  var country = countryCode || (window.CBAvatar && CBAvatar.shopCountry && CBAvatar.shopCountry()) || '';
   return packWord('stock', country);
 }
 /** the pack's own word for a tax id: GSTIN · ABN · TRN — "Tax number" with no pack. The till reads the server's (snapshot shop.tax_id_word), never a copy */
