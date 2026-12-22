@@ -25,7 +25,7 @@ function bhcUnreadMonth(data, account) {
  */
 const bhcOpenOf = (files) => files.reduce((sum, file) => sum + (Number(file.open_lines) || 0), 0); /* sum-ok: a count of lines, not money; the ONE place the server's counts are added */
 function bhcServerOpen(data, account) {
-  const files = data.files.filter((file) => file.account_id === account.account_id && !bkhFileSigned(account, file));
+  const files = data.files.filter((file) => file.account_id === account.account_id && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file)));
   if (!files.length || files.some((file) => file.open_lines === undefined)) return null;
   const never = files.filter((file) => file.open_lines === null).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to)))[0];
   return { open: bhcOpenOf(files), unknown: never ? String(never.period_to || '').slice(0, 7) : '' };

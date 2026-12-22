@@ -776,14 +776,6 @@
     }
    },
    "optional": [
-    "super_due",
-    "super_due.assumes",
-    "super_due.runs",
-    "super_due.undated_minor",
-    "wages_owed",
-    "wages_owed.payg_payable_minor",
-    "wages_owed.super_payable_minor",
-    "wages_owed.wages_payable_minor",
     "assets[].change_bp",
     "assets[].change_minor",
     "assets[].change_over",
@@ -815,14 +807,6 @@
     "compare.year.net_assets_minor"
    ],
    "also_optional": [
-    "super_due",
-    "super_due.assumes",
-    "super_due.runs",
-    "super_due.undated_minor",
-    "wages_owed",
-    "wages_owed.payg_payable_minor",
-    "wages_owed.super_payable_minor",
-    "wages_owed.wages_payable_minor",
     "assets[].change_bp",
     "assets[].change_minor",
     "assets[].change_over",
@@ -6301,13 +6285,11 @@
     "duplicate": null
    },
    "optional": [
-    "lines[].party",
-    "owed_minor"
+    "lines[].party"
    ],
    "also_optional": [
     "lines[].party",
-    "payee_id",
-    "owed_minor"
+    "payee_id"
    ]
   },
   "POST /api/books/recurring": {
