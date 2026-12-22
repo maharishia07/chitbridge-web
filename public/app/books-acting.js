@@ -267,13 +267,8 @@
     return '/network.html?open=' + encodeURIComponent(store.id) + (carry || '');
   }
   /** TSK004: this client was opened from the accountant's queue */
-  function queued() {
-    return !!(root.CBQueueBack && root.CBQueueBack.on());
-  }
-  /** FW4-06: the client's name, escaped, from the ONE place: the breadcrumb is the only visible spot for it (the way-back button says where it goes, never the name again) */
-  function clientName() {
-    return esc((context && context.store && context.store.name) || '');
-  }
+  function queued() { return !!(root.CBQueueBack && root.CBQueueBack.on()); }
+  function clientName() { return esc((context && context.store && context.store.name) || ''); } /* FW4-06: the client's name, escaped, from the ONE place; the breadcrumb is its only visible spot (the way-back button names the level) */
   /** the breadcrumb on every client screen: Clients › <client> › <screen>. Clients leaves the client (to the practice list, Home); the client name is a link on a screen of the books, plain on the client's own page */
   function crumbs(screen, onScreen) {
     var actingTag = clientName();
