@@ -386,7 +386,12 @@ async function bkstKeepCount(code, to, open) {
   if (!file || file.open_lines === undefined || file.open_lines === open) return;
   const before = file.open_lines;
   file.open_lines = open; /* the same paint reads it */
-  try { await api('booksStmtCount', { params: { id: file.id }, body: { open_lines: open } }); } catch (failure) { file.open_lines = before; toast(cbRefusalSaid(failure, tx('The count of lines to answer was not saved; the page will count again.'))); }
+  try {
+    await api('booksStmtCount', { params: { id: file.id }, body: { open_lines: open } });
+  } catch (failure) {
+    file.open_lines = before;
+    toast(cbRefusalSaid(failure, tx('The count of lines to answer was not saved; the page will count again.')));
+  }
 }
 
 /** a 403 whose body says COST_BLIND (the file read has no api() wrapper, so the body is read here) */
