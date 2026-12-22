@@ -4555,7 +4555,8 @@ function bkShownAsAt(reply) { return (reply && (reply.shown_as_at || reply.asOf)
 function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
   if (x.role !== 'profit_to_date' || !reply.fy_from || !to) return x.name;
-  return x.name + ' · ' + bkPeriodHead(reply.fy_from, to, tx('Financial year')); /* the same grammar as the P&L's range line (bkPlRangeHTML) */
+  var books = bkBooksStart(), from = books && books > reply.fy_from ? books : reply.fy_from; /* the year's profit starts where the P&L's own range starts: the year, or the day the books began when that is later */
+  return x.name + ' · ' + bkPeriodHead(from, to);
 }
 function bkBsPick(v) {
   BK_BS.kind = v; BK_BS.step = 0;
