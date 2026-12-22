@@ -42,7 +42,7 @@ W.run('tb-row-fit-390', async (w) => {
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_api_base', location.origin); localStorage.setItem('cb_sess', s); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
   /** every text piece of every row (head and body), its box; the rows whose pieces overlap; the widest right edge */
   const measure = () => page.evaluate(() => {
-    const out = { rows: 0, pieces: 0, clash: [], over: 0, scroll: document.documentElement.scrollWidth - window.innerWidth };
+    const first = document.querySelector('#bk_body table.bk-tbm td.bk-cmp'), out = { cmp: document.querySelectorAll('#bk_body table.bk-tbm tbody td.bk-cmp').length, lab: first ? first.getAttribute('data-l') : '', rows: 0, pieces: 0, clash: [], over: 0, scroll: document.documentElement.scrollWidth - window.innerWidth };
     document.querySelectorAll('#bk_body table.bk-tbm tr').forEach((tr) => {
       const boxes = [];
       const walker = document.createTreeWalker(tr, NodeFilter.SHOW_TEXT);
@@ -66,11 +66,11 @@ W.run('tb-row-fit-390', async (w) => {
   for (const [label, size] of SIZES) for (const kind of ['none', 'year']) {
     await w.step('TBROW-' + label + '-' + kind, 'Trial balance as the adviser at ' + label + ' px, Compare "Vs last year", ' + (kind === 'year' ? 'last year\'s books present' : 'no last-year books') + ': no two text boxes of a row intersect', async () => {
       mode = kind; await page.setViewportSize(size);
-      await page.goto(base + '/accounts.html?acting=' + STORE + '&role=adviser#/tb');
+      await page.goto(base + '/accounts.html?acting=' + STORE + '&role=adviser&shows=' + kind + '#/tb');
       await page.waitForSelector('#bk_body table.bk-tbm tbody tr', { timeout: 20000 }).catch(() => null);
       await page.waitForTimeout(600);
       const m = await measure();
-      const ok = m.rows >= ROWS.length && m.pieces > m.rows && m.clash.length === 0 && m.over === 0 && m.scroll <= 1;
+      const ok = m.cmp === ROWS.length * 3 && m.lab === (kind === 'year' ? 'Last year' : 'No figures last year') && m.rows >= ROWS.length && m.pieces > m.rows && m.clash.length === 0 && m.over === 0 && m.scroll <= 1;
       return { ok, saw: JSON.stringify(m) };
     });
   }
