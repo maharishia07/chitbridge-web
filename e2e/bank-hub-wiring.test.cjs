@@ -36,7 +36,7 @@ const ctx = vm.createContext({
   BKST: { data, open: false, fy: 2026, cur: 2026 }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankHomePickFy: (fy) => fyPicked.push(fy), bankStmtPaint: () => painted.push(1), bankStmtReadFile: async (id) => reads.push(id), bankHomeShow: () => shown.push(1),
   setTimeout, history: { pushState: (s, t, hash) => pushed.push(hash), replaceState: (s, t, hash) => replaced.push(hash) }, location: { hash: '' }, window: { addEventListener() {} }
 });
-['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
+['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-guess-row.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
 const run = (code) => vm.runInContext(code, ctx);
 
 const card = run('bankHubCardsHtml(BKST.data)');

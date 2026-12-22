@@ -55,7 +55,7 @@ async function bghYesRun(keys) {
   bkshPaint();
   try {
     const tier = (item, result) => bgtTierOf(item, result, CBBankPreviewUIAsks.sureOf, bghBeforeStart);
-    const res = await bghRunYes(keys, { item: bkshGuessItem, tier, tick: (key) => bghSheetOf().ctl.tick(key), post: bkshPostLine, ledger: bgtLedgerOf });
+    const res = await bghRunYes(keys, { item: bkshGuessItem, tier, tick: (key) => bghSheetOf().ctl.tick(key), post: bkshPostLine, ledger: bgtSignOf });
     await bkshAfterPost();
     bkshSay(bghYesOf(res), !res.failed);
   } catch (failure) {

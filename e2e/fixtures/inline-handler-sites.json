@@ -74,6 +74,7 @@
  "app/bank-demo-sample.js": [],
  "app/bank-demo.js": [],
  "app/bank-frame.js": [],
+ "app/bank-guess-row.js": [],
  "app/bank-guess-tabs.js": [],
  "app/bank-guess-tiers.js": [],
  "app/bank-guess-yes.js": [],

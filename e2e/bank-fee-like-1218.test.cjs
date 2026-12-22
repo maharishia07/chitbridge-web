@@ -34,7 +34,7 @@ const ctx = vm.createContext({
   confirmAsk: (title, html, yes, go) => asked.push({ title, html, yes, go }), toast() {},
   CBBankPreviewUIAsks: { sureOf: () => null }, CBBankRecon: { phrase: (w) => String(w || '').toUpperCase().split(/[^A-Z&]+/).filter(Boolean).join(' ').replace(/ (NOV|OCT|SEP)\b/g, '') }
 });
-['bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js'].forEach((file) => vm.runInContext(src(file), ctx, { filename: file }));
+['bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-guess-row.js'].forEach((file) => vm.runInContext(src(file), ctx, { filename: file }));
 const run = (code) => vm.runInContext(code, ctx);
 const group = (key) => run('bghLikeGroup(' + JSON.stringify(key) + ')');
 

@@ -195,7 +195,7 @@ function bkshController() {
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,
     loanNeed: CBBankPost.loanNeed /* the ONE test of what a loan line still lacks (cap-bank-post.js): the sheet and the press read the same */,
-    suggestOpts: Object.defineProperty(Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules().concat(bkaRules()), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, }, 'open_items', { enumerable: true, get: bkbOpenItems } /* FW3-01c: read per answer, so an Add that moved the books (bankRun reads the rail again) never leaves a paid invoice on offer */), 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
+    suggestOpts: Object.defineProperty(Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkaRulesBeside(bkbRules()), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, }, 'open_items', { enumerable: true, get: bkbOpenItems } /* FW3-01c: read per answer, so an Add that moved the books (bankRun reads the rail again) never leaves a paid invoice on offer */), 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
     parseOpts: { country, currency: bkshBook().stmtCur || undefined, preset: bkshBook().preset || undefined }
   });
 }
@@ -291,7 +291,7 @@ async function bkshAdd(btn) {
   BKSH.posting = true;
   bkshPaint();
   try {
-    const done = await BKSH.ctl.postReady(() => {});
+    const done = await bkshPostReady();
     if (bkshNothingSent(done)) return;
     await bkshAfterPost();
     const said = bkshAddedWords(done);
@@ -342,7 +342,7 @@ function bkshBankEnd(line) {
 /** a line that posted keeps the answer it was taught as a rule, and records which rule decided it */
 function bkshKeepTaught(items, results) {
   BKSH.ruleOf = BKSH.ruleOf || {};
-  const taught = (BKSH.ctl && BKSH.ctl.view().taught) || {};
+  const taught = Object.assign({}, BKSH.taughtBefore || {}, (BKSH.ctl && BKSH.ctl.view().taught) || {}); /* the copy made before the post: the controller forgets it on the next projection */
   items.forEach((item) => {
     if (!(results[item.key] && results[item.key].ok) || results[item.key].held) return; /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
     if (taught[item.key]) bkbKeepRule(taught[item.key]); /* the line posted, so the answer is remembered: the next one like it is proposed from the rule */

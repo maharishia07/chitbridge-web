@@ -33,7 +33,7 @@ const ctx = vm.createContext({
   BKSH: { ctl: { view: () => ({ items, results: {} }) }, key: 'k', posting: false }, bkshKey: () => 'k', bkshStatementAccount: () => account,
   CBBankPreviewUIAsks: { sureOf: (item) => (item.key === 's1' ? {} : null) }, CBBankRecon: { phrase: (w) => String(w || '').toUpperCase().split(/[^A-Z0-9&]+/).filter((x) => x && !/[0-9]/.test(x)).join(' ') }
 });
-['bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
+['bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-guess-row.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
 const run = (code) => vm.runInContext(code, ctx);
 const file = { id: 'f1' };
 

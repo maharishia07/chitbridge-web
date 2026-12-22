@@ -30,7 +30,7 @@ const ctx = vm.createContext({
   BKST: { data, open: false }, BANK_HOME: { signed: {} }, bankStmtPaint() {}, bankStmtReadFile: async () => {}, bankHomeShow() {},
   history: { pushState() {}, replaceState() {} }, location: { hash: '' }, window: { addEventListener() {} }
 });
-['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-hub-tabs.js', 'bank-hub-links.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
+['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-guess-row.js', 'bank-hub-tabs.js', 'bank-hub-links.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
 const run = (code) => vm.runInContext(code, ctx);
 /** every on*= attribute value in the html */
 const handlersOf = (html) => html.match(/\son[a-z]+="[^"]*"/g) || [];
