@@ -193,7 +193,7 @@ function packRegForm(cc) {
    row by the country code the caller passes — each pack's id is its country's code. */
 var PACK_WORDS = {
   IN: { taxName: 'GST', taxId: 'GSTIN', postcode: 'PIN', region: 'State', bankCode: ['IFSC code', 'ifsc'], branch: { hint: 'an 11-character IFSC code' } },
-  AU: { taxName: 'GST', taxId: 'ABN', postcode: 'Postcode', region: 'State', cash: 'Bank', bankCode: ['BSB', 'bsb'], branch: { hint: 'a 6-digit BSB, for example 062-000', example: '062-000', pattern: '^[0-9]{3}-?[0-9]{3}$' } },
+  AU: { taxName: 'GST', taxId: 'ABN', postcode: 'Postcode', region: 'State', cash: 'Bank', payFacts: { tax_free_threshold: 'Claims the tax-free threshold', tfn_declaration_held: 'Tax file number declaration held', scale: 'Tax scale', student_loan: 'Study and training loan', whm: 'Working holiday maker', fund_abn: 'Fund ABN', fund_usi: 'Fund USI', offsets_claimed: 'Tax offsets claimed', medicare_adjustment: 'Medicare levy adjustment', foreign_resident: 'Foreign resident' }, bankCode: ['BSB', 'bsb'], branch: { hint: 'a 6-digit BSB, for example 062-000', example: '062-000', pattern: '^[0-9]{3}-?[0-9]{3}$' } },
   AE: { taxName: 'VAT', taxId: 'TRN', postcode: 'P.O. Box', region: 'Emirate', bankCode: ['IBAN', 'iban'] },
   US: { stock: 'Inventory' }
 };

@@ -54,7 +54,7 @@
           .then(function (j) {
             if (reply.status === 401 && E.o.onEnded) E.o.onEnded(j);
             if (!reply.ok) {
-              var e = new Error(j.message || j.error || 'API ' + reply.status);
+              var e = new Error(j.message || j.error || j.detail || 'API ' + reply.status);
               e.status = reply.status;
               e.code = j.code || null; /* R112: a refusal that carries a code (CODE_ISSUE_LIMIT, CODE_SHOW_NOT_READY) says its own words even on a 503 */
               throw e;
@@ -381,6 +381,7 @@
       '</span>' +
       /* CX6 (E1): payroll is SAID, not silent — the server's one line, shown while the shop's country pack lists payroll as out of scope */
       (E.payroll && E.payroll.said ? '<div class="sub" data-testid="emp-payroll" style="flex-basis:100%">' + esc(E.payroll.said) + '</div>' : '');
+    if (root.CBPayDetails) root.CBPayDetails.bar(node); /* PPL-53: the Pay items button */
     var btn = $('emp_add');
     if (btn && add.ok !== false)
       btn.onclick = function () {
@@ -475,6 +476,7 @@
         coverPanel(node);
       };
     wireHandAll(node, q);
+    if (root.CBPayDetails) root.CBPayDetails.wire(node); /* PPL-53: the Pay details row, open or greyed by the server's answer */
   }
   /** the Hand over all… row of a person's sheet: greyed with the server's sentence when it may not be used, and what the person holds now */
   function handAllRow(node) {
@@ -922,5 +924,5 @@
     start();
     return { reload: reload };
   }
-  root.CBEmployees = { mount: mount, sinceWord: sinceWord, inPlace: { E: E, load: load, byId: byId, accessPanel: accessPanel, openAdd: openAdd, closeSheet: closeSheet } }; /* the in-place door cap-employees-give.js mounts the SAME access panel through */
+  root.CBEmployees = { mount: mount, sinceWord: sinceWord, inPlace: { E: E, call: call, sheet: sheet, actRow: actRow, openPerson: openPerson, load: load, byId: byId, accessPanel: accessPanel, openAdd: openAdd, closeSheet: closeSheet } }; /* the in-place door cap-employees-give.js mounts the SAME access panel through */
 })(typeof window !== 'undefined' ? window : globalThis);
