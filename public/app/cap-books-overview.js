@@ -295,24 +295,24 @@ function ovHas(points) {
   return points.some(function (point) { return point.value !== null && point.value !== undefined; });
 }
 /** sales by month against the same month last year (bars + the dashed line), and sales by weekday: this ISO week against the same week last year */
-function ovSalesCards(a) {
+function ovSalesCards(answer) {
   var deps = ovDeps(),
-    monthRows = MC.monthPoints(a.bars, deps),
-    kept = ovTrim(monthRows, a.bars || []),
+    monthRows = MC.monthPoints(answer.bars, deps),
+    kept = ovTrim(monthRows, answer.bars || []),
     months = kept.points,
-    days = MC.weekdayPoints(a.weekdays, deps);
+    days = MC.weekdayPoints(answer.weekdays, deps);
   return (
     (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }), tx(ovTaxFree('Sales by month, tax in'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'sold_minor', deps, true), 'BKS026-B08')) +
-    ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? ovChartSwitch('ov-weekday', days, CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }), tx('Sales by weekday this week')) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(a.weekdays, deps), 'BKS026-B10')
+    ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? ovChartSwitch('ov-weekday', days, CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }), tx('Sales by weekday this week')) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(answer.weekdays, deps), 'BKS026-B10')
   );
 }
-function ovProfitCard(a) {
-  if (!a.profit_by_month) return '';
+function ovProfitCard(answer) {
+  if (!answer.profit_by_month) return '';
   var deps = ovDeps(),
-    all = MC.profitPoints(a.profit_by_month, deps),
-    kept = ovTrim(all, a.profit_by_month),
+    all = MC.profitPoints(answer.profit_by_month, deps),
+    kept = ovTrim(all, answer.profit_by_month),
     points = kept.points;
-  return ovCard('profit', 'BKS026-P03', ovMessageTitle('Profit by month', a.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month')) : '', tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
+  return ovCard('profit', 'BKS026-P03', ovMessageTitle('Profit by month', answer.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month')) : '', tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
 }
 /** what customers owe and what we owe, each by age (hbars); a side the server did not send has no card */
 function ovDuesCard(a, side) {
