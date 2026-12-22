@@ -132,6 +132,14 @@ jobs:
         run: node tests/cap-worklist-load-1222.test.cjs
       - name: COV-LOAD-5 the register impact walk (cap-register-impact) is loaded and called
         run: node tests/cap-register-impact-load-1222.test.cjs
+      - name: COV-LOAD-6 four small scripts (units, actor-hat, modal-dialog, bank-demo-sample) are loaded and called
+        run: node tests/small-core-load-1222.test.cjs
+      - name: COV-LOAD-6 the price resolver and the prices-moved question (price-resolve, chit-price-moved) are loaded and called
+        run: node tests/price-resolve-moved-load-1222.test.cjs
+      - name: COV-LOAD-6 New on this delivery (cap-adopt) is loaded and called
+        run: node tests/cap-adopt-load-1222.test.cjs
+      - name: COV-LOAD-6 the Work list line card actions (cap-worklist) are loaded and called
+        run: node tests/cap-worklist-line-load-1222.test.cjs
       - name: DUP-11 the confirm helper hands the typed values to onOk; no caller keeps its own copy
         run: node tests/confirm-hands-values-no-caller-copy.test.cjs
       - name: COV-LOAD-3 the Entry sheet (cap-entry.js) loaded and its main paths called

@@ -2,7 +2,7 @@
  * OWNS      public/app/cap-register.js (bands, heat map, link, columns, rail, closure statement) and public/app/cap-match.js (difference and billed words, the gap note, the detail, the dispute draft and its send).
  * CALLED BY the web CI run (node tests/cap-register-match-load-1222.test.cjs); toolset/coverage runrec credits the tested column for a module a passing run executed.
  * RULE      no browser, no network, no clock: every expected value is a literal worked by hand, never a copy of what the script printed. Each module runs in a vm under its REAL absolute file name (the run recorder credits nothing else).
- *           Not done here (inline in a .html, listed in the PR): RAIDA_KINDS and RAIDA_ENDINGS live in public/app.html and are stubbed with the words the register shows.
+ *           The register words are the real public/app/raida-words.js, loaded first (no stub).
  * CARD      03-disputes-service-and-register/raida-register-and-report
  */
 'use strict';
@@ -22,16 +22,16 @@ function run(file, extra) {
   const box = Object.assign({ console, esc, escJs, tx: (s) => s, txf, setTimeout, clearTimeout }, extra || {});
   box.window = box; box.globalThis = box;
   vm.createContext(box);
+  const words = path.join(APP, 'raida-words.js');
+  vm.runInContext(fs.readFileSync(words, 'utf8'), box, { filename: words });
   const full = path.join(APP, file);
   vm.runInContext(fs.readFileSync(full, 'utf8'), box, { filename: full });
   return box;
 }
-const RAIDA_KINDS = { risk: { icon: '⚠️', label: 'Risk' }, issue: { icon: '🔴', label: 'Issue' }, action: { icon: '➡️', label: 'Action' } };
-const RAIDA_ENDINGS = { resolved: { label: 'Resolved' }, accepted: { label: 'Accepted' }, action: { label: 'Action' } };
 
 (async () => {
   /* ───────── the register ───────── */
-  const R = () => run('cap-register.js', { RAIDA_KINDS, RAIDA_ENDINGS });
+  const R = () => run('cap-register.js', {});
 
   await say('register words: an icon, a label and an ending of a known kind come from the table; an unknown one gets a dot and its own key', () => {
     const r = R();
@@ -131,7 +131,7 @@ const RAIDA_ENDINGS = { resolved: { label: 'Resolved' }, accepted: { label: 'Acc
   });
 
   await say('rgFail and rgWhy: the off register is said in words, else the failure\'s own words', () => {
-    const r = run('cap-register.js', { RAIDA_KINDS, RAIDA_ENDINGS, registerOffWords: (e) => (e && e.code === 'CAPABILITY_OFF' ? 'The register is off.' : ''), MSG: { fail: (verb, e) => 'Could not ' + verb + ': ' + e.message } });
+    const r = run('cap-register.js', { registerOffWords: (e) => (e && e.code === 'CAPABILITY_OFF' ? 'The register is off.' : ''), MSG: { fail: (verb, e) => 'Could not ' + verb + ': ' + e.message } });
     assert.strictEqual(r.rgFail('save', { code: 'CAPABILITY_OFF' }), 'The register is off.');
     assert.strictEqual(r.rgFail('save', { message: 'boom' }), 'Could not save: boom');
     assert.strictEqual(r.rgWhy({ code: 'CAPABILITY_OFF' }, 'x'), 'The register is off.');

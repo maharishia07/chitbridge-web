@@ -54,7 +54,8 @@ const KNOWN = new Set(['JSON', 'Math', 'Object', 'Array', 'String', 'Number', 'B
  */
 const SHARED = (function () {
   try {
-    var src = fs.readFileSync(path.join(PUB, 'app.html'), 'utf8');
+    var src = fs.readFileSync(path.join(PUB, 'app.html'), 'utf8')
+      + '\n' + fs.readFileSync(path.join(PUB, 'app', 'raida-words.js'), 'utf8'); /* the register words moved out of app.html's inline script into this shell-loaded file (cov-06-1222): still declared for every app/ file */
     var out = new Set();
     /* ⚠ s, not s — the backslash was eaten writing this file, so the pattern read "functions" and
        matched nothing. Which is why SESSION and MSG were still reported when app.html declares both. */
