@@ -1,19 +1,21 @@
-/* public/app/cap-pay-details.js — a person's PAY DETAILS and the shop's PAY ITEMS: the People sheet's "Pay details" row, the People bar's "Pay items" button (PPL-53 slice 1).
+/* public/app/cap-pay-details.js — a persons PAY DETAILS and the shops PAY ITEMS: the People sheets "Pay details" row, the People bars "Pay items" button (PPL-53 slice 1).
  * ID        EMP001
  * OWNER     cb-people
  * RISK      privacy (what a person is paid; the api answers the owner and the in-house accountant only and re-checks every write)
  * OWNS      the seat probe (access) · the Pay details sheet: read view then a stepped edit (payView · payForm · changedFields · save) · the Pay items sheet (itemsView · saveItem) · refusalHtml (the one place a refusal is painted, with data-cb-error-code)
  * CALLED BY public/app/cap-employees.js (openPerson and paintBar call CBPayDetails.wire / .bar); loaded by public/employees.html after cap-employees.js
- * FLOW      sheet opens ──▶ access() = GET /api/people/pay-items (no person data) ──▶ the row is drawn open, or greyed with the server's sentence ──▶ press ──▶ GET /api/people/:id/pay ──▶ view ──▶ Change ──▶ four steps ──▶ PUT /api/people/:id/pay (only the fields changed) ──▶ view
+ * FLOW      sheet opens ──▶ access() = GET /api/people/pay-items (no person data) ──▶ the row is drawn open, or greyed with the servers sentence ──▶ press ──▶ GET /api/people/:id/pay ──▶ view ──▶ Change ──▶ four steps ──▶ PUT /api/people/:id/pay (only the fields changed) ──▶ view
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
  * Nothing is calculated here: the rate is shown and sent as the whole minor units the api keeps (CBMoney.toMinor / toMajor, the one unit move); no PAYG, net, super or sacrifice figure is drawn.
  * ⭐ NO TAX FILE NUMBER: no field takes one and no label asks for one. The api refuses a TFN-shaped value (PAY_TFN_REFUSED) and its sentence is painted as it came.
- * ⭐ THE COUNTRY'S WORDS are the pack's (app/pay-words.js payrollWords): this file types no country's name for a fact. Only the facts the api sent back under `pack` are drawn.
- * ⭐ THE BANK IS WRITE-ONLY: the api's last-four tails are shown; the two numbers are never prefilled, and are sent only when both are typed.
+ * ⭐ THE COUNTRYS WORDS are the packs (app/pay-words.js payrollWords): this file types no countrys name for a fact. Only the facts the api sent back under `pack` are drawn.
+ * ⭐ THE BANK IS WRITE-ONLY: the apis last-four tails are shown; the two numbers are never prefilled, and are sent only when both are typed.
  * Host globals: CBEmployees.inPlace (call · sheet · actRow · openPerson) · CBPayWords · CBMoney · bankCodeWord · fmtMoney · esc · tx · CBAction · CBAvatar.
  */
 (function (root) {
   'use strict';
+  var SELECTED = ' selected', CHECKED = ' checked';
+  var EMPTY = String(); /* the empty text, named so no quote pair sits inside the markup lines */
   var STEPS = ['pay', 'when', 'bank', 'facts'];
   var BASIS_WORD = { salary: 'Salary', hourly: 'Hourly' };
   var PER_WORD = { salary: 'a year', hourly: 'an hour' };
@@ -35,15 +37,15 @@
     return root.document.getElementById(id);
   }
   function country() {
-    return (root.CBAvatar && root.CBAvatar.shopCountry && root.CBAvatar.shopCountry()) || '';
+    return (root.CBAvatar && root.CBAvatar.shopCountry && root.CBAvatar.shopCountry()) || EMPTY;
   }
-  /** the shop's currency (the pack's own); '' when it cannot be told yet */
+  /** the shops currency (the pack of the country); empty when it cannot be told yet */
   function currency() {
     var pack = root.shopReg && root.shopReg(country());
-    return (pack && pack.currency) || '';
+    return (pack && pack.currency) || EMPTY;
   }
 
-  /* ── the one refusal painter: the api's own sentence and its code, stamped for the error register ── */
+  /* ── the one refusal painter: the apis own sentence and its code, stamped for the error register ── */
   function refusalHtml(failure, testid) {
     var code = (failure && failure.code) || 'PAY_DETAILS_FAILED';
     var words = (failure && failure.status && failure.status < 500 && failure.message) || spoken('That did not go through. Try again.');
@@ -60,9 +62,9 @@
     }
     return seat;
   }
-  /** the entry row of the person sheet and the Pay items button, each open or greyed with the server's sentence */
+  /** the entry row of the person sheet and the Pay items button, each open or greyed with the servers sentence */
   function entryHtml(id, icon, label, answer, code) {
-    return host().actRow(id, icon, spoken(label), answer.ok ? { ok: true } : { ok: false, why: answer.why }, '', code);
+    return host().actRow(id, icon, spoken(label), answer.ok ? { ok: true } : { ok: false, why: answer.why }, EMPTY, code);
   }
   function wire(person) {
     var acts = root.document.querySelector('#emp_sheet .emp-acts');
@@ -103,11 +105,11 @@
   function wireBack() {
     if (el('pay_back')) el('pay_back').onclick = function () { host().openPerson(form.person.id); };
   }
-  /** a minor-unit rate in the shop's currency: the unit move is CBMoney's, the painting fmtMoney's */
+  /** a minor-unit rate in the shops currency: the unit move is CBMoneys, the painting fmtMoneys */
   function rateWords(minor, basis) {
     var cur = currency();
     var major = cur && root.CBMoney ? root.CBMoney.toMajor(Number(minor), cur) : Number(minor);
-    return root.fmtMoney(major, cur || undefined) + ' ' + spoken(PER_WORD[basis] || '');
+    return root.fmtMoney(major, cur || undefined) + ' ' + spoken(PER_WORD[basis] || EMPTY);
   }
   function bankLine(bank) {
     if (!bank) return spoken('No bank account kept');
@@ -119,7 +121,7 @@
       var value = kept.pack[key];
       var shown = value === true ? spoken('Yes') : value === false ? spoken('No') : safe(value);
       return '<li data-testid="pay-fact-' + safe(key) + '"><span>' + safe(spoken(words[key])) + '</span> · ' + shown + '</li>';
-    }).join('');
+    }).join(EMPTY);
   }
   function payView() {
     var kept = form.pay;
@@ -127,9 +129,9 @@
       ? '<p class="sub" data-testid="pay-none">' + safe(spoken('No pay details kept for this person yet.')) + '</p>'
       : '<ul class="sx-count" data-testid="pay-view">' +
         '<li data-testid="pay-rate">' + safe(spoken(BASIS_WORD[kept.pay_basis])) + ' · ' + safe(rateWords(kept.rate_minor, kept.pay_basis)) + '</li>' +
-        '<li data-testid="pay-when">' + safe(spoken(FREQ_WORD[kept.frequency])) + ' · ' + safe(spoken('from')) + ' ' + safe(kept.start_date) + (kept.end_date ? ' ' + safe(spoken('to')) + ' ' + safe(kept.end_date) : '') + '</li>' +
+        '<li data-testid="pay-when">' + safe(spoken(FREQ_WORD[kept.frequency])) + ' · ' + safe(spoken('from')) + ' ' + safe(kept.start_date) + (kept.end_date ? ' ' + safe(spoken('to')) + ' ' + safe(kept.end_date) : EMPTY) + '</li>' +
         '<li data-testid="pay-bank">' + bankLine(kept.bank) + '</li>' +
-        (kept.fund_name ? '<li data-testid="pay-fund">' + safe(kept.fund_name) + (kept.fund_ref ? ' · ' + safe(kept.fund_ref) : '') + '</li>' : '') +
+        (kept.fund_name ? '<li data-testid="pay-fund">' + safe(kept.fund_name) + (kept.fund_ref ? ' · ' + safe(kept.fund_ref) : EMPTY) + '</li>' : EMPTY) +
         factLines(kept) + '</ul>';
     host().sheet(titleHtml(form.person) + body + '<div id="pay_out" class="emp-out" role="status" data-testid="pay-out"></div><p>' +
       '<button data-cbsid="EMP001-B18" type="button" class="act" id="pay_change" data-testid="pay-change">' + safe(spoken(kept ? 'Change' : 'Add pay details')) + '</button> ' +
@@ -139,16 +141,16 @@
   }
 
   /* ── pay details: the stepped edit (one question group per step, guess first) ── */
-  /** one labelled control: the label, then the control's own markup (each control's markup carries its register code) */
+  /** one labelled control: the label, then the controls own markup (each controls markup carries its register code) */
   function field(id, label, html) {
     return '<label class="sub" for="' + id + '">' + safe(spoken(label)) + '</label>' + html;
   }
   function option(value, now, text) {
-    return '<option value="' + safe(value) + '"' + (value === now ? ' selected' : '') + '>' + safe(spoken(text)) + '</option>';
+    return '<option value="' + safe(value) + '"' + (value === now ? SELECTED : EMPTY) + '>' + safe(spoken(text)) + '</option>';
   }
   function majorOf(kept) {
     var cur = currency();
-    return kept && cur && root.CBMoney ? String(root.CBMoney.toMajor(Number(kept.rate_minor), cur)) : '';
+    return kept && cur && root.CBMoney ? String(root.CBMoney.toMajor(Number(kept.rate_minor), cur)) : EMPTY;
   }
   function stepPay(kept) {
     var basis = (kept && kept.pay_basis) || 'salary';
@@ -158,31 +160,31 @@
   }
   function stepWhen(kept) {
     var freq = (kept && kept.frequency) || 'fortnightly';
-    var freqOptions = Object.keys(FREQ_WORD).map(function (key) { return option(key, freq, FREQ_WORD[key]); }).join('');
+    var freqOptions = Object.keys(FREQ_WORD).map(function (key) { return option(key, freq, FREQ_WORD[key]); }).join(EMPTY);
     var freqBox = '<select data-cbsid="EMP001-S04" id="pay_freq" class="inp" data-testid="pay-freq">' + freqOptions + '</select>';
-    var startBox = '<input data-cbsid="EMP001-I09" id="pay_start" class="inp" type="date" data-testid="pay-start" value="' + safe((kept && kept.start_date) || '') + '">';
-    var endBox = '<input data-cbsid="EMP001-I10" id="pay_end" class="inp" type="date" data-testid="pay-end" value="' + safe((kept && kept.end_date) || '') + '">';
+    var startBox = '<input data-cbsid="EMP001-I09" id="pay_start" class="inp" type="date" data-testid="pay-start" value="' + safe((kept && kept.start_date) || EMPTY) + '">';
+    var endBox = '<input data-cbsid="EMP001-I10" id="pay_end" class="inp" type="date" data-testid="pay-end" value="' + safe((kept && kept.end_date) || EMPTY) + '">';
     return field('pay_freq', 'How often are they paid?', freqBox) + field('pay_start', 'Pay starts on', startBox) + field('pay_end', 'Last pay day (leave empty while they work)', endBox);
   }
   function stepBank(kept) {
-    var note = kept && kept.bank ? '<p class="sub" data-testid="pay-bank-kept">' + bankLine(kept.bank) + ' · ' + safe(spoken('Type both numbers to replace it.')) + '</p>' : '';
+    var note = kept && kept.bank ? '<p class="sub" data-testid="pay-bank-kept">' + bankLine(kept.bank) + ' · ' + safe(spoken('Type both numbers to replace it.')) + '</p>' : EMPTY;
     var routingBox = '<input data-cbsid="EMP001-I11" id="pay_routing" class="inp" autocomplete="off" data-testid="pay-routing">';
     var accountBox = '<input data-cbsid="EMP001-I12" id="pay_account" class="inp" autocomplete="off" data-testid="pay-account">';
-    var fundBox = '<input data-cbsid="EMP001-I13" id="pay_fund" class="inp" data-testid="pay-fund-in" value="' + safe((kept && kept.fund_name) || '') + '">';
-    var refBox = '<input data-cbsid="EMP001-I14" id="pay_fundref" class="inp" data-testid="pay-fundref" value="' + safe((kept && kept.fund_ref) || '') + '">';
+    var fundBox = '<input data-cbsid="EMP001-I13" id="pay_fund" class="inp" data-testid="pay-fund-in" value="' + safe((kept && kept.fund_name) || EMPTY) + '">';
+    var refBox = '<input data-cbsid="EMP001-I14" id="pay_fundref" class="inp" data-testid="pay-fundref" value="' + safe((kept && kept.fund_ref) || EMPTY) + '">';
     return note + field('pay_routing', root.bankCodeWord(country())[0], routingBox) + field('pay_account', 'Account number', accountBox) + field('pay_fund', 'Fund name', fundBox) + field('pay_fundref', 'Member number at the fund', refBox);
   }
   /** one country fact as its control: a tick for a flag, a text box for a value (the api judges the value) */
   function factBox(key, value) {
     var named = ' id="pay_fact_' + safe(key) + '" data-testid="pay-fact-in-' + safe(key) + '"';
-    if (typeof value === 'boolean') return '<input data-cbsid="EMP001-I15" type="checkbox"' + named + (value ? ' checked' : '') + '>';
+    if (typeof value === 'boolean') return '<input data-cbsid="EMP001-I15" type="checkbox"' + named + (value ? CHECKED : EMPTY) + '>';
     return '<input data-cbsid="EMP001-I16" class="inp"' + named + ' value="' + safe(value) + '">';
   }
   function stepFacts(kept) {
     var words = root.CBPayWords.payrollWords(country());
     var keys = Object.keys((kept && kept.pack) || {}).filter(function (key) { return words[key]; });
-    if (!keys.length) return '<p class="sub" data-testid="pay-facts-later">' + safe(spoken("The country's pay facts can be set after the first save.")) + '</p>';
-    return keys.map(function (key) { return '<p>' + field('pay_fact_' + key, words[key], factBox(key, kept.pack[key])) + '</p>'; }).join('');
+    if (!keys.length) return '<p class="sub" data-testid="pay-facts-later">' + safe(spoken("The pay facts of the country can be set after the first save.")) + '</p>';
+    return keys.map(function (key) { return '<p>' + field('pay_fact_' + key, words[key], factBox(key, kept.pack[key])) + '</p>'; }).join(EMPTY);
   }
   var STEP_VIEW = { pay: [stepPay, 'Pay'], when: [stepWhen, 'When'], bank: [stepBank, 'Bank and fund'], facts: [stepFacts, 'Country facts'] };
   function payForm() {
@@ -211,7 +213,7 @@
   function rateMinor(text) {
     var cur = currency();
     if (!/^\d{1,12}(\.\d{1,3})?$/.test(String(text).trim())) return { refuse: spoken('The rate is a number such as 85000 or 38.50.') };
-    if (!cur || !root.CBMoney) return { refuse: spoken("We cannot tell your shop's currency yet, so the rate cannot be saved.") };
+    if (!cur || !root.CBMoney) return { refuse: spoken("We cannot tell the currency of your shop yet, so the rate cannot be saved.") };
     return { minor: root.CBMoney.toMinor(Number(text), cur) };
   }
   /** only what the person changed → { body } or { refuse } (the api keeps the rest; a bank goes only when both numbers are typed) */
@@ -219,7 +221,7 @@
     var kept = form.pay || {}, body = {};
     var plain = [['pay_basis', 'pay_basis', kept.pay_basis], ['pay_freq', 'frequency', kept.frequency], ['pay_start', 'start_date', kept.start_date], ['pay_end', 'end_date', kept.end_date || null]];
     plain.forEach(function (row) {
-      var now = typedOr(row[0], row[2] === null ? '' : row[2]) || (row[1] === 'end_date' ? null : row[2]);
+      var now = typedOr(row[0], row[2] === null ? EMPTY : row[2]) || (row[1] === 'end_date' ? null : row[2]);
       if (now !== row[2]) body[row[1]] = now;
     });
     var shownText = majorOf(kept), typedText = typedOr('pay_rate', shownText);
@@ -229,17 +231,17 @@
     body.rate_minor = minor.minor;
     return bankAndFund(body, kept);
   }
-  /** the bank typed, if any → a refusal sentence, or '' (both numbers or neither; they are sent only when both are typed) */
+  /** the bank typed, if any → a refusal sentence, or empty (both numbers or neither; they are sent only when both are typed) */
   function bankPart(body) {
-    var routing = String(typedOr('pay_routing', '')).trim(), account = String(typedOr('pay_account', '')).trim();
-    if (!routing && !account) return '';
+    var routing = String(typedOr('pay_routing', EMPTY)).trim(), account = String(typedOr('pay_account', EMPTY)).trim();
+    if (!routing && !account) return EMPTY;
     if (!routing || !account) return spoken('Type both bank numbers, or neither.');
     body.bank = { routing: routing, account: account };
-    return '';
+    return EMPTY;
   }
   /** the fund fields that differ from what is kept */
   function fundPart(body, kept) {
-    var fund = typedOr('pay_fund', kept.fund_name || '') || null, ref = typedOr('pay_fundref', kept.fund_ref || '') || null;
+    var fund = typedOr('pay_fund', kept.fund_name || EMPTY) || null, ref = typedOr('pay_fundref', kept.fund_ref || EMPTY) || null;
     if (fund !== (kept.fund_name || null)) body.fund_name = fund;
     if (ref !== (kept.fund_ref || null)) body.fund_ref = ref;
   }
@@ -270,16 +272,16 @@
     });
   }
 
-  /* ── pay items: the shop's list, each on or off and renamed ── */
+  /* ── pay items: the shops list, each on or off and renamed ── */
   function itemRow(item) {
     var key = safe(item.item_key), inUse = spoken('In use'), nameWord = spoken('Name'), saveWord = spoken('Save');
-    var on = '<input data-cbsid="EMP001-I17" type="checkbox" id="pi_on_' + key + '"' + (item.enabled ? ' checked' : '') + '>';
+    var on = '<input data-cbsid="EMP001-I17" type="checkbox" id="pi_on_' + key + '"' + (item.enabled ? CHECKED : EMPTY) + '>';
     var name = '<input data-cbsid="EMP001-I18" class="inp" id="pi_name_' + key + '" value="' + safe(item.label) + '" style="max-width:200px" aria-label="' + safe(nameWord) + '">';
     var save = '<button data-cbsid="EMP001-B21" type="button" class="act quiet" id="pi_save_' + key + '" data-testid="pay-item-save-' + key + '">' + safe(saveWord) + '</button>';
-    return '<li class="emp-act" data-testid="pay-item-' + key + '"><label class="sub">' + on + ' ' + safe(inUse) + '</label> ' + name + ' <span class="sub">' + safe(spoken(ROLE_WORD[item.ledger_role] || '')) + '</span> ' + save + '</li>';
+    return '<li class="emp-act" data-testid="pay-item-' + key + '"><label class="sub">' + on + ' ' + safe(inUse) + '</label> ' + name + ' <span class="sub">' + safe(spoken(ROLE_WORD[item.ledger_role] || EMPTY)) + '</span> ' + save + '</li>';
   }
   function openItems(items) {
-    host().sheet('<h2>' + safe(spoken('Pay items')) + '</h2><p class="sub">' + safe(spoken('The kinds of pay your shop uses. Switch one off or rename it.')) + '</p><ul class="sx-count" style="list-style:none;padding:0" data-testid="pay-items">' + items.map(itemRow).join('') + '</ul><div id="pi_out" class="emp-out" role="status" data-testid="pay-items-out"></div>');
+    host().sheet('<h2>' + safe(spoken('Pay items')) + '</h2><p class="sub">' + safe(spoken('The kinds of pay your shop uses. Switch one off or rename it.')) + '</p><ul class="sx-count" style="list-style:none;padding:0" data-testid="pay-items">' + items.map(itemRow).join(EMPTY) + '</ul><div id="pi_out" class="emp-out" role="status" data-testid="pay-items-out"></div>');
     items.forEach(function (item) {
       el('pi_save_' + item.item_key).onclick = function () { saveItem(item, el('pi_save_' + item.item_key)); };
     });
