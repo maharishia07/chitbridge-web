@@ -201,7 +201,7 @@ function fmFigureTitle(row, value) {
 function fmCell(row, col) {
   var value = row[col];
   if (value === null || value === undefined) return '<span class="fm-none" data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">—</span>';
-  if (!row.door) return '<span data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">' + esc(String(value)) + '</span>';
+  if (!row.door) return '<span class="fm-v" data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">' + esc(String(value)) + '</span>';
   return (
     '<a class="fm-n" href="' +
     esc(row.door[col]) +

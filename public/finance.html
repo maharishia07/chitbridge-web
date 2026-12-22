@@ -253,7 +253,8 @@ dialog.sheet::backdrop{background:var(--scrim)}
 .seg2 button:first-child{border-left:0}
 .seg2 button[aria-pressed="true"]{background:var(--ink);color:var(--ground);font-weight:600}
 /* Reports (T3-P4-ACCOUNT, cap-mis.js): a figure that is a door reads as one; the row's next level is two short lines */
-.fm-n{color:var(--accent-text);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.fm-n,.fm-v,.fm-none{font:inherit;font-weight:700;font-variant-numeric:tabular-nums}/* AW-1222-01: a linked and a plain figure share one weight, size and baseline */
+.fm-n{color:var(--accent-text);text-decoration:underline;text-underline-offset:3px}
 .fm-none{color:var(--muted-2)}
 .fm-next .sub{margin:4px 0}
 .result{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:10px 12px;flex-wrap:wrap}
