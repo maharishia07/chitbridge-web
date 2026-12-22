@@ -5,7 +5,7 @@
  * "Being finished" marker is not in it) is equal within 1 px for every row, with and without a marker; one weight + size; tabular numerals.
  * Same stub harness as hint-fit.cjs: real finance.html + real shell, session and /api stubbed, nothing real touched; 1366x768 and 390x844.
  * Fails (exit 1) when the reserved marker slot or the tabular/right rule in list-ctl-css.js, or the shared .fm-v/.fm-n weight in finance.html, is removed.
- * Run on CI or a booked box (never the laptop): node e2e/num-align-guard.cjs  (CB_CHROME = a chrome.exe if Playwright has no browser; CB_SHOTS = a folder for the two pictures) */
+ * Run on CI or a booked box (never the laptop): node e2e/num-align-guard.cjs  (CB_CHROME = a chrome.exe if Playwright has no browser) - it leaves e2e/shots/num-align-reports-<width>.png */
 const { chromium } = require('@playwright/test');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');
@@ -53,7 +53,8 @@ srv.listen(0, async () => {
     }
     const ok2 = names.length >= 3 && rows >= 18 && markers >= 3 && res.sw <= res.win;
     console.log('  ' + String(w).padEnd(5) + 'columns=' + names.length + ' figures=' + rows + ' with-marker=' + markers + ' scrollWidth=' + res.sw + '/' + res.win + '  ' + (ok2 ? 'OK' : (bad++, 'FAILED (too few figures or markers read, or sideways scroll)')));
-    if (process.env.CB_SHOTS) await p.screenshot({ path: path.join(process.env.CB_SHOTS, 'reports-' + w + '.png') });
+    fs.mkdirSync(path.join(ROOT, 'e2e', 'shots'), { recursive: true });
+    await p.screenshot({ path: path.join(ROOT, 'e2e', 'shots', 'num-align-reports-' + w + '.png') });
     await p.close();
   }
   await b.close(); srv.close(); process.exit(bad ? 1 : 0);
