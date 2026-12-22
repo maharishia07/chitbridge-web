@@ -64,7 +64,7 @@ check(/bkPeriodHead\(reply\.from, period\.through \|\| reply\.to\)/.test(books) 
 
 /* BAS: the label is the form's own name, the server's how-it-was-read note opens with the row */
 const period = app('cap-period.js');
-check(/peNoteIsLong\(b\.note\)/.test(period) && /peBoxNoteHtml\(boxRow\) \+ none/.test(period) && /function peBoxNoteHtml\(/.test(app('cap-period-year.js')), 'BAS W1 / W2 are the ATO form names; the long note moved into the opened row');
+check(/peNoteIsLong\(b\)/.test(period) && /peBoxNoteHtml\(boxRow\) \+ none/.test(period) && /function peBoxNoteHtml\(/.test(app('cap-period-year.js')), 'BAS W1 / W2 are the ATO form names; the long note moved into the opened row');
 
 /* the Day book: a bank row with no party names its ledger */
 const kind = app('day-book-kind.js');
