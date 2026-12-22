@@ -273,7 +273,13 @@
           "status": "missing", "note": "grep attendance|payroll|payslip|salary over api routes/, lib/ and migrations/ finds nothing outside the chart (engines src/reg-in.js). A salary can only be posted as a typed expense (class salary → 6020)." },
         { "n": 5, "step": "payment", "module": "Accounts", "who": "the owner",
           "screen": [], "engine": [], "route": [], "chit": "none", "ledger": "none — posting payment_made needs a creditors party; an employee is not one", "test": [],
-          "status": "missing", "note": "Only POST /api/books/entries (a typed, owner-only journal) can record a salary paid. No employee party, no advice, no payslip." }
+          "status": "missing", "note": "Only POST /api/books/entries (a typed, owner-only journal) can record a salary paid. No employee party, no advice, no payslip." },
+        { "n": 6, "step": "pay details", "module": "Employees", "who": "the owner or the in-house accountant (the server decides; others are refused)",
+          "screen": [{ "file": "web:public/app/cap-pay-details.js", "fn": "openPay" }, { "file": "web:public/app/cap-pay-details.js", "fn": "openItems" }],
+          "engine": [{ "file": "api:lib/pay-details.js", "fn": "payDetailsGate" }, { "file": "api:lib/pay-items.js", "fn": "merge" }],
+          "route": [{ "m": "GET", "p": "/api/people/:id/pay", "file": "api:routes/people.js" }, { "m": "PUT", "p": "/api/people/:id/pay", "file": "api:routes/people.js" }, { "m": "GET", "p": "/api/people/pay-items", "file": "api:routes/people.js" }, { "m": "PUT", "p": "/api/people/pay-items/:key", "file": "api:routes/people.js" }],
+          "chit": "none", "ledger": "none (no calculated figure; no pay run yet)", "test": ["web:e2e/walk-pay-details.cjs", "api:tests/pay-details.test.cjs"],
+          "status": "ok", "note": "PPL-53 slice 1: what a person is paid and the shop's pay items. Review and approve with calculated figures waits for the pay-calc door (PPL-61, off)." }
       ]
     },
     {
