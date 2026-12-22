@@ -1569,7 +1569,7 @@ body.lab-only #cbtestpanel{
 <script src="/app/core.js"></script><script src="/app/core-answers.js"></script><script src="/app/core-copy.js"></script>
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the 16 themes, ONE list for every page (engines screen v1.15.0) -->
 <script src="/app/avatar.js"></script>   <!-- CBAvatar: the avatar, its menu, and the look it owns (theme · font · text size · bold · motion) — one file, every page -->
-<script src="/app/cb-words.js"></script>
+<script src="/app/cb-words.js"></script><script src="/app/raida-words.js"></script>   <!-- RAIDA_KINDS · RAIDA_ENDINGS: the register words, read by two screens one of which loads lazily -->
 <script src="/app/accounts-shell-unsaved.js"></script><script src="/app/accounts-shell.js"></script>   <!-- tx · txf · friendlyErr · toast · the Ledger's boot endpoints and switch — shared with accounts.html (2026-10-01) -->
 <!-- module 2: generic dependency-free helpers (esc/opt/scrErr/cap/fmtAt/fmtMoney/deepClone/jwtPayload) -->
 <!-- ⚠️ BEFORE helpers.js, which formats through it. The localisation layer owns every decision that changes
@@ -2743,6 +2743,7 @@ function stampTestChip(host, code, name) {
   } catch (e) { cbQuiet('app.html: the screen-code tag could not be placed', e); } /* a missing tag is cosmetic; the reason is kept in the STD-CATCH ring */
 }
 
+/** the element of a screen's body that holds its title (the leaf whose words are the rail label, else the first heading), where the screen code is placed */
 function screenHeadEl(body, info) {
   var lab = String(info.label || '')
     .trim()
@@ -5822,42 +5823,7 @@ const MTYPES = {
   dependency: { label: 'Dependency', short: 'Dep', icon: '🔗', cls: 'dependency' },
   action: { label: 'Action', short: 'Actn', icon: '➡️', cls: 'action' }
 };
-/**
- * ⭐⭐ THE SIX REGISTER KINDS (b182) — in the SHELL, not in a capability, because two screens read them and one
- * of them is lazily loaded. The report first read this list from cap-worklist.js, so opening Insight → Register
- * without having visited the worklist printed a bullet and the raw key: correct data, unreadable labels, and a
- * defect that only appears in the order a person happens to click.
- *
- * ⚠️ THE KEYS MATCH MTYPES ABOVE ON PURPOSE — same words, same .mtype CSS classes, so a risk looks like a risk
- * whether it was tagged on a message or recorded in the register. What differs is what they ARE: MTYPES tags a
- * thing somebody SAID; these name a thing that is TRUE until closed.
- */
-const RAIDA_KINDS = {
-  risk: { icon: '⚠️', label: 'Risk', hint: 'might happen' },
-  assumption: { icon: '📌', label: 'Assumption', hint: 'taken as true, unproven' },
-  issue: { icon: '🔴', label: 'Issue', hint: 'has happened' },
-  dependency: { icon: '🔗', label: 'Dependency', hint: 'we need something' },
-  action: { icon: '➡️', label: 'Action', hint: 'someone must do it' },
-  decision: { icon: '✅', label: 'Decision', hint: 'settled, recorded' }
-};
-/**
- * ⭐⭐ THE SIX ENDINGS (b185). Only some of them are ACTIONS, and the two silent ones are why this list exists.
- * `accepted` and `constraint` produce nothing that will ever nag anybody again — an accepted residual risk and
- * an operating limitation are invisible by construction — so the register is the only thing that will raise them
- * later. Folding them into "closed" would report a campaign as clean when it shipped carrying four things
- * nobody fixed.
- *
- * ⚠️ IN THE SHELL, beside RAIDA_KINDS, for the reason that list moved here: two screens read them and one is
- * lazily loaded, so a copy in a capability prints raw keys depending on the order somebody clicks.
- */
-const RAIDA_ENDINGS = {
-  resolved: { label: 'Resolved', hint: 'fixed, and the fix was verified' },
-  action: { label: 'Action', hint: 'work still to do, with an owner and a date' },
-  carried_forward: { label: 'Carried', hint: 'it belongs to the next stage — name where it went' },
-  accepted: { label: 'Accepted', hint: 'residual risk, carried knowingly — needs a signature' },
-  constraint: { label: 'Constraint', hint: 'no fix; the operating limits narrow instead' },
-  waived: { label: 'Waived', hint: 'formally waived against a stated requirement' }
-};
+/* RAIDA_KINDS and RAIDA_ENDINGS (the six register kinds and the six endings) live in app/raida-words.js, loaded in the head; cap-register.js and cap-worklist-raida.js read them */
 const MT_LEAN = ['info', 'query', 'action'];
 const MT_GOV = ['info', 'query', 'risk', 'assumption', 'issue', 'dependency', 'decision', 'action'];
 function surfacedTypes() {

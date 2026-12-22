@@ -29,13 +29,11 @@ function page(extra) {
     toast: (m) => log.toast.push(m),
     api: async (key, opts) => { log.api.push([key, opts]); return { ok: key }; },
     registerOffWords: (e) => (e && e.code === 'CAPABILITY_OFF' ? 'The register is off for your shop.' : ''),
-    RAIDA_KINDS: { risk: { icon: '⚠', label: 'Risk', hint: 'may happen' } },
-    RAIDA_ENDINGS: { resolved: { label: 'Resolved', hint: 'It is sorted' }, accepted: { label: 'Accepted', hint: 'We live with it' } },
     moneyCode: () => 'INR',
   }, extra || {});
   box.window = box; box.globalThis = box;
   vm.createContext(box);
-  for (const f of ['cap-worklist.js', 'cap-worklist-raida.js']) {
+  for (const f of ['raida-words.js', 'cap-worklist.js', 'cap-worklist-raida.js']) {
     const full = path.join(APP, f);
     vm.runInContext(fs.readFileSync(full, 'utf8'), box, { filename: full });
   }
@@ -407,10 +405,10 @@ function page(extra) {
   await say('the ending buttons and the closing form: the chosen ending is pressed (resolved by default) and each carries its hint', () => {
     const { box } = withRow();
     const first = box.wlRaidaEndingButtonsHtml();
-    has(first, 'data-testid="wl-raida-disp-resolved" onclick="wlRaidaDisp(&quot;resolved&quot;)" title="It is sorted" aria-pressed="true"');
-    has(first, 'data-testid="wl-raida-disp-accepted" onclick="wlRaidaDisp(&quot;accepted&quot;)" title="We live with it" aria-pressed="false"');
+    has(first, 'data-testid="wl-raida-disp-resolved" onclick="wlRaidaDisp(&quot;resolved&quot;)" title="fixed, and the fix was verified" aria-pressed="true"');
+    has(first, 'data-testid="wl-raida-disp-accepted" onclick="wlRaidaDisp(&quot;accepted&quot;)" title="residual risk, carried knowingly — needs a signature" aria-pressed="false"');
     box.WLL.raidaDisp = 'accepted';
-    has(box.wlRaidaEndingButtonsHtml(), 'title="We live with it" aria-pressed="true"');
+    has(box.wlRaidaEndingButtonsHtml(), 'title="residual risk, carried knowingly — needs a signature" aria-pressed="true"');
     const form = box.wlRaidaClosingFormHtml('r"1');
     has(form, 'id="wl_raida_why" data-testid="wl-raida-why" placeholder="What happened? (optional)"');
     has(form, 'onclick="wlRaidaClose(&quot;r\\"1&quot;)"');
@@ -420,7 +418,7 @@ function page(extra) {
   await say('an entry row: icon, text, kind and who; closed ones fade and strike through with their ending and note; inherited ones cannot be closed here', () => {
     const { box } = withRow();
     const open = box.wlRaidaRow({ raida_id: 'r1', kind: 'risk', body: 'Fire <b>', open: true, by: 'Asha', visibility: 'shared' });
-    has(open, 'title="may happen">⚠</span>');
+    has(open, 'title="might happen">⚠️</span>');
     has(open, 'line-height:1.5">Fire &lt;b&gt;</div>');
     has(open, '>Risk · <span style="color:var(--blue-2)">shared</span> · Asha</div>');
     has(open, 'data-testid="wl-raida-close" onclick="wlRaidaClosing(&quot;r1&quot;)"');
