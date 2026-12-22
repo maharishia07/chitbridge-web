@@ -197,22 +197,26 @@
     if (want.some(function (card, index) { return card !== cards[index]; })) want.forEach(function (card) { panel.insertBefore(card, panel.querySelector('.ix-ln')); });
     return want;
   }
-  /** hide what does not fit (at most 5 on a laptop, 6 on a phone; not-started cards fold into one line): the counts of the cards shown and folded */
+  /** hide what does not fit (at most 5 on a laptop, 6 on a phone; not-started cards fold into one line): the counts of the cards shown and folded, and the folded cards' own names */
   function hideOverflow(home, want, full) {
-    var limit = full ? 1e3 : home.phone.matches ? 6 : 5, shown = 0, fold = 0;
+    var limit = full ? 1e3 : home.phone.matches ? 6 : 5, shown = 0, fold = 0, names = [];
     want.forEach(function (card) {
-      var hide = !full && rank(card) === 3 ? (fold++, true) : shown >= limit;
+      var hide = !full && rank(card) === 3 ? (fold++, names.push(nameOf(card)), true) : shown >= limit;
       if (!hide) shown++;
       if (card.hidden !== hide) card.hidden = hide;
     });
-    return { shown: shown, fold: fold };
+    return { shown: shown, fold: fold, names: names };
+  }
+  /** HOME-MONEY-NOT-SET-1: what the fold line counts, in words: ONE folded card is NAMED ("Compare with your old books not set up yet"), so it is never read as the bank; several are counted */
+  function foldWords(counts) {
+    return (counts.fold === 1 && counts.names[0] ? counts.names[0] : counts.fold) + ' ' + sayText('not set up yet') + ' ›';
   }
   /** the fold line ("n not set up yet ›") and the "All of …" line of an open row */
   function paintLines(home, id, want, counts, full) {
     var panel = home.panels[id], foldLine = lineOf(panel, 'ix-fold'), allLine = lineOf(panel, 'ix-all'), hidden = want.length - counts.shown - counts.fold;
     foldLine.hidden = !counts.fold || full;
     allLine.hidden = full || !(hidden > 0 || counts.fold);
-    setText(foldLine, counts.fold + ' ' + sayText('not set up yet') + ' ›');
+    setText(foldLine, foldWords(counts));
     setText(allLine, sayText('All of') + ' ' + sayText(home.byId[id].name) + ' (' + want.length + ') ›');
     foldLine.setAttribute('data-sheet', id);
     allLine.setAttribute('data-sheet', id);
