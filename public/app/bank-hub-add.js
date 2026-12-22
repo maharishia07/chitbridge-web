@@ -36,13 +36,13 @@ async function bhdGapLines(code, gap) {
     return null;
   }
 }
-/** the Add sheet's gap: the gap the engine names (period_gap) in the sheet's own check → the books' line dates in it (bhdGapLines), read once per statement; the check is then asked again and the ENGINE counts them (FW3-GAP-ENGINE-1) */
-async function bhdSheetGapRead() {
-  const gapItem = (((typeof bkbCheck === 'function' && bkbCheck()) || {}).items || []).filter((item) => item.code === 'period_gap')[0];
-  if (!gapItem || BANK_PAGE.gapKey === bkshKey()) return;
-  Object.assign(BANK_PAGE, { gapKey: bkshKey(), gapLines: null });
-  BANK_PAGE.gapLines = await bhdGapLines(String(bkshStatementAccount().code || BANK_PAGE.acct), gapItem);
-  if (BANK_PAGE.gapLines) BKSH.ctl.answer('ledger_read', Date.now());
+/** the Add sheet's gap: the gap the engine names (period_gap) in the sheet's own check → the books' line dates in it (bhdGapLines), read once per statement and kept on the page record; `reask` then asks the check again and the ENGINE counts them (FW3-GAP-ENGINE-1) */
+async function bhdSheetGapRead(page, key, code, check, reask) {
+  const gapItem = ((check || {}).items || []).filter((item) => item.code === 'period_gap')[0];
+  if (!gapItem || page.gapKey === key) return;
+  Object.assign(page, { gapKey: key, gapLines: null });
+  page.gapLines = await bhdGapLines(String(code || page.acct), gapItem);
+  if (page.gapLines) reask();
 }
 /** the ENGINE's check of a file number against the accounts that hold one → its account answer { id, how } or null */
 function bhdCheckAccount(number, accounts) {

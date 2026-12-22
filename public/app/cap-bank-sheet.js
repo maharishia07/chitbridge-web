@@ -427,7 +427,7 @@ async function bkshPrime() {
     BKSH.ctl = bkshController(); BKSH.key = bkshKey();
     BKSH.said = bkshLoadStatement();
   } else BKSH.ctl.answer('ledger_read', Date.now());
-  await bhdSheetGapRead();
+  await bhdSheetGapRead(BANK_PAGE, bkshKey(), bkshStatementAccount().code, typeof bkbCheck === 'function' ? bkbCheck() : null, () => BKSH.ctl.answer('ledger_read', Date.now()));
   BKSH.pairSig = bkshPairSig(); BKSH.refs = null; /* the baseline the page follows from */
   bkshTodo();
 }
