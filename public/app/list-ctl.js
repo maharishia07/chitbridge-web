@@ -812,9 +812,10 @@
   /** the folded chip's words: a count for several, the plain word for a single notice */
   function foldedCount(list, chips, notes, plural) {
     /* the count names what the chip is painted for: notices when there are any (the figures chip is not a notice), else the details */
-    var n = notes.length || chips.length;
-    if (n === 1 && !plural) return T(list, notes.length ? 'Notices' : 'Details');
-    return T(list, notes.length ? '{n} notices' : '{n} details', { n: n });
+    var shown = notes.length || chips.length;
+    if (shown === 1 && !plural) return T(list, notes.length ? 'Notices' : 'Details');
+    var one = shown === 1; /* FW3-04: "1 notices" — the count says its noun in the right number */
+    return notes.length ? (one ? T(list, '1 notice') : T(list, '{n} notices', { n: shown })) : one ? T(list, '1 detail') : T(list, '{n} details', { n: shown });
   }
   function foldedLabel(list, chips, notes) {
     return foldedCount(list, chips, notes, false);
@@ -841,16 +842,16 @@
   function chipHTML(c) {
     return '<span class="cbl-chip"' + (c.tid ? ' data-testid="' + esc(c.tid) + '"' : '') + '>' + esc(c.text) + '</span>';
   }
-  function noteHTML(n, i) {
+  function noteHTML(note, index) {
     return (
       '<button type="button" data-cbsid="CMP033-B01"' + mountAttribute('CMP033') + ' class="cbl-chip ' +
-      esc(n.cls === 'bad' ? 'bad' : n.cls === 'ask' ? 'ask' : 'warn') +
-      '"' + (n.cls === 'ask' ? ' aria-pressed="' + (n.pressed ? 'true' : 'false') + '"' : '') + ' data-notice="' +
-      i +
+      esc(note.cls === 'bad' ? 'bad' : note.cls === 'ask' ? 'ask' : 'warn') +
+      '"' + (note.cls === 'ask' ? ' aria-pressed="' + (note.pressed ? 'true' : 'false') + '"' : '') + ' data-notice="' +
+      (note.at == null ? index : note.at) +
       '"' +
-      (n.tid ? ' data-testid="' + esc(n.tid) + '"' : '') +
+      (note.tid ? ' data-testid="' + esc(note.tid) + '"' : '') + (note.keep ? ' style="white-space:normal;text-align:start;max-width:100%"' : '') +
       '>' +
-      esc(n.text) +
+      esc(note.text) +
       '</button>'
     );
   }
@@ -888,13 +889,13 @@
   }
   /** the head's chips and notices: a narrow container folds them into ONE chip that opens them (a phone's head stays within its 30%); a laptop that asked for foldHead keeps the figures inline (the Closing figure, "Dr with no party" stay visible without a tap) and folds only the notices */
   function titleChipsHTML(list, h, foldPeriod) {
-    var chips = h.chips || [],
-      notes = h.notices || [],
-      inline = chips.map(chipHTML).join('') + notes.map(noteHTML).join('');
+    var chips = h.chips || [], all = (h.notices || []).map(function (item, at) { return Object.assign({}, item, { at: at }); });
+    var kept = all.filter(function (item) { return item.keep; }).map(noteHTML).join(''), notes = all.filter(function (item) { return !item.keep; }); /* FW3-04: a notice that carries money ({ keep: true }: "A$1,650.00 not counted") stays in plain sight on a phone, never behind "Notices" */
+    var inline = chips.map(chipHTML).join('') + notes.map(noteHTML).join('') + kept;
     list.narrow = foldsHead(list);
     if (!list.narrow) return inline;
-    if (isPhone() || foldPeriod) return foldPeriod || foldsToOneChip(chips, notes) ? foldedChipHTML(list, h, foldPeriod) : inline;
-    return foldsToOneChip([], notes) ? chips.map(chipHTML).join('') + foldedChipHTML(list, { chips: [], notices: notes, period: h.period }, false) : inline;
+    if (isPhone() || foldPeriod) return foldPeriod || foldsToOneChip(chips, notes) ? foldedChipHTML(list, Object.assign({}, h, { notices: notes }), foldPeriod) + kept : inline;
+    return foldsToOneChip([], notes) ? chips.map(chipHTML).join('') + foldedChipHTML(list, { chips: [], notices: notes, period: h.period }, false) + kept : inline;
   }
   /** paintTitle, step 1 of 5 (part 1, lines 1097-1098 of the one function): runs on, nothing here ends the call */
   function paintTitleStep1(list, ctx) {

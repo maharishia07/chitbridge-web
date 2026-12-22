@@ -203,6 +203,14 @@ function peReturnSeeWaiting() {
   books.dvPreset = { filt: { evidence: 'flag' } }; books.dvClaim = null; books.dvForm = answer.short || answer.form || '';
   if (typeof show === 'function') show('daybook');
 }
+/** FW3-03: the server's one-line note on how a box was read (W1: "from the pay runs entered in this period; check it against your payroll tool"), said once at the top of the box's opened panel; '' when the box has none */
+/** FW3-03: the pay-run boxes (W1, W2) carry a 14-word how-it-was-read note that must not run on after the label; every other box's short basis (G11 "GST-exclusive ...") stays beside it */
+function peNoteIsLong(boxRow) {
+  return /^W\d/.test(String(boxRow.code)) && !!boxRow.note;
+}
+function peBoxNoteHtml(boxRow) {
+  return peNoteIsLong(boxRow) ? '<div class="pe-note" data-testid="pr-box-note-' + esc(boxRow.code) + '">' + esc(boxRow.note) + '</div>' : '';
+}
 /** BKS019 N4: a box with no lines opens to ONE plain sentence, never to empty titles; '' when the box has lines (the table is drawn) */
 function peReturnNoLines(boxRow) {
   if ((boxRow.accounts || []).length || boxRow.accounts_more_n) return '';

@@ -43,15 +43,16 @@ assert.strictEqual(rows2[0].cells.length, 2, 'with income the share column stays
 const pp = Object.assign({}, base);
 vm.createContext(pp);
 vm.runInContext(strip(read('public/app/cap-books-paypattern.js')), pp);
-const rata = { party_id: 'p1', name: 'Rata Accounting', side: 'customer', balance_minor: 5000, pattern: { tone: 'drifting', usual_days: 9, paid: [{ days_late: 2 }, { days_late: 12 }], open: [{ days_late: 20 }] } };
+const rata = { party_id: 'p1', name: 'Rata Accounting', side: 'customer', balance_minor: 5000, pattern: { tone: 'drifting', usual_days: 9, paid: [{ days_late: 2 }, { days_late: 12 }, { days_late: 7 }], open: [{ days_late: 20 }] } }; /* FW3-04: a pattern is judged from three paid invoices up */
 const nobody = { party_id: 'p2', name: 'Kowhai Cafe', side: 'customer', balance_minor: 3000, pattern: { tone: 'no_history', usual_days: null, paid: [], open: [] } };
 const listed = pp.payPatternRowsOf([nobody, rata]), cols = pp.payPatternCols('NZD');
 const box = listed.map((row) => cols.map((col) => col.cell(row)).join(' ')).join(' | '); /* the list draws these cells; the header and scroll are the CBList's */
 assert(/CBList\.mount\(host/.test(read('public/app/cap-books-paypattern.js')) && !/<thead>/.test(read('public/app/cap-books-paypattern.js')), 'the box is a CBList mount, no hand-drawn header');
 assert(box.indexOf('Rata Accounting') < box.indexOf('Kowhai Cafe'), 'the one owing most first');
 assert(/data-tone="drifting"/.test(box) && /drifting later/.test(box) && /usually 9 days after the due date/.test(box), 'the tone word comes from the api\'s code, never colour alone');
+assert(/too few payments to say yet/.test(pp.payPatternWords({ tone: 'well_beyond', usual_days: -15, paid: [{ days_late: -15 }] })) && !/usually/.test(pp.payPatternWords({ tone: 'well_beyond', usual_days: -15, paid: [{ days_late: -15 }] })), 'ONE payment says too few payments to say yet, no usual days (FW3-04)');
 assert(/no payment history yet/.test(box) && !/usually null/.test(box), 'a customer with no paid invoice says so, no invented pattern');
-assert((pp.payPatternLine(rata.pattern).match(/<circle/g) || []).length === 3 && /fill="var\(--bg/.test(pp.payPatternLine(rata.pattern)), 'one dot per invoice, the open one hollow');
+assert((pp.payPatternLine(rata.pattern).match(/<circle/g) || []).length === 4 && /fill="var\(--bg/.test(pp.payPatternLine(rata.pattern)), 'one dot per invoice, the open one hollow');
 assert.strictEqual(pp.bkPayPatternHTML([Object.assign({}, rata, { side: 'supplier' })]), '', 'a supplier has no pattern');
 assert(/pay-pattern-one/.test(pp.bkPayPatternOne(rata.pattern)) && pp.bkPayPatternOne(null) === '', 'the customer page line');
 

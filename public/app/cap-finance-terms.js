@@ -119,7 +119,7 @@ function ftForm(prefix, ownTerms, inherited, greyed, side) {
   TERMS_TAB.inherited[prefix] = inherited;
   var heading = FT_QUESTIONS[side || 'customer'];
   return (
-    ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed), tx('applies to new bills'))) +
+    ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed), txf('applies to new {docs}', { docs: docNounOfSide(side || 'customer', true) }))) +
     ftGroup(heading[1], ftLimitRow(prefix, ownTerms, inherited, greyed)) +
     ftGroup(heading[2], ftLateRows(prefix, ownTerms.interest || {}, inherited.interest || {}, greyed)) +
     ftGroup(heading[3], ftEarlyRows(prefix, ownTerms.early || {}, inherited.early || {}, greyed)) + '<h3 style="margin:14px 0 2px;font-size:14px">' +
@@ -205,17 +205,17 @@ function ftSentences(effective, currency) {
   var lines = [];
   lines.push(
     effective.days == null
-      ? tx('No credit days are set, so a bill is due on its own date.')
+      ? tx('No credit days are set, so it is due on its own date.')
       : effective.days === 0
-        ? tx('Due the day the bill is made.')
-        : txf('Due {n} days after the bill date.', { n: effective.days })
+        ? tx('Due the day it is made.')
+        : txf('Due {n} days after its date.', { n: effective.days })
   );
-  if (effective.pct > 0 && effective.within > 0) lines.push(txf('{pct}% off if paid within {n} days of the bill.', { pct: effective.pct, n: effective.within }));
+  if (effective.pct > 0 && effective.within > 0) lines.push(txf('{pct}% off if paid within {n} days.', { pct: effective.pct, n: effective.within }));
   if (effective.days != null) lines.push(txf('Preview: counted as late after day {n}.', { n: effective.days + effective.grace }));
   lines.push(
     effective.on && effective.rate > 0
       ? txf('Interest of {rate}% a year is shown from then, a day at a time. It is shown, never charged.', { rate: effective.rate })
-      : tx('No interest is shown on late bills.')
+      : tx('No interest is shown on late payments.')
   );
   lines.push(effective.limit != null ? txf('Owes up to {amt} before you are warned.', { amt: bkMoney(effective.limit, currency) }) : tx('No credit limit.'));
   return lines;
@@ -610,7 +610,7 @@ function ftSaveShop(btn) {
     },
     {
       key: 'ft-save',
-      confirm: ftMoneyConfirm(tx('Save these terms?'), tx('Credit, interest and discount terms apply to new bills from now on. Each change shows in the Changes list.'), tx('Save terms')),
+      confirm: ftMoneyConfirm(tx('Save these terms?'), tx('Credit, interest and discount terms apply to new invoices and bills from now on. Each change shows in the Changes list.'), tx('Save terms')),
       out: 'ft_why',
       failed: tx('Could not save terms'),
       done: '✓ ' + tx('Saved'),
@@ -689,7 +689,7 @@ function ftSaveParty(pid, btn) {
     },
     {
       key: 'ftp-save:' + pid,
-      confirm: ftMoneyConfirm(tx('Save these terms?'), tx('Credit, interest and discount terms apply to new bills from now on. Each change shows in the Changes list.'), tx('Save terms')),
+      confirm: ftMoneyConfirm(tx('Save these terms?'), tx('Credit, interest and discount terms apply to new invoices and bills from now on. Each change shows in the Changes list.'), tx('Save terms')),
       out: 'ftp_why',
       failed: tx('Could not save terms'),
       done: tx('Saved'),

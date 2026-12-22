@@ -1304,7 +1304,7 @@ function payBillRowHtml(item, index) {
 function payBillsHtml(rows) {
   return (
     '<div style="font-size:var(--fs-1);color:var(--grey)">' +
-    tx('Oldest bill first. Edit any amount') +
+    txf('Oldest {doc} first. Edit any amount', { doc: docNounOfSide(PAY.kind) }) +
     '</div>' +
     '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
     tx(docWordOfSide(PAY.kind)) +
@@ -4184,7 +4184,7 @@ function bkPct(bp, signed) {
   return esc(CBUiMoney.percentText(bp, signed)); /* RW1-07: the one rounding rule lives in ui-money.js */
 }
 function bkSpan(from, to) {
-  return bkDate(from) + ' – ' + bkDate(to);
+  return bkPeriodHead(from, to); /* FW3-03: the one period heading (day-book-kind.js) */
 }
 /** the figure cell: right-aligned money, "—" when the server sent none */
 function bkFig(minor, c) {
@@ -4555,7 +4555,8 @@ function bkShownAsAt(reply) { return (reply && (reply.shown_as_at || reply.asOf)
 function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
   if (x.role !== 'profit_to_date' || !reply.fy_from || !to) return x.name;
-  return x.name + ' ' + bkSpan(reply.fy_from, to);
+  var books = bkBooksStart(), from = books && books > reply.fy_from ? books : reply.fy_from; /* the year's profit starts where the P&L's own range starts: the year, or the day the books began when that is later */
+  return x.name + ' · ' + bkSpan(from, to);
 }
 function bkBsPick(v) {
   BK_BS.kind = v; BK_BS.step = 0;

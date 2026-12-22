@@ -31,8 +31,8 @@ const X = (o) => Object.assign({ days: null, limit: null, on: false, rate: null,
 it('FIN-46 · the preview says due, discount, late-after, interest and limit from the form (30 days, 5 grace, 2% in 10, 18% a year, limit 50000)', () => {
   const lines = J(T.ftSentences(X({ days: 30, grace: 5, pct: 2, within: 10, on: true, rate: 18, limit: 50000 }), 'INR'));
   assert.deepStrictEqual(lines, [
-    'Due 30 days after the bill date.',
-    '2% off if paid within 10 days of the bill.',
+    'Due 30 days after its date.',
+    '2% off if paid within 10 days.',
     'Preview: counted as late after day 35.',
     'Interest of 18% a year is shown from then, a day at a time. It is shown, never charged.',
     'Owes up to M50000 before you are warned.'
@@ -40,15 +40,15 @@ it('FIN-46 · the preview says due, discount, late-after, interest and limit fro
 });
 it('FIN-46 · nothing set says so: no due date, no interest, no limit (never a guessed number)', () => {
   assert.deepStrictEqual(J(T.ftSentences(X({}), 'INR')), [
-    'No credit days are set, so a bill is due on its own date.',
-    'No interest is shown on late bills.',
+    'No credit days are set, so it is due on its own date.',
+    'No interest is shown on late payments.',
     'No credit limit.'
   ]);
 });
-it('FIN-46 · 0 credit days is "due the day the bill is made"; interest off with a rate typed is still not shown', () => {
+it('FIN-46 · 0 credit days is "due the day it is made"; interest off with a rate typed is still not shown', () => {
   const l = T.ftSentences(X({ days: 0, on: false, rate: 12 }), 'INR');
-  assert.strictEqual(l[0], 'Due the day the bill is made.');
-  assert.ok(l.indexOf('No interest is shown on late bills.') >= 0);
+  assert.strictEqual(l[0], 'Due the day it is made.');
+  assert.ok(l.indexOf('No interest is shown on late payments.') >= 0);
 });
 it('FIN-46 · the seven rules each name a field to fix: days · limit · rate range · grace · interest needs a rate · discount needs days · window past the due date', () => {
   const rules = T.ftRules(X({ days: 2.5, limit: -1, rate: 150, grace: 4000, on: true, pct: 5, within: 40 }), 'fts');

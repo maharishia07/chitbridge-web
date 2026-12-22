@@ -361,8 +361,8 @@ function load(name, extra) {
       crmReachWords: (o) => ({ may: o.may + ' may be sent', not: o.not ? o.not + ' left out' : '' }),
       outsideReason: () => '', txn: (one, many, n) => (n === 1 ? one : many)
     });
-    assert.strictEqual(b.crmSendCodeWord('OVERDUE', false), 'has an overdue bill');
-    assert.strictEqual(b.crmSendCodeWord('OVERDUE', true), 'Has an overdue bill');
+    assert.strictEqual(b.crmSendCodeWord('OVERDUE', false), 'has an overdue invoice');
+    assert.strictEqual(b.crmSendCodeWord('OVERDUE', true), 'Has an overdue invoice');
     assert.strictEqual(b.crmSendCodeWord('OTHER', true), '');
     assert.strictEqual(b.crmSendServerWords({ data: { why: 'Because', message: 'M' } }), 'Because');
     assert.strictEqual(b.crmSendServerWords({ data: { message: 'M' } }), 'M');
@@ -390,7 +390,7 @@ function load(name, extra) {
     const withHome = load('cap-crm-groups-send', { CB_HOMES: { integrations: '/settings.html#/x' } });
     assert.strictEqual(withHome.crmChannelsHref(), '/settings.html#/x');
     /* three sent, one failed, three not asked (2 + 1) */
-    assert.strictEqual(b.crmSendDoneLine({ sent_n: 3, sent: [{ status: 'sent' }, { status: 'sent' }, { status: 'sent' }, { status: 'failed' }], refused_by: [{ n: 2 }, { n: 1 }] }), '3 sent · 1 not sent · 3 not asked — no consent or an overdue bill');
+    assert.strictEqual(b.crmSendDoneLine({ sent_n: 3, sent: [{ status: 'sent' }, { status: 'sent' }, { status: 'sent' }, { status: 'failed' }], refused_by: [{ n: 2 }, { n: 1 }] }), '3 sent · 1 not sent · 3 not asked — no consent or an overdue invoice');
     assert.strictEqual(b.crmSendDoneLine({ sent_n: 0 }), '0 sent');
     const nine = Array.from({ length: 9 }, (_, i) => ({ name: 'P' + i, status: 'sent' }));
     nine[1].reason = 'blocked';
