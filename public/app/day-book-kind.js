@@ -1,5 +1,5 @@
 /* day-book-kind.js — the Day book's group and party line: ONE rule for the owner's Day book and the auditor's.
- * OWNS      cbCount (the ONE count with its noun) · docWordOfSide · docNounOfSide · docNounOfRoles · bkPeriodHead · bkPeriodFrom (the ONE start of a "so far" figure) · cbWholeDays (the ONE age in days) · bkSoldLabelFrom · bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
+ * OWNS      cbCount (the ONE count with its noun) · docWordOfSide · docNounOfSide · docNounOfRoles · bkPeriodHead · bkPeriodFrom (the ONE start of a "so far" figure) · cbWholeDays (the ONE age in days) · bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
  * CALLED BY cap-books.js (the owner Day book) · books-grant-filters.js · books-grant-reports.js (the auditor / firm Day book); loaded by accounts.html, crm.html, finance.html, network.html, tasks.html and app.html, right after helpers.js
  * FLOW      an entry (event_type, source.kind, lines) → dayBookKind → its group; dayBookPartyRef → "Party · document number"
  * CARD      16-finance/cb-accounts
@@ -72,10 +72,6 @@ function cbWholeDays(value) {
 function bkPeriodFrom(from, booksBegin) {
   var begin = String(booksBegin || '').slice(0, 10), start = String(from || '').slice(0, 10);
   return begin && start && begin > start ? begin : from;
-}
-/** FW4-09: the Sold label of a period, from the day the books begin when that is later (the api's sales.begins; null = the period's own start): ONE reader for every books screen that says "Sold this year so far · from – to" */
-function bkSoldLabelFrom(period, booksBegin) {
-  return bkSoldLabel(period && period.from ? Object.assign({}, period, { from: bkPeriodFrom(period.from, booksBegin) }) : period);
 }
 /** FW3-03: the same word as a lower-case noun inside a sentence ("Oldest invoice first"), singular or plural; a list that mixes both says "invoices or bills". ONE source: the word above, never a second spelling of it */
 function docNounOfSide(side, plural) {

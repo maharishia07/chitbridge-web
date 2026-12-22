@@ -159,6 +159,10 @@ function ovChange(fig) {
 function ovCashWide(cash) {
   return !!(cash && cash.words && !(cash.series && cash.series.length));
 }
+/** FW4-09: the Sold label of a period, from the day the books begin when that is later (the api's sales.begins; null = the period's own start): ONE reader for every books screen that says "Sold this year so far · from – to" */
+function bkSoldLabelFrom(period, booksBegin) {
+  return bkSoldLabel(period && period.from ? Object.assign({}, period, { from: bkPeriodFrom(period.from, booksBegin) }) : period);
+}
 /** PF-2: a period across the financial-year start says so beside income and profit (the sum of two years); partial = the books began inside it (the sales tile's own word) */
 function ovSplitNote(answer) {
   var split = answer.year_split;

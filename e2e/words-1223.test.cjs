@@ -27,7 +27,7 @@ check(box.cbWholeDays(null) === null && box.cbWholeDays(undefined) === null, 'no
 check(box.bkPeriodFrom('2026-07-01', '2026-10-01') === '2026-10-01', 'books begin 1 Oct: the year so far starts 1 Oct, not 1 Jul');
 check(box.bkPeriodFrom('2026-07-01', null) === '2026-07-01' && box.bkPeriodFrom('2026-07-01', '2026-03-01') === '2026-07-01', 'no later start given: the server\'s own start stands');
 
-check(/bkPeriodFrom\(period\.from, booksBegin\)/.test(kind) && /bkSoldLabelFrom\(answer\.period, salesFig\.begins\)/.test(app('cap-books-overview.js')), 'the Sold label starts from the books\' start through bkPeriodFrom');
+check(/bkPeriodFrom\(period\.from, booksBegin\)/.test(app('cap-books-overview.js')) && /bkSoldLabelFrom\(answer\.period, salesFig\.begins\)/.test(app('cap-books-overview.js')), 'the Sold label starts from the books\' start through bkPeriodFrom');
 check(/cbWholeDays\(m\.clock\.oldest_age_days\)/.test(app('cap-mis.js')) && /cbWholeDays\(m\.clock\.median_age_days\)/.test(app('cap-mis.js')), 'Finance Reports ages go through cbWholeDays');
 check(/cbWholeDays\(clock\.oldest_age_days\)/.test(app('cap-folders-metrics.js')) && /cbWholeDays\(clock\.median_age_days\)/.test(app('cap-folders-metrics.js')), 'the folder tiles read the same helper');
 check(!/Adds \{n\} lines/.test(app('bank-guess-yes.js')) && /txn\('Adds \{count\} line,/.test(app('bank-guess-yes.js')), '"Adds 1 lines" is gone: the sentence goes through txn');
