@@ -34,7 +34,7 @@ box.CBDraw = {
   statusBar: (parts, o) => { seen.status.push([parts, o]); return '<status ' + o.id + '>'; },
   compare: (rows, o) => { seen.compare.push([rows, o]); return '<compare ' + o.id + '>'; },
   monthStrip: (rows, o) => { seen.strip.push([rows, o]); return '<strip ' + o.id + '>'; },
-  paletteNow: (contrast, panel) => ({ actual: '#a', previous: '#p', accent: '#c', previousMix: panel.attrs['data-testid'] === 'cs-panel-dark' ? 60 : 50, fellBack: false }),
+  paletteNow: (contrast, panel) => ({ actual: '#a', previous: '#p', accent: '#c', previousMix: panel.attrs['data-testid'] === 'cs-panel-dark' ? 60 : 50, fellBack: [] }),
   seriesMount: (host, points, cfg) => { seen.series = cfg; return { setPoints: (p) => seen.points.push(p) }; },
   periodMount: (host, cfg) => { seen.period = cfg; },
   periodFill: (keys, demo, range, label) => { seen.fill.push([keys, demo, range, label]); return 'FILLED'; }
@@ -73,16 +73,17 @@ assert.strictEqual(cream.attrs.style, undefined, 'the cream panel keeps the page
 assert.strictEqual(dark.attrs.style, '--paper:#111;--ink:#eee;--page:var(--paper);--accent-text:var(--blue-d,#174A87);--grey:var(--grey,#6f6450);background:var(--page);color:var(--ink)');
 assert.strictEqual(cream.innerHTML, '<h2>Cream</h2>');
 assert.strictEqual(cream.attrs['data-testid'], 'cs-panel-cream');
-assert.ok(cream.html[0].includes('cs-probe') && cream.html[cream.html.length - 1].includes('data-testid="cs-nums-cream">actual 7.0 · previous 2.5 (mix 50%) · accent 7.0'), 'the numbers line');
+assert.ok(cream.html[0].includes('cs-probe') && cream.html[cream.html.length - 1].includes('data-testid="cs-nums-cream">actual 7.0 · previous 2.5 (mix 50%) · accent 7.0 · fell back: none'), 'the numbers line');
 assert.ok(dark.html[dark.html.length - 1].includes('previous 2.5 (mix 60%)'));
-same(box.CB_CHART_SAMPLE.map((r) => [r.key, r.name, r.previousMix, r.previous, r.actual, r.accent, r.fellBack]), [['cream', 'Cream', 50, 2.5, 7, 7, false], ['dark', 'Dark', 60, 2.5, 7, 7, false]]);
+same(box.CB_CHART_SAMPLE.map((r) => [r.key, r.name, r.previousMix, r.previous, r.actual, r.accent, r.fellBack]), [['cream', 'Cream', 50, 2.5, 7, 7, []], ['dark', 'Dark', 60, 2.5, 7, 7, []]]);
 
 // a theme where previous clears 3:1 and no mix is raised
 box.CBUiStandard.contrastRatio = () => 4;
-box.CBDraw.paletteNow = () => ({ actual: '#a', previous: '#p', accent: '#c', previousMix: 40, fellBack: true });
+box.CBDraw.paletteNow = () => ({ actual: '#a', previous: '#p', accent: '#c', previousMix: 40, fellBack: ['previous'] });
 box.csMount();
 assert.strictEqual(nodes.summary.textContent, 'Previous clears 3:1 on the page and the card in 2 of 2 themes. No theme needed more than the 55% mix.');
-assert.strictEqual(box.CB_CHART_SAMPLE[0].fellBack, true);
+same(box.CB_CHART_SAMPLE[0].fellBack, ['previous']);
+ assert.ok(nodes.grid.children[2].html.slice(-1)[0].includes('fell back: previous'), 'the fallback is named');
 
 // the period and series views
 assert.strictEqual(nodes.views.attrs.style, 'display:flex;flex-wrap:wrap;align-items:center;gap:8px');

@@ -234,6 +234,7 @@ const P = box.PRIV_REQUESTS;
   assert.strictEqual(act.why({}), 'Because');
   P.mayAnswer = true;
   assert.strictEqual(act.why({}), '');
+  P.rows = [{ request_id: 'r2', who: 'Bo', kind: 'access', due_at: '2026-12-31' }];
   const d2 = log.dialog.length;
   act.run({ request_id: 'r2' });
   assert.strictEqual(log.dialog.length, d2 + 1, 'run opens the answer sheet');

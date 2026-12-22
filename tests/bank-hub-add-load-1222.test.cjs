@@ -144,9 +144,9 @@ const peek = (box, expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, box)
   vm.runInContext("BANK_HUB.month='2026-04'", box);
   assert.ok(box.bhtMonthRow(account, { month: '2026-04', kind: 'signed' }).includes('aria-current="true"'));
   box.bhcRows = () => [];
-  assert.ok(box.bhtMonthsHtml(account).includes('No months to show yet.'));
+  assert.ok(vm.runInContext('bhtMonthsHtml', box)(account).includes('No months to show yet.'));
   box.BANK_HOME.signed.a1 = [1];
-  assert.ok(box.bhtMonthsHtml(account).includes('bank-hub-recon-download'), 'a signed month offers the download');
+  assert.ok(vm.runInContext('bhtMonthsHtml', box)(account).includes('bank-hub-recon-download'), 'a signed month offers the download');
 
   // page
   box.bkhAccountByCode = () => null;
