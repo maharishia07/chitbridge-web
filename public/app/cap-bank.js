@@ -174,15 +174,12 @@ function bkbBanks(accts) {
     g = main ? main.parent_code : null;
   return accts.filter((item) => bkbIsBank(item, g) && item.active !== false);
 }
-/** the role of a ledger when it is a cash, bank, upi or card one, else null */
-const bkbRoleOf = (a) => (a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null);
-/** where a payment line of the statement settles: { mode, account } (account only for a bank ledger the owner added, role null), null for a ledger that is no active cash or bank ledger */
-function bkbPaymentEnd(list, a) {
+const bkbRoleOf = (a) => (a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null); /* the role of a ledger when it is a cash, bank, upi or card one, else null */
+function bkbPaymentEnd(list, a) { /* where a payment line of the statement settles: { mode, account } (account only for a bank ledger the owner added, role null), null for a ledger that is no active cash or bank ledger */
   const mode = bkbRoleOf(a), main = list.filter((x) => x.role === 'bank')[0];
-  return a && a.active !== false && (mode || bkbIsBank(a, main ? main.parent_code : null)) ? { mode: mode || 'bank', account: mode ? null : String(a.code) } : null;
+  return !a || a.active === false || !(mode || bkbIsBank(a, main ? main.parent_code : null)) ? null : mode ? { mode } : { mode: 'bank', account: String(a.code) };
 }
-/** the payment mode of the ledger a statement belongs to (its own role: 1520 Card settlements is 'card'); null when the ledger has no mode, so nothing is posted to another account by guess.
- *  as 'payment' (BANK-SECOND-ACCOUNT-1): the ONE reader of the ledger a statement line given to a customer or supplier settles in = { mode, account }; a ledger with its own role is found by its mode alone (the api is untouched), only a ledger WITHOUT a role is named by its own code, so the books post to it and never to the role-bank ledger; null when it is no cash or bank ledger */
+/** the payment mode of the ledger a statement belongs to (its own role: 1520 Card settlements is 'card'); null when the ledger has no mode, so nothing is posted to another account by guess. as 'payment' (BANK-SECOND-ACCOUNT-1) it is the ONE reader of where a payment line settles = bkbPaymentEnd */
 function bkbModeOf(accts, code, as) {
   const list = accts || [], a = list.filter((x) => String(x.code) === String(code))[0];
   return as === 'payment' ? bkbPaymentEnd(list, a) : bkbRoleOf(a);
