@@ -216,9 +216,11 @@
       var now = typedOr(row[0], row[2] === null ? '' : row[2]) || (row[1] === 'end_date' ? null : row[2]);
       if (now !== row[2]) body[row[1]] = now;
     });
-    var minor = rateMinor(typedOr('pay_rate', majorOf(kept)));
+    var shownText = majorOf(kept), typedText = typedOr('pay_rate', shownText);
+    if (typedText === shownText) return bankAndFund(body, kept); /* the rate was not touched: nothing to convert or send */
+    var minor = rateMinor(typedText);
     if (minor.refuse) return { refuse: minor.refuse };
-    if (minor.minor !== Number(kept.rate_minor)) body.rate_minor = minor.minor;
+    body.rate_minor = minor.minor;
     return bankAndFund(body, kept);
   }
   /** the bank typed, if any → a refusal sentence, or '' (both numbers or neither; they are sent only when both are typed) */
