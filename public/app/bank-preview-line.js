@@ -236,6 +236,33 @@
     var pick = item.against.length === 1 ? item.against[0] : null, kind = item.event && item.event.type === 'payment_made' ? 'bill ' : 'invoice ';
     return pick && pick.bill_no ? partyName + ' has one open ' + kind + pick.bill_no + ' for exactly this amount.' : '';
   }
+  /** the name a line's party goes by on the screen: the proposal's own, else the one held on the line; '' when none */
+  function partyWordOf(item) {
+    return (item && (item.partyName || (item.party && item.party.name))) || '';
+  }
+  /** FW3-01 (b): what step 1 says under its question when no answer is guessed: a line with an invoice to pick says so, any other says nothing is chosen */
+  function stepOneWords(item) {
+    return item.needs === 'which_invoice' && partyWordOf(item) ? 'Pick the invoice this paid, then what it was.' : 'Pick one. Nothing is chosen for you.';
+  }
+  /** FW3-01 (b): a customer's open invoices, oldest due first (a copy) */
+  function oldestDueFirst(bills) {
+    var day = function (one) { return String(one.due_date || one.date || ''); };
+    return (bills || []).slice().sort(function (left, right) { return day(left).localeCompare(day(right)); });
+  }
+  /** FW3-01 (b): the sentence that names the customer whose open invoices are offered; '' when no customer is named or none is open */
+  function invoiceLead(item, bills) {
+    var who = partyWordOf(item);
+    if (!who || !bills.length) return '';
+    return who + (bills.length === 1 ? ' has one open invoice: ' + (bills[0].bill_no || bills[0].ref) + '. Pick it if this paid it.' : ' has ' + bills.length + ' open invoices: pick the one this paid.');
+  }
+  /** FW3-01 (f): a cost's tax kind beside its account, labelled; the pack's own suggestion (the one taxKindBox shows) is pre-selected with its reason, and a kind the owner already picked stays picked */
+  function taxKindField(ctx, item, key, state) {
+    var kinds = ctx.chartOf().taxKinds, hint = ctx.suggestionOf ? ctx.suggestionOf(item) : null;
+    var hinted = hint && kinds.some(function (one) { return one.id === hint.kind; }) ? hint : null;
+    if (!kinds.length) return '';
+    var why = hinted && !state.tax ? '<span class="bd-why" data-testid="bd-tax-suggest">' + ctx.escapeHtml('Suggested: ' + hinted.why + ' Check it.') + '</span> ' : '';
+    return '<div class="bd-flow-field"><span class="bd-ask">' + ctx.escapeHtml(ctx.taxWordOf() + ' kind') + '</span> ' + why + '<select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + ctx.optionsOf(kinds, function (one) { return one.id; }, function (one) { return one.name; }, state.tax || (hinted && hinted.kind) || '') + '</select></div>';
+  }
   var UUID_ = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
   /** the engine's reason as the owner reads it: a party it names by key is named by its name, a day written YYYY-MM-DD is written the way every label writes it, the sentence starts with a capital */
   function plainWhy(why, partyName, partyId, item) {
