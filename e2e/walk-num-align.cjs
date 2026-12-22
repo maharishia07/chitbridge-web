@@ -1,11 +1,11 @@
 'use strict';
 // @type: e2e
-/* num-align-guard.cjs - AW-1222-01 (Athi 22 Dec: "in the reports section the alignment of the numbers is not perfect"): the stored layout guard.
+/* walk-num-align.cjs - AW-1222-01 (Athi 22 Dec: "in the reports section the alignment of the numbers is not perfect"): the stored layout guard.
  * In every figure column of Finance > Reports (the shared CBList figure cell, list-ctl-css.js), the right edge of the NUMBER (a Range over its own text, the trailing
  * "Being finished" marker is not in it) is equal within 1 px for every row, with and without a marker; one weight + size; tabular numerals.
  * Same stub harness as hint-fit.cjs: real finance.html + real shell, session and /api stubbed, nothing real touched; 1366x768 and 390x844.
  * Fails (exit 1) when the reserved marker slot or the tabular/right rule in list-ctl-css.js, or the shared .fm-v/.fm-n weight in finance.html, is removed.
- * Run on CI or a booked box (never the laptop): node e2e/num-align-guard.cjs  (CB_CHROME = a chrome.exe if Playwright has no browser) - it leaves e2e/shots/num-align-reports-<width>.png */
+ * Run on CI or a booked box (never the laptop): node e2e/walk-num-align.cjs  (CB_CHROME = a chrome.exe if Playwright has no browser) - it leaves e2e/shots/num-align-reports-<width>.png */
 const { chromium } = require('@playwright/test');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');

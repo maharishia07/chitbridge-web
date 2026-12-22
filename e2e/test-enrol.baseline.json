@@ -25,17 +25,9 @@
    "group": "enrol-ci-after-fix",
    "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
   },
-  "e2e/num-align-guard.cjs": {
-   "group": "enrol-pack",
-   "reason": "needs a browser (Playwright, stubbed api, 1366 and 390): add to toolset/packs.json (docs repo, cb-qa) next to hint-fit; run on a booked box via sit-box-run.sh e2e (AW-1222-01)"
-  },
   "e2e/secreopen-xss-handler.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: requireStack: [ '/work/e2e/secreopen-xss-handler.test.cjs' ] | } | Node.js v22.23.5"
-  },
-  "e2e/tb-row-fit-390.test.cjs": {
-   "group": "enrol-pack",
-   "reason": "needs a browser (the web CI job has none): run on a booked SIT box via sit-box-run.sh e2e; to join a pack in toolset/packs.json (cb-qa) - added 22 Dec 2026, TB-COMPARE-OVERLAP-390-1"
   },
   "tests/focus-popup-frame.test.cjs": {
    "group": "enrol-ci-after-fix",
@@ -52,6 +44,10 @@
   "tests/page-more-ui.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   scroll mode ignores the page keys (the browser scrolls); the mode survives a reload t"
+  },
+  "e2e/tb-row-fit-390.test.cjs": {
+   "group": "enrol-pack",
+   "reason": "needs a browser (the web CI job has none): run on a booked SIT box via sit-box-run.sh e2e; to join a pack in toolset/packs.json (cb-qa) - added 22 Dec 2026, TB-COMPARE-OVERLAP-390-1"
   }
  },
  "retired": {},
