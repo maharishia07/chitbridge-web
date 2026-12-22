@@ -180,8 +180,8 @@
   function lsGet(k) {
     try {
       return root.localStorage.getItem(k);
-    } catch (_) {
-      return null;
+    } catch (err) {
+      if (root.cbQuiet) root.cbQuiet('shell:lsGet', err); return null;
     }
   }
   /** the API base, decided the way the pages decide it (CFG.API_BASE) — here once, so a page that mounts the shell need not copy it.
@@ -194,8 +194,8 @@
       var parsed = anonymous ? null : JSON.parse(lsGet('cb_sess') || 'null'); /* anonymous: a page that reads no stored session */
       /* CUSTOMER-DELINK: a customer's token in cb_sess is no staff session (CBOnePerson.who is the one reading) */
       return parsed && parsed.token && (!root.CBOnePerson || root.CBOnePerson.who(parsed)) ? parsed : null;
-    } catch (_) {
-      return null;
+    } catch (err) {
+      if (root.cbQuiet) root.cbQuiet('shell:session', err); return null;
     }
   }
 
@@ -651,11 +651,11 @@
     });
   }
   /* ── NAMES-1: a name that is the shop's COUNTRY word (manifest `word`: Stock · Inventory) — the one per-country words reader, helpers.js packWord,
-     with the country of the one /me read (CBAvatar.shopCountry); '' = no such word on this page, so the manifest's own name stands ── */
+     with the country of the BOOKS on the page (CBAvatar.booksCountry); '' = no such word on this page, so the manifest's own name stands ── */
   function countryWord(kind) {
     if (!kind || typeof root.packWord !== 'function') return '';
     var avatar = root.CBAvatar,
-      countryCode = (avatar && typeof avatar.shopCountry === 'function' && avatar.shopCountry()) || '';
+      countryCode = (avatar && typeof avatar.booksCountry === 'function' && avatar.booksCountry()) || '';
     return root.packWord(kind, countryCode) || '';
   }
   /* an entry's pillar (a missing one falls back to its area) and the Home section it stands in: a boxed area, a flat one, or its own */
@@ -775,9 +775,9 @@
       );
     });
   }
+  var MORE_ROWS = { items: '.cbsh-sec.trade,.cbsh-sec.labs,.cbsh-sec.setup', key: 'data-area', row: '.cbsh-row', panel: '' };
   /* THE one way to open a row (one open at a time; force = open it, a tap on an open row closes it). The More page's three rows are the default shape;
      Home's pillar accordion passes its own (shape = { items, key, row, panel }), so there is no second copy of the toggle. Returns the open key ('' when none). */
-  var MORE_ROWS = { items: '.cbsh-sec.trade,.cbsh-sec.labs,.cbsh-sec.setup', key: 'data-area', row: '.cbsh-row', panel: '' };
   function openRow(scope, key, force, shape) {
     var rows = shape || MORE_ROWS, now = '';
     [].forEach.call(scope.querySelectorAll(rows.items), function (item) {

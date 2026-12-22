@@ -2,7 +2,7 @@
  * ID        BKS001
  * OWNER     cb-accounting
  * RISK      money
- * OWNS      seatClosed · readProfile · noteHealth · paintFrame · startFailedCard · sessionOf · ledgerProfile · offCardChecked · pageClosed · start() · showFirstTab · hashView · the storage / hashchange listeners · the one-person gate
+ * OWNS      seatClosed · readProfile · noteCountryOf · noteHealth · paintFrame · startFailedCard · sessionOf · ledgerProfile · offCardChecked · pageClosed · start() · showFirstTab · hashView · the storage / hashchange listeners · the one-person gate
  * CALLED BY accounts.html (<script src>, last; the page itself only mounts the kural footer and calls start())
  * FLOW      page loads → start(): session → acting → frame → one-shop check → /me → booksHealth → showFirstTab() or a card from accounts-page-states.js
  * CARD      16-finance/cb-accounts
@@ -30,6 +30,12 @@ async function readProfile() {
     return {};
   }
 }
+/** the books' country from the ledger status (CS1): the page's shop words (SESSION.country, shopReg) and the ONE books-country reader (CBAvatar.booksCountry), named also when the ledger names none, so the viewer's own /me country is never taken for the client's (BAS-FIRM-SEAT-1) */
+function noteCountryOf(reply) {
+  const code = reply && reply.country && reply.country.country && reply.country.country.code;
+  if (code) SESSION.country = code; /* CX0: the shop's country (CS1 status) — the pack's words on this page (shopReg) */
+  if (reply && typeof CBAvatar !== 'undefined' && CBAvatar.noteBooksCountry) CBAvatar.noteBooksCountry(code);
+}
 /** the ledger's health answer into the page: waiting, year, currency, country (CX0) */
 function noteHealth(reply) {
   const health = reply || {};
@@ -38,8 +44,7 @@ function noteHealth(reply) {
   if (health.currency) BK.cur = health.currency; /* the ledger's money — bkCur's answer when a figure names none */
   ON = !!(reply && reply.enabled !== false);
   if (health.currency) SESSION.currency = health.currency; /* CX0: the ledger's currency (AUD · AED · INR) — Receive / Pay send it; 'INR' typed here refused an AU shop (routes/books.js:520) */
-  const countryCode = health.country && health.country.country && health.country.country.code;
-  if (countryCode) SESSION.country = countryCode; /* CX0: the shop's country (CS1 status) — the pack's words on this page (shopReg) */
+  noteCountryOf(reply);
 }
 /** ⭐ UI9: the WHOLE frame at once — the menu, the title and the rows' room — before anything is read; the views then fill only the rows. */
 function paintFrame() {

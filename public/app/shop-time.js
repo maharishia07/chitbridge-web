@@ -55,7 +55,7 @@
   }
   /** the shop's country the pack tag is read for ('' until /me has landed) */
   function shopCountryNow() {
-    return root.CBAvatar && root.CBAvatar.shopCountry ? root.CBAvatar.shopCountry() || '' : '';
+    return root.CBAvatar && root.CBAvatar.booksCountry ? root.CBAvatar.booksCountry() || '' : '';
   }
   /** the pack's own tag when the engine knows no region row for the shop's country; '' otherwise */
   function packTagWhenNoRegion(engine) {

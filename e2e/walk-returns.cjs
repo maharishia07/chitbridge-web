@@ -154,7 +154,7 @@ W.run('returns', async (w) => {
     await IN.page.waitForSelector('[data-testid="pg-form"]', { timeout: 15000 });
     const asked = IN.S.calls.filter((c) => /GET \/api\/books\/returns/.test(c)).length, word = await navWord(IN.page);
     const why = await IN.page.locator('[data-testid="pg-rail-why"]').innerText().catch(() => '');
-    return { ok: asked === 1 && word === 'GST close & pay' && /made from your bills/.test(why) && (await count(IN.page, '[data-testid="pr-card"]')) === 0 && IN.errs.length === 0, saw: 'asked once, got 200 form:null -> "' + why + '" above the close form; menu says "' + word + '"' + (IN.errs.length ? ' · page error ' + IN.errs[0] : '') };
+    return { ok: asked === 0 && word === 'GST close & pay' && /made from your bills/.test(why) && (await count(IN.page, '[data-testid="pr-card"]')) === 0 && IN.errs.length === 0, saw: 'asked ' + asked + 'x (IN books: the pack says the rail, so NO read; exactly 0), the sentence "' + why + '" above the close form; menu says "' + word + '"' + (IN.errs.length ? ' · page error ' + IN.errs[0] : '') };
   });
   await IN.ctx.close();
 
@@ -165,8 +165,9 @@ W.run('returns', async (w) => {
     const word = await navWord(AU.page), title = await text(AU.page, '#title'), period = await AU.page.inputValue('#pr_p');
     const rows = await AU.page.$$eval('[data-testid^="pr-box-"]', (x) => x.map((e) => e.getAttribute('data-testid').slice(7)));
     const a1 = await text(AU.page, '[data-testid="pr-amt-1A"]'), tot = await text(AU.page, '[data-testid="pr-total"]'), prep = await text(AU.page, '[data-testid="pr-prepared"]');
-    const ok = word === 'BAS' && title === 'BAS' && period === '2026-Q1' && rows.join() === 'G1,1A,1B,9' && /950\.00/.test(a1) && /To pay/.test(tot) && /150\.00/.test(tot) && /Prepared, not lodged/.test(prep) && /ATO/.test(prep) && AU.errs.length === 0;
-    return { ok, saw: 'menu "' + word + '" · title "' + title + '" · period ' + period + ' · rows ' + rows.join(' ') + ' · 1A ' + a1 + ' · ' + tot + ' · ' + prep + (AU.errs.length ? ' · page error ' + AU.errs[0] : '') };
+    const asked = AU.S.calls.filter((c) => /GET \/api\/books\/returns/.test(c)).length; /* AU books read their return: exactly one GET, and its figures are painted (rows, 1A, total below) */
+    const ok = asked === 1 && word === 'BAS' && title === 'BAS' && period === '2026-Q1' && rows.join() === 'G1,1A,1B,9' && /950\.00/.test(a1) && /To pay/.test(tot) && /150\.00/.test(tot) && /Prepared, not lodged/.test(prep) && /ATO/.test(prep) && AU.errs.length === 0;
+    return { ok, saw: 'asked ' + asked + 'x · menu "' + word + '" · title "' + title + '" · period ' + period + ' · rows ' + rows.join(' ') + ' · 1A ' + a1 + ' · ' + tot + ' · ' + prep + (AU.errs.length ? ' · page error ' + AU.errs[0] : '') };
   });
   await w.step('R1b', 'W2-BOOKS: Close and pay under the BAS -> Close 2026-27 Q1 -> ONE POST /gst/close with the period id -> GST -> GST 800.00 used, To pay · BAS 150.00; the pay form asks the ATO payment reference number (no challan); Pay -> ONE POST /gst/pay with payment_ref -> Paid', async () => {
     await AU.page.waitForSelector('[data-testid="pr-close"]', { timeout: 15000 });

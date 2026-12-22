@@ -348,6 +348,7 @@ jobs:
           node e2e/return-box-more-sum.test.cjs
           node e2e/bas-empty-box-waiting-band.test.cjs
           node e2e/return-closed-card.test.cjs
+          node e2e/books-country-one-reader.test.cjs
           node e2e/crm-both-sides-halves.test.cjs
           node e2e/reviews5-csv-overnote.test.cjs
           node e2e/reviews6-books-money.test.cjs
