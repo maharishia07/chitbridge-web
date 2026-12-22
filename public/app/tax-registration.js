@@ -102,7 +102,7 @@
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
       var style = root.document.createElement('style');
-      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;max-width:100%}.ba-crumbs .ba-reg{margin-left:6px;flex:0 1 auto;min-width:0}.ba-crumbs .ba-reg:before{content:"\\00b7  "}'; /* W19: the chip rides the crumbs line (one line, cut with an ellipsis, the full words in its title), on a phone too: never a row of its own */
+      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto;max-width:100%}@media (min-width:701px){.bv-band .ba-reg{flex:0 0 auto;white-space:nowrap}}@media (max-width:700px){.bv-band .ba-reg{order:3;flex:1 1 0;font-size:12px;line-height:1.2;max-height:2.4em;overflow:hidden}}'; /* FW4-06: the facts WRAP (never cut mid-word with an ellipsis: cash basis is the fact an adviser needs); on a wide screen they stay on the one line; on a phone they share the way-back button's row, so the first data starts no lower (W19) */
       root.document.head.appendChild(style);
     }
     var chip = band.querySelector('[data-testid="ba-registration"]');
@@ -111,9 +111,7 @@
       chip.className = 'ba-reg';
       chip.setAttribute('data-testid', 'ba-registration');
       chip.setAttribute('title', wordOf('Tax registration, read only: the owner keeps it'));
-      var crumbs = band.querySelector('.ba-crumbs');
-      if (crumbs) crumbs.appendChild(chip);
-      else band.insertBefore(chip, band.querySelector('.bv-slot'));
+      band.insertBefore(chip, band.querySelector('.bv-slot')); /* after the crumbs and the role tag, before the period slot */
     }
     readAnswer().then(function (answer) {
       chip.textContent = bandWords(answer);
