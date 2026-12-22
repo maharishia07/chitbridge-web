@@ -9,12 +9,12 @@ of file each thing is; this says what already does the job.
 
 | used by | name | defined in | what it is for |
 |---|---|---|---|
-| 292 | `rows` | `crm-rows.js` | still in them: |
-| 274 | `list` | `amend.js` | list(entity_id, chit_id) — |
-| 262 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
+| 293 | `rows` | `crm-rows.js` | still in them: |
+| 275 | `list` | `amend.js` | list(entity_id, chit_id) — |
+| 263 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 243 | `words` | `variant.browser.js` |  |
 | 207 | `item` | `bank-band.js` |  |
-| 202 | `answer` | `availability.js` | from March; then nearest. |
+| 203 | `answer` | `availability.js` | from March; then nearest. |
 | 185 | `money` | `bill-privacy.js` | the api's line money: |
 | 176 | `withEntity` | `books-hooks.js` |  |
 | 168 | `list` | `cap-flag.js` |  |
@@ -34,7 +34,7 @@ of file each thing is; this says what already does the job.
 | 124 | `next` | `dayopen.js` | the next thing to do — |
 | 123 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 121 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
-| 111 | `read` | `books-grant-asks.js` |  |
+| 112 | `read` | `books-grant-asks.js` |  |
 | 109 | `count` | `money-check.js` | the count /health reads |
 | 106 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 105 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
@@ -64,8 +64,8 @@ of file each thing is; this says what already does the job.
 | 81 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 80 | `view` | `cap-daybook-view.js` | the list's own view for the mode: |
 | 80 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
-| 78 | `money` | `cart.js` |  |
-| 78 | `name` | `role-names.js` | the one word for the role |
+| 79 | `money` | `cart.js` |  |
+| 79 | `name` | `role-names.js` | the one word for the role |
 | 78 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 77 | `shape` | `books-practice.js` | a client's practice row: |
 | 76 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
@@ -94,9 +94,9 @@ of file each thing is; this says what already does the job.
 | 61 | `state` | `bank-waiting.js` |  |
 | 61 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 61 | `entries` | `books-store.js` |  |
+| 60 | `sentence` | `one-person.js` |  |
 | 60 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
 | 59 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
-| 59 | `sentence` | `one-person.js` |  |
 | 59 | `mine` | `crm.js` | `opt.removedOk`: |
 | 58 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 57 | `status` | `books-backfill.js` | read: |
@@ -139,10 +139,10 @@ of file each thing is; this says what already does the job.
 | 44 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 44 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
+| 43 | `bkDate` | `cap-books.js` |  |
+| 43 | `note` | `device-id.js` | note(where, problem) — |
 | 43 | `group` | `identity.js` | again in a different costume. |
-| 42 | `bkDate` | `cap-books.js` |  |
 | 42 | `step` | `cart.js` |  |
-| 42 | `note` | `device-id.js` | note(where, problem) — |
 | 42 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 42 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 41 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
@@ -185,6 +185,7 @@ of file each thing is; this says what already does the job.
 | 37 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 37 | `kinds` | `move-in-ledger.js` | the two kinds this file adds to the move-in's KINDS; `trialFields` are the trial balance kind's own (their clo |
 | 37 | `allowed` | `trips.js` | let _idsFrom = null, |
+| 36 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 36 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 36 | `side` | `books-grant-reports.js` |  |
 | 36 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
@@ -192,7 +193,6 @@ of file each thing is; this says what already does the job.
 | 36 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
 | 35 | `pick` | `assign-bar.js` | open the person popover (ui.dialog, the library popup) → done({ id·null, note }) on a press; nothing when it i |
 | 35 | `figures` | `bank-demo.js` |  |
-| 35 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 35 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 35 | `country` | `cap-catalogue.js` | the shop's country, off its own record (the pack the chip's words come from) |
 | 35 | `shows` | `edition.js` |  |
@@ -201,10 +201,10 @@ of file each thing is; this says what already does the job.
 | 35 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 35 | `heads` | `tax-lines.js` | The heads, summed. |
 | 34 | `tabs` | `books-actions-view.js` |  |
+| 34 | `label` | `books-grant-who.js` | one firm as the box shows it: |
 | 34 | `check` | `network-app.js` |  |
 | 34 | `table` | `state-pick.js` | the one state table, {} while the page has not loaded it |
 | 34 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
-| 33 | `label` | `books-grant-who.js` | one firm as the box shows it: |
 | 33 | `cblog` | `core.js` | const __cblog = []; |
 | 33 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `facts` | `books-grant-reports.js` |  |
