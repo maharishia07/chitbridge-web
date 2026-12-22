@@ -23,6 +23,6 @@ assert.strictEqual(opened.length, 1, 'a second load opens nothing');
 BK.lt.wantEntry = { id: 'zz', no: '' };
 ctx.bkLgOpenWanted(lines);
 assert.strictEqual(opened.length, 1, 'an entry not on this page opens nothing');
-assert.ok(/escJs\(l\.entry_id \|\| ''\)[^]*escJs\(l\.entry_no \|\| ''\)/.test(src), 'the drill line passes its entry on');
+assert.ok(/escJs\(entry\.entry_id \|\| ''\)[^]*escJs\(entry\.entry_no \|\| ''\)/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-drill.js'), 'utf8')), 'the drill line passes its entry on'); /* the drill body moved to cap-books-drill.js (ACC-497b); same assertion */
 assert.ok(/function bkOpenLedgerIn\(code, from, to, tab, label, entryId, entryNo\)/.test(src), 'the opener takes the entry');
 console.log('acc497-drill-opens-entry ok');

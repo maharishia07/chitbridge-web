@@ -63,7 +63,7 @@ const Where = ctx.CBBooksWhere;
   clicks.length = 0;
   assert.strictEqual(await Where.restore(), false, 'a spot is spent after one use');
   /* the wiring: the way out, the way back, the module's load */
-  assert.ok(/drill-\(line\|all\)-/.test(fs.readFileSync(WHERE_FILE, 'utf8')) && /data-testid="drill-line-/.test(read('cap-books.js')) && /data-testid="drill-all-/.test(read('cap-books.js')), 'the listener names the two drill buttons cap-books.js paints');
+  assert.ok(/drill-\(line\|all\)-/.test(fs.readFileSync(WHERE_FILE, 'utf8')) && /data-testid="drill-line-/.test(read('cap-books-drill.js')) && /data-testid="drill-all-/.test(read('cap-books-drill.js')), 'the listener names the two drill buttons cap-books-drill.js paints'); /* the drill body moved out of cap-books.js (ACC-497b) */
   assert.ok(/CBBooksWhere\.restore\(\)/.test(fs.readFileSync(LTREE_FILE, 'utf8')), 'bkLtBackToTab restores');
   assert.ok(/cap-books-where\.js/.test(read('accounts-start.js')), 'accounts-start.js loads the module');
   assert.ok(/'books-where', 'books-ltree'/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.html'), 'utf8')), 'app.html loads it beside the Ledgers part that calls it');

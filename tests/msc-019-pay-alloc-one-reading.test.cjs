@@ -17,7 +17,7 @@ function loadMoneyHelper(ctx) {
 }
 const box = { textContent: '', style: {} };
 const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), txn: (one, many, n, o) => String(n === 1 ? one : many).replace(/\{(\w+)\}/g, (m, k) => (k === 'count' ? n : o[k])),
-  bkMoney: (m) => (m / 100).toFixed(2), document: { getElementById: (id) => (id === 'pay_left' ? box : null) }, PAY: { kind: 'customer', name: 'Asha', preview: { proposal: [], bills_currency: 'INR' } }, amount: 0, payMode: () => 'cash',
+  bkMoney: (m) => (m / 100).toFixed(2), document: { getElementById: (id) => (id === 'pay_left' ? box : null) }, PAY_FORM: { kind: 'customer', name: 'Asha', preview: { proposal: [], bills_currency: 'INR' } }, amount: 0, payMode: () => 'cash',
   bkMoneyRead: () => ctx.amount, payAllocs: () => ctx.list };
 const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8'); /* FW-11: the word by side is the one helper; a customer is owed invoices */
 vm.createContext(ctx);
@@ -48,7 +48,7 @@ t('CUR-1 D0: the bills\' own currency (bills_currency) is the only one read; non
   assert.deepStrictEqual(JSON.parse(JSON.stringify(sums(list, null))), { used: null, n: 2, open: 0 });
   assert.strictEqual(refuse(list, 12000, null), null); /* nothing to compare: the server decides */
   assert.strictEqual(sums([alloc('B1', 100.5, 10000)], 'INR').used, null);
-  ctx.PAY.preview.bills_currency = null; assert.strictEqual(line(list, 15000), '', 'no currency: only the server words'); ctx.PAY.preview.bills_currency = 'INR';
+  ctx.PAY_FORM.preview.bills_currency = null; assert.strictEqual(line(list, 15000), '', 'no currency: only the server words'); ctx.PAY_FORM.preview.bills_currency = 'INR';
   assert.strictEqual(line([], 15000), '150.00 is kept as an advance from Asha', 'no bills: the whole amount stays as an advance, no currency needed');
 });
 t('odd cents on two invoices: 33.33 + 66.67 against 100.01 leaves 0.01 as an advance, the same as the old plain sums', () => {
