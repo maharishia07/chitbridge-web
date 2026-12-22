@@ -308,7 +308,7 @@ var CRM_ROLE_WORD = { customer: 'Customer', supplier: 'Supplier', both: 'Both', 
 function crmRoleWord(p) {
   return tx(CRM_ROLE_WORD[crmRoleKey(p)]);
 }
-/** On ChitBridge: ✓ when bills, orders and messages reach them in their app, – when they do not (a word for a screen reader, the sentence on hover) */
+/** On ChitBridge: ✓ when documents, orders and messages reach them in their app, – when they do not (a word for a screen reader, the sentence on hover) */
 function crmConnected(p) {
   return !!p.on_chitbridge && p.kind !== 'walk-in';
 }

@@ -70,7 +70,7 @@ function partyTaxAdd(kind, partyId) {
   box.appendChild(node.firstChild);
 }
 /* open the party edit form (name, contact, tax ids) for a customer or supplier */
-/** the hint beside a credit-days box: a terms change applies to new bills only (BW-03) */
+/** the hint beside a credit-days box: a terms change applies to new documents only (invoices or bills by side) (BW-03) */
 function newBillsNote(kind) {
   return ' <span class="hint" data-testid="terms-new-bills-note">' + txf('applies to new {docs}', { docs: docNounOfSide(kind, true) }) + '</span>'; /* FW3-03: a customer's terms apply to new invoices, a supplier's to new bills */
 }
