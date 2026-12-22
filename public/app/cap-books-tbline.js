@@ -135,10 +135,17 @@ function bkTbLegend() {
 function bkTbBlankCells(reply, comparison) {
   return bkTbExtraHeads(reply, comparison).map(function () { return '<td></td>'; }).join('');
 }
+/** the phone's words for the compare cells (5-7 of a row): the SAME words as the column heads (bkTbCompareWords), set as the cells' ::before; no last-year books = those cells are not drawn */
+function bkTbPhoneCompareStyle(comparison) {
+  if (!comparison || bkTbMonthly(comparison)) return '';
+  var cells = '@media (max-width:620px){#bk_body table.bk-tbm:not(.bk-tbm-series) tbody td.num:nth-of-type(n+5)', words = bkTbCompareWords(comparison);
+  if (comparison.none) return '<style>' + cells + '{display:none}}</style>';
+  return '<style>' + words.map(function (word, at) { return cells.replace('(n+5)', '(' + (5 + at) + ')') + '::before{content:"' + String(word).replace(/["\\\n]/g, ' ') + '"}'; }).join('}') + '}</style>';
+}
 /** what stands under the table: the highlight rule for one earlier day, the colour legend for the 12 months, then the Export box */
 function bkTbFoot(reply, comparison, currency) {
   var note = !comparison ? '' : bkTbMonthly(comparison) ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
-  return '<div class="bk-tb-foot" style="margin-top:6px">' + note + bkTbExportHTML() + '</div>'; /* the whole foot sits UNDER the table (accounts-page.css orders it last), so the first data row stays within 20% / 30% of the screen (W19) */
+  return bkTbPhoneCompareStyle(comparison) + '<div class="bk-tb-foot" style="margin-top:6px">' + note + bkTbExportHTML() + '</div>'; /* the whole foot sits UNDER the table (accounts-page.css orders it last), so the first data row stays within 20% / 30% of the screen (W19) */
 }
 /* ── Export (W6-26): the trial balance as a CSV file (Excel opens it) or the browser's print / save as PDF. The file's cells go through the page's ONE writer (bkCsvCell) and ONE saver (bkSaveCsv) — nothing is copied ── */
 /** the Export dropdown at the end of the line: a pick runs bkTbExport and the box goes back to its title */

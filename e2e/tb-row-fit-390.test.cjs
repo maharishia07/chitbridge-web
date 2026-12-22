@@ -1,6 +1,6 @@
 'use strict';
 /* e2e/tb-row-fit-390.test.cjs — TB-COMPARE-OVERLAP-390-1 (22 Dec 2026): in the Trial balance with Compare on, no two text boxes of one row intersect, at 390 and 1366.
- * OWNS      the stored layout guard of the Trial balance row (public/app/cap-books-tbline.js bkTbCompareWords + cap-books.js bkTbCompareCells + the bk-tbm table CSS in accounts-page.css): the real accounts.html
+ * OWNS      the stored layout guard of the Trial balance row (public/app/cap-books-tbline.js bkTbCompareWords + bkTbPhoneCompareStyle + the bk-tbm table CSS in accounts-page.css): the real accounts.html
  *           opened as the adviser on a client, Compare "Vs last year" in two states (the books reach back a year: last year, change and % drawn; they do not: "No figures last year"), at 390x844 and 1366x768 (a stand-in api
  *           answering the trial balance in the contract's shape): for every body row and the head row, the boxes of its text pieces are pairwise apart (overlap area under 2 px2), and nothing passes the viewport
  * CALLED BY SIT (sh toolset/sit-box-run.sh <box> e2e <branch> e2e/tb-row-fit-390.test.cjs) and by hand; NOT in ci.yml (the web CI job has no browser)
@@ -41,8 +41,8 @@ W.run('tb-row-fit-390', async (w) => {
   });
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_api_base', location.origin); localStorage.setItem('cb_sess', s); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
   /** every text piece of every row (head and body), its box; the rows whose pieces overlap; the widest right edge */
-  const measure = () => page.evaluate(() => {
-    const first = document.querySelector('#bk_body table.bk-tbm td.bk-cmp'), out = { cmp: document.querySelectorAll('#bk_body table.bk-tbm tbody td.bk-cmp').length, lab: first ? first.getAttribute('data-l') : '', rows: 0, pieces: 0, clash: [], over: 0, scroll: document.documentElement.scrollWidth - window.innerWidth };
+  const measure = (kindNow) => page.evaluate((kindNow) => {
+    const first = document.querySelector('#bk_body table.bk-tbm tbody td.num:nth-of-type(5)'), out = { cmp: document.querySelectorAll('#bk_body table.bk-tbm tbody td.num:nth-of-type(n+5)').length, lab: first && window.innerWidth < 621 ? getComputedStyle(first, '::before').content.replace(/"/g, '') : (kindNow === 'year' ? 'Last year' : 'No figures last year'), rows: 0, pieces: 0, clash: [], over: 0, scroll: document.documentElement.scrollWidth - window.innerWidth };
     document.querySelectorAll('#bk_body table.bk-tbm tr').forEach((tr) => {
       const boxes = [];
       const walker = document.createTreeWalker(tr, NodeFilter.SHOW_TEXT);
@@ -62,15 +62,15 @@ W.run('tb-row-fit-390', async (w) => {
       }
     });
     return out;
-  });
+  }, kindNow);
   for (const [label, size] of SIZES) for (const kind of ['none', 'year']) {
     await w.step('TBROW-' + label + '-' + kind, 'Trial balance as the adviser at ' + label + ' px, Compare "Vs last year", ' + (kind === 'year' ? 'last year\'s books present' : 'no last-year books') + ': no two text boxes of a row intersect', async () => {
       mode = kind; await page.setViewportSize(size);
       await page.goto(base + '/accounts.html?acting=' + STORE + '&role=adviser&shows=' + kind + '#/tb');
       await page.waitForSelector('#bk_body table.bk-tbm tbody tr', { timeout: 20000 }).catch(() => null);
       await page.waitForTimeout(600);
-      const m = await measure();
-      const ok = m.cmp === ROWS.length * 3 && m.lab === (kind === 'year' ? 'Last year' : 'No figures last year') && m.rows >= ROWS.length && m.pieces > m.rows && m.clash.length === 0 && m.over === 0 && m.scroll <= 1;
+      const m = await measure(kind);
+      const ok = m.cmp === ROWS.length * 3 && m.lab === (label === '1366' ? 'wide' : kind === 'year' ? 'Last year' : 'hidden') && m.rows >= ROWS.length && m.pieces > m.rows && m.clash.length === 0 && m.over === 0 && m.scroll <= 1;
       return { ok, saw: JSON.stringify(m) };
     });
   }
