@@ -74,5 +74,7 @@ assert.ok(/BANK_PAGE\.keptPeriod \|\| \(BANK_PAGE\.fileId \? BANK_PAGE\.keptSpan
 assert.ok(/BANK_PAGE\.keptSpan = BANK_PAGE\.keptPeriod =/.test(read("cap-bank-statements.js")), "keptSpan is set where the kept file is opened");
 assert.ok(/'open_items', \{ enumerable: true, get: bkbOpenItems \}/.test(sheet), 'the sheet reads the open invoices per answer');
 assert.ok(/bkhWithKept\(code, /.test(add) && /bkhWithKept\(bkshStatementAccount/.test(sheet), 'both feeders of the engine check read the one helper');
+const routeAt = read('bank-hub-tabs.js').indexOf('function bankHubRoute()');
+assert.ok(/bhtAutoRead\(\)/.test(read('bank-hub-tabs.js').slice(routeAt, routeAt + 900)), 'a reload on a lines tab reads the lines once');
 console.log('ok  window, open items and both feeders are wired');
 console.log('7 passed');

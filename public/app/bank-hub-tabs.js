@@ -45,7 +45,9 @@ function bankHubRoute() {
   if (route && bkhAccountByCode(decodeURIComponent(route[1]))) {
     BANK_HUB.acct = decodeURIComponent(route[1]);
     BANK_HUB.tab = route[2];
-    return bankStmtPaint(); /* a reload draws the page as it was; the lines are read when the person next opens an account (a read here is taken over by the reader's own address: seen on sit-in 18 Dec) */
+    bankStmtPaint();
+    if ({ guessed: 1, needs: 1, all: 1 }[BANK_HUB.tab]) bhtAutoRead(); /* FW3-02 a (walk 22 Dec): a reload on a lines tab reads the newest file once, as opening the page does; bghReadFile gives the address back to the account page, so the reader's own address no longer takes it over */
+    return;
   }
   if (BANK_HUB.acct && !/^#bank\//.test(location.hash || '')) bankHubBack();
 }
