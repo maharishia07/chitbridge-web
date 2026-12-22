@@ -88,11 +88,11 @@
     return word + ' ' + ((answer.tax && answer.tax.number) || wordOf('not known'));
   }
   /** ACC-449: the client's registration in words for a firm seat, read only: what the server sent, and "not known" for what it did not (never blank, never 0) */
-  function bandWords(answer) {
+  function bandWords(answer, short) {
     var registered = answer && answer.tax && answer.tax.registered;
     if (registered === false) return wordOf('Not registered for tax');
     if (registered !== true) return wordOf('Tax registration not known');
-    return [wordOf('Tax registered'), numberWords(answer), basisWords(answer)].filter(Boolean).join(' · ');
+    return [short ? '' : wordOf('Tax registered'), numberWords(answer), basisWords(answer)].filter(Boolean).join(' · '); /* short (a phone): the number and the basis, one line, so the facts never cost the bar a second line */
   }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
@@ -114,7 +114,7 @@
       band.insertBefore(chip, band.querySelector('.bv-slot')); /* after the crumbs and the role tag, before the period slot */
     }
     readAnswer().then(function (answer) {
-      chip.textContent = bandWords(answer);
+      chip.textContent = bandWords(answer, !!(root.matchMedia && root.matchMedia('(max-width:700px)').matches));
     });
   }
   root.CBTaxReg = { read: read, readAnswer: readAnswer, bandWords: bandWords, paintBand: paintBand, creditOf: creditOf, known: known, showsTaxWords: showsTaxWords, reset: reset };
