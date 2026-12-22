@@ -22,9 +22,9 @@ const lift = (source, name) => {
 };
 
 /* the one counting helper */
-const words = app('cb-words.js');
+const words = app('cb-words.js'), kindSrc = app('day-book-kind.js');
 const box = {}; vm.createContext(box);
-vm.runInContext('var CBSTR = { en: {} };\nfunction cbLang(){ return "en"; }\nfunction bidiWrap(x){ return String(x); }\n' + lift(words, 'txn') + '\n' + words.slice(words.indexOf('var CB_NOUNS'), words.indexOf('function cbCount')) + lift(words, 'cbCount') + ';this.count = cbCount;', box);
+vm.runInContext('var CBSTR = { en: {} };\nfunction cbLang(){ return "en"; }\nfunction bidiWrap(x){ return String(x); }\n' + lift(words, 'txn') + '\n' + kindSrc.slice(kindSrc.indexOf('var CB_NOUNS'), kindSrc.indexOf('function cbCount')) + lift(kindSrc, 'cbCount') + ';this.count = cbCount;', box);
 check(box.count(5, 'document') === '5 documents' && box.count(1, 'invoice') === '1 invoice' && box.count(0, 'bill') === '0 bills' && box.count(2, 'dispute') === '2 disputes', 'cbCount says the number with its noun, in the right number');
 check(box.count(3, 'nothing-like-it') === '3', 'an unknown noun says the bare figure, never a made-up plural');
 

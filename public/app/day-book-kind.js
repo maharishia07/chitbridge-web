@@ -1,5 +1,5 @@
 /* day-book-kind.js — the Day book's group and party line: ONE rule for the owner's Day book and the auditor's.
- * OWNS      bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
+ * OWNS      cbCount (the ONE count with its noun) · docWordOfSide · docNounOfSide · docNounOfRoles · bkPeriodHead · bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
  * CALLED BY cap-books.js (the owner Day book) · books-grant-filters.js · books-grant-reports.js (the auditor / firm Day book); loaded by accounts.html, crm.html, finance.html, network.html, tasks.html and app.html, right after helpers.js
  * FLOW      an entry (event_type, source.kind, lines) → dayBookKind → its group; dayBookPartyRef → "Party · document number"
  * CARD      16-finance/cb-accounts
@@ -50,6 +50,18 @@ function docWordOfSide(side) {
 /** FW3-03, ONE heading for a period (the leaders: a P&L is headed with its period, a balance sheet "as at" its day): "<the period's name> · 01 Jul 2026 – 22 Dec 2026"; the name is left out when none is given. The P&L's range line and the Balance sheet's year-profit line both say it here, so the same year never reads as two different spans */
 function bkPeriodHead(from, to, name) {
   return (name ? name + ' · ' : '') + bkSpan(from, to);
+}
+/**
+ * FW3-04: ONE counting helper that NAMES its noun (Athi, 4 Dec: same value, same helper). A bare digit beside a label ("Documents 5", "5 Do first") never says what was counted; a count worded "<n> <things>" goes through here:
+ * cbCount(5, 'document') → "5 documents" · cbCount(1, 'invoice') → "1 invoice" (txn's plural rules). The sales side is invoice, the purchase side bill: both words are in the table, so no screen spells its own. An unknown noun says the bare figure.
+ */
+var CB_NOUNS = {
+  invoice: ['{count} invoice', '{count} invoices'], bill: ['{count} bill', '{count} bills'], document: ['{count} document', '{count} documents'], order: ['{count} order', '{count} orders'],
+  task: ['{count} task', '{count} tasks'], customer: ['{count} customer', '{count} customers'], payment: ['{count} payment', '{count} payments'], dispute: ['{count} dispute', '{count} disputes']
+};
+function cbCount(total, noun) {
+  var forms = CB_NOUNS[noun];
+  return forms ? txn(forms[0], forms[1], total) : String(total);
 }
 /** FW3-03: the same word as a lower-case noun inside a sentence ("Oldest invoice first"), singular or plural; a list that mixes both says "invoices or bills". ONE source: the word above, never a second spelling of it */
 function docNounOfSide(side, plural) {

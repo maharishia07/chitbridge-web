@@ -3,7 +3,7 @@
  * ID        SCR045
  * RISK      plain
  * OWNER     cb-ux-locale
- * OWNS      cbCount (FW3-04: the ONE way a count is said with its noun: "5 documents", "1 invoice") · cbDialogValues · cbQuiet · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
+ * OWNS      cbDialogValues · cbQuiet · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
  * CALLED BY every page that speaks through tx() or toast(): the back-office pages (before app/accounts-shell.js) and the customer pages
  *           (shop · store · network-shop · embed), which load THIS and never accounts-shell.js (CUSTOMER-DELINK, 21 Nov 2026: a customer page loads no back-office code)
  * FLOW      loaded after helpers.js (esc) → the page's own script calls tx / toast / CBConfirm
@@ -70,20 +70,20 @@ var CBSTR = { en: {}, fr: {}, ta: {}, hi: {}, ar: {} };
  * is what a translator is handed.
  */
 function tx(english, context) {
-  var pack = CBSTR[cbLang()];
-  if (!pack) return english;
+  var m = CBSTR[cbLang()];
+  if (!m) return english;
   /* a stable key (tx(english, { key: 'CMP001.label' })): the pack's entry for the KEY wins, English stays the default and the fallback, so
      rewording English never breaks a translation. hasOwnProperty, because the pseudo-locale answers every name (it has no keys, only English). */
   if (context && typeof context === 'object') {
-    var named = context.key && Object.prototype.hasOwnProperty.call(pack, context.key) ? pack[context.key] : '';
+    var named = context.key && Object.prototype.hasOwnProperty.call(m, context.key) ? m[context.key] : '';
     if (named) return named;
     context = context.context;
   }
   if (context) {
-    var inContext = pack[context + '\u0004' + english];
-    if (inContext) return inContext;
+    var c = m[context + '\u0004' + english];
+    if (c) return c;
   }
-  return pack[english] || english;
+  return m[english] || english;
 }
 
 /**
@@ -150,33 +150,20 @@ function cbIsRawId(text) {
  */
 function txn(one, other, total, vars) {
   var count = Number(total) || 0;
-  var category = 'other';
+  var cat = 'other';
   try {
-    category = new Intl.PluralRules((globalThis.CBLocale ? globalThis.CBLocale.locale() : undefined)).select(count);
+    cat = new Intl.PluralRules((globalThis.CBLocale ? globalThis.CBLocale.locale() : undefined)).select(count);
   } catch (_) {
-    category = count === 1 ? 'one' : 'other';
+    cat = count === 1 ? 'one' : 'other';
   }
   var pack = CBSTR[cbLang()] || {};
   /* the exact category, then the catch-all, then English — never a key on screen */
-  var text = pack[one + '\u0005' + category] || pack[one + '\u0005other'] || (count === 1 ? one : other);
+  var text = pack[one + '\u0005' + cat] || pack[one + '\u0005other'] || (count === 1 ? one : other);
   var all = { count: globalThis.CBLocale ? globalThis.CBLocale.number(count) : String(count) };
   for (var k in vars || {}) if (Object.prototype.hasOwnProperty.call(vars, k)) all[k] = vars[k];
   return text.replace(/\{(\w+)\}/g, function (whole, key) {
     return Object.prototype.hasOwnProperty.call(all, key) ? bidiWrap(all[key]) : whole;
   });
-}
-/**
- * FW3-04: ONE counting helper that NAMES its noun (Athi, 4 Dec: same value, same helper). A bare digit beside a label ("Documents 5", "5 Do first") never says what was counted; every count a screen words as "<n> <things>" goes through here:
- * cbCount(5, 'document') → "5 documents" · cbCount(1, 'invoice') → "1 invoice". An unknown noun is a bug the guard (e2e/counts-name-their-noun.test.cjs) finds, so it says the bare figure rather than invent a plural.
- * The sales side is invoice, the purchase side bill (docNounOfSide, day-book-kind.js): both words are here so no screen spells its own.
- */
-var CB_NOUNS = {
-  invoice: ['{count} invoice', '{count} invoices'], bill: ['{count} bill', '{count} bills'], document: ['{count} document', '{count} documents'], order: ['{count} order', '{count} orders'],
-  task: ['{count} task', '{count} tasks'], customer: ['{count} customer', '{count} customers'], payment: ['{count} payment', '{count} payments'], dispute: ['{count} dispute', '{count} disputes'], row: ['{count} row', '{count} rows']
-};
-function cbCount(total, noun) {
-  var forms = CB_NOUNS[noun];
-  return forms ? txn(forms[0], forms[1], total) : String(total);
 }
 
 /* ── a failure's words, and the toast ── */
