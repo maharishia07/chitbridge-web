@@ -28,7 +28,7 @@ const fyPicked = [], reads = [], replaced = [], shown = [];
 const ctx = vm.createContext({
   console, String, Number, Object, Array, Math, RegExp, JSON,
   tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]),
-  bkhE: String, bkstE: String, bkDate: String, bkQuiet() {}, bkstFileBy: (file) => file.by_name,
+  bkhE: String, bkstE: String, bkDate: String, bkhStatementName: (from, to) => from + ' – ' + to, bkQuiet() {}, bkstFileBy: (file) => file.by_name,
   bkhMonthLong: (month) => 'Month ' + month, bkstMonth: (month) => month.slice(5), bkstAccountName: (one) => one.name,
   bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true,
   bkcHeroHtml: (d) => '<HERO ' + d.accounts[0].account_id + '>', bkhReopenHtml: () => '',
