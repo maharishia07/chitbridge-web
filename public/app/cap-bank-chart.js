@@ -53,8 +53,16 @@ function bkcHeroHtml(data) {
 function bkcSlotsHtml(data) {
   return data.accounts.map((account) => '<div class="bkc" data-bkc="' + bkcE(account.account_id) + '" data-testid="bank-chart-' + bkcE(account.account_id) + '"></div>').join('');
 }
+/** FW4-04: the account's kept files that END in the month when the box sends their server-kept count (open_lines present on each), else null (an older server: the device's own count stands) */
+function bkcServerFiles(account, month) {
+  const data = typeof BKST !== 'undefined' ? BKST.data : null;
+  const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_to || '').slice(0, 7) === month && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+  return files.length && files.every((file) => file.open_lines !== undefined) ? files : null;
+}
 /** the device's own count of lines to answer, when it was counted for this account and month (bankTodoItem's record; never invented) */
 function bkcToAnswer(account, month) {
+  const kept = bkcServerFiles(account, month);
+  if (kept) return kept.reduce((sum, file) => sum + (Number(file.open_lines) || 0), 0); /* sum-ok: a count of lines, FW4-04: the SERVER's count when the box sends it */
   const todo = typeof bkbLoad === 'function' ? bkbLoad('todo', null) : null;
   return todo && Number(todo.n) > 0 && String(todo.acct) === String(account.code) && String(todo.to || '').slice(0, 7) === month ? Number(todo.n) : 0;
 }
@@ -64,7 +72,7 @@ function bkcStateOf(account, month) {
   return data && data.months.indexOf(month) >= 0 ? bankHomeStateOf(data, account, month) : '';
 }
 /** FW2-02: "Sign off" under a kept month, but "Check lines" while this page has not read that month's lines (an unknown count is not nothing to answer) */
-const bkcSignWords = (account, month) => (typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account) ? tx('Check lines') : tx('Sign off'));
+const bkcSignWords = (account, month) => { const kept = bkcServerFiles(account, month); return (kept ? kept.some((file) => file.open_lines === null) : typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account)) ? tx('Check lines') : tx('Sign off'); }; /* FW4-04: never counted on the server = Check lines, never Sign off */
 /** the status word under EVERY month that has a state (Athi, 10 Dec P-01: a box says what to do, not only where it is late): "Done" (signed, and it holds) · "Check" (signed, then the books moved or a difference is carried) · "Sign off" (kept, lines to do) · "Add" (no statement, and this seat may add one; else "Missing") · "3 to answer"; a month before the books, not begun, or in progress says nothing */
 function bkcNoteOf(account, month) {
   const owed = bkcToAnswer(account, month);

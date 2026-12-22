@@ -20,11 +20,21 @@ function bhcUnreadMonth(data, account) {
   const files = data.files.filter((file) => file.account_id === account.account_id).sort((a, b) => String(b.period_to).localeCompare(String(a.period_to))), primed = typeof bghPrimed === 'function' && bghPrimed(account);
   return files.length && !primed ? String(files[0].period_to || '').slice(0, 7) : '';
 }
+/**
+ * FW4-04: what the SERVER knows of the account's unsigned kept files: { counted: true, open (lines still to answer, summed), unknown (the month of the first file never counted) } or null when the box sends no open_lines (an older server: the device's own reading stands). Never the browser's last fetch.
+ */
+function bhcServerOpen(data, account) {
+  const files = data.files.filter((file) => file.account_id === account.account_id && !bkhFileSigned(account, file));
+  if (!files.length || files.some((file) => file.open_lines === undefined)) return null;
+  const never = files.filter((file) => file.open_lines === null).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to)))[0];
+  return { open: files.reduce((sum, file) => sum + (Number(file.open_lines) || 0), 0), unknown: never ? String(never.period_to || '').slice(0, 7) : '' }; /* sum-ok: a count of lines, not money */
+}
 /** the kept files of this account the page holds, or older ones the box says exist */
 const bhcFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */
 /** the words and tab of an account's ONE next action */
 function bhcNextOf(data, account) {
-  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcToAnswer(data, account), unread: bhcUnreadMonth(data, account), guessed: Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, say: tx, fill: txf });
+  const server = bhcServerOpen(data, account); /* FW4-04: the server's count when it sends one; the device's own only on an older server */
+  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: server ? server.open : bhcToAnswer(data, account), unread: server ? server.unknown : bhcUnreadMonth(data, account), guessed: server ? 0 : Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, say: tx, fill: txf });
 }
 /** the sentence only repeats a button that names the same act (Add July 2026, Sign off November): it stays for a screen reader */
 const bhcSaysTwice = (next) => !!next.go && /^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0];

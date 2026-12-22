@@ -13,7 +13,8 @@
 if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksStmtList: { m: 'GET', p: '/api/books/bank/statement-files' },
-    booksStmtAdd: { m: 'POST', p: '/api/books/bank/statement-files' }
+    booksStmtAdd: { m: 'POST', p: '/api/books/bank/statement-files' },
+    booksStmtCount: { m: 'POST', p: '/api/books/bank/statement-files/:id/count' } /* FW4-04 (b961): how many lines of a kept file still need an answer, kept by the server */
   });
 }
 const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' };
@@ -374,6 +375,20 @@ function bkstFetchFile(id, use) {
 const bkstRefusalCode = (res) => res.clone().json().then((j) => ((typeof cbRefusalError === 'function' ? cbRefusalError(res, j) : null), String((j && j.code) || '')), () => ''); /* cbRefusalError keeps the code for the toast and the card (accounts-shell.js) */
 const bkstRefusedWords = async (res) => ((await bkstRefusalCode(res)) === 'GRANT_ROUTE_NOT_LISTED' ? tx('This is not part of this access.') : tx('This access has ended.'));
 const bkstWhyNot = async (res) => (res.status === 403 && (await bkstBlind(res)) ? bksCostBlindSay() : res.status === 403 ? await bkstRefusedWords(res) : res.status === 404 ? CBBankWords.say('statementGone') : tx('The statement could not be opened. Nothing was lost; try again in a minute.'));
+/**
+ * FW4-04: the Bank page counted the lines of the kept file it read that still need an answer; the SERVER keeps it, so the hub's next step reads the same on every device and every paint (bank-hub-card.js bhcServerOpen).
+ * Sent only when the box carries the key (open_lines present on its files: the migration is run), when the count changed, and for a seat that may write; a failure is noted, never shown (the next count sends it again).
+ */
+async function bkstKeepCount(code, to, open) {
+  const data = BKST.data, account = data && data.accounts.filter((one) => String(one.code) === String(code))[0];
+  if (!account || typeof bkbMayAct !== 'function' || !bkbMayAct() || !Number.isInteger(open)) return;
+  const file = data.files.filter((one) => one.account_id === account.account_id && String(one.period_to).slice(0, 10) === String(to).slice(0, 10))[0];
+  if (!file || file.open_lines === undefined || file.open_lines === open) return;
+  const before = file.open_lines;
+  file.open_lines = open; /* the same paint reads it */
+  try { await api('booksStmtCount', { params: { id: file.id }, body: { open_lines: open } }); } catch (failure) { file.open_lines = before; bkQuiet('bank-count-keep', failure); }
+}
+
 /** a 403 whose body says COST_BLIND (the file read has no api() wrapper, so the body is read here) */
 const bkstBlind = (res) => res.clone().json().then((j) => bksCostBlind({ status: res.status, data: j }), () => false);
 /** Read: the kept text goes to the page's ONE reader (bankTake), for the account it was kept against; nothing is parsed or hashed here */

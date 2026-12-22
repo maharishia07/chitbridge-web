@@ -78,7 +78,8 @@ async function bkshRegistered() {
 function bkshGstBasisOpt() { return ['cash', 'accrual'].includes(BKSH.gstBasis) ? { gst_basis: BKSH.gstBasis } : {}; } /* W-11: only exactly cash or accrual from Country setup (asked.basis); unset stays asked, never defaulted; the sheet only reads it */
 /** the shop's own bank ledger stands in for "bank" on the entry: the statement's own account, never a fixed Bank */
 function bkshModeOf(body) {
-  const mode = bkbModeOf(bkshBook().accts, bkshBook().stmtAcct || bkshBook().acct),
+  const own = bkshBook().stmtAcct || bkshBook().acct, end = bkbModeOf(bkshBook().accts, own, 'payment'),
+    mode = bkbModeOf(bkshBook().accts, own) || (end && end.account) || null, /* FW4-02: a bank ledger the owner added (no role) stands in by its CODE; the engine's one resolver (end_) checks it is a cash or bank ledger */
     swap = (key) => (body[key] === 'bank' ? mode : body[key]);
   if (!mode) return body;
   return Object.assign({}, body, { paid_from: swap('paid_from'), into: swap('into'), from: swap('from'), to: swap('to') });
@@ -435,6 +436,7 @@ function bkshTodo() {
   if (!BKSH.ctl) return;
   const count = bkshCounts();
   bkbSave('todo', { n: count.needs, acct: bkshBook().acct, to: bkshBook().to });
+  if (typeof bkstKeepCount === 'function') bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.needs); /* FW4-04: the server keeps the count; the hub reads it */
 }
 /** the controller's own item for a page row, or null when the sheet's controller is not there for this statement */
 function bkshItemOf(row) {

@@ -58,6 +58,17 @@ let ran = 0; const ok = (c, m) => { assert(c, m); ran++; console.log('  ok  ' + 
       ok(main.ok === true && calls.length === 1 && bodies[0].account === undefined && bodies[0].mode === 'bank', name + ': on the role-bank account it sends the mode alone (no account), as before');
       continue;
     }
+    if (name === 'expense' || name === 'income' || name === 'sale') { /* FW4-02: a cost, other income and card takings go on the ledger the owner added, named by its CODE (the api's endOf and the engine's end_ check it) */
+      const onB = await post(itemOf(name, KINDS[name]));
+      ok(onB.ok === true && calls.length === 1 && (name === 'sale' || bodies[0].paid_from === '1540' || bodies[0].into === '1540') && (name !== 'sale' || bodies[0].into === undefined || bodies[0].into === '1540'), name + ': on the bank ledger the owner added it posts, naming 1540 and never the main bank (' + JSON.stringify(bodies[0]).slice(0, 120) + ')');
+      book.acct = '1560'; calls.length = 0;
+      const noGroup = await post(itemOf(name, KINDS[name]));
+      ok(noGroup.ok === false && noGroup.code === 'BANK_ACCOUNT_NO_ROLE' && calls.length === 0, name + ': on a ledger in no cash or bank group it is still refused in words with its code');
+      book.acct = '1500'; calls.length = 0;
+      const mainBank = await post(itemOf(name, KINDS[name]));
+      ok(mainBank.ok === true && calls.length === 1, name + ': on the role-bank account it still posts');
+      continue;
+    }
     const refused = await post(itemOf(name, KINDS[name]));
     ok(refused.ok === false && refused.code === 'BANK_ACCOUNT_NO_ROLE' && /no cash or bank role/.test(refused.why) && calls.length === 0, name + ': on the account with no role it is refused in words with its code and no door is called');
     book.acct = '1500'; calls.length = 0;
@@ -71,9 +82,12 @@ let ran = 0; const ok = (c, m) => { assert(c, m); ran++; console.log('  ok  ' + 
   ok(cx.bkbModeOf(book.accts, '1540') === null && cx.bkbModeOf(book.accts, '1540', 'payment').account === '1540' && cx.bkbModeOf(book.accts, '1500', 'payment').account === undefined && cx.bkbModeOf(book.accts, '1510', 'payment').mode === 'cash' && cx.bkbModeOf(book.accts, '9999', 'payment') === null, 'bkbModeOf: the plain answer is unchanged; as payment it names a roleless bank ledger by its code, a role ledger by its mode, an unlisted one not at all');
   calls.length = 0;
   ok((await post(itemOf('transfer', transfer))).ok === true && calls.length === 1, 'a transfer on the account with no role still posts');
-  ok(post.batchable(itemOf('expense', KINDS.expense)) === false, 'the batch door skips a plain entry of the account with no role, so it is refused one by one');
+  ok(post.batchable(itemOf('tax_payment', KINDS.tax_payment)) === false, 'the batch door skips an entry kind still refused for the account with no role, so it is refused one by one');
   book.acct = '1500';
   ok(post.batchable(itemOf('expense', KINDS.expense)) === true, 'the batch door still takes a plain entry of the role-bank account');
+  book.acct = '1540';
+  ok(post.batchable(itemOf('expense', KINDS.expense)) === true, 'FW4-02: the batch door takes a cost of the bank ledger the owner added (its body names 1540)');
+  book.acct = '1500';
   said.length = 0; vm.runInContext('bkbNoRoleToast()', cx);
   ok(said.code === 'BANK_ACCOUNT_NO_ROLE' && /no cash or bank role/.test(said[0]), 'the pay sheet press says it in a toast that carries the code');
   book.acct = '9999';
