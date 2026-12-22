@@ -20,7 +20,7 @@ const cx = vm.createContext({
   PE_RET: { r: { form: 'BAS', short: 'BAS', periods: [{ period: '2026-Q1', start: '2026-07-01' }, { period: '2026-Q2', start: '2026-10-01' }], credit_waiting: { count: 2, tax_minor: 900, items: [{ original_period: '2026-Q2' }, { original_period: '2026-Q1' }] } } },
   BK: {}, bkDbPeriod: (preset, custom) => (custom ? { preset, from: custom.from, to: custom.to } : { preset: 'fy', from: '2026-07-01', to: '2026-12-16' }), show: (name) => { shown.name = name; }
 });
-vm.runInContext(liftFns('public/app/cap-period-year.js', ['peReturnNoLines', 'peReturnSeeWaiting', 'peBoxNoteHtml']), cx);
+vm.runInContext(liftFns('public/app/cap-period-year.js', ['peReturnNoLines', 'peReturnSeeWaiting', 'peBoxNoteHtml', 'peNoteIsLong']), cx);
 vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLedgers']), cx);
 /* the band is an arrow constant: lifted by its own line, as var */
 const source = fs.readFileSync('public/app/cap-period.js', 'utf8').split('\n');

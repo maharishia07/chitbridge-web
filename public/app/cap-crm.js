@@ -1101,7 +1101,7 @@ function crmMini(party, list) {
     [
       '<div class="mc-big">' + (CRM.ledger && party.balance_minor != null ? crmDueListCell(party) : '<span class="sub">—</span>') + '</div>',
       crmMiniKV('Credit terms', terms, 'crm-mini-terms-' + key),
-      crmMiniKV(txf('Oldest {doc}', { doc: docNounOfRoles(party.roles) }), party.oldest_due ? esc(bkDate(party.oldest_due)) : '<span class="sub">—</span>', 'crm-mini-oldest-' + key)
+      crmMiniKV('Oldest due', party.oldest_due ? esc(bkDate(party.oldest_due)) : '<span class="sub">—</span>', 'crm-mini-oldest-' + key)
     ],
     'crm-mini-money-' + key
   );

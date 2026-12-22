@@ -1043,7 +1043,7 @@ function peReturnCols(returnAnswer, hasTaxColumn) {
   const currency = returnAnswer.currency;
   const amount = (b) => (b.amount_minor == null ? peRetDash() : esc(peMoney(b.amount_minor, currency)));
   const taxAmount = (b) => (b.tax_minor == null ? peRetDash() : esc(peMoney(b.tax_minor, currency)));
-  const labelCell = (b) => esc(b.label) + peReturnClaimMark(returnAnswer, b); /* FW3-03: the label is the form's own name (W1 "Total salary, wages and other payments"); the server's how-it-was-read note opens with the row (peBoxNoteHtml), never run on after it */
+  const labelCell = (b) => esc(b.label) + (b.note && !peNoteIsLong(b.note) ? ' <span style="color:var(--grey)">' + esc(b.note) + '</span>' : '') + peReturnClaimMark(returnAnswer, b); /* FW3-03: the label is the form's own name (W1 "Total salary, wages and other payments"); the server's how-it-was-read note opens with the row (peBoxNoteHtml), never run on after it */
   const opensCell = (b) => (b.accounts_n ? '<span data-testid="pr-count-' + esc(b.code) + '">' + esc(txn('{count} ledger', '{count} ledgers', b.accounts_n)) + ' ▸</span>' : peRetDash());
   const cols = [
     { key: 'code', label: tx('Box'), prio: 1, w: 90, html: true, cell: (b) => '<b class="mono">' + esc(b.code) + '</b>' },

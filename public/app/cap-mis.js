@@ -194,6 +194,10 @@ function fmRows() {
   });
 }
 /** a figure, or a door into the list that holds it: never a 0 the server did not send (null → —) */
+/** FW3-04: the hover on a figure says what it counts ("5 documents") and where it opens */
+function fmFigureTitle(row, value) {
+  return (row.noun ? cbCount(value, row.noun) + ' · ' : '') + tx('Opens') + ' ' + row.opens;
+}
 function fmCell(row, col) {
   var value = row[col];
   if (value === null || value === undefined) return '<span class="fm-none" data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">—</span>';
@@ -206,7 +210,7 @@ function fmCell(row, col) {
     '-' +
     esc(col) +
     '" title="' +
-    esc((row.noun ? cbCount(value, row.noun) + ' · ' : '') + tx('Opens') + ' ' + row.opens) + /* FW3-04: the figure says what it counts */
+    esc(fmFigureTitle(row, value)) +
     '">' +
     esc(String(value)) +
     '</a>'

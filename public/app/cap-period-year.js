@@ -204,8 +204,12 @@ function peReturnSeeWaiting() {
   if (typeof show === 'function') show('daybook');
 }
 /** FW3-03: the server's one-line note on how a box was read (W1: "from the pay runs entered in this period; check it against your payroll tool"), said once at the top of the box's opened panel; '' when the box has none */
+/** FW3-03: a note of more than six words (W1's "from the pay runs entered in this period; check it against your payroll tool") never runs on after the label; a short one ("GST-exclusive") stays beside it */
+function peNoteIsLong(note) {
+  return String(note).split(/\s+/).length > 6;
+}
 function peBoxNoteHtml(boxRow) {
-  return boxRow.note ? '<div class="pe-note" data-testid="pr-box-note-' + esc(boxRow.code) + '">' + esc(boxRow.note) + '</div>' : '';
+  return boxRow.note && peNoteIsLong(boxRow.note) ? '<div class="pe-note" data-testid="pr-box-note-' + esc(boxRow.code) + '">' + esc(boxRow.note) + '</div>' : '';
 }
 /** BKS019 N4: a box with no lines opens to ONE plain sentence, never to empty titles; '' when the box has lines (the table is drawn) */
 function peReturnNoLines(boxRow) {
