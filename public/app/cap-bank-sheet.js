@@ -343,11 +343,10 @@ function bkshBankEnd(line) {
 function bkshKeepTaught(items, results) {
   BKSH.ruleOf = BKSH.ruleOf || {};
   const taught = Object.assign({}, BKSH.taughtBefore || {}, (BKSH.ctl && BKSH.ctl.view().taught) || {}); /* the copy made before the post: the controller forgets it on the next projection */
-  items.forEach((item) => {
-    if (!(results[item.key] && results[item.key].ok) || results[item.key].held) return; /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
-    if (taught[item.key]) bkbKeepRule(taught[item.key]); /* the line posted, so the answer is remembered: the next one like it is proposed from the rule */
-    if (item.rule === 'learned' && item.learned_id) { BKSH.ruleOf[item.key] = item.learned_id; if (typeof bkrRaise === 'function') bkrRaise(item); } /* the audit: this line was decided by a rule; its largest amount rises when this line was bigger */
-  });
+  const okKeys = Object.keys(results).filter((key) => results[key] && results[key].ok && !results[key].held); /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
+  BKSH.kept = BKSH.kept || {}; /* each line is remembered once, by the key it posted under: the lines read back after a post no longer hold the one just added */
+  okKeys.filter((key) => !BKSH.kept[key] && taught[key]).forEach((key) => { BKSH.kept[key] = true; bkbKeepRule(taught[key]); });
+  items.filter((item) => okKeys.indexOf(item.key) >= 0 && item.rule === 'learned' && item.learned_id).forEach((item) => { BKSH.ruleOf[item.key] = item.learned_id; if (typeof bkrRaise === 'function') bkrRaise(item); }); /* the audit: a line a rule decided; the rule's largest amount rises when this line was larger */
 }
 /**
  * BNK-new-10: the lines the owner just added from the sheet were CONFIRMED by the owner (the press named what it reached), so each is accepted as it comes back matched: the accept mark names the entry

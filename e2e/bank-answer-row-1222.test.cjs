@@ -28,6 +28,12 @@ const load = (files, extra) => {
   const sheet = app('cap-bank-sheet.js');
   assert(/Object\.assign\(\{\}, BKSH\.taughtBefore \|\| \{\}, /.test(sheet) && /await bkshPostReady\(\)/.test(sheet)); ok('bkshKeepTaught reads the copy and bkshAdd posts through bkshPostReady');
 
+  const kept = [], BK2 = { taughtBefore: { l1: { id: 'out:BRIGHTGRID_ENERGY' }, l2: { id: 'out:CRUSTY_LOAF' } }, ctl: { view: () => ({ taught: {} }) } };
+  const ctxK = load(['cap-bank-sheet.js'], { BKSH: BK2, bkbKeepRule: (r) => kept.push(r.id) });
+  ctxK.items = []; ctxK.results = { l1: { ok: true }, l2: { ok: true } };
+  vm.runInContext('bkshKeepTaught(items, results)', ctxK); vm.runInContext('bkshKeepTaught(items, results)', ctxK);
+  assert.deepStrictEqual(kept, ['out:BRIGHTGRID_ENERGY', 'out:CRUSTY_LOAF']); ok('every posted line keeps its rule once, though the lines read back no longer hold it (power and bread were lost this way)');
+
   /* (2) the inline Add posts only its own line, then the books are read, then the next line opens */
   const log = [], BKSH = { ctl: { only: (k) => { if (k !== undefined) log.push('only:' + k); return ''; }, readyCount: () => 1, view: () => ({}) }, posting: false };
   const ctx = load(['bank-guess-row.js'], { BKSH, bhtAccount: () => ({ code: '1010' }), bghPrimed: () => true, bghLater: () => ({ has: () => false }), bghGroups: () => ({ needs: [{ items: [{ key: 'a', ref: 'ra' }, { key: 'b', ref: 'rb' }] }] }),
