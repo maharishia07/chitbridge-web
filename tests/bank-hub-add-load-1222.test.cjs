@@ -26,6 +26,7 @@ function world() {
   box.bankStmtPaint = () => { log.paint += 1; };
   box.bkhMonthLong = (m) => 'M' + m;
   box.bkDate = (d) => 'D' + d;
+  box.bkhStatementName = (from, to) => 'D' + from + ' – D' + to; /* FW3-02: the one name of a statement is its days */
   box.bkstFileBy = () => 'me';
   box.bankHomeMayAdd = () => true;
   box.bghPrimed = () => false;
@@ -110,6 +111,7 @@ const peek = (box, expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, box)
   const rows = box.bhtStatementsHtml(account);
   assert.ok(rows.indexOf('bank-hub-gap-2026-05') > -1 && rows.indexOf('bank-hub-gap-2026-05') < rows.indexOf('bank-hub-file-f1'), 'the newer gap sorts above the older file');
   assert.ok(!rows.includes('bank-hub-file-f2'), 'another account file is left out');
+  assert.ok(rows.includes('D2026-04-01 – D2026-04-30') && !rows.includes('apr.csv'), 'FW3-02: a statement is named by its days, never by the name it was uploaded under');
   assert.ok(rows.includes('No statement for M2026-05') && rows.includes('bank-hub-gap-add-2026-05') && rows.includes('bank-hub-undo-f1'));
   box.bankHomeMayAdd = () => false;
   const ro = box.bhtStatementsHtml(account);
