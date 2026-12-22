@@ -184,7 +184,7 @@
   }
   function localHtml(text, alone) {
     return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(catalogueText('Not on the network')) + '</span> <b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
-      '</b><br><span class="hint">' + esc(catalogueText('Bills are yours only until they join.')) + '</span></span>' +
+      '</b><br><span class="hint">' + esc(catalogueText('Documents are yours only until they join.')) + '</span></span>' +
       '<button data-cbsid="CRM001-B11" type="button" class="act sm ghost" data-pa="local" data-testid="crm-add-local-go"' + (alone ? ' data-sheet-save' : '') + '>' + esc(catalogueText('Add as local')) + '</button></div>';
   }
   /** is the typed text an e-mail-looking word that is not an address (the network is found by User ID or e-mail) */
@@ -308,7 +308,7 @@
     var word = taxWord();
     if (!word) return '';
     return '<label>' + esc(word) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I07" class="inp" id="crm_addtax" data-testid="crm-addtax" autocomplete="off" style="width:100%" aria-describedby="crm_addtaxwhy">' +
-      '<span class="hint">' + esc(catalogueText('Bills for them then use it. Spaces are fine.')) + '</span><span id="crm_addtaxwhy" data-testid="crm-addtax-why" role="alert" class="hint" style="display:block;color:var(--bad,#b3261e)"></span></label>';
+      '<span class="hint">' + esc(catalogueText('Invoices to them then use it. Spaces are fine.')) + '</span><span id="crm_addtaxwhy" data-testid="crm-addtax-why" role="alert" class="hint" style="display:block;color:var(--bad,#b3261e)"></span></label>';
   }
   function bodyHtml(roles) {
     return (

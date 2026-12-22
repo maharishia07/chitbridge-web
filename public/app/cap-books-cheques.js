@@ -12,7 +12,7 @@ function bkChequeRepaint(id) {
   var cell = document.querySelector('[data-testid="chq-steps-' + id + '"]');
   if (cell) cell.innerHTML = bkChequeStepsHTML(c);
   var inForm = document.getElementById('pay_chq_steps');
-  if (inForm && PAY && PAY.id === id) inForm.innerHTML = bkChequeStepsHTML(c);
+  if (inForm && PAY_FORM && PAY_FORM.id === id) inForm.innerHTML = bkChequeStepsHTML(c);
 }
 /** ONE read of /health: what is waiting (each row's `reason` is the server's sentence) */
 async function bkHealthLoad() {

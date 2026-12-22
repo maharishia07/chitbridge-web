@@ -130,13 +130,13 @@ load('finance-page.js');
   assert.strictEqual(fin.innerHTML, 'x', 'a click inside does not close');
   fin.handlers.click({ target: fin });
   assert.strictEqual(fin.innerHTML, '', 'a click on the backdrop closes');
-  box.PAY = { id: 'p1' };
+  box.PAY_FORM = { id: 'p1' };
   const loadsBefore = log.opts.length;
   let backed = 0;
   box.FIN.back = () => { backed += 1; };
   box.closeModal();
   await tick();
-  same([box.PAY, log.opts.slice(loadsBefore), box.FIN.back, backed], [null, ['load:quiet'], null, 1], 'a recorded receipt reloads quietly, then Back runs once');
+  same([box.PAY_FORM, log.opts.slice(loadsBefore), box.FIN.back, backed], [null, ['load:quiet'], null, 1], 'a recorded receipt reloads quietly, then Back runs once');
   box.closeModal();
   assert.strictEqual(log.opts.length, loadsBefore + 1, 'nothing paid: no reload');
 

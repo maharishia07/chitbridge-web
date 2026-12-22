@@ -281,9 +281,9 @@
   function doorWords(card) { return card.hasAttribute && card.hasAttribute('data-needs-n') ? needsOf(card) + ' ' + sayText('to do') : factOf(card) || nameOf(card) + ' · ' + sayText('needs you'); }
   /** the doors of the Do-first row, in order: each card that needs you, then new orders, then tasks for you (a figure above zero only) */
   function doorsOf(home, allCards) {
-    var doors = [], figures = (home.work.figures && home.work.figures.figures) || {};
+    var doors = [], figures = (home.work.figures && home.work.figures.figures) || {}, todoCounted = allCards.some(function (card) { return card.hasAttribute && card.hasAttribute('data-needs-n'); }); /* FW3-04: the finance door (a late customer, a bill to pay) is a ROW of the To do list: with the To do's own count on Home it is drawn but not added a second time */
     allCards.filter(function (card) { return rank(card) === 0; }).forEach(function (card) {
-      doors.push({ n: needsOf(card), t: doorWords(card), h: card.getAttribute('href') });
+      doors.push({ n: needsOf(card), t: doorWords(card), h: card.getAttribute('href'), covered: todoCounted && idOf(card) === 'finance' });
     });
     if (Number(figures.orders_new) > 0) doors.push({ n: Number(figures.orders_new), t: figures.orders_new + ' ' + sayText('new orders'), h: home.base + '?view=orders_in' });
     if (Number(figures.tasks_mine) > 0) doors.push({ n: Number(figures.tasks_mine), t: figures.tasks_mine + ' ' + sayText('tasks for you'), h: home.base + '?view=tasks' });
@@ -291,7 +291,7 @@
   }
   /** how many THINGS need you: a card is one, the orders door is its order count, the tasks door its task count; the big digit and the bell's dot both read this, never the number of doors (12 orders and 4 tasks are 16, not 2) */
   function needsCount(doors) {
-    return doors.reduce(function (sum, door) { return sum + (door.n || 1); }, 0);
+    return doors.reduce(function (sum, door) { return sum + (door.covered ? 0 : door.n || 1); }, 0); /* FW3-04: a door the To do list already counts is a way in, never a second thing */
   }
   /** one door of the Do-first row as a link */
   function doorLinkHTML(door) {

@@ -11,7 +11,7 @@ assert(/esc\(partyNameOf\(p\)\) \+\s*'<\/span>'/.test(crm), 'the Parties cell pa
 assert(/<h1 data-testid="crm-rec-name">' \+\s*esc\(partyNameOf\(party\)\)/.test(rec), 'the record header paints it');
 assert(/esc\(partyNameOf\(item\)\)/.test(win) && /esc\(partyNameOf\(party\)\)/.test(win), 'the Groups window paints it');
 assert(!/esc\(p\.display_name\)/.test(crm.replace(/function partyNameOf[\s\S]*?\n\}/, '')), 'no cell paints display_name by itself');
-assert(/applies to new bills/.test(read('cap-finance-terms.js')) && /applies to new bills/.test(read('cap-books-party.js')), 'the credit-days fields say it applies to new bills');
+assert(/applies to new \{docs\}/.test(read('cap-finance-terms.js')) && /applies to new \{docs\}/.test(read('cap-books-party.js')), 'the credit-days fields say it applies to new invoices or bills, by side (FW3-03; BW-03)');
 console.log('  ok  BW-04/BW-03: 6 checks');
 /* the guard: no CRM screen picks a name by itself — a `display_name ||` / `nickname ||` / `.display_name)` paint outside partyNameOf is a second method (BW-04 follow-up) */
 const strays = [];

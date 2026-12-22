@@ -22,7 +22,7 @@ const cx = vm.createContext({
   bkQuiet: (n, f, d) => d, bkCur: () => 'AUD', bkPartyKind: (pid) => (BK.dues[pid].side === 'supplier' ? 'supplier' : 'customer'),
   bkMountAttribute: () => '', txn: (one, other, n) => (Number(n) === 1 ? one : other).replace('{count}', n), bkWaitN: () => ({}), bkWaitTodo: () => '', bkChequeNext: () => [], bkChequeStatus: (s) => s, bkDuesSide: (p) => (p.side === 'supplier' ? 'pay' : 'rcv'),
   CBList: { nextRow: (cells) => '[' + cells.join(' | ') + ']', get: () => null, nextTable: (o) => '[' + o.cols.map((c) => c.label).join('|') + ']' + o.rows.map((r) => '[' + r.join(' | ') + ']').join(' '), pager: () => '' }, bkMarkControl: () => null, api: async () => ({}), document: { getElementById: () => null },
-  payAllocs: () => ALLOCS, PAY: null
+  payAllocs: () => ALLOCS, PAY_FORM: null
 });
 let ALLOCS = [];
 const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public/app/day-book-kind.js'), 'utf8'); /* FW-11: the word by side is the one helper */
@@ -112,7 +112,7 @@ BK.dues.m = metro;
 BK.owed.m = { checks: true, proposal: [held] };
 const beside = f.bkOwedFlags('m');
 ok(/On hold/.test(beside) && /No tax invoice/.test(beside), 'beside the party\'s Pay: both flags once its bills have been read');
-cx.PAY = { preview: { proposal: [held, { against_ref: 'S042-20', bill_no: 'S042-20', mark: null }] } };
+cx.PAY_FORM = { preview: { proposal: [held, { against_ref: 'S042-20', bill_no: 'S042-20', mark: null }] } };
 ALLOCS = [{ against_ref: 'S042-19', amount_minor: 2125730 }, { against_ref: 'S042-20', amount_minor: 100 }];
 const heldList = f.payHeldBills();
 ok(heldList.length === 1 && heldList[0].no === 'S042-19' && heldList[0].by === 'Pat Auditor' && heldList[0].note === 'wait for the invoice', 'Pay asks: the held bill is named with who and why');

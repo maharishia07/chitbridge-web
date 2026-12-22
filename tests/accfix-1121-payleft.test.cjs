@@ -14,7 +14,7 @@ function loadMoneyHelper(ctx) {
 }
 const ctx = { bkMoney: (m) => 'A$' + (m / 100).toFixed(2), txn: (o, p, n, v) => (n === 1 ? o : p).replace(/\{(\w+)\}/g, (_, k) => (k === 'count' ? n : v[k])) };
 const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public/app/day-book-kind.js'), 'utf8'); /* FW-11: the word by side is the one helper */
-ctx.PAY = { kind: 'supplier' };
+ctx.PAY_FORM = { kind: 'supplier' };
 vm.createContext(ctx);
 loadMoneyHelper(ctx); vm.runInContext(kindSrc.slice(kindSrc.indexOf('function docWordOfSide('), kindSrc.indexOf('\n}\n', kindSrc.indexOf('function docWordOfSide(')) + 3), ctx); vm.runInContext(cut('payAllocSums') + cut('payAllocWords'), ctx);
 const w = (list) => vm.runInContext('payAllocWords(payAllocSums(' + JSON.stringify(list) + ', "AUD"))', ctx);

@@ -233,8 +233,8 @@ const money = (minor) => (minor / 100).toFixed(2);
   await say('cap-books-paypattern: tone words and colours, the days-late line, the rows worth showing', () => {
     const b = load('cap-books-paypattern', { txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n), bkMoney: (m) => money(m) });
     assert.strictEqual(b.get('payPatternLine')({ paid: [], open: [] }), '');
-    const svg = b.get('payPatternLine')({ tone: 'drifting', paid: [{ days_late: 0 }, { days_late: 5 }], open: [{ days_late: 9 }] });
-    assert.ok(svg.startsWith('<svg') && svg.includes('<path') && (svg.match(/<circle/g) || []).length === 3 && svg.includes('var(--amber'));
+    const svg = b.get('payPatternLine')({ tone: 'drifting', paid: [{ days_late: 0 }, { days_late: 5 }, { days_late: 2 }], open: [{ days_late: 9 }] });
+    assert.ok(svg.startsWith('<svg') && svg.includes('<path') && (svg.match(/<circle/g) || []).length === 4 && svg.includes('var(--amber'));
     assert.ok(b.get('payPatternWords')({ tone: 'on_time', usual_days: -1 }).includes('pays on time') && b.get('payPatternWords')({ tone: 'on_time', usual_days: -1 }).includes('usually 1 day early'));
     assert.ok(b.get('payPatternWords')({}).includes('no payment history yet'));
     const rows = b.get('payPatternRowsOf')([{ side: 'supplier', pattern: {}, balance_minor: 5 }, { pattern: { paid: [] }, balance_minor: 0 }, { party_id: 'a', pattern: { paid: [{}] }, balance_minor: 100 }, { party_id: 'b', pattern: { paid: [] }, balance_minor: 900 }]);

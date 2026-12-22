@@ -56,9 +56,9 @@ function closeModal() {
     node.removeAttribute('open');
   }
   node.innerHTML = '';
-  const paid = typeof PAY !== 'undefined' && PAY && PAY.id; /* a receipt was recorded: the list reads again, quietly */
+  const paid = typeof PAY_FORM !== 'undefined' && PAY_FORM && PAY_FORM.id; /* a receipt was recorded: the list reads again, quietly */
   if (paid) {
-    PAY = null;
+    PAY_FORM = null;
     finLoad(true);
   }
   if (FIN.back) {

@@ -389,7 +389,7 @@ function fcHead() {
     }).length;
     if (reply.overdraft_words) chips.push({ tid: 'fc-overdraft', text: reply.overdraft_words }); /* drift 8b: the server's one overdraft reader says the cash is net of it (the Balance Sheet lists it as a liability) */
     if (quiet) chips.push({ tid: 'fc-quiet', text: txf('No money moved on {n} days', { n: quiet }) });
-    if (reply.uncounted && reply.uncounted.words) notices.push({ cls: 'warn', tid: 'fc-uncounted', text: reply.uncounted.words });
+    if (reply.uncounted && reply.uncounted.words) notices.push({ cls: 'warn', keep: true, tid: 'fc-uncounted', text: reply.uncounted.words });
     fcGstChips(reply).forEach(function (chip) {
       chips.push(chip);
     });

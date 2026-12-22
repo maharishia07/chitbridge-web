@@ -54,7 +54,7 @@ safe('groups', () => {
 });
 safe('pattern', () => {
   const pctx = vm.createContext({ esc: String, tx: (x) => x, txn: (one, many, n) => (Number(n) === 1 ? one : many).replace('{count}', n), txf: (text, vars) => String(text).replace(/\{(\w+)\}/g, (m, k) => vars[k]), PAYPAT_TONES: { no_history: { colour: '#000', word: 'No history' } } });
-  vm.runInContext(grab(pattern, 'payPatternWords') + ';this.words = payPatternWords;', pctx);
+  vm.runInContext('var PAYPAT_MIN_PAID = 3;' + grab(pattern, 'payPatternToneOf') + grab(pattern, 'payPatternWords') + ';this.words = payPatternWords;', pctx);
   const early = pctx.words({ usual_days: -47 }), late = pctx.words({ usual_days: 3 });
   t('-47 reads "usually 47 days early", with no minus', /usually 47 days early/.test(early) && !/-47/.test(early), early);
   t('-1 reads "usually 1 day early" (the plural helper)', /usually 1 day early/.test(pctx.words({ usual_days: -1 })), pctx.words({ usual_days: -1 }));

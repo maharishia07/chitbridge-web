@@ -43,6 +43,7 @@ function fmSetPeriod(p) {
 /** the measures of one answer: the rows of the list — label · the three figures · where each opens (null = a duration, not a door) */
 var FM_ROWS = [
   {
+    noun: 'document',
     key: 'count',
     label: 'Documents' /* FW2-06: the owner reads documents made or accepted, not "chits" (CRM's own list keeps its name) */,
     pick: function (m) {
@@ -52,6 +53,7 @@ var FM_ROWS = [
     opens: 'Tasks & Orders'
   },
   {
+    noun: 'document',
     key: 'open',
     label: 'Open',
     pick: function (m) {
@@ -61,6 +63,7 @@ var FM_ROWS = [
     opens: 'CRM › Chits'
   },
   {
+    noun: 'document',
     key: 'overdue',
     label: 'Stuck',
     pick: function (m) {
@@ -70,6 +73,7 @@ var FM_ROWS = [
     opens: 'CRM › Chits › Stuck'
   },
   {
+    noun: 'document',
     key: 'unread',
     label: 'Not read yet',
     pick: function (m) {
@@ -79,6 +83,7 @@ var FM_ROWS = [
     opens: 'CRM › Chits'
   },
   {
+    noun: 'document',
     key: 'closed',
     label: 'Closed',
     pick: function (m) {
@@ -88,6 +93,7 @@ var FM_ROWS = [
     opens: 'Tasks & Orders › Done'
   },
   {
+    noun: 'dispute',
     key: 'disputed',
     label: 'In dispute',
     pick: function (m) {
@@ -178,7 +184,7 @@ function fmRows() {
   var report = FM.r;
   if (!report || FM.state !== 'ready') return [];
   return FM_ROWS.map(function (item) {
-    var row = { key: item.key, label: item.label, door: item.door, opens: item.opens };
+    var row = { key: item.key, label: item.label, door: item.door, opens: item.opens, noun: item.noun };
     FM_COLS.forEach(function (c) {
       var m = report[c] || {};
       var v = item.pick(m);
@@ -186,6 +192,10 @@ function fmRows() {
     });
     return row;
   });
+}
+/** FW3-04: the hover on a figure says what it counts ("5 documents") and where it opens */
+function fmFigureTitle(row, value) {
+  return (row.noun ? cbCount(value, row.noun) + ' · ' : '') + tx('Opens') + ' ' + row.opens;
 }
 /** a figure, or a door into the list that holds it: never a 0 the server did not send (null → —) */
 function fmCell(row, col) {
@@ -200,7 +210,7 @@ function fmCell(row, col) {
     '-' +
     esc(col) +
     '" title="' +
-    esc(tx('Opens') + ' ' + row.opens) +
+    esc(fmFigureTitle(row, value)) +
     '">' +
     esc(String(value)) +
     '</a>'
@@ -297,7 +307,7 @@ function fmHead() {
         tx('Stuck = open for more than') + ' ' + txn('{count} day', '{count} days', Number(report.overdue_days)) + '. ' + tx('Change it under Settings › Policy.')
     });
     var money = fmMoneyLine();
-    if (money) notices.unshift({ tid: 'fm-money', text: money });
+    if (money) notices.unshift({ keep: true, tid: 'fm-money', text: money });
     if (report.truncated)
       notices.push({ cls: 'warn', tid: 'fm-truncated', text: tx('Counted over the first 5,000 chits only — the rest are not in these figures.') });
   }
