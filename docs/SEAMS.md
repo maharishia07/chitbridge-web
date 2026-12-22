@@ -81,8 +81,8 @@ of file each thing is; this says what already does the job.
 | 72 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 69 | `shell` | `know-your-business-page.js` | draws the tab strip and the area under it, and puts the keyboard focus back on the tab that had it |
 | 69 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
+| 69 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 69 | `live` | `receivables.js` | the allocations that still count: |
-| 68 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 67 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 66 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 64 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
@@ -167,12 +167,12 @@ of file each thing is; this says what already does the job.
 | 39 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 39 | `currency` | `cap-pay-details.js` | the shops currency (the pack of the country); empty when it cannot be told yet |
 | 39 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
+| 39 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 39 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 39 | `chart` | `fx-rates.js` |  |
 | 39 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
-| 38 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 38 | `control` | `period-pick.js` | the control: |
 | 38 | `post` | `books-manual.js` | POST /events — |
 | 38 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
