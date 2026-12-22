@@ -4184,7 +4184,7 @@ function bkPct(bp, signed) {
   return esc(CBUiMoney.percentText(bp, signed)); /* RW1-07: the one rounding rule lives in ui-money.js */
 }
 function bkSpan(from, to) {
-  return bkDate(from) + ' – ' + bkDate(to);
+  return bkPeriodHead(from, to); /* FW3-03: the one period heading (day-book-kind.js) */
 }
 /** the figure cell: right-aligned money, "—" when the server sent none */
 function bkFig(minor, c) {
