@@ -18,7 +18,7 @@ const count = (html, text) => html.split(text).length - 1;
 globalThis.esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 globalThis.CBBankEntry = { whatIsThis: () => ({ items: [] }) };
 globalThis.CBBankWords = require(pub('app/bank-words.js'));
-globalThis.CBBankPreview = { looksLike: () => null, sentenceOf: () => '', dateText: (d) => d, NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '' };
+globalThis.CBBankPreview = { looksLike: () => null, sentenceOf: () => '', dateText: (d) => d, oldestDueFirst: (list) => list, invoiceLead: () => '', stepOneWords: () => 'Pick one. Nothing is chosen for you.', taxKindField: () => '', NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '' };
 const money = (m) => (m / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const PARTS = require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
