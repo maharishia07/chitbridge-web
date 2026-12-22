@@ -87,6 +87,10 @@ function miLinksMode(form) {
 function miLinksOpen() {
   return !!(MOVE_IN_VIEW.out && MOVE_IN_VIEW.f && miLinksMode(MOVE_IN_VIEW.f) === 'later');
 }
+/** the kind and links choice of the form that follows Another file: after a `later` file that landed, the last journals file */
+function miLinksNext(last) {
+  return last.links === 'later' && MOVE_IN_VIEW.out ? { kind: 'general_ledger', links: 'last' } : { links: '' };
+}
 /** the one row that says how many journals files there are, with what each answer means; journals only */
 function miLinksRowHTML(form) {
   if (form.kind !== 'general_ledger') return '';
