@@ -158,6 +158,12 @@ jobs:
         run: node tests/cap-traceability-load-1222.test.cjs
       - name: COV-LOAD-7 the Work list line card markup (wlLineHTML and its section parts) is loaded and called
         run: node tests/cap-worklist-card-html-load-1222.test.cjs
+      - name: COV-LOAD-8 the Bank page's guess tiers and past-answer rules (bank-guess-tiers, bank-answers) are loaded and called
+        run: node tests/bank-answers-tiers-load-1222.test.cjs
+      - name: COV-LOAD-8 the Bank page's place of supply and preview helpers (bank-place, bank-preview-check, -reach, -post) are loaded and called
+        run: node tests/bank-place-preview-load-1222.test.cjs
+      - name: COV-LOAD-8 the CRM assign helpers and Log sheet, party-id, tb-change and state-pick are loaded and called
+        run: node tests/crm-assign-log-small-load-1222.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
