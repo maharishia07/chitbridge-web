@@ -25,7 +25,7 @@ function bhnStrip(rows, say) {
 /** the first row of a kind, or undefined */
 const bhnFirst = (rows, kind) => rows.filter((row) => bhnKind(row) === kind)[0];
 /** the page's words for one sentence: { say, fill, name } with plain defaults, so the same rules run in a test */
-const bhnTools = (input) => ({ say: input.say || ((text) => text), fill: input.fill || ((text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key])), name: input.monthName || String });
+const bhnTools = (input) => ({ say: input.say || ((text) => text), fill: input.fill || ((text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key])), name: (month) => (input.rangeOf && input.rangeOf(month)) || (input.monthName || String)(month) });
 /** one answer of the next action */
 const bhnAnswer = (tab, words, month, go) => ({ tab, words, month: month || '', done: false, go: go || '' });
 /** the rules in THE ONE ORDER; each answers or says nothing (null) and the next is tried */
@@ -41,7 +41,7 @@ const BHN_RULES = [
   (input, tools, rows) => { const kept = bhnFirst(rows, 'statement'); return kept ? bhnAnswer('months', tools.fill(tools.say('Sign off {month}'), { month: tools.name(kept.month) }), kept.month, tools.fill(tools.say('Sign off {month}'), { month: tools.name(kept.month) })) : null; }
 ];
 /**
- * the ONE next action: input { rows, files (kept files of the account, a count), toAnswer (lines to answer when counted, else 0), mayAdd, monthName(month) → 'September 2026' }
+ * the ONE next action: input { rows, files (kept files of the account, a count), toAnswer (lines to answer when counted, else 0), mayAdd, monthName(month) → 'September 2026', rangeOf(month)? → the days of the one unsigned statement kept for the month, else '' }
  * `unread` (optional): truthy while the page has not read the account's newest kept file (bhcUnreadMonth); a kept month's Sign off waits for that read, which the account page makes by itself.
  * → { tab: 'add' | 'guessed' | 'needs' | 'months' | 'statements', words, month, done }. `tab` is where the card sends the person.
  */
