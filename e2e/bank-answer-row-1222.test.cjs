@@ -29,7 +29,8 @@ const load = (files, extra) => {
   assert(/Object\.assign\(\{\}, BKSH\.taughtBefore \|\| \{\}, /.test(sheet) && /await bkshPostReady\(\)/.test(sheet)); ok('bkshKeepTaught reads the copy and bkshAdd posts through bkshPostReady');
 
   const kept = [], BK2 = { taughtBefore: { l1: { id: 'out:BRIGHTGRID_ENERGY' }, l2: { id: 'out:CRUSTY_LOAF' } }, ctl: { view: () => ({ taught: {} }) } };
-  const ctxK = load(['cap-bank-sheet.js'], { BKSH: BK2, bkbKeepRule: (r) => kept.push(r.id) });
+  const fn = /\nfunction bkshKeepTaught[\s\S]*?\n\}\n/.exec(app('cap-bank-sheet.js'))[0]; /* the one function alone: the file declares its own BKSH */
+  const ctxK = vm.createContext({ BKSH: BK2, bkbKeepRule: (r) => kept.push(r.id), Object, Array }); vm.runInContext(fn, ctxK);
   ctxK.items = []; ctxK.results = { l1: { ok: true }, l2: { ok: true } };
   vm.runInContext('bkshKeepTaught(items, results)', ctxK); vm.runInContext('bkshKeepTaught(items, results)', ctxK);
   assert.deepStrictEqual(kept, ['out:BRIGHTGRID_ENERGY', 'out:CRUSTY_LOAF']); ok('every posted line keeps its rule once, though the lines read back no longer hold it (power and bread were lost this way)');
