@@ -133,16 +133,16 @@ const low = (s) => String(s || '').toLowerCase();
   });
 
   await say('bkaRuleOf and bkaRulesOf: a rule says how many of the entries were in that ledger (and from moved-in history, and the tax kind); only groups of two or more with a leader make a rule', async () => {
-    const { ex } = load('bank-answers.js');
+    const { ex, box } = load('bank-answers.js');
     const group = { phrase: 'rent water', side: 'out', total: 5 };
     const leader = { code: '5100', name: 'Rent', n: 4, hist: 1, last: '2026-02-01', rates: { 10: 4 } };
-    const rule = ex.bkaRuleOf(group, leader, () => 'gst10');
+    const rule = box.bkaRuleOf(group, leader, () => 'gst10');
     same([rule.id, rule.has, rule.phrase, rule.side, rule.party, rule.party_name, rule.label], ['out:books:rent_water', 'rent water', 'rent water', 'out', null, null, 'Rent']);
     same(rule.event, { type: 'expense', class: '5100', paid_from: 'bank', tax_kind: 'gst10' });
     same(rule.source, { date: '2026-02-01', narration: 'your books: 4 of 5 entries with these words are in Rent (1 from your moved-in history), with the same tax kind', at: null, by: null });
     assert.strictEqual(rule.from_books, true);
     assert.strictEqual(rule.tax_invoice, 'held');
-    const plain = ex.bkaRuleOf({ phrase: 'gift', side: 'in', total: 2 }, { code: '4100', name: 'Sales', n: 2, hist: 0, last: '', rates: {} }, null);
+    const plain = box.bkaRuleOf({ phrase: 'gift', side: 'in', total: 2 }, { code: '4100', name: 'Sales', n: 2, hist: 0, last: '', rates: {} }, null);
     assert.strictEqual(plain.source.narration, 'your books: 2 of 2 entries with these words are in Sales');
     assert.strictEqual(plain.source.date, null);
     assert.strictEqual(plain.tax_invoice, undefined);
