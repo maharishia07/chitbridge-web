@@ -63,7 +63,7 @@ W.run('pay-details', async (w) => {
       return { ok: false, saw: 'no view after Save; out "' + (await txt('#pay_out')) + '"; country ' + country + '; currency ' + currency + '; calls ' + S.calls.slice(-3).join(' | ') };
     }
     const view = await txt('[data-testid="pay-view"]'), put = wrote(/^PUT \/api\/people\/p1\/pay/)[0] || '';
-    return { ok: /85,000\.00/.test(view) && /a year/.test(view) && /5678/.test(view) && !/12345678/.test(view) && /"rate_minor":8500000/.test(put) && !/tfn|tax_file/i.test(put) && /facts can be set after/.test(facts), saw: 'view "' + view.slice(0, 120) + '"; sent ' + put.slice(0, 160) };
+    return { ok: /85,000\.00/.test(view) && /a year/.test(view) && /5678/.test(view) && !/12345678/.test(view) && /"rate_minor":8500000/.test(put) && !/tfn|tax_file/i.test(put) && /facts of the country can be set after/.test(facts), saw: 'view "' + view.slice(0, 120) + '"; sent ' + put.slice(0, 160) };
   });
   await w.step('PD2', 'Change one field -> only that field is sent, the bank is not sent and not prefilled', async () => {
     S.calls.length = 0; await page.click('#pay_change'); await next(); await page.selectOption('#pay_freq', 'monthly'); await next();
