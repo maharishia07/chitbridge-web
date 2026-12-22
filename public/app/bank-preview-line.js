@@ -226,9 +226,15 @@
   }
   /** FW3-01 (d): an open_amount guess already NAMES the party it proposes (the engine's one open invoice or bill of exactly this amount), so the reason says that and only admits the bank line does not carry the name; '' for any other line */
   function openAmountWhy_(item, partyName) {
-    var pick = item && item.rule === 'open_amount' && item.against && item.against.length === 1 ? item.against[0] : null;
-    if (!pick || !partyName || !pick.bill_no) return '';
-    return partyName + ' has one open ' + (item.event && item.event.type === 'payment_made' ? 'bill ' : 'invoice ') + pick.bill_no + ' for exactly this amount. The bank line does not carry their name, so check it.';
+    if (!item || item.rule !== 'open_amount' || !partyName) return '';
+    var note = ' The bank line does not carry their name, so check it.';
+    if (!item.against) return partyName + ' is the likely payer, from an open amount that matches.' + note; /* the invoice is already used by an earlier line of this statement */
+    return openPickWords_(item, partyName) + (openPickWords_(item, partyName) ? note : '');
+  }
+  /** "Harbour Cafe has one open invoice INV-7 for exactly this amount." for the one document the engine picked; '' when it picked none or several */
+  function openPickWords_(item, partyName) {
+    var pick = item.against.length === 1 ? item.against[0] : null, kind = item.event && item.event.type === 'payment_made' ? 'bill ' : 'invoice ';
+    return pick && pick.bill_no ? partyName + ' has one open ' + kind + pick.bill_no + ' for exactly this amount.' : '';
   }
   /** the name a line's party goes by on the screen: the proposal's own, else the one held on the line; '' when none */
   function partyWordOf(item) {
