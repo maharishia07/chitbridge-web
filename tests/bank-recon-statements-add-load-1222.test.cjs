@@ -104,10 +104,11 @@ const load = (box, name) => {
   same(log2.quiet, ['bank-stmts-text']);
   assert.strictEqual(st.bkstMaskedAccount('12345678'), '****5678');
   assert.strictEqual(st.bkstMaskedAccount(''), undefined);
-  assert.strictEqual(st.bkstAlready({ status: 409, data: { code: 'ALREADY_IN_BOX' } }), true);
-  assert.strictEqual(st.bkstAlready({ status: 409, code: 'ALREADY_IN_BOX' }), true);
-  assert.strictEqual(st.bkstAlready({ status: 400, data: { code: 'ALREADY_IN_BOX' } }), false);
-  assert.strictEqual(st.bkstAlready(null), false);
+  const already = vm.runInContext('bkstAlready', st);
+  assert.strictEqual(already({ status: 409, data: { code: 'ALREADY_IN_BOX' } }), true);
+  assert.strictEqual(already({ status: 409, code: 'ALREADY_IN_BOX' }), true);
+  assert.strictEqual(already({ status: 400, data: { code: 'ALREADY_IN_BOX' } }), false);
+  assert.strictEqual(already(null), false);
 
   // checked
   st.BANK_PAGE.accts = [{ code: 7, currency: 'AUD' }];

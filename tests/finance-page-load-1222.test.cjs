@@ -201,7 +201,7 @@ load('finance-page.js');
   const att = log.attach;
   assert.strictEqual(att.quiet, true);
   assert.strictEqual(att.label(), 'Finance');
-  assert.ok(att.who());
+  assert.strictEqual(att.who(), null, 'signed out by the other tab: nobody is signed in');
   att.onLeave('by me');
   att.onLeave();
   att.onWipe();
