@@ -9,12 +9,12 @@ of file each thing is; this says what already does the job.
 
 | used by | name | defined in | what it is for |
 |---|---|---|---|
-| 294 | `rows` | `crm-rows.js` | still in them: |
-| 275 | `list` | `amend.js` | list(entity_id, chit_id) — |
-| 263 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
+| 295 | `rows` | `crm-rows.js` | still in them: |
+| 277 | `list` | `amend.js` | list(entity_id, chit_id) — |
+| 264 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 244 | `words` | `variant.browser.js` |  |
 | 208 | `item` | `bank-band.js` |  |
-| 204 | `answer` | `availability.js` | from March; then nearest. |
+| 206 | `answer` | `availability.js` | from March; then nearest. |
 | 185 | `money` | `bill-privacy.js` | the api's line money: |
 | 176 | `withEntity` | `books-hooks.js` |  |
 | 168 | `list` | `cap-flag.js` |  |
@@ -26,19 +26,19 @@ of file each thing is; this says what already does the job.
 | 142 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 142 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 138 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
-| 136 | `pack` | `books-store-packs.js` |  |
+| 137 | `pack` | `books-store-packs.js` |  |
 | 129 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 127 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 127 | `again` | `signin-ui.js` |  |
 | 127 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 124 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 124 | `next` | `dayopen.js` | the next thing to do — |
-| 121 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
+| 123 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 112 | `read` | `books-grant-asks.js` |  |
 | 109 | `count` | `money-check.js` | the count /health reads |
-| 106 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
-| 105 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
-| 105 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
+| 107 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
+| 106 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
+| 106 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 104 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 102 | `said` | `chits-contract.js` | A body that carried its own `code` keeps it (it is the Problem code too); else `code` names it. |
 | 100 | `host` | `cap-books-where.js` | the report's own body |
@@ -77,13 +77,13 @@ of file each thing is; this says what already does the job.
 | 74 | `view` | `books-payables.js` | group: |
 | 74 | `note` | `dbwatch.js` |  |
 | 72 | `statement` | `books-practice.js` | SPECBAL G2: |
+| 72 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 71 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
-| 70 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 69 | `shell` | `know-your-business-page.js` | draws the tab strip and the area under it, and puts the keyboard focus back on the tab that had it |
 | 68 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 67 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
+| 67 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 67 | `live` | `receivables.js` | the allocations that still count: |
-| 66 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 65 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 64 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
 | 64 | `rate` | `convert.js` | A rate, with its evidence. |
@@ -167,13 +167,13 @@ of file each thing is; this says what already does the job.
 | 39 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 39 | `currency` | `cap-pay-details.js` | the shops currency (the pack of the country); empty when it cannot be told yet |
 | 39 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
+| 39 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `chart` | `fx-rates.js` |  |
 | 39 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 38 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 38 | `control` | `period-pick.js` | the control: |
 | 38 | `post` | `books-manual.js` | POST /events — |
-| 38 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 38 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 37 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
