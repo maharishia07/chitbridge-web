@@ -59,7 +59,7 @@
     "chart": "1.102.0",
     "accounts-packs": "1.79.0",
     "posting-voucher": "1.128.0",
-    "posting": "1.168.0",
+    "posting": "1.170.0",
     "bank-files": "1.99.0",
     "tax-export": "1.99.0",
     "reg-in-bank": "1.99.0",
@@ -355,6 +355,6 @@
     "bank-entry-takings": "564e0b54b71fbc778fe3d5930c8574ea59a9072fcbe8c7c882bc24fecaaaff3d",
     "bank-entry": "23fe9d70ba94d54b3297f0234466e3be944e08c5b5092cfaabaea897f4ff9096",
     "posting-pay-run": "b1fd19b4f9b5da69a50f97e187dfaa5bd963959ea056d26e2cbb4a2e440dbd32",
-    "posting": "ef88be2c19c48901a81494c7f61807c6999ecd6afce888fde6c7fca8cbe53418"
+    "posting": "dea201c4216d6d3aad6c5e03032c36dd0198148937fdb6454f09ccb53064702c"
   }
 }
