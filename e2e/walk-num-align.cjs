@@ -49,12 +49,12 @@ srv.listen(0, async () => {
       const spread = Math.max(...list.map((x) => x.right)) - Math.min(...list.map((x) => x.right));
       const sameInk = new Set(list.map((x) => x.ink)).size === 1;
       const ok = spread <= 1 && sameInk && list.every((x) => /tabular/.test(x.nums));
-      console.log('  ' + String(w).padEnd(5) + c.padEnd(9) + 'figures=' + list.length + ' right-edge spread=' + spread.toFixed(2) + 'px one weight+size=' + sameInk + '  ' + (ok ? 'OK' : (bad++, 'FAILED')));
+      console.log('  ' + String(w).padEnd(5) + c.padEnd(9) + 'figures=' + list.length + ' right-edge spread=' + spread.toFixed(2) + 'px one weight+size=' + sameInk + '  ' + (ok ? 'OK' : (bad++, 'FAILED ' + list.map((x) => x.id.replace(/^fm-/, '') + '@' + x.right.toFixed(1) + (x.marker ? '*' : '')).join(' '))));
     }
     const ok2 = names.length >= 3 && rows >= 18 && markers >= 3 && res.sw <= res.win;
     console.log('  ' + String(w).padEnd(5) + 'columns=' + names.length + ' figures=' + rows + ' with-marker=' + markers + ' scrollWidth=' + res.sw + '/' + res.win + '  ' + (ok2 ? 'OK' : (bad++, 'FAILED (too few figures or markers read, or sideways scroll)')));
     fs.mkdirSync(path.join(ROOT, 'e2e', 'shots'), { recursive: true });
-    await p.screenshot({ path: path.join(ROOT, 'e2e', 'shots', 'num-align-reports-' + w + '.png') });
+    await p.screenshot({ path: path.join(ROOT, 'e2e', 'shots', 'num-align-reports-' + w + '.png'), fullPage: true });
     await p.close();
   }
   await b.close(); srv.close(); process.exit(bad ? 1 : 0);
