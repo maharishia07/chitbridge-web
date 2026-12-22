@@ -2,7 +2,7 @@
 /* e2e/acting-bar-fit.test.cjs — ACTING-BAR-CLIP-1 (22 Dec 2026): the acting bar of the adviser and auditor seats never passes the viewport ON THE REAL ACCOUNTS PAGE.
  * OWNS      the stored layout guard of the ONE acting bar (books-acting.js banner + headerCss): the real accounts.html (its shell bar, sidebar, band and tabs) opened as the adviser
  *           and as the auditor on a client named with 60 characters, at 1366x768 and 390x844 (a stand-in api answering the grant list and the books reads in the contract's shapes):
- *           no element of the band ends past the viewport, the page has no sideways scroll, the way-back button is capped (260 px), cut with an ellipsis, its title holds the whole name
+ *           no element of the band ends past the viewport, the page has no sideways scroll, the way-back button is capped (260 px) and names the level, never the client; the client name is drawn once (FW4-06)
  * CALLED BY SIT (sh toolset/sit-box-run.sh <box> e2e <branch> e2e/acting-bar-fit.test.cjs; a pack in toolset/packs.json) and by hand; NOT in ci.yml (the web CI job has no browser)
  * FLOW      W.run serves public/ with a stand-in api -> sign in a fixture owner -> open /accounts.html?acting=<store>&role=<seat>#/tb -> measure the band the page draws
  * CARD      04-network/ACC-176B-ADVISER-REQUIREMENT */
@@ -41,17 +41,17 @@ W.run('acting-bar-fit', async (w) => {
     if (band) band.querySelectorAll('*').forEach((el) => { const r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && r.right > edge + 1) out.push((el.id || el.className || el.tagName) + ' right=' + Math.round(r.right)); });
     const first = band && band.firstElementChild, back = document.getElementById('ba_back'); if (!back) return { band: !!band, back: false };
     const br = back.getBoundingClientRect();
-    return { band: !!band, back: true, firstLeft: first ? Math.round(first.getBoundingClientRect().left) : -1, minLeft: band ? Math.min.apply(null, Array.from(band.querySelectorAll('*')).filter((el) => el.getBoundingClientRect().width > 0).map((el) => Math.round(el.getBoundingClientRect().left))) : -1, over: out, scroll: document.documentElement.scrollWidth, edge, left: Math.round(br.left), width: Math.round(br.width), right: Math.round(br.right), txt: (function () { var t = back.querySelector('.ba-back-txt'); if (!t) return null; var r = t.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), cut: t.scrollWidth > t.clientWidth, ellipsis: getComputedStyle(t).textOverflow, text: t.textContent }; })(),  title: back.title, ellipsis: getComputedStyle(back).textOverflow };
+    return { band: !!band, back: true, firstLeft: first ? Math.round(first.getBoundingClientRect().left) : -1, minLeft: band ? Math.min.apply(null, Array.from(band.querySelectorAll('*')).filter((el) => el.getBoundingClientRect().width > 0).map((el) => Math.round(el.getBoundingClientRect().left))) : -1, over: out, scroll: document.documentElement.scrollWidth, edge, left: Math.round(br.left), width: Math.round(br.width), right: Math.round(br.right), txt: (function () { var t = back.querySelector('.ba-back-txt'); if (!t) return null; var r = t.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), cut: t.scrollWidth > t.clientWidth, ellipsis: getComputedStyle(t).textOverflow, text: t.textContent }; })(),  title: back.title, nameShown: Array.from(band.querySelectorAll('*')).filter((el) => el.children.length === 0 && el.getBoundingClientRect().width > 0 && !el.closest('.ba-sr') && el.textContent.indexOf(name) >= 0).length, ellipsis: getComputedStyle(back).textOverflow };
   }, NAME);
   for (const [label, size] of SIZES) for (const s of SEATS) {
-    await w.step('AB-' + label + '-' + s, s + ' seat on the real Accounts page at ' + label + ' px, a 60-character client name: the bar stays inside the viewport and the way back is cut with an ellipsis', async () => {
+    await w.step('AB-' + label + '-' + s, s + ' seat on the real Accounts page at ' + label + ' px, a 60-character client name: the bar stays inside the viewport and the client name shows ONCE (FW4-06: the way back names the level, not the client)', async () => {
       seat = s; await page.setViewportSize(size);
       await page.goto(base + '/accounts.html?acting=' + STORE + '&role=' + s + '#/tb');
       await page.waitForSelector('#ba_back', { timeout: 20000 }).catch(() => null);
       await page.waitForTimeout(600);
       const m = await measure();
       const gutter = size.width < 701 ? 8 : 0; /* the band keeps the page's side margin on a phone: nothing in it touches the screen edge */
-      const ok = m.back && m.minLeft >= gutter && m.firstLeft >= gutter && m.over.length === 0 && m.scroll <= m.edge && m.left >= 0 && m.right <= m.edge && m.width <= 261 && m.txt && m.txt.left >= m.left - 1 && m.txt.left >= 0 && m.txt.right <= m.right + 1 && m.txt.ellipsis === 'ellipsis' && m.txt.cut && m.txt.text.indexOf('←') === 0 && m.title.indexOf(NAME) >= 0; /* the text starts at the button's left edge (never centred and cut at both ends) and ends in an ellipsis */
+      const ok = m.back && m.minLeft >= gutter && m.firstLeft >= gutter && m.over.length === 0 && m.scroll <= m.edge && m.left >= 0 && m.right <= m.edge && m.width <= 261 && m.txt && m.txt.left >= m.left - 1 && m.txt.left >= 0 && m.txt.right <= m.right + 1 && m.txt.text.indexOf('←') === 0 && m.txt.text.indexOf(NAME) < 0 && m.title.indexOf(NAME) < 0 && m.nameShown === 1; /* the text starts at the button's left edge (never centred and cut at both ends) and ends in an ellipsis */
       return { ok, saw: JSON.stringify(m) };
     });
   }

@@ -3,6 +3,12 @@
    - a report's Total (TB, P&L, Balance sheet, party statement): the phone fold makes tfoot a block, so the sticky td of .bk-scroll tfoot pinned inside a box as small as itself and the Total sat after the last card; the tfoot itself is pinned now.
    - the BAS: the pickers share rows (period, then how often + labels) and the pinned Close card keeps its button only, so G1, 1A and 1B (the boxes) sit above the fold. */
 @media (max-width:620px){
+  /* FW4-05 (22 Dec 2026): on a phone the PAGE scrolls, never a 280 px window of ledgers (2 and a half of 12 showing): the rows are as tall as they are, the Total (sticky below) rides the screen's bottom while the ledgers pass and ends after the last one; only a table WIDER than the screen (12 months, quarters) scrolls sideways inside its own box. One rule for the TB, P&L, Balance sheet and party statement (every .bk-scroll). */
+  body:has(.bk-scroll) .main{display:block;overflow-y:auto;overflow-x:hidden}
+  body:has(.bk-scroll) .content{flex:none;min-height:0}
+  .content>#bk_body:has(>.bk-scroll){flex:none;min-height:0}
+  #bk_body>.bk-scroll{flex:none;overflow:visible;min-height:0}
+  #bk_body>.bk-scroll:has(.bk-tbm-series){overflow-x:auto;overflow-y:hidden;max-width:100%}
   #bk_body .bk-scroll tfoot{position:sticky;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line-3)}
   #bk_body .bk-scroll tfoot td{position:static;border-top:0}
   #bk_body .bk-scroll tfoot tr{margin-bottom:0;border:0;border-radius:0}
