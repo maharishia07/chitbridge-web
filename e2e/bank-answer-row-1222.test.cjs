@@ -71,5 +71,10 @@ const load = (files, extra) => {
   const nctx = load(['bank-guess-tiers.js', 'bank-guess-tabs.js'], { BANK_PAGE: { accts: [] }, bkshParties: () => [{ id: '7f3a1c2e-1111-4222-8333-444455556666', name: 'Harbour Cafe Pty Ltd' }], partyNameOf: (p) => p.name, BANK_ROW: { key: '' }, bgrOpenHtml: () => '', bkDate: String, bkbFig: String, packWord: () => 'GST', window: { localStorage: {} } });
   assert.strictEqual(vm.runInContext('bghLedgerName("party:7f3a1c2e-1111-4222-8333-444455556666")', nctx), 'Harbour Cafe Pty Ltd');
   assert(!/9999a1c2/.test(vm.runInContext('bghLedgerName("party:9999a1c2-1111-4222-8333-444455556666")', nctx))); ok('the Yes sentence names the customer, never the id');
+  /* (8) critic: a kind that left the pack is dropped; a one-press Yes only for the owner's own rule */
+  Object.assign(global, { bkbCountry: () => 'AU', CBRegulation: { resolve: () => ({}) }, CBBankEntry: { taxKinds: () => [{ id: 'gst' }, { id: 'gst_free' }] } });
+  assert.strictEqual(A.bkaKindLive('gst'), true); assert.strictEqual(A.bkaKindLive('old_kind'), false); assert.strictEqual(A.bkaKindLive(''), true); ok('a tax kind that left the pack is dropped (the line is asked again), a live one stays');
+  const Y = require('../public/app/bank-guess-yes.js');
+  assert.strictEqual(Y.bghOwnRule({ rule: 'learned', learned_id: 'out:BRIGHTGRID_ENERGY' }), true); assert.strictEqual(Y.bghOwnRule({ rule: 'learned', learned_id: 'out:books:FUEL_STOP' }), false); assert.strictEqual(Y.bghOwnRule({ rule: 'words' }), false); ok('one-press Yes only for a rule the owner taught, never the books\' counted guess');
   console.log(ran + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -111,7 +111,7 @@ function bkrTeach(rule) {
 /** a rule still on its way up is waited for, so the read after it cannot overwrite it (FW3-01 A) */
 const bkrSettle = () => Promise.all(BANK_RULES.sent.splice(0));
 /** the engine's rules of the server's rows that are on, and the ones taught here that the server does not hold yet */
-const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows));
+const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows)).filter((rule) => !rule.event || typeof bkaKindLive !== 'function' || bkaKindLive(rule.event.tax_kind));
 /** FW3-01 A: the rules taught here that the server does not hold yet (the send failed or is late): kept on the page so the next read does not lose them */
 function bkrUnsent(rows) {
   const held = rows.filter((row) => row.on).map(bkrEngineRule).map((rule) => rule.id);

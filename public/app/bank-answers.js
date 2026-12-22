@@ -81,6 +81,12 @@ function bkaKindOf(rate) {
   const hits = list.filter((one) => Number(one.rate) === Number(rate)); /* sum-ok: a tax rate in percent, not money */
   return hits.length === 1 ? hits[0].id : '';
 }
+/** is this tax kind still on the open pack's list? true when the page cannot say (then nothing is dropped); a rule whose kind left the pack is dropped and its line is asked again (FW3-01, critic) */
+function bkaKindLive(kind) {
+  const pack = typeof CBRegulation !== 'undefined' && CBRegulation.resolve({ country: bkbCountry() }), entry = typeof CBBankEntry !== 'undefined' ? CBBankEntry : null;
+  if (!kind || !pack || !entry || typeof entry.taxKinds !== 'function') return true;
+  return entry.taxKinds(pack, typeof bkToday === 'function' ? bkToday() : '').some((one) => one.id === kind);
+}
 /** the rules the books' answers give the open statement's account */
 function bkaRules() {
   const rows = BANK_ANSWERS.rows[String(bkshStatementAccount().code || '')] || [];
@@ -96,4 +102,4 @@ function bkaRulesBeside(taught) {
   const own = taught || [];
   return own.concat(bkaRules().filter((books) => !own.some((rule) => bkaCovered(rule, books))));
 }
-if (typeof module !== 'undefined') module.exports = { bkaRulesBeside, bkaCovered, bkaLoad, BANK_ANSWERS, bkaRulesOf, bkaGroupsOf, bkaLeaderOf, bkaEventOf, bkaRateOf, bkaKindOf, BKA_MIN_N, BKA_MIN_SHARE };
+if (typeof module !== 'undefined') module.exports = { bkaKindLive, bkaRulesBeside, bkaCovered, bkaLoad, BANK_ANSWERS, bkaRulesOf, bkaGroupsOf, bkaLeaderOf, bkaEventOf, bkaRateOf, bkaKindOf, BKA_MIN_N, BKA_MIN_SHARE };
