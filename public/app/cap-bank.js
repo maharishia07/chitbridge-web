@@ -174,10 +174,15 @@ function bkbBanks(accts) {
     g = main ? main.parent_code : null;
   return accts.filter((item) => bkbIsBank(item, g) && item.active !== false);
 }
-/** the payment mode of the ledger a statement belongs to (its own role: 1520 Card settlements is 'card'); null when the ledger has no mode, so nothing is posted to another account by guess */
-function bkbModeOf(accts, code) {
-  const a = (accts || []).filter((x) => String(x.code) === String(code))[0];
-  return a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null;
+const bkbRoleOf = (a) => (a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null); /* the role of a ledger when it is a cash, bank, upi or card one, else null */
+function bkbPaymentEnd(list, a) { /* where a payment line of the statement settles: { mode, account } (account only for a bank ledger the owner added, role null), null for a ledger that is no active cash or bank ledger */
+  const mode = bkbRoleOf(a), main = list.filter((x) => x.role === 'bank')[0];
+  return !a || a.active === false || !(mode || bkbIsBank(a, main ? main.parent_code : null)) ? null : mode ? { mode } : { mode: 'bank', account: String(a.code) };
+}
+/** the payment mode of the ledger a statement belongs to (its own role: 1520 Card settlements is 'card'); null when the ledger has no mode, so nothing is posted to another account by guess. as 'payment' (BANK-SECOND-ACCOUNT-1) it is the ONE reader of where a payment line settles = bkbPaymentEnd */
+function bkbModeOf(accts, code, as) {
+  const list = accts || [], a = list.filter((x) => String(x.code) === String(code))[0];
+  return as === 'payment' ? bkbPaymentEnd(list, a) : bkbRoleOf(a);
 }
 /* ── the file: read and hashed on this device ── */
 async function bkbHash(text) {

@@ -1,4 +1,4 @@
-/* ADOPTED BUNDLE from chitbridge-engines · posting-pay-run v1.139.0 + posting v1.136.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED BUNDLE from chitbridge-engines · posting-pay-run v1.139.0 + posting v1.168.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
 /* ADOPTED from chitbridge-engines v1.139.0 · posting-pay-run · sha256 d291a59bf0ced52ead862bf8e92850aa51e5a4dfdc10eb1514f7510ae52b648f — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* src/posting-pay-run.js — the pay-run posting rule (BAS W1 / W2); edited ONLY here in chitbridge-engines, every platform adopts a released version */
 /*
@@ -130,7 +130,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBPostingPayRun = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.136.0 · posting · sha256 e9c762945dd71c8e9f66430b73be12148575e87496cd13437f0f7459eb4464f5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.168.0 · posting · sha256 ef88be2c19c48901a81494c7f61807c6999ecd6afce888fde6c7fca8cbe53418 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · posting. Edited ONLY in chitbridge-engines/src/posting.js; every platform adopts a released version of it. */
 /*
  * OWNS      the double-entry posting rules: one event in, balanced Dr/Cr lines out (refused unless debits equal credits to the minor unit), plus the walk-in day summary, tax set-off, depreciation, FX revaluation and the voucher type of an event.
@@ -356,7 +356,7 @@
   function kindBase_(pack, base, kind, otherwise, rate) {
     var fallback = otherwise || base;
     /* AA-F-01 (walk AA, 21 Nov): a 0% row that names no kind is NOT standard-rated, so it never lands in Box 1 and is NOT guessed into Box 4 or 5 (\"we never assume zero-rated: it is a list in the law, not a default\", reg-ae returns.unknownKind) — it waits on the pack's own `sales_unanswered` ledger, which the return names and reads in no box. A chart with no such role (AU, IN, an older AE chart) is unchanged. */
-    if ((!kind || kind === 'standard') && !kind && rate != null && rate !== '' && Number(rate) === 0) kind = 'unanswered';
+    if (!kind && rate != null && rate !== '' && Number(rate) === 0) kind = 'unanswered'; /* (a missing kind: the old test also named 'standard', which can never be both standard and missing) */
     if (!kind || kind === 'standard') return fallback;
     var role = base + '_' + kind;
     return (pack.ledgers || []).some(function (item) {
@@ -521,7 +521,7 @@
     /** a payment received: Dr where the money came in · Cr the party. A cheque only once CLEARED (C3). */
     payment_received: function (e, currency, ctx) {
       if (e.mode === 'cheque' && e.cheque_status !== 'cleared') throw refuse_('A cheque is posted when it CLEARS, not when it is received (it is ' + (e.cheque_status || 'received') + ').');
-      var acct = mode_(e.mode, ctx);
+      var acct = settle_(e, ctx);
       if (!acct) throw refuse_('Unknown payment mode "' + e.mode + '".');
       var minor = toMinor(e.amount, currency);
       return [makeLine_(acct, minor, 0), makeLine_('debtors', 0, minor, { party: e.party })];
@@ -607,7 +607,7 @@
     /** a payment made to a supplier: Dr the supplier · Cr where it left from. A cheque only once CLEARED (C3). */
     payment_made: function (e, currency, ctx) {
       if (e.mode === 'cheque' && e.cheque_status !== 'cleared') throw refuse_('A cheque is posted when it CLEARS, not when it is issued (it is ' + (e.cheque_status || 'issued') + ').');
-      var acct = mode_(e.mode, ctx);
+      var acct = settle_(e, ctx);
       if (!acct) throw refuse_('Unknown payment mode "' + e.mode + '".');
       var minor = toMinor(e.amount, currency);
       return [makeLine_('creditors', minor, 0, { party: e.party }), makeLine_(acct, 0, minor)];
@@ -806,8 +806,8 @@
      * settlement accounts): Dr where it went · Cr where it came from. No party, no tax; the same account on both sides is refused.
      */
     contra: function (e, currency, ctx) {
-      var to = cashBank_(ctx, e.to, 'to'),
-        from = cashBank_(ctx, e.from, 'from');
+      var to = cashBank_(ctx, e.to, 'contra to'),
+        from = cashBank_(ctx, e.from, 'contra from');
       if (to === from) throw refuse_('A contra moves money between two different accounts (both are ' + to + ').');
       if (isSuspense_(ctx, to) && isSuspense_(ctx, from)) throw refuse_('A contra cannot move one suspense account into another: explain the line first.');
       var minor = toMinor(e.amount, currency);
@@ -901,7 +901,7 @@
     var account = ctx && ctx.pack && ctx.P && key ? ctx.P.accountOf(ctx.pack, key) : null;
     if (isCashOrBankLedger_(account, kinds)) return account.role || account.code;
     throw refuse_(
-      'A contra ' +
+      'A ' +
         side +
         ' is ' +
         Object.keys(ctx.pack.chart.paymentModes)
@@ -914,7 +914,7 @@
         '" is not.'
     );
   }
-  /** a ledger of the shop's under Cash-in-Hand or Bank Accounts */
+  /** a payment's settling end (v1.168.0): the ledger it NAMES (e.account: the shop's own cash / bank ledger, checked by cashBank_), else the pack's mode: one resolver for a contra and a payment */ function settle_(e, ctx) { var end = e.account ? cashBank_(ctx, e.account, 'payment account') : mode_(e.mode, ctx); if (e.account && isSuspense_(ctx, end)) throw refuse_('A payment is never settled in the suspense account: explain the line first.'); return end; }
   /** SUSPENSE (Athi 29 Nov 2026): a contra may end at a ledger of the pack's suspense group (AU 2900), an unexplained bank line PARKED, never guessed into a real account */
   var SUSPENSE_GROUP_ = 'suspense', isSuspense_ = function (ctx, key) { var a = ctx && ctx.pack && ctx.P && key ? ctx.P.accountOf(ctx.pack, key) : null; return !!a && a.group === SUSPENSE_GROUP_; };
   function isCashOrBankLedger_(account, kinds) {
