@@ -74,6 +74,7 @@ const load = (box, name) => {
   st.bkCur = () => 'AUD';
   st.CBBankWords = { say: (k) => 'W:' + k };
   st.blPresetFor = () => 'preset';
+  st.blLayoutOf = (preset, mapping) => preset + '/' + mapping;
   st.blMappingFor = () => 'mapping';
   st.bkbCountry = () => 'AU';
   st.CBBankRecon = { parse: (text, o) => { st.lastParse = o; return st.parsed; } };
@@ -137,6 +138,7 @@ const load = (box, name) => {
   assert.strictEqual(kept, st.keptReply);
   const call = log2.api[0];
   same([call[0], call[1].body.account, call[1].body.label, call[1].body.period_from, call[1].body.sha256, call[1].body.name, call[1].body.closing_minor, call[1].body.statement_account], ['booksStmtAdd', 7, 'Label', '2026-04-01', 'h', 'apr.csv', 4200, '****7766']);
+  assert.strictEqual(call[1].body.layout, 'preset/mapping', 'the account layout travels with the file');
   assert.ok(st.slot.innerHTML.includes('class="pe-ok"') && st.slot.innerHTML.includes('Kept: April &lt;b>'));
   same([st.BKST.pickAcct, log2.loads, st.BKST.busy], [7, 1, false], 'the list is read again and busy is released');
   st.keptReply = { overlaps: [1] };
