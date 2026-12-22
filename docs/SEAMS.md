@@ -32,7 +32,7 @@ of file each thing is; this says what already does the job.
 | 127 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 125 | `again` | `signin-ui.js` |  |
 | 124 | `next` | `dayopen.js` | the next thing to do — |
-| 122 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
+| 123 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 121 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 111 | `read` | `books-grant-asks.js` |  |
 | 109 | `count` | `money-check.js` | the count /health reads |
