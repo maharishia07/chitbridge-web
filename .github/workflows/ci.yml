@@ -166,6 +166,8 @@ jobs:
         run: node tests/crm-assign-log-small-load-1222.test.cjs
       - name: COV-LOAD-9 the Bank hub tabs and Add-a-statement page (bank-hub-tabs, bank-add-page) are loaded and called
         run: node tests/bank-hub-add-load-1222.test.cjs
+      - name: bank left 1223 (Guessed date order, sign-off names the days, due date in words)
+        run: node tests/bank-left-1223.test.cjs
       - name: COV-LOAD-9 the Bank preview line kit (bank-preview-line) is loaded and called
         run: node tests/bank-preview-line-load-1222.test.cjs
       - name: COV-LOAD-9 the CRM call desk (cap-crm-calls) is loaded and called
