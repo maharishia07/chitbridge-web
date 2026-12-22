@@ -132,14 +132,66 @@ jobs:
         run: node tests/cap-worklist-load-1222.test.cjs
       - name: COV-LOAD-5 the register impact walk (cap-register-impact) is loaded and called
         run: node tests/cap-register-impact-load-1222.test.cjs
+      - name: COV-LOAD-6 four small scripts (units, actor-hat, modal-dialog, bank-demo-sample) are loaded and called
+        run: node tests/small-core-load-1222.test.cjs
+      - name: COV-LOAD-6 the price resolver and the prices-moved question (price-resolve, chit-price-moved) are loaded and called
+        run: node tests/price-resolve-moved-load-1222.test.cjs
+      - name: COV-LOAD-6 New on this delivery (cap-adopt) is loaded and called
+        run: node tests/cap-adopt-load-1222.test.cjs
+      - name: COV-LOAD-6 the Work list line card actions (cap-worklist) are loaded and called
+        run: node tests/cap-worklist-line-load-1222.test.cjs
       - name: DUP-11 the confirm helper hands the typed values to onOk; no caller keeps its own copy
         run: node tests/confirm-hands-values-no-caller-copy.test.cjs
       - name: COV-LOAD-3 the Entry sheet (cap-entry.js) loaded and its main paths called
         run: node tests/cap-entry-load-1221.test.cjs
       - name: COV-LOAD-3 test-menu-tree, the service worker and the sign-up country checks loaded and called
         run: node tests/guard-only-misc-load-1221.test.cjs
+      - name: COV-LOAD-7 the Bank hub statement finder and the held bills of Payables (bank-hub-add, cap-finance-pay-held) are loaded and called
+        run: node tests/finance-bank-add-held-load-1222.test.cjs
+      - name: COV-LOAD-7 Move in skipped rows and proof (cap-move-in-skipped) and the Stock list (cap-stock) are loaded and called
+        run: node tests/move-in-skipped-stock-load-1222.test.cjs
+      - name: COV-LOAD-7 the Suppliers list and its add dialog (cap-suppliers) are loaded and called
+        run: node tests/suppliers-load-1222.test.cjs
+      - name: COV-LOAD-7 the Supplies screen (cap-supplies) is loaded and called
+        run: node tests/supplies-load-1222.test.cjs
+      - name: COV-LOAD-7 the Traceability screen (cap-traceability) is loaded and called
+        run: node tests/cap-traceability-load-1222.test.cjs
+      - name: COV-LOAD-7 the Work list line card markup (wlLineHTML and its section parts) is loaded and called
+        run: node tests/cap-worklist-card-html-load-1222.test.cjs
+      - name: COV-LOAD-8 the Bank page's guess tiers and past-answer rules (bank-guess-tiers, bank-answers) are loaded and called
+        run: node tests/bank-answers-tiers-load-1222.test.cjs
+      - name: COV-LOAD-8 the Bank page's place of supply and preview helpers (bank-place, bank-preview-check, -reach, -post) are loaded and called
+        run: node tests/bank-place-preview-load-1222.test.cjs
+      - name: COV-LOAD-8 the CRM assign helpers and Log sheet, party-id, tb-change and state-pick are loaded and called
+        run: node tests/crm-assign-log-small-load-1222.test.cjs
+      - name: COV-LOAD-9 the Bank hub tabs and Add-a-statement page (bank-hub-tabs, bank-add-page) are loaded and called
+        run: node tests/bank-hub-add-load-1222.test.cjs
+      - name: COV-LOAD-9 the Bank preview line kit (bank-preview-line) is loaded and called
+        run: node tests/bank-preview-line-load-1222.test.cjs
+      - name: COV-LOAD-9 the CRM call desk (cap-crm-calls) is loaded and called
+        run: node tests/cap-crm-calls-load-1222.test.cjs
+      - name: COV-LOAD-9 the CRM privacy register (cap-crm-privacy-register) is loaded and called
+        run: node tests/cap-crm-privacy-register-load-1222.test.cjs
+      - name: COV-LOAD-9 the shop's own privacy sheet (shop-privacy) is loaded and called
+        run: node tests/shop-privacy-load-1222.test.cjs
+      - name: COV-LOAD-9 the tax slab pickers, rate chip and 0% kind question (tax-slab-ui) are loaded and called
+        run: node tests/tax-slab-ui-load-1222.test.cjs
+      - name: COV-LOAD-9 the chart sample page script (chart-sample) is loaded and called
+        run: node tests/chart-sample-load-1222.test.cjs
+      - name: COV-LOAD-10 the Finance page script and its globals (finance-page, finance-page-globals) are loaded and called
+        run: node tests/finance-page-load-1222.test.cjs
+      - name: COV-LOAD-10 the CRM page script and its globals (crm-page, crm-page-globals) are loaded and called
+        run: node tests/crm-page-load-1222.test.cjs
+      - name: COV-LOAD-10 the reconciliation download, statement keep and signed-out words (bank-hub-recon, cap-bank-statements-add, one-person-gone) are loaded and called
+        run: node tests/bank-recon-statements-add-load-1222.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
+      - name: COV-LOAD-11 the Accounts page globals, menu chrome and views (accounts-page-globals, -chrome, -views) are loaded and called
+        run: node tests/accounts-page-chrome-views-load-1222.test.cjs
+      - name: COV-LOAD-11 the Accounts page cards and start (accounts-page-states, -start) are loaded and called
+        run: node tests/accounts-page-states-start-load-1222.test.cjs
+      - name: COV-LOAD-11 the status bar, month strip and row charts (chart-draw-status, chart-draw-rows) are loaded and called
+        run: node tests/chart-draw-status-rows-load-1222.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
         run: node tests/books-dup-1211.test.cjs
       - name: FW2 words (Lock skips pre-books months, unpaid tabs, Documents, Day book bank date, Home lines through the catalogue)
@@ -565,6 +617,7 @@ jobs:
           node e2e/ui-standard.test.cjs
           node e2e/ui-batch-progress.test.cjs
           node e2e/ui-codes-employees.test.cjs
+          node e2e/pay-rate-currency.test.cjs
           node e2e/ui-codes-app-catalogue.test.cjs
           node e2e/ui-codes-app-platform.test.cjs
           node e2e/retired-routes-absent.test.cjs
