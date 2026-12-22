@@ -71,7 +71,7 @@ console.log('ok  the previous kept statement, both directions');
 
 const bank = read('cap-bank.js'), sheet = read('cap-bank-sheet.js'), add = read('bank-add-page.js');
 assert.ok(/BANK_PAGE\.keptPeriod \|\| \(BANK_PAGE\.fileId \? BANK_PAGE\.keptSpan : null\)/.test(bank), 'the books window falls back to the kept file\'s own period');
-assert.ok(/keptSpan: BANK_PAGE\.kept && BANK_PAGE\.keptPeriod/.test(bank), 'keptSpan is set on every read (null for a read that is not a kept file)');
+assert.ok(/BANK_PAGE\.keptSpan = BANK_PAGE\.keptPeriod =/.test(read("cap-bank-statements.js")), "keptSpan is set where the kept file is opened");
 assert.ok(/'open_items', \{ enumerable: true, get: bkbOpenItems \}/.test(sheet), 'the sheet reads the open invoices per answer');
 assert.ok(/bkhWithKept\(code, /.test(add) && /bkhWithKept\(bkshStatementAccount/.test(sheet), 'both feeders of the engine check read the one helper');
 console.log('ok  window, open items and both feeders are wired');
