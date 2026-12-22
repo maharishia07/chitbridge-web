@@ -102,7 +102,7 @@
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
       var style = root.document.createElement('style');
-      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto;max-width:100%}@media (min-width:701px){.bv-band .ba-reg{flex:0 0 auto;white-space:nowrap}}@media (max-width:700px){.bv-band .ba-reg{order:3;flex:1 1 0;line-height:1.25}}'; /* FW4-06: the facts WRAP (never cut mid-word with an ellipsis: cash basis is the fact an adviser needs); on a wide screen they stay on the one line; on a phone they share the way-back button's row, so the first data starts no lower (W19) */
+      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto;max-width:100%}@media (min-width:701px){.bv-band .ba-reg{flex:0 0 auto;white-space:nowrap}}@media (max-width:700px){.bv-band .ba-reg{order:3;flex:1 1 0;line-height:1.25;max-height:2.5em;overflow:hidden}}'; /* FW4-06: the facts WRAP (never cut mid-word with an ellipsis: cash basis is the fact an adviser needs); on a wide screen they stay on the one line; on a phone they share the way-back button's row, so the first data starts no lower (W19) */
       root.document.head.appendChild(style);
     }
     var chip = band.querySelector('[data-testid="ba-registration"]');

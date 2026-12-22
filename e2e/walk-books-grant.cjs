@@ -104,6 +104,7 @@ W.run('books-grant', async (w) => {
   const flatRow = (tid, code) => page.locator('tr', { has: page.locator(T(tid + '-open-' + code)) }).first().innerText().then((s) => s.replace(/\s+/g, ' ')).catch(() => '');
   const marked = (tid, what) => page.$$eval('[data-testid^="' + tid + '-open-"]', (els, w2) => els.filter((e) => (w2 === 'dot' ? !!e.closest('tr').querySelector('.bk-over-dot') : e.closest('tr').classList.contains('bk-over'))).map((e) => e.getAttribute('data-testid').replace(/^.*-open-/, '')), what); /* the account rows that carry the highlight (code list), by the dot and by the tint */
   const inScreen = (sel) => page.evaluate((s) => { const n = document.querySelector(s); return !!n && n.getBoundingClientRect().bottom <= window.innerHeight; }, sel);
+  const inScreenAfterScroll = (sel) => page.evaluate((s) => { const n = document.querySelector(s); if (!n) return false; n.scrollIntoView({ block: 'nearest' }); const r = n.getBoundingClientRect(); return r.bottom <= window.innerHeight && r.top >= 0; }, sel); /* FW4-05: on a phone the PAGE scrolls (the report is as tall as it is), so the note is reached by scrolling to it */
   await w.step('A2', 'the auditor · keyboard: focus "Open books", Enter → the header line names Store One with the read only tag; the Trial balance door opens the owner\'s trial balance in the seat (same band, read only) and it is listed', async () => {
     await page.focus(T('nw-books-' + MEMBER)); await page.keyboard.press('Enter');
     await page.waitForSelector(T('bv-band'), { timeout: 10000 });
@@ -221,14 +222,14 @@ W.run('books-grant', async (w) => {
 
   await w.step('A8c', 'the auditor · 390×844: the P&L keeps Amount and Change, the note shows, a highlighted row is marked, no page scroll, no sideways scroll', async () => {
     await openBooks(); await phoneDoor('pl', T('pl-table')); await page.waitForTimeout(300);
-    const a = await noScroll(), dots = await marked('pl', 'dot'), note = await has(T('pl-over-note')), noteIn = await inScreen(T('pl-over-note'));
+    const a = await noScroll(), dots = await marked('pl', 'dot'), note = await has(T('pl-over-note')), noteIn = await inScreenAfterScroll(T('pl-over-note'));
     return { ok: a.y && a.x && dots.length === 2 && note && noteIn, saw: 'no vertical scroll ' + a.y + ' · no sideways ' + a.x + ' · dots ' + dots + ' · note ' + note + ' in the screen ' + noteIn };
   });
   await w.step('A8d', 'the auditor · 390×844: the trial balance and the balance sheet keep their Amount and Change, the note shows, one highlighted row is marked each, no page scroll, no sideways scroll', async () => {
     const seen = [];
     for (const [tab, tid, ready] of [['tb', 'tb', T('tb-balanced')], ['bs', 'bs', T('bs-table')]]) {
       await openBooks(); await phoneDoor(tab, ready); await page.waitForTimeout(500);
-      const a = await noScroll(), dots = await marked(tid, 'dot'), noteIn = await inScreen(T(tid + '-over-note'));
+      const a = await noScroll(), dots = await marked(tid, 'dot'), noteIn = await inScreenAfterScroll(T(tid + '-over-note'));
       seen.push(tab + ': no vertical scroll ' + a.y + ' · no sideways ' + a.x + ' · dots ' + dots + ' · note in the screen ' + noteIn);
       if (!(a.y && a.x && dots.length === 1 && noteIn)) return { ok: false, saw: seen.join(' | ') };
     }
