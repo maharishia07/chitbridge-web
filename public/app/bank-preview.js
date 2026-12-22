@@ -526,6 +526,6 @@
     var kept = words.split(/\s+/).filter(function (word) { return name.toLowerCase().split(/\s+/).indexOf(word.toLowerCase()) >= 0; }).join(' ');
     return kept.toLowerCase() === name.toLowerCase() ? kept : name;
   }
-  root.CBBankPreview = { create: create, looksLike: looksLike, standing: standing, asWritten: asWritten, moneyText: moneyText, minorOf: minorOf, dateText: dateText, STATE_WORDS: STATE_WORDS, NEEDS_WORDS: NEEDS_WORDS, sentenceOf: Line.sentenceOf };
+  root.CBBankPreview = { create: create, looksLike: looksLike, standing: standing, asWritten: asWritten, moneyText: moneyText, minorOf: minorOf, dateText: dateText, oldestDueFirst: Line.oldestDueFirst, invoiceLead: Line.invoiceLead, stepOneWords: Line.stepOneWords, taxKindField: Line.taxKindField, STATE_WORDS: STATE_WORDS, NEEDS_WORDS: NEEDS_WORDS, sentenceOf: Line.sentenceOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreview;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

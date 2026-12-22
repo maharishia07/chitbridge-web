@@ -50,10 +50,10 @@ console.log('ok  open_amount reason names the party');
 
 /* B: the customer is named, the open invoices are oldest due first, nothing is picked here */
 assert.deepStrictEqual(K.oldestDueFirst([{ bill_no: 'B', due_date: '2026-12-01' }, { bill_no: 'A', due_date: '2026-11-09' }, { bill_no: 'C', date: '2026-11-20' }]).map((one) => one.bill_no), ['A', 'C', 'B']);
-assert.strictEqual(K.invoiceLead('Harbour Cafe', [{ bill_no: 'INV-7' }]), 'Harbour Cafe has one open invoice: INV-7. Pick it if this paid it.');
-assert.strictEqual(K.invoiceLead('Harbour Cafe', [{}, {}, {}]), 'Harbour Cafe has 3 open invoices: pick the one this paid.');
-assert.strictEqual(K.invoiceLead('', [{}]), '', 'no customer named: nothing said');
-assert.strictEqual(K.invoiceLead('Harbour Cafe', []), '', 'no open invoice: nothing said');
+assert.strictEqual(K.invoiceLead({ partyName: 'Harbour Cafe' }, [{ bill_no: 'INV-7' }]), 'Harbour Cafe has one open invoice: INV-7. Pick it if this paid it.');
+assert.strictEqual(K.invoiceLead({ partyName: 'Harbour Cafe' }, [{}, {}, {}]), 'Harbour Cafe has 3 open invoices: pick the one this paid.');
+assert.strictEqual(K.invoiceLead({}, [{}]), '', 'no customer named: nothing said');
+assert.strictEqual(K.invoiceLead({ partyName: 'Harbour Cafe' }, []), '', 'no open invoice: nothing said');
 assert(/picked === one\.ref/.test(asks) && !/selected[^;]*bills\[0\]/.test(asks), 'only the engine against is ever selected');
 assert(/item\.needs === 'which_invoice' \? '<div class="bd-flow-ask" data-testid="bd-flow-invoice">'/.test(asks), 'the invoice question is on step 1 of a tagged line');
 /* D: the tax kind field pre-selects the suggestion, keeps the owner's pick, and is labelled */
@@ -65,3 +65,7 @@ assert(kept.includes('<o sel free>') && !kept.includes('<o sel gst>') && !kept.i
 assert.strictEqual(K.taxKindField(Object.assign({}, ctx, { chartOf: () => ({ taxKinds: [] }) }), { key: 'k' }, 'k', {}), '', 'no kinds: no field');
 assert(/state\.flowState\(key\)\.tax = chosenFor\('taxkind', key\)/.test(app('bank-preview-ui.js')), 'Next without an account keeps the tax kind');
 console.log('ok  B and D');
+assert.strictEqual(K.stepOneWords({ needs: 'which_invoice', party: { name: 'Harbour Cafe' } }), 'Pick the invoice this paid, then what it was.');
+assert.strictEqual(K.stepOneWords({ needs: 'which_invoice' }), 'Pick one. Nothing is chosen for you.', 'no customer named: unchanged');
+assert.strictEqual(K.stepOneWords({ party: { name: 'Harbour Cafe' } }), 'Pick one. Nothing is chosen for you.', 'no invoice to pick: unchanged');
+console.log('ok  step 1 words');

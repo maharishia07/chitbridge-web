@@ -230,13 +230,22 @@
     if (!pick || !partyName || !pick.bill_no) return '';
     return partyName + ' has one open ' + (item.event && item.event.type === 'payment_made' ? 'bill ' : 'invoice ') + pick.bill_no + ' for exactly this amount. The bank line does not carry their name, so check it.';
   }
+  /** the name a line's party goes by on the screen: the proposal's own, else the one held on the line; '' when none */
+  function partyWordOf(item) {
+    return (item && (item.partyName || (item.party && item.party.name))) || '';
+  }
+  /** FW3-01 (b): what step 1 says under its question when no answer is guessed: a line with an invoice to pick says so, any other says nothing is chosen */
+  function stepOneWords(item) {
+    return item.needs === 'which_invoice' && partyWordOf(item) ? 'Pick the invoice this paid, then what it was.' : 'Pick one. Nothing is chosen for you.';
+  }
   /** FW3-01 (b): a customer's open invoices, oldest due first (a copy) */
   function oldestDueFirst(bills) {
     var day = function (one) { return String(one.due_date || one.date || ''); };
     return (bills || []).slice().sort(function (left, right) { return day(left).localeCompare(day(right)); });
   }
   /** FW3-01 (b): the sentence that names the customer whose open invoices are offered; '' when no customer is named or none is open */
-  function invoiceLead(who, bills) {
+  function invoiceLead(item, bills) {
+    var who = partyWordOf(item);
     if (!who || !bills.length) return '';
     return who + (bills.length === 1 ? ' has one open invoice: ' + (bills[0].bill_no || bills[0].ref) + '. Pick it if this paid it.' : ' has ' + bills.length + ' open invoices: pick the one this paid.');
   }
@@ -354,6 +363,7 @@
     invoiceHold: invoiceHold,
     plainWhy: plainWhy,
     oldestDueFirst: oldestDueFirst,
+    stepOneWords: stepOneWords,
     taxKindField: taxKindField,
     invoiceLead: invoiceLead,
     billNo: billNo,

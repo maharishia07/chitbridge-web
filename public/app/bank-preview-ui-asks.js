@@ -131,8 +131,8 @@
     }
     function invoiceBox(item, asked) {
       if (item.needs === 'which_invoice' && !asked) return ''; /* the line asks it itself (askedElsewhereBox): drawn once, never twice */
-      var picked = item.against && item.against[0] && item.against[0].against_ref, split = billsByCurrency(item), note = split.note, kit = root.CBBankPreviewLine;
-      var bills = kit.oldestDueFirst(split.bills), lead = escapeHtml(kit.invoiceLead(item.partyName || (item.party && item.party.name), bills)); /* FW3-01 (b): oldest due first, the customer named, nothing picked for the owner (only the engine's own `against`) */
+      var picked = item.against && item.against[0] && item.against[0].against_ref, split = billsByCurrency(item), note = split.note, kit = preview;
+      var bills = kit.oldestDueFirst(split.bills), lead = escapeHtml(kit.invoiceLead(item, bills)); /* FW3-01 (b): oldest due first, the customer named, nothing picked for the owner (only the engine's own `against`) */
       if (!bills.length || !item.event || item.event.type !== 'payment_received' || item.against) return '';
       return note + (lead ? '<span class="bd-why" data-testid="bd-invoice-of">' + lead + '</span> ' : '') + '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
         bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date ? 'due ' + preview.dateText(one.due_date) : preview.dateText(one.date)) + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: one.currency || (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
@@ -322,7 +322,7 @@
   function flowStepOne(ctx, item, list, state) {
     var key = ctx.escapeHtml(item.key), said = ctx.guessKind(item);
     var cards = splitChoices(list).shown.map(function (choice) { return flowCard(ctx, choice, key, choice.id === said); }).join('');
-    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + flowHead(ctx, item) + '<p class="bd-flow-q">What was it?</p><p class="bd-flow-sub">' + ctx.escapeHtml((preview.looksLike(item) ? preview.looksLike(item) + ' ' : '') + (said ? 'Pick one. Our guess is first: your bank line says "' + item.what.word + '".' : (item.needs === 'which_invoice' && (item.partyName || (item.party && item.party.name)) ? 'Pick the invoice this paid, then what it was.' : 'Pick one. Nothing is chosen for you.'))) + '</p>' +
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + flowHead(ctx, item) + '<p class="bd-flow-q">What was it?</p><p class="bd-flow-sub">' + ctx.escapeHtml((preview.looksLike(item) ? preview.looksLike(item) + ' ' : '') + (said ? 'Pick one. Our guess is first: your bank line says "' + item.what.word + '".' : preview.stepOneWords(item))) + '</p>' +
       (item.needs === 'which_invoice' ? '<div class="bd-flow-ask" data-testid="bd-flow-invoice">' + ctx.invoiceBox(item, true) + '</div>' : '') + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) + '<div class="bd-picks">' + cards + '</div><div class="bd-flow-else">' +
       '<button data-cbsid="BKS017-B45" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="false">Something else…</button></div></div>';
   }
@@ -354,7 +354,7 @@
     if (choice.id === 'sales_return') return flowRefund(ctx, item, choice, state);
     var key = ctx.escapeHtml(item.key), id = ctx.escapeHtml(choice.id), more = state.more;
     var options = ctx.optionsOf(choice.accounts, function (entry) { return entry.role || entry.code; }, function (entry) { return entry.name; }).replace('>Choose<', '>Choose the account<');
-    var taxes = choice.id === 'expense' ? root.CBBankPreviewLine.taxKindField(ctx, item, key, state) : '';
+    var taxes = choice.id === 'expense' ? preview.taxKindField(ctx, item, key, state) : '';
     var own = choice.id === 'transfer' && ctx.cfg.addOwn ? '<button data-cbsid="BKS017-B48" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + more + '">+ add an account</button>' + (more ? '<span class="bd-flow-own">' + ctx.addOwnBox(key) + '</span>' : '') : '';
     return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + flowSteps(ctx, 2) + '<p class="bd-flow-q">' + ctx.escapeHtml(choice.words) + ': which account?</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) +
       '<div class="bd-flow-field"><span class="bd-ask">Account</span> <select data-cbsid="BKS017-S14" class="bd-inp" aria-label="' + ctx.escapeHtml('Account for: ' + choice.words) + '" data-act="kindacct-' + id + '" data-key="' + key + '">' + options + '</select>' + own + '</div>' + taxes +
