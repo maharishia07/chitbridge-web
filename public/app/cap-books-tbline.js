@@ -108,8 +108,13 @@ function bkTbExtraHeads(reply, comparison) {
     var names = typeof monthNames === 'function' ? monthNames('short') : [];
     return (reply.series || []).map(function (day) { return { t: esc(names[Number(String(day.as_at).slice(5, 7)) - 1] || String(day.as_at).slice(0, 7)) + (day.to_date ? ' ' + esc(tx('to date')) : ''), num: 1 }; }); /* a quarter still running says so; one not begun keeps its heading and an empty column (W6-09) */
   }
-  var month = comparison.how === 'month'; /* none: the server had no books that far back, so the column stays and says so */
-  return [{ t: tx(comparison.none ? (month ? 'No figures a month before' : 'No figures last year') : month ? 'Month before' : 'Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }];
+  var words = bkTbCompareWords(comparison); /* none: the server had no books that far back, so the column stays and says so */
+  return [{ t: words[0], num: 1 }, { t: words[1], num: 1 }, { t: words[2], num: 1 }];
+}
+/** the three words of Last year / Change / % (or the month before): the column heads on a wide screen, the labels of the row's second line on a phone (ONE definition; TB-COMPARE-OVERLAP-390-1) */
+function bkTbCompareWords(comparison) {
+  var month = comparison.how === 'month';
+  return [tx(comparison.none ? (month ? 'No figures a month before' : 'No figures last year') : month ? 'Month before' : 'Last year'), tx('Change'), '%'];
 }
 /** the cells of one row for the 12 months: trend = one line (low to high) and the arrow; side = one figure per month */
 function bkTbMonthCells(row, reply, comparison, currency) {
@@ -130,10 +135,17 @@ function bkTbLegend() {
 function bkTbBlankCells(reply, comparison) {
   return bkTbExtraHeads(reply, comparison).map(function () { return '<td></td>'; }).join('');
 }
+/** the phone's words for the compare cells (5-7 of a row): the SAME words as the column heads (bkTbCompareWords), set as the cells' ::before; no last-year books = those cells are not drawn */
+function bkTbPhoneCompareStyle(comparison) {
+  if (!comparison || bkTbMonthly(comparison)) return '';
+  var cells = '@media (max-width:620px){#bk_body table.bk-tbm:not(.bk-tbm-series) tbody td.num:nth-of-type(n+5)', words = bkTbCompareWords(comparison);
+  if (comparison.none) return '<style>' + cells + '{display:none}}</style>';
+  return '<style>' + words.map(function (word, at) { return cells.replace('(n+5)', '(' + (5 + at) + ')') + '::before{content:"' + String(word).replace(/["\\\n]/g, ' ') + '"}'; }).join('}') + '}</style>';
+}
 /** what stands under the table: the highlight rule for one earlier day, the colour legend for the 12 months, then the Export box */
 function bkTbFoot(reply, comparison, currency) {
   var note = !comparison ? '' : bkTbMonthly(comparison) ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
-  return '<div class="bk-tb-foot" style="margin-top:6px">' + note + bkTbExportHTML() + '</div>'; /* the whole foot sits UNDER the table (accounts-page.css orders it last), so the first data row stays within 20% / 30% of the screen (W19) */
+  return bkTbPhoneCompareStyle(comparison) + '<div class="bk-tb-foot" style="margin-top:6px">' + note + bkTbExportHTML() + '</div>'; /* the whole foot sits UNDER the table (accounts-page.css orders it last), so the first data row stays within 20% / 30% of the screen (W19) */
 }
 /* ── Export (W6-26): the trial balance as a CSV file (Excel opens it) or the browser's print / save as PDF. The file's cells go through the page's ONE writer (bkCsvCell) and ONE saver (bkSaveCsv) — nothing is copied ── */
 /** the Export dropdown at the end of the line: a pick runs bkTbExport and the box goes back to its title */
