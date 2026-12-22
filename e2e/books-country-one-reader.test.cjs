@@ -12,8 +12,8 @@ const PUB = path.join(__dirname, '..', 'public');
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? walk(path.join(dir, d.name)) : /\.(js|html)$/.test(d.name) ? [path.join(dir, d.name)] : []);
 /* the viewer's own /me country is a STATUS (Home says whether the shop was read; Standards opens on the viewer's shop): these may read it */
 const VIEWER_STATUS = new Set(['avatar.js', 'home2-first.js', 'standards.html']);
-/* words readers that still use the viewer's country on a page a firm seat acts on (nav words, stock word, pack tag): frozen, so no new one appears; each moves to the books' country in its own slice */
-const FROZEN = { 'shell.js': 3, 'helpers.js': 3, 'shop-time.js': 2 };
+/* words readers that still use the viewer's country on a page a firm seat acts on (nav words, stock word, pack tag, pay details): frozen, so no new one appears; each moves to the books' country in its own slice */
+const FROZEN = { 'shell.js': 3, 'helpers.js': 3, 'shop-time.js': 2, 'cap-pay-details.js': 2 };
 const count = (text) => (text.match(/\b(?:CBAvatar|avatar|root\.CBAvatar)\.shopCountry\b/g) || []).length;
 const seen = {};
 walk(PUB).forEach((f) => { const n = count(fs.readFileSync(f, 'utf8')); if (n && !VIEWER_STATUS.has(path.basename(f))) seen[path.basename(f)] = n; });
