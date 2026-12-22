@@ -147,7 +147,7 @@ function crmSendDoneLine(reply) {
   return [
     txf('{n} sent', { n: reply.sent_n || 0 }),
     notSent ? txf('{n} not sent', { n: notSent }) : '',
-    notAsked ? txf('{n} not asked — no consent or an overdue bill', { n: notAsked }) : ''
+    notAsked ? txf('{n} not asked — no consent or an overdue invoice', { n: notAsked }) : ''
   ]
     .filter(Boolean)
     .join(' · ');

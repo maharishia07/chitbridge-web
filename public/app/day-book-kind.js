@@ -29,7 +29,15 @@ function dayBookPartyRef(entry) {
 function dayBookRowParts(entry) {
   var source = (entry && entry.source) || {},
     line = source.kind === 'day' ? null : dayBookPartyLine(entry);
-  return { head: dayBookHeadWord(entry, source), party: (line && line.party_name) || '', ref: source.kind === 'day' ? '' : source.ref || '' };
+  return { head: dayBookHeadWord(entry, source), party: (line && line.party_name) || dayBookCounterName(entry, source), ref: source.kind === 'day' ? '' : source.ref || '' };
+}
+/** FW3-03: a BANK-STATEMENT row with no party (a line answered to rent or bread) names the LEDGER it counted to instead, the first named line that is not the bank itself; '' for every other row (a sale with no party must not read "Sale · Sales", FW-10) and when the entry names none */
+function dayBookCounterName(entry, source) {
+  if (source.kind === 'day' || !/^Bank statement/.test((entry && entry.narration) || '')) return '';
+  var named = ((entry && entry.lines) || []).filter(function (line) {
+    return line.name && line.role !== 'bank';
+  })[0];
+  return (named && named.name) || '';
 }
 /**
  * FW-11, ONE word for a document by whose it is (cb-ux-locale's register): what the shop issues is an Invoice, what it receives is a Bill; a party that is both reads as a Bill (the CRM's rule, crmDocWord);
@@ -38,6 +46,16 @@ function dayBookRowParts(entry) {
 function docWordOfSide(side) {
   if (side === 'customer' || side === 'rcv' || side === 'in') return 'Invoice';
   return side === 'supplier' || side === 'pay' || side === 'out' ? 'Bill' : 'Invoice or bill';
+}
+/** FW3-03: the same word as a lower-case noun inside a sentence ("Oldest invoice first"), singular or plural; a list that mixes both says "invoices or bills". ONE source: the word above, never a second spelling of it */
+function docNounOfSide(side, plural) {
+  var noun = docWordOfSide(side).toLowerCase();
+  return plural ? noun.replace('invoice', 'invoices').replace('bill', 'bills') : noun;
+}
+/** the same noun from a party's roles (lower case, inside a sentence) */
+function docNounOfRoles(roles, plural) {
+  var list = roles || [];
+  return docNounOfSide(list.indexOf('customer') >= 0 && list.indexOf('supplier') < 0 ? 'customer' : 'supplier', plural);
 }
 /** the same word from a party's roles: a customer who is not also a supplier is an Invoice, anything else a Bill */
 function docWordOfRoles(roles) {

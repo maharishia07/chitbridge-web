@@ -450,9 +450,9 @@ function crmIdWhyText(party, on, minted) {
       !!party.bridge_id &&
       party.why_not !== 'inactive' &&
       party.why_not !== 'other_population'); /* a minted party (kind 'local') is never a shopper account, bridge_id or not (WX-L2C) */
-  if (party.why_not === 'inactive') return 'Account inactive — bills are yours only.';
-  if (party.why_not === 'other_population') return 'Test space — bills are yours only.';
-  return shopper ? 'A shopper account on the network — they order from your shop. Bills are yours only.' : 'Not on the network — bills are yours only.';
+  if (party.why_not === 'inactive') return 'Account inactive — documents are yours only.';
+  if (party.why_not === 'other_population') return 'Test space — documents are yours only.';
+  return shopper ? 'A shopper account on the network — they order from your shop. Documents are yours only.' : 'Not on the network — documents are yours only.';
 }
 /** the identity block of a record: names, ids and where the party came from */
 function crmIdentityHTML(party, rec) {
@@ -470,7 +470,7 @@ function crmIdentityHTML(party, rec) {
     (!minted && party.user_id ? cell('User ID', party.user_id, '—', 'crm-id-user') : '') +
     (!minted && party.bridge_id ? cell('Network ID', party.bridge_id, '—', 'crm-id-bridge') : '') + '</div>' + (on
       ? '<div class="verdict on" data-testid="crm-verdict">' + crmIcon('link') + '<span><b>' + esc(tx('On the network')) + '</b> — ' +
-        esc(tx('bills, orders and messages reach them in their app.')) + '</span></div>'
+        esc(tx('documents, orders and messages reach them in their app.')) + '</span></div>'
       : '<div class="verdict off" data-testid="crm-verdict">' + crmIcon('house') + '<span>' + esc(tx(whyText)) + '</span></div>') + '</div>'
   );
 }

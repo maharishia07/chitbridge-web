@@ -1304,7 +1304,7 @@ function payBillRowHtml(item, index) {
 function payBillsHtml(rows) {
   return (
     '<div style="font-size:var(--fs-1);color:var(--grey)">' +
-    tx('Oldest bill first. Edit any amount') +
+    txf('Oldest {doc} first. Edit any amount', { doc: docNounOfSide(PAY.kind) }) +
     '</div>' +
     '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
     tx(docWordOfSide(PAY.kind)) +
@@ -4186,6 +4186,10 @@ function bkPct(bp, signed) {
 function bkSpan(from, to) {
   return bkDate(from) + ' – ' + bkDate(to);
 }
+/** FW3-03, ONE heading for a period (the leaders: a P&L is headed with its period, a balance sheet "as at" its day): "<the period's name> · 01 Jul 2026 – 22 Dec 2026"; the name is left out when none is given. The P&L's range line and the Balance sheet's year-profit line both say it here, so the same year never reads as two different spans */
+function bkPeriodHead(from, to, name) {
+  return (name ? name + ' · ' : '') + bkSpan(from, to);
+}
 /** the figure cell: right-aligned money, "—" when the server sent none */
 function bkFig(minor, c) {
   return minor == null ? '<span style="color:var(--grey)">—</span>' : esc(bkMoney(minor, c));
@@ -4390,7 +4394,7 @@ function bkPlPickedWords(reply, custom) {
 }
 /** the P&L's range line: a range running past today is read to the day the server says (period.through, F-67), with "year to date", never the year to come */
 function bkPlRangeHTML(reply, period, comparison, custom) {
-  var days = custom && BK_PL_FOOT_ON ? '' : bkSpan(reply.from, period.through || reply.to); /* P2-13: with the custom dates showing in the picker the days are said ONCE, there; the line keeps only what the picker cannot say */
+  var days = custom && BK_PL_FOOT_ON ? '' : bkPeriodHead(reply.from, period.through || reply.to); /* P2-13: with the custom dates showing in the picker the days are said ONCE, there; the line keeps only what the picker cannot say */
   return bkPlPickedWords(reply, custom) + days + (period.through ? (days ? ' · ' : '') + tx('year to date') : '') + (comparison ? ' · ' + tx('against') + ' ' + bkSpan(comparison.from, comparison.to) : '');
 }
 /** what the P&L asks the server: the compare mode and either the custom dates or the preset and its step back */
@@ -4555,7 +4559,7 @@ function bkShownAsAt(reply) { return (reply && (reply.shown_as_at || reply.asOf)
 function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
   if (x.role !== 'profit_to_date' || !reply.fy_from || !to) return x.name;
-  return x.name + ' ' + bkSpan(reply.fy_from, to);
+  return x.name + ' · ' + bkPeriodHead(reply.fy_from, to, tx('Financial year')); /* the same grammar as the P&L's range line (bkPlRangeHTML) */
 }
 function bkBsPick(v) {
   BK_BS.kind = v; BK_BS.step = 0;

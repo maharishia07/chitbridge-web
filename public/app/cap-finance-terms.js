@@ -119,7 +119,7 @@ function ftForm(prefix, ownTerms, inherited, greyed, side) {
   TERMS_TAB.inherited[prefix] = inherited;
   var heading = FT_QUESTIONS[side || 'customer'];
   return (
-    ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed), tx('applies to new bills'))) +
+    ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed), txf('applies to new {docs}', { docs: docNounOfSide(side || 'customer', true) }))) +
     ftGroup(heading[1], ftLimitRow(prefix, ownTerms, inherited, greyed)) +
     ftGroup(heading[2], ftLateRows(prefix, ownTerms.interest || {}, inherited.interest || {}, greyed)) +
     ftGroup(heading[3], ftEarlyRows(prefix, ownTerms.early || {}, inherited.early || {}, greyed)) + '<h3 style="margin:14px 0 2px;font-size:14px">' +

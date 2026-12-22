@@ -353,7 +353,7 @@ async function route(S, r) {
     ok(await p.locator('[data-testid="crm-act-mail"]').count() === 1, 'LOCAL party: Mail is offered (the e-mail preference is on)');
     const idt = await text(p, '[data-testid="crm-ident"]');
     ok(!/none — kept by you/.test(idt) && !/User ID|Network ID/.test(idt) && !/CB[0-9A-Z]{8}/.test(idt) && /~shop\.sup-0001/.test(idt) === false, 'a minted party shows no Network ID and no empty ID boxes (C14: "none — kept by you" is gone)');
-    ok(/Not on the network — bills are yours only/.test(await text(p, '[data-testid="crm-verdict"]')), 'the verdict says it in words');
+    ok(/Not on the network — documents are yours only/.test(await text(p, '[data-testid="crm-verdict"]')), 'the verdict says it in words');
     const nx = await text(p, '[data-testid="crm-next"]');
     ok(/Today/.test(nx) && /pipe rate/.test(nx), 'Next: today\'s follow-up (the API marks it today:true)');
     ok(await p.locator('[data-testid="crm-next-done-fu-03"]').count() === 1, 'every alert in Next has its fix button (Done)');
@@ -528,7 +528,7 @@ async function route(S, r) {
     await p.fill('[data-testid="crm-addq"]', 'ravi'); await p.waitForSelector('[data-testid="crm-add-found"]', { timeout: 5000 });
     ok(await p.locator('[data-testid="crm-add-mine"]').count() === 2 && /Already your party/.test(await text(p, '[data-testid="crm-add-mine"]')), 'Add party: "Already your party" for the two Ravis (' + (await p.locator('[data-testid="crm-add-mine"]').allInnerTexts()).join(' | ') + ')');
     ok(/On the network — is this them\?/.test(await text(p, '[data-testid="crm-add-found"]')) && /Ravi Hardwares/.test(await text(p, '[data-testid="crm-add-found"]')), 'Add party: "On the network — is this them?"');
-    ok(/Add “ravi” as a local party/.test(await text(p, '[data-testid="crm-add-local"]')) && /Bills are yours only until they join/.test(await text(p, '[data-testid="crm-add-local"]')), 'Add party: "Not on the network" → add as a local party');
+    ok(/Add “ravi” as a local party/.test(await text(p, '[data-testid="crm-add-local"]')) && /Documents are yours only until they join/.test(await text(p, '[data-testid="crm-add-local"]')), 'Add party: "Not on the network" → add as a local party');
     await p.screenshot({ path: path.join(SHOTS, 'crm-add-laptop.png') });
     await p.fill('[data-testid="crm-addq"]', 'rav@'); await p.waitForTimeout(300);
     ok(/Use their User ID or e-mail/.test(await text(p, '[data-testid="crm-add-warn"]')), 'an incomplete e-mail is told to use a User ID or full e-mail');

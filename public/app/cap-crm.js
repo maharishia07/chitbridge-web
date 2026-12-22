@@ -211,14 +211,14 @@ function crmRailChip(party) {
   if (party.kind === 'walk-in')
     return '<span class="tag walk" title="' + esc(tx('Phone only — points at the counter')) + '">' + crmIcon('walk') + esc(tx('Walk-in')) + '</span>';
   if (party.on_chitbridge)
-    return '<span class="tag on" title="' + esc(tx('Bills and messages reach them in their app')) + '">' + crmIcon('link') + esc(tx('On the network')) + '</span>';
+    return '<span class="tag on" title="' + esc(tx('Documents and messages reach them in their app')) + '">' + crmIcon('link') + esc(tx('On the network')) + '</span>';
   /* WX-L2C (2026-10-13, real stack): a MINTED party (the server's kind 'local' — every lead, every party added by name) carries a bridge_id too;
      it is Local, never a shopper account. The server's kind decides first; the bridge_id heuristic only for a party the server did not call local. */
   var shop = party.why_not === 'shopper' || (party.kind !== 'local' && !!party.bridge_id && party.why_not !== 'inactive' && party.why_not !== 'other_population');
   var whyNot = crmWhyNotWord(party, shop);
   return (
     '<span class="tag local" title="' +
-    esc(shop ? tx('A shopper account on the network — they order from your shop. Bills are yours only') : tx('Not on the network — bills are yours only')) +
+    esc(shop ? tx('A shopper account on the network — they order from your shop. Documents are yours only') : tx('Not on the network — documents are yours only')) +
     '">' + crmIcon('house') + esc(whyNot) + '</span>'
   );
 }
@@ -257,8 +257,8 @@ function crmCustomerSec(party, rec, cust, single) {
   return crmSec(
     'customer',
     'Customer',
-    esc(facts.bills ? crmPlural(facts.bills, 'bill', 'bills') : unbilled || tx('No bills yet')),
-    crmKV('Bills', esc(String(facts.bills))) + crmKV('Last bill', facts.lastBill ? esc(bkDate(facts.lastBill)) : '') +
+    esc(facts.bills ? crmPlural(facts.bills, docNounOfSide('customer'), docNounOfSide('customer', true)) : unbilled || txf('No {docs} yet', { docs: docNounOfSide('customer', true) })),
+    crmKV('Invoices', esc(String(facts.bills))) + crmKV('Last invoice', facts.lastBill ? esc(bkDate(facts.lastBill)) : '') +
       crmKV('Not billed yet', unbilled ? esc(unbilled) : '') + crmKV('Customer since', cust.since ? esc(bkDate(cust.since)) : '') +
       crmKV('Added from', cust.added_via ? esc(tx(CRM_ADDED[cust.added_via] || cust.added_via)) : '') + crmKV('Segment', crmSegmentWord(cust)) +
       crmKV('Groups', crmGroupTags(cust)) + crmKV('Points', crmPointsBalance(rec)),
@@ -312,7 +312,7 @@ function crmRoleWord(p) {
 function crmConnected(p) {
   return !!p.on_chitbridge && p.kind !== 'walk-in';
 }
-var CRM_CONN_TIP = 'On the network: bills, orders and messages reach them in their app';
+var CRM_CONN_TIP = 'On the network: documents, orders and messages reach them in their app';
 /** the Parties list's 'on ChitBridge' cell: whether the party is on the rail */
 function crmRailCell(p) {
   return crmConnected(p)
@@ -1101,7 +1101,7 @@ function crmMini(party, list) {
     [
       '<div class="mc-big">' + (CRM.ledger && party.balance_minor != null ? crmDueListCell(party) : '<span class="sub">—</span>') + '</div>',
       crmMiniKV('Credit terms', terms, 'crm-mini-terms-' + key),
-      crmMiniKV('Oldest bill', party.oldest_due ? esc(bkDate(party.oldest_due)) : '<span class="sub">—</span>', 'crm-mini-oldest-' + key)
+      crmMiniKV(txf('Oldest {doc}', { doc: docNounOfRoles(party.roles) }), party.oldest_due ? esc(bkDate(party.oldest_due)) : '<span class="sub">—</span>', 'crm-mini-oldest-' + key)
     ],
     'crm-mini-money-' + key
   );
@@ -1274,7 +1274,7 @@ function crmHome(frame) {
     state: () => CRM.state,
     error: () => crmErrWords(CRM.err, 'your parties'),
     onRetry: () => crmLoad(),
-    empty: { title: tx('No parties yet'), sub: tx('Customers appear when you bill them; suppliers when you add them. Use + Add party.') },
+    empty: { title: tx('No parties yet'), sub: tx('Customers appear when you invoice them; suppliers when you add them. Use + Add party.') },
     search: crmPartySearchText,
     searchHint: tx('Name, ID, phone, e-mail'),
     filters: crmFilters(),

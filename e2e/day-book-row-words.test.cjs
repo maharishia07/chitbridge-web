@@ -24,6 +24,9 @@ check(sandbox.words({ source: { kind: 'day', count: 12, ref: 'C1/1' }, lines: [{
 check(sandbox.words({ source: { kind: 'receipt', ref: 'R1' }, lines: [{ party_name: 'Harbour Cafe Pty Ltd' }] }) === 'Received · Harbour Cafe Pty Ltd · R1', 'a receipt: its word, the payer, the number');
 check(sandbox.words({ narration: 'Purchase', source: { ref: 'B-9' }, lines: [{ party_name: 'Bean Co' }] }) === 'Purchase · Bean Co · B-9','a purchase names its supplier and the supplier\'s number');
 check(sandbox.ref(sale) === 'Harbour Cafe Pty Ltd · SV/2026-27/0003' && sandbox.ref({ narration: 'Opening', lines: [] }) === 'Opening', 'the auditor Day book line (dayBookPartyRef) is unchanged and reads the same parts');
+/* FW3-03: a bank-statement row with no party names the ledger it counted to; any other party-less row does not */
+check(sandbox.words({ narration: 'Bank statement 2026-12-02: CRUSTY LOAF BREAD', source: {}, lines: [{ name: 'Business bank account', role: 'bank' }, { name: 'Cost of goods sold' }] }).indexOf('Cost of goods sold') >= 0, 'a bank row with no party names its ledger');
+check(sandbox.words({ narration: 'Sale', source: { kind: 'bill', ref: 'SV/1' }, lines: [{ name: 'Sales' }] }) === 'Sale · SV/1', 'a party-less sale still says no ledger (FW-10)');
 /* the guard: the readers go through the one label, never their own narration || … */
 const view = app('cap-daybook-view.js'), books = app('cap-books.js');
 check(/root\.dayBookRowWords\(entry\)/.test(view) && !/entry\.narration \|\|/.test(view), 'the owner Day book Description reads dayBookRowWords, not entry.narration');

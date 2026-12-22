@@ -1043,7 +1043,7 @@ function peReturnCols(returnAnswer, hasTaxColumn) {
   const currency = returnAnswer.currency;
   const amount = (b) => (b.amount_minor == null ? peRetDash() : esc(peMoney(b.amount_minor, currency)));
   const taxAmount = (b) => (b.tax_minor == null ? peRetDash() : esc(peMoney(b.tax_minor, currency)));
-  const labelCell = (b) => esc(b.label) + (b.note ? ' <span style="color:var(--grey)">' + esc(b.note) + '</span>' : '') + peReturnClaimMark(returnAnswer, b);
+  const labelCell = (b) => esc(b.label) + peReturnClaimMark(returnAnswer, b); /* FW3-03: the label is the form's own name (W1 "Total salary, wages and other payments"); the server's how-it-was-read note opens with the row (peBoxNoteHtml), never run on after it */
   const opensCell = (b) => (b.accounts_n ? '<span data-testid="pr-count-' + esc(b.code) + '">' + esc(txn('{count} ledger', '{count} ledgers', b.accounts_n)) + ' ▸</span>' : peRetDash());
   const cols = [
     { key: 'code', label: tx('Box'), prio: 1, w: 90, html: true, cell: (b) => '<b class="mono">' + esc(b.code) + '</b>' },
@@ -1079,10 +1079,14 @@ function peReturnList(returnAnswer) {
     next: (b) => peReturnLedgers(returnAnswer, b, hasTaxColumn) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
   });
 }
+/** FW3-03: the server's one-line note on how a box was read (W1: "from the pay runs entered in this period; check it against your payroll tool"), said once at the top of the box's opened panel; '' when the box has none */
+function peBoxNoteHtml(boxRow) {
+  return boxRow.note ? '<div class="pe-note" data-testid="pr-box-note-' + esc(boxRow.code) + '">' + esc(boxRow.note) + '</div>' : '';
+}
 /** the panel under a box: its own header row, one line per ledger (largest first, the server's figures), "and n more" with what they add up to when the server cut the list; each ledger opens its entries for the period */
 function peReturnLedgers(answer, boxRow, taxColumns) {
   const none = peReturnNoLines(boxRow);
-  if (none) return none;
+  if (none) return peBoxNoteHtml(boxRow) + none;
   const currency = answer.currency,
     grey = 'color:var(--grey);font-size:var(--fs-1)',
     widths = taxColumns ? [130, 130] : [130],
@@ -1100,7 +1104,7 @@ function peReturnLedgers(answer, boxRow, taxColumns) {
   const more = boxRow.accounts_more_n
     ? '<div style="' + grey + ';padding:4px 0" data-testid="pr-more-' + esc(boxRow.code) + '"><button data-cbsid="BKS016-B11" type="button" style="background:none;border:0;padding:0;min-height:0;font:inherit;color:var(--link,#1a5f8a);cursor:pointer;text-align:left" onclick="peReturnOpen(null)">' + esc(txf('and {n} more', { n: boxRow.accounts_more_n })) + ' ▸</button>' + peMoreSum(boxRow, currency, taxColumns) + '</div>'
     : '';
-  return '<div data-testid="pr-ledgers-' + esc(boxRow.code) + '">' + head + lines.join('') + more + '</div>';
+  return '<div data-testid="pr-ledgers-' + esc(boxRow.code) + '">' + peBoxNoteHtml(boxRow) + head + lines.join('') + more + '</div>';
 }
 /** a figure opens what it counts: the Ledgers page on that ledger, the period chip set to the return's period (the same ledger read the box was summed from) */
 function peReturnOpen(code) {

@@ -44,6 +44,7 @@ function fmSetPeriod(p) {
 var FM_ROWS = [
   {
     key: 'count',
+    noun: 'document',
     label: 'Documents' /* FW2-06: the owner reads documents made or accepted, not "chits" (CRM's own list keeps its name) */,
     pick: function (m) {
       return m.count;
@@ -53,6 +54,7 @@ var FM_ROWS = [
   },
   {
     key: 'open',
+    noun: 'document',
     label: 'Open',
     pick: function (m) {
       return m.open;
@@ -62,6 +64,7 @@ var FM_ROWS = [
   },
   {
     key: 'overdue',
+    noun: 'document',
     label: 'Stuck',
     pick: function (m) {
       return m.overdue;
@@ -71,6 +74,7 @@ var FM_ROWS = [
   },
   {
     key: 'unread',
+    noun: 'document',
     label: 'Not read yet',
     pick: function (m) {
       return m.unread;
@@ -80,6 +84,7 @@ var FM_ROWS = [
   },
   {
     key: 'closed',
+    noun: 'document',
     label: 'Closed',
     pick: function (m) {
       return m.closed;
@@ -89,6 +94,7 @@ var FM_ROWS = [
   },
   {
     key: 'disputed',
+    noun: 'dispute',
     label: 'In dispute',
     pick: function (m) {
       return m.disputes && m.disputes.open;
@@ -178,7 +184,7 @@ function fmRows() {
   var report = FM.r;
   if (!report || FM.state !== 'ready') return [];
   return FM_ROWS.map(function (item) {
-    var row = { key: item.key, label: item.label, door: item.door, opens: item.opens };
+    var row = { key: item.key, label: item.label, door: item.door, opens: item.opens, noun: item.noun };
     FM_COLS.forEach(function (c) {
       var m = report[c] || {};
       var v = item.pick(m);
@@ -200,7 +206,7 @@ function fmCell(row, col) {
     '-' +
     esc(col) +
     '" title="' +
-    esc(tx('Opens') + ' ' + row.opens) +
+    esc((row.noun ? cbCount(value, row.noun) + ' · ' : '') + tx('Opens') + ' ' + row.opens) + /* FW3-04: the figure says what it counts */
     '">' +
     esc(String(value)) +
     '</a>'

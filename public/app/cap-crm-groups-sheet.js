@@ -84,7 +84,7 @@ function crmGroupPick(query) {
           );
         })
         .join('') + (matches.length > 60 ? '<div class="hint">' + esc(txf('{n} more — type to narrow', { n: matches.length - 60 })) + '</div>' : '')
-    : '<div class="hint">' + esc(all.length ? tx('Nobody matches.') : tx('No customers yet. They appear when you bill them.')) + '</div>';
+    : '<div class="hint">' + esc(all.length ? tx('Nobody matches.') : tx('No customers yet. They appear when you invoice them.')) + '</div>';
   var node = document.getElementById('crm_grp_n');
   if (node) node.textContent = crmPlural(ticked.length, 'member', 'members');
 }
