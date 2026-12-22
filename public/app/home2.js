@@ -35,7 +35,7 @@
   /** a card's first fact as the shell painted it ('' for the dash) */
   function factOf(card) {
     var fact = card.querySelector('.facts .f.dn') || card.querySelector('.facts .f:not(.trendf)');
-    var text = fact ? (fact.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    var text = fact ? (fact.textContent || '').replace(/\s+/g, ' ').replace(/\s*[›»]+\s*$/, '').trim() : ''; /* FW3-03: the door adds its own ›; a fact that already ends in one read "Collections › ›" */
     return text === '—' ? '' : text;
   }
   /** a card's name, the text of its heading */

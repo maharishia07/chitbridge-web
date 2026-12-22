@@ -596,32 +596,21 @@
     return !!I.o.remote;
   }
 
+  /** the sort of the list: a declared one by key, else the column's own values, else (none chosen) the first declared; null when nothing can compare */
   function sortOf(I, cols) {
     var st = I.s.sort,
-      sorts = I.o.sorts || [],
-      e = null,
-      dir = 1,
-      cmp = null;
-    if (st) {
-      dir = st.dir === -1 ? -1 : 1;
-      for (var index = 0; index < sorts.length; index++)
-        if (sorts[index].key === st.key) {
-          e = sorts[index];
-          break;
-        }
-      if (e) cmp = e.cmp;
-      else {
-        var col = null;
-        columns(I).forEach(function (item) {
-          if (!col && sortId(item) === st.key) col = item;
-        });
-        if (col)
-          cmp = function (a, b) {
-            return cmpVals(sortVal(col, a), sortVal(col, b));
-          };
-      }
-    } else if (sorts[0] && sorts[0].cmp) cmp = sorts[0].cmp;
-    return cmp ? { cmp: cmp, dir: dir } : null;
+      sorts = I.o.sorts || [];
+    if (!st) return sorts[0] && sorts[0].cmp ? { cmp: sorts[0].cmp, dir: 1 } : null;
+    var declared = sorts.filter(function (item) {
+      return item.key === st.key;
+    })[0];
+    var col = declared ? null : columns(I).filter(function (item) {
+      return sortId(item) === st.key;
+    })[0];
+    var cmp = declared ? declared.cmp : col ? function (x, y) {
+      return cmpVals(sortVal(col, x), sortVal(col, y));
+    } : null;
+    return cmp ? { cmp: cmp, dir: st.dir === -1 ? -1 : 1 } : null;
   }
   /* the sort in force: the page's own (a server-sorted list), else the person's, else the first declared */
   function curSort(I) {
@@ -817,8 +806,12 @@
     var one = shown === 1; /* FW3-04: "1 notices" — the count says its noun in the right number */
     return notes.length ? (one ? T(list, '1 notice') : T(list, '{n} notices', { n: shown })) : one ? T(list, '1 detail') : T(list, '{n} details', { n: shown });
   }
+  /** FW3-04: the folded chip names what is behind it (the first notice, or the first figure, and how many more: "Cash not counted +1"), never "2 details" or a bare "Notices" a reader must open to learn what it was; the words are the head's own, never made here */
   function foldedLabel(list, chips, notes) {
-    return foldedCount(list, chips, notes, false);
+    var first = (notes[0] || chips[0] || {}).text;
+    if (!first) return foldedCount(list, chips, notes, false);
+    var more = chips.length + notes.length - 1;
+    return more > 0 ? T(list, '{first} +{n}', { first: first, n: more }) : String(first);
   }
   /** below this width (a 390 or 375 px phone) the period chip joins the ONE folded chip: a long title, period or count would make a third row, and the head stays within its 30% */
   var TINY_MAX = 400;
@@ -869,7 +862,7 @@
       (list.pop === 'notes') +
       '" data-testid="cbl-notes-' +
       esc(list.key) +
-      '">' +
+      '" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
       esc(foldPeriod ? (headSpec.period.label || '') + ' · ' + foldedCount(list, chips, notes, true) : foldedLabel(list, chips, notes)) +
       ' ▾</button>' +
       (list.pop === 'notes'
@@ -2937,7 +2930,7 @@ ctx.pin = cols.filter(function (item) {
     var text = esc(spec.label);
     var sid = 'CMP037-' + code; /* B06 or B07: held in a name so the census reads the code on the element */
     return (
-      '<button type="button" data-cbsid="' + sid + '"' + mountAttribute('CMP037') + ' class="act quiet cbl-pgbtn" data-testid="' + esc(spec.tid) + '" onclick="' + esc(spec.act) + '"' +
+      '<button type="button" data-cbsid="' + sid + '"' + mountAttribute('CMP037') + ' class="act quiet cbl-pgbtn" aria-label="' + text + '" data-testid="' + esc(spec.tid) + '" onclick="' + esc(spec.act) + '"' +
       (spec.off ? ' disabled' : '') + '>' + (side === 'prev' ? '‹ ' + text : text + ' ›') + '</button>'
     );
   }

@@ -1,5 +1,5 @@
 /* day-book-kind.js — the Day book's group and party line: ONE rule for the owner's Day book and the auditor's.
- * OWNS      cbCount (the ONE count with its noun) · docWordOfSide · docNounOfSide · docNounOfRoles · bkPeriodHead · bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
+ * OWNS      cbCount (the ONE count with its noun) · docWordOfSide · docNounOfSide · docNounOfRoles · bkPeriodHead · bkPeriodFrom (the ONE start of a "so far" figure) · cbWholeDays (the ONE age in days) · bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
  * CALLED BY cap-books.js (the owner Day book) · books-grant-filters.js · books-grant-reports.js (the auditor / firm Day book); loaded by accounts.html, crm.html, finance.html, network.html, tasks.html and app.html, right after helpers.js
  * FLOW      an entry (event_type, source.kind, lines) → dayBookKind → its group; dayBookPartyRef → "Party · document number"
  * CARD      16-finance/cb-accounts
@@ -35,9 +35,9 @@ function dayBookRowParts(entry) {
 function dayBookCounterName(entry, source) {
   if (source.kind === 'day' || !/^Bank statement/.test((entry && entry.narration) || '')) return '';
   var named = ((entry && entry.lines) || []).filter(function (line) {
-    return line.name && line.role !== 'bank';
+    return (line.name || line.account_name) && line.role !== 'bank'; /* FW3-03: an answer the books remembered (rent) may carry the ledger as account_name only */
   })[0];
-  return (named && named.name) || '';
+  return (named && (named.name || named.account_name)) || '';
 }
 /**
  * FW-11, ONE word for a document by whose it is (cb-ux-locale's register): what the shop issues is an Invoice, what it receives is a Bill; a party that is both reads as a Bill (the CRM's rule, crmDocWord);
@@ -63,6 +63,15 @@ var CB_NOUNS = {
 function cbCount(total, noun) {
   var forms = CB_NOUNS[noun];
   return forms ? txn(forms[0], forms[1], total) : String(total);
+}
+/** FW4-09: ONE age in days, WHOLE days (an age of 0.1 days is not a figure a reader can use; the api measures to a tenth): null stays null (nothing to measure, never a 0), 0.4 reads 0, 12.6 reads 13. Finance › Reports and the folder tiles both read it here */
+function cbWholeDays(value) {
+  return value === null || value === undefined || !Number.isFinite(Number(value)) ? null : Math.round(Number(value));
+}
+/** FW4-09: ONE start for a figure that says "so far this year": the period's own start, or the day the client's books begin when that is LATER (a client whose books begin 1 Oct was not trading in July as far as the books can tell); a day not given leaves the period's start as the server sent it. ISO days compare as text */
+function bkPeriodFrom(from, booksBegin) {
+  var begin = String(booksBegin || '').slice(0, 10), start = String(from || '').slice(0, 10);
+  return begin && start && begin > start ? begin : from;
 }
 /** FW3-03: the same word as a lower-case noun inside a sentence ("Oldest invoice first"), singular or plural; a list that mixes both says "invoices or bills". ONE source: the word above, never a second spelling of it */
 function docNounOfSide(side, plural) {

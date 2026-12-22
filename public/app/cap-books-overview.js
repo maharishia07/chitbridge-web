@@ -159,6 +159,10 @@ function ovChange(fig) {
 function ovCashWide(cash) {
   return !!(cash && cash.words && !(cash.series && cash.series.length));
 }
+/** FW4-09: the Sold label of a period, from the day the books begin when that is later (the api's sales.begins; null = the period's own start): ONE reader for every books screen that says "Sold this year so far · from – to" */
+function bkSoldLabelFrom(period, booksBegin) {
+  return bkSoldLabel(period && period.from ? Object.assign({}, period, { from: bkPeriodFrom(period.from, booksBegin) }) : period);
+}
 /** PF-2: a period across the financial-year start says so beside income and profit (the sum of two years); partial = the books began inside it (the sales tile's own word) */
 function ovSplitNote(answer) {
   var split = answer.year_split;
@@ -187,7 +191,7 @@ function ovTiles(answer) {
   var salesFig = answer.sales || {},
     cash = answer.cash;
   var tiles = [
-    ovTile('sales', bkSoldLabel(answer.period), salesFig.minor, ovNote(CBTaxReg.showsTaxWords(OVERVIEW.reg) ? esc(MC.basisWords('sold', ovDeps())) : '', ovChange(salesFig), salesFig.partial ? esc(tx('books began part-way')) : ''), '#daybook'),
+    ovTile('sales', bkSoldLabelFrom(answer.period, salesFig.begins), salesFig.minor, ovNote(CBTaxReg.showsTaxWords(OVERVIEW.reg) ? esc(MC.basisWords('sold', ovDeps())) : '', ovChange(salesFig), salesFig.partial ? esc(tx('books began part-way')) : ''), '#daybook'),
     answer.income ? ovTile('income', CBTaxReg.showsTaxWords(OVERVIEW.reg) ? MC.withBasis('Income', 'income', ovDeps()) : tx('Income'), answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
     answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
     answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',

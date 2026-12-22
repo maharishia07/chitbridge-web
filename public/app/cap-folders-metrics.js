@@ -160,7 +160,7 @@ function _folderCountTilesHtml(metrics) {
     _mBox(_FLD.recon ? 'On this track' : 'In this folder', metrics.count, (metrics.open || 0) + ' open · ' + (metrics.closed || 0) + ' closed') +
     _mBox('Unread', metrics.unread, metrics.unread ? 'nobody has opened these' : 'all seen', metrics.unread ? 'warn' : null) +
     _mBox('Overdue', metrics.overdue, txf('open for {days}+ days', { days: metrics.overdue_days }), metrics.overdue ? 'bad' : null) +
-    _mBox('Oldest', _metricOrDash(clock.oldest_age_days, 'd'), 'the one nobody is working', clock.oldest_age_days > (metrics.overdue_days || 7) * 3 ? 'warn' : null) +
+    _mBox('Oldest', _metricOrDash(cbWholeDays(clock.oldest_age_days), 'd'), 'the one nobody is working', clock.oldest_age_days > (metrics.overdue_days || 7) * 3 ? 'warn' : null) +
     '</div>'
   );
 }
@@ -172,7 +172,7 @@ function _folderClockTilesHtml(metrics) {
     /* ⚠️ RESPONSE and RESOLUTION side by side, never merged. Together they show "we answer fast and finish never",
        which is the commonest way a team looks fine and is not. */
     '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:9px">' +
-    _mBox('Typical age', _metricOrDash(clock.median_age_days, 'd'), 'median, not average') +
+    _mBox('Typical age', _metricOrDash(cbWholeDays(clock.median_age_days), 'd'), 'median, not average') +
     _mBox('First touch', _metricOrDash(clock.median_first_touch_days, 'd'), 'time to being read') +
     _mBox('To close', _metricOrDash(clock.median_to_close_days, 'd'), 'time to finished') +
     _mBox('Disputed', _metricOrDash(disputes.rate_pct, '%'), (disputes.open || 0) + ' open now', disputes.open ? 'bad' : null) +

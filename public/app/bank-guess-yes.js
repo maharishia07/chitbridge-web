@@ -74,7 +74,7 @@ function bghYesGroups(groups, after) {
   if (!keys.length || bghSheetOf().posting) return;
   if (keys.every((key) => bghOwnRule(bkshGuessItem(key).item || {}))) return void bghYesRun(keys).then(after); /* the owner's own answer, said back in the line's small print: one press */
   if (typeof confirmAsk !== 'function') return toast(tx('Adding from this list is not ready yet.'));
-  confirmAsk(tx('Add these lines as guessed?'), '<p>' + bkbE(txf('Adds {n} lines to your books, each as its own entry: {where}. This is what the Add button does for lines that are ready.', { n: keys.length, where })) + '</p>', tx('Yes, add them'), () => bghYesRun(keys).then(after));
+  confirmAsk(tx('Add these lines as guessed?'), '<p>' + bkbE(txn('Adds {count} line, each as its own entry: {where}.', 'Adds {count} lines, each as its own entry: {where}.', keys.length, { where })) + '</p>', tx('Yes, add them'), () => bghYesRun(keys).then(after));
 }
 const bghBeforeStart = (item) => typeof bankBeforeStart === 'function' && !!bankBeforeStart().at[item.i];
 if (typeof module !== 'undefined') module.exports = { bghRunYes, bghYesOf, bghOwnRule };

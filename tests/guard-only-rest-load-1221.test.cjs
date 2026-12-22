@@ -23,7 +23,7 @@ function load(name, extra) {
 (async () => {
   await say('cap-folders-metrics: the totals strip adds up or names the gap; a missing measure is a dash, never zero; money never added across currencies', () => {
     const _FLD = { recon: null, busy: false, metrics: null };
-    const b = load('cap-folders-metrics', { _FLD, fmtMoney: money });
+    const b = load('cap-folders-metrics', { _FLD, fmtMoney: money, cbWholeDays: (v) => (v == null ? null : Math.round(v)) });
     const tile = b._mBox('Overdue', 2, 'open for 7+ days', 'bad');
     assert.ok(tile.includes('>Overdue<') && tile.includes('color:var(--disp)">2</div>') && tile.includes('open for 7+ days'));
     assert.ok(b._mBox('X', 0, '', null).includes('color:var(--ink)">0</div>') && !b._mBox('X', 0, '', null).includes('margin-top:2px'));
