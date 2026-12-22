@@ -70,6 +70,6 @@ const over = Object.assign(new Error('More than is owed by ₹120. ₹1,300 is m
   const body = books.slice(at + 1, at + 1 + books.slice(at + 1).search(/\n(?:\/\*\*|function )/));
   const payAckList = new Function(body + '\nreturn payAckList;')();
   assert.deepStrictEqual(payAckList(['excess', 'same_again'], [{ code: 'excess', over_minor: 382000 }, { code: 'same_again', words: 'x' }]), [{ code: 'excess', over_minor: 382000 }, 'same_again'], 'the sheet acknowledges with the figure it showed');
-  assert(/payAckList\(acknowledged, PAY\.preview && PAY\.preview\.warnings\)/.test(books), 'payWrite sends through payAckList');
+  assert(/payAckList\(acknowledged, PAY_FORM\.preview && PAY_FORM\.preview\.warnings\)/.test(books), 'payWrite sends through payAckList');
   console.log('chit-pay-ask: 14 checks ok');
 })().catch((e) => { console.error(e); process.exit(1); });

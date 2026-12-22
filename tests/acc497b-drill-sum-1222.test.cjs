@@ -2,6 +2,8 @@
  * HAND-COMPUTED  a ledger of 25 entries, opening 0: 20 sales credits of 150.00 (20 x 150.00 = 3,000.00 Cr) and 5 refunds debits of 40.00 (5 x 40.00 = 200.00 Dr) → closing 2,800.00 Cr (280000 minor), the figure clicked.
  *   read with a page of 10 the drill needs 3 reads (10 + 10 + 5), shows all 25 lines, and its total line says "All 25 entries make this figure · balance A$2,800.00 Cr"; the lines drawn, added by sign, are 2,800.00.
  *   a ledger of 4 entries is one read; a ledger past the page cap says the rest is in the ledger itself.
+ * LAYERS (DISCIPLINES §7): walk · the 1366 and 390 pictures, cream and dark, are taken on the booked box (PM/CIRCLE-INVENTORY CI-35) · AA contrast: the total line is drawn in the page's own ink, no colour of its own ·
+ *   a read that could not be read says so in words, per ledger (asserted below) · every word goes through the string layer, tx/txn/txf (asserted below).
  * GUARD: put back the single read of ten (limit 10), or drop the total line, and this fails.   CARD 14-accounting/books-reports-drill */
 'use strict';
 /* modules under test: public/app/cap-books-drill.js */
@@ -33,5 +35,9 @@ function world(lines, closing, pageCap) {
   assert.strictEqual(small.reads.length, 1); assert.ok(!/more entries are in the ledger itself/.test(small.ctx.f.bkDrillBody('4000', r2, 'a', 'b', 'pl', 'P', null)));
   const capped = world(ledger(40, 0), -600000, 2); const r3 = await capped.ctx.f.bkDrillReadAll('4000', 'a', 'b');
   assert.strictEqual(capped.reads.length, 2); assert.ok(/more entries are in the ledger itself/.test(capped.ctx.f.bkDrillBody('4000', r3, 'a', 'b', 'pl', 'P', null)));
+  const words = world([], 0); const failed = words.ctx.f.bkDrillBody('4000', { failed: 'could not be read' }, 'a', 'b', 'pl', 'P', null);
+  assert.ok(/drill-failed-4000/.test(failed) && /could not be read/.test(failed), 'a ledger that could not be read says so in words');
+  const said = []; const loud = world(lines, -280000); loud.ctx.txn = (a, b, n, v) => { said.push(a); return a.replace('{count}', v.count); };
+  const r4 = await loud.ctx.f.bkDrillReadAll('4000', 'a', 'b'); loud.ctx.f.bkDrillBody('4000', r4, 'a', 'b', 'pl', 'P', null); assert.ok(said.length >= 1, 'the total line words go through the string layer (txn)');
   console.log('acc497b-drill-sum: ok');
 })().catch((e) => { console.error(e); process.exit(1); });
