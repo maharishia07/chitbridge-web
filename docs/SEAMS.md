@@ -23,8 +23,8 @@ of file each thing is; this says what already does the job.
 | 161 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 152 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 145 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
-| 142 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 142 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
+| 141 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 139 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 138 | `pack` | `books-store-packs.js` |  |
 | 129 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
