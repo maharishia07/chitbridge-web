@@ -39,9 +39,9 @@ W.run('acting-bar-fit', async (w) => {
     const edge = window.innerWidth, out = [];
     const band = document.querySelector('#ba_band, [data-testid="ba-band"]');
     if (band) band.querySelectorAll('*').forEach((el) => { const r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && r.right > edge + 1) out.push((el.id || el.className || el.tagName) + ' right=' + Math.round(r.right)); });
-    const back = document.getElementById('ba_back'); if (!back) return { band: !!band, back: false };
+    const first = band && band.firstElementChild, back = document.getElementById('ba_back'); if (!back) return { band: !!band, back: false };
     const br = back.getBoundingClientRect();
-    return { band: !!band, back: true, over: out, scroll: document.documentElement.scrollWidth, edge, left: Math.round(br.left), width: Math.round(br.width), right: Math.round(br.right), cut: back.scrollWidth > back.clientWidth, title: back.title, ellipsis: getComputedStyle(back).textOverflow };
+    return { band: !!band, back: true, firstLeft: first ? Math.round(first.getBoundingClientRect().left) : -1, minLeft: band ? Math.min.apply(null, Array.from(band.querySelectorAll('*')).filter((el) => el.getBoundingClientRect().width > 0).map((el) => Math.round(el.getBoundingClientRect().left))) : -1, over: out, scroll: document.documentElement.scrollWidth, edge, left: Math.round(br.left), width: Math.round(br.width), right: Math.round(br.right), txt: (function () { var t = back.querySelector('.ba-back-txt'); if (!t) return null; var r = t.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), cut: t.scrollWidth > t.clientWidth, ellipsis: getComputedStyle(t).textOverflow, text: t.textContent }; })(),  title: back.title, ellipsis: getComputedStyle(back).textOverflow };
   }, NAME);
   for (const [label, size] of SIZES) for (const s of SEATS) {
     await w.step('AB-' + label + '-' + s, s + ' seat on the real Accounts page at ' + label + ' px, a 60-character client name: the bar stays inside the viewport and the way back is cut with an ellipsis', async () => {
@@ -50,7 +50,8 @@ W.run('acting-bar-fit', async (w) => {
       await page.waitForSelector('#ba_back', { timeout: 20000 }).catch(() => null);
       await page.waitForTimeout(600);
       const m = await measure();
-      const ok = m.back && m.over.length === 0 && m.scroll <= m.edge && m.right <= m.edge && m.width <= 261 && m.ellipsis === 'ellipsis' && m.cut && m.title.indexOf(NAME) >= 0;
+      const gutter = size.width < 701 ? 8 : 0; /* the band keeps the page's side margin on a phone: nothing in it touches the screen edge */
+      const ok = m.back && m.minLeft >= gutter && m.firstLeft >= gutter && m.over.length === 0 && m.scroll <= m.edge && m.left >= 0 && m.right <= m.edge && m.width <= 261 && m.txt && m.txt.left >= m.left - 1 && m.txt.left >= 0 && m.txt.right <= m.right + 1 && m.txt.ellipsis === 'ellipsis' && m.txt.cut && m.txt.text.indexOf('←') === 0 && m.title.indexOf(NAME) >= 0; /* the text starts at the button's left edge (never centred and cut at both ends) and ends in an ellipsis */
       return { ok, saw: JSON.stringify(m) };
     });
   }
