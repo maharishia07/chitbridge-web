@@ -95,8 +95,17 @@ async function offCardChecked(refusedItems, pressed, refusal) {
 }
 /** the page is closed to this login: its seat is closed or its money is (accounts-start.js moneyClosed: UX-221) */
 function pageClosed() { return seatClosed() || moneyClosed(); }
+/** ACCOUNTS-START-RACE-1: books-acting.js is a plain script above this one, yet a page seen with CBBooksActing present and isFirm missing (a half-loaded or stale copy) died in seatClosed on a skeleton; ready = the object AND its question */
+function actingReady() { return !!(window.CBBooksActing && typeof window.CBBooksActing.isFirm === 'function'); }
+/** true when books-acting is whole: at once, or once the page's load event has passed; false = said by the caller, never an uncaught error under a skeleton */
+async function waitActing() {
+  if (actingReady()) return true;
+  if (document.readyState !== 'complete') await new Promise((go) => window.addEventListener('load', go, { once: true }));
+  return actingReady();
+}
 /** opens the page: reads who is signed in, whether the Ledger is on, then shows the card or the first tab */
 async function start() {
+  if (!(await waitActing())) return failedCard({ status: 0 }); /* said with the shared card and its Try again, not a skeleton for ever */
   SESS = session(); CBBooksActing.fromAddress(location.search); /* ACC-176b: before the first read, so every request names the store */
   if (!SESS) return signedOut('');
   MINE = CBOnePerson.who(SESS);
