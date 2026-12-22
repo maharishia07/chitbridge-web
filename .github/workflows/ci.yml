@@ -164,6 +164,20 @@ jobs:
         run: node tests/bank-place-preview-load-1222.test.cjs
       - name: COV-LOAD-8 the CRM assign helpers and Log sheet, party-id, tb-change and state-pick are loaded and called
         run: node tests/crm-assign-log-small-load-1222.test.cjs
+      - name: COV-LOAD-9 the Bank hub tabs and Add-a-statement page (bank-hub-tabs, bank-add-page) are loaded and called
+        run: node tests/bank-hub-add-load-1222.test.cjs
+      - name: COV-LOAD-9 the Bank preview line kit (bank-preview-line) is loaded and called
+        run: node tests/bank-preview-line-load-1222.test.cjs
+      - name: COV-LOAD-9 the CRM call desk (cap-crm-calls) is loaded and called
+        run: node tests/cap-crm-calls-load-1222.test.cjs
+      - name: COV-LOAD-9 the CRM privacy register (cap-crm-privacy-register) is loaded and called
+        run: node tests/cap-crm-privacy-register-load-1222.test.cjs
+      - name: COV-LOAD-9 the shop's own privacy sheet (shop-privacy) is loaded and called
+        run: node tests/shop-privacy-load-1222.test.cjs
+      - name: COV-LOAD-9 the tax slab pickers, rate chip and 0% kind question (tax-slab-ui) are loaded and called
+        run: node tests/tax-slab-ui-load-1222.test.cjs
+      - name: COV-LOAD-9 the chart sample page script (chart-sample) is loaded and called
+        run: node tests/chart-sample-load-1222.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
