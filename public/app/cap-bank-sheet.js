@@ -156,8 +156,7 @@ function bkshCheckInput() {
     accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: bkshHeldNumber() }],
     saved_account_id: String(acct.code || bkshBook().acct) /* the owner already picked this account for the statement in the Bank view */,
     books: { opening_minor: ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor }, /* R7-02: the statement's own day before, never the window's */
-    log: { statements: bkshLoggedStatements() },
-    gap_lines: bkshBook().gapLines || undefined, /* FW3-GAP-ENGINE-1: the books' line dates in the gap the engine named, read by bkshGapRead; absent = the engine keeps its warning */
+    log: { statements: bkshLoggedStatements() }, gap_lines: bkshBook().gapLines || undefined, /* the books' line dates in the gap the engine named (bhdSheetGapRead); absent = the engine keeps its warning */
     posted: bkshPostedFeed()
   };
 }
@@ -419,27 +418,17 @@ function bkshKeyOfRow(row) {
  * ONE split per bank line (l16-bank-10): the page's rows read the same controller the sheet runs, so "Ready to add" and "Needs you" are one answer for one file.
  * The controller is made quietly as soon as the statement is read (no sheet), and kept for the sheet; the page repaints when it is there.
  */
-/** a gap the engine names (period_gap) → the books' line dates in it (bhdGapLines, the hub's own reader), read once per statement; the check is then asked again and the ENGINE counts them (FW3-GAP-ENGINE-1) */
-async function bkshGapRead() {
-  const gap = (((typeof bkbCheck === 'function' && bkbCheck()) || {}).items || []).filter((item) => item.code === 'period_gap')[0];
-  if (!gap || typeof bhdGapLines !== 'function' || BANK_PAGE.gapKey === bkshKey()) return;
-  Object.assign(BANK_PAGE, { gapKey: bkshKey(), gapLines: null });
-  BANK_PAGE.gapLines = await bhdGapLines(String(bkshStatementAccount().code || BANK_PAGE.acct), gap);
-  if (BANK_PAGE.gapLines) BKSH.ctl.answer('ledger_read', Date.now());
-}
 /** the sheet made ready: the shop's tax registration, the books' answers, the controller for this statement, the gap read, the baseline the page follows from */
 async function bkshPrime() {
   if (!bkbBound() || !bkshReady()) return;
   if (BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread') BKSH.taxRegistered = await bkshRegistered();
   BKSH.answersSaid = (await Promise.all([bkshReadMonths(), bkaLoad()]))[1]; /* the first words say when the books' answers could not be read */
   if (!BKSH.ctl || BKSH.key !== bkshKey()) {
-    BKSH.ctl = bkshController();
-    BKSH.key = bkshKey();
+    BKSH.ctl = bkshController(); BKSH.key = bkshKey();
     BKSH.said = bkshLoadStatement();
   } else BKSH.ctl.answer('ledger_read', Date.now());
-  await bkshGapRead();
-  BKSH.pairSig = bkshPairSig(); /* the baseline the page follows from */
-  BKSH.refs = null;
+  await bhdSheetGapRead();
+  BKSH.pairSig = bkshPairSig(); BKSH.refs = null; /* the baseline the page follows from */
   bkshTodo();
 }
 /** the Accounts Home count: the lines still to add that are not ready, from the same controller */
