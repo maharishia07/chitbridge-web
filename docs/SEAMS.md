@@ -21,7 +21,7 @@ of file each thing is; this says what already does the job.
 | 163 | `entry` | `books-store.js` |  |
 | 158 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 158 | `problem` | `problem.js` | problem(req, res, spec) — |
-| 151 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
+| 152 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 143 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 141 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 139 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
