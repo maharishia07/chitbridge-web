@@ -9,7 +9,7 @@
 var SEND = { row: null, dry: null, done: null, chosen: [] }; /* chosen: the overdue customers' ids the shop ticked for this send (MK-B); the list that ticks them lands on the shared paging helper */
 /** the shop's words for a refusal code only the send rules give (OVERDUE, MK-B), small first or with a capital for a column; '' for any other code */
 function crmSendCodeWord(code, capital) {
-  var word = code === 'OVERDUE' ? 'has an overdue bill' : '';
+  var word = code === 'OVERDUE' ? 'has an overdue invoice' : '';
   return capital ? word.charAt(0).toUpperCase() + word.slice(1) : word;
 }
 /** open the Send-to-group sheet for a row; pre is an optional starting message */
