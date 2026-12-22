@@ -122,6 +122,16 @@ jobs:
         run: node tests/cap-register-match-load-1222.test.cjs
       - name: COV-LOAD-4 the disputes screen and the service clock (cap-dispute, cap-service) are loaded and called
         run: node tests/cap-dispute-service-load-1222.test.cjs
+      - name: COV-LOAD-5 the Tasks row words, page reader, assign helpers and the catalogue definition words are loaded and called
+        run: node tests/cap-tasks-parts-load-1222.test.cjs
+      - name: COV-LOAD-5 the Tasks board (cap-tasks mount, list, bar) is loaded and called
+        run: node tests/cap-tasks-board-load-1222.test.cjs
+      - name: COV-LOAD-5 the Tasks sheet (cap-tasks open, steps, lines, deliver, new task) is loaded and called
+        run: node tests/cap-tasks-sheet-load-1222.test.cjs
+      - name: COV-LOAD-5 the Work list and its register section (cap-worklist, cap-worklist-raida) are loaded and called
+        run: node tests/cap-worklist-load-1222.test.cjs
+      - name: COV-LOAD-5 the register impact walk (cap-register-impact) is loaded and called
+        run: node tests/cap-register-impact-load-1222.test.cjs
       - name: DUP-11 the confirm helper hands the typed values to onOk; no caller keeps its own copy
         run: node tests/confirm-hands-values-no-caller-copy.test.cjs
       - name: COV-LOAD-3 the Entry sheet (cap-entry.js) loaded and its main paths called
