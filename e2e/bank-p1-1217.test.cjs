@@ -90,7 +90,7 @@ ok('one reader: the kind comes from tax_rate through the engine list; no share, 
 
 /* 3 - the rule-check dialog */
 globalThis.esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, NEEDS_WORDS: { rule_check: 'Your rule does not fully fit this line', needs_tick: 'Needs your tick' }, STATE_WORDS: {}, asWritten: () => '' };
+globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, oldestDueFirst: (list) => list, invoiceLead: () => '', stepOneWords: () => 'Pick one. Nothing is chosen for you.', taxKindField: () => '', NEEDS_WORDS: { rule_check: 'Your rule does not fully fit this line', needs_tick: 'Needs your tick' }, STATE_WORDS: {}, asWritten: () => '' };
 require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
 function dialog(event, what) {

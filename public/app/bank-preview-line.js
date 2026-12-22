@@ -198,6 +198,7 @@
       sure: !!(proposal && proposal.sure === true), /* ACC-461: the engine's one sure match (open_item); a pick the owner made later never sets it */
       currency: proposalField_(proposal, 'currency') /* the currency the engine worked the line in: the post adapter turns the tax heads to its minor units */,
       event: proposalField_(proposal, 'event'),
+      rule: proposalField_(proposal, 'rule') /* FW3-01 (d): the engine's own rule name (open_amount, open_item, a taught rule…): the key a reason's wording is chosen by, never its sentence */,
       source: proposalField_(proposal, 'source') /* the rule's own source (a taught or books-history rule): the reason a Likely line shows */
     };
   }
@@ -223,10 +224,43 @@
     Object.assign(item, proposalOf_(proposal), carriedOf_(projected), standingOf_(projected, lock.closed));
     return item;
   }
+  /** FW3-01 (d): an open_amount guess already NAMES the party it proposes (the engine's one open invoice or bill of exactly this amount), so the reason says that and only admits the bank line does not carry the name; '' for any other line */
+  function openAmountWhy_(item, partyName) {
+    var pick = item && item.rule === 'open_amount' && item.against && item.against.length === 1 ? item.against[0] : null;
+    if (!pick || !partyName || !pick.bill_no) return '';
+    return partyName + ' has one open ' + (item.event && item.event.type === 'payment_made' ? 'bill ' : 'invoice ') + pick.bill_no + ' for exactly this amount. The bank line does not carry their name, so check it.';
+  }
+  /** the name a line's party goes by on the screen: the proposal's own, else the one held on the line; '' when none */
+  function partyWordOf(item) {
+    return (item && (item.partyName || (item.party && item.party.name))) || '';
+  }
+  /** FW3-01 (b): what step 1 says under its question when no answer is guessed: a line with an invoice to pick says so, any other says nothing is chosen */
+  function stepOneWords(item) {
+    return item.needs === 'which_invoice' && partyWordOf(item) ? 'Pick the invoice this paid, then what it was.' : 'Pick one. Nothing is chosen for you.';
+  }
+  /** FW3-01 (b): a customer's open invoices, oldest due first (a copy) */
+  function oldestDueFirst(bills) {
+    var day = function (one) { return String(one.due_date || one.date || ''); };
+    return (bills || []).slice().sort(function (left, right) { return day(left).localeCompare(day(right)); });
+  }
+  /** FW3-01 (b): the sentence that names the customer whose open invoices are offered; '' when no customer is named or none is open */
+  function invoiceLead(item, bills) {
+    var who = partyWordOf(item);
+    if (!who || !bills.length) return '';
+    return who + (bills.length === 1 ? ' has one open invoice: ' + (bills[0].bill_no || bills[0].ref) + '. Pick it if this paid it.' : ' has ' + bills.length + ' open invoices: pick the one this paid.');
+  }
+  /** FW3-01 (f): a cost's tax kind beside its account, labelled; the pack's own suggestion (the one taxKindBox shows) is pre-selected with its reason, and a kind the owner already picked stays picked */
+  function taxKindField(ctx, item, key, state) {
+    var kinds = ctx.chartOf().taxKinds, hint = ctx.suggestionOf ? ctx.suggestionOf(item) : null;
+    var hinted = hint && kinds.some(function (one) { return one.id === hint.kind; }) ? hint : null;
+    if (!kinds.length) return '';
+    var why = hinted && !state.tax ? '<span class="bd-why" data-testid="bd-tax-suggest">' + ctx.escapeHtml('Suggested: ' + hinted.why + ' Check it.') + '</span> ' : '';
+    return '<div class="bd-flow-field"><span class="bd-ask">' + ctx.escapeHtml(ctx.taxWordOf() + ' kind') + '</span> ' + why + '<select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + ctx.optionsOf(kinds, function (one) { return one.id; }, function (one) { return one.name; }, state.tax || (hinted && hinted.kind) || '') + '</select></div>';
+  }
   var UUID_ = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
   /** the engine's reason as the owner reads it: a party it names by key is named by its name, a day written YYYY-MM-DD is written the way every label writes it, the sentence starts with a capital */
-  function plainWhy(why, partyName, partyId) {
-    var text = String(why || '');
+  function plainWhy(why, partyName, partyId, item) {
+    var text = openAmountWhy_(item, partyName) || String(why || '');
     if (partyId && String(partyId).length > 2) text = text.split(String(partyId)).join(partyName || 'this party'); /* the party's own key, whatever its shape (a uuid, P-00003) */
     text = text.replace(UUID_, partyName || 'this party').replace(/\b\d{4}-\d{2}-\d{2}\b/g, dateText);
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -328,6 +362,10 @@
     taughtWith: taughtWith,
     invoiceHold: invoiceHold,
     plainWhy: plainWhy,
+    oldestDueFirst: oldestDueFirst,
+    stepOneWords: stepOneWords,
+    taxKindField: taxKindField,
+    invoiceLead: invoiceLead,
     billNo: billNo,
     pickBill: pickBill,
     refundMethods: refundMethods,

@@ -17,7 +17,7 @@ let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
 globalThis.esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '' };
+globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, oldestDueFirst: (list) => list, invoiceLead: () => '', stepOneWords: () => 'Pick one. Nothing is chosen for you.', taxKindField: () => '', NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '' };
 const ITEMS = [
   { id: 'transfer', words: 'Moved between my own accounts', side: 'both', ask: 'account', accounts: [{ role: 'savings', name: 'Savings' }, { role: 'card_acct', name: 'Credit card' }] },
   { id: 'card_settlement', words: 'Card or EFTPOS takings paid to the bank', side: 'in', ask: null, accounts: [{ role: 'card', name: 'Card takings' }] },

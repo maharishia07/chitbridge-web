@@ -16,6 +16,8 @@ const bkhE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
 function bkhMonthLong(month) {
   try { return CBShopTime.day(month, { month: 'long', year: 'numeric' }); } catch (_) { return month; /* no shop clock on the page: the YYYY-MM itself */ }
 }
+/** FW3-02 (e): a statement is named by its own days, "20 Oct 2026 – 18 Nov 2026": the ONE name the hub's rows, the Kept line and the sign-off offer all say (the name a file was uploaded under is never its name) */
+const bkhStatementName = (from, to) => bkDate(from) + ' – ' + bkDate(to);
 const bkhAccountById = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || null;
 const bkhAccountByCode = (code) => ((BKST.data && BKST.data.accounts) || []).filter((item) => String(item.code) === String(code))[0] || null;
 const bkhCellOf = (account, month) => BKST.data.cells.filter((item) => item.account_id === account.account_id && item.month === month)[0];
@@ -93,6 +95,11 @@ function bkhFilesOfMonth(account, month) {
   const cell = BKST && BKST.data && BKST.data.cells ? bkhCellOf(account, month) : null;
   if (!cell || cell.missing || !(cell.file_ids || []).length) return null;
   return { ids: cell.file_ids, files: (BKST.data.files || []).filter((file) => cell.file_ids.indexOf(file.id) >= 0) };
+}
+/** FW3-02 (b): what the month's Sign off offer names: the days of the ONE unsigned statement kept for the month; '' when there is none or more than one (then the month's own name stands) */
+function bkhOfferName(account, month) {
+  const kept = bkhFilesOfMonth(account, month), open = kept ? kept.files.filter((file) => !bkhFileSigned(account, file)) : [];
+  return open.length === 1 ? bkhStatementName(open[0].period_from, open[0].period_to) : '';
 }
 /** a month is signed when a sign-off covers it AND every kept file of the account that touches it is signed; a file the page cannot resolve reads NOT signed (never the other way); a month with no kept file keeps the record's own word */
 function bkhSignedIn(account, month) {
@@ -302,9 +309,9 @@ function bkhFilesOf(cell) {
     span = (file) => String(file.period_to).localeCompare(String(file.period_from));
   return (cell.file_ids || []).map((id) => all.filter((file) => file.id === id)[0]).filter(Boolean).sort((a, b) => (a.period_from < b.period_from ? -1 : a.period_from > b.period_from ? 1 : String(b.period_to).localeCompare(String(a.period_to))) || span(b));
 }
-/** R7-08: the chooser: one button per kept statement of the month, with its name and its days */
+/** R7-08: the chooser: one button per kept statement of the month, named by its days */
 function bkhChoose(account, month, kept) {
-  const rows = kept.map((file) => '<li><button data-cbsid="BKS014-B65" type="button" class="bks-btn" data-testid="bank-home-choose-' + bkhE(file.id) + '" data-acct="' + bkhE(account.account_id) + '" data-file="' + bkhE(file.id) + '" onclick="bankHomeChosen(this)">' + bkhE((file.name || tx('Statement')) + ' · ' + bkDate(file.period_from) + ' – ' + bkDate(file.period_to)) + '</button></li>').join('');
+  const rows = kept.map((file) => '<li><button data-cbsid="BKS014-B65" type="button" class="bks-btn" data-testid="bank-home-choose-' + bkhE(file.id) + '" data-acct="' + bkhE(account.account_id) + '" data-file="' + bkhE(file.id) + '" onclick="bankHomeChosen(this)">' + bkhE(bkhStatementName(file.period_from, file.period_to)) + '</button></li>').join('');
   modal('<h3>' + bkhE(txf('{n} statements touch {m}. Which one?', { n: kept.length, m: bkhMonthLong(month) })) + '</h3><ul data-testid="bank-home-choose" class="bkh-choose">' + rows + '</ul>');
 }
 /** a statement chosen in the chooser */

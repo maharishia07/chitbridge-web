@@ -39,10 +39,15 @@ function bgtReasonOf(item) {
   const source = item.source && item.source.narration;
   return String(source || item.why || '');
 }
+/** FW3-01 (g): the lines oldest first, lines of one day keeping the statement's order, so every list the groups feed reads in date order */
+function bgtByDate(items) {
+  const day = (item) => String((item.line && item.line.date) || '');
+  return (items || []).map((item, at) => ({ item, at })).sort((left, right) => day(left.item).localeCompare(day(right.item)) || left.at - right.at).map((one) => one.item);
+}
 /** the items as groups of lines that say the same (same words, same side, same ledger), by tier: { sure, likely, needs, done } each a list of { id, tier, phrase, side, ledger, keys, items } */
 function bgtGroupsOf(items, results, phraseOf, sureOf, skip) {
   const out = { sure: [], likely: [], needs: [], done: [] }, seen = {};
-  (items || []).forEach((item) => {
+  bgtByDate(items).forEach((item) => {
     const tier = bgtTierOf(item, (results || {})[item.key], sureOf, skip), phrase = phraseOf(item.line && item.line.narration) || '', side = bgtSideOf(item), ledger = tier === 'needs' || tier === 'done' ? '' : bgtLedgerOf(item), id = [tier, phrase, side, ledger].join('|');
     if (!seen[id]) {
       seen[id] = { id, tier, phrase, side, ledger, keys: [], items: [] };
