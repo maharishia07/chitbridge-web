@@ -187,7 +187,7 @@ function ovTiles(answer) {
   var salesFig = answer.sales || {},
     cash = answer.cash;
   var tiles = [
-    ovTile('sales', bkSoldLabel(answer.period, salesFig.begins), salesFig.minor, ovNote(CBTaxReg.showsTaxWords(OVERVIEW.reg) ? esc(MC.basisWords('sold', ovDeps())) : '', ovChange(salesFig), salesFig.partial ? esc(tx('books began part-way')) : ''), '#daybook'),
+    ovTile('sales', bkSoldLabelFrom(answer.period, salesFig.begins), salesFig.minor, ovNote(CBTaxReg.showsTaxWords(OVERVIEW.reg) ? esc(MC.basisWords('sold', ovDeps())) : '', ovChange(salesFig), salesFig.partial ? esc(tx('books began part-way')) : ''), '#daybook'),
     answer.income ? ovTile('income', CBTaxReg.showsTaxWords(OVERVIEW.reg) ? MC.withBasis('Income', 'income', ovDeps()) : tx('Income'), answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
     answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
     answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',
