@@ -263,7 +263,7 @@
       kind: function (key, target) {
         var id = target.getAttribute('data-kind'),
           account = target.getAttribute('data-acct') || chosenFor('kindacct-' + id, key);
-        if (target.getAttribute('data-pick') && !account) return { ok: false, line: true, why: 'Choose the account in the list under the button.' };
+        if (target.getAttribute('data-pick') && !account) { state.flowState(key).tax = chosenFor('taxkind', key); return { ok: false, line: true, why: 'Choose the account in the list under the button.' }; } /* FW3-01 (f): the tax kind already picked is kept for the next paint, never reset */
         var said = cfg.controller().resolveLine(key, kindAnswers(id, account, chosenFor('taxkind', key)));
         return said && said.ok === false ? Object.assign({ line: true }, said) : said; /* a refusal is said on the line, in its words */
       },

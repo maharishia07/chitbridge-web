@@ -198,6 +198,7 @@
       sure: !!(proposal && proposal.sure === true), /* ACC-461: the engine's one sure match (open_item); a pick the owner made later never sets it */
       currency: proposalField_(proposal, 'currency') /* the currency the engine worked the line in: the post adapter turns the tax heads to its minor units */,
       event: proposalField_(proposal, 'event'),
+      rule: proposalField_(proposal, 'rule') /* FW3-01 (d): the engine's own rule name (open_amount, open_item, a taught rule…): the key a reason's wording is chosen by, never its sentence */,
       source: proposalField_(proposal, 'source') /* the rule's own source (a taught or books-history rule): the reason a Likely line shows */
     };
   }
@@ -223,10 +224,16 @@
     Object.assign(item, proposalOf_(proposal), carriedOf_(projected), standingOf_(projected, lock.closed));
     return item;
   }
+  /** FW3-01 (d): an open_amount guess already NAMES the party it proposes (the engine's one open invoice or bill of exactly this amount), so the reason says that and only admits the bank line does not carry the name; '' for any other line */
+  function openAmountWhy_(item, partyName) {
+    var pick = item && item.rule === 'open_amount' && item.against && item.against.length === 1 ? item.against[0] : null;
+    if (!pick || !partyName || !pick.bill_no) return '';
+    return partyName + ' has one open ' + (item.event && item.event.type === 'payment_made' ? 'bill ' : 'invoice ') + pick.bill_no + ' for exactly this amount. The bank line does not carry their name, so check it.';
+  }
   var UUID_ = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
   /** the engine's reason as the owner reads it: a party it names by key is named by its name, a day written YYYY-MM-DD is written the way every label writes it, the sentence starts with a capital */
-  function plainWhy(why, partyName, partyId) {
-    var text = String(why || '');
+  function plainWhy(why, partyName, partyId, item) {
+    var text = openAmountWhy_(item, partyName) || String(why || '');
     if (partyId && String(partyId).length > 2) text = text.split(String(partyId)).join(partyName || 'this party'); /* the party's own key, whatever its shape (a uuid, P-00003) */
     text = text.replace(UUID_, partyName || 'this party').replace(/\b\d{4}-\d{2}-\d{2}\b/g, dateText);
     return text.charAt(0).toUpperCase() + text.slice(1);
