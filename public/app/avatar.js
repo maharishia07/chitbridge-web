@@ -19,6 +19,7 @@
  *   CBAvatar.set(kind, value)                              kind: theme · font · fs · weight · motion · stripes · edition — saves, applies, syncs
  *   CBAvatar.get() · .themeKey() · .close() · .signOut() · .THEMES · .FONTS · .TEXT_SIZES · .FS_BASE
  *   CBAvatar.meFailed()                                     true when the one /me read did not answer (ME-FAILED-SILENT-1): Home says it could not read
+ *   CBAvatar.booksCountry()  / .noteBooksCountry(code)      the country of the books on the page (the acting client's for a firm seat); falls back to shopCountry() only on a page that declares none (BAS-FIRM-SEAT-1)
  *   CBAvatar.shopCountry()                                 the shop's country from the one /me read (null until it lands); `cb:me` on document announces it — STD-COMPARE
  *
  * ⭐ ONE FILE, ONE GLOBAL, NO IMPORTS, NO BUILD STEP, NO NETWORK NEEDED — so the counter can load it as it loads /engine/screen.js.
@@ -556,7 +557,9 @@
       if (root.console) root.console.warn('avatar: cb:me not announced', e);
     }
   }
-  function shopCountry() { return SHOP_COUNTRY; }
+  function shopCountry() { return SHOP_COUNTRY; } /* the VIEWER's own shop (their /me): a status read, never a books decision on a page that can act for a client */
+  var BOOKS_COUNTRY = null; /* BAS-FIRM-SEAT-1: the country of the books a page was started on (a firm seat acting for a client: the CLIENT's); null = the page declared none */
+  function noteBooksCountry(code) { BOOKS_COUNTRY = String(code || '').toUpperCase(); } function booksCountry() { return BOOKS_COUNTRY !== null ? BOOKS_COUNTRY : (SHOP_COUNTRY || ''); } /* ONE reader for every per-country word and mode of the books being read: '' = unknown, the server decides */
   function ledgerOn() { return SHOP_LEDGER_ON; } function meFailed() { return !!SHOP_ME_FAILED && SHOP_ME_FAILED === tokenOf(); } function meNotAnswered(tok) { SHOP_ME_FAILED = tok || ''; } function meQuiet(failure) { if (root.cbQuiet) root.cbQuiet('avatar:me', failure); }
   function set(kind, value) {
     if (!has(KEY, kind) || !valid(kind, value)) return;
@@ -1247,7 +1250,7 @@
     TEXT_SIZES: TEXT_SIZES,
     FS_BASE: FS_BASE,
     fontStack: fontStack,
-    shopCountry: shopCountry,
+    shopCountry: shopCountry, noteBooksCountry: noteBooksCountry, booksCountry: booksCountry,
     ledgerOn: ledgerOn, meFailed: meFailed
   };
 })(typeof window !== 'undefined' ? window : this);
