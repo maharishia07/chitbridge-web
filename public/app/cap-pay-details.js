@@ -139,8 +139,9 @@
   }
 
   /* ── pay details: the stepped edit (one question group per step, guess first) ── */
-  function field(id, code, label, html) {
-    return '<label class="sub" for="' + id + '">' + safe(spoken(label)) + '</label>' + html.replace('<input', '<input data-cbsid="' + code + '"').replace('<select', '<select data-cbsid="' + code + '"');
+  /** one labelled control: the label, then the control's own markup (each control's markup carries its register code) */
+  function field(id, label, html) {
+    return '<label class="sub" for="' + id + '">' + safe(spoken(label)) + '</label>' + html;
   }
   function option(value, now, text) {
     return '<option value="' + safe(value) + '"' + (value === now ? ' selected' : '') + '>' + safe(spoken(text)) + '</option>';
@@ -151,41 +152,46 @@
   }
   function stepPay(kept) {
     var basis = (kept && kept.pay_basis) || 'salary';
-    return field('pay_basis', 'EMP001-S03', 'How are they paid?', '<select id="pay_basis" class="inp" data-testid="pay-basis">' + option('salary', basis, 'Salary') + option('hourly', basis, 'Hourly') + '</select>') +
-      field('pay_rate', 'EMP001-I08', 'Rate (a year for salary, an hour for hourly)', '<input id="pay_rate" class="inp" inputmode="decimal" data-testid="pay-rate-in" value="' + safe(majorOf(kept)) + '">');
+    var basisBox = '<select data-cbsid="EMP001-S03" id="pay_basis" class="inp" data-testid="pay-basis">' + option('salary', basis, 'Salary') + option('hourly', basis, 'Hourly') + '</select>';
+    var rateBox = '<input data-cbsid="EMP001-I08" id="pay_rate" class="inp" inputmode="decimal" data-testid="pay-rate-in" value="' + safe(majorOf(kept)) + '">';
+    return field('pay_basis', 'How are they paid?', basisBox) + field('pay_rate', 'Rate (a year for salary, an hour for hourly)', rateBox);
   }
   function stepWhen(kept) {
     var freq = (kept && kept.frequency) || 'fortnightly';
-    return field('pay_freq', 'EMP001-S04', 'How often are they paid?', '<select id="pay_freq" class="inp" data-testid="pay-freq">' + Object.keys(FREQ_WORD).map(function (key) { return option(key, freq, FREQ_WORD[key]); }).join('') + '</select>') +
-      field('pay_start', 'EMP001-I09', 'Pay starts on', '<input id="pay_start" class="inp" type="date" data-testid="pay-start" value="' + safe((kept && kept.start_date) || '') + '">') +
-      field('pay_end', 'EMP001-I10', 'Last pay day (leave empty while they work)', '<input id="pay_end" class="inp" type="date" data-testid="pay-end" value="' + safe((kept && kept.end_date) || '') + '">');
+    var freqOptions = Object.keys(FREQ_WORD).map(function (key) { return option(key, freq, FREQ_WORD[key]); }).join('');
+    var freqBox = '<select data-cbsid="EMP001-S04" id="pay_freq" class="inp" data-testid="pay-freq">' + freqOptions + '</select>';
+    var startBox = '<input data-cbsid="EMP001-I09" id="pay_start" class="inp" type="date" data-testid="pay-start" value="' + safe((kept && kept.start_date) || '') + '">';
+    var endBox = '<input data-cbsid="EMP001-I10" id="pay_end" class="inp" type="date" data-testid="pay-end" value="' + safe((kept && kept.end_date) || '') + '">';
+    return field('pay_freq', 'How often are they paid?', freqBox) + field('pay_start', 'Pay starts on', startBox) + field('pay_end', 'Last pay day (leave empty while they work)', endBox);
   }
   function stepBank(kept) {
-    var kept = kept && kept.bank ? '<p class="sub" data-testid="pay-bank-kept">' + bankLine(kept.bank) + ' · ' + safe(spoken('Type both numbers to replace it.')) + '</p>' : '';
-    return kept + field('pay_routing', 'EMP001-I11', root.bankCodeWord(country())[0], '<input id="pay_routing" class="inp" autocomplete="off" data-testid="pay-routing">') +
-      field('pay_account', 'EMP001-I12', 'Account number', '<input id="pay_account" class="inp" autocomplete="off" data-testid="pay-account">') +
-      field('pay_fund', 'EMP001-I13', 'Fund name', '<input id="pay_fund" class="inp" data-testid="pay-fund-in" value="' + safe((kept && kept.fund_name) || '') + '">') +
-      field('pay_fundref', 'EMP001-I14', 'Member number at the fund', '<input id="pay_fundref" class="inp" data-testid="pay-fundref" value="' + safe((kept && kept.fund_ref) || '') + '">');
+    var note = kept && kept.bank ? '<p class="sub" data-testid="pay-bank-kept">' + bankLine(kept.bank) + ' · ' + safe(spoken('Type both numbers to replace it.')) + '</p>' : '';
+    var routingBox = '<input data-cbsid="EMP001-I11" id="pay_routing" class="inp" autocomplete="off" data-testid="pay-routing">';
+    var accountBox = '<input data-cbsid="EMP001-I12" id="pay_account" class="inp" autocomplete="off" data-testid="pay-account">';
+    var fundBox = '<input data-cbsid="EMP001-I13" id="pay_fund" class="inp" data-testid="pay-fund-in" value="' + safe((kept && kept.fund_name) || '') + '">';
+    var refBox = '<input data-cbsid="EMP001-I14" id="pay_fundref" class="inp" data-testid="pay-fundref" value="' + safe((kept && kept.fund_ref) || '') + '">';
+    return note + field('pay_routing', root.bankCodeWord(country())[0], routingBox) + field('pay_account', 'Account number', accountBox) + field('pay_fund', 'Fund name', fundBox) + field('pay_fundref', 'Member number at the fund', refBox);
+  }
+  /** one country fact as its control: a tick for a flag, a text box for a value (the api judges the value) */
+  function factBox(key, value) {
+    var named = ' id="pay_fact_' + safe(key) + '" data-testid="pay-fact-in-' + safe(key) + '"';
+    if (typeof value === 'boolean') return '<input data-cbsid="EMP001-I15" type="checkbox"' + named + (value ? ' checked' : '') + '>';
+    return '<input data-cbsid="EMP001-I16" class="inp"' + named + ' value="' + safe(value) + '">';
   }
   function stepFacts(kept) {
     var words = root.CBPayWords.payrollWords(country());
     var keys = Object.keys((kept && kept.pack) || {}).filter(function (key) { return words[key]; });
     if (!keys.length) return '<p class="sub" data-testid="pay-facts-later">' + safe(spoken("The country's pay facts can be set after the first save.")) + '</p>';
-    return keys.map(function (key, index) {
-      var value = kept.pack[key];
-      var input = typeof value === 'boolean'
-        ? '<input type="checkbox" id="pay_fact_' + safe(key) + '" data-fact="' + safe(key) + '" data-kind="flag"' + (value ? ' checked' : '') + ' data-testid="pay-fact-in-' + safe(key) + '">'
-        : '<input class="inp" id="pay_fact_' + safe(key) + '" data-fact="' + safe(key) + '" data-kind="text" value="' + safe(value) + '" data-testid="pay-fact-in-' + safe(key) + '">';
-      return '<p>' + field('pay_fact_' + key, index === 0 ? 'EMP001-I15' : 'EMP001-I16', words[key], input) + '</p>';
-    }).join('');
+    return keys.map(function (key) { return '<p>' + field('pay_fact_' + key, words[key], factBox(key, kept.pack[key])) + '</p>'; }).join('');
   }
   var STEP_VIEW = { pay: [stepPay, 'Pay'], when: [stepWhen, 'When'], bank: [stepBank, 'Bank and fund'], facts: [stepFacts, 'Country facts'] };
   function payForm() {
     var name = STEPS[form.step], last = form.step === STEPS.length - 1;
+    var prevWord = spoken(form.step ? 'Back' : 'Cancel'), nextWord = spoken(last ? 'Save' : 'Next');
     host().sheet(titleHtml(form.person) + '<p class="sub" data-testid="pay-step">' + safe(spoken('Step') + ' ' + (form.step + 1) + '/' + STEPS.length + ' · ' + spoken(STEP_VIEW[name][1])) + '</p>' +
       '<div data-testid="pay-form">' + STEP_VIEW[name][0](form.pay) + '</div><div id="pay_out" class="emp-out" role="status" data-testid="pay-out"></div><p>' +
-      '<button data-cbsid="EMP001-B19" type="button" class="act quiet" id="pay_prev" data-testid="pay-prev">' + safe(spoken(form.step ? 'Back' : 'Cancel')) + '</button> ' +
-      '<button data-cbsid="EMP001-B20" type="button" class="act" id="pay_next" data-testid="pay-next">' + safe(spoken(last ? 'Save' : 'Next')) + '</button></p>');
+      '<button data-cbsid="EMP001-B19" type="button" class="act quiet" id="pay_prev" data-testid="pay-prev">' + safe(prevWord) + '</button> ' +
+      '<button data-cbsid="EMP001-B20" type="button" class="act" id="pay_next" data-testid="pay-next">' + safe(nextWord) + '</button></p>');
     el('pay_prev').onclick = function () { keepStep(); if (form.step) { form.step -= 1; payForm(); } else payView(); };
     el('pay_next').onclick = function () { keepStep(); if (!last) { form.step += 1; payForm(); } else save(el('pay_next')); };
   }
@@ -266,10 +272,11 @@
 
   /* ── pay items: the shop's list, each on or off and renamed ── */
   function itemRow(item) {
-    return '<li class="emp-act" data-testid="pay-item-' + safe(item.item_key) + '"><label class="sub"><input type="checkbox" data-cbsid="EMP001-I17" id="pi_on_' + safe(item.item_key) + '"' + (item.enabled ? ' checked' : '') + '> ' + safe(spoken('In use')) + '</label> ' +
-      '<input class="inp" data-cbsid="EMP001-I18" id="pi_name_' + safe(item.item_key) + '" value="' + safe(item.label) + '" style="max-width:200px" aria-label="' + safe(spoken('Name')) + '"> ' +
-      '<span class="sub">' + safe(spoken(ROLE_WORD[item.ledger_role] || '')) + '</span> ' +
-      '<button data-cbsid="EMP001-B21" type="button" class="act quiet" id="pi_save_' + safe(item.item_key) + '" data-testid="pay-item-save-' + safe(item.item_key) + '">' + safe(spoken('Save')) + '</button></li>';
+    var key = safe(item.item_key), inUse = spoken('In use'), nameWord = spoken('Name'), saveWord = spoken('Save');
+    var on = '<input data-cbsid="EMP001-I17" type="checkbox" id="pi_on_' + key + '"' + (item.enabled ? ' checked' : '') + '>';
+    var name = '<input data-cbsid="EMP001-I18" class="inp" id="pi_name_' + key + '" value="' + safe(item.label) + '" style="max-width:200px" aria-label="' + safe(nameWord) + '">';
+    var save = '<button data-cbsid="EMP001-B21" type="button" class="act quiet" id="pi_save_' + key + '" data-testid="pay-item-save-' + key + '">' + safe(saveWord) + '</button>';
+    return '<li class="emp-act" data-testid="pay-item-' + key + '"><label class="sub">' + on + ' ' + safe(inUse) + '</label> ' + name + ' <span class="sub">' + safe(spoken(ROLE_WORD[item.ledger_role] || '')) + '</span> ' + save + '</li>';
   }
   function openItems(items) {
     host().sheet('<h2>' + safe(spoken('Pay items')) + '</h2><p class="sub">' + safe(spoken('The kinds of pay your shop uses. Switch one off or rename it.')) + '</p><ul class="sx-count" style="list-style:none;padding:0" data-testid="pay-items">' + items.map(itemRow).join('') + '</ul><div id="pi_out" class="emp-out" role="status" data-testid="pay-items-out"></div>');
