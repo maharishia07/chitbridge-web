@@ -15,7 +15,7 @@ of file each thing is; this says what already does the job.
 | 243 | `words` | `variant.browser.js` |  |
 | 206 | `item` | `bank-band.js` |  |
 | 202 | `answer` | `availability.js` | from March; then nearest. |
-| 184 | `money` | `bill-privacy.js` | the api's line money: |
+| 185 | `money` | `bill-privacy.js` | the api's line money: |
 | 176 | `withEntity` | `books-hooks.js` |  |
 | 168 | `list` | `cap-flag.js` |  |
 | 163 | `entry` | `books-store.js` |  |
