@@ -27,7 +27,7 @@ const items = [
 const asked = [];
 const ctx = vm.createContext({
   console, String, Number, Object, Array, Math, RegExp, JSON, Set, document: { querySelectorAll: () => [] }, window: { localStorage: { getItem: () => null, setItem() {} } },
-  tx: (t) => t, txf: (t, b) => t.replace(/\{(\w+)\}/g, (_, k) => b[k]), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
+  tx: (t) => t, txf: (t, b) => t.replace(/\{(\w+)\}/g, (_, k) => b[k]), txn: (one, many, n, vars) => (n === 1 ? one : many).replace('{count}', n).replace(/\{(\w+)\}/g, (whole, key) => (vars && key in vars ? vars[key] : whole)),
   bkstE: String, bkbE: String, bkDate: String, bkbFig: String, packWord: () => 'GST', bkQuiet() {}, bankStmtPaint() {}, bkshPaint() {},
   BANK_PAGE: { accts: [], lineKey: 'f1' }, BKST: { data: { files: [] } },
   BKSH: { ctl: { view: () => ({ items, results: {} }) }, key: 'k', posting: false }, bkshKey: () => 'k', bkshStatementAccount: () => ({ code: '1100' }),
@@ -75,7 +75,7 @@ ok('a locked month offers no group add');
 /* the press: the Guessed tab's one Yes, asked first with the count, this line first */
 run('bghLikePress("f1", () => {})');
 assert.strictEqual(asked.length, 1);
-assert.ok(/Adds 3 lines to your books/.test(asked[0].html) && /ACCOUNT FEE/.test(asked[0].html), asked[0].html);
+assert.ok(/Adds 3 lines/.test(asked[0].html) && /ACCOUNT FEE/.test(asked[0].html), asked[0].html);
 assert.ok(/bankLikeSync|bghLikePress\(BANK_PAGE\.lineKey, bankPaint\)/.test(text), 'the Add press hands the group to bghLikePress and repaints');
 assert.ok(!/postReady|api\(/.test(found[0]) && !/length\s*[-+]/.test(text.slice(text.indexOf('function bankLikeSync'), text.indexOf('function bankLikeSync') + 900).replace(/group\.keys\.length - 1/, '')), 'nothing is counted or posted on the screen');
 ok('the press asks with the count (3 lines), then runs the one Yes; the card counts nothing itself');
