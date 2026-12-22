@@ -106,7 +106,7 @@ var FM_ROWS = [
     key: 'oldest',
     label: 'Oldest, in days',
     pick: function (m) {
-      return m.clock && m.clock.oldest_age_days;
+      return m.clock && cbWholeDays(m.clock.oldest_age_days);
     },
     door: null
   },
@@ -114,7 +114,7 @@ var FM_ROWS = [
     key: 'median',
     label: 'Typical age, in days',
     pick: function (m) {
-      return m.clock && m.clock.median_age_days;
+      return m.clock && cbWholeDays(m.clock.median_age_days);
     },
     door: null
   }

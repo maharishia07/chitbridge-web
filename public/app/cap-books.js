@@ -388,7 +388,7 @@ function bkDate(d) {
 /** a period said in words (the screen is the product: a money figure names the days it covers). ONE helper for the Sold figure of every books screen:
  *  "Sold this week so far · 16 Nov – 22 Nov". The days are the server's (period.from / period.to), written by CBLocale.date; a period it did not send is
  *  named by its words alone, never guessed. Each phrase is a literal tx key so the hi / ar packs carry it. */
-function bkSoldLabel(period) {
+function bkSoldLabel(period, booksBegin) {
   var by = {
     week: 'Sold this week so far · {from} – {to}',
     mtd: 'Sold this month so far · {from} – {to}',
@@ -401,7 +401,7 @@ function bkSoldLabel(period) {
   if (!key) return tx('Sold');
   if (word === 'today') return tx(key);
   if (!period.from || !period.to) return tx(key.split(' · ')[0]);
-  return txf(key, { from: bkDate(period.from), to: bkDate(period.to) });
+  return txf(key, { from: bkDate(bkPeriodFrom(period.from, booksBegin)), to: bkDate(period.to) }); /* FW4-09: from the day the client's books begin when that is later (the api's sales.begins, only sent when the books began inside the period) */
 }
 /** the SHOP's day — the browser's local calendar day (F3b, 2026-10-13: toISOString() is the UTC day, which for an Indian shop between midnight and
  *  05:30 is YESTERDAY — the entry date, the dues as-of and the Cash tab's Today tag were all a day behind every early morning). Same day as crmLocalISO / peYmd. */
@@ -1114,7 +1114,7 @@ function payAdvToggle() {
 /** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
 /** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
 function bkPayWindowWords() {
-  return tx('Only a payment recorded in the last 24 hours and dated today is checked. An older one is not.');
+  return tx('A repeat is checked only among payments recorded in the last 24 hours and dated today.');
 }
 function payDateField(kind) {
   return (

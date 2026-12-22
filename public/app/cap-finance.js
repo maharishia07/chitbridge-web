@@ -44,7 +44,7 @@ function finCollectRows(parties) {
 function finGroupFig(rows) {
   var group = FIN.groups && FIN.groups[rows.length && rows[0].over_limit ? 'over' : 'coll'];
   var words = txn('{count} owes you', '{count} owe you', rows.length);
-  return group && Number(group.count) === rows.length ? words + ' · ' + bkOwes(Number(group.total_minor), FIN.cur) : words;
+  return group && Number(group.count) === rows.length ? words + ' · ' + bkMoney(Math.abs(Number(group.total_minor)), FIN.cur) : words; /* COLLECTIONS-GROUP-COPY-1: "5 owe you · A$226,802.70", the owing said once */
 }
 /** FIN-15: the server's disputed figure said beside the amount ("In dispute ₹170"), '' when none */
 function finDisputeHTML(party) {
