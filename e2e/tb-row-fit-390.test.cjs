@@ -42,7 +42,7 @@ W.run('tb-row-fit-390', async (w) => {
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_api_base', location.origin); localStorage.setItem('cb_sess', s); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
   /** every text piece of every row (head and body), its box; the rows whose pieces overlap; the widest right edge */
   const measure = (kindNow) => page.evaluate((kindNow) => {
-    const first = document.querySelector('#bk_body table.bk-tbm tbody td.num:nth-of-type(5)'), out = { cmp: document.querySelectorAll('#bk_body table.bk-tbm tbody td.num:nth-of-type(n+5)').length, lab: first && window.innerWidth < 621 ? getComputedStyle(first, '::before').content.replace(/"/g, '') : (kindNow === 'year' ? 'Last year' : 'No figures last year'), rows: 0, pieces: 0, clash: [], over: 0, scroll: document.documentElement.scrollWidth - window.innerWidth };
+    const first = document.querySelector('#bk_body table.bk-tbm tbody td.num:nth-of-type(5)'), out = { cmp: document.querySelectorAll('#bk_body table.bk-tbm tbody td.num:nth-of-type(n+5)').length, lab: window.innerWidth > 620 ? 'wide' : getComputedStyle(first).display === 'none' ? 'hidden' : getComputedStyle(first, '::before').content.replace(/"/g, ''), rows: 0, pieces: 0, clash: [], over: 0, scroll: document.documentElement.scrollWidth - window.innerWidth };
     document.querySelectorAll('#bk_body table.bk-tbm tr').forEach((tr) => {
       const boxes = [];
       const walker = document.createTreeWalker(tr, NodeFilter.SHOW_TEXT);
