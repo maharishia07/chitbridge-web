@@ -13,12 +13,13 @@
  */
 'use strict';
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRules: { m: 'GET', p: '/api/books/bank/rules' }, booksBankRulesSave: { m: 'POST', p: '/api/books/bank/rules' } });
-const BANK_RULES = { server: false, rows: [], said: '' }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
+const BANK_RULES = { server: false, rows: [], said: '', sent: [], pending: {} }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
 const BANK_RULES_PAGE = 500;
 /** the answer of an engine rule as flat ids and kind words (the event's fields, and the party id), or null when it holds a number or a nested value */
 function bkrFlatAnswer(rule) {
   const answer = rule.event ? Object.assign({}, rule.event) : {};
   if (rule.party) answer.party = rule.party;
+  if (rule.tax_invoice) answer.tax_invoice = rule.tax_invoice; /* FW3-01: the owner's word on the tax invoice is part of the answer ('held' or 'none'), a flat kind word the api already keeps */
   const names = Object.keys(answer);
   return names.length && !names.some((name) => typeof answer[name] === 'number' || (answer[name] !== null && typeof answer[name] === 'object')) ? answer : null;
 }
@@ -29,16 +30,24 @@ function bkrServerRule(rule, pack) {
   const largest = rule.max_minor != null ? rule.max_minor : rule.amount_minor;
   return { act: 'teach', side: rule.side, key: rule.has, answer, pack, max_minor: Number.isSafeInteger(largest) && largest >= 0 ? largest : 0 };
 }
+/** the event of a stored answer: its own fields without the tax invoice word (that one is the rule's), null when the answer names no entry kind */
+function bkrEventOf(answer) {
+  if (!answer.type) return null;
+  const event = Object.assign({}, answer);
+  delete event.tax_invoice;
+  return event;
+}
 /** a server row → the rule the engine reads (id as the engine's learn() makes it, who and when as its source) */
 function bkrEngineRule(row) {
-  const answer = row.answer || {};
+  const answer = row.answer || {}, event = bkrEventOf(answer);
   return {
     id: row.side + ':' + row.key.replace(/\s+/g, '_'),
     has: row.key,
     side: row.side,
     max_minor: row.max_minor,
     party: answer.party || null,
-    event: answer.type ? answer : null,
+    event,
+    tax_invoice: answer.tax_invoice || null,
     source: { date: (row.at && bankStoreDayOf(row.at)) || null, /* the shop's day of that moment, not the UTC cut */ narration: '', at: row.at || null, by: row.by_name || row.by || null },
     from_server: true
   };
@@ -62,13 +71,14 @@ async function bkrReadPages() {
 /** the book's rules: every page of GET /bank/rules; the switched-off ones are kept in BANK_RULES.rows and left out of what the engine reads. Falls back to the device's own when the record is not set up (kept:false) or unreachable. */
 async function bkrLoad() {
   BANK_RULES.server = false;
+  await bkrSettle();
   if (typeof bkbReadOnly === 'function' && bkbReadOnly()) return null; /* the read-only seat (auditor) never answers a line and the api refuses it the rules (matrix: auditor deny): the page does not ask, so no 403 is made */
   try {
     const rows = await bkrReadPages();
     if (!rows) return null;
     BANK_RULES.server = true;
     BANK_RULES.rows = rows;
-    const live = rows.filter((row) => row.on).map(bkrEngineRule);
+    const live = bkrLive(rows);
     bkbSave('rules', live); /* the device copy is overwritten from the server (B9) */
     return live;
   } catch (failure) {
@@ -92,7 +102,20 @@ async function bkrSend(rules) {
 /** a rule the person taught or whose largest amount rose → the server (a rule with no flat answer stays on the device) */
 function bkrTeach(rule) {
   const row = bkrServerRule(rule, bkrPackStamp());
-  return row && row.pack ? bkrSend([row]) : Promise.resolve(false);
+  if (!row || !row.pack) return Promise.resolve(false);
+  BANK_RULES.pending[rule.id] = rule;
+  const sent = bkrSend([row]).then((ok) => { if (ok) delete BANK_RULES.pending[rule.id]; return ok; });
+  BANK_RULES.sent.push(sent);
+  return sent;
+}
+/** a rule still on its way up is waited for, so the read after it cannot overwrite it (FW3-01 A) */
+const bkrSettle = () => Promise.all(BANK_RULES.sent.splice(0));
+/** the engine's rules of the server's rows that are on, and the ones taught here that the server does not hold yet */
+const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows)).filter((rule) => !rule.event || typeof bkaKindLive !== 'function' || bkaKindLive(rule.event.tax_kind));
+/** FW3-01 A: the rules taught here that the server does not hold yet (the send failed or is late): kept on the page so the next read does not lose them */
+function bkrUnsent(rows) {
+  const held = rows.filter((row) => row.on).map(bkrEngineRule).map((rule) => rule.id);
+  return Object.keys(BANK_RULES.pending).filter((id) => !held.includes(id)).map((id) => BANK_RULES.pending[id]);
 }
 /** Forget → the server forgets that payee and side */
 function bkrForget(rule) {

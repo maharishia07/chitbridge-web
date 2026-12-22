@@ -8,7 +8,7 @@
 .bhc-strip{display:flex;flex-wrap:wrap;gap:6px}.bhc-chip{display:flex;flex-direction:column;align-items:flex-start;height:auto;padding:4px 10px;min-width:74px}.bhc-chip small{color:var(--muted-2);font-size:11px}
 .bhc-chip.k-none{border-color:var(--amber,#E0A020)}.bhc-chip.k-check{border-color:var(--amber,#E0A020)}.bhc-chip.k-signed small{color:var(--green,#1E8E4E)}
 .bht-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bht-tab.on{border-color:var(--blue,#2468BD);font-weight:600}.bht-tab .bht-next{font-size:11px;color:var(--blue,#2468BD);border:1px solid var(--blue,#2468BD);border-radius:8px;padding:0 6px;margin-left:4px}
-.bht-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.bht-row.gap{background:var(--amber-bg,#FFF6E0)}.bht-row .grow{flex:1 1 240px}
+.bht-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.bht-row.gap{background:var(--amber-bg,#FFF6E0)}.bht-row .grow{flex:1 1 240px}.bgr-open{flex:1 1 100%;margin:6px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.bgr-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .bhd-box{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
 /* ⭐ bank-redesign-1217 steps 1-2 (DESIGN-REVIEW §6): the Bank page is a FRAME, not a box. Nothing moves after first paint: the skeleton below holds the heights of what replaces it
    (--bhc-h a card, --bkc-h a chart), the plain load form never shows while the box is read, and no region has its own scroll bar. */

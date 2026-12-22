@@ -1170,6 +1170,7 @@ jobs:
             e2e/bank-refund-sales-return.test.cjs \
             e2e/bank-guess-tiers.test.cjs \
             e2e/bank-guess-tabs.test.cjs \
+            e2e/bank-answer-row-1222.test.cjs \
             e2e/bank-fee-like-1218.test.cjs \
             e2e/bank-refusal-way-1218.test.cjs \
             e2e/bank-no-guessed-party-1218.test.cjs \

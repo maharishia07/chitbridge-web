@@ -125,6 +125,7 @@ function bankHubDrawn(host) {
   if (html) {
     host.style.display = '';
     host.innerHTML = html;
+    if (typeof bgrMount === 'function') bgrMount(); /* FW3-01 D: the open row's answer card */
   }
   return !!html;
 }

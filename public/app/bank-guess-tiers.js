@@ -29,6 +29,11 @@ function bgtLedgerOf(item) {
   const event = item.event || {};
   return String(event.class || (event.party ? 'party:' + event.party : '') || '');
 }
+/** FW3-01 (critic): what the owner was SHOWN for a line and a Yes must still find unchanged: where the money goes, the tax kind, the tax invoice word and the amount; a change between painting and pressing is a line to look at again */
+function bgtSignOf(item) {
+  const event = item.event || {}, line = item.line || {};
+  return [bgtLedgerOf(item), event.tax_kind || '', event.tax_invoice || item.tax_invoice || '', line.debit_minor || line.credit_minor || 0].join('|');
+}
 /** the one sentence of why: the rule's own source (books history or a taught rule), else the engine's reason */
 function bgtReasonOf(item) {
   const source = item.source && item.source.narration;
@@ -77,4 +82,4 @@ function bgtLaterToggle(storage, place, ref) {
   }
   return set;
 }
-if (typeof module !== 'undefined') module.exports = { bgtTierOf, bgtSideOf, bgtLedgerOf, bgtReasonOf, bgtGroupsOf, bgtCountsOf, bgtLaterSet, bgtLaterToggle };
+if (typeof module !== 'undefined') module.exports = { bgtSignOf, bgtTierOf, bgtSideOf, bgtLedgerOf, bgtReasonOf, bgtGroupsOf, bgtCountsOf, bgtLaterSet, bgtLaterToggle };

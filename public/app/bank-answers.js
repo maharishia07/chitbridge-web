@@ -81,9 +81,25 @@ function bkaKindOf(rate) {
   const hits = list.filter((one) => Number(one.rate) === Number(rate)); /* sum-ok: a tax rate in percent, not money */
   return hits.length === 1 ? hits[0].id : '';
 }
+/** is this tax kind still on the open pack's list? true when the page cannot say (then nothing is dropped); a rule whose kind left the pack is dropped and its line is asked again (FW3-01, critic) */
+function bkaKindLive(kind) {
+  const pack = typeof CBRegulation !== 'undefined' && CBRegulation.resolve({ country: bkbCountry() }), entry = typeof CBBankEntry !== 'undefined' ? CBBankEntry : null;
+  if (!kind || !pack || !entry || typeof entry.taxKinds !== 'function') return true;
+  return entry.taxKinds(pack, typeof bkToday === 'function' ? bkToday() : '').some((one) => one.id === kind);
+}
 /** the rules the books' answers give the open statement's account */
 function bkaRules() {
   const rows = BANK_ANSWERS.rows[String(bkshStatementAccount().code || '')] || [];
   return rows.length && typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? bkaRulesOf(rows, CBBankRecon.phrase, bkaKindOf) : [];
 }
-if (typeof module !== 'undefined') module.exports = { bkaLoad, BANK_ANSWERS, bkaRulesOf, bkaGroupsOf, bkaLeaderOf, bkaEventOf, bkaRateOf, bkaKindOf, BKA_MIN_N, BKA_MIN_SHARE };
+/** does a rule the owner taught (or the book keeps) already name this payee? its words are the start of the books phrase, same side: then the books' own guess stands aside, because the engine prefers the LONGER words and would otherwise beat the owner's answer (FW3-01, critic) */
+function bkaCovered(own, books) {
+  const mine = String(own.has || '').toUpperCase().split(/\s+/).filter(Boolean), theirs = String(books.phrase || '').toUpperCase().split(/\s+/);
+  return !!mine.length && own.side === books.side && mine.every((word, at) => theirs[at] === word);
+}
+/** ONE remembering rule: the owner's answers first; the books' counted guess only for payees no answer covers */
+function bkaRulesBeside(taught) {
+  const own = taught || [];
+  return own.concat(bkaRules().filter((books) => !own.some((rule) => bkaCovered(rule, books))));
+}
+if (typeof module !== 'undefined') module.exports = { bkaKindLive, bkaRulesBeside, bkaCovered, bkaLoad, BANK_ANSWERS, bkaRulesOf, bkaGroupsOf, bkaLeaderOf, bkaEventOf, bkaRateOf, bkaKindOf, BKA_MIN_N, BKA_MIN_SHARE };

@@ -42,5 +42,6 @@ const bankHubCardsHtml = (data) => data.accounts.map((account) => bhcCardHtml(da
 function bankHubOpen(code, tabName, month) {
   if (tabName === 'add') return bankAddOpen(); /* bank-redesign-1218 step 3: its own page */
   bankHubShow(code, tabName, month);
+  if (tabName === 'needs' && typeof bgrOpenFirst === 'function') bgrOpenFirst(); /* the button "Answer n lines" opens the first row in place */
 }
 if (typeof module !== 'undefined') module.exports = { bhcRows };

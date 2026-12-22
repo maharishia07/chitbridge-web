@@ -55,7 +55,7 @@ async function bghYesRun(keys) {
   bkshPaint();
   try {
     const tier = (item, result) => bgtTierOf(item, result, CBBankPreviewUIAsks.sureOf, bghBeforeStart);
-    const res = await bghRunYes(keys, { item: bkshGuessItem, tier, tick: (key) => bghSheetOf().ctl.tick(key), post: bkshPostLine, ledger: bgtLedgerOf });
+    const res = await bghRunYes(keys, { item: bkshGuessItem, tier, tick: (key) => bghSheetOf().ctl.tick(key), post: bkshPostLine, ledger: bgtSignOf });
     await bkshAfterPost();
     bkshSay(bghYesOf(res), !res.failed);
   } catch (failure) {
@@ -66,12 +66,15 @@ async function bghYesRun(keys) {
   bkshPaint();
   bankStmtPaint();
 }
+/** FW3-01 (critic): a line decided by a rule THIS owner taught (not the books' counted guess, whose ids hold ':books:') may be added with the one press of Yes; every other guess still asks first */
+const bghOwnRule = (item) => item.rule === 'learned' && !!item.learned_id && String(item.learned_id).indexOf(':books:') < 0;
 /** the press: the owner is asked with the count and the ledger, then each line is added one after another */
 function bghYesGroups(groups, after) {
   const keys = [].concat(...groups.map((one) => one.keys)), where = groups.map((one) => one.label).join(', ');
   if (!keys.length || bghSheetOf().posting) return;
+  if (keys.every((key) => bghOwnRule(bkshGuessItem(key).item || {}))) return void bghYesRun(keys).then(after); /* the owner's own answer, said back in the line's small print: one press */
   if (typeof confirmAsk !== 'function') return toast(tx('Adding from this list is not ready yet.'));
   confirmAsk(tx('Add these lines as guessed?'), '<p>' + bkbE(txf('Adds {n} lines to your books, each as its own entry: {where}. This is what the Add button does for lines that are ready.', { n: keys.length, where })) + '</p>', tx('Yes, add them'), () => bghYesRun(keys).then(after));
 }
 const bghBeforeStart = (item) => typeof bankBeforeStart === 'function' && !!bankBeforeStart().at[item.i];
-if (typeof module !== 'undefined') module.exports = { bghRunYes, bghYesOf };
+if (typeof module !== 'undefined') module.exports = { bghRunYes, bghYesOf, bghOwnRule };

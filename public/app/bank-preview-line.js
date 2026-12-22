@@ -113,6 +113,10 @@
     var rule = (suggestOpts.learned || []).filter(function (one) { return one.id === proposal.learned_id; })[0];
     return rule && rule.tax_invoice ? recon.suggest(line, Object.assign({}, suggestOpts, { tax_invoice: rule.tax_invoice })) : proposal;
   }
+  /** FW3-01: the owner's word on the tax invoice ('held' or 'none') is part of the rule the answer teaches, so the next line of this payee is not asked it again */
+  function taughtWith(rule, word) {
+    return word ? Object.assign({}, rule, { tax_invoice: word }) : rule;
+  }
   /** BANK-PICK-PARTY-1: money in from a named customer who has open bills settles none of them until the owner says which, or says to keep it on account (never silent, never spread by a guess) */
   function invoiceHold(proposal, type, preview, ref) {
     var asking = type === 'payment_received' && proposal.open_bills && proposal.open_bills.length && !(proposal.against && proposal.against.length);
@@ -321,6 +325,7 @@
     lockHold: lockHold,
     withBillPick: withBillPick,
     withRuleInvoice: withRuleInvoice,
+    taughtWith: taughtWith,
     invoiceHold: invoiceHold,
     plainWhy: plainWhy,
     billNo: billNo,

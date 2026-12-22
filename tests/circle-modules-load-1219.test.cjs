@@ -88,7 +88,7 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.strictEqual(x.bswHtml('1500', '2026-11', esc), '');
   });
   await say('bank-guess-tabs: a ledger named from the box list, else from its code; no group without the controller', () => {
-    const b = load('bank-guess-tabs', { BANK_PAGE: { accts: [{ code: '4000', name: 'Sales' }] } }), x = b.module.exports;
+    const b = load('bank-guess-tabs', { BANK_PAGE: { accts: [{ code: '4000', name: 'Sales' }] }, bkshParties: () => [], tx: (t) => t }), x = b.module.exports;
     assert.strictEqual(x.bghLedgerName('4000'), 'Sales');
     assert.strictEqual(x.bghLedgerName('party:Acme'), 'Acme');
     assert.deepStrictEqual(x.bghLikeGroup('k1'), { keys: [], label: '' });
