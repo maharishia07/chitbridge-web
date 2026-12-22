@@ -60,6 +60,17 @@ function bgrChanged() {
   if (typeof bkshPageFollows === 'function') bkshPageFollows();
   bgrCard();
 }
+/** the books were read through the reader, which paints its own summary over the page: the account page is drawn again at the same tab and its address is kept (as bghReadFile does), so the answer never lands elsewhere */
+function bgrBackToPage() {
+  const place = bhtPlace();
+  if (!place.acct) return;
+  bankHomeShow();
+  try {
+    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(place.acct) + '/' + place.tab);
+  } catch (failure) {
+    bkQuiet('bank-row-history', failure);
+  }
+}
 /** Add this line: ONLY this line is posted, the books are read again (the open invoices with them), then the next line that needs you opens */
 async function bgrAdd() {
   const key = BANK_ROW.key;
@@ -70,6 +81,7 @@ async function bgrAdd() {
     const done = await bkshPostLine(key);
     if (bkshNothingSent(done)) return;
     await bkshAfterPost();
+    bgrBackToPage();
     toast(bkshAddedWords(done));
     BANK_ROW.key = done.failed ? key : bgrNextKey(key);
     bgrSheet().ctl.only(BANK_ROW.key);

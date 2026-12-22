@@ -31,7 +31,7 @@ const load = (files, extra) => {
   /* (2) the inline Add posts only its own line, then the books are read, then the next line opens */
   const log = [], BKSH = { ctl: { only: (k) => { if (k !== undefined) log.push('only:' + k); return ''; }, readyCount: () => 1, view: () => ({}) }, posting: false };
   const ctx = load(['bank-guess-row.js'], { BKSH, bhtAccount: () => ({ code: '1010' }), bghPrimed: () => true, bghLater: () => ({ has: () => false }), bghGroups: () => ({ needs: [{ items: [{ key: 'a', ref: 'ra' }, { key: 'b', ref: 'rb' }] }] }),
-    bkshPostLine: async (k) => { log.push('post:' + k); return { added: 1 }; }, bkshNothingSent: () => false, bkshAfterPost: async () => { log.push('read'); }, toast() {}, bkshAddedWords: () => 'added', bkshSayAddFailed() {}, bankStmtPaint() { log.push('paint'); }, document: { getElementById: () => null } });
+    bkshPostLine: async (k) => { log.push('post:' + k); return { added: 1 }; }, bkshNothingSent: () => false, bkshAfterPost: async () => { log.push('read'); }, bhtPlace: () => ({ acct: null }), bankHomeShow() {}, toast() {}, bkshAddedWords: () => 'added', bkshSayAddFailed() {}, bankStmtPaint() { log.push('paint'); }, document: { getElementById: () => null } });
   vm.runInContext("BANK_ROW.key = 'a'", ctx);
   await vm.runInContext('bgrAdd()', ctx);
   assert.deepStrictEqual(log.filter((x) => /^(post|read)/.test(x)), ['post:a', 'read']); ok('Add posts only line a, then the books are read again');
