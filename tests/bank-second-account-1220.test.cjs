@@ -15,15 +15,17 @@ function fn(text, name) {
   throw new Error('unbalanced ' + name);
 }
 const POST = require('../public/app/cap-bank-post.js');
-const book = { acct: '1500', accts: [{ code: '1500', role: 'bank' }, { code: '1510', role: 'cash' }, { code: '1540', role: null }] };
+const book = { acct: '1500', accts: [{ code: '1500', role: 'bank', parent_code: '1400' }, { code: '1510', role: 'cash', parent_code: '1300' }, { code: '1540', role: null, parent_code: '1400' }, { code: '1560', role: null, parent_code: '1600' }] }; /* 1540 = a bank ledger the owner added (role null, in the bank group); 1560 = a ledger in no cash or bank group */
+const bodies = [];
 const calls = [], said = [];
 const cx = vm.createContext({ bkshBook: () => book, CBBankPost: POST, toast: (words) => { said.push(words); }, refusalFacts: (err, body) => { said.code = body.code; return err; }, window: undefined });
 vm.runInContext(app('bank-words.js'), cx);
 vm.runInContext(fn(app('cap-bank.js'), 'bkbModeOf') + fn(app('cap-bank-sheet.js'), 'bkshModeOf') + app('cap-bank-settle.js'), cx);
-const api = async (key) => { calls.push(key); return { entry_no: 'E-1', posted: { entry_no: 'E-1' }, payment: {}, duplicate: false }; };
+const api = async (key, opts) => { calls.push(key); bodies.push(opts && opts.body); return { entry_no: 'E-1', posted: { entry_no: 'E-1' }, payment: {}, duplicate: false }; };
 const sendChit = async () => { calls.push('sendChit'); return { duplicate: false }; };
 const guard = vm.runInContext('bkshGuardPost', cx), modeOf = vm.runInContext('bkshModeOf', cx);
-const post = guard(POST.adapter({ api, who: { role: 'owner' }, modeOf, sendChit, statementCode: () => book.acct }));
+const settleOf = () => cx.bkbModeOf(book.accts, book.acct, 'payment');
+const post = guard(POST.adapter({ api, who: { role: 'owner' }, modeOf, settleOf, sendChit, statementCode: () => book.acct }));
 const PARTY = { status: 'existing', id: '11111111-1111-4111-8111-111111111111', name: 'Pat', kind: 'customer' };
 const base = { date: '2026-12-01', narration: 'second account line' };
 const line = { date: base.date, narration: base.narration, debit_minor: 1000, credit_minor: 0 }, lineIn = { date: base.date, narration: base.narration, debit_minor: 0, credit_minor: 1000 };
@@ -43,7 +45,18 @@ const itemOf = (name, spec) => Object.assign({ ref: 'bank:t:' + name, currency: 
 let ran = 0; const ok = (c, m) => { assert(c, m); ran++; console.log('  ok  ' + m); };
 (async () => {
   for (const name of Object.keys(KINDS)) {
-    book.acct = '1540'; calls.length = 0;
+    book.acct = '1540'; calls.length = 0; bodies.length = 0;
+    if (name === 'payment_in' || name === 'payment_out') {
+      const paid = await post(itemOf(name, KINDS[name]));
+      ok(paid.ok === true && calls.length === 1 && bodies[0].account === '1540' && bodies[0].mode === 'bank' && bodies[0].direction === (name === 'payment_in' ? 'in' : 'out'), name + ': on the bank ledger the owner added it posts through POST /payments naming ITS OWN ledger (account 1540, mode bank), never the role-bank ledger');
+      book.acct = '1560'; calls.length = 0;
+      const refusedPay = await post(itemOf(name, KINDS[name]));
+      ok(refusedPay.ok === false && refusedPay.code === 'BANK_ACCOUNT_NO_ROLE' && calls.length === 0, name + ': on a ledger in no cash or bank group it is still refused in words with its code');
+      book.acct = '1500'; calls.length = 0; bodies.length = 0;
+      const main = await post(itemOf(name, KINDS[name]));
+      ok(main.ok === true && calls.length === 1 && bodies[0].account === undefined && bodies[0].mode === 'bank', name + ': on the role-bank account it sends the mode alone (no account), as before');
+      continue;
+    }
     const refused = await post(itemOf(name, KINDS[name]));
     ok(refused.ok === false && refused.code === 'BANK_ACCOUNT_NO_ROLE' && /no cash or bank role/.test(refused.why) && calls.length === 0, name + ': on the account with no role it is refused in words with its code and no door is called');
     book.acct = '1500'; calls.length = 0;
@@ -51,6 +64,11 @@ let ran = 0; const ok = (c, m) => { assert(c, m); ran++; console.log('  ok  ' + 
     ok(added.ok === true && calls.length === 1, name + ': on the role-bank account it still posts (' + calls[0] + ')');
   }
   book.acct = '1540'; calls.length = 0;
+  const supplierExpense = { event: Object.assign({ type: 'bank_expense_supplier', class: 'rent', paid_from: 'bank', supplier: PARTY.id, amount: 10 }, base), line, party: PARTY };
+  const refusedSupplier = await post(itemOf('bank_expense_supplier', supplierExpense));
+  ok(refusedSupplier.ok === false && refusedSupplier.code === 'BANK_ACCOUNT_NO_ROLE' && calls.length === 0, 'a supplier expense of the bank ledger the owner added stays refused (the engine rule posts by mode: named open)');
+  ok(cx.bkbModeOf(book.accts, '1540') === null && cx.bkbModeOf(book.accts, '1540', 'payment').account === '1540' && cx.bkbModeOf(book.accts, '1500', 'payment').account === null && cx.bkbModeOf(book.accts, '1510', 'payment').mode === 'cash' && cx.bkbModeOf(book.accts, '9999', 'payment') === null, 'bkbModeOf: the plain answer is unchanged; as payment it names a roleless bank ledger by its code, a role ledger by its mode, an unlisted one not at all');
+  calls.length = 0;
   ok((await post(itemOf('transfer', transfer))).ok === true && calls.length === 1, 'a transfer on the account with no role still posts');
   ok(post.batchable(itemOf('expense', KINDS.expense)) === false, 'the batch door skips a plain entry of the account with no role, so it is refused one by one');
   book.acct = '1500';
