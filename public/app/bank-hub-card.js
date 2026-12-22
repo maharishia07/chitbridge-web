@@ -23,11 +23,12 @@ function bhcUnreadMonth(data, account) {
 /**
  * FW4-04: what the SERVER knows of the account's unsigned kept files: { counted: true, open (lines still to answer, summed), unknown (the month of the first file never counted) } or null when the box sends no open_lines (an older server: the device's own reading stands). Never the browser's last fetch.
  */
+const bhcOpenOf = (files) => files.reduce((sum, file) => sum + (Number(file.open_lines) || 0), 0); /* sum-ok: a count of lines, not money; the ONE place the server's counts are added */
 function bhcServerOpen(data, account) {
   const files = data.files.filter((file) => file.account_id === account.account_id && !bkhFileSigned(account, file));
   if (!files.length || files.some((file) => file.open_lines === undefined)) return null;
   const never = files.filter((file) => file.open_lines === null).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to)))[0];
-  return { open: files.reduce((sum, file) => sum + (Number(file.open_lines) || 0), 0), unknown: never ? String(never.period_to || '').slice(0, 7) : '' }; /* sum-ok: a count of lines, not money */
+  return { open: bhcOpenOf(files), unknown: never ? String(never.period_to || '').slice(0, 7) : '' };
 }
 /** the kept files of this account the page holds, or older ones the box says exist */
 const bhcFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */

@@ -62,7 +62,7 @@ function bkcServerFiles(account, month) {
 /** the device's own count of lines to answer, when it was counted for this account and month (bankTodoItem's record; never invented) */
 function bkcToAnswer(account, month) {
   const kept = bkcServerFiles(account, month);
-  if (kept) return kept.reduce((sum, file) => sum + (Number(file.open_lines) || 0), 0); /* sum-ok: a count of lines, FW4-04: the SERVER's count when the box sends it */
+  if (kept) return bhcOpenOf(kept); /* FW4-04: the SERVER's count when the box sends it */
   const todo = typeof bkbLoad === 'function' ? bkbLoad('todo', null) : null;
   return todo && Number(todo.n) > 0 && String(todo.acct) === String(account.code) && String(todo.to || '').slice(0, 7) === month ? Number(todo.n) : 0;
 }
