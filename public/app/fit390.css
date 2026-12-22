@@ -9,7 +9,7 @@
   .content>#bk_body:has(>.bk-scroll){flex:none;min-height:0}
   #bk_body>.bk-scroll{flex:none;overflow:visible;min-height:0}
   #bk_body>.bk-scroll:has(.bk-tbm-series){overflow-x:auto;overflow-y:hidden;max-width:100%}
-  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-over-note{order:0} /* the caveat comes BEFORE the figures (decided 22 Dec): the over-note stays in the first screen (A8c, A8d) now that the table under it is as tall as it is */
+  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-over-note{order:0;font-size:12px;line-height:1.2;margin:0}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body{gap:2px} /* the caveat comes BEFORE the figures (decided 22 Dec): the over-note stays in the first screen (A8c, A8d) now that the table under it is as tall as it is */
   #bk_body .bk-scroll tfoot{position:sticky;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line-3)}
   #bk_body .bk-scroll tfoot td{position:static;border-top:0}
   #bk_body .bk-scroll tfoot tr{margin-bottom:0;border:0;border-radius:0}
