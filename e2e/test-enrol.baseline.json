@@ -45,6 +45,7 @@
  "retired": {},
  "library_only": [
   "e2e/a3c-client-view.test.cjs",
+  "e2e/acting-bar-fit.test.cjs",
   "e2e/adviser-bank.test.cjs",
   "e2e/finance-guard.cjs",
   "e2e/sec-5-signin-lab-matrix.test.cjs",

@@ -11,8 +11,8 @@ const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 /* start() asks waitActing() before it touches CBBooksActing, and says a failure with the shared card */
 const startAt = src.indexOf('async function start()');
 const body = src.slice(startAt, src.indexOf('\n}\n', startAt));
-assert(body.indexOf('waitActing()') > 0 && body.indexOf('waitActing()') < body.indexOf('CBBooksActing.fromAddress'), 'start() waits for books-acting before its first use');
-assert(/waitActing\(\)\)\) return failedCard\(/.test(body), 'a books-acting that never completes is said with failedCard');
+assert(/await waitActing\(\)\) \? startWhole\(\) : failedCard\(/.test(body), 'start() waits for books-acting, then starts; a books-acting that never completes is said with failedCard');
+assert(src.indexOf('async function startWhole()') > startAt && src.indexOf('CBBooksActing.fromAddress') > src.indexOf('async function startWhole()'), 'the first use of CBBooksActing is inside startWhole, behind the wait');
 function sandbox(readyState) {
   const listeners = [];
   const window = { addEventListener: (name, fn) => listeners.push([name, fn]) };

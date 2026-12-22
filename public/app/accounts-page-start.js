@@ -103,9 +103,12 @@ async function waitActing() {
   if (document.readyState !== 'complete') await new Promise((go) => window.addEventListener('load', go, { once: true }));
   return actingReady();
 }
-/** opens the page: reads who is signed in, whether the Ledger is on, then shows the card or the first tab */
+/** opens the page once books-acting is whole (else says so with the shared card and its Try again, never a skeleton for ever) */
 async function start() {
-  if (!(await waitActing())) return failedCard({ status: 0 }); /* said with the shared card and its Try again, not a skeleton for ever */
+  return (await waitActing()) ? startWhole() : failedCard({ status: 0 });
+}
+/** reads who is signed in, whether the Ledger is on, then shows the card or the first tab */
+async function startWhole() {
   SESS = session(); CBBooksActing.fromAddress(location.search); /* ACC-176b: before the first read, so every request names the store */
   if (!SESS) return signedOut('');
   MINE = CBOnePerson.who(SESS);
