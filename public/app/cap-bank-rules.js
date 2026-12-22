@@ -48,17 +48,24 @@ function bkrPackStamp() {
   const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
   return pack && pack.version ? bkbCountry() + '@' + pack.version : '';
 }
+/** every page of the book's rule rows, or null when the record is not set up (kept:false) */
+async function bkrReadPages() {
+  let page = 1, rows = [], reply;
+  do {
+    reply = (await api('booksBankRules', { query: { page, limit: BANK_RULES_PAGE }, fresh: true })) || {};
+    if (!reply.kept) return null;
+    rows = rows.concat(reply.rules || []);
+    page += 1;
+  } while (rows.length < (reply.total || 0) && (reply.rules || []).length && page < 100);
+  return rows;
+}
 /** the book's rules: every page of GET /bank/rules; the switched-off ones are kept in BANK_RULES.rows and left out of what the engine reads. Falls back to the device's own when the record is not set up (kept:false) or unreachable. */
 async function bkrLoad() {
   BANK_RULES.server = false;
+  if (typeof bkbReadOnly === 'function' && bkbReadOnly()) return null; /* the read-only seat (auditor) never answers a line and the api refuses it the rules (matrix: auditor deny): the page does not ask, so no 403 is made */
   try {
-    let page = 1, rows = [], reply;
-    do {
-      reply = (await api('booksBankRules', { query: { page, limit: BANK_RULES_PAGE }, fresh: true })) || {};
-      if (!reply.kept) return null;
-      rows = rows.concat(reply.rules || []);
-      page += 1;
-    } while (rows.length < (reply.total || 0) && (reply.rules || []).length && page < 100);
+    const rows = await bkrReadPages();
+    if (!rows) return null;
     BANK_RULES.server = true;
     BANK_RULES.rows = rows;
     const live = rows.filter((row) => row.on).map(bkrEngineRule);

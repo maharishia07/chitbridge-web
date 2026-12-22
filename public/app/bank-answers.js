@@ -59,6 +59,7 @@ function bkaRulesOf(rows, phraseOf, kindOf) {
 const BANK_ANSWERS = { rows: {}, said: '' };
 /** the books' answers of the open statement's account, read once per account on this page; a failed read leaves none (the page works as before) */
 async function bkaLoad() {
+  if (typeof bkbReadOnly === 'function' && bkbReadOnly()) return BANK_ANSWERS.said; /* the read-only seat (auditor) never answers a line and the api refuses it these reads: the page does not ask */
   const code = String(bkshStatementAccount().code || '');
   if (!code || BANK_ANSWERS.rows[code] !== undefined) return BANK_ANSWERS.said;
   BANK_ANSWERS.rows[code] = [];

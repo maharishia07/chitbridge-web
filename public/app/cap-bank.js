@@ -678,7 +678,9 @@ function bankFigures() {
     difference = worked.gap_minor, /* the engine's own gap (bank-brs v1.111.1): statement figure less books figure, before any listed item */
     notIn = bkbCount('books'),
     notBank = bkbCount('bank');
+  const opened = BANK_PAGE.parsed && BANK_PAGE.parsed.opening_minor; /* the statement's OWN opening, as the file states it (the same field the line checks of bank-band.js word): shown beside what it closes at */
   return {
+    opening: Number.isSafeInteger(opened) ? plain(opened) : '',
     statement: plain(worked.bank_balance_minor),
     books: plain(worked.book_balance_minor),
     gap: figureWords(Math.abs(difference)),
