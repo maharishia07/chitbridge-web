@@ -94,6 +94,16 @@
     if (registered !== true) return wordOf('Tax registration not known');
     return [short ? '' : wordOf('Tax registered'), numberWords(answer), basisWords(answer)].filter(Boolean).join(' · '); /* short (a phone): the number and the basis, one line, so the facts never cost the bar a second line */
   }
+  /** is this a phone-width screen (the bar's phone rules: max 700 px) */
+  function onPhone() {
+    return !!(root.matchMedia && root.matchMedia('(max-width:700px)').matches);
+  }
+  /** where the facts chip sits: on a phone inside the way-back row (one flex row by construction, so the bar is no taller than without them: W19); wide, after the crumbs and the role tag, before the period slot */
+  function placeChip(band, chip) {
+    var tools = band.querySelector('.ba-tools');
+    if (onPhone() && tools) tools.insertBefore(chip, tools.firstChild);
+    else band.insertBefore(chip, band.querySelector('.bv-slot'));
+  }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
     var band = host && host.querySelector && host.querySelector('#ba_band');
@@ -111,12 +121,10 @@
       chip.className = 'ba-reg';
       chip.setAttribute('data-testid', 'ba-registration');
       chip.setAttribute('title', wordOf('Tax registration, read only: the owner keeps it'));
-      var tools = band.querySelector('.ba-tools'), phone = !!(root.matchMedia && root.matchMedia('(max-width:700px)').matches);
-      if (phone && tools) tools.insertBefore(chip, tools.firstChild); /* a phone: the facts ride the way-back button's row (one flex row by construction, so the bar is no taller than without them: W19) */
-      else band.insertBefore(chip, band.querySelector('.bv-slot')); /* wide: after the crumbs and the role tag, before the period slot */
+      placeChip(band, chip);
     }
     readAnswer().then(function (answer) {
-      chip.textContent = bandWords(answer, !!(root.matchMedia && root.matchMedia('(max-width:700px)').matches));
+      chip.textContent = bandWords(answer, onPhone());
     });
   }
   root.CBTaxReg = { read: read, readAnswer: readAnswer, bandWords: bandWords, paintBand: paintBand, creditOf: creditOf, known: known, showsTaxWords: showsTaxWords, reset: reset };
