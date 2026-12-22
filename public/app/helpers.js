@@ -17,11 +17,11 @@ function billFigure(v) {
 }
 function billTotalOf(summary, raw, wire) {
   if (wire && typeof wire === 'object') return billFigure(wire.total); /* ACC-348b: the api's own bill_total (list row and detail) wins; a withheld null stays null */
-  var s = summary && typeof summary === 'object' ? summary : {};
-  var m = s.money && typeof s.money === 'object' ? billFigure(s.money.total) : null;
-  if (m != null) return m;
-  var t = billFigure(s.total_value);
-  return t != null ? t : billFigure(raw);
+  var summed = summary && typeof summary === 'object' ? summary : {};
+  var moneyTotal = summed.money && typeof summed.money === 'object' ? billFigure(summed.money.total) : null;
+  if (moneyTotal != null) return moneyTotal;
+  var plainTotal = billFigure(summed.total_value);
+  return plainTotal != null ? plainTotal : billFigure(raw);
 }
 /* the currency a bill's amount is painted in: the api's bill_total first, else the row's own summary (never defaulted: unknown stays undefined) */
 function billCurrencyOf(wire, summary) {
@@ -219,9 +219,9 @@ function bankBranchRule(cc) {
 function packRowKey(pack, countryCode) {
   return String((pack && pack.id) || countryCode || '').toUpperCase();
 }
-/** the shop's word for its goods (NAMES-1): Inventory · Stock. The page's country when it holds one; else the one /me read's (CBAvatar.shopCountry) */
+/** the shop's word for its goods (NAMES-1): Inventory · Stock. The page's country when it holds one; else the BOOKS' country (CBAvatar.booksCountry) */
 function stockWord(countryCode) {
-  var country = countryCode || (window.CBAvatar && CBAvatar.shopCountry && CBAvatar.shopCountry()) || '';
+  var country = countryCode || (window.CBAvatar && CBAvatar.booksCountry && CBAvatar.booksCountry()) || '';
   return packWord('stock', country);
 }
 /** the pack's own word for a tax id: GSTIN · ABN · TRN — "Tax number" with no pack. The till reads the server's (snapshot shop.tax_id_word), never a copy */

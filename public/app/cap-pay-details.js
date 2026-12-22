@@ -37,7 +37,7 @@
     return root.document.getElementById(id);
   }
   function country() {
-    return (root.CBAvatar && root.CBAvatar.shopCountry && root.CBAvatar.shopCountry()) || EMPTY;
+    return (root.CBAvatar && root.CBAvatar.booksCountry && root.CBAvatar.booksCountry()) || EMPTY;
   }
   /** the shops currency (the pack of the country); empty when it cannot be told yet */
   function currency() {
