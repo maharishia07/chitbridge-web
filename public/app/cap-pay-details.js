@@ -71,14 +71,14 @@
     if (!acts) return;
     access().then(function (answer) {
       if (!el('emp_sheet') || el('emp_pay')) return;
-      acts.insertAdjacentHTML('beforeend', entryHtml('emp_pay', '💵', 'Pay details', answer, 'EMP001-B15'));
+      acts.insertAdjacentHTML('beforeend', entryHtml('emp_pay', '💵', 'Pay details', answer, 'EMP001-B16'));
       if (answer.ok && el('emp_pay')) el('emp_pay').onclick = function () { openPay(person); };
     });
   }
   function bar(node) {
     access().then(function (answer) {
       if (!node || el('emp_items')) return;
-      node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + entryHtml('emp_items', '🧾', 'Pay items', answer, 'EMP001-B16') + '</span>');
+      node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + entryHtml('emp_items', '🧾', 'Pay items', answer, 'EMP001-B17') + '</span>');
       if (answer.ok && el('emp_items')) el('emp_items').onclick = function () { openItems(answer.items); };
     });
   }
@@ -100,7 +100,7 @@
     return '<h2 data-testid="pay-name">' + safe(person.name) + '</h2><div class="sub">' + safe(spoken('Pay details')) + '</div>';
   }
   function backHtml() {
-    return '<p><button data-cbsid="EMP001-B17" type="button" class="act quiet" id="pay_back" data-testid="pay-back">' + safe(spoken('Back')) + '</button></p>';
+    return '<p><button data-cbsid="EMP001-B18" type="button" class="act quiet" id="pay_back" data-testid="pay-back">' + safe(spoken('Back')) + '</button></p>';
   }
   function wireBack() {
     if (el('pay_back')) el('pay_back').onclick = function () { host().openPerson(form.person.id); };
@@ -134,8 +134,8 @@
         (kept.fund_name ? '<li data-testid="pay-fund">' + safe(kept.fund_name) + (kept.fund_ref ? ' · ' + safe(kept.fund_ref) : EMPTY) + '</li>' : EMPTY) +
         factLines(kept) + '</ul>';
     host().sheet(titleHtml(form.person) + body + '<div id="pay_out" class="emp-out" role="status" data-testid="pay-out"></div><p>' +
-      '<button data-cbsid="EMP001-B18" type="button" class="act" id="pay_change" data-testid="pay-change">' + safe(spoken(kept ? 'Change' : 'Add pay details')) + '</button> ' +
-      '<button data-cbsid="EMP001-B17" type="button" class="act quiet" id="pay_back" data-testid="pay-back">' + safe(spoken('Back')) + '</button></p>');
+      '<button data-cbsid="EMP001-B19" type="button" class="act" id="pay_change" data-testid="pay-change">' + safe(spoken(kept ? 'Change' : 'Add pay details')) + '</button> ' +
+      '<button data-cbsid="EMP001-B18" type="button" class="act quiet" id="pay_back" data-testid="pay-back">' + safe(spoken('Back')) + '</button></p>');
     wireBack();
     el('pay_change').onclick = function () { form.step = 0; payForm(); };
   }
@@ -192,8 +192,8 @@
     var prevWord = spoken(form.step ? 'Back' : 'Cancel'), nextWord = spoken(last ? 'Save' : 'Next');
     host().sheet(titleHtml(form.person) + '<p class="sub" data-testid="pay-step">' + safe(spoken('Step') + ' ' + (form.step + 1) + '/' + STEPS.length + ' · ' + spoken(STEP_VIEW[name][1])) + '</p>' +
       '<div data-testid="pay-form">' + STEP_VIEW[name][0](form.pay) + '</div><div id="pay_out" class="emp-out" role="status" data-testid="pay-out"></div><p>' +
-      '<button data-cbsid="EMP001-B19" type="button" class="act quiet" id="pay_prev" data-testid="pay-prev">' + safe(prevWord) + '</button> ' +
-      '<button data-cbsid="EMP001-B20" type="button" class="act" id="pay_next" data-testid="pay-next">' + safe(nextWord) + '</button></p>');
+      '<button data-cbsid="EMP001-B20" type="button" class="act quiet" id="pay_prev" data-testid="pay-prev">' + safe(prevWord) + '</button> ' +
+      '<button data-cbsid="EMP001-B21" type="button" class="act" id="pay_next" data-testid="pay-next">' + safe(nextWord) + '</button></p>');
     el('pay_prev').onclick = function () { keepStep(); if (form.step) { form.step -= 1; payForm(); } else payView(); };
     el('pay_next').onclick = function () { keepStep(); if (!last) { form.step += 1; payForm(); } else save(el('pay_next')); };
   }
@@ -277,7 +277,7 @@
     var key = safe(item.item_key), inUse = spoken('In use'), nameWord = spoken('Name'), saveWord = spoken('Save');
     var on = '<input data-cbsid="EMP001-I17" type="checkbox" id="pi_on_' + key + '"' + (item.enabled ? CHECKED : EMPTY) + '>';
     var name = '<input data-cbsid="EMP001-I18" class="inp" id="pi_name_' + key + '" value="' + safe(item.label) + '" style="max-width:200px" aria-label="' + safe(nameWord) + '">';
-    var save = '<button data-cbsid="EMP001-B21" type="button" class="act quiet" id="pi_save_' + key + '" data-testid="pay-item-save-' + key + '">' + safe(saveWord) + '</button>';
+    var save = '<button data-cbsid="EMP001-B22" type="button" class="act quiet" id="pi_save_' + key + '" data-testid="pay-item-save-' + key + '">' + safe(saveWord) + '</button>';
     return '<li class="emp-act" data-testid="pay-item-' + key + '"><label class="sub">' + on + ' ' + safe(inUse) + '</label> ' + name + ' <span class="sub">' + safe(spoken(ROLE_WORD[item.ledger_role] || EMPTY)) + '</span> ' + save + '</li>';
   }
   function openItems(items) {
