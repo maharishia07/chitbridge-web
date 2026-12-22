@@ -902,11 +902,11 @@ function peReturnTotalsHTML(returnAnswer) {
 /** the folded "How it was read" notes under the return, nothing when the server sent none */
 function peReturnNotesHTML(returnAnswer) {
   if (!(returnAnswer.notes || []).length) return '';
-  return (
+  return peLinksWaitingHTML(returnAnswer) + (
       '<details class="pe-card pe-fold" data-testid="pr-basis"><summary class="pe-sub">' +
       esc(tx('How it was read')) +
       '</summary>' +
-      returnAnswer.notes.map((item, index) => '<div class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</div>').join('') +
+      peFoldedNotes(returnAnswer).map((item, index) => '<div class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</div>').join('') +
       '</details>'
   );
 }
