@@ -31,7 +31,7 @@ const ctx = vm.createContext({
   bkstE: String, bkbE: String, bkDate: String, bkbFig: String, packWord: () => 'GST', bkQuiet() {}, bankStmtPaint() {}, bkshPaint() {},
   BANK_PAGE: { accts: [], lineKey: 'f1' }, BKST: { data: { files: [] } },
   BKSH: { ctl: { view: () => ({ items, results: {} }) }, key: 'k', posting: false }, bkshKey: () => 'k', bkshStatementAccount: () => ({ code: '1100' }),
-  confirmAsk: (title, html, yes, go) => asked.push({ title, html, yes, go }), toast() {},
+  bkshGuessItem: () => ({ item: null }), confirmAsk: (title, html, yes, go) => asked.push({ title, html, yes, go }), toast() {},
   CBBankPreviewUIAsks: { sureOf: () => null }, CBBankRecon: { phrase: (w) => String(w || '').toUpperCase().split(/[^A-Z&]+/).filter(Boolean).join(' ').replace(/ (NOV|OCT|SEP)\b/g, '') }
 });
 ['bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-guess-row.js'].forEach((file) => vm.runInContext(src(file), ctx, { filename: file }));
