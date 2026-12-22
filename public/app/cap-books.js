@@ -4390,7 +4390,7 @@ function bkPlPickedWords(reply, custom) {
 }
 /** the P&L's range line: a range running past today is read to the day the server says (period.through, F-67), with "year to date", never the year to come */
 function bkPlRangeHTML(reply, period, comparison, custom) {
-  var days = custom && BK_PL_FOOT_ON ? '' : bkPeriodHead(reply.from, period.through || reply.to); /* P2-13: with the custom dates showing in the picker the days are said ONCE, there; the line keeps only what the picker cannot say */
+  var days = custom && BK_PL_FOOT_ON ? '' : bkSpan(reply.from, period.through || reply.to); /* P2-13: with the custom dates showing in the picker the days are said ONCE, there; the line keeps only what the picker cannot say */
   return bkPlPickedWords(reply, custom) + days + (period.through ? (days ? ' · ' : '') + tx('year to date') : '') + (comparison ? ' · ' + tx('against') + ' ' + bkSpan(comparison.from, comparison.to) : '');
 }
 /** what the P&L asks the server: the compare mode and either the custom dates or the preset and its step back */
@@ -4556,7 +4556,7 @@ function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
   if (x.role !== 'profit_to_date' || !reply.fy_from || !to) return x.name;
   var books = bkBooksStart(), from = books && books > reply.fy_from ? books : reply.fy_from; /* the year's profit starts where the P&L's own range starts: the year, or the day the books began when that is later */
-  return x.name + ' · ' + bkPeriodHead(from, to);
+  return x.name + ' · ' + bkSpan(from, to);
 }
 function bkBsPick(v) {
   BK_BS.kind = v; BK_BS.step = 0;

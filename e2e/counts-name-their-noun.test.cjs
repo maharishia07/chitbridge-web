@@ -60,7 +60,7 @@ const books = app('cap-books.js');
 const headBox = { bkDate: (d) => d, tx: (s) => s }; vm.createContext(headBox);
 vm.runInContext(lift(app('day-book-kind.js'), 'bkPeriodHead') + ';this.head = bkPeriodHead;', headBox);
 check(headBox.head('2026-07-01', '2026-12-22') === '2026-07-01 – 2026-12-22' && headBox.head('2026-07-01', '2026-12-22', 'Financial year') === 'Financial year · 2026-07-01 – 2026-12-22', 'bkPeriodHead: a span, with the period\'s name in front when it has one');
-check(/bkPeriodHead\(reply\.from, period\.through \|\| reply\.to\)/.test(books) && /bkPeriodHead\(from, to\)/.test(books) && /bkBooksStart\(\), from = /.test(books), 'the P&L range line and the Balance sheet year-profit line both head their period through the one helper');
+check(/bkSpan\(reply.from, period\.through \|\| reply\.to\)/.test(books) && /bkSpan\(from, to\)/.test(books) && /bkBooksStart\(\), from = /.test(books), 'the P&L range line and the Balance sheet year-profit line both head their period through the one helper');
 
 /* BAS: the label is the form's own name, the server's how-it-was-read note opens with the row */
 const period = app('cap-period.js');
