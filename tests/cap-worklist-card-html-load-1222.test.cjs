@@ -22,10 +22,12 @@ function page(extra) {
     txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n), EP: {}, moneyCode: () => 'INR', fmtMoney: (v, c) => c + ' ' + v,
     CBLocale: { date: () => 'Mon 5 Jan' }, document: { getElementById: () => null, querySelector: () => null },
   }, extra || {});
-  delete box.RAIDA_KINDS;
   box.window = box; box.globalThis = box;
+  /* the register words live in raida-words.js once that module is on develop; until then the page's own two tables stand in */
+  const words = fs.existsSync(path.join(APP, 'raida-words.js'));
+  if (!words) { box.RAIDA_KINDS = { risk: { icon: '⚠', label: 'Risk', hint: 'may happen' } }; box.RAIDA_ENDINGS = { resolved: { label: 'Resolved', hint: 'It is sorted' } }; }
   vm.createContext(box);
-  for (const f of ['raida-words.js', 'cap-worklist.js', 'cap-worklist-raida.js']) {
+  for (const f of (words ? ['raida-words.js'] : []).concat(['cap-worklist.js', 'cap-worklist-raida.js'])) {
     const full = path.join(APP, f);
     vm.runInContext(fs.readFileSync(full, 'utf8'), box, { filename: full });
   }

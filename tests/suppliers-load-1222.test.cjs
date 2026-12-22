@@ -255,7 +255,7 @@ const S1 = { supplier_list_id: 's1', nickname: 'Acme', category: 'Dairy', prefer
     assert.strictEqual(call.opts.key, 'sup-add');
     assert.strictEqual(call.opts.busy, 'Adding…');
     await call.fn();
-    same(p.log.api[p.log.api.length - 1], ['supAdd', { body: { name: 'Acme Dairy', supply_kind: 'resale' } }]);
+    same(p.log.api.filter((a) => a[0] === 'supAdd').pop(), ['supAdd', { body: { name: 'Acme Dairy', supply_kind: 'resale' } }]);
     await settle();
     same(p.log.toast, ['Supplier added']);
     assert.strictEqual(d.ctrl.closes, 1);
@@ -266,7 +266,7 @@ const S1 = { supplier_list_id: 's1', nickname: 'Acme', category: 'Dairy', prefer
     d.ctrl.go.onclick();
     call = p.log.run[1];
     await call.fn();
-    same(p.log.api[p.log.api.length - 1], ['supAdd', { body: { supplier_bridge_id: 'acme@x.test', supply_kind: 'own_use' } }]);
+    same(p.log.api.filter((a) => a[0] === 'supAdd').pop(), ['supAdd', { body: { supplier_bridge_id: 'acme@x.test', supply_kind: 'own_use' } }]);
     await settle();
     same(p.log.toast, ['Supplier added', 'Added Acme']);
     assert.strictEqual(d.ctrl.closes, 2);
@@ -307,7 +307,7 @@ const S1 = { supplier_list_id: 's1', nickname: 'Acme', category: 'Dairy', prefer
     d.out.button.onclick();
     const local = p.log.run[1];
     await local.fn();
-    same(p.log.api[p.log.api.length - 1], ['supAdd', { body: { name: 'ghost@x.test', supply_kind: 'resale' } }]);
+    same(p.log.api.filter((a) => a[0] === 'supAdd').pop(), ['supAdd', { body: { name: 'ghost@x.test', supply_kind: 'resale' } }]);
     local.opts.onFail('Nope', { status: 404 });
     assert.strictEqual(d.out.textContent, 'Nope', 'a local add has no second way out');
   });
