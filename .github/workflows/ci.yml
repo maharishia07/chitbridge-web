@@ -591,6 +591,7 @@ jobs:
           node e2e/ui-standard.test.cjs
           node e2e/ui-batch-progress.test.cjs
           node e2e/ui-codes-employees.test.cjs
+          node e2e/pay-rate-currency.test.cjs
           node e2e/ui-codes-app-catalogue.test.cjs
           node e2e/ui-codes-app-platform.test.cjs
           node e2e/retired-routes-absent.test.cjs
