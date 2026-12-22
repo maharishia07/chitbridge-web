@@ -1,0 +1,85 @@
+/* cap-books-drill.js — the entries under a statement figure (ACC-497b, moved out of cap-books.js 22 Dec 2026): a click on a P&L / Balance sheet / Trial balance line opens EVERY entry of that ledger for the period, page after page, with the server's own balance as the total line.
+ * ID        BKS007
+ * OWNER     cb-accounting
+ * RISK      none (display only: every figure is the server's; nothing is added here)
+ * CARD      14-accounting/books-reports-drill
+ * OWNS      bkDrillToggle (open or close the entries under a row) · bkDrillReadAll (all pages of one ledger, by the server's cursor) · bkDrillMembers · bkDrillMemberHTML · bkDrillBody (one ledger's entries and its total line)
+ * CALLED BY the onclick of bkDrillLink in cap-books.js · cap-books-focus.js (bkDrillBody) · tests/acc497b-drill-sum-1222.test.cjs; loaded by accounts-start.js
+ * FLOW      click → bkDrillReadAll(account) pages with limit + after=next until none left → bkDrillBody paints the entries and "All N entries make this figure · balance X" (the ledger's own closing_minor, so the entries and the figure agree)
+ * ⭐ ONE FIGURE: the total is reply.closing_minor read by the server; the running sum of the lines is the server's running_minor (oldest first), never worked out here.
+ */
+'use strict';
+/** every page of one ledger for the period, oldest first, joined into ONE reply (lines in order, total and closing from the first read); at most BK_ALL_PAGES pages, then "next" stays set and the total line says so */
+async function bkDrillReadAll(account, from, to) {
+  var reply = await api('booksLedger', { params: { account: account }, query: { from: from, to: to, limit: BK_PAGE } });
+  for (var pages = 1; reply.next && pages < BK_ALL_PAGES; pages++) {
+    var more = await api('booksLedger', { params: { account: account }, query: { from: from, to: to, limit: BK_PAGE, after: reply.next } });
+    reply.lines = (reply.lines || []).concat(more.lines || []);
+    reply.next = more.next;
+  }
+  return reply;
+}
+/** open or close the entries of one ledger under its row: every entry (page after page), then the total line */
+async function bkDrillToggle(btn, code, from, to, fromTab, label) {
+  var row = btn.closest('tr'),
+    next = row && row.nextElementSibling;
+  if (next && next.getAttribute('data-drill') === code) {
+    next.remove();
+    btn.setAttribute('aria-expanded', 'false');
+    return;
+  }
+  btn.setAttribute('aria-expanded', 'true');
+  var td = document.createElement('td');
+  td.colSpan = row.cells.length;
+  td.innerHTML = '<span style="color:var(--grey);font-size:var(--fs-1)">' + esc(tx('Reading the entries…')) + '</span>';
+  var tr = document.createElement('tr');
+  tr.setAttribute('data-drill', code);
+  tr.appendChild(td);
+  row.parentNode.insertBefore(tr, row.nextSibling);
+  try {
+    var members = bkDrillMembers(btn, code);
+    var replies = await Promise.all(members.map(function (member) { return bkDrillReadAll(member.code, from, to).catch(function (failure) { return { failed: bkErr(failure) }; }); /* one member's failed read never blanks the other */ }));
+    td.innerHTML = members.map(function (member, position) { return bkDrillBody(member.code, replies[position], from, to, fromTab, label, members.length > 1 ? member : null); }).join('');
+  } catch (failure) {
+    td.innerHTML = '<span class="pe-bad">' + bkErr(failure) + '</span>';
+  }
+}
+/** NOPR9 R5#7a: the ledgers a drill opens: the line's own, or (a netted line) each ledger that makes it up, the server's own net_of pair; one ledger when the line is one */
+function bkDrillMembers(btn, code) {
+  try {
+    var named = JSON.parse(btn.getAttribute('data-members') || 'null');
+    if (Array.isArray(named) && named.length > 1) return named;
+  } catch (failure) { if (window.cbQuiet) window.cbQuiet('drill:members', failure); /* a damaged attribute: the line's own ledger is read */ }
+  return [{ code: code }];
+}
+/** the line a netted member of a drill says first: its code and name, and its own closing balance */
+function bkDrillMemberHTML(code, ledgerReply, member, currency) {
+  return '<div data-testid="drill-member-' + esc(code) + '"><b>' + esc(code + ' · ' + (member.name || ledgerReply.account && ledgerReply.account.name || '')) + '</b> · ' + esc(tx('balance')) + ' ' + esc(bkDrCr(ledgerReply.closing_minor, currency)) + '</div>';
+}
+/** one ledger's entries under a line: its carried opening words, its newest ten, "Open all"; a member of a netted line also says its own balance, so the members read against the line */
+function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
+  if (ledgerReply.failed) return '<div class="pe-bad" data-testid="drill-failed-' + esc(code) + '">' + esc(code) + ' · ' + ledgerReply.failed + '</div>';
+  {
+    var currency = ledgerReply.currency,
+      lines = ledgerReply.lines || [],
+      total = ledgerReply.total != null ? ledgerReply.total : lines.length,
+      carriedWords = bkCarriedWords(ledgerReply.carried, currency);
+    return (
+      '<div style="padding:4px 0 8px 16px;font-size:var(--fs-1)" data-testid="drill-' + esc(code) + '">' +
+      (member ? bkDrillMemberHTML(code, ledgerReply, member, currency) : '') +
+      (carriedWords ? '<div data-testid="drill-carried-' + esc(code) + '">' + esc(carriedWords) + '</div>' : '') +
+      (lines.length
+        ? lines
+            .map(function (entry, position) {
+              return (
+                '<div style="display:flex;gap:10px;justify-content:space-between"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + position + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\',\'' + escJs(entry.entry_id || '') + '\',\'' + escJs(entry.entry_no || '') + '\')">' +
+                esc(bkDate(entry.date)) + ' · ' + bkDrillEntryNo(l) + esc(entry.what || '') + '</button><span class="num" style="white-space:nowrap">' + esc(bkMoney(entry.dr_minor ? entry.dr_minor : entry.cr_minor, currency)) + ' ' + esc(tx(entry.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
+              );
+            })
+            .join('')
+        : '<span style="color:var(--grey)">' + esc(tx('No entries in this period')) + '</span>') +
+      (total > 0 ? '<div data-testid="drill-total-' + esc(code) + '" style="margin-top:4px;font-weight:600">' + esc(txn('The {count} entry makes this figure', 'All {count} entries make this figure', total, { count: total })) + ' · ' + esc(tx('balance')) + ' ' + esc(bkDrCr(ledgerReply.closing_minor, currency)) + (ledgerReply.next ? ' · ' + esc(tx('more entries are in the ledger itself')) : '') + '</div>' : '') +
+      '</div>'
+    );
+  }
+}
