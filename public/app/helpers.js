@@ -17,11 +17,11 @@ function billFigure(v) {
 }
 function billTotalOf(summary, raw, wire) {
   if (wire && typeof wire === 'object') return billFigure(wire.total); /* ACC-348b: the api's own bill_total (list row and detail) wins; a withheld null stays null */
-  var summed = summary && typeof summary === 'object' ? summary : {};
-  var moneyTotal = summed.money && typeof summed.money === 'object' ? billFigure(summed.money.total) : null;
-  if (moneyTotal != null) return moneyTotal;
-  var plainTotal = billFigure(summed.total_value);
-  return plainTotal != null ? plainTotal : billFigure(raw);
+  var s = summary && typeof summary === 'object' ? summary : {};
+  var m = s.money && typeof s.money === 'object' ? billFigure(s.money.total) : null;
+  if (m != null) return m;
+  var t = billFigure(s.total_value);
+  return t != null ? t : billFigure(raw);
 }
 /* the currency a bill's amount is painted in: the api's bill_total first, else the row's own summary (never defaulted: unknown stays undefined) */
 function billCurrencyOf(wire, summary) {
