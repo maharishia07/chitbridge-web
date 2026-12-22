@@ -4068,13 +4068,14 @@ function bkTbRowHTML(row, reply, compare, currency, asOf, monthCells) {
     '</td><td class="num" data-l="' + esc(tx('Cr')) + '">' +
     bkStmtAmountText(row.cr_minor, currency) +
     '</td>' +
-    (compare ? bkTbCompareCells(row, changed, currency) : '') +
+    (compare ? bkTbCompareCells(row, changed, currency, compare) : '') +
     (monthCells || '') + '</tr>'
   );
 }
 /** the trial balance's compare cells: last year's net, the change, and its percent */
-function bkTbCompareCells(row, changed, currency) {
-  return '<td class="num" data-testid="tb-prior">' + (row.prior_net_minor == null ? bkFig(null, currency) : esc(bkDrCr(row.prior_net_minor, currency))) + '</td><td class="num">' + bkChange(changed.change_minor, row.change_over, currency, 'BKS004-P02', changed.side) + '</td><td class="num">' + bkPct(changed.change_bp, true) + '</td>';
+function bkTbCompareCells(row, changed, currency, comparison) {
+  var words = bkTbCompareWords(comparison), none = comparison.none ? ' bk-cmp-none' : ''; /* a phone draws these three on the row's second line, each with its word (accounts-page.css) */
+  return '<td class="num bk-cmp' + none + '" data-l="' + esc(words[0]) + '" data-testid="tb-prior">' + (row.prior_net_minor == null ? bkFig(null, currency) : esc(bkDrCr(row.prior_net_minor, currency))) + '</td><td class="num bk-cmp' + none + '" data-l="' + esc(words[1]) + '">' + bkChange(changed.change_minor, row.change_over, currency, 'BKS004-P02', changed.side) + '</td><td class="num bk-cmp' + none + '" data-l="' + esc(words[2]) + '">' + bkPct(changed.change_bp, true) + '</td>';
 }
 /** the day before an ISO day (the year end that precedes a year start) */
 function bkDayBefore(iso) {

@@ -108,8 +108,13 @@ function bkTbExtraHeads(reply, comparison) {
     var names = typeof monthNames === 'function' ? monthNames('short') : [];
     return (reply.series || []).map(function (day) { return { t: esc(names[Number(String(day.as_at).slice(5, 7)) - 1] || String(day.as_at).slice(0, 7)) + (day.to_date ? ' ' + esc(tx('to date')) : ''), num: 1 }; }); /* a quarter still running says so; one not begun keeps its heading and an empty column (W6-09) */
   }
-  var month = comparison.how === 'month'; /* none: the server had no books that far back, so the column stays and says so */
-  return [{ t: tx(comparison.none ? (month ? 'No figures a month before' : 'No figures last year') : month ? 'Month before' : 'Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }];
+  var words = bkTbCompareWords(comparison); /* none: the server had no books that far back, so the column stays and says so */
+  return [{ t: words[0], num: 1 }, { t: words[1], num: 1 }, { t: words[2], num: 1 }];
+}
+/** the three words of Last year / Change / % (or the month before): the column heads on a wide screen, the labels of the row's second line on a phone (ONE definition; TB-COMPARE-OVERLAP-390-1) */
+function bkTbCompareWords(comparison) {
+  var month = comparison.how === 'month';
+  return [tx(comparison.none ? (month ? 'No figures a month before' : 'No figures last year') : month ? 'Month before' : 'Last year'), tx('Change'), '%'];
 }
 /** the cells of one row for the 12 months: trend = one line (low to high) and the arrow; side = one figure per month */
 function bkTbMonthCells(row, reply, comparison, currency) {
