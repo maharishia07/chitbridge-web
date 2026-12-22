@@ -262,6 +262,7 @@ function finInterestCol() {
 function finActCol() {
   return {
     key: 'act', label: ' ', prio: 1, pin: 'end', w: 130, html: true,
+    /* the row buttons: Receive (opens the pay sheet) and Remind (opens the reminder thread) */
     cell: function (party) {
       var id = esc(party.party_id);
       return (
