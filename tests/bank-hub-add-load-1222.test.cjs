@@ -347,6 +347,27 @@ const peek = (box, expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, box)
     return box.bankAddPick();
   }).then(() => {
     same(log.bad, ['Choose the account.'], 'pick without an account asks for one');
-    console.log('bank-hub-add-load-1222: ok');
+    // FW3-GAP-ENGINE-1: the engine names a gap, the books' lines in it are read, and the engine is asked again with them
+    box.bkstPeriod = () => ({ from: '2026-12-02', to: '2026-12-31' });
+    const gapWarn = { code: 'period_gap', level: 'warn', why: '13 days between ... are not reconciled.', from: '2026-11-18', to: '2026-12-02' };
+    const gapInfo = { code: 'period_gap', level: 'info', why: 'No bank lines between 18 Nov 2026 and 2 Dec 2026.' };
+    const asked = [];
+    box.CBBankStatementCheck = { check: (input) => { asked.push(input.gap_lines); return { ok: true, verdict: 'go', items: [input.gap_lines && !input.gap_lines.length ? gapInfo : gapWarn] }; } };
+    box.bhdGapLines = async (code, gap) => { asked.push([code, gap.from, gap.to]); return []; };
+    return box.bankAddCheck({ lines: [] }, 'A1').then((out) => {
+      same(asked, [undefined, ['A1', '2026-11-18', '2026-12-02'], []], 'the first check names the gap, the lines are read between its two days, the second check is handed them');
+      same(out.rows.map((r) => [r.good, r.words]), [[true, 'Read: 0 lines, D2026-12-02 to D2026-12-31.'], [true, 'No bank lines between 18 Nov 2026 and 2 Dec 2026.']], 'no lines in the gap: a good line in the engine\'s words, never a stop');
+      asked.length = 0;
+      box.bhdGapLines = async () => null;
+      return box.bankAddCheck({ lines: [] }, 'A1');
+    }).then((out) => {
+      same(asked, [undefined], 'a gap that could not be read: no second check, the warning stays');
+      assert.strictEqual(out.rows[1].good, false);
+      assert.ok(out.rows[1].words.includes('13 days between'));
+      assert.strictEqual(out.refused, false, 'a warning never refuses');
+      same(box.bkaItemRows([gapInfo], false).map((r) => r.words), [gapInfo.why], 'an info gap is one good line');
+      same(box.bkaItemRows([gapWarn], false).map((r) => r.good), [false], 'a warned gap is one bad line and no tick');
+      console.log('bank-hub-add-load-1222: ok');
+    });
   }).catch((failure) => { console.error(failure); process.exitCode = 1; });
 }

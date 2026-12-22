@@ -72,6 +72,17 @@ function page(extra) {
     same(bad.log.quiet, [['bank-hub-books', 'no ledger']]);
   });
 
+  await say('FW3-GAP-ENGINE-1 bhdGapLines: the dates of the books lines from the day the last statement ended to the day this one starts (the engine counts the edges out); a failed read is said quietly and gives null (the engine keeps its warning)', async () => {
+    const p = page({ bkcRead: async (a, from, to) => { p.log.reads.push([a, from, to]); return { lines: [{ date: '2026-11-20T00:00:00Z' }, { date: '2026-11-25' }] }; } });
+    same(await p.box.bhdGapLines('B1', { from: '2026-11-18', to: '2026-12-02' }), ['2026-11-20', '2026-11-25']);
+    same(p.log.reads, [[{ code: 'B1' }, '2026-11-18', '2026-12-02']]);
+    const none = page({ bkcRead: async () => ({ lines: [] }) });
+    same(await none.box.bhdGapLines('B1', { from: '2026-11-18', to: '2026-12-02' }), [], 'no lines is an empty list, not null');
+    const bad = page({ bkcRead: async () => { throw new Error('no ledger'); } });
+    assert.strictEqual(await bad.box.bhdGapLines('B1', { from: 'a', to: 'b' }), null);
+    same(bad.log.quiet, [['bank-gap-lines', 'no ledger']]);
+  });
+
   await say('bhdCheckAccount: asks the engine with masked numbers and returns the account only when the engine says ok', async () => {
     let answer = { ok: true, account: 'ACC' };
     const p = page({ CBBankStatementCheck: { check: (o) => { p.log.checks.push(o); return answer; } } });

@@ -136,7 +136,7 @@
     var gap = checkItem(check, 'period_gap'),
       overlap = checkItem(check, 'period_overlap') || checkItem(check, 'period_repeat'),
       lastClose = checkItem(check, 'opening_not_last_closing');
-    var broken = overlap || lastClose || gap;
+    var broken = overlap || lastClose || (gap && gap.level !== 'info' ? gap : null); /* an info gap (no lines in it) is not a break */
     if (broken) return item('previous', 'bad', broken.why);
     if (fact.previous && fact.previous.to) return item('previous', 'ok', sayText('Follows the statement to') + ' ' + dayText(fact.previous.to) + (fact.previous.by ? ', ' + sayText('signed off by') + ' ' + fact.previous.by : ''));
     return item('previous', 'none', sayText('No earlier statement'));

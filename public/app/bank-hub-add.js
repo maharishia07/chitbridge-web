@@ -1,5 +1,5 @@
 /* app/bank-hub-add.js — the ONE "Add a statement" box of the Bank hub: drop a file, we find the account (bank flow slice 1, item C)
- * OWNS      bhdFind (the evidence: number, then the books' balance, then ask) · bhdParse (the file read by the ONE reader, the page's layout first, then each remembered one) · bhdBooksAt · bhdHowWords (the words that say how the account was found)
+ * OWNS      bhdFind (the evidence: number, then the books' balance, then ask) · bhdParse (the file read by the ONE reader, the page's layout first, then each remembered one) · bhdBooksAt · bhdGapLines · bhdHowWords (the words that say how the account was found)
  * CALLED BY bank-add-page.js (the page #bank/add draws the box that lived here; bank-redesign-1218 step 3); tests e2e/bank-hub-next.test.cjs (bhnWhere), e2e/bank-hub-add-find.test.cjs, e2e/bank-hub-wiring.test.cjs
  * FLOW      file ──▶ the ONE reader (CBBankRecon.parse) ──▶ bhnWhere: the file's number against the last four the device holds per account (the ENGINE's CBBankStatementCheck.check), else the file's opening against each account's books the day before (the chart's own reader bkcRead/bkcBalanceAt), else one question ──▶ the existing keep (bkstChecked + bkstKeep: period, currency, fingerprint, POST /bank/statement-files)
  * LAYOUT   the file is read with the page's preset, else the layout an account remembers (bank-layout.js); the keep then re-reads it with the CHOSEN account's own layout (bkstChecked).
@@ -23,6 +23,16 @@ async function bhdBooksAt(code, from) {
     return bkcBalanceAt(await bkcRead({ code }, from, from), from, bhdDayBefore(from));
   } catch (failure) {
     bkQuiet('bank-hub-books', failure);
+    return null;
+  }
+}
+/** the dates of the books' lines on this account in the gap the ENGINE names (its period_gap item: from = the day the last signed statement ended, to = the day this one starts), read by the chart's own reader; the engine counts them (those on the two edge days do not count); null when they cannot be read, so the engine keeps its warning (FW3-GAP-ENGINE-1) */
+async function bhdGapLines(code, gap) {
+  try {
+    const reply = await bkcRead({ code }, gap.from, gap.to);
+    return ((reply && reply.lines) || []).map((line) => String(line.date).slice(0, 10));
+  } catch (failure) {
+    bkQuiet('bank-gap-lines', failure);
     return null;
   }
 }
