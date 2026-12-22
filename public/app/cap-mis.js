@@ -216,13 +216,26 @@ function fmCell(row, col) {
     '</a>'
   );
 }
+/** one count column of the figures table (All · Received · Sent): wide enough for a count and the 'Being finished' chip beside it (FABLE-1130-16: they were cut to '2…') */
+function fmCountCol(key, label, prio) {
+  return {
+    key: key,
+    label: label,
+    prio: prio,
+    w: 150,
+    minw: 150,
+    num: true,
+    html: true,
+    cell: function (row) {
+      return fmCell(row, key);
+    },
+    value: function (row) {
+      return row[key];
+    }
+  };
+}
 /** The columns of the figures table. */
 function fmCols() {
-  var num = function (col) {
-    return function (row) {
-      return fmCell(row, col);
-    };
-  };
   return [
     {
       key: 'what',
@@ -233,45 +246,9 @@ function fmCols() {
         return tx(row.label);
       }
     },
-    {
-      key: 'all',
-      label: tx('All'),
-      prio: 2,
-      w: 150,
-      minw: 150 /* FABLE-1130-16: a count and the 'Being finished' chip beside it fit the column (they were cut to '2…') */,
-      num: true,
-      html: true,
-      cell: num('all'),
-      value: function (row) {
-        return row.all;
-      }
-    },
-    {
-      key: 'received',
-      label: tx('Received'),
-      prio: 3,
-      w: 150,
-      minw: 150 /* FABLE-1130-16: a count and the 'Being finished' chip beside it fit the column (they were cut to '2…') */,
-      num: true,
-      html: true,
-      cell: num('received'),
-      value: function (row) {
-        return row.received;
-      }
-    },
-    {
-      key: 'sent',
-      label: tx('Sent'),
-      prio: 3,
-      w: 150,
-      minw: 150 /* FABLE-1130-16: a count and the 'Being finished' chip beside it fit the column (they were cut to '2…') */,
-      num: true,
-      html: true,
-      cell: num('sent'),
-      value: function (row) {
-        return row.sent;
-      }
-    }
+    fmCountCol('all', tx('All'), 2),
+    fmCountCol('received', tx('Received'), 3),
+    fmCountCol('sent', tx('Sent'), 3)
   ];
 }
 /** the row's next level: what the figure means and where it opens — the measure's own words, no second number */

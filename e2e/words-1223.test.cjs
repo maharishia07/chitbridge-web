@@ -31,7 +31,7 @@ const books = app('cap-books.js');
 check(/bkDate\(bkPeriodFrom\(period\.from, booksBegin\)\)/.test(books) && /bkSoldLabel\(answer\.period, salesFig\.begins\)/.test(app('cap-books-overview.js')), 'the Sold label starts from the books\' start through bkPeriodFrom');
 check(/cbWholeDays\(m\.clock\.oldest_age_days\)/.test(app('cap-mis.js')) && /cbWholeDays\(m\.clock\.median_age_days\)/.test(app('cap-mis.js')), 'Finance Reports ages go through cbWholeDays');
 check(/cbWholeDays\(clock\.oldest_age_days\)/.test(app('cap-folders-metrics.js')) && /cbWholeDays\(clock\.median_age_days\)/.test(app('cap-folders-metrics.js')), 'the folder tiles read the same helper');
-check(!/Adds \{n\} lines/.test(app('bank-guess-yes.js')) && /txn\('Adds \{count\} line to your books/.test(app('bank-guess-yes.js')), '"Adds 1 lines" is gone: the sentence goes through txn');
+check(!/Adds \{n\} lines/.test(app('bank-guess-yes.js')) && /txn\('Adds \{count\} line,/.test(app('bank-guess-yes.js')), '"Adds 1 lines" is gone: the sentence goes through txn');
 const fin = app('cap-finance.js');
 check(/function finGroupFig/.test(fin) && !/words \+ ' · ' \+ bkOwes/.test(fin), 'the Collections group line says the owing once');
 check(/aria-label="' \+ text \+ '" data-testid/.test(app('list-ctl.js')), 'the shared pager buttons carry a name');

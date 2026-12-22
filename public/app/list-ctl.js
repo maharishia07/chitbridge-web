@@ -596,32 +596,21 @@
     return !!I.o.remote;
   }
 
+  /** the sort of the list: a declared one by key, else the column's own values, else (none chosen) the first declared; null when nothing can compare */
   function sortOf(I, cols) {
     var st = I.s.sort,
-      sorts = I.o.sorts || [],
-      e = null,
-      dir = 1,
-      cmp = null;
-    if (st) {
-      dir = st.dir === -1 ? -1 : 1;
-      for (var index = 0; index < sorts.length; index++)
-        if (sorts[index].key === st.key) {
-          e = sorts[index];
-          break;
-        }
-      if (e) cmp = e.cmp;
-      else {
-        var col = null;
-        columns(I).forEach(function (item) {
-          if (!col && sortId(item) === st.key) col = item;
-        });
-        if (col)
-          cmp = function (a, b) {
-            return cmpVals(sortVal(col, a), sortVal(col, b));
-          };
-      }
-    } else if (sorts[0] && sorts[0].cmp) cmp = sorts[0].cmp;
-    return cmp ? { cmp: cmp, dir: dir } : null;
+      sorts = I.o.sorts || [];
+    if (!st) return sorts[0] && sorts[0].cmp ? { cmp: sorts[0].cmp, dir: 1 } : null;
+    var declared = sorts.filter(function (item) {
+      return item.key === st.key;
+    })[0];
+    var col = declared ? null : columns(I).filter(function (item) {
+      return sortId(item) === st.key;
+    })[0];
+    var cmp = declared ? declared.cmp : col ? function (x, y) {
+      return cmpVals(sortVal(col, x), sortVal(col, y));
+    } : null;
+    return cmp ? { cmp: cmp, dir: st.dir === -1 ? -1 : 1 } : null;
   }
   /* the sort in force: the page's own (a server-sorted list), else the person's, else the first declared */
   function curSort(I) {
