@@ -38,7 +38,7 @@ srv.listen(0, async () => {
         if (!t) return;
         const range = document.createRange(); range.selectNodeContents(t);
         const st = getComputedStyle(t.parentElement), col = id.split('-').pop();
-        (cols[col] = cols[col] || []).push({ id, right: range.getBoundingClientRect().right, marker: !!cell.querySelector('.cbsh-hint'), ink: st.fontWeight + '|' + st.fontSize, nums: st.fontVariantNumeric });
+        (cols[col] = cols[col] || []).push({ id, right: range.getBoundingClientRect().right, marker: !!cell.querySelector('.cbsh-hint'), dbg: [cell.getBoundingClientRect().left, cell.getBoundingClientRect().right, getComputedStyle(cell).paddingRight, getComputedStyle(cell).paddingLeft, getComputedStyle(cell).display, tag.tagName].join('/'), ink: st.fontWeight + '|' + st.fontSize, nums: st.fontVariantNumeric });
       });
       return { cols, win: innerWidth, sw: document.documentElement.scrollWidth };
     });
@@ -49,7 +49,7 @@ srv.listen(0, async () => {
       const spread = Math.max(...list.map((x) => x.right)) - Math.min(...list.map((x) => x.right));
       const sameInk = new Set(list.map((x) => x.ink)).size === 1;
       const ok = spread <= 1 && sameInk && list.every((x) => /tabular/.test(x.nums));
-      console.log('  ' + String(w).padEnd(5) + c.padEnd(9) + 'figures=' + list.length + ' right-edge spread=' + spread.toFixed(2) + 'px one weight+size=' + sameInk + '  ' + (ok ? 'OK' : (bad++, 'FAILED ' + list.map((x) => x.id.replace(/^fm-/, '') + '@' + x.right.toFixed(1) + (x.marker ? '*' : '')).join(' '))));
+      console.log('  ' + String(w).padEnd(5) + c.padEnd(9) + 'figures=' + list.length + ' right-edge spread=' + spread.toFixed(2) + 'px one weight+size=' + sameInk + '  ' + (ok ? 'OK' : (bad++, 'FAILED ' + list.map((x) => x.id.replace(/^fm-/, '') + '@' + x.right.toFixed(1) + (x.marker ? '*' : '') + '[' + x.dbg + ']').join(' '))));
     }
     const ok2 = names.length >= 3 && rows >= 18 && markers >= 3 && res.sw <= res.win;
     console.log('  ' + String(w).padEnd(5) + 'columns=' + names.length + ' figures=' + rows + ' with-marker=' + markers + ' scrollWidth=' + res.sw + '/' + res.win + '  ' + (ok2 ? 'OK' : (bad++, 'FAILED (too few figures or markers read, or sideways scroll)')));
