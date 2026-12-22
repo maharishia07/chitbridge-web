@@ -94,7 +94,7 @@
       return proposal;
     }
     delete preview.resolveRefusal[ref];
-    if (resolved.taught) preview.taught[ref] = preview.invoice[ref] ? Object.assign({}, resolved.taught, { tax_invoice: preview.invoice[ref] }) : resolved.taught; /* FW3-01: the owner's word on the tax invoice is part of what is remembered ('held' or 'none'), so the next line of this payee is not asked it again */
+    if (resolved.taught) preview.taught[ref] = Line.taughtWith(resolved.taught, preview.invoice[ref]);
     return holdProposal_(Line.withBillPick(resolved, preview.billPick[ref], opts.currency), opts, preview, ref, line);
   }
   /** the statement as the engine's project() reads it: its currency is what the FILE or the person said (B5-05), its balances and the rows the reader skipped */

@@ -30,10 +30,16 @@ function bkrServerRule(rule, pack) {
   const largest = rule.max_minor != null ? rule.max_minor : rule.amount_minor;
   return { act: 'teach', side: rule.side, key: rule.has, answer, pack, max_minor: Number.isSafeInteger(largest) && largest >= 0 ? largest : 0 };
 }
+/** the event of a stored answer: its own fields without the tax invoice word (that one is the rule's), null when the answer names no entry kind */
+function bkrEventOf(answer) {
+  if (!answer.type) return null;
+  const event = Object.assign({}, answer);
+  delete event.tax_invoice;
+  return event;
+}
 /** a server row → the rule the engine reads (id as the engine's learn() makes it, who and when as its source) */
 function bkrEngineRule(row) {
-  const answer = row.answer || {}, event = answer.type ? Object.assign({}, answer) : null;
-  if (event) delete event.tax_invoice;
+  const answer = row.answer || {}, event = bkrEventOf(answer);
   return {
     id: row.side + ':' + row.key.replace(/\s+/g, '_'),
     has: row.key,
@@ -65,14 +71,14 @@ async function bkrReadPages() {
 /** the book's rules: every page of GET /bank/rules; the switched-off ones are kept in BANK_RULES.rows and left out of what the engine reads. Falls back to the device's own when the record is not set up (kept:false) or unreachable. */
 async function bkrLoad() {
   BANK_RULES.server = false;
-  await Promise.all(BANK_RULES.sent.splice(0)); /* FW3-01 A: a rule still on its way up is waited for, so the read below cannot overwrite it */
+  await bkrSettle();
   if (typeof bkbReadOnly === 'function' && bkbReadOnly()) return null; /* the read-only seat (auditor) never answers a line and the api refuses it the rules (matrix: auditor deny): the page does not ask, so no 403 is made */
   try {
     const rows = await bkrReadPages();
     if (!rows) return null;
     BANK_RULES.server = true;
     BANK_RULES.rows = rows;
-    const live = rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows));
+    const live = bkrLive(rows);
     bkbSave('rules', live); /* the device copy is overwritten from the server (B9) */
     return live;
   } catch (failure) {
@@ -102,6 +108,10 @@ function bkrTeach(rule) {
   BANK_RULES.sent.push(sent);
   return sent;
 }
+/** a rule still on its way up is waited for, so the read after it cannot overwrite it (FW3-01 A) */
+const bkrSettle = () => Promise.all(BANK_RULES.sent.splice(0));
+/** the engine's rules of the server's rows that are on, and the ones taught here that the server does not hold yet */
+const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows));
 /** FW3-01 A: the rules taught here that the server does not hold yet (the send failed or is late): kept on the page so the next read does not lose them */
 function bkrUnsent(rows) {
   const held = rows.filter((row) => row.on).map(bkrEngineRule).map((rule) => rule.id);
