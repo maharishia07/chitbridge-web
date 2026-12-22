@@ -64,11 +64,11 @@ of file each thing is; this says what already does the job.
 | 81 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 80 | `view` | `cap-daybook-view.js` | the list's own view for the mode: |
 | 80 | `money` | `cart.js` |  |
+| 80 | `name` | `role-names.js` | the one word for the role |
 | 80 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
-| 79 | `name` | `role-names.js` | the one word for the role |
 | 79 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
+| 78 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 78 | `shape` | `books-practice.js` | a client's practice row: |
-| 77 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 77 | `lines` | `cart.js` |  |
 | 76 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 76 | `note` | `dbwatch.js` |  |
@@ -89,9 +89,9 @@ of file each thing is; this says what already does the job.
 | 64 | `rate` | `convert.js` | A rate, with its evidence. |
 | 63 | `rules` | `docnumber.js` | the rule set for a country — |
 | 62 | `closeModal` | `app.html` |  |
+| 62 | `state` | `bank-waiting.js` |  |
 | 62 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
 | 62 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
-| 61 | `state` | `bank-waiting.js` |  |
 | 61 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 61 | `entries` | `books-store.js` |  |
 | 60 | `sentence` | `one-person.js` |  |
@@ -137,11 +137,11 @@ of file each thing is; this says what already does the job.
 | 45 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 45 | `head` | `list-ctl.js` |  |
 | 44 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
-| 44 | `bkDate` | `cap-books.js` |  |
 | 44 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 44 | `kept` | `cb-lock.js` | a kept value, or null |
 | 44 | `group` | `identity.js` | again in a different costume. |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
+| 43 | `bkDate` | `cap-books.js` |  |
 | 43 | `note` | `device-id.js` | note(where, problem) — |
 | 43 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 42 | `step` | `cart.js` |  |
