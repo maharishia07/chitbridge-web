@@ -57,7 +57,7 @@ assert.strictEqual(ctl.view().taught[key], undefined, 'a refused answer teaches 
 console.log('ok  a refused answer holds no rule');
 
 const sheet = src('app/cap-bank-sheet.js'), bank = src('app/cap-bank.js');
-assert.ok(/taught\[item\.key\]\) bkbKeepRule\(taught\[item\.key\]\)/.test(sheet) && /results\[item\.key\]\.ok/.test(sheet), 'the host keeps a rule only for a line that posted');
+assert.ok(/taught\[key\]\)\.forEach\(\(key\) => \{[^\n]*bkbKeepRule\(taught\[key\]\)/.test(sheet) && /results\[key\]\.ok/.test(sheet), 'the host keeps a rule only for a line that posted');
 assert.ok(/function bkbKeepRule\(/.test(bank), 'one writer of a rule on the device');
 assert.ok(!/BANK_PAGE\.teach/.test(bank), 'the dead BANK_PAGE.teach hook is gone');
 assert.ok(/how: \('rule:' \+ id\)\.slice\(0, 40\)/.test(sheet), "the accept mark's how names the rule");
