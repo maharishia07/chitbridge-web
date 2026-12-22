@@ -180,8 +180,8 @@
   function lsGet(k) {
     try {
       return root.localStorage.getItem(k);
-    } catch (_) {
-      return null;
+    } catch (err) {
+      if (root.cbQuiet) root.cbQuiet('shell:lsGet', err); return null;
     }
   }
   /** the API base, decided the way the pages decide it (CFG.API_BASE) — here once, so a page that mounts the shell need not copy it.
@@ -194,8 +194,8 @@
       var parsed = anonymous ? null : JSON.parse(lsGet('cb_sess') || 'null'); /* anonymous: a page that reads no stored session */
       /* CUSTOMER-DELINK: a customer's token in cb_sess is no staff session (CBOnePerson.who is the one reading) */
       return parsed && parsed.token && (!root.CBOnePerson || root.CBOnePerson.who(parsed)) ? parsed : null;
-    } catch (_) {
-      return null;
+    } catch (err) {
+      if (root.cbQuiet) root.cbQuiet('shell:session', err); return null;
     }
   }
 

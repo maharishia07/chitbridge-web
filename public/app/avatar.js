@@ -410,6 +410,7 @@
         root.clearTimeout(pushTimer);
       } catch (_) {}
     }
+    /* sends the person's choices to the server (keep = the request survives a page reload) */
     var send = function (keep) {
       try {
         return root

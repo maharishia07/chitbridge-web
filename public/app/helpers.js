@@ -651,7 +651,7 @@ function jwtPayload(t) {
     const text = String(t || '').split('.')[1];
     if (!text) return null;
     return JSON.parse(atob(text.replace(/-/g, '+').replace(/_/g, '/')));
-  } catch (_) {
-    return null;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('sign-in: the login token body could not be decoded, no claims are read', failure); return null;
   }
 }
