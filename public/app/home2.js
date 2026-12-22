@@ -207,10 +207,7 @@
     });
     return { shown: shown, fold: fold, names: names };
   }
-  /** HOME-MONEY-NOT-SET-1: what the fold line counts, in words: ONE folded card is NAMED ("Compare with your old books not set up yet"), so it is never read as the bank; several are counted */
-  function foldWords(counts) {
-    return (counts.fold === 1 && counts.names[0] ? counts.names[0] : counts.fold) + ' ' + sayText('not set up yet') + ' ›';
-  }
+  function foldWords(counts) { return (counts.fold === 1 && counts.names[0] ? counts.names[0] : counts.fold) + ' ' + sayText('not set up yet') + ' ›'; } /* HOME-MONEY-NOT-SET-1: the fold line's words: ONE folded card is NAMED ("Compare with your old books not set up yet"), never read as the bank; several are counted */
   /** the fold line ("n not set up yet ›") and the "All of …" line of an open row */
   function paintLines(home, id, want, counts, full) {
     var panel = home.panels[id], foldLine = lineOf(panel, 'ix-fold'), allLine = lineOf(panel, 'ix-all'), hidden = want.length - counts.shown - counts.fold;
