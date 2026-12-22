@@ -3,10 +3,10 @@
  * OWNER     cb-accounting
  * RISK      none (display only: every figure is the server's; nothing is added here)
  * CARD      14-accounting/books-reports-drill
- * OWNS      bkDrillToggle (open or close the entries under a row) · bkDrillReadAll (all pages of one ledger, by the server's cursor) · bkDrillMembers · bkDrillMemberHTML · bkDrillBody (one ledger's entries and its total line)
+ * OWNS      bkDrillToggle (open or close the entries under a row) · bkDrillReadAll (all pages of one ledger, by the server's cursor) · bkDrillMembers · bkDrillMemberHTML · bkDrillFigure (the figure clicked: P&L movement, else the balance) · bkDrillBody (one ledger's entries and its total line)
  * CALLED BY the onclick of bkDrillLink in cap-books.js · cap-books-focus.js (bkDrillBody) · tests/acc497b-drill-sum-1222.test.cjs; loaded by accounts-start.js
  * FLOW      click → bkDrillReadAll(account) pages with limit + after=next until none left → bkDrillBody paints the entries and "All N entries make this figure · balance X" (the ledger's own closing_minor, so the entries and the figure agree)
- * ⭐ ONE FIGURE: the total is reply.closing_minor read by the server; the running sum of the lines is the server's running_minor (oldest first), never worked out here.
+ * ⭐ ONE FIGURE: the total is the figure the clicked line shows (P&L: closing less opening by CBMoney.diffMinor; Balance sheet and Trial balance: the server's closing_minor); the running sum of the lines is the server's running_minor (oldest first), never worked out here.
  */
 'use strict';
 /** every page of one ledger for the period, oldest first, joined into ONE reply (lines in order, total and closing from the first read); at most BK_ALL_PAGES pages, then "next" stays set and the total line says so */
@@ -56,6 +56,11 @@ function bkDrillMembers(btn, code) {
 function bkDrillMemberHTML(code, ledgerReply, member, currency) {
   return '<div data-testid="drill-member-' + esc(code) + '"><b>' + esc(code + ' · ' + (member.name || ledgerReply.account && ledgerReply.account.name || '')) + '</b> · ' + esc(tx('balance')) + ' ' + esc(bkDrCr(ledgerReply.closing_minor, currency)) + '</div>';
 }
+/** the figure the entries make, as the line that was clicked shows it: a Profit and loss line is the period's MOVEMENT (closing less opening, the one money helper), a Balance sheet or Trial balance line the balance as at the end; { words, minor } */
+function bkDrillFigure(ledgerReply, fromTab, currency) {
+  if (fromTab !== 'pl') return { words: 'balance', minor: ledgerReply.closing_minor };
+  return { words: 'movement in the period', minor: window.CBMoney.diffMinor(Number(ledgerReply.closing_minor || 0), Number(ledgerReply.opening_minor || 0), currency) };
+}
 /** one ledger's entries under a line: its carried opening words, its newest ten, "Open all"; a member of a netted line also says its own balance, so the members read against the line */
 function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
   if (ledgerReply.failed) return '<div class="pe-bad" data-testid="drill-failed-' + esc(code) + '">' + esc(code) + ' · ' + ledgerReply.failed + '</div>';
@@ -63,7 +68,8 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
     var currency = ledgerReply.currency,
       lines = ledgerReply.lines || [],
       total = ledgerReply.total != null ? ledgerReply.total : lines.length,
-      carriedWords = bkCarriedWords(ledgerReply.carried, currency);
+      carriedWords = bkCarriedWords(ledgerReply.carried, currency),
+      figure = bkDrillFigure(ledgerReply, fromTab, currency);
     return (
       '<div style="padding:4px 0 8px 16px;font-size:var(--fs-1)" data-testid="drill-' + esc(code) + '">' +
       (member ? bkDrillMemberHTML(code, ledgerReply, member, currency) : '') +
@@ -78,7 +84,7 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
             })
             .join('')
         : '<span style="color:var(--grey)">' + esc(tx('No entries in this period')) + '</span>') +
-      (total > 0 ? '<div data-testid="drill-total-' + esc(code) + '" style="margin-top:4px;font-weight:600">' + esc(txn('The {count} entry makes this figure', 'All {count} entries make this figure', total, { count: total })) + ' · ' + esc(tx('balance')) + ' ' + esc(bkDrCr(ledgerReply.closing_minor, currency)) + (ledgerReply.next ? ' · ' + esc(tx('more entries are in the ledger itself')) : '') + '</div>' : '') +
+      (total > 0 ? '<div data-testid="drill-total-' + esc(code) + '" style="margin-top:4px;font-weight:600">' + esc(txn('The {count} entry makes this figure', 'All {count} entries make this figure', total, { count: total })) + ' · ' + esc(tx(figure.words)) + ' ' + esc(bkDrCr(figure.minor, currency)) + (ledgerReply.next ? ' · ' + esc(tx('more entries are in the ledger itself')) : '') + '</div>' : '') +
       '</div>'
     );
   }
