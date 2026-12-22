@@ -250,6 +250,7 @@ function load(file, extra) {
     assert.strictEqual(id({ id: 'z' }), 'z');
     assert.strictEqual(id({ supplier_entity_id: 'a', id: 'b' }), 'a');
     assert.strictEqual(id({ customer_identity_id: 'a', customer_entity_id: 'b' }), 'a');
+    assert.strictEqual(id({ supplier_entity_id: 's', customer_identity_id: 'c' }), 's', 'the supplier entity is asked first');
     assert.strictEqual(id({}), null);
     assert.strictEqual(id(null), null);
   });
