@@ -6,6 +6,7 @@
  * OWNS      bkDrillToggle (open or close the entries under a row) · bkDrillReadAll (all pages of one ledger, by the server's cursor) · bkDrillMembers · bkDrillMemberHTML · bkDrillFigure (the figure clicked: P&L movement, else the balance) · bkDrillBody (one ledger's entries and its total line)
  * CALLED BY the onclick of bkDrillLink in cap-books.js · cap-books-focus.js (bkDrillBody) · tests/acc497b-drill-sum-1222.test.cjs; loaded by accounts-start.js
  * FLOW      click → bkDrillReadAll(account) pages with limit + after=next until none left → bkDrillBody paints the entries and "All N entries make this figure · balance X" (the ledger's own closing_minor, so the entries and the figure agree); "Open all" goes on to the Ledgers page, Back returning here
+ * FIT       the block is at most one screen wide and sticks to the left of the report's own scroll, so at 390 an entry's amount (flex:none, never shrinks) stays on screen while its text ellipsizes
  * ⭐ ONE FIGURE: the total is the figure the clicked line shows (P&L: closing less opening by CBMoney.diffMinor; Balance sheet and Trial balance: the server's closing_minor); the running sum of the lines is the server's running_minor (oldest first), never worked out here.
  */
 'use strict';
@@ -71,15 +72,15 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
       carriedWords = bkCarriedWords(ledgerReply.carried, currency),
       figure = bkDrillFigure(ledgerReply, fromTab, currency);
     return (
-      '<div style="padding:4px 0 8px 16px;font-size:var(--fs-1)" data-testid="drill-' + esc(code) + '">' +
+      '<div style="padding:4px 0 8px 16px;font-size:var(--fs-1);position:sticky;left:0;max-width:calc(100vw - 56px);box-sizing:border-box" data-testid="drill-' + esc(code) + '">' +
       (member ? bkDrillMemberHTML(code, ledgerReply, member, currency) : '') +
       (carriedWords ? '<div data-testid="drill-carried-' + esc(code) + '">' + esc(carriedWords) + '</div>' : '') +
       (lines.length
         ? lines
             .map(function (entry, position) {
               return (
-                '<div style="display:flex;gap:10px;justify-content:space-between"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + position + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\',\'' + escJs(entry.entry_id || '') + '\',\'' + escJs(entry.entry_no || '') + '\')">' +
-                esc(bkDate(entry.date)) + ' · ' + bkDrillEntryNo(entry) + esc(entry.what || '') + '</button><span class="num" style="white-space:nowrap">' + esc(bkMoney(entry.dr_minor ? entry.dr_minor : entry.cr_minor, currency)) + ' ' + esc(tx(entry.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
+                '<div style="display:flex;gap:10px;justify-content:space-between;min-width:0"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + position + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\',\'' + escJs(entry.entry_id || '') + '\',\'' + escJs(entry.entry_no || '') + '\')">' +
+                esc(bkDate(entry.date)) + ' · ' + bkDrillEntryNo(entry) + esc(entry.what || '') + '</button><span class="num" style="white-space:nowrap;flex:none">' + esc(bkMoney(entry.dr_minor ? entry.dr_minor : entry.cr_minor, currency)) + ' ' + esc(tx(entry.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
               );
             })
             .join('')

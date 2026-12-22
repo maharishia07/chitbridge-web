@@ -5,6 +5,7 @@
  * LAYERS (DISCIPLINES §7): walk · the 1366 and 390 pictures, cream and dark, are taken on the booked box (PM/CIRCLE-INVENTORY CI-35) · AA contrast: the total line is drawn in the page's own ink, no colour of its own ·
  *   a read that could not be read says so in words, per ledger (asserted below) · every word goes through the string layer, tx/txn/txf (asserted below).
  *   P&L: opening 500.00 Cr, closing 3,300.00 Cr → the line clicked is the movement 2,800.00 Cr; the Balance sheet line is the as-at balance 3,300.00 Cr.
+ *   FIT: at 390 the amount's right edge stays inside the viewport (round.cjs measures it on the box: amount_inside).
  * GUARD: put back the single read of ten (limit 10), or drop the total line, and this fails.   CARD 14-accounting/books-reports-drill */
 'use strict';
 /* modules under test: public/app/cap-books-drill.js */
@@ -43,5 +44,7 @@ function world(lines, closing, pageCap) {
   assert.ok(/drill-failed-4000/.test(failed) && /could not be read/.test(failed), 'a ledger that could not be read says so in words');
   const said = []; const loud = world(lines, -280000); loud.ctx.txn = (a, b, n, v) => { said.push(a); return a.replace('{count}', v.count); };
   const r4 = await loud.ctx.f.bkDrillReadAll('4000', 'a', 'b'); loud.ctx.f.bkDrillBody('4000', r4, 'a', 'b', 'pl', 'P', null); assert.ok(said.length >= 1, 'the total line words go through the string layer (txn)');
+  /* FIT at 390: the amount never shrinks, the text column ellipsizes, the block is at most one screen wide (the box run measures the amount's right edge against the viewport at 390) */
+  assert.ok(/class="num" style="white-space:nowrap;flex:none"/.test(html) && /text-overflow:ellipsis;text-align:start;min-width:0/.test(html) && /max-width:calc\(100vw - 56px\)/.test(html), 'the drill row keeps its amount on screen');
   console.log('acc497b-drill-sum: ok');
 })().catch((e) => { console.error(e); process.exit(1); });
