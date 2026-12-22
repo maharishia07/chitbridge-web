@@ -42,7 +42,7 @@ function load(extra) {
   }, extra || {});
   root.window = root; root.globalThis = root;
   const context = vm.createContext(root);
-  ['public/app/day-book-kind.js', 'public/app/lock-words.js', 'public/app/books-grant-api.js'].concat(PARTS).forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), context, { filename: f })); /* the SHARED readers are the real ones (dayBookTotal, CBLockWords.profitMinor) */
+  ['public/app/day-book-kind.js', 'public/app/lock-words.js', 'public/app/books-grant-api.js'].concat(PARTS).forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), context, { filename: path.join(__dirname, '..', f) /* the REAL path: a relative name is not credited by the run recorder */ })); /* the SHARED readers are the real ones (dayBookTotal, CBLockWords.profitMinor) */
   root.dayBookKind = () => 'Sale'; root.dayBookPartyRef = () => 'Acme · INV-1';
   return root;
 }
