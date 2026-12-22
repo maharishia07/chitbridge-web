@@ -230,13 +230,8 @@ var FIN_DASH = '<span style="color:var(--grey)">—</span>'; /* a figure the ser
 /** the Limit column: the money limit, who set it, and the Over limit tag */
 function finLimitCol() {
   return {
-    key: 'limit',
-    label: tx('Limit'),
+    key: 'limit', label: tx('Limit'), sort: 'limit', num: true, w: 140, html: true,
     prio: 4, keep: true /* 17 Nov: a money column is never left out for width (the list squeezes the others); the Limit and the Interest are why the page exists */,
-    sort: 'limit',
-    num: true,
-    w: 140,
-    html: true,
     cell: function (p) {
       /* FIN-R1: the server's code says where the limit came from (party · shop) — null = no limit set anywhere, said in words */
       if (p.credit_limit_minor == null) return p.credit_limit_from === null ? finNotSet('limit') : FIN_DASH;
@@ -252,13 +247,7 @@ function finLimitCol() {
 /** the Interest due column: the server's interest_state decides the words, never a guessed rate */
 function finInterestCol() {
   return {
-    key: 'interest',
-    label: tx('Interest due'),
-    prio: 5, keep: true,
-    sort: 'interest',
-    num: true,
-    w: 140,
-    html: true,
+    key: 'interest', label: tx('Interest due'), prio: 5, keep: true, sort: 'interest', num: true, w: 140, html: true,
     cell: function (p) {
       /* FIN-R1: interest follows the customer's Terms; interest_state (on · off · not_set) is the server's code — never a guessed rate */
       if (p.interest_state === 'not_set') return finNotSet('interest');
@@ -272,13 +261,7 @@ function finInterestCol() {
 /** the row buttons column: Receive (opens the pay sheet) and Remind (opens the reminder thread) */
 function finActCol() {
   return {
-    key: 'act',
-    label: ' ',
-    prio: 1,
-    pin: 'end',
-    w: 130,
-    html: true,
-    /* the row buttons: Receive (opens the pay sheet) and Remind (opens the reminder thread) */
+    key: 'act', label: ' ', prio: 1, pin: 'end', w: 130, html: true,
     cell: function (party) {
       var id = esc(party.party_id);
       return (
