@@ -49,7 +49,7 @@ function seatRun(readOnly) {
 
   const body = /function bankFigures\(\) \{[\s\S]*?\n\}\n/.exec(app('cap-bank.js'));
   assert.ok(body, 'bankFigures found');
-  const figCtx = vm.createContext({ BANK_PAGE: { brs: { ok: true, bank_balance_minor: 2157400, book_balance_minor: 2157400, gap_minor: 0, difference_minor: 0 }, parsed: { opening_minor: 2082250 } }, bkbFig: (m) => 'A$' + (m / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','), tx: (t) => t, txn: (a) => a, bkbCount: () => 0, CBBankBand: { differenceWords: () => '' } });
+  const figCtx = vm.createContext({ BANK_PAGE: { brs: { ok: true, bank_balance_minor: 2157400, book_balance_minor: 2157400, gap_minor: 0, difference_minor: 0 }, parsed: { opening_minor: 2082250 } }, bkbFig: (m) => ({ 2082250: 'A$20,822.50', 2157400: 'A$21,574.00' })[m], tx: (t) => t, txn: (a) => a, bkbCount: () => 0, CBBankBand: { differenceWords: () => '' } });
   vm.runInContext(body[0], figCtx);
   const figures = vm.runInContext('bankFigures()', figCtx);
   assert.strictEqual(figures.opening, 'A$20,822.50'); assert.strictEqual(figures.statement, 'A$21,574.00');
