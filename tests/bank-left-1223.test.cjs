@@ -45,6 +45,7 @@ assert.strictEqual(K.plainWhy(engine, 'Harbour Cafe', 'p1', Object.assign({}, gu
 assert.strictEqual(K.plainWhy(engine, '', 'p1', guess), 'The amount is exactly the open invoice INV-7, 3 days from its due day; the narration does not name who. Check it', 'no party name: the engine words stand');
 assert.strictEqual(K.plainWhy(engine, 'Harbour Cafe', 'p1', Object.assign({}, guess, { rule: 'open_item' })).startsWith('The amount is exactly'), true, 'another rule keeps its words');
 assert.strictEqual(K.plainWhy(engine, 'Harbour Cafe', 'p1', Object.assign({}, guess, { against: [{ bill_no: 'A' }, { bill_no: 'B' }] })).startsWith('The amount is exactly'), true, 'two invoices: not "one open invoice"');
+assert.strictEqual(K.plainWhy(engine, 'Harbour Cafe', 'p1', { rule: 'open_amount', against: null, event: { type: 'payment_received' } }), 'Harbour Cafe is the likely payer, from an open amount that matches. The bank line does not carry their name, so check it.', 'invoice used by an earlier line: the party still named');
 assert(/rule: proposalField_\(proposal, 'rule'\)/.test(app('bank-preview-line.js')), 'the proposal carries the engine rule');
 console.log('ok  open_amount reason names the party');
 

@@ -68,7 +68,7 @@ function bghNeedButtons(item, asked) {
 }
 /** the Needs you tab: each line with its reason, Answer (the existing dialog) and Ask me later; the lines asked about later are folded below */
 function bghNeedsHtml(account, groups) {
-  const later = bghLater(account), items = [].concat(...groups.needs.map((one) => one.items)), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
+  const later = bghLater(account), items = bgtByDate([].concat(...groups.needs.map((one) => one.items))), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
   const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''));
   return (now.map((item) => row(item, false)).join('') || '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>') +
     (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
@@ -76,7 +76,10 @@ function bghNeedsHtml(account, groups) {
 /** All lines: every line with where it stands */
 function bghAllHtml(groups) {
   const names = { sure: 'Sure', likely: 'Likely', needs: 'Needs you', done: 'Already in your books' };
-  return ['sure', 'likely', 'needs', 'done'].map((tier) => groups[tier].map((group) => group.items.map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(names[tier])) + '</span>')).join('')).join('')).join('') || '<div class="pe-note">' + bkstE(tx('No lines on this statement.')) + '</div>';
+  const tierOf = new Map();
+  ['sure', 'likely', 'needs', 'done'].forEach((tier) => groups[tier].forEach((group) => group.items.forEach((item) => tierOf.set(item, tier))));
+  const lines = bgtByDate([...tierOf.keys()]).map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(names[tierOf.get(item)])) + '</span>')).join(''); /* FW3-01 (g): every line oldest first, its tier named beside it */
+  return lines || '<div class="pe-note">' + bkstE(tx('No lines on this statement.')) + '</div>';
 }
 /** the body of one line tab, or the way to read the lines when the page has none */
 function bghTabHtml(account, file, tabName) {

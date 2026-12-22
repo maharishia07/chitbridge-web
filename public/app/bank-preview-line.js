@@ -226,8 +226,10 @@
   }
   /** FW3-01 (d): an open_amount guess already NAMES the party it proposes (the engine's one open invoice or bill of exactly this amount), so the reason says that and only admits the bank line does not carry the name; '' for any other line */
   function openAmountWhy_(item, partyName) {
-    var pick = item && item.rule === 'open_amount' && item.against && item.against.length === 1 ? item.against[0] : null;
-    if (!pick || !partyName || !pick.bill_no) return '';
+    if (!item || item.rule !== 'open_amount' || !partyName) return '';
+    var pick = item.against && item.against.length === 1 ? item.against[0] : null;
+    if (!item.against) return partyName + ' is the likely payer, from an open amount that matches. The bank line does not carry their name, so check it.'; /* the invoice is already used by an earlier line of this statement */
+    if (!pick || !pick.bill_no) return '';
     return partyName + ' has one open ' + (item.event && item.event.type === 'payment_made' ? 'bill ' : 'invoice ') + pick.bill_no + ' for exactly this amount. The bank line does not carry their name, so check it.';
   }
   /** the name a line's party goes by on the screen: the proposal's own, else the one held on the line; '' when none */
