@@ -178,6 +178,12 @@ jobs:
         run: node tests/tax-slab-ui-load-1222.test.cjs
       - name: COV-LOAD-9 the chart sample page script (chart-sample) is loaded and called
         run: node tests/chart-sample-load-1222.test.cjs
+      - name: COV-LOAD-10 the Finance page script and its globals (finance-page, finance-page-globals) are loaded and called
+        run: node tests/finance-page-load-1222.test.cjs
+      - name: COV-LOAD-10 the CRM page script and its globals (crm-page, crm-page-globals) are loaded and called
+        run: node tests/crm-page-load-1222.test.cjs
+      - name: COV-LOAD-10 the reconciliation download, statement keep and signed-out words (bank-hub-recon, cap-bank-statements-add, one-person-gone) are loaded and called
+        run: node tests/bank-recon-statements-add-load-1222.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
