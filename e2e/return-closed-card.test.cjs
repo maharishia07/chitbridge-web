@@ -47,7 +47,7 @@ const rail = (country, registered, viewerCountry) => {
     packRegForm: (cc) => ({ railReturn: cc === 'IN' }), peReturnQuery: () => ({}), peReturnNotFromLedgers: () => false, peReturnForget: () => false,
     api: async (name) => { railCalls.push(name + ':' + country); return { form: { boxes: [] } }; }
   });
-  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLoad', 'peBooksCountry']) + liftFns('public/app/cap-period-close.js', ['peReturnFromRail', 'peReturnWhyOf', 'peRailWords']), env);
+  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLoad']) + liftFns('public/app/cap-period-close.js', ['peReturnFromRail', 'peReturnWhyOf', 'peRailWords']), env);
   return env;
 };
 (async () => {
