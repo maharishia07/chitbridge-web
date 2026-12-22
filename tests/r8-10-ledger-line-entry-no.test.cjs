@@ -3,7 +3,7 @@
  * Runs the real helper out of cap-books-tree.js on the walk's line shape. OWNS: the guard for R8-10. CALLED BY: ci. */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-drill.js'), 'utf8'); /* the drill body lives in cap-books-drill.js (ACC-497b) */
+const src = ['cap-books.js', 'cap-books-drill.js'].map((file) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', file), 'utf8')).join('\n'); /* the drill body lives in cap-books-drill.js (ACC-497b) */
 const tree = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-tree.js'), 'utf8');
 const body = /function bkDrillEntryNo\(line\) \{[^]*?\r?\n\}\r?\n/.exec(tree);
 assert.ok(body, 'bkDrillEntryNo exists (cap-books-tree.js)');
