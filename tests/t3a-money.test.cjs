@@ -17,7 +17,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); 
 const bank = src('cap-bank.js'), sheet = src('cap-bank-sheet.js');
 const book = { acct: '1520', accts: [{ code: '1500', role: 'bank' }, { code: '1520', role: 'card' }, { code: '1530', role: null }] };
 const cx = vm.createContext({ bkshBook: () => book });
-vm.runInContext(fn(bank, 'bkbModeOf') + fn(sheet, 'bkshModeOf'), cx);
+vm.runInContext(bank.split('\n').find((l) => l.startsWith('const bkbRoleOf = ')) + '\n' + fn(bank, 'bkbModeOf') + fn(sheet, 'bkshModeOf'), cx); /* bkbModeOf reads the role through bkbRoleOf */
 const charge = { paid_from: 'bank', into: undefined, from: undefined, to: undefined };
 ok(cx.bkshModeOf(charge).paid_from === 'card', 'M141: a bank charge on the Card settlements statement (1520) is paid from card — Cr 1520, not Bank 1500');
 book.acct = '1500';

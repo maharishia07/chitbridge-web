@@ -193,10 +193,17 @@
     if (item.ticked && item.onAccount > 0) said.push('excess');
     return said;
   }
+  /** the statement's own ledger on a payment body (cap-bank.js bkbModeOf as 'payment' via the host's settleOf): its mode, and its own code when it has no role, so the books post to IT and never to the role-bank ledger */
+  function settleOn(body, settleOf) {
+    var end = settleOf && settleOf();
+    if (!end) return;
+    body.mode = end.mode;
+    if (end.account) body.account = end.account;
+  }
   function paymentBodyOf(item, partyId, modeOf, settleOf) {
-    var line = item.line || {}, event = item.event || {}, end = settleOf && settleOf(); /* the statement's own ledger { mode, account } (cap-bank.js bkbModeOf as 'payment'): the books post to IT, never to the role-bank ledger */
-    var body = { party_id: partyId, direction: PAYMENT_DIRECTION[event.type], amount_minor: lineFigure(line, item.currency), mode: end ? end.mode : statementMode(modeOf, event), received_at: event.date || line.date, reference: item.ref, allocate: 'none', client_ref: item.ref };
-    if (end && end.account) body.account = end.account;
+    var line = item.line || {}, event = item.event || {};
+    var body = { party_id: partyId, direction: PAYMENT_DIRECTION[event.type], amount_minor: lineFigure(line, item.currency), mode: statementMode(modeOf, event), received_at: event.date || line.date, reference: item.ref, allocate: 'none', client_ref: item.ref };
+    settleOn(body, settleOf);
     if (body.direction === 'out') body.bank_line = true; /* BB-P1-3: the api refuses a money-out bank line with no bill and no account (422 NEEDS_WHICH_*) instead of leaving it on account; money in is unchanged */
     if (item.against && item.against.length) {
       body.allocations = item.against.map(function (one) { return { against_ref: one.against_ref, amount_minor: one.amount_minor }; }); /* the engine found the open document this line IS: the receipt settles it, nothing is worked out here */

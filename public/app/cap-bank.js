@@ -174,13 +174,18 @@ function bkbBanks(accts) {
     g = main ? main.parent_code : null;
   return accts.filter((item) => bkbIsBank(item, g) && item.active !== false);
 }
+/** the role of a ledger when it is a cash, bank, upi or card one, else null */
+const bkbRoleOf = (a) => (a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null);
+/** where a payment line of the statement settles: { mode, account } (account only for a bank ledger the owner added, role null), null for a ledger that is no active cash or bank ledger */
+function bkbPaymentEnd(list, a) {
+  const mode = bkbRoleOf(a), main = list.filter((x) => x.role === 'bank')[0];
+  return a && a.active !== false && (mode || bkbIsBank(a, main ? main.parent_code : null)) ? { mode: mode || 'bank', account: mode ? null : String(a.code) } : null;
+}
 /** the payment mode of the ledger a statement belongs to (its own role: 1520 Card settlements is 'card'); null when the ledger has no mode, so nothing is posted to another account by guess.
- *  as 'payment' (BANK-SECOND-ACCOUNT-1): the ONE reader of the ledger a statement line given to a customer or supplier settles in = { mode, account }: the mode is its role (or 'bank' for a bank ledger the owner added), the account is ITS OWN code only for a ledger without a role, so the books post to it and never to the role-bank ledger; null for a ledger that is no cash or bank ledger */
+ *  as 'payment' (BANK-SECOND-ACCOUNT-1): the ONE reader of the ledger a statement line given to a customer or supplier settles in = { mode, account }; a ledger with its own role is found by its mode alone (the api is untouched), only a ledger WITHOUT a role is named by its own code, so the books post to it and never to the role-bank ledger; null when it is no cash or bank ledger */
 function bkbModeOf(accts, code, as) {
-  const list = accts || [], a = list.filter((x) => String(x.code) === String(code))[0], mode = a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null;
-  if (as !== 'payment') return mode;
-  const main = list.filter((x) => x.role === 'bank')[0];
-  return a && !a.is_group && a.active !== false && (mode || (main && a.parent_code != null && a.parent_code === main.parent_code)) ? { mode: mode || 'bank', account: mode ? null : String(a.code) } : null; /* a ledger with its own role is found by its mode alone (the api, before b960, is untouched); only a ledger WITHOUT a role is named by its code */
+  const list = accts || [], a = list.filter((x) => String(x.code) === String(code))[0];
+  return as === 'payment' ? bkbPaymentEnd(list, a) : bkbRoleOf(a);
 }
 /* ── the file: read and hashed on this device ── */
 async function bkbHash(text) {
