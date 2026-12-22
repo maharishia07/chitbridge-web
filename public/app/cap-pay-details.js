@@ -106,10 +106,14 @@
     if (el('pay_back')) el('pay_back').onclick = function () { host().openPerson(form.person.id); };
   }
   /** a minor-unit rate in the shops currency: the unit move is CBMoneys, the painting fmtMoneys */
-  function rateWords(minor, basis) {
-    var cur = currency();
-    var major = cur && root.CBMoney ? root.CBMoney.toMajor(Number(minor), cur) : Number(minor);
-    return root.fmtMoney(major, cur || undefined) + ' ' + spoken(PER_WORD[basis] || EMPTY);
+  function rateWords(minor, basis, cur) {
+    var dash = '\u2014';
+    if (!cur || !root.CBMoney) return dash; /* no currency, no figure: a minor-unit number is never shown as a major one */
+    return root.fmtMoney(root.CBMoney.toMajor(Number(minor), cur), cur) + ' ' + spoken(PER_WORD[basis] || EMPTY);
+  }
+  /** the currency of a kept rate: the api own rate_currency when it sends one, else the shop currency (the one shop-currency helper, the pack of the country) */
+  function rateCurrency(kept) {
+    return (kept && kept.rate_currency) || currency();
   }
   function bankLine(bank) {
     if (!bank) return spoken('No bank account kept');
@@ -128,7 +132,7 @@
     var body = !kept
       ? '<p class="sub" data-testid="pay-none">' + safe(spoken('No pay details kept for this person yet.')) + '</p>'
       : '<ul class="sx-count" data-testid="pay-view">' +
-        '<li data-testid="pay-rate">' + safe(spoken(BASIS_WORD[kept.pay_basis])) + ' · ' + safe(rateWords(kept.rate_minor, kept.pay_basis)) + '</li>' +
+        '<li data-testid="pay-rate">' + safe(spoken(BASIS_WORD[kept.pay_basis])) + ' · ' + safe(rateWords(kept.rate_minor, kept.pay_basis, rateCurrency(kept))) + '</li>' +
         '<li data-testid="pay-when">' + safe(spoken(FREQ_WORD[kept.frequency])) + ' · ' + safe(spoken('from')) + ' ' + safe(kept.start_date) + (kept.end_date ? ' ' + safe(spoken('to')) + ' ' + safe(kept.end_date) : EMPTY) + '</li>' +
         '<li data-testid="pay-bank">' + bankLine(kept.bank) + '</li>' +
         (kept.fund_name ? '<li data-testid="pay-fund">' + safe(kept.fund_name) + (kept.fund_ref ? ' · ' + safe(kept.fund_ref) : EMPTY) + '</li>' : EMPTY) +
@@ -149,7 +153,7 @@
     return '<option value="' + safe(value) + '"' + (value === now ? SELECTED : EMPTY) + '>' + safe(spoken(text)) + '</option>';
   }
   function majorOf(kept) {
-    var cur = currency();
+    var cur = rateCurrency(kept);
     return kept && cur && root.CBMoney ? String(root.CBMoney.toMajor(Number(kept.rate_minor), cur)) : EMPTY;
   }
   function stepPay(kept) {
@@ -210,8 +214,7 @@
     return form.typed && form.typed[id] !== undefined ? form.typed[id] : fallback;
   }
   /** the rate typed in major units → whole minor units, or { refuse } in words (no tax, no maths: one unit move) */
-  function rateMinor(text) {
-    var cur = currency();
+  function rateMinor(text, cur) {
     if (!/^\d{1,12}(\.\d{1,3})?$/.test(String(text).trim())) return { refuse: spoken('The rate is a number such as 85000 or 38.50.') };
     if (!cur || !root.CBMoney) return { refuse: spoken("We cannot tell the currency of your shop yet, so the rate cannot be saved.") };
     return { minor: root.CBMoney.toMinor(Number(text), cur) };
@@ -226,7 +229,7 @@
     });
     var shownText = majorOf(kept), typedText = typedOr('pay_rate', shownText);
     if (typedText === shownText) return bankAndFund(body, kept); /* the rate was not touched: nothing to convert or send */
-    var minor = rateMinor(typedText);
+    var minor = rateMinor(typedText, rateCurrency(kept));
     if (minor.refuse) return { refuse: minor.refuse };
     body.rate_minor = minor.minor;
     return bankAndFund(body, kept);
@@ -296,5 +299,5 @@
     });
   }
 
-  root.CBPayDetails = { wire: wire, bar: bar, refusalHtml: refusalHtml };
+  root.CBPayDetails = { wire: wire, bar: bar, refusalHtml: refusalHtml, rateWords: rateWords, rateCurrency: rateCurrency };
 })(typeof window !== 'undefined' ? window : globalThis);
