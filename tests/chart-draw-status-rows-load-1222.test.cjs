@@ -13,6 +13,7 @@ const count = (text, part) => text.split(part).length - 1;
 const box = { console };
 box.window = box;
 box.globalThis = box;
+box.esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); // helpers.js: the one esc the charts read
 vm.createContext(box);
 for (const name of ['chart-draw.js', 'chart-draw-status.js', 'chart-draw-rows.js']) {
   const full = path.join(ROOT, 'public', 'engine', name);

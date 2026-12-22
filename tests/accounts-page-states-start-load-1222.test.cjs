@@ -223,6 +223,7 @@ const owner = () => run("SESSION.role = 'entity'");
   same(box.sessionOf({ token: 't', role: 'r', name: 'n', entity: 'e', bridgeId: 'b', duty: 'd', shop: 's' }, { ent: 'x' }), { token: 't', entityId: 'x', role: 'r', name: 'n', entity: 'e', bridgeId: 'b', duty: 'd', shop: 's' });
   assert.strictEqual(box.sessionOf({}, null).entityId, null);
   same([box.setupPendingNow(null, null, 'r'), box.setupPendingNow(null, [1]), box.setupPendingNow({ done: false }), box.setupPendingNow({ done: true }), box.setupPendingNow(null)], [true, true, true, false, false]);
+  run('FRESH_LEDGER = false');
   box.known = true;
   same(await box.ledgerProfile(null), { ledger_on: true });
   box.known = undefined; box.replies.me = { ledger_on: false };

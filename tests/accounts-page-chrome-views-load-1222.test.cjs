@@ -87,11 +87,11 @@ const run = (expr) => vm.runInContext(expr, box);
   assert.ok(run('MENU_VIEWS.length') > 20 && run("MENU_VIEWS.some((v) => v[0] === 'daybook')"));
   same(run("NAV_GROUPS.map((g) => g[0])"), ['', 'Books', 'Outstandings', 'Period end', 'Setup']);
   box.location.hash = '#/bas/x';
-  assert.strictEqual(box.hashPageOf(), 'gstclose', 'bas is the tax close view');
+  assert.strictEqual(run('hashPageOf')(), 'gstclose', 'bas is the tax close view');
   box.location.hash = '#daybook';
-  assert.strictEqual(box.hashPageOf(), 'daybook');
+  assert.strictEqual(run('hashPageOf')(), 'daybook');
   box.location.hash = '';
-  assert.strictEqual(box.hashPageOf(), '');
+  assert.strictEqual(run('hashPageOf')(), '');
   run("SESSION.role = 'entity'");
   assert.strictEqual(run('isOwner()'), true);
   assert.strictEqual(box.packTaxWord({ words: { taxName: 'GST' } }), 'GST');
@@ -119,9 +119,9 @@ const run = (expr) => vm.runInContext(expr, box);
   same(box.navIdsShown(['gstclose'], 'gstclose', false), ['gstclose'], 'unless it is the open view');
   assert.strictEqual(box.taxNavHid('bills'), true);
   box.taxKnown = true;
-  same(box.navFolded(), {}, 'nothing stored: no folds');
+  same(run('navFolded')(), {}, 'nothing stored: no folds');
   store.cb_acc_navfold = '{bad';
-  same(box.navFolded(), {});
+  same(run('navFolded')(), {});
   assert.ok(log.quiet.includes('accounts: an optional step failed, the default applies'));
 
   // painting the menu
@@ -135,13 +135,13 @@ const run = (expr) => vm.runInContext(expr, box);
   assert.ok($('nav').innerHTML.includes('<div class="nav-sec shut"><button') && $('nav').innerHTML.includes('aria-expanded="false"'), 'a stored fold shuts the Setup group');
   delete store.cb_acc_navfold;
   box.viewOnly = true;
-  assert.strictEqual(box.shutWhy('overview'), 'View only money');
-  assert.strictEqual(box.shutWhy('delegate'), 'Only the owner can open this.');
-  assert.strictEqual(box.shutWhy('todo'), '');
+  assert.strictEqual(run('shutWhy')('overview'), 'View only money');
+  assert.strictEqual(run('shutWhy')('delegate'), 'Only the owner can open this.');
+  assert.strictEqual(run('shutWhy')('todo'), '');
   box.navPaint('todo');
   assert.ok($('nav').innerHTML.includes('nav-grey') && $('nav').innerHTML.includes('aria-disabled="true"'), 'a view-only login sees money views greyed');
   box.acting = { store: 's' };
-  assert.strictEqual(box.shutWhy('overview'), '', 'a firm seat is decided by its grant');
+  assert.strictEqual(run('shutWhy')('overview'), '', 'a firm seat is decided by its grant');
   box.acting = null; box.viewOnly = false;
 
   // clicks on the menu
@@ -266,7 +266,7 @@ const run = (expr) => vm.runInContext(expr, box);
 
   // the To do list
   same([box.todoTab('periods'), box.todoTab('daybook'), box.todoTab('zzz')], ['lock', 'daybook', null]);
-  assert.strictEqual(box.todoOff({ status: 503 }) && box.todoOff({ migrated: false }) && box.todoOff({ available: false }) && !box.todoOff({}) && !box.todoOff(null), true);
+  assert.strictEqual(run('todoOff')({ status: 503 }) && run('todoOff')({ migrated: false }) && run('todoOff')({ available: false }) && !run('todoOff')({}) && !run('todoOff')(null), true);
   assert.ok(box.todoButton({ kind: 'k', action: {} }, 0, false) === '' && box.todoButton({ kind: 'k', action: { screen: 'bank' } }, 2, true).includes(' disabled'));
   assert.ok(box.todoButton({ kind: 'k', action: { label: 'Go <x>' } }, 1, false).includes('data-i="1">Go &lt;x>'));
   const rowHtml = box.todoRow({ kind: 'return_due', count: '3', words: 'File it', action: { screen: 'gst' } }, 0);
