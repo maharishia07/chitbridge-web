@@ -36,6 +36,7 @@ function world() {
   box.BKST = { data: null, fy: 2026, cur: 2026, mode: 'server', busy: false };
   box.BANK_HOME = { signed: {} };
   box.bkhAccountByCode = (code) => (code === 'A1' || code === 'B 1' ? { code, account_id: 'a1', name: 'Main' } : null);
+  box.bkhWithKept = (code, rows) => rows; /* FW3-02: the kept-previous door (cap-bank-home.js); here no kept file */
   box.bkhCellOf = () => null;
   box.bkhReopenHtml = () => '';
   box.bkstAccountName = (a) => a.name || a.code;

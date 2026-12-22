@@ -15,7 +15,7 @@ const MONEY = (m) => 'A$' + (m / 100).toFixed(2);
 
 function page(seat) {
   const calls = { api: [], dialog: null, paint: 0, ok: [], bad: [] };
-  const data = { today: '2026-11-29', months, accounts: [ACCOUNT], cells: [{ account_id: 'a1', month: '2026-10', missing: false, file_ids: ['f1'] }] };
+  const data = { today: '2026-11-29', months, accounts: [ACCOUNT], cells: [{ account_id: 'a1', month: '2026-10', missing: false, file_ids: ['f1'] }], files: [{ id: 'f1', account_id: 'a1', period_from: '2026-10-01', period_to: '2026-10-31' }] /* FW3-02: signed is said per kept file, so the file is on the page */ };
   let signedNow = [Object.assign({}, SIGNED)];
   const ctx = {
     BKST: { data, fy: 2027, cur: 2027 }, calls,
