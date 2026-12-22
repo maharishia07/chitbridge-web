@@ -15,7 +15,7 @@ const home = read('cap-bank-home.js');
 const cut = (from, to) => { const a = home.indexOf(from), b = home.indexOf(to, a); assert.ok(a > 0 && b > a, from + ' is in cap-bank-home.js'); return home.slice(a, b); };
 const src = [
   cut('const bkhCovers =', '/** a sign-off just made'),
-  cut('/** FW3-02 (Fable walk 22 Dec)', '/** ⭐ THE ONE ORDER OF SIGN-OFFS'),
+  cut('/** a day text as a UTC moment', '/** ⭐ THE ONE ORDER OF SIGN-OFFS'),
   cut('const bkhCellOf =', '/** the days the sign-offs'),
   cut('/** FW3-02: only the months that are DUE', 'function bkhHeldCount') + cut('function bkhHeldCount', '\n}\n') + '\n}'
 ].join('\n');
