@@ -56,7 +56,12 @@ W.run('pay-details', async (w) => {
     await page.selectOption('#pay_freq', 'fortnightly'); await page.fill('#pay_start', '2026-07-01'); await next();
     await page.fill('#pay_routing', '062000'); await page.fill('#pay_account', '12345678'); await page.fill('#pay_fund', 'Fixture Fund'); await next();
     const facts = await txt('[data-testid="pay-facts-later"]'); await next();
-    await page.waitForSelector('[data-testid="pay-view"]', { timeout: 6000 });
+    const landed = await page.waitForSelector('[data-testid="pay-view"]', { timeout: 6000 }).then(() => true, () => false);
+    if (!landed) {
+      const country = await page.evaluate(() => (window.CBAvatar && CBAvatar.shopCountry && CBAvatar.shopCountry()) || 'none');
+      const currency = await page.evaluate(() => { const pack = window.shopReg && shopReg('AU'); return pack ? pack.currency : 'no pack'; });
+      return { ok: false, saw: 'no view after Save; out "' + (await txt('#pay_out')) + '"; country ' + country + '; currency ' + currency + '; calls ' + S.calls.slice(-3).join(' | ') };
+    }
     const view = await txt('[data-testid="pay-view"]'), put = wrote(/^PUT \/api\/people\/p1\/pay/)[0] || '';
     return { ok: /85,000\.00/.test(view) && /a year/.test(view) && /5678/.test(view) && !/12345678/.test(view) && /"rate_minor":8500000/.test(put) && !/tfn|tax_file/i.test(put) && /facts can be set after/.test(facts), saw: 'view "' + view.slice(0, 120) + '"; sent ' + put.slice(0, 160) };
   });

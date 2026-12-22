@@ -166,8 +166,8 @@
     var freq = (kept && kept.frequency) || 'fortnightly';
     var freqOptions = Object.keys(FREQ_WORD).map(function (key) { return option(key, freq, FREQ_WORD[key]); }).join(EMPTY);
     var freqBox = '<select data-cbsid="EMP001-S04" id="pay_freq" class="inp" data-testid="pay-freq">' + freqOptions + '</select>';
-    var startBox = '<input data-cbsid="EMP001-I09" id="pay_start" class="inp" type="date" data-testid="pay-start" value="' + safe((kept && kept.start_date) || EMPTY) + '">';
-    var endBox = '<input data-cbsid="EMP001-I10" id="pay_end" class="inp" type="date" data-testid="pay-end" value="' + safe((kept && kept.end_date) || EMPTY) + '">';
+    var startBox = '<input data-cbsid="EMP001-I09" id="pay_start" class="inp" type="date" data-cbdate data-testid="pay-start" value="' + safe((kept && kept.start_date) || EMPTY) + '">';
+    var endBox = '<input data-cbsid="EMP001-I10" id="pay_end" class="inp" type="date" data-cbdate data-testid="pay-end" value="' + safe((kept && kept.end_date) || EMPTY) + '">';
     return field('pay_freq', 'How often are they paid?', freqBox) + field('pay_start', 'Pay starts on', startBox) + field('pay_end', 'Last pay day (leave empty while they work)', endBox);
   }
   function stepBank(kept) {
