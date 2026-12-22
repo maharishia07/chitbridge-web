@@ -32,7 +32,7 @@ const dbk = vm.runInNewContext(app('day-book-kind.js') + ';({ noun: docNounOfSid
 check(dbk.noun('customer') === 'invoice' && dbk.noun('customer', true) === 'invoices' && dbk.noun('supplier') === 'bill' && dbk.noun('supplier', true) === 'bills' && dbk.noun('') === 'invoice or bill' && dbk.noun('', true) === 'invoices or bills', 'the noun reads the one word: invoice(s) for what is issued, bill(s) for what is received, both for a mixed list');
 check(dbk.roles(['customer']) === 'invoice' && dbk.roles(['supplier']) === 'bill', 'the noun by roles');
 const crm = app('cap-crm.js'), crmAdd = app('cap-crm-add.js'), terms = app('cap-finance-terms.js'), partySheet = app('cap-books-party.js');
-check(!/Oldest bill first/.test(books) && /Oldest \{doc\} first/.test(books) && /docNounOfSide\(PAY\.kind\)/.test(books), 'the Receive popup says Oldest invoice first / Oldest bill first by the side (one noun)');
+check(!/Oldest bill first/.test(books) && /Oldest \{doc\} first/.test(books) && /docNounOfSide\(PAY_FORM\.kind\)/.test(books), 'the Receive popup says Oldest invoice first / Oldest bill first by the side (one noun)');
 check(!/applies to new bills/.test(terms + partySheet) && /applies to new \{docs\}/.test(terms) && /applies to new \{docs\}/.test(partySheet), 'the terms hint names invoices for a customer, bills for a supplier');
 const SALES_SIDE = { 'cap-crm.js': crm, 'cap-crm-add.js': crmAdd, 'cap-crm-record.js': crmRecord };
 Object.keys(SALES_SIDE).forEach((name) => {
