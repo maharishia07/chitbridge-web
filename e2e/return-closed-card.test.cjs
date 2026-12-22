@@ -40,14 +40,14 @@ const moved = [{ period: '2026-10', label: 'October 2026', amount_minor: 20000 }
 cy.api = async (name, o) => { sent.push(o.body); throw refusedWith('BOOKS_CLOSE_CHANGED', moved, 'The figures changed since you looked, so nothing was closed.'); };
 /* ERROR ROUND 17 Dec: a shop whose pack reads its return from the rail (India, packRegForm.railReturn) never calls GET /returns: no request is answered for nothing */
 const railCalls = [];
-const rail = (country, registered) => {
+const rail = (country, registered, viewerCountry) => {
   const env = vm.createContext({
-    tx: (x) => x, CBAvatar: { shopCountry: () => country }, PE_RET: { why: '' }, PE_RAIL_WHY: "Your return is made from your bills, not from these books. Close and pay the month's {tax} here.",
+    tx: (x) => x, BK: { country }, CBAvatar: { shopCountry: () => viewerCountry === undefined ? country : viewerCountry }, PE_RET: { why: '' }, PE_RAIL_WHY: "Your return is made from your bills, not from these books. Close and pay the month's {tax} here.",
     CBTaxReg: { read: async () => registered, showsTaxWords: (state) => state !== false }, packWord: () => 'GST', txf: (t, v) => t.replace('{tax}', v.tax),
     packRegForm: (cc) => ({ railReturn: cc === 'IN' }), peReturnQuery: () => ({}), peReturnNotFromLedgers: () => false, peReturnForget: () => false,
     api: async (name) => { railCalls.push(name + ':' + country); return { form: { boxes: [] } }; }
   });
-  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLoad']) + liftFns('public/app/cap-period-close.js', ['peReturnFromRail', 'peReturnWhyOf', 'peRailWords']), env);
+  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLoad', 'peBooksCountry']) + liftFns('public/app/cap-period-close.js', ['peReturnFromRail', 'peReturnWhyOf', 'peRailWords']), env);
   return env;
 };
 (async () => {
@@ -59,6 +59,19 @@ const rail = (country, registered) => {
   ok(/made from your bills/.test(yes.PE_RET.why) && /made from your bills/.test(unknown.PE_RET.why), 'IN, registered or unknown: the rail sentence as before');
   const au = rail('AU'), got = await au.peReturnLoad();
   ok(got && got.form && railCalls.includes('perReturn:AU'), 'AU: the return is read from the server as before');
+  /* BAS-FIRM-SEAT-1 (22 Dec): the mode keys on the BOOKS' country, never the viewer's /me. An AU client's books opened by an adviser or auditor whose own /me is an IN firm
+     must still read the return (owner = firm seat = same G1/1A); an IN client's books opened by an AU-firm seat still say the rail sentence. */
+  const seen = {};
+  for (const seat of ['owner', 'adviser', 'auditor']) {
+    const env = rail('AU', true, seat === 'owner' ? 'AU' : 'IN');
+    seen[seat] = await env.peReturnLoad();
+    ok(seen[seat] && seen[seat].form && env.PE_RET.why === '', seat + ': AU books, viewer /me ' + (seat === 'owner' ? 'AU' : 'IN') + ' -> GET /returns is read, no rail sentence');
+  }
+  ok(JSON.stringify(seen.adviser) === JSON.stringify(seen.owner) && JSON.stringify(seen.auditor) === JSON.stringify(seen.owner), 'owner, adviser and auditor are handed the SAME return (one reader)');
+  const inFromAu = rail('IN', true, 'AU'); await inFromAu.peReturnLoad();
+  ok(/made from your bills/.test(inFromAu.PE_RET.why) && !railCalls.includes('perReturn:IN'), 'IN books opened by an AU-firm seat: the rail sentence, no GET /returns');
+  const unknownBooks = rail('', true, 'IN'), asked = await unknownBooks.peReturnLoad();
+  ok(asked && asked.form, 'books country unknown: the viewer\'s own country is never used, the server decides');
 })().then(() => {})
 .then(async () => {
   await cy.peGstSweepConfirm({});

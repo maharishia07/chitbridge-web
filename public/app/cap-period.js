@@ -733,9 +733,13 @@ function peReturnQuery() {
   });
   return query;
 }
+/** the country of the books on this page (BK.country, from the ledger status the page started from): the acting client's for a firm seat, the shop's own for the owner, never the viewer's /me; '' = unknown, then the server decides */
+function peBooksCountry() {
+  return String((typeof BK !== 'undefined' && BK && BK.country) || '').toUpperCase();
+}
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
 async function peReturnLoad(retried) {
-  if (peReturnFromRail()) { PE_RET.why = await peRailWords(tx(PE_RAIL_WHY)); return null; } /* the pack says its return is read from the rail: no GET /returns is made, so no request is answered for nothing (ERROR ROUND 17 Dec; the server still answers 200 form:null, TOUR-FIX1, to an older page) */
+  if (peReturnFromRail(peBooksCountry())) { PE_RET.why = await peRailWords(tx(PE_RAIL_WHY)); return null; } /* the pack says its return is read from the rail: no GET /returns is made, so no request is answered for nothing (ERROR ROUND 17 Dec; the server still answers 200 form:null, TOUR-FIX1, to an older page) */
   const query = peReturnQuery();
   /* TOUR-FIX1: the server ANSWERS a shop whose return is not read from the ledgers — 200 { form: null, code: RETURN_FROM_RAIL, why } — and the
      page says `why` above its GST close (the 422 is still read for a server from before) */
