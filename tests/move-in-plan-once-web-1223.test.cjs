@@ -15,14 +15,17 @@ sb.window = sb;
 const cx = vm.createContext(sb);
 ['cap-move-in-skipped.js', 'cap-move-in-start.js', 'cap-move-in-file.js', 'cap-move-in.js'].forEach((f) => vm.runInContext(read(f), cx));
 const run = (code) => vm.runInContext(code, cx);
-const journals = (links) => run('miFresh(); MOVE_IN_VIEW.f.kind = "general_ledger"; MOVE_IN_VIEW.f.csv = "a,b"; MOVE_IN_VIEW.f.as_at = "2026-06-30"; MOVE_IN_VIEW.f.links = ' + JSON.stringify(links) + '; miBody()');
+const journals = (links) => run('miFresh(); MOVE_IN_VIEW.f.kind = "general_ledger"; MOVE_IN_VIEW.f.csv = "a,b"; MOVE_IN_VIEW.f.as_at = "2026-06-30"; MOVE_IN_VIEW.f.links = ' + JSON.stringify(links) + '; miLinksBody(MOVE_IN_VIEW.f)');
 
 console.log('\n== what each file sends ==');
 ok(!('assumed_links' in journals('')), 'a one-file move-in sends no assumed_links');
 ok(journals('later').assumed_links === 'later', 'a file with more to follow sends later');
 ok(journals('last').assumed_links === 'last', 'the last file sends last');
 run('miFresh(); MOVE_IN_VIEW.f.kind = "contacts"; MOVE_IN_VIEW.f.side = "customer"; MOVE_IN_VIEW.f.csv = "a"; MOVE_IN_VIEW.f.links = "later"');
-ok(!('assumed_links' in run('miBody()')), 'another kind never sends it (the api refuses the flag there)');
+ok(!('assumed_links' in run('miLinksBody(MOVE_IN_VIEW.f)')), 'another kind never sends it (the api refuses the flag there)');
+run('miFresh(); MOVE_IN_VIEW.f.kind = "general_ledger"; MOVE_IN_VIEW.f.links = "later"');
+ok(!('assumed_links' in run('miBody()')), 'preflight and preview (miBody) never carry it: the api refuses it there (found on the box, 23 Dec)');
+ok(/miLinksBody\(MOVE_IN_VIEW\.f\)/.test(read('cap-move-in.js').split('function miImport')[1]), 'the import call carries it');
 
 console.log('\n== the choice on the file step ==');
 run('miFresh(); MOVE_IN_VIEW.f.kind = "general_ledger"');

@@ -83,6 +83,10 @@ var MI_LINKS_WAITING = 'Waiting for the last move-in file: sales not yet linked 
 function miLinksMode(form) {
   return form.kind === 'general_ledger' && (form.links === 'later' || form.links === 'last') ? form.links : '';
 }
+/** the import call carries assumed_links (the api takes it on the import only: preflight and preview refuse it); a one-file move-in sends nothing */
+function miLinksBody(form) {
+  return miLinksMode(form) ? { assumed_links: miLinksMode(form) } : {};
+}
 /** true while a `later` journals file has landed and the last one has not (the done screen offers the last file) */
 function miLinksOpen() {
   return !!(MOVE_IN_VIEW.out && MOVE_IN_VIEW.f && miLinksMode(MOVE_IN_VIEW.f) === 'later');

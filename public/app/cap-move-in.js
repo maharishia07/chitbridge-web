@@ -148,7 +148,7 @@ function miBody() {
   if (form.xlsx) body.xlsx = form.xlsx;
   else body.csv = form.csv || '';
   if (miNeedsSide(form.kind)) body.side = miSideWord(form);
-  if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at; Object.assign(body, miLinksMode(form) ? { assumed_links: miLinksMode(form) } : {}); /* a one-file move-in sends nothing */
+  if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at;
   miSourceInto(body, form);
   if (miAsksEarlierStart(form)) body.books_start = 'earliest'; /* MOVEIN-PAST-YEAR-1: only when the owner ticked it */
   return body;
@@ -589,7 +589,7 @@ function miImport() {
   CBAction.run(
     btn,
     function () {
-      return api('booksMoveInImport', { body: Object.assign(miBody(), { decisions: miDecisions(), confirm: true }, MOVE_IN_VIEW.startAsk ? { books_start_confirmed: true } : {}) });
+      return api('booksMoveInImport', { body: Object.assign(miBody(), { decisions: miDecisions(), confirm: true }, miLinksBody(MOVE_IN_VIEW.f), MOVE_IN_VIEW.startAsk ? { books_start_confirmed: true } : {}) });
     },
     {
       key: 'mi-import',
