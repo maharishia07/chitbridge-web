@@ -1304,7 +1304,7 @@ function payBillRowHtml(item, index) {
 function payBillsHtml(rows) {
   return (
     '<div style="font-size:var(--fs-1);color:var(--grey)">' +
-    txf('Oldest {doc} first. Edit any amount', { doc: docNounOfSide(PAY.kind) }) +
+    txf('Oldest {doc} first. Edit any amount', { doc: docNounOfSide(PAY_FORM.kind) }) +
     '</div>' +
     '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
     tx(docWordOfSide(PAY_FORM.kind)) +
