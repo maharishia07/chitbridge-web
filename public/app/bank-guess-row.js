@@ -81,6 +81,7 @@ async function bgrAdd() {
     const done = await bkshPostLine(key);
     if (bkshNothingSent(done)) return;
     await bkshAfterPost();
+    await bghReadSettled(bhtAccount()); /* the reader paints in more than one step: the page is drawn again only after the last */
     bgrBackToPage();
     toast(bkshAddedWords(done));
     BANK_ROW.key = done.failed ? key : bgrNextKey(key);
