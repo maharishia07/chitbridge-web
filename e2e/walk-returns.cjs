@@ -154,7 +154,7 @@ W.run('returns', async (w) => {
     await IN.page.waitForSelector('[data-testid="pg-form"]', { timeout: 15000 });
     const asked = IN.S.calls.filter((c) => /GET \/api\/books\/returns/.test(c)).length, word = await navWord(IN.page);
     const why = await IN.page.locator('[data-testid="pg-rail-why"]').innerText().catch(() => '');
-    return { ok: asked === 1 && word === 'GST close & pay' && /made from your bills/.test(why) && (await count(IN.page, '[data-testid="pr-card"]')) === 0 && IN.errs.length === 0, saw: 'asked once, got 200 form:null -> "' + why + '" above the close form; menu says "' + word + '"' + (IN.errs.length ? ' · page error ' + IN.errs[0] : '') };
+    return { ok: asked <= 1 && word === 'GST close & pay' && /made from your bills/.test(why) && (await count(IN.page, '[data-testid="pr-card"]')) === 0 && IN.errs.length === 0, saw: 'asked ' + asked + 'x (the pack says the rail: the page may skip the read), the sentence "' + why + '" above the close form; menu says "' + word + '"' + (IN.errs.length ? ' · page error ' + IN.errs[0] : '') };
   });
   await IN.ctx.close();
 
