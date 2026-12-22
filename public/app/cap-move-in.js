@@ -69,7 +69,8 @@ var MI_REFUSED = {
 };
 function miFresh() {
   var last = MOVE_IN_VIEW.f || {}; /* Another file: the same system and country, the owner moves a whole book in one file after another */
-  MOVE_IN_VIEW.f = { source: last.source || 'xero', kind: 'accounts', side: '', as_at: '', name: '', csv: null, xlsx: null, country: last.country || miShopCountry() };
+  var waiting = last.links === 'later' && !!MOVE_IN_VIEW.out; /* PLAN-ONCE-WEB-1: a `later` file landed, so the next one offered is the last journals file */
+  MOVE_IN_VIEW.f = { source: last.source || 'xero', kind: waiting ? 'general_ledger' : 'accounts', links: waiting ? 'last' : '', side: '', as_at: '', name: '', csv: null, xlsx: null, country: last.country || miShopCountry() };
   MOVE_IN_VIEW.pre = MOVE_IN_VIEW.plan = MOVE_IN_VIEW.out = MOVE_IN_VIEW.refused = null;
   MOVE_IN_VIEW.dec = {};
   MOVE_IN_VIEW.picks = {};
@@ -149,6 +150,7 @@ function miBody() {
   else body.csv = form.csv || '';
   if (miNeedsSide(form.kind)) body.side = miSideWord(form);
   if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at;
+  if (miLinksMode(form)) body.assumed_links = miLinksMode(form); /* PLAN-ONCE-WEB-1: a one-file move-in sends nothing */
   miSourceInto(body, form);
   if (miAsksEarlierStart(form)) body.books_start = 'earliest'; /* MOVEIN-PAST-YEAR-1: only when the owner ticked it */
   return body;
@@ -639,13 +641,14 @@ function miDoneHTML() {
         return '<div data-testid="mi-note" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:6px">' + esc(miSaid(item)) + '</div>';
       })
       .join('') +
+    miLinksWaitingHTML() +
     miProofHTML(done) +
     '<div class="supacts" style="margin:8px 0">' +
     ((done.rows || []).length
       ? '<button data-cbsid="BKS024-B01" type="button" data-testid="mi-download" onclick="miDownload()">' + esc(tx('Download rows not moved in')) + '</button>'
       : '') +
     '<button data-cbsid="BKS024-B02" type="button" data-testid="mi-again" onclick="miAgain()">' +
-    esc(tx('Another file')) +
+    esc(tx(miLinksOpen() ? 'Add the last file' : 'Another file')) +
     '</button></div>' +
     '<div id="mi_skipped" data-testid="mi-skipped" style="min-height:160px"></div>' +
     '</div>'

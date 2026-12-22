@@ -76,6 +76,28 @@ function miOrderHintHTML(form) {
     '</div>'
   );
 }
+/* PLAN-ONCE-WEB-1 (decision MOVEIN-PLAN-ONCE-DEFAULT): journals that come in several files link their sales to payments ONCE, at the last file; a single file sends nothing */
+var MI_LINKS = [['', 'This is the only journals file'], ['later', 'More journals files follow'], ['last', 'This is my last journals file']];
+var MI_LINKS_WAITING = 'Waiting for the last move-in file: sales not yet linked to payments.';
+/** the assumed_links word the api reads: 'later' · 'last' for journals only; '' sends nothing */
+function miLinksMode(form) {
+  return form.kind === 'general_ledger' && (form.links === 'later' || form.links === 'last') ? form.links : '';
+}
+/** true while a `later` journals file has landed and the last one has not (the done screen offers the last file) */
+function miLinksOpen() {
+  return !!(MOVE_IN_VIEW.out && MOVE_IN_VIEW.f && miLinksMode(MOVE_IN_VIEW.f) === 'later');
+}
+/** the one row that says how many journals files there are, with what each answer means; journals only */
+function miLinksRowHTML(form) {
+  if (form.kind !== 'general_ledger') return '';
+  var said = form.links === 'later' ? 'The links between sales and payments wait for your last file: until then the sales read as unpaid.' : form.links === 'last' ? 'This file links the sales to their payments, over every journals file.' : '';
+  return miRow(tx('Journals files'), miSel('mi-links', 'links', MI_LINKS, form.links || '') + (said ? '<div data-testid="mi-links-said" style="color:var(--grey);font-size:var(--fs-1);margin-top:4px">' + esc(tx(said)) + '</div>' : ''), 'mi-links');
+}
+/** after a `later` file: the waiting note in words and the next step (it stays until the last file lands; nothing is guessed) */
+function miLinksWaitingHTML() {
+  if (!miLinksOpen()) return '';
+  return '<div data-testid="mi-links-waiting" role="status" style="margin:6px 0 10px;padding:8px 10px;border-left:3px solid var(--warn-2)"><b>' + esc(tx(MI_LINKS_WAITING)) + '</b> ' + esc(tx('Until it comes these sales read as unpaid, so the figures are not ready to lodge. Press Add the last file, pick it, and keep "This is my last journals file".')) + '</div>';
+}
 /** step 1: the file, which export, which system, which country, the side and move date (what/why: every choice the server needs before it can read the file) */
 function miFileStepHTML(form) {
   var sides =
@@ -104,6 +126,7 @@ function miFileStepHTML(form) {
           'mi-asat'
         )
       : '') +
+    miLinksRowHTML(form) +
     miFileRowHTML(form) +
     miOrderHintHTML(form) +
     (MOVE_IN_VIEW.err ? '<div class="err" data-testid="mi-err" style="color:var(--warn-2);margin-top:8px">' + esc(miSaid(MOVE_IN_VIEW.err)) + '</div>' : '') +

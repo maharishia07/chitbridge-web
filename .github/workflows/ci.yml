@@ -495,6 +495,7 @@ jobs:
           node tests/grey-setup.test.cjs
           node tests/country-first-form.test.cjs
           node tests/move-in-journals-screen.test.cjs
+          node tests/move-in-plan-once-web-1223.test.cjs
           node tests/move-in-past-year.test.cjs
           node tests/move-in-ui-1216.test.cjs
           node tests/period-handled-outside.test.cjs
