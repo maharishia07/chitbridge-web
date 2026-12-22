@@ -35,7 +35,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
   /* ───────── network-books.js ───────── */
   function booksWorld(over) {
     const w = { hist: [], assigned: [], closed: [], sheets: [], mounts: [], painted: 0, sheetClosed: 0, store: memoryStorage(), doors: {}, focused: 0 };
-    w.page = Object.assign({ held: {}, ended: {}, seats: {}, stores: [], mine: null, opened: null, view: '', period: null, el: { innerHTML: '', firstChild: {}, querySelector: () => ({ focus() { w.focused++; } }) } }, over || {});
+    w.page = Object.assign({ held: {}, ended: {}, seats: {}, stores: [], mine: null, opened: null, view: '', period: null, o: { base: '', token: 't' }, el: { innerHTML: '', firstChild: {}, querySelector: () => ({ focus() { w.focused++; } }) } }, over || {});
     w.buttons = [];
     const box = make({
       localStorage: w.store,
@@ -321,7 +321,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
     has(body, '<div class="nw-why" data-testid="nw-design-why">Only the owner designs.</div>');
     has(body, 'data-testid="nw-check" disabled aria-disabled="true" title="Only the owner designs.">Check this design</button>');
     has(body, '<span class="act quiet" aria-disabled="true" data-testid="nw-builder">Open the builder</span>');
-    has(w.el.innerHTML, 'class="nw-tab no" data-tab="design"');
+    has(w.el.innerHTML, 'class="nw-tab on no" data-tab="design"');
     assert.ok(!w.nodes.nw_check || !w.nodes.nw_check.onclick);
     has(w.nodes.nw_tree.innerHTML, 'No design yet');
   });
