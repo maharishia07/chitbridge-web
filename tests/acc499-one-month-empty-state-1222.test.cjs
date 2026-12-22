@@ -11,7 +11,7 @@ const views = read('chart-draw-views.js'), ov = read('cap-books-overview.js'), b
 const pick = (src, name) => { const at = src.indexOf('function ' + name + '('); assert.ok(at >= 0, name); const end = (src === books ? /\n\}\n/ : /\n {0,2}\}\n/).exec(src.slice(at)); return src.slice(at, at + end.index + end[0].length); };
 const ctx = { CBDraw: {}, tx: (s) => s };
 vm.createContext(ctx);
-vm.runInContext(pick(views, 'dataSpan') + 'CBDraw.dataSpan = dataSpan;' + pick(ov, 'ovTrim') + pick(ov, 'ovFillWords') + 'this.api = { ovTrim, ovFillWords };', ctx);
+vm.runInContext(views.split('\n').filter((l) => l.indexOf('CBDraw.dataSpan = function') >= 0).join('\n') + pick(ov, 'ovTrim') + pick(ov, 'ovFillWords') + 'this.api = { ovTrim, ovFillWords };', ctx);
 let pass = 0;
 const ok = (name, fn) => { fn(); pass++; console.log('  ok   ' + name); };
 const months = (values) => values.map((v, i) => ({ key: 'm' + i, value: v, line: null }));
