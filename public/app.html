@@ -2743,6 +2743,7 @@ function stampTestChip(host, code, name) {
   } catch (e) { cbQuiet('app.html: the screen-code tag could not be placed', e); } /* a missing tag is cosmetic; the reason is kept in the STD-CATCH ring */
 }
 
+/** the element of a screen's body that holds its title (the leaf whose words are the rail label, else the first heading), where the screen code is placed */
 function screenHeadEl(body, info) {
   var lab = String(info.label || '')
     .trim()
