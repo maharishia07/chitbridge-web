@@ -22,12 +22,12 @@ function run(file, extra) {
   const box = Object.assign({ console, esc, escJs, tx: (s) => s, txf, setTimeout, clearTimeout }, extra || {});
   box.window = box; box.globalThis = box;
   vm.createContext(box);
+  const words = path.join(APP, 'raida-words.js');
+  vm.runInContext(fs.readFileSync(words, 'utf8'), box, { filename: words });
   const full = path.join(APP, file);
   vm.runInContext(fs.readFileSync(full, 'utf8'), box, { filename: full });
   return box;
 }
-const RAIDA_KINDS = { risk: { icon: '⚠️', label: 'Risk' }, issue: { icon: '🔴', label: 'Issue' }, action: { icon: '➡️', label: 'Action' } };
-const RAIDA_ENDINGS = { resolved: { label: 'Resolved' }, accepted: { label: 'Accepted' }, action: { label: 'Action' } };
 
 (async () => {
   /* ───────── the disputes ───────── */
