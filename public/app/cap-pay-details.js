@@ -154,7 +154,7 @@
   }
   function majorOf(kept) {
     var cur = rateCurrency(kept);
-    return kept && cur && root.CBMoney ? String(root.CBMoney.toMajor(Number(kept.rate_minor), cur)) : EMPTY;
+    return kept && cur && root.CBMoney && Number.isSafeInteger(kept.rate_minor) ? String(root.CBMoney.toMajor(Number(kept.rate_minor), cur)) : EMPTY;
   }
   function stepPay(kept) {
     var basis = (kept && kept.pay_basis) || 'salary';
