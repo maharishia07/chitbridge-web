@@ -2,7 +2,7 @@
 // @type: e2e
 /* walk-num-align.cjs - AW-1222-01 (Athi 22 Dec: "in the reports section the alignment of the numbers is not perfect"): the stored layout guard.
  * In every figure column of Finance > Reports (the shared CBList figure cell, list-ctl-css.js), the right edge of the NUMBER (a Range over its own text, the trailing
- * "Being finished" marker is not in it) is equal within 1 px for every row, with and without a marker (a phone card at 390: the marker takes no width, so a card's figures sit where a marker-free card's do; every figure has the same digit count here); one weight + size; tabular numerals.
+ * "Being finished" marker is not in it) is equal within 1 px for every row, with and without a marker (a phone card at 390 has no shared column across cards, so a figure there is compared with the cards' figures of its own kind, link or plain: the marker takes no width, so a figure with one sits where one without does; every figure has the same digit count here); one weight + size; tabular numerals.
  * Same stub harness as hint-fit.cjs: real finance.html + real shell, session and /api stubbed, nothing real touched; 1366x768 and 390x844.
  * Fails (exit 1) when the reserved marker slot or the tabular/right rule in list-ctl-css.js, or the shared .fm-v/.fm-n weight in finance.html, is removed.
  * Run on CI or a booked box (never the laptop): node e2e/walk-num-align.cjs  (CB_CHROME = a chrome.exe if Playwright has no browser) - it leaves e2e/shots/num-align-reports-<width>.png */
@@ -37,7 +37,7 @@ srv.listen(0, async () => {
         while (t && !/\d/.test(t.data)) t = walker.nextNode();
         if (!t) return;
         const range = document.createRange(); range.selectNodeContents(t);
-        const st = getComputedStyle(t.parentElement), col = id.split('-').pop();
+        const st = getComputedStyle(t.parentElement), col = id.split('-').pop() + (window.innerWidth < 621 ? '-' + tag.tagName.toLowerCase() : '');
         (cols[col] = cols[col] || []).push({ id, right: range.getBoundingClientRect().right, marker: !!cell.querySelector('.cbsh-hint'), dbg: [cell.getBoundingClientRect().left, cell.getBoundingClientRect().right, getComputedStyle(cell).paddingRight, getComputedStyle(cell).paddingLeft, getComputedStyle(cell).display, tag.tagName].join('/'), ink: st.fontWeight + '|' + st.fontSize, nums: st.fontVariantNumeric });
       });
       return { cols, win: innerWidth, sw: document.documentElement.scrollWidth };
