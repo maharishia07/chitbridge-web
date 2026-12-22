@@ -79,7 +79,7 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
             .map(function (entry, position) {
               return (
                 '<div style="display:flex;gap:10px;justify-content:space-between"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + position + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\',\'' + escJs(entry.entry_id || '') + '\',\'' + escJs(entry.entry_no || '') + '\')">' +
-                esc(bkDate(entry.date)) + ' · ' + bkDrillEntryNo(l) + esc(entry.what || '') + '</button><span class="num" style="white-space:nowrap">' + esc(bkMoney(entry.dr_minor ? entry.dr_minor : entry.cr_minor, currency)) + ' ' + esc(tx(entry.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
+                esc(bkDate(entry.date)) + ' · ' + bkDrillEntryNo(entry) + esc(entry.what || '') + '</button><span class="num" style="white-space:nowrap">' + esc(bkMoney(entry.dr_minor ? entry.dr_minor : entry.cr_minor, currency)) + ' ' + esc(tx(entry.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
               );
             })
             .join('')

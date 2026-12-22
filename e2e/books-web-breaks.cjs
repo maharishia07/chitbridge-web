@@ -20,8 +20,8 @@ const BREAKS = [
   ['locked-month message', CAP, `} catch (e) { if (why) why.textContent = bkWhy(e, tx('Could not record it')); }`, `} catch (e) { }`],
   ['statement closing', CAP, `esc(bkMoney(r && r.closing_minor, c))`, `esc(bkMoney(r && r.opening_minor, c))`],
   /* ── the 2026-09-30 fix pass (review M10 · M11 · M12 · F11): every new guard, broken once ── */
-  ['M11 payment recorded twice', CAP, `      if (!PAY.id) {`, `      if (true) {`],
-  ['M11 payment has no client_ref', CAP, `          client_ref: PAY.ref };`, `          };`],
+  ['M11 payment recorded twice', CAP, `      if (!PAY_FORM.id) {`, `      if (true) {`],
+  ['M11 payment has no client_ref', CAP, `          client_ref: PAY_FORM.ref };`, `          };`],
   ['M11 button live while the call is out', CAP, `  if (btn) btn.disabled = true;`, ``],
   ['M11 one ref for every form', CAP, `name: r.nickname || r.display_name || '', ref: bkRef() };`, `name: r.nickname || r.display_name || '', ref: 'web-0-0' };`],
   ['M10 download is not the file', CAP, `fetch(base + EP.booksPackFile.p.replace(`, `fetch(base + EP.booksPackGet.p.replace(`],
