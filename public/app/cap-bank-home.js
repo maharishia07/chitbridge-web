@@ -174,13 +174,15 @@ const bkhLegacyWords = (un) => txf('Signed with a difference of {a} (before the 
 const bkhUnexplainedWords = (un) => (un.legacy ? bkhLegacyWords(un) : un.why === 'contradicted' ? CBBankTbLine.laterWords(txf, un.later) : un.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(un.minor, un.currency) }) : txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) }));
 const bkhBooksStartDay = () => (BKST.data && BKST.data.books_start ? String(BKST.data.books_start).slice(0, 10) : null); /* MSC-028: the ONE reader of the day the books start on the Bank side (the api's books_start), null = not known */
 const bkhBeforeBooks = (month) => !!bkhBooksStartDay() && String(month) < bkhBooksStartDay().slice(0, 7); /* PATTERN-A (W-15): a month that ended before the day the books start (the api's books_start) is "before your books": never a statement or a sign-off to do */
+/** FW4-02: a month before the account's own first day (the api's accounts[].starts_on: its first entry or kept statement, else the day an owner-added ledger was made): the hub never asks for a statement from before the account existed. null / no day sent = ask from the books' start as before */
+const bkhBeforeAccount = (account, month) => !!(account && account.starts_on) && String(month) < String(account.starts_on).slice(0, 7);
 /** FW2-08 (walk 27 Nov): a ledger the chart gives another payment role (card or UPI settlements: a clearing channel, api lib/cash-roles TRANSIT) is not a bank account; a user's own bank ledger has role 'bank' or none */
 const bkhClearingLedger = (account) => ((typeof BANK_PAGE !== 'undefined' && BANK_PAGE.accts) || []).some((row) => String(row.code) === String(account.code) && !!row.role && row.role !== 'bank');
 /** a clearing ledger is ASKED for no statement until one is kept or signed for it; from then on its gaps count like a bank's */
 const bkhNotAsked = (account) => bkhClearingLedger(account) && !((BKST.data && BKST.data.cells) || []).some((cell) => cell.account_id === account.account_id && !cell.missing) && !(BANK_HOME.signed[account.account_id] || []).length;
 /** a month with no statement: before the books · a clearing ledger's month, never asked (FW2-08) · else by the calendar (the month in progress is not due yet: never Missing) */
 function bkhGapOf(account, month) {
-  if (bkhBeforeBooks(month)) return 'before';
+  if (bkhBeforeBooks(month) || bkhBeforeAccount(account, month)) return 'before';
   return bkhNotAsked(account) ? 'not_asked' : bkhGapState(month);
 }
 function bkhGapState(month) {
@@ -230,9 +232,9 @@ function bankHomeLapsed(data, account, month) {
   return bankHomeStateOf(data, account, month) === 'signed' && !!(bkhOvertakenIn(account, month) || bkhUnexplainedIn(account, month));
 }
 /** FW3-02: only the months that are DUE count, the same rule as the total (bkhMonthsDue), so "n of m" can never pass m: a month in progress that is signed early is shown Signed but is not counted yet */
-const bkhDueHere = (month) => month < bkhThisMonth() && !bkhBeforeBooks(month);
+const bkhDueHere = (month, account) => month < bkhThisMonth() && !bkhBeforeBooks(month) && !bkhBeforeAccount(account, month);
 function bkhHeldCount(data, account) {
-  const due = { ...data, months: data.months.filter(bkhDueHere) };
+  const due = { ...data, months: data.months.filter((month) => bkhDueHere(month, account)) };
   const t = bkhTally(due, [account]);
   const lapsed = due.months.filter((month) => bankHomeLapsed(data, account, month)).length;
   return { held: t.signed + t.unfiled - lapsed, lapsed };
@@ -266,7 +268,7 @@ function bkhSignedLinesHtml(data) {
 function bkhSignedWords(data, account) {
   const t = bkhTally(data, [account]), held = bkhHeldCount(data, account);
   const noRun = t.signed + t.unfiled > 0 && data.unexplained && data.unexplained.no_run && data.unexplained.words ? ' · ' + tx(data.unexplained.words) : ''; /* DRIFT 10b: the shop-level phrase only on an account that HAS a signed month */
-  const due = bkhMonthsDue(data); /* MSC-006: null = the server could not tell how many months are due: said, never a count made up here */
+  const all = bkhMonthsDue(data), mine = data.months.filter((month) => bkhDueHere(month, account)).length, due = all === null ? null : mine < all ? mine : all; /* sum-ok: a count of months, not money */ /* FW4-02: the months before THIS account existed are not owed by it. MSC-006: null = the server could not tell how many months are due: said, never a count made up here */
   return (due === null ? txf('Monthly sign-offs: {n} signed, how many are due is not known', { n: held.held }) : txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: due })) + (held.lapsed ? ' · ' + txf('{n} no longer hold (the books changed)', { n: held.lapsed }) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun;
 }
 /** P2-11: card and EFTPOS takings still unsettled beyond the server's threshold, each with its oldest day and age; the owner and the shop's auditor read the same line (the server's figures, none made here) */

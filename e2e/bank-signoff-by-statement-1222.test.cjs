@@ -23,7 +23,7 @@ const A = { account_id: 'a1' };
 const sandbox = {
   BANK_HOME: { signed: {}, known: true },
   BKST: { data: {} },
-  bkhThisMonth: () => '2026-12', bkhBeforeBooks: (m) => m < '2026-10',
+  bkhThisMonth: () => '2026-12', bkhBeforeBooks: (m) => m < '2026-10', bkhBeforeAccount: () => false,
   bkhTally: (data, accounts) => { const out = { signed: 0, open: 0, unfiled: 0 }; accounts.forEach((a) => data.months.forEach((m) => { out[sandbox.bkhSignedIn(a, m) ? 'signed' : 'open'] += 1; })); return out; },
   bankHomeLapsed: () => false
 };

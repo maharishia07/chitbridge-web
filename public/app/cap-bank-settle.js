@@ -10,6 +10,7 @@
 'use strict';
 const BKB_NO_ROLE = 'BANK_ACCOUNT_NO_ROLE'; /* the error-code register's code for this refusal (cb-api registers it) */
 const BKB_NO_ROLE_PASSES = ['contra', 'cheque_dishonoured']; /* the passes */
+const BKB_LEDGER_KINDS = ['expense', 'other_income', 'walkin_day']; /* FW4-02: a cost, other income and card takings (sales) name the statement's own ledger BY CODE (bkshModeOf), the api's one door (endOf) and the engine's one resolver (end_) check it; loans, credit given, tax payments, drawings and bills still stay refused */
 const BKB_PAYMENT_KINDS = ['payment_received', 'payment_made']; /* money in from / out to a customer or supplier: POST /payments names the statement's own ledger (bkbModeOf as 'payment'), so these post to a bank ledger the owner added; every other kind stays refused for it */ /* a transfer names both its ledgers; a returned cheque mirrors the receipt it names: neither goes by the statement's mode */
 /** true when the account is in the chart and has no cash, bank, upi or card role: a line of it would be booked to the main bank by the fixed "bank" mode */
 function bkbRoleless(accts, code) {
@@ -26,7 +27,8 @@ function bkbNoRoleToast() {
 /** the post adapter, refusing every kind but a transfer for an account with no cash or bank role before any door is called; its batch door skips such a line so it comes here one by one */
 function bkshGuardPost(post) {
   const own = () => bkshBook().stmtAcct || bkshBook().acct, kind = (item) => CBBankPost.typeOf(item.event);
-  const refused = (item) => bkbRoleless(bkshBook().accts, own()) && !BKB_NO_ROLE_PASSES.includes(kind(item)) && !(BKB_PAYMENT_KINDS.includes(kind(item)) && bkbModeOf(bkshBook().accts, own(), 'payment'));
+  const named = (item) => !!(item.party || (item.event || {}).party), onLedger = (item) => bkbModeOf(bkshBook().accts, own(), 'payment') && (BKB_PAYMENT_KINDS.includes(kind(item)) || (BKB_LEDGER_KINDS.includes(kind(item)) && !named(item))); /* a cost paid to a NAMED supplier is the bank_expense_supplier kind, which is not widened: still refused */
+  const refused = (item) => bkbRoleless(bkshBook().accts, own()) && !BKB_NO_ROLE_PASSES.includes(kind(item)) && !onLedger(item);
   const guarded = async (item) => (refused(item) ? bkbNoRoleRefusal() : post(item));
   return Object.assign(guarded, post, { batchable: (item) => !refused(item) && post.batchable(item) });
 }
