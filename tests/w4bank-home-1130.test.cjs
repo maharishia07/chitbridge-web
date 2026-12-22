@@ -9,7 +9,7 @@ const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } ca
 const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06'];
 const ACCOUNT = { account_id: 'a1', code: '1020', name: 'Business bank account' };
 function page() {
-  const data = { today: '2026-11-26', months, accounts: [ACCOUNT], cells: [{ account_id: 'a1', month: '2026-10', missing: false, file_ids: ['f1'] }] };
+  const data = { today: '2026-11-26', months, accounts: [ACCOUNT], cells: [{ account_id: 'a1', month: '2026-10', missing: false, file_ids: ['f1'] }], files: [{ id: 'f1', account_id: 'a1', period_from: '2026-10-01', period_to: '2026-10-31' }] /* FW3-02: signed is said per kept file, so the file is on the page */ };
   const ctx = { BKST: { data, fy: 2027, cur: 2027 }, tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)), bkstMonth: (m) => ({ '10': 'Oct' }[m.slice(5)] || m), bkstAccountName: (a) => a.name, bkMoney: (minor, cur) => 'A$' + (minor / 100).toFixed(2), shopReg: () => ({ retentionYears: 7, fyStartMonth: 7 }), console };
   ctx.window = { addEventListener() {} }; ctx.document = { addEventListener() {} };
   ctx.CBBankTbLine = (require('../public/app/bank-tb-line.js'), globalThis.CBBankTbLine); vm.createContext(ctx);
