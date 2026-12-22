@@ -26,7 +26,7 @@ async function open(pack, owner, held, answerOverride) {
   const calls = [], painted = [], body = { innerHTML: '' }, store = { cb_ret_shop: held ? JSON.stringify(held) : null };
   const ctx = {
     CBTaxReg: { read: async () => null, showsTaxWords: (state) => state !== false }, packWord: () => 'GST', txf: (t, v) => t.replace('{tax}', v.tax),
-    PE_RET: { r: null, q: {}, api: null, block: '', why: '' }, BK: { country: pack }, CBAvatar: { shopCountry: () => (owner ? pack : 'IN') } /* a firm seat's own /me is its firm's, here IN: the mode must not read it (BAS-FIRM-SEAT-1) */, JSON, Object, String, Number, Date, Promise,
+    PE_RET: { r: null, q: {}, api: null, block: '', why: '' }, packRegForm: (cc) => ({ railReturn: cc === 'IN' }), BK: { country: pack }, CBAvatar: { shopCountry: () => (owner ? pack : 'IN') } /* a firm seat's own /me is its firm's, here IN: the mode must not read it (BAS-FIRM-SEAT-1) */, JSON, Object, String, Number, Date, Promise,
     localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { calls.push(['localStorage.setItem', k]); store[k] = v; } },
     bkIsOwner: () => owner, tx: (s) => s, esc: (s) => String(s), bkErr: (e) => String(e), bkQuiet: (w, f, fb) => fb,
     peReturnWord: () => {}, peReturnPaint: (r) => painted.push(r), peNoOwner: () => '[owner-only]', peOwnerOnlyCloses: () => '', peEl: () => null,
