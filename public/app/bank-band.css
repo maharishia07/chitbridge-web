@@ -85,7 +85,7 @@
 .bb-row2 .bb-progress{flex:1 0 auto;min-width:max-content}.bb-row2 .bb-cur{white-space:normal}
 
 /* ACC-509 option A: the two screens (cap-bank-traverse.js): a summary card and ONE line at a time. Tokens only. */
-.bkt-sum{display:flex;flex-direction:column;gap:8px;padding:14px 16px}.bkt-sum>:empty{display:none}.bkt-sum .bkt-say{margin:0}
+.bkt-sum{display:flex;flex-direction:column;gap:8px;padding:14px 16px}.bkt-sum>:empty{display:none}.bkt-sum .bkt-say{margin:0}.bkt-sum>.bb-progress{flex:0 0 auto}.bkt-sum>.bkt-chips:not(:has(.bkt-chip:not(.sr-only))){display:none}/* BANK-SUMMARY-GAP (22 Dec): the bar kept its row flex-basis of 180px as a column child, so a 180px band stood between the figures and the buttons; a chip row with only spoken chips takes no gap */
 .bkt-name{margin:0;font-size:20px;line-height:1.2;font-weight:700;color:var(--ink,#1d1b16)}
 .bkt-period{font-size:14px;color:var(--ink,#1d1b16)}
 .bkt-big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink,#1d1b16)}
