@@ -53,7 +53,7 @@ check(/code === 'too_few'/.test(pat), 'the "usually n days early" is not said be
 /* the list head */
 const ctl = app('list-ctl.js'), cash = app('cap-finance-cash.js');
 check(/T\(list, '1 notice'\)/.test(ctl) && !/T\(list, notes\.length \? '\{n\} notices'/.test(ctl), 'a head with one notice says "1 notice", never "1 notices"');
-check(/item\.keep; \}\)\.map\(noteHTML\)/.test(ctl) && /keep: true, tid: 'fc-uncounted'/.test(cash), 'the Cash money notice (not counted) is kept out of the phone fold');
+check(/item\.keep; \}\)\.map\(noteHTML\)/.test(ctl) && /keep: true, tid: 'fc-uncounted'/.test(cash) && /keep: true, tid: 'fm-money'/.test(mis), 'the Cash money notice (not counted) and the Reports money line are kept out of the phone fold');
 
 /* the one period heading */
 const books = app('cap-books.js');

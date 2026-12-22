@@ -303,7 +303,7 @@ function fmHead() {
         tx('Stuck = open for more than') + ' ' + txn('{count} day', '{count} days', Number(report.overdue_days)) + '. ' + tx('Change it under Settings › Policy.')
     });
     var money = fmMoneyLine();
-    if (money) notices.unshift({ tid: 'fm-money', text: money });
+    if (money) notices.unshift({ keep: true, tid: 'fm-money', text: money });
     if (report.truncated)
       notices.push({ cls: 'warn', tid: 'fm-truncated', text: tx('Counted over the first 5,000 chits only — the rest are not in these figures.') });
   }
