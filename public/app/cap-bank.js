@@ -341,7 +341,7 @@ function bkbAsAt(reply, from, to) {
 /** the shop's own bank lines for the statement's period → the engine's ledger lines */
 async function bankLedger() {
   await CBBankWaiting.load(); /* ACC-447b: the lines the server holds for the owner (read with the ledger, never kept on the device) */
-  const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod);
+  const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod || (BANK_PAGE.fileId ? BANK_PAGE.keptSpan : null)); /* FW3-02 d: after the first read keptPeriod is let go; while the page shows a KEPT file (fileId) its own period stays the books window, so a re-read after Add reads the same days as a reopen */
   const reply = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: BANK_PAGE.acct }, query: Object.assign({ from: window.from, to: window.to, limit }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
   BANK_PAGE.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10)) });
   return bksLiveLines(reply && reply.lines).map((item, index) => ({

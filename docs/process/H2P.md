@@ -11,11 +11,12 @@ flowchart LR
   S3["3. attendance<br/><i>Till</i><br/>⚠"]
   S4["4. payroll<br/><i>Employees</i><br/>MISSING"]
   S5["5. payment<br/><i>Accounts</i><br/>MISSING"]
-  S1 --> S2 --> S3 --> S4 --> S5
+  S6["6. pay details<br/><i>Employees</i>"]
+  S1 --> S2 --> S3 --> S4 --> S5 --> S6
   classDef ok fill:#e8f5e9,stroke:#2e7d32,color:#1b1b1b
   classDef warn fill:#fff8e1,stroke:#f9a825,color:#1b1b1b
   classDef missing fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:5 5,color:#616161
-  class S1,S2 ok
+  class S1,S2,S6 ok
   class S3 warn
   class S4,S5 missing
 ```
@@ -27,6 +28,7 @@ flowchart LR
 | 3 | attendance | Till | the person (at a counter) | `web:public/till.html` `closeCounter()`<br>`web:public/app/cap-employees.js` `openAdd()` | `api:lib/dayopen.js`<br>`api:lib/workpattern.js` `resolveWorkPattern()`<br>`api:lib/access-events.js` `record()`<br>`api:routes/actors.js` `breakSubject()` | `POST /api/counters/:id/open` `api:routes/counters.js`<br>`POST /api/counters/:id/release` `api:routes/counters.js`<br>`PUT /api/actors/break` `api:routes/actors.js`<br>`GET /api/actors/access-events` `api:routes/actors.js` | none | none | `api:tests/counter-claim.test.js`<br>`api:tests/counter-gates.test.cjs`<br>`api:tests/people-srv1.test.cjs`<br>`api:tests/access-events.test.cjs`<br>`engines:tests/dayopen.test.js` | ⚠️ — What exists is the counter sign-in, release and break state, and a work PATTERN (shift blueprints). Nothing records a day worked, hours or leave as an attendance register. PEOPLE-SRV1: the owner marks a person away / back (PUT /api/actors/break { actor_id }). |
 | 4 | payroll | Employees | the owner | — | — | — | none | the chart has 6020 Salaries · 5100 Wages · 2420 Salary and wages payable — no rule fills them | — | MISSING — grep attendance\|payroll\|payslip\|salary over api routes/, lib/ and migrations/ finds nothing outside the chart (engines src/reg-in.js). A salary can only be posted as a typed expense (class salary → 6020). |
 | 5 | payment | Accounts | the owner | — | — | — | none | none — posting payment_made needs a creditors party; an employee is not one | — | MISSING — Only POST /api/books/entries (a typed, owner-only journal) can record a salary paid. No employee party, no advice, no payslip. |
+| 6 | pay details | Employees | the owner or the in-house accountant (the server decides; others are refused) | `web:public/app/cap-pay-details.js` `openPay()`<br>`web:public/app/cap-pay-details.js` `openItems()` | `api:lib/pay-details.js` `payDetailsGate()`<br>`api:lib/pay-items.js` `merge()` | `GET /api/people/:id/pay` `api:routes/people.js`<br>`PUT /api/people/:id/pay` `api:routes/people.js`<br>`GET /api/people/pay-items` `api:routes/people.js`<br>`PUT /api/people/pay-items/:key` `api:routes/people.js` | none | none (no calculated figure; no pay run yet) | `web:e2e/walk-pay-details.cjs`<br>`api:tests/pay-details.test.cjs` | ✅ — PPL-53 slice 1: what a person is paid and the shop's pay items. Review and approve with calculated figures waits for the pay-calc door (PPL-61, off). |
 
 ## The backlog this map leaves
 

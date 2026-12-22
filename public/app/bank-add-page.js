@@ -205,7 +205,7 @@ function bkaCheckInput(parsed, code, period, opening) {
     currency, today: bkToday(),
     statement: { account: parsed.account, from: period.from, to: period.to, opening_minor: parsed.opening_minor, closing_minor: parsed.closing_minor, currency },
     lines: parsed.lines, accounts: [{ id: String(code), name: account.name || null, number: held ? '****' + held : null }], chosen_account_id: String(code),
-    books: { opening_minor: opening }, log: { statements: (BANK_HOME.signed[account.account_id] || []).slice() }
+    books: { opening_minor: opening }, log: { statements: bkhWithKept(code, (BANK_HOME.signed[account.account_id] || []).slice(), period.from) } /* FW3-02: the previous statement of THIS account, signed or only kept */
   };
 }
 /** the ENGINE's checks (account · opening against the books and the last statement · overlap and gap · dates) as the lines the page shows: { rows: [{ good, words }], refused } — its words, nothing recomputed here */
