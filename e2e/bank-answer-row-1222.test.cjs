@@ -24,7 +24,7 @@ const load = (files, extra) => {
   /* (1) the answer is copied before the post */
   const BK1 = { ctl: { view: () => ({ taught: { l1: { id: 'out:BRIGHTGRID_ENERGY' } } }), postReady: async () => { BK1.ctl.view = () => ({ taught: {} }); return { added: 1 }; }, only: () => '' } };
   await vm.runInContext('bkshPostReady()', load(['cap-bank-sheet-lock.js'], { BKSH: BK1 }));
-  assert.deepStrictEqual(BK1.taughtBefore, { l1: { id: 'out:BRIGHTGRID_ENERGY' } }); ok('the taught rule is copied before the post and survives the controller forgetting it');
+  assert.strictEqual(JSON.stringify(BK1.taughtBefore), JSON.stringify({ l1: { id: 'out:BRIGHTGRID_ENERGY' } })); ok('the taught rule is copied before the post and survives the controller forgetting it');
   const sheet = app('cap-bank-sheet.js');
   assert(/Object\.assign\(\{\}, BKSH\.taughtBefore \|\| \{\}, /.test(sheet) && /await bkshPostReady\(\)/.test(sheet)); ok('bkshKeepTaught reads the copy and bkshAdd posts through bkshPostReady');
 

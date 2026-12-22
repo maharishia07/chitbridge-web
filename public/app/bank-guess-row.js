@@ -12,7 +12,7 @@
 const BANK_ROW = { key: '', ui: null };
 /** the body under an open line: the answer card and its two buttons */
 function bgrOpenHtml() {
-  return '<div class="bgr-open" data-testid="bank-row-open"><div id="bgr_host" data-testid="bank-row-host"></div><div class="bgr-foot"><button data-cbsid="BKS021-B01" type="button" class="bkp-pri" id="bgr_add" data-testid="bank-row-add" disabled onclick="bgrAdd()">' + bkstE(tx('Add this line')) + '</button><button data-cbsid="BKS021-B02" type="button" class="bks-btn" data-testid="bank-row-close" onclick="bgrToggle(BANK_ROW.key)">' + bkstE(tx('Close')) + '</button></div></div>';
+  return '<div class="bgr-open" data-testid="bank-row-open"><div id="bgr_host" data-testid="bank-row-host"></div><div class="bgr-foot"><button data-cbsid="BKS014-B78" type="button" class="bkp-pri" id="bgr_add" data-testid="bank-row-add" disabled onclick="bgrAdd()">' + bkstE(tx('Add this line')) + '</button><button data-cbsid="BKS014-B17" type="button" class="bks-btn" data-testid="bank-row-close" onclick="bgrToggle(BANK_ROW.key)">' + bkstE(tx('Close')) + '</button></div></div>';
 }
 /** the lines that still need an answer now, in the page's order, the ones asked about later left out */
 function bgrNeedKeys() {

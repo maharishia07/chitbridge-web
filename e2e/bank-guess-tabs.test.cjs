@@ -28,7 +28,7 @@ const account = { code: '1100' };
 const ctx = vm.createContext({
   console, String, Number, Object, Array, Math, RegExp, JSON, Set, document: { querySelectorAll: () => [] }, window: { localStorage: store },
   tx: (t) => t, txf: (t, b) => t.replace(/\{(\w+)\}/g, (_, k) => b[k]), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
-  bkstE: String, bkbE: String, bkDate: String, bkbFig: String, packWord: () => 'GST', bkQuiet() {}, bankStmtPaint() {},
+  bkstE: String, bkbE: String, bkDate: String, bkbFig: String, packWord: () => 'GST', bkQuiet() {}, bankStmtPaint() {}, bkshParties: () => [], partyNameOf: (p) => p.name,
   BANK_PAGE: { accts: [{ code: '6100', name: 'Fuel & oils' }] }, BKST: { data: { files: [] } },
   BKSH: { ctl: { view: () => ({ items, results: {} }) }, key: 'k', posting: false }, bkshKey: () => 'k', bkshStatementAccount: () => account,
   CBBankPreviewUIAsks: { sureOf: (item) => (item.key === 's1' ? {} : null) }, CBBankRecon: { phrase: (w) => String(w || '').toUpperCase().split(/[^A-Z0-9&]+/).filter((x) => x && !/[0-9]/.test(x)).join(' ') }
