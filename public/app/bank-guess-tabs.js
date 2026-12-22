@@ -28,7 +28,9 @@ function bghCountOf(account, tabName) {
 const bghPlace = (account) => String(account.code);
 const bghLater = (account) => bgtLaterSet(window.localStorage, bghPlace(account));
 /** the ledger's name from the chart the page holds, else its code */
-const bghLedgerName = (code) => { const hit = (BANK_PAGE.accts || []).filter((one) => String(one.code) === String(code))[0], party = /^party:/.test(String(code)) ? bkshParties().filter((one) => one.id === String(code).slice(6))[0] : null; return hit ? hit.name : party ? partyNameOf(party) : /^party:/.test(String(code)) ? tx('the customer or supplier') : String(code); }; /* BANK-YES-UUID-1: a party is named by the one party-name helper, never by its id */
+const bghLedgerName = (code) => { const hit = (BANK_PAGE.accts || []).filter((one) => String(one.code) === String(code))[0], party = /^party:/.test(String(code)) ? bkshParties().filter((one) => one.id === String(code).slice(6))[0] : null; return hit ? hit.name : party ? partyNameOf(party) : bghUnnamed(code); }; /* BANK-YES-UUID-1: a party is named by the one party-name helper, never by its id */
+/** a party the page cannot name: never its id (a uuid), else the words after party: */
+const bghUnnamed = (code) => { const rest = String(code).replace(/^party:/, ''); return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(rest) ? tx('the customer or supplier') : rest; };
 /** the small print of a line: its carried amount, the tax it carries, the reason */
 function bghSmallPrint(item) {
   const line = item.line || {}, minor = line.debit_minor > 0 ? line.debit_minor : line.credit_minor, hasTax = item.tax && item.tax.tax_minor > 0; /* sum-ok: signs of carried figures, nothing is added */
