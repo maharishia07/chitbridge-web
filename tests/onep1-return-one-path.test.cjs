@@ -26,7 +26,7 @@ async function open(pack, owner, held, answerOverride) {
   const calls = [], painted = [], body = { innerHTML: '' }, store = { cb_ret_shop: held ? JSON.stringify(held) : null };
   const ctx = {
     CBTaxReg: { read: async () => null, showsTaxWords: (state) => state !== false }, packWord: () => 'GST', txf: (t, v) => t.replace('{tax}', v.tax),
-    PE_RET: { r: null, q: {}, api: null, block: '', why: '' }, packRegForm: (cc) => ({ railReturn: cc === 'IN' }), BK: { country: pack }, CBAvatar: { shopCountry: () => (owner ? pack : 'IN') } /* a firm seat's own /me is its firm's, here IN: the mode must not read it (BAS-FIRM-SEAT-1) */, JSON, Object, String, Number, Date, Promise,
+    PE_RET: { r: null, q: {}, api: null, block: '', why: '' }, PE_RAIL_WHY: "Your return is made from your bills, not from these books. Close and pay the month's {tax} here.", packRegForm: (cc) => ({ railReturn: cc === 'IN' }), BK: { country: pack }, CBAvatar: { shopCountry: () => (owner ? pack : 'IN') } /* a firm seat's own /me is its firm's, here IN: the mode must not read it (BAS-FIRM-SEAT-1) */, JSON, Object, String, Number, Date, Promise,
     localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { calls.push(['localStorage.setItem', k]); store[k] = v; } },
     bkIsOwner: () => owner, tx: (s) => s, esc: (s) => String(s), bkErr: (e) => String(e), bkQuiet: (w, f, fb) => fb,
     peReturnWord: () => {}, peReturnPaint: (r) => painted.push(r), peNoOwner: () => '[owner-only]', peOwnerOnlyCloses: () => '', peEl: () => null,
@@ -73,8 +73,8 @@ const writes = (r) => r.calls.filter((c) => c[0] === 'countrySetupSave' || c[0] 
   });
   await ok('IN: a seat gets the rail sentence and the owner-only line, never an empty tab; it writes nothing', async () => {
     const seat = await open('IN', false);
-    assert.strictEqual(seat.why, ANSWERS.IN.why);
-    assert.ok(seat.html.includes(ANSWERS.IN.why) && seat.html.includes('[owner-only]'), seat.html);
+    assert.ok(/made from your bills/.test(seat.why), seat.why); /* the pack says the rail: the page words it itself and asks nothing */
+    assert.ok(seat.html.includes(seat.why) && seat.html.includes('[owner-only]'), seat.html);
     assert.deepStrictEqual(writes(seat), []);
   });
 
