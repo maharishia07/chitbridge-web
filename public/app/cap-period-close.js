@@ -1,5 +1,5 @@
 /* app/cap-period-close.js — the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what was paid (BAS-CLOSED-STATE-1).
- * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peRailWords · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
+ * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peRailWords · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard · peLinksWaitingHTML · peFoldedNotes
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peGstCloseReturn and peReturnCloseSection call them at run time
  * FLOW      POST /gst/close refuses 409 BOOKS_CLOSE_ORDER | BOOKS_CLOSE_CHANGED { periods: [{ label, amount_minor }] } (an older server answered 200 { needs_confirm, periods }, still read) ──▶ peGstSweepAsk ──▶ peGstPaintSweep (the list, one button) ──▶ peGstSweepConfirm { sweep: true, through } ; GET /returns closed_state { paid_minor, paid_on, still_to_pay_minor } ──▶ peReturnClosedCard
  * CARD      14-accounting/README
@@ -66,4 +66,13 @@ function peReturnClosedCard(r) {
   const paid = c.paid_minor > 0 ? txf('Paid {amount} on {day}', { amount: peMoney(c.paid_minor, r.currency), day: bkDate(c.paid_on) }) : tx(c.paid_minor === 0 ? 'Closed. Nothing is paid yet' : 'Closed. What was paid could not be read.'); /* sum-ok: a presence test for the sentence; null = the server could not read the payments, never 'nothing paid' */
   const left = c.still_to_pay_minor > 0 ? txf('{amount} still to pay', { amount: peMoney(c.still_to_pay_minor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
   return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
+}
+/** PLAN-ONCE-WEB-1: while the last move-in file has not come the return says so ABOVE the fold, in the server's own first note, with the way to the last file (money: the sales read as unpaid). '' when nothing waits */
+function peLinksWaitingHTML(r) {
+  if (!r.links_waiting || !(r.notes || []).length) return '';
+  return '<div class="pe-card" role="status" data-testid="pr-links-waiting"><b>' + esc(r.notes[0]) + '</b> <a href="#movein" data-testid="pr-links-add">' + esc(tx('Add the last file')) + '</a></div>';
+}
+/** the notes that stay in the fold: all of them, less the waiting sentence when it was said above */
+function peFoldedNotes(r) {
+  return r.links_waiting ? (r.notes || []).slice(1) : r.notes || [];
 }
