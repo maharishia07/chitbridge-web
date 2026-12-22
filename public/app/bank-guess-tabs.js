@@ -12,6 +12,8 @@
 const BANK_GUESS_GROUPS = { groups: {} };
 /** the page's shared BKSH object, read through one door */
 const bghSheet = () => BKSH;
+/** the open row of the Needs you tab (bank-guess-row.js), read through one door */
+const bghRow = () => BANK_ROW;
 /** the controller holds the lines of THIS account's page */
 const bghPrimed = (account) => !!(typeof BKSH !== 'undefined' && bghSheet().ctl && bghSheet().key === bkshKey() && String(bkshStatementAccount().code || '') === String(account.code));
 /** the page's groups, made from the controller once per paint */
@@ -67,7 +69,7 @@ function bghNeedButtons(item, asked) {
 /** the Needs you tab: each line with its reason, Answer (the existing dialog) and Ask me later; the lines asked about later are folded below */
 function bghNeedsHtml(account, groups) {
   const later = bghLater(account), items = [].concat(...groups.needs.map((one) => one.items)), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
-  const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === BANK_ROW.key ? bgrOpenHtml() : ''));
+  const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''));
   return (now.map((item) => row(item, false)).join('') || '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>') +
     (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
 }

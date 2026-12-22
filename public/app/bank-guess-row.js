@@ -1,7 +1,7 @@
 /* app/bank-guess-row.js — answer a bank line IN ITS ROW on the Needs you tab (FW3-01 D, walk 22 Dec 2026; mock docs/walks/bank-answer-1222/mock)
  * OWNS      BANK_ROW (the one open row) · bgrToggle (Answer opens or closes the row) · bgrOpenHtml (the row's body) · bgrMount (the answer card painted into the row) · bgrAdd (this line only, then the next opens) · bgrOpenFirst (the title button) · bgrNextKey
  * CALLED BY bank-guess-tabs.js (bghNeedsHtml, bghAnswerPress); bank-hub-tabs.js (bankHubDrawn mounts after each paint, bankHubShow opens the first row)
- * FLOW      Answer -> BKSH.ctl.only(key) -> the SAME card painter the sheet and the one-line page use (bkshPageUi) mounted under the row -> Add this line = bkshPostLine(key), the ONE single-line post -> bkshAfterPost (the books and the open invoices are read again) -> the next line that needs you opens
+ * FLOW      Answer -> bgrSheet().ctl.only(key) -> the SAME card painter the sheet and the one-line page use (bkshPageUi) mounted under the row -> Add this line = bkshPostLine(key), the ONE single-line post -> bkshAfterPost (the books and the open invoices are read again) -> the next line that needs you opens
  * ⭐ NOTHING NEW IS POSTED OR WORKED OUT: the row asks, the controller composes, bkshPostLine posts only this key (bkshAdd would post every ready line)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS021
@@ -10,6 +10,8 @@
  */
 'use strict';
 const BANK_ROW = { key: '', ui: null };
+/** the page's shared BKSH object, read through one door (as bank-guess-tabs.js does) */
+const bgrSheet = () => BKSH;
 /** the body under an open line: the answer card and its two buttons */
 function bgrOpenHtml() {
   return '<div class="bgr-open" data-testid="bank-row-open"><div id="bgr_host" data-testid="bank-row-host"></div><div class="bgr-foot"><button data-cbsid="BKS014-B78" type="button" class="bkp-pri" id="bgr_add" data-testid="bank-row-add" disabled onclick="bgrAdd()">' + bkstE(tx('Add this line')) + '</button><button data-cbsid="BKS014-B17" type="button" class="bks-btn" data-testid="bank-row-close" onclick="bgrToggle(BANK_ROW.key)">' + bkstE(tx('Close')) + '</button></div></div>';
@@ -28,14 +30,14 @@ function bgrNextKey(after) {
 }
 /** open this line in its row, or close it when it is the open one; the page paints again and the card is mounted */
 function bgrToggle(key) {
-  if (!key || !BKSH.ctl) return;
+  if (!key || !bgrSheet().ctl) return;
   BANK_ROW.key = BANK_ROW.key === key ? '' : key;
-  BKSH.ctl.only(BANK_ROW.key);
+  bgrSheet().ctl.only(BANK_ROW.key);
   bankStmtPaint();
 }
 /** the title button on the Needs you tab: the first line opens in place */
 function bgrOpenFirst() {
-  if (BANK_ROW.key || !BKSH.ctl) return;
+  if (BANK_ROW.key || !bgrSheet().ctl) return;
   const first = bgrNextKey('');
   if (first) bgrToggle(first);
 }
@@ -49,9 +51,9 @@ function bgrMount() {
 /** the card paints from the controller; Add is on only when this line is ready */
 function bgrCard() {
   const add = document.getElementById('bgr_add');
-  if (!BANK_ROW.ui || !BKSH.ctl) return;
-  BANK_ROW.ui.paint(BKSH.ctl.view());
-  if (add) add.disabled = !BKSH.ctl.readyCount() || !!BKSH.posting;
+  if (!BANK_ROW.ui || !bgrSheet().ctl) return;
+  BANK_ROW.ui.paint(bgrSheet().ctl.view());
+  if (add) add.disabled = !bgrSheet().ctl.readyCount() || !!bgrSheet().posting;
 }
 /** an answer changed on the open row: the page follows the pairs, the card is painted again */
 function bgrChanged() {
@@ -61,8 +63,8 @@ function bgrChanged() {
 /** Add this line: ONLY this line is posted, the books are read again (the open invoices with them), then the next line that needs you opens */
 async function bgrAdd() {
   const key = BANK_ROW.key;
-  if (!key || BKSH.posting) return;
-  BKSH.posting = true;
+  if (!key || bgrSheet().posting) return;
+  bgrSheet().posting = true;
   bgrCard();
   try {
     const done = await bkshPostLine(key);
@@ -70,12 +72,12 @@ async function bgrAdd() {
     await bkshAfterPost();
     toast(bkshAddedWords(done));
     BANK_ROW.key = done.failed ? key : bgrNextKey(key);
-    BKSH.ctl.only(BANK_ROW.key);
+    bgrSheet().ctl.only(BANK_ROW.key);
   } catch (failure) {
     bkQuiet('bank-row-add', failure);
     bkshSayAddFailed();
   }
-  BKSH.posting = false;
+  bgrSheet().posting = false;
   bankStmtPaint();
 }
 if (typeof module !== 'undefined') module.exports = { bgrNextKey };
