@@ -70,9 +70,9 @@ assert.strictEqual(bkhKeptAsPrevious(A, '2026-12-20').length, 0, 'a closing the 
 console.log('ok  the previous kept statement, both directions');
 
 const bank = read('cap-bank.js'), sheet = read('cap-bank-sheet.js'), add = read('bank-add-page.js');
-assert.ok(/bkbLedgerWindow\(BANK_PAGE\.from, BANK_PAGE\.to, BANK_PAGE\.keptPeriod \|\| BANK_PAGE\.keptSpan\)/.test(bank), 'the books window falls back to the kept file\'s own period');
+assert.ok(/BANK_PAGE\.keptPeriod \|\| \(BANK_PAGE\.fileId \? BANK_PAGE\.keptSpan : null\)/.test(bank), 'the books window falls back to the kept file\'s own period');
 assert.ok(/keptSpan: BANK_PAGE\.kept && BANK_PAGE\.keptPeriod/.test(bank), 'keptSpan is set on every read (null for a read that is not a kept file)');
 assert.ok(/'open_items', \{ enumerable: true, get: bkbOpenItems \}/.test(sheet), 'the sheet reads the open invoices per answer');
-assert.ok(/bkhKeptAsPrevious\(account, period\.from\)/.test(add) && /bkhKeptAsPrevious\(account, \(bkshBook\(\)\.parsed/.test(sheet), 'both feeders of the engine check read the one helper');
+assert.ok(/bkhWithKept\(code, /.test(add) && /bkhWithKept\(bkshStatementAccount/.test(sheet), 'both feeders of the engine check read the one helper');
 console.log('ok  window, open items and both feeders are wired');
 console.log('7 passed');

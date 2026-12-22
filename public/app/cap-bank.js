@@ -285,7 +285,7 @@ function bkbWiden(have, kept, low) {
 }
 /** what the page keeps of a statement just read: the text (memory only, for the Add sheet, never sent), the file and its parse (W-06: the file as read, read through the saved opening later), the account it belongs to (B5-07), its currency (FW-37 a KEPT statement is never asked again; FIN-111 the file's own, else the one confirmed on this device, else asked) and the span of its dates */
 function bankKeepRead(text, name, hash, parsed) {
-  Object.assign(BANK_PAGE, { text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct, fileId: BANK_PAGE.kept ? BANK_PAGE.keptId || null : null, keptSpan: BANK_PAGE.kept && BANK_PAGE.keptPeriod ? { from: BANK_PAGE.keptPeriod.from, to: BANK_PAGE.keptPeriod.to } : null }); /* keptSpan (FW3-02 d): the kept file's own period stays while ITS statement is on screen (set on every read, so a later read of another file or one from the device clears it); bankLedger reads it after the first read cleared keptPeriod */ /* fileId: the kept file this text was read from (its posts carry it, api b942); a file from the device has none */ /* a new statement asks the opening-balance question afresh */
+  Object.assign(BANK_PAGE, { text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct, fileId: BANK_PAGE.kept ? BANK_PAGE.keptId || null : null }); /* fileId: the kept file this text was read from (its posts carry it, api b942); a file from the device has none */ /* a new statement asks the opening-balance question afresh */
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
   BANK_PAGE.curKey = 'cur:' + BANK_PAGE.acct + ':' + BANK_PAGE.file.hash; if (typeof bankRightRestore === 'function') bankRightRestore(); /* the right-account answer kept on this device for this file */
   BANK_PAGE.stmtCur = bkbStatementCurrency(parsed.currency, bkbLoad(BANK_PAGE.curKey, '') || (BANK_PAGE.kept ? bkbAcctCur() : ''));
@@ -336,7 +336,7 @@ function bkbAsAt(reply, from, to) {
 /** the shop's own bank lines for the statement's period → the engine's ledger lines */
 async function bankLedger() {
   await CBBankWaiting.load(); /* ACC-447b: the lines the server holds for the owner (read with the ledger, never kept on the device) */
-  const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod || BANK_PAGE.keptSpan);
+  const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod || (BANK_PAGE.fileId ? BANK_PAGE.keptSpan : null)); /* FW3-02 d: after the first read keptPeriod is let go; while the page shows a KEPT file (fileId) its own period stays the books window, so a re-read after Add reads the same days as a reopen */
   const reply = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: BANK_PAGE.acct }, query: Object.assign({ from: window.from, to: window.to, limit }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
   BANK_PAGE.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10)) });
   return bksLiveLines(reply && reply.lines).map((item, index) => ({

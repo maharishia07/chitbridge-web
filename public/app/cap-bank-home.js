@@ -86,13 +86,19 @@ function bkhDaysCovered(account, from, to) {
 }
 /** ⭐ THE ONE READER OF "is this statement signed": a KEPT file of the account, by its own days (never by a month name) */
 const bkhFileSigned = (account, file) => bkhDaysCovered(account, file.period_from, file.period_to);
-/** a month is signed when a sign-off covers it AND every kept file of the account that touches it is signed; a file the page cannot resolve reads NOT signed (never the other way); a month with no kept file keeps the sign-off record's own word (signed, no file) */
-function bkhSignedIn(account, month) {
-  if (!(BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month))) return false;
+/** a sign-off of the account covers the month (the record's own word, by days) */
+const bkhMonthCovered = (account, month) => (BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month));
+/** the kept files the month's cell names: { ids, files } or null when the month holds none (signed, no file) */
+function bkhFilesOfMonth(account, month) {
   const cell = BKST && BKST.data && BKST.data.cells ? bkhCellOf(account, month) : null;
-  if (!cell || cell.missing || !(cell.file_ids || []).length) return true;
-  const files = (BKST.data.files || []).filter((file) => cell.file_ids.indexOf(file.id) >= 0);
-  return files.length === cell.file_ids.length && files.every((file) => bkhFileSigned(account, file));
+  if (!cell || cell.missing || !(cell.file_ids || []).length) return null;
+  return { ids: cell.file_ids, files: (BKST.data.files || []).filter((file) => cell.file_ids.indexOf(file.id) >= 0) };
+}
+/** a month is signed when a sign-off covers it AND every kept file of the account that touches it is signed; a file the page cannot resolve reads NOT signed (never the other way); a month with no kept file keeps the record's own word */
+function bkhSignedIn(account, month) {
+  if (!bkhMonthCovered(account, month)) return false;
+  const kept = bkhFilesOfMonth(account, month);
+  return !kept || (kept.files.length === kept.ids.length && kept.files.every((file) => bkhFileSigned(account, file)));
 }
 /** a kept file that is the PREVIOUS statement of an account for a day: it ends before it, has a closing, no sign-off covers it, and no signed row ends the same day (the engine would meet two rows of one end) */
 const bkhIsPreviousKept = (account, file, before, signedEnds) => file.account_id === account.account_id && file.closing_minor != null && file.period_to < before && signedEnds.indexOf(String(file.period_to)) < 0 && !bkhFileSigned(account, file);
@@ -102,6 +108,8 @@ function bkhKeptAsPrevious(account, before) {
   return ((before && BKST && BKST.data && BKST.data.files) || []).filter((file) => bkhIsPreviousKept(account, file, before, signedEnds))
     .map((file) => ({ period_from: file.period_from, period_to: file.period_to, closing_bank_minor: file.closing_minor, currency: file.currency, made_by: file.by_name || null, made_at: file.added_at || null, kept: true }));
 }
+/** the log rows the engine's check reads for an account (by its code): the signed ones given, plus the previous statement that is only KEPT (FW3-02), one door for the Add page and the sheet */
+const bkhWithKept = (code, rows, before) => rows.concat(bkhAccountByCode(code) ? bkhKeptAsPrevious(bkhAccountByCode(code), before) : []);
 /** ⭐ THE ONE ORDER OF SIGN-OFFS, the api's (lib/bank-rec-log LATEST_SQL: the one signed to the LATEST PERIOD END, a later re-sign of the same end winning: period_to DESC, seq DESC; never the last one MADE).
  *  Cold walk 29 Nov, finding 1: the month cells sorted by when a sign-off was made, so October read a later Oct-only sign-off (A$75, before the rule) over the Oct–28 Nov statement that ties the
  *  bank to the books, and the grid said "Oct: A$75.00 unexplained" while the api, Home and the practice list said nothing is unexplained. A later statement that ties clears the earlier difference. */

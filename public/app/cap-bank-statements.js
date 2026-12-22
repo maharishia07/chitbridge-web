@@ -405,7 +405,7 @@ async function bkstOpenInReader(target, text) {
   const code = target.code,
     name = target.name,
     to = target.to;
-  BANK_PAGE.keptPeriod = { from: target.from, to: target.to }; /* RW2-01: the kept file's own period is the books' window (bankLedger), cleared below */
+  BANK_PAGE.keptSpan = BANK_PAGE.keptPeriod = { from: target.from, to: target.to }; /* RW2-01: the kept file's own period is the books' window (bankLedger), cleared below */
   const select = bkbEl('bk_acct');
   if (select) select.value = String(code);
   bankAcctPick(String(code), true); /* the account the file was kept against; the screen is cleared, the device copy is not loaded over it */

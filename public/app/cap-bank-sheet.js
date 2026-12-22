@@ -171,9 +171,7 @@ function bkshViewedHash() {
 function bkshLoggedStatements() {
   const viewedHash = bkshViewedHash();
   /* walk A06: the page that SHOWS a signed month from its own stored file is not loading that file again: its own sign-off is not "already reconciled" against itself (another file for the same days still is) */
-  const signed = (bankStoreState.statements || []).filter((row) => !bkshIsOwnSignedFile(row, viewedHash)).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row)),
-    account = typeof bkhAccountByCode === 'function' ? bkhAccountByCode(bkshStatementAccount().code) : null;
-  return signed.concat(account && typeof bkhKeptAsPrevious === 'function' ? bkhKeptAsPrevious(account, (bkshBook().parsed || {}).from) : []); /* FW3-02: the previous statement of THIS account, signed or only kept */
+  return bkhWithKept(bkshStatementAccount().code, (bankStoreState.statements || []).filter((row) => !bkshIsOwnSignedFile(row, viewedHash)).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row)), (bkshBook().parsed || {}).from); /* FW3-02: the log, plus the previous statement of THIS account that is only kept */
 }
 /** the controller for this statement: the books it reads, the adapter that posts, the pack's country and the rules this device learned */
 function bkshController() {
