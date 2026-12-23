@@ -42,7 +42,7 @@ function bkTLineHTML(item, index, side, mark) {
 function bkTContraHTML(line) {
   var other = line.other;
   if (!other || other.code == null || !BK_CASHBANK.test(String(other.code)) || !BK_CASHBANK.test(String((BK.lt.sel || {}).code || ''))) return '';
-  return ' <span class="cbl-chip">' + esc(tx('contra')) + '</span> <button type="button" class="tac-go" data-testid="tac-other" onclick="event.stopPropagation();bkTPair(\'' + escJs(other.code) + '\',\'' + escJs(line.entry_id) + '\')">' + esc(tx('Show the other side')) + '</button>';
+  return ' <span class="cbl-chip">' + esc(tx('contra')) + '</span> <button data-cbsid="SCR013-B01" type="button" class="tac-go" data-testid="tac-other" onclick="event.stopPropagation();bkTPair(\'' + escJs(other.code) + '\',\'' + escJs(line.entry_id) + '\')">' + esc(tx('Show the other side')) + '</button>';
 }
 /** the T for one split: the account's name over the two sides, the totals under a rule, the balance brought down under the double rule; a mismatch is said in words, never balanced with a made-up figure */
 function bkTHTML(reply, split, currency, testId, mark) {
@@ -83,6 +83,10 @@ function bkTPair(code, entryId) {
   var pair = document.getElementById('lg_t2') || host.appendChild(Object.assign(document.createElement('div'), { id: 'lg_t2', className: 'tac-pair' }));
   pair.innerHTML = '<p class="tac-say" data-testid="tac-say">' + esc(tx('Money left one of your accounts and arrived in the other: one entry, two lines. Each side of the entry is shown on its own account.')) + '</p><div id="lg_t2b"></div>';
   bkTPaint(document.getElementById('lg_t2b'), code, entryId, 'tac-other');
+}
+/** the Ledgers head's switch, '' on a party's statement (which has no T) */
+function bkTSlotHTML() {
+  return bkSwitchHTML(BK_LG_VIEWS, bkTView(), 'bkTShow', 'lg-view');
 }
 /** the one row-of-words switch (the bank hub's tab row look: .bht-tabs / .bht-tab in bank-hub.css); items [[key, words]], the press calls fnName(key) */
 function bkSwitchHTML(items, current, fnName, testId) {

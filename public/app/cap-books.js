@@ -3641,8 +3641,7 @@ function bkLgHeadSlot(el, ownsParty) {
     slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn" data-lt="backto" data-testid="lt-backto">‹ ' + esc(txf('Back to {form}', { form: BK.backTo.label })) + '</button>';
   if (bkLtNarrow())
     slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
-  if (!ownsParty && typeof bkSwitchHTML === 'function') slotHtml += bkSwitchHTML(BK_LG_VIEWS, bkTView(), 'bkTShow', 'lg-view'); /* Statement | T-account */
-  if (!ownsParty) slotHtml += bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
+  if (!ownsParty) slotHtml += bkTSlotHTML() /* Statement | T-account */ + bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
   if (bkLtFolded() && !bkLtNarrow())
     slotHtml +=
       '<button data-cbsid="CMP042-B06"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="unfold" data-testid="lt-unfold" aria-label="' +
