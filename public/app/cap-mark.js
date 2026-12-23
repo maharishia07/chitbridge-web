@@ -78,7 +78,7 @@
     allEntries: 'All entries',
     queryWord: 'Query',
     questionFrom: 'Question from {who}',
-    youAnswered: 'You answered',
+    youAnswered: 'You answered', answeredCheck: 'Answered: check it',
     theOther: 'the reviewer',
     entryFallback: 'This entry',
     noQueries: 'No open queries.',
@@ -217,7 +217,7 @@
   function turnOf(state, control, id) {
       var r = state.rows[String(id)];
       if (!r || classOf(r) !== 'open' || r.altered) return '';
-      var on = r.waiting_on || (Number(r.message_count) > 0 ? 'auditor' : 'owner');
+      var on = r.waiting_on || 'owner'; /* FW4-07: the SERVER says whose turn it is (owner | raiser, review-mark waitingOn): the screen never counts replies */
       return (on === 'owner') === !control.mayCheck(id) ? 'waiting' : 'answered';
   }
   /** "Changed by <name> just now": on the open sheet's line, else a toast (the name is the server's by_name) */
@@ -332,7 +332,7 @@
       sheet: function (id, o) { return markKit.openSheet(state, control, String(id), o || {}); },
       summary: function () { return summaryOf(state); },
       /** re-read these ids' marks now, saying "Changed by …" when one differs; watch(id) does it on a timer while a sheet is open, returns stop */
-      reread: function (ids) { return rereadMarks(state, ids); },
+      reread: function (ids) { return rereadMarks(state, ids); }, load: function (ids) { return loadMarks(state, ids).then(function () { fire(state); }); }, /* load = read again and repaint, no "Changed by" (this seat's own reply) */
       watch: function (id) { return watchOne(state, id); },
       onChange: function (fn) { state.subs.push(fn); },
       state: function () { return { rows: state.rows, sum: state.sum, may: state.may, failed: state.failed }; },

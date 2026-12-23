@@ -78,6 +78,7 @@
   function turnWord(state, id, record, word) {
     var turn = state.ctl.turn(id);
     if (turn && !state.ctl.mayCheck(id)) return turn === 'waiting' ? markKit.fill(markKit.MARK_WORDS.questionFrom, { who: record.by_firm || record.by_name || markKit.markText(markKit.MARK_WORDS.theOther) }) : markKit.markText(markKit.MARK_WORDS.youAnswered); /* the owner's words: who asked, and whose turn it is (Athi, W15-25) */
+    if (turn === 'waiting') return markKit.markText(markKit.MARK_WORDS.answeredCheck); /* the checker's words: the owner has answered, it waits to be checked */
     return word;
   }
 
@@ -209,9 +210,10 @@
     var outEl = dialog.querySelector('[data-testid="mk-out"]'), note = dialog.querySelector('#mk_note');
     state.outEl = outEl;
     var stopWatch = control.watch ? control.watch(id) : function () {}; /* the mark is re-read while the sheet is open */
-    var closeSheet = sheetCloser(state, dialog, options), close = function () { stopWatch(); closeSheet(); }, run = { dialog: dialog, close: close, note: note, outEl: outEl, control: control, id: id };
+    var closeSheet = sheetCloser(state, dialog, options), close = function () { stopWatch(); closeSheet(); }, pressed = { dialog: dialog, close: close, note: note, outEl: outEl, control: control, id: id };
     if (note) wireNote(dialog, note);
-    dialog.addEventListener('click', function (event) { onSheetPress(event, run); });
+    dialog.addEventListener('click', function (event) { onSheetPress(event, pressed); });
+    dialog.addEventListener('cb:rail', function (event) { if (event.detail && event.detail.module === 'thread') control.load([String(id)]); }); /* FW4-07: a reply was sent: read the mark again so the chip says whose turn it is now, not after a reload */
     dialog.addEventListener('cancel', function (event) { event.preventDefault(); close(); });
     return close;
   }
