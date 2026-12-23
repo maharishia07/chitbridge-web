@@ -9,18 +9,18 @@ of file each thing is; this says what already does the job.
 
 | used by | name | defined in | what it is for |
 |---|---|---|---|
-| 297 | `rows` | `crm-rows.js` | still in them: |
+| 298 | `rows` | `crm-rows.js` | still in them: |
 | 277 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 264 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 246 | `words` | `variant.browser.js` |  |
+| 210 | `answer` | `availability.js` | from March; then nearest. |
 | 209 | `item` | `bank-band.js` |  |
-| 209 | `answer` | `availability.js` | from March; then nearest. |
 | 186 | `money` | `bill-privacy.js` | the api's line money: |
 | 177 | `withEntity` | `books-hooks.js` |  |
 | 168 | `list` | `cap-flag.js` |  |
 | 165 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 164 | `entry` | `books-store.js` |  |
-| 161 | `problem` | `problem.js` | problem(req, res, spec) — |
+| 162 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 152 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 145 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 142 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
@@ -28,9 +28,9 @@ of file each thing is; this says what already does the job.
 | 141 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 138 | `pack` | `books-store-packs.js` |  |
 | 129 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 128 | `again` | `signin-ui.js` |  |
 | 128 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 127 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
-| 127 | `again` | `signin-ui.js` |  |
 | 124 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 124 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 124 | `next` | `dayopen.js` | the next thing to do — |
@@ -43,8 +43,8 @@ of file each thing is; this says what already does the job.
 | 103 | `said` | `chits-contract.js` | A body that carried its own `code` keeps it (it is the Problem code too); else `code` names it. |
 | 100 | `host` | `cap-books-where.js` | the report's own body |
 | 100 | `sentence` | `books-overpay.js` | one head's sentence: |
+| 99 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 99 | `items` | `books-store.js` | PERF1: |
-| 98 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 98 | `account` | `home-facts.js` | OMITTED: |
 | 95 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 94 | `register` | `regulation.js` | register(pack) → the pack — |
@@ -57,7 +57,7 @@ of file each thing is; this says what already does the job.
 | 88 | `facts` | `bill-steps.js` | MY state_log — |
 | 88 | `failed` | `service.js` | what every catch answers: |
 | 88 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
-| 86 | `posted` | `books-event-guard.js` | post through the one writer; a look-alike rides on the answer as a non-blocking warning |
+| 87 | `posted` | `books-event-guard.js` | post through the one writer; a look-alike rides on the answer as a non-blocking warning |
 | 85 | `table` | `convert.js` | over a stale one should get the fresher answer without having to remove anything. |
 | 83 | `record` | `access-events.js` | write one access-event row for a change (before/after per field), inside a savepoint when the caller hands in  |
 | 83 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
@@ -65,10 +65,10 @@ of file each thing is; this says what already does the job.
 | 80 | `view` | `cap-daybook-view.js` | the list's own view for the mode: |
 | 80 | `money` | `cart.js` |  |
 | 80 | `name` | `role-names.js` | the one word for the role |
+| 80 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 80 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
-| 79 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
-| 78 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 78 | `shape` | `books-practice.js` | a client's practice row: |
+| 77 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 77 | `lines` | `cart.js` |  |
 | 76 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 76 | `note` | `dbwatch.js` |  |
@@ -77,8 +77,8 @@ of file each thing is; this says what already does the job.
 | 74 | `write` | `bank-rules.js` | write: |
 | 74 | `view` | `books-payables.js` | group: |
 | 73 | `statement` | `books-practice.js` | SPECBAL G2: |
+| 73 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 72 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
-| 72 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 69 | `shell` | `know-your-business-page.js` | draws the tab strip and the area under it, and puts the keyboard focus back on the tab that had it |
 | 69 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 69 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
@@ -91,9 +91,9 @@ of file each thing is; this says what already does the job.
 | 62 | `closeModal` | `app.html` |  |
 | 62 | `state` | `bank-waiting.js` |  |
 | 62 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
+| 62 | `entries` | `books-store.js` |  |
 | 62 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
 | 61 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
-| 61 | `entries` | `books-store.js` |  |
 | 60 | `sentence` | `one-person.js` |  |
 | 60 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
 | 59 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
@@ -144,13 +144,13 @@ of file each thing is; this says what already does the job.
 | 43 | `note` | `device-id.js` | note(where, problem) — |
 | 43 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 43 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
+| 42 | `done` | `attach-ui.js` |  |
 | 42 | `bkDate` | `cap-books.js` |  |
 | 42 | `step` | `cart.js` |  |
 | 42 | `more` | `lab-kit.js` | idKey: |
 | 42 | `plan` | `books-missed-years.js` |  |
 | 42 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 41 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
-| 41 | `done` | `attach-ui.js` |  |
 | 41 | `inline` | `ui.js` | LEVEL 2: |
 | 41 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
 | 41 | `guess` | `move-in.js` | `table` (optional, PR1): |
