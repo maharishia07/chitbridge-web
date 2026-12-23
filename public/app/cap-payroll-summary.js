@@ -32,7 +32,7 @@
 
   /* ── what came back: painted as sent ── */
   function rowHtml(person) {
-    return '<li class="emp-act" data-testid="paysum-row"><b>' + safe(person.name || spoken('Unnamed')) + '</b> · ' + safe(spoken('Gross')) + ' ' + figureHtml(person.gross_minor, person.currency) +
+    return '<li class="sub" style="margin-bottom:10px" data-testid="paysum-row"><b>' + safe(person.name || spoken('Unnamed')) + '</b><br>' + safe(spoken('Gross')) + ' ' + figureHtml(person.gross_minor, person.currency) +
       ' · ' + safe(spoken('Tax withheld')) + ' ' + figureHtml(person.withheld_minor, person.currency) + ' · ' + safe(spoken('Super')) + ' ' + figureHtml(person.super_minor, person.currency) +
       ' · ' + safe(spoken('Take home')) + ' ' + figureHtml(person.net_minor, person.currency) + '</li>';
   }
