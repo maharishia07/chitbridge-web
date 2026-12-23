@@ -56,6 +56,7 @@ box.CBBooksActing = { current: () => box.acting, isFirm: () => box.firm, setScre
 box.viewOnlyLogin = () => !!box.viewOnly;
 box.viewOnlyMoneyWhy = () => 'View only money';
 box.BK = { tab: 'todo' };
+box.CBLive = { attach: () => {} }; /* page-live.js: the page attaches its repaint (tests/page-live-1223) */
 box.CBOnePerson = { who: (s) => (s ? { ent: 'e1' } : null) };
 ['ovView', 'accBills', 'peStockView', 'bankView'].forEach((n) => { box[n] = (body) => { log.called.push(n); return body; }; });
 box.bkDues = (b, side) => log.called.push('dues:' + side);

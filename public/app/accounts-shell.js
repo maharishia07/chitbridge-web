@@ -148,7 +148,7 @@ async function crmPartiesFirst(api, query) {
    MOVED from app.html's EP (one name per endpoint, e2e/ep-aliases.cjs): the profile (PATCH /entities/profile), the vault (GET /governance/profile),
    Country setup (CS1) ── */
 var CB_SHOP_EP = {
-  me: { m: 'GET', p: '/api/entities/me', ok: '✓' },
+  me: { m: 'GET', p: '/api/entities/me', ok: '✓' }, pulse: { m: 'GET', p: '/api/chits/pulse', ok: 'y' }, /* pulse: the one watermark (app.html list refresh, CBLive page-live.js) */
   saveProfile: { m: 'PATCH', p: '/api/entities/profile', ok: '✓' }, // {gstn,address,business_status}
   profileGet: { m: 'GET', p: '/api/governance/profile', ok: 'y' },
   countrySetup: { m: 'GET', p: '/api/governance/country-setup', ok: 'y' }, // CS1: the step after registration — country · money · year · tax, each with its source; pack { books, why }

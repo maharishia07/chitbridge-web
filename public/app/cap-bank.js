@@ -78,7 +78,7 @@ function bkbSave(what, v) {
   } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('bank: storage blocked or full, the page works without it', failure); }
 }
 const bkbRec = () => (BANK_PAGE.rec = BANK_PAGE.rec || bkbLoad('marks:' + BANK_PAGE.acct, {}));
-const bkbRules = () => (BANK_PAGE.rules = BANK_PAGE.rules || bkbLoad('rules', []));
+const bkbRules = () => (BANK_PAGE.rules = (BANK_PAGE.rules || bkbLoad('rules', [])).filter((one) => !(typeof bsuParkRule === 'function' && bsuParkRule(one, (BANK_PAGE.accts || []).filter((acct) => acct.role === 'suspense').map((acct) => acct.code))))); /* FW6-09 e: the ONE read of the rules drops a PARK rule, taught now, kept on the device or read from the book */
 const bkbBy = () => {
   try {
     return (typeof SESSION !== 'undefined' && SESSION && SESSION.name) || null;

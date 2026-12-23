@@ -112,6 +112,8 @@ jobs:
         run: node tests/circle-modules-load-1219.test.cjs
       - name: COV-LOAD-2 ten circle scripts only a guard read are now loaded and called (bank-hub-add, entry preview, waiting cells, opening saved, move-in class and skipped, bill-print rows, tax choice, pay held, groups send)
         run: node tests/guard-only-circle-load-1221.test.cjs
+      - name: TABSYNC FW7-01 every circle page paints again when the shop data changed (page-live.js listener on accounts, finance, crm; channel, pulse, notice)
+        run: node tests/page-live-1223.test.cjs
       - name: COV-LOAD-2 four more scripts only a guard read are now loaded and called (folders metrics, chit unpay, offer add confirm, network lab check)
         run: node tests/guard-only-rest-load-1221.test.cjs
       - name: COV-LOAD-4 the network member app and its books door (network-app, network-books) are loaded and called
@@ -1171,6 +1173,8 @@ jobs:
             e2e/bank-rule-leak-1217.test.cjs \
             e2e/payee-memory-1218.test.cjs \
             e2e/bank-hub-next.test.cjs \
+            e2e/bank-suspense.test.cjs \
+            e2e/bank-bulk.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \

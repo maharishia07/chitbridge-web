@@ -60,7 +60,7 @@ function bghGuessedHtml(groups) {
 /** the buttons of a Needs you line: Answer, and Ask me later (or Put back on the list for a line already asked later) */
 function bghNeedButtons(item, asked) {
   const key = bkstE(item.key), ref = bkstE(item.ref);
-  return '<span class="bht-btns">' +
+  return '<span class="bht-btns">' + (typeof bulkTickHtml === 'function' ? bulkTickHtml(item) : '') +
     '<button data-cbsid="BKS014-B30" type="button" class="bks-btn" data-testid="bank-line-answer" data-key="' + key + '" onclick="bghAnswerPress(this)">' + bkstE(tx('Answer')) + '</button>' +
     (asked
       ? '<button data-cbsid="BKS014-B32" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Put back on the list')) + '</button>'
@@ -70,7 +70,8 @@ function bghNeedButtons(item, asked) {
 function bghNeedsHtml(account, groups) {
   const later = bghLater(account), items = bgtByDate([].concat(...groups.needs.map((one) => one.items))), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
   const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''));
-  return (now.map((item) => row(item, false)).join('') || '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>') +
+  const shownNow = typeof bulkRows === 'function' ? bulkRows(now) : now, checking = typeof bulkReviewing === 'function' && bulkReviewing();
+  return (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (shownNow.map((item) => row(item, false)).join('') || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
     (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
 }
 /** All lines: every line with where it stands */

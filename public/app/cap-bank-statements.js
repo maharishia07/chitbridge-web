@@ -244,7 +244,7 @@ function bkstHomeHtml(ready) {
   const cards = ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '';
   const start = bkstStartHtml(ready);
   if (start) return start;
-  return bkstLineHtml(ready) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + cards + (ready ? bkstBodyHtml() : '');
+  return bkstLineHtml(ready) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + (ready && typeof bsuStripHtml === 'function' ? bsuStripHtml() : '') + cards + (ready ? bkstBodyHtml() : '');
 }
 /** the press the last action asked to keep the keyboard on */
 function bkstRefocus(host) {

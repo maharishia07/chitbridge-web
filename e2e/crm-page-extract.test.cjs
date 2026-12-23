@@ -43,6 +43,7 @@ const ctx = vm.createContext({
   chitPageHref: (id) => '/crm.html#/chit/' + id, openChitSheet() {}, crmRoute: rec('crmRoute'), crmRole: () => 'owner', api: () => Promise.resolve({}),
   CBFrame: { mount: (o) => { calls.push(['CBFrame.mount', [o]]); return {}; } }, CBSignin: { mount: rec('CBSignin.mount') }, CBKural: { mount: rec('CBKural.mount') }
 });
+ctx.CBLive = { attach() {} }; /* page-live.js */
 ctx.CBOnePerson = { who: () => null, attach: rec('CBOnePerson.attach'), stored: () => null, traces: () => Promise.resolve({ others: [] }) };
 ctx.CBScreenId = win.CBScreenId; ctx.window.CBOnePerson = ctx.CBOnePerson; ctx.window.CBKural = ctx.CBKural;
 vm.runInContext(read('app/crm-page-globals.js'), ctx, { filename: 'crm-page-globals.js' });
