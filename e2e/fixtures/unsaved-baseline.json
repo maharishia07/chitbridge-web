@@ -590,6 +590,7 @@
   "public/app/chit-sheet.js::raiseDispute|reload"
  ],
  "unguarded_ids": [
+  "public/app/bank-group-board.js::bgbOpenHtml",
   "public/app.html::apBarHTML",
   "public/app.html::groupHTML",
   "public/app.html::personLeave",

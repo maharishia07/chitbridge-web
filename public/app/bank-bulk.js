@@ -9,7 +9,9 @@
  * RISK      money (adds entries; each is the line's own engine entry)
  */
 'use strict';
-const BULK = { words: '', limit: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false };
+/** a bulk run posts this many lines to a call, then yields to the page (0 = one call for the lot, the way it was) */
+const BULK_CHUNK = 100;
+const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null };
 const bulkSheet = () => BKSH;
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
@@ -21,16 +23,33 @@ function bulkLimitMinor(typed) {
   return minor > 0 ? minor : null; // sum-ok: a positive-limit test on the typed amount, nothing is added
 }
 /** the engine's phrase of some words (digits and noise dropped), '' for none */
-const bulkPhrase = (text) => (typeof CBBankRecon !== 'undefined' ? String(CBBankRecon.phrase(String(text || '')) || '') : String(text || '').toUpperCase());
+const BULK_PHRASES = new Map(); /* SPD-1223: the phrase of a narration is the same every time it is asked, and every paint and filter asked it for every line (10,000 lines: 1.5 s a filter); kept per words, let go at 20,000 */
+const bulkPhrase = (text) => {
+  const words = String(text || '');
+  if (typeof CBBankRecon === 'undefined') return words.toUpperCase();
+  if (!BULK_PHRASES.has(words)) {
+    if (BULK_PHRASES.size >= 20000) BULK_PHRASES.clear();
+    BULK_PHRASES.set(words, String(CBBankRecon.phrase(words) || ''));
+  }
+  return BULK_PHRASES.get(words);
+};
 /** a money-out line that is an ordinary cost the engine has not called something else (a transfer or a tax payment is not bulk-answered) and whose month is open */
 /* sum-ok: a side test (money out) and a limit compare on the line's own minor amount, nothing is added */
 const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
-/** the lines the filters show: strictly under the limit, the words inside the line's phrase */
+/** the lines the filters show: strictly under the limit, between the dates, and every typed word inside the narration (any part of it, any case: "coles" finds "SHELL COLES EXPRESS") */
 function bulkShown(items) {
-  const limit = bulkLimitMinor(BULK.limit), words = bulkPhrase(BULK.words);
+  const limit = bulkLimitMinor(BULK.limit), terms = String(BULK.words || '').toLowerCase().split(/\s+/).filter(Boolean);
   /* sum-ok: the limit compare is on whole minor units, nothing is added */
-  return items.filter((item) => bulkEligible(item) && (limit === null || item.line.debit_minor < limit) && (!words || bulkPhrase(item.line.narration).includes(words)));
+  return items.filter((item) => bulkEligible(item) && bulkAmountIn(item, limit) && bulkTermsIn(item, terms) && bulkDayIn(item));
 }
+/** strictly under the limit and at least the floor (an empty box does not cut) */
+const bulkAmountIn = (item, limit) => { const floor = bulkLimitMinor(BULK.over); return (limit === null || item.line.debit_minor < limit) && (floor === null || item.line.debit_minor >= floor); }; /* sum-ok: compares on whole minor units, nothing is added */
+/** every typed word is somewhere inside the narration (any case) */
+const bulkTermsIn = (item, terms) => { const said = String(item.line.narration || '').toLowerCase(); return terms.every((word) => said.includes(word)); };
+/** the line's day is on or after From and on or before To (a box left empty does not cut) */
+const bulkDayIn = (item) => { const day = String(item.line.date || '').slice(0, 10); return (!BULK.from || day >= BULK.from) && (!BULK.to || day <= BULK.to); };
+/** any filter box holds something */
+const bulkFiltering = () => !!(BULK.words || BULK.limit || BULK.over || BULK.from || BULK.to);
 const bulkPickedKeys = (items) => items.filter((item) => BULK.picked[item.key]).map((item) => item.key);
 /** the tick box of one line (money out only) */
 const bulkTickHtml = (item) => (bulkEligible(item) ? '<input data-cbsid="BKS014-C04" type="checkbox" class="bulk-tick" data-testid="bank-bulk-tick" data-key="' + bkstE(item.key) + '" aria-label="' + bkstE(tx('Select this line')) + '"' + (BULK.picked[item.key] ? ' checked' : '') + ' onchange="bulkTick(this.dataset.key,this.checked)">' : '');
@@ -100,18 +119,18 @@ function bulkBarHtml(allItems) {
   const eligible = allItems.filter(bulkEligible);
   if (eligible.length < 2 && !BULK.review) return '';
   const shown = bulkShown(allItems), picked = bulkPickedKeys(shown), say = bkstE;
-  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
+  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || bulkFiltering() ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters">' + bulkFiltersHtml() + ' <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + bulkChipsHtml() + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
 }
 /** what one line's own result says after the one post: added, or failed with its words */
 function bulkDone(key) {
   const result = (bulkSheet().ctl.view().results || {})[key] || {};
-  return result.ok || result.same ? { added: 1 } : result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
+  return result.same ? { there: 1 } : result.ok ? { added: 1 } : result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
 }
 /** widened bghRunYes deps for a bulk add: no tier test, the answer is laid, and a line is settled only when it is ready with no question */
 function bulkDeps() {
   const sheet = bulkSheet();
   return {
-    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: bkshPostLine, done: bulkDone,
+    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: (keys) => bkshPostLine(keys, true), done: bulkDone, chunk: BULK_CHUNK, progress: bulkProgress, moved: bulkMoved,
     check: (deps, key) => (bkshGuessItem(key).item ? { ok: true, item: bkshGuessItem(key).item } : { why: 'This line is not on the statement any more.' }),
     prepare: (key) => { const item = bkshGuessItem(key).item; if (BULK.held && item && item.needs === 'tax_invoice') sheet.ctl.invoice(key, 'held'); },
     settle: (deps, key) => { const item = bkshGuessItem(key).item; return item && item.ready && !(item.blockers || []).length ? { ok: true } : { why: String((item && item.why) || 'A question is still open on this line.') }; }
@@ -124,9 +143,34 @@ function bulkAccept() {
   const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', keys.length, {})) + '</p>';
   confirmAsk(tx('Add these lines?'), body, tx('Yes, add them'), () => bulkRun(keys));
 }
+/** what a line's answer is now, to tell whether it changed after the Yes */
+const bulkLaidAnswer = (key) => { const item = bkshGuessItem(key).item; return JSON.stringify((item && item.event) || null); };
+const bulkMoved = (key) => BULK.frozen[key] !== undefined && BULK.frozen[key] !== bulkLaidAnswer(key);
+/** the progress strip ("Adding 240 of 1,000…"), drawn in the Needs you tab while a run is on */
+const bulkStripWords = (progress) => txf('Adding {done} of {total}…', { done: String(progress.done), total: String(progress.total) });
+/** the strip is one small fixed note put on the page by itself: drawing the 1,000-row list again just to show it cost over a second (measured on 2,000 lines, 23 Dec) */
+function bulkStripSet(progress) {
+  let strip = document.querySelector('[data-testid="bank-bulk-progress"]');
+  if (!progress) return void (strip && strip.remove());
+  if (!strip) { strip = document.createElement('p'); strip.className = 'bulk-strip'; strip.setAttribute('data-testid', 'bank-bulk-progress'); strip.setAttribute('role', 'status'); document.body.appendChild(strip); }
+  strip.textContent = bulkStripWords(progress);
+}
+const bulkYield = () => new Promise((resume) => setTimeout(resume, 0));
+/** after each part: the strip says how far, and the page gets a turn (scroll, view switch) before the next call */
+async function bulkProgress(done, total) {
+  BULK.progress = { done, total };
+  bulkStripSet(BULK.progress);
+  await bulkYield();
+}
+const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = ''; };
 /** the run after the owner said yes */
 async function bulkRun(keys) {
   bulkSheet().posting = true;
+  BULK.frozen = {};
+  for (let at = 0; at < keys.length; at++) { BULK.frozen[keys[at]] = bulkLaidAnswer(keys[at]); if (at % 200 === 199) await bulkYield(); } /* the answers as the owner said yes to them, the page getting a turn every 200 */
+  BULK.progress = { done: 0, total: keys.length };
+  bulkStripSet(BULK.progress);
+  window.addEventListener('beforeunload', bulkLeaving);
   bkshPaint();
   try {
     const res = await bghRunYes(keys, bulkDeps());
@@ -140,12 +184,15 @@ async function bulkRun(keys) {
     bkshSayAddFailed();
   } finally {
     await bkshAfterPost().catch((failure) => bkQuiet('bank-bulk-after', failure));
+    window.removeEventListener('beforeunload', bulkLeaving);
+    BULK.progress = null;
+    bulkStripSet(null);
     bulkSheet().posting = false;
     bkshPaint();
     bankStmtPaint();
   }
 }
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
-const bulkRows = (items) => (BULK.words || BULK.limit ? bulkShown(items) : items);
+const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
 if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, BULK };

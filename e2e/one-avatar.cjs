@@ -74,7 +74,12 @@ async function run(site, o) {
   S.ui = {}; S.patches = [];
   const route = (r) => {
     const u = new URL(r.request().url()), p = u.pathname, m = r.request().method();
-    if (p === '/api/entities/me' && m === 'GET') return J(r, 200, { entity: { display_name: 'Books Shop', currency_code: 'INR', ui_prefs: S.ui } });
+    if (p === '/api/entities/me' && m === 'GET') {
+      /* S.hold: an answer the test keeps back — it carries what the server held WHEN ASKED, and arrives later (a slow read on a loaded runner) */
+      const asked = JSON.stringify(S.ui), held = S.hold;
+      if (!held) return J(r, 200, { entity: { display_name: 'Books Shop', currency_code: 'INR', ui_prefs: S.ui } });
+      return held.then(() => { S.heldServed = true; return J(r, 200, { entity: { display_name: 'Books Shop', currency_code: 'INR', ui_prefs: JSON.parse(asked) } }); });
+    }
     /* the server MERGES what it is sent (RFC 7386, api routes/entities.js savePrefSet; '' / null = removed) and /me reads it back — since FX-UX2 (F9)
        the server's ui_prefs is the truth, so a stand-in that answered ok:true and forgot the choice would reset the device on the next page */
     if (p === '/api/entities/me/prefs/ui' && m === 'PATCH') { try { const bd = JSON.parse(r.request().postData() || '{}'); S.patches.push(bd); Object.keys(bd).forEach((k) => { if (bd[k] == null || bd[k] === '') delete S.ui[k]; else S.ui[k] = bd[k]; }); } catch (_) {} return J(r, 200, { ok: true }); }
@@ -175,6 +180,22 @@ async function run(site, o) {
         ok((await html(q, 'data-theme')) === 'sand', 'theme · ' + pg.id + ' opens in Sand (data-theme)');
         if (pg.id !== 'app') ok(bg === 'rgb(243, 237, 225)', 'theme · ' + pg.id + '\'s own background follows the theme (' + bg + ')');
         await q.close();
+      }
+      /* a slow /me read: asked BEFORE the pick (the server held no theme then), answered AFTER the pick landed — it must not undo the pick (the flake of 23 Dec: cb_theme=null on the next page) */
+      {
+        S.ui = {}; S.patches = []; S.heldServed = false;
+        let release; S.hold = new Promise((res) => { release = res; });
+        const c2 = await profile(1366, 800), p3 = await open(c2, idx);
+        await openMenu(p3, idx); await p3.click('[data-testid="theme-sand"]');
+        const landedIn = Date.now() + 8000;
+        while (Date.now() < landedIn && !(S.patches.length && !(await p3.evaluate(() => localStorage.getItem('cb_prefs_pending'))))) await p3.waitForTimeout(50);
+        ok(S.patches.length > 0 && S.ui.theme === 'sand', 'theme · the pick reached the server before the slow read answered (' + JSON.stringify(S.ui.theme) + ')');
+        S.hold = null; release();
+        const servedIn = Date.now() + 5000;
+        while (Date.now() < servedIn && !S.heldServed) await p3.waitForTimeout(50);
+        await p3.waitForTimeout(500);
+        ok(S.heldServed && (await html(p3, 'data-theme')) === 'sand' && (await p3.evaluate(() => localStorage.getItem('cb_theme'))) === 'sand', 'theme · a /me read asked before the pick and answered after it does not undo the pick (data-theme=' + await html(p3, 'data-theme') + ', cb_theme=' + await p3.evaluate(() => localStorage.getItem('cb_theme')) + ')');
+        await c2.close();
       }
       /* Terminal: green screen, the mono face unless a font was chosen */
       await openMenu(p, idx); await p.click('[data-testid="theme-terminal"]');

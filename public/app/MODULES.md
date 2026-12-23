@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (156)
+## Capabilities (158)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -97,6 +97,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-employees-copy.js` | — |  |
 | `cap-employees-give.js` | — | public/app/cap-employees-give.js — Accounts > Setup > Delegate work: a person-or-firm picker over the People access panel, mounted in place ID |
 | `cap-employees.js` | — |  |
+| `cap-entry-history.js` | — |  |
 | `cap-entry-lines.js` | — | ＋ ENTRY, the JOURNAL LINES capability: the journal's own lines (the accountant's door): ledger · Dr/Cr · amount, add and remove a line. Split out of c |
 | `cap-entry-preview.js` | — | cap-entry-preview.js — ＋ ENTRY: the preview round trip (ask the server to preview the journal, read its answer, check the date) |
 | `cap-entry.js` | — | cap-entry.js — ＋ ENTRY on the Day book: what happened → with whom / what → how much, when, on what paper → check and save |
@@ -172,11 +173,12 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-tasks.js` | — |  |
 | `cap-testing.js` | lazy · on demand |  |
 | `cap-traceability.js` | lazy · traceability | TRACEABILITY capability (lazy via ensureCap('traceability')) |
+| `cap-trail.js` | — |  |
 | `cap-workforce.js` | lazy · coassists | the CO-ASSIST (workforce) capability: FUNCTIONALITY only |
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (247)
+## Shared (251)
 
 | file | loading | what it is |
 |---|---|---|
@@ -199,6 +201,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-add-page.js` | — | "Add a statement" as its OWN PAGE (#bank/add): File · Account · Checks · Done (bank-redesign-1218 step 3, DESIGN-REVIEW §4.2, mock 02) |
 | `bank-answers.js` | — | what the BOOKS already hold, turned into the Bank line's pre-selected answer (bank flow row 41a, 16 Dec 2026) |
 | `bank-band.js` | — | bank-band.js — THE BAND over a bank statement's lines: the ONE painter shared by the no-login demo, the owner's Bank page and the adviser's seat of th |
+| `bank-bulk-filters.js` | — | the filter boxes above the Needs you lines (the auditor demo, 23 Dec 2026: money sign for a cost, a date control for a date, partial search) |
 | `bank-bulk.js` | — | answer MANY money-out lines with ONE answer: filter, select, check, add (the auditor's demo, 23 Dec 2026: "petrol under $60, select all, verify, accep |
 | `bank-demo-ask.js` | — | bank-demo-ask.js — the confirm popup's lines and the column map of public/bank-demo.html (split from bank-demo.js) |
 | `bank-demo-files.js` | — | bank-demo-files.js — a file the visitor loads into public/bank-demo.html, and the one question it needs first: which currency is it in? (B5-05) |
@@ -206,6 +209,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-demo-sample.js` | — | bank-demo-sample.js — the sample of public/bank-demo.html: Harbour Plumbing Pty Ltd, October 2026, twelve statement lines and the books they are check |
 | `bank-demo.js` | — | bank-demo.js — the page script of public/bank-demo.html (the no-login Bank-to-books showcase). External, because the page's CSP allows no inline scrip |
 | `bank-frame.js` | — | the Bank PAGE FRAME: the title row's one primary button, the skeleton that holds every region's space, the one quiet line (bank-redesign-1217 steps 1- |
+| `bank-group-board.js` | — | the Needs you lines BY GROUP: one row per payee words (lines, share of the money, total, our guess, Open); one group opens with every line picked for |
+| `bank-groups.js` | — | the statement read BY GROUP: lines that carry the same bank words are one group, so a person answers a payee once, not forty times (the auditor's comp |
 | `bank-guess-row.js` | — | answer a bank line IN ITS ROW on the Needs you tab (FW3-01 D, walk 22 Dec 2026; mock docs/walks/bank-answer-1222/mock) |
 | `bank-guess-tabs.js` | — | the bodies of Guessed, Needs you and All lines on a bank account's page (bank flow slice 2, 17 Dec 2026) |
 | `bank-guess-tiers.js` | — | which lines of a statement are Sure, Likely, Needs you or Already in your books, and the groups of lines that say the same (bank flow slice 2, 17 Dec |
@@ -217,6 +222,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-hub-recon.js` | — | "Download the reconciliation": the signed months of one bank account as a CSV, for the owner and the auditor (bank flow slice 2, 16 Dec 2026) |
 | `bank-hub-tabs.js` | — | one bank account's page: the tabs Statements · Guessed · Needs you · All lines · Months (bank flow slice 1, item E) |
 | `bank-hub-undo.js` | — | "Undo this statement": the press on a kept file of the Statements tab, the sheet that names what it will take back, and the one POST (bank flow slice |
+| `bank-keys.js` | — | the keyboard of the group board: Esc closes the open group, A presses Accept (which only opens the confirm, it never posts), P moves the picked lines |
 | `bank-layout.js` | — | the file layout an account's statements are read with, remembered per account (bank flow v2, 17 Dec 2026) |
 | `bank-line-beside.js` | — | the statement beside the line you are answering (bank flow v2, walk rows 31 and 32) |
 | `bank-lines.js` | — | bank-lines.js — THE LINES of a bank statement: ONE row control, shared by the no-login demo, the owner's Bank page, the Add sheet and the adviser's se |
@@ -445,7 +451,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 182 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 187 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 75 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -468,7 +474,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `list-lab.html` | 18 | the List Lab: the list control (app/list-ctl.js · CBList) on a sample day book, dues list and stock list, with the prototype switches. |
 | `network-design.html` | 18 | the Network Lab: a network sketched on sample stores and checked by the server's dry run (POST /api/network-design/validate with sample:true: nothing is saved or made), p |
 | `network-shop.html` | 6 | a network member's shop front: the brand's catalogue as this shop sells it (?bridge=). |
-| `network.html` | 69 | the Network page: the networks this shop is in, the requests to join and the offers across them (may/why per row). |
+| `network.html` | 71 | the Network page: the networks this shop is in, the requests to join and the offers across them (may/why per row). |
 | `offer-lab-next.html` | 18 | the Offer lab (and its combo mode): the offers engine on a bare page — a cart priced live by engine/offers.js, never a second sum. |
 | `offer-lab.html` | 0 | the retired old Offer Lab address: it only forwards |
 | `operations.html` | 34 | the Operations page: counters · connectors · the day (open · close) · the queue — what runs in the shop and whether it is well. |
@@ -492,4 +498,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*403 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*409 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

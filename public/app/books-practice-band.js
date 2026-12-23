@@ -81,7 +81,7 @@
     var parts = picParts(shown, spec);
     if (!parts.length) return '';
     var narrow = root.innerWidth && root.innerWidth <= 700;
-    var statusBarSvg = root.CBDraw.statusBar(parts, { palette: paletteHere(), width: narrow ? 112 : 200, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
+    var statusBarSvg = parts.length < 2 ? '' : root.CBDraw.statusBar(parts, { palette: paletteHere(), width: narrow ? 112 : 200, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
     var total = parts.reduce(function (sum, p) { return sum + p.value; }, 0);
     var listed = ((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []).length; /* W4-06: the strip counts the clients with books in; when the title says more, the strip says "75 of 76 clients" */
     return '<div class="bp-pic" style="--pw:' + (narrow ? 112 : 200) + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(pictureCountText(spec, parts, total, listed)) + '</span></div>';

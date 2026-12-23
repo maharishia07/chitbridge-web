@@ -123,7 +123,7 @@
     });
     /* B5-05: the statement's currency is what the FILE or the person said, never the account's: with none the engine refuses (statement_currency_missing), with another it refuses (currency_mismatch) */
     var statement = statementOf_(opts, preview.parsed);
-    return opts.engine.project.project(lines, preview.proposals, { currency: opts.currency, opening_minor: books.opening_minor, ledger: books.lines, statement: statement, account: account, posted_refs: books.posted_refs || [], period_lines: lines, near: pass.near });
+    return opts.engine.project.project(lines, preview.proposals, { currency: opts.currency, opening_minor: books.opening_minor, ledger: books.lines, statement: statement, account: account, statement_account: opts.suggestOpts && opts.suggestOpts.statement_account, posted_refs: books.posted_refs || [], period_lines: lines, near: pass.near });
   }
   /** the statement check of this load (null when the host does not ask): { stop, account } — stop is the words that end line work */
   function checkGate_(opts, preview, pass) {
@@ -213,13 +213,13 @@
     });
     return true;
   }
+  function projectUnless_(opts, preview, hold) { return hold || projectAgain(opts, preview); } /* the projection after a post, unless a part of a bulk run holds it for the run's one read */
   /** post every ready line in order, tell the page after each (onLine(item, result)), then read the books again so the preview is the truth */
-  async function postReady(opts, preview, onLine) {
+  async function postReady(opts, preview, onLine, hold) { /* hold: a part of a bulk run leaves the whole-statement projection to the run's one read after the last part (measured 23 Dec: it took about 3 s a part on 2,000 lines) */
     var owed = root.CBBankPreviewCheck ? root.CBBankPreviewCheck.pendingCodes(preview.check) : [];
     if (owed.length) return { tried: 0, added: 0, failed: 0, blocked: 'Answer the questions about this statement first.' };
-    var todo = markTwins_(readyItems(preview), preview);
+    var todo = markTwins_(readyItems(preview), preview), position = 0;
     var batch = !!(opts.post && typeof opts.post.many === 'function' && typeof opts.post.batchable === 'function'); /* the adapter can send plain-entry lines many to a call (POST /events/batch) */
-    var position = 0;
     while (position < todo.length) {
       var batchRun = runFrom_(opts, todo, position, batch);
       if (batchRun.length > 1) {
@@ -231,7 +231,7 @@
       if (onLine) onLine(todo[position], preview.results[todo[position].key]);
       position++;
     }
-    projectAgain(opts, preview);
+    projectUnless_(opts, preview, hold);
     var failed = todo.filter(function (item) {
       return !preview.results[item.key].ok;
     });
@@ -424,12 +424,13 @@
       confirmText: function () {
         return confirmTextOf_(opts, preview);
       },
-      postReady: function (onLine) {
-        return postReady(opts, preview, onLine);
+      postReady: function (onLine, hold) {
+        return postReady(opts, preview, onLine, hold);
       },
       editParty: function (key, edit) {
         return editParty(opts, preview, key, edit);
       },
+      forget: function (keys) { keys.forEach(function (key) { delete preview.taught[key]; }); }, /* a moved line teaches no rule */
       resolveMany: function (keys, given) { var said = keys.map(function (key) { return resolveLine(opts, preview, key, given, true); }); projectAgain(opts, preview); projectAgain(opts, preview); return said; }, /* the same answer for many lines, projected twice in all */
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
