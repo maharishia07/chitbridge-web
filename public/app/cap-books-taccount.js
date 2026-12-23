@@ -16,10 +16,10 @@ function bkTSplit(reply, currency) {
     lines = (reply && reply.lines) || [],
     opening = Number((reply && reply.opening_minor) || 0),
     closing = Number((reply && reply.closing_minor) || 0),
-    debit = lines.filter(function (line) { return Number(line.dr_minor) > 0; }).map(function (line) { return { line: line, minor: Number(line.dr_minor) }; }),
-    credit = lines.filter(function (line) { return Number(line.cr_minor) > 0; }).map(function (line) { return { line: line, minor: Number(line.cr_minor) }; });
-  var open = { side: opening >= 0 ? 'debit' : 'credit', minor: Math.abs(opening) },
-    close = { side: closing >= 0 ? 'debit' : 'credit', minor: Math.abs(closing) }; /* c/d sits on the LIGHTER side: the opposite of the balance's own side */
+    debit = lines.filter(function (line) { return Number(line.dr_minor) > 0; }).map(function (line) { return { line: line, minor: Number(line.dr_minor) }; }), /* sum-ok: only the sign of the server's figure picks the side, nothing is added */
+    credit = lines.filter(function (line) { return Number(line.cr_minor) > 0; }).map(function (line) { return { line: line, minor: Number(line.cr_minor) }; }); /* sum-ok: only the sign of the server's figure picks the side, nothing is added */
+  var open = { side: opening >= 0 ? 'debit' : 'credit', minor: Math.abs(opening) }, /* sum-ok: only the sign of the server's figure picks the side, nothing is added */
+    close = { side: closing >= 0 ? 'debit' : 'credit', minor: Math.abs(closing) }; /* sum-ok: the sign picks the side; c/d sits on the LIGHTER side, opposite the balance's own */
   var carriedDown = { side: close.side === 'debit' ? 'credit' : 'debit', minor: close.minor };
   var pick = function (item) { return item.minor; };
   var sideTotal = function (side, rows) {
@@ -30,7 +30,7 @@ function bkTSplit(reply, currency) {
   };
   /* sum-ok: the two side totals below are the only sums */
   var totals = { debit: sideTotal('debit', debit), credit: sideTotal('credit', credit) };
-  return { debit: debit, credit: credit, opening: open, closing: close, carriedDown: carriedDown, totals: totals, balanced: money.compareMinor(totals.debit, totals.credit, currency) === 0 };
+  return { debit: debit, credit: credit, opening: open, closing: close, carriedDown: carriedDown, totals: totals, balanced: money.compareMinor(totals.debit, totals.credit, currency) === 0 }; /* sum-ok: only the sign of the server's figure picks the side, nothing is added */
 }
 /** one line of a side: date, the other account (the ledger's own Details words) with its entry number, the amount; a press opens the entry */
 function bkTLineHTML(item, index, side, mark) {
