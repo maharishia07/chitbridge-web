@@ -51,10 +51,12 @@
     var words = first && number ? first + ' · ' + number : first || number;
     return words ? '<small class="dbv-cls" data-testid="db-class" style="color:var(--grey)">' + root.esc(words) + '</small>' : '';
   }
+  /** FW4-07: the question waits on THIS seat and the seat answers (the seat that CHECKS is never asked to Answer: once the owner replied its chip says "Answered: check it") */
+  function asksThisSeat(mk, id) { return mk.turn(id) === 'waiting' && !mk.mayCheck(id); }
   /** the auditor's open question to THIS seat, said in words under the entry with Answer (P-04: it was hidden inside the entry until clicked); '' when no question waits on this seat. The mark is the api's, read by the one mark control (cap-mark.js turn / row). */
   function askLine(entry) {
     var mk = root.BK && root.BK.mk, id = entry && entry.entry_id, row = mk && id != null ? mk.row(id) : null;
-    if (!row || !row.note || mk.turn(id) !== 'waiting' || mk.mayCheck(id)) return ''; /* FW4-07: the seat that CHECKS is never asked to Answer: once the owner replied its chip says "Answered: check it" */
+    if (!row || !row.note || !asksThisSeat(mk, id)) return '';
     var who = row.by_firm || row.by_name || root.tx('Your auditor');
     return '<span class="dbv-ask" data-testid="db-ask-' + root.esc(entry.entry_no) + '"><b>' + root.esc(root.txf('{who} asks:', { who: who })) + '</b> <span>' + root.esc(row.note) + '</span> <button type="button" class="btn sm" data-cbsid="CMP058-B02" data-dbv-answer="' + root.esc(id) + '" data-testid="db-answer-' + root.esc(entry.entry_no) + '">' + root.esc(root.tx('Answer')) + '</button></span>';
   }

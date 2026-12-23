@@ -75,8 +75,8 @@ t('an entry altered after it was checked says so in words and in the symbol, wha
   const chip = control([entry('e5', { state: 'clear', label: 'Checked', altered: true })], { set: { ok: true } }).chip('e5');
   assert.ok(/data-altered="1"/.test(chip) && /⚠/.test(chip) && !/Checked/.test(chip.replace(/aria-label="[^"]*"/g, '')), chip);
 });
-t('whose turn a Query is: a Query with no reply waits for the owner, one with a reply waits for the reviewer', () => {
-  const ctl = control([entry('e6', { state: 'open', message_count: 0, thread_id: 't' }), entry('e7', { state: 'open', message_count: 2, thread_id: 't2' }), entry('e8', null)], { set: { ok: true } });
+t('whose turn a Query is: the server's waiting_on says it: owner = waits for the owner, raiser = waits for the reviewer', () => {
+  const ctl = control([entry('e6', { state: 'open', waiting_on: 'owner', thread_id: 't' }), entry('e7', { state: 'open', waiting_on: 'raiser', thread_id: 't2' }), entry('e8', null)], { set: { ok: true } });
   assert.strictEqual(typeof ctl.turn('e6'), 'string');
   assert.notStrictEqual(ctl.turn('e6'), ctl.turn('e7'));
   assert.strictEqual(ctl.turn('e8'), '', 'no open Query: nobody\'s turn');
