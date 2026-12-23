@@ -12,15 +12,15 @@
 (function (root) {
   'use strict';
   function words(text) { return typeof root.tx === 'function' ? root.tx(text) : text; }
-  function esc(text) { return typeof root.esc === 'function' ? root.esc(text) : String(text); }
+  function escapeText(text) { return typeof root.esc === 'function' ? root.esc(text) : String(text); }
   /** the steps from the practice to where the person is; the owner's own books have no trail */
   function html(deeper) {
     var acting = root.CBBooksActing && root.CBBooksActing.current();
     if (!acting || acting.role === 'owner') return '';
     var node = root.document && root.document.getElementById('ba_screen'), screen = node ? node.textContent : '';
     var steps = [words('Practice'), (acting.store && acting.store.name) || '', screen].concat(deeper || []).filter(Boolean);
-    return '<nav class="ba-trail" data-testid="ba-trail" aria-label="' + esc(words('Where you are')) + '" style="font-size:var(--fs-1,13px);color:var(--grey,#667);margin:0 0 6px">' + steps.map(function (step, at) {
-      return at === steps.length - 1 ? '<b aria-current="page" data-testid="ba-trail-now">' + esc(step) + '</b>' : '<span>' + esc(step) + '</span> <span aria-hidden="true">›</span> ';
+    return '<nav class="ba-trail" data-testid="ba-trail" aria-label="' + escapeText(words('Where you are')) + '" style="font-size:var(--fs-1,13px);color:var(--grey,#667);margin:0 0 6px">' + steps.map(function (step, at) {
+      return at === steps.length - 1 ? '<b aria-current="page" data-testid="ba-trail-now">' + escapeText(step) + '</b>' : '<span>' + escapeText(step) + '</span> <span aria-hidden="true">›</span> ';
     }).join('') + '</nav>';
   }
   root.CBTrail = { html: html };

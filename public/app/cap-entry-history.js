@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
   function words(text) { return typeof root.tx === 'function' ? root.tx(text) : text; }
-  function esc(text) { return typeof root.esc === 'function' ? root.esc(text) : String(text); }
+  function escapeText(text) { return typeof root.esc === 'function' ? root.esc(text) : String(text); }
   function stamp(iso) { return iso && typeof root.shopStamp === 'function' ? root.shopStamp(iso) : ''; }
   /** the entry's own times: the ledger's recorded_at (a bill's source carries it, a typed entry has it on the entry) */
   function recordedAt(entry) {
@@ -49,10 +49,10 @@
   function html(entry, mark) {
     var list = items(entry, mark);
     if (!list.length) return '';
-    return '<div class="bd-history" data-testid="bd-history"><h3>' + esc(words('History of this entry')) + '</h3><p class="sub">' + esc(words('An entry is never edited. A change is a reversal and a new entry, both listed here.')) + '</p><ol style="list-style:none;margin:0;padding:0">' +
+    return '<div class="bd-history" data-testid="bd-history"><h3>' + escapeText(words('History of this entry')) + '</h3><p class="sub">' + escapeText(words('An entry is never edited. A change is a reversal and a new entry, both listed here.')) + '</p><ol style="list-style:none;margin:0;padding:0">' +
       list.map(function (item, n) {
         var head = [stamp(item.at), item.who].filter(Boolean).join(' · ');
-        return '<li data-testid="bd-history-' + n + '" style="padding:4px 0">' + (head ? '<b>' + esc(head) + '</b><br>' : '') + esc(item.what) + '</li>';
+        return '<li data-testid="bd-history-' + n + '" style="padding:4px 0">' + (head ? '<b>' + escapeText(head) + '</b><br>' : '') + escapeText(item.what) + '</li>';
       }).join('') + '</ol></div>';
   }
   root.CBEntryHistory = { items: items, html: html };

@@ -284,10 +284,10 @@ function bkReasonGo() {
 /** the question a Lock or Close month asks first (Cancel sends nothing) */
 /** B4: the facts a Lock rests on, as a tick list with each figure beside it: whether the earlier months are locked (the server's own may; the words it gives when not are bkLockWhyWords'), the entries in the month and its profit (carried, nothing added); the server still decides the Lock itself */
 function bkLockFactsHTML(info) {
-  var may = !info || !info.lock || info.lock.may,
+  var earlierLocked = !info || !info.lock || info.lock.may,
     profit = CBLockWords.profitMinor(info),
     rows = [
-      [may, may ? tx('Earlier months are locked') : bkLockWhyWords(info, 'lock') || tx('An earlier month is not locked'), ''],
+      [earlierLocked, earlierLocked ? tx('Earlier months are locked') : bkLockWhyWords(info, 'lock') || tx('An earlier month is not locked'), ''],
       [true, tx('Entries in the month'), String((info && info.entries) || 0)],
       [true, tx('Profit for the month'), profit === null ? '—' : bkMoney(profit)]
     ];
