@@ -230,8 +230,7 @@
   function openBooks(id, band) {
     var r = band === 'pipeline' ? (practiceKit.practiceState.data.clients || []).filter(function (x) { return String(x.entity_id) === String(id); })[0] : null;
     var to = r && r.stage_blocker && BLOCKER_VIEW[r.stage_blocker] ? practiceKit.sheetAddress(r, BLOCKER_VIEW[r.stage_blocker]) + (BLOCKER_MARK[r.stage_blocker] ? '&dbf_mark=' + BLOCKER_MARK[r.stage_blocker] : '') : '';
-    /* W-RH1-P2-LAND: a firm seat lands on the Trial balance; the owner is unchanged */ 
-    root.location.href = to || (root.CBBooksActing.auditAddressOf({ id: id }, 'tb', '', ((practiceKit.practiceState.data.clients || []).filter(function (x) { return String(x.entity_id) === String(id); })[0] || {}).role)) || '/network.html?open=' + encodeURIComponent(id);
+    root.location.href = practiceKit.landAddress(id, to);
   }
   /** every client is a read-only (auditor) seat: said ONCE in the heading, not as a chip on every row (a row carries the chip only when it differs from the rest) */
   function allReadOnly() {
