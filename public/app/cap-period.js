@@ -126,8 +126,8 @@ const peSel = (id, opts, chosen, extra) =>
   '</select>';
 /** the ways to pay the books take (cash, bank, card) plus UPI only where the shop's pack carries it (payHasUpi: the country pack, never a hard-coded list; F-33) */
 const peModeList = () => [['cash', 'Cash'], ['bank', 'Bank']].concat(payHasUpi() ? [['upi', 'UPI']] : [], [['card', 'Card']]);
-const peBtn = (tid, label, fn, cls, mayKey) => /* mayKey: the server's action ('POST /assets'), live / greyed with its sentence / not drawn by CBMay; '-' = calls nothing */
-  CBMay.button(mayKey, '<button data-cbsid="BKS016-B02" type="button" class="' + (cls || 'supact-pri') + '" data-testid="' + tid + '" onclick="' + fn + '">' + esc(tx(label)) + '</button>');
+const peBtn = (tid, label, fn, cls, mayKey, asLine) => /* mayKey: the server's action ('POST /assets'), live / greyed with its sentence / not drawn by CBMay; '-' = calls nothing */
+  CBMay.button(mayKey, '<button data-cbsid="BKS016-B02" type="button" class="' + (cls || 'supact-pri') + '" data-testid="' + tid + '" onclick="' + fn + '">' + esc(tx(label)) + '</button>', asLine);
 /** a minor amount as the text of an amount field (the field is parsed back with bkToMinor — the same digits) */
 function peText(minor) {
   return bkMinorText(minor);
@@ -1032,8 +1032,9 @@ function peReturnCloseCard(returnAnswer) {
         '">' +
         esc(txf('Close {period}', { period: period.label })) +
         '</button>'
-      : peBtn('pr-close', txf('Close {period}', { period: period.label }), 'peGstCloseReturn(this)', undefined, 'POST /gst/close')) +
+      : peBtn('pr-close', txf('Close {period}', { period: period.label }), 'peGstCloseReturn(this)', undefined, 'POST /gst/close', false)) +
     '</div>' +
+    (!greyWhy && !CBMay.of('POST /gst/close').ok ? '<div class="pe-note may-why" data-testid="may-why">' + esc(peOwnerOnlyCloses()) + '</div>' : '') + /* FW5-06: a seat that may not close reads the ONE sentence beside the greyed button */
     (greyWhy ? '<div class="pe-note" data-testid="pr-close-why">' + esc(greyWhy) + '</div>' : '') +
     '<div id="pr_close_out" class="pe-slot"></div></div><div id="pr_close_res"></div>'
   );

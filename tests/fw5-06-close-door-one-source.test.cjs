@@ -33,9 +33,10 @@ async function seat(name) {
     const c = await seat('owner'), html = c.peBtn('pr-close', 'Close FY27 Q2', 'x()', undefined, KEY);
     assert.ok(/data-testid="pr-close"/.test(html) && !/disabled/.test(html) && !/may-why/.test(html), html);
   });
-  await ok('shop accountant: the button is drawn, greyed, with the may answer\'s sentence in its title and on screen', async () => {
-    const c = await seat('accountant'), html = c.peBtn('pr-close', 'Close FY27 Q2', 'x()', undefined, KEY);
-    assert.ok(/data-testid="pr-close"/.test(html) && /disabled/.test(html) && html.includes('title="' + WORDS + '"') && html.includes('data-testid="may-why">' + WORDS), html);
+  await ok('shop accountant: the button is drawn, greyed, the may words in its title, the one sentence beside it', async () => {
+    const c = await seat('accountant'), html = c.peBtn('pr-close', 'Close FY27 Q2', 'x()', undefined, KEY, false);
+    assert.ok(/data-testid="pr-close"/.test(html) && /disabled/.test(html) && html.includes('title="' + WORDS + '"') && !/may-why/.test(html), html); /* the card paints ONE sentence line beside it (cap-period.js peReturnCloseCard) */
+    assert.ok(/peOwnerOnlyCloses\(\)\) \+ '<\/div>' : ''/.test(read('public/app/cap-period.js')), 'the card reads the one helper');
     assert.strictEqual(c.sentence(), SAID, 'the sentence names the owner and the pack tax word');
   });
   await ok('auditor: no Close button at all, and the sentence is the same words', async () => {
