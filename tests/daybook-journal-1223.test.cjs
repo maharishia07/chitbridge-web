@@ -16,8 +16,8 @@ const entries = [
 ];
 const rows = ctx.CBDayView.journalRows(entries);
 assert.strictEqual(rows.length, 5, 'one row per account line: 2 + 3');
-assert.deepStrictEqual(rows.map((row) => row.line.code), ['1510', '1500', '6070', '2210', '1500'], 'debit lines first inside each entry');
-assert.deepStrictEqual(rows.map((row) => row.first), [true, false, true, false, false], 'the first line of an entry carries the date, number and reason');
-assert.deepStrictEqual(rows.map((row) => row.credit), [false, true, false, false, true], 'a credit line is set in, a debit line is not');
+assert.deepStrictEqual(Array.from(rows.map((row) => row.line.code)), ['1510', '1500', '6070', '2210', '1500'], 'debit lines first inside each entry');
+assert.deepStrictEqual(Array.from(rows.map((row) => row.first)), [true, false, true, false, false], 'the first line of an entry carries the date, number and reason');
+assert.deepStrictEqual(Array.from(rows.map((row) => row.credit)), [false, true, false, false, true], 'a credit line is set in, a debit line is not');
 assert.ok(rows.every((row) => (row.credit ? Number(row.line.dr_minor) === 0 : Number(row.line.dr_minor) > 0)), 'a debit is never drawn as a credit');
 console.log('daybook-journal-1223: ok');
