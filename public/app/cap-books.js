@@ -1104,7 +1104,8 @@ function payModePaint() {
     node.hidden = !on;
     node.style.display = on ? 'flex' : '';
   }
-  payPaint();
+  if (payBillsHidden() === !!PAY_FORM.billsHidden) payWarningsPaint(); /* the table keeps what was typed unless the cheque switch hides or shows it */
+  else payPaint();
 }
 function payAdvToggle() {
   PAY_FORM.advice = !!(document.getElementById('pay_adv') || {}).checked;
@@ -1321,14 +1322,21 @@ function payBillsHtml(rows) {
 }
 /** paints the three things the preview decides: the bills table, the where-the-money-goes line, the band (and whether Record may be pressed) */
 function payPaint() {
-  var preview = PAY_FORM.preview,
-    rows = (preview && preview.proposal) || [],
+  var rows = (PAY_FORM.preview && PAY_FORM.preview.proposal) || [],
     bills = document.getElementById('pay_bills'),
-    band = document.getElementById('pay_band'),
-    recordButton = document.querySelector('[data-testid="pay_record"]');
-  var cheque = payMode() === 'cheque',
-    hide = PAY_FORM.advice || cheque || !rows.length;
+    hide = payBillsHidden();
   if (bills) bills.innerHTML = hide ? '' : payBillsHtml(rows);
+  PAY_FORM.billsHidden = hide;
+  payWarningsPaint();
+}
+/** the bills table is not drawn: an advance, a cheque (it settles nothing until it clears) or no bill proposed */
+function payBillsHidden() {
+  return !!(PAY_FORM.advice || payMode() === 'cheque' || !((PAY_FORM.preview && PAY_FORM.preview.proposal) || []).length);
+}
+/** the half of the paint that never touches the Apply boxes: the line under the table, the band, whether Record may be pressed. A 409 or a mode switch paints only this, so what the owner typed on the bills is what is sent (never re-derived from the proposal) */
+function payWarningsPaint() {
+  var band = document.getElementById('pay_band'),
+    recordButton = document.querySelector('[data-testid="pay_record"]');
   payLeftPaint();
   var list = payOpenWarnings();
   if (band) payBandPaint(band, list);
@@ -1517,7 +1525,7 @@ function payWriteFailed(words, e) {
   if (e && e.status === 409 && e.data && e.data.warnings && e.data.warnings.length) {
     PAY_FORM.preview = Object.assign({}, PAY_FORM.preview || {}, { warnings: e.data.warnings });
     PAY_FORM.ack = [];
-    payPaint();
+    payWarningsPaint(); /* the band only: the typed bills stay as typed, and Pay as advance sends them */
     return;
   }
   var why = document.getElementById('pay_why');
