@@ -17,7 +17,7 @@ const slice = (name) => { const start = source.indexOf('\nfunction ' + name + '(
 const opened = [];
 const sandbox = { enOpen: (preset) => opened.push(preset), bkRef: () => 'ref-1', bkSeatWhy: () => '', enReverse: () => null, window: { CBSheet: { creditNote: () => null } }, bkTab: () => null };
 vm.createContext(sandbox);
-vm.runInContext(['bkDvKeyedCustomer', 'bkDvKeyedInvoice', 'bkDvCreditPart', 'bkDvActions'].map(slice).join('\n') + ';this.actions = bkDvActions; this.keyed = bkDvKeyedInvoice;', sandbox);
+vm.runInContext(['bkDvKeyedCustomer', 'bkDvKeyedInvoice', 'bkDvCreditPart', 'bkDvCreditPartAction', 'bkDvActions'].map(slice).join('\n') + ';this.actions = bkDvActions; this.keyed = bkDvKeyedInvoice;', sandbox);
 const typed = { entry_id: 'e1', entry_no: 'MJ/2026-27/000001', event_type: 'sale_bill', source_chit_id: null, lines: [{ code: '1100', party_id: 'cust-1', dr_minor: 220000, cr_minor: 0 }, { code: '4000', dr_minor: 0, cr_minor: 200000 }] };
 const row = (id) => sandbox.actions().filter((a) => a.id === id)[0];
 
