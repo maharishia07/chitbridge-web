@@ -116,8 +116,8 @@ W.run('payrun', async (w) => {
     await page.click('#emp_paysum'); await page.waitForSelector('[data-testid="paysum-show"]', { timeout: 5000 });
     await page.fill('[data-testid="paysum-date"]', '2026-12-23'); S.reads.length = 0; await page.click('[data-testid="paysum-show"]');
     await page.waitForSelector('[data-testid="paysum-list"]', { timeout: 5000 });
-    const year = await txt('[data-testid="paysum-year"]'), list = await txt('[data-testid="paysum-list"]'), tot = await txt('[data-testid="paysum-totals"]');
-    return { ok: S.reads.length === 1 && S.reads[0] === '?as_at=2026-12-23' && /2026-27/.test(year) && /6,?538\.46/.test(list) && /5,?174\.46/.test(list) && /2,?242\.00/.test(list) && /8,?780\.46/.test(tot) && /6,?842\.46/.test(tot), saw: JSON.stringify(S.reads) + ' · ' + year + ' · ' + list + ' · ' + tot };
+    const year = await txt('[data-testid="paysum-year"]'), list = await txt('[data-testid="paysum-list"]'), tot = list;
+    return { ok: S.reads.length === 1 && S.reads[0] === '?as_at=2026-12-23' && /2026-27/.test(year) && /1 Jul 2026/.test(year) && /No pay this year/.test(list) && /6,?538\.46/.test(list) && /5,?174\.46/.test(list) && /2,?242\.00/.test(list) && /8,?780\.46/.test(tot) && /6,?842\.46/.test(tot), saw: JSON.stringify(S.reads) + ' · ' + year + ' · ' + list + ' · ' + tot };
   });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 });

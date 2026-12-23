@@ -30,24 +30,46 @@
     return safe(root.CBPayRun.figureOf(minor, cur));
   }
 
-  /* ── what came back: painted as sent ── */
-  function rowHtml(person) {
-    return '<li class="sub" style="margin-bottom:10px" data-testid="paysum-row"><b>' + safe(person.name || spoken('Unnamed')) + '</b><br>' + safe(spoken('Gross')) + ' ' + figureHtml(person.gross_minor, person.currency) +
-      ' · ' + safe(spoken('Tax withheld')) + ' ' + figureHtml(person.withheld_minor, person.currency) + ' · ' + safe(spoken('Super')) + ' ' + figureHtml(person.super_minor, person.currency) +
-      ' · ' + safe(spoken('Take home')) + ' ' + figureHtml(person.net_minor, person.currency) + '</li>';
+  /* ── what came back: painted as sent, one table (CBList.nextTable): a row per person, a Total row per currency ── */
+  function dayWords(iso) {
+    return root.CBShopTime && typeof root.CBShopTime.day === 'function' ? root.CBShopTime.day(iso) : iso;
   }
-  function totalsHtml(totals) {
-    return ((totals && totals.by_currency) || []).map(function (row) {
-      return safe(spoken('Total')) + ' ' + safe(row.currency) + ': ' + safe(spoken('Gross')) + ' ' + figureHtml(row.gross_minor, row.currency) + ' · ' + safe(spoken('Tax withheld')) + ' ' + figureHtml(row.withheld_minor, row.currency) +
-        ' · ' + safe(spoken('Super')) + ' ' + figureHtml(row.super_minor, row.currency) + ' · ' + safe(spoken('Take home')) + ' ' + figureHtml(row.net_minor, row.currency);
-    }).join('<br>');
+  function columns() {
+    return [
+      { k: 'name', label: spoken('Person') },
+      { k: 'gross', label: spoken('Gross'), w: 110, r: true },
+      { k: 'withheld', label: spoken('Tax withheld'), w: 110, r: true },
+      { k: 'super', label: spoken('Super'), w: 100, r: true },
+      { k: 'net', label: spoken('Take home'), w: 110, r: true }
+    ];
+  }
+  function figureCells(one) {
+    return [one.gross_minor, one.withheld_minor, one.super_minor, one.net_minor].map(function (minor) {
+      return '<span style="font-variant-numeric:tabular-nums">' + figureHtml(minor, one.currency) + '</span>';
+    });
+  }
+  function personRow(person) {
+    return [safe(person.name || spoken('Unnamed'))].concat(figureCells(person));
+  }
+  function totalRow(row) {
+    return ['<b>' + safe(spoken('Total')) + ' ' + safe(row.currency) + '</b>'].concat(figureCells(row).map(function (cell) { return '<b>' + cell + '</b>'; }));
+  }
+  /** the people of the shop the answer has no line for: said quietly, so the table adds up to the people list */
+  function quietRows(answer) {
+    var seen = {};
+    (answer.people || []).forEach(function (one) { seen[one.employee_id] = true; });
+    var roster = (host().E && host().E.people) || [];
+    return roster.filter(function (one) { return !seen[one.id]; }).map(function (one) {
+      return [safe(one.name), '<span class="sub">' + safe(spoken('No pay this year')) + '</span>', EMPTY, EMPTY, EMPTY];
+    });
   }
   /** the whole answer: the year it read, the people, the totals; or the words for "not yet" and "nobody" */
   function answerHtml(answer) {
     if (!answer || answer.available === false) return '<p class="sub">' + safe(spoken('Pay runs are not kept per person in this shop yet.')) + '</p>';
-    var year = answer.year ? '<p class="sub" data-testid="paysum-year">' + safe(spoken('Income year')) + ' ' + safe(answer.year.label) + ' · ' + safe(answer.year.start) + ' – ' + safe(answer.year.end) + '</p>' : EMPTY;
+    var year = answer.year ? '<p class="sub" data-testid="paysum-year">' + safe(spoken('Income year')) + ' ' + safe(answer.year.label) + ' · ' + safe(dayWords(answer.year.start)) + ' – ' + safe(dayWords(answer.year.end)) + '</p>' : EMPTY;
     if (!answer.people || !answer.people.length) return year + '<p class="sub" data-testid="paysum-none">' + safe(spoken('No pay run with a line for each person is posted in this year yet.')) + '</p>';
-    return year + '<ul class="sx-count" style="list-style:none;padding:0" data-testid="paysum-list">' + answer.people.map(rowHtml).join(EMPTY) + '</ul><div class="sub" data-testid="paysum-totals">' + totalsHtml(answer.totals) + '</div>';
+    var rows = answer.people.map(personRow).concat(quietRows(answer), ((answer.totals && answer.totals.by_currency) || []).map(totalRow));
+    return year + '<div data-testid="paysum-list">' + root.CBList.nextTable({ id: 'paysum', cols: columns(), rows: rows }) + '</div>';
   }
 
   /* ── the sheet ── */
@@ -65,12 +87,13 @@
       key: 'paysum-show',
       done: spoken('Done.'),
       onFail: function (words, failure) { el('ps_out').innerHTML = root.CBPayDetails.refusalHtml(failure, 'paysum-refusal'); },
-      outcome: function (answer) { el('ps_out').innerHTML = answerHtml(answer); }
+      outcome: function (answer) { el('ps_out').innerHTML = answerHtml(answer); el('ps_show').textContent = spoken('Update'); /* figures are showing: the button now reads as a refresh */ }
     });
   }
   function open() {
     host().sheet(sheetHtml());
     el('ps_show').onclick = function () { show(el('ps_show')); };
+    el('ps_date').onchange = function () { if (el('ps_show').textContent === spoken('Update')) show(el('ps_show')); }; /* a new day after figures are showing reads again */
     el('ps_close').onclick = function () { host().closeSheet(); };
   }
 
