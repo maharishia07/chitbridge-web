@@ -83,10 +83,14 @@
     return safe(spoken('Gross')) + ' ' + safe(figureOf(line.gross_minor, cur)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(figureOf(line.withheld_minor, cur)) +
       ' · ' + safe(spoken('Super')) + ' ' + safe(figureOf(line.super_minor, cur)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(figureOf(line.net_minor, cur)) + varianceHtml(line, cur);
   }
+  /** a plus sign for a rise (the server's own minus sign is already in a drop) */
+  function signOf(minor) {
+    return minor > 0 ? '+' : EMPTY;
+  }
   /** the server's variance against the person's last posted line, painted as sent: the change with its sign, and the day it is against; a first run says so in words */
   function varianceHtml(line, cur) {
     if (!line.last) return '<br><span class="sub" data-testid="payrun-first">' + safe(spoken('First run for this person.')) + '</span>';
-    var change = line.change ? ' ' + (line.change.gross_minor > 0 ? '+' : EMPTY) + safe(figureOf(line.change.gross_minor, cur)) : EMPTY;
+    var change = line.change ? ' ' + signOf(line.change.gross_minor) + safe(figureOf(line.change.gross_minor, cur)) : EMPTY;
     return '<br><span class="sub" data-testid="payrun-variance">' + safe(spoken('Last run')) + ' ' + safe(line.last.pay_date) + ': ' + safe(spoken('Gross')) + ' ' + safe(figureOf(line.last.gross_minor, cur)) + (change ? ' · ' + safe(spoken('Change')) + change : EMPTY) + '</span>';
   }
   /** a refused line: the servers sentence and its code, stamped for the error register */
