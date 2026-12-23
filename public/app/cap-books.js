@@ -2697,7 +2697,7 @@ function bkSeatWhy() {
 /** the customer a typed invoice was raised to: the party of its debit line (a typed sale has the one customer line), or null */
 function bkDvKeyedCustomer(e) {
   var line = (e.lines || []).filter(function (item) {
-    return item.party_id && Number(item.dr_minor) > 0;
+    return item.party_id && item.dr_minor > 0;
   })[0];
   return line ? line.party_id : null;
 }
