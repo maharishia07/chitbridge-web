@@ -1215,6 +1215,7 @@ jobs:
             e2e/setupfacts-one-fact.test.cjs \
             tests/acc-472-focus-popup.test.cjs \
             tests/acc-510-before-books-start-one-count.test.cjs \
+            tests/button-contrast-1223.test.cjs \
             tests/ad-f02-bank-add-ready.test.cjs \
             tests/au4-walk-1204-nav-bas.test.cjs \
             tests/ba-statement-items.test.cjs \
