@@ -46,6 +46,11 @@ const totals = root.CBPayRun.totalsHtml({ by_currency: [{ currency: 'AUD', n: 3,
 const refused = root.CBPayRun.lineHtml({ person_id: 'd', refused: { code: 'PAY_CALC_NO_PAY', reason: 'No pay details are kept for this person.' } }, 'AUD');
 assert.ok(/data-cb-error-code="PAY_CALC_NO_PAY"/.test(refused) && /No pay details are kept/.test(refused) && !/AUD [\d.]+/.test(refused), 'a refused line shows the server sentence and code, no figure');
 assert.ok(/every line is worked out/.test(root.CBPayRun.totalsHtml(null)), 'no totals is said in words');
+/* S04 variance: the server's last and change painted as sent (Kit 2,280.00 against 2,242.00 = +38.00); a first run says so; a drop is painted with its own sign */
+const varied = root.CBPayRun.lineHtml({ person_id: 'b', gross_minor: 228000, withheld_minor: 57400, super_minor: 26904, net_minor: 170600, last: { pay_date: '2026-09-25', gross_minor: 224200, net_minor: 166800 }, change: { gross_minor: 3800, net_minor: 3800 } }, 'AUD');
+assert.ok(/Last run 2026-09-25: Gross AUD 2242\.00 · Change \+AUD 38\.00/.test(varied), 'the variance is painted as sent: ' + varied);
+assert.ok(/Change AUD -38\.00/.test(root.CBPayRun.lineHtml({ person_id: 'b', gross_minor: 1, withheld_minor: 0, super_minor: 0, net_minor: 1, last: { pay_date: '2026-09-25', gross_minor: 4000, net_minor: 4000 }, change: { gross_minor: -3800, net_minor: -3800 } }, 'AUD')), 'a drop keeps its sign');
+assert.ok(/First run for this person/.test(root.CBPayRun.lineHtml(LINES[0], 'AUD')), 'no last: a first run, said in words, never a zero');
 assert.strictEqual(root.CBPayRun.lineHtml(LINES[0], ''), root.CBPayRun.lineHtml(LINES[0], '').replace(/AUD [\d.]+/g, '\u2014'), 'no currency: a dash, never a minor-unit number as a major one');
 assert.ok(!/326923/.test(root.CBPayRun.lineHtml(LINES[0], '')), 'a minor-unit figure is never painted');
 

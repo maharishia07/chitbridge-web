@@ -2,7 +2,7 @@
  * ID        EMP001
  * OWNER     cb-people
  * RISK      privacy, money (what each person is paid; the api answers the owner and the in-house accountant only)
- * OWNS      figureOf (the one painter of a minor-unit figure, also used by cap-payroll-summary.js) · the Pay run button (bar, shown only while the shop's payroll_suite switch is on) · the Pay run sheet (sheetHtml · work · lineHtml · totalsHtml)
+ * OWNS      varianceHtml (the server's change against the person's last posted line, S04) · figureOf (the one painter of a minor-unit figure, also used by cap-payroll-summary.js) · the Pay run button (bar, shown only while the shop's payroll_suite switch is on) · the Pay run sheet (sheetHtml · work · lineHtml · totalsHtml)
  * CALLED BY public/app/cap-employees.js (paintBar calls CBPayRun.bar); loaded by public/employees.html after cap-pay-details.js
  * FLOW      bar ──▶ GET /api/entities/policy (flags.payroll_suite) ──▶ the button ──▶ the sheet lists the people ──▶ Work out ──▶ POST /api/people/pay-calc ──▶ each line, or the servers sentence beside the person ──▶ the servers totals ──▶ Post ──▶ POST /api/people/pay-run (lines + period + basis) ──▶ posted · held for the owner · figures changed, work out again
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
@@ -81,7 +81,13 @@
   function lineHtml(line, cur) {
     if (line.refused) return refusedHtml(line.refused);
     return safe(spoken('Gross')) + ' ' + safe(figureOf(line.gross_minor, cur)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(figureOf(line.withheld_minor, cur)) +
-      ' · ' + safe(spoken('Super')) + ' ' + safe(figureOf(line.super_minor, cur)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(figureOf(line.net_minor, cur));
+      ' · ' + safe(spoken('Super')) + ' ' + safe(figureOf(line.super_minor, cur)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(figureOf(line.net_minor, cur)) + varianceHtml(line, cur);
+  }
+  /** the server's variance against the person's last posted line, painted as sent: the change with its sign, and the day it is against; a first run says so in words */
+  function varianceHtml(line, cur) {
+    if (!line.last) return '<br><span class="sub" data-testid="payrun-first">' + safe(spoken('First run for this person.')) + '</span>';
+    var change = line.change ? ' ' + (line.change.gross_minor > 0 ? '+' : EMPTY) + safe(figureOf(line.change.gross_minor, cur)) : EMPTY;
+    return '<br><span class="sub" data-testid="payrun-variance">' + safe(spoken('Last run')) + ' ' + safe(line.last.pay_date) + ': ' + safe(spoken('Gross')) + ' ' + safe(figureOf(line.last.gross_minor, cur)) + (change ? ' · ' + safe(spoken('Change')) + change : EMPTY) + '</span>';
   }
   /** a refused line: the servers sentence and its code, stamped for the error register */
   function refusedHtml(refused) {
