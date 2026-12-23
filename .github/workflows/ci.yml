@@ -1161,6 +1161,7 @@ jobs:
             e2e/bank-sure-match.test.cjs \
             e2e/bank-keep-on-account-1214.test.cjs \
             e2e/bank-own-ledgers-row40.test.cjs \
+            e2e/bank-transfer-other-side-1223.test.cjs \
             e2e/bank-answers-row41.test.cjs \
             e2e/bank-answers-history.test.cjs \
             e2e/bank-p1-1217.test.cjs \

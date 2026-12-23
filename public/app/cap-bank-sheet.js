@@ -44,11 +44,6 @@ function bkshOwnAccounts() {
   const own = String(bkshStatementAccount().code || bkshBook().acct);
   return bkbBanks(bkshBook().accts || []).filter((item) => String(item.code) !== own).map((item) => ({ code: String(item.code), name: item.name })).concat(bkshOwnLedgers());
 }
-/** the statement's own ledger when it has no cash or bank role (a savings account the owner added), as the engine reads it (statement_account): then the main bank may be named as the other end of a transfer; undefined for the main bank's own statement */
-function bkshStatementOwn() {
-  const code = String(bkshBook().stmtAcct || bkshBook().acct);
-  return bkbRoleless(bkshBook().accts, code) ? { code, name: bkshStatementAccount().name || code } : undefined;
-}
 /** the ledger account that already has this name — the same name twice would be refused: the one that is there is the one meant; undefined when none */
 function bkshAccountNamed(known, name) {
   return ((known && known.accounts) || []).filter((item) => !item.is_group && String(item.name).toLowerCase() === name.toLowerCase())[0];

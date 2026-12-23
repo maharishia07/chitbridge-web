@@ -23,7 +23,7 @@ function helperFor(stmtAcct) {
   const ctx = { bkshBook: () => ({ stmtAcct, acct: '1500', accts }), bkshStatementAccount: () => accts.find((a) => a.code === stmtAcct), bkbModeOf: (list, code) => ((list.find((a) => String(a.code) === String(code)) || {}).role) || null };
   vm.createContext(ctx);
   const fn = (code, name) => pick(code, 'function ' + name).split('\n/**')[0];
-  vm.runInContext(fn(settle, 'bkbRoleless') + '\n' + fn(sheet, 'bkshStatementOwn'), ctx);
+  vm.runInContext(fn(settle, 'bkbRoleless') + '\n' + fn(settle, 'bkshStatementOwn'), ctx);
   return ctx.bkshStatementOwn;
 }
 assert.deepStrictEqual(helperFor('1501')(), { code: '1501', name: 'Savings account 4411' });
