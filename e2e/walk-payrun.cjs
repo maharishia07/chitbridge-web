@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
- * e2e/walk-payrun.cjs — PEOPLE › Pay run (preview), WALKED (payroll build S04, 23 Dec 2026; app/cap-payrun.js, opened from the People bar).
+ * e2e/walk-payrun.cjs — PEOPLE › Pay run (preview, then post), WALKED (payroll build S04 and S05, 23 Dec 2026; app/cap-payrun.js, opened from the People bar).
  * Black box, a stand-in api answering inside the page (nothing leaves the runner). The figures are the SERVER's (hand case 10 of HAND-FIGURES-PAYROLL-AU.md): this walk only holds that the screen sends and shows them.
  *   P1 payroll_suite OFF: the People bar has no Pay run button
- *   P2 payroll_suite ON: the button is there; the sheet lists the three people switched on and the Post button is greyed WITH its reason
+ *   P2 payroll_suite ON: the button is there; the sheet lists the three people switched on and the Post button is live (P6 holds what it sends)
  *   P3 Work out sends ONE POST /api/people/pay-calc {pay_date, lines[3]} with hours only where typed; each row shows the server's four figures, the totals show 7,511.23 / 1,556.00 / 901.35 / 5,955.23
  *   P4 a person with no pay details: the server's sentence shows beside the row with data-cb-error-code, the totals say they wait for every line
  *   P5 the server refuses the seat (403): its words show with the code, no figure
+ *   P6 Post sends ONE POST /api/people/pay-run with the same lines, the typed period and the basis the server stamped on the worked-out figures; the screen says it was posted
+ *   P7 the server answers the figures moved (409 PAY_RUN_CHANGED): its words show with the code, nothing is called posted
  *   R1 RULE 13 (e2e/lib/rule13.cjs): the sheet with the figures, Cream and Dark at 1366 and 390, AA contrast, no clipping
  *   Module paths the page loads at runtime (named here for the trace row): '/app/cap-payrun.js'
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-payrun.cjs [--show]
@@ -30,7 +32,8 @@ W.run('payrun', async (w) => {
   ];
   const TOTALS = { by_currency: [{ currency: 'AUD', n: 3, gross_minor: 751123, withheld_minor: 155600, super_minor: 90135, net_minor: 595523 }] };
   const NO_PAY = 'No pay details are kept for this person, so their pay was not worked out.';
-  const S = { suite: 'off', mode: 'ok', sent: [] };
+  const S = { suite: 'off', mode: 'ok', sent: [], posts: [], postMode: 'ok' };
+  const BASIS = 'c3d4e5f6'.repeat(4);
 
   await ctx.route('**/api/**', async (r) => {
     const q = r.request(), u = new URL(q.url()), m = q.method(), p = u.pathname;
@@ -43,7 +46,12 @@ W.run('payrun', async (w) => {
       S.sent.push(body);
       if (S.mode === 'seat') return J(r, 403, { code: 'PAY_DETAILS_SEAT', message: 'Only the owner and your own accountant can work out pay.', detail: 'Only the owner and your own accountant can work out pay.' });
       if (S.mode === 'nopay') return J(r, 200, { pay_date: body.pay_date, lines: [LINES[0], LINES[1], { person_id: 'p3', refused: { code: 'PAY_CALC_NO_PAY', reason: NO_PAY } }], totals: null });
-      return J(r, 200, { pay_date: body.pay_date, lines: LINES, totals: TOTALS });
+      return J(r, 200, { pay_date: body.pay_date, lines: LINES, totals: TOTALS, basis: BASIS });
+    }
+    if (p === '/api/people/pay-run' && m === 'POST') {
+      S.posts.push(body);
+      if (S.postMode === 'changed') return J(r, 409, { code: 'PAY_RUN_CHANGED', message: 'The figures have changed since you worked them out. Work the run out again.', detail: 'The figures have changed since you worked them out. Work the run out again.' });
+      return J(r, 200, { ok: true, duplicate: false, entry_id: 'e-1', entry_no: 1, posting_date: body.pay_date });
     }
     return J(r, 200, {});
   });
@@ -59,11 +67,10 @@ W.run('payrun', async (w) => {
     return { ok: n === 0, saw: n + ' Pay run buttons' };
   });
   S.suite = 'on'; await open();
-  await w.step('P2', 'payroll_suite on: the button is there; three people are listed; Post is greyed with its reason', async () => {
+  await w.step('P2', 'payroll_suite on: the button is there; three people are listed; Post is live', async () => {
     await sheet();
     const rows = await page.locator('[data-testid^="payrun-row-"]').count(), post = await page.locator('#pr_post').getAttribute('aria-disabled').catch(() => null), all = await txt('[data-testid="payrun-list"]');
-    const reason = await txt('.emp-act.no');
-    return { ok: rows === 3 && post === 'true' && /Jun Abara/.test(all) && /not switched on yet/.test(reason), saw: rows + ' rows · post disabled ' + post + ' · "' + reason + '"' };
+    return { ok: rows === 3 && post !== 'true' && /Jun Abara/.test(all), saw: rows + ' rows · post disabled ' + post };
   });
   await w.step('P3', 'Work out sends ONE POST with hours only where typed; each row shows the server figures and the totals are the server totals', async () => {
     S.sent.length = 0; await page.fill('[data-testid="payrun-hours-1"]', '76'); await page.click('[data-testid="payrun-work"]');
@@ -85,6 +92,18 @@ W.run('payrun', async (w) => {
     return { ok: code === 'PAY_DETAILS_SEAT' && /Only the owner/.test(say), saw: code + ' · "' + say + '"' };
   });
   S.mode = 'ok'; await page.click('[data-testid="payrun-work"]'); await page.waitForFunction(() => /7,?511\.23/.test(document.querySelector('[data-testid="payrun-totals"]').textContent), null, { timeout: 5000 });
+  await w.step('P6', 'Post sends the same lines, the typed period and the stamp, and says it was posted', async () => {
+    await page.fill('[data-testid="payrun-from"]', '2026-09-12'); await page.fill('[data-testid="payrun-to"]', '2026-09-25'); S.posts.length = 0;
+    await page.click('#pr_post'); await page.waitForFunction(() => /Posted to the books/.test((document.querySelector('[data-testid="payrun-out"]') || {}).textContent || ''), null, { timeout: 5000 });
+    const sent = S.posts[0] || {}, lines = sent.lines || [];
+    return { ok: S.posts.length === 1 && sent.pay_date === '2026-09-25' && sent.period_from === '2026-09-12' && sent.period_to === '2026-09-25' && sent.basis === BASIS && lines.length === 3 && lines[1].hours === '76', saw: JSON.stringify(sent) };
+  });
+  await w.step('P7', 'the figures moved: the server words show with their code and nothing is called posted', async () => {
+    S.postMode = 'changed'; await page.click('#pr_post');
+    await page.waitForSelector('[data-testid="payrun-refusal"]', { timeout: 5000 });
+    const say = await txt('[data-testid="payrun-out"]'), code = await page.getAttribute('[data-testid="payrun-refusal"]', 'data-cb-error-code');
+    return { ok: code === 'PAY_RUN_CHANGED' && /Work the run out again/.test(say) && !/Posted to the books/.test(say), saw: code + ' · "' + say + '"' };
+  });
   await page.setViewportSize({ width: 1366, height: 900 });
   await require('./lib/rule13.cjs').rule13(w, 'R1', 'People › Pay run with the worked-out figures', 'emp_sheet', page);
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));

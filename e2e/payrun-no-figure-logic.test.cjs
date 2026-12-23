@@ -7,6 +7,7 @@
  *   2 PAINTING (the real file in a vm, stand-in money unit): HAND CASE 10 as the server sends it (Jun Abara 326923/68200/39231/258723, Kit Lowen 224200/57400/26904/166800, Mel Soren 200000/30000/24000/170000,
  *     totals 751123/155600/90135/595523 = 7,511.23 / 1,556.00 / 901.35 / 5,955.23) shows exactly those figures and no other number; a refused line shows the server's sentence and code, no figure; no totals says so in words.
  *   3 FLAG: the button is drawn only when flags.payroll_suite is 'on' (a missing flag, 'off' and a failed policy read draw nothing).
+ *   5 POST (S05): Post before any Work out sends nothing and says so; after Work out it sends the SAME lines, the typed period and the basis the server stamped, unread; a held answer (state waiting_accept), a repeat (duplicate) and a posted run each say their own words; a refusal (PAY_RUN_CHANGED) is painted as the server sent it.
  *   4 UNDO: a source that adds two figures (the old "sum it here" shortcut) fails check 1.
  *   node e2e/payrun-no-figure-logic.test.cjs   (CI only)
  */
@@ -57,7 +58,43 @@ function barFor(answer, fail) {
   r.CBPayRun.bar(node);
   return new Promise((resolve) => setTimeout(() => resolve(inserted), 10));
 }
+/** the sheet opened over a stand-in page: elements by id, the calls the screen made, the answers a test chooses */
+function sheet(answers) {
+  const r = load(), els = {}, calls = [];
+  const node = (id, value) => (els[id] = els[id] || { id, value: value || '', textContent: '', innerHTML: '', onclick: null });
+  ['pr_date', 'pr_from', 'pr_to', 'pr_work', 'pr_post', 'pr_close', 'pr_out', 'pr_totals', 'pr_h_0'].forEach((id) => node(id));
+  r.document.getElementById = (id) => els[id] || null;
+  r.CBMoney = { toMajor: (minor) => minor / 100 };
+  r.CBPayDetails = { rateCurrency: () => 'AUD', refusalHtml: (failure) => 'REFUSED ' + failure.code };
+  r.CBAction = { run: (button, fn, options) => fn().then((answer) => options.outcome(answer), (failure) => options.onFail('', failure)) };
+  r.CBEmployees = { inPlace: { E: { people: [{ id: 'p1', name: 'Jun Abara', state: 'on' }] }, sheet: () => {}, closeSheet: () => {}, actRow: () => '', call: (method, url, body) => { calls.push([method, url, body]); const next = answers.shift(); return next instanceof Error ? Promise.reject(Object.assign(new Error('x'), { code: next.code })) : Promise.resolve(next); } } };
+  r.CBPayRun.open();
+  return { els, calls };
+}
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+async function postChecks() {
+  const first = sheet([]);
+  first.els.pr_post.onclick();
+  assert.strictEqual(first.calls.length, 0, 'Post before Work out sends nothing');
+  assert.ok(/Work the run out first/.test(first.els.pr_out.textContent), 'and says so');
+  const worked = { lines: [{ person_id: 'p1', gross_minor: 326923 }], totals: { by_currency: [{ currency: 'AUD', gross_minor: 326923 }] }, basis: 'ab12'.repeat(8) };
+  const run = sheet([worked, { ok: true, entry_id: 'e1' }]);
+  run.els.pr_date.value = '2026-07-17'; run.els.pr_from.value = '2026-07-04'; run.els.pr_to.value = '2026-07-17'; run.els.pr_h_0.value = '38';
+  run.els.pr_work.onclick(); await tick();
+  run.els.pr_post.onclick(); await tick();
+  const sent = run.calls[1];
+  assert.deepStrictEqual([sent[0], sent[1]], ['POST', '/api/people/pay-run'], 'Post goes to the pay run door');
+  assert.deepStrictEqual(sent[2], { pay_date: '2026-07-17', extra_pay_period: false, lines: [{ person_id: 'p1', hours: '38' }], period_from: '2026-07-04', period_to: '2026-07-17', basis: worked.basis }, 'the same lines, the typed period and the stamp, unread');
+  assert.ok(/Posted to the books/.test(run.els.pr_out.textContent), 'posted is said');
+  assert.ok(/owner to approve/.test(root.CBPayRun.postedWords({ state: 'waiting_accept' })), 'held is said');
+  assert.ok(/already posted/.test(root.CBPayRun.postedWords({ ok: true, duplicate: true })), 'a repeat is said');
+  const changed = sheet([worked, Object.assign(new Error('x'), { code: 'PAY_RUN_CHANGED' })]);
+  changed.els.pr_date.value = '2026-07-17'; changed.els.pr_from.value = '2026-07-04'; changed.els.pr_to.value = '2026-07-17';
+  changed.els.pr_work.onclick(); await tick(); changed.els.pr_post.onclick(); await tick();
+  assert.ok(/REFUSED PAY_RUN_CHANGED/.test(changed.els.pr_out.innerHTML), 'a changed run is painted as the server sent it');
+}
 (async () => {
+  await postChecks();
   assert.strictEqual(await barFor({ flags: { payroll_suite: 'on' } }), 1, 'on: the button is drawn');
   assert.strictEqual(await barFor({ flags: { payroll_suite: 'off' } }), 0, 'off: nothing');
   assert.strictEqual(await barFor({ flags: {} }), 0, 'missing: nothing');

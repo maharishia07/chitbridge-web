@@ -1,21 +1,21 @@
-/* public/app/cap-payrun.js — People > Pay run: pick the pay day, type hours where pay is hourly, see what each person is paid, worked out by the server (payroll build S04, 23 Dec 2026). A preview: nothing is saved.
+/* public/app/cap-payrun.js — People > Pay run: pick the pay day, type hours where pay is hourly, see what each person is paid, worked out by the server (payroll build S04, 23 Dec 2026). Work out is a preview (nothing saved); Post puts the worked-out run in the books.
  * ID        EMP001
  * OWNER     cb-people
  * RISK      privacy, money (what each person is paid; the api answers the owner and the in-house accountant only)
  * OWNS      the Pay run button (bar, shown only while the shop's payroll_suite switch is on) · the Pay run sheet (sheetHtml · work · lineHtml · totalsHtml)
  * CALLED BY public/app/cap-employees.js (paintBar calls CBPayRun.bar); loaded by public/employees.html after cap-pay-details.js
- * FLOW      bar ──▶ GET /api/entities/policy (flags.payroll_suite) ──▶ the button ──▶ the sheet lists the people ──▶ Work out ──▶ POST /api/people/pay-calc ──▶ each line, or the servers sentence beside the person ──▶ the servers totals
+ * FLOW      bar ──▶ GET /api/entities/policy (flags.payroll_suite) ──▶ the button ──▶ the sheet lists the people ──▶ Work out ──▶ POST /api/people/pay-calc ──▶ each line, or the servers sentence beside the person ──▶ the servers totals ──▶ Post ──▶ POST /api/people/pay-run (lines + period + basis) ──▶ posted · held for the owner · figures changed, work out again
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
  * ⭐ NOTHING IS CALCULATED HERE: every figure painted is a whole minor-unit number the api sent, moved to major units by the one money unit (CBMoney.toMajor) and shown by fmtMoney. No sum, no rate, no tax: e2e/payrun-no-figure-logic.test.cjs fails if this file does arithmetic on a figure.
  * ⭐ WHO MAY is the servers: this file restates no seat rule. A refusal (403, 409 off, a line refused) is painted as it came, with its code (CBPayDetails.refusalHtml, the one painter).
- * ⭐ POSTING is not built yet (slice S05): the Post button is drawn greyed with its reason.
+ * ⭐ POSTING (slice S05): Post sends the SAME lines with the pay period and the basis the last Work out answered; the server works the run out again and refuses (409 PAY_RUN_CHANGED) when a figure moved, so what is posted is always what was shown. A held run (202, the owner approves first) and a repeat (duplicate) are said in words; nothing here decides either.
  * Host globals: CBEmployees.inPlace (call · sheet · actRow · closeSheet · E) · CBPayDetails · CBMoney · fmtMoney · esc · tx · CBAction.
  */
 (function (root) {
   'use strict';
   var EMPTY = String();
   var MAX_LINES = 200; /* the api takes 1 to 200 lines in one request */
-  var state = { cur: EMPTY };
+  var state = { cur: EMPTY, basis: EMPTY }; /* basis: the stamp of the figures last worked out, sent back unread */
 
   function spoken(text) {
     return typeof root.tx === 'function' ? root.tx(text) : text;
@@ -47,9 +47,10 @@
       '<span class="sub" id="pr_r_' + key + '" data-testid="payrun-result-' + key + '"></span></li>';
   }
   function sheetHtml(list) {
-    var post = host().actRow('pr_post', '\u2713', spoken('Post this run'), { ok: false, why: spoken('Posting from here is not switched on yet.') }, EMPTY, 'EMP001-B25');
+    var post = host().actRow('pr_post', '\u2713', spoken('Post this run'), { ok: true }, EMPTY, 'EMP001-B25');
     return '<h2>' + safe(spoken('Pay run')) + '</h2><p class="sub">' + safe(spoken('Pick the pay day. Type hours for hourly pay.')) + '</p>' +
       '<p><label class="sub">' + safe(spoken('Pay day')) + ' <input data-cbsid="EMP001-I19" class="inp" type="date" data-cbdate id="pr_date" data-testid="payrun-date"></label></p>' +
+      '<p class="sub"><label>' + safe(spoken('Pay period from')) + ' <input data-cbsid="EMP001-I21" class="inp" type="date" data-cbdate id="pr_from" data-testid="payrun-from"></label> <label>' + safe(spoken('to')) + ' <input data-cbsid="EMP001-I22" class="inp" type="date" data-cbdate id="pr_to" data-testid="payrun-to"></label></p>' +
       '<ul class="sx-count" style="list-style:none;padding:0" data-testid="payrun-list">' + list.map(rowHtml).join(EMPTY) + '</ul>' +
       '<div id="pr_totals" class="sub" role="status" data-testid="payrun-totals"></div><div id="pr_out" class="emp-out" role="status" data-testid="payrun-out"></div>' +
       '<p><button data-cbsid="EMP001-B24" type="button" class="act" id="pr_work" data-testid="payrun-work">' + safe(spoken('Work out')) + '</button> ' + post + ' ' +
@@ -65,6 +66,15 @@
         return typed ? { person_id: person.id, hours: typed } : { person_id: person.id };
       })
     };
+  }
+
+  /** the post body: what Work out sent, the pay period typed, and the basis the server stamped on the figures shown */
+  function postBodyOf(list) {
+    var body = bodyOf(list);
+    body.period_from = el('pr_from').value;
+    body.period_to = el('pr_to').value;
+    body.basis = state.basis;
+    return body;
   }
 
   /* ── what came back: painted as sent ── */
@@ -91,6 +101,7 @@
       if (el('pr_r_' + at) && line) el('pr_r_' + at).innerHTML = lineHtml(line, cur);
     });
     el('pr_totals').innerHTML = totalsHtml(answer.totals);
+    state.basis = answer.basis || EMPTY;
   }
   function work(button, list) {
     el('pr_out').textContent = EMPTY;
@@ -102,11 +113,29 @@
       outcome: function (answer) { paint(list, answer); }
     });
   }
+  /** what a post answered, in words: held for the owner (202, no entry), already posted (a repeat), or posted */
+  function postedWords(answer) {
+    if (answer && answer.state === 'waiting_accept') return spoken('Sent to the owner to approve. Nothing is in the books yet.');
+    if (answer && answer.duplicate) return spoken('This run was already posted. Nothing was added.');
+    return spoken('Posted to the books.');
+  }
+  function post(button, list) {
+    el('pr_out').textContent = EMPTY;
+    if (!state.basis) { el('pr_out').textContent = spoken('Work the run out first, then post it.'); return; }
+    if (!el('pr_date').value || !el('pr_from').value || !el('pr_to').value) { el('pr_out').textContent = spoken('Pick the pay day and the pay period first.'); return; }
+    root.CBAction.run(button, function () { return host().call('POST', '/api/people/pay-run', postBodyOf(list)); }, {
+      key: 'payrun-post',
+      done: spoken('Done.'),
+      onFail: function (words, failure) { el('pr_out').innerHTML = root.CBPayDetails.refusalHtml(failure, 'payrun-refusal'); },
+      outcome: function (answer) { el('pr_out').textContent = postedWords(answer); }
+    });
+  }
   function open() {
     var list = people();
     state.cur = root.CBPayDetails.rateCurrency({});
     host().sheet(sheetHtml(list));
     el('pr_work').onclick = function () { work(el('pr_work'), list); };
+    el('pr_post').onclick = function () { post(el('pr_post'), list); };
     el('pr_close').onclick = function () { host().closeSheet(); };
   }
 
@@ -119,5 +148,5 @@
     }, function () { /* no policy answer: no button; the pay screens stay as they were */ });
   }
 
-  root.CBPayRun = { bar: bar, open: open, lineHtml: lineHtml, totalsHtml: totalsHtml };
+  root.CBPayRun = { bar: bar, open: open, lineHtml: lineHtml, totalsHtml: totalsHtml, postedWords: postedWords };
 })(typeof window !== 'undefined' ? window : globalThis);
