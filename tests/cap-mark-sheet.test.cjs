@@ -75,7 +75,7 @@ t('an entry altered after it was checked says so in words and in the symbol, wha
   const chip = control([entry('e5', { state: 'clear', label: 'Checked', altered: true })], { set: { ok: true } }).chip('e5');
   assert.ok(/data-altered="1"/.test(chip) && /⚠/.test(chip) && !/Checked/.test(chip.replace(/aria-label="[^"]*"/g, '')), chip);
 });
-t('whose turn a Query is: the server's waiting_on says it: owner = waits for the owner, raiser = waits for the reviewer', () => {
+t('whose turn a Query is: the server waiting_on says it: owner = waits for the owner, raiser = waits for the reviewer', () => {
   const ctl = control([entry('e6', { state: 'open', waiting_on: 'owner', thread_id: 't' }), entry('e7', { state: 'open', waiting_on: 'raiser', thread_id: 't2' }), entry('e8', null)], { set: { ok: true } });
   assert.strictEqual(typeof ctl.turn('e6'), 'string');
   assert.notStrictEqual(ctl.turn('e6'), ctl.turn('e7'));
