@@ -33,11 +33,13 @@ G.BGP_VIEWS.forEach((view) => {
   assert.strictEqual(made.reduce((sum, one) => sum + one.total_minor, 0), 147900, view + ': A$1,479.00 in all'); // sum-ok: a test adding hand figures
   assert.deepStrictEqual(made.flatMap((one) => one.items.map((item) => item.key)).sort(), ['a', 'b', 'c', 'd'], view + ': every line in exactly one group');
 });
-assert.deepStrictEqual(G.bgpGroup(spread, 'AUD', 'band').map((one) => [one.label, one.count, one.total_minor]), [['Under 60', 2, 9900], ['60 to 500', 1, 6000], ['Over 500', 1, 132000]]);
+assert.deepStrictEqual(G.bgpGroup(spread, 'AUD', 'band').map((one) => [one.label, one.count, one.total_minor]), [['Under 60', 2, 9900], ['60 to under 500', 1, 6000], ['500 and over', 1, 132000]]);
 assert.deepStrictEqual(G.bgpGroup(spread, 'AUD', 'week').map((one) => [one.label, one.count]), [['Week of 2026-12-14', 2], ['Week of 2026-12-21', 2]]);
 assert.deepStrictEqual(G.bgpGroup(spread, 'AUD', 'account').map((one) => [one.label, one.total_minor]), [['rent', 132000], ['motor', 9900], ['No guess yet', 6000]]);
 assert.strictEqual(G.bgpWeekOf('2026-12-27'), '2026-12-21', 'a Sunday belongs to the week that began on the Monday before');
 assert.deepStrictEqual(G.bgpGroup(spread, 'AUD', 'nonsense'), G.bgpGroup(spread, 'AUD', 'payee'), 'an unknown view reads as payee');
-assert.strictEqual(G.bgpGroup([dated('j', 'FEE', 100000, '2026-12-01', null)], 'JPY', 'band')[0].label, 'Over 500', 'JPY has no minor units: 100000 is 100,000 yen, over 500');
+assert.strictEqual(G.bgpGroup([dated('j', 'FEE', 100000, '2026-12-01', null)], 'JPY', 'band')[0].label, '500 and over', 'JPY has no minor units: 100000 is 100,000 yen, over 500');
+/* the edges: 59.99 under 60, 60.00 in the middle band, 499.99 in it, 500.00 is 500 and over */
+assert.deepStrictEqual([5999, 6000, 49999, 50000].map((minor) => G.bgpGroup([dated('e', 'E', minor, '2026-12-01', null)], 'AUD', 'band')[0].label), ['Under 60', '60 to under 500', '60 to under 500', '500 and over']);
 console.log('every view splits the same lines: same count, same total, bands and weeks in order');
 console.log('ok  grouping by words, totals, guess, stable order (5 checks)');

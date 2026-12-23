@@ -26,9 +26,11 @@ function bgpShape(key, items, currency) {
 }
 /** the views a person can read the same lines by; the first is the default. Each view is ONE key function: [key, label, sort position] of a line */
 const BGP_VIEWS = ['payee', 'account', 'band', 'week'];
-const BGP_VIEW_WORDS = { payee: 'Payee', account: 'Suggested account', band: 'Amount', week: 'Week' };
+const BGP_VIEW_WORDS = { payee: 'Payee', account: 'Our guess', band: 'Amount', week: 'Week' };
 /** the amount bands in whole currency units (under 60, 60 to 500, over 500); the line's own minor figure is compared against them at the currency's own decimals */
-const BGP_BANDS = [{ key: 'b1', words: 'Under 60', top: 60 }, { key: 'b2', words: '60 to 500', top: 500 }, { key: 'b3', words: 'Over 500', top: Infinity }];
+const BGP_BANDS = [{ key: 'b1', words: 'Under 60', top: 60 }, { key: 'b2', words: '60 to under 500', top: 500 }, { key: 'b3', words: '500 and over', top: Infinity }];
+/** the words through the page's one string door when there is one (a test has none) */
+const bgpSay = (text) => (typeof tx === 'function' ? tx(text) : text);
 const bgpScale = (currency) => Math.pow(10, bgpMoney().decimals(currency)); /* the currency's own decimals: JPY 0, KWD 3 */
 /** the Monday of the line's week as YYYY-MM-DD ('' when the line has no readable date) */
 function bgpWeekOf(date) {
@@ -40,13 +42,13 @@ function bgpWeekOf(date) {
 }
 /** the group a line falls in under a view: { key, label, at } (at orders the views that have an order of their own) */
 function bgpKeyOf(item, view, currency) {
-  if (view === 'account') { const ledger = (item.event && item.event.class) || ''; return { key: 'account:' + ledger, label: ledger || 'No guess yet' }; }
+  if (view === 'account') { const ledger = (item.event && item.event.class) || ''; return { key: 'account:' + ledger, label: ledger || bgpSay('No guess yet') }; }
   if (view === 'band') {
     const cut = BGP_BANDS.find((band) => item.line.debit_minor < band.top * bgpScale(currency)); /* sum-ok: a compare against the band's edge, nothing is added */
-    return { key: 'band:' + cut.key, label: cut.words, at: BGP_BANDS.indexOf(cut) };
+    return { key: 'band:' + cut.key, label: bgpSay(cut.words), at: BGP_BANDS.indexOf(cut) };
   }
   const week = bgpWeekOf(item.line.date);
-  return { key: 'week:' + week, label: week ? 'Week of ' + week : 'No date', at: week };
+  return { key: 'week:' + week, label: week ? bgpSay('Week of') + ' ' + week : bgpSay('No date'), at: week };
 }
 /** the payee view: two or more lines with the same words are a group; every other line goes to ONE "Not grouped yet" group, last */
 function bgpByPayee(items, currency) {
