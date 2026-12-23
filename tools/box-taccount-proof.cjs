@@ -1,8 +1,15 @@
 'use strict';
-/* e2e/box-taccount-proof.cjs — the T-account proof ON a SIT box (23 Dec 2026, BKS030). Run in the Playwright image with --network host.
+/* tools/box-taccount-proof.cjs — the T-account proof ON a SIT box (23 Dec 2026, BKS030). Run in the Playwright image with --network host.
  * Signs in the box's AU owner seat, posts ONE bank-to-bank contra (POST /api/books/contra) on that test shop, serves THIS checkout's public/ with /api proxied to the box api,
  * then at 1366 and 390, light and dark: the bank T, the two T's of the contra, the Day book switch pressed once per view.
  * Records the T's closing against the Statement's closing from the SAME api answer (two carried figures, never computed here).
+ * ID        BKS030P
+ * OWNER     cb-accounting
+ * OWNS      the T-account box proof (one contra, the T and the two T's, the Day book switch, pictures)
+ * CALLED BY  a lane by hand on a booked SIT box (scp + a literal ssh run line); never CI
+ * FLOW      sign in → POST /api/books/contra → walk the page → shots + ok/FAIL lines
+ * CARD      14-accounting/books
+ * RISK      posts ONE test contra on a test shop
  * env: API (the box api, never production) · WEB (tree with public/) · CODE (tester code) · USER_NAME · OUT. */
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
