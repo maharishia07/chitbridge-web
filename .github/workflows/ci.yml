@@ -581,6 +581,7 @@ jobs:
           node e2e/rail-truth.cjs
           node e2e/screen-id-guard.cjs
           node e2e/screen-help.test.cjs
+          node e2e/screen-notes.test.cjs
           node e2e/ui-action-set.test.cjs
           node e2e/field-edge.test.cjs
           node e2e/ui-field.test.cjs
