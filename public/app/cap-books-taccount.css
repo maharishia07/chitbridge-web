@@ -14,3 +14,5 @@
 /* the switch: the chosen word is a filled chip, the other stays outlined; and the page head keeps a gap from the tree */
 .bht-tabs.vsw .bht-tab.on[aria-selected="true"]{background:var(--ink,#1f2a28)!important;color:var(--surface,#fff)!important;border-color:var(--ink,#1f2a28)!important}
 #lg_t,.tac-titlerow{margin-inline-start:14px}.tac-titlerow{margin-inline-end:14px}
+/* the Needs attention strip in the narrow ledger tree stays on ONE line: smaller title, tighter chips, no wrapping */
+#bk_lt .attn-strip{flex-wrap:nowrap;gap:4px;overflow:hidden}#bk_lt .attn-strip .attn-t{font-size:10px;white-space:nowrap}#bk_lt .attn-strip .attn-chip{white-space:nowrap;padding-inline:6px;font-size:12px;min-height:28px}
