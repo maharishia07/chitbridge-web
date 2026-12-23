@@ -117,8 +117,10 @@ function offCard(opts) {
   $('nav').innerHTML = '';
   const maySwitch = isOwner() && !(window.CBBooksActing && CBBooksActing.current()); /* FW-02: the switch is the firm's own; a client's books are switched on by its owner */
   const pending = maySwitch && opts && opts.setupPending;
+  const practice = !!(opts && opts.practice) && !(window.CBBooksActing && CBBooksActing.current()); /* W-RH1-P1-9: a firm's own books are off, its work is People and Clients */
   card(
-    `<h2 data-testid="acc-off">${tx('Accounts is not switched on')}</h2>` +
+    `<h2 data-testid="acc-off">${tx(practice ? "Your firm's own books are not switched on" : 'Accounts is not switched on')}</h2>` +
+      (practice ? `<p data-testid="acc-practice">${tx('Your clients\' books open from Clients. Add each accountant and auditor in People, then give them clients.')} <a class="act" data-testid="acc-practice-people" href="/employees.html">${tx('People')}</a> <a class="act" data-testid="acc-practice-clients" href="/network.html">${tx('Clients')}</a></p>` : '') +
       (pending
         ? stepsHTML(opts.why, opts.items)
         : maySwitch

@@ -30,10 +30,10 @@
   function cutOf(answer, asked) {
     return ((answer && answer.looks) || []).length >= asked;
   }
-  /** the firm, and the person after it where the log holds one */
+  /** the person and their firm ("Priya Shah · Coolabah Advisers"), the firm alone where the log holds no person */
   function whoOf(visit, nameOf) {
     var firm = visit.actor_entity_name || nameOf(visit.grantee_entity);
-    return visit.actor_name ? firm + ' · ' + visit.actor_name : firm;
+    return root.CBBooksActing && root.CBBooksActing.personAtFirm ? root.CBBooksActing.personAtFirm(visit.actor_name, firm) : visit.actor_name ? visit.actor_name + ' · ' + firm : firm;
   }
   function pagesWords(n) {
     return n + ' ' + words(n === 1 ? 'page' : 'pages');
