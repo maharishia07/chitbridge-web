@@ -15,7 +15,7 @@
   }
   /** UX-215 B2: the firm adds a client: the same find-and-ask sheet as the owner's, opened on the Network page (the firm is the parent of the edge) */
   practiceKit.addClient = function () {
-    return '<p style="margin:0 0 6px;text-align:end"><a class="btn pri" style="display:inline-block;padding:8px 16px;border-radius:9px;background:var(--accent);color:var(--accent-ink,#fff);font-weight:600;text-decoration:none" data-cbsid="NET004-B29" href="/network.html#add" data-testid="practice-add-client">' + root.esc(words('Add a client')) + '</a></p>';
+    return '<p style="margin:0 0 6px;text-align:end"><a class="ix-door pri" data-cbsid="NET004-B29" href="/network.html#add" data-testid="practice-add-client">' + root.esc(words('Add a client')) + '</a></p>';
   };
   /* ── W-22: the businesses that asked this firm to connect, waiting for its answer, on the firm's own Home ── */
   var waiting = { rows: null, why: false, loginTail: '' }; /* kept for one login only: another sign-in asks again */
