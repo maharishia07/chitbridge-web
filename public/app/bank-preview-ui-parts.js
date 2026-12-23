@@ -13,7 +13,6 @@
   'use strict';
   var preview = root.CBBankPreview;
   var Asks = root.CBBankPreviewUIAsks || (typeof require === 'function' ? require('./bank-preview-ui-asks.js') : null); /* loaded first: app/bank-preview-ui-asks.js — the questions a held-back line asks */
-
   /** the choice that says a line is neither an income nor an expense (a tax payment, a loan, drawings, a transfer between own accounts): it has no account here, the owner adds it with + Entry */
   var NOT_INCOME_OR_EXPENSE = '__other__';
   /**
@@ -99,10 +98,15 @@
       var plain = String(raw == null ? 'account' : raw).replace(/_/g, ' ');
       return own ? own.name : named || root.CBBankWords.keyWords(plain); /* the chart's own name for the account as written; only when the chart has none, the key as words (CBBankWords.keyWords: tax names in capitals) */
     }
+    function transferLegName(leg, lines) { /* a transfer from the statement of a savings ledger names it by code: that leg is the statement's account, the 'bank' leg the main bank, each as the chart names it */
+      var own = cfg.statementOwn ? cfg.statementOwn() : null;
+      if (!own || !lines.some(function (one) { return String(one.code) === own.code; })) return legName(leg);
+      return String(leg.code) === own.code ? own.name : (cfg.accountName && cfg.accountName(leg.code)) || chartLegName(leg);
+    }
     function entryNote(item) {
       if (!item.entry) return '';
       var moneyIn = !!(item.line && item.line.credit_minor),
-        legs = root.CBBankWords.legWords(item.entry.lines, moneyIn, legName).map(function (one) { return one.lead + one.name + ' ' + amountText(one.minor); }).join(' · '); /* FW2-01 (d): in words, the one helper CBBankWords.legWords */
+        legs = root.CBBankWords.legWords(item.entry.lines, moneyIn, function (leg) { return transferLegName(leg, item.entry.lines); }).map(function (one) { return one.lead + one.name + ' ' + amountText(one.minor); }).join(' · '); /* FW2-01 (d): in words, the one helper CBBankWords.legWords */
       return '<span class="bd-why bd-entry">' + escapeHtml(legs + '.' + taxWordsOf(item.tax)) + '</span> ';
     }
     /** the chart the owner may pick from, read from the country pack (never a new account): expense and income classes, and the tax kinds */
@@ -491,7 +495,6 @@
     addSkipBox(ctx);
     addCheck(ctx);
   }
-
   root.CBBankPreviewUIParts = { build: build, againstWords: againstWords, sideFits: sideFits, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIParts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
