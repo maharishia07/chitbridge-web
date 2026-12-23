@@ -271,7 +271,7 @@ W.run('returns', async (w) => {
     await AUD.page.waitForSelector('[data-testid="pr-box-1A"]', { timeout: 15000 });
     const a1 = await text(AUD.page, '[data-testid="pr-amt-1A"]'), close = await count(AUD.page, '[data-testid="pr-close"]'), card = await count(AUD.page, '[data-testid="pr-close-card"]');
     const why = await text(AUD.page, '[data-testid="pe-readonly"]');
-    return { ok: /950[.]00/.test(a1) && close === 0 && card === 0 && /Only the owner/.test(why) && AUD.errs.length === 0, saw: '1A ' + a1 + ' · close buttons ' + close + ' · close card ' + card + ' · sentence "' + why + '"' };
+    return { ok: /950[.]00/.test(a1) && close === 0 && card === 0 && /Only the owner closes and pays GST/.test(why) && AUD.errs.length === 0, saw: '1A ' + a1 + ' · close buttons ' + close + ' · close card ' + card + ' · sentence "' + why + '"' };
   });
   await AUD.ctx.close();
   const DN = await open(w, 'AU', 'Bondi Grocer', 'Australia/Sydney', null, 'gstclose', null, 'actor', true);
