@@ -24,6 +24,13 @@ ok('the block names its title, one list item per step', /History of this entry/.
 ok('a reversal entry says it reverses', /Reverses an earlier entry/.test(H.html({ entry_no: 'MJ/9', reverses_entry_id: 'e1', recorded_at: '2026-12-23T12:31:00Z' }, null)));
 ok('the drill paints it under the entry and passes the trail', /historyBlock\(ctx, entry\)/.test(src('app/books-grant-drill.js')) && /CBTrail\.html\(deeper\)/.test(src('app/books-grant-drill.js')));
 
+const bankEntry = H.items({ entry_no: 'MJ/5', narration: 'RENT', bank_line: { id: 'b1' }, recorded_at: '2026-12-23T12:31:00Z' }, null);
+ok('a bank-line entry with no posted_by is never blank: it says from the bank statement and maker not recorded', /Added from the bank statement\. Added: RENT/.test(bankEntry[0].what) && bankEntry[0].who === 'maker not recorded', JSON.stringify(bankEntry[0]));
+const drillSource = src('app/books-grant-drill.js');
+ok('the entry sheet fits its lines and hides the list tools on a short entry', /fill: false/.test(drillSource) && /tools: \{ bar: \(entry\.lines \|\| \[\]\)\.length > 10 \}/.test(drillSource));
+ok('the entry sheet words the marks', /Mark checked, or ask a question/.test(drillSource));
+ok('the Focus button never covers a control (the way back)', /!coversControl\(left \+ 16, top \+ 16\)/.test(src('app/focus-pop.js')));
+
 /* 2. the trail */
 const acting = { role: 'auditor', store: { id: 's1', name: 'Saltbush Lane Hardware' } };
 const act = sandbox({ document: { getElementById: (id) => (id === 'ba_screen' ? { textContent: 'Trial balance' } : null) }, CBBooksActing: { current: () => acting, isFirm: () => acting.role !== 'owner' } });

@@ -121,7 +121,7 @@
   /** ACC-358: the entry's mark chip and the one way to ask a question about it, from the drill (not drawn when marking is not switched on) */
   function markLine(ctx, entry) {
     if (!ctx.mk || !ctx.mk.state().may) return '';
-    return '<div class="nw-acts" data-testid="bd-mark">' + ctx.mk.chip(entry.entry_id) + '</div>';
+    return '<div class="nw-acts" data-testid="bd-mark"><span class="sub" data-testid="bd-mark-words">' + esc(words('Mark checked, or ask a question')) + '</span>' + ctx.mk.chip(entry.entry_id) + '</div>';
   }
   /** CMP062: the entry's evidence chip (the source document and its files), from the drill; nothing when the page has no evidence control */
   function evidenceLine(ctx, entry) {
@@ -259,6 +259,8 @@
     ctx.mountList($('bd_list'), {
       key: 'books-grant-entry',
       csv: false,
+      fill: false /* the sheet fits its lines: no empty band before the history */,
+      tools: { bar: (entry.lines || []).length > 10 } /* a short entry has no search, view or column tools */,
       defaultCols: cols.map(function (c) { return c[0]; }),
       rows: function () { return rows; },
       id: function (row) { return row._n; },

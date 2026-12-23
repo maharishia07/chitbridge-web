@@ -27,10 +27,10 @@
   }
   /** the entry's story, oldest first; undated steps (a reversal the read names without a time) come last, in the order told */
   function items(entry, mark) {
-    var rec = recordedAt(entry), made = root.CBBooksActing && root.CBBooksActing.madeByWords ? root.CBBooksActing.madeByWords(entry) : '';
+    var rec = recordedAt(entry), made = (root.CBBooksActing && root.CBBooksActing.madeByWords ? root.CBBooksActing.madeByWords(entry) : '') || words('maker not recorded'); /* never blank: a bank-line entry's read carries no posted_by */
     var out = [];
     if (entry.reverses_entry_id) out.push({ at: rec, who: made, what: words('Reverses an earlier entry.') });
-    else out.push({ at: rec, who: made, what: entry.narration ? words('Added:') + ' ' + entry.narration : words('Added.') });
+    else out.push({ at: rec, who: made, what: (entry.bank_line ? words('Added from the bank statement.') + ' ' : '') + (entry.narration ? words('Added:') + ' ' + entry.narration : words('Added.')) });
     if (entry.entry_no) out.push({ at: rec, who: words('the books'), what: words('Sealed. Entry number') + ' ' + entry.entry_no + '.' });
     var marked = markItem(mark);
     if (marked) out.push(marked);
