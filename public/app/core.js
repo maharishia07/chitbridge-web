@@ -1102,8 +1102,8 @@ function scrollKeep(root) {
 }
 function _scrollKeyOf(el) {
   if (el.id) return '#' + el.id;
-  var t = el.getAttribute && el.getAttribute('data-testid');
-  if (t) return '[data-testid="' + t + '"]';
+  var testId = el.getAttribute && el.getAttribute('data-testid');
+  if (testId) return '[data-testid="' + testId + '"]';
   var cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).join('.') : '';
   var sel = el.tagName.toLowerCase() + (cls ? '.' + cls : '');
   var idx = 0;
@@ -1330,10 +1330,10 @@ function offlineWords(ep) {
 /** refusalFacts(err, body, requestId, kind?) → err; B7 (ERR-13): the api's problem body carries `code`, `hint` and `request_id`; they ride on the error (err.code, err.hint, err.requestId, err.kind = 'network' | 'timeout')
    so ONE card (helpers.js scrErr) and ONE toast (accounts-shell.js toast) show the register sentence AND its next step. The last one is also kept for the toast, which only receives words. */
 function refusalFacts(err, body, requestId, kind) {
-  var b = body || {};
-  err.code = String(b.code || '');
-  err.hint = String(b.hint || '');
-  err.requestId = b.request_id || requestId || '';
+  var facts = body || {};
+  err.code = String(facts.code || '');
+  err.hint = String(facts.hint || '');
+  err.requestId = facts.request_id || requestId || '';
   err.kind = kind || '';
   err.at = Date.now(); /* ERR-14: cbStampRefusal (cb-words.js) stamps only what the screen paints soon after this */
   if (typeof window !== 'undefined') window.CB_LAST_REFUSAL = err;
@@ -1349,8 +1349,9 @@ function answerWords(body, status) {
 }
 /** ACC-176b: the headers of a page acting for a store; none on any other page */
 const actingHeaders = () => (typeof CBBooksActing !== 'undefined' ? CBBooksActing.headers() : {}); const actingEp = (ep) => (ep && typeof CBBooksActing !== 'undefined' ? CBBooksActing.guard(ep) : ep); /* the store header never goes outside /api/books*: a call outside it is refused before it is sent */
+const engineChecked = (ep, key) => (ep && typeof CBEngineIntegrity !== 'undefined' ? CBEngineIntegrity.guardWrite(ep, key) : ep); /* ENGINE-INTEGRITY: the endpoint, or the one refusal when this page's engines did not load as built and it is a write */
 async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
-  const ep = actingEp(epOf(key));
+  const ep = engineChecked(actingEp(epOf(key)), key);
   if (!ep) throw unknownEndpoint(key);
   cblog('debug', ep.m + ' ' + key);
   // Double-fire guard: block a repeat of the SAME in-flight mutation (same endpoint+params). GETs are free.
@@ -1359,8 +1360,7 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
     if (_lockKeys.has(lockKey)) throw new Error('Already working on that — one moment.');
     _lockKeys.add(lockKey);
   }
-  _inflight++;
-  _netBusy(true);
+  _inflight++; _netBusy(true);
   const _t0 = typeof performance !== 'undefined' ? performance.now() : Date.now(); /* for the spec call log */
   /**
    * ⭐⭐ THE CORRELATION ID, FROM THIS END. The server already mints one when the header is absent and echoes
@@ -1377,9 +1377,9 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
   const _rid = (function () {
     try {
       if (window.crypto && crypto.getRandomValues) {
-        const a = new Uint8Array(8);
-        crypto.getRandomValues(a);
-        return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+        const bytes = new Uint8Array(8);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
       }
     } catch (_) {}
     return String(Date.now().toString(16)) + Math.floor(Math.random() * 1e6).toString(16);
@@ -1391,9 +1391,9 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
     let pathQ = fill(ep.p, params);
     let url = CFG.API_BASE + pathQ;
     if (query) {
-      const q = new URLSearchParams(Object.entries(query).filter(([, v]) => v != null && v !== ''));
-      if ([...q].length) {
-        const qs = '?' + q;
+      const pairs = new URLSearchParams(Object.entries(query).filter(([, value]) => value != null && value !== ''));
+      if ([...pairs].length) {
+        const qs = '?' + pairs;
         url += qs;
         pathQ += qs;
       }

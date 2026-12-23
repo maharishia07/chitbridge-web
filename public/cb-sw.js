@@ -17,10 +17,12 @@
 const CB_SW_VERSION = 'v8'; /* v8 (P2WAVE-SEC L-sec-web-screens-27#L49 · #L99): the api's answers are never cached, so a v7 shell cache of /api JSON is dropped on activate */
 // CUSTOMER-DELINK (21 Nov 2026): the shop registers THIS file as /cb-sw.js?set=customer with scope /shop.html. That worker has its own cache, its own
 // pre-cache (customer pages only) and falls back to the shop, never to app.html — a customer's phone never stores or opens the back office.
+const CB_ENGINE_LOCK = ''; /* written by tools/engine-sri.cjs: empty while the engine-integrity flag is off, else the stamp of engines.lock.json, so a new adoption drops the old shell cache */
+const CB_CACHE_TAG = CB_SW_VERSION + (CB_ENGINE_LOCK ? '-' + CB_ENGINE_LOCK : '');
 const CUSTOMER_SET = new URL(self.location.href).searchParams.get('set') === 'customer';
-const SHELL = (CUSTOMER_SET ? 'cb-shop-' : 'cb-shell-') + CB_SW_VERSION; // same-origin app shell + static JS
-const EXT = 'cb-ext-' + CB_SW_VERSION; // cross-origin static (fonts)
-const KEEP = ['cb-shell-' + CB_SW_VERSION, 'cb-shop-' + CB_SW_VERSION, EXT];
+const SHELL = (CUSTOMER_SET ? 'cb-shop-' : 'cb-shell-') + CB_CACHE_TAG; // same-origin app shell + static JS
+const EXT = 'cb-ext-' + CB_CACHE_TAG; // cross-origin static (fonts)
+const KEEP = ['cb-shell-' + CB_CACHE_TAG, 'cb-shop-' + CB_CACHE_TAG, EXT];
 const NAV_FALLBACK = CUSTOMER_SET ? '/shop.html' : '/app.html';
 
 // app shell + all lazily-injected cap modules (they are NOT <script> tags, so precache them explicitly)
@@ -46,9 +48,9 @@ const OFFICE_PRECACHE = [
 
 const PRECACHE = CUSTOMER_SET ? CUSTOMER_PRECACHE : OFFICE_PRECACHE;
 
-self.addEventListener('install', (e) => {
+self.addEventListener('install', (event) => {
   self.skipWaiting();
-  e.waitUntil(
+  event.waitUntil(
     caches.open(SHELL).then((reply) =>
       // best-effort: a missing/renamed asset must NOT fail the whole install
       Promise.all(PRECACHE.map((item) => reply.add(item).catch(() => null)))
@@ -56,8 +58,8 @@ self.addEventListener('install', (e) => {
   );
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((item) => item.startsWith('cb-') && !KEEP.includes(item)).map((item) => caches.delete(item))))
@@ -76,7 +78,7 @@ function networkFirst(req) {
         caches
           .open(SHELL)
           .then((reply) => reply.put(req, cp))
-          .catch(() => {});
+          .catch(() => null);
       }
       return res;
     })
@@ -89,24 +91,24 @@ function networkFirst(req) {
     );
 }
 
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
   if (req.method !== 'GET') return; // mutations pass straight through (outbox owns them)
   let url;
   try {
     url = new URL(req.url);
-  } catch (_) {
-    return;
+  } catch (badUrl) {
+    return badUrl;
   }
   // SAME-ORIGIN app shell / static → network-first so the app OPENS offline (safe: bump CB_SW_VERSION avoids a stale-code trap)
   if (url.origin === self.location.origin) {
     if (url.pathname.startsWith('/api/') || req.headers.has('Authorization')) return; /* the api behind the same origin (a one-origin deploy) and any signed request go straight to the network, never through the cache */
-    e.respondWith(networkFirst(req));
+    event.respondWith(networkFirst(req));
     return;
   }
   // CROSS-ORIGIN fonts → cache-first (avoid repeat external calls)
   if (/(^|\.)(googleapis|gstatic)\.com$/.test(url.hostname)) {
-    e.respondWith(
+    event.respondWith(
       caches.match(req).then(
         (reply) =>
           reply ||
@@ -116,7 +118,7 @@ self.addEventListener('fetch', (e) => {
               caches
                 .open(EXT)
                 .then((response) => response.put(req, cp))
-                .catch(() => {});
+                .catch(() => null);
               return res;
             })
             .catch(() => reply || Response.error())

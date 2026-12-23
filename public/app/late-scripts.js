@@ -45,6 +45,9 @@
     var node = root.document.createElement('script');
     node.async = false;
     node.src = tag.getAttribute('src');
+    ['integrity', 'data-engine'].forEach(function (attr) {
+      if (tag.getAttribute(attr)) node.setAttribute(attr, tag.getAttribute(attr)); /* ENGINE-INTEGRITY: the browser checks the bytes it fetches */
+    });
     node.onload = function () {
       settle(group, node.src, true);
     };
