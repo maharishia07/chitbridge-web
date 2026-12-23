@@ -36,6 +36,12 @@
    "reason": "every theme readable, measured in a browser on 17 CRM and Accounts screens that need the api answering (package.json check:themes; scanner-known.json carries its baseline). Green again 20 Dec (21/21 on sit-in): the 19 pairs were a custom-property cycle (--on-accent / --accent-ink) in the CRM, Accounts and Finance pages plus attn-ok on the bright --ok-3; fixed in the page tokens, guarded by e2e/reports-words-1216.test.cjs 18b",
    "run": "on a booked box or the local stack: npm run check:themes",
    "owner": "cb-ux-locale"
+  },
+  {
+   "file": "bank-second-account-live.cjs",
+   "reason": "BANK-SECOND-ACCOUNT-1 slice 1: a line of a second bank account with no cash or bank role is refused in words and books nothing, on a REAL api, seeded by toolset/in-income-rig/seed.cjs; lib/live-harbour.cjs refuses production and a runner has no api",
+   "run": "on a booked box: API=<box host> SHOP=<json with token> OUT=<dir> node e2e/bank-second-account-live.cjs (seed + run: toolset/in-income-rig/run.sh)",
+   "owner": "cb-finance"
   }
  ]
 }
