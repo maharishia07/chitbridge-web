@@ -18,7 +18,7 @@ function bulkLimitMinor(typed) {
   const text = String(typed || '').trim();
   if (!/^\d+(\.\d+)?$/.test(text)) return null;
   const minor = bulkMoney().toMinor(Number(text), bulkCurrency());
-  return minor > 0 ? minor : null;
+  return minor > 0 ? minor : null; // sum-ok: a positive-limit test on the typed amount, nothing is added
 }
 /** the engine's phrase of some words (digits and noise dropped), '' for none */
 const bulkPhrase = (text) => (typeof CBBankRecon !== 'undefined' ? String(CBBankRecon.phrase(String(text || '')) || '') : String(text || '').toUpperCase());
