@@ -26,20 +26,20 @@
   function el(id) {
     return root.document.getElementById(id);
   }
-  function money(minor, cur) {
+  function figureHtml(minor, cur) {
     return safe(root.CBPayRun.figureOf(minor, cur));
   }
 
   /* ── what came back: painted as sent ── */
   function rowHtml(person) {
-    return '<li class="emp-act" data-testid="paysum-row"><b>' + safe(person.name || spoken('Unnamed')) + '</b> · ' + safe(spoken('Gross')) + ' ' + money(person.gross_minor, person.currency) +
-      ' · ' + safe(spoken('Tax withheld')) + ' ' + money(person.withheld_minor, person.currency) + ' · ' + safe(spoken('Super')) + ' ' + money(person.super_minor, person.currency) +
-      ' · ' + safe(spoken('Take home')) + ' ' + money(person.net_minor, person.currency) + '</li>';
+    return '<li class="emp-act" data-testid="paysum-row"><b>' + safe(person.name || spoken('Unnamed')) + '</b> · ' + safe(spoken('Gross')) + ' ' + figureHtml(person.gross_minor, person.currency) +
+      ' · ' + safe(spoken('Tax withheld')) + ' ' + figureHtml(person.withheld_minor, person.currency) + ' · ' + safe(spoken('Super')) + ' ' + figureHtml(person.super_minor, person.currency) +
+      ' · ' + safe(spoken('Take home')) + ' ' + figureHtml(person.net_minor, person.currency) + '</li>';
   }
   function totalsHtml(totals) {
     return ((totals && totals.by_currency) || []).map(function (row) {
-      return safe(spoken('Total')) + ' ' + safe(row.currency) + ': ' + safe(spoken('Gross')) + ' ' + money(row.gross_minor, row.currency) + ' · ' + safe(spoken('Tax withheld')) + ' ' + money(row.withheld_minor, row.currency) +
-        ' · ' + safe(spoken('Super')) + ' ' + money(row.super_minor, row.currency) + ' · ' + safe(spoken('Take home')) + ' ' + money(row.net_minor, row.currency);
+      return safe(spoken('Total')) + ' ' + safe(row.currency) + ': ' + safe(spoken('Gross')) + ' ' + figureHtml(row.gross_minor, row.currency) + ' · ' + safe(spoken('Tax withheld')) + ' ' + figureHtml(row.withheld_minor, row.currency) +
+        ' · ' + safe(spoken('Super')) + ' ' + figureHtml(row.super_minor, row.currency) + ' · ' + safe(spoken('Take home')) + ' ' + figureHtml(row.net_minor, row.currency);
     }).join('<br>');
   }
   /** the whole answer: the year it read, the people, the totals; or the words for "not yet" and "nobody" */
