@@ -1,5 +1,5 @@
 'use strict';
-// tests/button-contrast-1223.test.cjs: every primary / green button reads at AA, and no shared rule or page rule takes its ink away (BTN-1223; Athi 23 Dec 2026).
+// tests/button-contrast-1223.test.cjs: every primary / green button reads at AA, and no shared rule or page rule takes its ink away (BTN-1223; walk finding FW7-11, 23 Dec 2026).
 // OWNS      three pins. (1) CASCADE: the list unit's own CSS (app/list-ctl-css.js) must not set colour on a bare `.cbl button` — that rule (0,1,1) out-weighed a page's `.act` (0,1,0)
 //           and painted dark ink on teal (2.1:1, Finance Collections), the same bug app.html and operations.html had patched one by one. (2) TOKENS: each fill/ink pair a page declares
 //           (accent/accent-ink, blue/on-accent, ok/on-accent, green/on-accent) is >= 4.5:1 as text and >= 3:1 as an edge against the page. (3) PAGES: a rule for .act/.composebtn/.supact-pri/.pri
