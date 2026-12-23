@@ -60,6 +60,6 @@ assert.ok(/bsuParkRule\(one, \(BANK_PAGE/.test(src('cap-bank.js')) && /const bkb
 assert.ok(!/valueLabels: 'ends'/.test(src('cap-bank-chart.js')));
 assert.ok(/bsuStripHtml/.test(src('cap-bank-statements.js')) && /bsuStripHtml/.test(src('bank-hub-tabs.js')) && /bsuCount\(account\)/.test(src('bank-hub-card.js')), 'strip and card read the one helper');
 assert.ok(/\.bht-tab\.on\{background:/.test(src('bank-hub.css')));
-assert.ok(src('cap-bank-store.js').split('\n').length <= 500 && src('bank-preview-ui-asks.js').split('\n').length <= 500);
+assert.ok(src('cap-bank-store.js').trimEnd().split('\n').length <= 500 && src('bank-preview-ui-asks.js').trimEnd().split('\n').length <= 500, 'file limits');
 ok('wiring: park guard on the one rules read, strip and card on one helper, chart upright, open tab filled, file limits kept');
 console.log(ran + ' checks passed');

@@ -40,7 +40,7 @@ async function bsuFetch() {
 }
 /** read the box once (and again after a short while): a changed picture is painted again */
 async function bsuRead(force) {
-  if (PARKED.loading || (!force && PARKED.answer && Date.now() - PARKED.at < PARKED_TTL_MS)) return PARKED.answer;
+  if (PARKED.loading || (!force && PARKED.answer && Date.now() - PARKED.at < PARKED_TTL_MS)) return PARKED.answer; /* sum-ok: milliseconds since the last read, not money */
   PARKED.loading = true;
   const before = JSON.stringify(PARKED.answer && PARKED.answer.items);
   await bsuFetch();
