@@ -23,9 +23,11 @@ function bulkLimitMinor(typed) {
 /** the engine's phrase of some words (digits and noise dropped), '' for none */
 const bulkPhrase = (text) => (typeof CBBankRecon !== 'undefined' ? String(CBBankRecon.phrase(String(text || '')) || '') : String(text || '').toUpperCase());
 /** a money-out line that is an ordinary cost the engine has not called something else (a transfer or a tax payment is not bulk-answered) and whose month is open */
+/* sum-ok: a side test (money out) and a limit compare on the line's own minor amount, nothing is added */
 const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
 /** the lines the filters show: strictly under the limit, the words inside the line's phrase */
 function bulkShown(items) {
+  /* sum-ok: the limit compare is on whole minor units, nothing is added */
   const limit = bulkLimitMinor(BULK.limit), words = bulkPhrase(BULK.words);
   return items.filter((item) => bulkEligible(item) && (limit === null || item.line.debit_minor < limit) && (!words || bulkPhrase(item.line.narration).includes(words)));
 }
@@ -80,6 +82,7 @@ function bulkReview() {
 }
 /** one checked line, from the controller as it stands now: its words, its own tax, and why not when it is not ready */
 function bulkReviewRow(item) {
+  /* sum-ok: the line's own tax figure is said beside its amount, nothing is added */
   const money = (minor) => bkMoney(minor, bulkCurrency()), ready = !!item.ready && !(item.blockers || []).length, tax = item.tax && item.tax.tax_minor ? ' · ' + txf('tax {amount}', { amount: money(item.tax.tax_minor) }) : '';
   /* sum-ok: words joined, the line's own amount and the engine's own tax said side by side, nothing added */
   return '<div class="bulk-row" data-testid="bank-bulk-row" data-ready="' + ready + '"><span class="grow">' + bkstE(bkDate(item.line.date) + ' · ' + String(item.line.narration || '').slice(0, 60)) + '</span><span>' + bkstE(money(item.line.debit_minor) + tax) + '</span><span class="bulk-state">' + bkstE(ready ? tx('Ready') : String(item.why || tx('Needs you'))) + '</span></div>';
