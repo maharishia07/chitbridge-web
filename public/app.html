@@ -2780,7 +2780,7 @@ function screenHeadEl(body, info) {
 /** the screen's help "?" after its code chip (and the test chip): only when CBScreenNotes holds a note for the code; the same slot the small apps draw in screen-id.js */
 function stampScreenHelp(codeTag, code) {
   try {
-    if (!window.CBScreenNotes || !CBScreenNotes.has(code) || !ui || !codeTag.parentNode) return;
+    if (!window.CBScreenNotes || !CBScreenNotes.hasNote(code) || !ui || !codeTag.parentNode) return;
     var holder = document.createElement('span');
     holder.innerHTML = ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, onPress: function () { CBScreenNotes.open(code); } });
     var helpEl = holder.firstChild;

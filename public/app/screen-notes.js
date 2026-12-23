@@ -1,11 +1,12 @@
 /**
  * OWNS      CBScreenNotes: the one help note of every screen, filled from ONE table keyed by the screen's register code (screens.js, screen-id.js); the one "?" of a screen opens it
- * CALLED BY public/app/screen-id.js paintHelp (the small apps' header slot) and public/app.html stampScreenHeading (the workshop's heading slot); both ask has(code) and open(code)
- * FLOW      a screen is named by its code → has(code) is true → the "?" CMP019 shows (testid help-q-<code>) → a press opens the note (open): a dialog where the page has modal(), else a line under the header
+ * CALLED BY public/app/screen-id.js paintHelp (the small apps' header slot) and public/app.html stampScreenHeading (the workshop's heading slot); both ask hasNote(code) and open(code)
+ * FLOW      a screen is named by its code → hasNote(code) is true → the "?" CMP019 shows (testid help-q-<code>) → a press opens the note (open): a dialog where the page has modal(), else a line under the header
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/screen-id
  * OWNER     cb-ux-locale
+ * ID        CMP019
  * RISK      plain
- * screen-notes.js: HELP SLOT, NOTES FILLED PER SCREEN (coverage-map focus, 23 Dec 2026). The sweep found no help control on any of 46 screens: the slot
+ * screen-notes.js — CBScreenNotes: HELP SLOT, NOTES FILLED PER SCREEN (coverage-map focus, 23 Dec 2026). The sweep found no help control on any of 46 screens: the slot
  * existed (CMP019, dormant until a note exists for the code) and the table was empty. A new screen = one row here; a guard (e2e/screen-notes.test.cjs) fails
  * when a swept screen has no row. The copy budget: a title of up to 5 words, then two lines of up to 12 words each, plain words, no jargon.
  */
@@ -64,10 +65,7 @@
   function T(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
   }
-  function esc(s) {
-    return typeof root.esc === 'function' ? root.esc(s) : String(s);
-  }
-  function has(code) {
+  function hasNote(code) {
     return !!code && Object.prototype.hasOwnProperty.call(NOTES, code);
   }
   /** the note's words, ready to show: { title, lines: [what, do] } */
@@ -75,40 +73,41 @@
     var n = NOTES[code];
     return n ? { title: T(n[0]), lines: [T(n[1]), T(n[2])] } : null;
   }
-  function bodyHTML(w) {
-    return '<p style="margin:0 0 8px">' + esc(w.lines[0]) + '</p><p style="margin:0">' + esc(w.lines[1]) + '</p>';
+  function bodyHTML(note) {
+    return '<p style="margin:0 0 8px">' + root.esc(note.lines[0]) + '</p><p style="margin:0">' + root.esc(note.lines[1]) + '</p>';
   }
   /** a page with no dialog host (no modal()) shows the note as one line under the header, closed by the same "?" or Esc */
-  function inline(code, w) {
-    var d = root.document;
-    var old = d.querySelector('[data-testid="screen-help-note"]');
-    var anchor = d.querySelector('[data-testid="help-q-' + code + '"]');
+  function inline(code, note) {
+    var page = root.document;
+    var old = page.querySelector('[data-testid="screen-help-note"]');
+    var anchor = page.querySelector('[data-testid="help-q-' + code + '"]');
     if (old) {
       old.remove();
       if (old.getAttribute('data-for') === code) return;
     }
     if (!anchor || !anchor.parentNode) return;
-    var note = d.createElement('div');
-    note.setAttribute('data-testid', 'screen-help-note');
-    note.setAttribute('data-for', code);
-    note.setAttribute('role', 'note');
-    note.style.cssText = 'font-size:var(--fs-2,14px);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0;max-width:46ch';
-    note.innerHTML = '<b>' + esc(w.title) + '</b>' + bodyHTML(w);
-    anchor.parentNode.insertAdjacentElement('afterend', note);
+    var box = page.createElement('div');
+    box.setAttribute('data-testid', 'screen-help-note');
+    box.setAttribute('data-for', code);
+    box.setAttribute('role', 'note');
+    box.style.cssText = 'font-size:var(--fs-2,14px);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0;max-width:46ch';
+    box.innerHTML = '<b>' + root.esc(note.title) + '</b>' + bodyHTML(note);
+    anchor.parentNode.insertAdjacentElement('afterend', box);
   }
   /** open the note of a screen: a dialog (ui.dialog, the one dialog path) where the page has modal(), else the line under the header */
   function open(code) {
-    var w = words(code);
-    if (!w) return false;
+    var note = words(code);
+    if (!note) return false;
     if (typeof root.modal === 'function' && root.ui && root.ui.dialog) {
       root.ui.dialog({
         mount: code + '-U03',
-        titleText: w.title,
-        body: bodyHTML(w),
+        pop: 'POP073', /* the register's help popup (showHelp): the same dialog identity, not a new one */
+        titleText: note.title,
+        body: bodyHTML(note),
         actions: [{ name: 'close', options: { mount: code + '-U04' } }]
       });
-    } else if (root.document) inline(code, w);
+    } else if (root.document) inline(code, note);
     return true;
   }
-  root.CBScreenNotes = { NOTES: NOTES, has: has, words: words, open: open };
+  root.CBScreenNotes = { NOTES: NOTES, hasNote: hasNote, words: words, open: open };
 })(typeof window !== 'undefined' ? window : this);

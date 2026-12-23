@@ -20,7 +20,7 @@ const sb = { console }; sb.window = sb; vm.createContext(sb);
 vm.runInContext(read('public/app/screen-notes.js'), sb);
 const N = sb.CBScreenNotes;
 const regSrc = read('public/app/screens.js') + read('public/app/screen-id.js');
-const missing = SWEPT.filter((c) => !N.has(c));
+const missing = SWEPT.filter((c) => !N.hasNote(c));
 check(missing.length === 0, 'every swept screen has a note (' + SWEPT.length + ' codes)' + (missing.length ? ': missing ' + missing.join(' ') : ''));
 const unknown = Object.keys(N.NOTES).filter((c) => !new RegExp('["\']' + c + '["\']').test(regSrc));
 check(unknown.length === 0, 'every note is keyed by a register code' + (unknown.length ? ': ' + unknown.join(' ') : ''));

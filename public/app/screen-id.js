@@ -453,13 +453,12 @@
       var load = Object.assign(root.document.createElement('script'), { id: 'cbsn-js', src: '/app/screen-notes.js', onload: paintHelp });
       root.document.head.appendChild(load);
     }
-    var known = !!root.CBScreenNotes && root.CBScreenNotes.has(code);
+    var known = !!root.CBScreenNotes && root.CBScreenNotes.hasNote(code);
     if (!helpButton.el && known && root.ui && S.el && S.el.parentNode) {
       var wrap = root.document.createElement('span'); wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, hidden: true, onPress: pressHelp });
       helpButton.el = wrap.firstChild; S.el.parentNode.appendChild(helpButton.el);
     }
-    if (helpButton.el) helpButton.el.style.display = known ? '' : 'none';
-    if (helpButton.el && code) helpButton.el.setAttribute('data-testid', 'help-q-' + code); /* the sweep finds the slot by help-q-<code> */
+    if (helpButton.el) (helpButton.el.style.display = known ? '' : 'none'), code && helpButton.el.setAttribute('data-testid', 'help-q-' + code); /* the sweep finds it by help-q-<code> */
   }
   function paint() {
     paintHelp();
