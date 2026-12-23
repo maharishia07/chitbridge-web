@@ -2470,7 +2470,7 @@ function bkDvStepSlot(period, dayRange) {
       step = function (dir, to, tid, word, mark) {
         return '<button data-cbsid="TSK006-B1' + (dir < 0 ? '4' : '5') + '"' + bkMountAttribute('TSK006') + ' type="button" class="cbl-chip" data-testid="' + tid + '" aria-label="' + esc(tx(word)) + '" title="' + esc(tx(word)) + '"' + (to ? '' : ' disabled') + ' style="min-height:44px;min-width:44px">' + mark + '</button>';
       };
-    var canAdd = bkDvCanAdd();
+    var canAdd = bkDvCanAdd() && !bkSeatWhy(); /* W-RH1-P2-ENTRY: a read-only grant is not offered a write control at all (decided 23 Dec) */
     var addWhy = canAdd ? bkSeatWhy() : ''; /* a read-only seat: the button is drawn GREYED with the sentence, not live (P2-7) */
     el.innerHTML =
       (typeof bkDvAmountsHTML === 'function' ? bkDvAmountsHTML() : '') + /* the currency, said once, on the toolbar's own band beside the stepper (was a row of its own at 390) */
