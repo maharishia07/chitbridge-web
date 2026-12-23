@@ -14,7 +14,7 @@ const bgbEsc = (text) => bkstE(String(text == null ? '' : text));
 const bgbCur = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
 const bgbAmount = (minor) => bkMoney(minor, bgbCur());
 const bgbMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
-/** Personal (owner drawings, no tax) follows the books' ONE answer GET /api/books/status takes_drawings: true offers it, false (a company) says ask the client, null (no business type set) says where to set it; nothing here guesses a business type */
+/** Personal (owner drawings, no tax) follows the books' ONE answer GET /api/governance/country-setup takes_drawings: true offers it, false (a company) says ask the client, null (no business type set) says where to set it; nothing here guesses a business type */
 const bgbPersonalOk = (takes) => takes === true;
 /** why Personal is not offered, in words: a company (ask the client), or no business type set (the way out is named) */
 const bgbNoPersonalWords = (takes) => (takes === false ? tx("A company can't take drawings: ask the client.") : tx('Tell us your business type to move lines to Personal (Country setup).'));
@@ -24,7 +24,7 @@ async function bgbLoadTakes() {
   if (GROUP_BOARD.takesAsked) return;
   GROUP_BOARD.takesAsked = true;
   try {
-    const status = (await api('booksStatus')) || {};
+    const status = (await api('countrySetup')) || {};
     GROUP_BOARD.takes = typeof status.takes_drawings === 'boolean' ? status.takes_drawings : null;
     if (typeof bankStmtPaint === 'function') bankStmtPaint();
   } catch (failure) {
