@@ -82,6 +82,7 @@
 #bgr_host .bd-ans{display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:14px}
 #bgr_host .bd-ans .bd-sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;width:100%;margin:0}
 #bgr_host .bd-ans .bd-ask{order:0;flex:1 1 280px;min-width:0;overflow-wrap:anywhere}
+#bgr_host .bd-ans>.bd-ask{flex:0 0 auto} /* FW6-19: .bd-ans is a COLUMN, so the row basis 280px above became the tag's HEIGHT: a 280 px empty gap under 'Needs you' (measured on a box, 23 Dec 2026) */
 #bgr_host .bd-ans .bd-btn{order:1;flex:0 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:4px 14px;white-space:normal;text-align:center}
 #bgr_host .bd-ans .bd-why,#bgr_host .bd-ans .bd-note{order:2;flex:1 1 100%;color:var(--muted,#5e594d);font-size:13px;overflow-wrap:anywhere}
 @media (max-width:760px){
