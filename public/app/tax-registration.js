@@ -98,11 +98,9 @@
   function onPhone() {
     return !!(root.matchMedia && root.matchMedia('(max-width:700px)').matches);
   }
-  /** where the facts chip sits: on a phone inside the way-back row (one flex row by construction, so the bar is no taller than without them: W19); wide, after the crumbs and the role tag, before the period slot */
+  /** where the facts chip sits: after the crumbs and the role tag, before the period slot; on a phone its own last line of the bar (order 9), one small line, so the crumbs, role and way-back keep their one row */
   function placeChip(band, chip) {
-    var tools = band.querySelector('.ba-tools');
-    if (onPhone() && tools) tools.insertBefore(chip, tools.firstChild);
-    else band.insertBefore(chip, band.querySelector('.bv-slot'));
+    band.insertBefore(chip, band.querySelector('.bv-slot'));
   }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
@@ -112,7 +110,7 @@
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
       var style = root.document.createElement('style');
-      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto;max-width:100%}@media (min-width:701px){.bv-band .ba-reg{flex:0 0 auto;white-space:nowrap}}@media (max-width:700px){.bv-band .ba-tools{flex:1 1 100%}.ba-tools .ba-reg{order:0;flex:1 1 0;font-size:12px;line-height:1.2;max-height:2.4em;overflow:hidden}}'; /* FW4-06: the facts WRAP (never cut mid-word with an ellipsis: cash basis is the fact an adviser needs); on a wide screen they stay on the one line; on a phone they share the way-back button's row, so the first data starts no lower (W19) */
+      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto;max-width:100%}@media (min-width:701px){.bv-band .ba-reg{flex:0 0 auto;white-space:nowrap}}@media (max-width:700px){.bv-band .ba-reg{order:9;flex:1 1 100%;font-size:12px;line-height:1.2;max-height:2.4em;overflow:hidden}}'; /* FW4-06: the facts WRAP (never cut mid-word with an ellipsis: cash basis is the fact an adviser needs); on a wide screen they stay on the one line; on a phone they share the way-back button's row, so the first data starts no lower (W19) */
       root.document.head.appendChild(style);
     }
     var chip = band.querySelector('[data-testid="ba-registration"]');
