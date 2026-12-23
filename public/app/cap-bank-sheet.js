@@ -44,6 +44,11 @@ function bkshOwnAccounts() {
   const own = String(bkshStatementAccount().code || bkshBook().acct);
   return bkbBanks(bkshBook().accts || []).filter((item) => String(item.code) !== own).map((item) => ({ code: String(item.code), name: item.name })).concat(bkshOwnLedgers());
 }
+/** the statement's own ledger when it has no cash or bank role (a savings account the owner added), as the engine reads it (statement_account): then the main bank may be named as the other end of a transfer; undefined for the main bank's own statement */
+function bkshStatementOwn() {
+  const code = String(bkshBook().stmtAcct || bkshBook().acct);
+  return bkbRoleless(bkshBook().accts, code) ? { code, name: bkshStatementAccount().name || code } : undefined;
+}
 /** the ledger account that already has this name — the same name twice would be refused: the one that is there is the one meant; undefined when none */
 function bkshAccountNamed(known, name) {
   return ((known && known.accounts) || []).filter((item) => !item.is_group && String(item.name).toLowerCase() === name.toLowerCase())[0];
@@ -196,7 +201,7 @@ function bkshController() {
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,
     loanNeed: CBBankPost.loanNeed /* the ONE test of what a loan line still lacks (cap-bank-post.js): the sheet and the press read the same */,
-    suggestOpts: Object.defineProperty(Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkaRulesBeside(bkbRules()), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, }, 'open_items', { enumerable: true, get: bkbOpenItems } /* FW3-01c: read per answer, so an Add that moved the books (bankRun reads the rail again) never leaves a paid invoice on offer */), 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
+    suggestOpts: Object.defineProperty(Object.defineProperty(Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkaRulesBeside(bkbRules()), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, }, 'open_items', { enumerable: true, get: bkbOpenItems } /* FW3-01c: read per answer, so an Add that moved the books (bankRun reads the rail again) never leaves a paid invoice on offer */), 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'statement_account', { enumerable: true, get: bkshStatementOwn }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
     parseOpts: { country, currency: bkshBook().stmtCur || undefined, preset: bkshBook().preset || undefined }
   });
 }
@@ -452,7 +457,7 @@ function bkshItemOf(row) {
 function bkshPageUi(host, changed, only, stacked) {
   if (!BKSH.ctl || BKSH.key !== bkshKey()) return null;
   return CBBankPreviewUI.mount({
-    host, controller: () => BKSH.ctl, accountName: bkshAccountName, statementName: () => bkshStatementAccount().name || '', stacked: !!stacked, only: () => only || '', currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, lineActions: bkbLineActions, lineAct: bkbLineAct, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'),
+    host, controller: () => BKSH.ctl, accountName: bkshAccountName, statementName: () => bkshStatementAccount().name || '', stacked: !!stacked, only: () => only || '', currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, lineActions: bkbLineActions, lineAct: bkbLineAct, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, statementOwn: bkshStatementOwn, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'),
     say: (words) => { if (words) toast(words); }, changed, addBlocker: typeof bankRowBlocker === 'function' ? bankRowBlocker : undefined, addBelow: bankAddBelow,
     guessAdd: bkbSeatNoPost() ? undefined : (key) => bkshGuessAdd(key) /* ACC-483: a Ready line's sure match is added from its open row on this page (the sheet draws only the lines that need an answer) */
   });
@@ -489,7 +494,7 @@ async function bankSheetOpen(row) {
       '<button data-cbsid="BKS014-B16" id="bks_add" type="button" class="pri" data-testid="bank-sheet-add" disabled onclick="bkshAdd(this)">' + bkbE(tx('Nothing ready to add')) + '</button>'
   });
   BKSH.ui = CBBankPreviewUI.mount({
-    host: bkshEl('bks_lines'), controller: () => BKSH.ctl, accountName: bkshAccountName, statementName: () => bkshStatementAccount().name || '', only: () => (BKSH.ctl ? BKSH.ctl.only() : ''), currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'), guessAdd: (key) => bkshGuessAdd(key),
+    host: bkshEl('bks_lines'), controller: () => BKSH.ctl, accountName: bkshAccountName, statementName: () => bkshStatementAccount().name || '', only: () => (BKSH.ctl ? BKSH.ctl.only() : ''), currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, statementOwn: bkshStatementOwn, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'), guessAdd: (key) => bkshGuessAdd(key),
     say: (words) => { bkshSay(words, false); }, changed: () => { bkshPaint(); bkshPageFollows(); }
   });
   if (kept) BKSH.ctl.answer('ledger_read', Date.now()); /* the books may have moved since: project again, keep every answer */

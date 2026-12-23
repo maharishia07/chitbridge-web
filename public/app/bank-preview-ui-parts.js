@@ -313,7 +313,7 @@
     function listedKinds(item) {
       var engine = root.CBBankEntry;
       if (item.state !== 'needs_you' || item.entry || !engine || !engine.whatIsThis) return null;
-      return engine.whatIsThis({ country: cfg.country, own_accounts: cfg.ownAccounts ? cfg.ownAccounts() : [] }).items || [];
+      return engine.whatIsThis({ country: cfg.country, own_accounts: cfg.ownAccounts ? cfg.ownAccounts() : [], statement_account: cfg.statementOwn ? cfg.statementOwn() : undefined }).items || [];
     }
     /** the choices as html, the one the pack's words already name leading and marked, so it is one press (l16-bank-rules) */
     function kindList(item, listed) {
