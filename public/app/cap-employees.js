@@ -382,6 +382,7 @@
       /* CX6 (E1): payroll is SAID, not silent — the server's one line, shown while the shop's country pack lists payroll as out of scope */
       (E.payroll && E.payroll.said ? '<div class="sub" data-testid="emp-payroll" style="flex-basis:100%">' + esc(E.payroll.said) + '</div>' : '');
     if (root.CBPayDetails) root.CBPayDetails.bar(node); /* PPL-53: the Pay items button */
+    if (root.CBPayRun) root.CBPayRun.bar(node); /* S04: the Pay run button, only while the shop's payroll_suite switch is on */
     if (root.CBLeave) root.CBLeave.bar(node); /* PAY-SUITE S14: the Leave button, only while payroll_suite is on */
     var btn = $('emp_add');
     if (btn && add.ok !== false)
