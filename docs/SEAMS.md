@@ -107,11 +107,11 @@ of file each thing is; this says what already does the job.
 | 56 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 56 | `column` | `books-source-gen.js` | the extra insert column of a re-post (generation above 0 only); pushes its value → { columns, marks } |
 | 55 | `card` | `accounts-page-states.js` | A CLASSIC SCRIPT, NOT A MODULE: |
+| 55 | `names` | `shortcuts.js` |  |
 | 55 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
 | 54 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 54 | `order` | `cap-iddocs.js` | the document schemes in display order, cut to the ones this country's catalogue offers (all of them until the  |
-| 54 | `names` | `shortcuts.js` |  |
 | 53 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 53 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 51 | `start` | `app.html` |  |
