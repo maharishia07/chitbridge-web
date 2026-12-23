@@ -366,6 +366,7 @@
       else root.localStorage.removeItem(PEND);
     } catch (_) {}
   }
+  var PICKS = 0; /* how many picks this page has made: a /me read asked before a pick and answered after it is out of date (2026-12-23) */
   function pendMark(kind) {
     var o = pendGet();
     o[kind] = pref(kind);
@@ -512,6 +513,7 @@
     var base = apiBaseOf(o),
       tok = tokenOf(o);
     if (!base || !tok || !root.fetch) return;
+    var picksAtAsk = PICKS;
     try {
       root
         .fetch(base + '/api/entities/me', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
@@ -529,7 +531,8 @@
           if (!reply) return meNotAnswered(tok);
           var d = (reply && reply.data) || reply,
             e = (d && d.entity) || d || {};
-          hydrate(e.ui_prefs);
+          /* a pick made while this read was out is newer than its answer: the push that carries it lands first, the read then says "none" and would reset it (flake 23 Dec) */
+          if (PICKS === picksAtAsk) hydrate(e.ui_prefs);
           /* FX-UX1 (F6): the same row carries the person's locale choice and the shop's country — handed to the locale engine the way app.html's boot
              does (app.html CBLocale.hydrate), so number · date · grouping follow the shop's country (REGIONS[country] = the pack's locale) on every
              page, not en-IN by default. One read for both; a page with pull:false hydrates itself. */
@@ -568,6 +571,7 @@
     if (!has(KEY, kind) || !valid(kind, value)) return;
     if (OVERRIDE) return setFixed(kind, value);
     lsSet(KEY[kind], value);
+    PICKS++;
     if (DEVICE_ONLY.indexOf(kind) < 0) pendMark(kind); /* held against a server reset until a push lands (F9) */
     apply();
     if (kind === 'keys' && root.CBShortcuts) root.CBShortcuts.stamp(); /* the rail and cards say their keys only while the switch is on */
