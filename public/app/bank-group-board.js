@@ -9,7 +9,7 @@
  * RISK      money (adds entries; two answers on one group)
  */
 'use strict';
-const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', view: 'payee', account: '', kind: '', takes: null, takesAsked: false };
+const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', view: 'payee', account: '', kind: '', takes: null, takesAsked: false, failed: '' };
 const bgbEsc = (text) => bkstE(String(text == null ? '' : text));
 const bgbCur = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
 const bgbAmount = (minor) => bkMoney(minor, bgbCur());
@@ -28,7 +28,9 @@ async function bgbLoadTakes() {
     GROUP_BOARD.takes = typeof status.takes_drawings === 'boolean' ? status.takes_drawings : null;
     if (typeof bankStmtPaint === 'function') bankStmtPaint();
   } catch (failure) {
+    GROUP_BOARD.failed = typeof scrErr === 'function' ? scrErr(failure, tx('your business type')) : ''; /* the ONE failure card, shown beside the Move to box; Personal stays off */
     if (typeof bkQuiet === 'function') bkQuiet('bank-group-takes-drawings', failure);
+    if (typeof bankStmtPaint === 'function') bankStmtPaint();
   }
 }
 /** the lines of a set: its amount and the tax the engine composed for them, added once each through the money unit */
@@ -107,7 +109,7 @@ function bgbMoveHtml(oddCount) {
   if (!oddCount) return '';
   const known = bgbPersonalOk(bgbTakes()), move = GROUP_BOARD.move;
   const choices = bgbOption('none', move, tx('Choose')) + (known ? bgbOption('personal', move, tx('Personal (owner drawings, no tax)')) : '') + bgbOption('account', move, tx('Another account (the one answer below)')) + bgbOption('later', move, tx('Leave for later'));
-  return '<div class="bgb-move"><b>' + bgbEsc(txn('Move {count} line to…', 'Move {count} lines to…', oddCount, {})) + '</b> <select data-cbsid="BKS014-C13" data-testid="bank-group-move" aria-label="' + bgbEsc(tx('Move to')) + '" onchange="bgbSet(\'move\',this.value)">' + choices + '</select>' + (known ? '' : '<small data-testid="bank-group-nopersonal"> ' + bgbEsc(bgbNoPersonalWords(bgbTakes())) + '</small>') + '</div>';
+  return '<div class="bgb-move"><b>' + bgbEsc(txn('Move {count} line to…', 'Move {count} lines to…', oddCount, {})) + '</b> <select data-cbsid="BKS014-C13" data-testid="bank-group-move" aria-label="' + bgbEsc(tx('Move to')) + '" onchange="bgbSet(\'move\',this.value)">' + choices + '</select>' + (known ? '' : '<small data-testid="bank-group-nopersonal"> ' + bgbEsc(bgbNoPersonalWords(bgbTakes())) + '</small>' + GROUP_BOARD.failed) + '</div>';
 }
 /** the group's one answer: the account (the controller's own guess preselected) and the tax kind */
 function bgbAnswerHtml(group, chart) {
