@@ -96,7 +96,7 @@ ctx.BK.mk = undefined;
 const host = { innerHTML: '', _q: {}, querySelector(sel) { return this._q[sel] || (this._q[sel] = { textContent: '' }); } };
 ctx.BK.dv.r.entries = [entry, other];
 V.mount(host);
-assert(/data-testid="db-viewas"/.test(host.innerHTML) && !/db_ledger/.test(host.innerHTML) && /BKS030-B01/.test(host.innerHTML), 'View as with its code; the Ledger select is gone (the filter is the list\'s)');
+assert(/data-testid="db-viewas"/.test(host.innerHTML) && !/db_ledger/.test(host.innerHTML) && /BKS014-B93/.test(host.innerHTML), 'View as with its code; the Ledger select is gone (the filter is the list\'s)');
 V.rows([entry, other]); cf.match(other, '5010'); cf.match(entry, '5010'); /* a paint: the list asks every row with the picked account */
 V.follow();
 setTimeout(() => {

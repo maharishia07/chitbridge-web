@@ -45,7 +45,7 @@ function bkTContraHTML(line) {
   return ' <span class="cbl-chip">' + esc(tx('contra')) + '</span> <button type="button" class="tac-go" data-testid="tac-other" onclick="event.stopPropagation();bkTPair(\'' + escJs(other.code) + '\',\'' + escJs(line.entry_id) + '\')">' + esc(tx('Show the other side')) + '</button>';
 }
 /** the T for one split: the account's name over the two sides, the totals under a rule, the balance brought down under the double rule; a mismatch is said in words, never balanced with a made-up figure */
-function bkTHTML(reply, split, currency, tid, mark) {
+function bkTHTML(reply, split, currency, testId, mark) {
   var show = function (minor) { return bkMoney(minor, currency); },
     carried = function (side, word) { return split[word === 'bd' ? 'opening' : 'carriedDown'].side === side && split[word === 'bd' ? 'opening' : 'carriedDown'].minor; };
   var rows = function (side) {
@@ -61,16 +61,16 @@ function bkTHTML(reply, split, currency, tid, mark) {
     return '<div class="tac-side"><div class="tac-cap">' + esc(tx(word)) + '</div>' + rows(name) + '<div class="tac-tot" data-testid="tac-total-' + name + '"><span>' + esc(tx('Total')) + '</span><b class="num">' + esc(show(split.totals[name])) + '</b></div>' + under(name) + '</div>';
   };
   var account = reply.account || {};
-  return '<div class="tac" data-testid="' + tid + '"><div class="tac-head"><span>' + esc(tx('Dr')) + '</span><b>' + esc((account.code || '') + ' ' + (account.name || '')) + '</b><span>' + esc(tx('Cr')) + '</span></div><div class="tac-sides">' + side('debit', 'Debit · money in') + side('credit', 'Credit · money out') + '</div>' +
+  return '<div class="tac" data-testid="' + testId + '"><div class="tac-head"><span>' + esc(tx('Dr')) + '</span><b>' + esc((account.code || '') + ' ' + (account.name || '')) + '</b><span>' + esc(tx('Cr')) + '</span></div><div class="tac-sides">' + side('debit', 'Debit · money in') + side('credit', 'Credit · money out') + '</div>' +
     (split.balanced ? '' : '<div class="tac-bad pe-bad" data-testid="tac-mismatch">' + esc(txf('The two sides do not agree: debit {dr}, credit {cr}. The books are not changed; tell your accountant.', { dr: show(split.totals.debit), cr: show(split.totals.credit) })) + '</div>') + '</div>';
 }
 /** read every page of the ledger for the period and draw the T in the host; a failed read says so in words */
-async function bkTPaint(host, code, mark, tid) {
+async function bkTPaint(host, code, mark, testId) {
   host.innerHTML = '<span style="color:var(--grey)">' + esc(tx('Reading the entries…')) + '</span>';
   try {
     var range = bkRange('lg'), reply = await bkDrillReadAll(code, range.from, range.to), currency = reply.currency;
     reply.from = range.from; reply.to = range.to;
-    host.innerHTML = bkTHTML(reply, bkTSplit(reply, currency), currency, tid || 'tac', mark);
+    host.innerHTML = bkTHTML(reply, bkTSplit(reply, currency), currency, testId || 'tac', mark);
     host.__tReply = reply;
   } catch (failure) {
     host.innerHTML = '<span class="pe-bad" data-testid="tac-failed">' + esc(bkErr(failure)) + '</span>';
@@ -85,16 +85,16 @@ function bkTPair(code, entryId) {
   bkTPaint(document.getElementById('lg_t2b'), code, entryId, 'tac-other');
 }
 /** the one row-of-words switch (the bank hub's tab row look: .bht-tabs / .bht-tab in bank-hub.css); items [[key, words]], the press calls fnName(key) */
-function bkSwitchHTML(items, current, fnName, tid) {
-  return '<div class="bht-tabs" role="tablist" data-testid="' + tid + '">' + items.map(function (one) {
+function bkSwitchHTML(items, current, fnName, testId) {
+  return '<div class="bht-tabs" role="tablist" data-testid="' + testId + '">' + items.map(function (one) {
     var on = current === one[0];
-    return '<button data-cbsid="BKS030-B01" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="' + tid + '-' + one[0] + '" onclick="' + fnName + '(\'' + one[0] + '\')">' + esc(tx(one[1])) + '</button>';
+    return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="' + testId + '-' + one[0] + '" onclick="' + fnName + '(\'' + one[0] + '\')">' + esc(tx(one[1])) + '</button>';
   }).join('') + '</div>';
 }
 var BK_LG_VIEWS = [['S', 'Statement'], ['T', 'T-account']];
 /** the Ledgers view this person last chose (this device): S, the Statement, until they pick the T */
 function bkTView() {
-  try { return window.localStorage.getItem(BK_T_KEY) === 'T' ? 'T' : 'S'; } catch (failure) { return 'S'; }
+  try { return window.localStorage.getItem(BK_T_KEY) === 'T' ? 'T' : 'S'; } catch (failure) { return window.cbQuiet ? (window.cbQuiet('t-account: the saved choice could not be read', failure), 'S') : 'S'; }
 }
 /** the Ledgers switch: the statement grid or the T; the T draws from the same read the statement makes */
 function bkTShow(view) {
