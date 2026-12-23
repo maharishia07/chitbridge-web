@@ -117,7 +117,7 @@ async function runtime(opts) {
 
   /* ---- 4: the wiring ---- */
   const core = fs.readFileSync(path.join(ROOT, 'public/app/core.js'), 'utf8');
-  assert.ok(/CBEngineIntegrity\.guardWrite\(ep, key\)/.test(core), 'core.js apiOnce asks before a write');
+  assert.ok(/engineChecked\(actingEp\(epOf\(key\)\), key\)/.test(core) && /CBEngineIntegrity\.guardWrite\(ep, key\)/.test(core), 'core.js apiOnce asks before a write');
   const late = fs.readFileSync(path.join(ROOT, 'public/app/late-scripts.js'), 'utf8');
   assert.ok(/'integrity', 'data-engine'/.test(late), 'late-scripts.js copies integrity and data-engine');
   ['app.html', 'accounts.html', 'finance.html'].forEach((p) => {

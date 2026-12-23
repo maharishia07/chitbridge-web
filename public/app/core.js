@@ -1349,11 +1349,11 @@ function answerWords(body, status) {
 }
 /** ACC-176b: the headers of a page acting for a store; none on any other page */
 const actingHeaders = () => (typeof CBBooksActing !== 'undefined' ? CBBooksActing.headers() : {}); const actingEp = (ep) => (ep && typeof CBBooksActing !== 'undefined' ? CBBooksActing.guard(ep) : ep); /* the store header never goes outside /api/books*: a call outside it is refused before it is sent */
+const engineChecked = (ep, key) => (ep && typeof CBEngineIntegrity !== 'undefined' ? CBEngineIntegrity.guardWrite(ep, key) : ep); /* ENGINE-INTEGRITY: the endpoint, or the one refusal when this page's engines did not load as built and it is a write */
 async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
-  const ep = actingEp(epOf(key));
+  const ep = engineChecked(actingEp(epOf(key)), key);
   if (!ep) throw unknownEndpoint(key);
   cblog('debug', ep.m + ' ' + key);
-  if (typeof CBEngineIntegrity !== 'undefined') CBEngineIntegrity.guardWrite(ep, key); /* ENGINE-INTEGRITY: engines not loaded as built = no write */
   // Double-fire guard: block a repeat of the SAME in-flight mutation (same endpoint+params). GETs are free.
   const lockKey = ep.m !== 'GET' ? key + ':' + JSON.stringify(params || {}) : null;
   if (lockKey) {
@@ -1361,7 +1361,7 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
     _lockKeys.add(lockKey);
   }
   _inflight++; _netBusy(true);
-  const _t0 = (globalThis.performance || Date).now(); /* for the spec call log */
+  const _t0 = typeof performance !== 'undefined' ? performance.now() : Date.now(); /* for the spec call log */
   /**
    * ⭐⭐ THE CORRELATION ID, FROM THIS END. The server already mints one when the header is absent and echoes
    * it as `X-Request-Id` — but nothing on the client sent one or kept it, so a person reporting *"it failed

@@ -40,5 +40,5 @@ async function fetchBytes(url) {
     checked += 1;
   }
   console.log('engine-check ' + base + ': ' + checked + ' engine files compared, ' + differences.length + ' differences' + (differences.length ? '\n  ' + differences.join('\n  ') : ' - the box serves the adopted engines'));
-  process.exit(differences.length ? 1 : 0);
-})().catch((e) => { console.error('engine-check: ' + e.message); process.exit(2); });
+  process.exitCode = differences.length ? 1 : 0; /* not process.exit(): it cut open sockets and crashed Node on Windows */
+})().catch((failure) => { console.error('engine-check: ' + failure.message); process.exitCode = 2; });

@@ -110,7 +110,7 @@
 
   /** core.js apiOnce calls this first: throws the one refusal (PAGE_OUT_OF_DATE, logged with a request id) when a write may not go */
   function guardWrite(ep, key) {
-    if (!refuses(ep)) return;
+    if (!refuses(ep)) return ep;
     var requestId = 'e' + Date.now().toString(16);
     if (typeof root.cblog === 'function') root.cblog('warn', CODE + ' ' + ep.m + ' ' + key + ' refused [' + requestId + ']');
     throw root.refusalFacts(new Error(WORDS), { code: CODE, hint: 'Reload this page.' }, requestId);
