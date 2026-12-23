@@ -15,14 +15,14 @@ const PARKED_ADDRESS = '#bank/suspense';
 const bsuMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 /** the api's answer → what the screens read: only the open items, the total of what is LEFT on them (one sum helper), the oldest day, and whether money came in and went out */
 function bsuShape(reply) {
-  const currency = (reply && reply.currency) || '', items = ((reply && reply.parked) || []).filter((item) => Number(item.open_minor) !== 0);
+  const currency = (reply && reply.currency) || '', items = ((reply && reply.parked) || []).filter((item) => Number(item.open_minor) !== 0); /* sum-ok: a count of parked lines, not money */
   const total = bsuMoney().sumMinor(items, currency, (item) => Math.abs(Number(item.open_minor))); /* sum-ok: the api's own total is a net (credit minus debit) so an in and an out would cancel; what is LEFT on each open item is added once, here, through the money unit */
   return { currency, items, count: items.length, total_minor: total, oldest: items.length ? items[0].date : null, mixed: new Set(items.map((item) => item.side)).size > 1 };
 }
 /** the items that belong to one bank account (an item names the accounts on its other side); an item that names none is shown on every account */
-const bsuItemsFor = (account) => ((PARKED.answer && PARKED.answer.items) || []).filter((item) => !account || !(item.accounts || []).length || item.accounts.includes(String(account.account_id)));
+const bsuItemsFor = (account) => ((PARKED.answer && PARKED.answer.items) || []).filter((item) => !account || !(item.accounts || []).length || item.accounts.includes(String(account.account_id))); /* sum-ok: a count of parked lines, not money */
 /** the one count: all accounts, or one (0 until the first read has landed) */
-const bsuCount = (account) => bsuItemsFor(account).length;
+const bsuCount = (account) => bsuItemsFor(account).length; /* sum-ok: a count of parked lines, not money */
 /** the screen is painted again when the parked picture changed (an unchanged one is not: no loop) */
 function bsuRepaintIfChanged(before) {
   const onBank = /^#bank/.test(location.hash || '#bank');
