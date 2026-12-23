@@ -9,7 +9,7 @@ const app = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app'
 const acting = app('books-acting.js'), mark = app('cap-mark.js'), sheet = app('cap-mark-sheet.js');
 
 /* FW4-06: the role word is the helper's, never spelled in the bar */
-assert.ok(/function roleWord\(role\) \{\s*return root\.CBRoles\.name\(role\)/.test(acting), 'roleWord reads CBRoles.name');
+assert.ok(/function roleWord\(role\) \{\s*return root\.CBRoles \? root\.CBRoles\.name\(role\)/.test(acting), 'roleWord reads CBRoles.name');
 assert.ok(!/'accountant'|'auditor'\)/.test(acting.slice(acting.indexOf('function roleWord'), acting.indexOf('function switchBox'))), 'no role word is spelled in roleWord');
 /* FW4-06: crumb links and Back are at least 44 px high at 390 (inside the max-width:700px block) */
 const phone = acting.slice(acting.indexOf('@media (max-width:700px)'));

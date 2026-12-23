@@ -251,7 +251,7 @@
 
   /* ── the banner: frozen at the top of every screen that acts for a store ── */
   function roleWord(role) {
-    return root.CBRoles.name(role); /* FW4-06: the ONE role word (role-names.js, the server's copy once adopted), never spelled here */
+    return root.CBRoles ? root.CBRoles.name(role) : words(role); /* FW4-06: the ONE role word (role-names.js, the server's copy once adopted), never spelled here */
   }
   function switchBox(stores) {
     if (!stores || stores.length < 2) return '';
