@@ -125,7 +125,6 @@
     }
     Object.assign(ctx, { entryNote, legName, chartOf, optionsOf, suggestionOf, placePosted: (result) => (root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '') }); /* placePosted: the sale's state the api kept, from ITS answer after the post (an assumed one says so) */
   }
-  /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   /**
    * BANK-TICK-SAME-AGAIN-1: the api asked "Already paid?" (nothing was posted): its own words, then the person's answers. "Same money" is offered ONLY when the api says the earlier receipt went to the bank
    * (result.onBank); a cash, cheque or unknown receipt is never "already recorded": the line stays open and says why in one sentence, because the bank would stay short of the statement.
@@ -139,6 +138,7 @@
       '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + key + '>A second payment</button>'
     );
   }
+  /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   function resultNote(ctx, item, result) {
     if (result.needs === 'which_bill' && result.bill) return ctx.whichBillBox(item, result);
     if (result.needs === 'which_account') return ctx.whichAccountBox(item);
@@ -278,13 +278,9 @@
     }
     Object.assign(ctx, { partyBox: (item) => (item.state === 'closed' ? closedPartyBox(item, escapeHtml) : partyBox(item)), accountBox });
   }
-  /** one choice of "What is this?" and the box that adds an own account; each function lands on the one shared `ctx` */
+  /** one choice of "What is this?" (a step each from the engine's own closed list CBBankEntry.whatIsThis, the one resolve() uses; the screen lists nothing of its own, an answer goes to resolveLine) and the box that adds an own account; each function lands on the one shared `ctx` */
   function addChoices(ctx) {
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, chartOf = ctx.chartOf, optionsOf = ctx.optionsOf;
-    /**
-     * "What is this?" ON THE LINE, for a line nothing explained: one step each from the engine's own closed list (CBBankEntry.whatIsThis, the same list resolve() uses): moved between my own accounts
-     * (asks which account when the shop has more than one), card takings paid to the bank, cash, tax paid to the tax office, a loan. The screen lists nothing of its own; an answer goes to resolveLine(key, { kind, account }).
-     */
     /** the savings (or other own) account a transfer goes to does not exist yet: its name and one press make it, then the line is answered with it */
     function addOwnBox(key) {
       return '<input data-cbsid="BKS017-I03" class="bd-inp" type="text" maxlength="60" data-testid="bd-addown-name" aria-label="Name of a new savings account" placeholder="+ add a savings account: name" data-act="addownname" data-key="' + key + '"> <button data-cbsid="BKS017-B20" type="button" class="bd-btn" data-testid="bd-addown" data-act="addown" data-key="' + key + '">Add it</button> <button data-cbsid="BKS017-B47" type="button" class="bd-btn bd-link" data-testid="bd-addown-cancel" data-act="flowmore" data-key="' + key + '">Back</button> ';
@@ -311,9 +307,9 @@
   /** the "What is this?" question of a line nothing explained; each function lands on the one shared `ctx` */
   function addKinds(ctx) {
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, choiceHtml = ctx.choiceHtml;
-    /** the "What is this?" choices the engine lists for this line, or null when the line is not one nothing explained */
     /** the answer to HIGHLIGHT as our guess: only when the engine names the words of the bank line it matched (what.word); a kind with no reason is not a guess (DESIGN-REVIEW 4.6) */
     function guessKind(item) { return item && item.what && item.what.word ? item.what.kind : null; }
+    /** the "What is this?" choices the engine lists for this line, or null when the line is not one nothing explained */
     function listedKinds(item) {
       var engine = root.CBBankEntry;
       if (item.state !== 'needs_you' || item.entry || !engine || !engine.whatIsThis) return null;
