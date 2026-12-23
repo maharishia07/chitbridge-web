@@ -23,16 +23,17 @@ const cx = vm.createContext({
 vm.runInContext(liftFns('public/app/cap-period-year.js', ['peReturnNoLines', 'peReturnSeeWaiting', 'peBoxNoteHtml', 'peNoteIsLong']), cx);
 vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLedgers']), cx);
 /* the band is an arrow constant: lifted by its own line, as var */
-const source = fs.readFileSync('public/app/cap-period.js', 'utf8').split('\n');
-vm.runInContext(['peSeeButton', 'peReturnWaitingBand'].map((name) => source.find((line) => line.startsWith('const ' + name + ' =')).replace('const ', 'var ')).join('\n'), cx);
+const source = fs.readFileSync('public/app/cap-period.js', 'utf8').split('\n').concat(fs.readFileSync('public/app/cap-period-year.js', 'utf8').split('\n'));
+vm.runInContext(['peSeeButton', 'peWaitingTaxWord', 'peWaitingConfirmable', 'peReturnWaitingBand'].map((name) => source.find((line) => line.startsWith('const ' + name + ' =')).replace('const ', 'var ')).join('\n'), cx);
 const panel = (b) => cx.peReturnLedgers({ currency: 'AUD' }, b, false);
 ok(/pr-ledgers-none-W1">No ledger adds to this box in this period\.</.test(panel({ code: 'W1', accounts: [], accounts_n: 0, accounts_more_n: 0 })) && !/Amount/.test(panel({ code: 'W1', accounts: [], accounts_n: 0, accounts_more_n: 0 })), 'a box with no lines opens to one sentence and no empty titles');
 ok(/could not be listed/.test(panel({ code: 'G1', accounts: [], accounts_n: null, accounts_more_n: null })), 'lines the server could not tie (accounts_n null) say so, and that the box is unchanged');
 ok(/pr-ledgers-9"/.test(panel({ code: '9', accounts: [{ code: '2200', name: 'GST collected', amount_minor: 100, tax_minor: null }], accounts_n: 1, accounts_more_n: 0 })) && /Ledger/.test(panel({ code: '9', accounts: [{ code: '2200', name: 'GST collected', amount_minor: 100 }], accounts_n: 1, accounts_more_n: 0 })), 'a box with lines still opens to its table');
 const band = (n) => cx.peReturnWaitingBand({ currency: 'AUD', credit_waiting: { count: n, tax_minor: 900 } });
-ok(/on 1 purchase\./.test(band(1)) && !/1 purchases/.test(band(1)), 'one purchase: "on 1 purchase"');
-ok(/on 3 purchases\./.test(band(3)), 'three purchases: "on 3 purchases"');
+ok(/Tax invoices not confirmed: 1 purchase, /.test(band(1)) && !/1 purchases/.test(band(1)), 'one purchase: "1 purchase"');
+ok(/Tax invoices not confirmed: 3 purchases, AUD 900 /.test(band(3)), 'three purchases: "3 purchases, AUD 900"');
 ok(/data-testid="pr-credit-waiting-see"/.test(band(1)) && /See these purchases/.test(band(1)), 'the band carries the link to the purchases');
+ok(/data-testid="pr-credit-waiting-confirm"/.test(band(2)) && /confirm all/.test(band(2)), 'FW5-02: the band offers one press to confirm all the listed purchases');
 ok(cx.peReturnWaitingBand({ currency: 'AUD', credit_waiting: { count: 0, tax_minor: 0 } }) === '', 'nothing waiting: no band');
 cx.peReturnSeeWaiting();
 ok(shown.name === 'daybook' && cx.BK.dbp.from === '2026-07-01' && cx.BK.dvPreset.filt.evidence === 'flag', 'the link opens the Day book from the earliest period a waiting purchase was booked in, narrowed to Evidence = No tax invoice');

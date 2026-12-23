@@ -203,6 +203,11 @@ function peReturnSeeWaiting() {
   books.dvPreset = { filt: { evidence: 'flag' } }; books.dvClaim = null; books.dvForm = answer.short || answer.form || '';
   if (typeof show === 'function') show('daybook');
 }
+if (typeof EP !== 'undefined') Object.assign(EP, { booksTaxInvoiceConfirm: { m: 'POST', p: '/api/books/tax-invoice/confirm', ok: 'y' } }); /* FW5-02: the owner (or the shop's accountant) says they hold the tax invoice of waiting purchases */
+/** FW5-02: the tax word of the return's own pack (GST), the shared page word; the page's neutral 'tax' when the pack names none */
+const peWaitingTaxWord = () => (typeof packWord === 'function' && packWord('taxName')) || tx('tax');
+/** the confirm press is offered only while the server listed waiting purchases; the api decides who may say it, in words */
+const peWaitingConfirmable = () => !!(PE_RET.r && PE_RET.r.credit_waiting && (PE_RET.r.credit_waiting.items || []).length);
 /** FW5-02: "I hold these tax invoices": the entries the server listed as waiting (credit_waiting.items, each by its entry_id) are confirmed through the ONE confirm door; the api marks only those still flagged and the credit claims in the return that is still open. Then the return is read again. */
 async function peReturnConfirmWaiting() {
   const waiting = PE_RET.r && PE_RET.r.credit_waiting;

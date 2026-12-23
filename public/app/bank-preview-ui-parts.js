@@ -73,6 +73,11 @@
       return named ? named.name : String(kindId).replace(/_/g, ' ');
     }
     /** the tax a proposal carries, in words: tax collected or paid, the invoice it needs, or that no credit is claimed */
+    /** FW5-02: what a held word says: "you hold it" only when the owner said it on this purchase; a remembered word says it was not asked */
+    function heldWordsOf(taxRecord) {
+      if (taxRecord.invoice_answer !== 'held') return '';
+      return taxRecord.invoice_source === 'remembered' ? ', tax invoice not asked: the credit waits until you confirm it' : ', you hold it';
+    }
     function taxWordsOf(taxRecord) {
       if (!taxRecord) return '';
       var taxWord = taxWordOf();
@@ -80,7 +85,7 @@
       var waiting = billWaitWordsOf(taxRecord, taxWord);
       if (waiting) return waiting;
       if (!taxRecord.tax_minor) return taxRecord.kind ? ' No ' + taxWord + ' (' + kindLabelOf(taxRecord.kind) + ').' : ''; /* W-13: a proposal with no tax still says its tax kind, so a wrong GST-free pick is visible */
-      var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + (taxRecord.invoice_answer === 'held' ? (taxRecord.invoice_source === 'remembered' ? ', tax invoice not asked: the credit waits until you confirm it' : ', you hold it') : '') : '';
+      var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + heldWordsOf(taxRecord) : '';
       return ' ' + (taxRecord.direction === 'output' ? taxWord + ' collected ' : taxWord + ' ') + amountText(taxRecord.tax_minor) + ' (' + kindLabelOf(taxRecord.kind) + ')' + invoice + '.';
     }
     Object.assign(ctx, { taxWordOf, taxWordsOf, kindLabelOf });
