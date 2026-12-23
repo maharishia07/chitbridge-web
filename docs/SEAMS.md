@@ -94,10 +94,10 @@ of file each thing is; this says what already does the job.
 | 62 | `entries` | `books-store.js` |  |
 | 62 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
 | 61 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
+| 61 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
 | 60 | `sentence` | `one-person.js` |  |
-| 60 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
+| 60 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 59 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
-| 59 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 59 | `mine` | `crm.js` | `opt.removedOk`: |
 | 57 | `status` | `books-backfill.js` | read: |
 | 57 | `gate` | `country-setup.js` | gate(h, entity): |
