@@ -504,10 +504,10 @@
     } catch (_) {}
     return changed;
   }
-  function freshPrefs(ask, prefs) { return PICKS === ask ? prefs : null; } /* a pick made while the read was out is newer than its answer */
+  function freshPrefs(picksWhenAsked, prefs) { return PICKS === picksWhenAsked ? prefs : null; } /* a pick made while the read was out is newer than its answer */
   function pull(o) {
     var base = apiBaseOf(o),
-      tok = tokenOf(o), ask = PICKS;
+      tok = tokenOf(o), picksWhenAsked = PICKS;
     if (!base || !tok || !root.fetch) return;
     try {
       root
@@ -526,7 +526,7 @@
           if (!reply) return meNotAnswered(tok);
           var d = (reply && reply.data) || reply,
             e = (d && d.entity) || d || {};
-          hydrate(freshPrefs(ask, e.ui_prefs));
+          hydrate(freshPrefs(picksWhenAsked, e.ui_prefs));
           /* FX-UX1 (F6): the same row carries the person's locale choice and the shop's country — handed to the locale engine the way app.html's boot
              does (app.html CBLocale.hydrate), so number · date · grouping follow the shop's country (REGIONS[country] = the pack's locale) on every
              page, not en-IN by default. One read for both; a page with pull:false hydrates itself. */
