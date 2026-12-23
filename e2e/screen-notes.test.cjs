@@ -6,7 +6,7 @@
  * Cases: every code the screen sweep covers (46 nav screens, PM/SCREEN-SWEEP.json 23 Dec) has a row in app/screen-notes.js and is a code of the register
  * (screens.js or the small apps' rows in screen-id.js) · each note obeys the copy budget · screen-id.js draws the slot with testid help-q-<code> ·
  * app.html stamps it after the heading code (stampScreenHelp) and loads the table · customer-bar.js draws it for the customer pages ·
- * every page that loads screen-id.js, and the four customer pages, load screen-notes.js (screen-id.js after it).
+ * both headers load the table themselves on first need.
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/screen-id
  * Run: node e2e/screen-notes.test.cjs
  */
@@ -32,13 +32,6 @@ check(/testid: 'help-q-' \+ code/.test(id) && /CBScreenNotes\.has\(code\)/.test(
 const app = read('public/app.html');
 check(/function stampScreenHelp\(/.test(app) && /stampScreenHelp\(tag, info\.code\)/.test(app) && /app\/screen-notes\.js/.test(app), 'app.html stamps the slot after the heading code and loads the table');
 check(/testid: 'help-q-' \+ opts\.screen/.test(read('public/app/customer-bar.js')), 'customer-bar.js draws the slot as help-q-<screen>');
-const pages = fs.readdirSync(path.join(__dirname, '..', 'public')).filter((f) => f.endsWith('.html')).map((f) => 'public/' + f);
-const bad = pages.filter((f) => {
-  const t = read(f), a = t.indexOf('app/screen-id.js'), n = t.indexOf('app/screen-notes.js');
-  return a >= 0 && !(n >= 0 && n < a);
-});
-check(bad.length === 0, 'every page with screen-id.js loads screen-notes.js first' + (bad.length ? ': ' + bad.join(' ') : ''));
-const customer = ['store', 'shop', 'network-shop', 'promo'].filter((p) => !/app\/screen-notes\.js/.test(read('public/' + p + '.html')));
-check(customer.length === 0, 'the customer pages load screen-notes.js' + (customer.length ? ': ' + customer.join(' ') : ''));
+check(/cbsn-js/.test(id) && /cbsn-js/.test(read('public/app/customer-bar.js')), 'screen-id.js and customer-bar.js load the table once, on first need (no page needs its own tag)');
 console.log(failures ? failures + ' FAILED' : 'all ok');
 process.exit(failures ? 1 : 0);

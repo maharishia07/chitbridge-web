@@ -441,30 +441,25 @@
     paint();
     return node;
   }
-  /* ── CMP019, the screen's "?" ── one button, in the chip's container, so it sits in the same place on every screen. It is drawn by the standard action
-     set (ui.js) and shown only while a note exists for this screen's code (CBScreenNotes, app/screen-notes.js, else HELP_TEXT in app.html); with none it stays display:none, so adding
-     help later is adding a note and nothing else. A page that does not load ui.js has no notes and no button. */
+  /* ── CMP019, the screen's "?" ── one button in the chip's container, the same place on every screen, drawn by the standard action set (ui.js) and shown
+     only while a note exists for the screen's code (CBScreenNotes, app/screen-notes.js): adding help is adding a note. A page without ui.js has no button. */
   var helpButton = { el: null };
   function pressHelp() {
-    var code = current();
-    if (!code) return;
-    if (root.CBScreenNotes && root.CBScreenNotes.has(code)) root.CBScreenNotes.open(code);
-    else if (typeof root.showHelp === 'function') root.showHelp(code);
+    if (current() && root.CBScreenNotes) root.CBScreenNotes.open(current());
   }
   function paintHelp() {
     var code = current();
-    var known = !!code && ((root.CBScreenNotes && root.CBScreenNotes.has(code)) || (typeof root.hasHelp === 'function' && root.hasHelp(code)));
+    if (!root.CBScreenNotes && root.document && !root.document.getElementById('cbsn-js')) { /* the table loads once, on first need: no page tag */
+      var load = Object.assign(root.document.createElement('script'), { id: 'cbsn-js', src: '/app/screen-notes.js', onload: paintHelp });
+      root.document.head.appendChild(load);
+    }
+    var known = !!root.CBScreenNotes && root.CBScreenNotes.has(code);
     if (!helpButton.el && known && root.ui && S.el && S.el.parentNode) {
-      var wrap = root.document.createElement('span');
-      wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, hidden: true, onPress: pressHelp });
-      helpButton.el = wrap.firstChild;
-      S.el.parentNode.appendChild(helpButton.el);
+      var wrap = root.document.createElement('span'); wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, hidden: true, onPress: pressHelp });
+      helpButton.el = wrap.firstChild; S.el.parentNode.appendChild(helpButton.el);
     }
-    if (helpButton.el) {
-      helpButton.el.style.display = known ? '' : 'none';
-      /* the sweep and the guard find the slot by testid help-q-<screen code>: the code follows the screen on show */
-      if (code) helpButton.el.setAttribute('data-testid', 'help-q-' + code);
-    }
+    if (helpButton.el) helpButton.el.style.display = known ? '' : 'none';
+    if (helpButton.el && code) helpButton.el.setAttribute('data-testid', 'help-q-' + code); /* the sweep finds the slot by help-q-<code> */
   }
   function paint() {
     paintHelp();
