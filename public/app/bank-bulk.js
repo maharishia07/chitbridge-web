@@ -9,7 +9,7 @@
  * RISK      money (adds entries; each is the line's own engine entry)
  */
 'use strict';
-const BULK = { words: '', limit: '', picked: {}, account: '', kind: '', held: false, review: false };
+const BULK = { words: '', limit: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false };
 const bulkSheet = () => BKSH;
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
@@ -71,12 +71,13 @@ function bulkChart() {
 function bulkSet(field, value) {
   BULK[field] = value;
   BULK.review = field === 'held' ? BULK.review : false;
-  if (field === 'held' && value) bulkPickedKeys(bulkNeedItems()).forEach((key) => bulkDeps().prepare(key)); /* the owner's one tick: the word 'held' goes only to the lines the engine asks it of, now, so the checked picture shows them ready; it cannot be taken back here (there is no unset: start again) */
+  if (field === 'held' && value) BULK.keys.forEach((key) => bulkDeps().prepare(key)); /* the owner's one tick: the word 'held' goes only to the lines the engine asks it of, now, so the checked picture shows them ready; it cannot be taken back here (there is no unset: start again) */
   bankStmtPaint();
 }
 /** Check: the one answer is laid on each selected line, the engine composes each entry; the lines are then drawn with their own entry */
 function bulkReview() {
-  bulkPickedKeys(bulkNeedItems()).forEach((key) => bulkSheet().ctl.resolveLine(key, { account: BULK.account, tax_kind: BULK.kind }));
+  BULK.keys = bulkPickedKeys(bulkNeedItems());
+  BULK.keys.forEach((key) => bulkSheet().ctl.resolveLine(key, { account: BULK.account, tax_kind: BULK.kind }));
   BULK.review = true;
   bankStmtPaint();
 }
@@ -97,9 +98,9 @@ function bulkReviewHtml(keys) {
 /** the bar above the Needs you lines: nothing until two or more money-out lines can be answered together */
 function bulkBarHtml(allItems) {
   const eligible = allItems.filter(bulkEligible);
-  if (eligible.length < 2) return '';
+  if (eligible.length < 2 && !BULK.review) return '';
   const shown = bulkShown(allItems), picked = bulkPickedKeys(shown), say = bkstE;
-  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length ? bulkAnswerHtml(picked.length) : '') + (BULK.review && picked.length ? bulkReviewHtml(picked) : '') + '</details>';
+  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
 }
 /** widened bghRunYes deps for a bulk add: no tier test, the answer is laid, and a line is settled only when it is ready with no question */
 function bulkDeps() {
@@ -113,7 +114,7 @@ function bulkDeps() {
 }
 /** Add: asks with the count and the total, then the lines one after another through the one post; the books are read once, whatever happens */
 function bulkAccept() {
-  const keys = bulkPickedKeys(bulkNeedItems());
+  const keys = BULK.keys.slice();
   if (!keys.length || bulkSheet().posting || typeof confirmAsk !== 'function') return;
   const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', keys.length, {})) + '</p>';
   confirmAsk(tx('Add these lines?'), body, tx('Yes, add them'), () => bulkRun(keys));
@@ -126,6 +127,7 @@ async function bulkRun(keys) {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
     BULK.picked = {};
+    BULK.keys = [];
     BULK.review = false;
     BULK.held = false;
   } catch (failure) {
@@ -138,4 +140,7 @@ async function bulkRun(keys) {
     bankStmtPaint();
   }
 }
-if (typeof module !== 'undefined') module.exports = { bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, BULK };
+/** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
+const bulkRows = (items) => (BULK.words || BULK.limit ? bulkShown(items) : items);
+const bulkReviewing = () => BULK.review;
+if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, BULK };
