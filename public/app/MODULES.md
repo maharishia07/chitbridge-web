@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (158)
+## Capabilities (160)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -140,6 +140,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-opening-years.js` | — | cap-opening-years.js — the YEAR STRIP under Opening balances: one chip per financial year, read only; every figure is the server's carry (GET /api/boo |
 | `cap-opening.js` | — | cap-opening.js — OPENING BALANCES on CB Accounts (Setup › Opening balances): a start date, a Debit · Credit grid of the shop's ledgers, the bills behi |
 | `cap-pay-details.js` | — | public/app/cap-pay-details.js — a persons PAY DETAILS and the shops PAY ITEMS: the People sheets "Pay details" row, the People bars "Pay items" button |
+| `cap-payroll-summary.js` | — | public/app/cap-payroll-summary.js — People > Payroll summary: each person's pay for the income year to a day you pick, read from the people lines of p |
+| `cap-payrun.js` | — | public/app/cap-payrun.js — People > Pay run: pick the pay day, type hours where pay is hourly, see what each person is paid, worked out by the server |
 | `cap-period-accruals.js` | — | CB ACCOUNTS › Month & year end › Accruals & recurring. Split out of cap-period.js, code moved verbatim |
 | `cap-period-close.js` | — | the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what |
 | `cap-period-stock.js` | — | CB ACCOUNTS › Month & year end › Closing stock. Split out of cap-period.js (file-size ratchet, 20 Nov), code moved verbatim |
@@ -465,7 +467,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `crm.html` | 90 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
-| `employees.html` | 38 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
+| `employees.html` | 40 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
 | `finance.html` | 82 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
 | `intake.html` | 8 | the intake inbox: captured messages waiting to become chits (/api/capture/pending). |
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
@@ -498,4 +500,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*409 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*411 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
