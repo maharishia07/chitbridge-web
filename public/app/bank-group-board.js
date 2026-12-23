@@ -96,7 +96,7 @@ function bgbOpenHtml(group) {
 }
 /** the answer of the odd set: Personal is the drawings kind; another account is the one answer; later posts nothing */
 function bgbOddAnswer() {
-  if (GROUP_BOARD.move === 'personal' && bgbPersonalOk(bgbBasis())) return { kind: 'drawings' };
+  if (GROUP_BOARD.move === 'personal' && bgbPersonalOk(bgbBasis())) return { kind: 'drawings', account: 'drawings' }; /* the drawings card's own account (role drawings, 3100): the engine composes only with it chosen */
   if (GROUP_BOARD.move === 'account' && GROUP_BOARD.account && GROUP_BOARD.kind) return { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind };
   return null;
 }

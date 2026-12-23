@@ -31,7 +31,7 @@ ok('Personal is offered only for a basis known to take drawings; a company and a
 Object.assign(B.GROUP_BOARD, { move: 'personal', account: '', kind: '' });
 assert.strictEqual(B.bgbOddAnswer(), null, 'unknown entity basis: Personal answers nothing');
 global.BKSH = { entityBasis: 'sole_trader' };
-assert.deepStrictEqual(B.bgbOddAnswer(), { kind: 'drawings' });
+assert.deepStrictEqual(B.bgbOddAnswer(), { kind: 'drawings', account: 'drawings' });
 B.GROUP_BOARD.move = 'account';
 assert.strictEqual(B.bgbOddAnswer(), null, 'another account needs both boxes');
 Object.assign(B.GROUP_BOARD, { account: 'motor', kind: 'taxable' });
