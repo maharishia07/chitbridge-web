@@ -53,6 +53,7 @@ function world(o) {
   box.CBScreenId = { current: () => null, here: (x) => log.here.push(x) };
   box.CBFrame = { mount: (opts) => { log.frame.push(opts); return { session: { token: 'tk' } }; } };
   box.CBSignin = { mount: (host, opts) => log.signin.push(opts) };
+  box.CBLive = { attach: () => {} }; /* page-live.js: the page attaches its repaint (tests/page-live-1223) */
   box.CBOnePerson = {
     who: (s) => (s ? { ent: 'e1', name: 'Asha' } : null), sentence: (i) => 'Close ' + i.name, buttonLabel: (i) => 'Sign out ' + i.name,
     stored: () => box.nextStored, goneWords: (n) => 'gone:' + (n ? n.ent : 'none'), traces: () => box.tracesAnswer(),

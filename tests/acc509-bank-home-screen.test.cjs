@@ -70,8 +70,8 @@ ok('2c level labels give the room back: the chart is 30 + 150 + 22 = 202 high, n
   assert.ok(/viewBox="0 0 640 202"/.test(level), 'level: ' + (level.match(/viewBox="[^"]*"/) || [])[0]);
   assert.ok(/viewBox="0 0 640 256"/.test(upright), 'upright figures keep their tall room (Reports charts that do not ask for level labels)');
 });
-ok('2b the bank chart asks for level labels, so the Reports charts and this one read alike', () => {
-  assert.ok(/valueLabels: 'ends'/.test(chart), "the bank chart passes valueLabels: 'ends'");
+ok('2b the bank chart stands every figure UPRIGHT (FW6-11, Athi 23 Dec): no level labels that print over each other', () => {
+  assert.ok(!/valueLabels: 'ends'/.test(chart), 'the bank chart does not pass valueLabels ends');
 });
 
 /* 3 · the Focus corner */

@@ -1,0 +1,151 @@
+/* app/bank-bulk.js — answer MANY money-out lines with ONE answer: filter, select, check, add (the auditor's demo, 23 Dec 2026: "petrol under $60, select all, verify, accept")
+ * OWNS      BULK (the selection and the one answer) · bulkBarHtml (the bar on the Needs you tab) · bulkTickHtml (a line's tick box) · bulkReview (lay the one answer on each selected line) · bulkAccept (confirm, then add) · bulkLimitMinor (the typed limit, in minor units)
+ * CALLED BY bank-guess-tabs.js (bghNeedsHtml: the bar and the tick box); tests e2e/bank-bulk.test.cjs
+ * FLOW      words + "under X" pick the lines (the engine's own phrase; the limit is whole minor units, strictly less) ──▶ ONE answer (account + tax kind, the lists the single line uses) ──▶ Check: ctl.resolveLine(key, answer) on each selected line, the engine composes each entry ──▶ the lines laid out with their own entry and tax ──▶ Add: confirm with count and total ──▶ bghRunYes (widened: a per-line prepare and settle step) ──▶ bkshPostLine, the ONE single-line post (own client_ref per line, so a replay adds nothing).
+ * ⭐ NOTHING IS CALCULATED HERE: each line's entry and tax come from the engine through the controller; the totals are sums of the lines' own minor amounts and the engine's own tax figures. One side only (money out); a line with a question, a blocker or a locked month is named and left; the tax-invoice word is applied only to lines the engine asks it of, and only with the owner's one ticked box.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (adds entries; each is the line's own engine entry)
+ */
+'use strict';
+const BULK = { words: '', limit: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false };
+const bulkSheet = () => BKSH;
+const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
+const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
+/** the typed limit ("60", "60.00") → whole minor units in the statement's currency, or null when it is empty or not a plain positive number */
+function bulkLimitMinor(typed) {
+  const text = String(typed || '').trim();
+  if (!/^\d+(\.\d+)?$/.test(text)) return null;
+  const minor = bulkMoney().toMinor(Number(text), bulkCurrency());
+  return minor > 0 ? minor : null; // sum-ok: a positive-limit test on the typed amount, nothing is added
+}
+/** the engine's phrase of some words (digits and noise dropped), '' for none */
+const bulkPhrase = (text) => (typeof CBBankRecon !== 'undefined' ? String(CBBankRecon.phrase(String(text || '')) || '') : String(text || '').toUpperCase());
+/** a money-out line that is an ordinary cost the engine has not called something else (a transfer or a tax payment is not bulk-answered) and whose month is open */
+/* sum-ok: a side test (money out) and a limit compare on the line's own minor amount, nothing is added */
+const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
+/** the lines the filters show: strictly under the limit, the words inside the line's phrase */
+function bulkShown(items) {
+  const limit = bulkLimitMinor(BULK.limit), words = bulkPhrase(BULK.words);
+  /* sum-ok: the limit compare is on whole minor units, nothing is added */
+  return items.filter((item) => bulkEligible(item) && (limit === null || item.line.debit_minor < limit) && (!words || bulkPhrase(item.line.narration).includes(words)));
+}
+const bulkPickedKeys = (items) => items.filter((item) => BULK.picked[item.key]).map((item) => item.key);
+/** the tick box of one line (money out only) */
+const bulkTickHtml = (item) => (bulkEligible(item) ? '<input data-cbsid="BKS014-C04" type="checkbox" class="bulk-tick" data-testid="bank-bulk-tick" data-key="' + bkstE(item.key) + '" aria-label="' + bkstE(tx('Select this line')) + '"' + (BULK.picked[item.key] ? ' checked' : '') + ' onchange="bulkTick(this.dataset.key,this.checked)">' : '');
+/** one press on a tick box */
+function bulkTick(key, on) {
+  if (on) BULK.picked[key] = true; else delete BULK.picked[key];
+  BULK.review = false;
+  bankStmtPaint();
+}
+/** a filter box changed: the filter is kept and the shown lines are drawn again (the ticks of lines no longer shown are dropped) */
+function bulkFilter(field, value) {
+  BULK[field] = value;
+  BULK.review = false;
+  const shown = new Set(bulkShown(bulkNeedItems()).map((item) => item.key));
+  Object.keys(BULK.picked).forEach((key) => { if (!shown.has(key)) delete BULK.picked[key]; });
+  bankStmtPaint();
+}
+/** every line shown, ticked (never a mixed selection: only money-out lines are ever shown) */
+function bulkAll() {
+  bulkShown(bulkNeedItems()).forEach((item) => { BULK.picked[item.key] = true; });
+  BULK.review = false;
+  bankStmtPaint();
+}
+/** the Needs you lines of the page, as controller items */
+const bulkNeedItems = () => bgrNeedKeys().map((key) => bkshGuessItem(key).item).filter(Boolean);
+/** the one answer's boxes: the account and the tax kind, from the same lists the single line offers */
+function bulkAnswerHtml(count) {
+  const chart = bulkChart();
+  const options = (list, valueOf, nameOf, picked) => '<option value="">' + bkstE(tx('Choose')) + '</option>' + list.map((one) => '<option value="' + bkstE(valueOf(one)) + '"' + (picked === valueOf(one) ? ' selected' : '') + '>' + bkstE(nameOf(one)) + '</option>').join('');
+  return '<div class="bulk-ask"><b>' + bkstE(tx('What was it?')) + '</b> <select data-cbsid="BKS014-C06" data-testid="bank-bulk-account" aria-label="' + bkstE(tx('Account')) + '" onchange="bulkSet(\'account\',this.value)">' + options(chart.expense, (one) => one.role, (one) => one.name, BULK.account) + '</select> <select data-cbsid="BKS014-C07" data-testid="bank-bulk-kind" aria-label="' + bkstE(tx('Tax kind')) + '" onchange="bulkSet(\'kind\',this.value)">' + options(chart.taxKinds, (one) => one.id, (one) => one.name, BULK.kind) + '</select> <button data-cbsid="BKS014-C08" type="button" class="bkp-pri" data-testid="bank-bulk-check"' + (BULK.account && BULK.kind && count ? '' : ' disabled') + ' onclick="bulkReview()">' + bkstE(txn('Check {count} line', 'Check {count} lines', count, {})) + '</button></div>';
+}
+/** the account and tax-kind lists the single line uses (the preview's own chartOf; mounted on a host of the bar's own) */
+function bulkChart() {
+  const host = document.getElementById('bank-bulk-host') || document.createElement('div'), ui = typeof bkshPageUi === 'function' ? bkshPageUi(host, () => {}, '', false) : null;
+  return ui && ui.chartOf ? ui.chartOf() : { expense: [], taxKinds: [] };
+}
+/** a box of the answer changed */
+function bulkSet(field, value) {
+  BULK[field] = value;
+  BULK.review = field === 'held' ? BULK.review : false;
+  if (field === 'held' && value) BULK.keys.forEach((key) => bulkDeps().prepare(key)); /* the owner's one tick: the word 'held' goes only to the lines the engine asks it of, now, so the checked picture shows them ready; it cannot be taken back here (there is no unset: start again) */
+  bankStmtPaint();
+}
+/** Check: the one answer is laid on each selected line, the engine composes each entry; the lines are then drawn with their own entry */
+function bulkReview() {
+  BULK.keys = bulkPickedKeys(bulkNeedItems());
+  bulkSheet().ctl.resolveMany(BULK.keys, { account: BULK.account, tax_kind: BULK.kind }); /* one projection for all, not two per line */
+  BULK.review = true;
+  bankStmtPaint();
+}
+/** one checked line, from the controller as it stands now: its words, its own tax, and why not when it is not ready */
+function bulkReviewRow(item) {
+  /* sum-ok: the line's own tax figure is said beside its amount, nothing is added */
+  const amountOf = (minor) => bkMoney(minor, bulkCurrency()), ready = !!item.ready && !(item.blockers || []).length, tax = item.tax && item.tax.tax_minor ? ' · ' + txf('tax {amount}', { amount: amountOf(item.tax.tax_minor) }) : '';
+  /* sum-ok: words joined, the line's own amount and the engine's own tax said side by side, nothing added */
+  return '<div class="bulk-row" data-testid="bank-bulk-row" data-ready="' + ready + '"><span class="grow">' + bkstE(bkDate(item.line.date) + ' · ' + String(item.line.narration || '').slice(0, 60)) + '</span><span>' + bkstE(amountOf(item.line.debit_minor) + tax) + '</span><span class="bulk-state">' + bkstE(ready ? tx('Ready') : String(item.why || tx('Needs you'))) + '</span></div>';
+}
+/** the checked picture: each line, the totals (lines' own amounts and the engine's tax), the tax-invoice box when the engine asks it, the Add button */
+function bulkReviewHtml(keys) {
+  const items = keys.map((key) => bkshGuessItem(key).item).filter(Boolean), ready = items.filter((item) => item.ready && !(item.blockers || []).length), asking = items.filter((item) => item.needs === 'tax_invoice');
+  const amountOf = (minor) => bkMoney(minor, bulkCurrency()), total = bulkMoney().sumMinor(ready, bulkCurrency(), (item) => item.line.debit_minor), taxed = bulkMoney().sumMinor(ready, bulkCurrency(), (item) => (item.tax && item.tax.tax_minor) || 0); /* sum-ok: the lines' own amounts and the engine's own tax figures, added once through the money unit */
+  const box = asking.length ? '<label class="bulk-held"><input data-cbsid="BKS014-C09" type="checkbox" data-testid="bank-bulk-held"' + (BULK.held ? ' checked disabled' : '') + ' onchange="bulkSet(\'held\',this.checked)"> ' + bkstE(txn('I hold a tax invoice for this line. Without one the tax is not claimed.', 'I hold a tax invoice for each of these {count} lines. Without one the tax is not claimed.', asking.length, {})) + '</label>' : '';
+  return '<div class="bulk-review" data-testid="bank-bulk-review">' + items.map(bulkReviewRow).join('') + box + '<div class="bulk-total" data-testid="bank-bulk-total">' + bkstE(txf('Adds {n} lines, {total}, tax {tax}', { n: ready.length, total: amountOf(total), tax: amountOf(taxed) })) + '</div><button data-cbsid="BKS014-C10" type="button" class="bkp-pri" data-testid="bank-bulk-add"' + (ready.length && !bulkSheet().posting ? '' : ' disabled') + ' onclick="bulkAccept()">' + bkstE(txn('Add {count} line', 'Add {count} lines', ready.length, {})) + '</button></div>';
+}
+/** the bar above the Needs you lines: nothing until two or more money-out lines can be answered together */
+function bulkBarHtml(allItems) {
+  const eligible = allItems.filter(bulkEligible);
+  if (eligible.length < 2 && !BULK.review) return '';
+  const shown = bulkShown(allItems), picked = bulkPickedKeys(shown), say = bkstE;
+  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
+}
+/** what one line's own result says after the one post: added, or failed with its words */
+function bulkDone(key) {
+  const result = (bulkSheet().ctl.view().results || {})[key] || {};
+  return result.ok || result.same ? { added: 1 } : result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
+}
+/** widened bghRunYes deps for a bulk add: no tier test, the answer is laid, and a line is settled only when it is ready with no question */
+function bulkDeps() {
+  const sheet = bulkSheet();
+  return {
+    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: bkshPostLine, done: bulkDone,
+    check: (deps, key) => (bkshGuessItem(key).item ? { ok: true, item: bkshGuessItem(key).item } : { why: 'This line is not on the statement any more.' }),
+    prepare: (key) => { const item = bkshGuessItem(key).item; if (BULK.held && item && item.needs === 'tax_invoice') sheet.ctl.invoice(key, 'held'); },
+    settle: (deps, key) => { const item = bkshGuessItem(key).item; return item && item.ready && !(item.blockers || []).length ? { ok: true } : { why: String((item && item.why) || 'A question is still open on this line.') }; }
+  };
+}
+/** Add: asks with the count and the total, then the lines one after another through the one post; the books are read once, whatever happens */
+function bulkAccept() {
+  const keys = BULK.keys.slice();
+  if (!keys.length || bulkSheet().posting || typeof confirmAsk !== 'function') return;
+  const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', keys.length, {})) + '</p>';
+  confirmAsk(tx('Add these lines?'), body, tx('Yes, add them'), () => bulkRun(keys));
+}
+/** the run after the owner said yes */
+async function bulkRun(keys) {
+  bulkSheet().posting = true;
+  bkshPaint();
+  try {
+    const res = await bghRunYes(keys, bulkDeps());
+    bkshSay(bghYesOf(res), !res.failed);
+    BULK.picked = {};
+    BULK.keys = [];
+    BULK.review = false;
+    BULK.held = false;
+  } catch (failure) {
+    bkQuiet('bank-bulk', failure);
+    bkshSayAddFailed();
+  } finally {
+    await bkshAfterPost().catch((failure) => bkQuiet('bank-bulk-after', failure));
+    bulkSheet().posting = false;
+    bkshPaint();
+    bankStmtPaint();
+  }
+}
+/** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
+const bulkRows = (items) => (BULK.words || BULK.limit ? bulkShown(items) : items);
+const bulkReviewing = () => BULK.review;
+if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, BULK };

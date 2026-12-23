@@ -176,3 +176,4 @@ window.addEventListener('hashchange', () => {
   const v = hashView();
   if (v && ON && v !== BK.tab) show(v);
 });
+CBLive.attach({ repaint: () => ON && MINE && bkTab(BK.tab, true) }); /* FW7-01: the shop's data changed in another tab or device — this tab's own load function paints it again (page-live.js) */

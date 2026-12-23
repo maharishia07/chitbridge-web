@@ -284,4 +284,9 @@ CBOnePerson.attach({
   }
 });
 if (window.CBKural) CBKural.mount();
+/** FW7-01: the list reads again, and an open party record (#/party/<key>) paints through its own loader too */
+function crmLivePaint() {
+  return crmLoad(true).then(() => (CRM.route && CRM.route.view === 'party' && !CRM.route.sub ? crmRecordOpen(CRM.route) : null));
+}
+CBLive.attach({ repaint: crmLivePaint }); /* page-live.js */
 start();

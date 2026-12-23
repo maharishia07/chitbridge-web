@@ -35,7 +35,7 @@ const bhcFiles = (data, account) => data.files.filter((file) => file.account_id 
 /** the words and tab of an account's ONE next action */
 function bhcNextOf(data, account) {
   const server = bhcServerOpen(data, account); /* FW4-04: the server's count when it sends one; the device's own only on an older server */
-  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: server ? server.open : bhcToAnswer(data, account), unread: server ? server.unknown : bhcUnreadMonth(data, account), guessed: server ? 0 : Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, rangeOf: (month) => (typeof bkhOfferName === 'function' ? bkhOfferName(account, month) : ''), say: tx, fill: txf });
+  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: server ? server.open : bhcToAnswer(data, account), unread: server ? server.unknown : bhcUnreadMonth(data, account), guessed: server ? 0 : Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, parked: typeof bsuCount === 'function' ? bsuCount(account) : 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, rangeOf: (month) => (typeof bkhOfferName === 'function' ? bkhOfferName(account, month) : ''), say: tx, fill: txf });
 }
 /** the sentence only repeats a button that names the same act (Add July 2026, Sign off November): it stays for a screen reader */
 const bhcSaysTwice = (next) => !!next.go && /^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0];
@@ -51,6 +51,7 @@ function bhcCardHtml(data, account) {
 const bankHubCardsHtml = (data) => data.accounts.map((account) => bhcCardHtml(data, account)).join('');
 /** a press on a card: 'add' opens the one Add a statement box; any other tab opens the account's page at that tab (and month) */
 function bankHubOpen(code, tabName, month) {
+  if (tabName === 'suspense') return bsuOpen(); /* FW6-09: parked lines are one list, not a tab */
   if (tabName === 'add') return bankAddOpen(); /* bank-redesign-1218 step 3: its own page */
   bankHubShow(code, tabName, month);
   if (tabName === 'needs' && typeof bgrOpenFirst === 'function') bgrOpenFirst(); /* the button "Answer n lines" opens the first row in place */

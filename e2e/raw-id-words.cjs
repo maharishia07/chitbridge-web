@@ -24,7 +24,7 @@ function fnSource(src, name) {
 const ctx = { tx: (s) => s, txf: (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => v[k]), bkDate: (d) => 'D(' + d + ')' };
 vm.createContext(ctx);
 vm.runInContext((shell.match(/^var CB_RAW_ID_SHAPES = .*;$/m) || ['var CB_RAW_ID_SHAPES = [];'])[0] + '\n', ctx); /* the id shapes cbIsRawId reads: one list in cb-words.js, taken from the same source */
-for (const [src, name] of [[shell, 'cbIsRawId'], [books, 'bkBillNo']]) {
+for (const [src, name] of [[shell, 'cbIsRawId'], [books, 'bkIsClientKey'], [books, 'bkBillNo']]) {
   const s = fnSource(src, name);
   if (!s) { say(name + '() exists', false, 'not found'); continue; }
   vm.runInContext(s + '\nthis.' + name + ' = ' + name + ';', ctx);
@@ -54,6 +54,30 @@ if (ctx.cbIsRawId && ctx.bkBillNo) {
   say('FIN-173: a books event id (ev:sale_invoice:web-...) is a raw id', ctx.cbIsRawId(EV) === true);
   say('FIN-173: no number + an ev: ref -> "Bill of D(...)", never the ev: id', ctx.bkBillNo('', EV, '2026-12-13') === 'Bill of D(2026-12-13)');
 }
+/* FW7-03 (Fable walk 7, 23 Dec): the Receive screen listed an invoice as its page-made client key "web-mxzybwly-ef62..."; no number + that key -> "Invoice of D(...)" on the sale side, "Bill of D(...)" on the bill side, never the key */
+const WEBKEY = 'web-mxzybwly-ef62c0de11aa22bb';
+if (ctx.cbIsRawId && ctx.bkBillNo) {
+  say('FW7-03: the page\'s own client key (web-<base36>-<hex>) is a client key; a number is not', ctx.bkIsClientKey(WEBKEY) === true && !ctx.bkIsClientKey('web-shop-1') && !ctx.bkIsClientKey('INV-0042'));
+  say('FW7-03: Receive, no number + a client key -> "Invoice of D(...)"', ctx.bkBillNo('', WEBKEY, '2026-12-22', true) === 'Invoice of D(2026-12-22)');
+  say('FW7-03: Pay, no number + a client key -> "Bill of D(...)"; the number wins when there is one', ctx.bkBillNo('', WEBKEY, '2026-12-22') === 'Bill of D(2026-12-22)' && ctx.bkBillNo('INV-0042', WEBKEY, '2026-12-22', true) === 'INV-0042');
+}
+say('FW7-03: no shown label is a raw machine key: the pay sheet rows, the held-bills marks and the advice rows all pass the side to bkBillNo', (books.match(/bkBillNo\([^)]*docWordOfSide\(PAY_FORM\.kind\) === 'Invoice'\)/g) || []).length >= 3);
+/* FW7-03 render level: the Receive sheet's own row (payBillRowHtml), given the EXACT key the walker saw in the INVOICE column, in the number field and in the ref field */
+{
+  const rowSrc = fnSource(books, 'payBillRowHtml');
+  if (rowSrc) {
+    const KEY = 'web-my028929-aaf16854931bea9d';
+    const rctx = { esc: (x) => String(x), tx: (x) => x, txf: (x, v) => String(x).replace(/\{(\w+)\}/g, (_, k) => v[k]), bkDate: (d) => 'D(' + d + ')', bkMoney: (m) => String(m), bkBillFlags: () => '', bkMoneyInput: () => '<input>', docWordOfSide: () => 'Invoice', PAY_FORM: { kind: 'customer' }, bkIsClientKey: ctx.bkIsClientKey, cbIsRawId: ctx.cbIsRawId, bkBillNo: ctx.bkBillNo };
+    vm.createContext(rctx);
+    vm.runInContext(rowSrc + '\nthis.payBillRowHtml = payBillRowHtml;', rctx);
+    const asNo = rctx.payBillRowHtml({ bill_no: KEY, against_ref: 'ev:sale_invoice:' + KEY, due_date: '2026-12-23', open_minor: 44000, apply_minor: 44000 }, 0);
+    const asRef = rctx.payBillRowHtml({ bill_no: null, against_ref: KEY, due_date: '2026-12-23', open_minor: 44000, apply_minor: 44000 }, 0);
+    const real = rctx.payBillRowHtml({ bill_no: 'INV-0042', against_ref: KEY, due_date: '2026-12-23', open_minor: 44000, apply_minor: 44000 }, 0);
+    say('FW7-03: the Receive row never shows the client key (key in the number field)', !/web-my028929/.test(asNo) && /Invoice of D\(2026-12-23\)/.test(asNo));
+    say('FW7-03: the Receive row never shows the client key (key in the ref field)', !/web-my028929/.test(asRef) && /Invoice of D\(2026-12-23\)/.test(asRef));
+    say('FW7-03: a real number still shows', /INV-0042/.test(real));
+  } else say('payBillRowHtml() exists', false, 'not found');
+}
 const remindSource = fnSource(books, 'bkRemindOpen') || '', targetSource = fnSource(books, 'bkRemindTarget') || '';
 say('INV-new-1: the Remind heading carries the bill number through bkBillNo, the draft through bkRemindWords', (remindSource.match(/bkBillNo\(target\.bill\.bill_no, target\.bill\.against_ref/g) || []).length === 1 && /bkRemindWords\(name, target\.bill/.test(remindSource) && !/bill_no \|\| ''/.test(remindSource));
 const wordsSource = fnSource(books, 'bkRemindWords');
@@ -65,7 +89,7 @@ if (wordsSource && ctx.cbIsRawId) {
   say('INV-new-1: without one it says "your bill of D(...) for", never "bill Bill of"', /a reminder: your bill of D\(2026-12-13\) for AED/.test(noNo) && !/bill Bill/.test(noNo) && !/ev:/.test(noNo), noNo);
 } else say('bkRemindWords() exists', false, 'not found');
 say('INV-new-1: a books bill (ev:) is never read as a chit and gets no thread to fail', /isChit/.test(targetSource) && /target\.chit_id \? '<div id="remind_thread"/.test(remindSource));
-say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /row\.ref && !cbIsRawId\(row\.ref\)/.test(books) && /bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date\);\s*\}\),/.test(books));
+say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /row\.ref && !cbIsRawId\(row\.ref\)/.test(books) && /bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date(, docWordOfSide\(PAY_FORM\.kind\) === 'Invoice')?\);\s*\}\),/.test(books));
 const crmMain = read('cap-crm.js'), pickSource = fnSource(crmMain, 'crmFuPicker') || '', candSource = fnSource(crmMain, 'crmFuCandidates');
 say('CRM-new-1: the follow-up picker searches the Parties list AND the leads (crmFuCandidates)', /crmFuCandidates\(\)/.test(pickSource) && !/CRM\.rows\s*\.filter/.test(pickSource) && !!candSource);
 if (candSource) {
