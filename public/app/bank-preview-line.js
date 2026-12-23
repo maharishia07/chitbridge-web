@@ -115,7 +115,7 @@
   }
   /** FW5-02: the word came from a remembered or guessed rule, not from the owner on THIS purchase: the tax invoice belongs to each purchase, so the line says so and posts it as not asked (cap-bank-post taxKeysOf); the ledger and the tax kind are still the rule's */
   function rememberedInvoice(proposal) {
-    return proposal && proposal.tax && proposal.tax.invoice_answer === 'held' ? Object.assign({}, proposal, { tax: Object.assign({}, proposal.tax, { invoice_source: 'remembered' }) }) : proposal;
+    return proposal && proposal.tax && proposal.tax.invoice_answer === 'held' ? Object.assign({}, proposal, { tax: Object.assign({}, proposal.tax, { invoice_answer: 'not_asked' }) }) : proposal;
   }
   /** FW3-01: the owner's word on the tax invoice ('held' or 'none') is part of the rule the answer teaches, so the next line of this payee is not asked it again */
   function taughtWith(rule, word) {

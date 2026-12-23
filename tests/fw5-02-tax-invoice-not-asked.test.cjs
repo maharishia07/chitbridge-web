@@ -40,8 +40,8 @@ const opts = { learned: [rule] };
 
 // the word came from the rule: the proposal says so
 const remembered = Line.withRuleInvoice(waiting, recon, {}, opts, undefined);
-assert.strictEqual(remembered.tax.invoice_answer, 'held', 'the rule still answers the engine, so the credit line is built');
-assert.strictEqual(remembered.tax.invoice_source, 'remembered', 'and says the word was remembered, not said on this purchase');
+assert.strictEqual(remembered.tax.invoice_answer, 'not_asked', 'the rule built the credit line, and the proposal says nobody was asked on this purchase');
+assert.strictEqual(remembered.tax.tax_minor, 800, 'the engine\'s own tax figure is carried');
 // the owner answered on THIS line: untouched, no source
 assert.strictEqual(Line.withRuleInvoice(waiting, recon, {}, opts, 'held'), waiting, 'an explicit answer on the line never goes through the rule');
 // a rule with no word, and a line that waits for nothing, are unchanged
@@ -56,5 +56,5 @@ assert.strictEqual(Post.bodyOf(withWord('none'), null, null).tax_invoice, undefi
 
 // the words the line shows
 const partsSource = fs.readFileSync(path.join(ROOT, 'public', 'app', 'bank-preview-ui-parts.js'), 'utf8');
-assert.ok(/invoice_source === 'remembered' \? ', tax invoice not asked/.test(partsSource), 'the line says not asked, never "you hold it", for a remembered word');
+assert.ok(/not_asked: ', tax invoice not asked/.test(partsSource) && /held: ', you hold it'/.test(partsSource), 'the line says not asked, never "you hold it", for a remembered word');
 console.log('fw5-02 web: ok');

@@ -72,7 +72,7 @@
       var named = ctx.chartOf ? ctx.chartOf().taxKinds.filter(function (one) { return one.id === kindId; })[0] : null;
       return named ? named.name : String(kindId).replace(/_/g, ' ');
     }
-    function heldWordsOf(rec) { return rec.invoice_answer === 'held' ? { remembered: ', tax invoice not asked: the credit waits until you confirm it' }[rec.invoice_source] || ', you hold it' : ''; } /* FW5-02: "you hold it" only when the owner said it on this purchase */
+    function heldWordsOf(rec) { return { held: ', you hold it', not_asked: ', tax invoice not asked: the credit waits until you confirm it' }[rec.invoice_answer] || ''; } /* FW5-02: "you hold it" only when the owner said it on this purchase */
     /** the tax a proposal carries, in words: tax collected or paid, the invoice it needs, or that no credit is claimed */
     function taxWordsOf(taxRecord) {
       if (!taxRecord) return '';
