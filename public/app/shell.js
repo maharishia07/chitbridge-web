@@ -875,27 +875,13 @@
     el.insertAdjacentHTML('beforeend', readyHintHTML('', /^[0-9 .,:%+\u2013\u2014$\u20b9\u20ac-]+$/.test(String(el.textContent || '').trim()), entry));
   }
   /* every in-page link and every sidebar section / Setup tab (settings.html#/counters: this page + #/<key>) whose ADDRESS is not ready carries the hint; none is blocked */
-  /** a not-ready menu item on a firm seat: no hint on the page it is on, left out of the menu otherwise */
-  function hideUnreadyFor(menuButton) {
-    if (menuButton.classList.contains('active')) return;
-    menuButton.hidden = true;
-    menuButton.style.display = 'none';
-  }
-  /** the seat is a practice (a firm): the data says so (CBPractice.isFirm), the same reader as readyAt's ready_firm */
-  function firmSeatNow() { return !!root.CBPractice && typeof root.CBPractice.isFirm === 'function' && root.CBPractice.isFirm(); }
   function hintLinks(doc, manifest, win) {
     if (!doc.querySelectorAll || !manifest) return 0;
-    if (firmSeatNow()) [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec] > .cbsh-hint'), function (hint) { var button = hint.parentNode; hint.remove(); hideUnreadyFor(button); }); /* the firm was known after the hint was drawn */
     var hinted = 0;
     [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec]:not([data-cbsh-hint])'), function (menuButton) {
       var where = { pathname: win.location.pathname, hash: '#/' + menuButton.getAttribute('data-sec'), search: '' };
       var entry = entryOfAddress(manifest.entries, where);
       if (readyAt(entry, where)) return;
-      if (firmSeatNow()) { /* a firm seat is not shown "Not ready yet": the page it is on keeps its item clean, the others are left out (Athi, 23 Dec rehearsal) */
-        menuButton.setAttribute('data-cbsh-hint', '1');
-        hideUnreadyFor(menuButton);
-        return;
-      }
       hintOne(menuButton, entry);
       hinted++;
     });
