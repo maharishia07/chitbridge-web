@@ -177,19 +177,25 @@ function ovNote() {
 function ovHeldNote(toPay) {
   return toPay && Number(toPay.held_minor) > 0 ? esc(tx('includes')) + ' ' + esc(ovMoney(Number(toPay.held_minor))) + ' ' + esc(tx('held in dispute')) : '';
 }
+/** W-RH1-P1-10: nothing owed and the return's own signed 1A − 1B (the api's net_minor) below zero = a REFUND: the amount as the BAS screen shows it (only its sign dropped), else null */
+function ovRefundMinor(taxLine) {
+  return taxLine.payable_minor === 0 && typeof taxLine.net_minor === 'number' && taxLine.net_minor < 0 ? Math.abs(taxLine.net_minor) : null;
+}
+/** a BAS: the return's own GST beside its total, named by the pack's own label; the SIGNED 1A − 1B when the api sends it (a refund is negative), else its gst_minor */
+function ovTaxLineNote(taxLine) {
+  var shown = typeof taxLine.net_minor === 'number' ? taxLine.net_minor : taxLine.gst_minor;
+  return typeof shown === 'number' ? esc((taxLine.gst_label ? tx(taxLine.gst_label) + ' ' : '') + ovMoney(shown)) : '';
+}
 /** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 function ovTiles(answer) {
   /* W6-31: the tax owed is the return's OWN figure, carried by the api (cash.gst, from the cash view's one return reader); this page adds and works out nothing. The word is the pack's (GST · BAS · VAT), the date the return's due date; nothing when the api sent none */
   var gstTile = function (cash) {
-    var gst = cash && cash.gst;
-    if (!gst || typeof gst.payable_minor !== 'number') return '';
-    var word = tx(gst.short || 'Tax') + ' ' + tx('owed'),
-      note = gst.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(gst.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : gst.why ? esc(gst.why) : '';
-    var gstShown = typeof gst.net_minor === 'number' ? gst.net_minor : gst.gst_minor, /* the signed 1A − 1B when the api sends it (a refund is negative), else the owed-only figure */
-      gstLine = typeof gstShown === 'number' ? esc((gst.gst_label ? tx(gst.gst_label) + ' ' : '') + ovMoney(gstShown)) : ''; /* a BAS: the return's own GST beside its total (the api's gst_minor), named by the pack's own label (gst_label) when the api sends one */
-    /* W-RH1-P1-10: nothing owed and the return's own signed 1A − 1B (the api's net_minor) negative = a REFUND, headed "Refund due" with the amount as the BAS screen shows it; the amount is the api's, only its sign is dropped */
-    if (gst.payable_minor === 0 && typeof gst.net_minor === 'number' && gst.net_minor < 0) return ovTile('gst', 'Refund due', Math.abs(gst.net_minor), ovNote(note, gstLine), '#returns');
-    return ovTile('gst', word, gst.payable_minor, ovNote(note, gstLine), '#returns');
+    var taxLine = cash && cash.gst;
+    if (!taxLine || typeof taxLine.payable_minor !== 'number') return '';
+    var word = tx(taxLine.short || 'Tax') + ' ' + tx('owed'),
+      note = taxLine.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(taxLine.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : taxLine.why ? esc(taxLine.why) : '',
+      refund = ovRefundMinor(taxLine);
+    return ovTile('gst', refund == null ? word : 'Refund due', refund == null ? taxLine.payable_minor : refund, ovNote(note, ovTaxLineNote(taxLine)), '#returns');
   };
   var salesFig = answer.sales || {},
     cash = answer.cash;
