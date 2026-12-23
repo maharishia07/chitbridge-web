@@ -120,6 +120,7 @@ const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || [
 const bhtMonthsHtml = (account) => bhtDownloadHtml(account) + bhcRows(bhtBankState().data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
 /** draw the account page into the host when one is open: true when it did (the home is then not drawn) */
 function bankHubDrawn(host) {
+  if (typeof bsuDrawn === 'function' && bsuDrawn(host)) return true; /* FW6-09: the list of everything parked (#bank/suspense) */
   if (typeof bankAddDrawn === 'function' && bankAddDrawn(host)) return true; /* bank-redesign-1218 step 3: Add a statement is its own page (#bank/add) */
   const html = bankHubPageHtml();
   if (html) {
@@ -142,11 +143,14 @@ function bhtPrimaryHtml(account) {
 }
 /** the page: ← Bank, the account's name, the tabs, the open tab, and the slot every message of the existing doors is said in */
 function bankHubPageHtml() {
+  return typeof bghHold === 'function' ? bghHold(bhtPageHtml) : bhtPageHtml(); /* the page's groups are made once for the whole paint (bank-guess-tabs.js bghHold) */
+}
+function bhtPageHtml() {
   const account = bhtAccount();
   if (!account) return '';
   const body = BANK_HUB.tab === 'statements' ? bhtStatementsHtml(account) : BANK_HUB.tab === 'months' ? bhtMonthsHtml(account) : bhtLinesHtml(account);
   return '<nav class="bkh-trail" data-testid="bank-hub-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-link bkh-back" data-testid="bank-hub-back" onclick="bankHubBack()">← ' + bkstE(tx('Bank')) + '</button><h3 class="bkh-acct" data-testid="bank-hub-account">' + bkstE(bkstAccountName(account)) + '</h3>' + (typeof bhlLinksHtml === 'function' ? bhlLinksHtml() : '') + '</nav>' +
-    bhtTabsHtml(account) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div><div data-testid="bank-hub-tab-body">' + body + '</div>';
+    (typeof bsuStripHtml === 'function' ? bsuStripHtml(account) : '') + bhtTabsHtml(account) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div><div data-testid="bank-hub-tab-body">' + body + '</div>';
 }
 /** P1 (walk bank-fable-1217 row 15): a sign-off just made is on the Months tab and the card AT ONCE, not after the next read: the reply's own statement joins BANK_HOME.signed (the log's shape), then the hub paints again. Nothing is written or worked out here: the writer is bankStoreSignOff, this is only what the screen shows after it. */
 function bhtSignedNow() {

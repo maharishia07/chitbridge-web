@@ -46,12 +46,12 @@ function stepSlot(role) {
   ctx.bkDvStepSlot({ preset: 'fy' }, { from: '2026-07-01', to: '2026-11-29' })(el);
   return el.innerHTML;
 }
-ok('P2-7: "＋ Entry" is greyed with the sentence for the auditor, live for the owner and the adviser', () => {
+ok('P2-7 (W-RH1-P2-ENTRY): "＋ Entry" is not offered to the auditor, live for the owner and the adviser', () => {
   const aud = stepSlot('auditor'), own = stepSlot('entity'), adv = stepSlot('adviser');
   const btn = (h) => (h.match(/<button[^>]*data-testid="db-add"[^>]*>/) || [''])[0];
-  assert.ok(/ disabled /.test(btn(aud)) && /aria-disabled="true"/.test(btn(aud)) && /title="Read only/.test(btn(aud)), btn(aud));
+  assert.strictEqual(btn(aud), '', 'W-RH1-P2-ENTRY (23 Dec): a read-only grant is not offered + Entry at all');
   assert.ok(!/disabled/.test(btn(own)) && !/disabled/.test(btn(adv)), btn(own) + btn(adv));
-  assert.ok(/data-cbsid="CMP007-B01"/.test(btn(aud)), 'the screen code stays');
+  assert.ok(/data-cbsid="CMP007-B01"/.test(btn(own)), 'the screen code stays');
 });
 ok('P2-6: the "not closed yet" and to-do notices are left out for a seat that cannot act on them', () => {
   const chores = (role) => seatWorld(role).bkSeatChores();

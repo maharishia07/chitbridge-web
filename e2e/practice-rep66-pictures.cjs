@@ -38,7 +38,10 @@ t('On us today: the three kinds of work left equal their tiles, each in its own 
   assert.ok(/data-testid="practice-pic-count">7 bank not explained · 41 to check · 12 to lock</.test(html), 'FW2-11: each figure under the picture says what it counts, never a bare "7 · 41 · 12"');
 });
 t('a tile with no count or zero is left out, never drawn as 0; no parts = no picture; the advice band has none', () => {
-  assert.deepStrictEqual(titles(T.pictureHTML({ key: 'pipeline', tiles: [{ key: 'books_in', n: 5 }, { key: 'complete', n: 0 }, { key: 'checked', n: null }] })).map(num), [5]);
+  assert.deepStrictEqual(titles(T.pictureHTML({ key: 'pipeline', tiles: [{ key: 'books_in', n: 5 }, { key: 'complete', n: 3 }, { key: 'checked', n: 0 }, { key: 'ready', n: null }] })).map(num), [5, 3]);
+  const one = T.pictureHTML({ key: 'pipeline', tiles: [{ key: 'books_in', n: 5 }, { key: 'complete', n: 0 }] }); /* W-RH1-P2-PRACTICE: one status = no bar, the count stays in words */
+  assert.deepStrictEqual(titles(one).map(num), []);
+  assert.ok(/practice-pic-count/.test(one), 'the count in words stays');
   assert.strictEqual(T.pictureHTML({ key: 'pipeline', tiles: [{ key: 'books_in', n: 0 }] }), '');
   assert.strictEqual(T.pictureHTML({ key: 'advisory', tiles: [{ key: 'cash_low', n: 3 }] }), '');
 });

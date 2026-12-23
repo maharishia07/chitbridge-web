@@ -28,6 +28,7 @@
  */
 (function (root) {
   'use strict';
+  if (!root.CBScreenNotes && root.document && root.document.readyState === 'loading') root.document.write(['<', 'script src="/app/screen-notes.js">', '<', '/script>'].join('')); /* the notes are there before the first paint */
   /* page: where the screen lives · key: its section (null = the page has one screen) · reach: how a person gets there */
   var DECLARED = {
     edition: 1,
@@ -337,7 +338,7 @@
     WS.bySheet = BYSHEET;
   }
 
-  function T(s) {
+  function sayWords(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
   }
   /* escaping: the ONE esc (app/helpers.js, loaded first by every page) */
@@ -403,14 +404,14 @@
     if (!r) return '';
     return (
       '<span class="cbsid-n">' +
-      root.esc(T(r.screen)) +
+      root.esc(sayWords(r.screen)) +
       '</span><span class="cbsid-d" aria-hidden="true">·</span><code class="cbsid-c" translate="no">' +
       root.esc(r.code) +
       '</code>'
     );
   }
   function label(r) {
-    return T(r.screen) + ' · ' + r.code + ' — ' + T('Tap to copy the screen code');
+    return sayWords(r.screen) + ' · ' + r.code + ' — ' + sayWords('Tap to copy the screen code');
   }
   function sheetHTML(kind) {
     var sheetRow = sheet(kind);
@@ -433,32 +434,31 @@
   function chip() {
     if (S.el) return S.el;
     ensureCss();
+    if (!root.CBScreenNotes) root.document.head.appendChild(Object.assign(root.document.createElement('script'), { src: '/app/screen-notes.js', onload: paintHelp })); /* the notes load once, on first need */
     var node = root.document.createElement('button');
-    node.type = 'button';
-    node.className = 'cbsid';
+    node.type = 'button'; node.className = 'cbsid';
     node.setAttribute('data-testid', 'screen-id');
     S.el = node;
     paint();
     return node;
   }
-  /* ── CMP019, the screen's "?" ── one button, in the chip's container, so it sits in the same place on every screen. It is drawn by the standard action
-     set (ui.js) and shown only while HELP_TEXT (app.html, hasHelp) holds a note for this screen's code; with none it stays display:none, so adding
-     help later is adding a note and nothing else. A page that does not load ui.js has no notes and no button. */
+  /* ── CMP019, the screen's "?" ── one button, the same place on every screen (standard action set); shown only while CBScreenNotes (app/screen-notes.js) has a note for the code */
   var helpButton = { el: null };
   function pressHelp() {
-    var code = current();
-    if (code && typeof root.showHelp === 'function') root.showHelp(code);
+    if (current() && root.CBScreenNotes) root.CBScreenNotes.showNote(current());
   }
   function paintHelp() {
     var code = current();
-    var known = !!code && typeof root.hasHelp === 'function' && root.hasHelp(code);
-    if (!helpButton.el && known && root.ui && S.el && S.el.parentNode) {
-      var wrap = root.document.createElement('span');
-      wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'screen-help', hidden: true, onPress: pressHelp });
-      helpButton.el = wrap.firstChild;
-      S.el.parentNode.appendChild(helpButton.el);
-    }
+    var known = !!root.CBScreenNotes && root.CBScreenNotes.hasNote(code);
+    if (!helpButton.el && known) drawHelp(code);
     if (helpButton.el) helpButton.el.style.display = known ? '' : 'none';
+    if (helpButton.el) helpButton.el.setAttribute('data-testid', 'help-q-' + (code || 'none')); /* the sweep finds it by help-q-<code> */
+  }
+  function drawHelp(code) {
+    if (root.ui && S.el && S.el.parentNode) {
+      var wrap = root.document.createElement('span'); wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, hidden: true, onPress: pressHelp });
+      helpButton.el = wrap.firstChild; S.el.parentNode.appendChild(helpButton.el);
+    }
   }
   function paint() {
     paintHelp();
@@ -505,9 +505,9 @@
     if (!codeNode) return; /* said on the CODE: it is the part every width shows (a phone and a list's title row hide the name) */
     /* W9: the chip says WHAT was copied and what to do with it, not a bare "Copied" — on the chip for a moment, and as a toast where the page has one */
     var before = codeNode.textContent;
-    codeNode.textContent = T(ok ? 'Copied' : 'Not copied');
+    codeNode.textContent = sayWords(ok ? 'Copied' : 'Not copied');
     node.setAttribute('data-copied', ok ? '1' : '0');
-    var said = T(
+    var said = sayWords(
       ok ? 'Screen code copied — paste it when you report a problem' : 'Not copied — read the code off the chip and type it when you report a problem'
     );
     node.setAttribute('data-copied-says', said);

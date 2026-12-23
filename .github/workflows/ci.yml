@@ -93,7 +93,7 @@ jobs:
       - name: Firm-connect web 1138 (UX-215/216/220; every mutant must be killed)
         run: node tests/firm-connect-web.test.cjs --mutants
       - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
-        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs
+        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs && node tests/auditor-path-1223.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
       - name: A saved choice is read through cbStoreRead, never a bare getItem (storage-read ratchet; only goes down)
@@ -112,6 +112,8 @@ jobs:
         run: node tests/circle-modules-load-1219.test.cjs
       - name: COV-LOAD-2 ten circle scripts only a guard read are now loaded and called (bank-hub-add, entry preview, waiting cells, opening saved, move-in class and skipped, bill-print rows, tax choice, pay held, groups send)
         run: node tests/guard-only-circle-load-1221.test.cjs
+      - name: TABSYNC FW7-01 every circle page paints again when the shop data changed (page-live.js listener on accounts, finance, crm; channel, pulse, notice)
+        run: node tests/page-live-1223.test.cjs
       - name: COV-LOAD-2 four more scripts only a guard read are now loaded and called (folders metrics, chit unpay, offer add confirm, network lab check)
         run: node tests/guard-only-rest-load-1221.test.cjs
       - name: COV-LOAD-4 the network member app and its books door (network-app, network-books) are loaded and called
@@ -581,6 +583,7 @@ jobs:
           node e2e/rail-truth.cjs
           node e2e/screen-id-guard.cjs
           node e2e/screen-help.test.cjs
+          node e2e/screen-notes.test.cjs
           node e2e/ui-action-set.test.cjs
           node e2e/field-edge.test.cjs
           node e2e/ui-field.test.cjs
@@ -701,6 +704,7 @@ jobs:
           node e2e/daybook-search-no-jump.test.cjs
           node e2e/home-do-first-todo-count.test.cjs
           node e2e/day-book-row-words.test.cjs
+          node e2e/keyed-credit-part.test.cjs
           node e2e/doc-word-by-side.test.cjs
           node e2e/counts-name-their-noun.test.cjs
           node e2e/words-1223.test.cjs
@@ -1024,6 +1028,7 @@ jobs:
             tests/daybook-group-entries-server.test.cjs \
             tests/drift-15-usage-hidden.test.cjs \
             tests/dues-paging-1204.test.cjs \
+            tests/overview-bas-refund-1223.test.cjs \
             tests/engine-bundle-complete.test.cjs \
             tests/ev-bank-line-chip.test.cjs \
             tests/evidence-attach-receipt.test.cjs \
@@ -1162,6 +1167,7 @@ jobs:
             e2e/bank-sure-match.test.cjs \
             e2e/bank-keep-on-account-1214.test.cjs \
             e2e/bank-own-ledgers-row40.test.cjs \
+            e2e/bank-transfer-other-side-1223.test.cjs \
             e2e/bank-answers-row41.test.cjs \
             e2e/bank-answers-history.test.cjs \
             e2e/bank-p1-1217.test.cjs \
@@ -1171,6 +1177,10 @@ jobs:
             e2e/bank-rule-leak-1217.test.cjs \
             e2e/payee-memory-1218.test.cjs \
             e2e/bank-hub-next.test.cjs \
+            e2e/bank-suspense.test.cjs \
+            e2e/bank-bulk.test.cjs \
+            e2e/bank-groups.test.cjs \
+            e2e/bank-group-board.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \
@@ -1201,6 +1211,9 @@ jobs:
             e2e/bank-signed-now-1218.test.cjs \
             e2e/bank-signoff-by-statement-1222.test.cjs \
             e2e/home-fold-names-1223.test.cjs \
+            e2e/home-repaint-quiet-1223.test.cjs \
+            e2e/bank-filters-1223.test.cjs \
+            e2e/bank-speed-1223.test.cjs \
             e2e/bank-refund-sales-return.test.cjs \
             e2e/bank-same-again-1215.test.cjs \
             e2e/bank-known-party-1215.test.cjs \
@@ -1217,6 +1230,7 @@ jobs:
             e2e/setupfacts-one-fact.test.cjs \
             tests/acc-472-focus-popup.test.cjs \
             tests/acc-510-before-books-start-one-count.test.cjs \
+            tests/button-contrast-1223.test.cjs \
             tests/ad-f02-bank-add-ready.test.cjs \
             tests/au4-walk-1204-nav-bas.test.cjs \
             tests/ba-statement-items.test.cjs \

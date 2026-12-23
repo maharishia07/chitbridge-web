@@ -149,6 +149,10 @@ function bkDialogMount(n) {
 function bkOnce(key, btn, fn) {
   return CBAction.once(key, btn, fn);
 }
+/** FW7-03: true for a key bkRef made (web-<time>-<random>): the page's own client_ref, never a number to show. cbIsRawId (cb-words.js) is the till master's copy and does not know this shape; its shape list moves there with the till master (cb-counter) */
+function bkIsClientKey(text) {
+  return /^web-[a-z0-9]{6,}-[0-9a-f]{4,}/i.test(String(text || ''));
+}
 /* a fresh random client_ref for one money-recording form (web-<time>-<random>) */
 function bkRef() {
   var suffix = '';
@@ -174,7 +178,7 @@ function bkQuiet(where, failure, fallback) {
 /* the Ledgers head (#lg_out): its laptop and phone rules, apart so bkCss stays within its size */
 var LG_HEAD_CSS = [
     /* the Ledgers head on a laptop pane (#lg_out: list-ctl writes .cbl as .cbl:not(#_), id weight, so these name the id too): the title row and the tools row share ONE row (the tools sit at the right, folded to search · Filters · View · count), the column header is the second line */,
-    '@container lt (min-width:621px){#bk_lt #lg_out{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}#bk_lt #lg_out > *{grid-column:1/-1}#bk_lt #lg_out > .cbl-title{grid-column:1;grid-row:1}#bk_lt #lg_out > .cbl-tools{grid-column:2;grid-row:1;flex-wrap:nowrap;align-items:center;border-bottom:1px solid var(--line-soft,var(--line));padding-inline:0 12px;gap:6px}#bk_lt #lg_out > .cbl-title{padding-inline:16px;gap:4px 8px;flex-wrap:nowrap}#bk_lt #lg_out > .cbl-title .cbl-chip{flex:0 1 auto}#bk_lt #lg_out > .cbl-tools .cbl-search{flex:0 0 144px;width:144px}#bk_lt #lg_out > .cbl-tools .cbl-search input{text-overflow:ellipsis}#bk_lt #lg_out .cbl-hc{padding-block:2px}#bk_lt #lg_out > .cbl-list{grid-row:2}}',
+    '@container lt (min-width:621px){#bk_lt #lg_out{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}#bk_lt #lg_out > *{grid-column:1/-1}#bk_lt #lg_out > .cbl-title{grid-column:1;grid-row:1}#bk_lt #lg_out > .cbl-tools{grid-column:2;grid-row:1;flex-wrap:nowrap;align-items:center;border-bottom:1px solid var(--line-soft,var(--line));padding-inline:0 12px;gap:6px}#bk_lt #lg_out > .cbl-title{padding-inline:16px;gap:4px 8px;flex-wrap:wrap}#bk_lt #lg_out > .cbl-title h1{flex:1 1 100%;min-width:0}#bk_lt #lg_out > .cbl-title .cbl-chip{flex:0 1 auto}#bk_lt #lg_out > .cbl-tools .cbl-search{flex:0 0 144px;width:144px}#bk_lt #lg_out > .cbl-tools .cbl-search input{text-overflow:ellipsis}#bk_lt #lg_out .cbl-hc{padding-block:2px}#bk_lt #lg_out > .cbl-list{grid-row:2}}',
     /* a phone: search · Filters · View · count on ONE line (the party ledger's head was 36% of the window) */,
     '@container lt (max-width:620px){#bk_lt #lg_out .cbl-tools{flex-wrap:nowrap}#bk_lt #lg_out .cbl-tools .cbl-search{flex:1 1 60px;min-width:0}#bk_lt #lg_out .cbl-tools .cbl-count{flex:0 0 auto}/* the figures chip is text, not a button: it needs no 44 px tap height (it was a third row of the head) */#bk_lt #lg_out .cbl-title > span.cbl-chip{min-height:0}}'
 ].join('\n');
@@ -226,7 +230,7 @@ function bkCssLedgersPanes() {
     /* ⭐ THE LEDGERS PAGE (docs/design/ledgers-page, 2026-10-03): two panes — the ledger tree and the list (CBList) — inside one container, so the PANE decides phone or laptop, not the window.
        Tokens only; the tree is its own pane (more panes, not denser), the list is the Task table. */
     '#bk_lt{container:lt/inline-size;position:relative;display:flex;height:100%;min-height:min(50vh,480px)}',
-    '#bk_lt .lt-tree{width:min(var(--lt-w,320px),30%);flex:0 0 auto;display:flex;flex-direction:column;min-height:0;background:var(--page,var(--paper,#FCFAF5));border-top:1px solid var(--line)}',
+    '#bk_lt .lt-tree{width:min(var(--lt-w,320px),30%);min-width:min(200px,100%);flex:0 0 auto;display:flex;flex-direction:column;min-height:0;background:var(--page,var(--paper,#FCFAF5));border-top:1px solid var(--line)}',
     '#bk_lt.folded .lt-tree,#bk_lt.folded .lt-rz{display:none}',
     '#bk_lt .lt-tools{display:flex;gap:6px;align-items:center;padding:8px 10px 8px 16px}',
     '#bk_lt .lt-search{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:0 10px;height:34px;font-size:var(--fs-2)}',
@@ -322,7 +326,7 @@ function bkFxText(fx) {
   var num = function (n, lo, hi) {
     return typeof CBLocale !== 'undefined' && CBLocale.number ? CBLocale.number(n, { minimumFractionDigits: lo, maximumFractionDigits: hi }) : Number(n).toFixed(lo);
   };
-  return fx.currency + ' ' + num(Number(fx.foreign_minor || 0) / Math.pow(10, places), places, places) + ' @ ' + num(Number(fx.rate), 2, Math.max(2, given));
+  return fx.currency + ' ' + num(CBUiMoney.minorToMajor(fx.foreign_minor || 0, fx.currency), places, places) + ' @ ' + num(Number(fx.rate), 2, Math.max(2, given));
 }
 /** a balance the way a ledger writes it: the amount, then Dr or Cr — never a minus sign (the server's figure is Dr − Cr) */
 function bkDrCr(v, c) {
@@ -371,10 +375,11 @@ function bkMoneyRead(idOrEl) {
   var el = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
   return el ? CBUiMoney.read(el).value : NaN;
 }
-/** the bill's own number for a row; a bill that has none says "Bill of 24 Oct" (its date) or "Bill", never its id (R123) */
-function bkBillNo(no, ref, date) {
-  if (no) return no;
-  if (ref && !cbIsRawId(ref)) return ref;
+/** the bill's own number for a row; a bill that has none says "Bill of 24 Oct" (its date) or "Bill", never its id (R123). `invoice` true (what the shop issued, FW7-03): "Invoice of 24 Oct" / "Invoice" */
+function bkBillNo(no, ref, date, invoice) {
+  if (no && !cbIsRawId(no) && !bkIsClientKey(no)) return no; /* FW7-03: the api can answer the page's own client key in the number field */
+  if (ref && !cbIsRawId(ref) && !bkIsClientKey(ref)) return ref;
+  if (invoice) return date ? txf('Invoice of {date}', { date: bkDate(date) }) : tx('Invoice');
   return date ? txf('Bill of {date}', { date: bkDate(date) }) : tx('Bill');
 }
 function bkDate(d) {
@@ -1104,7 +1109,8 @@ function payModePaint() {
     node.hidden = !on;
     node.style.display = on ? 'flex' : '';
   }
-  payPaint();
+  if (payBillsHidden() === !!PAY_FORM.billsHidden) payWarningsPaint(); /* the table keeps what was typed unless the cheque switch hides or shows it */
+  else payPaint();
 }
 function payAdvToggle() {
   PAY_FORM.advice = !!(document.getElementById('pay_adv') || {}).checked;
@@ -1279,7 +1285,7 @@ function payBillRowHtml(item, index) {
     '<tr data-testid="alloc-row-' +
     index +
     '"><td class="mono">' +
-    esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date)) +
+    esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice')) +
     (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx('In dispute') + '</span>' : '') +
     bkBillFlags(item) +
     '</td><td>' +
@@ -1321,14 +1327,21 @@ function payBillsHtml(rows) {
 }
 /** paints the three things the preview decides: the bills table, the where-the-money-goes line, the band (and whether Record may be pressed) */
 function payPaint() {
-  var preview = PAY_FORM.preview,
-    rows = (preview && preview.proposal) || [],
+  var rows = (PAY_FORM.preview && PAY_FORM.preview.proposal) || [],
     bills = document.getElementById('pay_bills'),
-    band = document.getElementById('pay_band'),
-    recordButton = document.querySelector('[data-testid="pay_record"]');
-  var cheque = payMode() === 'cheque',
-    hide = PAY_FORM.advice || cheque || !rows.length;
+    hide = payBillsHidden();
   if (bills) bills.innerHTML = hide ? '' : payBillsHtml(rows);
+  PAY_FORM.billsHidden = hide;
+  payWarningsPaint();
+}
+/** the bills table is not drawn: an advance, a cheque (it settles nothing until it clears) or no bill proposed */
+function payBillsHidden() {
+  return !!(PAY_FORM.advice || payMode() === 'cheque' || !((PAY_FORM.preview && PAY_FORM.preview.proposal) || []).length);
+}
+/** the half of the paint that never touches the Apply boxes: the line under the table, the band, whether Record may be pressed. A 409 or a mode switch paints only this, so what the owner typed on the bills is what is sent (never re-derived from the proposal) */
+function payWarningsPaint() {
+  var band = document.getElementById('pay_band'),
+    recordButton = document.querySelector('[data-testid="pay_record"]');
   payLeftPaint();
   var list = payOpenWarnings();
   if (band) payBandPaint(band, list);
@@ -1435,12 +1448,12 @@ function payAckCodes(viaBand, open) {
 function payFormBusy() {
   return !PAY_FORM || PAY_FORM.done || PAY_FORM.asking || PAY_FORM.writing;
 }
-/** the same refusals the engine makes (check), said before the round trip — the server still decides. The sentence, or null when nothing is refused */
+/** the shape refusals said before the round trip (a negative or odd amount, a disputed bill). "More than that bill has open" is the SERVER's to judge (confirmItems refuses it and the payment rolls back; the words land in pay_why), never compared here. The sentence, or null when nothing is refused */
 function payRefusal(allocations, amount, currency) {
   var bad = allocations.filter(function (x) {
-    return x.amount_minor < 0 || !isFinite(x.amount_minor) || x.amount_minor > x.open_minor || (x.disputed && x.amount_minor > 0);
+    return x.amount_minor < 0 || !isFinite(x.amount_minor) || (x.disputed && x.amount_minor > 0);
   })[0];
-  if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('More than that bill has open');
+  if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('Type the amount');
   if (payAllocSums(allocations, currency).used > amount) return tx('More applied than paid'); /* a null sum (no currency of the bills' own) is never above a typed amount: the server decides */
   return null;
 }
@@ -1462,7 +1475,7 @@ function payHeldBills() {
       return row && row.mark && (row.mark.class === 'hold' || row.mark.kind === 'on_hold');
     })
     .map(function (row) {
-      return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date), by: row.mark.by_name || '', note: row.mark.note || '' };
+      return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice'), by: row.mark.by_name || '', note: row.mark.note || '' };
     });
 }
 /** the ask, in the screen's own words: who, how much, how (the How select's word) — through CBConfirm, the stacked <dialog> every utility page
@@ -1517,7 +1530,7 @@ function payWriteFailed(words, e) {
   if (e && e.status === 409 && e.data && e.data.warnings && e.data.warnings.length) {
     PAY_FORM.preview = Object.assign({}, PAY_FORM.preview || {}, { warnings: e.data.warnings });
     PAY_FORM.ack = [];
-    payPaint();
+    payWarningsPaint(); /* the band only: the typed bills stay as typed, and Pay as advance sends them */
     return;
   }
   var why = document.getElementById('pay_why');
@@ -1606,7 +1619,7 @@ function payBalanceLineHtml(outcome, reply) {
 function payOutcomeHtml(reply, cheque) {
   var outcome = reply.outcome || {},
     settled = (outcome.settled || []).map(function (item) {
-      return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date);
+      return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice');
     }),
     html = '';
   html +=
@@ -2457,7 +2470,7 @@ function bkDvStepSlot(period, dayRange) {
       step = function (dir, to, tid, word, mark) {
         return '<button data-cbsid="TSK006-B1' + (dir < 0 ? '4' : '5') + '"' + bkMountAttribute('TSK006') + ' type="button" class="cbl-chip" data-testid="' + tid + '" aria-label="' + esc(tx(word)) + '" title="' + esc(tx(word)) + '"' + (to ? '' : ' disabled') + ' style="min-height:44px;min-width:44px">' + mark + '</button>';
       };
-    var canAdd = bkDvCanAdd();
+    var canAdd = bkDvCanAdd() && !bkSeatWhy(); /* W-RH1-P2-ENTRY: a read-only grant is not offered a write control at all (decided 23 Dec) */
     var addWhy = canAdd ? bkSeatWhy() : ''; /* a read-only seat: the button is drawn GREYED with the sentence, not live (P2-7) */
     el.innerHTML =
       (typeof bkDvAmountsHTML === 'function' ? bkDvAmountsHTML() : '') + /* the currency, said once, on the toolbar's own band beside the stepper (was a row of its own at 390) */
@@ -2498,7 +2511,7 @@ function bkDvHead() {
   bkDvClaimTie(notices, currency);
   return {
     period: {
-      label: bkDbPeriodLabel(dayRange, period.preset),
+      label: bkDbPeriodLabel(period.past ? { from: period.from, to: period.to } : dayRange, period.preset), /* W-RH1-P2-DBLABEL: a year chosen for its entries is named by its own dates, never today's span */
       value: period.preset,
       custom: { from: dayRange.from, to: dayRange.to },
       presets: [
@@ -2694,6 +2707,25 @@ function bkDvNextCell(e, currency, ctx) {
 function bkSeatWhy() {
   return typeof CBBooksActing !== 'undefined' ? CBBooksActing.seatRefusal() : '';
 }
+/** the customer a typed invoice was raised to: the party of its debit line (a typed sale has the one customer line), or null */
+function bkDvKeyedCustomer(e) {
+  var line = (e.lines || []).filter(function (item) {
+    return item.party_id && item.dr_minor > 0; /* sum-ok: which side of the entry the customer is on, no figure is shown or added */
+  })[0];
+  return line ? line.party_id : null;
+}
+/** a sale typed into the books (no chit): the one door for crediting part of it is the entry sheet's "Credit a customer", with the customer and the invoice filled in; the server's cap and may/why decide the rest */
+function bkDvKeyedInvoice(e) {
+  return !!(e.event_type === 'sale_bill' && !e.source_chit_id && !e.reversed_by && !e.reverses_entry_id && e.entry_no && bkDvKeyedCustomer(e) && typeof enOpen === 'function');
+}
+/** the Day book action that credits part of a typed invoice (one object, so bkDvActions stays short) */
+function bkDvCreditPartAction() {
+  return { id: 'credit_part', icon: '↩', label: 'Credit part of this', tid: 'db-credit-part', why: bkSeatWhy, when: bkDvKeyedInvoice, run: bkDvCreditPart };
+}
+/** open "Credit a customer" at this typed invoice (its number is how the server names the sale); the Day book refreshes after the note is saved */
+function bkDvCreditPart(e) {
+  enOpen({ kind: 'sale_credit_note', v: { customer: bkDvKeyedCustomer(e), against_ref: e.entry_no }, ref: bkRef(), after: function () { return typeof bkTab === 'function' ? bkTab('daybook', true) : null; } });
+}
 /** Reverse this entry: insert-only — adds the mirror entry, never edits (cap-entry.js enReverse asks first); none when the page has no enReverse */
 function bkDvActions() {
   /* RW1-27: a sale (a bill, not a walk-in day's one entry) offers Credit note: the till's one return sheet opens at that bill; a bill credited in full says so instead (CBSheet.creditNote) */
@@ -2703,31 +2735,33 @@ function bkDvActions() {
     label: 'Credit note',
     tid: 'db-credit',
     why: bkSeatWhy,
-    when: function (e) {
-      return !!(e.source && e.source.kind === 'bill' && e.source.chit_id && !e.reversed_by && !e.reverses_entry_id && e.event_type !== 'reversal' && window.CBSheet && CBSheet.creditNote);
+    when: function (entry) {
+      return !!(entry.source && entry.source.kind === 'bill' && entry.source.chit_id && !entry.reversed_by && !entry.reverses_entry_id && entry.event_type !== 'reversal' && window.CBSheet && CBSheet.creditNote);
     },
-    run: function (e) {
-      CBSheet.creditNote(e.source.chit_id);
+    run: function (entry) {
+      CBSheet.creditNote(entry.source.chit_id);
     }
   };
+  var creditPart = bkDvCreditPartAction();
   return typeof enReverse === 'function'
     ? [
         credit,
+        creditPart,
         {
           id: 'reverse',
           icon: '↩',
           label: 'Reverse this entry',
           tid: 'db-reverse',
           why: bkSeatWhy,
-          when: function (e) {
-            return !!e.entry_id && !e.reversed_by && !e.reverses_entry_id && e.event_type !== 'reversal';
+          when: function (entry) {
+            return !!entry.entry_id && !entry.reversed_by && !entry.reverses_entry_id && entry.event_type !== 'reversal';
           },
-          run: function (e) {
-            enReverse(e.entry_id, e.entry_no);
+          run: function (entry) {
+            enReverse(entry.entry_id, entry.entry_no);
           }
         }
       ]
-    : [credit];
+    : [credit, creditPart];
 }
 /** the Day book's grouping of one entry: the label and key of its day, week or month by the chosen mode */
 function bkDvGroupBy(e, mode) {
@@ -4317,7 +4351,7 @@ function bkPlWindow(from, to) {
   return real(from) && real(to) && from <= to ? [from, to] : null;
 }
 /** HELD (batch auditor-1129b): the P&L foot (Profit row), the one-date-line change and the no-comparison note of web #843 move the accountant's P&L first row past its W19 ceiling (198px = 25.8% against 25% at 1366; 304px = 36% against 30% at 390; walk-books-adviser W19). Switch on when the first data row fits the budget again. The "Profit and loss" word is not held. */
-var BK_PL_FOOT_ON = false;
+var BK_PL_FOOT_ON = true; /* W-RH1-P2-PL (23 Dec): on again, the Profit row under Total expenses, the one date line and the no-comparison note; the W19 ceiling is judged by CI */
 /** row 31 (walk 16 Dec): the range line names the period that was PICKED ("Last year · 1 Jul 2025 – 30 Jun 2026"), the server's own preset label; never the running year's words once another is chosen. '' for custom dates (the picker shows them) */
 function bkPlPickedWords(reply, custom) {
   var picked = custom ? null : (reply.presets || []).filter(function (item) { return item.id === BK_PL.preset; })[0];
@@ -4396,18 +4430,22 @@ function bkPlLeadHTML(reply, comparison, currency) {
     (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(comparison.profit_minor, currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
+/** W-RH1-P2-PL: a firm seat reading a client's books has the Profit/Loss row as the one result (no bar above or below it); the owner keeps the bar */
+function bkResultRowTag(row) { return bkResultIsRow() ? row.replace('<tr class=', '<tr data-testid="pl-profit" class=') : row; }
+function bkPlLeadFor(reply, comparison, currency) { return bkResultIsRow() ? '' : bkPlLeadHTML(reply, comparison, currency); }
+function bkResultIsRow() { return typeof CBBooksActing !== 'undefined' && CBBooksActing.isFirm(); }
 function bkPlProfitRow(reply, cmp, c) {
   if (!BK_PL_FOOT_ON || typeof reply.profit_minor !== 'number') return ''; /* row 74: the same, no figure = no row */
   var profit = reply.profit_minor;
   var cells = [{ v: bkFig(Math.abs(profit || 0), c), tid: 'pl-total-profit' }];
   if (cmp) cells.push({ v: bkFig(cmp.profit_minor, c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
   cells.push({ v: bkPct(reply.profit_share_bp), wide: true });
-  return bkStRow('bk-tot', esc(tx(profit >= 0 ? 'Profit' : 'Loss')), cells);
+  return bkResultRowTag(bkStRow('bk-tot', esc(tx(profit >= 0 ? 'Profit' : 'Loss')), cells));
 }
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
 function bkPlNoCompareNote(reply) {
   if (!BK_PL_FOOT_ON || BK_PL.compare === 'none') return '';
-  return '<div style="padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx(reply && reply.compare_before_books ? 'No comparison column: those earlier days are before your books.' : 'No comparison column: the books hold no figures for those earlier days.')) + '</div>'; /* PATTERN-A: the server says the range ends before the books start */
+  return '<div style="order:2;padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx(reply && reply.compare_before_books ? 'No comparison column: those earlier days are before your books.' : 'No comparison column: the books hold no figures for those earlier days.')) + '</div>'; /* PATTERN-A: the server says the range ends before the books start */
 }
 /** the P&L's gross profit line, the server's own (reply.gross_profit: sales less cost of sales, null when the period has no sales account): a cost of sales of 0 says it equals sales (W4-16), never a margin fact */
 function bkPlGrossHTML(reply, c) {
@@ -4463,7 +4501,7 @@ async function bkPL(body) {
     var dates = custom ? bkPlDatesHTML(reply, period) : '';
     var cmpSel = bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : '');
     var range = bkPlRangeHTML(reply, period, comparison, custom) + (currency ? ' · ' + bkAmountsIn(currency) : ''); /* W-22: the currency, in the range line (escaped there) */
-    var lead = bkPlLeadHTML(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
+    var lead = bkPlLeadFor(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
     var head = bkPlHeadHTML(comparison);
     body.innerHTML =
       bkStmtCss() +

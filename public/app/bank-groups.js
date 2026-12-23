@@ -1,0 +1,78 @@
+/* app/bank-groups.js — the statement read BY GROUP: lines that carry the same bank words are one group, so a person answers a payee once, not forty times (the auditor's complaint, 23 Dec 2026)
+ * OWNS      bgpGroup (items -> groups, biggest first, a one-line payee goes into "Not grouped yet") · bgpGuessOf (the controller's own proposal when it is the same on every line, else null = mixed) · bgpWordsOf (the one words key of a line)
+ * CALLED BY bank-group-board.js (the board and its window); tests e2e/bank-groups.test.cjs
+ * FLOW      controller items ──▶ bulkEligible (money out, open month) ──▶ words key (CBBankRecon.phrase, the engine's own reader) ──▶ group
+ * ⭐ NOTHING IS WORKED OUT HERE: the words key is the engine's phrase, the total is CBMoney.sumMinor over the lines' own minor amounts, the guess is the controller's own proposal (item.event.class) read, never made.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (a total shown beside an Accept)
+ */
+'use strict';
+const BGP_LONE = 'Not grouped yet';
+const bgpMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
+const bgpPhrase = (text) => (typeof CBBankRecon !== 'undefined' ? String(CBBankRecon.phrase(String(text || '')) || '') : String(text || '').toUpperCase());
+/** the words key of one line: the engine's phrase of its narration ('' when it has none) */
+const bgpWordsOf = (item) => bgpPhrase(item && item.line ? item.line.narration : '');
+/** the controller's own proposal for a group: the ledger every line proposes, or null when the lines do not agree (the board says "mixed") */
+function bgpGuessOf(items) {
+  const ledgers = new Set(items.map((item) => (item.event && item.event.class) || ''));
+  return ledgers.size === 1 && !ledgers.has('') ? [...ledgers][0] : null;
+}
+/** one group, its figures read from its own lines */
+function bgpShape(key, items, currency) {
+  const total = bgpMoney().sumMinor(items, currency, (item) => item.line.debit_minor); /* sum-ok: the lines' own minor amounts added once through the money unit */
+  return { key, label: key || BGP_LONE, items, count: items.length, total_minor: total, guess: bgpGuessOf(items) };
+}
+/** the views a person can read the same lines by; the first is the default. Each view is ONE key function: [key, label, sort position] of a line */
+const BGP_VIEWS = ['payee', 'account', 'band', 'week'];
+const BGP_VIEW_WORDS = { payee: 'Payee', account: 'Our guess', band: 'Amount', week: 'Week' };
+/** the amount bands in whole currency units (under 60, 60 to 500, over 500); the line's own minor figure is compared against them at the currency's own decimals */
+const BGP_BANDS = [{ key: 'b1', words: 'Under 60', top: 60 }, { key: 'b2', words: '60 to under 500', top: 500 }, { key: 'b3', words: '500 and over', top: Infinity }];
+/** the words through the page's one string door when there is one (a test has none) */
+const bgpSay = (text) => (typeof tx === 'function' ? tx(text) : text);
+const bgpScale = (currency) => Math.pow(10, bgpMoney().decimals(currency)); /* the currency's own decimals: JPY 0, KWD 3 */
+/** the Monday of the line's week as YYYY-MM-DD ('' when the line has no readable date) */
+function bgpWeekOf(date) {
+  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(date || ''));
+  if (!day) return '';
+  const at = new Date(Date.UTC(+day[1], +day[2] - 1, +day[3]));
+  at.setUTCDate(at.getUTCDate() - ((at.getUTCDay() + 6) % 7));
+  return at.toISOString().slice(0, 10);
+}
+/** the group a line falls in under a view: { key, label, at } (at orders the views that have an order of their own) */
+function bgpKeyOf(item, view, currency) {
+  if (view === 'account') { const ledger = (item.event && item.event.class) || ''; return { key: 'account:' + ledger, label: ledger || bgpSay('No guess yet') }; }
+  if (view === 'band') {
+    const cut = BGP_BANDS.find((band) => item.line.debit_minor < band.top * bgpScale(currency)); /* sum-ok: a compare against the band's edge, nothing is added */
+    return { key: 'band:' + cut.key, label: bgpSay(cut.words), at: BGP_BANDS.indexOf(cut) };
+  }
+  const week = bgpWeekOf(item.line.date);
+  return { key: 'week:' + week, label: week ? bgpSay('Week of') + ' ' + week : bgpSay('No date'), at: week };
+}
+/** the payee view: two or more lines with the same words are a group; every other line goes to ONE "Not grouped yet" group, last */
+function bgpByPayee(items, currency) {
+  const byKey = new Map();
+  items.forEach((item) => { const key = bgpWordsOf(item); byKey.set(key, (byKey.get(key) || []).concat(item)); });
+  const groups = [], lone = [];
+  byKey.forEach((lines, key) => { if (key && lines.length > 1) groups.push(bgpShape(key, lines, currency)); else lone.push(...lines); });
+  groups.sort((one, two) => two.total_minor - one.total_minor || one.key.localeCompare(two.key)); /* sum-ok: ordering by the groups' own totals, nothing is added */
+  return lone.length ? groups.concat(bgpShape('', lone, currency)) : groups;
+}
+/** the other views: every line is in exactly one group; amount bands and weeks keep their own order, accounts go biggest total first */
+function bgpByView(items, currency, view) {
+  const byKey = new Map();
+  items.forEach((item) => { const at = bgpKeyOf(item, view, currency); const held = byKey.get(at.key) || { at, lines: [] }; held.lines.push(item); byKey.set(at.key, held); });
+  const made = [...byKey.values()].map((held) => Object.assign(bgpShape(held.at.key, held.lines, currency), { label: held.at.label, at: held.at.at }));
+  if (view === 'account') return made.sort((one, two) => two.total_minor - one.total_minor || one.key.localeCompare(two.key)); /* sum-ok: ordering by the groups' own totals, nothing is added */
+  return made.sort((one, two) => (one.at < two.at ? -1 : one.at > two.at ? 1 : 0));
+}
+/**
+ * the groups of the lines given (the caller passes the lines a person may answer together) under a view (default: payee). Every view splits the SAME lines:
+ * the groups add back to the same count and the same total. Biggest total first (payee, account), or in the view's own order (amount, week); the board never reorders on a repaint.
+ */
+function bgpGroup(items, currency, view) {
+  const shown = BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee';
+  return shown === 'payee' ? bgpByPayee(items, currency) : bgpByView(items, currency, shown);
+}
+if (typeof module !== 'undefined') module.exports = { BGP_VIEWS, BGP_VIEW_WORDS, bgpWeekOf, bgpGroup, bgpGuessOf, bgpWordsOf, BGP_LONE };

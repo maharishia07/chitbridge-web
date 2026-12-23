@@ -13,7 +13,6 @@
   'use strict';
   var preview = root.CBBankPreview;
   var Asks = root.CBBankPreviewUIAsks || (typeof require === 'function' ? require('./bank-preview-ui-asks.js') : null); /* loaded first: app/bank-preview-ui-asks.js — the questions a held-back line asks */
-
   /** the choice that says a line is neither an income nor an expense (a tax payment, a loan, drawings, a transfer between own accounts): it has no account here, the owner adds it with + Entry */
   var NOT_INCOME_OR_EXPENSE = '__other__';
   /**
@@ -87,6 +86,11 @@
     Object.assign(ctx, { taxWordOf, taxWordsOf, kindLabelOf });
   }
   /** the entry a proposed line would make, in words, and the chart the owner picks from; lands on the one shared `ctx` */
+  function transferLegName(cfg, leg, lines, plain) { /* a transfer from a savings ledger's statement: that leg is the statement's account, the 'bank' leg the main bank, each named as the chart names it; any other entry keeps `plain` */
+    var own = cfg.statementOwn ? cfg.statementOwn() : null;
+    if (!own || !lines.some(function (one) { return String(one.code) === own.code; })) return plain(leg);
+    return String(leg.code) === own.code ? own.name : (cfg.accountName && cfg.accountName(leg.code)) || plain(leg);
+  }
   function addEntryWords(ctx) {
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, amountText = ctx.amountText, taxWordsOf = ctx.taxWordsOf;
     /** the entry a proposed line would make, in words: each leg's account and amount, and the tax it carries (shown on the row, ready or not) */
@@ -102,7 +106,7 @@
     function entryNote(item) {
       if (!item.entry) return '';
       var moneyIn = !!(item.line && item.line.credit_minor),
-        legs = root.CBBankWords.legWords(item.entry.lines, moneyIn, legName).map(function (one) { return one.lead + one.name + ' ' + amountText(one.minor); }).join(' · '); /* FW2-01 (d): in words, the one helper CBBankWords.legWords */
+        legs = root.CBBankWords.legWords(item.entry.lines, moneyIn, function (leg) { return transferLegName(cfg, leg, item.entry.lines, legName); }).map(function (one) { return one.lead + one.name + ' ' + amountText(one.minor); }).join(' · '); /* FW2-01 (d): in words, the one helper CBBankWords.legWords */
       return '<span class="bd-why bd-entry">' + escapeHtml(legs + '.' + taxWordsOf(item.tax)) + '</span> ';
     }
     /** the chart the owner may pick from, read from the country pack (never a new account): expense and income classes, and the tax kinds */
@@ -313,7 +317,7 @@
     function listedKinds(item) {
       var engine = root.CBBankEntry;
       if (item.state !== 'needs_you' || item.entry || !engine || !engine.whatIsThis) return null;
-      return engine.whatIsThis({ country: cfg.country, own_accounts: cfg.ownAccounts ? cfg.ownAccounts() : [] }).items || [];
+      return engine.whatIsThis({ country: cfg.country, own_accounts: cfg.ownAccounts ? cfg.ownAccounts() : [], statement_account: cfg.statementOwn ? cfg.statementOwn() : undefined }).items || [];
     }
     /** the choices as html, the one the pack's words already name leading and marked, so it is one press (l16-bank-rules) */
     function kindList(item, listed) {
@@ -491,7 +495,6 @@
     addSkipBox(ctx);
     addCheck(ctx);
   }
-
   root.CBBankPreviewUIParts = { build: build, againstWords: againstWords, sideFits: sideFits, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIParts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

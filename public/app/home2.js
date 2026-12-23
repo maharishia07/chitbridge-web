@@ -337,7 +337,7 @@
     coming.forEach(function (card) { card.classList.add('ix-soon-item'); });
     line.hidden = !coming.length;
     line.onclick = function () { panel.classList.toggle('soon-open'); paintSoon(panel); };
-    line.textContent = (typeof root.txf === 'function' ? root.txf('Coming soon · {n}', { n: coming.length }) : 'Coming soon · ' + coming.length) + (open ? ' ▾' : ' ▸');
+    setText(line, (typeof root.txf === 'function' ? root.txf('Coming soon · {n}', { n: coming.length }) : 'Coming soon · ' + coming.length) + (open ? ' ▾' : ' ▸')); /* SPD-1223: written only when it changed, else every repaint is a change the shell's observer answers with another repaint (60 a second at rest) */
   }
   /** every group's cards in plain words, every row's figure and fit, and the foot words that have a card behind them */
   function repaintGroups(home) {

@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.119.0 · bank-project · sha256 4d341d51f4e0848bab8563282e687220a0e3dc6d63c3643020e6660d14337ed5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.175.0 · bank-project · sha256 7a1392f557fed2247b8adb15629dafbb005797a93b63c885a3fa3530b4ea2cec — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-project.js: THE BANK LEDGER AND THE RECONCILIATION AS THEY WILL READ ONCE THE PROPOSED ENTRIES ARE POSTED. PURE: no I/O, no clock, nothing saved.
  * OWNS project (the preview: bank ledger after posting, the BRS, each line's state) · refsOf / fingerprintOf / readRef (the idempotency key of a statement line) · partyKeyOf.
@@ -30,17 +30,17 @@
   var SEEDS_ = [0x9e3779b9, 0x85ebca6b, 0xc2b2ae35];
   /** one 32-bit FNV-1a hash of the text from a seed, mixed at the end; 8 hex digits */
   function hash32_(text, seed) {
-    var h = (0x811c9dc5 ^ seed) >>> 0;
+    var mixed = (0x811c9dc5 ^ seed) >>> 0;
     for (var at = 0; at < text.length; at++) {
-      h ^= text.charCodeAt(at);
-      h = Math.imul(h, 0x01000193) >>> 0;
+      mixed ^= text.charCodeAt(at);
+      mixed = Math.imul(mixed, 0x01000193) >>> 0;
     }
-    h ^= h >>> 15;
-    h = Math.imul(h, 0x2c1b3c6d) >>> 0;
-    h ^= h >>> 12;
-    h = Math.imul(h, 0x297a2d39) >>> 0;
-    h ^= h >>> 15;
-    return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+    mixed ^= mixed >>> 15;
+    mixed = Math.imul(mixed, 0x2c1b3c6d) >>> 0;
+    mixed ^= mixed >>> 12;
+    mixed = Math.imul(mixed, 0x297a2d39) >>> 0;
+    mixed ^= mixed >>> 15;
+    return ('00000000' + (mixed >>> 0).toString(16)).slice(-8);
   }
   /** 24 hex digits (96 bits) of three seeded hashes of the text */
   function digest_(text) {
@@ -193,8 +193,10 @@
     return null;
   }
   /** the net the entry puts on the bank account, Dr positive (money in), read from the entry's lines; null when the entry has no bank line */
-  function bankLegOf_(entry, bankAccount) {
-    var legs = ((entry && entry.lines) || []).filter(function (item) {
+  function bankLegOf_(entry, bankAccount, statementLedger) {
+    var lines = (entry && entry.lines) || [],
+      legs = statementLedger ? lines.filter(function (item) { return String(item.code) === statementLedger; }) : []; /* statementLedger: the statement's ledger when it has no cash/bank role (a transfer names it by code): ITS leg is the line's amount, not the role-bank's */
+    if (!legs.length) legs = lines.filter(function (item) {
       return item.account === bankAccount;
     });
     return legs.length
@@ -209,13 +211,13 @@
    * why a proposal is not ready, as codes: nothing proposed · tax basis unsaid · tax invoice unanswered (B5-03) · entry not balanced · entry refused · entry's bank leg is not the line's amount
    * · needs_tick (only the words proposed it, B5-01) · may_be_in_books (an unmatched books entry has this amount and side nearby, B5-02: pair it or say it is new)
    */
-  function blockersOf_(res, line, bankAccount, near) {
+  function blockersOf_(res, line, bankAccount, near, statementLedger) {
     var codes = [];
     if (!res || !res.entry) return ['no_entry'].concat(near && near.length ? ['may_be_in_books'] : []);
     if (res.needs) codes.push(String(res.needs));
     if (!res.entry.balanced) codes.push('unbalanced');
     if (res.refused) codes.push('refused');
-    if (bankLegOf_(res.entry, bankAccount) !== signedOf_(line)) codes.push('bank_leg_mismatch');
+    if (bankLegOf_(res.entry, bankAccount, statementLedger) !== signedOf_(line)) codes.push('bank_leg_mismatch');
     if (res.rule_flag) codes.push('rule_check'); /* a taught rule that does not fully fit the line (amount, part of the phrase, a tax office): only the person's answer on the line clears it, never a tick */
     if (!READY_BASES_[res.basis] && !res.confirmed) codes.push('needs_tick');
     if (near && near.length) codes.push('may_be_in_books');
@@ -238,7 +240,7 @@
     };
     if (!res) return view;
     var near = ctx.near[index] || [];
-    var blockers = blockersOf_(res, line, ctx.bankAccount, near);
+    var blockers = blockersOf_(res, line, ctx.bankAccount, near, ctx.own);
     view.near = near;
     view.basis = res.basis || null;
     view.confirmed = !!res.confirmed;
@@ -263,7 +265,7 @@
     });
     views.forEach(function (view) {
       if (!view.ready) return;
-      rows.push({ at: view.i, rank: 1, date: view.date || '', net: bankLegOf_(view.entry, ctx.bankAccount), narration: view.narration, state: 'proposed', i: view.i, ref: view.ref });
+      rows.push({ at: view.i, rank: 1, date: view.date || '', net: bankLegOf_(view.entry, ctx.bankAccount, ctx.own), narration: view.narration, state: 'proposed', i: view.i, ref: view.ref });
     });
     rows.sort(function (a, b) {
       return a.date < b.date ? -1 : a.date > b.date ? 1 : a.rank - b.rank || a.at - b.at;
@@ -304,7 +306,7 @@
         return view.ready;
       })
       .reduce(function (net, view) {
-        return net + bankLegOf_(view.entry, ctx.bankAccount);
+        return net + bankLegOf_(view.entry, ctx.bankAccount, ctx.own);
       }, 0);
     var statementOpening = books.statement.opening_minor != null ? books.statement.opening_minor : books.opening_minor;
     var statementClosing = views.reduce(function (net, view) {
@@ -421,7 +423,7 @@
     if (refusal) return refusal;
     var refs = refsOf(lines, given.account, given.period_lines),
       posted = postedFlags(lines, refs, given.posted_refs, given.file, oldRefsOf(lines, given.account, given.period_lines));
-    var ctx = { currency: given.currency, bankAccount: given.bank_account || 'bank', refs: refs, near: given.near || {} };
+    var ctx = { currency: given.currency, bankAccount: given.bank_account || 'bank', own: given.statement_account ? String(given.statement_account.code) : '', refs: refs, near: given.near || {} };
     var views = (lines || []).map(function (line, at) {
       return lineView_(M, at, line, posted[at] ? null : (proposals || [])[at], ctx, posted[at]);
     });

@@ -25,11 +25,11 @@ function bghSettled(deps, key, ledger) {
 const bghSheetOf = () => BKSH;
 /** one line of a Yes: the line is read again, ticked when it only waits for the tick, read again, then posted through deps.post; the counts and the skipped list are added to */
 async function bghYesLine(key, deps, out) {
-  const first = bghStillGuess(deps, key);
+  const first = (deps.check || bghStillGuess)(deps, key); /* a bulk answer (bank-bulk.js) brings its own check, prepare and settle steps; the loop, the counts and the one post stay this one */
   if (!first.ok) return void out.skipped.push({ key, why: first.why });
   const ledger = deps.ledger(first.item);
-  if ((first.item.blockers || []).length) deps.tick(key);
-  const settled = bghSettled(deps, key, ledger);
+  if (deps.prepare) deps.prepare(key); else if ((first.item.blockers || []).length) deps.tick(key);
+  const settled = (deps.settle || bghSettled)(deps, key, ledger);
   if (!settled.ok) return void out.skipped.push({ key, why: settled.why });
   bghCount(out, key, (await deps.post(key)) || {});
 }
@@ -37,17 +37,45 @@ async function bghYesLine(key, deps, out) {
 function bghCount(out, key, done) {
   out.added += done.added || 0; /* sum-ok: a count of lines, not money */
   out.failed += done.failed || 0; /* sum-ok: a count of lines, not money */
-  if (!done.added && !done.failed) out.skipped.push({ key, why: done.blocked || 'Nothing was added for this line.' });
+  out.there += done.there || 0; /* sum-ok: a count of lines, not money */
+  if (!done.added && !done.failed && !done.there) out.skipped.push({ key, why: done.blocked || 'Nothing was added for this line.' });
 }
 /** run a Yes over keys, strictly one after another. deps: item(key) -> { item, result } · tier(item, result) · tick(key) · post(key) -> postReady's answer · ledger(item). Returns { added, failed, skipped: [{ key, why }] } */
+/** a bulk answer (bank-bulk.js): every line is read, prepared and settled first, then the settled ones are posted in ONE call (deps.many: the controller's own batch route, 100 lines to a call) and counted from each line's own result (deps.done) */
+async function bghYesMany(keys, deps, out) {
+  const ready = [];
+  for (const key of keys) {
+    const first = deps.check(deps, key);
+    if (!first.ok) { out.skipped.push({ key, why: first.why }); continue; }
+    if (deps.prepare) deps.prepare(key);
+    const settled = deps.settle(deps, key, '');
+    if (settled.ok) ready.push(key); else out.skipped.push({ key, why: settled.why });
+  }
+  const size = deps.chunk || ready.length || 1; /* a bulk run posts in parts (the one runner, 100 to a call) and lets the page breathe between them; no chunk size = one call, as before */
+  for (let at = 0; at < ready.length; at += size) await bghYesChunk(ready.slice(at, at + size), deps, out, { at, all: ready.length });
+  return out;
+}
+/** one part of a bulk run: lines whose answer changed since the Yes are left for the owner, the rest go in one call; a call that fails leaves ITS lines with the reason and the next part still posts */
+async function bghYesChunk(part, deps, out, where) {
+  const same = part.filter((key) => !deps.moved || !deps.moved(key));
+  part.filter((key) => same.indexOf(key) < 0).forEach((key) => out.skipped.push({ key, why: 'This line changed after you said yes: it stays here for you.' }));
+  try {
+    if (same.length) await deps.many(same);
+    same.forEach((key) => bghCount(out, key, deps.done(key)));
+  } catch (failure) {
+    same.forEach((key) => out.skipped.push({ key, why: 'The books did not answer, so nothing was added for this line.' }));
+  }
+  if (deps.progress) await deps.progress(Math.min(where.at + part.length, where.all), where.all);
+}
 async function bghRunYes(keys, deps) {
-  const out = { added: 0, failed: 0, skipped: [] };
+  const out = { added: 0, failed: 0, there: 0, skipped: [] };
+  if (deps.many) return bghYesMany(keys, deps, out);
   for (const key of keys) await bghYesLine(key, deps, out);
   return out;
 }
 /** the words of a Yes: what was added, what failed, what was left for the owner */
 function bghYesOf(res) {
-  return [res.added ? txf('{n} added to your books.', { n: res.added }) : '', res.failed ? txf('{n} not added: each says why on its line.', { n: res.failed }) : '', res.skipped.length ? txf('{n} left for you.', { n: res.skipped.length }) : ''].filter(Boolean).join(' ') || tx('Nothing was added.');
+  return [res.added ? txf('{n} added to your books.', { n: res.added }) : '', res.failed ? txf('{n} not added: each says why on its line.', { n: res.failed }) : '', res.there ? txf('{n} already there.', { n: res.there }) : '', res.skipped.length ? txf('{n} left for you.', { n: res.skipped.length }) : ''].filter(Boolean).join(' ') || tx('Nothing was added.');
 }
 /** the Yes after the owner agreed: the lines one after another through the one post, the books read once, the words said */
 async function bghYesRun(keys) {

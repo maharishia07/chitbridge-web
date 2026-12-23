@@ -15,6 +15,7 @@
 (function (root) {
   'use strict';
   var doc = root.document;
+  if (!root.CBScreenNotes && doc && doc.readyState === 'loading') doc.write(['<', 'script src="/app/screen-notes.js">', '<', '/script>'].join('')); /* the notes are there before the first paint */
   var BAR_STYLES =
     '.cbcb-hdr{background:var(--card,#fff);border-bottom:1px solid var(--line,#DDD6C6);position:relative;z-index:20}' +
     '.cbcb-bar{height:52px;display:flex;align-items:center;gap:10px;padding:0 14px}' +
@@ -61,6 +62,15 @@
     if (!title) return '';
     return '<span class="cbcb-title" data-testid="shell-title"><span aria-hidden="true">' + root.esc(title.icon || '') + '</span><span class="tw">' + root.esc(sayWords(title.name || '')) + '</span></span>';
   }
+  /** the screen's help "?" (CMP019), the same slot and the same notes (app/screen-notes.js) as the staff bar; empty when the page has no note for its screen */
+  function helpSlot(opts) {
+    if (!root.CBScreenNotes && !doc.getElementById('cbsn-js')) {
+      var load = doc.createElement('script'); /* the notes table loads once, on first need, then the bar says itself again */
+      load.id = 'cbsn-js'; load.src = '/app/screen-notes.js'; load.onload = sayAgain; doc.head.appendChild(load);
+    }
+    if (!root.CBScreenNotes || !opts.screen || !root.CBScreenNotes.hasNote(opts.screen) || !root.ui || !root.ui.action) return '';
+    return root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + opts.screen, onPress: function () { root.CBScreenNotes.showNote(opts.screen); } });
+  }
   var drawn = null; /* the last mount's options: a language pack lands after the first paint and the bar says its words again */
   function sayAgain() {
     if (drawn) mount(drawn);
@@ -75,6 +85,7 @@
       '<span class="cbcb-mark" aria-hidden="true" data-testid="shell-mark">▣</span>' +
       titleHTML(opts.title) +
       '<span class="cbcb-grow"></span>' +
+      helpSlot(opts) +
       homeLink(opts) +
       '</div></header>';
     opts.host.insertBefore(skipLink(), opts.host.firstChild);

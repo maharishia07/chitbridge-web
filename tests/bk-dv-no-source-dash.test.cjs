@@ -33,9 +33,10 @@ assert.strictEqual(E.words.none, 'No file', 'doc held, no file: one word everywh
 assert(!/nodoc: 'No source'/.test(fs.readFileSync(__dirname + '/../public/app/books-grant-filters.js', 'utf8')), 'no second wording in the firm filter fallback');
 // foreign line
 const a = src.indexOf('function bkFxText'), b = src.indexOf('/** a balance the way', a);
-const ctx = { bkDec: (c) => (c === 'JPY' ? 0 : 2), CBLocale: { number: (n, o) => n.toLocaleString('en-US', o) } };
+const ctx = { bkDec: (c) => (c === 'JPY' ? 0 : 2), CBUiMoney: { minorToMajor: (m, c) => Number(m) / Math.pow(10, c === 'JPY' ? 0 : 2) }, CBLocale: { number: (n, o) => n.toLocaleString('en-US', o) } };
 vm.createContext(ctx); vm.runInContext(src.slice(a, b), ctx);
 assert.strictEqual(ctx.bkFxText({ currency: 'AUD', rate: 54.6, foreign_minor: 35000 }), 'AUD 350.00 @ 54.60');
 assert.strictEqual(ctx.bkFxText({ currency: 'AUD', rate: '54.6025', foreign_minor: 35000 }), 'AUD 350.00 @ 54.6025');
 assert.strictEqual(ctx.bkFxText({ currency: 'JPY', rate: 0.55, foreign_minor: 1200 }), 'JPY 1,200 @ 0.55');
+assert(!/Math\.pow/.test(src.slice(a, b)) && /CBUiMoney\.minorToMajor/.test(src.slice(a, b)), 'bkFxText reads the one money unit, no divide by hand');
 console.log('PASS bk-dv-no-source-dash');
