@@ -73,7 +73,7 @@ if (wordsSource && ctx.cbIsRawId) {
   say('INV-new-1: without one it says "your bill of D(...) for", never "bill Bill of"', /a reminder: your bill of D\(2026-12-13\) for AED/.test(noNo) && !/bill Bill/.test(noNo) && !/ev:/.test(noNo), noNo);
 } else say('bkRemindWords() exists', false, 'not found');
 say('INV-new-1: a books bill (ev:) is never read as a chit and gets no thread to fail', /isChit/.test(targetSource) && /target\.chit_id \? '<div id="remind_thread"/.test(remindSource));
-say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /row\.ref && !cbIsRawId\(row\.ref\)/.test(books) && /bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date\);\s*\}\),/.test(books));
+say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /row\.ref && !cbIsRawId\(row\.ref\)/.test(books) && /bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date(, docWordOfSide\(PAY_FORM\.kind\) === 'Invoice')?\);\s*\}\),/.test(books));
 const crmMain = read('cap-crm.js'), pickSource = fnSource(crmMain, 'crmFuPicker') || '', candSource = fnSource(crmMain, 'crmFuCandidates');
 say('CRM-new-1: the follow-up picker searches the Parties list AND the leads (crmFuCandidates)', /crmFuCandidates\(\)/.test(pickSource) && !/CRM\.rows\s*\.filter/.test(pickSource) && !!candSource);
 if (candSource) {
