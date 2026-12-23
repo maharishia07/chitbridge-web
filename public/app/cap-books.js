@@ -230,7 +230,7 @@ function bkCssLedgersPanes() {
     /* ⭐ THE LEDGERS PAGE (docs/design/ledgers-page, 2026-10-03): two panes — the ledger tree and the list (CBList) — inside one container, so the PANE decides phone or laptop, not the window.
        Tokens only; the tree is its own pane (more panes, not denser), the list is the Task table. */
     '#bk_lt{container:lt/inline-size;position:relative;display:flex;height:100%;min-height:min(50vh,480px)}',
-    '#bk_lt .lt-tree{width:min(var(--lt-w,320px),30%);flex:0 0 auto;display:flex;flex-direction:column;min-height:0;background:var(--page,var(--paper,#FCFAF5));border-top:1px solid var(--line)}',
+    '#bk_lt .lt-tree{width:min(var(--lt-w,320px),30%);min-width:min(200px,100%);flex:0 0 auto;display:flex;flex-direction:column;min-height:0;background:var(--page,var(--paper,#FCFAF5));border-top:1px solid var(--line)}',
     '#bk_lt.folded .lt-tree,#bk_lt.folded .lt-rz{display:none}',
     '#bk_lt .lt-tools{display:flex;gap:6px;align-items:center;padding:8px 10px 8px 16px}',
     '#bk_lt .lt-search{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:0 10px;height:34px;font-size:var(--fs-2)}',
@@ -256,7 +256,7 @@ function bkCssLedgersTree() {
     '#bk_lt .tn{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;gap:0 6px;width:100%;border:0;background:none;text-align:start;border-radius:8px;padding:6px 8px 6px calc(6px + var(--lvl,0) * 14px);position:relative;color:var(--ink);min-height:34px;font:inherit;font-size:var(--fs-2);cursor:pointer}',
     '#bk_lt .tn:hover{background:var(--panel)}',
     '#bk_lt .tn .tw{width:16px;text-align:center;line-height:1.45}',
-    '#bk_lt .tn .nm{min-width:0;overflow-wrap:anywhere;line-height:1.35;padding-top:1px}' /* ACC-470 (W6-16, replaces F-58's two-line cut): a name wraps to as many lines as it needs and is never cut; the full name stays the tooltip */,
+    '#bk_lt .tn .nm{min-width:0;overflow-wrap:break-word;line-height:1.35;padding-top:1px}' /* ACC-470 (W6-16, replaces F-58's two-line cut): a name wraps to as many lines as it needs and is never cut; the full name stays the tooltip */,
     '#bk_lt #lg_chart{padding:8px 10px;border-bottom:1px solid var(--line,#DDD6C6)}',
     '#bk_lt .lt-asof{padding:6px 10px 2px;font-size:var(--fs-1);color:var(--grey)}',
     '#bk_lt .lt-segs{display:flex;gap:4px;padding:2px 8px 6px}',
@@ -2511,7 +2511,7 @@ function bkDvHead() {
   bkDvClaimTie(notices, currency);
   return {
     period: {
-      label: bkDbPeriodLabel(dayRange, period.preset),
+      label: bkDbPeriodLabel(period.past ? { from: period.from, to: period.to } : dayRange, period.preset), /* W-RH1-P2-DBLABEL: a year chosen for its entries is named by its own dates, never today's span */
       value: period.preset,
       custom: { from: dayRange.from, to: dayRange.to },
       presets: [
