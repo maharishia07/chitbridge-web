@@ -26,7 +26,7 @@ ok('the drill paints it under the entry and passes the trail', /historyBlock\(ct
 
 /* 2. the trail */
 const acting = { role: 'auditor', store: { id: 's1', name: 'Saltbush Lane Hardware' } };
-const act = sandbox({ document: { getElementById: (id) => (id === 'ba_screen' ? { textContent: 'Trial balance' } : null) }, CBBooksActing: { current: () => acting } });
+const act = sandbox({ document: { getElementById: (id) => (id === 'ba_screen' ? { textContent: 'Trial balance' } : null) }, CBBooksActing: { current: () => acting, isFirm: () => acting.role !== 'owner' } });
 vm.runInContext(src('app/cap-trail.js'), act);
 const trail = act.CBTrail.html(['Ledger 6010', 'Entry MJ/000002']);
 ok('trail: Practice, client, the page\'s own screen, deeper steps; the last is current', /Practice[\s\S]*Saltbush Lane Hardware[\s\S]*Trial balance[\s\S]*Ledger 6010[\s\S]*ba-trail-now">Entry MJ\/000002/.test(trail), trail);

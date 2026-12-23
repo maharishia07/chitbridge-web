@@ -16,7 +16,7 @@
   /** the steps from the practice to where the person is; the owner's own books have no trail */
   function html(deeper) {
     var acting = root.CBBooksActing && root.CBBooksActing.current();
-    if (!acting || acting.role === 'owner') return '';
+    if (!acting || !root.CBBooksActing.isFirm()) return ''; /* the one seat question (isFirm), never a role typed here */
     var node = root.document && root.document.getElementById('ba_screen'), screen = node ? node.textContent : '';
     var steps = [words('Practice'), (acting.store && acting.store.name) || '', screen].concat(deeper || []).filter(Boolean);
     return '<nav class="ba-trail" data-testid="ba-trail" aria-label="' + escapeText(words('Where you are')) + '" style="font-size:var(--fs-1,13px);color:var(--grey,#667);margin:0 0 6px">' + steps.map(function (step, at) {
