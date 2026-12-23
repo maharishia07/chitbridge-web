@@ -16,7 +16,7 @@ const bsuMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../e
 /** the api's answer → what the screens read: only the open items, the total of what is LEFT on them (one sum helper), the oldest day, and whether money came in and went out */
 function bsuShape(reply) {
   const currency = (reply && reply.currency) || '', items = ((reply && reply.parked) || []).filter((item) => Number(item.open_minor) !== 0);
-  const total = bsuMoney().sumMinor(items, currency, (item) => Math.abs(Number(item.open_minor)));
+  const total = bsuMoney().sumMinor(items, currency, (item) => Math.abs(Number(item.open_minor))); /* sum-ok: the api's own total is a net (credit minus debit) so an in and an out would cancel; what is LEFT on each open item is added once, here, through the money unit */
   return { currency, items, count: items.length, total_minor: total, oldest: items.length ? items[0].date : null, mixed: new Set(items.map((item) => item.side)).size > 1 };
 }
 /** the items that belong to one bank account (an item names the accounts on its other side); an item that names none is shown on every account */

@@ -56,7 +56,7 @@ assert.strictEqual(S.bsuParkRule({ event: { type: 'expense', class: 'power' } },
 ok('a rule that is a park (contra into the suspense code or role) is refused; a real contra or an expense is kept');
 
 const src = (file) => fs.readFileSync(app(file), 'utf8');
-assert.ok(/bsuParkRule\(one, bkbSuspenseCodes\(\)\)/.test(src('cap-bank.js')) && /const bkbRules = /.test(src('cap-bank.js')), 'the park guard sits in the ONE read of the rules');
+assert.ok(/bsuParkRule\(one, \(BANK_PAGE/.test(src('cap-bank.js')) && /const bkbRules = /.test(src('cap-bank.js')), 'the park guard sits in the ONE read of the rules');
 assert.ok(!/valueLabels: 'ends'/.test(src('cap-bank-chart.js')));
 assert.ok(/bsuStripHtml/.test(src('cap-bank-statements.js')) && /bsuStripHtml/.test(src('bank-hub-tabs.js')) && /bsuCount\(account\)/.test(src('bank-hub-card.js')), 'strip and card read the one helper');
 assert.ok(/\.bht-tab\.on\{background:/.test(src('bank-hub.css')));
