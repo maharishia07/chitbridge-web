@@ -90,6 +90,9 @@
     ],
     "country-since": [
       "public/app/cap-country-tax.js::csuTaxSinceInput"
+    ],
+    "register-quick-add": [
+      "public/app/cap-register.js::rgQuickAdd"
     ]
   },
   "shared": {

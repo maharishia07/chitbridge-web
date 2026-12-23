@@ -410,6 +410,11 @@ W.run('circle-leave', Object.assign(async (w) => {
     await area('admin-abroad', { open: async () => { await go('/app.html#/app/settings?from=1'); await page.waitForTimeout(3500); await page.evaluate(() => { location.hash = '#/app/settings'; }); await page.waitForTimeout(1500); await page.click('[data-testid=set-sec-business]'); await page.waitForSelector('#biz_abroad_on', { timeout: 10000 }); }, type: async () => { await page.locator('#biz_abroad_on').click(); return 'the sell-abroad tick box'; }, read: async () => ((await page.locator('#biz_abroad_on').isChecked().catch(() => false)) ? MARK + '-abroad-on' : ''), exits: ['back', 'reload'], exits_: {} });
   }
 
+  /* batch 7 (23 Dec): the Register's own popup (cap-register.js rgQuickAdd -> rgAddPanel, drawn by modal() into #modalhost; modal-leave.js asks) */
+  if (!ONLY || ['register-quick-add'].some((n) => ONLY.split(',').includes(n))) {
+    await area('register-quick-add', { open: async () => { await go('/app.html#/app/settings?from=1'); await page.waitForTimeout(3500); await page.evaluate(() => { location.hash = '#/app/settings'; }); await page.waitForTimeout(1500); await page.evaluate(async () => { await ensureCap('register'); await rgQuickAdd(); }); await page.waitForSelector('#rgBody', { timeout: 10000 }); }, type: typeIn('#rgBody', 'the register finding text box'), read: read('#rgBody'), exits: ['back', 'reload'], exits_: {} });
+  }
+
   fs.writeFileSync(path.join(SHOTS, 'unsaved-proof.json'), JSON.stringify({ box: BOX, base: BASE, shop: EMAIL, rows: ROWS }, null, 1));
   const bad = ROWS.filter((r) => !r.ok).length;
   w.results.push({ id: 'LEAVE', path: 'every cell', ok: bad === 0, saw: ROWS.length + ' cells, ' + bad + ' failed' });
