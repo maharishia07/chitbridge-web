@@ -210,20 +210,37 @@
       Object.assign({ key: 'credit', label: word('Credit'), prio: 1, cell: function (row) { return journalSide(row.line.cr_minor, currency); } }, num)
     ];
   }
-  /** Journal mode: the list of entries is hidden and the journal list (one CBList mount) stands under the switch; any other mode shows the entries again. Called on every page change, it repaints only when the entries read changed */
+  /** the journal's own host, made once, standing right under the entries list */
+  function journalHost(list) {
+    var host = root.document.getElementById('bk_dvj');
+    if (host) return host;
+    host = root.document.createElement('div');
+    host.id = 'bk_dvj';
+    host.setAttribute('data-testid', 'db-journal');
+    list.parentNode.insertBefore(host, list.nextSibling);
+    return host;
+  }
+  /** what the entries read looks like now: how many, the last number, the currency; a change in it means the journal is drawn again */
+  function entriesMark(data) {
+    var entries = data.entries || [];
+    return entries.length + '|' + (entries.length ? entries[entries.length - 1].entry_no : '') + '|' + data.currency;
+  }
+  /** the journal list: one CBList mount, made once and refreshed after */
+  function journalPaint(host, data) {
+    state.journalRows = journalRows(data.entries || []);
+    if (state.journalApi) { state.journalApi.refresh(); return; }
+    state.journalApi = root.CBList.mount(host, { key: 'daybook-journal', t: root.tx, view: 'grid', fill: false, rows: function () { return state.journalRows; }, id: function (row) { return row.id; }, rowTid: function (row) { return 'db-jrow-' + row.id; }, columns: function () { return journalColumns(data.currency); }, defaultCols: ['date', 'entry', 'account', 'debit', 'credit'] });
+  }
+  /** Journal mode: the list of entries is hidden and the journal list stands under the switch; any other mode shows the entries again. Called on every page change, it repaints only when the entries read changed */
   function journal() {
     var list = root.document && root.document.getElementById('bk_dvlist'), data = root.BK && root.BK.dv && root.BK.dv.r;
     if (!list || !data) return;
-    var host = root.document.getElementById('bk_dvj'), on = mode() === 'J';
-    if (!host) { host = root.document.createElement('div'); host.id = 'bk_dvj'; host.setAttribute('data-testid', 'db-journal'); list.parentNode.insertBefore(host, list.nextSibling); }
+    var host = journalHost(list), on = mode() === 'J';
     list.style.display = on ? 'none' : '';
     host.style.display = on ? '' : 'none';
-    var entries = data.entries || [], mark = entries.length + '|' + (entries.length ? entries[entries.length - 1].entry_no : '') + '|' + data.currency;
-    if (!on || host.getAttribute('data-mark') === mark) return;
-    host.setAttribute('data-mark', mark);
-    state.journalRows = journalRows(entries);
-    if (state.journalApi) { state.journalApi.refresh(); return; }
-    state.journalApi = root.CBList.mount(host, { key: 'daybook-journal', t: root.tx, view: 'grid', fill: false, rows: function () { return state.journalRows; }, id: function (row) { return row.id; }, rowTid: function (row) { return 'db-jrow-' + row.id; }, columns: function () { return journalColumns(data.currency); }, defaultCols: ['date', 'entry', 'account', 'debit', 'credit'] });
+    if (!on || host.getAttribute('data-mark') === entriesMark(data)) return;
+    host.setAttribute('data-mark', entriesMark(data));
+    journalPaint(host, data);
   }
   /** the two controls and the strip, drawn once above the list */
   function mount(host) {
