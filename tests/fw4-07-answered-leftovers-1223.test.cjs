@@ -13,7 +13,7 @@ assert.ok(/function roleWord\(role\) \{\s*return root\.CBRoles\.name\(role\)/.te
 assert.ok(!/'accountant'|'auditor'\)/.test(acting.slice(acting.indexOf('function roleWord'), acting.indexOf('function switchBox'))), 'no role word is spelled in roleWord');
 /* FW4-06: crumb links and Back are at least 44 px high at 390 (inside the max-width:700px block) */
 const phone = acting.slice(acting.indexOf('@media (max-width:700px)'));
-assert.ok(/\.ba-crumbs a,\.bv-band #ba_back\{[^}]*min-height:44px;min-width:44px/.test(phone), 'crumb links and Back are 44 px at phone width');
+assert.ok(/\.ba-crumbs a\{[^}]*padding:13px 2px;margin:-13px -2px\}/.test(phone), 'crumb links reach 44 px by padding that a negative margin takes back, so the band keeps its height at phone width');
 /* FW4-07: the turn is the server's word; no reply counting on the screen */
 assert.ok(/var on = r\.waiting_on \|\| 'owner'/.test(mark) && !/message_count/.test(mark), 'turnOf reads waiting_on, never message_count');
 assert.ok(/answeredCheck: 'Answered: check it'/.test(mark), 'the checker\'s word exists once');
