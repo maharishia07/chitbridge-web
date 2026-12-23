@@ -7,7 +7,7 @@
 .bhc-go{border-color:var(--blue,#2468BD);color:var(--blue,#2468BD);font-weight:600}
 .bhc-strip{display:flex;flex-wrap:wrap;gap:6px}.bhc-chip{display:flex;flex-direction:column;align-items:flex-start;height:auto;padding:4px 10px;min-width:74px}.bhc-chip small{color:var(--muted-2);font-size:11px}
 .bhc-chip.k-none{border-color:var(--amber,#E0A020)}.bhc-chip.k-check{border-color:var(--amber,#E0A020)}.bhc-chip.k-signed small{color:var(--green,#1E8E4E)}
-.bht-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bht-tab.on{border-color:var(--blue,#2468BD);font-weight:600}.bht-tab .bht-next{font-size:11px;color:var(--blue,#2468BD);border:1px solid var(--blue,#2468BD);border-radius:8px;padding:0 6px;margin-left:4px}
+.bht-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bht-tab.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}.bht-tab.on .bht-next{background:var(--surface)}.bht-tab .bht-next{font-size:11px;color:var(--blue,#2468BD);border:1px solid var(--blue,#2468BD);border-radius:8px;padding:0 6px;margin-left:4px}
 .bht-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.bht-row.gap{background:var(--amber-bg,#FFF6E0)}.bht-row .grow{flex:1 1 240px}.bgr-open{flex:1 1 100%;margin:6px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.bgr-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .bhd-box{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
 /* ⭐ bank-redesign-1217 steps 1-2 (DESIGN-REVIEW §6): the Bank page is a FRAME, not a box. Nothing moves after first paint: the skeleton below holds the heights of what replaces it
@@ -88,3 +88,11 @@
   #bgr_host .bd-ans .bd-ask{flex:1 1 100%}
   #bgr_host .bd-ans .bd-btn{flex:1 1 100%;width:100%}
 }
+/* FW6-09: the parked strip (one tappable row), the list page, the refusal painted at the press */
+.bsu-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;text-align:left;margin:0 0 12px;padding:10px 14px;border:1px solid var(--amber,#E0A020);border-left:5px solid var(--amber,#E0A020);border-radius:10px;background:var(--amber-bg,#FFF6E0);color:var(--ink,inherit);font:inherit;cursor:pointer}
+.bsu-words{flex:1 1 240px}.bsu-go{font-weight:600;color:var(--accent)}
+.bsu-intro{margin:6px 0 10px;color:var(--muted-2)}.bsu-row{padding:12px 0;border-top:1px solid var(--line)}.bsu-row:first-child{border-top:0}
+.bsu-head{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}.bsu-head .grow{flex:1 1 260px}.bsu-amt{font-weight:700;font-variant-numeric:tabular-nums}
+.bsu-tag{display:inline-block;margin:4px 6px 0 0;padding:1px 8px;border:1px solid var(--line);border-radius:10px;font-size:12px;color:var(--muted-2)}
+.bsu-how{margin-top:6px;font-size:13px;color:var(--muted-2)}.bsu-total{margin-top:8px;font-weight:600}
+.bsw-err{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:8px 0 12px;padding:10px 14px;border:1px solid var(--red,#B3261E);border-left:5px solid var(--red,#B3261E);border-radius:10px;background:var(--red-bg,#FDECEA)}

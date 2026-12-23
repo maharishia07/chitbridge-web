@@ -29,4 +29,12 @@ function bswHtml(account, month, esc) {
   const words = bswWhy(account, month);
   return words ? '<br><small class="bht-why" data-testid="bank-hub-month-why-' + esc(month) + '">' + esc(words) + '</small>' : '';
 }
-if (typeof module !== 'undefined') module.exports = { bswRemember, bswForget, bswWhy, bswHtml };
+/** the refused press: remembered for the Months row, and painted where the press was made (any tab) as a persistent alert with the register code, so it is never silent (FW6-09 b) */
+function bswFailed(account, periodTo, failure) {
+  if (!bswRemember(account, periodTo, failure)) return;
+  if (typeof bsuStale === 'function') bsuStale();
+  const slot = typeof document !== 'undefined' && document.getElementById('bks_out');
+  if (!slot) return;
+  slot.innerHTML = '<div class="bsw-err" role="alert" data-testid="bank-signoff-refused" data-cb-error-code="' + esc(failure.code) + '"><b>' + esc(tx('This month was not signed off.')) + '</b> ' + esc(String(failure.message || '')) + ' <button type="button" class="bks-btn" data-testid="bank-signoff-see-parked" onclick="bsuOpen()">' + esc(tx('See what is parked')) + '</button></div>';
+}
+if (typeof module !== 'undefined') module.exports = { bswRemember, bswForget, bswWhy, bswHtml, bswFailed };
