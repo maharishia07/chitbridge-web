@@ -36,7 +36,7 @@ const call = (method, p, body, tok) => new Promise((res, rej) => {
   const banks = (chart.accounts || []).filter((a) => /^1[45]\d\d$/.test(String(a.code)));
   console.log('bank accounts: ' + banks.map((a) => a.code + ' ' + a.name).join(' | '));
   ok('the shop has two bank or cash accounts for a contra', banks.length >= 2, JSON.stringify(banks.map((a) => a.code)));
-  const pick = (c) => banks.find((a) => a.code === c), saving = (chart.accounts || []).find((a) => /^1510$/.test(String(a.code))), from = pick('1500') ? '1500' : banks[0].code, to = saving ? '1510' : banks.find((a) => a.code !== from).code, nameOf = (c) => ((chart.accounts || []).find((a) => String(a.code) === c) || {}).name || c, today = new Date().toISOString().slice(0, 10);
+  const pick = (c) => banks.find((a) => a.code === c), saving = (chart.accounts || []).find((a) => /^1510$/.test(String(a.code))), from = pick('1500') ? '1500' : banks[0].code, to = saving ? '1510' : banks.find((a) => a.code !== from).code, nameOf = (c) => ((chart.accounts || []).find((a) => String(a.code) === c) || {}).name || c, today = new Date().toISOString().slice(0, 10); /* utc-ok: the box's own UTC day; the posting date of a test contra on a server, no walk clock */
   const posted = process.env.SKIP_CONTRA === '1' ? { _status: 200, skipped: true } : await call('POST', '/api/books/contra', { from, to, amount: 2000, date: today, narration: 'Moved from ' + nameOf(from) + ' to ' + nameOf(to), client_ref: 'taccount-proof-' + Date.now() }, R.token);
   console.log('contra posted: ' + JSON.stringify(posted).slice(0, 300));
   ok('the contra posted', posted._status < 300, JSON.stringify(posted).slice(0, 300));
