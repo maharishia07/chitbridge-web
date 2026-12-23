@@ -83,8 +83,8 @@ async function postChecks() {
   run.els.pr_work.onclick(); await tick();
   run.els.pr_post.onclick(); await tick();
   const sent = run.calls[1];
-  assert.deepStrictEqual([sent[0], sent[1]], ['POST', '/api/people/pay-run'], 'Post goes to the pay run door');
-  assert.deepStrictEqual(sent[2], { pay_date: '2026-07-17', extra_pay_period: false, lines: [{ person_id: 'p1', hours: '38' }], period_from: '2026-07-04', period_to: '2026-07-17', basis: worked.basis }, 'the same lines, the typed period and the stamp, unread');
+  assert.strictEqual(sent[0] + ' ' + sent[1], 'POST /api/people/pay-run', 'Post goes to the pay run door');
+  assert.strictEqual(JSON.stringify(sent[2]), JSON.stringify({ pay_date: '2026-07-17', extra_pay_period: false, lines: [{ person_id: 'p1', hours: '38' }], period_from: '2026-07-04', period_to: '2026-07-17', basis: worked.basis }), 'the same lines, the typed period and the stamp, unread');
   assert.ok(/Posted to the books/.test(run.els.pr_out.textContent), 'posted is said');
   assert.ok(/owner to approve/.test(root.CBPayRun.postedWords({ state: 'waiting_accept' })), 'held is said');
   assert.ok(/already posted/.test(root.CBPayRun.postedWords({ ok: true, duplicate: true })), 'a repeat is said');
