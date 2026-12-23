@@ -111,8 +111,8 @@
 
   /** the shade bounds: actual day totals at the quarter positions of the sorted sizes (the sign is ignored) */
   function boundsOf(totals) {
-    var sizes = Object.keys(totals).map(function (day) { return Math.abs(totals[day]); }).sort(function (a, b) { return a - b; });
-    var picks = [1, 2, 3].map(function (quarter) { return sizes[Math.floor((sizes.length * quarter) / 4)]; });
+    var sizes = Object.keys(totals).map(function (day) { return Math.abs(totals[day]); }).sort(function (a, b) { return a - b; }); /* sum-ok: orders day totals to pick shade bounds; no figure comes out of it */
+    var picks = [1, 2, 3].map(function (quarter) { return sizes[Math.floor((sizes.length * quarter) / 4)]; }); /* sum-ok: orders day totals to pick shade bounds; no figure comes out of it */
     return picks.filter(function (bound, at) { return bound > sizes[0] && picks.indexOf(bound) === at; }); /* sum-ok: picks shade bounds, adds nothing */
   }
   var levelOf = function (total, bounds) {
