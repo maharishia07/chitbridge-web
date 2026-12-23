@@ -452,8 +452,8 @@
     return String(html).replace(/<[^>]*>/g, '').replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, 'x');
   }
   /** a column that may take the free width: text that reads on, never a number, money, code, status, date or id */
-  function stretchable(c) {
-    return !c.num && !c.money && !c.mono && c.pin !== 'end' && c.type !== 'num' && c.type !== 'money' && !/^(code|status|state|date|id|no|ref|type)$/i.test(String(c.label || c.key).trim());
+  function stretchable(column) {
+    return !column.num && !column.money && !column.mono && column.pin !== 'end' && column.type !== 'num' && column.type !== 'money' && !/^(code|status|state|date|id|no|ref|type)$/i.test(String(column.label || column.key).trim());
   }
   /** what a short column really needs: its three longest cells set on one line in the list's own font (the character estimate runs wide, Age took 242 px for a date and a few words). Returns { key: px }. */
   function inkWidths(list, cols, sample) {
@@ -2068,8 +2068,8 @@ ctx.limit = inst.limit;
   }
   /** paintList, step 8 of 10 (part 8, lines 2169-2190 of the one function): runs on, nothing here ends the call */
   /** the "Show {n} more · drawn of total" control under a list's rows (a page that keeps its own rows draws this same one: CBList.moreControl); t(text, vars) says the words */
-  function moreControl(t, key, drawn, total, step) {
-    return '<div class="cbl-end" data-cbl-sentinel data-testid="cbl-more-' + esc(key) + '"><button type="button" data-cbsid="CMP037-B05"' + mountAttribute('CMP037') + ' data-cbl-more>' + esc(t('↓ Show {n} more', { n: Math.min(step, total - drawn) })) + '</button> <span>' + drawn + ' ' + esc(t('of')) + ' ' + total + '</span></div>';
+  function moreControl(say, key, drawn, total, step) {
+    return '<div class="cbl-end" data-cbl-sentinel data-testid="cbl-more-' + esc(key) + '"><button type="button" data-cbsid="CMP037-B05"' + mountAttribute('CMP037') + ' data-cbl-more>' + esc(say('↓ Show {n} more', { n: Math.min(step, total - drawn) })) + '</button> <span>' + drawn + ' ' + esc(say('of')) + ' ' + total + '</span></div>';
   }
   function paintListStep8(inst, ctx) {
     /* ctx.end starts undefined */
@@ -2130,7 +2130,7 @@ ctx.limit = inst.limit;
             { root: ctx.box, rootMargin: '0px' }
           );
           inst.io.observe(sent);
-        } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+        } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
       }
     }
     var node = $(inst, '.cbl-count');
@@ -2793,7 +2793,7 @@ ctx.pin = cols.filter(function (item) {
       setTimeout(function () {
         root.URL.revokeObjectURL(u);
       }, 2000);
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
   }
 
 
