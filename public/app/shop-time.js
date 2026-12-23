@@ -1,9 +1,10 @@
-/* public/app/shop-time.js — CBShopTime: the one way a screen writes a day or a moment, in the shop's tag and zone
+/* public/app/shop-time.js — CBShopTime: the one way a screen writes a day, a moment or a length of time, in the shop's tag and zone
  * ID        LIB001
  * OWNER     cb-ux-locale
  * OWNS      THE ONE WAY a screen writes a day or a moment: the person's UI language (English until a language choice exists), the shop country's
  *           order and Latin digits (AU 21/11/2026, AE 21/11/2026, IN 21/11/2026), and the SHOP's own zone (an IANA name, window.CB_SHOP_TZ <- /me
- *           entity.timezone), never the browser's. Also the shop's ISO day (today) and the ISO parts of a moment.
+ *           entity.timezone), never the browser's. Also the shop's ISO day (today) and the ISO parts of a moment. A LENGTH OF TIME in whole
+ *           minutes: written (lengthText, '17 h 33 min') and read from two boxes (lengthOf).
  * FLOW      engine/locale.js (CBLocale, adopted, read only) -> this file replaces CBLocale.date / .datetime / .time with the shop's tag + zone ->
  *           every CBLocale.date caller and CBShopTime.* caller gets the same answer. e2e/guard-static.cjs fails on any toLocale*String /
  *           Intl.DateTimeFormat date call outside this file, engine/ and vendor/ (AE-F-05/10/20, WALK-AE 2026-11-21).
@@ -19,6 +20,8 @@
   function quiet(what, failure) {
     if (typeof root.cbQuiet === 'function') root.cbQuiet('shop-time: ' + what, failure);
   }
+  /** a sentence or a unit in the person's language, when the page has words */
+  function spoken(text) { return typeof root.tx === 'function' ? root.tx(text) : text; }
   /** is this a zone Intl knows (an unknown one must never blank a date) */
   function zoneOk(zone) {
     try {
@@ -200,6 +203,22 @@
       if (!m[3]) delete o.day;
       o.timeZone = 'UTC';
       return through('toLocaleDateString', Date.UTC(+m[1], +m[2] - 1, m[3] ? +m[3] : 1, 12), o);
+    },
+    /** a LENGTH of time from whole minutes: '17 h 33 min' (the number and its unit never part at a line end); a dash when there is no whole number */
+    lengthText: function (total) {
+      if (!Number.isSafeInteger(total)) return '\u2014';
+      var whole = Math.abs(total), hours = Math.floor(whole / 60), rest = whole % 60;
+      var pieces = [];
+      if (hours) pieces.push(hours + '\u00a0' + spoken('h'));
+      if (rest || !hours) pieces.push(rest + '\u00a0' + spoken('min'));
+      return (total < 0 ? '\u2212' : '') + pieces.join(' ');
+    },
+    /** two typed boxes, hours and minutes → { minutes } or { refuse } in words; an empty box is none */
+    lengthOf: function (hoursTyped, minutesTyped) {
+      var hours = String(hoursTyped == null ? '' : hoursTyped).trim() || '0', rest = String(minutesTyped == null ? '' : minutesTyped).trim() || '0';
+      if (!/^\d{1,5}$/.test(hours) || !/^\d{1,2}$/.test(rest) || Number(rest) > 59) return { refuse: spoken('Type whole hours, and minutes from 0 to 59.') };
+      var minutes = Number(hours) * 60 + Number(rest);
+      return minutes ? { minutes: minutes } : { refuse: spoken('Type how long, in hours and minutes.') };
     },
     /** the month word of 0-11 (UI language), short or long */
     month: function (index, form) {

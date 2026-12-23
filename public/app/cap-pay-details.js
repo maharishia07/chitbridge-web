@@ -299,5 +299,5 @@
     });
   }
 
-  root.CBPayDetails = { wire: wire, bar: bar, refusalHtml: refusalHtml, rateWords: rateWords, rateCurrency: rateCurrency };
+  root.CBPayDetails = { access: access, wire: wire, bar: bar, refusalHtml: refusalHtml, rateWords: rateWords, rateCurrency: rateCurrency };
 })(typeof window !== 'undefined' ? window : globalThis);
