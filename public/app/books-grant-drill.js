@@ -120,8 +120,7 @@
 
   /** ACC-358: the entry's mark chip and the one way to ask a question about it, from the drill (not drawn when marking is not switched on) */
   function markLine(ctx, entry) {
-    if (!ctx.mk || !ctx.mk.state().may) return '';
-    return '<div class="nw-acts" data-testid="bd-mark"><span class="sub" data-testid="bd-mark-words">' + esc(words('Mark checked, or ask a question')) + '</span>' + ctx.mk.chip(entry.entry_id) + '</div>';
+    return root.CBEntryHistory ? root.CBEntryHistory.markLine(ctx.mk, { entry_id: entry.entry_id, _ix: 'entry' }) : '';
   }
   /** CMP062: the entry's evidence chip (the source document and its files), from the drill; nothing when the page has no evidence control */
   function evidenceLine(ctx, entry) {

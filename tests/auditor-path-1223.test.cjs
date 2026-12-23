@@ -4,6 +4,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 let pass = 0, fail = 0;
 const ok = (name, cond, why) => { if (cond) { pass++; console.log('   ok   ' + name); } else { fail++; console.log('   FAIL ' + name + (why ? '\n          ' + why : '')); } };
 const src = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
@@ -30,7 +31,7 @@ const bankEntry = quiet.CBEntryHistory.items({ entry_no: 'MJ/5', narration: 'REN
 ok('a bank-line entry with no posted_by is never blank: it says from the bank statement and maker not recorded', /Added from the bank statement\. Added: RENT/.test(bankEntry[0].what) && bankEntry[0].who === 'maker not recorded', JSON.stringify(bankEntry[0]));
 const drillSource = src('app/books-grant-drill.js');
 ok('the entry sheet fits its lines and hides the list tools on a short entry', /fill: false/.test(drillSource) && /tools: \{ bar: longEntry\(entry\) \}/ .test(drillSource));
-ok('the entry sheet words the marks', /Mark checked, or ask a question/.test(drillSource));
+ok('the entry sheet words the marks through the one markLine', /CBEntryHistory\.markLine\(ctx\.mk/.test(drillSource) && !/Mark checked, or ask a question/.test(drillSource));
 ok('the Focus button never covers a control (the way back)', /!coversControl\(left \+ 16, top \+ 16\)/.test(src('app/focus-pop.js')));
 
 /* P1-3: an entry opened from a ledger line (so from a Trial balance figure) carries the mark chip with words */
@@ -40,7 +41,7 @@ const opened = withMarks.bkLgNext({ entry_id: 'e1', _ix: 0 }, 'AUD');
 ok('the ledger-opened entry is the page painter\'s result with the mark chip and its words above it', /^<div class="nw-acts"[^>]*><span class="sub">Mark checked, or ask a question<\/span> <span class="mk" data-id="e1">/.test(opened) && /JOURNAL e1/.test(opened), opened);
 withMarks.BK.mk.state = () => ({ may: false });
 ok('a seat that reads no marks gets the plain entry', withMarks.bkLgNext({ entry_id: 'e1', _ix: 0 }) === '<div>JOURNAL e1</div>');
-ok('accounts.html loads the history part after cap-books.js', /cap-books\.js"><\/script><script src="\/app\/cap-entry-history\.js"/.test(src('accounts.html')));
+ok('accounts.html loads the history part after cap-books.js', /cap-books\.js"><\/script><script src="\/app\/cap-entry-history\.js"/.test(pageText('accounts.html')));
 
 /* 2. the trail */
 const acting = { role: 'auditor', store: { id: 's1', name: 'Saltbush Lane Hardware' } };
