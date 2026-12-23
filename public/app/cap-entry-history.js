@@ -55,5 +55,18 @@
         return '<li data-testid="bd-history-' + n + '" style="padding:4px 0">' + (head ? '<b>' + escapeText(head) + '</b><br>' : '') + escapeText(item.what) + '</li>';
       }).join('') + '</ol></div>';
   }
-  root.CBEntryHistory = { items: items, html: html };
+  /** P1-3: the Checked / Query chip of an entry opened from a ledger line (so also from a Trial balance figure), with its words: the same chip and the same marks as the Day book (ONE mark control, ingested with the ledger's lines); nothing when the seat reads no marks */
+  function markLine(control, line) {
+    if (!control || !control.state().may || !line.entry_id) return '';
+    return '<div class="nw-acts" data-testid="lg-mark-' + escapeText(String(line._ix)) + '"><span class="sub">' + escapeText(words('Mark checked, or ask a question')) + '</span> ' + control.chip(line.entry_id) + '</div>';
+  }
+  /** P1-3: the entry opened from a ledger line carries its mark chip: the page's own opened-entry painter (bkLgNext, cap-books.js) is asked first and the chip goes above its result; loaded after cap-books.js, once */
+  function addMarksToLedgerEntry() {
+    if (typeof root.bkLgNext !== 'function' || root.bkLgNext.withMarks) return;
+    var plain = root.bkLgNext;
+    root.bkLgNext = function (line, currency) { return markLine(root.BK && root.BK.mk, line) + plain(line, currency); };
+    root.bkLgNext.withMarks = true;
+  }
+  addMarksToLedgerEntry();
+  root.CBEntryHistory = { items: items, html: html, markLine: markLine };
 })(typeof window !== 'undefined' ? window : globalThis);
