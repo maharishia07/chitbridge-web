@@ -59,6 +59,8 @@ const call = (method, p, body, tok) => new Promise((res, rej) => {
   await new Promise((answer) => srv.listen(0, '127.0.0.1', answer));
   const base = 'http://127.0.0.1:' + srv.address().port, browser = await chromium.launch();
   for (const vp of [{ width: 1366, height: 768, tag: '1366' }, { width: 390, height: 844, tag: '390' }]) for (const dark of [false, true]) {
+    const chosen = await call('PATCH', '/api/entities/me/prefs/ui', { theme: dark ? 'dark' : 'light' }, R.token); /* the server's ui_prefs dress the page (the avatar menu's own path) */
+    console.log('theme set ' + (dark ? 'dark' : 'light') + ' -> ' + JSON.stringify(chosen).slice(0, 80));
     const tag = vp.tag + (dark ? '-dark' : '-light'), ctx = await browser.newContext({ viewport: vp, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block', colorScheme: dark ? 'dark' : 'light', isMobile: vp.width < 500, hasTouch: vp.width < 500 });
     await ctx.addInitScript(([s, d]) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_device_id', d.id); localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_theme', d.dark ? 'dark' : 'light'); localStorage.removeItem('cb.lg.viewas'); localStorage.removeItem('cb.db.viewas'); } } catch (failure) { console.warn("seed failed", failure); throw failure; } }, [sess, { id: DEVICE, dark }]);
     await ctx.route('http://localhost:3000/**', async (answer) => { if (answer.request().url().includes('/events/stream')) return answer.abort(); const u = new URL(answer.request().url()); const hs = Object.assign({}, answer.request().headers()); delete hs.origin; delete hs.referer; hs['x-device-id'] = DEVICE; const got = await answer.fetch({ url: base + u.pathname + u.search, headers: hs }); if (got.status() === 401 && !global.__d) { global.__d = 1; console.log('H401 ' + JSON.stringify({ dev: hs['x-device-id'], auth: (hs.authorization || '').slice(0, 20), body: (await got.text()).slice(0, 250) })); } return answer.fulfill({ response: got }); });
@@ -98,6 +100,7 @@ const call = (method, p, body, tok) => new Promise((res, rej) => {
     ok(tag + ' no page error', threw.length === 0, threw.join(' | '));
     await ctx.close();
   }
+  await call('PATCH', '/api/entities/me/prefs/ui', { theme: 'light' }, R.token); /* leave the seat as found */
   await browser.close(); srv.close();
   console.log('pass ' + pass + ' fail ' + fail);
   process.exit(fail ? 1 : 0);
