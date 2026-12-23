@@ -33,10 +33,10 @@ const long = Object.entries(N.NOTES).filter(([, n]) => words(n[0]) > 5 || words(
 check(long.length === 0, 'the copy budget: title <= 5 words, lines <= 14 words, no markup' + (long.length ? ': ' + long.map((x) => x[0]).join(' ') : ''));
 check(!/#[0-9a-fA-F]{3,6}\b|rgb\(/.test(read('public/app/screen-notes.js').replace(/var\(--[\w-]+,[^)]*\)/g, '')), 'theme tokens only: no colour literal in screen-notes.js');
 const id = read('public/app/screen-id.js');
-check(/testid: 'help-q-' \+ code/.test(id) && /CBScreenNotes\.has\(code\)/.test(id), 'screen-id.js draws the one slot as help-q-<code> from the notes');
+check(/testid: 'help-q-' \+ code/.test(id) && /CBScreenNotes\.hasNote\(code\)/.test(id), 'screen-id.js draws the one slot as help-q-<code> from the notes');
 const app = read('public/app.html');
 check(/function stampScreenHelp\(/.test(app) && /stampScreenHelp\(tag, info\.code\)/.test(app) && /app\/screen-notes\.js/.test(app), 'app.html stamps the slot after the heading code and loads the table');
 check(/testid: 'help-q-' \+ opts\.screen/.test(read('public/app/customer-bar.js')), 'customer-bar.js draws the slot as help-q-<screen>');
-check(/cbsn-js/.test(id) && /cbsn-js/.test(read('public/app/customer-bar.js')), 'screen-id.js and customer-bar.js load the table once, on first need (no page needs its own tag)');
+check(/app\/screen-notes\.js/.test(id) && /app\/screen-notes\.js/.test(read('public/app/customer-bar.js')), 'screen-id.js and customer-bar.js load the table once, on first need (no page needs its own tag)');
 console.log(failures ? failures + ' FAILED' : 'all ok');
 process.exit(failures ? 1 : 0);

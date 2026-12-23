@@ -433,9 +433,9 @@
   function chip() {
     if (S.el) return S.el;
     ensureCss();
+    if (!root.CBScreenNotes) root.document.head.appendChild(Object.assign(root.document.createElement('script'), { src: '/app/screen-notes.js', onload: paintHelp })); /* the notes load once, on first need */
     var node = root.document.createElement('button');
-    node.type = 'button';
-    node.className = 'cbsid';
+    node.type = 'button'; node.className = 'cbsid';
     node.setAttribute('data-testid', 'screen-id');
     S.el = node;
     paint();
@@ -446,19 +446,18 @@
   function pressHelp() {
     if (current() && root.CBScreenNotes) root.CBScreenNotes.open(current());
   }
-  function loadNotes() {
-    if (root.CBScreenNotes || !root.document || root.document.getElementById('cbsn-js')) return;
-    root.document.head.appendChild(Object.assign(root.document.createElement('script'), { id: 'cbsn-js', src: '/app/screen-notes.js', onload: paintHelp }));
-  }
   function paintHelp() {
-    var code = current(); loadNotes();
+    var code = current();
     var known = !!root.CBScreenNotes && root.CBScreenNotes.hasNote(code);
-    if (!helpButton.el && known && root.ui && S.el && S.el.parentNode) {
+    if (!helpButton.el && known) drawHelp(code);
+    if (helpButton.el) helpButton.el.style.display = known ? '' : 'none';
+    if (helpButton.el) helpButton.el.setAttribute('data-testid', 'help-q-' + (code || 'none')); /* the sweep finds it by help-q-<code> */
+  }
+  function drawHelp(code) {
+    if (root.ui && S.el && S.el.parentNode) {
       var wrap = root.document.createElement('span'); wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, hidden: true, onPress: pressHelp });
       helpButton.el = wrap.firstChild; S.el.parentNode.appendChild(helpButton.el);
     }
-    if (helpButton.el) helpButton.el.style.display = known ? '' : 'none';
-    if (helpButton.el) helpButton.el.setAttribute('data-testid', 'help-q-' + (code || 'none')); /* the sweep finds it by help-q-<code> */
   }
   function paint() {
     paintHelp();

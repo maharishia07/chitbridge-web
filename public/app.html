@@ -2849,9 +2849,8 @@ function stampScreenHeading() {
     /* ⭐ the count rides beside the code, from the one place that already knows both */
     try {
       stampTestChip(tag.parentNode, info.code, info.label);
+      stampScreenHelp(tag, info.code); /* CMP019: the one help slot, beside the code; the note is the screen's row in app/screen-notes.js */
     } catch (_) {}
-    /* ⭐ the screen's "?" (CMP019): the ONE help slot, beside the code, drawn by the standard action set; its note is the screen's row in app/screen-notes.js */
-    stampScreenHelp(tag, info.code);
     /* ⭐ the visit is recorded here, not while drawing the Speed area — otherwise the table that compares
        screens only ever holds the screens somebody had already gone looking at */
     try {
