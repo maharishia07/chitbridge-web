@@ -12,5 +12,5 @@
 /* the ledger tree (23 Dec, from the r3 pictures): a name wraps by WORD and the amount stands under it, so "1400 Cash on hand" is never broken letter by letter in the narrow pane */
 #bk_lt .lt-tree .tn{grid-template-columns:16px minmax(0,1fr)}#bk_lt .lt-tree .tn .nm{overflow-wrap:break-word}#bk_lt .lt-tree .tn .am{grid-column:2;text-align:start;min-width:0;padding-top:0}
 /* the switch: the chosen word is a filled chip, the other stays outlined; and the page head keeps a gap from the tree */
-.vsw .bht-tab.on{background:var(--ink,#1f2a28);color:var(--surface,#fff);border-color:var(--ink,#1f2a28)}
+.bht-tabs.vsw .bht-tab.on[aria-selected="true"]{background:var(--ink,#1f2a28)!important;color:var(--surface,#fff)!important;border-color:var(--ink,#1f2a28)!important}
 #lg_t,.tac-titlerow{margin-inline-start:14px}.tac-titlerow{margin-inline-end:14px}
