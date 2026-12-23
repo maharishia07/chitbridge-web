@@ -208,13 +208,20 @@ function bkaCheckInput(parsed, code, period, opening) {
     books: { opening_minor: opening }, log: { statements: bkhWithKept(code, (BANK_HOME.signed[account.account_id] || []).slice(), period.from) } /* FW3-02: the previous statement of THIS account, signed or only kept */
   };
 }
+/** the engine's check of a file; when it names a gap (period_gap), the books' lines in that gap are read and the ENGINE counts them in a second check (FW3-GAP-ENGINE-1); a gap that cannot be read keeps its warning */
+async function bkaWithGapLines(input, code) {
+  const result = CBBankStatementCheck.check(input),
+    gapItem = ((result && result.items) || []).filter((item) => item.code === 'period_gap')[0],
+    lines = gapItem ? await bhdGapLines(code, gapItem) : null;
+  return lines ? CBBankStatementCheck.check(Object.assign({}, input, { gap_lines: lines })) : result;
+}
 /** the ENGINE's checks (account · opening against the books and the last statement · overlap and gap · dates) as the lines the page shows: { rows: [{ good, words }], refused } — its words, nothing recomputed here */
 async function bankAddCheck(parsed, code) {
   const period = bkstPeriod(parsed) || { from: '', to: '' }, opening = period.from ? await bhdBooksAt(code, period.from) : null;
   const rows = [{ good: true, words: txf('Read: {n} lines, {a} to {b}.', { n: parsed.lines.length, a: bkDate(period.from), b: bkDate(period.to) }) }];
   let result = null;
   try {
-    result = CBBankStatementCheck.check(bkaCheckInput(parsed, code, period, opening));
+    result = await bkaWithGapLines(bkaCheckInput(parsed, code, period, opening), code);
   } catch (failure) {
     bkQuiet('bank-add-check', failure);
   }
@@ -223,9 +230,10 @@ async function bankAddCheck(parsed, code) {
 }
 /** the engine's items as lines: each warning in its words, then the ticks for what held (opening, then gap and overlap) */
 function bkaItemRows(items, openingKnown) {
-  const named = (codes) => items.some((item) => codes.indexOf(item.code) >= 0), rows = items.filter((item) => item.level !== 'info').map((item) => ({ good: false, words: item.why }));
+  const shown = items.filter((item) => item.level !== 'info'), named = (codes) => shown.some((item) => codes.indexOf(item.code) >= 0), rows = shown.map((item) => ({ good: false, words: item.why })),
+    noLines = items.filter((item) => item.code === 'period_gap' && item.level === 'info')[0]; /* an info gap ("No bank lines between ...") is a good line in the engine's own words, never a stop */
   if (openingKnown && !named(['opening_not_books', 'opening_not_last_closing'])) rows.push({ good: true, words: tx('Opens where your books are.') });
-  if (!named(['period_repeat', 'period_overlap', 'period_gap'])) rows.push({ good: true, words: tx('No gap, no overlap with the files kept.') });
+  if (!named(['period_repeat', 'period_overlap', 'period_gap'])) rows.push({ good: true, words: noLines ? noLines.why : tx('No gap, no overlap with the files kept.') });
   return rows;
 }
 /** Keep it pressed: the existing keep (period, currency, fingerprint, POST); done = step 4 */

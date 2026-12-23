@@ -111,7 +111,7 @@ function bankAcctPick(code, loading) {
   const moved = BANK_PAGE.stmtAcct && BANK_PAGE.stmtAcct !== code;
   BANK_PAGE.acct = code;
   if (!moved) return;
-  Object.assign(BANK_PAGE, { text: null, stmtAcct: '', stmtCur: '', file: null, parsed: null, ledger: null, ledgerRaw: null, m: null, brs: null, rec: null, rows: [], bal: '' });
+  Object.assign(BANK_PAGE, { text: null, stmtAcct: '', stmtCur: '', file: null, parsed: null, ledger: null, ledgerRaw: null, gapLines: null, gapKey: '', m: null, brs: null, rec: null, rows: [], bal: '' });
   const file = bkbEl('bk_file'),
     res = bkbEl('bk_res'),
     out = bkbEl('bk_out');
