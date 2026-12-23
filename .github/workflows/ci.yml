@@ -93,7 +93,7 @@ jobs:
       - name: Firm-connect web 1138 (UX-215/216/220; every mutant must be killed)
         run: node tests/firm-connect-web.test.cjs --mutants
       - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
-        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs && node tests/taccount-1223.test.cjs
+        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs && node tests/taccount-1223.test.cjs && node tests/daybook-journal-1223.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
       - name: A saved choice is read through cbStoreRead, never a bare getItem (storage-read ratchet; only goes down)
