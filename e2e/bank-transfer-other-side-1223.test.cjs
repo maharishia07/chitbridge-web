@@ -26,7 +26,7 @@ function helperFor(stmtAcct) {
   vm.runInContext(fn(settle, 'bkbRoleless') + '\n' + fn(settle, 'bkshStatementOwn'), ctx);
   return ctx.bkshStatementOwn;
 }
-assert.deepStrictEqual(helperFor('1501')(), { code: '1501', name: 'Savings account 4411' });
+assert.strictEqual(JSON.stringify(helperFor('1501')()), JSON.stringify({ code: '1501', name: 'Savings account 4411' })); /* the vm has its own Object: compare as text */
 ok('the statement of the savings ledger (no role) reads as its own ledger { code, name }');
 assert.strictEqual(helperFor('1500')(), undefined);
 ok('the statement of the main bank reads as nothing: the engine keeps its old list');
