@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * keyed-credit-part.test.cjs - CREDITNOTE-1223 (Athi 23 Dec 2026; Fable walk 7 picture 117): a sale typed into the books offered only "Reverse this entry"; there was no way to credit part of it.
+ * keyed-credit-part.test.cjs - CREDITNOTE-1223 (the owner, 23 Dec 2026; Fable walk 7 picture 117): a sale typed into the books offered only "Reverse this entry"; there was no way to credit part of it.
  *
  * OWNS      the proof that the Day book row of a TYPED sale (event sale_bill, no chit) offers "Credit part of this", opening the entry sheet at "Credit a customer" with the customer and the invoice number filled
  *           (the server's cap and may/why decide the rest); a chit sale keeps the till's return sheet; a reversed entry, a reversal or an entry with no customer line offers nothing.
