@@ -4,7 +4,7 @@
  * bank-speed-1223.test.cjs - SPD-1223 (the auditor's complaint of 23 Dec: a 2,000-line statement took 8-10 s to open and 2 s for Needs you). Each fix is pinned by a COUNT that grows with the lines when the fix is undone:
  * the controller's items are found through ONE index (not a scan per line), the statement check's per-line map is made once, a day and an amount are written once per shape, the hub read leaves the reader unpainted,
  * and Needs you / All lines draw a page of rows while the counts and filters read the whole list.
- * OWNS      bkshItemByKey (cap-bank-sheet.js) · alreadyByLine (bank-preview-check.js) · bulkPhrase (bank-bulk.js) · CBShopTime.day · bghWindow (bank-guess-tabs.js) · the hubQuiet pins in cap-bank.js and bank-guess-tabs.js · the Home repaint pin
+ * OWNS      bkshItemByKey (cap-bank-sheet-lock.js) · alreadyByLine (bank-preview-check.js) · bulkPhrase (bank-bulk.js) · CBShopTime.day · bghWindow (bank-guess-tabs.js) · the hubQuiet pins in cap-bank.js and bank-guess-tabs.js · the Home repaint pin
  * CALLED BY ci.yml (the unit checks); measured on SIT with e2e budget lines in docs: hub open 2,000 lines 7.6-10.4 s -> 1.9-2.0 s, Needs you 1.9-2.2 s -> 0.24 s
  * FLOW      public/app files read as text and run in a vm over stand-ins that COUNT their reads
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -20,7 +20,7 @@ const N = 3000;
   const items = Array.from({ length: N }, (_, i) => ({ get key() { reads++; return 'k' + i; } }));
   const sandbox = { WeakMap, Map };
   vm.createContext(sandbox);
-  vm.runInContext(cut(app('cap-bank-sheet.js'), 'const BKSH_BY_KEY', '/**\n * the answers under a line') + '\n;this.by = bkshItemByKey;', sandbox);
+  vm.runInContext(cut(app('cap-bank-sheet-lock.js'), 'const BKSH_BY_KEY', '/** the item of a key on the sheet') + '\n;this.by = bkshItemByKey;', sandbox);
   for (let i = 0; i < N; i++) assert.ok(sandbox.by(items).get('k' + i), 'the item of k' + i);
   assert.ok(reads <= N + 5, 'N lookups read the keys once, not once per lookup (read ' + reads + ')');
   const first = [{ key: 'a', n: 1 }, { key: 'a', n: 2 }];

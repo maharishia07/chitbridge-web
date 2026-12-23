@@ -445,17 +445,6 @@ function bkshItemOf(row) {
   const ref = BKSH.refs[row.i];
   return bkshItemByKey(BKSH.ctl.view().items || []).get(ref) || null;
 }
-/** SPD-1223: the controller's items by key, made once per items array (the controller makes a new array when it projects again, so the index is never stale): 2,000 lines asked a 2,000-long scan each (1.1 s self, 2.2 s with its callers); the first item of a key wins, as the scan did */
-const BKSH_BY_KEY = new WeakMap();
-function bkshItemByKey(items) {
-  let index = BKSH_BY_KEY.get(items);
-  if (!index) {
-    index = new Map();
-    items.forEach((one) => { const key = one.key; if (!index.has(key)) index.set(key, one); });
-    BKSH_BY_KEY.set(items, index);
-  }
-  return index;
-}
 /**
  * the answers under a line on the Bank page's own list (W15-14): the SAME painter the sheet uses, on the same controller, mounted on the list's host (a press on a button of an open row is heard there).
  * `changed(key, 'answered'|'asked')` repaints what reads the lines. Null until the controller has read this statement.

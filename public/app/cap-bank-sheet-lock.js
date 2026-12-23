@@ -92,6 +92,17 @@ async function bkshAfterPost() {
 }
 /** the ONE sentence for an add that broke part-way (the Add press and the quick add say it alike) */
 const bkshSayAddFailed = () => bkshSay(tx('Could not finish adding. Nothing more was sent. Open the Bank view again to see what was added.'), false);
+/** SPD-1223: the controller's items by key, made once per items array (the controller makes a new array when it projects again, so the index is never stale): 2,000 lines asked a 2,000-long scan each (1.1 s self, 2.2 s with its callers); the first item of a key wins, as the scan did */
+const BKSH_BY_KEY = new WeakMap();
+function bkshItemByKey(items) {
+  let index = BKSH_BY_KEY.get(items);
+  if (!index) {
+    index = new Map();
+    items.forEach((one) => { const key = one.key; if (!index.has(key)) index.set(key, one); });
+    BKSH_BY_KEY.set(items, index);
+  }
+  return index;
+}
 /** the item of a key on the sheet's controller, with its result */
 function bkshGuessItem(key) {
   const model = BKSH.ctl ? BKSH.ctl.view() : { items: [], results: {} };
