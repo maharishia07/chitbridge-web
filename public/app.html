@@ -1817,7 +1817,6 @@ const EP = {
      existed at runtime. Both pointed at the same path so nothing broke — but the same class of silent shadowing
      is what made a finished screen render as a stub earlier today. One key, one definition. */
   purgeChit: { m: 'DELETE', p: '/api/chits/:id/purge', ok: '✓' }, // permanent hard-delete of a DRAFT only
-  pulse: { m: 'GET', p: '/api/chits/pulse', ok: 'y' }, // has anything changed? one cheap watermark
   eventsTicket: { m: 'POST', p: '/api/events/ticket', ok: 'y' }, // the mailbox bell: a one-time ticket for the push stream
   profilePut: { m: 'PUT', p: '/api/governance/profile', ok: 'y' }, // the trade profile itself — markets, SECTORS, adopted certs
   /* ⭐ SUPPLIES — what a shop buys to USE. Deliberately four calls and no more: this is the most ERP-shaped
@@ -2671,7 +2670,7 @@ function placeCodeTag(host, tag) {
   } catch (e) {
     try {
       host.insertBefore(tag, host.firstChild);
-    } catch (_) {}
+    } catch (failure) { cbQuiet('app: the tag could not be placed first', failure); }
   }
 }
 

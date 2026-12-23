@@ -51,6 +51,7 @@ box.CBScreenId = { current: () => null, here: (x) => log.here.push(x) };
 box.CBFrame = { mount: (o) => { log.frame.push(o); return { session: { token: 'tk' } }; } };
 box.CBSignin = { mount: (host, o) => log.signin.push(o) };
 box.CBKural = { mount: () => log.kural.push('mount'), set: (k) => log.kural.push('set:' + k) };
+box.CBLive = { attach: () => {} }; /* page-live.js: the page attaches its repaint (tests/page-live-1223) */
 box.CBOnePerson = {
   who: (s) => (s ? { ent: 'e1', name: 'Asha' } : null),
   sentence: (item) => 'Close ' + item.name, buttonLabel: (item) => 'Sign out ' + item.name,

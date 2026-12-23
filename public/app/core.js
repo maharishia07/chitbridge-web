@@ -941,7 +941,7 @@ function cbPushStop() {
   if (_push.es) {
     try {
       _push.es.close();
-    } catch (_) {}
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('push: the stream was already closed', failure); }
   }
   _push.es = null;
   _push.up = false;
@@ -1218,7 +1218,7 @@ var _apiInflight = {};
 function api(key, opts) {
   var o = opts || {};
   var ep = epOf(key);
-  if (!ep || ep.m !== 'GET') return apiOnce(key, opts);
+  if (!ep || ep.m !== 'GET') return apiOnce(key, opts).then((reply) => (globalThis.CBLive && globalThis.CBLive.wrote(key, reply), reply)); /* TABSYNC: a saved write tells the shop's other tabs (page-live.js) */
   /* NET-42: { fresh: true } never joins a read already in flight — a read that started BEFORE a write would hand back the answer from before it */
   if (o.fresh) return apiOnce(key, opts);
   var dk;
