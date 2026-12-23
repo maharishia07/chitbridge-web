@@ -105,7 +105,7 @@ function bulkBarHtml(allItems) {
 /** what one line's own result says after the one post: added, or failed with its words */
 function bulkDone(key) {
   const result = (bulkSheet().ctl.view().results || {})[key] || {};
-  return result.ok || result.same ? { added: 1 } : result.why ? { failed: 1 } : { blocked: 'Nothing was added for this line.' };
+  return result.ok || result.same ? { added: 1 } : result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
 }
 /** widened bghRunYes deps for a bulk add: no tier test, the answer is laid, and a line is settled only when it is ready with no question */
 function bulkDeps() {
