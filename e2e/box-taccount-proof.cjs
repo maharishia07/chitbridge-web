@@ -74,7 +74,7 @@ const call = (method, p, body, tok) => new Promise((res, rej) => {
     await page.evaluate((code) => bkLtPick(code), from); await pause(3000);
     await theme();
     await shot('01-statement');
-    console.log('DEBUG ' + tag + ' ' + JSON.stringify(await page.evaluate(() => ({ t: typeof window.bkTSlotHTML, sel: BK.lt.sel, lgout: !!document.getElementById('lg_out'), row: !!document.querySelector('.lg-view-row'), txt: document.body.innerText.slice(0, 200) }))));
+    console.log('DEBUG ' + tag + ' ' + JSON.stringify(await page.evaluate(() => { const sw = document.querySelector('.tac-sw'), out = document.getElementById('lg_out'), box = (n) => n && JSON.stringify(n.getBoundingClientRect()), cs = sw && getComputedStyle(sw); const par = sw && sw.parentElement; return { sw: box(sw), swh: cs && cs.height, pos: cs && cs.position, tabs: box(sw && sw.firstElementChild), out: box(out), parent: par && par.id + '.' + par.className + ' ' + getComputedStyle(par).display + ' gap ' + getComputedStyle(par).rowGap, prev: sw && sw.previousElementSibling && sw.previousElementSibling.outerHTML.slice(0, 120), sw2: (document.querySelector('.tac-sw2') ? getComputedStyle(document.querySelector('.tac-sw2')).display : 'none-el') }; })));
     const stClose = await page.evaluate(() => (BK.lt.r || {}).closing_minor);
     ok(tag + ' the switch row is there with Statement and T-account', (await page.locator('[data-testid="lg-view-T"]:visible').count()) === 1);
     await page.locator('[data-testid="lg-view-T"]:visible').click(); await pause(3500); await theme();
