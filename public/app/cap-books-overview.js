@@ -179,7 +179,7 @@ function ovHeldNote(toPay) {
 }
 /** W-RH1-P1-10: nothing owed and the return's own signed 1A − 1B (the api's net_minor) below zero = a REFUND: the amount as the BAS screen shows it (only its sign dropped), else null */
 function ovRefundMinor(taxLine) {
-  return taxLine.payable_minor === 0 && typeof taxLine.net_minor === 'number' && taxLine.net_minor < 0 ? Math.abs(taxLine.net_minor) : null;
+  return taxLine.payable_minor === 0 && typeof taxLine.net_minor === 'number' && taxLine.net_minor < 0 ? Math.abs(taxLine.net_minor) : null; /* sum-ok: the sign test and the dropped sign of the api's own net_minor, no sum */
 }
 /** a BAS: the return's own GST beside its total, named by the pack's own label; the SIGNED 1A − 1B when the api sends it (a refund is negative), else its gst_minor */
 function ovTaxLineNote(taxLine) {
