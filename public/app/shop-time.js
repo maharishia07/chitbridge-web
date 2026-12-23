@@ -131,27 +131,8 @@
     o.timeZone = 'UTC';
     return through('toLocaleDateString', Date.UTC(+m[1], +m[2] - 1, m[3] ? +m[3] : 1, 12), o);
   }
-  var KEPT = {}, KEPT_COUNT = 0;
-  /** the zone the person chose on this device ('' when none or not readable) */
-  function chosenZone() {
-    try {
-      return root.localStorage.getItem('cb_tz') || '';
-    } catch (failure) {
-      quiet('the chosen zone could not be read', failure);
-      return '';
-    }
-  }
-  /** SPD-1223: the words of a moment kept per key, key '' = not kept; the zone the person chose or the shop's is part of the key; let go at 4,000 (a statement of 2,000 lines writes ~365 days, 0.9 ms each) */
-  function kept(key, make) {
-    if (!key || typeof make !== 'function') return make();
-    var at = key + '|' + (root.CB_SHOP_TZ || '') + '|' + chosenZone(), said = KEPT[at];
-    if (said !== undefined) return said;
-    if (KEPT_COUNT++ >= 4000) { KEPT = {}; KEPT_COUNT = 0; }
-    return (KEPT[at] = make());
-  }
   var node = {
     tag: tag,
-    kept: kept,
     /** W-36 · usePacks(countries) — remembers each pack's locale tag (the server's countries[].locale); a pack with none is left out, never guessed */
     usePacks: function (list) {
       (Array.isArray(list) ? list : []).forEach(function (row) {

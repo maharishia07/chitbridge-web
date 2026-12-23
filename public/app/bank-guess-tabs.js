@@ -25,7 +25,7 @@ function bghGroups() {
 let BGH_HELD = null;
 function bghHold(paint) {
   if (BGH_HELD) return paint();
-  BGH_HELD = {};
+  BGH_HELD = { words: new Map() };
   try {
     return paint();
   } finally {
@@ -35,6 +35,13 @@ function bghHold(paint) {
 function bghGroupsMade() {
   const model = bghSheet().ctl.view();
   return bgtGroupsOf(model.items, model.results, (words) => (typeof bulkPhrase === 'function' ? bulkPhrase(words) : typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? CBBankRecon.phrase(words) : String(words || '')), CBBankPreviewUIAsks.sureOf, bghBeforeStart);
+}
+/** SPD-1223: the words of a day or an amount, written once per paint (2,000 lines carry ~365 days, 0.9 ms each); outside a paint they are written as before, so a changed language or zone is never stale */
+function bghWords(kind, value, write) {
+  if (!BGH_HELD) return write();
+  const key = kind + '|' + value;
+  if (!BGH_HELD.words.has(key)) BGH_HELD.words.set(key, write());
+  return BGH_HELD.words.get(key);
 }
 /** the number on a tab, or '' when the lines are not on the page */
 function bghCountOf(account, tabName) {
@@ -51,12 +58,12 @@ const bghUnnamed = (code) => { const rest = String(code).replace(/^party:/, '');
 /** the small print of a line: its carried amount, the tax it carries, the reason */
 function bghSmallPrint(item) {
   const line = item.line || {}, minor = line.debit_minor > 0 ? line.debit_minor : line.credit_minor, hasTax = item.tax && item.tax.tax_minor > 0; /* sum-ok: signs of carried figures, nothing is added */
-  return [bkbFig(minor), hasTax ? txf('{t} {n}', { t: packWord('taxName'), n: bkbFig(item.tax.tax_minor) }) : '', bgtReasonOf(item) ? tx(bgtReasonOf(item)) : ''].filter(Boolean).join(' · ');
+  return [bghWords('m', minor, () => bkbFig(minor)), hasTax ? txf('{t} {n}', { t: packWord('taxName'), n: bghWords('m', item.tax.tax_minor, () => bkbFig(item.tax.tax_minor)) }) : '', bgtReasonOf(item) ? tx(bgtReasonOf(item)) : ''].filter(Boolean).join(' · ');
 }
 /** one line of a group or a list: date, words, the small print, and what the caller adds (a button or a tier word) */
 function bghLineHtml(item, extra) {
   const line = item.line || {};
-  return '<div class="bht-row" data-testid="bank-line-' + bkstE(item.key) + '"><span class="grow"><b>' + bkstE(bkDate(line.date) + ' · ' + String(line.narration || '').slice(0, 80)) + '</b><br><small>' + bkstE(bghSmallPrint(item)) + '</small></span>' + (extra || '') + '</div>';
+  return '<div class="bht-row" data-testid="bank-line-' + bkstE(item.key) + '"><span class="grow"><b>' + bkstE(bghWords('d', line.date, () => bkDate(line.date)) + ' · ' + String(line.narration || '').slice(0, 80)) + '</b><br><small>' + bkstE(bghSmallPrint(item)) + '</small></span>' + (extra || '') + '</div>';
 }
 /** a group of lines: its words, how many, where they go, a tick box (Sure tier) and its own Yes */
 function bghGroupHtml(group, tick) {

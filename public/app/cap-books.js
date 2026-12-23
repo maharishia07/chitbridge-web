@@ -301,18 +301,13 @@ function bkDec(currency) {
   return CBUiMoney.decimals(currency);
 }
 /** a minor-unit amount as the shop's money (A$1,234.50): the ONE formatter, fmtMoney with the currency's own decimals */
-var BK_MONEY_SAID = {}, BK_MONEY_COUNT = 0; /* SPD-1223: 2,000 statement lines write ~1,500 distinct amounts, 0.25 ms each in Intl; an amount's words are kept per currency, locale tag and zone-free settings, and let go at 4,000 */
 function bkMoney(minor, currency) {
-  var code = bkCur(currency), key = typeof cbReadTag === 'function' ? Number(minor || 0) + '|' + code + '|' + cbReadTag() + '|' + (typeof moneyCode === 'function' ? moneyCode() : '') : '';
-  if (key && BK_MONEY_SAID[key] !== undefined) return BK_MONEY_SAID[key];
-  var major = Number(minor || 0) / Math.pow(10, bkDec(currency)), said;
+  var major = Number(minor || 0) / Math.pow(10, bkDec(currency));
   try {
-    said = fmtMoney(major, code);
-  } catch (unreadable) {
+    return fmtMoney(major, bkCur(currency));
+  } catch (_) {
     return major.toFixed(bkDec(currency));
   }
-  if (key) { if (BK_MONEY_COUNT++ >= 4000) { BK_MONEY_SAID = {}; BK_MONEY_COUNT = 0; } BK_MONEY_SAID[key] = said; }
-  return said;
 }
 /** BF-F-01: ONE wording of what the api's dues balance says, for Unpaid bills and Payables alike. The api's sign: + they owe you, - you owe them. Read, never recomputed:
  *  a supplier balance that is + is a supplier credit (paid ahead), never "owed to suppliers"; a customer balance that is - is a customer credit. */

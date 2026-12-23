@@ -60,11 +60,17 @@ const N = 3000;
     assert.notStrictEqual(global.CBShopTime.day('2026-12-01', { month: 'long', year: undefined, day: undefined }), first, 'another shape is another text');
     assert.strictEqual(global.CBShopTime.day('2026-12-01', { month: 'long' }) !== global.CBShopTime.day('2026-12-01', { month: 'long', day: undefined }), true, 'an unset part is not the same shape as a part left to the default');
   } finally { Date.prototype.toLocaleDateString = proto; }
+}
+/* 4b. the words of a day or an amount are written once per paint, never kept between paints */
+{
+  const tabs = app('bank-guess-tabs.js'), sandbox = { Map };
+  vm.createContext(sandbox);
+  vm.runInContext(cut(tabs, '/** SPD-1223: the words of a day', '/** the number on a tab') + cut(tabs, 'let BGH_HELD', 'function bghGroupsMade') + '\n;this.words = bghWords; this.hold = bghHold;', sandbox);
   let made = 0;
-  for (let i = 0; i < 100; i++) global.CBShopTime.kept('date|en-AU|2026-12-01', () => ++made);
-  assert.strictEqual(made, 1, 'a moment kept under its key is made once (made ' + made + ')');
-  for (let i = 0; i < 3; i++) global.CBShopTime.kept('', () => ++made);
-  assert.strictEqual(made, 4, 'an empty key keeps nothing');
+  sandbox.hold(() => { for (let i = 0; i < 100; i++) sandbox.words('d', '2026-12-01', () => ++made); });
+  assert.strictEqual(made, 1, 'inside one paint a day is written once (made ' + made + ')');
+  for (let i = 0; i < 3; i++) sandbox.words('d', '2026-12-01', () => ++made);
+  assert.strictEqual(made, 4, 'outside a paint nothing is kept (a changed language or zone is never stale)');
 }
 /* 5. Needs you and All lines draw a page and say how many more; the open row is always drawn */
 {

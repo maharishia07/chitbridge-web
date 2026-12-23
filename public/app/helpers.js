@@ -338,7 +338,7 @@ function cbInstallReader() {
       var when = engine._d(ts);
       if (!when) return '';
       try {
-        return (typeof CBShopTime === 'undefined' ? function (key, make) { return make(); } : CBShopTime.kept)(opts ? '' : name + '|' + cbReadTag() + '|' + ts, function () { return engine.ltr(when[shapes[name][0]](cbReadTag(), engine.zoned(opts || shapes[name][1]))); }); /* SPD-1223: one day, one write (shop-time.js kept) */
+        return engine.ltr(when[shapes[name][0]](cbReadTag(), engine.zoned(opts || shapes[name][1])));
       } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: a moment could not be written in the reader words, shown blank', failure); return ''; }
     };
   });
@@ -579,7 +579,7 @@ function fmtMoney(amount, code, empty) {
   var figure = Number(amount) || 0;
   try {
     return new Intl.NumberFormat(undefined, { style: 'currency', currency: shown }).format(figure);
-  } catch (unknownCode) {
+  } catch (e) {
     return shown + ' ' + figure.toFixed(2);
   } /* a code Intl does not know: the code and the figure, never a guessed symbol */
 }
