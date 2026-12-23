@@ -175,6 +175,13 @@ function bankStmtPage(step) {
   BKST.ix = at;
   return bkstFilesGo();
 }
+/** FW5-05: with two or more banks the day is the EARLIEST sign-off of them (the api's `to`), so the account that holds it is named: " (Business saver account)"; '' with one bank, or when the api names none */
+function bkstSignedWho(carried) {
+  const accounts = (BKST.data && BKST.data.accounts) || [];
+  if (accounts.length < 2) return '';
+  const names = (carried.accounts || []).filter((one) => one.to === carried.to).map((one) => (accounts.filter((item) => item.account_id === one.account_id)[0] || {}).name).filter(Boolean);
+  return names.length ? ' (' + names.join(', ') + ')' : '';
+}
 /** " · Signed off to 31 Oct 2026 · A$354.32 unexplained": the practice list's own Bank words, CARRIED by the api (GET /bank/statement-files unexplained: the newest sign-off of each account, one line per currency, never added across); '' when none was signed. No sum here. */
 function bkstSignedLine() {
   const carried = BKST.data && BKST.data.unexplained;
@@ -182,7 +189,7 @@ function bkstSignedLine() {
   const day = typeof shopDay === 'function' ? shopDay(carried.to) : String(carried.to || ''),
     several = (carried.by_currency || []).length > 1, /* two currencies: each figure names its own, so $ cannot be read as the other */
     lines = (carried.by_currency || []).map((line) => bkMoney(line.unexplained_minor, line.currency) + (several ? ' ' + line.currency : ''));
-  return ' · ' + txf('Signed off to {d}', { d: day }) + (lines.length ? ' · ' + txf('{a} unexplained', { a: lines.join(' · ') }) : '');
+  return ' · ' + txf('Signed off to {d}', { d: day }) + bkstSignedWho(carried) + (lines.length ? ' · ' + txf('{a} unexplained', { a: lines.join(' · ') }) : '');
 }
 const bkstMissing = (data) => (data ? bkhTally(data, data.accounts).missing : 0);
 /** the one line of a box with no file in the shown year: the older statements kept, or that nothing (or no file) is kept, then the sign-off */
@@ -336,7 +343,7 @@ function bkstFilesOptions() {
     defaultCols: phone ? ['card'] : ['account', 'period', 'name', 'by', 'acts'],
     columns: (phone ? [{ key: 'card', label: tx('File'), prio: 1, keep: true, w: 300, html: true, cell: bkstFileCard }] : []).concat([
       { key: 'account', label: tx('Account'), prio: 1, keep: true, w: 170, cell: (file) => bkstAccountName(bkstAccountOf(file.account_id)) },
-      { key: 'period', label: tx('Period'), prio: 2, w: 210, html: true, cell: (file) => bkstE(bkDate(file.period_from)) + ' – ' + bkstE(bkDate(file.period_to)) + (file.overlaps ? ' <span class="bks-flag" title="' + bkstE(tx('Two statements cover this month')) + '">⚠ ' + bkstE(tx('overlap')) + '</span>' : '') },
+      { key: 'period', label: tx('Period'), prio: 2, w: 210, html: true, cell: (file) => bkstE(bkhStatementName(file.period_from, file.period_to)) + (file.overlaps ? ' <span class="bks-flag" title="' + bkstE(tx('Two statements cover this month')) + '">⚠ ' + bkstE(tx('overlap')) + '</span>' : '') },
       { key: 'name', label: tx('File'), prio: 3, w: 200, cell: (file) => file.name },
       { key: 'by', label: tx('Added by'), prio: 4, w: 130, cell: bkstFileBy },
       {

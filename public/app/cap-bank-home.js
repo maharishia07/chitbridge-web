@@ -17,7 +17,7 @@ function bkhMonthLong(month) {
   try { return CBShopTime.day(month, { month: 'long', year: 'numeric' }); } catch (_) { return month; /* no shop clock on the page: the YYYY-MM itself */ }
 }
 /** FW3-02 (e): a statement is named by its own days, "20 Oct 2026 – 18 Nov 2026": the ONE name the hub's rows, the Kept line and the sign-off offer all say (the name a file was uploaded under is never its name) */
-const bkhStatementName = (from, to) => bkDate(from) + ' – ' + bkDate(to);
+const bkhStatementName = (from, to) => (from === to ? bkDate(from) : bkDate(from) + ' – ' + bkDate(to)); /* FW5-05: a one-day file is that day, never "18 Dec 2026 – 18 Dec 2026" */
 const bkhAccountById = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || null;
 const bkhAccountByCode = (code) => ((BKST.data && BKST.data.accounts) || []).filter((item) => String(item.code) === String(code))[0] || null;
 const bkhCellOf = (account, month) => BKST.data.cells.filter((item) => item.account_id === account.account_id && item.month === month)[0];

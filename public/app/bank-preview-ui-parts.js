@@ -85,12 +85,17 @@
     }
     Object.assign(ctx, { taxWordOf, taxWordsOf, kindLabelOf });
   }
+  /** FW5-03: the name of the account the statement is for (the page's chart name), '' when the host gives none */
+  function statementAccountName(cfg) { return cfg.statementName ? cfg.statementName() : ''; }
   /** the entry a proposed line would make, in words, and the chart the owner picks from; lands on the one shared `ctx` */
   function addEntryWords(ctx) {
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, amountText = ctx.amountText, taxWordsOf = ctx.taxWordsOf;
     /** the entry a proposed line would make, in words: each leg's account and amount, and the tax it carries (shown on the row, ready or not) */
     /** a leg's account in words: the pack's role (bank_charges → bank charges), or the name of the shop's own ledger the leg carries by code (a savings account the owner added) */
     function legName(leg) {
+      return (leg.account === 'bank' ? statementAccountName(cfg) : '') || chartLegName(leg); /* FW5-03: the bank leg is the account the STATEMENT is for (a second account's saver), named as the chart names it */
+    }
+    function chartLegName(leg) {
       var raw = leg.account != null ? leg.account : leg.code != null ? leg.code : leg.ledger,
         own = (cfg.ownAccounts ? cfg.ownAccounts() : []).filter(function (one) { return String(one.code) === String(raw); })[0];
       var named = !own && cfg.accountName ? cfg.accountName(raw) : '';
@@ -434,7 +439,12 @@
       }
       return [waiting, done].map(function (list) { return list.map(function (item) { return lineRow(item, results, openKey); }).join(''); }).join('') + fold(ready, 'ready', 'Ready to add') + fold(booked, 'booked', 'Already in your books');
     }
-    Object.assign(ctx, { lineRow, rowsHtml });
+    /** FW5-04: the open line of ONE-line answering as a stacked card (the row above it already says the date, the bank's words and the amount): the state, then the question with its buttons, then the notes; the layout is CSS (bank-hub.css #bgr_host) */
+    function answerCard(item, results) {
+      var result = results[item.key];
+      return '<div class="bd-ans" data-line="' + escapeHtml(item.key) + '" data-testid="bd-answer">' + stateTag(stateKeyOf(item, result)) + subHtml(item, result, true) + '</div>';
+    }
+    Object.assign(ctx, { lineRow, rowsHtml, answerCard });
   }
   /** the box for the rows the file lost; lands on the one shared `ctx` */
   function addSkipBox(ctx) {
