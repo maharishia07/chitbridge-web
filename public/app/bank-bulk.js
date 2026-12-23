@@ -138,18 +138,19 @@ function bulkStripSet(progress) {
   if (!strip) { strip = document.createElement('p'); strip.className = 'bulk-strip'; strip.setAttribute('data-testid', 'bank-bulk-progress'); strip.setAttribute('role', 'status'); document.body.appendChild(strip); }
   strip.textContent = bulkStripWords(progress);
 }
+const bulkYield = () => new Promise((resume) => setTimeout(resume, 0));
 /** after each part: the strip says how far, and the page gets a turn (scroll, view switch) before the next call */
 async function bulkProgress(done, total) {
   BULK.progress = { done, total };
   bulkStripSet(BULK.progress);
-  await new Promise((resume) => setTimeout(resume, 0));
+  await bulkYield();
 }
 const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = ''; };
 /** the run after the owner said yes */
 async function bulkRun(keys) {
   bulkSheet().posting = true;
   BULK.frozen = {};
-  keys.forEach((key) => { BULK.frozen[key] = bulkLaidAnswer(key); }); /* the answers as the owner said yes to them */
+  for (let at = 0; at < keys.length; at++) { BULK.frozen[keys[at]] = bulkLaidAnswer(keys[at]); if (at % 200 === 199) await bulkYield(); } /* the answers as the owner said yes to them, the page getting a turn every 200 */
   BULK.progress = { done: 0, total: keys.length };
   bulkStripSet(BULK.progress);
   window.addEventListener('beforeunload', bulkLeaving);
