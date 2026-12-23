@@ -700,6 +700,7 @@ jobs:
           node e2e/daybook-search-no-jump.test.cjs
           node e2e/home-do-first-todo-count.test.cjs
           node e2e/day-book-row-words.test.cjs
+          node e2e/keyed-credit-part.test.cjs
           node e2e/doc-word-by-side.test.cjs
           node e2e/counts-name-their-noun.test.cjs
           node e2e/words-1223.test.cjs

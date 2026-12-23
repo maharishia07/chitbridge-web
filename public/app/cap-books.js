@@ -2707,6 +2707,25 @@ function bkDvNextCell(e, currency, ctx) {
 function bkSeatWhy() {
   return typeof CBBooksActing !== 'undefined' ? CBBooksActing.seatRefusal() : '';
 }
+/** the customer a typed invoice was raised to: the party of its debit line (a typed sale has the one customer line), or null */
+function bkDvKeyedCustomer(e) {
+  var line = (e.lines || []).filter(function (item) {
+    return item.party_id && item.dr_minor > 0; /* sum-ok: which side of the entry the customer is on, no figure is shown or added */
+  })[0];
+  return line ? line.party_id : null;
+}
+/** a sale typed into the books (no chit): the one door for crediting part of it is the entry sheet's "Credit a customer", with the customer and the invoice filled in; the server's cap and may/why decide the rest */
+function bkDvKeyedInvoice(e) {
+  return !!(e.event_type === 'sale_bill' && !e.source_chit_id && !e.reversed_by && !e.reverses_entry_id && e.entry_no && bkDvKeyedCustomer(e) && typeof enOpen === 'function');
+}
+/** the Day book action that credits part of a typed invoice (one object, so bkDvActions stays short) */
+function bkDvCreditPartAction() {
+  return { id: 'credit_part', icon: '↩', label: 'Credit part of this', tid: 'db-credit-part', why: bkSeatWhy, when: bkDvKeyedInvoice, run: bkDvCreditPart };
+}
+/** open "Credit a customer" at this typed invoice (its number is how the server names the sale); the Day book refreshes after the note is saved */
+function bkDvCreditPart(e) {
+  enOpen({ kind: 'sale_credit_note', v: { customer: bkDvKeyedCustomer(e), against_ref: e.entry_no }, ref: bkRef(), after: function () { return typeof bkTab === 'function' ? bkTab('daybook', true) : null; } });
+}
 /** Reverse this entry: insert-only — adds the mirror entry, never edits (cap-entry.js enReverse asks first); none when the page has no enReverse */
 function bkDvActions() {
   /* RW1-27: a sale (a bill, not a walk-in day's one entry) offers Credit note: the till's one return sheet opens at that bill; a bill credited in full says so instead (CBSheet.creditNote) */
@@ -2716,31 +2735,33 @@ function bkDvActions() {
     label: 'Credit note',
     tid: 'db-credit',
     why: bkSeatWhy,
-    when: function (e) {
-      return !!(e.source && e.source.kind === 'bill' && e.source.chit_id && !e.reversed_by && !e.reverses_entry_id && e.event_type !== 'reversal' && window.CBSheet && CBSheet.creditNote);
+    when: function (entry) {
+      return !!(entry.source && entry.source.kind === 'bill' && entry.source.chit_id && !entry.reversed_by && !entry.reverses_entry_id && entry.event_type !== 'reversal' && window.CBSheet && CBSheet.creditNote);
     },
-    run: function (e) {
-      CBSheet.creditNote(e.source.chit_id);
+    run: function (entry) {
+      CBSheet.creditNote(entry.source.chit_id);
     }
   };
+  var creditPart = bkDvCreditPartAction();
   return typeof enReverse === 'function'
     ? [
         credit,
+        creditPart,
         {
           id: 'reverse',
           icon: '↩',
           label: 'Reverse this entry',
           tid: 'db-reverse',
           why: bkSeatWhy,
-          when: function (e) {
-            return !!e.entry_id && !e.reversed_by && !e.reverses_entry_id && e.event_type !== 'reversal';
+          when: function (entry) {
+            return !!entry.entry_id && !entry.reversed_by && !entry.reverses_entry_id && entry.event_type !== 'reversal';
           },
-          run: function (e) {
-            enReverse(e.entry_id, e.entry_no);
+          run: function (entry) {
+            enReverse(entry.entry_id, entry.entry_no);
           }
         }
       ]
-    : [credit];
+    : [credit, creditPart];
 }
 /** the Day book's grouping of one entry: the label and key of its day, week or month by the chosen mode */
 function bkDvGroupBy(e, mode) {
