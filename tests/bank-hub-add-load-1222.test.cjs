@@ -20,6 +20,7 @@ function world() {
   box.location = { hash: '' };
   box.document = { querySelector: (sel) => ({ disabled: false, focus: () => log.focus.push(sel) }), getElementById: () => null };
   box.tx = (s) => s;
+  box.txn = (one, other, n, o) => String(Number(n) === 1 ? one : other).replace(/\{(\w+)\}/g, (m, k) => (k === 'count' ? n : (o || {})[k]));
   box.txf = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]);
   box.bkstE = esc;
   box.bkQuiet = (name) => log.quiet.push(name);

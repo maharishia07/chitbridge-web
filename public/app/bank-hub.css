@@ -78,3 +78,13 @@
 .bkt-line .bd-row>td.bd-d,.bkt-line .bd-row>td.bd-n,.bkt-line .bd-row>td.bd-m,.bkt-line .bd-st>.bd-tag{display:none}.bkt-line .bd-row{display:block}.bkt-line .bd-row>td.bd-st{display:block;padding:0}
 #bk_body.bk-line-on .bkh-trail .bkh-back,#bk_body.bk-line-on .bkh-asat{display:none}
 .bkt-held{margin:4px 0 0;color:var(--amber,#B97A00);font-weight:600}
+/* FW5-04 (walk 23 Dec): the answer card of the open line is STACKED, never the five-column table. 390: the question, then the buttons full width, then the notes. 1366: the question and its buttons on one line, the notes below. Every button 44 px high. */
+#bgr_host .bd-ans{display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:14px}
+#bgr_host .bd-ans .bd-sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;width:100%;margin:0}
+#bgr_host .bd-ans .bd-ask{order:0;flex:1 1 280px;min-width:0;overflow-wrap:anywhere}
+#bgr_host .bd-ans .bd-btn{order:1;flex:0 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:4px 14px;white-space:normal;text-align:center}
+#bgr_host .bd-ans .bd-why,#bgr_host .bd-ans .bd-note{order:2;flex:1 1 100%;color:var(--muted,#5e594d);font-size:13px;overflow-wrap:anywhere}
+@media (max-width:760px){
+  #bgr_host .bd-ans .bd-ask{flex:1 1 100%}
+  #bgr_host .bd-ans .bd-btn{flex:1 1 100%;width:100%}
+}

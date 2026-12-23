@@ -45,7 +45,7 @@ function bgrOpenFirst() {
 function bgrMount() {
   const host = document.getElementById('bgr_host');
   if (!host) { BANK_ROW.ui = null; return; }
-  BANK_ROW.ui = bkshPageUi(host, bgrChanged, BANK_ROW.key);
+  BANK_ROW.ui = bkshPageUi(host, bgrChanged, BANK_ROW.key, true); /* FW5-04: a stacked answer card, never the five-column table */
   bgrCard();
 }
 /** the card paints from the controller; Add is on only when this line is ready */

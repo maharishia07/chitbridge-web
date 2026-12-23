@@ -90,7 +90,8 @@
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, amountText = ctx.amountText, taxWordsOf = ctx.taxWordsOf;
     /** the entry a proposed line would make, in words: each leg's account and amount, and the tax it carries (shown on the row, ready or not) */
     /** a leg's account in words: the pack's role (bank_charges → bank charges), or the name of the shop's own ledger the leg carries by code (a savings account the owner added) */
-    function legName(leg) {
+    function legName(leg) { return (leg.account === 'bank' && cfg.statementName && cfg.statementName()) || chartLegName(leg); /* FW5-03: the bank leg is the account the STATEMENT is for (a second account's saver), named as the chart names it */ }
+    function chartLegName(leg) {
       var raw = leg.account != null ? leg.account : leg.code != null ? leg.code : leg.ledger,
         own = (cfg.ownAccounts ? cfg.ownAccounts() : []).filter(function (one) { return String(one.code) === String(raw); })[0];
       var named = !own && cfg.accountName ? cfg.accountName(raw) : '';

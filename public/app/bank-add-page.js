@@ -87,7 +87,7 @@ function bkaAccountHtml() {
   const options = BANK_ADD.options;
   if (!options.length) return bkaCard('bank-add-account-step', '<p class="bka-q">' + bkstE(tx('There is no bank account to keep this for yet.')) + '</p>' + bkaNot() + '');
   return bkaCard('bank-add-account-step',
-    '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p><p class="pe-note">' + bkstE(BANK_ADD.file.name + ' · ' + txf('{n} lines', { n: BANK_ADD.parsed.lines.length })) + '</p>' +
+    '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p><p class="pe-note">' + bkstE(BANK_ADD.file.name + ' · ' + txn('{count} line', '{count} lines', BANK_ADD.parsed.lines.length)) + '</p>' +
     peSel('bka_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name])), '', '') +
     '<div class="bka-acts"><button data-cbsid="BKS014-B84" type="button" class="bkp-pri" data-testid="bank-add-pick-go" onclick="bankAddPick()">' + bkstE(tx('Check it')) + '</button>' + bkaNot() + '</div>');
 }
@@ -215,10 +215,15 @@ async function bkaWithGapLines(input, code) {
     lines = gapItem ? await bhdGapLines(code, gapItem) : null;
   return lines ? CBBankStatementCheck.check(Object.assign({}, input, { gap_lines: lines })) : result;
 }
+/** FW5-05: "Read: 1 line, 18 Dec 2026." / "Read: 12 lines, 1 Dec 2026 to 18 Dec 2026." - the count through txn (never "1 lines"), a one-day file says its day once */
+function bankReadWords(count, period) {
+  if (period.from === period.to) return txn('Read: {count} line, {a}.', 'Read: {count} lines, {a}.', count, { a: bkDate(period.from) });
+  return txn('Read: {count} line, {a} to {b}.', 'Read: {count} lines, {a} to {b}.', count, { a: bkDate(period.from), b: bkDate(period.to) });
+}
 /** the ENGINE's checks (account · opening against the books and the last statement · overlap and gap · dates) as the lines the page shows: { rows: [{ good, words }], refused } — its words, nothing recomputed here */
 async function bankAddCheck(parsed, code) {
   const period = bkstPeriod(parsed) || { from: '', to: '' }, opening = period.from ? await bhdBooksAt(code, period.from) : null;
-  const rows = [{ good: true, words: txf('Read: {n} lines, {a} to {b}.', { n: parsed.lines.length, a: bkDate(period.from), b: bkDate(period.to) }) }];
+  const rows = [{ good: true, words: bankReadWords(parsed.lines.length, period) }];
   let result = null;
   try {
     result = await bkaWithGapLines(bkaCheckInput(parsed, code, period, opening), code);
