@@ -124,7 +124,17 @@ function fcDays(n) {
 /* ── the toggle and the chart: the frame is the page's own (.tabs pills · .card) ── */
 /** the server's sentence on top at every width: the lowest day, or the day the money runs short (a shortfall is warned in red, good news is plain) */
 function fcWordsHtml() {
-  if (!(cashState.state === 'ready' && cashState.r && cashState.r.words)) return '';
+  if (!(cashState.state === 'ready' && cashState.r)) return '';
+  return fcMainWordsHtml() + fcOverdraftHtml();
+}
+/** 23 Dec 2026 (AE path check): the server's negative-balance sentence (its one reader names a bank "overdrawn" and a cash drawer "short"), drawn as a sentence of its own that wraps at every width: a chip folded into the phone's one "details" chip clipped it at 390 */
+function fcOverdraftHtml() {
+  var words = cashState.r && cashState.r.overdraft_words;
+  return words ? '<p class="sub" data-testid="fc-overdraft" style="margin:6px 20px 0;white-space:normal;overflow-wrap:anywhere;max-width:100%">' + esc(words) + '</p>' : '';
+}
+/** the sentence itself: the lowest day, or the day the money runs short */
+function fcMainWordsHtml() {
+  if (!cashState.r.words) return '';
   return '<p class="' + (cashState.r.shortfall ? 'warn' : 'sub') + '" data-testid="fc-words" style="margin:8px 20px 0">' + (cashState.r.shortfall ? '⚠ ' : '') + esc(cashState.r.words) + '</p>';
 }
 /** R8-12: where today's money sits (Opening, cash drawer, bank, in transit) is a line of its own under the sentence, drawn whenever the page is ready: the chart is skipped on a flat series and used to take this row with it */
@@ -387,7 +397,6 @@ function fcHead() {
     var quiet = (reply.series || []).filter(function (d) {
       return !(d.items && d.items.length) && d.date !== (reply.asOf || bkToday());
     }).length;
-    if (reply.overdraft_words) chips.push({ tid: 'fc-overdraft', text: reply.overdraft_words }); /* drift 8b: the server's one overdraft reader says the cash is net of it (the Balance Sheet lists it as a liability) */
     if (quiet) chips.push({ tid: 'fc-quiet', text: txf('No money moved on {n} days', { n: quiet }) });
     if (reply.uncounted && reply.uncounted.words) notices.push({ cls: 'warn', keep: true, tid: 'fc-uncounted', text: reply.uncounted.words });
     fcGstChips(reply).forEach(function (chip) {
