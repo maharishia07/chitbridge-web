@@ -1218,7 +1218,7 @@ var _apiInflight = {};
 function api(key, opts) {
   var o = opts || {};
   var ep = epOf(key);
-  if (!ep || ep.m !== 'GET') return apiOnce(key, opts);
+  if (!ep || ep.m !== 'GET') return apiOnce(key, opts).then((reply) => (window.CBLive && CBLive.wrote(key, reply), reply)); /* TABSYNC: a saved write tells the shop's other tabs (page-live.js) */
   /* NET-42: { fresh: true } never joins a read already in flight — a read that started BEFORE a write would hand back the answer from before it */
   if (o.fresh) return apiOnce(key, opts);
   var dk;
@@ -1526,7 +1526,6 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
      * response body sitting around in a tab that is merely open. The body is also capped, because the point is
      * to see the SHAPE of the answer, not to build a network log.
      */
-    if (ep.m !== 'GET' && window.CBLive) CBLive.wrote(key); /* TABSYNC: one saved write tells the shop's other tabs (page-live.js) */
     const _out = cbCutChecked(ep, key, query, unwrap(res.status === 204 ? null : await res.json(), key)); /* a cut list for a caller that asked no page is never silent */
     try {
       /**
@@ -1686,6 +1685,7 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
     }
   }
 }
+
 /* ── the DEFINITIONS routes (cbDefsLive · cbCatgLive above read them) — MOVED here from app.html's EP (T3-CATALOGUE) so app.html and catalogue.html
    register each ONCE (e2e/ep-aliases.cjs); a page merges them with Object.assign(EP, CB_DEFS_EP) as it merges CB_SHOP_EP ── */
 var CB_DEFS_EP = {

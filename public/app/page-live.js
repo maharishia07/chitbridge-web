@@ -54,8 +54,8 @@ var CBLive = (function () {
     return state.chan;
   }
   /** a write was SAVED in this tab (core.js apiOnce): tell the shop's other tabs; this tab repaints itself the way it always did */
-  function wrote(key) {
-    if (QUIET_KEYS[key]) return;
+  function wrote(key, reply) {
+    if (QUIET_KEYS[key] || (reply && reply.queued)) return; /* not shop data, or only queued offline: nothing was saved yet */
     state.mark = null; /* this tab's own write moves the watermark: re-baseline, no echo repaint */
     var line = channel();
     if (!line) return;

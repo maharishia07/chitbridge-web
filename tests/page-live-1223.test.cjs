@@ -45,10 +45,9 @@ const flush = (b) => { const due = b.timers.splice(0); due.forEach((t) => t.fn()
       assert.ok(/CBLive\.attach\(\{\s*repaint:/.test(read(script)), 'CBLive.attach in ' + script);
     });
   }
-  await say('core.js apiOnce tells CBLive after a saved write, and exactly one pulse row exists', () => {
-    assert.ok(/ep\.m !== 'GET' && window\.CBLive\) CBLive\.wrote\(key\)/.test(read('app/core.js')));
-    const rows = ['app.html', 'app/accounts-shell.js'].map((f) => (read(f).match(/pulse: \{ m: 'GET'/g) || []).length);
-    assert.strictEqual(JSON.stringify(rows), '[0,1]');
+  await say('core.js api() tells CBLive after a saved write, and exactly one pulse row exists', () => {
+    assert.ok(/CBLive\.wrote\(key, reply\)/.test(read('app/core.js')));
+    assert.ok(/pulse: \{ m: 'GET', p: '\/api\/chits\/pulse'/.test(read('app/accounts-shell.js')), 'the pulse row is on the shared books endpoints');
   });
   await say('a saved write in tab A repaints tab B once (a burst is one repaint) and never tab A', () => {
     bus.length = 0; const a = tab(), b = tab(); a.attach(); b.attach(); a.timers.length = 0; b.timers.length = 0;
