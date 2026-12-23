@@ -1,0 +1,123 @@
+/* public/app/cap-payrun.js — People > Pay run: pick the pay day, type hours where pay is hourly, see what each person is paid, worked out by the server (payroll build S04, 23 Dec 2026). A preview: nothing is saved.
+ * ID        EMP001
+ * OWNER     cb-people
+ * RISK      privacy, money (what each person is paid; the api answers the owner and the in-house accountant only)
+ * OWNS      the Pay run button (bar, shown only while the shop's payroll_suite switch is on) · the Pay run sheet (sheetHtml · work · lineHtml · totalsHtml)
+ * CALLED BY public/app/cap-employees.js (paintBar calls CBPayRun.bar); loaded by public/employees.html after cap-pay-details.js
+ * FLOW      bar ──▶ GET /api/entities/policy (flags.payroll_suite) ──▶ the button ──▶ the sheet lists the people ──▶ Work out ──▶ POST /api/people/pay-calc ──▶ each line, or the servers sentence beside the person ──▶ the servers totals
+ * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
+ * ⭐ NOTHING IS CALCULATED HERE: every figure painted is a whole minor-unit number the api sent, moved to major units by the one money unit (CBMoney.toMajor) and shown by fmtMoney. No sum, no rate, no tax: e2e/payrun-no-figure-logic.test.cjs fails if this file does arithmetic on a figure.
+ * ⭐ WHO MAY is the servers: this file restates no seat rule. A refusal (403, 409 off, a line refused) is painted as it came, with its code (CBPayDetails.refusalHtml, the one painter).
+ * ⭐ POSTING is not built yet (slice S05): the Post button is drawn greyed with its reason.
+ * Host globals: CBEmployees.inPlace (call · sheet · actRow · closeSheet · E) · CBPayDetails · CBMoney · fmtMoney · esc · tx · CBAction.
+ */
+(function (root) {
+  'use strict';
+  var EMPTY = String();
+  var MAX_LINES = 200; /* the api takes 1 to 200 lines in one request */
+  var state = { cur: EMPTY };
+
+  function spoken(text) {
+    return typeof root.tx === 'function' ? root.tx(text) : text;
+  }
+  function safe(text) {
+    return root.esc(text);
+  }
+  function host() {
+    return root.CBEmployees.inPlace;
+  }
+  function el(id) {
+    return root.document.getElementById(id);
+  }
+  /** a minor-unit figure the api sent, in a currency: the unit move is CBMoneys, the painting fmtMoneys; no currency, no figure */
+  function money(minor, cur) {
+    if (!cur || !root.CBMoney || typeof minor !== 'number') return '\u2014';
+    return root.fmtMoney(root.CBMoney.toMajor(minor, cur), cur);
+  }
+  /** the people this sheet lists: the ones switched on, in the order the list has them, at most what one request takes */
+  function people() {
+    return (host().E.people || []).filter(function (one) { return one.state !== 'off'; }).slice(0, MAX_LINES);
+  }
+
+  /* ── the sheet ── */
+  function rowHtml(person, at) {
+    var key = String(at);
+    return '<li class="emp-act" data-testid="payrun-row-' + key + '"><b>' + safe(person.name) + '</b> ' +
+      '<input data-cbsid="EMP001-I20" class="inp" id="pr_h_' + key + '" inputmode="decimal" placeholder="' + safe(spoken('Hours')) + '" style="max-width:90px" aria-label="' + safe(spoken('Hours')) + '" data-testid="payrun-hours-' + key + '"> ' +
+      '<span class="sub" id="pr_r_' + key + '" data-testid="payrun-result-' + key + '"></span></li>';
+  }
+  function sheetHtml(list) {
+    var post = host().actRow('pr_post', '\u2713', spoken('Post this run'), { ok: false, why: spoken('Posting from here is not switched on yet.') }, EMPTY, 'EMP001-B25');
+    return '<h2>' + safe(spoken('Pay run')) + '</h2><p class="sub">' + safe(spoken('Pick the pay day. Type hours for hourly pay.')) + '</p>' +
+      '<p><label class="sub">' + safe(spoken('Pay day')) + ' <input data-cbsid="EMP001-I19" class="inp" type="date" id="pr_date" data-testid="payrun-date"></label></p>' +
+      '<ul class="sx-count" style="list-style:none;padding:0" data-testid="payrun-list">' + list.map(rowHtml).join(EMPTY) + '</ul>' +
+      '<div id="pr_totals" class="sub" role="status" data-testid="payrun-totals"></div><div id="pr_out" class="emp-out" role="status" data-testid="payrun-out"></div>' +
+      '<p><button data-cbsid="EMP001-B24" type="button" class="act" id="pr_work" data-testid="payrun-work">' + safe(spoken('Work out')) + '</button> ' + post + ' ' +
+      '<button data-cbsid="EMP001-B26" type="button" class="act quiet" id="pr_close" data-testid="payrun-close">' + safe(spoken('Close')) + '</button></p>';
+  }
+  /** the request body: the pay day, and for each person their id and the hours when typed */
+  function bodyOf(list) {
+    return {
+      pay_date: el('pr_date').value,
+      extra_pay_period: false,
+      lines: list.map(function (person, at) {
+        var typed = el('pr_h_' + at).value.trim();
+        return typed ? { person_id: person.id, hours: typed } : { person_id: person.id };
+      })
+    };
+  }
+
+  /* ── what came back: painted as sent ── */
+  function lineHtml(line, cur) {
+    if (line.refused) return refusedHtml(line.refused);
+    return safe(spoken('Gross')) + ' ' + safe(money(line.gross_minor, cur)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(money(line.withheld_minor, cur)) +
+      ' · ' + safe(spoken('Super')) + ' ' + safe(money(line.super_minor, cur)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(money(line.net_minor, cur));
+  }
+  /** a refused line: the servers sentence and its code, stamped for the error register */
+  function refusedHtml(refused) {
+    return '<span role="alert" data-cb-error-code="' + safe(refused.code || 'PAY_CALC_REFUSED') + '">' + safe(refused.reason || spoken('This line was not worked out.')) + '</span>';
+  }
+  function totalsHtml(totals) {
+    if (!totals || !totals.by_currency || !totals.by_currency.length) return safe(spoken('Totals show when every line is worked out.'));
+    return totals.by_currency.map(function (row) {
+      return safe(spoken('Total')) + ' ' + safe(row.currency) + ': ' + safe(spoken('Gross')) + ' ' + safe(money(row.gross_minor, row.currency)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(money(row.withheld_minor, row.currency)) +
+        ' · ' + safe(spoken('Super')) + ' ' + safe(money(row.super_minor, row.currency)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(money(row.net_minor, row.currency));
+    }).join('<br>');
+  }
+  function paint(list, answer) {
+    var cur = (answer.totals && answer.totals.by_currency && answer.totals.by_currency[0] && answer.totals.by_currency[0].currency) || state.cur;
+    list.forEach(function (person, at) {
+      var line = answer.lines[at];
+      if (el('pr_r_' + at) && line) el('pr_r_' + at).innerHTML = lineHtml(line, cur);
+    });
+    el('pr_totals').innerHTML = totalsHtml(answer.totals);
+  }
+  function work(button, list) {
+    el('pr_out').textContent = EMPTY;
+    if (!el('pr_date').value) { el('pr_out').textContent = spoken('Pick the pay day first.'); return; }
+    root.CBAction.run(button, function () { return host().call('POST', '/api/people/pay-calc', bodyOf(list)); }, {
+      key: 'payrun-work',
+      done: spoken('Worked out. Nothing was saved.'),
+      onFail: function (words, failure) { el('pr_out').innerHTML = root.CBPayDetails.refusalHtml(failure, 'payrun-refusal'); },
+      outcome: function (answer) { paint(list, answer); }
+    });
+  }
+  function open() {
+    var list = people();
+    state.cur = root.CBPayDetails.rateCurrency({});
+    host().sheet(sheetHtml(list));
+    el('pr_work').onclick = function () { work(el('pr_work'), list); };
+    el('pr_close').onclick = function () { host().closeSheet(); };
+  }
+
+  /* ── the button: present only while the shops payroll_suite switch is on ── */
+  function bar(node) {
+    host().call('GET', '/api/entities/policy').then(function (answer) {
+      if (!node || el('emp_payrun') || !answer || !answer.flags || answer.flags.payroll_suite !== 'on') return;
+      node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + host().actRow('emp_payrun', '\uD83D\uDCB5', spoken('Pay run'), { ok: true }, EMPTY, 'EMP001-B23') + '</span>');
+      if (el('emp_payrun')) el('emp_payrun').onclick = open;
+    }, function () { /* no policy answer: no button; the pay screens stay as they were */ });
+  }
+
+  root.CBPayRun = { bar: bar, open: open, lineHtml: lineHtml, totalsHtml: totalsHtml };
+})(typeof window !== 'undefined' ? window : globalThis);
