@@ -377,7 +377,7 @@ function bkMoneyRead(idOrEl) {
 }
 /** the bill's own number for a row; a bill that has none says "Bill of 24 Oct" (its date) or "Bill", never its id (R123). `invoice` true (what the shop issued, FW7-03): "Invoice of 24 Oct" / "Invoice" */
 function bkBillNo(no, ref, date, invoice) {
-  if (no) return no;
+  if (no && !cbIsRawId(no) && !bkIsClientKey(no)) return no; /* FW7-03: the api can answer the page's own client key in the number field */
   if (ref && !cbIsRawId(ref) && !bkIsClientKey(ref)) return ref;
   if (invoice) return date ? txf('Invoice of {date}', { date: bkDate(date) }) : tx('Invoice');
   return date ? txf('Bill of {date}', { date: bkDate(date) }) : tx('Bill');

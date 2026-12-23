@@ -62,6 +62,22 @@ if (ctx.cbIsRawId && ctx.bkBillNo) {
   say('FW7-03: Pay, no number + a client key -> "Bill of D(...)"; the number wins when there is one', ctx.bkBillNo('', WEBKEY, '2026-12-22') === 'Bill of D(2026-12-22)' && ctx.bkBillNo('INV-0042', WEBKEY, '2026-12-22', true) === 'INV-0042');
 }
 say('FW7-03: no shown label is a raw machine key: the pay sheet rows, the held-bills marks and the advice rows all pass the side to bkBillNo', (books.match(/bkBillNo\([^)]*docWordOfSide\(PAY_FORM\.kind\) === 'Invoice'\)/g) || []).length >= 3);
+/* FW7-03 render level: the Receive sheet's own row (payBillRowHtml), given the EXACT key the walker saw in the INVOICE column, in the number field and in the ref field */
+{
+  const rowSrc = fnSource(books, 'payBillRowHtml');
+  if (rowSrc) {
+    const KEY = 'web-my028929-aaf16854931bea9d';
+    const rctx = { esc: (x) => String(x), tx: (x) => x, txf: (x, v) => String(x).replace(/\{(\w+)\}/g, (_, k) => v[k]), bkDate: (d) => 'D(' + d + ')', bkMoney: (m) => String(m), bkBillFlags: () => '', bkMoneyInput: () => '<input>', docWordOfSide: () => 'Invoice', PAY_FORM: { kind: 'customer' }, bkIsClientKey: ctx.bkIsClientKey, cbIsRawId: ctx.cbIsRawId, bkBillNo: ctx.bkBillNo };
+    vm.createContext(rctx);
+    vm.runInContext(rowSrc + '\nthis.payBillRowHtml = payBillRowHtml;', rctx);
+    const asNo = rctx.payBillRowHtml({ bill_no: KEY, against_ref: 'ev:sale_invoice:' + KEY, due_date: '2026-12-23', open_minor: 44000, apply_minor: 44000 }, 0);
+    const asRef = rctx.payBillRowHtml({ bill_no: null, against_ref: KEY, due_date: '2026-12-23', open_minor: 44000, apply_minor: 44000 }, 0);
+    const real = rctx.payBillRowHtml({ bill_no: 'INV-0042', against_ref: KEY, due_date: '2026-12-23', open_minor: 44000, apply_minor: 44000 }, 0);
+    say('FW7-03: the Receive row never shows the client key (key in the number field)', !/web-my028929/.test(asNo) && /Invoice of D\(2026-12-23\)/.test(asNo));
+    say('FW7-03: the Receive row never shows the client key (key in the ref field)', !/web-my028929/.test(asRef) && /Invoice of D\(2026-12-23\)/.test(asRef));
+    say('FW7-03: a real number still shows', /INV-0042/.test(real));
+  } else say('payBillRowHtml() exists', false, 'not found');
+}
 const remindSource = fnSource(books, 'bkRemindOpen') || '', targetSource = fnSource(books, 'bkRemindTarget') || '';
 say('INV-new-1: the Remind heading carries the bill number through bkBillNo, the draft through bkRemindWords', (remindSource.match(/bkBillNo\(target\.bill\.bill_no, target\.bill\.against_ref/g) || []).length === 1 && /bkRemindWords\(name, target\.bill/.test(remindSource) && !/bill_no \|\| ''/.test(remindSource));
 const wordsSource = fnSource(books, 'bkRemindWords');
