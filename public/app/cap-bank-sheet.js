@@ -451,7 +451,7 @@ function bkshItemByKey(items) {
   let index = BKSH_BY_KEY.get(items);
   if (!index) {
     index = new Map();
-    items.forEach((one) => { if (!index.has(one.key)) index.set(one.key, one); });
+    items.forEach((one) => { const key = one.key; if (!index.has(key)) index.set(key, one); });
     BKSH_BY_KEY.set(items, index);
   }
   return index;
