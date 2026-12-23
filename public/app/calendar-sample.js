@@ -11,7 +11,7 @@
   'use strict';
   var CURRENCY = 'AUD';
   var chosen = {};
-  var money = function (minor) {
+  var amountText = function (minor) {
     return root.fmtMoney(root.CBUiMoney.minorToMajor(minor, CURRENCY), CURRENCY);
   };
   var whole = function (minor) {
@@ -31,7 +31,7 @@
         day: function (row) { return row.date; },
         value: function (row) { return row.amount_minor; },
         sum: addMoney,
-        format: money,
+        format: amountText,
         short: whole,
         selected: chosen[sample.key] || '',
         onPick: function (day) {
@@ -53,7 +53,7 @@
     var day = chosen[sample.key];
     if (!day) return '';
     var rows = sample.rows.filter(function (row) { return row.date === day; });
-    return '<ul data-testid="calendar-picked">' + rows.map(function (row) { return '<li>' + root.esc(row.date + ' · ' + money(row.amount_minor)) + '</li>'; }).join('') + '</ul>';
+    return '<ul data-testid="calendar-picked">' + rows.map(function (row) { return '<li>' + root.esc(row.date + ' · ' + amountText(row.amount_minor)) + '</li>'; }).join('') + '</ul>';
   }
 
   function paint(sample) {
