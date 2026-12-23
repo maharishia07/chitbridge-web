@@ -7,3 +7,4 @@
 .tac-tot{border-top:1px solid var(--ink,currentColor);border-bottom:3px double var(--ink,currentColor);font-weight:600;justify-content:space-between}.tac-go{border:0;background:none;color:var(--blue,#2468BD);text-decoration:underline;cursor:pointer;font:inherit;font-size:12px;padding:0}.tac-bad{padding:8px 12px}
 @media (max-width:620px){.tac-sides{grid-template-columns:1fr}.tac-side+.tac-side{border-inline-start:0;border-top:2px solid var(--line)}}
 @media print{.tac-go,.bht-tabs{display:none}.tac{border:0}.tac-wrap{display:block}}
+.lg-view-row{margin:0 0 8px}
