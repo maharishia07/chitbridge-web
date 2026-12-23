@@ -15,6 +15,7 @@ const app = (file) => path.join(__dirname, '..', 'public', 'app', file);
 global.CBMoney = require(path.join(__dirname, '..', 'public', 'engine', 'money.js'));
 global.bkCur = () => 'AUD';
 global.CBBankRecon = { phrase: (text) => String(text).toUpperCase().replace(/[^A-Z ]+/g, ' ').replace(/\s+/g, ' ').trim() };
+global.tx = (text) => text; global.txf = (text, params) => String(text).replace(/\{(\w+)\}/g, (all, name) => (params && params[name] != null ? params[name] : all));
 const B = require(app('bank-bulk.js')), Y = require(app('bank-guess-yes.js'));
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
@@ -62,6 +63,30 @@ const run = async (spec) => {
   got = await run({ states: { a: states.a, b: states.b, c: states.a }, failing: 'b' });
   assert.deepStrictEqual([got.posted, got.res.added, got.res.failed], [['a', 'b', 'c'], 2, 1]);
   ok('one line that fails to post does not stop the rest: it is counted as not added, the others are added');
+
+  /* background posting: 250 ready lines go in parts of 100 (100, 100, 50), the page gets a turn after each, and the count is exact (hand: 250 = 100 + 100 + 50) */
+  const many250 = {}; for (let n = 0; n < 250; n++) many250['k' + n] = { ready: true, blockers: [] };
+  const part = async (extra) => {
+    const calls = [], turns = [], dep = Object.assign({
+      item: (key) => ({ item: many250[key] }), tier: () => 'likely', tick: () => {}, ledger: () => '', check: (d, key) => ({ ok: true, item: many250[key] }),
+      settle: () => ({ ok: true }), many: async (keys) => { calls.push(keys.length); }, done: () => ({ added: 1 }), chunk: 100, progress: async (done, total) => { turns.push([done, total]); }
+    }, extra);
+    return { res: await Y.bghRunYes(Object.keys(many250), dep), calls, turns };
+  };
+  got = await part({});
+  assert.deepStrictEqual([got.calls, got.turns, got.res.added], [[100, 100, 50], [[100, 250], [200, 250], [250, 250]], 250]);
+  ok('a bulk run posts in parts of 100 and the strip hears after each part (100, 200, 250 of 250)');
+  let nth = 0;
+  got = await part({ many: async (keys) => { if (++nth === 2) throw new Error('offline'); } });
+  assert.deepStrictEqual([got.res.added, got.res.skipped.length, got.res.skipped[0].why], [150, 100, 'The books did not answer, so nothing was added for this line.']);
+  ok('a part that fails leaves its 100 lines with the reason and the other parts still post (150 added, 100 left)');
+  got = await part({ moved: (key) => key === 'k7' });
+  assert.deepStrictEqual([got.res.added, got.res.skipped.map((one) => one.key), got.calls[0]], [249, ['k7'], 99]);
+  ok('a line whose answer changed after the yes is not posted and stays for the owner');
+  got = await part({ done: (key) => (key === 'k1' ? { there: 1 } : { added: 1 }) });
+  assert.deepStrictEqual([got.res.added, got.res.there, got.res.skipped.length], [249, 1, 0]);
+  assert.ok(/1 already there/.test(Y.bghYesOf(got.res)), 'the words say already there apart from added');
+  ok('"already there" is counted apart from "added" (249 added, 1 already there)');
 
   const src = (file) => fs.readFileSync(app(file), 'utf8');
   assert.ok(/many: bkshPostLine/.test(src('bank-bulk.js')) && /bghRunYes\(keys, bulkDeps\(\)\)/.test(src('bank-bulk.js')), 'the ONE post and the ONE runner');

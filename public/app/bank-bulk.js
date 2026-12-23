@@ -9,7 +9,9 @@
  * RISK      money (adds entries; each is the line's own engine entry)
  */
 'use strict';
-const BULK = { words: '', limit: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false };
+/** a bulk run posts this many lines to a call, then yields to the page (0 = one call for the lot, the way it was) */
+const BULK_CHUNK = 100;
+const BULK = { words: '', limit: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null };
 const bulkSheet = () => BKSH;
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
@@ -98,20 +100,20 @@ function bulkReviewHtml(keys) {
 /** the bar above the Needs you lines: nothing until two or more money-out lines can be answered together */
 function bulkBarHtml(allItems) {
   const eligible = allItems.filter(bulkEligible);
-  if (eligible.length < 2 && !BULK.review) return '';
+  if (eligible.length < 2 && !BULK.review) return bulkStripHtml();
   const shown = bulkShown(allItems), picked = bulkPickedKeys(shown), say = bkstE;
-  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
+  return bulkStripHtml() + '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
 }
 /** what one line's own result says after the one post: added, or failed with its words */
 function bulkDone(key) {
   const result = (bulkSheet().ctl.view().results || {})[key] || {};
-  return result.ok || result.same ? { added: 1 } : result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
+  return result.same ? { there: 1 } : result.ok ? { added: 1 } : result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
 }
 /** widened bghRunYes deps for a bulk add: no tier test, the answer is laid, and a line is settled only when it is ready with no question */
 function bulkDeps() {
   const sheet = bulkSheet();
   return {
-    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: bkshPostLine, done: bulkDone,
+    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: bkshPostLine, done: bulkDone, chunk: BULK_CHUNK, progress: bulkProgress, moved: bulkMoved,
     check: (deps, key) => (bkshGuessItem(key).item ? { ok: true, item: bkshGuessItem(key).item } : { why: 'This line is not on the statement any more.' }),
     prepare: (key) => { const item = bkshGuessItem(key).item; if (BULK.held && item && item.needs === 'tax_invoice') sheet.ctl.invoice(key, 'held'); },
     settle: (deps, key) => { const item = bkshGuessItem(key).item; return item && item.ready && !(item.blockers || []).length ? { ok: true } : { why: String((item && item.why) || 'A question is still open on this line.') }; }
@@ -124,10 +126,28 @@ function bulkAccept() {
   const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', keys.length, {})) + '</p>';
   confirmAsk(tx('Add these lines?'), body, tx('Yes, add them'), () => bulkRun(keys));
 }
+/** what a line's answer is now, to tell whether it changed after the Yes */
+const bulkAnswerOf = (key) => { const item = bkshGuessItem(key).item; return JSON.stringify((item && item.event) || null); };
+const bulkMoved = (key) => BULK.frozen[key] !== undefined && BULK.frozen[key] !== bulkAnswerOf(key);
+/** the progress strip ("Adding 240 of 1,000…"), drawn in the Needs you tab while a run is on */
+const bulkStripHtml = () => (BULK.progress ? '<p class="bulk-strip" data-testid="bank-bulk-progress" role="status">' + bkstE(txf('Adding {done} of {total}…', { done: BULK.progress.done.toLocaleString(), total: BULK.progress.total.toLocaleString() })) + '</p>' : '');
+/** after each part: the strip says how far, and the page gets a turn (scroll, view switch) before the next call */
+async function bulkProgress(done, total) {
+  BULK.progress = { done, total };
+  const strip = document.querySelector('[data-testid="bank-bulk-progress"]');
+  if (strip) strip.textContent = txf('Adding {done} of {total}…', { done: done.toLocaleString(), total: total.toLocaleString() });
+  await new Promise((resume) => setTimeout(resume, 0));
+}
+const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = ''; };
 /** the run after the owner said yes */
 async function bulkRun(keys) {
   bulkSheet().posting = true;
+  BULK.frozen = {};
+  keys.forEach((key) => { BULK.frozen[key] = bulkAnswerOf(key); }); /* the answers as the owner said yes to them */
+  BULK.progress = { done: 0, total: keys.length };
+  window.addEventListener('beforeunload', bulkLeaving);
   bkshPaint();
+  bankStmtPaint();
   try {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
@@ -140,6 +160,8 @@ async function bulkRun(keys) {
     bkshSayAddFailed();
   } finally {
     await bkshAfterPost().catch((failure) => bkQuiet('bank-bulk-after', failure));
+    window.removeEventListener('beforeunload', bulkLeaving);
+    BULK.progress = null;
     bulkSheet().posting = false;
     bkshPaint();
     bankStmtPaint();
