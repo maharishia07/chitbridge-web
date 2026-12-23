@@ -46,7 +46,3 @@
 #bk_dvlist :is(.cbl-row, .cbl-lrec):has(.dbv-ask) .mk-w { display: none; }
 #bk_dvlist .mk { max-width: 100%; min-width: 0; }
 #bk_dvlist .mk-w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-
-/* the Journal view of the Day book (cap-daybook-view.js): one row per account line, credit lines set in */
-.dbj{width:100%;border-collapse:collapse;font-size:var(--fs-1)}.dbj th,.dbj td{padding:6px 10px;text-align:start;vertical-align:top}.dbj .num{text-align:end;white-space:nowrap}.dbj-first td{border-top:1px solid var(--line)}.dbj-cr{padding-inline-start:28px}.dbj-why td{color:var(--grey);font-size:12px;padding-top:0}
-@media (max-width:620px){.dbj th:nth-child(2),.dbj td:nth-child(2){display:none}}

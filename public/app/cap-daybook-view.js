@@ -13,7 +13,7 @@
   'use strict';
   var KEY = 'cb.db.viewas',
     MODES = [['A', 'Table'], ['J', 'Journal'], ['B', 'Words'], ['C', 'List'], ['D', 'Accounts']],
-    state = { ledger: '', host: null, seen: '', painted: false };
+    state = { ledger: '', host: null, seen: '', painted: false, journalRows: [], journalApi: null };
   /** the remembered mode (this device); until a person picks one: A, the Table, on a wide screen, B, the Words, on a phone (Athi 10 Dec, daybook redesign) */
   function mode() {
     var saved = '';
@@ -186,38 +186,44 @@
     new root.MutationObserver(run).observe(root.document.body, { childList: true, subtree: true });
     root.addEventListener('resize', run);
   }
-  /** the Journal view (23 Dec 2026): one row per account line of every entry read, debit lines first then credit lines set in, the entry's reason under it — the day book's own entries, nothing added */
-  function journalRowHTML(line, first, entry, currency) {
-    var side = function (minor) { return minor ? root.esc(root.bkMoney(minor, currency)) : ''; }, credit = Number(line.cr_minor) > 0 && !(Number(line.dr_minor) > 0);
-    var opens = first && entry.source_chit_id ? ' onclick="openChitSheet(\'' + root.escJs(entry.source_chit_id) + '\')" style="cursor:pointer"' : '';
-    return '<tr class="dbj-line' + (first ? ' dbj-first' : '') + '"' + opens + '><td>' + (first ? root.esc(root.bkDate(entry.posting_date || entry.date)) : '') + '</td><td class="mono">' + (first ? root.esc(entry.entry_no || '') : '') + '</td><td' + (credit ? ' class="dbj-cr"' : '') + '><span class="mono">' + root.esc(line.code) + '</span> ' + root.esc(line.name || '') + '</td><td class="num">' + side(line.dr_minor) + '</td><td class="num">' + side(line.cr_minor) + '</td></tr>';
+  /** the Journal view (23 Dec 2026): one list row per account line of every entry read, debit lines first then credit lines set in, the entry's reason on its first row; the day book's own entries, nothing added. CBList stays the one renderer */
+  function journalRows(entries) {
+    var out = [];
+    entries.forEach(function (entry) {
+      var lines = entry.lines || [], debits = lines.filter(function (item) { return Number(item.dr_minor) > 0; }); /* sum-ok: the sign of the line's own figure picks the side, nothing is added */
+      var ordered = debits.concat(lines.filter(function (item) { return debits.indexOf(item) < 0; }));
+      ordered.forEach(function (line, index) {
+        out.push({ id: entry.entry_no + '#' + index, entry: entry, line: line, first: index === 0, credit: debits.indexOf(line) < 0 });
+      });
+    });
+    return out;
   }
-  /** an entry's lines, the debit ones first (stable inside each side) */
-  function debitFirst(lines) {
-    var left = lines.filter(function (item) { return Number(item.dr_minor) > 0; }), right = lines.filter(function (item) { return !(Number(item.dr_minor) > 0); });
-    return left.concat(right);
+  /** the money cell of one side: the line's own figure, empty on the other side */
+  function journalSide(minor, currency) { return minor ? root.esc(root.bkMoney(minor, currency)) : ''; }
+  function journalColumns(currency) {
+    var word = root.tx, num = { num: true, html: true, w: 130 };
+    return [
+      { key: 'date', label: word('Date'), w: 110, prio: 1, html: true, cell: function (row) { return row.first ? root.esc(root.bkDate(row.entry.posting_date || row.entry.date)) : ''; } },
+      { key: 'entry', label: word('Entry'), w: 190, prio: 3, html: true, cell: function (row) { return row.first ? '<span class="mono">' + root.esc(row.entry.entry_no || '') + '</span>' + (reason(row.entry) ? '<br><small style="color:var(--grey)">' + root.esc(reason(row.entry)) + '</small>' : '') : ''; } },
+      { key: 'account', label: word('Account'), w: 320, prio: 1, html: true, cell: function (row) { return '<span' + (row.credit ? ' style="padding-inline-start:24px"' : '') + '><span class="mono">' + root.esc(row.line.code) + '</span> ' + root.esc(row.line.name || '') + '</span>'; } },
+      Object.assign({ key: 'debit', label: word('Debit'), prio: 1, cell: function (row) { return journalSide(row.line.dr_minor, currency); } }, num),
+      Object.assign({ key: 'credit', label: word('Credit'), prio: 1, cell: function (row) { return journalSide(row.line.cr_minor, currency); } }, num)
+    ];
   }
-  function journalHTML(entries, currency) {
-    var head = '<thead><tr><th>' + root.esc(root.tx('Date')) + '</th><th>' + root.esc(root.tx('Entry')) + '</th><th>' + root.esc(root.tx('Account')) + '</th><th class="num">' + root.esc(root.tx('Debit')) + '</th><th class="num">' + root.esc(root.tx('Credit')) + '</th></tr></thead>';
-    var body = entries.map(function (entry) {
-      var lines = debitFirst(entry.lines || []), rows = lines.map(function (line, index) { return journalRowHTML(line, index === 0, entry, currency); }).join('');
-      var why = reason(entry);
-      return rows + (why ? '<tr class="dbj-why"><td></td><td></td><td colspan="3">' + root.esc(why) + '</td></tr>' : '');
-    }).join('');
-    return '<div class="bk-scroll"><table class="bktab dbj" data-testid="db-journal">' + head + '<tbody>' + body + '</tbody></table></div>';
-  }
-  /** Journal mode hides the list and draws the journal under the switch; any other mode shows the list again. Redrawn only when the entries read changed (the page's own observer calls this on every change) */
+  /** Journal mode: the list of entries is hidden and the journal list (one CBList mount) stands under the switch; any other mode shows the entries again. Called on every page change, it repaints only when the entries read changed */
   function journal() {
     var list = root.document && root.document.getElementById('bk_dvlist'), data = root.BK && root.BK.dv && root.BK.dv.r;
     if (!list || !data) return;
     var host = root.document.getElementById('bk_dvj'), on = mode() === 'J';
-    if (!host) { host = root.document.createElement('div'); host.id = 'bk_dvj'; list.parentNode.insertBefore(host, list.nextSibling); }
+    if (!host) { host = root.document.createElement('div'); host.id = 'bk_dvj'; host.setAttribute('data-testid', 'db-journal'); list.parentNode.insertBefore(host, list.nextSibling); }
     list.style.display = on ? 'none' : '';
     host.style.display = on ? '' : 'none';
     var entries = data.entries || [], mark = entries.length + '|' + (entries.length ? entries[entries.length - 1].entry_no : '') + '|' + data.currency;
     if (!on || host.getAttribute('data-mark') === mark) return;
     host.setAttribute('data-mark', mark);
-    host.innerHTML = entries.length ? journalHTML(entries, data.currency) : '<span class="mut">' + root.esc(root.tx('Nothing booked in this period.')) + '</span>';
+    state.journalRows = journalRows(entries);
+    if (state.journalApi) { state.journalApi.refresh(); return; }
+    state.journalApi = root.CBList.mount(host, { key: 'daybook-journal', t: root.tx, view: 'grid', fill: false, rows: function () { return state.journalRows; }, id: function (row) { return row.id; }, rowTid: function (row) { return 'db-jrow-' + row.id; }, columns: function () { return journalColumns(data.currency); }, defaultCols: ['date', 'entry', 'account', 'debit', 'credit'] });
   }
   /** the two controls and the strip, drawn once above the list */
   function mount(host) {
@@ -225,6 +231,7 @@
     sheet();
     watch();
     state.ledger = '';
+    state.journalApi = null; /* the tab was drawn again: the old journal list went with its page */
     state.host = host;
     host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + '<span class="dbv-lab">' + root.esc(root.tx('View as')) + '</span> ' +
       root.bkSwitchHTML(MODES.map(function (item) { return [item[0], item[1]]; }), mode(), 'bkDvSetMode', 'db-viewas') + /* the one row-of-words switch (cap-books-taccount.js): a press works the first time, no list to open */
@@ -232,5 +239,5 @@
     root.bkDvSetMode = setMode;
     journal();
   }
-  root.CBDayView = { journalHTML: journalHTML, mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { journalRows: journalRows, mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);
