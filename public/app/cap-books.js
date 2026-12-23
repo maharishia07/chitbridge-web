@@ -2694,6 +2694,21 @@ function bkDvNextCell(e, currency, ctx) {
 function bkSeatWhy() {
   return typeof CBBooksActing !== 'undefined' ? CBBooksActing.seatRefusal() : '';
 }
+/** the customer a typed invoice was raised to: the party of its debit line (a typed sale has the one customer line), or null */
+function bkDvKeyedCustomer(e) {
+  var line = (e.lines || []).filter(function (item) {
+    return item.party_id && Number(item.dr_minor) > 0;
+  })[0];
+  return line ? line.party_id : null;
+}
+/** a sale typed into the books (no chit): the one door for crediting part of it is the entry sheet's "Credit a customer", with the customer and the invoice filled in; the server's cap and may/why decide the rest */
+function bkDvKeyedInvoice(e) {
+  return !!(e.event_type === 'sale_bill' && !e.source_chit_id && !e.reversed_by && !e.reverses_entry_id && e.entry_no && bkDvKeyedCustomer(e) && typeof enOpen === 'function');
+}
+/** open "Credit a customer" at this typed invoice (its number is how the server names the sale); the Day book refreshes after the note is saved */
+function bkDvCreditPart(e) {
+  enOpen({ kind: 'sale_credit_note', v: { customer: bkDvKeyedCustomer(e), against_ref: e.entry_no }, ref: bkRef(), after: function () { return typeof bkTab === 'function' ? bkTab('daybook', true) : null; } });
+}
 /** Reverse this entry: insert-only — adds the mirror entry, never edits (cap-entry.js enReverse asks first); none when the page has no enReverse */
 function bkDvActions() {
   /* RW1-27: a sale (a bill, not a walk-in day's one entry) offers Credit note: the till's one return sheet opens at that bill; a bill credited in full says so instead (CBSheet.creditNote) */
@@ -2710,9 +2725,19 @@ function bkDvActions() {
       CBSheet.creditNote(e.source.chit_id);
     }
   };
+  var creditPart = {
+    id: 'credit_part',
+    icon: '↩',
+    label: 'Credit part of this',
+    tid: 'db-credit-part',
+    why: bkSeatWhy,
+    when: bkDvKeyedInvoice,
+    run: bkDvCreditPart
+  };
   return typeof enReverse === 'function'
     ? [
         credit,
+        creditPart,
         {
           id: 'reverse',
           icon: '↩',
@@ -2727,7 +2752,7 @@ function bkDvActions() {
           }
         }
       ]
-    : [credit];
+    : [credit, creditPart];
 }
 /** the Day book's grouping of one entry: the label and key of its day, week or month by the chosen mode */
 function bkDvGroupBy(e, mode) {
