@@ -24,13 +24,13 @@ assert.strictEqual(B.bgbReviewWords([{ where: 'Motor vehicle expenses', figures:
 assert.strictEqual(B.bgbReviewWords([{ where: 'Motor vehicle expenses', figures: { count: 59, total: 100000, tax: 9090 }, noTax: false }, { later: true, figures: { count: 1, total: 500, tax: 0 } }]), '59 to Motor vehicle expenses, A$1,000.00, tax A$90.90; 1 line left for later');
 ok('the review line says each set with its count, ledger, total and tax (the 63-line case)');
 
-['sole_trader', 'partnership', 'proprietor', 'sole_establishment'].forEach((basis) => assert.strictEqual(B.bgbPersonalOk(basis), true, basis));
-['company', 'llp', 'trust', '', undefined, null, 'unknown'].forEach((basis) => assert.strictEqual(B.bgbPersonalOk(basis), false, String(basis)));
-ok('Personal is offered only for a basis known to take drawings; a company and an unknown basis never');
+assert.strictEqual(B.bgbPersonalOk(true), true);
+[false, null, undefined, 'sole_trader'].forEach((takes) => assert.strictEqual(B.bgbPersonalOk(takes), false, String(takes)));
+ok('Personal is offered only when the books say takes_drawings is true; a company (false), unset (null) and anything else never');
 
 Object.assign(B.GROUP_BOARD, { move: 'personal', account: '', kind: '' });
 assert.strictEqual(B.bgbOddAnswer(), null, 'unknown entity basis: Personal answers nothing');
-global.BKSH = { entityBasis: 'sole_trader' };
+B.GROUP_BOARD.takes = true;
 assert.deepStrictEqual(B.bgbOddAnswer(), { kind: 'drawings', account: 'drawings' });
 B.GROUP_BOARD.move = 'account';
 assert.strictEqual(B.bgbOddAnswer(), null, 'another account needs both boxes');
@@ -58,7 +58,7 @@ assert.ok(src('bank-group-board.js').indexOf('resolveMany(oddKeys') > 0 && src('
 assert.ok(/bgbBoardHtml\(now\)/.test(src('bank-guess-tabs.js')), 'the board is on the Needs you tab');
 assert.ok(/bgbAccept\(GROUP_BOARD\.open\)/.test(src('bank-keys.js')) && !/bkshPostLine|bulkRun|resolveMany/.test(src('bank-keys.js')), 'a key presses Accept, never posts');
 ok('wiring: forget, confirm body, one runner, odd set first, the board on Needs you');
-assert.strictEqual(B.bgbNoPersonalWords(''), 'Tell us your business type to move lines to Personal.');
-assert.strictEqual(B.bgbNoPersonalWords('company'), "A company can't take drawings: ask the client.");
+assert.strictEqual(B.bgbNoPersonalWords(null), 'Tell us your business type to move lines to Personal (Country setup).');
+assert.strictEqual(B.bgbNoPersonalWords(false), "A company can't take drawings: ask the client.");
 ok('Personal not offered says why: no business type set names the way out, a company says ask the client');
 console.log(ran + ' checks passed');

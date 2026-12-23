@@ -9,17 +9,26 @@
  * RISK      money (adds entries; two answers on one group)
  */
 'use strict';
-const GROUP_BOARD = { open: '', odd: {}, move: 'none', account: '', kind: '' };
+const GROUP_BOARD = { open: '', odd: {}, move: 'none', account: '', kind: '', takes: null, takesAsked: false };
 const bgbEsc = (text) => bkstE(String(text == null ? '' : text));
 const bgbCur = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
 const bgbAmount = (minor) => bkMoney(minor, bgbCur());
 const bgbMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
-/** Personal (owner drawings, no tax) is offered only when the shop's entity basis is KNOWN to be one that takes drawings; unknown or a company: never (nothing here guesses) */
-const BGB_DRAWS = ['sole_trader', 'partnership', 'proprietor', 'sole_establishment'];
-const bgbPersonalOk = (basis) => BGB_DRAWS.indexOf(String(basis || '')) >= 0;
-/** why Personal is not offered, in words: no business type set (the way out is named), or a company (ask the client) */
-const bgbNoPersonalWords = (basis) => (basis ? tx("A company can't take drawings: ask the client.") : tx('Tell us your business type to move lines to Personal.'));
-const bgbBasis = () => String((typeof BKSH !== 'undefined' && BKSH.entityBasis) || '');
+/** Personal (owner drawings, no tax) follows the books' ONE answer GET /api/books/status takes_drawings: true offers it, false (a company) says ask the client, null (no business type set) says where to set it; nothing here guesses a business type */
+const bgbPersonalOk = (takes) => takes === true;
+const bgbTakes = () => (GROUP_BOARD.takes === undefined ? null : GROUP_BOARD.takes);
+/** one read of takes_drawings the first time the board is on screen; a failure leaves it unknown (Personal stays off, never guessed) */
+async function bgbLoadTakes() {
+  if (GROUP_BOARD.takesAsked) return;
+  GROUP_BOARD.takesAsked = true;
+  try {
+    const status = (await api('booksStatus')) || {};
+    GROUP_BOARD.takes = typeof status.takes_drawings === 'boolean' ? status.takes_drawings : null;
+    if (typeof bankStmtPaint === 'function') bankStmtPaint();
+  } catch (failure) {
+    if (typeof bkQuiet === 'function') bkQuiet('bank-group-takes-drawings', failure);
+  }
+}
 /** the lines of a set: its amount and the tax the engine composed for them, added once each through the money unit */
 function bgbSetFigures(items) {
   const cur = bgbCur(), unit = bgbMoney();
@@ -45,6 +54,7 @@ function bgbRowHtml(group, share) {
 }
 /** the board: the groups, and how much of the statement they hold (a share of the money, whole percent read from the lines' own totals) */
 function bgbBoardHtml(items) {
+  bgbLoadTakes();
   const groups = bgbGroups(items);
   if (groups.length < 1 || !groups.some((group) => group.key)) return '';
   const all = bgbMoney().sumMinor(groups, bgbCur(), (group) => group.total_minor); /* sum-ok: the groups' own totals, added once through the money unit */
@@ -80,9 +90,9 @@ function bgbLineHtml(item) {
 /** where the odd lines go: Personal only for a shop known to take drawings (else the reason, in words), another account, or later */
 function bgbMoveHtml(oddCount) {
   if (!oddCount) return '';
-  const known = bgbPersonalOk(bgbBasis()), move = GROUP_BOARD.move;
+  const known = bgbPersonalOk(bgbTakes()), move = GROUP_BOARD.move;
   const choices = bgbOption('none', move, tx('Choose')) + (known ? bgbOption('personal', move, tx('Personal (owner drawings, no tax)')) : '') + bgbOption('account', move, tx('Another account (the one answer below)')) + bgbOption('later', move, tx('Leave for later'));
-  return '<div class="bgb-move"><b>' + bgbEsc(txn('Move {count} line to…', 'Move {count} lines to…', oddCount, {})) + '</b> <select data-cbsid="BKS014-C13" data-testid="bank-group-move" aria-label="' + bgbEsc(tx('Move to')) + '" onchange="bgbSet(\'move\',this.value)">' + choices + '</select>' + (known ? '' : '<small data-testid="bank-group-nopersonal"> ' + bgbEsc(bgbNoPersonalWords(bgbBasis())) + '</small>') + '</div>';
+  return '<div class="bgb-move"><b>' + bgbEsc(txn('Move {count} line to…', 'Move {count} lines to…', oddCount, {})) + '</b> <select data-cbsid="BKS014-C13" data-testid="bank-group-move" aria-label="' + bgbEsc(tx('Move to')) + '" onchange="bgbSet(\'move\',this.value)">' + choices + '</select>' + (known ? '' : '<small data-testid="bank-group-nopersonal"> ' + bgbEsc(bgbNoPersonalWords(bgbTakes())) + '</small>') + '</div>';
 }
 /** the group's one answer: the account (the controller's own guess preselected) and the tax kind */
 function bgbAnswerHtml(group, chart) {
@@ -98,7 +108,7 @@ function bgbOpenHtml(group) {
 }
 /** the answer of the odd set: Personal is the drawings kind; another account is the one answer; later posts nothing */
 function bgbOddAnswer() {
-  if (GROUP_BOARD.move === 'personal' && bgbPersonalOk(bgbBasis())) return { kind: 'drawings', account: 'drawings' }; /* the drawings card's own account (role drawings, 3100): the engine composes only with it chosen */
+  if (GROUP_BOARD.move === 'personal' && bgbPersonalOk(bgbTakes())) return { kind: 'drawings', account: 'drawings' }; /* the drawings card's own account (role drawings, 3100): the engine composes only with it chosen */
   if (GROUP_BOARD.move === 'account' && GROUP_BOARD.account && GROUP_BOARD.kind) return { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind };
   return null;
 }
@@ -141,4 +151,4 @@ async function bgbRun(keys) {
   Object.assign(GROUP_BOARD, { open: '', odd: {}, move: 'none' });
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };
+if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };

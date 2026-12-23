@@ -26,7 +26,7 @@ function bkyKeydown(event) {
   event.preventDefault();
   if (action === 'close') bgbToggle(GROUP_BOARD.open);
   else if (action === 'accept') bgbAccept(GROUP_BOARD.open);
-  else if (Object.keys(GROUP_BOARD.odd).length && bgbPersonalOk(bgbBasis())) bgbSet('move', 'personal');
+  else if (Object.keys(GROUP_BOARD.odd).length && bgbPersonalOk(bgbTakes())) bgbSet('move', 'personal');
 }
 if (typeof document !== 'undefined') document.addEventListener('keydown', bkyKeydown);
 if (typeof module !== 'undefined') module.exports = { bkyActionOf };
