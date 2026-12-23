@@ -80,7 +80,7 @@
       var waiting = billWaitWordsOf(taxRecord, taxWord);
       if (waiting) return waiting;
       if (!taxRecord.tax_minor) return taxRecord.kind ? ' No ' + taxWord + ' (' + kindLabelOf(taxRecord.kind) + ').' : ''; /* W-13: a proposal with no tax still says its tax kind, so a wrong GST-free pick is visible */
-      var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + (taxRecord.invoice_answer === 'held' ? ', you hold it' : '') : '';
+      var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + (taxRecord.invoice_answer === 'held' ? (taxRecord.invoice_source === 'remembered' ? ', tax invoice not asked: the credit waits until you confirm it' : ', you hold it') : '') : '';
       return ' ' + (taxRecord.direction === 'output' ? taxWord + ' collected ' : taxWord + ' ') + amountText(taxRecord.tax_minor) + ' (' + kindLabelOf(taxRecord.kind) + ')' + invoice + '.';
     }
     Object.assign(ctx, { taxWordOf, taxWordsOf, kindLabelOf });
