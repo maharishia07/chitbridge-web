@@ -88,16 +88,6 @@ function bkTPair(code, entryId) {
 function bkTSlotHTML() {
   return bkSwitchHTML(BK_LG_VIEWS, bkTView(), 'bkTShow', 'lg-view');
 }
-/** the switch joins the ledger head's own slot (the title row), once: BK.slotWho is the hook the head calls after it fills its slot; a party's statement gets none */
-function bkTWire() {
-  if (bkTWire.done) return;
-  bkTWire.done = true;
-  var prior = BK.slotWho;
-  BK.slotWho = function (slotNode) {
-    if (typeof prior === 'function') prior(slotNode);
-    if (BK.lt.sel && !BK.lt.sel.party) slotNode.insertAdjacentHTML('afterbegin', bkTSlotHTML());
-  };
-}
 /** the one row-of-words switch (the bank hub's tab row look: .bht-tabs / .bht-tab in bank-hub.css); items [[key, words]], the press calls fnName(key) */
 function bkSwitchHTML(items, current, fnName, testId) {
   return '<div class="bht-tabs vsw" role="tablist" data-testid="' + testId + '">' + items.map(function (one) {
@@ -125,6 +115,6 @@ function bkTApply() {
   if (pager) pager.style.display = tview ? 'none' : '';
   host.hidden = !tview;
   if (!tview) return;
-  document.getElementById('lg_t0').innerHTML = '<b class="tac-title">' + esc(bkLtTitle()) + '</b>' + bkTSlotHTML(); /* the T's own title row: the grid's head is hidden with the grid */
+  document.getElementById('lg_t0').innerHTML = '<b class="tac-title">' + esc(bkLtTitle()) + '</b>'; /* the T's own title row: the grid's head is hidden with the grid */
   bkTPaint(document.getElementById('lg_t1'), selection.code);
 }
