@@ -17,7 +17,7 @@ const makeNode = () => {
   const node = { style: {}, attrs: {}, children: [], setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
     appendChild(child) { child.parentNode = this; this.children.push(child); return child; }, querySelector: () => null, addEventListener() {} };
   let html = '';
-  Object.defineProperty(node, 'innerHTML', { get: () => html, set(value) { html = value; node.firstChild = { style: {}, markup: value, parentNode: node }; } });
+  Object.defineProperty(node, 'innerHTML', { get: () => html, set(value) { html = value; node.firstChild = { style: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, markup: value, parentNode: node }; } });
   return node;
 };
 const documentStub = { documentElement: makeNode(), head: makeNode(), getElementById: () => null, createElement: makeNode, addEventListener() {} };
@@ -45,6 +45,7 @@ id.here('accounts', 'todo');
 check(drawn.length === 1 && drawn[0].name === 'screenhelp', 'a note keyed by the screen code exists: the "?" is drawn through the standard action set (screenhelp)');
 const button = page.children[1];
 check(!!button && button.style.display === '', 'the "?" sits beside the chip and is shown');
+check(button.attrs['data-testid'] === 'help-q-' + code, 'the slot carries the testid help-q-<screen code> the sweep counts');
 drawn[0].options.onPress();
 check(shown.length === 1 && shown[0] === code, 'pressing it opens the note of that code');
 

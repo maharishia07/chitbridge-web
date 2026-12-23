@@ -337,7 +337,7 @@
     WS.bySheet = BYSHEET;
   }
 
-  function T(s) {
+  function sayWords(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
   }
   /* escaping: the ONE esc (app/helpers.js, loaded first by every page) */
@@ -403,14 +403,14 @@
     if (!r) return '';
     return (
       '<span class="cbsid-n">' +
-      root.esc(T(r.screen)) +
+      root.esc(sayWords(r.screen)) +
       '</span><span class="cbsid-d" aria-hidden="true">·</span><code class="cbsid-c" translate="no">' +
       root.esc(r.code) +
       '</code>'
     );
   }
   function label(r) {
-    return T(r.screen) + ' · ' + r.code + ' — ' + T('Tap to copy the screen code');
+    return sayWords(r.screen) + ' · ' + r.code + ' — ' + sayWords('Tap to copy the screen code');
   }
   function sheetHTML(kind) {
     var sheetRow = sheet(kind);
@@ -504,9 +504,9 @@
     if (!codeNode) return; /* said on the CODE: it is the part every width shows (a phone and a list's title row hide the name) */
     /* W9: the chip says WHAT was copied and what to do with it, not a bare "Copied" — on the chip for a moment, and as a toast where the page has one */
     var before = codeNode.textContent;
-    codeNode.textContent = T(ok ? 'Copied' : 'Not copied');
+    codeNode.textContent = sayWords(ok ? 'Copied' : 'Not copied');
     node.setAttribute('data-copied', ok ? '1' : '0');
-    var said = T(
+    var said = sayWords(
       ok ? 'Screen code copied — paste it when you report a problem' : 'Not copied — read the code off the chip and type it when you report a problem'
     );
     node.setAttribute('data-copied-says', said);
