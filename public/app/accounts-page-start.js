@@ -100,6 +100,8 @@ async function offCardChecked(refusedItems, pressed, refusal) {
 }
 /** the page is closed to this login: its seat is closed or its money is (accounts-start.js moneyClosed: UX-221) */
 function pageClosed() { return seatClosed() || moneyClosed(); }
+/** the Ledger is off: a practice (on its own page) gets its own card (W-RH1-P1-9), every other shop the checked card */
+const profileOffCard = (profile) => (profile.is_practice === true && !CBBooksActing.current() ? practiceOffCard() : offCardChecked());
 /** ACCOUNTS-START-RACE-1: books-acting.js is a plain script above this one, yet a page seen with CBBooksActing present and isFirm missing (a half-loaded or stale copy) died in seatClosed on a skeleton; ready = the object AND its question */
 function actingReady() { return !!(window.CBBooksActing && typeof window.CBBooksActing.isFirm === 'function'); }
 /** true when books-acting is whole: at once, or once the page's load event has passed; false = said by the caller, never an uncaught error under a skeleton */
@@ -131,8 +133,7 @@ async function startWhole() {
     /* SPEED (batch 1128): the avatar already read /me for this page; when it has answered, its ledger_on is the answer - no second /me round trip before the ledger read */
     /* FW-02: acting for a client, the Ledger that matters is the CLIENT'S, and booksHealth (sent with the acting headers) answers for it. The avatar's switch and /me are the firm's OWN books, so an adviser whose practice keeps none was told "Accounts is not switched on" in the middle of a client's journal */
     const profile = await ledgerProfile(CBBooksActing.current());
-    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on && profile.is_practice === true && !CBBooksActing.current()) return practiceOffCard();
-    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCardChecked(); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
+    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return profileOffCard(profile); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
     const reply = await api('booksHealth');
     noteHealth(reply);
   } catch (e) {
