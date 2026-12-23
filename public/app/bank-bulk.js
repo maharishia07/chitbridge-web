@@ -44,6 +44,8 @@ function bulkShown(items) {
 const bulkTermsIn = (item, terms) => { const said = String(item.line.narration || '').toLowerCase(); return terms.every((word) => said.includes(word)); };
 /** the line's day is on or after From and on or before To (a box left empty does not cut) */
 const bulkDayIn = (item) => { const day = String(item.line.date || '').slice(0, 10); return (!BULK.from || day >= BULK.from) && (!BULK.to || day <= BULK.to); };
+/** any filter box holds something */
+const bulkFiltering = () => !!(BULK.words || BULK.limit || BULK.from || BULK.to);
 const bulkPickedKeys = (items) => items.filter((item) => BULK.picked[item.key]).map((item) => item.key);
 /** the tick box of one line (money out only) */
 const bulkTickHtml = (item) => (bulkEligible(item) ? '<input data-cbsid="BKS014-C04" type="checkbox" class="bulk-tick" data-testid="bank-bulk-tick" data-key="' + bkstE(item.key) + '" aria-label="' + bkstE(tx('Select this line')) + '"' + (BULK.picked[item.key] ? ' checked' : '') + ' onchange="bulkTick(this.dataset.key,this.checked)">' : '');
@@ -113,7 +115,7 @@ function bulkBarHtml(allItems) {
   const eligible = allItems.filter(bulkEligible);
   if (eligible.length < 2 && !BULK.review) return '';
   const shown = bulkShown(allItems), picked = bulkPickedKeys(shown), say = bkstE;
-  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit || BULK.from || BULK.to ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters">' + bulkFiltersHtml() + ' <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + bulkChipsHtml() + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
+  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || bulkFiltering() ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters">' + bulkFiltersHtml() + ' <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + bulkChipsHtml() + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
 }
 /** what one line's own result says after the one post: added, or failed with its words */
 function bulkDone(key) {
@@ -159,6 +161,6 @@ async function bulkRun(keys) {
   }
 }
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
-const bulkRows = (items) => (BULK.words || BULK.limit || BULK.from || BULK.to ? bulkShown(items) : items);
+const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
 if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, BULK };
