@@ -579,7 +579,7 @@ function fmtMoney(amount, code, empty) {
   var figure = Number(amount) || 0;
   try {
     return new Intl.NumberFormat(undefined, { style: 'currency', currency: shown }).format(figure);
-  } catch (e) {
+  } catch (unknownCode) {
     return shown + ' ' + figure.toFixed(2);
   } /* a code Intl does not know: the code and the figure, never a guessed symbol */
 }

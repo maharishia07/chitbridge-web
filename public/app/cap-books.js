@@ -308,7 +308,7 @@ function bkMoney(minor, currency) {
   var major = Number(minor || 0) / Math.pow(10, bkDec(currency)), said;
   try {
     said = fmtMoney(major, code);
-  } catch (_) {
+  } catch (unreadable) {
     return major.toFixed(bkDec(currency));
   }
   if (key) { if (BK_MONEY_COUNT++ >= 4000) { BK_MONEY_SAID = {}; BK_MONEY_COUNT = 0; } BK_MONEY_SAID[key] = said; }
