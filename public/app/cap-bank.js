@@ -27,7 +27,7 @@
  */
 'use strict';
 /* stmtAcct = the account the statement on screen was read FOR; stmtCur = the currency the person said the file is in (B5-05: never the account's by default) */
-const BANK_PAGE = { acct: '', stmtAcct: '', stmtCur: '', preset: '', file: null, parsed: null, ledger: null, m: null, rows: [], tab: 'lines', bal: '', view: 'home' }; /* view: 'home' (the page the menu's Bank always opens on) | 'lines' (a statement's lines; cap-bank-home.js) */
+const BANK_PAGE = { acct: '', stmtAcct: '', stmtCur: '', preset: '', file: null, parsed: null, ledger: null, m: null, rows: [], tab: 'lines', bal: '', view: 'home' }; /* view: 'home' (the page the menu's Bank always opens on) | 'lines' (a statement's lines; cap-bank-home.js) */ /** the hub reads a file for its own tabs with the reader's paint held back (on) and lets it paint again (off) */ function bankHubQuiet(on) { BANK_PAGE.hubQuiet = on; }
 const bkbE = (v) => esc(v);
 /** W-20 (CUR-1): a figure on a bank screen ALWAYS names its currency (A$20,535.00): the ONE formatter, bkMoney. There is no bare mode (a bare amount reads as no money; guard: e2e/money-input-guard.cjs). A figure of another currency passes its code as c. */
 function bkbFig(minor, c) {

@@ -98,7 +98,7 @@ const N = 3000;
 {
   assert.ok(/function bankPaint\(\) \{\n  const res = BANK_PAGE\.hubQuiet \? null : bkbEl\('bk_res'\);/.test(app('cap-bank.js')), 'bankPaint paints nothing while the hub reads a file');
   const tabs = app('bank-guess-tabs.js');
-  assert.ok(/BANK_PAGE\.hubQuiet = true;[\s\S]*bankStmtReadFile[\s\S]*finally \{\n    BANK_PAGE\.hubQuiet = false;/.test(tabs), 'the flag is set for the read and always let go');
+  assert.ok(/bankHubQuiet\(true\);[\s\S]*bankStmtReadFile[\s\S]*finally \{\n    bankHubQuiet\(false\);/.test(tabs) && /function bankHubQuiet\(on\) \{ BANK_PAGE\.hubQuiet = on; \}/.test(app('cap-bank.js')), 'the flag is set for the read and always let go (through the reader file\'s own setter)');
   assert.ok(/function bankHubPageHtml\(\) \{\n  return typeof bghHold === 'function' \? bghHold\(bhtPageHtml\)/.test(app('bank-hub-tabs.js')), 'the page makes its groups once');
 }
 console.log('bank-speed-1223: ok');
