@@ -24,7 +24,7 @@ vm.runInContext(liftFns('public/app/cap-period-year.js', ['peReturnNoLines', 'pe
 vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnLedgers']), cx);
 /* the band is an arrow constant: lifted by its own line, as var */
 const source = fs.readFileSync('public/app/cap-period.js', 'utf8').split('\n').concat(fs.readFileSync('public/app/cap-period-year.js', 'utf8').split('\n'));
-vm.runInContext(['peSeeButton', 'peWaitingTaxWord', 'peWaitingConfirmable', 'peReturnWaitingBand'].map((name) => source.find((line) => line.startsWith('const ' + name + ' =')).replace('const ', 'var ')).join('\n'), cx);
+vm.runInContext(['peSeeButton', 'peWaitingTaxWord', 'peWaitingConfirmable', 'peWaitingConfirmButton', 'peReturnWaitingBand'].map((name) => source.find((line) => line.startsWith('const ' + name + ' =')).replace('const ', 'var ')).join('\n'), cx);
 const panel = (b) => cx.peReturnLedgers({ currency: 'AUD' }, b, false);
 ok(/pr-ledgers-none-W1">No ledger adds to this box in this period\.</.test(panel({ code: 'W1', accounts: [], accounts_n: 0, accounts_more_n: 0 })) && !/Amount/.test(panel({ code: 'W1', accounts: [], accounts_n: 0, accounts_more_n: 0 })), 'a box with no lines opens to one sentence and no empty titles');
 ok(/could not be listed/.test(panel({ code: 'G1', accounts: [], accounts_n: null, accounts_more_n: null })), 'lines the server could not tie (accounts_n null) say so, and that the box is unchanged');

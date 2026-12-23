@@ -208,6 +208,8 @@ if (typeof EP !== 'undefined') Object.assign(EP, { booksTaxInvoiceConfirm: { m: 
 const peWaitingTaxWord = () => (typeof packWord === 'function' && packWord('taxName')) || tx('tax');
 /** the confirm press is offered only while the server listed waiting purchases; the api decides who may say it, in words */
 const peWaitingConfirmable = () => !!(PE_RET.r && PE_RET.r.credit_waiting && (PE_RET.r.credit_waiting.items || []).length);
+/** FW5-02: the one confirm press under the waiting band (own register code BKS016-B17); '' when nothing is listed */
+const peWaitingConfirmButton = () => (peWaitingConfirmable() ? '<button data-cbsid="BKS016-B17" type="button" class="optchip" data-testid="pr-credit-waiting-confirm" onclick="peReturnConfirmWaiting()">' + esc(tx('I hold these tax invoices: confirm all')) + '</button> ' : '');
 /** FW5-02: "I hold these tax invoices": the entries the server listed as waiting (credit_waiting.items, each by its entry_id) are confirmed through the ONE confirm door; the api marks only those still flagged and the credit claims in the return that is still open. Then the return is read again. */
 async function peReturnConfirmWaiting() {
   const waiting = PE_RET.r && PE_RET.r.credit_waiting;
