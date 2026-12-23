@@ -1033,8 +1033,7 @@ function peReturnCloseCard(returnAnswer) {
         esc(txf('Close {period}', { period: period.label })) +
         '</button>'
       : peBtn('pr-close', txf('Close {period}', { period: period.label }), 'peGstCloseReturn(this)', undefined, 'POST /gst/close', false)) +
-    '</div>' +
-    (!greyWhy && !CBMay.of('POST /gst/close').ok ? '<div class="pe-note may-why" data-testid="may-why">' + esc(peOwnerOnlyCloses()) + '</div>' : '') + /* FW5-06: a seat that may not close reads the ONE sentence beside the greyed button */
+    '</div>' + (!greyWhy && !CBMay.of('POST /gst/close').ok ? '<div class="pe-note may-why" data-testid="may-why">' + esc(peOwnerOnlyCloses()) + '</div>' : '') + /* FW5-06: a seat that may not close reads the ONE sentence beside the greyed button */
     (greyWhy ? '<div class="pe-note" data-testid="pr-close-why">' + esc(greyWhy) + '</div>' : '') +
     '<div id="pr_close_out" class="pe-slot"></div></div><div id="pr_close_res"></div>'
   );
