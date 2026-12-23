@@ -21,4 +21,6 @@ assert.ok(/if \(turn === 'waiting'\) return markKit\.markText\(markKit\.MARK_WOR
 /* FW4-07: a reply repaints the chip now (no reload), without a false "Changed by" */
 assert.ok(/addEventListener\('cb:rail'[^\n]*module === 'thread'[^\n]*control\.load\(/.test(sheet), 'the sheet re-reads the mark when a reply is sent');
 assert.ok(/load: function \(ids\) \{ return loadMarks\(state, ids\)\.then\(function \(\) \{ fire\(state\); \}\); \}/.test(mark), 'control.load reads again and repaints without tellChanged');
+const view = app('cap-daybook-view.js');
+assert.ok(/mk\.turn\(id\) !== 'waiting' \|\| mk\.mayCheck\(id\)\) return ''/.test(view), 'the checker is not shown the Answer line');
 console.log('ok fw4-07 leftovers');
