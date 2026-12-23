@@ -4351,7 +4351,7 @@ function bkPlWindow(from, to) {
   return real(from) && real(to) && from <= to ? [from, to] : null;
 }
 /** HELD (batch auditor-1129b): the P&L foot (Profit row), the one-date-line change and the no-comparison note of web #843 move the accountant's P&L first row past its W19 ceiling (198px = 25.8% against 25% at 1366; 304px = 36% against 30% at 390; walk-books-adviser W19). Switch on when the first data row fits the budget again. The "Profit and loss" word is not held. */
-var BK_PL_FOOT_ON = false;
+var BK_PL_FOOT_ON = true; /* W-RH1-P2-PL (23 Dec): on again, the Profit row under Total expenses, the one date line and the no-comparison note; the W19 ceiling is judged by CI */
 /** row 31 (walk 16 Dec): the range line names the period that was PICKED ("Last year · 1 Jul 2025 – 30 Jun 2026"), the server's own preset label; never the running year's words once another is chosen. '' for custom dates (the picker shows them) */
 function bkPlPickedWords(reply, custom) {
   var picked = custom ? null : (reply.presets || []).filter(function (item) { return item.id === BK_PL.preset; })[0];
