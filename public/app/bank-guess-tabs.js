@@ -95,8 +95,13 @@ async function bghReadSettled(account) {
 }
 /** read a kept file into the page, then come back to the account's page with the lines on it (a failed read says so on the reader and leaves the page as it was) */
 async function bghReadFile(file, account) {
-  await bankStmtReadFile(file.id, { code: account.code, name: file.name, to: file.period_to });
-  await bghReadSettled(account);
+  BANK_PAGE.hubQuiet = true; /* the reader is not painted while its file is read for these tabs (cap-bank.js bankPaint) */
+  try {
+    await bankStmtReadFile(file.id, { code: account.code, name: file.name, to: file.period_to });
+    await bghReadSettled(account);
+  } finally {
+    BANK_PAGE.hubQuiet = false;
+  }
   const place = bhtPlace();
   if (!place.acct) return;
   bankHomeShow();
