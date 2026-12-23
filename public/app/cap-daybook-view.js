@@ -194,9 +194,9 @@
     state.ledger = '';
     state.host = host;
     host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + '<span class="dbv-lab">' + root.esc(root.tx('View as')) + '</span> ' +
-      select('db_viewas', 'CMP041-S01', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +
+      root.bkSwitchHTML(MODES.map(function (item) { return [item[0], item[1]]; }), mode(), 'bkDvSetMode', 'db-viewas') + /* the one row-of-words switch (cap-books-taccount.js): a press works the first time, no list to open */
       '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span></span>';
-    host.querySelector('#db_viewas').onchange = function (event) { setMode(event.target.value); };
+    root.bkDvSetMode = setMode;
   }
   root.CBDayView = { mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);

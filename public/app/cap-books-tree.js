@@ -398,7 +398,7 @@ function bkLtTitle() {
 function bkLtPaneHTML() {
   var sel = BK.lt.sel;
   if (!sel) return emptyState('📒', tx('Pick a ledger'), esc(tx('Open a group on the left, then a ledger, to see its entries.')));
-  return '<div id="lg_out" data-testid="lg_out"></div><div id="lg_pager" data-testid="lg-pager"></div>';
+  return '<div id="lg_out" data-testid="lg_out"></div><div id="lg_pager" data-testid="lg-pager"></div><div id="lg_t" class="tac-wrap" data-testid="lg-t" hidden><div id="lg_t1" class="tac-one"></div></div>';
 }
 /** R8-10: a ledger line names its entry — the number the Day book and the party ledger show (vouching a line to its voucher); '' when the line carries none */
 function bkDrillEntryNo(line) {
