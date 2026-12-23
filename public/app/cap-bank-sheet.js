@@ -58,7 +58,7 @@ async function bkshAddOwnAccount(name) {
     const known = await api('booksAccounts', { fresh: true }), same = bkshAccountNamed(known, name);
     const made = same ? { account: same } : await api('booksAccountAdd', { body: { name, parent_code: main ? main.parent_code : undefined } });
     const again = await api('booksAccounts', { fresh: true });
-    bkshBook().accts = (again && again.accounts) || bkshBook().accts;
+    bkshBook().accts = (again && again.accounts) || bkshBook().accts; if (typeof BANK_PAGE !== 'undefined' && again && again.accounts) BANK_PAGE.accts = again.accounts; /* P1-5: Bank home and Add a statement read the page's list: one reader, refreshed here */
     return { ok: true, code: String((made && made.account && made.account.code) || '') };
   } catch (failure) {
     return { ok: false, line: true, why: bkWhy(failure, tx('Could not add the account')) };

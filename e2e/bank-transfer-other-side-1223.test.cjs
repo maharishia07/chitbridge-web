@@ -40,4 +40,7 @@ ok('suggestOpts, the answer list and project() all carry statement_account');
 /* (3) G2 wording: a transfer entry names the statement's own ledger by its name, never its code */
 assert.ok(/function transferLegName\(cfg, leg, lines, plain\)/.test(src('bank-preview-ui-parts.js')) && /legWords\(item\.entry\.lines, moneyIn, function \(leg\) \{ return transferLegName\(cfg, leg, item\.entry\.lines, legName\)/.test(src('bank-preview-ui-parts.js')), 'the entry note names the statement ledger by its name');
 ok('the transfer words say the account name, not 1501');
+/* (4) P1-5: an account added from the transfer answer reaches the page's own list at once */
+assert.ok(/BANK_PAGE\.accts = again\.accounts/.test(sheet), 'bkshAddOwnAccount refreshes BANK_PAGE.accts');
+ok('an added account is known to Bank home without a reload');
 console.log(ran + ' passed');
