@@ -6,7 +6,7 @@ const store = {};
 const nodes = {};
 const calls = [];
 const ctx = {
-  console, window: undefined, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } },
+  console, escJs: String, window: undefined, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } },
   BK: { dv: { range: { from: '2026-04-01', to: '2026-12-10' }, r: { entries: [] }, api: { refresh: () => { ctx.refreshed++; } } } }, refreshed: 0,
   CBList: { isPhone: () => !!(ctx.matchMedia && ctx.matchMedia('(max-width: 700px)').matches) }, /* DUP-8: the day book view asks the list unit's one phone question */
   esc: (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), bkDvParty: () => '', bkMountAttribute: () => '', tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (_, k) => o[k]), bkMoney: (m) => 'M' + m, bkDrCr: (m) => 'DR' + m,

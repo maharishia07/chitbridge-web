@@ -92,13 +92,13 @@ function bkTSlotHTML() {
 function bkSwitchHTML(items, current, fnName, testId) {
   return '<div class="bht-tabs" role="tablist" data-testid="' + testId + '">' + items.map(function (one) {
     var on = current === one[0];
-    return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="' + testId + '-' + one[0] + '" onclick="' + fnName + '(\'' + one[0] + '\')">' + esc(tx(one[1])) + '</button>';
+    return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="' + testId + '-' + one[0] + '" data-key="' + esc(one[0]) + '" onclick="' + escJs(fnName) + '(this.dataset.key)">' + esc(tx(one[1])) + '</button>';
   }).join('') + '</div>';
 }
 var BK_LG_VIEWS = [['S', 'Statement'], ['T', 'T-account']];
 /** the Ledgers view this person last chose (this device): S, the Statement, until they pick the T */
 function bkTView() {
-  try { return window.localStorage.getItem(BK_T_KEY) === 'T' ? 'T' : 'S'; } catch (failure) { return window.cbQuiet ? (window.cbQuiet('t-account: the saved choice could not be read', failure), 'S') : 'S'; }
+  return cbStoreRead(BK_T_KEY, 'S', { where: 't-account' }) === 'T' ? 'T' : 'S';
 }
 /** the Ledgers switch: the statement grid or the T; the T draws from the same read the statement makes */
 function bkTShow(view) {
