@@ -79,10 +79,13 @@ assert.strictEqual(V.rows([entry, other]).length, 2, 'no second row list: V.rows
 assert(cell('desc', Object.assign({ narration: 'Beans' }, entry)).includes('data-testid="db-class"') && />Sales</.test(cell('desc', Object.assign({ narration: 'Beans' }, entry))), 'Table: the classification small under the reason');
 assert(cols.concat(V.tableCols([{ key: 'date' }, { key: 'bill' }], 'NZD')).some((c) => c.key === 'bill' && c.label === 'Source'), 'Table: the Bill column is called Source');
 const asked = Object.assign({ entry_id: 'e9', entry_no: 'J9', narration: 'Fuel' }, entry);
-ctx.BK.mk = { row: (id) => (id === 'e9' ? { note: 'Where is the receipt?', by_firm: 'Quay Audit' } : null), turn: () => 'waiting', sheet: (id) => { ctx.opened = id; } };
+ctx.BK.mk = { row: (id) => (id === 'e9' ? { note: 'Where is the receipt?', by_firm: 'Quay Audit' } : null), turn: () => 'waiting', mayCheck: () => false, sheet: (id) => { ctx.opened = id; } };
 const ask = V.askLine(asked);
 assert(ask.includes('Quay Audit asks:') && ask.includes('Where is the receipt?') && ask.includes('data-dbv-answer="e9"'), 'the question in words under the entry with Answer');
 assert(cell('desc', asked).includes('db-ask-J9') && V.html(asked, 'NZD', base).includes('db-ask-J9'), 'the question shows in the Table and in the gist modes');
+ctx.BK.mk.mayCheck = () => true;
+assert.strictEqual(V.askLine(asked), '', 'FW4-07: the seat that CHECKS is never asked to Answer');
+ctx.BK.mk.mayCheck = () => false;
 ctx.BK.mk.turn = () => 'answered';
 assert.strictEqual(V.askLine(asked), '', 'a question that waits on the other side is not an ask of this seat');
 ctx.BK.mk.turn = () => 'waiting'; ctx.BK.mk.row = () => null;

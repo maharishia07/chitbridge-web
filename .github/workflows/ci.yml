@@ -1040,6 +1040,7 @@ jobs:
             tests/fw2-p1-period-1132.test.cjs \
             tests/fw42-avatar-entity-1130.test.cjs \
             tests/fw44-switcher-name-1130.test.cjs \
+            tests/fw4-07-answered-leftovers-1223.test.cjs \
             tests/fw46-guide-grey-1130.test.cjs \
             tests/g3-figure-basis.test.cjs \
             tests/helpers-generator.test.cjs \
