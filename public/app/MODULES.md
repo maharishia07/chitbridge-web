@@ -200,6 +200,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-answers.js` | — | what the BOOKS already hold, turned into the Bank line's pre-selected answer (bank flow row 41a, 16 Dec 2026) |
 | `bank-band.js` | — | bank-band.js — THE BAND over a bank statement's lines: the ONE painter shared by the no-login demo, the owner's Bank page and the adviser's seat of th |
 | `bank-bulk.js` | — | answer MANY money-out lines with ONE answer: filter, select, check, add (the auditor's demo, 23 Dec 2026: "petrol under $60, select all, verify, accep |
+| `bank-keys.js` | — | the keyboard of the group board: Esc closes, A opens the confirm (never posts), P moves the picked lines to Personal |
 | `bank-group-board.js` | — | the Needs you lines by group: board row, open group with the odd lines unpicked, Move to Personal / account / later, one review line, one confirm, one post |
 | `bank-groups.js` | — | the statement read by group: same words one group, one-line payees in Not grouped yet, totals and the controller guess read, never made |
 | `bank-demo-ask.js` | — | bank-demo-ask.js — the confirm popup's lines and the column map of public/bank-demo.html (split from bank-demo.js) |
