@@ -525,16 +525,16 @@
         .then(function (reply) {
           if (!reply) return meNotAnswered(tok);
           var answer = (reply && reply.data) || reply,
-            shopRow = (answer && answer.entity) || answer || {};
-          hydrate(freshPrefs(picksWhenAsked, shopRow.ui_prefs));
+            e = (answer && answer.entity) || answer || {};
+          hydrate(freshPrefs(picksWhenAsked, e.ui_prefs));
           /* FX-UX1 (F6): the same row carries the person's locale choice and the shop's country — handed to the locale engine the way app.html's boot
              does (app.html CBLocale.hydrate), so number · date · grouping follow the shop's country (REGIONS[country] = the pack's locale) on every
              page, not en-IN by default. One read for both; a page with pull:false hydrates itself. */
           try {
-            if (root.CBLocale && root.CBLocale.hydrate) root.CBLocale.hydrate(shopRow.locale_prefs || {}, { country: shopRow.country || null, locale: shopRow.locale || null });
+            if (root.CBLocale && root.CBLocale.hydrate) root.CBLocale.hydrate(e.locale_prefs || {}, { country: e.country || null, locale: e.locale || null });
           } catch (failure) { meQuiet(failure); }
-          if (shopRow.timezone && typeof shopZoneSet === 'function') shopZoneSet(shopRow.timezone); /* E-F-06: the shop's own zone for every clock (helpers.js shopZoneInstall reads it) */
-          announceShop(shopRow, tok);
+          if (e.timezone && typeof shopZoneSet === 'function') shopZoneSet(e.timezone); /* E-F-06: the shop's own zone for every clock (helpers.js shopZoneInstall reads it) */
+          announceShop(e, tok);
         })
         .catch(function () { meNotAnswered(tok); });
     } catch (failure) { meQuiet(failure); }
