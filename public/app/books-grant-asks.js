@@ -127,7 +127,9 @@
     paintList($('ba_list'));
   }
   /** this seat is a firm (the one reader the screens share: CBPractice.isFirm, the data says so) */
-  function firmSeat() { return !!(root.CBPractice && typeof root.CBPractice.isFirm === 'function' && root.CBPractice.isFirm()); }
+  var meSaysFirm = false; /* /api/entities/me is_practice (avatar.js announces it): the Network page has no practice list, and a firm with no client yet has none either */
+  if (root.document && root.document.addEventListener) root.document.addEventListener('cb:me', function (ev) { meSaysFirm = !!(ev && ev.detail && ev.detail.is_practice === true); });
+  function firmSeat() { return meSaysFirm || !!(root.CBPractice && typeof root.CBPractice.isFirm === 'function' && root.CBPractice.isFirm()); }
   /** a control the server refused this seat is greyed WITH the server's sentence */
   function grey(button) {
     if (!panel.why) return;
