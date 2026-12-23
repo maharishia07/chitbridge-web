@@ -125,10 +125,12 @@ function bgbLay(group) {
 function bgbAccept(key) {
   const group = bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
   if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
-  const keys = bgbLay(group), review = bgbReviewLine(bgbGroups(bgbNeedItems().concat(keys.map(bgbItem))).filter((one) => one.key === key)[0] || group, bulkChart());
+  const keys = bgbLay(group), review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart());
   confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>', tx('Yes, add them'), () => bgbRun(keys));
 }
 const bgbNeedItems = () => bulkNeedItems();
+/** each line once (a laid line may still be listed on Needs you) */
+const bgbUnique = (items) => [...new Map(items.map((item) => [item.key, item])).values()];
 /** the run after Yes: one runner, one post for both sets; the lines left for later are not in it */
 async function bgbRun(keys) {
   BULK.keys = keys;
