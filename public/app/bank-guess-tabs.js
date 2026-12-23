@@ -81,12 +81,25 @@ function bghNeedButtons(item, asked) {
       ? '<button data-cbsid="BKS014-B32" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Put back on the list')) + '</button>'
       : '<button data-cbsid="BKS014-B31" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Ask me later')) + '</button>') + '</span>';
 }
+/** SPD-1223: a statement of 10,000 lines drew 10,000 rows (86,000 nodes, 3.7 s); the tab draws a page of them and says "Show 300 more". The filters, the counts and Select all read the WHOLE list, never the drawn rows; the open row is always drawn. */
+const BGH_PAGE = 300, BGH_DRAWN = { needs: BGH_PAGE, all: BGH_PAGE };
+function bghWindow(list, tab) {
+  const open = bghRow().key ? list.findIndex((item) => item.key === bghRow().key) : -1, cut = Math.max(BGH_DRAWN[tab], open + 1);
+  if (list.length <= cut) return { list, more: '' };
+  return { list: list.slice(0, cut), more: '<div class="bht-row" data-testid="bank-more"><span class="grow">' + bkstE(txf('{shown} of {total} lines shown', { shown: cut, total: list.length })) + '</span><button data-cbsid="BKS014-B100" type="button" class="bks-btn" data-testid="bank-more-press" data-tab="' + tab + '" onclick="bghMore(this.dataset.tab)">' + bkstE(txf('Show {n} more', { n: Math.min(BGH_PAGE, list.length - cut) })) + '</button></div>' };
+}
+/** "Show 300 more": the tab draws another page of its lines */
+function bghMore(tab) {
+  BGH_DRAWN[tab] += BGH_PAGE;
+  bankStmtPaint();
+}
 /** the Needs you tab: each line with its reason, Answer (the existing dialog) and Ask me later; the lines asked about later are folded below */
 function bghNeedsHtml(account, groups) {
   const later = bghLater(account), items = bgtByDate([].concat(...groups.needs.map((one) => one.items))), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
   const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''));
   const shownNow = typeof bulkRows === 'function' ? bulkRows(now) : now, checking = typeof bulkReviewing === 'function' && bulkReviewing();
-  return (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (shownNow.map((item) => row(item, false)).join('') || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
+  const drawn = bghWindow(shownNow, 'needs');
+  return (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
     (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
 }
 /** All lines: every line with where it stands */
@@ -94,7 +107,8 @@ function bghAllHtml(groups) {
   const names = { sure: 'Sure', likely: 'Likely', needs: 'Needs you', done: 'Already in your books' };
   const tierOf = new Map();
   ['sure', 'likely', 'needs', 'done'].forEach((tier) => groups[tier].forEach((group) => group.items.forEach((item) => tierOf.set(item, tier))));
-  const lines = bgtByDate([...tierOf.keys()]).map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(names[tierOf.get(item)])) + '</span>')).join(''); /* FW3-01 (g): every line oldest first, its tier named beside it */
+  const drawn = bghWindow(bgtByDate([...tierOf.keys()]), 'all');
+  const lines = drawn.list.map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(names[tierOf.get(item)])) + '</span>')).join('') + drawn.more; /* FW3-01 (g): every line oldest first, its tier named beside it */
   return lines || '<div class="pe-note">' + bkstE(tx('No lines on this statement.')) + '</div>';
 }
 /** the body of one line tab, or the way to read the lines when the page has none */
@@ -110,6 +124,7 @@ async function bghReadSettled(account) {
 }
 /** read a kept file into the page, then come back to the account's page with the lines on it (a failed read says so on the reader and leaves the page as it was) */
 async function bghReadFile(file, account) {
+  BGH_DRAWN.needs = BGH_DRAWN.all = BGH_PAGE; /* a file read again starts at its first page */
   BANK_PAGE.hubQuiet = true; /* the reader is not painted while its file is read for these tabs (cap-bank.js bankPaint) */
   try {
     await bankStmtReadFile(file.id, { code: account.code, name: file.name, to: file.period_to });
