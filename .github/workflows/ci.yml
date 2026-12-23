@@ -1206,6 +1206,7 @@ jobs:
             e2e/bank-signoff-by-statement-1222.test.cjs \
             e2e/home-fold-names-1223.test.cjs \
             e2e/home-repaint-quiet-1223.test.cjs \
+            e2e/bank-speed-1223.test.cjs \
             e2e/bank-refund-sales-return.test.cjs \
             e2e/bank-same-again-1215.test.cjs \
             e2e/bank-known-party-1215.test.cjs \
