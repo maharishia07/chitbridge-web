@@ -1,7 +1,7 @@
 /* app/bank-group-board.js — the Needs you lines BY GROUP: one row per payee words (lines, share of the money, total, our guess, Open); one group opens with every line picked for the one answer; the odd ones are unpicked and moved; ONE review line, ONE confirm, ONE post
  * OWNS      GROUP_BOARD (which group is open, the odd lines, where they move, the one answer) · bgbBoardHtml (the board above the Needs you lines) · bgbOpenHtml (the open group) · bgbReviewWords (the review line) · bgbAccept (confirm, then the two sets in one post) · bgbPersonalOk (Personal only for a sole trader or partnership)
  * CALLED BY bank-guess-tabs.js (bghNeedsHtml); tests e2e/bank-group-board.test.cjs
- * FLOW      Needs you items ──▶ bgpGroup (bank-groups.js) ──▶ board rows ──▶ Open: lines, odd ones unpicked ──▶ Move N to Personal / another account / later ──▶ controller.resolveMany per set (one projection each) ──▶ review line ──▶ confirmAsk ──▶ bghRunYes (many) ──▶ bkshPostLine
+ * FLOW      Needs you items ──▶ bgpGroup (bank-groups.js) ──▶ board rows ──▶ Open: lines, odd ones unpicked ──▶ Move N to Personal / another account / later ──▶ controller.resolveMany per set (one projection each) ──▶ review line ──▶ confirmAsk ──▶ bghRunYes (many) ──▶ the one post
  * ⭐ NOTHING IS CALCULATED HERE: every figure is a sum of the lines' own engine amounts and tax (CBMoney); the entries are the engine's (resolveMany); the odd lines teach no rule (controller.forget); a company is never offered Personal.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
