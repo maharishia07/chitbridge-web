@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
   /** a made-up run of rows { date, amount_minor }: `perMonth` a month from July 2026, on the 1st, 2nd, 3rd ... */
-  function run(months, perMonth, amountOf) {
+  function madeRows(months, perMonth, amountOf) {
     var rows = [];
     for (var at = 0; at < months * perMonth; at += 1) {
       var date = new Date(Date.UTC(2026, 6 + Math.floor(at / perMonth), 1 + (at % perMonth)));
@@ -23,10 +23,10 @@
   var samples = [
     { key: 'empty', title: 'No lines yet', note: 'A range with nothing in it: the months stay, the sentence says why.', rows: [], params: { from: '2026-07-01', to: '2026-09-30' } },
     { key: 'one', title: 'One day', note: 'One row: its month only, the figure in the cell.', rows: [{ date: '2026-08-14', amount_minor: 6490 }], params: {} },
-    { key: 'year', title: 'Twelve months, one payee', note: '300 lines, 25 a month. Press a day to list its lines.', rows: run(12, 25, fuel), params: {} },
-    { key: 'large', title: 'Large figures', note: 'The box grows with the longest figure; fewer months sit in a row.', rows: run(3, 9, function (at) { return 1250000000 + 987654321 * (at % 5); }), params: {} },
+    { key: 'year', title: 'Twelve months, one payee', note: '300 lines, 25 a month. Press a day to list its lines.', rows: madeRows(12, 25, fuel), params: {} },
+    { key: 'large', title: 'Large figures', note: 'The box grows with the longest figure; fewer months sit in a row.', rows: madeRows(3, 9, function (at) { return 1250000000 + 987654321 * (at % 5); }), params: {} },
     {
-      key: 'marks', title: 'Holidays, closed days and flags', note: 'What the caller passes: holidays by day, closed weekdays (7 = Sunday), flags with a reason.', rows: run(3, 27, fuel),
+      key: 'marks', title: 'Holidays, closed days and flags', note: 'What the caller passes: holidays by day, closed weekdays (7 = Sunday), flags with a reason.', rows: madeRows(3, 27, fuel),
       params: {
         holidays: { '2026-08-03': 'Bank holiday (sample)', '2026-09-07': true },
         closed: [7],

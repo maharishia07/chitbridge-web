@@ -2,6 +2,7 @@
  * ID        CHS005
  * OWNER     cb-reports
  * OWNS      the calendar panels of public/chart-sample.html (#calendar), the ?theme= look of that section
+ * CALLED BY public/chart-sample.html
  * FLOW      CB_CALENDAR_SAMPLES -> CBDraw.calendar -> press a day -> onPick(day, rows) -> the rows listed
  * CARD      26-reporting-mis-and-bi/charts
  * RISK      plain

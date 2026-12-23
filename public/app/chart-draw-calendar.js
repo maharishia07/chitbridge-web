@@ -256,17 +256,17 @@
   }
 
   /** the day a key moves to, or '' when the key is not a move */
-  function moveOf(event, day, weekStart) {
-    var weekAt = (weekdayOf(day) - weekStart + 7) % 7;
+  function moveOf(event, fromDay, weekStart) {
+    var weekAt = (weekdayOf(fromDay) - weekStart + 7) % 7;
     var moves = {
-      ArrowLeft: function () { return shiftDays(day, -1); },
-      ArrowRight: function () { return shiftDays(day, 1); },
-      ArrowUp: function () { return shiftDays(day, -7); },
-      ArrowDown: function () { return shiftDays(day, 7); },
-      PageUp: function () { return shiftMonths(day, -1); },
-      PageDown: function () { return shiftMonths(day, 1); },
-      Home: function () { return event.ctrlKey ? '0000' : shiftDays(day, -weekAt); },
-      End: function () { return event.ctrlKey ? '9999' : shiftDays(day, 6 - weekAt); }
+      ArrowLeft: function () { return shiftDays(fromDay, -1); },
+      ArrowRight: function () { return shiftDays(fromDay, 1); },
+      ArrowUp: function () { return shiftDays(fromDay, -7); },
+      ArrowDown: function () { return shiftDays(fromDay, 7); },
+      PageUp: function () { return shiftMonths(fromDay, -1); },
+      PageDown: function () { return shiftMonths(fromDay, 1); },
+      Home: function () { return event.ctrlKey ? '0000' : shiftDays(fromDay, -weekAt); },
+      End: function () { return event.ctrlKey ? '9999' : shiftDays(fromDay, 6 - weekAt); }
     };
     return moves[event.key] ? moves[event.key]() : '';
   }
