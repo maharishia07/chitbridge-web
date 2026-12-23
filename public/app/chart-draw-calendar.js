@@ -191,7 +191,7 @@
 
   /** the longest in-cell text sizes the box, so months per row fall as figures grow */
   function sizeOf(data, options, count) {
-    var longest = Object.keys(data.totals).reduce(function (most, day) { return Math.max(most, options.short ? String(options.short(data.totals[day])).length : 0); }, 0);
+    var longest = Object.keys(data.totals).reduce(function (most, day) { return Math.max(most, options.short ? String(options.short(data.totals[day])).length : 0); }, 0); /* sum-ok: the length of the longest written figure, for the box size; no money is added */
     var figures = count <= 3;
     var cell = figures ? Math.max(44, (longest + 1) * CHAR_PX) : CELL_PX;
     return { month: 7 * (cell + 2), classes: (figures ? ' cbcal-figures' : ' cbcal-compact') + (longest >= SMALL_FROM ? ' cbcal-small' : '') + (longest > NARROW_MAX ? ' cbcal-long' : '') };
