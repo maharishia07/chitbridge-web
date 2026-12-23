@@ -83,7 +83,7 @@
     host().sheet(title + '<div class="loadwrap" id="leave_wait" data-turn="' + mine + '"><span class="spin"></span> ' + safe(spoken('Loading')) + '</div>');
     return read().then(function (answer) { if (waiting()) paint(answer); }, function (failure) {
       if (!waiting() || (failed && failed(failure))) return;
-      host().sheet(title + failureHtml(failure) + (failure.status === 409 ? EMPTY : button('leave_again', 'EMP001-B41', 'Try again')));
+      host().sheet(title + failureHtml(failure) + (failure.status === 409 ? EMPTY : button('leave_again', 'EMP001-B58', 'Try again')));
       if (el('leave_again')) el('leave_again').onclick = function () { load(title, read, paint, failed); };
     });
   }
@@ -117,7 +117,7 @@
     suite().then(function (on) {
       var slot = el('emp_leave_slot');
       if (!on || !slot || el('emp_leave')) return;
-      slot.innerHTML = host().actRow('emp_leave', '🌴', spoken('Leave'), { ok: true }, EMPTY, 'EMP001-B27');
+      slot.innerHTML = host().actRow('emp_leave', '🌴', spoken('Leave'), { ok: true }, EMPTY, 'EMP001-B44');
       el('emp_leave').onclick = openDoor;
     });
   }
@@ -129,7 +129,7 @@
       var acts = root.document.querySelector('#emp_sheet .emp-acts');
       if (!answer || !acts || el('emp_leave_row') || !el('emp_out')) return;
       var may = answer.ok ? { ok: true } : { ok: false, why: spoken('Only the owner and your own bookkeeper can see that.') };
-      acts.insertAdjacentHTML('beforeend', host().actRow('emp_leave_row', '🌴', spoken('Leave'), may, EMPTY, 'EMP001-B28'));
+      acts.insertAdjacentHTML('beforeend', host().actRow('emp_leave_row', '🌴', spoken('Leave'), may, EMPTY, 'EMP001-B45'));
       if (answer.ok) el('emp_leave_row').onclick = function () { decide().openPersonLeave(person); };
     });
   }
@@ -158,7 +158,7 @@
     return load(titleHtml(spoken('My leave')), function () { return leaveOf(); }, mineView);
   }
   function mineView(answer) {
-    host().sheet(titleHtml(spoken('My leave')) + balancesHtml(answer.balances) + outHtml() + '<p>' + button('leave_ask', 'EMP001-B29', 'Ask for leave') + '</p>' +
+    host().sheet(titleHtml(spoken('My leave')) + balancesHtml(answer.balances) + outHtml() + '<p>' + button('leave_ask', 'EMP001-B46', 'Ask for leave') + '</p>' +
       requestsHtml(answer.requests, answer.balances, function (request) { return request.state === 'pending' ? takeBackHtml(request) : EMPTY; }));
     el('leave_ask').onclick = function () { askForm({ balances: answer.balances, back: openMine }); };
     root.document.querySelectorAll('#emp_sheet [data-take-back]').forEach(function (btn) {
@@ -167,7 +167,7 @@
     });
   }
   function takeBackHtml(request) {
-    return '<button data-cbsid="EMP001-B30" type="button" class="act quiet" data-testid="leave-take-back" data-take-back="' + safe(request.id) + '">' + safe(spoken('Take back')) + '</button>';
+    return '<button data-cbsid="EMP001-B47" type="button" class="act quiet" data-testid="leave-take-back" data-take-back="' + safe(request.id) + '">' + safe(spoken('Take back')) + '</button>';
   }
   function takeBack(btn, request) {
     var question = { title: spoken('Take back this request?'), body: safe(daysWords(request) + ' · ' + lengthWords(request.minutes)), yes: spoken('Take back'), danger: false };
@@ -177,7 +177,7 @@
   function again(reopen) {
     return function (failure) {
       if (failure.code !== 'LEAVE_ALREADY_DECIDED' && failure.status) return;
-      el('leave_out').insertAdjacentHTML('beforeend', button('leave_reread', 'EMP001-B42', 'Show the latest', true));
+      el('leave_out').insertAdjacentHTML('beforeend', button('leave_reread', 'EMP001-B59', 'Show the latest', true));
       el('leave_reread').onclick = reopen;
     };
   }
@@ -196,10 +196,10 @@
   function saveHtml(id, code, label) { return '<button data-cbsid="' + code + '" type="button" class="act" id="' + id + '" data-sheet-save data-testid="' + id + '">' + safe(spoken(label)) + '</button> '; }
   function askForm(asking) {
     var types = asking.balances.filter(function (type) { return type.enabled; });
-    host().sheet(titleHtml(asking.person ? asking.person.name : spoken('My leave'), 'Ask for leave') + '<div data-testid="leave-form">' + field('leave_type', 'Which leave?', typeBox('leave_type', 'EMP001-S05', types)) +
-      field('leave_from', 'First day', dayBox('leave_from', 'EMP001-I21')) + field('leave_to', 'Last day', dayBox('leave_to', 'EMP001-I22')) +
-      '<p class="sub">' + safe(spoken('Working hours off, in all')) + '</p>' + lengthBoxes('leave_hours', 'leave_minutes', ['EMP001-I23', 'EMP001-I24']) + '</div>' + outHtml() +
-      '<p>' + saveHtml('leave_send', 'EMP001-B31', 'Send request') + button('leave_back', 'EMP001-B32', 'Back', true) + '</p>');
+    host().sheet(titleHtml(asking.person ? asking.person.name : spoken('My leave'), 'Ask for leave') + '<div data-testid="leave-form">' + field('leave_type', 'Which leave?', typeBox('leave_type', 'EMP001-S08', types)) +
+      field('leave_from', 'First day', dayBox('leave_from', 'EMP001-I30')) + field('leave_to', 'Last day', dayBox('leave_to', 'EMP001-I31')) +
+      '<p class="sub">' + safe(spoken('Working hours off, in all')) + '</p>' + lengthBoxes('leave_hours', 'leave_minutes', ['EMP001-I32', 'EMP001-I33']) + '</div>' + outHtml() +
+      '<p>' + saveHtml('leave_send', 'EMP001-B48', 'Send request') + button('leave_back', 'EMP001-B49', 'Back', true) + '</p>');
     var follows = true; /* the last day follows the first until it is changed */
     el('leave_to').onchange = function () { follows = false; };
     el('leave_from').onchange = function () { if (follows) el('leave_to').value = el('leave_from').value; };

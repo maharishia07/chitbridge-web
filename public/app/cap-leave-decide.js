@@ -31,7 +31,7 @@
   function queueView(answer) {
     var rows = answer.requests.map(function (request) {
       return '<div class="emp-duty-row" data-testid="leave-waiting"><b>' + safe(request.person_name) + '</b><br><span class="sub">' + safe(inWords(request, answer.types)) + '</span><br>' +
-        '<button data-cbsid="EMP001-B33" type="button" class="act quiet" data-testid="leave-open" data-open="' + safe(request.id) + '">' + safe(spoken('Open')) + '</button></div>';
+        '<button data-cbsid="EMP001-B50" type="button" class="act quiet" data-testid="leave-open" data-open="' + safe(request.id) + '">' + safe(spoken('Open')) + '</button></div>';
     });
     var body = rows.length ? '<div data-testid="leave-queue">' + rows.join(EMPTY) + '</div>' : '<p class="sub" data-testid="leave-queue-empty">' + safe(spoken('Nobody is waiting for an answer.')) + '</p>';
     shared.host().sheet(shared.titleHtml(spoken('Leave'), 'Waiting for an answer') + '<div id="leave_mine_slot"></div>' + body);
@@ -46,7 +46,7 @@
     var slot = el('leave_mine_slot');
     shared.host().call('GET', shared.LEAVE + '?limit=1').then(function () {
       if (!slot || !slot.isConnected) return;
-      slot.innerHTML = button('leave_mine', 'EMP001-B43', 'My leave', true);
+      slot.innerHTML = button('leave_mine', 'EMP001-B60', 'My leave', true);
       el('leave_mine').onclick = root.CBLeave.openMine;
     }, function () { /* no leave of their own to show: the queue stands alone */ });
   }
@@ -59,7 +59,7 @@
     var mayDecide = answer.may.decide;
     var reopen = function () { openOne(request, types); };
     shared.host().sheet(shared.titleHtml(request.person_name, 'Leave') + '<p data-testid="leave-asked"><b>' + safe(inWords(request, types)) + '</b></p>' + shared.balancesHtml(answer.balances) + shared.outHtml() + whyHtml(mayDecide) +
-      '<div id="leave_choice">' + choiceHtml(mayDecide, mayButton('leave_yes', 'EMP001-B34', 'Approve', mayDecide) + mayButton('leave_no', 'EMP001-B35', 'Decline', mayDecide, true)) + button('leave_back', 'EMP001-B32', 'Back', true) + '</div>');
+      '<div id="leave_choice">' + choiceHtml(mayDecide, mayButton('leave_yes', 'EMP001-B51', 'Approve', mayDecide) + mayButton('leave_no', 'EMP001-B52', 'Decline', mayDecide, true)) + button('leave_back', 'EMP001-B49', 'Back', true) + '</div>');
     el('leave_back').onclick = root.CBLeave.openDoor;
     if (!mayDecide.ok) return;
     el('leave_yes').onclick = function () {
@@ -76,12 +76,12 @@
   /** not enough leave left: the api's sentence stands, and a yes to it is a press of its own */
   function offerAnyway(failure, request) {
     if (failure.code !== 'LEAVE_BALANCE_SHORT') return;
-    el('leave_out').insertAdjacentHTML('beforeend', button('leave_anyway', 'EMP001-B37', 'Approve anyway'));
+    el('leave_out').insertAdjacentHTML('beforeend', button('leave_anyway', 'EMP001-B54', 'Approve anyway'));
     el('leave_anyway').onclick = function () { approve(el('leave_anyway'), request, true); };
   }
   function declineForm(request) {
-    el('leave_choice').innerHTML = shared.field('leave_note', 'Why not? They will read this.', shared.noteBox('leave_note', 'EMP001-I25')) +
-      shared.saveHtml('leave_decline', 'EMP001-B36', 'Decline') + button('leave_back', 'EMP001-B32', 'Back', true);
+    el('leave_choice').innerHTML = shared.field('leave_note', 'Why not? They will read this.', shared.noteBox('leave_note', 'EMP001-I34')) +
+      shared.saveHtml('leave_decline', 'EMP001-B53', 'Decline') + button('leave_back', 'EMP001-B49', 'Back', true);
     el('leave_back').onclick = root.CBLeave.openDoor;
     el('leave_note').focus();
     el('leave_decline').onclick = function () {
@@ -98,7 +98,7 @@
     var left = typeof answer.balance_minutes === 'number' ? '<p data-testid="leave-left">' + safe(spoken('Leave left: {time}').replace('{time}', shared.lengthWords(answer.balance_minutes))) + '</p>' : EMPTY;
     var jobs = jobsWords(answer.open_jobs);
     shared.host().sheet(shared.titleHtml(request.person_name, 'Leave') + '<p role="status" data-testid="leave-done"><b>' + safe(spoken(word)) + '</b></p>' + left + (jobs ? '<p class="sub" data-testid="leave-jobs">' + safe(jobs) + '</p>' : EMPTY) +
-      '<p>' + button('leave_back', 'EMP001-B32', 'Back', true) + '</p>');
+      '<p>' + button('leave_back', 'EMP001-B49', 'Back', true) + '</p>');
     el('leave_back').onclick = root.CBLeave.openDoor;
   }
 
@@ -109,8 +109,8 @@
   function personView(person, answer, said) {
     var mayDecide = answer.may.decide;
     var reopen = function () { openPersonLeave(person); };
-    shared.host().sheet(shared.titleHtml(person.name, 'Leave') + shared.balancesHtml(answer.balances) + shared.outHtml() + whyHtml(mayDecide) + choiceHtml(mayDecide, mayButton('leave_adjust', 'EMP001-B39', 'Add or take off time', mayDecide, true)) +
-      '<p>' + button('leave_ask', 'EMP001-B29', 'Ask for leave') + button('leave_back', 'EMP001-B32', 'Back', true) + '</p>' +
+    shared.host().sheet(shared.titleHtml(person.name, 'Leave') + shared.balancesHtml(answer.balances) + shared.outHtml() + whyHtml(mayDecide) + choiceHtml(mayDecide, mayButton('leave_adjust', 'EMP001-B56', 'Add or take off time', mayDecide, true)) +
+      '<p>' + button('leave_ask', 'EMP001-B46', 'Ask for leave') + button('leave_back', 'EMP001-B49', 'Back', true) + '</p>' +
       shared.requestsHtml(answer.requests, answer.balances, function (request) { return mayDecide.ok && (request.state === 'approved' || request.state === 'taken') ? cancelHtml(request) : EMPTY; }));
     if (said) shared.refuseForm(said);
     el('leave_back').onclick = function () { shared.host().openPerson(person.id); };
@@ -125,7 +125,7 @@
     });
   }
   function cancelHtml(request) {
-    return '<button data-cbsid="EMP001-B38" type="button" class="act quiet" data-testid="leave-cancel" data-cancel="' + safe(request.id) + '">' + safe(spoken('Call off leave')) + '</button>';
+    return '<button data-cbsid="EMP001-B55" type="button" class="act quiet" data-testid="leave-cancel" data-cancel="' + safe(request.id) + '">' + safe(spoken('Call off leave')) + '</button>';
   }
 
   /* ── time added or taken off ── */
@@ -133,11 +133,11 @@
     var ref = 'web-' + root.crypto.randomUUID();
     var today = root.CBShopTime.today();
     var tracked = balances.filter(function (type) { return type.tracks_balance; });
-    shared.host().sheet(shared.titleHtml(person.name, 'Add or take off time') + shared.balancesHtml(tracked) + '<div data-testid="leave-adjust-form">' + shared.field('adjust_type', 'Which leave?', shared.typeBox('adjust_type', 'EMP001-S06', tracked)) +
-      shared.field('adjust_way', 'Add or take off?', '<select data-cbsid="EMP001-S07" id="adjust_way" class="inp" data-testid="adjust_way"><option value="add">' + safe(spoken('Add time')) + '</option><option value="off">' + safe(spoken('Take off time')) + '</option></select>') +
-      shared.lengthBoxes('adjust_hours', 'adjust_minutes', ['EMP001-I26', 'EMP001-I27']) + shared.field('adjust_day', 'Counts from', shared.dayBox('adjust_day', 'EMP001-I28', today)) + '<p class="sub" id="adjust_later" data-testid="adjust_later"></p>' +
-      shared.field('adjust_note', 'Why?', shared.noteBox('adjust_note', 'EMP001-I29')) + '</div>' + shared.outHtml() +
-      '<p>' + shared.saveHtml('adjust_save', 'EMP001-B40', 'Save') + button('leave_back', 'EMP001-B32', 'Back', true) + '</p>');
+    shared.host().sheet(shared.titleHtml(person.name, 'Add or take off time') + shared.balancesHtml(tracked) + '<div data-testid="leave-adjust-form">' + shared.field('adjust_type', 'Which leave?', shared.typeBox('adjust_type', 'EMP001-S09', tracked)) +
+      shared.field('adjust_way', 'Add or take off?', '<select data-cbsid="EMP001-S10" id="adjust_way" class="inp" data-testid="adjust_way"><option value="add">' + safe(spoken('Add time')) + '</option><option value="off">' + safe(spoken('Take off time')) + '</option></select>') +
+      shared.lengthBoxes('adjust_hours', 'adjust_minutes', ['EMP001-I35', 'EMP001-I36']) + shared.field('adjust_day', 'Counts from', shared.dayBox('adjust_day', 'EMP001-I37', today)) + '<p class="sub" id="adjust_later" data-testid="adjust_later"></p>' +
+      shared.field('adjust_note', 'Why?', shared.noteBox('adjust_note', 'EMP001-I38')) + '</div>' + shared.outHtml() +
+      '<p>' + shared.saveHtml('adjust_save', 'EMP001-B57', 'Save') + button('leave_back', 'EMP001-B49', 'Back', true) + '</p>');
     el('adjust_day').onchange = function () {
       var day = el('adjust_day').value;
       el('adjust_later').textContent = day > today ? spoken('The balance changes on that day, not now.') : EMPTY;
