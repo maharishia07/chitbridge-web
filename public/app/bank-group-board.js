@@ -9,7 +9,7 @@
  * RISK      money (adds entries; two answers on one group)
  */
 'use strict';
-const GROUP_BOARD = { open: '', odd: {}, move: 'none', account: '', kind: '', takes: null, takesAsked: false };
+const GROUP_BOARD = { open: '', odd: {}, move: 'none', view: 'payee', account: '', kind: '', takes: null, takesAsked: false };
 const bgbEsc = (text) => bkstE(String(text == null ? '' : text));
 const bgbCur = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
 const bgbAmount = (minor) => bkMoney(minor, bgbCur());
@@ -44,7 +44,7 @@ function bgbReviewWords(sets) {
   }).join('; ');
 }
 /** the groups of the Needs you lines (money out, ordinary), through the one grouping module */
-const bgbGroups = (items) => bgpGroup(items.filter(bulkEligible), bgbCur());
+const bgbGroups = (items) => bgpGroup(items.filter(bulkEligible), bgbCur(), GROUP_BOARD.view);
 const bgbItem = (key) => bkshGuessItem(key).item;
 /** one row of the board */
 function bgbRowHtml(group, share) {
@@ -58,12 +58,21 @@ function bgbRowHtml(group, share) {
 function bgbBoardHtml(items) {
   bgbLoadTakes();
   const groups = bgbGroups(items);
-  if (groups.length < 1 || !groups.some((group) => group.key)) return '';
+  if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
   const all = bgbMoney().sumMinor(groups, bgbCur(), (group) => group.total_minor); /* sum-ok: the groups' own totals, added once through the money unit */
   const pct = (group) => (all > 0 ? Math.max(2, Math.round((group.total_minor * 100) / all)) : 0); /* sum-ok: a bar width, never shown as a figure */
-  return '<div class="bgb" data-testid="bank-groups">' + groups.map((group) => bgbRowHtml(group, pct(group))).join('') + '</div>';
+  return '<div class="bgb" data-testid="bank-groups">' + bgbViewHtml() + groups.map((group) => bgbRowHtml(group, pct(group))).join('') + '</div>';
 }
 /** open or close a group: a new one opens with every line kept (no odd ones) */
+/** the Group by control: the same lines read by payee, suggested account, amount or week (one pure module, one key function per view) */
+function bgbViewHtml() {
+  return '<div class="bgb-views" role="group" aria-label="' + bgbEsc(tx('Group by')) + '"><small>' + bgbEsc(tx('Group by')) + '</small>' + BGP_VIEWS.map((view) => '<button data-cbsid="BKS014-C17" type="button" class="seg2-btn" data-testid="bank-group-view" data-view="' + view + '" aria-pressed="' + (GROUP_BOARD.view === view) + '" onclick="bgbView(this.dataset.view)">' + bgbEsc(tx(BGP_VIEW_WORDS[view])) + '</button>').join('') + '</div>';
+}
+/** another view: the open group and the picked lines belong to the old view, so they close */
+function bgbView(view) {
+  Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', open: '', odd: {}, move: 'none' });
+  bankStmtPaint();
+}
 function bgbToggle(key) {
   Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none' });
   bankStmtPaint();

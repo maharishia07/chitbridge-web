@@ -24,4 +24,20 @@ assert.strictEqual(groups[2].guess, 'rent');
 assert.deepStrictEqual(G.bgpGroup([], 'AUD'), []);
 const again = G.bgpGroup(items.slice().reverse(), 'AUD');
 assert.deepStrictEqual(again.map((one) => one.label), groups.map((one) => one.label), 'the board order does not depend on the order of the lines');
+/* the SAME lines in every view: the same count, the same total, every line in exactly one group (hand: 55.00 + 44.00 + 1,320.00 + 60.00 = 1,479.00, four lines) */
+const dated = (key, narration, debit, date, ledger) => ({ key, line: { narration, debit_minor: debit, credit_minor: 0, date }, event: ledger ? { class: ledger } : null });
+const spread = [dated('a', 'SHELL 1', 5500, '2026-12-14', 'motor'), dated('b', 'SHELL 2', 4400, '2026-12-16', 'motor'), dated('c', 'RENT', 132000, '2026-12-21', 'rent'), dated('d', 'X', 6000, '2026-12-22', null)];
+G.BGP_VIEWS.forEach((view) => {
+  const made = G.bgpGroup(spread, 'AUD', view);
+  assert.strictEqual(made.reduce((sum, one) => sum + one.count, 0), 4, view + ': four lines in all'); // sum-ok: a test adding hand figures
+  assert.strictEqual(made.reduce((sum, one) => sum + one.total_minor, 0), 147900, view + ': A$1,479.00 in all'); // sum-ok: a test adding hand figures
+  assert.deepStrictEqual(made.flatMap((one) => one.items.map((item) => item.key)).sort(), ['a', 'b', 'c', 'd'], view + ': every line in exactly one group');
+});
+assert.deepStrictEqual(G.bgpGroup(spread, 'AUD', 'band').map((one) => [one.label, one.count, one.total_minor]), [['Under 60', 2, 9900], ['60 to 500', 1, 6000], ['Over 500', 1, 132000]]);
+assert.deepStrictEqual(G.bgpGroup(spread, 'AUD', 'week').map((one) => [one.label, one.count]), [['Week of 2026-12-14', 2], ['Week of 2026-12-21', 2]]);
+assert.deepStrictEqual(G.bgpGroup(spread, 'AUD', 'account').map((one) => [one.label, one.total_minor]), [['rent', 132000], ['motor', 9900], ['No guess yet', 6000]]);
+assert.strictEqual(G.bgpWeekOf('2026-12-27'), '2026-12-21', 'a Sunday belongs to the week that began on the Monday before');
+assert.deepStrictEqual(G.bgpGroup(spread, 'AUD', 'nonsense'), G.bgpGroup(spread, 'AUD', 'payee'), 'an unknown view reads as payee');
+assert.strictEqual(G.bgpGroup([dated('j', 'FEE', 100000, '2026-12-01', null)], 'JPY', 'band')[0].label, 'Over 500', 'JPY has no minor units: 100000 is 100,000 yen, over 500');
+console.log('every view splits the same lines: same count, same total, bands and weeks in order');
 console.log('ok  grouping by words, totals, guess, stable order (5 checks)');
