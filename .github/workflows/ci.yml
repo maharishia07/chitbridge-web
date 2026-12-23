@@ -1026,6 +1026,7 @@ jobs:
             tests/daybook-group-entries-server.test.cjs \
             tests/drift-15-usage-hidden.test.cjs \
             tests/dues-paging-1204.test.cjs \
+            tests/overview-bas-refund-1223.test.cjs \
             tests/engine-bundle-complete.test.cjs \
             tests/ev-bank-line-chip.test.cjs \
             tests/evidence-attach-receipt.test.cjs \
