@@ -91,7 +91,7 @@ jobs:
       - name: Retest 1130 proofs (inline-handler XSS, ?api= allow-list, cart basis, refused save)
         run: npm run check:retest1130
       - name: Firm-connect web 1138 (UX-215/216/220; every mutant must be killed)
-        run: node tests/firm-connect-web.test.cjs --mutants
+        run: node tests/firm-connect-web.test.cjs --mutants && node tests/person-at-firm-1223.test.cjs
       - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
         run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs && node tests/auditor-path-1223.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
@@ -629,6 +629,8 @@ jobs:
           node e2e/ui-batch-progress.test.cjs
           node e2e/ui-codes-employees.test.cjs
           node e2e/pay-rate-currency.test.cjs
+          node e2e/payrun-no-figure-logic.test.cjs
+          node e2e/payroll-summary-no-figure-logic.test.cjs
           node e2e/ui-codes-app-catalogue.test.cjs
           node e2e/ui-codes-app-platform.test.cjs
           node e2e/retired-routes-absent.test.cjs
