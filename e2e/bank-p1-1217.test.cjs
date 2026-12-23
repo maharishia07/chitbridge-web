@@ -69,7 +69,7 @@ const seen = JSON.stringify(now.items.map((one) => [one.key, one.state, one.need
 assert.strictEqual(now.counts.guessed, 3, 'HAND: 3 guessed with their tax kind: ' + seen);
 assert.strictEqual(now.counts.needs, 2, 'HAND: 2 need the owner');
 const fuel = now.items.filter((one) => one.key === 'CITY FUEL 4420')[0];
-assert.strictEqual(fuel.tax.kind, 'taxable'); assert.strictEqual(fuel.tax.tax_minor, 800); assert.strictEqual(fuel.tax.invoice_answer, 'held');
+assert.strictEqual(fuel.tax.kind, 'taxable'); assert.strictEqual(fuel.tax.tax_minor, 800); assert.strictEqual(fuel.tax.invoice_answer, 'not_asked'); /* FW5-02: the rule built the credit line (800), but nobody was asked on THIS purchase: not_asked, never held */
 assert.strictEqual(now.items.filter((one) => one.key === 'CITY FUEL 4421')[0].tax.tax_minor, 400);
 assert.strictEqual(now.items.filter((one) => one.key === 'BLUE ROOF CLEANING 91')[0].tax.tax_minor, 600);
 assert.strictEqual(now.items.filter((one) => one.key === 'WATER RATES 4')[0].needs, 'tax_kind', 'the kind never recorded is asked, never guessed from the ledger name');
