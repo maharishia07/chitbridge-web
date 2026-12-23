@@ -28,6 +28,7 @@
  */
 (function (root) {
   'use strict';
+  if (!root.CBScreenNotes && root.document && root.document.readyState === 'loading') root.document.write('<script src="/app/screen-notes.js"><\/script>'); /* the notes are there before the first paint */
   /* page: where the screen lives · key: its section (null = the page has one screen) · reach: how a person gets there */
   var DECLARED = {
     edition: 1,
