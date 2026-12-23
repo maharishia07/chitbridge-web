@@ -5,7 +5,7 @@
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const app = (file) => path.join(__dirname, '..', 'public', 'app', file), src = (file) => fs.readFileSync(app(file), 'utf8');
-const B = require(app('bank-bulk.js'));
+const B = require(app('bank-bulk.js')), { pageText } = require('./lib/page-text.cjs');
 const line = (key, narration, debit, date) => ({ key, state: 'needs_you', line: { narration, debit_minor: debit, credit_minor: 0, date } });
 const items = [line('a', 'SHELL COLES EXPRESS 1234', 5500, '2026-03-02'), line('b', 'COLES SUPERMARKET 22', 4400, '2026-06-10'), line('c', 'Shell Reddy 9', 3000, '2026-09-30'), line('d', 'RENT', 132000, '2026-01-05')];
 const keys = (list) => list.map((one) => one.key);
@@ -16,7 +16,9 @@ assert.deepStrictEqual(keys(B.bulkShown(items)), ['a', 'b'], 'any part of the wo
 set({ words: 'SHELL' });
 assert.deepStrictEqual(keys(B.bulkShown(items)), ['a', 'c'], 'any case');
 set({ words: 'hell col' });
-assert.deepStrictEqual(keys(B.bulkShown(items)), [], 'two typed words must BOTH be inside the line ("hell col" is not one word of it)');
+assert.deepStrictEqual(keys(B.bulkShown(items)), ['a'], 'each typed word is a part of the narration: "hell col" finds SHELL COLES');
+set({ words: 'shell zzz' });
+assert.deepStrictEqual(keys(B.bulkShown(items)), [], 'every typed word must be inside the line');
 set({ words: 'shell coles' });
 assert.deepStrictEqual(keys(B.bulkShown(items)), ['a'], 'every typed word is looked for, in any order, anywhere in the narration');
 console.log('ok  partial search: any part, any case, every word');
@@ -44,5 +46,5 @@ assert.ok(/under \{amount\}/.test(filters) && /bkMoney\(limit, bulkCurrency\(\)\
 assert.ok(/bulkFiltersHtml\(\)/.test(bar) && /bulkChipsHtml\(\)/.test(bar), 'the bar draws the boxes and the chip');
 assert.ok(/'<div class="bht-row"[^;]*\+ \(lead \|\| ''\) \+ '<span class="grow">/.test(tabs), 'the tick box (lead) is drawn BEFORE the words: on the left');
 assert.ok(!/bht-btns">' \+ \(typeof bulkTickHtml/.test(tabs), 'the tick box is no longer among the buttons on the right');
-assert.ok(/bank-bulk-filters\.js/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8')), 'the page loads the filters file');
+assert.ok(/bank-bulk-filters\.js/.test(pageText('accounts.html')), 'the page loads the filters file');
 console.log('ok  filter kinds and the tick on the left');

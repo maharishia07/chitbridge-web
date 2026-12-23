@@ -36,11 +36,14 @@ const bulkPhrase = (text) => {
 const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
 /** the lines the filters show: strictly under the limit, between the dates, and every typed word inside the narration (any part of it, any case: "coles" finds "SHELL COLES EXPRESS") */
 function bulkShown(items) {
-  const limit = bulkLimitMinor(BULK.limit), terms = String(BULK.words || '').toLowerCase().split(/\s+/).filter(Boolean), from = BULK.from || '', to = BULK.to || '';
-  const inside = (item) => { const said = String(item.line.narration || '').toLowerCase(), day = String(item.line.date || '').slice(0, 10); return terms.every((word) => said.includes(word)) && (!from || day >= from) && (!to || day <= to); };
+  const limit = bulkLimitMinor(BULK.limit), terms = String(BULK.words || '').toLowerCase().split(/\s+/).filter(Boolean);
   /* sum-ok: the limit compare is on whole minor units, nothing is added */
-  return items.filter((item) => bulkEligible(item) && (limit === null || item.line.debit_minor < limit) && inside(item));
+  return items.filter((item) => bulkEligible(item) && (limit === null || item.line.debit_minor < limit) && bulkTermsIn(item, terms) && bulkDayIn(item));
 }
+/** every typed word is somewhere inside the narration (any case) */
+const bulkTermsIn = (item, terms) => { const said = String(item.line.narration || '').toLowerCase(); return terms.every((word) => said.includes(word)); };
+/** the line's day is on or after From and on or before To (a box left empty does not cut) */
+const bulkDayIn = (item) => { const day = String(item.line.date || '').slice(0, 10); return (!BULK.from || day >= BULK.from) && (!BULK.to || day <= BULK.to); };
 const bulkPickedKeys = (items) => items.filter((item) => BULK.picked[item.key]).map((item) => item.key);
 /** the tick box of one line (money out only) */
 const bulkTickHtml = (item) => (bulkEligible(item) ? '<input data-cbsid="BKS014-C04" type="checkbox" class="bulk-tick" data-testid="bank-bulk-tick" data-key="' + bkstE(item.key) + '" aria-label="' + bkstE(tx('Select this line')) + '"' + (BULK.picked[item.key] ? ' checked' : '') + ' onchange="bulkTick(this.dataset.key,this.checked)">' : '');
