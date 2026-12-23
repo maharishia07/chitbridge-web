@@ -17,6 +17,8 @@ const bgbMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../e
 /** Personal (owner drawings, no tax) is offered only when the shop's entity basis is KNOWN to be one that takes drawings; unknown or a company: never (nothing here guesses) */
 const BGB_DRAWS = ['sole_trader', 'partnership', 'proprietor', 'sole_establishment'];
 const bgbPersonalOk = (basis) => BGB_DRAWS.indexOf(String(basis || '')) >= 0;
+/** why Personal is not offered, in words: no business type set (the way out is named), or a company (ask the client) */
+const bgbNoPersonalWords = (basis) => (basis ? tx("A company can't take drawings: ask the client.") : tx('Tell us your business type to move lines to Personal.'));
 const bgbBasis = () => String((typeof BKSH !== 'undefined' && BKSH.entityBasis) || '');
 /** the lines of a set: its amount and the tax the engine composed for them, added once each through the money unit */
 function bgbSetFigures(items) {
@@ -80,7 +82,7 @@ function bgbMoveHtml(oddCount) {
   if (!oddCount) return '';
   const known = bgbPersonalOk(bgbBasis()), move = GROUP_BOARD.move;
   const choices = bgbOption('none', move, tx('Choose')) + (known ? bgbOption('personal', move, tx('Personal (owner drawings, no tax)')) : '') + bgbOption('account', move, tx('Another account (the one answer below)')) + bgbOption('later', move, tx('Leave for later'));
-  return '<div class="bgb-move"><b>' + bgbEsc(txn('Move {count} line to…', 'Move {count} lines to…', oddCount, {})) + '</b> <select data-cbsid="BKS014-C13" data-testid="bank-group-move" aria-label="' + bgbEsc(tx('Move to')) + '" onchange="bgbSet(\'move\',this.value)">' + choices + '</select>' + (known ? '' : '<small data-testid="bank-group-nopersonal"> ' + bgbEsc(tx("Personal is not offered here: a company can't take drawings, so ask the client.")) + '</small>') + '</div>';
+  return '<div class="bgb-move"><b>' + bgbEsc(txn('Move {count} line to…', 'Move {count} lines to…', oddCount, {})) + '</b> <select data-cbsid="BKS014-C13" data-testid="bank-group-move" aria-label="' + bgbEsc(tx('Move to')) + '" onchange="bgbSet(\'move\',this.value)">' + choices + '</select>' + (known ? '' : '<small data-testid="bank-group-nopersonal"> ' + bgbEsc(bgbNoPersonalWords(bgbBasis())) + '</small>') + '</div>';
 }
 /** the group's one answer: the account (the controller's own guess preselected) and the tax kind */
 function bgbAnswerHtml(group, chart) {
@@ -91,7 +93,7 @@ function bgbAnswerHtml(group, chart) {
 function bgbOpenHtml(group) {
   const sets = bgbSets(group), chart = bulkChart(), review = bgbReviewLine(group, chart), lines = sets.rest.concat(sets.odd).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
   const busy = typeof BKSH !== 'undefined' && BKSH.posting;
-  const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' onclick="bgbAccept(\'' + bgbEsc(group.key) + '\')">' + bgbEsc(tx('Accept')) + '</button>';
+  const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="bgbAccept(this.dataset.group)">' + bgbEsc(tx('Accept')) + '</button>';
   return '<div class="bgb-open" data-testid="bank-group-window">' + lines.map(bgbLineHtml).join('') + bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + '</div>';
 }
 /** the answer of the odd set: Personal is the drawings kind; another account is the one answer; later posts nothing */
@@ -139,4 +141,4 @@ async function bgbRun(keys) {
   Object.assign(GROUP_BOARD, { open: '', odd: {}, move: 'none' });
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };
+if (typeof module !== 'undefined') module.exports = { bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };

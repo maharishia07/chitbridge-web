@@ -58,4 +58,7 @@ assert.ok(src('bank-group-board.js').indexOf('resolveMany(oddKeys') > 0 && src('
 assert.ok(/bgbBoardHtml\(now\)/.test(src('bank-guess-tabs.js')), 'the board is on the Needs you tab');
 assert.ok(/bgbAccept\(GROUP_BOARD\.open\)/.test(src('bank-keys.js')) && !/bkshPostLine|bulkRun|resolveMany/.test(src('bank-keys.js')), 'a key presses Accept, never posts');
 ok('wiring: forget, confirm body, one runner, odd set first, the board on Needs you');
+assert.strictEqual(B.bgbNoPersonalWords(''), 'Tell us your business type to move lines to Personal.');
+assert.strictEqual(B.bgbNoPersonalWords('company'), "A company can't take drawings: ask the client.");
+ok('Personal not offered says why: no business type set names the way out, a company says ask the client');
 console.log(ran + ' checks passed');
