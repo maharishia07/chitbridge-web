@@ -2,7 +2,7 @@
   "engines": {
     "accounts-packs": "1.79.0",
     "bank-brs": "1.149.0",
-    "bank-entry": "1.160.0",
+    "bank-entry": "1.175.0",
     "bank-files": "1.99.0",
     "bank-json": "1.149.0",
     "bank-project": "1.119.0",

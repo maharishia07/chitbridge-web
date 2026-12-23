@@ -1,4 +1,4 @@
-/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.160.0 + bank-entry-takings v1.160.0 + bank-entry v1.160.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.160.0 + bank-entry-takings v1.160.0 + bank-entry v1.175.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
 /* ADOPTED from chitbridge-engines v1.160.0 · bank-entry-rated · sha256 05f6b361d0d05d54b4c186870b0e647bbc7674aa68105cb37d106339aa237c29 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-rated.js — the rated-purchase steps of a bank line's tax, for a pack with several tax heads (FIN-new-1)
@@ -284,7 +284,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryTakings = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.160.0 · bank-entry · sha256 23fe9d70ba94d54b3297f0234466e3be944e08c5b5092cfaabaea897f4ff9096 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.175.0 · bank-entry · sha256 21978bdefe89ab6a91ad49a237f53cf4dc52820dd8ab69004fb7f563d205a36d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS cardSales and customerSale (their rule now lives in bank-entry-takings.js; this engine hands in its one tax splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
@@ -357,9 +357,7 @@
     var rated = rated_();
     return !!rated && rated.ratedPack(pack);
   }
-  /**
-   * taxKinds(pack, day) → [{ id, name, rate }]: what a person may answer as the tax kind of a purchase line, in the pack's own words. One head: its supply kinds. Several heads: its zero kinds, then one 'gst_<rate>' per rate of its dated menu above nothing.
-   */
+  /** taxKinds(pack, day) → [{ id, name, rate }]: what a person may answer as the tax kind of a purchase line, in the pack's own words. One head: its supply kinds. Several heads: its zero kinds, then one 'gst_<rate>' per rate of its dated menu above nothing. */
   function taxKinds(pack, day) {
     return rated_().taxKinds(pack, day);
   }
@@ -521,9 +519,7 @@
     ['tax_office', 'tax_payment', 'out'],
     ['card_settlement', 'card_settlement', 'in']
   ];
-  /**
-   * notAParty(text, { rules, out, has }) → { kind, word, ask } or null: the narration names the shop's OWN account, the tax office or the card terminal's payout, so it is no supplier or customer. The WORDS are the pack's (pack.bank.keywords: own_transfer · tax_office · card_settlement, read through bank-recon's rules and its one whole-word test `has`); a pack with none gives null, so the engine stays neutral. kind is an id of whatIsThis(): the line is proposed as that answer (a transfer asks which own account), never as a new party.
-   */
+  /** notAParty(text, { rules, out, has }) → { kind, word, ask } or null: the narration names the shop's OWN account, the tax office or the card terminal's payout, so it is no supplier or customer. The WORDS are the pack's (pack.bank.keywords: own_transfer · tax_office · card_settlement, read through bank-recon's rules and its one whole-word test `has`); a pack with none gives null, so the engine stays neutral. kind is an id of whatIsThis(): the line is proposed as that answer (a transfer asks which own account), never as a new party. */
   function notAParty(text, ctx) {
     for (var at = 0; at < NOT_A_PARTY_.length; at++) {
       var row = NOT_A_PARTY_[at],
@@ -570,15 +566,13 @@
     { id: 'owner_capital', words: 'I put my own money in', why: 'capital introduced is a manual entry by the owner (no posting event for it yet); BKS-ACC-1' },
     { id: 'equipment', words: 'I bought equipment', why: 'an asset is added through the assets door (POST /assets), not a posting event; BKS-ACC-1' }
   ];
-  /**
-   * the shop's OWN bank-group ledgers the pack does not know (a savings account it added): opts.own_accounts [{ code, name }] → [{ role: null, code, name }], the line's own account left out by the caller. A transfer to one of them is a `contra` the engine composes through the pack that carries them (packWith_), never a new account.
-   */
-  function ownAccounts_(opts, pack) {
-    var known = {};
-    (pack.ledgers || []).forEach(function (item) { known[String(item.code)] = true; });
-    return ((opts && opts.own_accounts) || [])
+  /** the shop's OWN bank-group ledgers the pack does not know (a savings account it added): opts.own_accounts [{ code, name }] → [{ role: null, code, name }], the line's own account left out by the caller (so on the statement of a savings account the pack's role-bank ledger arrives here by its code and is offered for a transfer, BANK-TRANSFER-OTHER-SIDE-1). A transfer to one of them is a `contra` the engine composes through the pack that carries them (packWith_), never a new account. */
+  function ownAccounts_(opts, pack, forList) {
+    var known = {}, stmt = opts && opts.statement_account, bank = {};
+    (pack.ledgers || []).forEach(function (item) { if (forList && stmt && item.role === 'bank') bank[String(item.code)] = true; else known[String(item.code)] = true; }); /* forList (the transfer list): a statement of ANOTHER bank ledger (opts.statement_account { code, name }) may name the pack's role-bank ledger; the pack copy (packWith_) takes the statement's own ledger instead and never repeats the bank */
+    return ((opts && opts.own_accounts) || []).concat(!forList && stmt ? [stmt] : [])
       .filter(function (item) { return item && item.code && !item.kind && !known[String(item.code)]; })
-      .map(function (item) { return { role: null, code: String(item.code), name: String(item.name || item.code) }; });
+      .map(function (item) { return { role: null, code: String(item.code), name: String(item.name || item.code), bank: bank[String(item.code)] || undefined }; });
   }
   /**
    * l2/bank-own-ledgers-1216 (rows 40): the shop's OWN expense or income ledgers (moved in, or added by the owner), offered beside the pack's classes: opts.own_accounts entries { code, name, kind: 'expense' | 'income' }. They are
@@ -617,7 +611,7 @@
       drawings = accountsIn_(pack, null).filter(function (item) {
         return item.role === 'drawings';
       }),
-      shopOwnAccounts = ownAccounts_(opts, pack),
+      shopOwnAccounts = ownAccounts_(opts, pack, true),
       only = function (role) {
         return money.filter(function (item) {
           return item.role === role;
@@ -646,8 +640,14 @@
     });
     return { ok: true, items: offered, later: LATER_, not_offered: notOffered };
   }
+  /** the two ends of a transfer: the statement's own end is 'bank' (the web stands its ledger in), or its CODE when the main bank is named from the statement of another bank ledger (both ends by code) */
+  function contraEnds_(chosen, out, opts) {
+    var mine = opts && opts.statement_account && chosen.bank ? String(opts.statement_account.code) : 'bank',
+      other = chosen.role || chosen.code;
+    return out ? { type: 'contra', from: mine, to: other } : { type: 'contra', from: other, to: mine };
+  }
   /** the event an answer makes, by the item it names: { event } or { why } (never a guessed account) */
-  function eventOfKind_(item, answers, out) {
+  function eventOfKind_(item, answers, out, opts) {
     var pick = item.fixed || (answers.account == null ? '' : String(answers.account)),
       chosen = item.accounts.filter(function (entry) {
         return entry.role === pick || entry.code === pick;
@@ -662,17 +662,17 @@
     if (!chosen) return { why: 'say which account it is, from the list for "' + item.words + '"' };
     if (item.event === 'expense') return { event: { type: 'expense', class: chosen.role || chosen.code, paid_from: 'bank', tax_kind: answers.tax_kind } };
     if (item.event === 'other_income') return { event: { type: 'other_income', class: chosen.role || chosen.code, into: 'bank', tax_kind: answers.tax_kind } }; /* B5-04: money in names its tax kind too */
-    if (item.event === 'contra') return { event: out ? { type: 'contra', from: 'bank', to: chosen.role || chosen.code } : { type: 'contra', from: chosen.role || chosen.code, to: 'bank' } };
+    if (item.event === 'contra') return { event: contraEnds_(chosen, out, opts) };
     return { event: item.event === 'loan_taken' ? { type: 'loan_taken', loan: chosen.role, into: 'bank' } : { type: 'loan_repaid', loan: chosen.role, from: 'bank', principal: 0, interest: 0 } };
   }
   /** the event the owner's answers make of a line (9d: a wrong-side answer is refused in words that name the way out): { event } (null when no account or kind is said), or { why } when what is said is not on the closed list for this side or this pack */
   function eventOf_(answers, out, pack, opts) {
     var kind = answers.kind || (answers.account ? (out ? 'expense' : 'other_income') : null);
     if (!kind) return { event: null };
-    var item = whatIsThis({ pack: pack, own_accounts: opts && opts.own_accounts }).items.filter(function (entry) { return entry.id === kind; })[0];
+    var item = whatIsThis({ pack: pack, own_accounts: opts && opts.own_accounts, statement_account: opts && opts.statement_account }).items.filter(function (entry) { return entry.id === kind; })[0];
     if (!item) return { why: '"' + kind + '" is not on the list of answers for this country' };
     if (item.side !== 'both' && item.side !== (out ? 'out' : 'in')) return { why: out ? 'This is money out. Pick an expense account, or Something else.' : 'This is money in. Pick an income account, or Something else.' };
-    return eventOfKind_(item, answers, out);
+    return eventOfKind_(item, answers, out, opts);
   }
   /** whether a pack asks the person for the tax kind of a purchase line: one tax head with supply kinds (B5-04), or several heads taking the rate and the supplier (FIN-new-1, money out only) */
   function taxKindAsked_(pack, event) {
@@ -689,7 +689,7 @@
   function composeOnce_(recon, line, event, why, opts) {
     var words = (String(line.narration || '').match(/[A-Za-z0-9]+/g) || []).join(' ');
     if (!words) return { ok: false, why: why };
-    var once = { id: 'once', has: words, side: null, party: null, party_name: null, label: null, event: JSON.parse(JSON.stringify(event)), source: null };
+    var once = { id: 'once', has: (recon.keyOf && recon.keyOf(line.narration, opts && opts.pack)) || words, /* the line's own KEY, the one learnedFor_ compares: a narration of the bank's own words only (TRANSFER FROM CHEQUE ACCOUNT) keys as ACCOUNT, never as the raw words */ side: null, party: null, party_name: null, label: null, event: JSON.parse(JSON.stringify(event)), source: null };
     var made = recon.suggest(line, Object.assign({}, opts, { learned: [once] }));
     if (made.event) made.why = 'your answer for this line, used once: nothing in its words names a payee to remember it by';
     return Object.assign({ taught: null, learned: false, learned_why: why }, made);

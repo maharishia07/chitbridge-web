@@ -52,7 +52,7 @@
     "regulation": "1.136.0",
     "country": "1.136.0",
     "bank-entry-rated": "1.160.0",
-    "bank-entry": "1.160.0",
+    "bank-entry": "1.175.0",
     "bank-entry-takings": "1.160.0",
     "bank-statement-check": "1.171.0",
     "bank-project": "1.119.0",
@@ -353,7 +353,7 @@
     "tax": "98542ba9d5e13213a3061ee409ef1b42f090af5b2cd53521a26e3b7592463daa",
     "bank-entry-rated": "05f6b361d0d05d54b4c186870b0e647bbc7674aa68105cb37d106339aa237c29",
     "bank-entry-takings": "564e0b54b71fbc778fe3d5930c8574ea59a9072fcbe8c7c882bc24fecaaaff3d",
-    "bank-entry": "23fe9d70ba94d54b3297f0234466e3be944e08c5b5092cfaabaea897f4ff9096",
+    "bank-entry": "21978bdefe89ab6a91ad49a237f53cf4dc52820dd8ab69004fb7f563d205a36d",
     "posting-pay-run": "b1fd19b4f9b5da69a50f97e187dfaa5bd963959ea056d26e2cbb4a2e440dbd32",
     "posting": "dea201c4216d6d3aad6c5e03032c36dd0198148937fdb6454f09ccb53064702c"
   }
