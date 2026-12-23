@@ -176,7 +176,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (247)
+## Shared (248)
 
 | file | loading | what it is |
 |---|---|---|
@@ -199,6 +199,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-add-page.js` | — | "Add a statement" as its OWN PAGE (#bank/add): File · Account · Checks · Done (bank-redesign-1218 step 3, DESIGN-REVIEW §4.2, mock 02) |
 | `bank-answers.js` | — | what the BOOKS already hold, turned into the Bank line's pre-selected answer (bank flow row 41a, 16 Dec 2026) |
 | `bank-band.js` | — | bank-band.js — THE BAND over a bank statement's lines: the ONE painter shared by the no-login demo, the owner's Bank page and the adviser's seat of th |
+| `bank-bulk-filters.js` | — | the filter boxes above the Needs you lines (the auditor demo, 23 Dec 2026: money sign for a cost, a date control for a date, partial search) |
 | `bank-bulk.js` | — | answer MANY money-out lines with ONE answer: filter, select, check, add (the auditor's demo, 23 Dec 2026: "petrol under $60, select all, verify, accep |
 | `bank-demo-ask.js` | — | bank-demo-ask.js — the confirm popup's lines and the column map of public/bank-demo.html (split from bank-demo.js) |
 | `bank-demo-files.js` | — | bank-demo-files.js — a file the visitor loads into public/bank-demo.html, and the one question it needs first: which currency is it in? (B5-05) |
@@ -445,7 +446,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 182 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 183 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 75 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -492,4 +493,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*403 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*404 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
