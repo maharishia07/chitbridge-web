@@ -37,6 +37,7 @@ async function seat(name) {
     const c = await seat('accountant'), html = c.peBtn('pr-close', 'Close FY27 Q2', 'x()', undefined, KEY, false);
     assert.ok(/data-testid="pr-close"/.test(html) && /disabled/.test(html) && html.includes('title="' + WORDS + '"') && !/may-why/.test(html), html); /* the card paints ONE sentence line beside it (cap-period.js peReturnCloseCard) */
     assert.ok(/peOwnerOnlyCloses\(\)\) \+ '<\/div>' : ''/.test(read('public/app/cap-period.js')), 'the card reads the one helper');
+    assert.ok(/data-testid=\"pr-close-why\">' \+ esc\(peOwnerOnlyCloses/.test(read('public/app/cap-period.js')), 'the sentence uses the one testid fit390.css keeps visible on the phone');
     assert.strictEqual(c.sentence(), SAID, 'the sentence names the owner and the pack tax word');
   });
   await ok('auditor: no Close button at all, and the sentence is the same words', async () => {
