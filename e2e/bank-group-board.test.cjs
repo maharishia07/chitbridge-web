@@ -54,7 +54,7 @@ const src = (file) => fs.readFileSync(app(file), 'utf8');
 assert.ok(/controller\.forget\(/.test(src('bank-group-board.js')) && /forget: function/.test(src('bank-preview.js')), 'the moved lines teach no rule');
 assert.ok(/confirmAsk\(tx\('Add these lines\?'\), '<p data-testid="bank-group-confirm">' \+ bgbEsc\(review\.words\)/.test(src('bank-group-board.js')), 'the review line is the confirm body');
 assert.ok(/await bulkRun\(keys\)/.test(src('bank-group-board.js')) && !/postReady|api\('booksEntry|bkshPostLine/.test(src('bank-group-board.js')), 'one runner, no second post path');
-assert.ok(/resolveMany\(sets\.odd/.test(src('bank-group-board.js')) && src('bank-group-board.js').indexOf('resolveMany(sets.odd') < src('bank-group-board.js').indexOf('resolveMany(sets.rest'), 'the odd set is answered first');
+assert.ok(src('bank-group-board.js').indexOf('resolveMany(oddKeys') > 0 && src('bank-group-board.js').indexOf('resolveMany(oddKeys') < src('bank-group-board.js').indexOf('resolveMany(restKeys'), 'the odd set is answered first');
 assert.ok(/bgbBoardHtml\(now\)/.test(src('bank-guess-tabs.js')), 'the board is on the Needs you tab');
 assert.ok(/bgbAccept\(GROUP_BOARD\.open\)/.test(src('bank-keys.js')) && !/bkshPostLine|bulkRun|resolveMany/.test(src('bank-keys.js')), 'a key presses Accept, never posts');
 ok('wiring: forget, confirm body, one runner, odd set first, the board on Needs you');

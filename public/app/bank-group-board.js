@@ -114,21 +114,23 @@ function bgbReviewLine(group, chart) {
   if (!GROUP_BOARD.account || !GROUP_BOARD.kind || !sets.rest.length || !odd) return { ok: false, words: '' };
   return { ok: true, words: bgbReviewWords([{ where: name(GROUP_BOARD.account), figures: bgbSetFigures(sets.rest), noTax: false }].concat(odd)) };
 }
-/** Accept: the review line IS the confirm's body (count and total each set); then both sets are answered once each and posted in ONE call */
+/** both sets answered: the odd set first (Personal or the account; they teach no rule), then the group's answer; each set is projected once; nothing is posted. Returns the keys in the order to post */
+function bgbLay(group) {
+  const sets = bgbSets(group), controller = bulkSheet().ctl, oddAnswer = bgbOddAnswer(), oddKeys = oddAnswer ? sets.odd.map((item) => item.key) : [], restKeys = sets.rest.map((item) => item.key);
+  if (oddKeys.length) { controller.resolveMany(oddKeys, oddAnswer); controller.forget(oddKeys); }
+  controller.resolveMany(restKeys, { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind });
+  return oddKeys.concat(restKeys);
+}
+/** Accept: the engine composes both sets (as the bulk Check does, nothing posted), the review line then carries each set's own tax and IS the confirm's body; Yes posts both sets in ONE call */
 function bgbAccept(key) {
   const group = bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
-  if (!group || bulkSheet().posting || typeof confirmAsk !== 'function') return;
-  const review = bgbReviewLine(group, bulkChart());
-  if (!review.ok) return;
-  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>', tx('Yes, add them'), () => bgbRun(group));
+  if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
+  const keys = bgbLay(group), review = bgbReviewLine(bgbGroups(bgbNeedItems().concat(keys.map(bgbItem))).filter((one) => one.key === key)[0] || group, bulkChart());
+  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>', tx('Yes, add them'), () => bgbRun(keys));
 }
 const bgbNeedItems = () => bulkNeedItems();
-/** the run: the odd set is answered first (Personal or the account), then the rest; the odd ones teach nothing; one post call for both; later lines are left alone */
-async function bgbRun(group) {
-  const sets = bgbSets(group), controller = bulkSheet().ctl, oddAnswer = bgbOddAnswer(), keys = [];
-  if (sets.odd.length && oddAnswer) { controller.resolveMany(sets.odd.map((item) => item.key), oddAnswer); controller.forget(sets.odd.map((item) => item.key)); keys.push(...sets.odd.map((item) => item.key)); }
-  controller.resolveMany(sets.rest.map((item) => item.key), { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind });
-  keys.push(...sets.rest.map((item) => item.key));
+/** the run after Yes: one runner, one post for both sets; the lines left for later are not in it */
+async function bgbRun(keys) {
   BULK.keys = keys;
   BULK.held = false;
   await bulkRun(keys);
