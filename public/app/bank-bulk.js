@@ -27,8 +27,8 @@ const bulkPhrase = (text) => (typeof CBBankRecon !== 'undefined' ? String(CBBank
 const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
 /** the lines the filters show: strictly under the limit, the words inside the line's phrase */
 function bulkShown(items) {
-  /* sum-ok: the limit compare is on whole minor units, nothing is added */
   const limit = bulkLimitMinor(BULK.limit), words = bulkPhrase(BULK.words);
+  /* sum-ok: the limit compare is on whole minor units, nothing is added */
   return items.filter((item) => bulkEligible(item) && (limit === null || item.line.debit_minor < limit) && (!words || bulkPhrase(item.line.narration).includes(words)));
 }
 const bulkPickedKeys = (items) => items.filter((item) => BULK.picked[item.key]).map((item) => item.key);
