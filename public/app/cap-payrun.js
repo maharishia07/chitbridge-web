@@ -49,7 +49,7 @@
   function sheetHtml(list) {
     var post = host().actRow('pr_post', '\u2713', spoken('Post this run'), { ok: false, why: spoken('Posting from here is not switched on yet.') }, EMPTY, 'EMP001-B25');
     return '<h2>' + safe(spoken('Pay run')) + '</h2><p class="sub">' + safe(spoken('Pick the pay day. Type hours for hourly pay.')) + '</p>' +
-      '<p><label class="sub">' + safe(spoken('Pay day')) + ' <input data-cbsid="EMP001-I19" class="inp" type="date" id="pr_date" data-testid="payrun-date"></label></p>' +
+      '<p><label class="sub">' + safe(spoken('Pay day')) + ' <input data-cbsid="EMP001-I19" class="inp" type="date" data-cbdate id="pr_date" data-testid="payrun-date"></label></p>' +
       '<ul class="sx-count" style="list-style:none;padding:0" data-testid="payrun-list">' + list.map(rowHtml).join(EMPTY) + '</ul>' +
       '<div id="pr_totals" class="sub" role="status" data-testid="payrun-totals"></div><div id="pr_out" class="emp-out" role="status" data-testid="payrun-out"></div>' +
       '<p><button data-cbsid="EMP001-B24" type="button" class="act" id="pr_work" data-testid="payrun-work">' + safe(spoken('Work out')) + '</button> ' + post + ' ' +
