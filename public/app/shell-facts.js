@@ -419,5 +419,27 @@
       }
     };
   }
+  /**
+   * quietFirmNav() — a firm seat is never shown "Not ready yet" in a page's side menu (Athi, 23 Dec rehearsal): once the practice answer says this is a firm,
+   * the hint on each side-menu item is taken off, and an item that is not the page it is on is left out. One watcher per page; shell.js still draws the hints for every other seat.
+   */
+  function quietFirmNav() {
+    var doc = root.document;
+    if (!doc || !doc.body || !root.MutationObserver || !isFirm()) return;
+    [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec] > .cbsh-hint'), function (hint) {
+      var item = hint.parentNode;
+      hint.remove();
+      if (!item.classList.contains('active')) { item.hidden = true; item.style.display = 'none'; }
+    });
+  }
+  function watchFirmNav() {
+    if (!root.document || !root.MutationObserver || root.cbFirmNavWatched) return;
+    root.cbFirmNavWatched = true;
+    var again = null;
+    var look = function () { if (again) return; again = root.setTimeout(function () { again = null; quietFirmNav(); }, 120); };
+    new root.MutationObserver(look).observe(root.document.documentElement, { childList: true, subtree: true });
+    practiceFirst().then(look, look);
+  }
+  watchFirmNav();
   root.CBShellFacts = { create: create, painters: painters, wordsOf: wordsOf, groupSetUp: groupSetUp, noMoneyHTML: noMoneyHTML, lineWords: lineWords, markNeedsCount: markNeedsCount };
 })(typeof window !== 'undefined' ? window : this);
