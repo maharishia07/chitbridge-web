@@ -96,3 +96,6 @@
 .bsu-tag{display:inline-block;margin:4px 6px 0 0;padding:1px 8px;border:1px solid var(--line);border-radius:10px;font-size:12px;color:var(--muted-2)}
 .bsu-how{margin-top:6px;font-size:13px;color:var(--muted-2)}.bsu-total{margin-top:8px;font-weight:600}
 .bsw-err{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:8px 0 12px;padding:10px 14px;border:1px solid var(--red,#B3261E);border-left:5px solid var(--red,#B3261E);border-radius:10px;background:var(--red-bg,#FDECEA)}
+/* the bulk answer bar (bank-bulk.js) */
+.bulk-bar{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.bulk-bar summary{cursor:pointer;font-weight:600}.bulk-filters,.bulk-ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.bulk-filters input,.bulk-ask select{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink,inherit);font:inherit;max-width:100%}
+.bulk-row{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 0;border-bottom:1px solid var(--line)}.bulk-row .grow{flex:1 1 220px}.bulk-row[data-ready=false] .bulk-state{color:var(--amber,#8a5a00)}.bulk-total{margin:8px 0;font-weight:700}.bulk-held{display:block;margin:8px 0}.bulk-tick{width:22px;height:22px;margin-right:8px}

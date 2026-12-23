@@ -1170,6 +1170,7 @@ jobs:
             e2e/payee-memory-1218.test.cjs \
             e2e/bank-hub-next.test.cjs \
             e2e/bank-suspense.test.cjs \
+            e2e/bank-bulk.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \

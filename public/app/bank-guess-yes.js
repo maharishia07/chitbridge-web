@@ -25,11 +25,11 @@ function bghSettled(deps, key, ledger) {
 const bghSheetOf = () => BKSH;
 /** one line of a Yes: the line is read again, ticked when it only waits for the tick, read again, then posted through deps.post; the counts and the skipped list are added to */
 async function bghYesLine(key, deps, out) {
-  const first = bghStillGuess(deps, key);
+  const first = (deps.check || bghStillGuess)(deps, key); /* a bulk answer (bank-bulk.js) brings its own check, prepare and settle steps; the loop, the counts and the one post stay this one */
   if (!first.ok) return void out.skipped.push({ key, why: first.why });
   const ledger = deps.ledger(first.item);
-  if ((first.item.blockers || []).length) deps.tick(key);
-  const settled = bghSettled(deps, key, ledger);
+  if (deps.prepare) deps.prepare(key); else if ((first.item.blockers || []).length) deps.tick(key);
+  const settled = (deps.settle || bghSettled)(deps, key, ledger);
   if (!settled.ok) return void out.skipped.push({ key, why: settled.why });
   bghCount(out, key, (await deps.post(key)) || {});
 }
