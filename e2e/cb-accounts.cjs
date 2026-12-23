@@ -28,7 +28,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
 const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs');   /* every answer served for a route in the API contract is checked (e2e/fixtures/web-api.contract.json) */
 const J = C.json;
 const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */ const { pageText } = require('./lib/page-text.cjs');
-const SL = require('./lib/screen-log.cjs').hook('cb-accounts');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
+const SCREENS_ONLY = !!process.env.CBA_SCREENS_ONLY;   /* e2e/screen-read-accounts.cjs: stop after the views and their reads */
+const SL = require('./lib/screen-log.cjs').hook(SCREENS_ONLY ? 'screen-read-accounts' : 'cb-accounts');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 const FYNOW = (() => { const d = new Date(), y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + '-' + String((y + 1) % 100).padStart(2, '0'); })();
 /* the menu's views in the menu's order (A1), plus Bank and the Month & year end pages — [tab id, label, a test id that only that screen paints] */
 const VIEWS = [
@@ -283,11 +284,16 @@ async function route(S, r) {
       await nav(p, id); await p.waitForSelector(sel, { timeout: 8000 });
       await p.waitForFunction(({ s, w }) => w.every((t) => (document.querySelector(s) || { textContent: '' }).textContent.includes(t)), { s: sel, w: want }, { timeout: 8000 }).catch(() => {});
       const t = await p.textContent(sel), hit = want.every((w) => t.includes(w));
-      ok(hit, what + ' is on the screen'); SL.read(code, what + ' is on the screen', hit);
+      ok(hit, what + ' is on the screen' + (hit ? '' : ' - it reads: ' + t.replace(/\s+/g, ' ').slice(0, 200))); SL.read(code, what + ' is on the screen', hit);
     };
     await readView('BKS010', 'dues', '[data-testid="dues-list"]', ['Ravi Stores', '3,000.00'], 'Dues: Ravi Stores owes 3,000.00');
+    await readView('BKS011', 'bills', '[data-testid="bills-list"]', ['AM-81', '481.65'], 'Invoices and bills: bill AM-81 for 481.65');
     await readView('BKS012', 'cheques', '[data-testid="chq-chq9"]', ['Meena Traders', '778899', '500.00'], 'Cheques: Meena Traders cheque 778899 for 500.00');
+    await readView('BKS022', 'opening', '[data-testid="ob-root"]', ['Cash', 'Capital'], 'Opening balances: the pinned ledgers Cash and Capital');
     await readView('BKS023', 'accounts', '#bk_body', ['Round off', 'Interest received'], 'Shop ledgers: the served ledgers Round off and Interest received');
+    await readView('BKS027', 'access', '#bk_body', ['Who can see my books'], 'Who can see my books: its heading and the served (empty) grant list');
+    await readView('BKS028', 'delegate', '#bk_body', ['Delegate'], 'Delegate work: the delegate panel');
+    if (SCREENS_ONLY) { await ctx.close(); await b.close(); srv.close(); console.log('\nscreen reads: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
 
     /* A1 — Receivables shows only the party-owes-you side, Payables only the you-owe side (the Dues list, one side each); the old #dues door still opens; the menu shot */
     {
@@ -568,7 +574,7 @@ async function route(S, r) {
     ok(await p.locator('#bkl_bills .lrow').count() === 3 && await p.locator('[data-testid^="bill-rb"]').count() === 2 && await p.locator('#bkl_bills .lhead').count() === 1 && await p.locator('.bill').count() === 0, 'the Received tab lists its two bills (and the supplier row the books owe) as Task-table rows (Supplier · Bill no · Amount · Date · Step)');
     ok(/Goods checked/.test(await p.textContent('[data-testid="bill-step-rb1"]')) && await p.getAttribute('[data-testid="bill-step-rb1"]', 'data-step') === 'goods_checked', 'a bill carries the server\'s step chip — "Goods checked"');
     ok(/Bill refused/.test(await p.textContent('[data-testid="bill-step-rb2"]')) && /red/.test(await p.getAttribute('[data-testid="bill-step-rb2"]', 'class')), 'a disputed bill\'s chip is red, in the server\'s words');
-    { const hit = /481\.65/.test(await p.textContent('[data-testid="bill-rb1"]')); ok(hit, 'the amount is shown through the locale layer'); SL.read('BKS011', 'Invoices and bills: bill AM-81 reads 481.65', hit); }
+    ok(/481\.65/.test(await p.textContent('[data-testid="bill-rb1"]')), 'the amount is shown through the locale layer');
     ok(!/B-1300|Issued — waiting/.test(await p.textContent('[data-testid="bills-list"]')), 'the Issued bills are not on the Received tab');
     ok(S.calls.some((c) => /\/api\/folders\/a0000000-0000-5000-8000-000000002100\/chits/.test(c)), 'the Received folder\'s chits were read');
     await p.click('[data-testid="bills-tab-B-1300"]');

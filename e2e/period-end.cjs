@@ -297,7 +297,7 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
   {
     const S = stand(), { ctx, p } = await open(S, 'gstclose');
     await p.waitForSelector('[data-testid="pg-form"]', { timeout: 15000 });
-    ok(await active(p) === 'GST close & pay', 'GST close & pay opens');
+    ok(/^(GST|Tax) close & pay$/.test(await active(p)), 'GST close & pay opens');   /* the menu says Tax close until the health answer names the country (cb-accounts.cjs taxWord) */
     await p.selectOption('#pg_fy', FYNOW); await p.selectOption('#pg_p', '6');
     await p.click('[data-testid="pg-close"]'); await p.waitForSelector('[data-testid="pg-setoff"]', { timeout: 5000 });
     const cb = posts(S, /gst\/close/)[0].body;
