@@ -6,3 +6,10 @@
 .emp-opt{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line,#e6dcc6);border-radius:9px}
 /* walk P2 row 54: the radio sits at the LEFT of the role's name (never on top of it), the chosen role is scrolled into view, Save stays in view */
 .emp-opt{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:start}.emp-opt>input{grid-row:1 / span 2;margin:3px 0 0}.emp-opt>.sub{grid-column:2}.emp-opt:has(>input:checked){border-color:var(--green,#16693F);background:var(--green-t,#EAF3EC)}.emp-panel>#emp_access_go{position:sticky;bottom:8px;align-self:flex-start}
+.paysum-out{min-height:20px;margin:6px 0}
+.paysum-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.paysum-t th,.paysum-t td{padding:6px 6px;text-align:start;border-bottom:1px solid var(--line,#e2dccb)}
+.paysum-t th{font-weight:600;color:var(--muted,#6b6455);font-size:12px}
+.paysum-t .r{text-align:end;white-space:nowrap}
+.paysum-t .quiet{color:var(--muted,#6b6455)}
+.paysum-t tfoot td{font-weight:700;border-top:2px solid var(--line,#e2dccb);border-bottom:0}
