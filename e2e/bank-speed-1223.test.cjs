@@ -60,6 +60,11 @@ const N = 3000;
     assert.notStrictEqual(global.CBShopTime.day('2026-12-01', { month: 'long', year: undefined, day: undefined }), first, 'another shape is another text');
     assert.strictEqual(global.CBShopTime.day('2026-12-01', { month: 'long' }) !== global.CBShopTime.day('2026-12-01', { month: 'long', day: undefined }), true, 'an unset part is not the same shape as a part left to the default');
   } finally { Date.prototype.toLocaleDateString = proto; }
+  let made = 0;
+  for (let i = 0; i < 100; i++) global.CBShopTime.kept('date|en-AU|2026-12-01', () => ++made);
+  assert.strictEqual(made, 1, 'a moment kept under its key is made once (made ' + made + ')');
+  for (let i = 0; i < 3; i++) global.CBShopTime.kept('', () => ++made);
+  assert.strictEqual(made, 4, 'an empty key keeps nothing');
 }
 /* 5. Needs you and All lines draw a page and say how many more; the open row is always drawn */
 {
@@ -70,7 +75,7 @@ const N = 3000;
   const list = Array.from({ length: 1000 }, (_, i) => ({ key: 'k' + i }));
   let said = sandbox.win(list, 'needs');
   assert.strictEqual(said.list.length, sandbox.page, 'a page of rows is drawn');
-  assert.ok(/300 of 1000 lines shown/.test(said.more) && /Show 300 more/.test(said.more) && /data-cbsid="BKS014-B100"/.test(said.more), 'the rest is said and one press shows more');
+  assert.ok(/300 of 1000 lines shown/.test(said.more) && /Show 300 more/.test(said.more) && /data-cbsid="BKS014-B88"/.test(said.more), 'the rest is said and one press shows more');
   sandbox.open = 'k650';
   assert.ok(sandbox.win(list, 'needs').list.some((item) => item.key === 'k650'), 'the open row is drawn wherever it is');
   sandbox.open = '';
@@ -82,7 +87,7 @@ const N = 3000;
 }
 /* 6. the hub read leaves the reader unpainted, and any later paint of it paints whole */
 {
-  assert.ok(/function bankPaint\(\) \{\n  if \(BANK_PAGE\.hubQuiet\) return;/.test(app('cap-bank.js')), 'bankPaint paints nothing while the hub reads a file');
+  assert.ok(/function bankPaint\(\) \{\n  const res = BANK_PAGE\.hubQuiet \? null : bkbEl\('bk_res'\);/.test(app('cap-bank.js')), 'bankPaint paints nothing while the hub reads a file');
   const tabs = app('bank-guess-tabs.js');
   assert.ok(/BANK_PAGE\.hubQuiet = true;[\s\S]*bankStmtReadFile[\s\S]*finally \{\n    BANK_PAGE\.hubQuiet = false;/.test(tabs), 'the flag is set for the read and always let go');
   assert.ok(/function bankHubPageHtml\(\) \{\n  return typeof bghHold === 'function' \? bghHold\(bhtPageHtml\)/.test(app('bank-hub-tabs.js')), 'the page makes its groups once');

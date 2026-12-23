@@ -333,18 +333,12 @@ function cbInstallReader() {
     date: ['toLocaleDateString', { day: '2-digit', month: 'short', year: 'numeric' }],
     datetime: ['toLocaleString', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }]
   };
-  var written = {}, writtenCount = 0; /* SPD-1223: a statement of 2,000 lines writes ~365 distinct days 2,000 times, 0.9 ms each (Intl + the zone read): the words of a day are kept per reader tag and zone, and let go at 4,000 */
-  var zoneKey = function () { var chosen = ''; try { chosen = localStorage.getItem('cb_tz') || ''; } catch (failure) { chosen = ''; } return chosen + '|' + (typeof window !== 'undefined' && window.CB_SHOP_TZ ? window.CB_SHOP_TZ : ''); };
   Object.keys(shapes).forEach(function (name) {
     engine[name] = function (ts, opts) {
-      var memo = !opts && (typeof ts === 'string' || typeof ts === 'number') ? name + '|' + cbReadTag() + '|' + zoneKey() + '|' + ts : '';
-      if (memo && written[memo] !== undefined) return written[memo];
       var when = engine._d(ts);
       if (!when) return '';
       try {
-        var said = engine.ltr(when[shapes[name][0]](cbReadTag(), engine.zoned(opts || shapes[name][1])));
-        if (memo) { if (writtenCount++ >= 4000) { written = {}; writtenCount = 0; } written[memo] = said; }
-        return said;
+        return (typeof CBShopTime === 'undefined' ? function (key, make) { return make(); } : CBShopTime.kept)(opts ? '' : name + '|' + cbReadTag() + '|' + ts, function () { return engine.ltr(when[shapes[name][0]](cbReadTag(), engine.zoned(opts || shapes[name][1]))); }); /* SPD-1223: one day, one write (shop-time.js kept) */
       } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: a moment could not be written in the reader words, shown blank', failure); return ''; }
     };
   });

@@ -86,7 +86,7 @@ const BGH_PAGE = 300, BGH_DRAWN = { needs: BGH_PAGE, all: BGH_PAGE };
 function bghWindow(list, tab) {
   const open = bghRow().key ? list.findIndex((item) => item.key === bghRow().key) : -1, cut = Math.max(BGH_DRAWN[tab], open + 1);
   if (list.length <= cut) return { list, more: '' };
-  return { list: list.slice(0, cut), more: '<div class="bht-row" data-testid="bank-more"><span class="grow">' + bkstE(txf('{shown} of {total} lines shown', { shown: cut, total: list.length })) + '</span><button data-cbsid="BKS014-B100" type="button" class="bks-btn" data-testid="bank-more-press" data-tab="' + tab + '" onclick="bghMore(this.dataset.tab)">' + bkstE(txf('Show {n} more', { n: Math.min(BGH_PAGE, list.length - cut) })) + '</button></div>' };
+  return { list: list.slice(0, cut), more: '<div class="bht-row" data-testid="bank-more"><span class="grow">' + bkstE(txf('{shown} of {total} lines shown', { shown: cut, total: list.length })) + '</span><button data-cbsid="BKS014-B88" type="button" class="bks-btn" data-testid="bank-more-press" data-tab="' + tab + '" onclick="bghMore(this.dataset.tab)">' + bkstE(txf('Show {n} more', { n: Math.min(BGH_PAGE, list.length - cut) })) + '</button></div>' };
 }
 /** "Show 300 more": the tab draws another page of its lines */
 function bghMore(tab) {

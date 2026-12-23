@@ -650,8 +650,7 @@ function bankBrsShellHtml() {
 }
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
-  if (BANK_PAGE.hubQuiet) return; /* SPD-1223: the hub reads a file for ITS tabs and leaves the reader at once; the reader's own list of 2,000 rows (2 s) was painted, measured and thrown away. Any later paint of the reader (a press that opens it) finds hubQuiet off and paints it whole. */
-  const res = bkbEl('bk_res');
+  const res = BANK_PAGE.hubQuiet ? null : bkbEl('bk_res'); /* SPD-1223: the hub reads a file for ITS tabs and leaves the reader at once; the reader's list of 2,000 rows (2 s) was painted, measured and thrown away; a later paint, with hubQuiet off, paints it whole */
   if (!res) return;
   bankPaintWatch(res);
   const parsed = BANK_PAGE.parsed;

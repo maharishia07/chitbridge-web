@@ -303,11 +303,11 @@ function bkDec(currency) {
 /** a minor-unit amount as the shop's money (A$1,234.50): the ONE formatter, fmtMoney with the currency's own decimals */
 var BK_MONEY_SAID = {}, BK_MONEY_COUNT = 0; /* SPD-1223: 2,000 statement lines write ~1,500 distinct amounts, 0.25 ms each in Intl; an amount's words are kept per currency, locale tag and zone-free settings, and let go at 4,000 */
 function bkMoney(minor, currency) {
-  var cur = bkCur(currency), key = typeof cbReadTag === 'function' ? Number(minor || 0) + '|' + cur + '|' + cbReadTag() + '|' + (typeof moneyCode === 'function' ? moneyCode() : '') : '';
+  var code = bkCur(currency), key = typeof cbReadTag === 'function' ? Number(minor || 0) + '|' + code + '|' + cbReadTag() + '|' + (typeof moneyCode === 'function' ? moneyCode() : '') : '';
   if (key && BK_MONEY_SAID[key] !== undefined) return BK_MONEY_SAID[key];
   var major = Number(minor || 0) / Math.pow(10, bkDec(currency)), said;
   try {
-    said = fmtMoney(major, cur);
+    said = fmtMoney(major, code);
   } catch (_) {
     return major.toFixed(bkDec(currency));
   }
