@@ -29,8 +29,8 @@
   function read(ctx, key, params, query) {
     return root.CBBooksGrantApi.run(ctx.call, key, { params: params, query: query, headers: root.CBBooksActing.headers() });
   }
-  function show(ctx, html) {
-    ctx.sheet('<div class="bd-wrap" data-testid="bd-wrap">' + html + '</div>');
+  function show(ctx, html, deeper) {
+    ctx.sheet('<div class="bd-wrap" data-testid="bd-wrap">' + root.CBBooksActing.trail(deeper) + html + '</div>');
     var node = $('nw_sheet');
     if (node) node.className = 'sheet wide';
   }
@@ -50,7 +50,7 @@
   }
   function openLedger(ctx, account, party) {
     var state = { account: account, party: party || null /* NOPR9 R5#14: a party's own ledger ({ id, name }): the control account read for that one party */, lines: [], entries: {}, answer: null, next: null };
-    show(ctx, '<h2>' + esc(titleOf(account, party)) + '</h2><p class="sub" data-testid="bd-loading">' + esc(words('Opening the ledger…')) + '</p>');
+    show(ctx, '<h2>' + esc(titleOf(account, party)) + '</h2><p class="sub" data-testid="bd-loading">' + esc(words('Opening the ledger…')) + '</p>', [words('Ledger') + ' ' + account.code]);
     return page(ctx, state, null).then(function () { paintLedger(ctx, state); }, function (failure) { refusal(ctx, failure); });
   }
   /** one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) */
@@ -87,7 +87,7 @@
     var facts = '<div class="nw-acts" data-testid="bd-facts">' +
       fact('Opening', root.CBBooksActing.figure(answer.opening_minor, currency), 'opening') + (totals.dr_minor != null ? fact('Total debit', root.CBBooksActing.figure(totals.dr_minor, currency), 'dr') + fact('Total credit', root.CBBooksActing.figure(totals.cr_minor, currency), 'cr') : '') + fact('Closing', root.CBBooksActing.figure(answer.closing_minor, currency), 'closing') + '</div>';
     var more = state.next ? '<div class="nw-acts"><button data-cbsid="NET005-B05" type="button" class="act quiet" id="bd_more" data-testid="bd-more">' + esc(words('Show more')) + '</button><span class="sub">' + esc(state.lines.length + ' ' + words('of') + ' ' + answer.total) + '</span></div>' : '';
-    show(ctx, head + facts + '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>' + more);
+    show(ctx, head + facts + '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>' + more, [words('Ledger') + ' ' + answer.account.code]);
     if ($('bd_more')) $('bd_more').onclick = function () {
       page(ctx, state, state.next).then(function () { paintLedger(ctx, state); }, function (failure) { refusal(ctx, failure); });
     };
@@ -236,6 +236,10 @@
       if ($('bd_src_back')) $('bd_src_back').onclick = back;
     }, function (failure) { refusal(ctx, failure); });
   }
+  /** the entry's one timeline (cap-entry-history.js), with the mark's own row when this seat reads marks */
+  function historyBlock(ctx, entry) {
+    return root.CBEntryHistory ? root.CBEntryHistory.html(entry, ctx.mk && ctx.mk.state().may ? ctx.mk.row(entry.entry_id) : null) : '';
+  }
   /* ── a journal entry ── */
   /** entry = one Day book entry (lines carry code, name, party_name, dr_minor, cr_minor) · back = how to return to the ledger it was opened from (or null) */
   function openEntry(ctx, entry, currency, back) {
@@ -247,7 +251,7 @@
       (madeBy ? '<p class="sub" data-testid="bd-who">' + esc(madeBy) + '</p>' : '') + bankLineLine(entry) + reversal + sourceLink(entry) + evidenceLine(ctx, entry) + markLine(ctx, entry) +
       '<div class="nw-acts" data-testid="bd-facts">' + fact('Amount', totalText, 'amount') + fact('Total debit', totalText, 'dr') + fact('Total credit', totalText, 'cr') +
       (entry.balanced !== false ? '' : '<span class="tag" data-testid="bd-unbalanced">' + esc(words('Debit and credit differ')) + '</span>') + '</div>' +
-      '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>');
+      '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>' + historyBlock(ctx, entry), (back ? [words('Ledger')] : []).concat([words('Entry') + ' ' + entry.entry_no]));
     if ($('bd_back')) $('bd_back').onclick = back;
     wireSource(ctx, entry, function () { openEntry(ctx, entry, currency, back); });
     var rows = (entry.lines || []).map(function (line, n) { return Object.assign({ _n: n, account: line.code + ' ' + line.name + root.CBLineWords.lineWords(line).rate, party: root.CBLineWords.lineWords(line).party }, line); }); /* R6 P2-13: the owner's reading of a line, one function */

@@ -1,0 +1,55 @@
+/**
+ * auditor-path-1223.test.cjs — the auditor's walkthrough parts: the entry's one timeline (oldest first, undated last), the trail of steps, the Lock's facts list (reads bkLockWhyWords and the row's own figures), and the cash-basis sentence on the BAS basis line.
+ * Run: node tests/auditor-path-1223.test.cjs
+ */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+let pass = 0, fail = 0;
+const ok = (name, cond, why) => { if (cond) { pass++; console.log('   ok   ' + name); } else { fail++; console.log('   FAIL ' + name + (why ? '\n          ' + why : '')); } };
+const src = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const sandbox = (extra) => { const box = Object.assign({ esc, tx: (t) => t, txf: (t) => t, console }, extra || {}); box.globalThis = box; box.window = box; vm.createContext(box); return box; };
+
+/* 1. the timeline */
+const hist = sandbox({ shopStamp: (iso) => String(iso).slice(0, 16), CBBooksActing: { madeByWords: () => 'Sam Owner (owner)' } });
+vm.runInContext(src('app/cap-entry-history.js'), hist);
+const H = hist.CBEntryHistory;
+const entry = { entry_no: 'MJ/2026-27/000002', narration: 'Bank statement 12 Oct: RENT', recorded_at: '2026-12-23T12:31:00Z', reversed_by: 'MJ/2026-27/000009' };
+const mark = { at: '2026-12-27T10:04:00Z', by_name: 'Alex Accountant', note: 'Is the lease in the business name?' };
+const list = H.items(entry, mark);
+ok('timeline order: added, sealed, the mark, then the undated reversal', list.length === 4 && /^Added:/.test(list[0].what) && /^Sealed/.test(list[1].what) && /^Asked:/.test(list[2].what) && /^Reversed by MJ\/2026-27\/000009/.test(list[3].what), JSON.stringify(list.map((i) => i.what)));
+const early = H.items(entry, { at: '2026-12-01T00:00:00Z', by_name: 'Alex', note: '' });
+ok('a mark made BEFORE the entry was recorded sorts first (by time, not by the order told)', /^Marked/.test(early[0].what), JSON.stringify(early.map((i) => i.what)));
+ok('the block names its title, one list item per step', /History of this entry/.test(H.html(entry, mark)) && (H.html(entry, mark).match(/<li /g) || []).length === 4);
+ok('a reversal entry says it reverses', /Reverses an earlier entry/.test(H.html({ entry_no: 'MJ/9', reverses_entry_id: 'e1', recorded_at: '2026-12-23T12:31:00Z' }, null)));
+ok('the drill paints it under the entry and passes the trail', /historyBlock\(ctx, entry\)/.test(src('app/books-grant-drill.js')) && /trail\(deeper\)/.test(src('app/books-grant-drill.js')));
+
+/* 2. the trail */
+const act = sandbox({ document: { getElementById: (id) => (id === 'ba_screen' ? { textContent: 'Trial balance' } : null) }, location: { search: '' } });
+vm.runInContext(src('app/books-acting.js'), act);
+act.CBBooksActing.enter({ id: 's1', name: 'Saltbush Lane Hardware' }, 'auditor');
+const trail = act.CBBooksActing.trail(['Ledger 6010', 'Entry MJ/000002']);
+ok('trail: Practice, client, the page\'s own screen, deeper steps; the last is current', /Practice[\s\S]*Saltbush Lane Hardware[\s\S]*Trial balance[\s\S]*Ledger 6010[\s\S]*ba-trail-now">Entry MJ\/000002/.test(trail), trail);
+act.CBBooksActing.leave();
+ok('trail: nothing outside a client\'s books', act.CBBooksActing.trail([]) === '');
+
+/* 3. the Lock's facts */
+const lw = sandbox({ shopDay: (d) => d });
+vm.runInContext(src('app/lock-words.js'), lw);
+const lockBox = sandbox({ CBLockWords: lw.CBLockWords, bkMonths: () => ['January', 'February', 'March', 'April', 'May', 'June', 'July'], bkMoney: (m) => 'A$' + (m / 100).toFixed(2), BK_PERIOD_SYM: {} });
+vm.runInContext(src('app/cap-books-lock.js'), lockBox);
+const good = lockBox.bkLockFactsHTML({ lock: { may: true }, entries: 4, profit_minor: 90000 });
+ok('facts: earlier months locked ticked, entries and profit beside', /✓ Earlier months are locked/.test(good) && />4</.test(good) && /A\$900\.00/.test(good), good);
+const waits = lockBox.bkLockFactsHTML({ lock: { may: false, why: 'Lock the earlier month first', first: { period: 7, start_date: '2026-07-01' } }, entries: 0 });
+ok('facts: a month that waits shows the SAME words as bkLockWhyWords ("Lock July 2026 first.")', /✗ Lock July 2026 first\./.test(waits) && lockBox.bkLockWhyWords({ lock: { may: false, why: 'x', first: { period: 7, start_date: '2026-07-01' } } }, 'lock') === 'Lock July 2026 first.', waits);
+ok('facts: no profit sent, a dash (never the sales)', />—</.test(lockBox.bkLockFactsHTML({ lock: { may: true }, entries: 1 })));
+ok('the Lock confirm carries the facts', /bkLockFactsHTML\(info\) \+ esc\(tx\('No entries can be added/.test(src('app/cap-books-lock.js')));
+
+/* 4. the basis line */
+const bas = sandbox({});
+vm.runInContext(src('app/cap-period-year.js'), bas);
+const cash = bas.peReturnBasisHtml({ tax_basis: 'cash' }), acc = bas.peReturnBasisHtml({ tax_basis: 'accrual' });
+ok('cash basis says box figures are paid-only and the ledger link shows every entry', /paid-only on the cash basis; the ledger link shows every entry/.test(cash), cash);
+ok('accrual says no such thing; an unnamed basis says nothing', !/paid-only/.test(acc) && bas.peReturnBasisHtml({}) === '');
+console.log('\n   ' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

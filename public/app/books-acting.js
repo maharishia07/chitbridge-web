@@ -278,6 +278,15 @@
       (screen ? ' <span aria-hidden="true">›</span> <span id="ba_screen" aria-current="page" data-testid="crumb-screen">' + esc(screen) + '</span>' : '') + '</nav>'
     );
   }
+  /** B2: the trail of steps over a sheet that hides the band: Practice › <client> › <the screen on show> › deeper steps (a ledger, an entry). The client and the screen are read from the page's own band, the deeper steps are given by the sheet; the last step is the current one. '' outside a client's books. */
+  function trail(deeper) {
+    if (!context || context.role === 'owner') return '';
+    var node = root.document && root.document.getElementById('ba_screen'), screen = node ? node.textContent : '';
+    var steps = [words('Practice'), (context.store && context.store.name) || '', screen].concat(deeper || []).filter(Boolean);
+    return '<nav class="ba-trail" data-testid="ba-trail" aria-label="' + esc(words('Where you are')) + '" style="font-size:var(--fs-1,13px);color:var(--grey,#667);margin:0 0 6px">' + steps.map(function (step, at) {
+      return at === steps.length - 1 ? '<b aria-current="page" data-testid="ba-trail-now">' + esc(step) + '</b>' : '<span>' + esc(step) + '</span> <span aria-hidden="true">›</span> ';
+    }).join('') + '</nav>';
+  }
   /** W19: the header line's empty, named slot for the period control (W14/W8 fill it); it takes the free room and pushes the way back to the right */
   function periodSlot() {
     return '<span class="bv-slot" id="bv_period_slot" data-testid="bv-period-slot"></span>';
@@ -495,5 +504,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, madeByWho: madeByWho, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, madeByWho: madeByWho, trail: trail, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

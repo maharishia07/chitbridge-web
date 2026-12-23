@@ -142,7 +142,8 @@ function peMoreSum(b, currency, taxColumns) {
 /** the basis the server worked the return on (answer.tax_basis: 'cash' or 'accrual'), one note line; nothing when the answer names none (an older answer) */
 function peReturnBasisHtml(answer) {
   if (!answer || (answer.tax_basis !== 'cash' && answer.tax_basis !== 'accrual')) return '';
-  return '<div class="pe-note" data-testid="pr-tax-basis">' + esc(tx('Basis')) + ': ' + esc(tx(answer.tax_basis === 'cash' ? 'cash' : 'accrual')) + '</div>';
+  const cashWords = answer.tax_basis === 'cash' ? ' · ' + esc(tx("Box figures are paid-only on the cash basis; the ledger link shows every entry.")) : ''; /* the server's basis decides; no figure is read here */
+  return '<div class="pe-note" data-testid="pr-tax-basis">' + esc(tx('Basis')) + ': ' + esc(tx(answer.tax_basis === 'cash' ? 'cash' : 'accrual')) + cashWords + '</div>';
 }
 /** one printed box row: code · label (with the engine's note) · amount · tax when the return has that column */
 function peReturnPrintRow(box, hasTax, currency) {

@@ -1,5 +1,5 @@
 /* app/cap-books-lock.js — CB ACCOUNTS: the Month lock tab's rows and buttons (who locked, why a month waits, Lock · Reopen). Split out of cap-books.js (file-size ratchet, 20 Nov), code moved unchanged.
- * OWNS      the month-lock rows: bkLockWho · bkLockWhyWords · bkLockView · bkLockRule · bkLockRowHTML · bkLockButtonsHTML · bkLockBarHTML · bkLockSoftCount · bkLockRowsPaint · bkLockWhy · bkLockReopen · bkLockReopenGo · bkLockRoute · bkLockStatusOf · bkLockSalesWord · bkLockOpenButton · bkLockSoftButtons · bkLockHardButton · bkLockConfirm · bkLockDo · bkReasonDialog · bkReasonGo
+ * OWNS      the month-lock rows: bkLockWho · bkLockWhyWords · bkLockFactsHTML · bkLockView · bkLockRule · bkLockRowHTML · bkLockButtonsHTML · bkLockBarHTML · bkLockSoftCount · bkLockRowsPaint · bkLockWhy · bkLockReopen · bkLockReopenGo · bkLockRoute · bkLockStatusOf · bkLockSalesWord · bkLockOpenButton · bkLockSoftButtons · bkLockHardButton · bkLockConfirm · bkLockDo · bkReasonDialog · bkReasonGo
  * CALLED BY public/accounts.html, crm.html, finance.html, tasks.html (script tag, after cap-books.js) · app.html CAP_WITH books; its functions are global and cap-books.js calls them at run time
  * FLOW      the Month lock tab → bkLockView → bkLockRowsPaint (one row per month) → Lock / Reopen → bkLockDo (the server decides; the row repaints from its answer)
  * CARD      16-finance/cb-finance
@@ -282,10 +282,23 @@ function bkReasonGo() {
   return BK.reasonGo ? BK.reasonGo(reason) : undefined;
 }
 /** the question a Lock or Close month asks first (Cancel sends nothing) */
-function bkLockConfirm(what, monthName, yearName) {
+/** B4: the facts a Lock rests on, as a tick list with each figure beside it: whether the earlier months are locked (the server's own may; the words it gives when not are bkLockWhyWords'), the entries in the month and its profit (carried, nothing added); the server still decides the Lock itself */
+function bkLockFactsHTML(info) {
+  var may = !info || !info.lock || info.lock.may,
+    profit = CBLockWords.profitMinor(info),
+    rows = [
+      [may, may ? tx('Earlier months are locked') : bkLockWhyWords(info, 'lock') || tx('An earlier month is not locked'), ''],
+      [true, tx('Entries in the month'), String((info && info.entries) || 0)],
+      [true, tx('Profit for the month'), profit === null ? '—' : bkMoney(profit)]
+    ];
+  return '<ul data-testid="lk-facts" style="list-style:none;margin:0 0 8px;padding:0">' + rows.map(function (row, at) {
+    return '<li data-testid="lk-fact-' + at + '" style="display:flex;gap:8px;justify-content:space-between;padding:3px 0"><span>' + (row[0] ? '✓' : '✗') + ' ' + esc(row[1]) + '</span><span class="num">' + esc(row[2]) + '</span></li>';
+  }).join('') + '</ul>';
+}
+function bkLockConfirm(what, monthName, yearName, info) {
   return what === 'hard'
     ? { title: tx('Close month?'), body: esc(txf('{m} {fy} will be closed. Only the owner can open the newest closed month again, with a reason, and it is logged.', { m: monthName, fy: yearName })), yes: tx('Close month') }
-    : { title: txf('Lock {m} {fy}?', { m: monthName, fy: yearName }), body: esc(tx('No entries can be added to it. It opens again with a reason.')), yes: tx('Lock'), danger: false }; /* E12: Lock is a commit, so it asks first in the library's confirm */
+    : { title: txf('Lock {m} {fy}?', { m: monthName, fy: yearName }), body: bkLockFactsHTML(info) + esc(tx('No entries can be added to it. It opens again with a reason.')), yes: tx('Lock'), danger: false }; /* E12: Lock is a commit, so it asks first in the library's confirm */
 }
 /** the api route a Lock · Close month · Open again · Reopen month press calls */
 function bkLockRoute(what) {
@@ -346,7 +359,7 @@ async function bkLockDo(what, period, reason, amend) {
       key: 'lk-' + fiscalYear + '-' + period,
       out: 'lk_out',
       failed: tx('Could not change it'),
-      confirm: bkLockIsOpening(what) ? undefined : bkLockConfirm(what, monthName, calendarYear), /* opening a month again asks for its REASON in its own popup (bkLockReopen): the Lock question ("Lock Nov 2026?") was being put to the person opening it */
+      confirm: bkLockIsOpening(what) ? undefined : bkLockConfirm(what, monthName, calendarYear, (lockState.info || {})[fiscalYear + '|' + period]), /* opening a month again asks for its REASON in its own popup (bkLockReopen): the Lock question ("Lock Nov 2026?") was being put to the person opening it */
       onFail: function (words, failure) { bkLockRefused(what, period, words, failure); },
       /* after the server answers: flip the one month row, then reload the periods */
       outcome: function (answer) {
