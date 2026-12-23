@@ -213,15 +213,13 @@
     });
     return true;
   }
-  /** the projection after a post, unless a part of a bulk run holds it for the run's one read */
-  function projectUnless_(opts, preview, hold) { return hold || projectAgain(opts, preview); }
+  function projectUnless_(opts, preview, hold) { return hold || projectAgain(opts, preview); } /* the projection after a post, unless a part of a bulk run holds it for the run's one read */
   /** post every ready line in order, tell the page after each (onLine(item, result)), then read the books again so the preview is the truth */
   async function postReady(opts, preview, onLine, hold) { /* hold: a part of a bulk run leaves the whole-statement projection to the run's one read after the last part (measured 23 Dec: it took about 3 s a part on 2,000 lines) */
     var owed = root.CBBankPreviewCheck ? root.CBBankPreviewCheck.pendingCodes(preview.check) : [];
     if (owed.length) return { tried: 0, added: 0, failed: 0, blocked: 'Answer the questions about this statement first.' };
-    var todo = markTwins_(readyItems(preview), preview);
+    var todo = markTwins_(readyItems(preview), preview), position = 0;
     var batch = !!(opts.post && typeof opts.post.many === 'function' && typeof opts.post.batchable === 'function'); /* the adapter can send plain-entry lines many to a call (POST /events/batch) */
-    var position = 0;
     while (position < todo.length) {
       var batchRun = runFrom_(opts, todo, position, batch);
       if (batchRun.length > 1) {
