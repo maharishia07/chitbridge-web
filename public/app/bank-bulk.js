@@ -127,8 +127,8 @@ function bulkAccept() {
   confirmAsk(tx('Add these lines?'), body, tx('Yes, add them'), () => bulkRun(keys));
 }
 /** what a line's answer is now, to tell whether it changed after the Yes */
-const bulkAnswerOf = (key) => { const item = bkshGuessItem(key).item; return JSON.stringify((item && item.event) || null); };
-const bulkMoved = (key) => BULK.frozen[key] !== undefined && BULK.frozen[key] !== bulkAnswerOf(key);
+const bulkLaidAnswer = (key) => { const item = bkshGuessItem(key).item; return JSON.stringify((item && item.event) || null); };
+const bulkMoved = (key) => BULK.frozen[key] !== undefined && BULK.frozen[key] !== bulkLaidAnswer(key);
 /** the progress strip ("Adding 240 of 1,000…"), drawn in the Needs you tab while a run is on */
 const bulkStripWords = (progress) => txf('Adding {done} of {total}…', { done: String(progress.done), total: String(progress.total) });
 const bulkStripHtml = () => (BULK.progress ? '<p class="bulk-strip" data-testid="bank-bulk-progress" role="status">' + bkstE(bulkStripWords(BULK.progress)) + '</p>' : '');
@@ -144,7 +144,7 @@ const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = '';
 async function bulkRun(keys) {
   bulkSheet().posting = true;
   BULK.frozen = {};
-  keys.forEach((key) => { BULK.frozen[key] = bulkAnswerOf(key); }); /* the answers as the owner said yes to them */
+  keys.forEach((key) => { BULK.frozen[key] = bulkLaidAnswer(key); }); /* the answers as the owner said yes to them */
   BULK.progress = { done: 0, total: keys.length };
   window.addEventListener('beforeunload', bulkLeaving);
   bkshPaint();
