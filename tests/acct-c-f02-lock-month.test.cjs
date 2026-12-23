@@ -27,7 +27,7 @@ ok('C-F-02: the lock question names the month and its calendar year', () => {
 });
 const doText = pick('bkLockDo');
 ok('C-F-02: bkLockDo passes the calendar year (the month\'s start date), not the financial-year key, to the question', () => {
-  assert.ok(/bkLockConfirm\(what, monthName, calendarYear\)/.test(doText) && /start_date/.test(doText));
+  assert.ok(/bkLockConfirm\(what, monthName, calendarYear[,)]/.test(doText) && /start_date/.test(doText));
   assert.ok(!/bkLockConfirm\(what, monthName, fiscalYear\)/.test(doText));
 });
 console.log('\n' + pass + ' passed');console.log(String.fromCharCode(10) + pass + ' passed');

@@ -39,6 +39,7 @@ const JUSTIFIED = new Set([
   'POST /api/network/connections|netConnect',
   'POST /api/network/connections/:id/approve|netApprove',
   'POST /api/network/connections/:id/decline|netDecline',
+  'POST /api/network/connections/:id/disconnect|netDisconnect', /* connect-dir-1223: the Requests card's Undo of a wrong-way connection, the same private table */
   'GET /api/entities/search|entitySearch',
   'PUT /api/chits/:id/status|advance,status',
   'PUT /api/actors/assign/:id|assign,unassign',

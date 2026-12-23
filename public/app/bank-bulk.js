@@ -9,7 +9,7 @@
  * RISK      money (adds entries; each is the line's own engine entry)
  */
 'use strict';
-const BULK = { words: '', limit: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false };
+const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false };
 const bulkSheet = () => BKSH;
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
@@ -21,16 +21,33 @@ function bulkLimitMinor(typed) {
   return minor > 0 ? minor : null; // sum-ok: a positive-limit test on the typed amount, nothing is added
 }
 /** the engine's phrase of some words (digits and noise dropped), '' for none */
-const bulkPhrase = (text) => (typeof CBBankRecon !== 'undefined' ? String(CBBankRecon.phrase(String(text || '')) || '') : String(text || '').toUpperCase());
+const BULK_PHRASES = new Map(); /* SPD-1223: the phrase of a narration is the same every time it is asked, and every paint and filter asked it for every line (10,000 lines: 1.5 s a filter); kept per words, let go at 20,000 */
+const bulkPhrase = (text) => {
+  const words = String(text || '');
+  if (typeof CBBankRecon === 'undefined') return words.toUpperCase();
+  if (!BULK_PHRASES.has(words)) {
+    if (BULK_PHRASES.size >= 20000) BULK_PHRASES.clear();
+    BULK_PHRASES.set(words, String(CBBankRecon.phrase(words) || ''));
+  }
+  return BULK_PHRASES.get(words);
+};
 /** a money-out line that is an ordinary cost the engine has not called something else (a transfer or a tax payment is not bulk-answered) and whose month is open */
 /* sum-ok: a side test (money out) and a limit compare on the line's own minor amount, nothing is added */
 const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
-/** the lines the filters show: strictly under the limit, the words inside the line's phrase */
+/** the lines the filters show: strictly under the limit, between the dates, and every typed word inside the narration (any part of it, any case: "coles" finds "SHELL COLES EXPRESS") */
 function bulkShown(items) {
-  const limit = bulkLimitMinor(BULK.limit), words = bulkPhrase(BULK.words);
+  const limit = bulkLimitMinor(BULK.limit), terms = String(BULK.words || '').toLowerCase().split(/\s+/).filter(Boolean);
   /* sum-ok: the limit compare is on whole minor units, nothing is added */
-  return items.filter((item) => bulkEligible(item) && (limit === null || item.line.debit_minor < limit) && (!words || bulkPhrase(item.line.narration).includes(words)));
+  return items.filter((item) => bulkEligible(item) && bulkAmountIn(item, limit) && bulkTermsIn(item, terms) && bulkDayIn(item));
 }
+/** strictly under the limit and at least the floor (an empty box does not cut) */
+const bulkAmountIn = (item, limit) => { const floor = bulkLimitMinor(BULK.over); return (limit === null || item.line.debit_minor < limit) && (floor === null || item.line.debit_minor >= floor); }; /* sum-ok: compares on whole minor units, nothing is added */
+/** every typed word is somewhere inside the narration (any case) */
+const bulkTermsIn = (item, terms) => { const said = String(item.line.narration || '').toLowerCase(); return terms.every((word) => said.includes(word)); };
+/** the line's day is on or after From and on or before To (a box left empty does not cut) */
+const bulkDayIn = (item) => { const day = String(item.line.date || '').slice(0, 10); return (!BULK.from || day >= BULK.from) && (!BULK.to || day <= BULK.to); };
+/** any filter box holds something */
+const bulkFiltering = () => !!(BULK.words || BULK.limit || BULK.over || BULK.from || BULK.to);
 const bulkPickedKeys = (items) => items.filter((item) => BULK.picked[item.key]).map((item) => item.key);
 /** the tick box of one line (money out only) */
 const bulkTickHtml = (item) => (bulkEligible(item) ? '<input data-cbsid="BKS014-C04" type="checkbox" class="bulk-tick" data-testid="bank-bulk-tick" data-key="' + bkstE(item.key) + '" aria-label="' + bkstE(tx('Select this line')) + '"' + (BULK.picked[item.key] ? ' checked' : '') + ' onchange="bulkTick(this.dataset.key,this.checked)">' : '');
@@ -100,7 +117,7 @@ function bulkBarHtml(allItems) {
   const eligible = allItems.filter(bulkEligible);
   if (eligible.length < 2 && !BULK.review) return '';
   const shown = bulkShown(allItems), picked = bulkPickedKeys(shown), say = bkstE;
-  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
+  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || bulkFiltering() ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters">' + bulkFiltersHtml() + ' <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + bulkChipsHtml() + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
 }
 /** what one line's own result says after the one post: added, or failed with its words */
 function bulkDone(key) {
@@ -146,6 +163,6 @@ async function bulkRun(keys) {
   }
 }
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
-const bulkRows = (items) => (BULK.words || BULK.limit ? bulkShown(items) : items);
+const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
 if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, BULK };

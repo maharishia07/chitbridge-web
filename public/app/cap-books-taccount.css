@@ -10,9 +10,11 @@
 
 .tac-titlerow{flex:0 0 100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:4px 0}.tac-title{font-size:20px}.bht-tabs.vsw{margin:0;gap:0;flex-wrap:nowrap}.vsw .bht-tab{border-radius:0}.vsw .bht-tab:first-child{border-radius:8px 0 0 8px}.vsw .bht-tab:last-child{border-radius:0 8px 8px 0}.vsw .bht-tab+.bht-tab{margin-inline-start:-1px}
 /* the ledger tree (23 Dec, from the r3 pictures): a name wraps by WORD and the amount stands under it, so "1400 Cash on hand" is never broken letter by letter in the narrow pane */
-#bk_lt .lt-tree .tn{grid-template-columns:16px minmax(0,1fr)}#bk_lt .lt-tree .tn .nm{overflow-wrap:break-word}#bk_lt .lt-tree .tn .am{grid-column:2;text-align:start;min-width:0;padding-top:0}
+#bk_lt .lt-tree .tn .nm{overflow-wrap:break-word}
 /* the switch: the chosen word is a filled chip, the other stays outlined; and the page head keeps a gap from the tree */
 .bht-tabs.vsw .bht-tab.on[aria-selected="true"]{background:var(--ink,#1f2a28)!important;color:var(--surface,#fff)!important;border-color:var(--ink,#1f2a28)!important}
 #lg_t,.tac-titlerow{margin-inline-start:14px}.tac-titlerow{margin-inline-end:14px}
 /* the Needs attention strip in the narrow ledger tree stays on ONE line: smaller title, tighter chips, no wrapping */
 #bk_lt .attn-strip{flex-wrap:nowrap;gap:4px;overflow:hidden}#bk_lt .attn-strip .attn-t{font-size:10px;white-space:nowrap}#bk_lt .attn-strip .attn-chip{white-space:nowrap;padding-inline:6px;font-size:12px;min-height:28px}
+
+#bk_lt .cbl-title .vsw .bht-tab{min-height:26px;padding:0 8px;font-size:12px}#bk_lt .cbl-title .vsw{flex:0 0 auto;margin-inline-start:8px}

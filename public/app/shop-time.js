@@ -66,6 +66,7 @@
     var lang = (engine && engine.lang && engine.lang()) || 'en';
     return String(lang).split('-')[0] === 'en';
   }
+  var TAG_READ = {}, DAY_SAID = {}, DAY_COUNT = 0;
   /** the tag a date is written in: the UI language's words (English) + the country's region for the order, Latin digits; an explicit nu/ca/hc choice stays */
   function tag() {
     var engine = localeEngine(),
@@ -74,7 +75,7 @@
       base = (engine && engine.tag && engine.tag()) || 'en';
       base = packTagWhenNoRegion(engine) || base; /* the engine knows no region for this country: the pack's tag, from pack data */
       if (uiLanguageIsEnglish(engine)) base = englishTagOf(base);
-      new Intl.DateTimeFormat(base);
+      if (!TAG_READ[base]) { new Intl.DateTimeFormat(base); TAG_READ[base] = true; } /* SPD-1223: a tag read once is a tag read (it cost 0.4 ms a call, 2,000 times a statement) */
     } catch (failure) {
       quiet('the format tag was not readable, English is used', failure);
       base = 'en';
@@ -121,6 +122,15 @@
     'Australia/Darwin': 'Darwin (NT)',
     'Australia/Hobart': 'Hobart (TAS)'
   };
+  /** a bare day written through the shop's tag, read in UTC (the one writer behind day()) */
+  function dayWritten(iso, opts) {
+    var m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(String(iso == null ? '' : iso));
+    if (!m) return '';
+    var o = Object.assign({ day: 'numeric', month: 'short', year: 'numeric' }, opts || {});
+    if (!m[3]) delete o.day;
+    o.timeZone = 'UTC';
+    return through('toLocaleDateString', Date.UTC(+m[1], +m[2] - 1, m[3] ? +m[3] : 1, 12), o);
+  }
   var node = {
     tag: tag,
     /** W-36 · usePacks(countries) — remembers each pack's locale tag (the server's countries[].locale); a pack with none is left out, never guessed */
@@ -194,12 +204,13 @@
     },
     /** a bare calendar day ('YYYY-MM-DD', or a 'YYYY-MM' month) is not a moment: read in UTC so no zone moves it */
     day: function (iso, opts) {
-      var m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(String(iso == null ? '' : iso));
-      if (!m) return '';
-      var o = Object.assign({ day: 'numeric', month: 'short', year: 'numeric' }, opts || {});
-      if (!m[3]) delete o.day;
-      o.timeZone = 'UTC';
-      return through('toLocaleDateString', Date.UTC(+m[1], +m[2] - 1, m[3] ? +m[3] : 1, 12), o);
+      if (typeof iso !== 'string') return dayWritten(iso, opts);
+      var key = iso + '|' + JSON.stringify(opts || null, function (name, value) { return value === undefined ? '~' : value; }) + '|' + tag(), said = DAY_SAID[key]; /* SPD-1223: a day's words kept per shape and tag (2,000 lines write ~365 days), let go at 4,000 */
+      if (said !== undefined) return said;
+      said = dayWritten(iso, opts);
+      if (DAY_COUNT++ >= 4000) { DAY_SAID = {}; DAY_COUNT = 0; }
+      DAY_SAID[key] = said;
+      return said;
     },
     /** the month word of 0-11 (UI language), short or long */
     month: function (index, form) {
