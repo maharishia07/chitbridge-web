@@ -284,4 +284,5 @@ CBOnePerson.attach({
   }
 });
 if (window.CBKural) CBKural.mount();
+CBLive.attach({ repaint: () => crmLoad(true) }); /* FW7-01: page-live.js */
 start();
