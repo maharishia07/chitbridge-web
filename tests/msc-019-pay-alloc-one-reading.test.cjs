@@ -41,7 +41,10 @@ t('the refusal reads the same sums: 150.00 applied against a 120.00 payment is r
   const refuse = vm.runInContext('payRefusal', ctx);
   assert.strictEqual(refuse([alloc('B1', 10000, 10000), alloc('B2', 5000, 5000)], 12000, 'INR'), 'More applied than paid');
   assert.strictEqual(refuse([alloc('B1', 10000, 10000), alloc('B2', 2000, 5000)], 12000, 'INR'), null);
-  assert.strictEqual(refuse([alloc('B1', 10100, 10000)], 20000, 'INR'), 'More than that bill has open');
+  assert.strictEqual(refuse([alloc('B1', 10100, 10000)], 20000, 'INR'), null, "over a bill's open amount is the SERVER's verdict (confirmItems), never compared in the browser");
+  assert.ok(!/open_minor/.test(part('payRefusal')), 'payRefusal does not read open_minor');
+  assert.strictEqual(refuse([{ against_ref: 'D1', amount_minor: 10100, open_minor: 10000, disputed: true }], 20000, 'INR'), 'A disputed bill takes nothing');
+  assert.strictEqual(refuse([alloc('B1', -1, 10000)], 20000, 'INR'), 'Type the amount');
 });
 t('CUR-1 D0: the bills\' own currency (bills_currency) is the only one read; none, or a fraction, is not comparable and never summed as the shop\'s', () => {
   const sums = vm.runInContext('payAllocSums', ctx), refuse = vm.runInContext('payRefusal', ctx), list = [alloc('B1', 10000, 10000), alloc('B2', 5000, 5000)];
