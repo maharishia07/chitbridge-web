@@ -478,7 +478,6 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{ord
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankline,[data-testid=bs-net],.bk-over-note,.bk-tb-foot){order:2}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:30px;max-height:34px;padding-block:0}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* W-RH1-P2-PL: the table's Profit/Loss row is the bottom line; the bar stays for readers and walks, not drawn */
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-gross]{order:2;padding:4px 0 0}
 @media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:nowrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.25;padding-inline-end:36px}}
 @media (max-width:700px){

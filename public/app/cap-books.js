@@ -4430,13 +4430,16 @@ function bkPlLeadHTML(reply, comparison, currency) {
     (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(comparison.profit_minor, currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
+/** W-RH1-P2-PL: a firm seat reading a client's books has the Profit/Loss row as the one result (no bar above or below it); the owner keeps the bar */
+function bkResultIsRow() { return typeof CBBooksActing !== 'undefined' && CBBooksActing.isFirm(); }
 function bkPlProfitRow(reply, cmp, c) {
   if (!BK_PL_FOOT_ON || typeof reply.profit_minor !== 'number') return ''; /* row 74: the same, no figure = no row */
   var profit = reply.profit_minor;
   var cells = [{ v: bkFig(Math.abs(profit || 0), c), tid: 'pl-total-profit' }];
   if (cmp) cells.push({ v: bkFig(cmp.profit_minor, c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
   cells.push({ v: bkPct(reply.profit_share_bp), wide: true });
-  return bkStRow('bk-tot', esc(tx(profit >= 0 ? 'Profit' : 'Loss')), cells);
+  var row = bkStRow('bk-tot', esc(tx(profit >= 0 ? 'Profit' : 'Loss')), cells);
+  return bkResultIsRow() ? row.replace('<tr class=', '<tr data-testid="pl-profit" class=') : row;
 }
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
 function bkPlNoCompareNote(reply) {
@@ -4497,7 +4500,7 @@ async function bkPL(body) {
     var dates = custom ? bkPlDatesHTML(reply, period) : '';
     var cmpSel = bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : '');
     var range = bkPlRangeHTML(reply, period, comparison, custom) + (currency ? ' · ' + bkAmountsIn(currency) : ''); /* W-22: the currency, in the range line (escaped there) */
-    var lead = bkPlLeadHTML(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
+    var lead = (bkResultIsRow() ? '' : bkPlLeadHTML(reply, comparison, currency)) + bkPlGrossHTML(reply, currency);
     var head = bkPlHeadHTML(comparison);
     body.innerHTML =
       bkStmtCss() +
