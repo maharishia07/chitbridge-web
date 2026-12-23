@@ -69,7 +69,7 @@
       load.id = 'cbsn-js'; load.src = '/app/screen-notes.js'; load.onload = sayAgain; doc.head.appendChild(load);
     }
     if (!root.CBScreenNotes || !opts.screen || !root.CBScreenNotes.hasNote(opts.screen) || !root.ui || !root.ui.action) return '';
-    return root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + opts.screen, onPress: function () { root.CBScreenNotes.open(opts.screen); } });
+    return root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + opts.screen, onPress: function () { root.CBScreenNotes.showNote(opts.screen); } });
   }
   var drawn = null; /* the last mount's options: a language pack lands after the first paint and the bar says its words again */
   function sayAgain() {

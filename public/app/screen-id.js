@@ -445,7 +445,7 @@
   /* ── CMP019, the screen's "?" ── one button, the same place on every screen (standard action set); shown only while CBScreenNotes (app/screen-notes.js) has a note for the code */
   var helpButton = { el: null };
   function pressHelp() {
-    if (current() && root.CBScreenNotes) root.CBScreenNotes.open(current());
+    if (current() && root.CBScreenNotes) root.CBScreenNotes.showNote(current());
   }
   function paintHelp() {
     var code = current();

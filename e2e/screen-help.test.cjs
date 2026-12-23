@@ -24,7 +24,7 @@ const documentStub = { documentElement: makeNode(), head: makeNode(), getElement
 const sandbox = {
   console, document: documentStub, location: { search: '', hash: '' }, navigator: {}, localStorage: { getItem: () => null, setItem() {} },
   esc: (text) => String(text), tx: (text) => text, addEventListener() {},
-  CBScreenNotes: { hasNote: (code) => !!notes[code], open: (code) => shown.push(code) },
+  CBScreenNotes: { hasNote: (code) => !!notes[code], showNote: (code) => shown.push(code) },
   ui: { action: (name, options) => { drawn.push({ name, options }); return '<button data-cbname="' + name + '"></button>'; } }
 };
 sandbox.window = sandbox;

@@ -1,6 +1,6 @@
 /**
  * OWNS      CBScreenNotes: the one help note of every screen, filled from ONE table keyed by the screen's register code (screens.js, screen-id.js); the one "?" of a screen opens it
- * CALLED BY public/app/screen-id.js paintHelp (the small apps' header slot) and public/app.html stampScreenHeading (the workshop's heading slot); both ask hasNote(code) and open(code)
+ * CALLED BY public/app/screen-id.js paintHelp (the small apps' header slot) and public/app.html stampScreenHeading (the workshop's heading slot); both ask hasNote(code) and showNote(code)
  * FLOW      a screen is named by its code → hasNote(code) is true → the "?" CMP019 shows (testid help-q-<code>) → a press opens the note (open): a dialog where the page has modal(), else a line under the header
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/screen-id
  * OWNER     cb-ux-locale
@@ -69,7 +69,7 @@
     return !!code && Object.prototype.hasOwnProperty.call(NOTES, code);
   }
   /** the note's words, ready to show: { title, lines: [what, do] } */
-  function words(code) {
+  function noteWords(code) {
     var n = NOTES[code];
     return n ? { title: sayWords(n[0]), lines: [sayWords(n[1]), sayWords(n[2])] } : null;
   }
@@ -77,7 +77,7 @@
     return '<p style="margin:0 0 8px">' + root.esc(note.lines[0]) + '</p><p style="margin:0">' + root.esc(note.lines[1]) + '</p>';
   }
   /** a page with no dialog host (no modal()) shows the note as one line under the header, closed by the same "?" or Esc */
-  function inline(code, note) {
+  function showInlineNote(code, note) {
     var page = root.document;
     var old = page.querySelector('[data-testid="screen-help-note"]');
     var anchor = page.querySelector('[data-testid="help-q-' + code + '"]');
@@ -95,8 +95,8 @@
     anchor.parentNode.insertAdjacentElement('afterend', box);
   }
   /** open the note of a screen: a dialog (ui.dialog, the one dialog path) where the page has modal(), else the line under the header */
-  function open(code) {
-    var note = words(code);
+  function showNote(code) {
+    var note = noteWords(code);
     if (!note) return false;
     if (typeof root.modal === 'function' && root.ui && root.ui.dialog) {
       root.ui.dialog({
@@ -106,8 +106,8 @@
         body: bodyHTML(note),
         actions: [{ name: 'close', options: { mount: code + '-U04' } }]
       });
-    } else if (root.document) inline(code, note);
+    } else if (root.document) showInlineNote(code, note);
     return true;
   }
-  root.CBScreenNotes = { NOTES: NOTES, hasNote: hasNote, words: words, open: open };
+  root.CBScreenNotes = { NOTES: NOTES, hasNote: hasNote, words: noteWords, showNote: showNote };
 })(typeof window !== 'undefined' ? window : this);

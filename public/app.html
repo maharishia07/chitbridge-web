@@ -2782,7 +2782,7 @@ function stampScreenHelp(codeTag, code) {
   try {
     if (!window.CBScreenNotes || !CBScreenNotes.hasNote(code) || !ui || !codeTag.parentNode) return;
     var holder = document.createElement('span');
-    holder.innerHTML = ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, onPress: function () { CBScreenNotes.open(code); } });
+    holder.innerHTML = ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, onPress: function () { CBScreenNotes.showNote(code); } });
     var helpEl = holder.firstChild;
     var after = codeTag.parentNode.querySelector('[data-testid="screen-cases"]') || codeTag;
     after.parentNode.insertBefore(helpEl, after.nextSibling);
