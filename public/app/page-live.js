@@ -135,7 +135,7 @@ var CBLive = (function () {
   function canAsk() {
     if (!state.cfg || document.hidden || !window.api) return false;
     if (typeof SESSION === 'undefined' || !SESSION || !SESSION.token) return false;
-    return !(window.CBOffline && CBOffline.online && !CBOffline.online());
+    return !(window.CBOffline && window.CBOffline.online && !window.CBOffline.online());
   }
   /** one cheap ask: has the shop's watermark moved? (the existing GET /chits/pulse; null = cannot tell = no repaint, the next tick tries again) */
   async function check(force) {

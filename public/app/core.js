@@ -1218,7 +1218,7 @@ var _apiInflight = {};
 function api(key, opts) {
   var o = opts || {};
   var ep = epOf(key);
-  if (!ep || ep.m !== 'GET') return apiOnce(key, opts).then((reply) => (window.CBLive && CBLive.wrote(key, reply), reply)); /* TABSYNC: a saved write tells the shop's other tabs (page-live.js) */
+  if (!ep || ep.m !== 'GET') return apiOnce(key, opts).then((reply) => (window.CBLive && window.CBLive.wrote(key, reply), reply)); /* TABSYNC: a saved write tells the shop's other tabs (page-live.js) */
   /* NET-42: { fresh: true } never joins a read already in flight — a read that started BEFORE a write would hand back the answer from before it */
   if (o.fresh) return apiOnce(key, opts);
   var dk;
