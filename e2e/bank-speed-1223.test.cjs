@@ -75,13 +75,16 @@ const N = 3000;
 /* 5. Needs you and All lines draw a page and say how many more; the open row is always drawn */
 {
   const tabs = app('bank-guess-tabs.js');
-  const sandbox = { bghRow: () => ({ key: sandbox.open }), open: '', bkstE: (t) => t, txf: (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k]), tx: (t) => t, bankStmtPaint: () => { sandbox.painted++; }, painted: 0 };
+  const sandbox = { bghRow: () => ({ key: sandbox.open }), open: '', bkstE: (t) => t, txf: (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k]), tx: (t) => t, CBList: { moreControl: (t, key, drawn, total, step) => '<div data-testid="cbl-more-' + key + '"><button data-cbsid="CMP037-B05" data-cbl-more>' + t('\u2193 Show {n} more', { n: Math.min(step, total - drawn) }) + '</button> <span>' + drawn + ' ' + t('of') + ' ' + total + '</span></div>' }, bankStmtPaint: () => { sandbox.painted++; }, painted: 0 };
   vm.createContext(sandbox);
   vm.runInContext(cut(tabs, 'const BGH_PAGE', '/** the Needs you tab') + '\n;this.win = bghWindow; this.more = bghMore; this.drawn = BGH_DRAWN; this.page = BGH_PAGE;', sandbox);
   const list = Array.from({ length: 1000 }, (_, i) => ({ key: 'k' + i }));
   let said = sandbox.win(list, 'needs');
   assert.strictEqual(said.list.length, sandbox.page, 'a page of rows is drawn');
-  assert.ok(/300 of 1000 lines shown/.test(said.more) && /Show 300 more/.test(said.more) && /data-cbsid="BKS014-B88"/.test(said.more), 'the rest is said and one press shows more');
+  assert.ok(/300 of 1000/.test(said.more) && /Show 300 more/.test(said.more) && /CMP037-B05/.test(said.more) && !/BKS014-B88/.test(said.more), 'the rest is said by the shared Show-n-more control');
+  const listCtl = fs.readFileSync(app('list-ctl.js'), 'utf8');
+  assert.ok(/moreControl: moreControl/.test(listCtl) && (listCtl.match(/data-cbsid="CMP037-B05"/g) || []).length === 1, 'the control is drawn by ONE helper in list-ctl.js (the shared list calls it too)');
+  assert.ok(/CBList\.moreControl\(txf/.test(fs.readFileSync(tabs, 'utf8')), 'the hub tabs use that helper, not a button of their own');
   sandbox.open = 'k650';
   assert.ok(sandbox.win(list, 'needs').list.some((item) => item.key === 'k650'), 'the open row is drawn wherever it is');
   sandbox.open = '';

@@ -2067,21 +2067,13 @@ ctx.limit = inst.limit;
     }
   }
   /** paintList, step 8 of 10 (part 8, lines 2169-2190 of the one function): runs on, nothing here ends the call */
+  /** the "Show {n} more · drawn of total" control under a list's rows (a page that keeps its own rows draws this same one: CBList.moreControl); t(text, vars) says the words */
+  function moreControl(t, key, drawn, total, step) {
+    return '<div class="cbl-end" data-cbl-sentinel data-testid="cbl-more-' + esc(key) + '"><button type="button" data-cbsid="CMP037-B05"' + mountAttribute('CMP037') + ' data-cbl-more>' + esc(t('↓ Show {n} more', { n: Math.min(step, total - drawn) })) + '</button> <span>' + drawn + ' ' + esc(t('of')) + ' ' + total + '</span></div>';
+  }
   function paintListStep8(inst, ctx) {
     /* ctx.end starts undefined */
-    if (!remote(inst) && ctx.drawn < ctx.total)
-      ctx.end =
-        '<div class="cbl-end" data-cbl-sentinel data-testid="cbl-more-' +
-        esc(inst.key) +
-        '"><button type="button" data-cbsid="CMP037-B05"' + mountAttribute('CMP037') + ' data-cbl-more>' +
-        esc(T(inst, '↓ Show {n} more', { n: Math.min(50, ctx.total - ctx.drawn) })) +
-        '</button> <span>' +
-        ctx.drawn +
-        ' ' +
-        esc(T(inst, 'of')) +
-        ' ' +
-        ctx.total +
-        '</span></div>';
+    if (!remote(inst) && ctx.drawn < ctx.total) ctx.end = moreControl(function (words, vars) { return T(inst, words, vars); }, inst.key, ctx.drawn, ctx.total, 50);
     else
       ctx.end = remote(inst)
         ? ''
@@ -2989,5 +2981,5 @@ ctx.pin = cols.filter(function (item) {
   root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
 
-  root.CBList = { textHas: textHas, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager };
+  root.CBList = { moreControl: moreControl, textHas: textHas, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager };
 })(typeof window !== 'undefined' ? window : this);

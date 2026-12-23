@@ -88,12 +88,12 @@ function bghNeedButtons(item, asked) {
       ? '<button data-cbsid="BKS014-B32" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Put back on the list')) + '</button>'
       : '<button data-cbsid="BKS014-B31" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Ask me later')) + '</button>') + '</span>';
 }
-/** SPD-1223: a statement of 10,000 lines drew 10,000 rows (86,000 nodes, 3.7 s); the tab draws a page of them and says "Show 300 more". The filters, the counts and Select all read the WHOLE list, never the drawn rows; the open row is always drawn. */
+/** SPD-1223: a statement of 10,000 lines drew 10,000 rows (86,000 nodes, 3.7 s); the tab draws a page of them and says "Show 300 more" with the shared control (CBList.moreControl). The filters, the counts and Select all read the WHOLE list, never the drawn rows; the open row is always drawn. */
 const BGH_PAGE = 300, BGH_DRAWN = { needs: BGH_PAGE, all: BGH_PAGE };
 function bghWindow(list, tab) {
   const open = bghRow().key ? list.findIndex((item) => item.key === bghRow().key) : -1, cut = Math.max(BGH_DRAWN[tab], open + 1);
   if (list.length <= cut) return { list, more: '' };
-  return { list: list.slice(0, cut), more: '<div class="bht-row" data-testid="bank-more"><span class="grow">' + bkstE(txf('{shown} of {total} lines shown', { shown: cut, total: list.length })) + '</span><button data-cbsid="BKS014-B88" type="button" class="bks-btn" data-testid="bank-more-press" data-tab="' + tab + '" onclick="bghMore(this.dataset.tab)">' + bkstE(txf('Show {n} more', { n: Math.min(BGH_PAGE, list.length - cut) })) + '</button></div>' };
+  return { list: list.slice(0, cut), more: '<div data-testid="bank-lines-more" onclick="if (event.target.closest(\'[data-cbl-more]\')) bghMore(\'' + tab + '\')">' + CBList.moreControl(txf, 'bank-' + tab, cut, list.length, BGH_PAGE) + '</div>' }; /* the one shared "Show n more" control (list-ctl.js), driving this tab's own window */
 }
 /** "Show 300 more": the tab draws another page of its lines */
 function bghMore(tab) {
