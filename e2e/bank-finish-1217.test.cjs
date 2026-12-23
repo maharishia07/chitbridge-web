@@ -122,7 +122,7 @@ assert.ok(/1 line is parked in Suspense/.test(W.bswWhy('1100', '2026-10')) && W.
 assert.ok(/data-testid="bank-hub-month-why-2026-10"[^>]*>1 line is parked/.test(W.bswHtml('1100', '2026-10', String)));
 W.bswForget('1100', '2026-10-31');
 assert.strictEqual(W.bswHtml('1100', '2026-10', String), '');
-assert.ok(/bswRemember\(body\.account, body\.period_to, failure\)/.test(src('cap-bank-store.js')) && /bswHtml\(account\.code, row\.month/.test(src('bank-hub-tabs.js')));
+assert.ok(/bswFailed\(body\.account, body\.period_to, failure\)/.test(src('cap-bank-store.js')) && /bswHtml\(account\.code, row\.month/.test(src('bank-hub-tabs.js')));
 ok('months: the api words of a Suspense refusal sit under that account and month, other months and refusals say nothing, a signed month forgets them; the sign-off press and the Months row are wired');
 assert.ok(/function bhdParse\(text\)/.test(src('bank-hub-add.js')) && /bhdRemembered\(\)/.test(src('bank-hub-add.js')) && /bhdParse\(text\)/.test(src('bank-add-page.js').split('async function bkaRead')[1]));
 ok('hub add: the file is read with the page preset, then each remembered layout of the accounts, until one reads it; the keep re-reads with the chosen account\'s own');

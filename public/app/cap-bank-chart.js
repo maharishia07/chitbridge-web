@@ -139,7 +139,7 @@ function bkcMountOne(host, account) {
     fmt: (minor) => bkMoney(minor, currency),
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),
-    noteOf: (month) => bkcNoteOf(account, month), valueLabels: 'ends', /* level figures on the first, last and highest month (the Reports charts' way); every month's figure is in the Table view */
+    noteOf: (month) => bkcNoteOf(account, month), /* FW6-11 (Athi 23 Dec): every month's figure stands UPRIGHT (the chart helper's default), never level 'ends' labels that print over each other */
     firstKey: bkhBooksStartDay() ? bkhBooksStartDay().slice(0, 7) : null,
     monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month'), amount: tx('Balance'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }
