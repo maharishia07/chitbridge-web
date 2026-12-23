@@ -7,6 +7,10 @@
  * (screens.js or the small apps' rows in screen-id.js) · each note obeys the copy budget · screen-id.js draws the slot with testid help-q-<code> ·
  * app.html stamps it after the heading code (stampScreenHelp) and loads the table · customer-bar.js draws it for the customer pages ·
  * both headers load the table themselves on first need.
+ * MIN walk (the screen sweep on a booked box: help-q-<code> present on every swept screen at 1366 and 390; result in PM/SCREEN-SWEEP.json)
+ * MIN cream-and-dark-1366-390 (the note and the slot use theme tokens only: asserted below, no colour literal; pictures from the sweep run at 1366 and 390)
+ * MIN aa-contrast (tokens only, so the theme's own AA pairs apply; asserted below)
+ * MIN could-not-read-words (a title of up to 5 words, two plain lines of up to 14; asserted below)
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/screen-id
  * Run: node e2e/screen-notes.test.cjs
  */
@@ -27,6 +31,7 @@ check(unknown.length === 0, 'every note is keyed by a register code' + (unknown.
 const words = (s) => s.trim().split(/\s+/).length;
 const long = Object.entries(N.NOTES).filter(([, n]) => words(n[0]) > 5 || words(n[1]) > 14 || words(n[2]) > 14 || n.some((x) => /[{}<>]/.test(x)));
 check(long.length === 0, 'the copy budget: title <= 5 words, lines <= 14 words, no markup' + (long.length ? ': ' + long.map((x) => x[0]).join(' ') : ''));
+check(!/#[0-9a-fA-F]{3,6}\b|rgb\(/.test(read('public/app/screen-notes.js').replace(/var\(--[\w-]+,[^)]*\)/g, '')), 'theme tokens only: no colour literal in screen-notes.js');
 const id = read('public/app/screen-id.js');
 check(/testid: 'help-q-' \+ code/.test(id) && /CBScreenNotes\.has\(code\)/.test(id), 'screen-id.js draws the one slot as help-q-<code> from the notes');
 const app = read('public/app.html');

@@ -441,24 +441,24 @@
     paint();
     return node;
   }
-  /* ── CMP019, the screen's "?" ── one button in the chip's container, the same place on every screen, drawn by the standard action set (ui.js) and shown
-     only while a note exists for the screen's code (CBScreenNotes, app/screen-notes.js): adding help is adding a note. A page without ui.js has no button. */
+  /* ── CMP019, the screen's "?" ── one button, the same place on every screen (standard action set); shown only while CBScreenNotes (app/screen-notes.js) has a note for the code */
   var helpButton = { el: null };
   function pressHelp() {
     if (current() && root.CBScreenNotes) root.CBScreenNotes.open(current());
   }
+  function loadNotes() {
+    if (root.CBScreenNotes || !root.document || root.document.getElementById('cbsn-js')) return;
+    root.document.head.appendChild(Object.assign(root.document.createElement('script'), { id: 'cbsn-js', src: '/app/screen-notes.js', onload: paintHelp }));
+  }
   function paintHelp() {
-    var code = current();
-    if (!root.CBScreenNotes && root.document && !root.document.getElementById('cbsn-js')) { /* the table loads once, on first need: no page tag */
-      var load = Object.assign(root.document.createElement('script'), { id: 'cbsn-js', src: '/app/screen-notes.js', onload: paintHelp });
-      root.document.head.appendChild(load);
-    }
+    var code = current(); loadNotes();
     var known = !!root.CBScreenNotes && root.CBScreenNotes.hasNote(code);
     if (!helpButton.el && known && root.ui && S.el && S.el.parentNode) {
       var wrap = root.document.createElement('span'); wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, hidden: true, onPress: pressHelp });
       helpButton.el = wrap.firstChild; S.el.parentNode.appendChild(helpButton.el);
     }
-    if (helpButton.el) (helpButton.el.style.display = known ? '' : 'none'), code && helpButton.el.setAttribute('data-testid', 'help-q-' + code); /* the sweep finds it by help-q-<code> */
+    if (helpButton.el) helpButton.el.style.display = known ? '' : 'none';
+    if (helpButton.el) helpButton.el.setAttribute('data-testid', 'help-q-' + (code || 'none')); /* the sweep finds it by help-q-<code> */
   }
   function paint() {
     paintHelp();

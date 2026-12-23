@@ -62,7 +62,7 @@
     STD001: ['Standards', 'The rules every screen follows.', 'Pick a rule to read it.'],
     PRM001: ['Shop screen', 'The screen customers see at your till.', 'Check it looks right before you show it.']
   };
-  function T(s) {
+  function sayWords(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
   }
   function hasNote(code) {
@@ -71,7 +71,7 @@
   /** the note's words, ready to show: { title, lines: [what, do] } */
   function words(code) {
     var n = NOTES[code];
-    return n ? { title: T(n[0]), lines: [T(n[1]), T(n[2])] } : null;
+    return n ? { title: sayWords(n[0]), lines: [sayWords(n[1]), sayWords(n[2])] } : null;
   }
   function bodyHTML(note) {
     return '<p style="margin:0 0 8px">' + root.esc(note.lines[0]) + '</p><p style="margin:0">' + root.esc(note.lines[1]) + '</p>';

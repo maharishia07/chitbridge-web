@@ -2844,7 +2844,6 @@ function stampScreenHeading() {
      * the emoji. ⭐ Done by looking for a leading non-ASCII run: it is the shape every one of these headings
      * uses, and where a heading has no icon the code simply goes first, which is the same order minus a part.
      */
-    var nestedT = loose ? null : head.firstChild;
     if (loose) head.insertBefore(tag, head.firstChild);
     else placeCodeTag(head, tag);
     /* ⭐ the count rides beside the code, from the one place that already knows both */

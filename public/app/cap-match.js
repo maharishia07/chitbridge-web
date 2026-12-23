@@ -102,7 +102,7 @@ function matchScreen() {
     chip('awaited', tx('Not arrived')) +
     chip('all', tx('Everything')) +
     '<span style="flex:1"></span>' +
-    '<select data-cbsid="BUS003-S01" class="pill" data-testid="match-days" aria-label="' + esc(tx('Days shown')) + '" onchange="MATCH.days=Number(this.value);matchLoad(true)">' +
+    '<select data-cbsid="BUS003-S01" class="pill" data-testid="match-days" onchange="MATCH.days=Number(this.value);matchLoad(true)">' +
     [30, 90, 180, 365]
       .map(function (item) {
         return '<option value="' + item + '"' + (MATCH.days === item ? ' selected' : '') + '>' + txf('last {n} days', { n: String(item) }) + '</option>';

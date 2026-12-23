@@ -146,8 +146,6 @@ function listCtlToolbarHTML(key) {
         esc(item.key) +
         '" title="' +
         esc(item.label) +
-        '" aria-label="' +
-        esc(item.label) +
         '"' +
         ' style="width:auto;padding:3px 6px;font-size:var(--fs-1)"' +
         ' onchange="listCtlSetFilter(' +
@@ -166,8 +164,6 @@ function listCtlToolbarHTML(key) {
       ? '<select data-cbsid="SCR041-S02" class="inp" data-testid="listctl-sort-' +
         esc(key) +
         '" title="' +
-        esc(tx('Sort order')) +
-        '" aria-label="' +
         esc(tx('Sort order')) +
         '"' +
         ' style="width:auto;padding:3px 6px;font-size:var(--fs-1)"' +
