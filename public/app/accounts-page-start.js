@@ -90,11 +90,11 @@ function setupPendingNow(answer, listed, refusal) {
   if (refusal || listed) return true;
   return !!answer && answer.done === false;
 }
-async function offCardChecked(refusedItems, pressed, refusal, practice) {
+async function offCardChecked(refusedItems, pressed, refusal) {
   const answer = await countryRead();
   const listed = refusedItems && refusedItems.length ? refusedItems : null;
   const pending = setupPendingNow(answer, listed, refusal);
-  offCard({ setupPending: pending, items: listed || (answer ? setupItems(answer) : []), why: refusal, practice: practice === true }); /* no list from the server: its own sentence and the Country setup button, never silence */
+  offCard({ setupPending: pending, items: listed || (answer ? setupItems(answer) : []), why: refusal }); /* no list from the server: its own sentence and the Country setup button, never silence */
   const node = $('switchOn');
   if (pressed && !pending && node) switchOnRun(node); /* the press on To do's Switch on asks the question now: the card it draws is not a second button to find */
 }
@@ -131,7 +131,8 @@ async function startWhole() {
     /* SPEED (batch 1128): the avatar already read /me for this page; when it has answered, its ledger_on is the answer - no second /me round trip before the ledger read */
     /* FW-02: acting for a client, the Ledger that matters is the CLIENT'S, and booksHealth (sent with the acting headers) answers for it. The avatar's switch and /me are the firm's OWN books, so an adviser whose practice keeps none was told "Accounts is not switched on" in the middle of a client's journal */
     const profile = await ledgerProfile(CBBooksActing.current());
-    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCardChecked(undefined, undefined, undefined, profile.is_practice === true); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
+    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on && profile.is_practice === true && !CBBooksActing.current()) return practiceOffCard();
+    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCardChecked(); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
     const reply = await api('booksHealth');
     noteHealth(reply);
   } catch (e) {

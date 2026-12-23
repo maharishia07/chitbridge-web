@@ -108,12 +108,6 @@ function stepsHTML(serverSentence, items) {
     (serverSentence ? `<p data-testid="acc-country-why">${esc(serverSentence)}</p>` : '')
   );
 }
-/** the off card's heading: a firm's own books are not 'Accounts' (W-RH1-P1-9) */
-const offTitle = (practice) => tx(practice ? "Your firm's own books are not switched on" : 'Accounts is not switched on');
-/** W-RH1-P1-9: true for a practice's OWN page (never while acting for a client) whose books are off */
-const practiceSeat = (opts) => !!(opts && opts.practice) && !(window.CBBooksActing && CBBooksActing.current());
-/** a practice's way on: People (its team) and Clients (their books); nothing for any other shop */
-const practiceNote = (practice) => (practice ? `<p data-testid="acc-practice">${tx('Your clients\' books open from Clients. Add each accountant and auditor in People, then give them clients.')} <a class="act" data-testid="acc-practice-people" href="/employees.html">${tx('People')}</a> <a class="act" data-testid="acc-practice-clients" href="/network.html">${tx('Clients')}</a></p>` : '');
 /* the Ledger is off: ONE card. The owner switches it on here (CBLedger — the same words, confirm and call as Settings and the
    index tile); anyone else is told whom to ask. opts.setupPending: the country setup is still to do, read from the server BEFORE the card
    is drawn (offCardChecked), so the checklist is up front and the button is never offered to be refused. opts.items: its questions. */
@@ -123,10 +117,8 @@ function offCard(opts) {
   $('nav').innerHTML = '';
   const maySwitch = isOwner() && !(window.CBBooksActing && CBBooksActing.current()); /* FW-02: the switch is the firm's own; a client's books are switched on by its owner */
   const pending = maySwitch && opts && opts.setupPending;
-  const practice = practiceSeat(opts);
   card(
-    `<h2 data-testid="acc-off">${offTitle(practice)}</h2>` +
-      practiceNote(practice) +
+    `<h2 data-testid="acc-off">${tx('Accounts is not switched on')}</h2>` +
       (pending
         ? stepsHTML(opts.why, opts.items)
         : maySwitch
@@ -135,6 +127,15 @@ function offCard(opts) {
   );
   const node = $('switchOn');
   if (node && !pending) node.onclick = () => switchOnRun(node);
+}
+/** W-RH1-P1-9: a PRACTICE's own books are off (its work is People and Clients, not Accounts): its own card, the Switch on kept below for the firm's own books; never while acting for a client */
+function practiceOffCard() {
+  ON = false;
+  navPaint('');
+  $('nav').innerHTML = '';
+  card(`<h2 data-testid="acc-off">${tx("Your firm's own books are not switched on")}</h2><p data-testid="acc-practice">${tx('Your clients\' books open from Clients. Add each accountant and auditor in People, then give them clients.')} <a class="act" data-testid="acc-practice-people" href="/employees.html">${tx('People')}</a> <a class="act" data-testid="acc-practice-clients" href="/network.html">${tx('Clients')}</a></p>${isOwner() ? switchButtonHTML(false) : ''}`);
+  const node = $('switchOn');
+  if (node) node.onclick = () => switchOnRun(node);
 }
 /** the owner pressed Switch on: confirm, call, then start again — asking the server, since the avatar's memory still says off (W-10) */
 function switchOnRun(node) {
