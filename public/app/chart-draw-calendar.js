@@ -50,9 +50,9 @@
     return root.CBLocale.date(stamp(day), Object.assign({ timeZone: 'UTC' }, shape));
   };
   var addAll = function (values) {
-    return values.reduce(function (total, value) {
-      return total + value;
-    }, 0); /* sum-ok: counts or minutes; a money caller passes CBMoney.sumMinor as opts.sum */
+    return values.reduce(function (total, value) { /* sum-ok: the default adds counts or minutes; a money caller passes CBMoney.sumMinor as opts.sum */
+      return total + value; /* sum-ok: the same */
+    }, 0);
   };
 
   /** the options with every default filled in */
@@ -113,10 +113,10 @@
   function boundsOf(totals) {
     var sizes = Object.keys(totals).map(function (day) { return Math.abs(totals[day]); }).sort(function (a, b) { return a - b; });
     var picks = [1, 2, 3].map(function (quarter) { return sizes[Math.floor((sizes.length * quarter) / 4)]; });
-    return picks.filter(function (bound, at) { return bound > sizes[0] && picks.indexOf(bound) === at; });
+    return picks.filter(function (bound, at) { return bound > sizes[0] && picks.indexOf(bound) === at; }); /* sum-ok: picks shade bounds, adds nothing */
   }
   var levelOf = function (total, bounds) {
-    return 1 + bounds.filter(function (bound) { return Math.abs(total) >= bound; }).length;
+    return 1 + bounds.filter(function (bound) { return Math.abs(total) >= bound; }).length; /* sum-ok: a shade number 1..4, not money */
   };
 
   /** what is true of a day besides its value: holiday, closed weekday, the caller's flag */

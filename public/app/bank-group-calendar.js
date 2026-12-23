@@ -1,7 +1,7 @@
 /* app/bank-group-calendar.js — the open bank group as a calendar (first use of CBDraw.calendar, SPEC-group-calendar §7). A VIEW of the same lines: it answers nothing and posts nothing.
  * OWNS      bgcOpenHtml (Lines | Calendar, the month totals, the grid, the lines of the pressed day); the view and the pressed day live on GROUP_BOARD (as, day), which the board clears with the group
  * CALLED BY bank-group-board.js (bgbOpenHtml); tests e2e/chart-draw-calendar.test.cjs, e2e/walk-group-calendar.cjs
- * FLOW      the open group's lines ──▶ CBDraw.series columns + CBDraw.calendar ──▶ press a day ──▶ only that day's lines listed, with "Show all days"
+ * FLOW      the open group's lines ──▶ CBDraw.bars + CBDraw.calendar ──▶ press a day ──▶ only that day's lines listed, with "Show all days"
  * ⭐ THE SWITCH IS OFF: only a device with localStorage cb_bank_calendar = '1' sees the control; without it the group is drawn exactly as before. Picks and the review line always read the whole group.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
@@ -21,7 +21,7 @@ function bgcSwitchedOn() {
 }
 /** the drawing parts load after the bank's own scripts: not there yet, the board is painted again when they are */
 function bgcDrawReady() {
-  if (typeof CBDraw !== 'undefined' && CBDraw.calendar && CBDraw.series) return true;
+  if (typeof CBDraw !== 'undefined' && CBDraw.calendar && CBDraw.bars) return true;
   if (!bgcWaiting && typeof CBLate !== 'undefined') {
     bgcWaiting = true;
     CBLate.ready('overview').then(() => bankStmtPaint());
@@ -46,7 +46,7 @@ function bgcOptions() {
   return Object.assign(bgcWeek(), {
     id: 'bank-group', day: bgcDayOf, value: (item) => item.line.debit_minor, sum: (values) => bgbMoney().sumMinor(values, cur, (value) => value) /* sum-ok: the lines' own amounts, added once through the money unit */,
     format: bgbAmount, short: (minor) => CBLocale.number(CBUiMoney.minorToMajor(minor, cur), { maximumFractionDigits: 0 }),
-    count: bgcCount, words: tx, holidays: bgcHolidays(), selected: GROUP_BOARD.day || '', codes: { day: 'BKS014-C19' },
+    count: bgcCount, words: tx, holidays: bgcHolidays(), selected: GROUP_BOARD.day || '', codes: { day: 'BKS014-C32' },
     onPick: (day) => bgcSet('day', day)
   });
 }
@@ -54,7 +54,8 @@ function bgcOptions() {
 function bgcMonthsHtml(items, options) {
   const points = CBDraw.calendar.months(items, options).map((month) => ({ key: month.key, label: month.label, value: month.total, title: month.title + ': ' + options.format(month.total) + ', ' + options.count(month.count) }));
   if (points.length < 2) return '';
-  return CBDraw.series('columns', points, { fmt: options.format, tid: 'bank-group-months', aria: tx('Total each month') + '. ' + points.map((point) => point.title).join('; ') });
+  /* the static columns (one image, no inner buttons); each month's figure is in its caption below */
+  return CBDraw.bars(points, { height: 90, id: 'bank-group-months', tid: 'bank-group-months', aria: tx('Total each month') + '. ' + points.map((point) => point.title).join('; ') });
 }
 function bgcSet(field, value) {
   GROUP_BOARD[field] = value;
@@ -62,12 +63,12 @@ function bgcSet(field, value) {
   bankStmtPaint();
 }
 function bgcSwitchHtml() {
-  const press = (view, words) => '<button data-cbsid="BKS014-C18" type="button" class="seg2-btn" data-testid="bank-group-as" data-as="' + view + '" aria-pressed="' + ((GROUP_BOARD.as || 'lines') === view) + '" onclick="bgcSet(\'as\',this.dataset.as)">' + bgbEsc(words) + '</button>';
+  const press = (view, words) => '<button data-cbsid="BKS014-C31" type="button" class="seg2-btn" data-testid="bank-group-as" data-as="' + view + '" aria-pressed="' + ((GROUP_BOARD.as || 'lines') === view) + '" onclick="bgcSet(\'as\',this.dataset.as)">' + bgbEsc(words) + '</button>';
   return '<div class="bgb-views" role="group" aria-label="' + bgbEsc(tx('Show as')) + '">' + press('lines', tx('Lines')) + press('calendar', tx('Calendar')) + '</div>';
 }
 /** the pressed day's words over its lines, and the way back */
 function bgcPickedHtml(day, count) {
-  return '<p data-testid="bank-group-day">' + bgbEsc(bkDate(day) + ' · ' + bgcCount(count)) + ' <button data-cbsid="BKS014-C20" type="button" class="bks-btn" data-testid="bank-group-alldays" onclick="bgcSet(\'day\',\'\')">' + bgbEsc(tx('Show all days')) + '</button></p>';
+  return '<p data-testid="bank-group-day">' + bgbEsc(bkDate(day) + ' · ' + bgcCount(count)) + ' <button data-cbsid="BKS014-C33" type="button" class="bks-btn" data-testid="bank-group-alldays" onclick="bgcSet(\'day\',\'\')">' + bgbEsc(tx('Show all days')) + '</button></p>';
 }
 /** the open group's lines: as before when the switch is off; else the control, and in the calendar view the picture above the pressed day's lines */
 function bgcOpenHtml(lines, lineHtml) {

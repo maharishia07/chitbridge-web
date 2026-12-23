@@ -14,7 +14,7 @@ const serve = require('./lib/serve.cjs'), { measure } = require('./lib/theme-mea
 const SHOTS = path.join(__dirname, 'shots');
 let fail = 0;
 const ok = (c, m) => { if (!c) fail++; console.log((c ? '  ok  ' : '  XX  ') + m); };
-const tok = (c) => { const e = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return e({ alg: 'none' }) + '.' + e(Object.assign({ exp: Math.floor(Date.now() / 1000) + 3600 }, c)) + '.x'; };
+const tok = (c) => { const e = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return e({ alg: 'none' }) + '.' + e(Object.assign({ exp: Math.floor(Date.now() / 1000) + 3600 }, c)) + '.x'; }; /* clock-ok: a made-up token must not be expired */
 const SESSION = { token: tok({ identity_id: 'ent-S', identity_type: 'entity' }), role: 'entity', name: 'Sam', entity: 'Sample Couriers' };
 
 /** the real board over 300 made-up lines: 25 a month, July 2026 to June 2027 (only the controller's three readers are stand-ins) */
@@ -120,11 +120,12 @@ function mountBoard(on) {
     await p.keyboard.press('Enter');
     ok(await lines(p) === 1 && await focused(p) === '2026-07-01' && await p.locator('[data-testid="bank-group-alldays"]').count() === 1, tag + ': Enter shows that day\'s one line and focus stays on the day');
     const said = await p.textContent('.cbcal-read');
-    ok(/1 Jul 2026/.test(said) && /44\.00, 1 line/.test(said), tag + ': the read-out says the day (' + said + ')');
+    ok(/1 July? 2026/.test(said) && /44\.00, 1 line/.test(said), tag + ': the read-out says the day (' + said + ')');
     const low = (await p.evaluate(measure)).filter((x) => !x.grad && x.ratio < x.need);
     ok(low.length === 0, tag + ': AA contrast' + (low.length ? ' — ' + low.slice(0, 3).map((x) => '"' + x.text + '" ' + x.ratio).join(' · ') : ''));
     const axe = await A.check(p, { include: '#cal_host' });
     ok(axe.violations.length === 0, tag + ': axe WCAG 2.2 AA on the board' + (axe.violations.length ? ' — ' + axe.violations.map((v) => v.id + ' x' + v.count).join(', ') : ''));
+    await p.setViewportSize({ width: width, height: width < 500 ? 4200 : 1800 }); /* the page scrolls inside itself: a tall window so the picture holds every month */
     await p.locator('[data-testid="bank-group-window"]').screenshot({ path: path.join(SHOTS, 'group-calendar-' + tag + '.png') }).catch((e) => ok(false, tag + ': picture ' + e.message));
     await p.click('[data-testid="bank-group-alldays"]');
     ok(await lines(p) === 300, tag + ': Show all days lists all 300');
