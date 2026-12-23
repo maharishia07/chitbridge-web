@@ -2,7 +2,7 @@
  * OWNS      bsuRead (the ONE reader of count · total · oldest · items, from GET /api/books/suspense/items) · bsuCount / bsuItemsFor · bsuStripHtml (the one tappable row) · bsuPageHtml + bsuDrawn (the list page) · bsuOpen / bsuLeave · bsuParkRule (a rule that is a PARK is never kept as an answer)
  * CALLED BY cap-bank-statements.js bkstHomeHtml (the strip) · bank-hub-tabs.js bankHubPageHtml (the strip) and bankHubDrawn (the page) · bank-hub-card.js (bsuCountFor feeds the card's ONE next action) · cap-bank.js bkbRules (the park guard); tests e2e/bank-suspense.test.cjs
  * FLOW      GET /suspense/items (api lib/books-suspense.itemsAsAt: the SAME reader the sign-off refusal and the trial balance caveat use) ──▶ bsuShape (open items only; the total is the SUM of what is left, never the api's credit-minus-debit net) ──▶ strip, card, list: all read this one object.
- * ⭐ NOTHING IS POSTED HERE. Resolving goes through the existing tax-aware bank answer flow (Athi, 23 Dec): not built in this slice; the list says how a line is resolved today.
+ * ⭐ NOTHING IS POSTED HERE. Resolving goes through the existing tax-aware bank answer flow (decided 23 Dec 2026): not built in this slice; the list says how a line is resolved today.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
  * OWNER     cb-finance
@@ -33,8 +33,10 @@ async function bsuFetch() {
   try {
     if (typeof EP !== 'undefined' && !EP.booksSuspenseItems) EP.booksSuspenseItems = { m: 'GET', p: '/api/books/suspense/items' };
     PARKED.answer = bsuShape(await api('booksSuspenseItems', { query: { limit: 500 } }));
+    PARKED.failed = '';
   } catch (failure) {
-    if (typeof bkQuiet === 'function') bkQuiet('bank-suspense-read', failure); /* the sign-off still says why, in the api's words */
+    PARKED.failed = scrErr(failure, tx('the parked lines')); /* the ONE failure card (data-cb-error-code), shown on the list page; the strip stays hidden */
+    if (typeof bkQuiet === 'function') bkQuiet('bank-suspense-read', failure);
   }
   PARKED.at = Date.now();
 }
@@ -67,6 +69,7 @@ function bsuRowHtml(item, currency) {
 }
 /** the list page: everything parked, all months, and the total */
 function bsuPageHtml() {
+  if (!PARKED.answer && PARKED.failed) return PARKED.failed;
   const answer = PARKED.answer || bsuShape(null), rows = answer.items.map((item) => bsuRowHtml(item, answer.currency)).join('');
   return '<nav class="bkh-trail"><button type="button" data-cbsid="BKS014-B99" class="bks-link bkh-back" data-testid="bank-suspense-back" onclick="bsuLeave()">← ' + bkstE(tx('Bank')) + '</button><h3 class="bkh-acct">' + bkstE(tx('Parked in Suspense')) + '</h3></nav>' +
     '<div class="bsu-intro">' + bkstE(tx('Everything parked, across all months. Nothing here is in your accounts for real until you say what it is.')) + '</div><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' +
