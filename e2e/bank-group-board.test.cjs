@@ -56,7 +56,7 @@ assert.ok(/confirmAsk\(tx\('Add these lines\?'\), '<p data-testid="bank-group-co
 assert.ok(/await bulkRun\(keys\)/.test(src('bank-group-board.js')) && !/postReady|api\('booksEntry|bkshPostLine/.test(src('bank-group-board.js')), 'one runner, no second post path');
 assert.ok(src('bank-group-board.js').indexOf('resolveMany(oddKeys') > 0 && src('bank-group-board.js').indexOf('resolveMany(oddKeys') < src('bank-group-board.js').indexOf('resolveMany(restKeys'), 'the odd set is answered first');
 assert.ok(/bgbBoardHtml\(now\)/.test(src('bank-guess-tabs.js')), 'the board is on the Needs you tab');
-assert.ok(/bgbAccept\(GROUP_BOARD\.open\)/.test(src('bank-keys.js')) && !/bkshPostLine|bulkRun|resolveMany/.test(src('bank-keys.js')), 'a key presses Accept, never posts');
+assert.ok(/bgbAccept\(bgbOpenKey\(\)\)/.test(src('bank-keys.js')) && !/bkshPostLine|bulkRun|resolveMany/.test(src('bank-keys.js')), 'a key presses Accept, never posts');
 ok('wiring: forget, confirm body, one runner, odd set first, the board on Needs you');
 /* ONE board on TWO tabs: the Guessed tab calls the same bgbBoardHtml with its likely lines; the pick set, review line and post are the board's own */
 const tabs = src('bank-guess-tabs.js'), board = src('bank-group-board.js');

@@ -10,6 +10,9 @@
  */
 'use strict';
 const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', view: 'payee', account: '', kind: '', takes: null, takesAsked: false, failed: '' };
+/** the open group's key and the count of picked-odd lines, read through the board's own doors (bank-keys.js reads no board state itself) */
+const bgbOpenKey = () => GROUP_BOARD.open;
+const bgbOddCount = () => Object.keys(GROUP_BOARD.odd).length;
 const bgbEsc = (text) => bkstE(String(text == null ? '' : text));
 const bgbCur = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
 const bgbAmount = (minor) => bkMoney(minor, bgbCur());

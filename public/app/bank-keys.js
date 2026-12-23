@@ -21,12 +21,12 @@ function bkyActionOf(event, groupOpen) {
 }
 /** the press does what the button does */
 function bkyKeydown(event) {
-  const action = bkyActionOf(event, typeof GROUP_BOARD !== 'undefined' && !!GROUP_BOARD.open);
+  const action = bkyActionOf(event, typeof bgbOpenKey === 'function' && !!bgbOpenKey());
   if (!action) return;
   event.preventDefault();
-  if (action === 'close') bgbToggle(GROUP_BOARD.open);
-  else if (action === 'accept') bgbAccept(GROUP_BOARD.open);
-  else if (Object.keys(GROUP_BOARD.odd).length && bgbPersonalOk(bgbTakes())) bgbSet('move', 'personal');
+  if (action === 'close') bgbToggle(bgbOpenKey());
+  else if (action === 'accept') bgbAccept(bgbOpenKey());
+  else if (bgbOddCount() && bgbPersonalOk(bgbTakes())) bgbSet('move', 'personal');
 }
 if (typeof document !== 'undefined') document.addEventListener('keydown', bkyKeydown);
 if (typeof module !== 'undefined') module.exports = { bkyActionOf };
