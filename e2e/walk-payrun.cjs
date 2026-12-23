@@ -9,8 +9,9 @@
  *   P5 the server refuses the seat (403): its words show with the code, no figure
  *   P6 Post sends ONE POST /api/people/pay-run with the same lines, the typed period and the basis the server stamped on the worked-out figures; the screen says it was posted
  *   P7 the server answers the figures moved (409 PAY_RUN_CHANGED): its words show with the code, nothing is called posted
+ *   P8 Payroll summary (S07): with the switch on the button is beside Pay run; with a day picked the screen sends ONE GET /api/people/payroll/ytd?as_at= and shows the income year, each person's four server figures and the server totals
  *   R1 RULE 13 (e2e/lib/rule13.cjs): the sheet with the figures, Cream and Dark at 1366 and 390, AA contrast, no clipping
- *   Module paths the page loads at runtime (named here for the trace row): '/app/cap-payrun.js'
+ *   Module paths the page loads at runtime (named here for the trace row): '/app/cap-payrun.js' '/app/cap-payroll-summary.js'
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-payrun.cjs [--show]
  * One line per path: "ID · path · PASS/FAIL (what it saw)".
  */
@@ -32,7 +33,7 @@ W.run('payrun', async (w) => {
   ];
   const TOTALS = { by_currency: [{ currency: 'AUD', n: 3, gross_minor: 751123, withheld_minor: 155600, super_minor: 90135, net_minor: 595523 }] };
   const NO_PAY = 'No pay details are kept for this person, so their pay was not worked out.';
-  const S = { suite: 'off', mode: 'ok', sent: [], posts: [], postMode: 'ok' };
+  const S = { suite: 'off', mode: 'ok', sent: [], posts: [], postMode: 'ok', reads: [] };
   const BASIS = 'c3d4e5f6'.repeat(4);
 
   await ctx.route('**/api/**', async (r) => {
@@ -47,6 +48,10 @@ W.run('payrun', async (w) => {
       if (S.mode === 'seat') return J(r, 403, { code: 'PAY_DETAILS_SEAT', message: 'Only the owner and your own accountant can work out pay.', detail: 'Only the owner and your own accountant can work out pay.' });
       if (S.mode === 'nopay') return J(r, 200, { pay_date: body.pay_date, lines: [LINES[0], LINES[1], { person_id: 'p3', refused: { code: 'PAY_CALC_NO_PAY', reason: NO_PAY } }], totals: null });
       return J(r, 200, { pay_date: body.pay_date, lines: LINES, totals: TOTALS, basis: BASIS });
+    }
+    if (p === '/api/people/payroll/ytd' && m === 'GET') {
+      S.reads.push(u.search);
+      return J(r, 200, { available: true, year: { label: '2026-27', start: '2026-07-01', end: '2027-06-30' }, people: [{ employee_id: 'p1', name: 'Jun Abara', currency: 'AUD', lines: 2, gross_minor: 653846, withheld_minor: 136400, super_minor: 78462, net_minor: 517446 }, { employee_id: 'p2', name: 'Kit Lowen', currency: 'AUD', lines: 1, gross_minor: 224200, withheld_minor: 57400, super_minor: 26904, net_minor: 166800 }], totals: { by_currency: [{ currency: 'AUD', n: 2, gross_minor: 878046, withheld_minor: 193800, super_minor: 105366, net_minor: 684246 }] } });
     }
     if (p === '/api/people/pay-run' && m === 'POST') {
       S.posts.push(body);
@@ -106,5 +111,13 @@ W.run('payrun', async (w) => {
   });
   await page.setViewportSize({ width: 1366, height: 900 });
   await require('./lib/rule13.cjs').rule13(w, 'R1', 'People › Pay run with the worked-out figures', 'emp_sheet', page);
+  await w.step('P8', 'Payroll summary: one read with the day, the income year, each person and the totals as the server sent them', async () => {
+    await page.click('[data-testid="payrun-close"]');
+    await page.click('#emp_paysum'); await page.waitForSelector('[data-testid="paysum-show"]', { timeout: 5000 });
+    await page.fill('[data-testid="paysum-date"]', '2026-12-23'); S.reads.length = 0; await page.click('[data-testid="paysum-show"]');
+    await page.waitForSelector('[data-testid="paysum-list"]', { timeout: 5000 });
+    const year = await txt('[data-testid="paysum-year"]'), list = await txt('[data-testid="paysum-list"]'), tot = await txt('[data-testid="paysum-totals"]');
+    return { ok: S.reads.length === 1 && S.reads[0] === '?as_at=2026-12-23' && /2026-27/.test(year) && /6,?538\.46/.test(list) && /5,?174\.46/.test(list) && /2,?242\.00/.test(list) && /8,?780\.46/.test(tot) && /6,?842\.46/.test(tot), saw: JSON.stringify(S.reads) + ' · ' + year + ' · ' + list + ' · ' + tot };
+  });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 });

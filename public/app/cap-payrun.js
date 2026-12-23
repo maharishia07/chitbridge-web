@@ -2,7 +2,7 @@
  * ID        EMP001
  * OWNER     cb-people
  * RISK      privacy, money (what each person is paid; the api answers the owner and the in-house accountant only)
- * OWNS      the Pay run button (bar, shown only while the shop's payroll_suite switch is on) · the Pay run sheet (sheetHtml · work · lineHtml · totalsHtml)
+ * OWNS      figureOf (the one painter of a minor-unit figure, also used by cap-payroll-summary.js) · the Pay run button (bar, shown only while the shop's payroll_suite switch is on) · the Pay run sheet (sheetHtml · work · lineHtml · totalsHtml)
  * CALLED BY public/app/cap-employees.js (paintBar calls CBPayRun.bar); loaded by public/employees.html after cap-pay-details.js
  * FLOW      bar ──▶ GET /api/entities/policy (flags.payroll_suite) ──▶ the button ──▶ the sheet lists the people ──▶ Work out ──▶ POST /api/people/pay-calc ──▶ each line, or the servers sentence beside the person ──▶ the servers totals ──▶ Post ──▶ POST /api/people/pay-run (lines + period + basis) ──▶ posted · held for the owner · figures changed, work out again
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
@@ -145,8 +145,9 @@
       if (!node || el('emp_payrun') || !answer || !answer.flags || answer.flags.payroll_suite !== 'on') return;
       node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + host().actRow('emp_payrun', '\uD83D\uDCB5', spoken('Pay run'), { ok: true }, EMPTY, 'EMP001-B23') + '</span>');
       if (el('emp_payrun')) el('emp_payrun').onclick = open;
+      if (root.CBPaySummary) { node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + root.CBPaySummary.button() + '</span>'); root.CBPaySummary.wire(); } /* S07: the Payroll summary, beside Pay run, under the same switch */
     }, function () { /* no policy answer: no button; the pay screens stay as they were */ });
   }
 
-  root.CBPayRun = { bar: bar, open: open, lineHtml: lineHtml, totalsHtml: totalsHtml, postedWords: postedWords };
+  root.CBPayRun = { bar: bar, open: open, lineHtml: lineHtml, totalsHtml: totalsHtml, postedWords: postedWords, figureOf: figureOf };
 })(typeof window !== 'undefined' ? window : globalThis);
