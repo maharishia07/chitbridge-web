@@ -56,16 +56,16 @@ function bgbRowHtml(group, share) {
 }
 /** the board: the groups, and how much of the statement they hold (a share of the money, whole percent read from the lines' own totals) */
 /** the ONE board is on two tabs: Needs you (the lines nobody guessed) and Guessed (the likely guesses, confirmed by group); each tab hands in its own lines, and the pick, the review line, the post are the same */
-function bgbBoardHtml(items, tab) {
+function bgbBoardHtml(items, tabName) {
   bgbLoadTakes();
-  const shown = tab === 'guessed' ? 'guessed' : 'needs';
+  const shown = tabName === 'guessed' ? 'guessed' : 'needs';
   if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none' }); /* a group of the other tab is not open here */
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
   const groups = bgbGroups(items);
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
   const all = bgbMoney().sumMinor(groups, bgbCur(), (group) => group.total_minor); /* sum-ok: the groups' own totals, added once through the money unit */
-  const pct = (group) => (all > 0 ? Math.max(2, Math.round((group.total_minor * 100) / all)) : 0); /* sum-ok: a bar width, never shown as a figure */
-  return '<div class="bgb" data-testid="bank-groups">' + bgbViewHtml() + groups.map((group) => bgbRowHtml(group, pct(group))).join('') + '</div>';
+  const sharePct = (group) => (all > 0 ? Math.max(2, Math.round((group.total_minor * 100) / all)) : 0); /* sum-ok: a bar width, never shown as a figure */
+  return '<div class="bgb" data-testid="bank-groups">' + bgbViewHtml() + groups.map((group) => bgbRowHtml(group, sharePct(group))).join('') + '</div>';
 }
 /** open or close a group: a new one opens with every line kept (no odd ones) */
 /** the Group by control: the same lines read by payee, suggested account, amount or week (one pure module, one key function per view) */
