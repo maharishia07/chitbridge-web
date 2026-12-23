@@ -1361,7 +1361,7 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
     _lockKeys.add(lockKey);
   }
   _inflight++; _netBusy(true);
-  const _t0 = typeof performance !== 'undefined' ? performance.now() : Date.now(); /* for the spec call log */
+  const _t0 = (globalThis.performance || Date).now(); /* for the spec call log */
   /**
    * ⭐⭐ THE CORRELATION ID, FROM THIS END. The server already mints one when the header is absent and echoes
    * it as `X-Request-Id` — but nothing on the client sent one or kept it, so a person reporting *"it failed

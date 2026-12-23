@@ -126,7 +126,7 @@ async function runtime(opts) {
   });
   /* ---- 5: the read-only box check (tools/engine-check.cjs) sees a served byte that differs ---- */
   const http = require('http');
-  const { spawnSync } = require('child_process');
+  const { execFile } = require('child_process');
   let tampered = false;
   const server = http.createServer((req, res) => {
     const file = path.join(tmp, 'public', req.url.split('?')[0]);
@@ -137,10 +137,12 @@ async function runtime(opts) {
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const url = 'http://127.0.0.1:' + server.address().port;
-  const checkBox = () => spawnSync(process.execPath, [path.join(ROOT, 'tools/engine-check.cjs'), url, tmp], { encoding: 'utf8', windowsHide: true });
-  assert.strictEqual(checkBox().status, 0, 'a box serving the adopted bytes passes the engine check');
+  /* async: the server lives in this process, so a blocking spawn would starve it */
+  const checkBox = () => new Promise((done) => execFile(process.execPath, [path.join(ROOT, 'tools/engine-check.cjs'), url, tmp], { encoding: 'utf8', windowsHide: true, timeout: 30000 }, (failure, stdout, stderr) => done({ status: failure ? failure.code : 0, stdout, stderr })));
+  const clean = await checkBox();
+  assert.strictEqual(clean.status, 0, 'a box serving the adopted bytes passes the engine check: ' + clean.stdout + clean.stderr);
   tampered = true;
-  const bad = checkBox();
+  const bad = await checkBox();
   assert.strictEqual(bad.status, 1, 'a box serving one changed engine file fails the engine check');
   assert.ok(/locale: the box serves different bytes/.test(bad.stdout), 'and names the file');
   server.close();
