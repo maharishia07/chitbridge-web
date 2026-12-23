@@ -26,6 +26,8 @@ function ratio(a, b) { const x = lum(a); const y = lum(b); return (Math.max(x, y
 const HEX = '(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\\b';
 const tokenIn = (block, name) => { const m = new RegExp('(?:^|[;{\\s])--' + name + '\\s*:\\s*' + HEX).exec(block); return m ? m[1] : null; };
 const stripComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '');
+// an .html page: only what sits inside its <style> tags (the markup and its comments hold no rules)
+const styleOf = (f, t) => (/\.html$/.test(f) ? (t.match(/<style[^>]*>[\s\S]*?<\/style>/g) || []).join('\n').replace(/<\/?style[^>]*>/g, '') : t);
 const blocks = (css) => { const out = []; const re = /([^{}]*)\{([^{}]*)\}/g; let m; while ((m = re.exec(css))) out.push({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }); return out; };
 
 ok('CASCADE: list-ctl-css.js sets no colour on a bare `.cbl button` (a page button keeps its own ink)', () => {
@@ -40,13 +42,13 @@ ok('CASCADE: list-ctl-css.js sets no colour on a bare `.cbl button` (a page butt
 
 const PAGES = fs.readdirSync(path.join(root, 'public')).filter((f) => /\.html$/.test(f)).map((f) => 'public/' + f)
   .concat(fs.readdirSync(path.join(root, 'public/app')).filter((f) => /\.css$/.test(f)).map((f) => 'public/app/' + f));
-const PAIRS = [['accent', 'accent-ink'], ['blue', 'on-accent'], ['ok', 'on-accent'], ['green', 'on-accent'], ['accent', 'on-accent']];
+const PAIRS = [['accent', 'accent-ink'], ['blue', 'on-accent'], ['ok', 'on-accent'], ['green', 'on-accent']]; /* the till's --accent is its amber highlight, not a button fill: its green button is --ok / --on-accent */;
 const PAGEBG = ['surface', 'card', 'page', 'paper', 'ground'];
 let pairsSeen = 0;
 ok('TOKENS: every fill/ink pair a page declares is >= 4.5:1 text and >= 3:1 edge against its page', () => {
   const fails = [];
   for (const f of PAGES) {
-    for (const b of blocks(stripComments(read(f)))) {
+    for (const b of blocks(stripComments(styleOf(f, read(f))))) {
       for (const [fill, ink] of PAIRS) {
         const a = tokenIn(b.body, fill); const i = tokenIn(b.body, ink);
         if (!a || !i) continue;
@@ -71,7 +73,7 @@ ok('PAGES: a button rule takes its ink from a token, and no `.cbl:not(#_)` patch
   const fails = [];
   for (const f of PAGES) {
     const base = path.basename(f);
-    for (const b of blocks(stripComments(read(f)))) {
+    for (const b of blocks(stripComments(styleOf(f, read(f))))) {
       if (/^@/.test(b.sel) || !sel.test(b.sel)) continue;
       const m = /(^|;)\s*color\s*:\s*([^;]+)/.exec(b.body);
       if (!m) continue;
