@@ -2670,7 +2670,7 @@ function placeCodeTag(host, tag) {
   } catch (e) {
     try {
       host.insertBefore(tag, host.firstChild);
-    } catch (_) {}
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('app: the tag could not be placed first', failure); }
   }
 }
 
