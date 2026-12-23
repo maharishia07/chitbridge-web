@@ -88,9 +88,19 @@ function bkTPair(code, entryId) {
 function bkTSlotHTML() {
   return bkSwitchHTML(BK_LG_VIEWS, bkTView(), 'bkTShow', 'lg-view');
 }
+/** the switch joins the ledger head's own slot (the title row), once: BK.slotWho is the hook the head calls after it fills its slot; a party's statement gets none */
+function bkTWire() {
+  if (bkTWire.done) return;
+  bkTWire.done = true;
+  var prior = BK.slotWho;
+  BK.slotWho = function (slotNode) {
+    if (typeof prior === 'function') prior(slotNode);
+    if (BK.lt.sel && !BK.lt.sel.party) slotNode.insertAdjacentHTML('afterbegin', bkTSlotHTML());
+  };
+}
 /** the one row-of-words switch (the bank hub's tab row look: .bht-tabs / .bht-tab in bank-hub.css); items [[key, words]], the press calls fnName(key) */
 function bkSwitchHTML(items, current, fnName, testId) {
-  return '<div class="bht-tabs" role="tablist" data-testid="' + testId + '">' + items.map(function (one) {
+  return '<div class="bht-tabs vsw" role="tablist" data-testid="' + testId + '">' + items.map(function (one) {
     var on = current === one[0];
     return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="' + testId + '-' + one[0] + '" data-key="' + esc(one[0]) + '" onclick="' + escJs(fnName) + '(this.dataset.key)">' + esc(tx(one[1])) + '</button>';
   }).join('') + '</div>';
@@ -104,8 +114,7 @@ function bkTView() {
 function bkTShow(view) {
   try { window.localStorage.setItem(BK_T_KEY, view); } catch (failure) { if (window.cbQuiet) window.cbQuiet('t-account: the choice could not be saved', failure); }
   bkTApply();
-  var slot = document.querySelector('[data-testid="lg-view"]');
-  if (slot) slot.outerHTML = bkSwitchHTML(BK_LG_VIEWS, bkTView(), 'bkTShow', 'lg-view');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-testid="lg-view"]'), function (row) { row.outerHTML = bkTSlotHTML(); });
 }
 /** show the host the view asks for (a party's statement never has a T) */
 function bkTApply() {
@@ -115,5 +124,7 @@ function bkTApply() {
   if (grid) grid.style.display = tview ? 'none' : ''; /* not the hidden attribute: the list's own display rule would win over it */
   if (pager) pager.style.display = tview ? 'none' : '';
   host.hidden = !tview;
-  if (tview) bkTPaint(document.getElementById('lg_t1'), sel.code);
+  if (!tview) return;
+  document.getElementById('lg_t0').innerHTML = '<b class="tac-title">' + esc(bkLtTitle()) + '</b>' + bkTSlotHTML(); /* the T's own title row: the grid's head is hidden with the grid */
+  bkTPaint(document.getElementById('lg_t1'), sel.code);
 }
