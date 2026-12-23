@@ -4441,7 +4441,7 @@ function bkPlProfitRow(reply, cmp, c) {
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
 function bkPlNoCompareNote(reply) {
   if (!BK_PL_FOOT_ON || BK_PL.compare === 'none') return '';
-  return '<div style="padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx(reply && reply.compare_before_books ? 'No comparison column: those earlier days are before your books.' : 'No comparison column: the books hold no figures for those earlier days.')) + '</div>'; /* PATTERN-A: the server says the range ends before the books start */
+  return '<div style="order:2;padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx(reply && reply.compare_before_books ? 'No comparison column: those earlier days are before your books.' : 'No comparison column: the books hold no figures for those earlier days.')) + '</div>'; /* PATTERN-A: the server says the range ends before the books start */
 }
 /** the P&L's gross profit line, the server's own (reply.gross_profit: sales less cost of sales, null when the period has no sales account): a cost of sales of 0 says it equals sales (W4-16), never a margin fact */
 function bkPlGrossHTML(reply, c) {

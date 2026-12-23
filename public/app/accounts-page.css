@@ -428,7 +428,7 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
   .bks-lines .bd-row .bd-st{grid-column:1 / -1}
 }
 /* ACC-176b / W15-71: the acting band over the books page (the same rules as network.html's .bv-band .ba-band): a firm working in a client's books sees whose they are, and the way back */
-#acting-band{margin:0 0 6px}@media (max-width:700px){#acting-band{padding-inline:16px}} /* ACTING-BAR-CLIP-1: the band's crumbs and way back sat on the screen edge at 390 while the rows under it start at 16 */.bv-band{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;padding:0;min-height:28px}.bv-slot{flex:1 1 0;min-width:0}.bv-ro{white-space:nowrap}.bv-tabrow{gap:6px 8px;padding:0}.bv-totals{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.bv-facts{display:inline-flex;gap:6px;flex-wrap:wrap}.bv-band .act{min-height:28px;padding-block:0}.bv-ctx{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.bv-ctx .inp{min-height:28px;padding:0 6px;width:140px}.bv-tabrow .act{min-height:28px;padding:0 10px}.bv-months .act{min-height:28px;padding:0 8px;font-size:13px}.bv-tabrow{flex-wrap:wrap}@media (min-width:1100px){.bv-tabrow{flex-wrap:nowrap}}@media (max-width:700px){.bv-tabrow{flex-wrap:wrap}.bv-totals{margin-inline-start:0}.bv-tabrow .act,.bv-band .act{min-height:40px}}.ba-band{position:sticky;top:0;z-index:5;background:var(--ground,#fbf6ec)}.ba-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ba-band .act{min-height:32px;padding-block:2px}
+#acting-band{margin:0 0 6px;padding-inline:40px}@media (max-width:700px){#acting-band{padding-inline:16px}} /* ACTING-BAR-CLIP-1: the band's crumbs and way back sat on the screen edge at 390 while the rows under it start at 16 */.bv-band{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;padding:0;min-height:28px}.bv-slot{flex:1 1 0;min-width:0}.bv-ro{white-space:nowrap}.bv-tabrow{gap:6px 8px;padding:0}.bv-totals{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.bv-facts{display:inline-flex;gap:6px;flex-wrap:wrap}.bv-band .act{min-height:28px;padding-block:0}.bv-ctx{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.bv-ctx .inp{min-height:28px;padding:0 6px;width:140px}.bv-tabrow .act{min-height:28px;padding:0 10px}.bv-months .act{min-height:28px;padding:0 8px;font-size:13px}.bv-tabrow{flex-wrap:wrap}@media (min-width:1100px){.bv-tabrow{flex-wrap:nowrap}}@media (max-width:700px){.bv-tabrow{flex-wrap:wrap}.bv-totals{margin-inline-start:0}.bv-tabrow .act,.bv-band .act{min-height:40px}}.ba-band{position:sticky;top:0;z-index:5;background:var(--ground,#fbf6ec)}.ba-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ba-band .act{min-height:32px;padding-block:2px}
 /* FIN-115: the column map on the Bank screen (cap-bank-map.js), the same card as bank-demo's */
 .bd-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;max-width:720px;margin:10px 0}
 .bd-map-grid label{display:block;font-size:12px;font-weight:600}
@@ -474,15 +474,14 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) .content{padding-top:0;
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin:0 0 2px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band :is(.act,#ba_switch,.ba-tools){min-height:30px;max-height:34px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body{display:flex;flex-direction:column}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{order:1}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{order:1;flex:0 1 auto}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankline,[data-testid=bs-net],.bk-over-note,.bk-tb-foot){order:2}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:30px;max-height:34px;padding-block:0}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{padding:0 0 2px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* W-RH1-P2-PL: the table's Profit/Loss row is the bottom line; the bar stays for readers and walks, not drawn */
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-gross]{order:2;padding:4px 0 0}
-@media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:nowrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:nowrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.25;padding-inline-end:36px}}
 @media (max-width:700px){
-  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{order:2;white-space:normal}
   body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts .inp:is([type=date],select){flex:1 1 38%;min-width:0}
   body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(input[type=date]) [data-testid$="-range"]{display:none}
 }
@@ -490,10 +489,7 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=p
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin-bottom:0}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:0}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-st tbody tr:first-child td{padding-top:3px}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{line-height:1.2;padding-bottom:0}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{font-size:var(--fs-2)}
 @media (max-width:700px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{gap:2px 6px}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:28px;max-height:32px}}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{order:2;white-space:normal}
 #pr_print_sheet{display:none}@media print{body.ret-printing>*{display:none !important}body.ret-printing>#pr_print_sheet{display:block !important;padding:12px;background:Canvas;color:CanvasText}.pr-print-table{width:100%;border-collapse:collapse}.pr-print-table th,.pr-print-table td{border-bottom:1px solid #999;padding:4px 6px;text-align:left;overflow-wrap:anywhere}.pr-print-table td.mono,.pr-print-table th:nth-child(n+3){text-align:right}}
 /* bank-redesign-1217 step 1: the title row's ONE primary button (accounts.html #title_act). Absolute inside the sticky titlebar, so an empty slot moves nothing on any page. */
 .titlebar .title-act{position:absolute;inset-inline-end:40px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;z-index:11}.titlebar .title-act:empty{display:none}
