@@ -22,16 +22,16 @@ const early = H.items(entry, { at: '2026-12-01T00:00:00Z', by_name: 'Alex', note
 ok('a mark made BEFORE the entry was recorded sorts first (by time, not by the order told)', /^Marked/.test(early[0].what), JSON.stringify(early.map((i) => i.what)));
 ok('the block names its title, one list item per step', /History of this entry/.test(H.html(entry, mark)) && (H.html(entry, mark).match(/<li /g) || []).length === 4);
 ok('a reversal entry says it reverses', /Reverses an earlier entry/.test(H.html({ entry_no: 'MJ/9', reverses_entry_id: 'e1', recorded_at: '2026-12-23T12:31:00Z' }, null)));
-ok('the drill paints it under the entry and passes the trail', /historyBlock\(ctx, entry\)/.test(src('app/books-grant-drill.js')) && /trail\(deeper\)/.test(src('app/books-grant-drill.js')));
+ok('the drill paints it under the entry and passes the trail', /historyBlock\(ctx, entry\)/.test(src('app/books-grant-drill.js')) && /CBTrail\.html\(deeper\)/.test(src('app/books-grant-drill.js')));
 
 /* 2. the trail */
-const act = sandbox({ document: { getElementById: (id) => (id === 'ba_screen' ? { textContent: 'Trial balance' } : null) }, location: { search: '' } });
-vm.runInContext(src('app/books-acting.js'), act);
-act.CBBooksActing.enter({ id: 's1', name: 'Saltbush Lane Hardware' }, 'auditor');
-const trail = act.CBBooksActing.trail(['Ledger 6010', 'Entry MJ/000002']);
+const acting = { role: 'auditor', store: { id: 's1', name: 'Saltbush Lane Hardware' } };
+const act = sandbox({ document: { getElementById: (id) => (id === 'ba_screen' ? { textContent: 'Trial balance' } : null) }, CBBooksActing: { current: () => acting } });
+vm.runInContext(src('app/cap-trail.js'), act);
+const trail = act.CBTrail.html(['Ledger 6010', 'Entry MJ/000002']);
 ok('trail: Practice, client, the page\'s own screen, deeper steps; the last is current', /Practice[\s\S]*Saltbush Lane Hardware[\s\S]*Trial balance[\s\S]*Ledger 6010[\s\S]*ba-trail-now">Entry MJ\/000002/.test(trail), trail);
-act.CBBooksActing.leave();
-ok('trail: nothing outside a client\'s books', act.CBBooksActing.trail([]) === '');
+acting.role = 'owner';
+ok('trail: nothing in the owner\'s own books', act.CBTrail.html([]) === '');
 
 /* 3. the Lock's facts */
 const lw = sandbox({ shopDay: (d) => d });
@@ -43,7 +43,7 @@ ok('facts: earlier months locked ticked, entries and profit beside', /✓ Earlie
 const waits = lockBox.bkLockFactsHTML({ lock: { may: false, why: 'Lock the earlier month first', first: { period: 7, start_date: '2026-07-01' } }, entries: 0 });
 ok('facts: a month that waits shows the SAME words as bkLockWhyWords ("Lock July 2026 first.")', /✗ Lock July 2026 first\./.test(waits) && lockBox.bkLockWhyWords({ lock: { may: false, why: 'x', first: { period: 7, start_date: '2026-07-01' } } }, 'lock') === 'Lock July 2026 first.', waits);
 ok('facts: no profit sent, a dash (never the sales)', />—</.test(lockBox.bkLockFactsHTML({ lock: { may: true }, entries: 1 })));
-ok('the Lock confirm carries the facts', /bkLockFactsHTML\(info\) \+ esc\(tx\('No entries can be added/.test(src('app/cap-books-lock.js')));
+ok('the Lock confirm carries the facts', /\(info \? bkLockFactsHTML\(info\) : ''\) \+ esc\(tx\('No entries can be added/.test(src('app/cap-books-lock.js')));
 
 /* 4. the basis line */
 const bas = sandbox({});

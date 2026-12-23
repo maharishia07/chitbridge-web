@@ -298,7 +298,7 @@ function bkLockFactsHTML(info) {
 function bkLockConfirm(what, monthName, yearName, info) {
   return what === 'hard'
     ? { title: tx('Close month?'), body: esc(txf('{m} {fy} will be closed. Only the owner can open the newest closed month again, with a reason, and it is logged.', { m: monthName, fy: yearName })), yes: tx('Close month') }
-    : { title: txf('Lock {m} {fy}?', { m: monthName, fy: yearName }), body: bkLockFactsHTML(info) + esc(tx('No entries can be added to it. It opens again with a reason.')), yes: tx('Lock'), danger: false }; /* E12: Lock is a commit, so it asks first in the library's confirm */
+    : { title: txf('Lock {m} {fy}?', { m: monthName, fy: yearName }), body: (info ? bkLockFactsHTML(info) : '') + esc(tx('No entries can be added to it. It opens again with a reason.')), yes: tx('Lock'), danger: false }; /* E12: Lock is a commit, so it asks first in the library's confirm */
 }
 /** the api route a Lock · Close month · Open again · Reopen month press calls */
 function bkLockRoute(what) {

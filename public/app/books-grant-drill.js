@@ -30,7 +30,7 @@
     return root.CBBooksGrantApi.run(ctx.call, key, { params: params, query: query, headers: root.CBBooksActing.headers() });
   }
   function show(ctx, html, deeper) {
-    ctx.sheet('<div class="bd-wrap" data-testid="bd-wrap">' + root.CBBooksActing.trail(deeper) + html + '</div>');
+    ctx.sheet('<div class="bd-wrap" data-testid="bd-wrap">' + (root.CBTrail ? root.CBTrail.html(deeper) : '') + html + '</div>');
     var node = $('nw_sheet');
     if (node) node.className = 'sheet wide';
   }
