@@ -58,6 +58,13 @@ assert.ok(src('bank-group-board.js').indexOf('resolveMany(oddKeys') > 0 && src('
 assert.ok(/bgbBoardHtml\(now\)/.test(src('bank-guess-tabs.js')), 'the board is on the Needs you tab');
 assert.ok(/bgbAccept\(GROUP_BOARD\.open\)/.test(src('bank-keys.js')) && !/bkshPostLine|bulkRun|resolveMany/.test(src('bank-keys.js')), 'a key presses Accept, never posts');
 ok('wiring: forget, confirm body, one runner, odd set first, the board on Needs you');
+/* ONE board on TWO tabs: the Guessed tab calls the same bgbBoardHtml with its likely lines; the pick set, review line and post are the board's own */
+const tabs = src('bank-guess-tabs.js'), board = src('bank-group-board.js');
+assert.strictEqual((tabs.match(/bgbBoardHtml\(/g) || []).length, 2, 'the board is called from exactly two places: Needs you and Guessed');
+assert.ok(/bgbBoardHtml\(\[\]\.concat\(\.\.\.groups\.likely\.map\(\(one\) => one\.items\)\), 'guessed'\)/.test(tabs), 'the Guessed tab hands in its likely lines');
+assert.strictEqual((board.match(/function bgbBoardHtml/g) || []).length, 1, 'one board function, not a copy for the other tab');
+assert.ok(/GROUP_BOARD\.tab === 'guessed' \? GROUP_BOARD\.guessedKeys/.test(board) && /GROUP_BOARD\.tab !== shown\) Object\.assign\(GROUP_BOARD, \{ tab: shown, open: ''/.test(board), 'a group of the other tab is closed when the tab changes; accept reads the lines of the tab it is on');
+ok('the one board is mounted on both tabs (Needs you and Guessed), with one function, one pick set and one post');
 assert.strictEqual(B.bgbNoPersonalWords(null), 'Tell us your business type to move lines to Personal (Country setup).');
 assert.strictEqual(B.bgbNoPersonalWords(false), "A company can't take drawings: ask the client.");
 ok('Personal not offered says why: no business type set names the way out, a company says ask the client');

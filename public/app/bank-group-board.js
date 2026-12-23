@@ -9,7 +9,7 @@
  * RISK      money (adds entries; two answers on one group)
  */
 'use strict';
-const GROUP_BOARD = { open: '', odd: {}, move: 'none', view: 'payee', account: '', kind: '', takes: null, takesAsked: false };
+const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', view: 'payee', account: '', kind: '', takes: null, takesAsked: false };
 const bgbEsc = (text) => bkstE(String(text == null ? '' : text));
 const bgbCur = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
 const bgbAmount = (minor) => bkMoney(minor, bgbCur());
@@ -55,8 +55,12 @@ function bgbRowHtml(group, share) {
   return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + press + '</div>' + (open ? bgbOpenHtml(group) : '');
 }
 /** the board: the groups, and how much of the statement they hold (a share of the money, whole percent read from the lines' own totals) */
-function bgbBoardHtml(items) {
+/** the ONE board is on two tabs: Needs you (the lines nobody guessed) and Guessed (the likely guesses, confirmed by group); each tab hands in its own lines, and the pick, the review line, the post are the same */
+function bgbBoardHtml(items, tab) {
   bgbLoadTakes();
+  const shown = tab === 'guessed' ? 'guessed' : 'needs';
+  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none' }); /* a group of the other tab is not open here */
+  GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
   const groups = bgbGroups(items);
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
   const all = bgbMoney().sumMinor(groups, bgbCur(), (group) => group.total_minor); /* sum-ok: the groups' own totals, added once through the money unit */
@@ -151,7 +155,7 @@ function bgbAccept(key) {
   const keys = bgbLay(group), review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart());
   confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>', tx('Yes, add them'), () => bgbRun(keys));
 }
-const bgbNeedItems = () => bulkNeedItems();
+const bgbNeedItems = () => (GROUP_BOARD.tab === 'guessed' ? GROUP_BOARD.guessedKeys.map((key) => bgbItem(key)).filter(Boolean) : bulkNeedItems()); /* the lines of the tab the board is on */
 /** each line once (a laid line may still be listed on Needs you) */
 const bgbUnique = (items) => [...new Map(items.map((item) => [item.key, item])).values()];
 /** the run after Yes: one runner, one post for both sets; the lines left for later are not in it */
