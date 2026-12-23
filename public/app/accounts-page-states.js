@@ -108,6 +108,10 @@ function stepsHTML(serverSentence, items) {
     (serverSentence ? `<p data-testid="acc-country-why">${esc(serverSentence)}</p>` : '')
   );
 }
+/** the off card's heading: a firm's own books are not 'Accounts' (W-RH1-P1-9) */
+const offTitle = (practice) => tx(practice ? "Your firm's own books are not switched on" : 'Accounts is not switched on');
+/** a practice's way on: People (its team) and Clients (their books); nothing for any other shop */
+const practiceNote = (practice) => (practice ? `<p data-testid="acc-practice">${tx('Your clients\' books open from Clients. Add each accountant and auditor in People, then give them clients.')} <a class="act" data-testid="acc-practice-people" href="/employees.html">${tx('People')}</a> <a class="act" data-testid="acc-practice-clients" href="/network.html">${tx('Clients')}</a></p>` : '');
 /* the Ledger is off: ONE card. The owner switches it on here (CBLedger — the same words, confirm and call as Settings and the
    index tile); anyone else is told whom to ask. opts.setupPending: the country setup is still to do, read from the server BEFORE the card
    is drawn (offCardChecked), so the checklist is up front and the button is never offered to be refused. opts.items: its questions. */
@@ -119,8 +123,8 @@ function offCard(opts) {
   const pending = maySwitch && opts && opts.setupPending;
   const practice = !!(opts && opts.practice) && !(window.CBBooksActing && CBBooksActing.current()); /* W-RH1-P1-9: a firm's own books are off, its work is People and Clients */
   card(
-    `<h2 data-testid="acc-off">${tx(practice ? "Your firm's own books are not switched on" : 'Accounts is not switched on')}</h2>` +
-      (practice ? `<p data-testid="acc-practice">${tx('Your clients\' books open from Clients. Add each accountant and auditor in People, then give them clients.')} <a class="act" data-testid="acc-practice-people" href="/employees.html">${tx('People')}</a> <a class="act" data-testid="acc-practice-clients" href="/network.html">${tx('Clients')}</a></p>` : '') +
+    `<h2 data-testid="acc-off">${offTitle(practice)}</h2>` +
+      practiceNote(practice) +
       (pending
         ? stepsHTML(opts.why, opts.items)
         : maySwitch
