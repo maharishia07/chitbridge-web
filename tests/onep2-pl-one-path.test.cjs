@@ -20,7 +20,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.lo
 const cap = read('public/app/cap-books.js');
 const grab = (name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(cap); assert.ok(m, name + ' not found'); return m[0]; };
 const blPl = /var BK_PL = \{[^}]*\};/.exec(cap)[0];
-const FN = ['bkBooksStart', 'bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkDbPeriod', 'bkLastYearWithEntries', 'bkPlSeed', 'bkPlWindow', 'bkPlRangeHTML', 'bkPlPickedWords', 'bkPlQuery', 'bkPlGrossHTML', 'bkPlProfitRow', 'bkPlNoCompareNote', 'bkPlLeadHTML', 'bkResultHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkPlGroups', 'bkPlPresetOpts', 'bkPlDatesHTML', 'bkPlTableRows', 'bkPL'].map(grab).join('');
+const FN = ['bkBooksStart', 'bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkDbPeriod', 'bkLastYearWithEntries', 'bkPlSeed', 'bkPlWindow', 'bkPlRangeHTML', 'bkPlPickedWords', 'bkPlQuery', 'bkPlGrossHTML', 'bkPlProfitRow', 'bkResultRowTag', 'bkResultIsRow', 'bkPlLeadFor', 'bkPlNoCompareNote', 'bkPlLeadHTML', 'bkResultHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkPlGroups', 'bkPlPresetOpts', 'bkPlDatesHTML', 'bkPlTableRows', 'bkPL'].map(grab).join('');
 const line = (code, name, amount) => ({ code, name, amount_minor: amount });
 const REPLY = (over) => Object.assign({
   currency: 'AUD', from: '2025-07-01', to: '2026-06-30', period: {}, presets: [], compare: null,
@@ -91,7 +91,7 @@ const YEAR = '?from=2025-07-01&to=2026-06-30', WANT = 'booksPL{"compare":"year",
   const flagRig = (role, mode) => {
     const asked = [], ctl = { _off: false, _ready: false, destroyed: 0 };
     const extra = {
-      CBBooksActing: { current: () => role ? { role, store: { id: 'S1' } } : null, ownerChores: () => !role || role === 'owner', onClear: () => () => {} },
+      CBBooksActing: { current: () => role ? { role, store: { id: 'S1' } } : null, ownerChores: () => !role || role === 'owner', isFirm: () => !!role && role !== 'owner', onClear: () => () => {} },
       bkFlagCall: () => {},
       CBFlag: { use: (cfg) => {
         asked.push(['use', cfg.kind, cfg.call && cfg.call.name, cfg.entity()]);

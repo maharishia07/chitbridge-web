@@ -25,6 +25,7 @@
   practiceKit.checkedCell = checkedCell;
   practiceKit.figureOrWhy = figureOrWhy;
   practiceKit.sheetAddress = sheetAddress;
+  practiceKit.landAddress = landAddress;
   practiceKit.sheetHTML = sheetHTML;
   practiceKit.detailHTML = detailHTML;
   practiceKit.whyBesideName = whyBesideName;
@@ -170,6 +171,11 @@
   /* A3P rank 2: the opened Year end row is the year-end sheet: five facts from the row's own year_end, queries and bas (the figures in the cells, never a second read), each a link into that client with the year picked.
      Addresses come from CBBooksActing (the one place that builds them): the client's screen (&view=, &fy=) and the auditor's Bank. No year_end (books not on): one sentence, no link. */
   var SHEET_LINK = 'HOM001-P15';
+  /** W-RH1-P2-LAND: where a firm seat opens a client: the blocker's screen when there is one, else the Trial balance (acting only; the owner's landing is unchanged) */
+  function landAddress(id, blockerAddress) {
+    var rows = (practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || [], row = rows.filter(function (x) { return String(x.entity_id) === String(id); })[0] || {};
+    return blockerAddress || root.CBBooksActing.auditAddressOf({ id: id }, 'tb', '', row.role);
+  }
   function sheetAddress(r, view) {
     var A = root.CBBooksActing, fy = r.year_end && r.year_end.fy;
     if (!A || !fy) return '';
