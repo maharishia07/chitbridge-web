@@ -26,7 +26,7 @@ function load() {
   ['ps_date', 'ps_show', 'ps_close', 'ps_out'].forEach(node);
   const root = { document: { getElementById: (id) => els[id] || null }, tx: (t) => t, esc: (t) => String(t), CBMoney: { toMajor: (minor) => minor / 100 }, fmtMoney: (major, cur) => cur + ' ' + major.toFixed(2), CBPayDetails: { refusalHtml: (failure) => 'REFUSED ' + failure.code } };
   root.window = root;
-  root.CBShopTime = { day: (iso) => ({ '2026-07-01': '1 Jul 2026', '2027-06-30': '30 Jun 2027' })[iso] || iso };
+  root.CBUiField = { dateWords: (iso) => ({ '2026-07-01': '1 Jul 2026', '2027-06-30': '30 Jun 2027' })[iso] || iso };
   root.CBAction = { run: (button, fn, options) => fn().then((answer) => options.outcome(answer), (failure) => options.onFail('', failure)) };
   root.answers = [];
   root.CBEmployees = { inPlace: { sheet: () => {}, closeSheet: () => {}, actRow: () => '<button id="emp_paysum"></button>', call: (method, url) => { calls.push(method + ' ' + url); const next = root.answers.shift(); return next instanceof Error ? Promise.reject(Object.assign(new Error('x'), { code: next.code })) : Promise.resolve(next); } } };
