@@ -34,25 +34,21 @@
   function dayWords(iso) {
     return root.CBShopTime && typeof root.CBShopTime.day === 'function' ? root.CBShopTime.day(iso) : iso;
   }
-  function columns() {
-    return [
-      { k: 'name', label: spoken('Person') },
-      { k: 'gross', label: spoken('Gross'), w: 110, r: true },
-      { k: 'withheld', label: spoken('Tax withheld'), w: 110, r: true },
-      { k: 'super', label: spoken('Super'), w: 100, r: true },
-      { k: 'net', label: spoken('Take home'), w: 110, r: true }
-    ];
+  var HEADS = ['Person', 'Gross', 'Tax withheld', 'Super', 'Take home'];
+  function cell(tag, html, right) {
+    return '<' + tag + (right ? ' class="r"' : '') + '>' + html + '</' + tag + '>';
+  }
+  function tableRow(cells, kind) {
+    return '<tr' + (kind ? ' class="' + kind + '"' : '') + '>' + cells.map(function (html, at) { return cell(kind === 'head' ? 'th' : 'td', html, at > 0); }).join(EMPTY) + '</tr>';
   }
   function figureCells(one) {
-    return [one.gross_minor, one.withheld_minor, one.super_minor, one.net_minor].map(function (minor) {
-      return '<span style="font-variant-numeric:tabular-nums">' + figureHtml(minor, one.currency) + '</span>';
-    });
+    return [one.gross_minor, one.withheld_minor, one.super_minor, one.net_minor].map(function (minor) { return figureHtml(minor, one.currency); });
   }
   function personRow(person) {
     return [safe(person.name || spoken('Unnamed'))].concat(figureCells(person));
   }
   function totalRow(row) {
-    return ['<b>' + safe(spoken('Total')) + ' ' + safe(row.currency) + '</b>'].concat(figureCells(row).map(function (cell) { return '<b>' + cell + '</b>'; }));
+    return [safe(spoken('Total')) + ' ' + safe(row.currency)].concat(figureCells(row));
   }
   /** the people of the shop the answer has no line for: said quietly, so the table adds up to the people list */
   function quietRows(answer) {
@@ -60,7 +56,7 @@
     (answer.people || []).forEach(function (one) { seen[one.employee_id] = true; });
     var roster = (host().E && host().E.people) || [];
     return roster.filter(function (one) { return !seen[one.id]; }).map(function (one) {
-      return [safe(one.name), '<span class="sub">' + safe(spoken('No pay this year')) + '</span>', EMPTY, EMPTY, EMPTY];
+      return [safe(one.name), '<span class="quiet">' + safe(spoken('No pay this year')) + '</span>', EMPTY, EMPTY, EMPTY];
     });
   }
   /** the whole answer: the year it read, the people, the totals; or the words for "not yet" and "nobody" */
@@ -68,15 +64,16 @@
     if (!answer || answer.available === false) return '<p class="sub">' + safe(spoken('Pay runs are not kept per person in this shop yet.')) + '</p>';
     var year = answer.year ? '<p class="sub" data-testid="paysum-year">' + safe(spoken('Income year')) + ' ' + safe(answer.year.label) + ' · ' + safe(dayWords(answer.year.start)) + ' – ' + safe(dayWords(answer.year.end)) + '</p>' : EMPTY;
     if (!answer.people || !answer.people.length) return year + '<p class="sub" data-testid="paysum-none">' + safe(spoken('No pay run with a line for each person is posted in this year yet.')) + '</p>';
-    var rows = answer.people.map(personRow).concat(quietRows(answer), ((answer.totals && answer.totals.by_currency) || []).map(totalRow));
-    return year + '<div data-testid="paysum-list">' + root.CBList.nextTable({ id: 'paysum', cols: columns(), rows: rows }) + '</div>';
+    var body = answer.people.map(personRow).concat(quietRows(answer)).map(function (cells) { return tableRow(cells); });
+    var foot = ((answer.totals && answer.totals.by_currency) || []).map(function (row) { return tableRow(totalRow(row), 'total'); });
+    return year + '<table class="paysum-t" data-testid="paysum-list"><thead>' + tableRow(HEADS.map(spoken), 'head') + '</thead><tbody>' + body.join(EMPTY) + '</tbody><tfoot>' + foot.join(EMPTY) + '</tfoot></table>';
   }
 
   /* ── the sheet ── */
   function sheetHtml() {
     return '<h2>' + safe(spoken('Payroll summary')) + '</h2><p class="sub">' + safe(spoken('Each person\u2019s pay for the income year, to the day you pick. Runs entered as totals only, and payroll moved in from another program, have no line for each person and are not here.')) + '</p>' +
       '<p><label class="sub">' + safe(spoken('To day')) + ' <input data-cbsid="EMP001-I23" class="inp" type="date" data-cbdate id="ps_date" data-testid="paysum-date"></label></p>' +
-      '<div id="ps_out" class="emp-out" role="status" data-testid="paysum-out"></div>' +
+      '<div id="ps_out" class="paysum-out" role="status" data-testid="paysum-out"></div>' +
       '<p><button data-cbsid="EMP001-B27" type="button" class="act" id="ps_show" data-testid="paysum-show">' + safe(spoken('Show')) + '</button> ' +
       '<button data-cbsid="EMP001-B28" type="button" class="act quiet" id="ps_close" data-testid="paysum-close">' + safe(spoken('Close')) + '</button></p>';
   }

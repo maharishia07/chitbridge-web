@@ -26,7 +26,6 @@ function load() {
   ['ps_date', 'ps_show', 'ps_close', 'ps_out'].forEach(node);
   const root = { document: { getElementById: (id) => els[id] || null }, tx: (t) => t, esc: (t) => String(t), CBMoney: { toMajor: (minor) => minor / 100 }, fmtMoney: (major, cur) => cur + ' ' + major.toFixed(2), CBPayDetails: { refusalHtml: (failure) => 'REFUSED ' + failure.code } };
   root.window = root;
-  root.CBList = { nextTable: (o) => o.cols.map((c) => c.label).join('|') + '\n' + o.rows.map((r) => r.join('|')).join('\n') };
   root.CBShopTime = { day: (iso) => ({ '2026-07-01': '1 Jul 2026', '2027-06-30': '30 Jun 2027' })[iso] || iso };
   root.CBAction = { run: (button, fn, options) => fn().then((answer) => options.outcome(answer), (failure) => options.onFail('', failure)) };
   root.answers = [];
@@ -52,7 +51,7 @@ const FIXTURE = {
   assert.ok(/2026-27/.test(html) && /1 Jul 2026 – 30 Jun 2027/.test(html) && !/2026-07-01/.test(html), 'the income year is named, its days in the shop format');
   assert.ok(!/653846/.test(html), 'a minor-unit figure is never painted');
   root.CBEmployees.inPlace.E = { people: [{ id: 'a', name: 'Jun Abara' }, { id: 'c', name: 'Mel Soren' }] };
-  assert.ok(/Mel Soren\|<span class="sub">No pay this year/.test(root.CBPaySummary.answerHtml(FIXTURE)) && !/Jun Abara\|<span class="sub">No pay/.test(root.CBPaySummary.answerHtml(FIXTURE)), 'a person with no line is listed quietly, one with lines is not');
+  assert.ok(/Mel Soren<\/td><td class="r"><span class="quiet">No pay this year/.test(root.CBPaySummary.answerHtml(FIXTURE)) && !/Jun Abara<\/td><td class="r"><span class="quiet"/.test(root.CBPaySummary.answerHtml(FIXTURE)), 'a person with no line is listed quietly, one with lines is not');
   root.CBEmployees.inPlace.E = undefined;
   const none = root.CBPaySummary.answerHtml({ available: true, year: FIXTURE.year, people: [], totals: { by_currency: [] } });
   assert.ok(/No pay run with a line for each person/.test(none) && !/AUD/.test(none), 'nobody: said in words, no zero figure');
