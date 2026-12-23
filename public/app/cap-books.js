@@ -149,6 +149,10 @@ function bkDialogMount(n) {
 function bkOnce(key, btn, fn) {
   return CBAction.once(key, btn, fn);
 }
+/** FW7-03: true for a key bkRef made (web-<time>-<random>): the page's own client_ref, never a number to show. cbIsRawId (cb-words.js) is the till master's copy and does not know this shape; its shape list moves there with the till master (cb-counter) */
+function bkIsClientKey(text) {
+  return /^web-[a-z0-9]{6,}-[0-9a-f]{4,}/i.test(String(text || ''));
+}
 /* a fresh random client_ref for one money-recording form (web-<time>-<random>) */
 function bkRef() {
   var suffix = '';
@@ -322,7 +326,7 @@ function bkFxText(fx) {
   var num = function (n, lo, hi) {
     return typeof CBLocale !== 'undefined' && CBLocale.number ? CBLocale.number(n, { minimumFractionDigits: lo, maximumFractionDigits: hi }) : Number(n).toFixed(lo);
   };
-  return fx.currency + ' ' + num(Number(fx.foreign_minor || 0) / Math.pow(10, places), places, places) + ' @ ' + num(Number(fx.rate), 2, Math.max(2, given));
+  return fx.currency + ' ' + num(CBUiMoney.minorToMajor(fx.foreign_minor || 0, fx.currency), places, places) + ' @ ' + num(Number(fx.rate), 2, Math.max(2, given));
 }
 /** a balance the way a ledger writes it: the amount, then Dr or Cr — never a minus sign (the server's figure is Dr − Cr) */
 function bkDrCr(v, c) {
@@ -371,10 +375,11 @@ function bkMoneyRead(idOrEl) {
   var el = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
   return el ? CBUiMoney.read(el).value : NaN;
 }
-/** the bill's own number for a row; a bill that has none says "Bill of 24 Oct" (its date) or "Bill", never its id (R123) */
-function bkBillNo(no, ref, date) {
-  if (no) return no;
-  if (ref && !cbIsRawId(ref)) return ref;
+/** the bill's own number for a row; a bill that has none says "Bill of 24 Oct" (its date) or "Bill", never its id (R123). `invoice` true (what the shop issued, FW7-03): "Invoice of 24 Oct" / "Invoice" */
+function bkBillNo(no, ref, date, invoice) {
+  if (no && !cbIsRawId(no) && !bkIsClientKey(no)) return no; /* FW7-03: the api can answer the page's own client key in the number field */
+  if (ref && !cbIsRawId(ref) && !bkIsClientKey(ref)) return ref;
+  if (invoice) return date ? txf('Invoice of {date}', { date: bkDate(date) }) : tx('Invoice');
   return date ? txf('Bill of {date}', { date: bkDate(date) }) : tx('Bill');
 }
 function bkDate(d) {
@@ -1104,7 +1109,8 @@ function payModePaint() {
     node.hidden = !on;
     node.style.display = on ? 'flex' : '';
   }
-  payPaint();
+  if (payBillsHidden() === !!PAY_FORM.billsHidden) payWarningsPaint(); /* the table keeps what was typed unless the cheque switch hides or shows it */
+  else payPaint();
 }
 function payAdvToggle() {
   PAY_FORM.advice = !!(document.getElementById('pay_adv') || {}).checked;
@@ -1279,7 +1285,7 @@ function payBillRowHtml(item, index) {
     '<tr data-testid="alloc-row-' +
     index +
     '"><td class="mono">' +
-    esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date)) +
+    esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice')) +
     (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx('In dispute') + '</span>' : '') +
     bkBillFlags(item) +
     '</td><td>' +
@@ -1321,14 +1327,21 @@ function payBillsHtml(rows) {
 }
 /** paints the three things the preview decides: the bills table, the where-the-money-goes line, the band (and whether Record may be pressed) */
 function payPaint() {
-  var preview = PAY_FORM.preview,
-    rows = (preview && preview.proposal) || [],
+  var rows = (PAY_FORM.preview && PAY_FORM.preview.proposal) || [],
     bills = document.getElementById('pay_bills'),
-    band = document.getElementById('pay_band'),
-    recordButton = document.querySelector('[data-testid="pay_record"]');
-  var cheque = payMode() === 'cheque',
-    hide = PAY_FORM.advice || cheque || !rows.length;
+    hide = payBillsHidden();
   if (bills) bills.innerHTML = hide ? '' : payBillsHtml(rows);
+  PAY_FORM.billsHidden = hide;
+  payWarningsPaint();
+}
+/** the bills table is not drawn: an advance, a cheque (it settles nothing until it clears) or no bill proposed */
+function payBillsHidden() {
+  return !!(PAY_FORM.advice || payMode() === 'cheque' || !((PAY_FORM.preview && PAY_FORM.preview.proposal) || []).length);
+}
+/** the half of the paint that never touches the Apply boxes: the line under the table, the band, whether Record may be pressed. A 409 or a mode switch paints only this, so what the owner typed on the bills is what is sent (never re-derived from the proposal) */
+function payWarningsPaint() {
+  var band = document.getElementById('pay_band'),
+    recordButton = document.querySelector('[data-testid="pay_record"]');
   payLeftPaint();
   var list = payOpenWarnings();
   if (band) payBandPaint(band, list);
@@ -1435,12 +1448,12 @@ function payAckCodes(viaBand, open) {
 function payFormBusy() {
   return !PAY_FORM || PAY_FORM.done || PAY_FORM.asking || PAY_FORM.writing;
 }
-/** the same refusals the engine makes (check), said before the round trip — the server still decides. The sentence, or null when nothing is refused */
+/** the shape refusals said before the round trip (a negative or odd amount, a disputed bill). "More than that bill has open" is the SERVER's to judge (confirmItems refuses it and the payment rolls back; the words land in pay_why), never compared here. The sentence, or null when nothing is refused */
 function payRefusal(allocations, amount, currency) {
   var bad = allocations.filter(function (x) {
-    return x.amount_minor < 0 || !isFinite(x.amount_minor) || x.amount_minor > x.open_minor || (x.disputed && x.amount_minor > 0);
+    return x.amount_minor < 0 || !isFinite(x.amount_minor) || (x.disputed && x.amount_minor > 0);
   })[0];
-  if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('More than that bill has open');
+  if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('Type the amount');
   if (payAllocSums(allocations, currency).used > amount) return tx('More applied than paid'); /* a null sum (no currency of the bills' own) is never above a typed amount: the server decides */
   return null;
 }
@@ -1462,7 +1475,7 @@ function payHeldBills() {
       return row && row.mark && (row.mark.class === 'hold' || row.mark.kind === 'on_hold');
     })
     .map(function (row) {
-      return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date), by: row.mark.by_name || '', note: row.mark.note || '' };
+      return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice'), by: row.mark.by_name || '', note: row.mark.note || '' };
     });
 }
 /** the ask, in the screen's own words: who, how much, how (the How select's word) — through CBConfirm, the stacked <dialog> every utility page
@@ -1517,7 +1530,7 @@ function payWriteFailed(words, e) {
   if (e && e.status === 409 && e.data && e.data.warnings && e.data.warnings.length) {
     PAY_FORM.preview = Object.assign({}, PAY_FORM.preview || {}, { warnings: e.data.warnings });
     PAY_FORM.ack = [];
-    payPaint();
+    payWarningsPaint(); /* the band only: the typed bills stay as typed, and Pay as advance sends them */
     return;
   }
   var why = document.getElementById('pay_why');
@@ -1606,7 +1619,7 @@ function payBalanceLineHtml(outcome, reply) {
 function payOutcomeHtml(reply, cheque) {
   var outcome = reply.outcome || {},
     settled = (outcome.settled || []).map(function (item) {
-      return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date);
+      return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice');
     }),
     html = '';
   html +=
