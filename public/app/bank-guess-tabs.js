@@ -34,7 +34,7 @@ function bghHold(paint) {
 }
 function bghGroupsMade() {
   const model = bghSheet().ctl.view();
-  return bgtGroupsOf(model.items, model.results, (words) => (typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? CBBankRecon.phrase(words) : String(words || '')), CBBankPreviewUIAsks.sureOf, bghBeforeStart);
+  return bgtGroupsOf(model.items, model.results, (words) => (typeof bulkPhrase === 'function' ? bulkPhrase(words) : typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? CBBankRecon.phrase(words) : String(words || '')), CBBankPreviewUIAsks.sureOf, bghBeforeStart);
 }
 /** the number on a tab, or '' when the lines are not on the page */
 function bghCountOf(account, tabName) {

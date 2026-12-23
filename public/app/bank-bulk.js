@@ -21,7 +21,16 @@ function bulkLimitMinor(typed) {
   return minor > 0 ? minor : null; // sum-ok: a positive-limit test on the typed amount, nothing is added
 }
 /** the engine's phrase of some words (digits and noise dropped), '' for none */
-const bulkPhrase = (text) => (typeof CBBankRecon !== 'undefined' ? String(CBBankRecon.phrase(String(text || '')) || '') : String(text || '').toUpperCase());
+const BULK_PHRASES = new Map(); /* SPD-1223: the phrase of a narration is the same every time it is asked, and every paint and filter asked it for every line (10,000 lines: 1.5 s a filter); kept per words, let go at 20,000 */
+const bulkPhrase = (text) => {
+  const words = String(text || '');
+  if (typeof CBBankRecon === 'undefined') return words.toUpperCase();
+  if (!BULK_PHRASES.has(words)) {
+    if (BULK_PHRASES.size >= 20000) BULK_PHRASES.clear();
+    BULK_PHRASES.set(words, String(CBBankRecon.phrase(words) || ''));
+  }
+  return BULK_PHRASES.get(words);
+};
 /** a money-out line that is an ordinary cost the engine has not called something else (a transfer or a tax payment is not bulk-answered) and whose month is open */
 /* sum-ok: a side test (money out) and a limit compare on the line's own minor amount, nothing is added */
 const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');

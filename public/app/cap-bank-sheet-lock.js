@@ -95,7 +95,7 @@ const bkshSayAddFailed = () => bkshSay(tx('Could not finish adding. Nothing more
 /** the item of a key on the sheet's controller, with its result */
 function bkshGuessItem(key) {
   const model = BKSH.ctl ? BKSH.ctl.view() : { items: [], results: {} };
-  return { item: (model.items || []).filter((one) => one.key === key)[0] || null, result: (model.results || {})[key] };
+  return { item: bkshItemByKey(model.items || []).get(key) || null, result: (model.results || {})[key] }; /* SPD-1223: one index per items array, not a scan per key (10,000 lines: 9 s a filter) */
 }
 /** FW3-01 A: the post, with the owner's answers copied FIRST: the controller drops a line's taught rule when it projects again after the post, so bkshKeepTaught reads this copy */
 function bkshPostReady() {
