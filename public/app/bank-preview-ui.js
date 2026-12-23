@@ -50,11 +50,17 @@
         return (
           (only ? '' : ctx.checkBox(model) + ctx.skipBox(model) + ctx.objectiveHtml(items, model.results)) +
           (ctx.basisAbove = items.some(function (item) { return item.needs === 'gst_basis' && !item.tillAsked; }) ? '<p class="bd-find bd-confirm" data-testid="bd-gst-basis">' + ctx.basisQuestion() + '</p>' : '') +
-          (only && cfg.stacked ? (items[0] ? ctx.answerCard(items[0], model.results) : '') : '<table class="bd-table"><thead><tr><th>Date</th><th>What the bank says</th><th>Out</th><th>In</th><th>In your books?</th></tr></thead><tbody>' +
+          (only && cfg.stacked ? answerCard(ctx, items[0], model.results) : '<table class="bd-table"><thead><tr><th>Date</th><th>What the bank says</th><th>Out</th><th>In</th><th>In your books?</th></tr></thead><tbody>' +
           ctx.rowsHtml(items, model.results) + '</tbody></table>')
         );
       }
     };
+  }
+  /** FW5-04: the open line of ONE-line answering as a stacked card (the row above it already says the date, the bank's words and the amount): the state, then the question with its buttons, then the notes; the layout is CSS (bank-hub.css #bgr_host) */
+  function answerCard(ctx, item, results) {
+    if (!item) return '';
+    var result = results[item.key];
+    return '<div class="bd-ans" data-line="' + ctx.escapeHtml(item.key) + '" data-testid="bd-answer">' + ctx.stateTag(ctx.stateKeyOf(item, result)) + ctx.subHtml(item, result, true) + '</div>';
   }
   /** the value of the select a line carries for this action (data-act) and key; '' when it is not on the page */
   function chosenIn(host, action, key) {

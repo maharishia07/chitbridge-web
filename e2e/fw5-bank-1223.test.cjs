@@ -18,7 +18,7 @@ const home = app('cap-bank-home.js'), stm = app('cap-bank-statements.js');
 const nameLine = home.split('\n').filter((line) => line.startsWith('const bkhStatementName'))[0];
 const box = { BKST: { data: null }, bkDate: (day) => day };
 vm.createContext(box);
-vm.runInContext(nameLine + '\n' + lift(stm, 'bkstSignedWho'), box);
+vm.runInContext(nameLine.replace('const bkhStatementName =', 'var bkhStatementName =') + '\n' + lift(stm, 'bkstSignedWho'), box);
 
 check(box.bkhStatementName('2026-12-18', '2026-12-18') === '2026-12-18', 'FW5-05: a one-day file reads as that day, once');
 check(box.bkhStatementName('2026-11-20', '2026-12-18') === '2026-11-20 – 2026-12-18', 'FW5-05: a longer file keeps its from – to range');
@@ -33,11 +33,11 @@ check(/txn\('Read: \{count\} line, \{a\} to \{b\}\.'/.test(add) && !/txf\('Read:
 check(/period\.from === period\.to\) return txn\(/.test(add), 'FW5-05: a one-day file says its day once');
 
 const parts = app('bank-preview-ui-parts.js'), sheet = app('cap-bank-sheet.js');
-check(/leg\.account === 'bank' \? statementAccountName\(cfg\) : ''/.test(parts) && /function statementAccountName\(cfg\) \{ return cfg\.statementName \? cfg\.statementName\(\) : ''; \}/.test(parts), 'FW5-03: the bank leg of a proposal is named by the statement\'s own account');
+check(/leg\.account === 'bank' && cfg\.statementName && cfg\.statementName\(\)\) \|\| chartLegName\(leg\)/.test(parts), 'FW5-03: the bank leg of a proposal is named by the statement\'s own account');
 check((sheet.match(/statementName: \(\) => bkshStatementAccount\(\)\.name/g) || []).length === 2, 'FW5-03: the sheet and the page painters both hand the statement\'s account name');
 
 const ui = app('bank-preview-ui.js'), row = app('bank-guess-row.js'), css = app('bank-hub.css');
-check(/only && cfg\.stacked \? \(items\[0\] \? ctx\.answerCard/.test(ui) && /function answerCard/.test(parts), 'FW5-04: the one-line answer is a stacked card, the table only when not stacked');
+check(/only && cfg\.stacked \? answerCard\(ctx, items\[0\]/.test(ui) && /function answerCard/.test(ui), 'FW5-04: the one-line answer is a stacked card, the table only when not stacked');
 check(/bkshPageUi\(host, bgrChanged, BANK_ROW\.key, true\)/.test(row) && /function bkshPageUi\(host, changed, only, stacked\)/.test(sheet), 'FW5-04: the row answer asks for the stacked card');
 check(/#bgr_host \.bd-ans \.bd-btn\{[^}]*min-height:44px/.test(css) && /max-width:760px\)\{\s*#bgr_host \.bd-ans \.bd-ask\{flex:1 1 100%\}\s*#bgr_host \.bd-ans \.bd-btn\{flex:1 1 100%;width:100%\}/.test(css), 'FW5-04: buttons 44 px high, full width at 390');
 check(/#bgr_host \.bd-ans \.bd-why[^{]*\{order:2;flex:1 1 100%/.test(css), 'FW5-04: the notes come last, on their own line');
