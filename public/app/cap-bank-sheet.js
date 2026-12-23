@@ -443,7 +443,7 @@ function bkshItemOf(row) {
   if (!BKSH.ctl || BKSH.key !== bkshKey() || !parsed || row.i === undefined) return null;
   if (!BKSH.refs) BKSH.refs = bkshPairing(parsed.lines).line_refs || [];
   const ref = BKSH.refs[row.i];
-  return (BKSH.ctl.view().items || []).filter((one) => one.key === ref)[0] || null;
+  return bkshItemByKey(BKSH.ctl.view().items || []).get(ref) || null;
 }
 /**
  * the answers under a line on the Bank page's own list (W15-14): the SAME painter the sheet uses, on the same controller, mounted on the list's host (a press on a button of an open row is heard there).
