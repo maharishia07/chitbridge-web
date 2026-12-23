@@ -130,12 +130,13 @@ function bulkAccept() {
 const bulkAnswerOf = (key) => { const item = bkshGuessItem(key).item; return JSON.stringify((item && item.event) || null); };
 const bulkMoved = (key) => BULK.frozen[key] !== undefined && BULK.frozen[key] !== bulkAnswerOf(key);
 /** the progress strip ("Adding 240 of 1,000…"), drawn in the Needs you tab while a run is on */
-const bulkStripHtml = () => (BULK.progress ? '<p class="bulk-strip" data-testid="bank-bulk-progress" role="status">' + bkstE(txf('Adding {done} of {total}…', { done: BULK.progress.done.toLocaleString(), total: BULK.progress.total.toLocaleString() })) + '</p>' : '');
+const bulkStripWords = (progress) => txf('Adding {done} of {total}…', { done: String(progress.done), total: String(progress.total) });
+const bulkStripHtml = () => (BULK.progress ? '<p class="bulk-strip" data-testid="bank-bulk-progress" role="status">' + bkstE(bulkStripWords(BULK.progress)) + '</p>' : '');
 /** after each part: the strip says how far, and the page gets a turn (scroll, view switch) before the next call */
 async function bulkProgress(done, total) {
   BULK.progress = { done, total };
   const strip = document.querySelector('[data-testid="bank-bulk-progress"]');
-  if (strip) strip.textContent = txf('Adding {done} of {total}…', { done: done.toLocaleString(), total: total.toLocaleString() });
+  if (strip) strip.textContent = bulkStripWords(BULK.progress);
   await new Promise((resume) => setTimeout(resume, 0));
 }
 const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = ''; };
