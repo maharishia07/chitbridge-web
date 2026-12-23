@@ -236,6 +236,10 @@
       if ($('bd_src_back')) $('bd_src_back').onclick = back;
     }, function (failure) { refusal(ctx, failure); });
   }
+  /** an entry with more than ten lines keeps the list tools (search, view, columns); a short one is just its lines */
+  function longEntry(entry) {
+    return (entry.lines || []).length > 10;
+  }
   /** the entry's one timeline (cap-entry-history.js), with the mark's own row when this seat reads marks */
   function historyBlock(ctx, entry) {
     return root.CBEntryHistory ? root.CBEntryHistory.html(entry, ctx.mk && ctx.mk.state().may ? ctx.mk.row(entry.entry_id) : null) : '';
@@ -260,7 +264,7 @@
       key: 'books-grant-entry',
       csv: false,
       fill: false /* the sheet fits its lines: no empty band before the history */,
-      tools: { bar: (entry.lines || []).length > 10 } /* a short entry has no search, view or column tools */,
+      tools: { bar: longEntry(entry) } /* a short entry has no search, view or column tools */,
       defaultCols: cols.map(function (c) { return c[0]; }),
       rows: function () { return rows; },
       id: function (row) { return row._n; },
