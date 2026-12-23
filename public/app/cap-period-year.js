@@ -203,6 +203,26 @@ function peReturnSeeWaiting() {
   books.dvPreset = { filt: { evidence: 'flag' } }; books.dvClaim = null; books.dvForm = answer.short || answer.form || '';
   if (typeof show === 'function') show('daybook');
 }
+if (typeof EP !== 'undefined') Object.assign(EP, { booksTaxInvoiceConfirm: { m: 'POST', p: '/api/books/tax-invoice/confirm', ok: 'y' } }); /* FW5-02: the owner (or the shop's accountant) says they hold the tax invoice of waiting purchases */
+/** FW5-02: the tax word of the return's own pack (GST), the shared page word; the page's neutral 'tax' when the pack names none */
+const peWaitingTaxWord = () => (typeof packWord === 'function' && packWord('taxName')) || tx('tax');
+/** the confirm press is offered only while the server listed waiting purchases; the api decides who may say it, in words */
+const peWaitingConfirmable = () => !!(PE_RET.r && PE_RET.r.credit_waiting && (PE_RET.r.credit_waiting.items || []).length);
+/** FW5-02: the one confirm press under the waiting band (own register code BKS016-B17); '' when nothing is listed */
+const peWaitingConfirmButton = () => (peWaitingConfirmable() ? '<button data-cbsid="BKS016-B17" type="button" class="optchip" data-testid="pr-credit-waiting-confirm" onclick="peReturnConfirmWaiting()">' + esc(tx('I hold these tax invoices: confirm all')) + '</button> ' : '');
+/** FW5-02: "I hold these tax invoices": the entries the server listed as waiting (credit_waiting.items, each by its entry_id) are confirmed through the ONE confirm door; the api marks only those still flagged and the credit claims in the return that is still open. Then the return is read again. */
+async function peReturnConfirmWaiting() {
+  const waiting = PE_RET.r && PE_RET.r.credit_waiting;
+  if (!waiting || !(waiting.items || []).length) return;
+  try {
+    const done = await api('booksTaxInvoiceConfirm', { body: { entry_ids: waiting.items.map((item) => item.entry_id) } });
+    if (done && done.said && typeof toast === 'function') toast(done.said);
+    const reread = await peReturnLoad();
+    if (reread) peReturnPaint(reread);
+  } catch (failure) {
+    peBad('pr_out', failure, tx('Could not be confirmed'));
+  }
+}
 /** FW3-03: the server's one-line note on how a box was read (W1: "from the pay runs entered in this period; check it against your payroll tool"), said once at the top of the box's opened panel; '' when the box has none */
 /** FW3-03: the pay-run boxes (W1, W2) carry a 14-word how-it-was-read note that must not run on after the label; every other box's short basis (G11 "GST-exclusive ...") stays beside it */
 function peNoteIsLong(boxRow) {

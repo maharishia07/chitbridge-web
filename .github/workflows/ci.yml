@@ -170,6 +170,8 @@ jobs:
         run: node tests/bank-left-1223.test.cjs
       - name: COV-LOAD-9 the Bank preview line kit (bank-preview-line) is loaded and called
         run: node tests/bank-preview-line-load-1222.test.cjs
+      - name: FW5-02 a remembered tax invoice word posts not_asked, an explicit yes posts held
+        run: node tests/fw5-02-tax-invoice-not-asked.test.cjs
       - name: COV-LOAD-9 the CRM call desk (cap-crm-calls) is loaded and called
         run: node tests/cap-crm-calls-load-1222.test.cjs
       - name: COV-LOAD-9 the CRM privacy register (cap-crm-privacy-register) is loaded and called
