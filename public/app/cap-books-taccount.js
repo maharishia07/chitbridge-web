@@ -118,13 +118,13 @@ function bkTShow(view) {
 }
 /** show the host the view asks for (a party's statement never has a T) */
 function bkTApply() {
-  var grid = document.getElementById('lg_out'), pager = document.getElementById('lg_pager'), host = document.getElementById('lg_t'), sel = BK.lt.sel;
-  if (!host || !sel || sel.party) return;
+  var grid = document.getElementById('lg_out'), pager = document.getElementById('lg_pager'), host = document.getElementById('lg_t'), selection = BK.lt.selection;
+  if (!host || !selection || selection.party) return;
   var tview = bkTView() === 'T';
   if (grid) grid.style.display = tview ? 'none' : ''; /* not the hidden attribute: the list's own display rule would win over it */
   if (pager) pager.style.display = tview ? 'none' : '';
   host.hidden = !tview;
   if (!tview) return;
   document.getElementById('lg_t0').innerHTML = '<b class="tac-title">' + esc(bkLtTitle()) + '</b>' + bkTSlotHTML(); /* the T's own title row: the grid's head is hidden with the grid */
-  bkTPaint(document.getElementById('lg_t1'), sel.code);
+  bkTPaint(document.getElementById('lg_t1'), selection.code);
 }
