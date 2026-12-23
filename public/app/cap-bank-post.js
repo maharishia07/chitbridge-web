@@ -124,17 +124,13 @@
     if (!billDoorOf(item)) return {};
     return { amount_minor: item.tax.gross_minor, tax_rate: String(item.tax.rate), supplier_gstin: item.tax.supplier_gstin };
   }
-  /** FW5-02: the word on the tax invoice that goes up: held only when the owner said it on THIS purchase; a word taken from a remembered or guessed rule goes up as not_asked (the api posts it with no held mark, the credit waits) */
-  function invoiceWordOf(taxRecord) {
-    return taxRecord.invoice_source === 'remembered' ? 'not_asked' : 'held';
-  }
   /** the tax the proposal carries, as the keys POST /events takes (the engine's own figures, nothing is worked out here): the input tax of an expense (with the person's word on the tax invoice), the output tax inside an other-income figure, the tax inside a card settlement's fee; {} when the line carries none */
   function taxKeysOf(event, item) {
     var taxRecord = item.tax;
     if (!taxRecord || !(taxRecord.tax_minor > 0) || taxRecord.door === 'bill') return {}; /* a bill-door line sends no tax figure (billDoorKeysOf) */
     if (event.type === 'expense' || event.type === SUPPLIER_EXPENSE) {
       /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
-      return taxRecord.invoice_answer === 'held' ? { input_tax_minor: taxRecord.tax_minor, tax_invoice: invoiceWordOf(taxRecord) } : { input_tax_minor: taxRecord.tax_minor }; /* FW5-02: a word taken from a remembered rule was said by nobody on this purchase: 'not_asked' (the api posts it with no mark; the credit waits until the BAS check confirms it) */
+      return taxRecord.invoice_answer === 'held' ? { input_tax_minor: taxRecord.tax_minor, tax_invoice: { remembered: 'not_asked' }[taxRecord.invoice_source] || 'held' } : { input_tax_minor: taxRecord.tax_minor }; /* FW5-02: a word taken from a remembered rule was said by nobody on this purchase: 'not_asked' (the api posts it with no mark; the credit waits until the BAS check confirms it) */
     }
     if (taxRecord.direction === 'output') return outputTaxKeysOf(event, taxRecord, item);
     if (event.type === 'contra' && event.fee != null) return { fee_tax_minor: taxRecord.tax_minor }; /* a card settlement net of its fee: the taxRecord inside the fee, the engine's own figure; fee is the NET of it */

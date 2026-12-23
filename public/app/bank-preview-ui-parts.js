@@ -72,12 +72,8 @@
       var named = ctx.chartOf ? ctx.chartOf().taxKinds.filter(function (one) { return one.id === kindId; })[0] : null;
       return named ? named.name : String(kindId).replace(/_/g, ' ');
     }
+    function heldWordsOf(rec) { return rec.invoice_answer === 'held' ? { remembered: ', tax invoice not asked: the credit waits until you confirm it' }[rec.invoice_source] || ', you hold it' : ''; } /* FW5-02: "you hold it" only when the owner said it on this purchase */
     /** the tax a proposal carries, in words: tax collected or paid, the invoice it needs, or that no credit is claimed */
-    /** FW5-02: what a held word says: "you hold it" only when the owner said it on this purchase; a remembered word says it was not asked */
-    function heldWordsOf(taxRecord) {
-      if (taxRecord.invoice_answer !== 'held') return '';
-      return taxRecord.invoice_source === 'remembered' ? ', tax invoice not asked: the credit waits until you confirm it' : ', you hold it';
-    }
     function taxWordsOf(taxRecord) {
       if (!taxRecord) return '';
       var taxWord = taxWordOf();
