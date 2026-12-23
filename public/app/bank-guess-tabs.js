@@ -77,7 +77,8 @@ function bghGroupHtml(group, tick) {
 function bghGuessedHtml(groups) {
   const sure = groups.sure.length ? '<h4>' + bkstE(tx('Sure')) + '</h4><div class="pe-note">' + bkstE(tx('The amount is exactly one open invoice or bill of the party the words name.')) + '</div><button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-sure-yes" onclick="bghYesSure()">' + bkstE(tx('Yes to every ticked group')) + '</button>' + groups.sure.map((one) => bghGroupHtml(one, true)).join('') : '';
   const likely = groups.likely.length ? '<h4>' + bkstE(tx('Likely')) + '</h4><div class="pe-note">' + bkstE(tx('Guessed from words you or your books have used before. A Yes adds the line as it is shown.')) + '</div>' + groups.likely.map((one) => bghGroupHtml(one, false)).join('') : '';
-  return sure + likely || '<div class="pe-note" data-testid="bank-guess-none">' + bkstE(tx('Nothing is guessed on this statement.')) + '</div>';
+  const board = typeof bgbBoardHtml === 'function' ? bgbBoardHtml([].concat(...groups.likely.map((one) => one.items)), 'guessed') : ''; /* the same group board as Needs you, over the likely guesses */
+  return board + sure + likely || '<div class="pe-note" data-testid="bank-guess-none">' + bkstE(tx('Nothing is guessed on this statement.')) + '</div>';
 }
 /** the buttons of a Needs you line: Answer, and Ask me later (or Put back on the list for a line already asked later) */
 function bghNeedButtons(item, asked) {
@@ -108,7 +109,7 @@ function bghNeedsHtml(account, groups) {
   const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''), typeof bulkTickHtml === 'function' ? bulkTickHtml(item) : '');
   const shownNow = typeof bulkRows === 'function' ? bulkRows(now) : now, checking = typeof bulkReviewing === 'function' && bulkReviewing();
   const drawn = bghWindow(shownNow, 'needs');
-  return (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
+  return (typeof bgbBoardHtml === 'function' ? bgbBoardHtml(now) : '') + (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
     (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
 }
 /** All lines: every line with where it stands */

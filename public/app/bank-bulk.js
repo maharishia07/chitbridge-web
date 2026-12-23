@@ -9,7 +9,9 @@
  * RISK      money (adds entries; each is the line's own engine entry)
  */
 'use strict';
-const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false };
+/** a bulk run posts this many lines to a call, then yields to the page (0 = one call for the lot, the way it was) */
+const BULK_CHUNK = 100;
+const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null };
 const bulkSheet = () => BKSH;
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
@@ -122,13 +124,13 @@ function bulkBarHtml(allItems) {
 /** what one line's own result says after the one post: added, or failed with its words */
 function bulkDone(key) {
   const result = (bulkSheet().ctl.view().results || {})[key] || {};
-  return result.ok || result.same ? { added: 1 } : result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
+  return result.same ? { there: 1 } : result.ok ? { added: 1 } : result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
 }
 /** widened bghRunYes deps for a bulk add: no tier test, the answer is laid, and a line is settled only when it is ready with no question */
 function bulkDeps() {
   const sheet = bulkSheet();
   return {
-    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: bkshPostLine, done: bulkDone,
+    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: (keys) => bkshPostLine(keys, true), done: bulkDone, chunk: BULK_CHUNK, progress: bulkProgress, moved: bulkMoved,
     check: (deps, key) => (bkshGuessItem(key).item ? { ok: true, item: bkshGuessItem(key).item } : { why: 'This line is not on the statement any more.' }),
     prepare: (key) => { const item = bkshGuessItem(key).item; if (BULK.held && item && item.needs === 'tax_invoice') sheet.ctl.invoice(key, 'held'); },
     settle: (deps, key) => { const item = bkshGuessItem(key).item; return item && item.ready && !(item.blockers || []).length ? { ok: true } : { why: String((item && item.why) || 'A question is still open on this line.') }; }
@@ -141,9 +143,34 @@ function bulkAccept() {
   const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', keys.length, {})) + '</p>';
   confirmAsk(tx('Add these lines?'), body, tx('Yes, add them'), () => bulkRun(keys));
 }
+/** what a line's answer is now, to tell whether it changed after the Yes */
+const bulkLaidAnswer = (key) => { const item = bkshGuessItem(key).item; return JSON.stringify((item && item.event) || null); };
+const bulkMoved = (key) => BULK.frozen[key] !== undefined && BULK.frozen[key] !== bulkLaidAnswer(key);
+/** the progress strip ("Adding 240 of 1,000…"), drawn in the Needs you tab while a run is on */
+const bulkStripWords = (progress) => txf('Adding {done} of {total}…', { done: String(progress.done), total: String(progress.total) });
+/** the strip is one small fixed note put on the page by itself: drawing the 1,000-row list again just to show it cost over a second (measured on 2,000 lines, 23 Dec) */
+function bulkStripSet(progress) {
+  let strip = document.querySelector('[data-testid="bank-bulk-progress"]');
+  if (!progress) return void (strip && strip.remove());
+  if (!strip) { strip = document.createElement('p'); strip.className = 'bulk-strip'; strip.setAttribute('data-testid', 'bank-bulk-progress'); strip.setAttribute('role', 'status'); document.body.appendChild(strip); }
+  strip.textContent = bulkStripWords(progress);
+}
+const bulkYield = () => new Promise((resume) => setTimeout(resume, 0));
+/** after each part: the strip says how far, and the page gets a turn (scroll, view switch) before the next call */
+async function bulkProgress(done, total) {
+  BULK.progress = { done, total };
+  bulkStripSet(BULK.progress);
+  await bulkYield();
+}
+const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = ''; };
 /** the run after the owner said yes */
 async function bulkRun(keys) {
   bulkSheet().posting = true;
+  BULK.frozen = {};
+  for (let at = 0; at < keys.length; at++) { BULK.frozen[keys[at]] = bulkLaidAnswer(keys[at]); if (at % 200 === 199) await bulkYield(); } /* the answers as the owner said yes to them, the page getting a turn every 200 */
+  BULK.progress = { done: 0, total: keys.length };
+  bulkStripSet(BULK.progress);
+  window.addEventListener('beforeunload', bulkLeaving);
   bkshPaint();
   try {
     const res = await bghRunYes(keys, bulkDeps());
@@ -157,6 +184,9 @@ async function bulkRun(keys) {
     bkshSayAddFailed();
   } finally {
     await bkshAfterPost().catch((failure) => bkQuiet('bank-bulk-after', failure));
+    window.removeEventListener('beforeunload', bulkLeaving);
+    BULK.progress = null;
+    bulkStripSet(null);
     bulkSheet().posting = false;
     bkshPaint();
     bankStmtPaint();

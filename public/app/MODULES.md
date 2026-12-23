@@ -203,6 +203,9 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-band.js` | — | bank-band.js — THE BAND over a bank statement's lines: the ONE painter shared by the no-login demo, the owner's Bank page and the adviser's seat of th |
 | `bank-bulk-filters.js` | — | the filter boxes above the Needs you lines (the auditor demo, 23 Dec 2026: money sign for a cost, a date control for a date, partial search) |
 | `bank-bulk.js` | — | answer MANY money-out lines with ONE answer: filter, select, check, add (the auditor's demo, 23 Dec 2026: "petrol under $60, select all, verify, accep |
+| `bank-keys.js` | — | the keyboard of the group board: Esc closes, A opens the confirm (never posts), P moves the picked lines to Personal |
+| `bank-group-board.js` | — | the Needs you lines by group: board row, open group with the odd lines unpicked, Move to Personal / account / later, one review line, one confirm, one post |
+| `bank-groups.js` | — | the statement read by group: same words one group, one-line payees in Not grouped yet, totals and the controller guess read, never made |
 | `bank-demo-ask.js` | — | bank-demo-ask.js — the confirm popup's lines and the column map of public/bank-demo.html (split from bank-demo.js) |
 | `bank-demo-files.js` | — | bank-demo-files.js — a file the visitor loads into public/bank-demo.html, and the one question it needs first: which currency is it in? (B5-05) |
 | `bank-demo-report.js` | — | bank-demo-report.js — the books-after table, the bank reconciliation statement and the three cards (nothing loaded yet, lines added, a file that could |
