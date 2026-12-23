@@ -100,9 +100,9 @@ function bulkReviewHtml(keys) {
 /** the bar above the Needs you lines: nothing until two or more money-out lines can be answered together */
 function bulkBarHtml(allItems) {
   const eligible = allItems.filter(bulkEligible);
-  if (eligible.length < 2 && !BULK.review) return bulkStripHtml();
+  if (eligible.length < 2 && !BULK.review) return '';
   const shown = bulkShown(allItems), picked = bulkPickedKeys(shown), say = bkstE;
-  return bulkStripHtml() + '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
+  return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
 }
 /** what one line's own result says after the one post: added, or failed with its words */
 function bulkDone(key) {
@@ -131,12 +131,17 @@ const bulkLaidAnswer = (key) => { const item = bkshGuessItem(key).item; return J
 const bulkMoved = (key) => BULK.frozen[key] !== undefined && BULK.frozen[key] !== bulkLaidAnswer(key);
 /** the progress strip ("Adding 240 of 1,000…"), drawn in the Needs you tab while a run is on */
 const bulkStripWords = (progress) => txf('Adding {done} of {total}…', { done: String(progress.done), total: String(progress.total) });
-const bulkStripHtml = () => (BULK.progress ? '<p class="bulk-strip" data-testid="bank-bulk-progress" role="status">' + bkstE(bulkStripWords(BULK.progress)) + '</p>' : '');
+/** the strip is one small fixed note put on the page by itself: drawing the 1,000-row list again just to show it cost over a second (measured on 2,000 lines, 23 Dec) */
+function bulkStripSet(progress) {
+  let strip = document.querySelector('[data-testid="bank-bulk-progress"]');
+  if (!progress) return void (strip && strip.remove());
+  if (!strip) { strip = document.createElement('p'); strip.className = 'bulk-strip'; strip.setAttribute('data-testid', 'bank-bulk-progress'); strip.setAttribute('role', 'status'); document.body.appendChild(strip); }
+  strip.textContent = bulkStripWords(progress);
+}
 /** after each part: the strip says how far, and the page gets a turn (scroll, view switch) before the next call */
 async function bulkProgress(done, total) {
   BULK.progress = { done, total };
-  const strip = document.querySelector('[data-testid="bank-bulk-progress"]');
-  if (strip) strip.textContent = bulkStripWords(BULK.progress);
+  bulkStripSet(BULK.progress);
   await new Promise((resume) => setTimeout(resume, 0));
 }
 const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = ''; };
@@ -146,9 +151,9 @@ async function bulkRun(keys) {
   BULK.frozen = {};
   keys.forEach((key) => { BULK.frozen[key] = bulkLaidAnswer(key); }); /* the answers as the owner said yes to them */
   BULK.progress = { done: 0, total: keys.length };
+  bulkStripSet(BULK.progress);
   window.addEventListener('beforeunload', bulkLeaving);
   bkshPaint();
-  bankStmtPaint();
   try {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
@@ -163,6 +168,7 @@ async function bulkRun(keys) {
     await bkshAfterPost().catch((failure) => bkQuiet('bank-bulk-after', failure));
     window.removeEventListener('beforeunload', bulkLeaving);
     BULK.progress = null;
+    bulkStripSet(null);
     bulkSheet().posting = false;
     bkshPaint();
     bankStmtPaint();
