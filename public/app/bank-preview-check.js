@@ -45,11 +45,15 @@
     return { check: result, refusal: stop || null };
   }
   /** the line numbers' own "already done" words, by line index: { 3: 'Posted by Ann on 12 Oct (entry MJ-4).' } */
+  var BY_LINE = typeof WeakMap === 'function' ? new WeakMap() : null; /* SPD-1223: asked once PER LINE of the statement, the map was made again per ask (10,000 lines: 2.5 s); a check result is made once and not changed, so its map is made once with it */
   function alreadyByLine(check) {
+    var kept = check && typeof check === 'object' && BY_LINE ? BY_LINE.get(check) : null;
+    if (kept) return kept;
     var out = {};
     ((check && check.already && check.already.per_line) || []).forEach(function (row) {
       out[row.i] = row.why;
     });
+    if (BY_LINE && check && typeof check === 'object') BY_LINE.set(check, out);
     return out;
   }
   /** owner answers still owed before any line may be added (the confirm items not yet ticked) */
