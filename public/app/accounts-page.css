@@ -498,13 +498,3 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=p
 /* bank-redesign-1217 step 1: the title row's ONE primary button (accounts.html #title_act). Absolute inside the sticky titlebar, so an empty slot moves nothing on any page. */
 .titlebar .title-act{position:absolute;inset-inline-end:40px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;z-index:11}.titlebar .title-act:empty{display:none}
 @media (max-width:700px){.titlebar .title-act{inset-inline-end:16px}}body:has(#bk_body .pe-bank):not(.bk-on) .titlebar{min-height:56px}
-
-/* the T-account view of a ledger (cap-books-taccount.js, BKS030): two sides, a rule down the middle; stacked at 390; printed as shown */
-.tac-wrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.tac-wrap[hidden]{display:none}.tac-one,.tac-pair{flex:1 1 420px;min-width:0}.tac-say{margin:0 0 8px;padding:8px 12px;border-radius:8px;background:var(--surface-2,var(--surface));font-size:13px}
-.tac{border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink,inherit);overflow:hidden}.tac-head{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:2px solid var(--line);font-size:14px}
-.tac-sides{display:grid;grid-template-columns:1fr 1fr}.tac-side+.tac-side{border-inline-start:2px solid var(--line)}.tac-cap{padding:6px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--grey);border-bottom:1px solid var(--line)}
-.tac-row,.tac-tot{display:flex;gap:8px;align-items:baseline;padding:6px 12px;border-bottom:1px solid var(--line);font-size:13px}.tac-row.hit{background:var(--blue-soft,rgba(36,104,189,.14))}.tac-carry{color:var(--grey)}
-.tac-d{flex:none;min-width:48px;white-space:nowrap}.tac-w{flex:1;min-width:0;overflow-wrap:anywhere}.tac .num{flex:none;white-space:nowrap;margin-inline-start:auto;font-variant-numeric:tabular-nums}
-.tac-tot{border-top:1px solid var(--ink,currentColor);border-bottom:3px double var(--ink,currentColor);font-weight:600;justify-content:space-between}.tac-go{border:0;background:none;color:var(--blue,#2468BD);text-decoration:underline;cursor:pointer;font:inherit;font-size:12px;padding:0}.tac-bad{padding:8px 12px}
-@media (max-width:620px){.tac-sides{grid-template-columns:1fr}.tac-side+.tac-side{border-inline-start:0;border-top:2px solid var(--line)}}
-@media print{.tac-go,.bht-tabs{display:none}.tac{border:0}.tac-wrap{display:block}}

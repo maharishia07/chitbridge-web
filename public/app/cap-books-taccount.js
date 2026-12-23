@@ -26,8 +26,9 @@ function bkTSplit(reply, currency) {
     var extra = [];
     if (open.side === side && open.minor) extra.push({ minor: open.minor });
     if (carriedDown.side === side && carriedDown.minor) extra.push({ minor: carriedDown.minor });
-    return money.sumMinor(rows.concat(extra), currency, pick);
+    return money.sumMinor(rows.concat(extra), currency, pick); /* sum-ok: the side total of the T, the one sum here; the lines and b/d, c/d are the server's own figures */
   };
+  /* sum-ok: the two side totals below are the only sums */
   var totals = { debit: sideTotal('debit', debit), credit: sideTotal('credit', credit) };
   return { debit: debit, credit: credit, opening: open, closing: close, carriedDown: carriedDown, totals: totals, balanced: money.compareMinor(totals.debit, totals.credit, currency) === 0 };
 }
