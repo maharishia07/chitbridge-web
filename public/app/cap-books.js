@@ -149,6 +149,10 @@ function bkDialogMount(n) {
 function bkOnce(key, btn, fn) {
   return CBAction.once(key, btn, fn);
 }
+/** FW7-03: true for a key bkRef made (web-<time>-<random>): the page's own client_ref, never a number to show. cbIsRawId (cb-words.js) is the till master's copy and does not know this shape; its shape list moves there with the till master (cb-counter) */
+function bkIsClientKey(text) {
+  return /^web-[a-z0-9]{6,}-[0-9a-f]{4,}/i.test(String(text || ''));
+}
 /* a fresh random client_ref for one money-recording form (web-<time>-<random>) */
 function bkRef() {
   var suffix = '';
@@ -374,7 +378,7 @@ function bkMoneyRead(idOrEl) {
 /** the bill's own number for a row; a bill that has none says "Bill of 24 Oct" (its date) or "Bill", never its id (R123). `invoice` true (what the shop issued, FW7-03): "Invoice of 24 Oct" / "Invoice" */
 function bkBillNo(no, ref, date, invoice) {
   if (no) return no;
-  if (ref && !cbIsRawId(ref)) return ref;
+  if (ref && !cbIsRawId(ref) && !bkIsClientKey(ref)) return ref;
   if (invoice) return date ? txf('Invoice of {date}', { date: bkDate(date) }) : tx('Invoice');
   return date ? txf('Bill of {date}', { date: bkDate(date) }) : tx('Bill');
 }

@@ -24,7 +24,7 @@ function fnSource(src, name) {
 const ctx = { tx: (s) => s, txf: (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => v[k]), bkDate: (d) => 'D(' + d + ')' };
 vm.createContext(ctx);
 vm.runInContext((shell.match(/^var CB_RAW_ID_SHAPES = .*;$/m) || ['var CB_RAW_ID_SHAPES = [];'])[0] + '\n', ctx); /* the id shapes cbIsRawId reads: one list in cb-words.js, taken from the same source */
-for (const [src, name] of [[shell, 'cbIsRawId'], [books, 'bkBillNo']]) {
+for (const [src, name] of [[shell, 'cbIsRawId'], [books, 'bkIsClientKey'], [books, 'bkBillNo']]) {
   const s = fnSource(src, name);
   if (!s) { say(name + '() exists', false, 'not found'); continue; }
   vm.runInContext(s + '\nthis.' + name + ' = ' + name + ';', ctx);
@@ -57,7 +57,7 @@ if (ctx.cbIsRawId && ctx.bkBillNo) {
 /* FW7-03 (Fable walk 7, 23 Dec): the Receive screen listed an invoice as its page-made client key "web-mxzybwly-ef62..."; no number + that key -> "Invoice of D(...)" on the sale side, "Bill of D(...)" on the bill side, never the key */
 const WEBKEY = 'web-mxzybwly-ef62c0de11aa22bb';
 if (ctx.cbIsRawId && ctx.bkBillNo) {
-  say('FW7-03: the page\'s own client key (web-<base36>-<hex>) is a raw id', ctx.cbIsRawId(WEBKEY) === true && !ctx.cbIsRawId('web-shop-1') && !ctx.cbIsRawId('INV-0042'));
+  say('FW7-03: the page\'s own client key (web-<base36>-<hex>) is a client key; a number is not', ctx.bkIsClientKey(WEBKEY) === true && !ctx.bkIsClientKey('web-shop-1') && !ctx.bkIsClientKey('INV-0042'));
   say('FW7-03: Receive, no number + a client key -> "Invoice of D(...)"', ctx.bkBillNo('', WEBKEY, '2026-12-22', true) === 'Invoice of D(2026-12-22)');
   say('FW7-03: Pay, no number + a client key -> "Bill of D(...)"; the number wins when there is one', ctx.bkBillNo('', WEBKEY, '2026-12-22') === 'Bill of D(2026-12-22)' && ctx.bkBillNo('INV-0042', WEBKEY, '2026-12-22', true) === 'INV-0042');
 }
