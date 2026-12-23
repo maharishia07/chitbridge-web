@@ -1,4 +1,4 @@
-/* e2e/bank-filters-1223.test.cjs — Athi's notes on the live bank run (23 Dec 2026): a cost filter shows its money sign, a date filter is a date, the search matches any part of the words, the tick box is on the left.
+/* e2e/bank-filters-1223.test.cjs — the notes from the live bank run (23 Dec 2026): a cost filter shows its money sign, a date filter is a date, the search matches any part of the words, the tick box is on the left.
  * OWNS      bulkShown partial search + date range (bank-bulk.js) · the filter boxes' kinds (bank-bulk-filters.js) · the tick box leading the line (bank-guess-tabs.js bghLineHtml)
  * CALLED BY .github/workflows/ci.yml (web job)
  * PROVES    undo the change and a test here fails: "coles" must find "SHELL COLES EXPRESS" over the WHOLE list, "to" and "from" cut by date, the amount box is the shared money field, the dates are the shared date control, the tick is drawn first. */

@@ -96,7 +96,7 @@ function bghWindow(list, tab) {
   return { list: list.slice(0, cut), more: '<div data-testid="bank-lines-more" data-bgh-tab="' + tab + '">' + CBList.moreControl(txf, 'bank-' + tab, cut, list.length, BGH_PAGE) + '</div>' }; /* the one shared "Show n more" control (list-ctl.js), driving this tab's own window */
 }
 /** a press on the shared "Show n more" control under a tab's rows asks that tab for another page (one listener for the page) */
-if (typeof document !== 'undefined') document.addEventListener('click', (press) => { const box = press.target.closest && press.target.closest('[data-bgh-tab]'); if (box && press.target.closest('[data-cbl-more]')) bghMore(box.dataset.bghTab); });
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', (press) => { const box = press.target.closest && press.target.closest('[data-bgh-tab]'); if (box && press.target.closest('[data-cbl-more]')) bghMore(box.dataset.bghTab); });
 /** "Show 300 more": the tab draws another page of its lines */
 function bghMore(tab) {
   BGH_DRAWN[tab] += BGH_PAGE;
