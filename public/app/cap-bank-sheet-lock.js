@@ -98,16 +98,16 @@ function bkshGuessItem(key) {
   return { item: (model.items || []).filter((one) => one.key === key)[0] || null, result: (model.results || {})[key] };
 }
 /** FW3-01 A: the post, with the owner's answers copied FIRST: the controller drops a line's taught rule when it projects again after the post, so bkshKeepTaught reads this copy */
-function bkshPostReady() {
+function bkshPostReady(hold) {
   BKSH.taughtBefore = Object.assign({}, (BKSH.ctl.view() || {}).taught || {});
-  return BKSH.ctl.postReady(() => {});
+  return BKSH.ctl.postReady(() => {}, hold);
 }
 /** ONE line posted through the sheet's own postReady (the Add button's call): only this key, no follow-ups; the previous single-line setting comes back. The caller holds the BKSH.posting guard. Returns postReady's answer. Every add (Add as guessed, a group Yes) goes through this and nowhere else */
-async function bkshPostLine(key) {
+async function bkshPostLine(key, hold) {
   const before = BKSH.ctl.only();
   BKSH.ctl.only(key);
   try {
-    return await bkshPostReady();
+    return await bkshPostReady(hold);
   } finally {
     BKSH.ctl.only(before);
   }

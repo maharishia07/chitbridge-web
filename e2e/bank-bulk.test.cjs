@@ -89,7 +89,7 @@ const run = async (spec) => {
   ok('"already there" is counted apart from "added" (249 added, 1 already there)');
 
   const src = (file) => fs.readFileSync(app(file), 'utf8');
-  assert.ok(/many: bkshPostLine/.test(src('bank-bulk.js')) && /bghRunYes\(keys, bulkDeps\(\)\)/.test(src('bank-bulk.js')), 'the ONE post and the ONE runner');
+  assert.ok(/bkshPostLine\(keys, true\)/.test(src('bank-bulk.js')) && /bghRunYes\(keys, bulkDeps\(\)\)/.test(src('bank-bulk.js')), 'the ONE post and the ONE runner');
   assert.ok(!/postReady|api\('booksEntry/.test(src('bank-bulk.js')), 'bank-bulk.js posts nothing itself');
   assert.ok(/resolveMany/.test(src('bank-bulk.js')) && /resolveMany: function/.test(src('bank-preview.js')), 'one projection for all the answers, not two per line');
   assert.ok(/deps\.check \|\| bghStillGuess/.test(src('bank-guess-yes.js')) && /deps\.settle \|\| bghSettled/.test(src('bank-guess-yes.js')), 'bghRunYes widened, not copied');

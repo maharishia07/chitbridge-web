@@ -214,7 +214,7 @@
     return true;
   }
   /** post every ready line in order, tell the page after each (onLine(item, result)), then read the books again so the preview is the truth */
-  async function postReady(opts, preview, onLine) {
+  async function postReady(opts, preview, onLine, hold) { /* hold: a part of a bulk run leaves the whole-statement projection to the run's one read after the last part (measured 23 Dec: it took about 3 s a part on 2,000 lines) */
     var owed = root.CBBankPreviewCheck ? root.CBBankPreviewCheck.pendingCodes(preview.check) : [];
     if (owed.length) return { tried: 0, added: 0, failed: 0, blocked: 'Answer the questions about this statement first.' };
     var todo = markTwins_(readyItems(preview), preview);
@@ -231,7 +231,7 @@
       if (onLine) onLine(todo[position], preview.results[todo[position].key]);
       position++;
     }
-    projectAgain(opts, preview);
+    if (!hold) projectAgain(opts, preview);
     var failed = todo.filter(function (item) {
       return !preview.results[item.key].ok;
     });
@@ -424,8 +424,8 @@
       confirmText: function () {
         return confirmTextOf_(opts, preview);
       },
-      postReady: function (onLine) {
-        return postReady(opts, preview, onLine);
+      postReady: function (onLine, hold) {
+        return postReady(opts, preview, onLine, hold);
       },
       editParty: function (key, edit) {
         return editParty(opts, preview, key, edit);

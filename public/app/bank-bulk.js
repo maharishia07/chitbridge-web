@@ -113,7 +113,7 @@ function bulkDone(key) {
 function bulkDeps() {
   const sheet = bulkSheet();
   return {
-    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: bkshPostLine, done: bulkDone, chunk: BULK_CHUNK, progress: bulkProgress, moved: bulkMoved,
+    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: (keys) => bkshPostLine(keys, true), done: bulkDone, chunk: BULK_CHUNK, progress: bulkProgress, moved: bulkMoved,
     check: (deps, key) => (bkshGuessItem(key).item ? { ok: true, item: bkshGuessItem(key).item } : { why: 'This line is not on the statement any more.' }),
     prepare: (key) => { const item = bkshGuessItem(key).item; if (BULK.held && item && item.needs === 'tax_invoice') sheet.ctl.invoice(key, 'held'); },
     settle: (deps, key) => { const item = bkshGuessItem(key).item; return item && item.ready && !(item.blockers || []).length ? { ok: true } : { why: String((item && item.why) || 'A question is still open on this line.') }; }
