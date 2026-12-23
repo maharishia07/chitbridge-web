@@ -325,6 +325,7 @@ jobs:
           node tests/ye-f13-one-name.test.cjs
           node tests/ye-f12-opening-years-words.test.cjs
           node tests/onep1-return-one-path.test.cjs
+          node tests/fw5-06-close-door-one-source.test.cjs
           node tests/ye-f07-overdue-words.test.cjs
           node tests/ye-f08-year-warnings.test.cjs
           node tests/words-1219-year-months-once.test.cjs
