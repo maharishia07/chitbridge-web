@@ -46,10 +46,10 @@ function failures(src) {
     const r = visits.rows({ looks: [{ grant_id: 'g', grantee_entity: 'f', at: 'a', route_pattern: 'GET /pl', outcome: 'allowed' }, { grant_id: 'g', grantee_entity: 'f', at: 'b', route_pattern: 'GET /pl', outcome: 'read_only' }] });
     return r.length === 2 && r[0].pages === 1 && r[0].refused === 0 && r[1].refused === 1;
   });
-  rule('hostile visit text is escaped in the detail, the person is named after the firm', () => {
+  rule('hostile visit text is escaped in the detail, the person is named first, then the firm', () => {
     const cfg = visits.config({ nameOf: () => 'Fallback', route: (p) => p, when: String, col: (k, l, a, b, c) => ({ key: k, cell: c }) }, []);
     const v = { actor_entity_name: 'Firm', actor_name: 'Pat', pages_list: [{ route_pattern: '<img src=x onerror=1>', count: 2 }] };
-    return !/<img/.test(cfg.next(v)) && /× 2/.test(cfg.next(v)) && cfg.columns[1].cell(v) === 'Firm · Pat';
+    return !/<img/.test(cfg.next(v)) && /× 2/.test(cfg.next(v)) && cfg.columns[1].cell(v) === 'Pat · Firm';
   });
   rule('the shop asks its firm as the PARENT, the firm asks the shop by bridge id', () => {
     const pick = { bridge_id: 'CB1', user_id: 'acme' }, shop = asks.askBody(pick, 'shop'), firm = asks.askBody(pick, 'firm');

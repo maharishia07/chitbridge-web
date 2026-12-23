@@ -455,11 +455,7 @@
     if (maker.name) return fill('{name} ({role})', { name: maker.name, role: seat });
     return lead ? words(lead) + seat : seat.charAt(0).toUpperCase() + seat.slice(1);
   }
-  /** W-RH1-P1-9: ONE spelling of a person at their firm — "Priya Shah · Coolabah Advisers"; one name when the two are equal (a firm's owner sign-in), whichever is missing alone (pure) */
-  function personAtFirm(name, firm) {
-    var who = String(name || '').trim(), at = String(firm || '').trim();
-    return !who || who === at ? at || who : at ? who + ' · ' + at : who;
-  }
+  function personAtFirm(name, firm) { var who = String(name || '').trim(), at = String(firm || '').trim(); return !who || who === at ? at || who : at ? who + ' · ' + at : who; } /* W-RH1-P1-9: ONE spelling of a person at their firm, 'Priya Shah · Coolabah Advisers'; one name when equal (a firm's owner sign-in) (pure) */
   /** the person part, for a "Made by" filter option (ui-copy 4 Dec): "Pat Lee (adviser, Bayside Bookkeeping)" · "Owner" · "Automatic" · "Not recorded"; '' when the reader sent no stamp */
   function madeByWho(entry) {
     var maker = makerOf(entry);
