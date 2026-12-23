@@ -1567,7 +1567,7 @@ body.lab-only #cbtestpanel{
 <!-- module 1 of the app split: the shared client (api + envelope + auth/status branching) -->
 <script src="/cb-offline.js"></script>
 <script src="/app/core.js"></script><script src="/app/core-answers.js"></script><script src="/app/core-copy.js"></script>
-<script src="/engine/screen.js"></script>   <!-- APP_THEMES: the 16 themes, ONE list for every page (engines screen v1.15.0) -->
+<script src="/app/engine-integrity.js"></script><script src="/engine/screen.js"></script>   <!-- APP_THEMES: the 16 themes, ONE list for every page (engines screen v1.15.0) -->
 <script src="/app/avatar.js"></script>   <!-- CBAvatar: the avatar, its menu, and the look it owns (theme · font · text size · bold · motion) — one file, every page -->
 <script src="/app/cb-words.js"></script><script src="/app/raida-words.js"></script>   <!-- RAIDA_KINDS · RAIDA_ENDINGS: the register words, read by two screens one of which loads lazily -->
 <script src="/app/accounts-shell-unsaved.js"></script><script src="/app/accounts-shell.js"></script>   <!-- tx · txf · friendlyErr · toast · the Ledger's boot endpoints and switch — shared with accounts.html (2026-10-01) -->
@@ -2040,8 +2040,8 @@ function coId(k) {
 function acIdPrev() {
   const e = document.getElementById('ac_idprev');
   if (e) {
-    const k = (val('ac_key') || '').trim();
-    e.textContent = k ? coId(k) : '…@' + entBiz();
+    const typedKey = (val('ac_key') || '').trim();
+    e.textContent = typedKey ? coId(typedKey) : '…@' + entBiz();
   }
 }
 
@@ -3081,9 +3081,9 @@ function stampPanelCode(head, key) {
     var node = head.querySelector('.t');
     var row = node ? node.parentNode : null;
     if (!row) {
-      var k = head.firstElementChild;
-      var d = k ? getComputedStyle(k).display : '';
-      row = d === 'flex' || d === 'grid' ? k : head;
+      var firstChild = head.firstElementChild;
+      var display = firstChild ? getComputedStyle(firstChild).display : '';
+      row = display === 'flex' || display === 'grid' ? firstChild : head;
     }
     /**
      * ⚠️⚠️ NEITHER TEST PANEL. Capture's header is about the screen UNDER TEST — "Test · RAL002 Task" — and
