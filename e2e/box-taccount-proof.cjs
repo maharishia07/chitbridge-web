@@ -37,7 +37,7 @@ const call = (method, p, body, tok) => new Promise((res, rej) => {
   console.log('bank accounts: ' + banks.map((a) => a.code + ' ' + a.name).join(' | '));
   ok('the shop has two bank or cash accounts for a contra', banks.length >= 2, JSON.stringify(banks.map((a) => a.code)));
   const pick = (c) => banks.find((a) => a.code === c), saving = (chart.accounts || []).find((a) => /^1510$/.test(String(a.code))), from = pick('1500') ? '1500' : banks[0].code, to = saving ? '1510' : banks.find((a) => a.code !== from).code, nameOf = (c) => ((chart.accounts || []).find((a) => String(a.code) === c) || {}).name || c, today = new Date().toISOString().slice(0, 10);
-  const posted = process.env.SKIP_CONTRA ? { _status: 200, skipped: true } : await call('POST', '/api/books/contra', { from, to, amount: 2000, date: today, narration: 'Moved from ' + nameOf(from) + ' to ' + nameOf(to), client_ref: 'taccount-proof-' + Date.now() }, R.token);
+  const posted = process.env.SKIP_CONTRA === '1' ? { _status: 200, skipped: true } : await call('POST', '/api/books/contra', { from, to, amount: 2000, date: today, narration: 'Moved from ' + nameOf(from) + ' to ' + nameOf(to), client_ref: 'taccount-proof-' + Date.now() }, R.token);
   console.log('contra posted: ' + JSON.stringify(posted).slice(0, 300));
   ok('the contra posted', posted._status < 300, JSON.stringify(posted).slice(0, 300));
   const readOf = async (code) => { const o = await call('GET', '/api/books/ledger/' + code + '?limit=100', null, R.token); return o; };
@@ -92,7 +92,7 @@ const call = (method, p, body, tok) => new Promise((res, rej) => {
     for (const key of ['J', 'B', 'C', 'A']) {
       await page.locator('[data-testid="db-viewas-' + key + '"]').click(); await pause(2500); await theme();
       ok(tag + ' Day book: the first press of ' + key + ' takes', (await page.locator('[data-testid="db-viewas-' + key + '"]').getAttribute('aria-selected')) === 'true');
-      if (key === 'J') ok(tag + ' Journal: one row per account line, debit lines before credit lines', (await page.locator('[data-testid="db-journal"] tr.dbj-line').count()) >= 2);
+      if (key === 'J') ok(tag + ' Journal: one row per account line, debit lines before credit lines', (await page.locator('[data-testid="db-journal"] [data-testid^="db-jrow-"]').count()) >= 2);
       await shot('04-daybook-' + key);
     }
     ok(tag + ' no page error', threw.length === 0, threw.join(' | '));

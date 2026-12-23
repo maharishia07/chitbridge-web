@@ -42,7 +42,7 @@ function bkTLineHTML(item, index, side, mark) {
 function bkTContraHTML(line) {
   var other = line.other;
   if (!other || other.code == null || !BK_CASHBANK.test(String(other.code)) || !BK_CASHBANK.test(String((BK.lt.sel || {}).code || ''))) return '';
-  return ' <span class="cbl-chip">' + esc(tx('contra')) + '</span> <button data-cbsid="SCR013-B01" type="button" class="tac-go" data-testid="tac-other" onclick="event.stopPropagation();bkTPair(\'' + escJs(other.code) + '\',\'' + escJs(line.entry_id) + '\')">' + esc(tx('Show the other side')) + '</button>';
+  return ' <span class="cbl-chip">' + esc(tx('contra')) + '</span> <a data-cbsid="SCR013-B01" href="#" role="button" class="tac-go" data-testid="tac-other" onclick="event.stopPropagation();bkTPair(\'' + escJs(other.code) + '\',\'' + escJs(line.entry_id) + '\');return false">' + esc(tx('Show the other side')) + '</a>';
 }
 /** the T for one split: the account's name over the two sides, the totals under a rule, the balance brought down under the double rule; a mismatch is said in words, never balanced with a made-up figure */
 function bkTHTML(reply, split, currency, testId, mark) {
@@ -118,7 +118,7 @@ function bkTShow(view) {
 }
 /** show the host the view asks for (a party's statement never has a T) */
 function bkTApply() {
-  var grid = document.getElementById('lg_out'), pager = document.getElementById('lg_pager'), host = document.getElementById('lg_t'), selection = BK.lt.selection;
+  var grid = document.getElementById('lg_out'), pager = document.getElementById('lg_pager'), host = document.getElementById('lg_t'), selection = BK.lt.sel;
   if (!host || !selection || selection.party) return;
   var tview = bkTView() === 'T';
   if (grid) grid.style.display = tview ? 'none' : ''; /* not the hidden attribute: the list's own display rule would win over it */
