@@ -81,6 +81,7 @@ function bulkReview() {
 /** one checked line, from the controller as it stands now: its words, its own tax, and why not when it is not ready */
 function bulkReviewRow(item) {
   const money = (minor) => bkMoney(minor, bulkCurrency()), ready = !!item.ready && !(item.blockers || []).length, tax = item.tax && item.tax.tax_minor ? ' · ' + txf('tax {amount}', { amount: money(item.tax.tax_minor) }) : '';
+  /* sum-ok: words joined, the line's own amount and the engine's own tax said side by side, nothing added */
   return '<div class="bulk-row" data-testid="bank-bulk-row" data-ready="' + ready + '"><span class="grow">' + bkstE(bkDate(item.line.date) + ' · ' + String(item.line.narration || '').slice(0, 60)) + '</span><span>' + bkstE(money(item.line.debit_minor) + tax) + '</span><span class="bulk-state">' + bkstE(ready ? tx('Ready') : String(item.why || tx('Needs you'))) + '</span></div>';
 }
 /** the checked picture: each line, the totals (lines' own amounts and the engine's tax), the tax-invoice box when the engine asks it, the Add button */

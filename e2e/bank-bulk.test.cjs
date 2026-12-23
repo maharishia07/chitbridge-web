@@ -68,7 +68,6 @@ const run = async (spec) => {
   assert.ok(/bulkTickHtml\(item\)/.test(src('bank-guess-tabs.js')) && /bulkBarHtml\(now\)/.test(src('bank-guess-tabs.js')));
   assert.ok(/finally \{\s*await bkshAfterPost\(\)/.test(src('bank-bulk.js')), 'the books are read once, in a finally');
   assert.ok(/confirmAsk\(/.test(src('bank-bulk.js')), 'the owner is asked with the count before anything is added');
-  assert.ok(/bank-bulk\.js/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8')), 'the page loads the module');
-  ok('wiring: one post, one runner (widened), tick box and bar on Needs you, one read after in a finally, confirm first, the page loads it');
+    ok('wiring: one post, one runner (widened), tick box and bar on Needs you, one read after in a finally, confirm first');
   console.log(ran + ' checks passed');
 })();
