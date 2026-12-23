@@ -40,8 +40,23 @@ function bghCount(out, key, done) {
   if (!done.added && !done.failed) out.skipped.push({ key, why: done.blocked || 'Nothing was added for this line.' });
 }
 /** run a Yes over keys, strictly one after another. deps: item(key) -> { item, result } · tier(item, result) · tick(key) · post(key) -> postReady's answer · ledger(item). Returns { added, failed, skipped: [{ key, why }] } */
+/** a bulk answer (bank-bulk.js): every line is read, prepared and settled first, then the settled ones are posted in ONE call (deps.many: the controller's own batch route, 100 lines to a call) and counted from each line's own result (deps.done) */
+async function bghYesMany(keys, deps, out) {
+  const ready = [];
+  for (const key of keys) {
+    const first = deps.check(deps, key);
+    if (!first.ok) { out.skipped.push({ key, why: first.why }); continue; }
+    if (deps.prepare) deps.prepare(key);
+    const settled = deps.settle(deps, key, '');
+    if (settled.ok) ready.push(key); else out.skipped.push({ key, why: settled.why });
+  }
+  if (ready.length) await deps.many(ready);
+  ready.forEach((key) => bghCount(out, key, deps.done(key)));
+  return out;
+}
 async function bghRunYes(keys, deps) {
   const out = { added: 0, failed: 0, skipped: [] };
+  if (deps.many) return bghYesMany(keys, deps, out);
   for (const key of keys) await bghYesLine(key, deps, out);
   return out;
 }

@@ -297,7 +297,7 @@
    * A refusal (ours or the engine's) is kept against THAT line, in preview.resolveRefusal, until the owner changes the line: it survives every repaint.
    * A NEW party keeps its placeholder id until the adapter makes it. No new chart account: the account is one the chart already has.
    */
-  function resolveLine(opts, preview, key, given) {
+  function resolveLine(opts, preview, key, given, hold) { /* hold: bulk answers (resolveMany) lay every line first and project ONCE; each projectAgain walks the whole statement (measured: 24 of 300 lines took 4.6 s, 23 Dec 2026) */
     var item = preview.items.filter(function (one) {
       return one.key === key;
     })[0];
@@ -309,12 +309,10 @@
       delete preview.supplier[key]; /* a new answer (another rate or account) voids the number and the books' split laid for the old one */
       delete preview.heads[key];
       preview.resolved[key] = read.answers;
-      projectAgain(opts, preview);
-      projectAgain(opts, preview); /* re-guess: the rule this answer taught now reaches the lines before it too */
+      if (!hold) { projectAgain(opts, preview); projectAgain(opts, preview); } /* re-guess: the rule this answer taught now reaches the lines before it too */
     } else preview.resolveRefusal[key] = read.why;
     var refusalWords = preview.resolveRefusal[key];
-    if (refusalWords) delete preview.resolved[key];
-    if (refusalWords) projectAgain(opts, preview);
+    if (refusalWords) { delete preview.resolved[key]; if (!hold) projectAgain(opts, preview); }
     return refusalWords ? { ok: false, why: refusalWords } : { ok: true };
   }
   /** a person's answer on one line (tick · tax invoice · pair · "it is new"): it is laid in the state, the engine is asked again, and the line says what it is now; refused for a line that is not on the statement */
@@ -432,6 +430,7 @@
       editParty: function (key, edit) {
         return editParty(opts, preview, key, edit);
       },
+      resolveMany: function (keys, given) { var said = keys.map(function (key) { return resolveLine(opts, preview, key, given, true); }); projectAgain(opts, preview); projectAgain(opts, preview); return said; }, /* the same answer for many lines, projected twice in all */
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
       },

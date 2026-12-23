@@ -36,21 +36,23 @@ assert.deepStrictEqual(B.bulkShown(items).map((one) => one.key), ['a', 'b']);
 ok('petrol under 60.00 shows 55.00 and 44.00 only: 60.00 is not under 60.00; money in, a locked month and a transfer are never offered');
 
 const run = async (spec) => {
-  const states = Object.assign({}, spec.states), posted = [], invoiced = [];
+  const states = Object.assign({}, spec.states), posted = [], invoiced = [], calls = [];
   const deps = {
     item: (key) => ({ item: states[key] }), tier: () => 'likely', tick: () => {}, ledger: () => '',
     check: (d, key) => (states[key] ? { ok: true, item: states[key] } : { why: 'gone' }),
     prepare: (key) => { if (spec.held && states[key].needs === 'tax_invoice') { invoiced.push(key); states[key] = Object.assign({}, states[key], { needs: '', ready: true, blockers: [] }); } },
     settle: (d, key) => (states[key].ready && !(states[key].blockers || []).length ? { ok: true } : { why: 'open question' }),
-    post: async (key) => { posted.push(key); return spec.failing === key ? { failed: 1 } : { added: 1 }; }
+    many: async (keys) => { calls.push(keys.slice()); posted.push(...keys); },
+    done: (key) => (spec.failing === key ? { failed: 1 } : { added: 1 })
   };
   const res = await Y.bghRunYes(Object.keys(states), deps);
-  return { res, posted, invoiced };
+  return { res, posted, invoiced, calls };
 };
 (async () => {
   const states = { a: { ready: true, blockers: [] }, b: { ready: true, blockers: [] }, x: { ready: false, blockers: ['tax_kind'] }, y: { ready: false, blockers: [], needs: 'tax_invoice' } };
   let got = await run({ states });
   assert.deepStrictEqual(got.posted, ['a', 'b']);
+  assert.strictEqual(got.calls.length, 1, 'the settled lines go in ONE post call, not one call each');
   assert.deepStrictEqual([got.res.added, got.res.failed, got.res.skipped.map((one) => one.key)], [2, 0, ['x', 'y']]);
   ok('the widened runner adds the ready lines and names the ones with a blocker or an open invoice question, posting nothing for them');
   got = await run({ states, held: true });
@@ -62,8 +64,9 @@ const run = async (spec) => {
   ok('one line that fails to post does not stop the rest: it is counted as not added, the others are added');
 
   const src = (file) => fs.readFileSync(app(file), 'utf8');
-  assert.ok(/post: bkshPostLine/.test(src('bank-bulk.js')) && /bghRunYes\(keys, bulkDeps\(\)\)/.test(src('bank-bulk.js')), 'the ONE post and the ONE runner');
+  assert.ok(/many: bkshPostLine/.test(src('bank-bulk.js')) && /bghRunYes\(keys, bulkDeps\(\)\)/.test(src('bank-bulk.js')), 'the ONE post and the ONE runner');
   assert.ok(!/postReady|api\('booksEntry/.test(src('bank-bulk.js')), 'bank-bulk.js posts nothing itself');
+  assert.ok(/resolveMany/.test(src('bank-bulk.js')) && /resolveMany: function/.test(src('bank-preview.js')), 'one projection for all the answers, not two per line');
   assert.ok(/deps\.check \|\| bghStillGuess/.test(src('bank-guess-yes.js')) && /deps\.settle \|\| bghSettled/.test(src('bank-guess-yes.js')), 'bghRunYes widened, not copied');
   assert.ok(/bulkTickHtml\(item\)/.test(src('bank-guess-tabs.js')) && /bulkBarHtml\(now\)/.test(src('bank-guess-tabs.js')));
   assert.ok(/finally \{\s*await bkshAfterPost\(\)/.test(src('bank-bulk.js')), 'the books are read once, in a finally');

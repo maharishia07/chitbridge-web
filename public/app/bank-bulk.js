@@ -77,7 +77,7 @@ function bulkSet(field, value) {
 /** Check: the one answer is laid on each selected line, the engine composes each entry; the lines are then drawn with their own entry */
 function bulkReview() {
   BULK.keys = bulkPickedKeys(bulkNeedItems());
-  BULK.keys.forEach((key) => bulkSheet().ctl.resolveLine(key, { account: BULK.account, tax_kind: BULK.kind }));
+  bulkSheet().ctl.resolveMany(BULK.keys, { account: BULK.account, tax_kind: BULK.kind }); /* one projection for all, not two per line */
   BULK.review = true;
   bankStmtPaint();
 }
@@ -102,11 +102,16 @@ function bulkBarHtml(allItems) {
   const shown = bulkShown(allItems), picked = bulkPickedKeys(shown), say = bkstE;
   return '<details class="bulk-bar" data-testid="bank-bulk"' + (picked.length || BULK.review || BULK.words || BULK.limit ? ' open' : '') + '><summary>' + say(tx('Answer many lines at once')) + '</summary><div id="bank-bulk-host"></div><div class="bulk-filters"><input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> <input data-cbsid="BKS014-C03" type="text" inputmode="decimal" data-testid="bank-bulk-limit" placeholder="' + say(tx('Under, e.g. 60')) + '" value="' + say(BULK.limit) + '" onchange="bulkFilter(\'limit\',this.value)"> <button data-cbsid="BKS014-C05" type="button" class="bks-btn" data-testid="bank-bulk-all" onclick="bulkAll()">' + say(txn('Select the {count} line shown', 'Select the {count} lines shown', shown.length, {})) + '</button></div>' + (picked.length && !BULK.review ? bulkAnswerHtml(picked.length) : '') + (BULK.review ? bulkReviewHtml(BULK.keys) : '') + '</details>';
 }
+/** what one line's own result says after the one post: added, or failed with its words */
+function bulkDone(key) {
+  const result = (bulkSheet().ctl.view().results || {})[key] || {};
+  return result.ok || result.same ? { added: 1 } : result.why ? { failed: 1 } : { blocked: 'Nothing was added for this line.' };
+}
 /** widened bghRunYes deps for a bulk add: no tier test, the answer is laid, and a line is settled only when it is ready with no question */
 function bulkDeps() {
   const sheet = bulkSheet();
   return {
-    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', post: bkshPostLine,
+    item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: bkshPostLine, done: bulkDone,
     check: (deps, key) => (bkshGuessItem(key).item ? { ok: true, item: bkshGuessItem(key).item } : { why: 'This line is not on the statement any more.' }),
     prepare: (key) => { const item = bkshGuessItem(key).item; if (BULK.held && item && item.needs === 'tax_invoice') sheet.ctl.invoice(key, 'held'); },
     settle: (deps, key) => { const item = bkshGuessItem(key).item; return item && item.ready && !(item.blockers || []).length ? { ok: true } : { why: String((item && item.why) || 'A question is still open on this line.') }; }
