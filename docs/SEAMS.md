@@ -67,7 +67,7 @@ of file each thing is; this says what already does the job.
 | 80 | `name` | `role-names.js` | the one word for the role |
 | 80 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 80 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
-| 78 | `lines` | `cart.js` |  |
+| 79 | `lines` | `cart.js` |  |
 | 78 | `shape` | `books-practice.js` | a client's practice row: |
 | 77 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 77 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
