@@ -1,0 +1,138 @@
+/* app/bank-group-board.js — the Needs you lines BY GROUP: one row per payee words (lines, share of the money, total, our guess, Open); one group opens with every line picked for the one answer; the odd ones are unpicked and moved; ONE review line, ONE confirm, ONE post
+ * OWNS      GROUP_BOARD (which group is open, the odd lines, where they move, the one answer) · bgbBoardHtml (the board above the Needs you lines) · bgbOpenHtml (the open group) · bgbReviewWords (the review line) · bgbAccept (confirm, then the two sets in one post) · bgbPersonalOk (Personal only for a sole trader or partnership)
+ * CALLED BY bank-guess-tabs.js (bghNeedsHtml); tests e2e/bank-group-board.test.cjs
+ * FLOW      Needs you items ──▶ bgpGroup (bank-groups.js) ──▶ board rows ──▶ Open: lines, odd ones unpicked ──▶ Move N to Personal / another account / later ──▶ controller.resolveMany per set (one projection each) ──▶ review line ──▶ confirmAsk ──▶ bghRunYes (many) ──▶ bkshPostLine
+ * ⭐ NOTHING IS CALCULATED HERE: every figure is a sum of the lines' own engine amounts and tax (CBMoney); the entries are the engine's (resolveMany); the odd lines teach no rule (controller.forget); a company is never offered Personal.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (adds entries; two answers on one group)
+ */
+'use strict';
+const GROUP_BOARD = { open: '', odd: {}, move: 'none', account: '', kind: '' };
+const bgbEsc = (text) => bkstE(String(text == null ? '' : text));
+const bgbCur = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
+const bgbAmount = (minor) => bkMoney(minor, bgbCur());
+const bgbMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
+/** Personal (owner drawings, no tax) is offered only when the shop's entity basis is KNOWN to be one that takes drawings; unknown or a company: never (nothing here guesses) */
+const BGB_DRAWS = ['sole_trader', 'partnership', 'proprietor', 'sole_establishment'];
+const bgbPersonalOk = (basis) => BGB_DRAWS.indexOf(String(basis || '')) >= 0;
+const bgbBasis = () => String((typeof BKSH !== 'undefined' && BKSH.entityBasis) || '');
+/** the lines of a set: its amount and the tax the engine composed for them, added once each through the money unit */
+function bgbSetFigures(items) {
+  const cur = bgbCur(), unit = bgbMoney();
+  return { count: items.length, total: unit.sumMinor(items, cur, (item) => item.line.debit_minor), tax: unit.sumMinor(items, cur, (item) => (item.tax && item.tax.tax_minor) || 0) }; /* sum-ok: the lines' own amounts and the engine's own tax, added once through the money unit */
+}
+/** the one review line, in words: each set, its count, its ledger, its total and its tax; "left for later" counts as a set with nothing posted */
+function bgbReviewWords(sets) {
+  return sets.map((set) => {
+    const figures = set.figures, what = set.later ? txn('{count} line left for later', '{count} lines left for later', figures.count, {}) : txf('{count} to {where}, {total}', { count: figures.count, where: set.where, total: bgbAmount(figures.total) }) + (set.noTax ? ', ' + tx('no tax claimed') : figures.tax ? ', ' + txf('tax {tax}', { tax: bgbAmount(figures.tax) }) : '');
+    return what;
+  }).join('; ');
+}
+/** the groups of the Needs you lines (money out, ordinary), through the one grouping module */
+const bgbGroups = (items) => bgpGroup(items.filter(bulkEligible), bgbCur());
+const bgbItem = (key) => bkshGuessItem(key).item;
+/** one row of the board */
+function bgbRowHtml(group, share) {
+  const open = GROUP_BOARD.open === group.key && group.key !== '';
+  const head = '<b>' + bgbEsc(group.label) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', group.count, {})) + ' · ' + bgbEsc(bgbAmount(group.total_minor)) + (group.guess ? ' · ' + bgbEsc(tx('guess')) + ' ' + bgbEsc(group.guess) : group.key ? ' · ' + bgbEsc(tx('mixed')) : '') + '</small>';
+  const bar = '<span class="bgb-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>';
+  const press = group.key ? '<button data-cbsid="BKS014-C11" type="button" class="bks-btn" data-testid="bank-group-open" data-group="' + bgbEsc(group.key) + '" onclick="bgbToggle(this.dataset.group)">' + bgbEsc(open ? tx('Close') : tx('Open')) + '</button>' : '';
+  return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + press + '</div>' + (open ? bgbOpenHtml(group) : '');
+}
+/** the board: the groups, and how much of the statement they hold (a share of the money, whole percent read from the lines' own totals) */
+function bgbBoardHtml(items) {
+  const groups = bgbGroups(items);
+  if (groups.length < 1 || !groups.some((group) => group.key)) return '';
+  const all = bgbMoney().sumMinor(groups, bgbCur(), (group) => group.total_minor); /* sum-ok: the groups' own totals, added once through the money unit */
+  const pct = (group) => (all > 0 ? Math.max(2, Math.round((group.total_minor * 100) / all)) : 0); /* sum-ok: a bar width, never shown as a figure */
+  return '<div class="bgb" data-testid="bank-groups">' + groups.map((group) => bgbRowHtml(group, pct(group))).join('') + '</div>';
+}
+/** open or close a group: a new one opens with every line kept (no odd ones) */
+function bgbToggle(key) {
+  Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none' });
+  bankStmtPaint();
+}
+/** a line unpicked (odd) or picked back */
+function bgbPick(key, odd) {
+  if (odd) GROUP_BOARD.odd[key] = true; else delete GROUP_BOARD.odd[key];
+  bankStmtPaint();
+}
+function bgbSet(field, value) {
+  GROUP_BOARD[field] = value;
+  bankStmtPaint();
+}
+/** the open group's lines (all but the odd ones are the group's answer), both sets read from the controller now */
+function bgbSets(group) {
+  const items = group.items.map((item) => bgbItem(item.key) || item), odd = items.filter((item) => GROUP_BOARD.odd[item.key]), rest = items.filter((item) => !GROUP_BOARD.odd[item.key]);
+  return { odd, rest };
+}
+const bgbOption = (value, picked, words) => '<option value="' + bgbEsc(value) + '"' + (picked === value ? ' selected' : '') + '>' + bgbEsc(words) + '</option>';
+const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('Choose')) + list.map((one) => bgbOption(valueOf(one), picked, nameOf(one))).join('');
+/** one line of the open group: ticked = the group's answer; unticked = picked as odd (blue edge and a "picked" tag) */
+function bgbLineHtml(item) {
+  const odd = !!GROUP_BOARD.odd[item.key];
+  return '<label class="bgb-line' + (odd ? ' bgb-odd' : '') + '"><input data-cbsid="BKS014-C12" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (odd ? '' : ' checked') + ' onchange="bgbPick(this.dataset.key,!this.checked)"> ' + bgbEsc(bkDate(item.line.date) + ' · ' + item.line.narration) + ' <b>' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (odd ? ' <span class="bgb-tag">' + bgbEsc(tx('picked')) + '</span>' : '') + '</label>';
+}
+/** where the odd lines go: Personal only for a shop known to take drawings (else the reason, in words), another account, or later */
+function bgbMoveHtml(oddCount) {
+  if (!oddCount) return '';
+  const known = bgbPersonalOk(bgbBasis()), move = GROUP_BOARD.move;
+  const choices = bgbOption('none', move, tx('Choose')) + (known ? bgbOption('personal', move, tx('Personal (owner drawings, no tax)')) : '') + bgbOption('account', move, tx('Another account (the one answer below)')) + bgbOption('later', move, tx('Leave for later'));
+  return '<div class="bgb-move"><b>' + bgbEsc(txn('Move {count} line to…', 'Move {count} lines to…', oddCount, {})) + '</b> <select data-cbsid="BKS014-C13" data-testid="bank-group-move" aria-label="' + bgbEsc(tx('Move to')) + '" onchange="bgbSet(\'move\',this.value)">' + choices + '</select>' + (known ? '' : '<small data-testid="bank-group-nopersonal"> ' + bgbEsc(tx("Personal is not offered here: a company can't take drawings, so ask the client.")) + '</small>') + '</div>';
+}
+/** the group's one answer: the account (the controller's own guess preselected) and the tax kind */
+function bgbAnswerHtml(group, chart) {
+  const account = bgbOptions(chart.expense, (one) => one.role, (one) => one.name, GROUP_BOARD.account || group.guess || ''), kind = bgbOptions(chart.taxKinds, (one) => one.id, (one) => one.name, GROUP_BOARD.kind);
+  return '<div class="bulk-ask"><b>' + bgbEsc(tx('What was it?')) + '</b> <select data-cbsid="BKS014-C14" data-testid="bank-group-account" aria-label="' + bgbEsc(tx('Account')) + '" onchange="bgbSet(\'account\',this.value)">' + account + '</select> <select data-cbsid="BKS014-C15" data-testid="bank-group-kind" aria-label="' + bgbEsc(tx('Tax kind')) + '" onchange="bgbSet(\'kind\',this.value)">' + kind + '</select></div>';
+}
+/** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
+function bgbOpenHtml(group) {
+  const sets = bgbSets(group), chart = bulkChart(), review = bgbReviewLine(group, chart), lines = sets.rest.concat(sets.odd).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
+  const busy = typeof BKSH !== 'undefined' && BKSH.posting;
+  const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' onclick="bgbAccept(\'' + bgbEsc(group.key) + '\')">' + bgbEsc(tx('Accept')) + '</button>';
+  return '<div class="bgb-open" data-testid="bank-group-window">' + lines.map(bgbLineHtml).join('') + bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + '</div>';
+}
+/** the answer of the odd set: Personal is the drawings kind; another account is the one answer; later posts nothing */
+function bgbOddAnswer() {
+  if (GROUP_BOARD.move === 'personal' && bgbPersonalOk(bgbBasis())) return { kind: 'drawings' };
+  if (GROUP_BOARD.move === 'account' && GROUP_BOARD.account && GROUP_BOARD.kind) return { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind };
+  return null;
+}
+/** the odd set's part of the review line: its words, or null while the owner has not said where they go */
+function bgbOddPart(sets, name) {
+  if (!sets.odd.length) return [];
+  const figures = bgbSetFigures(sets.odd);
+  if (GROUP_BOARD.move === 'later') return [{ later: true, figures }];
+  if (!bgbOddAnswer()) return null;
+  return [{ where: GROUP_BOARD.move === 'personal' ? tx('Owner drawings') : name(GROUP_BOARD.account), figures, noTax: GROUP_BOARD.move === 'personal' }];
+}
+/** the review line from the controller as it stands now (nothing is posted): the group's answer, then the odd set's */
+function bgbReviewLine(group, chart) {
+  const sets = bgbSets(group), name = (role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || role, odd = bgbOddPart(sets, name);
+  if (!GROUP_BOARD.account || !GROUP_BOARD.kind || !sets.rest.length || !odd) return { ok: false, words: '' };
+  return { ok: true, words: bgbReviewWords([{ where: name(GROUP_BOARD.account), figures: bgbSetFigures(sets.rest), noTax: false }].concat(odd)) };
+}
+/** Accept: the review line IS the confirm's body (count and total each set); then both sets are answered once each and posted in ONE call */
+function bgbAccept(key) {
+  const group = bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
+  if (!group || bulkSheet().posting || typeof confirmAsk !== 'function') return;
+  const review = bgbReviewLine(group, bulkChart());
+  if (!review.ok) return;
+  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>', tx('Yes, add them'), () => bgbRun(group));
+}
+const bgbNeedItems = () => bulkNeedItems();
+/** the run: the odd set is answered first (Personal or the account), then the rest; the odd ones teach nothing; one post call for both; later lines are left alone */
+async function bgbRun(group) {
+  const sets = bgbSets(group), controller = bulkSheet().ctl, oddAnswer = bgbOddAnswer(), keys = [];
+  if (sets.odd.length && oddAnswer) { controller.resolveMany(sets.odd.map((item) => item.key), oddAnswer); controller.forget(sets.odd.map((item) => item.key)); keys.push(...sets.odd.map((item) => item.key)); }
+  controller.resolveMany(sets.rest.map((item) => item.key), { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind });
+  keys.push(...sets.rest.map((item) => item.key));
+  BULK.keys = keys;
+  BULK.held = false;
+  await bulkRun(keys);
+  Object.assign(GROUP_BOARD, { open: '', odd: {}, move: 'none' });
+  bankStmtPaint();
+}
+if (typeof module !== 'undefined') module.exports = { bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };

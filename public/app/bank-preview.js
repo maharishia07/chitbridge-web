@@ -430,6 +430,7 @@
       editParty: function (key, edit) {
         return editParty(opts, preview, key, edit);
       },
+      forget: function (keys) { keys.forEach(function (key) { delete preview.taught[key]; }); }, /* a moved line teaches no rule */
       resolveMany: function (keys, given) { var said = keys.map(function (key) { return resolveLine(opts, preview, key, given, true); }); projectAgain(opts, preview); projectAgain(opts, preview); return said; }, /* the same answer for many lines, projected twice in all */
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
