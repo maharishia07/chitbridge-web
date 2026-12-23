@@ -87,7 +87,7 @@ async function runtime(opts) {
   };
   win.window = win;
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'public/app/engine-integrity.js'), 'utf8'), win);
-  if (opts.failed) listeners.error({ target: { tagName: 'SCRIPT', getAttribute: (a) => (a === 'data-engine' ? opts.failed : null) } });
+  if (opts.failed && listeners.error) listeners.error({ target: { tagName: 'SCRIPT', getAttribute: (a) => (a === 'data-engine' ? opts.failed : null) } });
   await win.CBEngineIntegrity.check();
   return win.CBEngineIntegrity;
 }
@@ -117,7 +117,7 @@ async function runtime(opts) {
 
   /* ---- 4: the wiring ---- */
   const core = fs.readFileSync(path.join(ROOT, 'public/app/core.js'), 'utf8');
-  assert.ok(/engineWriteRefusal\(ep, key\)/.test(core) && /CBEngineIntegrity\.refuses\(ep\)/.test(core), 'core.js apiOnce asks before a write');
+  assert.ok(/CBEngineIntegrity\.guardWrite\(ep, key\)/.test(core), 'core.js apiOnce asks before a write');
   const late = fs.readFileSync(path.join(ROOT, 'public/app/late-scripts.js'), 'utf8');
   assert.ok(/'integrity', 'data-engine'/.test(late), 'late-scripts.js copies integrity and data-engine');
   ['app.html', 'accounts.html', 'finance.html'].forEach((p) => {

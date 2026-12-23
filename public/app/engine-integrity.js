@@ -2,7 +2,7 @@
  * public/app/engine-integrity.js — CBEngineIntegrity: is this page running the engines it was built with, and the ones the server now pins?
  *
  * OWNS      the verdict off | ok | stale | blocked | unknown · the small "engines n/n verified" line · refuses(ep), the one question core.js asks before a write
- * CALLED BY app.html, accounts.html and finance.html (loaded before the first engine tag); core.js apiOnce asks refuses(); late-scripts.js copies the tag's attributes
+ * CALLED BY app.html, accounts.html and finance.html (loaded before the first engine tag); core.js apiOnce calls guardWrite(); late-scripts.js copies the tag's attributes
  * FLOW      the flag is the data-engine-lock attribute on this file's own tag (written by tools/engine-sri.cjs only when public/engine/integrity.json says sri:true; absent = off, nothing runs)
  *           · a script with data-engine that fails to load (the browser refused its bytes, integrity=) = blocked · after load the page fetches /engine/integrity.json and
  *           /engine/versions.json with no-store and compares them EQUAL (never "newer") with its tags: a different lock or version = stale · a failed or odd fetch = unknown (never blocks)
@@ -50,7 +50,7 @@
     if (!line) {
       line = doc.createElement('div');
       line.setAttribute('data-testid', 'engine-about');
-      line.setAttribute('style', 'position:fixed;left:6px;bottom:2px;font:11px sans-serif;color:#666;z-index:50;pointer-events:auto');
+      line.setAttribute('style', 'position:fixed;left:6px;bottom:2px;font:11px sans-serif;color:var(--grey);z-index:50;pointer-events:auto');
       doc.body.appendChild(line);
     }
     var now = verdict();
@@ -108,7 +108,15 @@
     return !!LOCK && verdict() === 'blocked' && !!ep && ep.m !== 'GET' && !KEEP_OPEN.test(String(ep.p || ''));
   }
 
-  root.CBEngineIntegrity = { check: check, verdict: verdict, refuses: refuses, about: about, state: state, CODE: CODE, WORDS: WORDS };
+  /** core.js apiOnce calls this first: throws the one refusal (PAGE_OUT_OF_DATE, logged with a request id) when a write may not go */
+  function guardWrite(ep, key) {
+    if (!refuses(ep)) return;
+    var requestId = 'e' + Date.now().toString(16);
+    if (typeof root.cblog === 'function') root.cblog('warn', CODE + ' ' + ep.m + ' ' + key + ' refused [' + requestId + ']');
+    throw root.refusalFacts(new Error(WORDS), { code: CODE, hint: 'Reload this page.' }, requestId);
+  }
+
+  root.CBEngineIntegrity = { check: check, guardWrite: guardWrite, verdict: verdict, refuses: refuses, about: about, state: state, CODE: CODE, WORDS: WORDS };
   if (LOCK) {
     root.addEventListener('error', onError, true);
     if (root.document.readyState === 'complete') root.setTimeout(check, 0);

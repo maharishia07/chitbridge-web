@@ -1349,18 +1349,11 @@ function answerWords(body, status) {
 }
 /** ACC-176b: the headers of a page acting for a store; none on any other page */
 const actingHeaders = () => (typeof CBBooksActing !== 'undefined' ? CBBooksActing.headers() : {}); const actingEp = (ep) => (ep && typeof CBBooksActing !== 'undefined' ? CBBooksActing.guard(ep) : ep); /* the store header never goes outside /api/books*: a call outside it is refused before it is sent */
-/** ENGINE-INTEGRITY: throws the one refusal (code PAGE_OUT_OF_DATE, logged with its request id) when the page's engines did not load as built and this is a write */
-function engineWriteRefusal(ep, key) {
-  if (typeof CBEngineIntegrity === 'undefined' || !CBEngineIntegrity.refuses(ep)) return;
-  const requestId = 'e' + Date.now().toString(16);
-  cblog('warn', CBEngineIntegrity.CODE + ' ' + ep.m + ' ' + key + ' refused [' + requestId + ']');
-  throw refusalFacts(new Error(CBEngineIntegrity.WORDS), { code: CBEngineIntegrity.CODE, hint: 'Reload this page.' }, requestId);
-}
 async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
   const ep = actingEp(epOf(key));
   if (!ep) throw unknownEndpoint(key);
   cblog('debug', ep.m + ' ' + key);
-  engineWriteRefusal(ep, key); /* ENGINE-INTEGRITY: a page whose engines did not load as built takes no write */
+  if (typeof CBEngineIntegrity !== 'undefined') CBEngineIntegrity.guardWrite(ep, key); /* ENGINE-INTEGRITY: engines not loaded as built = no write */
   // Double-fire guard: block a repeat of the SAME in-flight mutation (same endpoint+params). GETs are free.
   const lockKey = ep.m !== 'GET' ? key + ':' + JSON.stringify(params || {}) : null;
   if (lockKey) {
