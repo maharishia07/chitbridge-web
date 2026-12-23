@@ -112,6 +112,8 @@ jobs:
         run: node tests/circle-modules-load-1219.test.cjs
       - name: COV-LOAD-2 ten circle scripts only a guard read are now loaded and called (bank-hub-add, entry preview, waiting cells, opening saved, move-in class and skipped, bill-print rows, tax choice, pay held, groups send)
         run: node tests/guard-only-circle-load-1221.test.cjs
+      - name: TABSYNC FW7-01 every circle page paints again when the shop data changed (page-live.js listener on accounts, finance, crm; channel, pulse, notice)
+        run: node tests/page-live-1223.test.cjs
       - name: COV-LOAD-2 four more scripts only a guard read are now loaded and called (folders metrics, chit unpay, offer add confirm, network lab check)
         run: node tests/guard-only-rest-load-1221.test.cjs
       - name: COV-LOAD-4 the network member app and its books door (network-app, network-books) are loaded and called
@@ -581,6 +583,7 @@ jobs:
           node e2e/rail-truth.cjs
           node e2e/screen-id-guard.cjs
           node e2e/screen-help.test.cjs
+          node e2e/screen-notes.test.cjs
           node e2e/ui-action-set.test.cjs
           node e2e/field-edge.test.cjs
           node e2e/ui-field.test.cjs
@@ -699,6 +702,7 @@ jobs:
           node e2e/daybook-search-no-jump.test.cjs
           node e2e/home-do-first-todo-count.test.cjs
           node e2e/day-book-row-words.test.cjs
+          node e2e/keyed-credit-part.test.cjs
           node e2e/doc-word-by-side.test.cjs
           node e2e/counts-name-their-noun.test.cjs
           node e2e/words-1223.test.cjs
@@ -1218,6 +1222,7 @@ jobs:
             e2e/setupfacts-one-fact.test.cjs \
             tests/acc-472-focus-popup.test.cjs \
             tests/acc-510-before-books-start-one-count.test.cjs \
+            tests/button-contrast-1223.test.cjs \
             tests/ad-f02-bank-add-ready.test.cjs \
             tests/au4-walk-1204-nav-bas.test.cjs \
             tests/ba-statement-items.test.cjs \

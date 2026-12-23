@@ -19,7 +19,7 @@
       '--cl-shadow:var(--shadow,0 10px 28px rgba(29,27,22,.16));--cl-ui:var(--f-ui,"IBM Plex Sans","Segoe UI",system-ui,sans-serif);--cl-display:var(--f-display,"Bricolage Grotesque","Segoe UI",system-ui,sans-serif);--cl-num:var(--f-num,"IBM Plex Mono",ui-monospace,"Cascadia Mono",monospace);',
       'display:flex;flex-direction:column;min-width:0;min-height:0;box-sizing:border-box;position:relative;background:var(--cl-page);color:var(--cl-ink);font:calc(15px * var(--k,1))/1.45 var(--cl-ui);container-type:inline-size;container-name:screen;text-align:start;letter-spacing:normal;text-transform:none}',
       '.cbl *,.cbl *::before,.cbl *::after{box-sizing:border-box}',
-      '.cbl button,.cbl select,.cbl input{font:inherit;color:inherit}.cbl button{cursor:pointer;min-height:0;line-height:1.3}',
+      '.cbl button,.cbl select,.cbl input{font:inherit}.cbl select,.cbl input,.cbl button:where(:not(.act,.composebtn,.btn,.pri,.supact-pri)){color:inherit}.cbl button{cursor:pointer;min-height:0;line-height:1.3}',  /* BTN-1223: a page button that carries its own fill (.act .composebtn .btn .pri .supact-pri) keeps its OWN ink; colour:inherit out-weighed the page's .act (0,1,1 over 0,1,0) and painted dark ink on teal (2.1:1, Finance Collections) */
       '.cbl :focus-visible{outline:2px solid var(--cl-blue);outline-offset:2px}',
       '.cbl .cbl-num{font-family:var(--cl-num);font-variant-numeric:tabular-nums}',
       /* row 1 · the title row */
