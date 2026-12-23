@@ -91,7 +91,7 @@ const YEAR = '?from=2025-07-01&to=2026-06-30', WANT = 'booksPL{"compare":"year",
   const flagRig = (role, mode) => {
     const asked = [], ctl = { _off: false, _ready: false, destroyed: 0 };
     const extra = {
-      CBBooksActing: { current: () => role ? { role, store: { id: 'S1' } } : null, ownerChores: () => !role || role === 'owner', onClear: () => () => {} },
+      CBBooksActing: { current: () => role ? { role, store: { id: 'S1' } } : null, ownerChores: () => !role || role === 'owner', isFirm: () => !!role && role !== 'owner', onClear: () => () => {} },
       bkFlagCall: () => {},
       CBFlag: { use: (cfg) => {
         asked.push(['use', cfg.kind, cfg.call && cfg.call.name, cfg.entity()]);
