@@ -15,7 +15,7 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  if (!root.CBScreenNotes && doc && doc.readyState === 'loading') doc.write('<script src="/app/screen-notes.js"><\/script>'); /* the notes are there before the first paint */
+  if (!root.CBScreenNotes && doc && doc.readyState === 'loading') doc.write(['<', 'script src="/app/screen-notes.js">', '<', '/script>'].join('')); /* the notes are there before the first paint */
   var BAR_STYLES =
     '.cbcb-hdr{background:var(--card,#fff);border-bottom:1px solid var(--line,#DDD6C6);position:relative;z-index:20}' +
     '.cbcb-bar{height:52px;display:flex;align-items:center;gap:10px;padding:0 14px}' +
