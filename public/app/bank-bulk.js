@@ -9,7 +9,7 @@
  * RISK      money (adds entries; each is the line's own engine entry)
  */
 'use strict';
-const BULK = { words: '', limit: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false };
+const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false };
 const bulkSheet = () => BKSH;
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
@@ -38,14 +38,16 @@ const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 
 function bulkShown(items) {
   const limit = bulkLimitMinor(BULK.limit), terms = String(BULK.words || '').toLowerCase().split(/\s+/).filter(Boolean);
   /* sum-ok: the limit compare is on whole minor units, nothing is added */
-  return items.filter((item) => bulkEligible(item) && (limit === null || item.line.debit_minor < limit) && bulkTermsIn(item, terms) && bulkDayIn(item));
+  return items.filter((item) => bulkEligible(item) && bulkAmountIn(item, limit) && bulkTermsIn(item, terms) && bulkDayIn(item));
 }
+/** strictly under the limit and at least the floor (an empty box does not cut) */
+const bulkAmountIn = (item, limit) => { const floor = bulkLimitMinor(BULK.over); return (limit === null || item.line.debit_minor < limit) && (floor === null || item.line.debit_minor >= floor); }; /* sum-ok: compares on whole minor units, nothing is added */
 /** every typed word is somewhere inside the narration (any case) */
 const bulkTermsIn = (item, terms) => { const said = String(item.line.narration || '').toLowerCase(); return terms.every((word) => said.includes(word)); };
 /** the line's day is on or after From and on or before To (a box left empty does not cut) */
 const bulkDayIn = (item) => { const day = String(item.line.date || '').slice(0, 10); return (!BULK.from || day >= BULK.from) && (!BULK.to || day <= BULK.to); };
 /** any filter box holds something */
-const bulkFiltering = () => !!(BULK.words || BULK.limit || BULK.from || BULK.to);
+const bulkFiltering = () => !!(BULK.words || BULK.limit || BULK.over || BULK.from || BULK.to);
 const bulkPickedKeys = (items) => items.filter((item) => BULK.picked[item.key]).map((item) => item.key);
 /** the tick box of one line (money out only) */
 const bulkTickHtml = (item) => (bulkEligible(item) ? '<input data-cbsid="BKS014-C04" type="checkbox" class="bulk-tick" data-testid="bank-bulk-tick" data-key="' + bkstE(item.key) + '" aria-label="' + bkstE(tx('Select this line')) + '"' + (BULK.picked[item.key] ? ' checked' : '') + ' onchange="bulkTick(this.dataset.key,this.checked)">' : '');

@@ -2,7 +2,7 @@
  * OWNS      bulkFiltersHtml (the boxes: words, under-amount with the currency sign, from and to dates) · bulkChipsHtml (what is filtered, in words)
  * CALLED BY bank-bulk.js bulkBarHtml; the match itself is bank-bulk.js bulkShown (words match any part of the narration, any case, over the WHOLE list)
  * FLOW      a box changes → bulkFilter(field, value) (bank-bulk.js) → the shown lines are drawn again
- * ⭐ NOTHING IS CALCULATED HERE: the amount box is the shared money field (CBUiMoney.input: sign, decimal keypad); the date boxes are the shared date control (data-cbdate).
+ * ⭐ NOTHING IS CALCULATED HERE: the amount boxes (At least, Under) are the shared money field (CBUiMoney.input: sign, decimal keypad); the date boxes are the shared date control (data-cbdate).
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
  * OWNER     cb-finance
@@ -11,15 +11,17 @@
 'use strict';
 /** the boxes: words · under {sign}{amount} · from date · to date */
 function bulkFiltersHtml() {
-  const say = bkstE, money = CBUiMoney.input({ id: 'bulk_limit', tid: 'bank-bulk-limit', text: BULK.limit, cur: bulkCurrency(), ph: tx('Under'), extra: 'onchange="bulkFilter(\'limit\',this.value)"' });
+  const say = bkstE, amount = (field, tid, label) => '<label class="bulk-day">' + say(tx(label)) + ' ' + CBUiMoney.input({ id: 'bulk_' + field, tid, text: BULK[field], cur: bulkCurrency(), ph: tx(label), extra: 'onchange="bulkFilter(\'' + field + '\',this.value)"' }) + '</label>';
   const day = (field, code, label) => '<label class="bulk-day">' + say(tx(label)) + ' <input data-cbsid="' + code + '" type="date" data-cbdate class="inp" data-testid="bank-bulk-' + field + '" value="' + say(BULK[field]) + '" onchange="bulkFilter(\'' + field + '\',this.value)"></label>';
   return '<input data-cbsid="BKS014-C02" type="search" data-testid="bank-bulk-words" aria-label="' + say(tx('Words')) + '" placeholder="' + say(tx('Words, e.g. petrol')) + '" value="' + say(BULK.words) + '" onchange="bulkFilter(\'words\',this.value)"> ' +
-    '<label class="bulk-day">' + say(tx('Under')) + ' ' + money + '</label> ' + day('from', 'BKS014-C11', 'From') + ' ' + day('to', 'BKS014-C12', 'To');
+    amount('over', 'bank-bulk-over', 'At least') + ' ' + amount('limit', 'bank-bulk-limit', 'Under') + ' ' + day('from', 'BKS014-C11', 'From') + ' ' + day('to', 'BKS014-C12', 'To');
 }
 /** one line of words for what is filtered: 'petrol' · under A$60.00 · from 1 Oct 2026 */
 function bulkChipsHtml() {
   const limit = bulkLimitMinor(BULK.limit), parts = [];
   if (BULK.words.trim()) parts.push('"' + BULK.words.trim() + '"');
+  const floor = bulkLimitMinor(BULK.over);
+  if (floor !== null) parts.push(txf('at least {amount}', { amount: bkMoney(floor, bulkCurrency()) }));
   if (limit !== null) parts.push(txf('under {amount}', { amount: bkMoney(limit, bulkCurrency()) }));
   if (BULK.from) parts.push(txf('from {day}', { day: bkDate(BULK.from) }));
   if (BULK.to) parts.push(txf('to {day}', { day: bkDate(BULK.to) }));

@@ -9,7 +9,7 @@ const B = require(app('bank-bulk.js')), { pageText } = require('./lib/page-text.
 const line = (key, narration, debit, date) => ({ key, state: 'needs_you', line: { narration, debit_minor: debit, credit_minor: 0, date } });
 const items = [line('a', 'SHELL COLES EXPRESS 1234', 5500, '2026-03-02'), line('b', 'COLES SUPERMARKET 22', 4400, '2026-06-10'), line('c', 'Shell Reddy 9', 3000, '2026-09-30'), line('d', 'RENT', 132000, '2026-01-05')];
 const keys = (list) => list.map((one) => one.key);
-const set = (patch) => Object.assign(B.BULK, { words: '', limit: '', from: '', to: '' }, patch);
+const set = (patch) => Object.assign(B.BULK, { words: '', limit: '', over: '', from: '', to: '' }, patch);
 
 set({ words: 'coles' });
 assert.deepStrictEqual(keys(B.bulkShown(items)), ['a', 'b'], 'any part of the words finds the line');
@@ -29,6 +29,8 @@ set({ from: '2026-09-01' });
 assert.deepStrictEqual(keys(B.bulkShown(items)), ['c'], 'from only');
 set({ words: 'shell', limit: '40', from: '2026-09-01' });
 assert.deepStrictEqual(keys(B.bulkShown(items)), ['c'], 'words + under + dates together');
+set({ over: '40', limit: '60' });
+assert.deepStrictEqual(keys(B.bulkShown(items)), ['b', 'a'].sort(), 'at least 40.00 and under 60.00 (a 55.00, b 44.00)');
 console.log('ok  date range and amount together');
 
 const rows = Array.from({ length: 10000 }, (v, i) => line('k' + i, i % 97 === 0 ? 'SHELL COLES EXPRESS ' + i : 'WOOLWORTHS ' + i, 1000 + i, '2026-05-05'));
@@ -42,7 +44,7 @@ const filters = src('bank-bulk-filters.js'), tabs = src('bank-guess-tabs.js'), b
 assert.ok(/CBUiMoney\.input\(/.test(filters) && /cur: bulkCurrency\(\)/.test(filters), 'the amount box is the shared money field with the statement currency sign');
 assert.ok(!/bank-bulk-limit"? placeholder/.test(bar), 'no second hand-made amount box in bank-bulk.js');
 assert.ok(/type="date" data-cbdate/.test(filters) && /bank-bulk-' \+ field/.test(filters) && /'From'/.test(filters) && /'To'/.test(filters), 'dates are the shared date control, named From and To');
-assert.ok(/under \{amount\}/.test(filters) && /bkMoney\(limit, bulkCurrency\(\)\)/.test(filters), 'the chip says "under A$60.00" with the sign');
+assert.ok(/at least \{amount\}/.test(filters) && /under \{amount\}/.test(filters) && /bkMoney\(limit, bulkCurrency\(\)\)/.test(filters), 'the chip says "under A$60.00" with the sign');
 assert.ok(/bulkFiltersHtml\(\)/.test(bar) && /bulkChipsHtml\(\)/.test(bar), 'the bar draws the boxes and the chip');
 assert.ok(/'<div class="bht-row"[^;]*\+ \(lead \|\| ''\) \+ '<span class="grow">/.test(tabs), 'the tick box (lead) is drawn BEFORE the words: on the left');
 assert.ok(!/bht-btns">' \+ \(typeof bulkTickHtml/.test(tabs), 'the tick box is no longer among the buttons on the right');
