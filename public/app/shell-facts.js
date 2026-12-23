@@ -423,9 +423,10 @@
    * quietFirmNav() — a firm seat is never shown "Not ready yet" in a page's side menu (Athi, 23 Dec rehearsal): once the practice answer says this is a firm,
    * the hint on each side-menu item is taken off, and an item that is not the page it is on is left out. One watcher per page; shell.js still draws the hints for every other seat.
    */
+  var meSaysFirm = false; /* /api/entities/me says is_practice (avatar.js announces it): a firm with no client yet has no practice list to say so */
   function quietFirmNav() {
     var doc = root.document;
-    if (!doc || !doc.body || !root.MutationObserver || !isFirm()) return;
+    if (!doc || !doc.body || !root.MutationObserver || !(isFirm() || meSaysFirm)) return;
     [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec] > .cbsh-hint'), function (hint) {
       var item = hint.parentNode;
       hint.remove();
@@ -438,6 +439,7 @@
     var again = null;
     var look = function () { if (again) return; again = root.setTimeout(function () { again = null; quietFirmNav(); }, 120); };
     new root.MutationObserver(look).observe(root.document.documentElement, { childList: true, subtree: true });
+    root.document.addEventListener('cb:me', function (ev) { meSaysFirm = !!(ev && ev.detail && ev.detail.is_practice === true); look(); });
     practiceFirst().then(look, look);
   }
   watchFirmNav();
