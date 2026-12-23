@@ -213,6 +213,8 @@
     });
     return true;
   }
+  /** the projection after a post, unless a part of a bulk run holds it for the run's one read */
+  function projectUnless_(opts, preview, hold) { return hold || projectAgain(opts, preview); }
   /** post every ready line in order, tell the page after each (onLine(item, result)), then read the books again so the preview is the truth */
   async function postReady(opts, preview, onLine, hold) { /* hold: a part of a bulk run leaves the whole-statement projection to the run's one read after the last part (measured 23 Dec: it took about 3 s a part on 2,000 lines) */
     var owed = root.CBBankPreviewCheck ? root.CBBankPreviewCheck.pendingCodes(preview.check) : [];
@@ -231,7 +233,7 @@
       if (onLine) onLine(todo[position], preview.results[todo[position].key]);
       position++;
     }
-    if (!hold) projectAgain(opts, preview);
+    projectUnless_(opts, preview, hold);
     var failed = todo.filter(function (item) {
       return !preview.results[item.key].ok;
     });
