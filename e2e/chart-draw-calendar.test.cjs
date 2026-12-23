@@ -89,6 +89,14 @@ const lines = [{ line: { date: '2026-07-01' } }, { line: { date: '2026-07-02' } 
 assert.strictEqual(board.module.exports.bgcOpenHtml(lines, line), '<label>2026-07-01</label><label>2026-07-02</label>');
 ok('switch off (the default): the open group is drawn as before, no control');
 
+/* the sample data page: every case goes through the same contract */
+const samples = require(path.join(__dirname, '..', 'public', 'app', 'calendar-sample-data.js'));
+const shapes = samples.map((one) => count(calendar(one.rows, Object.assign({}, opts, { id: one.key, day: (r) => r.date, value: (r) => r.amount_minor }, one.params)), '<table'));
+assert.strictEqual(samples.map((one) => one.key).join(), 'empty,one,year,large,marks');
+assert.strictEqual(shapes.join(), '3,1,12,3,3');
+assert.strictEqual(samples[2].rows.reduce((t, r) => t + r.amount_minor, 0), 1681790, 'the year case is the hand-figure set');
+ok('the five sample cases draw their months through the parameter contract');
+
 const src = read('app/chart-draw-calendar.js'), boardSrc = read('app/bank-group-board.js');
 assert.ok(!/fmtMoney|bkMoney|toLocaleString|Intl\.NumberFormat/.test(src), 'the helper formats no money');
 assert.ok(/chart-draw-calendar\.js/.test(read('accounts.html')) && /bank-group-calendar\.js/.test(read('accounts.html')));

@@ -1,4 +1,6 @@
-/* walk-group-calendar.cjs — the group calendar on the REAL Accounts page (its CSS, its late scripts, the real board and CBDraw.calendar), with a stand-in API and 300 made-up lines of one payee.
+/* walk-group-calendar.cjs — the day grid from SAMPLE DATA (public/chart-sample.html#calendar), then its first real caller: the group board on the Accounts page (its CSS, its late scripts, the real board) with a stand-in API and 300 made-up lines.
+ *  0  sample data: empty · one day · twelve months · large figures · holidays, closed days and flags, at 1366 and 390, light and dark: nothing clipped or sideways, AA, axe; a press lists the day's rows
+ *     Screenshots: e2e/shots/calendar-sample-{1366,390}-{light,dark}.png
  *  1  switch off: the open group has no control and draws its lines as before; the AU pack gives the national holidays
  *  2  switch on: Lines | Calendar; 12 months on the page at 1366, one month per row at 390; nothing scrolls sideways; nothing clipped
  *  3  keyboard: one tab stop, arrows, week ends, a month, Enter presses a day and only that day's lines are listed; Show all days brings all back
@@ -57,6 +59,34 @@ function mountBoard(on) {
     await p.waitForTimeout(800);
     return { ctx, p };
   }
+  /* ── 0 · SAMPLE DATA through the parameter contract ── */
+  for (const theme of ['cream', 'dark']) for (const width of [1366, 390]) {
+    const tag = 'sample ' + width + '-' + (theme === 'dark' ? 'dark' : 'light');
+    const ctx = await b.newContext({ viewport: { width, height: 900 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => threw.push(e.message));
+    await p.goto(srv.url('/chart-sample.html?theme=' + theme));
+    await p.waitForSelector('#cal-year table[role="grid"]', { timeout: 20000 });
+    const g = await p.evaluate(() => {
+      const host = document.getElementById('calendar');
+      const clipped = [...host.querySelectorAll('.cbcal-box i, .cbcal caption, .cbcal th')].filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent).slice(0, 3);
+      const months = (key) => document.querySelectorAll('#cal-' + key + ' table[role="grid"]').length;
+      return { sw: document.documentElement.scrollWidth, iw: innerWidth, clipped, shape: [months('empty'), months('one'), months('year'), months('large'), months('marks')].join(), holiday: host.querySelectorAll('.cbcal td .cbcal-holiday').length, flag: host.querySelectorAll('.cbcal td .cbcal-flag').length };
+    });
+    ok(g.shape === '3,1,12,3,3', tag + ': the five cases draw their months (' + g.shape + ')');
+    ok(g.sw <= g.iw && g.clipped.length === 0, tag + ': nothing scrolls sideways or is clipped (' + g.sw + '/' + g.iw + ' ' + g.clipped.join(' ') + ')');
+    ok(g.holiday === 2 && g.flag === 2, tag + ': 2 holidays and 2 flagged days are marked (' + g.holiday + ', ' + g.flag + ')');
+    const low = (await p.evaluate(measure)).filter((x) => !x.grad && x.ratio < x.need);
+    ok(low.length === 0, tag + ': AA contrast' + (low.length ? ' — ' + low.slice(0, 4).map((x) => '"' + x.text + '" ' + x.ratio + ' ' + x.tag).join(' · ') : ''));
+    const axe = await A.check(p, { include: '#calendar' });
+    ok(axe.violations.length === 0, tag + ': axe WCAG 2.2 AA' + (axe.violations.length ? ' — ' + axe.violations.map((v) => v.id + ' x' + v.count).join(', ') : ''));
+    await p.locator('#calendar').screenshot({ path: path.join(SHOTS, 'calendar-sample-' + width + '-' + (theme === 'dark' ? 'dark' : 'light') + '.png') });
+    await p.click('#cal-year [data-cbcal-day="2026-07-01"]');
+    ok(await p.locator('#cal-year [data-testid="calendar-picked"] li').count() === 1, tag + ': a press hands the day\'s rows back and they are listed');
+    await ctx.close();
+  }
+
   const lines = (p) => p.locator('#cal_host [data-testid="bank-group-line"]').count();
   const focused = (p) => p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-cbcal-day'));
 
