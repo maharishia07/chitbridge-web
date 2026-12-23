@@ -86,6 +86,11 @@
     Object.assign(ctx, { taxWordOf, taxWordsOf, kindLabelOf });
   }
   /** the entry a proposed line would make, in words, and the chart the owner picks from; lands on the one shared `ctx` */
+  function transferLegName(cfg, leg, lines, plain) { /* a transfer from a savings ledger's statement: that leg is the statement's account, the 'bank' leg the main bank, each named as the chart names it; any other entry keeps `plain` */
+    var own = cfg.statementOwn ? cfg.statementOwn() : null;
+    if (!own || !lines.some(function (one) { return String(one.code) === own.code; })) return plain(leg);
+    return String(leg.code) === own.code ? own.name : (cfg.accountName && cfg.accountName(leg.code)) || plain(leg);
+  }
   function addEntryWords(ctx) {
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, amountText = ctx.amountText, taxWordsOf = ctx.taxWordsOf;
     /** the entry a proposed line would make, in words: each leg's account and amount, and the tax it carries (shown on the row, ready or not) */
@@ -98,15 +103,10 @@
       var plain = String(raw == null ? 'account' : raw).replace(/_/g, ' ');
       return own ? own.name : named || root.CBBankWords.keyWords(plain); /* the chart's own name for the account as written; only when the chart has none, the key as words (CBBankWords.keyWords: tax names in capitals) */
     }
-    function transferLegName(leg, lines) { /* a transfer from the statement of a savings ledger names it by code: that leg is the statement's account, the 'bank' leg the main bank, each as the chart names it */
-      var own = cfg.statementOwn ? cfg.statementOwn() : null;
-      if (!own || !lines.some(function (one) { return String(one.code) === own.code; })) return legName(leg);
-      return String(leg.code) === own.code ? own.name : (cfg.accountName && cfg.accountName(leg.code)) || chartLegName(leg);
-    }
     function entryNote(item) {
       if (!item.entry) return '';
       var moneyIn = !!(item.line && item.line.credit_minor),
-        legs = root.CBBankWords.legWords(item.entry.lines, moneyIn, function (leg) { return transferLegName(leg, item.entry.lines); }).map(function (one) { return one.lead + one.name + ' ' + amountText(one.minor); }).join(' · '); /* FW2-01 (d): in words, the one helper CBBankWords.legWords */
+        legs = root.CBBankWords.legWords(item.entry.lines, moneyIn, function (leg) { return transferLegName(cfg, leg, item.entry.lines, legName); }).map(function (one) { return one.lead + one.name + ' ' + amountText(one.minor); }).join(' · '); /* FW2-01 (d): in words, the one helper CBBankWords.legWords */
       return '<span class="bd-why bd-entry">' + escapeHtml(legs + '.' + taxWordsOf(item.tax)) + '</span> ';
     }
     /** the chart the owner may pick from, read from the country pack (never a new account): expense and income classes, and the tax kinds */
