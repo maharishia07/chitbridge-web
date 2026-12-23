@@ -33,7 +33,7 @@ t('ACC-501: "(name not recorded)" is never said by any made-by words', () => {
 t('staff: the person and the role', () => assert.strictEqual(A.madeByWords(entry({ name: 'Ravi Kumar', role: 'staff', firm: null })), 'Made by Ravi Kumar (staff)'));
 t('staff with no name: the role alone', () => assert.strictEqual(A.madeByWords(entry({ name: null, role: 'staff', firm: null })), 'Made by the staff'));
 t('adviser: the person, the role and the firm (a firm signing as itself is said once)', () => {
-  assert.strictEqual(A.madeByWords(entry({ name: 'Pat Lee', role: 'adviser', firm: 'Bayside Bookkeeping' })), 'Made by Pat Lee (adviser, Bayside Bookkeeping)');
+  assert.strictEqual(A.madeByWords(entry({ name: 'Pat Lee', role: 'adviser', firm: 'Bayside Bookkeeping' })), 'Made by Pat Lee · Bayside Bookkeeping (adviser)');
   assert.strictEqual(A.madeByWords(entry({ name: 'Bayside', role: 'adviser', firm: 'Bayside' })), 'Made by Bayside (adviser)');
 });
 t('system (a job, no signed-in person): made automatically', () => assert.strictEqual(A.madeByWords(entry({ name: null, role: 'system', firm: null })), 'Made automatically'));

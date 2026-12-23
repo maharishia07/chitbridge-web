@@ -449,10 +449,10 @@
     if (!stamp || !ROLE_WORDS[stamp.role] && stamp.role !== 'system') return { said: true, known: false };
     return { said: true, known: true, system: stamp.role === 'system', name: stamp.name ? String(stamp.name).trim() : '', role: stamp.role, firm: stamp.firm ? String(stamp.firm).trim() : '' };
   }
-  /** a stamped person → "Pat Lee (adviser, Bayside Bookkeeping)", or with no name the role alone: "the staff" inside a sentence (lead 'the '), "Staff" for a filter option (lead ''); "(name not recorded)" is never said (ACC-501) (pure) */
+  /** a stamped person → "Pat Lee · Bayside Bookkeeping (adviser)", or with no name the role alone: "the staff" inside a sentence (lead 'the '), "Staff" for a filter option (lead ''); "(name not recorded)" is never said (ACC-501) (pure) */
   function personWords(maker, lead) {
-    var role = words(ROLE_WORDS[maker.role]), seat = maker.role === 'adviser' && maker.firm && maker.firm !== maker.name ? role + ', ' + maker.firm : role;
-    if (maker.name) return fill('{name} ({role})', { name: maker.name, role: seat });
+    var seat = words(ROLE_WORDS[maker.role]);
+    if (maker.name) return fill('{name} ({role})', { name: personAtFirm(maker.name, maker.role === 'adviser' ? maker.firm : ''), role: seat }); /* W-RH1-P1-9: the person at their firm is ONE spelling (personAtFirm) */
     return lead ? words(lead) + seat : seat.charAt(0).toUpperCase() + seat.slice(1);
   }
   function personAtFirm(name, firm) { var who = String(name || '').trim(), at = String(firm || '').trim(); return !who || who === at ? at || who : at ? who + ' · ' + at : who; } /* W-RH1-P1-9: ONE spelling of a person at their firm, 'Priya Shah · Coolabah Advisers'; one name when equal (a firm's owner sign-in) (pure) */
