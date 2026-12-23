@@ -70,5 +70,8 @@ vm.runInContext(src('app/cap-period-year.js'), bas);
 const cash = bas.peReturnBasisHtml({ tax_basis: 'cash' }), acc = bas.peReturnBasisHtml({ tax_basis: 'accrual' });
 ok('cash basis says box figures are paid-only and the ledger link shows every entry', /paid-only on the cash basis; the ledger link shows every entry/.test(cash), cash);
 ok('accrual says no such thing; an unnamed basis says nothing', !/paid-only/.test(acc) && bas.peReturnBasisHtml({}) === '');
+/* 5. the entry sheet head carries the poster (the ONE reader CBBooksActing.madeByWords, never a second sentence) */
+ok('entry head: the poster line reads madeByWords and is drawn in the head', /entryMadeBy\(entry\)/.test(drillSource) && /madeByWords\(entry\)/.test(drillSource) && /data-testid="bd-who">' \+ esc\(madeBy\)/.test(drillSource));
+
 console.log('\n   ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
