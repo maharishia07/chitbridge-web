@@ -941,7 +941,7 @@ function cbPushStop() {
   if (_push.es) {
     try {
       _push.es.close();
-    } catch (_) {}
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('push: the stream was already closed', failure); }
   }
   _push.es = null;
   _push.up = false;
