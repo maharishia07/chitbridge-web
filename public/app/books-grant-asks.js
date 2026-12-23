@@ -22,6 +22,7 @@
     netConnect: { m: 'POST', p: '/api/network/connections' } /* the shop asks its firm { parentHandle, type } or the firm asks a shop { childBridgeId, type } */,
     netApprove: { m: 'POST', p: '/api/network/connections/:id/approve' },
     netDecline: { m: 'POST', p: '/api/network/connections/:id/decline' } /* Refuse, and Cancel of my own request */,
+    netDisconnect: { m: 'POST', p: '/api/network/connections/:id/disconnect' } /* Undo a connection that runs the wrong way round (either end may end it) */,
     netInvite: { m: 'POST', p: '/api/network/firm-invites' } /* { email } → { sent, delivered, message, invite_id } */,
     netInvites: { m: 'GET', p: '/api/network/firm-invites' } /* { invites[] }: invite_id · hint (masked address) · sent_at */,
     netInviteCancel: { m: 'POST', p: '/api/network/firm-invites/:id/cancel' } /* the row stays on the server and still counts toward the caps */,
@@ -30,7 +31,7 @@
   /** every refusal of the ask doors in a plain sentence (what happened · what it means · what to do); a code not listed keeps the server's own words */
   var WORDS = {
     EXISTS: 'Already asked or connected. Nothing was sent.',
-    FIRM_DIRECTION: 'You are already connected the other way. Nothing was sent.',
+    FIRM_DIRECTION: 'You are already connected the other way round. Nothing was sent. Press Undo on that row, then ask again.',
     ASK_LIMIT: 'Too many requests. Nothing was sent. Try again tomorrow.',
     ASK_COOLING_OFF: 'They refused a short while ago. Ask again in an hour.',
     INVITE_LIMIT: 'Too many invitations, or already invited this week. Nothing was sent.',
@@ -41,7 +42,7 @@
     PARENT_NOT_FOUND: 'Business not found. Check the name or bridge id.',
     SELF: 'That is your own business. Nothing was sent.'
   };
-  var panel = { host: null, o: {}, to_me: [], by_me: [], invites: [], invitesFailed: false, why: null };
+  var panel = { host: null, o: {}, to_me: [], by_me: [], reversed: [], invites: [], invitesFailed: false, why: null };
 
   function words(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
@@ -74,9 +75,9 @@
     return { key: key, label: label, prio: prio, w: w, cell: text, value: sortValue || text, keep: prio === 1 };
   }
   /** the two groups, the one waiting for me first */
-  var GROUP = { me: 'Waiting for your answer', them: 'Waiting for their answer' };
+  var GROUP = { me: 'Waiting for your answer', them: 'Waiting for their answer', wrong: 'Connected the wrong way round' };
   function rows() {
-    return panel.to_me.map(function (a) { return Object.assign({ g: 'me' }, a); }).concat(panel.by_me.map(function (a) { return Object.assign({ g: 'them' }, a); })).concat(panel.invites.map(inviteRow));
+    return panel.to_me.map(function (a) { return Object.assign({ g: 'me' }, a); }).concat(panel.by_me.map(function (a) { return Object.assign({ g: 'them' }, a); })).concat(panel.invites.map(inviteRow)).concat(panel.reversed.map(function (a) { return Object.assign({ g: 'wrong' }, a); }));
   }
   /** a sent e-mail invitation as a row of the same list: the masked address in the name column, no bridge id yet (they are not on ChitBridge), Waiting for their answer */
   function inviteRow(invite) {
@@ -98,12 +99,14 @@
         panel.why = null;
         panel.to_me = (answer && answer.to_me) || [];
         panel.by_me = (answer && answer.by_me) || [];
+        panel.reversed = (answer && answer.reversed) || [];
       },
       function (failure) {
         if (failure.status !== 403) throw failure;
         panel.why = failure.message; /* a staff seat: the owner's screen, greyed with the server's sentence */
         panel.to_me = [];
         panel.by_me = [];
+        panel.reversed = [];
       }
     ).then(function () { return sent; }).then(function (invites) { panel.invites = panel.why ? [] : invites; });
   }
@@ -119,10 +122,14 @@
     if ($('ba_back')) $('ba_back').onclick = panel.o.onBack;
     grey($('ba_ask'));
     grey($('ba_invite'));
-    $('ba_ask').onclick = function () { openAsk('shop'); };
+    $('ba_ask').onclick = function () { openAsk(firmSeat() ? 'firm' : 'shop'); }; /* a firm seat asks a SHOP (the server also puts the firm first, lib/firm-direction) */
     $('ba_invite').onclick = openInvite;
     paintList($('ba_list'));
   }
+  /** this seat is a firm (the one reader the screens share: CBPractice.isFirm, the data says so) */
+  var meSaysFirm = false; /* /api/entities/me is_practice (avatar.js announces it): the Network page has no practice list, and a firm with no client yet has none either */
+  if (root.document && root.document.addEventListener) root.document.addEventListener('cb:me', function (ev) { meSaysFirm = !!(ev && ev.detail && ev.detail.is_practice === true); });
+  function firmSeat() { return meSaysFirm || !!(root.CBPractice && typeof root.CBPractice.isFirm === 'function' && root.CBPractice.isFirm()); }
   /** a control the server refused this seat is greyed WITH the server's sentence */
   function grey(button) {
     if (!panel.why) return;
@@ -136,7 +143,7 @@
       rows: rows,
       id: function (a) { return a.edge_id; },
       rowTid: function (a) { return isInvite(a) ? 'ba-invite-row' : 'ba-ask-' + a.g; },
-      group: { default: 'on', tid: 'ba', order: ['me', 'them'], by: function (a) { return [words(GROUP[a.g]), a.g]; } },
+      group: { default: 'on', tid: 'ba', order: ['me', 'them', 'wrong'], by: function (a) { return [words(GROUP[a.g]), a.g]; } },
       columns: [
         col('name', words('Business'), 1, 230, function (a) { return a.name; }),
         col('bridge', words('Bridge id'), 1, 150, function (a) { return a.user_id || a.bridge_id || '—'; }),
@@ -147,6 +154,7 @@
         { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: forMe, run: askAccept },
         { id: 'refuse', tid: 'ba-refuse', label: words('Refuse'), when: forMe, run: askRefuse },
         { id: 'cancel', tid: 'ba-cancel', label: words('Cancel request'), when: function (a) { return a.g === 'them' && !isInvite(a); }, run: askCancel },
+        { id: 'undo', tid: 'ba-undo', label: words('Undo'), when: function (a) { return a.g === 'wrong' && !panel.why; }, run: askUndo },
         { id: 'cancel-invite', tid: 'ba-cancel-invite', label: words('Cancel invitation'), when: isInvite, run: inviteCancel }
       ],
       search: whoLine,
@@ -192,6 +200,10 @@
   function answerBody(text, request) { return request && request.i_am === 'firm' && text.bodyFirm ? text.bodyFirm : text.body; }
   function askAccept(request) { answer(request, 'netApprove', ANSWER_TEXT.netApprove); }
   function askRefuse(request) { answer(request, 'netDecline', ANSWER_TEXT.netDecline); }
+  /** a connection that runs the wrong way round (this business is the parent of its firm): one yes ends it, then the firm is asked again the right way */
+  function askUndo(request) {
+    answer(request, 'netDisconnect', { title: 'Undo this connection?', body: 'You are connected the wrong way round: your firm must be the one that looks after the books. Undo it, then ask your firm again (or ask to be asked).', yes: 'Undo', failed: "Couldn't undo", done: 'Undone. Now ask again.', danger: true });
+  }
   function askCancel(request) {
     answer(request, 'netDecline', { title: 'Cancel request?', body: 'You can ask again.', yes: 'Cancel request', failed: "Couldn't cancel", done: 'Request cancelled.', danger: true });
   }

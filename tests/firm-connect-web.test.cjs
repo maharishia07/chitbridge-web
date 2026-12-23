@@ -55,6 +55,10 @@ function failures(src) {
     const pick = { bridge_id: 'CB1', user_id: 'acme' }, shop = asks.askBody(pick, 'shop'), firm = asks.askBody(pick, 'firm');
     return shop.parentHandle === 'acme' && !('childBridgeId' in shop) && shop.type === 'agency' && firm.childBridgeId === 'CB1' && !('parentHandle' in firm) && firm.type === 'agency';
   });
+  rule('a connection that runs the wrong way is listed with an Undo that calls disconnect, and a firm seat opens the ask as a firm (lane connect-dir-1223)', () => {
+    const text = src['app/books-grant-asks.js'];
+    return /netDisconnect: \{ m: 'POST', p: '\/api\/network\/connections\/:id\/disconnect' \}/.test(text) && /panel\.reversed = \(answer && answer\.reversed\)/.test(text) && /id: 'undo'[^\n]*run: askUndo/.test(text) && /openAsk\(firmSeat\(\) \? 'firm' : 'shop'\)/.test(text);
+  });
   rule('every refusal code of the handoff is a plain sentence; an unknown code keeps the server words', () => {
     const codes = ['EXISTS', 'FIRM_DIRECTION', 'ASK_LIMIT', 'ASK_COOLING_OFF', 'INVITE_LIMIT', 'OWNER_ONLY', 'CHILD_NOT_FOUND', 'PARENT_NOT_FOUND', 'SELF'];
     return codes.every((c) => { const e = asks.refusal({ code: c, message: 'server words' }); return e.message !== 'server words' && e.message.length > 10; }) && asks.refusal({ code: 'ODD', message: 'server words' }).message === 'server words';

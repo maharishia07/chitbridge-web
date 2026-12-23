@@ -1026,6 +1026,7 @@ jobs:
             tests/daybook-group-entries-server.test.cjs \
             tests/drift-15-usage-hidden.test.cjs \
             tests/dues-paging-1204.test.cjs \
+            tests/overview-bas-refund-1223.test.cjs \
             tests/engine-bundle-complete.test.cjs \
             tests/ev-bank-line-chip.test.cjs \
             tests/evidence-attach-receipt.test.cjs \
@@ -1164,6 +1165,7 @@ jobs:
             e2e/bank-sure-match.test.cjs \
             e2e/bank-keep-on-account-1214.test.cjs \
             e2e/bank-own-ledgers-row40.test.cjs \
+            e2e/bank-transfer-other-side-1223.test.cjs \
             e2e/bank-answers-row41.test.cjs \
             e2e/bank-answers-history.test.cjs \
             e2e/bank-p1-1217.test.cjs \
@@ -1207,6 +1209,9 @@ jobs:
             e2e/bank-signed-now-1218.test.cjs \
             e2e/bank-signoff-by-statement-1222.test.cjs \
             e2e/home-fold-names-1223.test.cjs \
+            e2e/home-repaint-quiet-1223.test.cjs \
+            e2e/bank-filters-1223.test.cjs \
+            e2e/bank-speed-1223.test.cjs \
             e2e/bank-refund-sales-return.test.cjs \
             e2e/bank-same-again-1215.test.cjs \
             e2e/bank-known-party-1215.test.cjs \
