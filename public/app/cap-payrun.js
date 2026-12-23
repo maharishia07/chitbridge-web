@@ -30,7 +30,7 @@
     return root.document.getElementById(id);
   }
   /** a minor-unit figure the api sent, in a currency: the unit move is CBMoneys, the painting fmtMoneys; no currency, no figure */
-  function money(minor, cur) {
+  function figureOf(minor, cur) {
     if (!cur || !root.CBMoney || typeof minor !== 'number') return '\u2014';
     return root.fmtMoney(root.CBMoney.toMajor(minor, cur), cur);
   }
@@ -70,8 +70,8 @@
   /* ── what came back: painted as sent ── */
   function lineHtml(line, cur) {
     if (line.refused) return refusedHtml(line.refused);
-    return safe(spoken('Gross')) + ' ' + safe(money(line.gross_minor, cur)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(money(line.withheld_minor, cur)) +
-      ' · ' + safe(spoken('Super')) + ' ' + safe(money(line.super_minor, cur)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(money(line.net_minor, cur));
+    return safe(spoken('Gross')) + ' ' + safe(figureOf(line.gross_minor, cur)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(figureOf(line.withheld_minor, cur)) +
+      ' · ' + safe(spoken('Super')) + ' ' + safe(figureOf(line.super_minor, cur)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(figureOf(line.net_minor, cur));
   }
   /** a refused line: the servers sentence and its code, stamped for the error register */
   function refusedHtml(refused) {
@@ -80,8 +80,8 @@
   function totalsHtml(totals) {
     if (!totals || !totals.by_currency || !totals.by_currency.length) return safe(spoken('Totals show when every line is worked out.'));
     return totals.by_currency.map(function (row) {
-      return safe(spoken('Total')) + ' ' + safe(row.currency) + ': ' + safe(spoken('Gross')) + ' ' + safe(money(row.gross_minor, row.currency)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(money(row.withheld_minor, row.currency)) +
-        ' · ' + safe(spoken('Super')) + ' ' + safe(money(row.super_minor, row.currency)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(money(row.net_minor, row.currency));
+      return safe(spoken('Total')) + ' ' + safe(row.currency) + ': ' + safe(spoken('Gross')) + ' ' + safe(figureOf(row.gross_minor, row.currency)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(figureOf(row.withheld_minor, row.currency)) +
+        ' · ' + safe(spoken('Super')) + ' ' + safe(figureOf(row.super_minor, row.currency)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(figureOf(row.net_minor, row.currency));
     }).join('<br>');
   }
   function paint(list, answer) {
