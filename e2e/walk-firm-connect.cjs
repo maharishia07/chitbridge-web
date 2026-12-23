@@ -167,12 +167,12 @@ W.run('firm-connect', async (w) => {
     S.costs503 = false;
     return { ok: first && /not switched on yet/i.test(await page.locator('body').innerText()), saw: patch + ' · ' + out.slice(0, 80) };
   });
-  await w.step('F13', 'Who looked is one row per visit: the firm and the person, 3 pages, the pages in the detail', async () => {
+  await w.step('F13', 'Who looked is one row per visit: the person and the firm, 3 pages, the pages in the detail', async () => {
     await open('#books'); await page.waitForSelector(T('bg-seg-looks'), { timeout: 15000 }); await page.click(T('bg-seg-looks')); await page.waitForSelector(T('bg-visit-refused'), { timeout: 8000 });
     const row = await txt(T('bg-visit-refused'));
     await page.click(T('bg-visit-refused')); await page.waitForSelector(T('bg-visit-pages'), { timeout: 5000 });
     const pages = await txt(T('bg-visit-pages'));
-    return { ok: /Acme Books Pty Ltd · Priya Nair/.test(row) && /3 pages/.test(row) && /trial balance/i.test(pages) && /× 2/.test(pages), saw: row + ' || ' + pages };
+    return { ok: /Priya Nair · Acme Books Pty Ltd/.test(row) && /3 pages/.test(row) && /trial balance/i.test(pages) && /× 2/.test(pages), saw: row + ' || ' + pages };
   });
   await w.step('F14', 'the bell\'s dot reads the badge (asks counted), its one pinned row opens the requests', async () => {
     S.to_me = [ASK('e1', 'Acme Books Pty Ltd', 'CB0ACME001', 'AU', 'shop'), ASK('e2', 'Birch Audit', 'CB0BIRCH02', null, 'shop')];
