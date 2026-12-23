@@ -371,10 +371,11 @@ function bkMoneyRead(idOrEl) {
   var el = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
   return el ? CBUiMoney.read(el).value : NaN;
 }
-/** the bill's own number for a row; a bill that has none says "Bill of 24 Oct" (its date) or "Bill", never its id (R123) */
-function bkBillNo(no, ref, date) {
+/** the bill's own number for a row; a bill that has none says "Bill of 24 Oct" (its date) or "Bill", never its id (R123). `invoice` true (what the shop issued, FW7-03): "Invoice of 24 Oct" / "Invoice" */
+function bkBillNo(no, ref, date, invoice) {
   if (no) return no;
   if (ref && !cbIsRawId(ref)) return ref;
+  if (invoice) return date ? txf('Invoice of {date}', { date: bkDate(date) }) : tx('Invoice');
   return date ? txf('Bill of {date}', { date: bkDate(date) }) : tx('Bill');
 }
 function bkDate(d) {
@@ -1280,7 +1281,7 @@ function payBillRowHtml(item, index) {
     '<tr data-testid="alloc-row-' +
     index +
     '"><td class="mono">' +
-    esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date)) +
+    esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice')) +
     (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx('In dispute') + '</span>' : '') +
     bkBillFlags(item) +
     '</td><td>' +
@@ -1470,7 +1471,7 @@ function payHeldBills() {
       return row && row.mark && (row.mark.class === 'hold' || row.mark.kind === 'on_hold');
     })
     .map(function (row) {
-      return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date), by: row.mark.by_name || '', note: row.mark.note || '' };
+      return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice'), by: row.mark.by_name || '', note: row.mark.note || '' };
     });
 }
 /** the ask, in the screen's own words: who, how much, how (the How select's word) — through CBConfirm, the stacked <dialog> every utility page
@@ -1614,7 +1615,7 @@ function payBalanceLineHtml(outcome, reply) {
 function payOutcomeHtml(reply, cheque) {
   var outcome = reply.outcome || {},
     settled = (outcome.settled || []).map(function (item) {
-      return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date);
+      return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice');
     }),
     html = '';
   html +=

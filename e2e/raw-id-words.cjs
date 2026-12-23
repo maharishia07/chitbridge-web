@@ -54,6 +54,14 @@ if (ctx.cbIsRawId && ctx.bkBillNo) {
   say('FIN-173: a books event id (ev:sale_invoice:web-...) is a raw id', ctx.cbIsRawId(EV) === true);
   say('FIN-173: no number + an ev: ref -> "Bill of D(...)", never the ev: id', ctx.bkBillNo('', EV, '2026-12-13') === 'Bill of D(2026-12-13)');
 }
+/* FW7-03 (Fable walk 7, 23 Dec): the Receive screen listed an invoice as its page-made client key "web-mxzybwly-ef62..."; no number + that key -> "Invoice of D(...)" on the sale side, "Bill of D(...)" on the bill side, never the key */
+const WEBKEY = 'web-mxzybwly-ef62c0de11aa22bb';
+if (ctx.cbIsRawId && ctx.bkBillNo) {
+  say('FW7-03: the page\'s own client key (web-<base36>-<hex>) is a raw id', ctx.cbIsRawId(WEBKEY) === true && !ctx.cbIsRawId('web-shop-1') && !ctx.cbIsRawId('INV-0042'));
+  say('FW7-03: Receive, no number + a client key -> "Invoice of D(...)"', ctx.bkBillNo('', WEBKEY, '2026-12-22', true) === 'Invoice of D(2026-12-22)');
+  say('FW7-03: Pay, no number + a client key -> "Bill of D(...)"; the number wins when there is one', ctx.bkBillNo('', WEBKEY, '2026-12-22') === 'Bill of D(2026-12-22)' && ctx.bkBillNo('INV-0042', WEBKEY, '2026-12-22', true) === 'INV-0042');
+}
+say('FW7-03: no shown label is a raw machine key: the pay sheet rows, the held-bills marks and the advice rows all pass the side to bkBillNo', (books.match(/bkBillNo\([^)]*docWordOfSide\(PAY_FORM\.kind\) === 'Invoice'\)/g) || []).length >= 3);
 const remindSource = fnSource(books, 'bkRemindOpen') || '', targetSource = fnSource(books, 'bkRemindTarget') || '';
 say('INV-new-1: the Remind heading carries the bill number through bkBillNo, the draft through bkRemindWords', (remindSource.match(/bkBillNo\(target\.bill\.bill_no, target\.bill\.against_ref/g) || []).length === 1 && /bkRemindWords\(name, target\.bill/.test(remindSource) && !/bill_no \|\| ''/.test(remindSource));
 const wordsSource = fnSource(books, 'bkRemindWords');

@@ -124,8 +124,8 @@ function txf(english, vars, context) {
   });
 }
 
-/** FIN-173: the shapes of a machine's id: a prefixed hex id, a uuid, a books event id ("ev:sale_invoice:web-…") */
-var CB_RAW_ID_SHAPES = [/^[a-z_]+:[0-9a-f-]{16,}$/i, /^[0-9a-f]{8}-[0-9a-f]{4}-/i, /^ev:[a-z_]+:/i];
+/** FIN-173 + FW7-03: the shapes of a machine's id: a prefixed hex id, a uuid, a books event id ("ev:sale_invoice:web-…"), the page's own client key ("web-mxzybwly-ef62…", the idempotency / draft key) */
+var CB_RAW_ID_SHAPES = [/^[a-z_]+:[0-9a-f-]{16,}$/i, /^[0-9a-f]{8}-[0-9a-f]{4}-/i, /^ev:[a-z_]+:/i, /^web-[a-z0-9]{6,}-[0-9a-f]{4,}/i];
 /** an id that is a machine's, not a person's ("pay:0d102689-…" or a uuid) is never shown (C7, R109, R123); MOVED here from cap-crm-record.js so every screen asks the one test */
 function cbIsRawId(text) {
   var word = String(text || '');
