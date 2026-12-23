@@ -88,11 +88,19 @@
     return word + ' ' + ((answer.tax && answer.tax.number) || wordOf('not known'));
   }
   /** ACC-449: the client's registration in words for a firm seat, read only: what the server sent, and "not known" for what it did not (never blank, never 0) */
-  function bandWords(answer) {
+  function bandWords(answer, short) {
     var registered = answer && answer.tax && answer.tax.registered;
     if (registered === false) return wordOf('Not registered for tax');
     if (registered !== true) return wordOf('Tax registration not known');
-    return [wordOf('Tax registered'), numberWords(answer), basisWords(answer)].filter(Boolean).join(' · ');
+    return [short ? '' : wordOf('Tax registered'), numberWords(answer), basisWords(answer)].filter(Boolean).join(' · '); /* short (a phone): the number and the basis, one line, so the facts never cost the bar a second line */
+  }
+  /** is this a phone-width screen (the bar's phone rules: max 700 px) */
+  function onPhone() {
+    return !!(root.matchMedia && root.matchMedia('(max-width:700px)').matches);
+  }
+  /** where the facts chip sits: after the crumbs and the role tag, before the period slot; on a phone its own last line of the bar (order 9), one small line, so the crumbs, role and way-back keep their one row */
+  function placeChip(band, chip) {
+    band.insertBefore(chip, band.querySelector('.bv-slot'));
   }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
@@ -102,7 +110,7 @@
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
       var style = root.document.createElement('style');
-      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto;max-width:100%}@media (min-width:701px){.bv-band .ba-reg{flex:0 0 auto;white-space:nowrap}}@media (max-width:700px){.bv-band .ba-reg{order:3;flex:1 1 0;font-size:12px;line-height:1.2;max-height:2.4em;overflow:hidden}}'; /* FW4-06: the facts WRAP (never cut mid-word with an ellipsis: cash basis is the fact an adviser needs); on a wide screen they stay on the one line; on a phone they share the way-back button's row, so the first data starts no lower (W19) */
+      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto;max-width:100%}@media (min-width:701px){.bv-band .ba-reg{flex:0 0 auto;white-space:nowrap}}@media (max-width:700px){.bv-band .ba-reg{order:9;flex:1 1 100%;font-size:12px;line-height:1.2;max-height:2.4em;overflow:hidden}}'; /* FW4-06: the facts WRAP (never cut mid-word with an ellipsis: cash basis is the fact an adviser needs); on a wide screen they stay on the one line; on a phone they share the way-back button's row, so the first data starts no lower (W19) */
       root.document.head.appendChild(style);
     }
     var chip = band.querySelector('[data-testid="ba-registration"]');
@@ -111,10 +119,10 @@
       chip.className = 'ba-reg';
       chip.setAttribute('data-testid', 'ba-registration');
       chip.setAttribute('title', wordOf('Tax registration, read only: the owner keeps it'));
-      band.insertBefore(chip, band.querySelector('.bv-slot')); /* after the crumbs and the role tag, before the period slot */
+      placeChip(band, chip);
     }
     readAnswer().then(function (answer) {
-      chip.textContent = bandWords(answer);
+      chip.textContent = bandWords(answer, onPhone());
     });
   }
   root.CBTaxReg = { read: read, readAnswer: readAnswer, bandWords: bandWords, paintBand: paintBand, creditOf: creditOf, known: known, showsTaxWords: showsTaxWords, reset: reset };
