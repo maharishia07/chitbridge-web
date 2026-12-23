@@ -29,7 +29,7 @@ W.run('payrun', async (w) => {
   const LINES = [
     { person_id: 'p1', gross_minor: 326923, withheld_minor: 68200, super_minor: 39231, net_minor: 258723 },
     { person_id: 'p2', gross_minor: 224200, withheld_minor: 57400, super_minor: 26904, net_minor: 166800 },
-    { person_id: 'p3', gross_minor: 200000, withheld_minor: 30000, super_minor: 24000, net_minor: 170000 }
+    { person_id: 'p3', gross_minor: 200000, withheld_minor: 30000, super_minor: 24000, net_minor: 170000, last: { pay_date: '2026-09-11', currency: 'AUD', gross_minor: 190000, net_minor: 160000 }, change: { gross_minor: 10000, net_minor: 10000 } }
   ];
   const TOTALS = { by_currency: [{ currency: 'AUD', n: 3, gross_minor: 751123, withheld_minor: 155600, super_minor: 90135, net_minor: 595523 }] };
   const NO_PAY = 'No pay details are kept for this person, so their pay was not worked out.';
@@ -112,7 +112,7 @@ W.run('payrun', async (w) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await require('./lib/rule13.cjs').rule13(w, 'R1', 'People › Pay run with the worked-out figures', 'emp_sheet', page);
   await w.step('P8', 'Payroll summary: one read with the day, the income year, each person and the totals as the server sent them', async () => {
-    await page.click('[data-testid="payrun-close"]');
+    await page.click('[data-testid="payrun-close"]'); await page.getByRole('button', { name: 'Discard' }).click(); /* the app asks before dropping typed hours */
     await page.click('#emp_paysum'); await page.waitForSelector('[data-testid="paysum-show"]', { timeout: 5000 });
     await page.fill('[data-testid="paysum-date"]', '2026-12-23'); S.reads.length = 0; await page.click('[data-testid="paysum-show"]');
     await page.waitForSelector('[data-testid="paysum-list"]', { timeout: 5000 });
