@@ -27,7 +27,7 @@ for (const [word, words] of [['week', 'this week'], ['mtd', 'this month'], ['qua
 }
 ok(label({ word: 'today' }) === 'Sold today', 'today: "Sold today"');
 ok(/this week/.test(label({ word: 'week' })) && !/\{/.test(label({ word: 'week' })), 'no days sent: the words alone, no placeholder left');
-ok(/bkSoldLabel\(answer\.period\)/.test(overview), 'the overview Sold tile takes its label from bkSoldLabel(answer.period)');
+ok(/bkSoldLabelFrom\(answer\.period, /.test(overview), 'the overview Sold tile takes its label from bkSoldLabelFrom(answer.period, begins), which calls bkSoldLabel');
 ok(!/ovTile\('sales', 'Sales, tax in'/.test(overview), 'no bare "Sales, tax in" tile label is left on the overview');
 for (const lang of ['hi', 'ar']) {
   const pack = read('strings-' + lang + '.js');

@@ -457,24 +457,22 @@
   }
   /** what a short column really needs: its three longest cells set on one line in the list's own font (the character estimate runs wide, Age took 242 px for a date and a few words). Returns { key: px }. */
   function inkWidths(list, cols, sample) {
-    var host = list.el.querySelector(".cbl-list") || list.el,
-      probe = document.createElement('div'),
-      out = {};
-    probe.className = 'cbl-row';
-    probe.setAttribute('aria-hidden', 'true');
+    var host = list.el.querySelector(".cbl-list") || list.el, probe = document.createElement('div'), out = {};
+    probe.className = 'cbl-row'; probe.setAttribute('aria-hidden', 'true');
     probe.style.cssText = 'position:absolute;visibility:hidden;display:block;width:4000px;white-space:nowrap;left:0;top:0';
     host.appendChild(probe);
-    cols.forEach(function (c) {
+    cols.forEach(function (column) {
       var longest = sample
-        .map(function (row) { return cellOf(list, c, row); })
+        .map(function (row) { return cellOf(list, column, row); })
         .sort(function (first, second) { return plainText(second).length - plainText(first).length; })
         .slice(0, 3);
-      out[c.key] = longest.reduce(function (widest, html) {
-        probe.innerHTML = '<div class="cbl-cell' + cellClasses(c, 1) + '" style="display:inline-block;width:auto">' + html + '</div>'; /* the cell's own classes: a figure is set in the mono face and bold of its real cell, not the row's (walk 18 Nov: 480.00 and 12,000.00 cut at 1366) */
+      out[column.key] = longest.reduce(function (widest, html) {
+        probe.innerHTML = '<div class="cbl-cell' + cellClasses(column, 1) + '" style="display:inline-block;width:auto">' + html + '</div>'; /* the cell's own classes: a figure is set in the mono face and bold of its real cell, not the row's (walk 18 Nov: 480.00 and 12,000.00 cut at 1366) */
         return Math.max(widest, Math.ceil(probe.firstChild.getBoundingClientRect().width) + 4);
       }, 0);
     });
     host.removeChild(probe);
+    if (document.fonts && document.fonts.status === 'loading' && !list.fontsWait) { list.fontsWait = 1; document.fonts.ready.then(function () { list.fontsWait = 0; if (!list.dead) paintList(list); }); } /* P1: the probe laid out text in a webfont still arriving, so the figures were measured in the fallback face (4 px short): measure again once it is here */
     return out;
   }
   /** the R47 half of autoFit: squeeze `auto` (width per key) into `avail`; returns the keys left out. */
@@ -598,32 +596,21 @@
     return !!I.o.remote;
   }
 
+  /** the sort of the list: a declared one by key, else the column's own values, else (none chosen) the first declared; null when nothing can compare */
   function sortOf(I, cols) {
     var st = I.s.sort,
-      sorts = I.o.sorts || [],
-      e = null,
-      dir = 1,
-      cmp = null;
-    if (st) {
-      dir = st.dir === -1 ? -1 : 1;
-      for (var index = 0; index < sorts.length; index++)
-        if (sorts[index].key === st.key) {
-          e = sorts[index];
-          break;
-        }
-      if (e) cmp = e.cmp;
-      else {
-        var col = null;
-        columns(I).forEach(function (item) {
-          if (!col && sortId(item) === st.key) col = item;
-        });
-        if (col)
-          cmp = function (a, b) {
-            return cmpVals(sortVal(col, a), sortVal(col, b));
-          };
-      }
-    } else if (sorts[0] && sorts[0].cmp) cmp = sorts[0].cmp;
-    return cmp ? { cmp: cmp, dir: dir } : null;
+      sorts = I.o.sorts || [];
+    if (!st) return sorts[0] && sorts[0].cmp ? { cmp: sorts[0].cmp, dir: 1 } : null;
+    var declared = sorts.filter(function (item) {
+      return item.key === st.key;
+    })[0];
+    var col = declared ? null : columns(I).filter(function (item) {
+      return sortId(item) === st.key;
+    })[0];
+    var cmp = declared ? declared.cmp : col ? function (x, y) {
+      return cmpVals(sortVal(col, x), sortVal(col, y));
+    } : null;
+    return cmp ? { cmp: cmp, dir: st.dir === -1 ? -1 : 1 } : null;
   }
   /* the sort in force: the page's own (a server-sorted list), else the person's, else the first declared */
   function curSort(I) {
@@ -814,12 +801,17 @@
   /** the folded chip's words: a count for several, the plain word for a single notice */
   function foldedCount(list, chips, notes, plural) {
     /* the count names what the chip is painted for: notices when there are any (the figures chip is not a notice), else the details */
-    var n = notes.length || chips.length;
-    if (n === 1 && !plural) return T(list, notes.length ? 'Notices' : 'Details');
-    return T(list, notes.length ? '{n} notices' : '{n} details', { n: n });
+    var shown = notes.length || chips.length;
+    if (shown === 1 && !plural) return T(list, notes.length ? 'Notices' : 'Details');
+    var one = shown === 1; /* FW3-04: "1 notices" — the count says its noun in the right number */
+    return notes.length ? (one ? T(list, '1 notice') : T(list, '{n} notices', { n: shown })) : one ? T(list, '1 detail') : T(list, '{n} details', { n: shown });
   }
+  /** FW3-04: the folded chip names what is behind it (the first notice, or the first figure, and how many more: "Cash not counted +1"), never "2 details" or a bare "Notices" a reader must open to learn what it was; the words are the head's own, never made here */
   function foldedLabel(list, chips, notes) {
-    return foldedCount(list, chips, notes, false);
+    var first = (notes[0] || chips[0] || {}).text;
+    if (!first) return foldedCount(list, chips, notes, false);
+    var more = chips.length + notes.length - 1;
+    return more > 0 ? T(list, '{first} +{n}', { first: first, n: more }) : String(first);
   }
   /** below this width (a 390 or 375 px phone) the period chip joins the ONE folded chip: a long title, period or count would make a third row, and the head stays within its 30% */
   var TINY_MAX = 400;
@@ -843,16 +835,16 @@
   function chipHTML(c) {
     return '<span class="cbl-chip"' + (c.tid ? ' data-testid="' + esc(c.tid) + '"' : '') + '>' + esc(c.text) + '</span>';
   }
-  function noteHTML(n, i) {
+  function noteHTML(note, index) {
     return (
       '<button type="button" data-cbsid="CMP033-B01"' + mountAttribute('CMP033') + ' class="cbl-chip ' +
-      esc(n.cls === 'bad' ? 'bad' : n.cls === 'ask' ? 'ask' : 'warn') +
-      '"' + (n.cls === 'ask' ? ' aria-pressed="' + (n.pressed ? 'true' : 'false') + '"' : '') + ' data-notice="' +
-      i +
+      esc(note.cls === 'bad' ? 'bad' : note.cls === 'ask' ? 'ask' : 'warn') +
+      '"' + (note.cls === 'ask' ? ' aria-pressed="' + (note.pressed ? 'true' : 'false') + '"' : '') + ' data-notice="' +
+      (note.at == null ? index : note.at) +
       '"' +
-      (n.tid ? ' data-testid="' + esc(n.tid) + '"' : '') +
+      (note.tid ? ' data-testid="' + esc(note.tid) + '"' : '') + (note.keep ? ' style="white-space:normal;text-align:start;max-width:100%"' : '') +
       '>' +
-      esc(n.text) +
+      esc(note.text) +
       '</button>'
     );
   }
@@ -870,7 +862,7 @@
       (list.pop === 'notes') +
       '" data-testid="cbl-notes-' +
       esc(list.key) +
-      '">' +
+      '" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
       esc(foldPeriod ? (headSpec.period.label || '') + ' · ' + foldedCount(list, chips, notes, true) : foldedLabel(list, chips, notes)) +
       ' ▾</button>' +
       (list.pop === 'notes'
@@ -890,13 +882,13 @@
   }
   /** the head's chips and notices: a narrow container folds them into ONE chip that opens them (a phone's head stays within its 30%); a laptop that asked for foldHead keeps the figures inline (the Closing figure, "Dr with no party" stay visible without a tap) and folds only the notices */
   function titleChipsHTML(list, h, foldPeriod) {
-    var chips = h.chips || [],
-      notes = h.notices || [],
-      inline = chips.map(chipHTML).join('') + notes.map(noteHTML).join('');
+    var chips = h.chips || [], all = (h.notices || []).map(function (item, at) { return Object.assign({}, item, { at: at }); });
+    var kept = all.filter(function (item) { return item.keep; }).map(noteHTML).join(''), notes = all.filter(function (item) { return !item.keep; }); /* FW3-04: a notice that carries money ({ keep: true }: "A$1,650.00 not counted") stays in plain sight on a phone, never behind "Notices" */
+    var inline = chips.map(chipHTML).join('') + notes.map(noteHTML).join('') + kept;
     list.narrow = foldsHead(list);
     if (!list.narrow) return inline;
-    if (isPhone() || foldPeriod) return foldPeriod || foldsToOneChip(chips, notes) ? foldedChipHTML(list, h, foldPeriod) : inline;
-    return foldsToOneChip([], notes) ? chips.map(chipHTML).join('') + foldedChipHTML(list, { chips: [], notices: notes, period: h.period }, false) : inline;
+    if (isPhone() || foldPeriod) return foldPeriod || foldsToOneChip(chips, notes) ? foldedChipHTML(list, Object.assign({}, h, { notices: notes }), foldPeriod) + kept : inline;
+    return foldsToOneChip([], notes) ? chips.map(chipHTML).join('') + foldedChipHTML(list, { chips: [], notices: notes, period: h.period }, false) + kept : inline;
   }
   /** paintTitle, step 1 of 5 (part 1, lines 1097-1098 of the one function): runs on, nothing here ends the call */
   function paintTitleStep1(list, ctx) {
@@ -2115,11 +2107,12 @@ ctx.limit = inst.limit;
       ctx.end +
       footHTML(inst);
     setHdrH(inst, ctx.box);
-    if (inst.o.wrapCut !== false) wrapCut(ctx.box); /* wrapCut:false = a list that keeps ONE LINE per row: a cut cell ends in … and its full words are the title and the opened row */
+    markFigures(ctx.box); if (inst.o.wrapCut !== false) wrapCut(ctx.box); /* wrapCut:false = a list that keeps ONE LINE per row: a cut cell ends in … and its full words are the title and the opened row */
     ctx.box.scrollTop = ctx.keepTop;
   }
   /** ONE LINE keeps a cell on one line while its words fit; a cell whose words do NOT fit its column wraps instead of being cut (standard: no clipped text; a person who cannot read well must never meet half a word). Read all, then write, so the paint costs one layout. */
   function isFigureCell(cell) { var text = String(cell.textContent || '').trim(); return cell.classList.contains('fig') && /\d/.test(text) && text.length <= 30 && text.split(/\s+/).length <= 2; }
+  function markFigures(box) { var cells = box.querySelectorAll('.cbl-row .cbl-cell.fig'); for (var at = 0; at < cells.length; at++) if (isFigureCell(cells[at])) cells[at].classList.add('cbl-figure'); } /* a .fig cell that really holds a figure gets .cbl-figure; the no-ellipsis rule is for those only, a long text in a figure column keeps its ellipsis (or wraps) */
   function wrapCut(box) {
     var cells = box.querySelectorAll('.cbl-row .cbl-cell'), cut = [], at;
     for (at = 0; at < cells.length; at++) if (cells[at].scrollWidth > cells[at].clientWidth + 1 && !isFigureCell(cells[at])) cut.push(cells[at]); /* a figure is never wrapped: its column floor is its own ink; a long text in a figure column still wraps */
@@ -2937,7 +2930,7 @@ ctx.pin = cols.filter(function (item) {
     var text = esc(spec.label);
     var sid = 'CMP037-' + code; /* B06 or B07: held in a name so the census reads the code on the element */
     return (
-      '<button type="button" data-cbsid="' + sid + '"' + mountAttribute('CMP037') + ' class="act quiet cbl-pgbtn" data-testid="' + esc(spec.tid) + '" onclick="' + esc(spec.act) + '"' +
+      '<button type="button" data-cbsid="' + sid + '"' + mountAttribute('CMP037') + ' class="act quiet cbl-pgbtn" aria-label="' + text + '" data-testid="' + esc(spec.tid) + '" onclick="' + esc(spec.act) + '"' +
       (spec.off ? ' disabled' : '') + '>' + (side === 'prev' ? '‹ ' + text : text + ' ›') + '</button>'
     );
   }

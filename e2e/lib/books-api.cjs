@@ -41,7 +41,7 @@ const sideGroupsOf = (rows) => rows.reduce((heads, row) => { const head = heads[
   { rcv: { count: 0, total_minor: 0 }, cadv: { count: 0, total_minor: 0 }, adv: { count: 0, total_minor: 0 }, pay: { count: 0, total_minor: 0 } });
 /** GET /api/books/dues */
 const dues = (parties, o) => Object.assign({ currency: 'INR', asOf: '2026-10-03', needs: { customer: noNeeds(), supplier: noNeeds() }, side_groups: sideGroupsOf((parties || []).map(dueRow)),
-  parties: (parties || []).map(dueRow).map((row) => Object.assign({ owes_now: owesNowOf(row) }, row)), total: (parties || []).length, limit: 100, more: false, next: null, total_minor: (parties || []).reduce((t, p) => t + (p.balance_minor || 0), 0), aged_totals: { customer: { not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok', balance_minor: 0 }, supplier: null } }, o || {});
+  parties: (parties || []).map(dueRow).map((row) => Object.assign({ owes_now: owesNowOf(row) }, row)), total: (parties || []).length, limit: 100, more: false, next: null, total_minor: (parties || []).reduce((t, p) => t + (p.balance_minor || 0), 0), aged_totals: { customer: { not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok', balance_minor: 0, not_itemised_minor: 0, books_minor: 0 }, supplier: null } }, o || {});
 /** one row of GET /api/books/periods */
 const periodRow = (fy, period, status) => ({ entity_id: 'ent-M', status: status || 'open', fiscal_year: fy, period, start_date: '2026-04-01', end_date: '2026-04-30', entries: 0, sales_minor: 0, lock: { may: true, why: '' }, reopen: { may: false, why: null }, lock_trail: [] });   /* lock_trail: api #910 ACC-240 sends the lock, unlock and relock trail on every month */
 /** GET /api/books/periods */
@@ -108,7 +108,7 @@ Object.assign(module.exports, { entry, lockAnswer, source, posted, ledger, asset
 /* R106: `short` = { theirs_minor, ours_minor, short_minor } (integers) when their bill is above the count, else null (FIELDS waiting[].short) */
 const waitingRow = (o) => only({ id: 1, chit_id: null, ref: null, reason: 'Waiting', tries: 0, since: '2026-10-03T05:00:00.000Z', job: 'chit', todo: 'record', name: null, short: null, candidates: [], wait: 'acceptance', source: { chit_id: null, ref: null, kind: 'chit', counter: null, by: null } }, o);
 /** GET /api/books/trial-balance */
-const trialBalance = (rows, o) => { const r = (rows || []).map((x) => Object.assign({ group: 'group', group_label: 'Trade receivables', rise_good: 1, net_minor: (x.dr_minor || 0) - (x.cr_minor || 0) }, x)); const dr = r.reduce((t, x) => t + (x.dr_minor || 0), 0), cr = r.reduce((t, x) => t + (x.cr_minor || 0), 0);
+const trialBalance = (rows, o) => { const r = (rows || []).map((x) => Object.assign({ group: 'group', group_label: 'Trade receivables', rise_good: 1, net_minor: (x.dr_minor || 0) - (x.cr_minor || 0), direction: (x.dr_minor || 0) - (x.cr_minor || 0) < 0 ? -1 : 1, moved: !!((x.dr_minor || 0) || (x.cr_minor || 0)) /* the contract's two keys: which side the net sits on, and whether the account moved in the period */ }, x)); const dr = r.reduce((t, x) => t + (x.dr_minor || 0), 0), cr = r.reduce((t, x) => t + (x.cr_minor || 0), 0);
   return Object.assign({ currency: 'INR', asOf: DAY, shown_as_at: DAY, fy_from: '2026-04-01', over_rule: null, compare: null, rows: r, total_dr_minor: dr, total_cr_minor: cr, balanced: dr === cr }, o || {}); };
 /** GET /api/books/pl */
 const pl = (income, expense, o) => { const inc = (income || []).map((x) => Object.assign({ line: 'Revenue from operations' }, x)), exp = (expense || []).map((x) => Object.assign({ line: 'Other expenses' }, x));
@@ -155,7 +155,7 @@ const payPreview = (bills, body, name, o) => {
   const prop = payProposal(bills, body.amount_minor), n = prop.proposal.filter((p) => p.apply_minor > 0).length, parts = [];
   if (n) parts.push(rs(prop.apply_minor) + ' settles ' + n + (n === 1 ? ' bill' : ' bills'));
   if (prop.on_account_minor > 0) parts.push(rs(prop.on_account_minor) + (body.direction === 'out' ? ' stays with ' + name + ' as an advance' : ' is kept as an advance from ' + name));
-  return { currency: 'INR', party: { party_id: body.party_id, name, on_rail: !(o && o.on_rail === false) }, open_minor: prop.open_minor, proposal: prop.proposal, apply_minor: prop.apply_minor, on_account_minor: prop.on_account_minor,
+  return { currency: 'INR', bills_currency: prop.proposal.length ? 'INR' : null /* the open bills' own currency, null with none (api proposeFor) */, party: { party_id: body.party_id, name, on_rail: !(o && o.on_rail === false) }, open_minor: prop.open_minor, proposal: prop.proposal, apply_minor: prop.apply_minor, on_account_minor: prop.on_account_minor,
     skipped: [], why: null, warnings: payWarnings(prop, body, name, o), words: parts.join(' · ') || 'Nothing to settle' };
 };
 /** the 409 a warning not named in acknowledge[] gets (nothing written) */

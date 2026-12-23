@@ -27,7 +27,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs');   /* every answer served for a route in the API contract is checked (e2e/fixtures/web-api.contract.json) */
 const J = C.json;
-const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */
+const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */ const { pageText } = require('./lib/page-text.cjs');
 const FYNOW = (() => { const d = new Date(), y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + '-' + String((y + 1) % 100).padStart(2, '0'); })();
 /* the menu's views in the menu's order (A1), plus Bank and the Month & year end pages — [tab id, label, a test id that only that screen paints] */
 const VIEWS = [
@@ -56,8 +56,8 @@ const L2 = LINE('k2', '2026-09-06', 'C2/26-27/0017', 'c2', 300000, 0, 600000, 'b
 const P1 = LINE('k3', '2026-09-03', 'AM-81', 's1', 0, 150000, -150000, 'purchase', 'Ravi');
 const P2 = LINE('k4', '2026-09-04', 'KV-12', 's2', 0, 100000, -250000, 'purchase', 'Ravi');
 const CONTROL = {
-  '1300': books.ledger('1300', 'Customers (Sundry Debtors)', [L1, L2], { closing_minor: 600000 }),
-  '2100': books.ledger('2100', 'Suppliers (Sundry Creditors)', [P1, P2], { closing_minor: -250000 }),
+  '1300': books.ledger('1300', 'Customers (Sundry Debtors)', [L1, L2], { closing_minor: 600000, parties_check: { agree: true, amount_minor: 0, entries: 0, list_minor: 600000, ledger_minor: 600000, currency: 'INR' } }),
+  '2100': books.ledger('2100', 'Suppliers (Sundry Creditors)', [P1, P2], { closing_minor: -250000, parties_check: { agree: true, amount_minor: 0, entries: 0, list_minor: -250000, ledger_minor: -250000, currency: 'INR' } }),
 };
 /* the journal behind a sale: its Dr/Cr lines, each tax and sales line carrying its rate the way the frozen invoice holds it.
    PERF1: an opened ledger line reads its own entry by id (GET /daybook?entries=<entry_id>), so the entry's id must be the one the statement line names ('e-' + date, lib/books-api.cjs) */
@@ -121,7 +121,7 @@ async function route(S, r) {
   if (p.startsWith('/api/books')) {
     if (p === '/api/books/enable' && m === 'POST') { S.enables++; S.enabled = true; return J(r, 200, books.enable()); }
     if (!S.enabled) return J(r, 404, { error: 'Not found' });
-    if (p === '/api/books/health') { if (S.healthStatus) return J(r, S.healthStatus, { error: 'down' }); return J(r, 200, books.health({ waiting: S.waiting.map((w) => books.waitingRow({ id: w.id, chit_id: w.chit_id, ref: w.ref, reason: w.why, tries: w.tries, since: w.since, todo: w.todo || 'record', name: w.name || null })) })); }
+    if (p === '/api/books/may') return J(r, 200, books.may({ owner: true })); if (p === '/api/books/health') { if (S.healthStatus) return J(r, S.healthStatus, { error: 'down' }); return J(r, 200, books.health({ waiting: S.waiting.map((w) => books.waitingRow({ id: w.id, chit_id: w.chit_id, ref: w.ref, reason: w.why, tries: w.tries, since: w.since, todo: w.todo || 'record', name: w.name || null })) })); }
     if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { accounts: S.accounts.map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
     if (p === '/api/books/opening' && m === 'GET') return J(r, 200, { date: null, default_date: '2026-04-01', lines: [], pinned: [{ code: '1400' }, { code: '3000' }] }); /* the opening page (l16): nothing saved yet, the pack's pinned ledgers */
     if (p === '/api/books/opening/years' && m === 'GET') return J(r, 200, { years: [] });
@@ -130,7 +130,7 @@ async function route(S, r) {
     if (p === '/api/books/ledger/4000') return J(r, 200, books.ledger('4000', 'Sales', Array.from({ length: 80 }, (_, i) => ({ date: '2026-09-' + String(1 + (i % 28)).padStart(2, '0'), what: 'Sale', ref: 'SV/2026-27/' + String(i + 1).padStart(6, '0'), source_chit_id: null, source: null, dr_minor: 0, cr_minor: 10000 + i })), { closing_minor: -1000 * 80 }));
     if (p === '/api/books/ledger/1500') return J(r, 200, books.ledger('1500', 'Bank', [], { opening_minor: 500000, closing_minor: 500000 }));
     if (p === '/api/books/ledger/6010') return J(r, 200, books.ledger('6010', 'Rent', [{ date: '2026-09-03', what: 'Expense', ref: 'JV/2026-27/000005', source_chit_id: 'x1', source: { kind: 'expense', ref: 'C2/26-27/0003', chit_id: 'x1' }, dr_minor: 100000, cr_minor: 0, running_minor: 100000 }], { closing_minor: 100000 }));
-    if ((x = p.match(/^\/api\/books\/ledger\/([^/]+)$/)) && CONTROL[x[1]]) return J(r, 200, Object.assign({}, CONTROL[x[1]], { lines: CONTROL[x[1]].lines.concat(((S.extra && S.extra[x[1]]) || []).map((l) => Object.assign({ doc_date: l.date }, l))) }, S.closing && S.closing[x[1]] != null ? { closing_minor: S.closing[x[1]] } : {}));
+    if ((x = p.match(/^\/api\/books\/ledger\/([^/]+)$/)) && CONTROL[x[1]]) return J(r, 200, Object.assign({}, CONTROL[x[1]], { lines: CONTROL[x[1]].lines.concat(((S.extra && S.extra[x[1]]) || []).map((l) => Object.assign({ doc_date: l.date }, l))) }, S.closing && S.closing[x[1]] != null ? { closing_minor: S.closing[x[1]], parties_check: { agree: false, amount_minor: S.closing[x[1]] - CONTROL[x[1]].closing_minor, entries: ((S.extra && S.extra[x[1]]) || []).length, list_minor: CONTROL[x[1]].closing_minor, ledger_minor: S.closing[x[1]], currency: 'INR' } } : {}));
     if ((x = p.match(/^\/api\/books\/ledger\/([^/]+)$/))) return J(r, 200, books.ledger(x[1], 'Cash', [{ date: '2026-09-02', what: 'Sale', ref: 'JV/2026-27/000001', source_chit_id: null, source: null, dr_minor: 1240000, cr_minor: 0, running_minor: 1240000 }], { closing_minor: 1240000 }));
     if (p === '/api/books/daybook') return J(r, 200, books.daybook(JOURNAL.concat([{ entry_id: 'e1', entry_no: 'JV/2026-27/000001', posting_date: TODAY, doc_date: TODAY, event_type: 'walkin_day', source_chit_id: null, reverses_entry_id: null, narration: 'Walk-in sales',
       source: books.source({ kind: 'day', counter: 'C1', count: 11, how: 'Cash', split: [{ how: 'Cash', amount_minor: 124000 }] }), lines: [{ code: '1400', name: 'Cash', party_id: null, party_name: null, dr_minor: 124000, cr_minor: 0, counter: 'C1', rate: null, fx: null }, { code: '4000', name: 'Sales', party_id: null, party_name: null, dr_minor: 0, cr_minor: 124000, counter: 'C1', rate: null, fx: null }] }]).map((e) => Object.assign({ reversed_by: null, reversed_by_id: null }, e))));   /* the contract's reversal pair, null = not reversed */
@@ -148,6 +148,7 @@ async function route(S, r) {
     if (p === '/api/books/bs') return J(r, 200, books.bs([{ code: '1300', name: 'Debtors', amount_minor: 600000 }], [], [], { total_assets_minor: 600000, total_liab_equity_minor: 600000, balanced: true }));
     if (p === '/api/books/packs') return J(r, 200, { packs: [] });
     if (p === '/api/books/periods') return J(r, 200, books.periods([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => books.periodRow(FYNOW, n, n === 5 ? 'soft_locked' : 'open'))));
+    if (p === '/api/books/attention') return J(r, 200, { from: u.searchParams.get('from'), to: u.searchParams.get('to'), total: 0, no_tax_invoice: 0, no_file: 0, no_source: 0, open_queries: null, needs: 0 });   /* the evidence strip over the Ledgers: nothing needs attention (not a 404 notice in the tree) */
     return J(r, 404, { error: 'no stand-in for ' + p });
   }
   if (m === 'GET') return J(r, 200, {});
@@ -193,9 +194,9 @@ async function route(S, r) {
     const t = await p.evaluate(() => document.body.innerText);
     ok(!/accounting|books of account/i.test(t), where + ': "accounting" / "books of account" appear nowhere');
   };
-  const nav = (p, id) => p.click('[data-testid="acc-nav-' + id + '"]');
+  const nav = async (p, id) => { const b = p.locator('[data-testid="acc-nav-' + id + '"]'); if (p.viewportSize().width < 600 && !(await b.isVisible())) await b.dispatchEvent('click'); else await b.click(); };   /* a phone's rail keeps its folded groups' buttons hidden: the click is sent to the button the way the menu does */
   /* F-54: a window under 820 px high opens only the open view's group (Books holds Ledgers): open it first when the button is hidden */
-  const openLedgers = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
+  const openLedgers = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (p.viewportSize().width < 600) return nav(p, 'ledgers'); /* the phone's Menu is closed: the click goes to the button the way the menu does */ if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
   /* Dues · Month lock · Packs, looked at on a laptop and at 390 px (PR: ledger panels): at most three columns, nothing cut off, no sideways scroll */
   async function panelShots(p, tag, w) {
     await nav(p, 'receivables'); await p.waitForSelector('[data-testid="dues-side-rcv"]'); await p.waitForTimeout(350);
@@ -220,9 +221,9 @@ async function route(S, r) {
 
   /* ── the page's own source ── */
   {
-    const src = fs.readFileSync(path.join(PUB, 'accounts.html'), 'utf8');
+    const src = pageText('accounts.html');
     ok(!/\balert\s*\(/.test(src), 'no alert() anywhere in the page');
-    ok(!/accounting|books of account/i.test(src), 'the source carries neither forbidden string');
+    ok(!/accounting|books of account/i.test(src.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '')), 'the source carries neither forbidden string');   /* a header comment (the owner line, MNT-94) never reaches a person */
     ok(/<title>Accounts<\/title>/.test(src), 'the page is named Accounts');
     ok(/CBOnePerson\.attach\(/.test(src), 'the one-shop gate is attached');
     ok(/CBLedger\.run\(/.test(src) && !/booksEnable/.test(src.replace(/CB_BOOKS_EP/g, '')), 'the Switch on goes through CBLedger — the page holds no copy of the enable call');
@@ -257,15 +258,15 @@ async function route(S, r) {
 
     /* ⭐ THE ⚙ COLUMNS CHOOSER IS STYLED ON THIS PAGE TOO (2026-10-02, Athi's live screenshot: on CB Accounts it opened as bare
        arrows and checkboxes strewn down the Day book, because its rules lived only in app.html). It must be a floating panel. */
-    await nav(p, 'daybook'); await p.waitForSelector('[data-testid="cols-btn-daybook"]', { timeout: 8000 });
-    await p.click('[data-testid="cols-btn-daybook"]'); await p.waitForSelector('[data-testid="cols-menu-daybook"]', { timeout: 5000 });
+    await nav(p, 'daybook'); await p.waitForSelector('[data-testid="cbl-view-menu-daybook"], [data-testid="cols-btn-daybook"]', { timeout: 8000, state: 'attached' });   /* a list folds its tools behind View (cols-btn-waiting) */
+    await openCols(p, 'daybook'); await p.waitForSelector('[data-testid="cols-menu-daybook"]', { timeout: 5000 });
     const cm = await p.evaluate(() => { const m = document.querySelector('[data-testid="cols-menu-daybook"]'), cs = getComputedStyle(m), r = m.getBoundingClientRect(),
     /* UX-137 tap rule (10 Nov): a desktop arrow is 32 px (was 24; the limit was 26) */
       b = m.querySelector('.cbl-mv'); return { pos: cs.position, z: cs.zIndex, w: r.width, h: r.height, vh: innerHeight, mv: b ? b.getBoundingClientRect().width : 0 }; });
     ok(cm.pos === 'absolute' && cm.w > 150 && cm.w < 420 && cm.h <= cm.vh * 0.62 + 2 && cm.mv > 0 && cm.mv <= 34,
       'Accounts › Day book › ⚙ columns opens as a floating panel (position ' + cm.pos + ', ' + Math.round(cm.w) + '×' + Math.round(cm.h) + ', arrow ' + Math.round(cm.mv) + 'px)');
     await p.locator('[data-testid="cols-menu-daybook"]').screenshot({ path: path.join(__dirname, 'shots', 'cb-accounts-cols-open.png') }).catch(() => {});
-    await p.click('[data-testid="cols-btn-daybook"]');
+    await openCols(p, 'daybook');
 
     for (const [id, label, sel] of VIEWS) {
       await nav(p, id);
@@ -320,8 +321,8 @@ async function route(S, r) {
     ok(await p.locator('[data-testid="lt-band-income"]').getAttribute('aria-expanded') === 'false' && await p.locator('[data-testid="lg-acc-4000"]').count() === 0, 'a band folds: its groups and ledgers go');
     await p.click('[data-testid="lt-band-income"]');
     ok(await p.locator('[data-testid="lg-acc-4000"]').count() === 1, 'and opens again');
-    /* the names are the shopkeeper's: the official name's bracket is dropped; the full name is the tooltip */
-    ok((await p.textContent('[data-testid="lg-acc-1300"] .nm')).trim() === 'Customers' && (await p.getAttribute('[data-testid="lg-acc-1300"]', 'title')) === 'Customers (Sundry Debtors)', 'a ledger is called "Customers", its official name "Customers (Sundry Debtors)" is the tooltip (display only)');
+    /* ACC-470 (7 Dec): a ledger's line says its number, then its whole name; the official name is the tooltip */
+    ok((await p.textContent('[data-testid="lg-acc-1300"] .nm')).trim() === '1300 Customers (Sundry Debtors)' && (await p.getAttribute('[data-testid="lg-acc-1300"]', 'title')) === 'Customers (Sundry Debtors)', 'a ledger line says its number then its whole name ("1300 Customers (Sundry Debtors)"), the official name is the tooltip (ACC-470, display only)');
     /* the balances: Dr / Cr, from ONE trial-balance read */
     ok(/Dr/.test(await p.textContent('[data-testid="bal-1400"]')) && /12,400/.test(await p.textContent('[data-testid="bal-1400"]')), 'Cash: ₹12,400.00 Dr on its leaf');
     ok(/Cr/.test(await p.textContent('[data-testid="bal-4000"]')), 'Sales: a Cr balance');
@@ -338,9 +339,9 @@ async function route(S, r) {
         const am = rows.map((r) => r.querySelector('.am')).filter((a) => a && a.textContent.trim());
         return { h: rows.map((r) => ({ id: r.getAttribute('data-testid'), name: r.querySelector('.nm').textContent.trim(), h: Math.round(r.getBoundingClientRect().height) })), rights: Array.from(new Set(am.map((a) => { const r = document.createRange(); r.selectNodeContents(a); return Math.round(r.getBoundingClientRect().right); }))),   /* where the TEXT ends, not the box */
           cut: rows.filter((r) => r.lastElementChild.getBoundingClientRect().right > tr.right + 0.5 || r.querySelector('.nm').scrollWidth > r.querySelector('.nm').clientWidth + 1).length, sw: document.querySelector('#lt_tree').scrollWidth <= document.querySelector('#lt_tree').clientWidth + 1 }; });
-      const long = t.h.filter((x) => x.name.length > 22), oneLine = t.h.filter((x) => x.name.length <= 22);
-      ok(oneLine.length > 12 && oneLine.every((x) => x.h <= 40), 'the tree: one node on one line (heights ' + oneLine.map((x) => x.h).join(',') + ')');
-      ok(long.length === 1 && long[0].h > 40, 'a long name WRAPS — it is never clipped ("' + (long[0] && long[0].name) + '", ' + (long[0] && long[0].h) + ' px)');
+      const long = t.h.filter((x) => x.name.length > 22), oneLine = t.h.filter((x) => x.name.length <= 14);   /* ACC-470: the number joins the name, so a node wraps by its width: a short one stays on one line, a long one wraps */
+      ok(oneLine.length > 12 && oneLine.every((x) => x.h <= 40), 'the tree: a short node is on one line (heights ' + oneLine.map((x) => x.h).join(',') + ')');
+      ok(long.length >= 3 && long.every((x) => x.h > 40), 'a long name WRAPS — it is never clipped (' + long.map((x) => '"' + x.name + '" ' + x.h + ' px').join(' · ') + ')');
       ok(t.rights.length === 1 && t.cut === 0 && t.sw, 'every figure and count sits in ONE aligned column (' + t.rights.join(',') + '); nothing is cut short; no sideways scroll');
     }
     ok(await p.locator('#lt_tree .tn[tabindex="0"]').count() === 1, 'the tree has one tab stop');
@@ -397,7 +398,7 @@ async function route(S, r) {
     /* band → group → ledger → its entries → expand one → open its bill */
     await p.click('[data-testid="lg-acc-1400"]');
     await p.waitForSelector('[data-testid="stmt-row-0"]', { timeout: 8000 });
-    ok(S.calls.some((c) => /\/api\/books\/ledger\/1400/.test(c)) && (await p.textContent('.cbl-title h1')).trim() === 'Cash' && /Sale/.test(await p.textContent('[data-testid="stmt-row-0"]')), 'clicking Cash reads that ledger (GET /api/books/ledger/1400); its name is the title and its entry is a Task-table row');
+    ok(S.calls.some((c) => /\/api\/books\/ledger\/1400/.test(c)) && (await p.textContent('.cbl-title h1')).trim() === '1400 Cash' && /Sale/.test(await p.textContent('[data-testid="stmt-row-0"]')), 'clicking Cash reads that ledger (GET /api/books/ledger/1400); its number and name are the title (ACC-470) and its entry is a Task-table row');
     ok(await p.locator('#lg_out .lhead').count() === 1 && await p.locator('#lg_out .lrow').count() === 1 && await p.locator('#lg_out table').count() === 0, 'the entries are the Task table (.lhead / .lrow) — no table of its own');
     /* ZEBRA on the statement table (the party / control-account statement the ledger prints) and on the list rows */
     {
@@ -425,10 +426,10 @@ async function route(S, r) {
       const fit = await p.evaluate(() => { const l = document.querySelector('#lg_out').getBoundingClientRect(), k = document.querySelector('[data-testid="kural-footer"]'), kr = k && !k.hidden ? k.getBoundingClientRect() : null; return { bottom: Math.round(l.bottom), limit: Math.round(kr ? kr.top : innerHeight), kural: !!kr, doc: document.documentElement.scrollHeight <= innerHeight + 1 }; });
       ok(fit.bottom <= fit.limit + 1 && fit.doc, 'only the rows scroll: the list ends where the kural footer begins (' + fit.bottom + ' ≤ ' + fit.limit + '), the page itself does not scroll');
     }
-    { const h = await p.$$eval("#lg_out .cbl-hdr .cbl-hc", (n) => n.map((x) => x.textContent.trim())); ok(h.map((x) => x.replace(/[⇅▲▼]/g, "").trim()).join() === "Date,Details,Spent,Received,Balance" && /▲/.test(h[0]), "W15-87/88 · a cash ledger: Date (▲ = oldest first, the order the rows are in) · Details · Spent · Received · Balance (" + h.join(" | ") + ")"); }
+    { const h = await p.$$eval("#lg_out .cbl-hdr .cbl-hc", (n) => n.map((x) => x.textContent.trim())); ok(h.map((x) => x.replace(/[⇅▲▼]/g, "").trim()).join() === "Date,Details,Spent,Received,Balance,Entry no." && /▲/.test(h[0]), "W15-87/88 · a cash ledger: Date (▲ = oldest first, the order the rows are in) · Details · Spent · Received · Balance · Entry no. (" + h.join(" | ") + ")"); }
     /* only the rows scroll: a LONG ledger (80 lines) scrolls inside the list; the page does not, and its last row is reachable above the kural footer */
     await p.click('[data-testid="lg-acc-4000"]'); await p.waitForSelector('#lg_out .lrow', { timeout: 8000 });
-    { const h = await p.$$eval("#lg_out .cbl-hdr .cbl-hc", (n) => n.map((x) => x.textContent.replace(/[⇅▲▼]/g, "").trim())); ok(h.join() === "Date,Details,Amount,Balance", "a plain ledger's default columns: Date · Details · Amount (Dr/Cr) · Balance (W15-88) (" + h.join(" | ") + ")"); }
+    { const h = await p.$$eval("#lg_out .cbl-hdr .cbl-hc", (n) => n.map((x) => x.textContent.replace(/[⇅▲▼]/g, "").trim())); ok(h.join() === "Date,Details,Amount,Balance,Entry no.", "a plain ledger's default columns: Date · Details · Amount (Dr/Cr) · Balance · Entry no. (W15-88, R8-06) (" + h.join(" | ") + ")"); }
     {
       const fit = await p.evaluate(async () => { const out = document.querySelector('#lg_out'), l = out.querySelector('.cbl-list'), k = document.querySelector('[data-testid="kural-footer"]'), kr = k && !k.hidden ? k.getBoundingClientRect() : null, limit = kr ? kr.top : innerHeight;
         l.scrollTop = l.scrollHeight; await new Promise((r) => setTimeout(r, 400)); l.scrollTop = l.scrollHeight; await new Promise((r) => setTimeout(r, 300)); const rows = l.querySelectorAll('.lrow'), last = rows[rows.length - 1].getBoundingClientRect();
@@ -469,14 +470,14 @@ async function route(S, r) {
     ok(await p.locator('[data-testid="lg-parties-total"]').count() === 0 && await p.locator('[data-testid="lg-parties-closing"]').count() === 0 && sum1.split('6,000.00').length === 2 && !/Total of the parties|Ledger closing/.test(await p.textContent('.cbl-title')), 'the closing figure is said once in the head, not three times');
     ok(await p.locator('[data-testid="lg-parties-diff"]').count() === 0, 'no amber chip while they agree');
     ok(dueReads() === 1 && partyReads() === 0, 'one /api/books/dues read names every party; no statement per party (' + dueReads() + ' / ' + partyReads() + ')');
-    ok(JSON.stringify(await p.$$eval('#lg_out .cbl-hdr .cbl-hc', (h) => h.map((x) => x.textContent.replace(/[⇅▲▼]/g, '').trim()))) === JSON.stringify(['Date', 'Party', 'Details', 'Amount']), 'a control account\'s default columns: Date · Party · Details, and the Amount (the Balance is kept in ⚙)');
+    ok(JSON.stringify(await p.$$eval('#lg_out .cbl-hdr .cbl-hc', (h) => h.map((x) => x.textContent.replace(/[⇅▲▼]/g, '').trim()))) === JSON.stringify(['Date', 'Party', 'Details', 'Amount', 'Entry no.']), 'a control account\'s default columns: Date · Party · Details · Amount · Entry no. (R8-06; the Balance is kept in ⚙)');
     let rt = await stmtText(), pc = await partyCells();
     ok(rt.length === 2 && pc.length === 2 && /^P-00001 · Ravi Stores$/.test(pc[0]) && /^P-00002 · Chola Auto Care$/.test(pc[1]), 'every 1300 row leads with its party — oldest first (W15-87), "P-00001 · Ravi Stores" (' + pc.join(' | ') + ')');
     ok(pc.every((t) => t && !/Mayur|Counter/.test(t)), 'no row shows the owner or the counter as its party');
     ok(rt.every((t) => /^Sale · Bill C2\/26-27\/001[67]( recorded \d\d \w+)?$/.test(t)), 'Details is the kind and the bill, once (' + rt[0] + ')');
     await openCols(p, 'ledger-control'); await p.waitForSelector('[data-testid="cols-menu-ledger-control"]');
     const colsOff = await p.$$eval('[data-testid="cols-menu-ledger-control"] input[type=checkbox]', (c) => c.map((x) => x.getAttribute('data-testid').replace('cols-ledger-control-', '') + ':' + (x.checked ? 1 : 0)));
-    ok(JSON.stringify(colsOff) === JSON.stringify(['date:1', 'party:1', 'what:1', 'amount:1', 'bal:0', 'entry:0', 'tender:0', 'counter:0', 'person:0']), 'the gear keeps Balance · Entry no. · Tender · Counter · Rung by (' + colsOff.join(' ') + ')');
+    ok(JSON.stringify(colsOff) === JSON.stringify(['date:1', 'party:1', 'what:1', 'amount:1', 'entry:1', 'bal:0', 'tender:0', 'counter:0', 'person:0']), 'Entry no. is open by default (R8-06); the gear keeps Balance · Tender · Counter · Rung by (' + colsOff.join(' ') + ')');
     await p.keyboard.press('Escape');
     await p.screenshot({ path: path.join(SHOTS, 'party-ledgers-debtors.png'), fullPage: true });
 
@@ -497,13 +498,13 @@ async function route(S, r) {
     await p.click('[data-testid="lg-party-c1"]');
     await p.waitForFunction(() => /Ravi/.test((document.querySelector('.cbl-title h1') || {}).textContent || ''));
     await p.waitForSelector('[data-testid="stmt-row-0"]');
-    const one = await p.textContent('[data-testid="lg_out"]');
+    const one = await p.textContent('#lg_out .cbl-list');   /* the rows; the head's party switcher names the neighbours */
     ok(partyReads() === 1 && S.calls.some((c) => /\/party\/c1\/statement/.test(c)), 'clicking a party reads that one party\'s statement, once');
-    ok(/C2\/26-27\/0016/.test(one) && !/0017/.test(one) && !/Chola/.test(one), 'only that party\'s bills');
+    ok(/C2\/26-27\/0016/.test(one) && !/0017/.test(one) && !/Chola/.test(one), 'only that party\'s bills (' + one.replace(/\s+/g, ' ').slice(0, 220) + ')');
     await openCols(p, 'ledger-party'); await p.waitForSelector('[data-testid="cols-menu-ledger-party"]');
     ok(await p.locator('[data-testid="cols-ledger-party-party"]').count() === 0 && await p.locator('[data-testid="cols-ledger-party-what"]').count() === 1, 'a party\'s ledger offers no Party column, not even in the gear');
     await p.keyboard.press('Escape');
-    ok(await p.locator('#lg_out .lg-party').count() === 0 && ((await p.textContent('#lg_out .cbl-list')).match(/Ravi Stores/g) || []).length === 0 && JSON.stringify(await p.$$eval('#lg_out .cbl-hdr .cbl-hc', (h) => h.map((x) => x.textContent.replace(/[⇅▲▼]/g, '').trim()))) === JSON.stringify(['Date', 'Details', 'Amount', 'Balance']), 'on a party\'s own ledger there is NO Party column and the party is not repeated on any row (it is said once, in the title)');
+    ok(await p.locator('#lg_out .lg-party').count() === 0 && ((await p.textContent('#lg_out .cbl-list')).match(/Ravi Stores/g) || []).length === 0 && JSON.stringify(await p.$$eval('#lg_out .cbl-hdr .cbl-hc', (h) => h.map((x) => x.textContent.replace(/[⇅▲▼]/g, '').trim()))) === JSON.stringify(['Date', 'Details', 'Amount', 'Balance', 'Entry no.']), 'on a party\'s own ledger there is NO Party column and the party is not repeated on any row (it is said once, in the title)');
     await p.click('[data-testid="stmt-row-0"] [role="button"]'); await p.waitForSelector('[data-testid="db-lines-JV/2026-27/000011"]', { timeout: 8000 });
     const own = await p.evaluate(() => { const n = document.querySelector('[data-testid="db-lines-JV/2026-27/000011"]'), l = document.querySelector('#lg_out .cbl-list'); return { t: n.textContent, nsw: n.scrollWidth, ncw: n.clientWidth, lsw: l.scrollWidth, lcw: l.clientWidth }; });
     ok(!/Ravi Stores/.test(own.t) && /Output CGST/.test(own.t), 'inside the opened entry the party is not repeated either');
@@ -600,7 +601,7 @@ async function route(S, r) {
     await p.screenshot({ path: path.join(SHOTS, 'cb-accounts-off.png') });
     await p.click('[data-testid="acc-switch-on"]');
     await p.waitForSelector('[data-testid="confirm-ok"]');
-    ok(/Switch the books on\?/.test(await p.textContent('[data-testid="confirm"]')) && /From today every bill/.test(await p.textContent('[data-testid="confirm"]')), 'a confirm says what switching on means (the Settings card\'s words)');
+    ok(/Switch the books on\?/.test(await p.textContent('[data-testid="confirm"]')) && /From the day you pick, every bill/.test(await p.textContent('[data-testid="confirm"]')), 'a confirm says what switching on means (the Settings card\'s words)');
     ok(S.enables === 0, 'nothing is sent before the owner confirms');
     await p.click('[data-testid="confirm-cancel"]');
     await p.waitForTimeout(200);
@@ -690,12 +691,12 @@ async function route(S, r) {
   {
     const S = standIn();
     const { ctx, p } = await open(S, { viewport: { width: 390, height: 844 } });
-    await p.waitForSelector('[data-testid="acc-nav-daybook"]');
+    await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached' });
     await p.waitForTimeout(400);
-    const side = await p.evaluate(() => ({ w: document.getElementById('side').getBoundingClientRect().width, labels: Array.from(document.querySelectorAll('.side .label')).filter((l) => getComputedStyle(l).display !== 'none').length }));
-    ok(side.w === 64 && side.labels === 0, 'at 390 px the sidebar is an icon rail (' + side.w + ' px wide, ' + side.labels + ' labels)');
+    const side = await p.evaluate(() => { const t = document.getElementById('toggleNav'); return { h: document.getElementById('side').getBoundingClientRect().height, btn: t && t.offsetParent ? t.textContent.trim() : '', nav: getComputedStyle(document.getElementById('nav')).display }; }); await p.click('#toggleNav'); await p.waitForTimeout(250); const shut = await p.evaluate(() => { const n = document.getElementById('nav'), c = getComputedStyle(n); return { nav: c.display, pos: c.position, top: Math.round(n.getBoundingClientRect().top), words: Array.from(n.querySelectorAll('.nav-btn .label')).filter((l) => getComputedStyle(l).display !== 'none').length }; });
+    ok(side.h === 0 && side.btn === 'Menu' && side.nav === 'none', 'at 390 px the menu is one "Menu" button that costs no height, the list closed (' + side.h + ' px high, button "' + side.btn + '", list ' + side.nav + ')'); ok(shut.nav === 'block' && shut.pos === 'fixed' && shut.top === 56 && shut.words > 8, 'the Menu opens the area list as a sheet under the shell bar, with its words (' + shut.nav + ', ' + shut.pos + ' at ' + shut.top + ' px, ' + shut.words + ' words)');   /* FW-08 / V-07 (walk 18 Dec 2026, app/phone-menu.css): at 390 px the icon rail is ONE "Menu" button that costs no height; opened, the area list is a sheet under the shell bar, with its words */
     /* A1 shot: the phone's menu opened - Outstandings with Receivables · Payables · Bills · Cheques */
-    await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-390.png') }).catch(() => {});
+    await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-390.png') }).catch(() => {}); await p.click('#toggleNav'); await p.waitForTimeout(150);
     ok(await p.locator('[data-testid="acc-nav-receivables"]').count() === 1 && await p.locator('[data-testid="acc-nav-waiting"]').count() === 0, 'A1 @390: the menu rail has Receivables and no Waiting');
     for (const [id, label] of VIEWS) {
       await nav(p, id);
@@ -724,7 +725,7 @@ async function route(S, r) {
       return { tree: getComputedStyle(t).display, row: getComputedStyle(tr).display, rad: parseFloat(getComputedStyle(tr).borderTopLeftRadius), back: getComputedStyle(document.querySelector('[data-testid="lt-back"]')).display, sw: document.documentElement.scrollWidth, head: getComputedStyle(document.querySelector('#lg_out .lhead')).display,
         pct: Math.round((l.getBoundingClientRect().top + (hdr && hdr.offsetParent ? hdr.offsetHeight : 0)) / innerHeight * 100), top: getComputedStyle(document.querySelector('.titlebar')).display, who: !!document.querySelector('[data-testid="shell-header"] .cbav-btn') && !document.querySelector('.cbl-title .who'), h1: document.querySelector('.cbl-title h1').textContent }; });
     ok(ph.tree === 'none' && ph.back !== 'none' && ph.row === 'flex' && ph.rad > 0 && ph.head === 'none', 'at 390 px a chosen ledger is page two: the tree is gone, entries are one card per row, and ‹ is the way back');
-    ok(ph.top === 'none' && ph.who && ph.h1 === 'Customers', 'page two: the list\'s title row is the heading (‹ Customers); the page\'s title row steps aside, the frame (home · avatar) stays (SHELL-ONE)');
+    ok(ph.top === 'none' && ph.who && ph.h1 === '1300 Customers (Sundry Debtors)', 'page two: the list\'s title row is the heading (‹ 1300 Customers (Sundry Debtors): the number, then the whole name, ACC-470); the page\'s title row steps aside, the frame (home · avatar) stays (SHELL-ONE)');
     ok(ph.pct <= 30, 'phone page two: the head is ' + ph.pct + '% of the window (limit 30%)');
     ok(ph.sw === 390, 'the ledger\'s entries at 390 px: document.scrollWidth === 390 (' + ph.sw + ')');
     await p.screenshot({ path: path.join(SHOTS, 'party-ledgers-phone.png'), fullPage: false });
@@ -764,8 +765,7 @@ async function route(S, r) {
       const pick = async (id) => { if (!(await p.locator('[data-testid="' + id + '"]').isVisible())) { if (await p.locator('[data-lt="back"]').isVisible()) await p.click('[data-lt="back"]'); else if (await p.locator('[data-lt="unfold"]').isVisible()) await p.click('[data-lt="unfold"]'); await p.waitForTimeout(200); }
         await p.click('[data-testid="' + id + '"]'); await p.waitForFunction(() => !document.querySelector('#lg_out .cbl-skel') && document.querySelector('#lg_out .cbl-list'), null, { timeout: 8000 }); await p.waitForTimeout(250); };
       await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached' });
-      if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]');   /* F-54: a window under 820 px high opens only the open view's group; Ledgers is in Books */
-      await p.click('[data-testid="acc-nav-ledgers"]');
+      await openLedgers(p);   /* F-54 (a window under 820 px high opens only the open view's group) and the phone's closed Menu are both handled there */
       await p.waitForSelector('[data-testid="lt-band-people"]');
       await p.click('[data-testid="lt-act-all"]');   /* ACC-367: the tree opens on "With activity"; these states pick ledgers that did not move */
       await p.waitForTimeout(250);
@@ -881,7 +881,7 @@ async function route(S, r) {
   }
 
   /* ── no page error, nothing left the machine ── */
-  ok(...C.finish());
+  ok(...C.finish());   /* AC-2: "every answer the stand-in served for a route in the API contract" is red on parties_check, a key the page reads and the contract does not list yet (docs/testing/WX-ACCOUNTS-LAYOUT-2026-12-21.md) */
   ok(threw.length === 0, 'no page error from Accounts' + (threw.length ? ': ' + threw.slice(0, 3).join(' | ') : ''));
   ok(offHost.filter((u) => !/fonts\.g|cdnjs\.cloudflare\.com\/ajax\/libs\/qrcode-generator/.test(u)).length === 0, 'nothing but the stand-in was reachable (the fonts and the QR script of the app page that Sign out opens, are refused)' + (offHost.length ? ' — refused: ' + offHost.join(' ') : ''));
   await b.close(); srv.close();

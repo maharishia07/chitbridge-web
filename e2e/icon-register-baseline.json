@@ -29,8 +29,9 @@
   "public/app/rail-bell-html.js": 1,
   "public/app/sides.js": 1,
   "public/conversion-lab.html": 1,
-  "public/network-design.html": 2,
-  "public/storefront-design.html": 1,
-  "public/supplier-design.html": 1
+  "public/app/network-design-page-sketch.js": 1,
+  "public/app/network-design-page.js": 1,
+  "public/app/storefront-design-page.js": 1,
+  "public/app/supplier-design-page.js": 1
  }
 }

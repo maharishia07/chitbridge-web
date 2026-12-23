@@ -43,6 +43,7 @@ function fmSetPeriod(p) {
 /** the measures of one answer: the rows of the list — label · the three figures · where each opens (null = a duration, not a door) */
 var FM_ROWS = [
   {
+    noun: 'document',
     key: 'count',
     label: 'Documents' /* FW2-06: the owner reads documents made or accepted, not "chits" (CRM's own list keeps its name) */,
     pick: function (m) {
@@ -52,6 +53,7 @@ var FM_ROWS = [
     opens: 'Tasks & Orders'
   },
   {
+    noun: 'document',
     key: 'open',
     label: 'Open',
     pick: function (m) {
@@ -61,6 +63,7 @@ var FM_ROWS = [
     opens: 'CRM › Chits'
   },
   {
+    noun: 'document',
     key: 'overdue',
     label: 'Stuck',
     pick: function (m) {
@@ -70,6 +73,7 @@ var FM_ROWS = [
     opens: 'CRM › Chits › Stuck'
   },
   {
+    noun: 'document',
     key: 'unread',
     label: 'Not read yet',
     pick: function (m) {
@@ -79,6 +83,7 @@ var FM_ROWS = [
     opens: 'CRM › Chits'
   },
   {
+    noun: 'document',
     key: 'closed',
     label: 'Closed',
     pick: function (m) {
@@ -88,6 +93,7 @@ var FM_ROWS = [
     opens: 'Tasks & Orders › Done'
   },
   {
+    noun: 'dispute',
     key: 'disputed',
     label: 'In dispute',
     pick: function (m) {
@@ -100,7 +106,7 @@ var FM_ROWS = [
     key: 'oldest',
     label: 'Oldest, in days',
     pick: function (m) {
-      return m.clock && m.clock.oldest_age_days;
+      return m.clock && cbWholeDays(m.clock.oldest_age_days);
     },
     door: null
   },
@@ -108,7 +114,7 @@ var FM_ROWS = [
     key: 'median',
     label: 'Typical age, in days',
     pick: function (m) {
-      return m.clock && m.clock.median_age_days;
+      return m.clock && cbWholeDays(m.clock.median_age_days);
     },
     door: null
   }
@@ -178,7 +184,7 @@ function fmRows() {
   var report = FM.r;
   if (!report || FM.state !== 'ready') return [];
   return FM_ROWS.map(function (item) {
-    var row = { key: item.key, label: item.label, door: item.door, opens: item.opens };
+    var row = { key: item.key, label: item.label, door: item.door, opens: item.opens, noun: item.noun };
     FM_COLS.forEach(function (c) {
       var m = report[c] || {};
       var v = item.pick(m);
@@ -187,11 +193,15 @@ function fmRows() {
     return row;
   });
 }
+/** FW3-04: the hover on a figure says what it counts ("5 documents") and where it opens */
+function fmFigureTitle(row, value) {
+  return (row.noun ? cbCount(value, row.noun) + ' · ' : '') + tx('Opens') + ' ' + row.opens;
+}
 /** a figure, or a door into the list that holds it: never a 0 the server did not send (null → —) */
 function fmCell(row, col) {
   var value = row[col];
   if (value === null || value === undefined) return '<span class="fm-none" data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">—</span>';
-  if (!row.door) return '<span data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">' + esc(String(value)) + '</span>';
+  if (!row.door) return '<span class="fm-v" data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">' + esc(String(value)) + '</span>';
   return (
     '<a class="fm-n" href="' +
     esc(row.door[col]) +
@@ -200,19 +210,32 @@ function fmCell(row, col) {
     '-' +
     esc(col) +
     '" title="' +
-    esc(tx('Opens') + ' ' + row.opens) +
+    esc(fmFigureTitle(row, value)) +
     '">' +
     esc(String(value)) +
     '</a>'
   );
 }
+/** one count column of the figures table (All · Received · Sent): wide enough for a count and the 'Being finished' chip beside it (FABLE-1130-16: they were cut to '2…') */
+function fmCountCol(key, label, prio) {
+  return {
+    key: key,
+    label: label,
+    prio: prio,
+    w: 150,
+    minw: 150,
+    num: true,
+    html: true,
+    cell: function (row) {
+      return fmCell(row, key);
+    },
+    value: function (row) {
+      return row[key];
+    }
+  };
+}
 /** The columns of the figures table. */
 function fmCols() {
-  var num = function (col) {
-    return function (row) {
-      return fmCell(row, col);
-    };
-  };
   return [
     {
       key: 'what',
@@ -223,45 +246,9 @@ function fmCols() {
         return tx(row.label);
       }
     },
-    {
-      key: 'all',
-      label: tx('All'),
-      prio: 2,
-      w: 150,
-      minw: 150 /* FABLE-1130-16: a count and the 'Being finished' chip beside it fit the column (they were cut to '2…') */,
-      num: true,
-      html: true,
-      cell: num('all'),
-      value: function (row) {
-        return row.all;
-      }
-    },
-    {
-      key: 'received',
-      label: tx('Received'),
-      prio: 3,
-      w: 150,
-      minw: 150 /* FABLE-1130-16: a count and the 'Being finished' chip beside it fit the column (they were cut to '2…') */,
-      num: true,
-      html: true,
-      cell: num('received'),
-      value: function (row) {
-        return row.received;
-      }
-    },
-    {
-      key: 'sent',
-      label: tx('Sent'),
-      prio: 3,
-      w: 150,
-      minw: 150 /* FABLE-1130-16: a count and the 'Being finished' chip beside it fit the column (they were cut to '2…') */,
-      num: true,
-      html: true,
-      cell: num('sent'),
-      value: function (row) {
-        return row.sent;
-      }
-    }
+    fmCountCol('all', tx('All'), 2),
+    fmCountCol('received', tx('Received'), 3),
+    fmCountCol('sent', tx('Sent'), 3)
   ];
 }
 /** the row's next level: what the figure means and where it opens — the measure's own words, no second number */
@@ -297,7 +284,7 @@ function fmHead() {
         tx('Stuck = open for more than') + ' ' + txn('{count} day', '{count} days', Number(report.overdue_days)) + '. ' + tx('Change it under Settings › Policy.')
     });
     var money = fmMoneyLine();
-    if (money) notices.unshift({ tid: 'fm-money', text: money });
+    if (money) notices.unshift({ keep: true, tid: 'fm-money', text: money });
     if (report.truncated)
       notices.push({ cls: 'warn', tid: 'fm-truncated', text: tx('Counted over the first 5,000 chits only — the rest are not in these figures.') });
   }

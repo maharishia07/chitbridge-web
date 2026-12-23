@@ -19,6 +19,7 @@
  *   CBAvatar.set(kind, value)                              kind: theme · font · fs · weight · motion · stripes · edition — saves, applies, syncs
  *   CBAvatar.get() · .themeKey() · .close() · .signOut() · .THEMES · .FONTS · .TEXT_SIZES · .FS_BASE
  *   CBAvatar.meFailed()                                     true when the one /me read did not answer (ME-FAILED-SILENT-1): Home says it could not read
+ *   CBAvatar.booksCountry() / .noteBooksCountry(code)  the BOOKS' country on a page (a firm seat acting for a client: the client's); shopCountry() only where a page declares none
  *   CBAvatar.shopCountry()                                 the shop's country from the one /me read (null until it lands); `cb:me` on document announces it — STD-COMPARE
  *
  * ⭐ ONE FILE, ONE GLOBAL, NO IMPORTS, NO BUILD STEP, NO NETWORK NEEDED — so the counter can load it as it loads /engine/screen.js.
@@ -135,6 +136,7 @@
     apply();
     return true;
   }
+  /** the person's four choices as they stand now (theme · font · text size · motion), read through pref() */
   function get() {
     return {
       theme: pref('theme'),
@@ -173,6 +175,7 @@
     ['--on-accent', ['--accent', '--blue']],
     ['--on-ok', ['--ok']]
   ];
+  /** the ink that reads on the accent and on the ok green of a theme, from its colour variables */
   function onColoursOf(vars) {
     var derived = {},
       onColour = root.CBScreen && root.CBScreen.onColour;
@@ -407,6 +410,7 @@
         root.clearTimeout(pushTimer);
       } catch (_) {}
     }
+    /* sends the person's choices to the server (keep = the request survives a page reload) */
     var send = function (keep) {
       try {
         return root
@@ -556,7 +560,9 @@
       if (root.console) root.console.warn('avatar: cb:me not announced', e);
     }
   }
-  function shopCountry() { return SHOP_COUNTRY; }
+  function shopCountry() { return SHOP_COUNTRY; } /* the VIEWER's own shop (their /me): a status read, never a books decision on a page that can act for a client */
+  var BOOKS_COUNTRY = null; /* BAS-FIRM-SEAT-1: the country of the books a page was started on (a firm seat acting for a client: the CLIENT's); null = the page declared none */
+  function noteBooksCountry(code) { BOOKS_COUNTRY = String(code || '').toUpperCase(); } function booksCountry() { return BOOKS_COUNTRY !== null ? BOOKS_COUNTRY : (SHOP_COUNTRY || ''); } /* ONE reader for every per-country word and mode of the books being read; '' = unknown, the server decides */
   function ledgerOn() { return SHOP_LEDGER_ON; } function meFailed() { return !!SHOP_ME_FAILED && SHOP_ME_FAILED === tokenOf(); } function meNotAnswered(tok) { SHOP_ME_FAILED = tok || ''; } function meQuiet(failure) { if (root.cbQuiet) root.cbQuiet('avatar:me', failure); }
   function set(kind, value) {
     if (!has(KEY, kind) || !valid(kind, value)) return;
@@ -734,7 +740,6 @@
       '</div>'
     );
   }
-
   /** the identity mount of a menu control (this screen's code + U1nn, the list control's rule); none until the page names its screen */
   function avatarMount(component) {
     return root.CBScreenId && root.CBScreenId.mountAttr ? root.CBScreenId.mountAttr(component) : '';
@@ -777,7 +782,6 @@
       );
     /* L16-M7: Sign out sits at the TOP with Profile and Settings; the menu is taller than 1366x768, so a button at its foot was below the fold */
     if (has_('signout')) up.push('<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-signout" data-av="signout">Sign out</button>');
-
     var fsNow = pref('fs'),
       weightNow = pref('weight'),
       fontNow = pref('font');
@@ -975,7 +979,6 @@
     openNow = false;
     paint();
   }
-
   /** THE ONE LIST of what belongs to the person who was signed in and leaves with them: the session and the look they chose that no push has landed yet (the next person's sign-in would push it to THEIR profile). The per-person nav memory (cb_nav, cb_nav@...) goes by its pattern below. */
   var PERSON_KEYS = ['cb_sess', PEND];
   /** the session and the per-person nav memory go; every other tab hears cb_sess go. → true when they went. A browser that refuses the delete is SAID (SEC-131), never swallowed: the person would be "signed out" and still signed in. */
@@ -1040,7 +1043,6 @@
     endSession(o);
     root.location.href = o.signInHref || '/';
   }
-
   /** the saved looks a menu button sets by its data-av-<kind> attribute */
   var PICK_KINDS = ['theme', 'fs', 'weight', 'stripes', 'kural', 'edition', 'font', 'motion', 'keys'];
   /** the menu's `data-av` actions: sign out · sign in · profile · settings · support (each only when the page gave its callback) */
@@ -1117,7 +1119,6 @@
       }
     });
   }
-
   /**
    * mount(el, o)
    *   person   { name, role, entity, owner } | null     null draws "Sign in"
@@ -1153,7 +1154,6 @@
       el: el
     };
   }
-
   /** Every themed token's UNTHEMED value — taken with the saved theme lifted off, so a preview card can draw theme X while Y is active. */
   function themeBase() {
     var out = {},
@@ -1247,7 +1247,7 @@
     TEXT_SIZES: TEXT_SIZES,
     FS_BASE: FS_BASE,
     fontStack: fontStack,
-    shopCountry: shopCountry,
+    shopCountry: shopCountry, noteBooksCountry: noteBooksCountry, booksCountry: booksCountry,
     ledgerOn: ledgerOn, meFailed: meFailed
   };
 })(typeof window !== 'undefined' ? window : this);

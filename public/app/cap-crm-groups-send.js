@@ -9,7 +9,7 @@
 var SEND = { row: null, dry: null, done: null, chosen: [] }; /* chosen: the overdue customers' ids the shop ticked for this send (MK-B); the list that ticks them lands on the shared paging helper */
 /** the shop's words for a refusal code only the send rules give (OVERDUE, MK-B), small first or with a capital for a column; '' for any other code */
 function crmSendCodeWord(code, capital) {
-  var word = code === 'OVERDUE' ? 'has an overdue bill' : '';
+  var word = code === 'OVERDUE' ? 'has an overdue invoice' : '';
   return capital ? word.charAt(0).toUpperCase() + word.slice(1) : word;
 }
 /** open the Send-to-group sheet for a row; pre is an optional starting message */
@@ -141,13 +141,13 @@ function crmSendDoneLine(reply) {
   var notSent = (reply.sent || []).filter(function (line) {
       return line.status !== 'sent';
     }).length,
-    notAsked = (reply.refused_by || []).reduce(function (total, group) {
-      return total + (Number(group.n) || 0);
+    notAsked = (reply.refused_by || []).reduce(function (total, group) { /* sum-ok: a count of parties not asked, not money */
+      return total + (Number(group.n) || 0); /* sum-ok: a count of parties not asked, not money */
     }, 0);
   return [
     txf('{n} sent', { n: reply.sent_n || 0 }),
     notSent ? txf('{n} not sent', { n: notSent }) : '',
-    notAsked ? txf('{n} not asked — no consent or an overdue bill', { n: notAsked }) : ''
+    notAsked ? txf('{n} not asked — no consent or an overdue invoice', { n: notAsked }) : ''
   ]
     .filter(Boolean)
     .join(' · ');

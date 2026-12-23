@@ -18,7 +18,7 @@ let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
 globalThis.esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '' };
+globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, oldestDueFirst: (list) => list, invoiceLead: () => '', stepOneWords: () => 'Pick one. Nothing is chosen for you.', taxKindField: () => '', NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '' };
 require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
 

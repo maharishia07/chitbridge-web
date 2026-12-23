@@ -2,9 +2,10 @@
 /* P2 SCREENS 17 Dec 2026 (walk WALK-2026-12-14-fable-sitx3 rows 24 35 49 53 54 57; WALK-2026-12-16-realbooks-local row 17). Each check fails when its fix is undone.
    Run: node tests/p2-screens-1217.test.cjs */
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const app = path.join(__dirname, '..', 'public', 'app');
 const read = (f) => fs.readFileSync(path.join(app, f), 'utf8').replace(/\r\n/g, '\n');
-const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8').replace(/\r\n/g, '\n');
+const page = pageText('accounts.html').replace(/\r\n/g, '\n');
 let ran = 0; const ok = (what) => { ran++; console.log('ok  ' + what); };
 
 /* row 24 · "Open the entries" lands on the waiting entries */

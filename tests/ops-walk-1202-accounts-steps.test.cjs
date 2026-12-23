@@ -9,7 +9,8 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
+const { pageText } = require('../e2e/lib/page-text.cjs');
+const html = pageText('accounts.html');
 const taxSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-country-tax.js'), 'utf8');
 const fn = (src, head) => { const i = src.indexOf(head); assert.ok(i >= 0, head + ' not found'); let d = 0; const j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
 const SETUP_AU = { done: false, tax: { registered: null }, asks: [{ key: 'period', label: 'BAS period' }, { key: 'basis', label: 'How GST is reported' }], asked: {} };

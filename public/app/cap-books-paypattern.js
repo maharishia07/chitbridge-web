@@ -13,8 +13,16 @@ const PAYPAT_TONES = {
   on_time: { word: 'pays on time', colour: 'var(--green,#1a7f37)' },
   drifting: { word: 'drifting later', colour: 'var(--amber,#9a6700)' },
   well_beyond: { word: 'well beyond their own pattern', colour: 'var(--red,#cf222e)' },
-  no_history: { word: 'no payment history yet', colour: 'var(--grey,#6b7280)' }
+  no_history: { word: 'no payment history yet', colour: 'var(--grey,#6b7280)' },
+  too_few: { word: 'too few payments to say yet', colour: 'var(--grey,#6b7280)' }
 };
+/** FW3-04: a pattern is only a pattern from several payments (one early payment made "well beyond their own pattern · usually 15 days early"): below this many PAID invoices the page says "too few payments to say yet" and no usual days; the server's judgement is read only from here up */
+const PAYPAT_MIN_PAID = 3;
+/** the tone the page may say: the server's own from PAYPAT_MIN_PAID paid invoices up; below it, a customer with SOME payments says too_few (none at all stays no_history) */
+function payPatternToneOf(pattern) {
+  const paid = (pattern.paid || []).length; /* sum-ok: a count of paid invoices, not money */
+  return paid > 0 && paid < PAYPAT_MIN_PAID ? 'too_few' : pattern.tone;
+}
 const PAYPAT_BOX = { w: 120, h: 26, pad: 4 };
 /** the small line of days late per invoice, oldest first: filled dot = paid, hollow = still open; a table-less picture with its words in aria-label (the caption beside it is the text) */
 function payPatternLine(pattern) {
@@ -24,15 +32,15 @@ function payPatternLine(pattern) {
   const x = (at) => PAYPAT_BOX.pad + (dots.length === 1 ? (PAYPAT_BOX.w - 2 * PAYPAT_BOX.pad) / 2 : (at * (PAYPAT_BOX.w - 2 * PAYPAT_BOX.pad)) / (dots.length - 1));
   const y = (days) => PAYPAT_BOX.h - PAYPAT_BOX.pad - ((days - lows) / span) * (PAYPAT_BOX.h - 2 * PAYPAT_BOX.pad);
   const path = dots.map((dot, at) => (at ? 'L' : 'M') + x(at).toFixed(1) + ' ' + y(dot.days).toFixed(1)).join(' ');
-  const colour = (PAYPAT_TONES[pattern.tone] || PAYPAT_TONES.no_history).colour;
+  const colour = (PAYPAT_TONES[payPatternToneOf(pattern)] || PAYPAT_TONES.no_history).colour;
   return '<svg width="' + PAYPAT_BOX.w + '" height="' + PAYPAT_BOX.h + '" viewBox="0 0 ' + PAYPAT_BOX.w + ' ' + PAYPAT_BOX.h + '" role="img" aria-label="' + esc(tx('Days late per invoice')) + '"><path d="' + path + '" fill="none" stroke="' + colour + '" stroke-width="1.5"/>' +
     dots.map((dot, at) => '<circle cx="' + x(at).toFixed(1) + '" cy="' + y(dot.days).toFixed(1) + '" r="3" fill="' + (dot.open ? 'var(--bg,#fff)' : colour) + '" stroke="' + colour + '"/>').join('') + '</svg>';
 }
 /** the words beside the line: the tone's word (never colour alone) and the usual days */
 function payPatternWords(pattern) {
-  const tone = PAYPAT_TONES[pattern.tone] || PAYPAT_TONES.no_history;
-  const usual = pattern.usual_days == null ? '' : ' · ' + (pattern.usual_days < 0 ? txn('usually {count} day early', 'usually {count} days early', -pattern.usual_days) : txf('usually {n} days after the due date', { n: pattern.usual_days })); /* paid before the due date comes as a minus: said as days early, never "-47 days after" */
-  return '<span style="color:' + tone.colour + '" data-tone="' + esc(pattern.tone || 'no_history') + '">● ' + esc(tx(tone.word)) + '</span>' + esc(usual);
+  const code = payPatternToneOf(pattern), tone = PAYPAT_TONES[code] || PAYPAT_TONES.no_history;
+  const usual = pattern.usual_days == null || code === 'too_few' ? '' : ' · ' + (pattern.usual_days < 0 ? txn('usually {count} day early', 'usually {count} days early', -pattern.usual_days) : txf('usually {n} days after the due date', { n: pattern.usual_days })); /* paid before the due date comes as a minus: said as days early, never "-47 days after" */
+  return '<span style="color:' + tone.colour + '" data-tone="' + esc(code || 'no_history') + '">● ' + esc(tx(tone.word)) + '</span>' + esc(usual);
 }
 /** the customers the box lists: every customer with something owed or a pattern, the one owing most first */
 function payPatternRowsOf(parties) {

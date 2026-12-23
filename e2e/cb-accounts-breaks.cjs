@@ -10,28 +10,28 @@ const BR = require('./lib/break-run.cjs');
 const SITE = BR.site(W); process.on('exit', () => SITE.dispose());
 const CAPB = 'public/app/cap-books.js', LCTL = 'public/app/list-ctl.js';
 const AV = 'public/app/avatar.js';   /* the avatar is CBAvatar now: its Profile link and its sign-out live here, not on the page */
-const PAGE = 'public/accounts.html', SHELL = 'public/app/accounts-shell.js', FRAME = 'public/app/page-frame.js';   /* SHELL-ONE: ⌂ Home is the frame's */   /* N18: the index tile is a manifest card now (e2e/index-page.cjs); its breaks left with it */
+const PAGE = 'public/accounts.html', CHROME = 'public/app/accounts-page-chrome.js' /* the menu rows, isOwner and navTo moved here on 20 Dec */, STATES = 'public/app/accounts-page-states.js', START = 'public/app/accounts-page-start.js', BILLS = 'public/app/accounts-bills.js' /* the states card and start() moved to STATES / START on 20 Dec */, SHELL = 'public/app/accounts-shell.js', FRAME = 'public/app/page-frame.js';   /* SHELL-ONE: ⌂ Home is the frame's */   /* N18: the index tile is a manifest card now (e2e/index-page.cjs); its breaks left with it */
 const A = 'e2e/cb-accounts.cjs';
 const BREAKS = [
   /* the four the task names */
-  ['a view goes missing from the sidebar (Bills)', PAGE, "  ['bills', 'Invoices and bills', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4'],\n", "", A],
+  ['a view goes missing from the sidebar (Bills)', CHROME, "  ['bills', 'Invoices and bills', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4'],\n", "", A],
   ['a balance is fetched per row', CAPB, `BK.lt.bal = rr[1];`, `BK.lt.bal = rr[1]; (BK.lt.model || []).forEach(function (b) { b.groups.forEach(function (g) { g.accts.forEach(function (a) { api('booksLedger', { params: { account: a.code }, query: bkRange('lg') }).catch(function () {}); }); }); });`, A],
-  ['the one-shop gate is not attached', PAGE, `CBOnePerson.attach({ quiet: true, who: () => MINE,`, `void ({ quiet: true, who: () => MINE,`, A],
+  ['the one-shop gate is not attached', START, `CBOnePerson.attach({\n  quiet: true,\n  who: () => MINE,`, `void ({\n  quiet: true,\n  who: () => MINE,`, A],
   /* party ledgers (docs/design/party-ledgers/CLOUD-TASK.md) */
   ['a statement is fetched per party row', CAPB, `function bkLtParties(ctrl) {\n`, `function bkLtParties(ctrl) {\n  Object.keys(BK.dues || {}).forEach(function (k) { api('booksStatement', { params: { id: k } }).catch(function () {}); });\n`, A],
   ['a row does not name its party', CAPB, "var partyName = line.party_id ? bkPartyLabel(line.party_id, line.party_name) : line.party_name || '';", "var partyName = line.party_id ? '' : line.party_name || '';", A],
   ['the cashier is not marked "rung by"', CAPB, `esc(tx('rung by')) + ' ' + esc(s.by)`, `esc(s.by)`, A],
   /* the rest of the page's guards */
-  ['a co-assist is offered Switch on', PAGE, `const isOwner = () => SESSION.role === 'entity';`, `const isOwner = () => true;`, A],
-  ['Switch on is sent before the owner confirms', PAGE, "        ask: confirmAsk,\n        working: () => {\n          node.disabled = true;", "        ask: (t, bd, ok, go) => go(),\n        working: () => {\n          node.disabled = true;", A],
-  ['a failed read is mistaken for a Ledger that is off', PAGE, "    if (e && e.status === 404) return offCard();\n", "    return offCard();\n", A],
+  ['a co-assist is offered Switch on', CHROME, `const isOwner = () => SESSION.role === 'entity';`, `const isOwner = () => true;`, A],
+  ['Switch on is sent before the owner confirms', STATES, "        ask: confirmAsk,\n        working: () => {\n          node.disabled = true;", "        ask: (t, bd, ok, go) => go(),\n        working: () => {\n          node.disabled = true;", A],
+  ['a failed read is mistaken for a Ledger that is off', START, "  if (e && e.status === 404) return offCardChecked();\n", "  if (e) return offCardChecked();\n", A],
   ['Sign out keeps the session (the avatar\'s sign-out, public/app/avatar.js)', AV, `      root.localStorage.removeItem('cb_sess');\n`, ``, A],
   ['Home goes somewhere else (the frame\'s ⌂ Home, public/app/page-frame.js)', FRAME, "homeHref: opts.homeHref || '/',", "homeHref: opts.homeHref || '/app.html',", A],
   ['Profile goes somewhere else (the avatar\'s Profile link)', AV, `o.profileHref || PROFILE_HREF`, `o.profileHref || '/app.html#/app/settings'`, A],
   ['a code the design never named vanishes', CAPB, `title = g ? g[1] : 'Other';`, `title = g ? g[1] : 'Other'; if (!g) return;`, A],
-  ['the step chip is decided by the page, not the server', PAGE, `data-step="\${esc(b.step || '')}">\${esc(b.label)}</span>`, `data-step="\${esc(b.step || '')}">\${esc(b.step)}</span>`, A],
+  ['the step chip is decided by the page, not the server', BILLS, `data-step="\${esc(b.step || '')}">\${esc(b.label)}</span>`, `data-step="\${esc(b.step || '')}">\${esc(b.step)}</span>`, A],
   ['the phone overflows', LCTL, `.cbl .cbl-grid{min-width:0}.cbl .cbl-hdr{display:none}`, `.cbl .cbl-grid{min-width:900px}.cbl .cbl-hdr{display:none}`, A],
-  ['the sidebar stays wide on a phone', PAGE, `  .side{width:64px}\n  .side .label,#toggleNav{display:none}`, `  .side .label,#toggleNav{display:none}`, A],
+  ['the phone menu list is open before the Menu button is pressed', 'public/app/phone-menu.css', `body .app .side #nav{display:none;padding`, `body .app .side #nav{display:block;padding`, A],
   ['a table scrolls sideways instead of folding into cards', PAGE, `#bk_body table.bktab thead{display:none}`, ``, A],
   /* ── ONE TABLE (docs/design/one-table): the Ledgers' folder tree and party leaves ── */
   ['ONE the ledger tree lists the per-party accounts as leaves', CAPB, "return !item.is_group && !/^(1300|2100)-/.test(String(item.code));", "return !item.is_group && true;", A],
@@ -66,13 +66,13 @@ const BREAKS = [
   ['LP a balance is read per ledger (a per-leaf fetch)', CAPB, `function bkLtBal(code) {\n`, `function bkLtBal(code) {\n  api('booksLedger', { params: { account: code }, query: bkRange('lg') }).catch(function () {});\n`, A],
   ['LP the list is not held inside its pane (it runs under the kural footer)', CAPB, `'#bk_lt #lg_out{flex:1 1 auto;min-height:0}',`, `'#bk_lt #lg_out{flex:0 0 auto}',`, A],
   ['LP the opened entry offers no Reverse', CAPB, `actions: typeof enReverse === 'function' ? [{ id: 'reverse', icon: '↩', label: 'Reverse this entry', tid: 'lg-reverse',`, `actions: false ? [{ id: 'reverse', icon: '↩', label: 'Reverse this entry', tid: 'lg-reverse',`, A],
-  ['TODO the To do view is not first in the sidebar', PAGE, `const MENU_VIEWS = [\n  ['todo', 'To do',`, `const MENU_VIEWS = [\n  ['x', 'To do',`, A],
+  ['TODO the To do view is not first in the sidebar', CHROME, `const MENU_VIEWS = [\n  ['todo', 'To do',`, `const MENU_VIEWS = [\n  ['x', 'To do',`, A],
   ['ONE the ledger rows draw their own table', CAPB, `  return CBList.mount(el, {\n    key: 'ledger-' + kind,`, `  el.innerHTML = '<table class=bktab><tbody><tr><td>x</td></tr></tbody></table>';\n  return CBList.mount(document.createElement('div'), {\n    key: 'ledger-' + kind,`, A],
   ['ONE an entry has no next level', CAPB, "  var e = bkLgEntry(line),\n    ownsParty", "  var e = null,\n    ownsParty", A],
   ['ONE a bill number opens no sheet in the ledger', CAPB, `function bkBillPart(s, tid) {\n`, `function bkBillPart(s, tid) {\n  s = Object.assign({}, s, { chit_id: null });\n`, A],
   ['the word accounting reaches the screen', PAGE, `<span class="brand-name">Accounts</span>`, `<span class="brand-name">Accounts accounting</span>`, A],
-  ['an alert() sneaks in', PAGE, `function navTo(k){`, `function navTo(k){ alert('hi');`, A],
-  ['the Switch on call is copied into the page', PAGE, `call: (on) => CBLedger.call({ api: api }, on),`, `call: (on) => api('booksEnable', { body: {} }),`, A],
+  ['an alert() sneaks in', CHROME, `function navTo(k) {`, `function navTo(k) { alert('hi');`, A],
+  ['the Switch on call is copied into the page', STATES, `call: (on) => CBLedger.call({ api: api }, on),`, `call: (on) => api('booksEnable', { body: {} }),`, A],
 ];
 const ONLY = process.env.BREAK_ONLY || '';
 /* BREAK_CHECK=1 only checks that every anchor still matches the source exactly once (fast — nothing is run) */

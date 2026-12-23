@@ -31,7 +31,7 @@
   }
   /** the line under the rows: how many are still to come (the panel asks for them as the reader scrolls; this says so until they are here) */
   function noteHtml(answer, options) {
-    var left = answer.items_total - answer.parked.length;
+    var left = answer.items_total - answer.parked.length; /* sum-ok: a count of parked items, no money */
     return left > 0 ? '<div class="pe-note" data-testid="suspense-rest">' + (options.esc || plain)((options.txf || options.tx)('and {n} more', { n: left })) + '</div>' : '<div data-testid="suspense-rest"></div>';
   }
   /** the rows of a later page, in the same look (appended to the panel by the pager) */

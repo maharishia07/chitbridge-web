@@ -1,10 +1,10 @@
-/* ADOPTED BUNDLE from chitbridge-engines · posting-pay-run v1.139.0 + posting v1.136.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
-/* ADOPTED from chitbridge-engines v1.139.0 · posting-pay-run · sha256 d291a59bf0ced52ead862bf8e92850aa51e5a4dfdc10eb1514f7510ae52b648f — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED BUNDLE from chitbridge-engines · posting-pay-run v1.169.0 + posting v1.170.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED from chitbridge-engines v1.169.0 · posting-pay-run · sha256 b1fd19b4f9b5da69a50f97e187dfaa5bd963959ea056d26e2cbb4a2e440dbd32 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* src/posting-pay-run.js — the pay-run posting rule (BAS W1 / W2); edited ONLY here in chitbridge-engines, every platform adopts a released version */
 /*
  * OWNER     cb-accounting
  * RISK      money
- * OWNS      the posting rule `pay_run`: ONE summary journal per pay run, dated on the pay day: Dr wages or salary (gross) · Dr superannuation (optional) · Cr PAYG withholding payable (withheld) · Cr super payable · Cr wages payable (the net; its payment settles it)
+ * OWNS      the posting rule `pay_run`: ONE summary journal per pay run, dated on the pay day: Dr wages or salary (gross) · Dr superannuation (optional) · Cr PAYG withholding payable (withheld) · Cr super payable · Cr deductions payable (post-tax amounts held back from staff, PAY-DED-1) · Cr wages payable (the take-home; its payment settles it)
  * CALLED BY posting.js (rules.pay_run; it hands in its own line builder, amount reader, owner check, class check and refusal). Kept out of posting.js so that file does not grow past its size baseline.
  * HELPERS payrun.lines / .totals / .posting (P1, people): staff lines, the run totals (payroll.run.* figures), the journal; no tax maths. Each line is rounded on its own, so a staff run can differ by 1 minor unit from the same total sent as one employee-less line (half-minor inputs only)
  * FLOW      event {class, gross, withheld, super?} ──▶ lines; the pack decides whether it can be booked at all (it needs the PAYG withholding and wages payable ledgers), never a country id
@@ -30,20 +30,25 @@
   function amountsOf(host, e, currency) {
     var gross = host.toMinor(e.gross, currency, 'the gross wages'),
       withheld = host.toMinor(e.withheld, currency, 'the tax withheld'),
-      pension = host.toMinor(e.super, currency, 'the super');
+      pension = host.toMinor(e.super, currency, 'the super'),
+      deductions = e.deduction == null ? 0 : host.toMinor(e.deduction, currency, 'the deductions'); /* a row with no deduction is 0, whatever the host does with a missing amount */
     if (!(gross > 0)) throw host.refuse('A pay run needs the gross wages, more than nothing.');
     if (withheld < 0 || pension < 0) throw host.refuse('The tax withheld and the super cannot be negative.');
+    if (deductions < 0) throw host.refuse('The deductions cannot be negative.');
     if (withheld > gross) throw host.refuse('The tax withheld cannot be more than the gross wages.');
-    return { gross: gross, withheld: withheld, pension: pension };
+    if (withheld + deductions > gross) throw host.refuse('The tax withheld and the deductions together cannot be more than the gross wages.');
+    return { gross: gross, withheld: withheld, pension: pension, deductions: deductions };
   }
-  /** the balanced lines of one pay run: Dr the class (gross) and super; Cr PAYG withholding payable, super payable and wages payable (the net); a zero amount has no line */
+  /** the balanced lines of one pay run: Dr the class (gross) and super; Cr PAYG withholding payable, super payable, deductions payable and wages payable (the take-home: gross less withheld less deductions); a zero amount has no line */
   function linesOf(host, accountClass, amounts) {
-    var netToPay = amounts.gross - amounts.withheld,
+    var deductions = amounts.deductions || 0,
+      netToPay = amounts.gross - amounts.withheld - deductions,
       wanted = [
         [accountClass, amounts.gross, 0],
         ['superannuation', amounts.pension, 0],
         ['payg_withholding_payable', 0, amounts.withheld],
         ['super_payable', 0, amounts.pension],
+        ['deductions_payable', 0, deductions],
         ['wages_payable', 0, netToPay]
       ];
     return wanted
@@ -76,17 +81,36 @@
     if (items.length && sum !== gross) throw host.refuse(personName + ': the pay items do not add up to the gross wages.');
     return items;
   }
-  /** one validated line of a run in minor units { id, name, gross, items, withheld, super, net } */
+  /** the post-tax deductions of one person in minor units, each named and not negative; when listed they equal the deduction total (PAY-DED-1) */
+  function deductionItemsOf(host, row, currency, total, personName) {
+    var list = row.deduction_items || [];
+    if (!Array.isArray(list)) throw host.refuse(personName + ': the deduction items must be a list.');
+    var items = list.map(function (item) {
+      if (!item || typeof item !== 'object' || typeof item.label !== 'string') throw host.refuse(personName + ': each deduction needs a name and an amount.');
+      var amount = host.toMinor(item.amount, currency, 'a deduction');
+      if (amount < 0) throw host.refuse(personName + ': a deduction cannot be negative.');
+      if (!String(item.label || '').trim()) throw host.refuse(personName + ': each deduction needs a name.');
+      return { label: String(item.label).trim(), amount: amount };
+    });
+    var sum = items.reduce(function (runningSum, item) {
+      return runningSum + item.amount;
+    }, 0);
+    if (items.length && sum !== total) throw host.refuse(personName + ': the deduction items do not add up to the deductions.');
+    if (!items.length && row.deduction_items !== undefined && total !== 0) throw host.refuse(personName + ': the deductions have no items.');
+    return items;
+  }
+  /** one validated line of a run in minor units { id, name, gross, items, withheld, super, deductions, deduction_items, net }; net is the take-home */
   function lineOf(host, row, currency, personName) {
     var a = amountsOfRow(host, row, currency, personName);
     var items = personName ? itemsOf(host, row, currency, a.gross, personName) : [];
-    return { id: row.id == null ? null : String(row.id), name: row.name || '', gross: a.gross, items: items, withheld: a.withheld, super: a.pension, net: a.gross - a.withheld };
+    var deductionItems = personName ? deductionItemsOf(host, row, currency, a.deductions, personName) : [];
+    return { id: row.id == null ? null : String(row.id), name: row.name || '', gross: a.gross, items: items, withheld: a.withheld, super: a.pension, deductions: a.deductions, deduction_items: deductionItems, net: a.gross - a.withheld - a.deductions };
   }
   /** the per-person lines of a run. No `employees` key = ONE employee-less line from the run's own gross, withheld and super (the old entry); an empty list, a person twice, or run-level amounts beside a staff list are refused */
   function payrunLines(host, e, currency) {
     if (e.employees === undefined) return [lineOf(host, e, currency, '')];
     if (!Array.isArray(e.employees) || !e.employees.length) throw host.refuse('A pay run needs at least one employee line.');
-    if (e.gross !== undefined || e.withheld !== undefined || e.super !== undefined) throw host.refuse('A pay run with staff lines takes its totals from the lines: leave the run gross, tax withheld and super out.');
+    if (e.gross !== undefined || e.withheld !== undefined || e.super !== undefined || e.deduction !== undefined) throw host.refuse('A pay run with staff lines takes its totals from the lines: leave the run gross, tax withheld, super and deductions out.');
     var seen = {};
     return e.employees.map(function (row, i) {
       var personName = String(row.name || row.id || 'Employee ' + (i + 1)),
@@ -100,11 +124,12 @@
   }
   /** the run's totals in minor units { gross, withheld, pension, net, count }: the ONE reader of payroll.run.gross, .withheld, .super and .net, summed from the lines */
   function payrunTotals(host, e, currency) {
-    var totals = { gross: 0, withheld: 0, pension: 0, net: 0, count: 0 };
+    var totals = { gross: 0, withheld: 0, pension: 0, deductions: 0, net: 0, count: 0 };
     payrunLines(host, e, currency).forEach(function (l) {
       totals.gross += l.gross;
       totals.withheld += l.withheld;
       totals.pension += l.super;
+      totals.deductions += l.deductions;
       totals.net += l.net;
       totals.count++;
     });
@@ -112,8 +137,10 @@
   }
   /** the one summary journal of a run: the owner and pack checks first (as before), then the totals, then the same linesOf */
   function payrunPosting(host, e, currency, ctx) {
-    var accountClass = bookableClass(host, e, ctx);
-    return linesOf(host, accountClass, payrunTotals(host, e, currency));
+    var accountClass = bookableClass(host, e, ctx),
+      totals = payrunTotals(host, e, currency);
+    if (totals.deductions > 0 && !(ctx && ctx.pack && ctx.P && ctx.P.accountOf(ctx.pack, 'deductions_payable'))) throw host.refuse('This country pack has no deductions payable ledger, so a pay run with deductions cannot be booked here.');
+    return linesOf(host, accountClass, totals);
   }
   /** the pay-run rule bound to the host's helpers: host = { makeLine, toMinor, owner, classOf, refuse } */
   function rules(host) {
@@ -130,7 +157,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBPostingPayRun = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.136.0 · posting · sha256 e9c762945dd71c8e9f66430b73be12148575e87496cd13437f0f7459eb4464f5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.170.0 · posting · sha256 dea201c4216d6d3aad6c5e03032c36dd0198148937fdb6454f09ccb53064702c — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · posting. Edited ONLY in chitbridge-engines/src/posting.js; every platform adopts a released version of it. */
 /*
  * OWNS      the double-entry posting rules: one event in, balanced Dr/Cr lines out (refused unless debits equal credits to the minor unit), plus the walk-in day summary, tax set-off, depreciation, FX revaluation and the voucher type of an event.
@@ -356,7 +383,7 @@
   function kindBase_(pack, base, kind, otherwise, rate) {
     var fallback = otherwise || base;
     /* AA-F-01 (walk AA, 21 Nov): a 0% row that names no kind is NOT standard-rated, so it never lands in Box 1 and is NOT guessed into Box 4 or 5 (\"we never assume zero-rated: it is a list in the law, not a default\", reg-ae returns.unknownKind) — it waits on the pack's own `sales_unanswered` ledger, which the return names and reads in no box. A chart with no such role (AU, IN, an older AE chart) is unchanged. */
-    if ((!kind || kind === 'standard') && !kind && rate != null && rate !== '' && Number(rate) === 0) kind = 'unanswered';
+    if (!kind && rate != null && rate !== '' && Number(rate) === 0) kind = 'unanswered'; /* (a missing kind: the old test also named 'standard', which can never be both standard and missing) */
     if (!kind || kind === 'standard') return fallback;
     var role = base + '_' + kind;
     return (pack.ledgers || []).some(function (item) {
@@ -385,10 +412,10 @@
   function modeLines_(modes, currency, side, ctx) {
     var out = [];
     Object.keys(modes || {}).forEach(function (key) {
-      var acct = mode_(key, ctx);
       var minor = toMinor(modes[key], currency);
       if (!minor) return;
-      out.push(side === 'dr' ? makeLine_(acct || '?' + key, minor, 0) : makeLine_(acct || '?' + key, 0, minor));
+      var acct = end_(key, ctx, 'payment'); /* FW4-02: a mode, else a cash / bank ledger the shop names */
+      out.push(side === 'dr' ? makeLine_(acct, minor, 0) : makeLine_(acct, 0, minor));
     });
     return out;
   }
@@ -521,7 +548,7 @@
     /** a payment received: Dr where the money came in · Cr the party. A cheque only once CLEARED (C3). */
     payment_received: function (e, currency, ctx) {
       if (e.mode === 'cheque' && e.cheque_status !== 'cleared') throw refuse_('A cheque is posted when it CLEARS, not when it is received (it is ' + (e.cheque_status || 'received') + ').');
-      var acct = mode_(e.mode, ctx);
+      var acct = settle_(e, ctx);
       if (!acct) throw refuse_('Unknown payment mode "' + e.mode + '".');
       var minor = toMinor(e.amount, currency);
       return [makeLine_(acct, minor, 0), makeLine_('debtors', 0, minor, { party: e.party })];
@@ -540,7 +567,7 @@
         taxLines_(e.input_tax ? [Object.assign({ taxable: 0 }, e.input_tax)] : [], currency, 'dr', { base: e.class, tax: 'input', noCredit: e.input_credit === false }, ctx) /* R1-01/R1-10 (v1.99.0): the zero base line is never made, so no filter: tax that lands on the class (no input ledger, or no credit) is part of the cost */
       );
       var total = sum_(list, 'dr');
-      var creditLines = e.supplier ? [makeLine_('creditors', 0, total, { party: e.supplier })] : [makeLine_(mode_(e.paid_from || 'cash', ctx) || '?' + e.paid_from, 0, total)];
+      var creditLines = e.supplier ? [makeLine_('creditors', 0, total, { party: e.supplier })] : [makeLine_(end_(e.paid_from || 'cash', ctx, 'expense paid_from'), 0, total)];
       return list.concat(creditLines);
     },
     /** BB-P1-3 (v1.110.x): a bank line paid to a NAMED supplier, ONE entry: the expense (class + tax split, Cr the supplier) then the payment (Dr the same supplier, Cr the mode): the supplier nets to nil and carries the party, the bank shows the cash */
@@ -556,7 +583,7 @@
       var taxCredits = taxLines_(e.output_tax ? [Object.assign({ taxable: 0 }, e.output_tax)] : [], currency, 'cr', { base: e.class, tax: 'output' }, ctx).filter(function (item) {
         return item.account !== e.class;
       });
-      return [makeLine_(mode_(e.into || 'cash', ctx) || '?' + e.into, minor + sum_(taxCredits, 'cr'), 0), makeLine_(e.class, 0, minor)].concat(taxCredits);
+      return [makeLine_(end_(e.into || 'cash', ctx, 'income into'), minor + sum_(taxCredits, 'cr'), 0), makeLine_(e.class, 0, minor)].concat(taxCredits);
     },
     /**
      * a return / credit note: Dr sales returns per rate · Dr output tax back · Cr the party, or Cr the mode refunded.
@@ -607,7 +634,7 @@
     /** a payment made to a supplier: Dr the supplier · Cr where it left from. A cheque only once CLEARED (C3). */
     payment_made: function (e, currency, ctx) {
       if (e.mode === 'cheque' && e.cheque_status !== 'cleared') throw refuse_('A cheque is posted when it CLEARS, not when it is issued (it is ' + (e.cheque_status || 'issued') + ').');
-      var acct = mode_(e.mode, ctx);
+      var acct = settle_(e, ctx);
       if (!acct) throw refuse_('Unknown payment mode "' + e.mode + '".');
       var minor = toMinor(e.amount, currency);
       return [makeLine_('creditors', minor, 0, { party: e.party }), makeLine_(acct, 0, minor)];
@@ -806,8 +833,8 @@
      * settlement accounts): Dr where it went · Cr where it came from. No party, no tax; the same account on both sides is refused.
      */
     contra: function (e, currency, ctx) {
-      var to = cashBank_(ctx, e.to, 'to'),
-        from = cashBank_(ctx, e.from, 'from');
+      var to = cashBank_(ctx, e.to, 'contra to'),
+        from = cashBank_(ctx, e.from, 'contra from');
       if (to === from) throw refuse_('A contra moves money between two different accounts (both are ' + to + ').');
       if (isSuspense_(ctx, to) && isSuspense_(ctx, from)) throw refuse_('A contra cannot move one suspense account into another: explain the line first.');
       var minor = toMinor(e.amount, currency);
@@ -901,7 +928,7 @@
     var account = ctx && ctx.pack && ctx.P && key ? ctx.P.accountOf(ctx.pack, key) : null;
     if (isCashOrBankLedger_(account, kinds)) return account.role || account.code;
     throw refuse_(
-      'A contra ' +
+      'A ' +
         side +
         ' is ' +
         Object.keys(ctx.pack.chart.paymentModes)
@@ -914,7 +941,8 @@
         '" is not.'
     );
   }
-  /** a ledger of the shop's under Cash-in-Hand or Bank Accounts */
+  /** a payment's settling end (v1.168.0): the ledger it NAMES (e.account: the shop's own cash / bank ledger, checked by cashBank_), else the pack's mode: one resolver for a contra and a payment */ function settle_(e, ctx) { var end = e.account ? cashBank_(ctx, e.account, 'payment account') : mode_(e.mode, ctx); if (e.account && isSuspense_(ctx, end)) throw refuse_('A payment is never settled in the suspense account: explain the line first.'); return end; }
+  /** v1.170.0 (FW4-02): where an expense is paid from, an income comes into, the day takings land: the pack's mode, else a cash / bank ledger the shop NAMES by code (a bank ledger it added has no role), else the old '?key' marker. A ledger the chart knows that is not cash / bank, or is suspense, is refused: one resolver with cashBank_ and settle_; modeLines_ (the day takings) reads it too. Loan and credit_given still read mode_ only (named open). */ function end_(key, ctx, side) { var acct = mode_(key, ctx); if (acct) return acct; var known = ctx && ctx.pack && ctx.P && key ? ctx.P.accountOf(ctx.pack, key) : null; if (!known) return '?' + key; acct = cashBank_(ctx, key, side); if (isSuspense_(ctx, acct)) throw refuse_('Money is never taken into, or paid from, the suspense account: explain the line first.'); return acct; }
   /** SUSPENSE (Athi 29 Nov 2026): a contra may end at a ledger of the pack's suspense group (AU 2900), an unexplained bank line PARKED, never guessed into a real account */
   var SUSPENSE_GROUP_ = 'suspense', isSuspense_ = function (ctx, key) { var a = ctx && ctx.pack && ctx.P && key ? ctx.P.accountOf(ctx.pack, key) : null; return !!a && a.group === SUSPENSE_GROUP_; };
   function isCashOrBankLedger_(account, kinds) {

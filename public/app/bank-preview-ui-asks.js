@@ -21,12 +21,13 @@
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, amountText = ctx.amountText, dataKey = ctx.dataKey, taxWordOf = ctx.taxWordOf;
     /** B5-02: books entries with this amount and side nearby: pair the line with the one it is, or say it is new */
     function nearBox(item) {
-      var entries = (item.near || [])
-        .map(function (one) {
-          return '<button data-cbsid="BKS017-B12" type="button" class="bd-btn" data-act="pair"' + dataKey(item) + ' data-id="' + escapeHtml(one.id) + '">Same payment: ' + escapeHtml(preview.dateText(one.date)) + ' ' + escapeHtml(one.narration) + ' ' + escapeHtml(one.entry_no || '') + ' (' + one.gap_days + ' days apart)</button>';
-        })
-        .join(' ');
-      return '<span class="bd-ask">May already be in your books. Is it one of these?</span> ' + entries + ' <button data-cbsid="BKS017-B13" type="button" class="bd-btn" data-act="notmatch"' + dataKey(item) + '>No, it is new</button>';
+      var near = item.near || [], first = near[0];
+      if (!first) return '';
+      var said = root.CBBankWords.nearAsk(first.entry_no || preview.dateText(first.date), first.gap_days, near.length),
+        pairButton = function (one, label, cls) { return '<button data-cbsid="BKS017-B12" type="button" class="' + cls + '" data-act="pair"' + dataKey(item) + ' data-id="' + escapeHtml(one.id) + '">' + escapeHtml(label) + '</button>'; },
+        others = near.slice(1).map(function (one) { return pairButton(one, root.CBBankWords.nearOther(preview.dateText(one.date), one.narration, one.entry_no || '', one.gap_days), 'bd-btn'); }).join(' ');
+      /* BNK-new-twin: ONE question, the likeliest answer first (the nearest entry; the engine sorts nearest day first), then "it is new"; other entries only when there are more. Never answered for the owner: a duplicate posts twice. */
+      return '<span class="bd-ask" data-testid="bd-near-ask">' + escapeHtml(said) + '</span> ' + pairButton(first, root.CBBankWords.say('nearYes'), 'bd-btn bd-go') + ' <button data-cbsid="BKS017-B13" type="button" class="bd-btn" data-act="notmatch"' + dataKey(item) + '>' + escapeHtml(root.CBBankWords.say('nearNo')) + '</button>' + (others ? ' ' + others : '');
     }
     /** B5-03: a tax credit above the pack's threshold waits for the tax invoice */
     function invoiceQuestion(item) {
@@ -130,10 +131,11 @@
     }
     function invoiceBox(item, asked) {
       if (item.needs === 'which_invoice' && !asked) return ''; /* the line asks it itself (askedElsewhereBox): drawn once, never twice */
-      var picked = item.against && item.against[0] && item.against[0].against_ref, split = billsByCurrency(item), bills = split.bills, note = split.note;
+      var picked = item.against && item.against[0] && item.against[0].against_ref, split = billsByCurrency(item), note = split.note, kit = preview;
+      var bills = kit.oldestDueFirst(split.bills), lead = escapeHtml(kit.invoiceLead(item, bills)); /* FW3-01 (b): oldest due first, the customer named, nothing picked for the owner (only the engine's own `against`) */
       if (!bills.length || !item.event || item.event.type !== 'payment_received' || item.against) return '';
-      return note + '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
-        bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date || one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: one.currency || (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
+      return note + (lead ? '<span class="bd-why" data-testid="bd-invoice-of">' + lead + '</span> ' : '') + '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
+        bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date ? 'due ' + preview.dateText(one.due_date) : preview.dateText(one.date)) + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: one.currency || (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
         '<button data-cbsid="BKS017-B42" type="button" class="bd-btn" data-act="invoicepick"' + dataKey(item) + '>Use this invoice</button> ' + keepAnswer(item);
     }
     ctx.invoiceBox = invoiceBox;
@@ -320,8 +322,8 @@
   function flowStepOne(ctx, item, list, state) {
     var key = ctx.escapeHtml(item.key), said = ctx.guessKind(item);
     var cards = splitChoices(list).shown.map(function (choice) { return flowCard(ctx, choice, key, choice.id === said); }).join('');
-    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + flowHead(ctx, item) + '<p class="bd-flow-q">What was it?</p><p class="bd-flow-sub">' + ctx.escapeHtml((preview.looksLike(item) ? preview.looksLike(item) + ' ' : '') + (said ? 'Pick one. Our guess is first: your bank line says "' + item.what.word + '".' : 'Pick one. Nothing is chosen for you.')) + '</p>' +
-      (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) + '<div class="bd-picks">' + cards + '</div><div class="bd-flow-else">' +
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + flowHead(ctx, item) + '<p class="bd-flow-q">What was it?</p><p class="bd-flow-sub">' + ctx.escapeHtml((preview.looksLike(item) ? preview.looksLike(item) + ' ' : '') + (said ? 'Pick one. Our guess is first: your bank line says "' + item.what.word + '".' : preview.stepOneWords(item))) + '</p>' +
+      (item.needs === 'which_invoice' ? '<div class="bd-flow-ask" data-testid="bd-flow-invoice">' + ctx.invoiceBox(item, true) + '</div>' : '') + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) + '<div class="bd-picks">' + cards + '</div><div class="bd-flow-else">' +
       '<button data-cbsid="BKS017-B45" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="false">Something else…</button></div></div>';
   }
   /** one action of the line (Ask the party · Add missing · Note) as a card that says what it does to the books; the host runs it (cfg.lineAct), the same function its old row button ran */
@@ -352,10 +354,10 @@
     if (choice.id === 'sales_return') return flowRefund(ctx, item, choice, state);
     var key = ctx.escapeHtml(item.key), id = ctx.escapeHtml(choice.id), more = state.more;
     var options = ctx.optionsOf(choice.accounts, function (entry) { return entry.role || entry.code; }, function (entry) { return entry.name; }).replace('>Choose<', '>Choose the account<');
-    var taxes = choice.id === 'expense' && ctx.chartOf().taxKinds.length ? '<div class="bd-flow-field"><select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + ctx.optionsOf(ctx.chartOf().taxKinds, function (one) { return one.id; }, function (one) { return one.name; }) + '</select></div>' : ''; /* FW2-01a: a cost asks its tax kind beside the account, never assumed (the same select the account box draws) */
+    var taxes = choice.id === 'expense' ? preview.taxKindField(ctx, item, key, state) : '';
     var own = choice.id === 'transfer' && ctx.cfg.addOwn ? '<button data-cbsid="BKS017-B48" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + more + '">+ add an account</button>' + (more ? '<span class="bd-flow-own">' + ctx.addOwnBox(key) + '</span>' : '') : '';
     return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + flowSteps(ctx, 2) + '<p class="bd-flow-q">' + ctx.escapeHtml(choice.words) + ': which account?</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) +
-      '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="' + ctx.escapeHtml('Account for: ' + choice.words) + '" data-act="kindacct-' + id + '" data-key="' + key + '">' + options + '</select>' + own + '</div>' + taxes +
+      '<div class="bd-flow-field"><span class="bd-ask">Account</span> <select data-cbsid="BKS017-S14" class="bd-inp" aria-label="' + ctx.escapeHtml('Account for: ' + choice.words) + '" data-act="kindacct-' + id + '" data-key="' + key + '">' + options + '</select>' + own + '</div>' + taxes +
       '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="kind" data-key="' + key + '" data-kind="' + id + '" data-pick="1">Next</button> <button data-cbsid="BKS017-B47" type="button" class="bd-btn bd-link" data-act="flowback" data-key="' + key + '">Back</button></div></div>';
   }
   /** FIN-new-2: a refund asks which customer, then (one more box) which PAID sale it reverses; no sale is allowed, the books then say the sale was not checked. The tax is the books' and the engine's, never worked here. */

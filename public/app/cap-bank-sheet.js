@@ -78,7 +78,8 @@ async function bkshRegistered() {
 function bkshGstBasisOpt() { return ['cash', 'accrual'].includes(BKSH.gstBasis) ? { gst_basis: BKSH.gstBasis } : {}; } /* W-11: only exactly cash or accrual from Country setup (asked.basis); unset stays asked, never defaulted; the sheet only reads it */
 /** the shop's own bank ledger stands in for "bank" on the entry: the statement's own account, never a fixed Bank */
 function bkshModeOf(body) {
-  const mode = bkbModeOf(bkshBook().accts, bkshBook().stmtAcct || bkshBook().acct),
+  const own = bkshBook().stmtAcct || bkshBook().acct,
+    mode = bkbModeOf(bkshBook().accts, own) || (bkbModeOf(bkshBook().accts, own, 'payment') || {}).account || null, /* FW4-02: a bank ledger the owner added (no role) stands in by its CODE; the engine's one resolver (end_) checks it is a cash or bank ledger */
     swap = (key) => (body[key] === 'bank' ? mode : body[key]);
   if (!mode) return body;
   return Object.assign({}, body, { paid_from: swap('paid_from'), into: swap('into'), from: swap('from'), to: swap('to') });
@@ -155,7 +156,7 @@ function bkshCheckInput() {
     accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: bkshHeldNumber() }],
     saved_account_id: String(acct.code || bkshBook().acct) /* the owner already picked this account for the statement in the Bank view */,
     books: { opening_minor: ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor }, /* R7-02: the statement's own day before, never the window's */
-    log: { statements: bkshLoggedStatements() },
+    log: { statements: bkshLoggedStatements() }, gap_lines: bkshBook().gapLines || undefined, /* the books' line dates in the gap the engine named (bhdSheetGapRead); absent = the engine keeps its warning */
     posted: bkshPostedFeed()
   };
 }
@@ -171,7 +172,7 @@ function bkshViewedHash() {
 function bkshLoggedStatements() {
   const viewedHash = bkshViewedHash();
   /* walk A06: the page that SHOWS a signed month from its own stored file is not loading that file again: its own sign-off is not "already reconciled" against itself (another file for the same days still is) */
-  return (bankStoreState.statements || []).filter((row) => !bkshIsOwnSignedFile(row, viewedHash)).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row));
+  return bkhWithKept(bkshStatementAccount().code, (bankStoreState.statements || []).filter((row) => !bkshIsOwnSignedFile(row, viewedHash)).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row)), (bkshBook().parsed || {}).from); /* FW3-02: the log, plus the previous statement of THIS account that is only kept */
 }
 /** the controller for this statement: the books it reads, the adapter that posts, the pack's country and the rules this device learned */
 function bkshController() {
@@ -183,7 +184,7 @@ function bkshController() {
     currency: String(bkCur() || '').toUpperCase(),
     account: bkshRefAccount(),
     ledger: bkshLedger,
-    post: CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf, statementCode: () => bkshStatementAccount().code, stampBody: (body) => (bkshBook().fileId ? Object.assign({}, body, { statement_file_id: bkshBook().fileId }) : body), /* a statement read from a KEPT file names it on every entry it posts (api b942, Undo this statement) */ sendChit: (v) => CBChitSend.send(v) /* the ONE construct that mints a chit (app.html): a bank sale is sent through it, quiet */ }),
+    post: bkshGuardPost(CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf, settleOf: () => bkbModeOf(bkshBook().accts, bkshBook().stmtAcct || bkshBook().acct, 'payment'), statementCode: () => bkshStatementAccount().code, stampBody: (body) => (bkshBook().fileId ? Object.assign({}, body, { statement_file_id: bkshBook().fileId }) : body), /* a statement read from a KEPT file names it on every entry it posts (api b942, Undo this statement) */ sendChit: (v) => CBChitSend.send(v) /* the ONE construct that mints a chit (app.html): a bank sale is sent through it, quiet */ })),
     afterParse: (parsed) => (typeof bankOpeningAfterParse === 'function' ? bankOpeningAfterParse(parsed) : parsed), lockedMonth: (date) => CBBankLock.lockedOf(bkshMonthRows(), date) /* the months the server says are locked (GET /periods): said before any work, on the band and on each line */,
     lateOf: bkshLateOf,
     statementCurrency: () => bkshBook().stmtCur || null,
@@ -195,7 +196,7 @@ function bkshController() {
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,
     loanNeed: CBBankPost.loanNeed /* the ONE test of what a loan line still lacks (cap-bank-post.js): the sheet and the press read the same */,
-    suggestOpts: Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules().concat(bkaRules()), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, open_items: bkbOpenItems() }, 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
+    suggestOpts: Object.defineProperty(Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkaRulesBeside(bkbRules()), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, }, 'open_items', { enumerable: true, get: bkbOpenItems } /* FW3-01c: read per answer, so an Add that moved the books (bankRun reads the rail again) never leaves a paid invoice on offer */), 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
     parseOpts: { country, currency: bkshBook().stmtCur || undefined, preset: bkshBook().preset || undefined }
   });
 }
@@ -291,7 +292,7 @@ async function bkshAdd(btn) {
   BKSH.posting = true;
   bkshPaint();
   try {
-    const done = await BKSH.ctl.postReady(() => {});
+    const done = await bkshPostReady();
     if (bkshNothingSent(done)) return;
     await bkshAfterPost();
     const said = bkshAddedWords(done);
@@ -342,12 +343,11 @@ function bkshBankEnd(line) {
 /** a line that posted keeps the answer it was taught as a rule, and records which rule decided it */
 function bkshKeepTaught(items, results) {
   BKSH.ruleOf = BKSH.ruleOf || {};
-  const taught = (BKSH.ctl && BKSH.ctl.view().taught) || {};
-  items.forEach((item) => {
-    if (!(results[item.key] && results[item.key].ok) || results[item.key].held) return; /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
-    if (taught[item.key]) bkbKeepRule(taught[item.key]); /* the line posted, so the answer is remembered: the next one like it is proposed from the rule */
-    if (item.rule === 'learned' && item.learned_id) { BKSH.ruleOf[item.key] = item.learned_id; if (typeof bkrRaise === 'function') bkrRaise(item); } /* the audit: this line was decided by a rule; its largest amount rises when this line was bigger */
-  });
+  const taught = Object.assign({}, BKSH.taughtBefore || {}, (BKSH.ctl && BKSH.ctl.view().taught) || {}); /* the copy made before the post: the controller forgets it on the next projection */
+  const okKeys = Object.keys(results).filter((key) => results[key] && results[key].ok && !results[key].held); /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
+  BKSH.kept = BKSH.kept || {}; /* each line is remembered once, by the key it posted under: the lines read back after a post no longer hold the one just added */
+  okKeys.filter((key) => !BKSH.kept[key] && taught[key]).forEach((key) => { BKSH.kept[key] = true; bkbKeepRule(taught[key]); });
+  items.filter((item) => okKeys.indexOf(item.key) >= 0 && item.rule === 'learned' && item.learned_id).forEach((item) => { BKSH.ruleOf[item.key] = item.learned_id; if (typeof bkrRaise === 'function') bkrRaise(item); }); /* the audit: a line a rule decided; the rule's largest amount rises when this line was larger */
 }
 /**
  * BNK-new-10: the lines the owner just added from the sheet were CONFIRMED by the owner (the press named what it reached), so each is accepted as it comes back matched: the accept mark names the entry
@@ -418,24 +418,24 @@ function bkshKeyOfRow(row) {
  * ONE split per bank line (l16-bank-10): the page's rows read the same controller the sheet runs, so "Ready to add" and "Needs you" are one answer for one file.
  * The controller is made quietly as soon as the statement is read (no sheet), and kept for the sheet; the page repaints when it is there.
  */
+/** the sheet made ready: the shop's tax registration, the books' answers, the controller for this statement, the gap read, the baseline the page follows from */
 async function bkshPrime() {
   if (!bkbBound() || !bkshReady()) return;
   if (BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread') BKSH.taxRegistered = await bkshRegistered();
   BKSH.answersSaid = (await Promise.all([bkshReadMonths(), bkaLoad()]))[1]; /* the first words say when the books' answers could not be read */
   if (!BKSH.ctl || BKSH.key !== bkshKey()) {
-    BKSH.ctl = bkshController();
-    BKSH.key = bkshKey();
+    BKSH.ctl = bkshController(); BKSH.key = bkshKey();
     BKSH.said = bkshLoadStatement();
   } else BKSH.ctl.answer('ledger_read', Date.now());
-  BKSH.pairSig = bkshPairSig(); /* the baseline the page follows from */
-  BKSH.refs = null;
+  await bhdSheetGapRead(BANK_PAGE, bkshKey(), bkshStatementAccount().code, typeof bkbCheck === 'function' ? bkbCheck() : null, () => BKSH.ctl.answer('ledger_read', Date.now()));
+  BKSH.pairSig = bkshPairSig(); BKSH.refs = null; /* the baseline the page follows from */
   bkshTodo();
 }
 /** the Accounts Home count: the lines still to add that are not ready, from the same controller */
 function bkshTodo() {
   if (!BKSH.ctl) return;
   const count = bkshCounts();
-  bkbSave('todo', { n: count.needs, acct: bkshBook().acct, to: bkshBook().to });
+  bkbSave('todo', { n: count.needs, acct: bkshBook().acct, to: bkshBook().to }); if (typeof bkstKeepCount === 'function') bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.needs); /* FW4-04: the server keeps the count too; the hub reads it */
 }
 /** the controller's own item for a page row, or null when the sheet's controller is not there for this statement */
 function bkshItemOf(row) {
@@ -449,10 +449,10 @@ function bkshItemOf(row) {
  * the answers under a line on the Bank page's own list (W15-14): the SAME painter the sheet uses, on the same controller, mounted on the list's host (a press on a button of an open row is heard there).
  * `changed(key, 'answered'|'asked')` repaints what reads the lines. Null until the controller has read this statement.
  */
-function bkshPageUi(host, changed, only) {
+function bkshPageUi(host, changed, only, stacked) {
   if (!BKSH.ctl || BKSH.key !== bkshKey()) return null;
   return CBBankPreviewUI.mount({
-    host, controller: () => BKSH.ctl, accountName: bkshAccountName, only: () => only || '', currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, lineActions: bkbLineActions, lineAct: bkbLineAct, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'),
+    host, controller: () => BKSH.ctl, accountName: bkshAccountName, statementName: () => bkshStatementAccount().name || '', stacked: !!stacked, only: () => only || '', currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, lineActions: bkbLineActions, lineAct: bkbLineAct, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'),
     say: (words) => { if (words) toast(words); }, changed, addBlocker: typeof bankRowBlocker === 'function' ? bankRowBlocker : undefined, addBelow: bankAddBelow,
     guessAdd: bkbSeatNoPost() ? undefined : (key) => bkshGuessAdd(key) /* ACC-483: a Ready line's sure match is added from its open row on this page (the sheet draws only the lines that need an answer) */
   });
@@ -489,7 +489,7 @@ async function bankSheetOpen(row) {
       '<button data-cbsid="BKS014-B16" id="bks_add" type="button" class="pri" data-testid="bank-sheet-add" disabled onclick="bkshAdd(this)">' + bkbE(tx('Nothing ready to add')) + '</button>'
   });
   BKSH.ui = CBBankPreviewUI.mount({
-    host: bkshEl('bks_lines'), controller: () => BKSH.ctl, accountName: bkshAccountName, only: () => (BKSH.ctl ? BKSH.ctl.only() : ''), currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'), guessAdd: (key) => bkshGuessAdd(key),
+    host: bkshEl('bks_lines'), controller: () => BKSH.ctl, accountName: bkshAccountName, statementName: () => bkshStatementAccount().name || '', only: () => (BKSH.ctl ? BKSH.ctl.only() : ''), currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'), guessAdd: (key) => bkshGuessAdd(key),
     say: (words) => { bkshSay(words, false); }, changed: () => { bkshPaint(); bkshPageFollows(); }
   });
   if (kept) BKSH.ctl.answer('ledger_read', Date.now()); /* the books may have moved since: project again, keep every answer */

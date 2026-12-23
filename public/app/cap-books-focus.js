@@ -50,7 +50,7 @@
       found = onclick && /^bkDrillToggle\(this,'([^']*)','([^']*)','([^']*)','([^']*)','([^']*)'\)/.exec(onclick);
     if (!found || typeof root.api !== 'function' || typeof root.bkDrillBody !== 'function') return null;
     var code = found[1], from = found[2], to = found[3];
-    return root.api('booksLedger', { params: { account: code }, query: { from: from, to: to, limit: 10, order: 'desc' } }).then(function (reply) {
+    return (typeof root.bkDrillReadAll === 'function' ? root.bkDrillReadAll(code, from, to) : root.api('booksLedger', { params: { account: code }, query: { from: from, to: to, limit: 10, order: 'desc' } })).then(function (reply) {
       var name = reply && reply.account && reply.account.name;
       return { title: code + (name ? ' · ' + name : ''), html: root.bkDrillBody(code, reply, from, to, found[4], found[5], null) };
     });

@@ -11,6 +11,7 @@
  *           pending (the docs PR lands the rows), a code the register calls retired fails.
  */
 const fs = require('fs'), path = require('path');
+const { pageText } = require('./lib/page-text.cjs');
 const WANT = { 'storefront-design': ['OWN005', 18], 'supplier-design': ['OWN006', 17], 'design-mock': ['OWN007', 13], 'screen-gallery': ['OWN008', 4], 'lifecycle-test': ['OWN009', 4], 'list-lab': ['LLB001', 4] };
 const regPath = [process.env.UIID_REG, path.join(__dirname, '..', '..', 'chitbridge-docs', 'SCREENS.json'), 'C:/dev/SCREENS.json'].filter((p) => p && fs.existsSync(p))[0];
 const reg = regPath ? JSON.parse(fs.readFileSync(regPath, 'utf8')).screens : {};
@@ -18,7 +19,7 @@ const rows = {}; Object.values(reg).forEach((s) => { rows[s.code] = s; });
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (!ok) failures++; };
 for (const [page, [screen, want]] of Object.entries(WANT)) {
-  let src = fs.readFileSync(path.join(__dirname, '..', 'public', page + '.html'), 'utf8').split('\r\n').join('\n');
+  let src = pageText(page + '.html'); /* the html plus its own app/<page>-page*.js */
   if (process.env.REFPAGES_ID_MUTATE === 'remove') src = src.replace(/ data-cbsid=\S+/, '');
   const codes = [...src.matchAll(/data-cbsid=\\?"([A-Z]{3}[0-9]{3}-[A-Z][0-9]{2})\\?"/g)].map((m) => m[1]);
   check(codes.length === want, page + ' wears ' + want + ' codes (' + codes.length + ')');

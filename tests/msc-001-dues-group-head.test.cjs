@@ -13,8 +13,16 @@ function part(name) {
 }
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + String(e.message).split('\n')[0]); } };
+/* the real money engine and the page's money helper (cap-books reads its sums through CBUiMoney.wholeOp / sumMinor) */
+function realMoneyUi() {
+  globalThis.window = globalThis; globalThis.ui = { words: (english) => english, escape: (text) => text, style() {} }; globalThis.CBLocale = { number: () => '1' };
+  globalThis.CBMoney = require('../public/engine/money.js');
+  vm.runInThisContext(fs.readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'ui-field.js'), 'utf8'));
+  vm.runInThisContext(fs.readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'ui-money.js'), 'utf8'));
+  return vm.runInThisContext('CBUiMoney');
+}
 function world(raw) {
-  const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), txn: (one, many, n) => String(n === 1 ? one : many).replace('{count}', n),
+  const ctx = { CBUiMoney: realMoneyUi(), tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), txn: (one, many, n) => String(n === 1 ? one : many).replace('{count}', n),
     bkOwes: (minor) => 'owes ' + (minor / 100).toFixed(2), bkDuesSide: (p) => (p.side === 'supplier' ? 'pay' : 'rcv'), bkDuesAdvance: (p) => p.side === 'supplier' && p.balance_minor > 0, BK: { duesRaw: raw } };
   vm.createContext(ctx);
   vm.runInContext(part('bkDuesServerHead') + part('bkDuesGroup'), ctx);

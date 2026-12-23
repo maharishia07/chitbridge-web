@@ -2,7 +2,8 @@
 /* W-48 (Walk 2 Dec 2026): a refusal on the To do read was painted as a bare sentence (bkErr). It is the ONE error card now: scrErr, carrying data-cb-error-code.
    Run: node tests/w48-todo-refusal-error-card.test.cjs */
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
-const html = fs.readFileSync(__dirname + '/../public/accounts.html', 'utf8');
+const { pageText } = require('../e2e/lib/page-text.cjs');
+const html = pageText('accounts.html');
 const at = html.indexOf('async function accTodo'), end = html.indexOf('/* a table becomes one card per row');
 assert(at > 0 && end > at, 'accTodo found');
 const body = html.slice(html.indexOf('function todoFailed'), end);

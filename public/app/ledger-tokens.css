@@ -1,0 +1,5 @@
+/* app/ledger-tokens.css — the base tokens the three ledger pages (accounts.html, finance.html, crm.html) share, written once.
+   Today: --on-accent, the ink that reads on the page's accent (Cream's own cream, #fbf6ec). It is a LITERAL, never var(--accent-ink): the themed rule
+   reads --accent-ink:var(--on-accent,...), so pointing back is a custom-property cycle that leaves both invalid in a theme with no --on-accent
+   (CRM-THEMES 20 Dec: Cool, Contrast, Sand). A chosen theme's own --on-accent, or the one the avatar derives (app/avatar.js onColoursOf), wins over this base. */
+:root{--on-accent:#fbf6ec}

@@ -94,7 +94,7 @@ function crmKeepHeadlines(reply) {
 }
 /** the Parties headline: the server's total plus the walk-ins listed beside it, or null when the server sent none */
 function crmTotalOf(reply) {
-  return reply && reply.total != null ? Number(reply.total) + (reply.walk_ins || []).length : null;
+  return reply && reply.total != null ? Number(reply.total) + (reply.walk_ins || []).length : null; /* sum-ok: a count of parties plus walk-ins, no money */
 }
 /** the number on the Parties tab: the server's total, else the rows held here */
 function crmPartyCount() {

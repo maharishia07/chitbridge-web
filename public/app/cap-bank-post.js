@@ -14,7 +14,6 @@
   var Place = root.CBBankPlace || (typeof require === 'function' ? require('./bank-place.js') : null); /* where the money in was supplied (ratedOutputKeysOf) */
   function stampedFor(deps, body) { return deps.stampBody ? deps.stampBody(body) : body; } /* an entry from a KEPT statement names that file (api b942): the sheet's stampBody adds statement_file_id; no stamp, no change */
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
-
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
   function adviserRefusal(who) {
     if (who.posts || who.proposes) return null;
@@ -131,7 +130,7 @@
     if (!taxRecord || !(taxRecord.tax_minor > 0) || taxRecord.door === 'bill') return {}; /* a bill-door line sends no tax figure (billDoorKeysOf) */
     if (event.type === 'expense' || event.type === SUPPLIER_EXPENSE) {
       /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
-      return taxRecord.invoice_answer === 'held' ? { input_tax_minor: taxRecord.tax_minor, tax_invoice: 'held' } : { input_tax_minor: taxRecord.tax_minor };
+      return Object.assign({ input_tax_minor: taxRecord.tax_minor }, { held: { tax_invoice: 'held' }, not_asked: { tax_invoice: 'not_asked' } }[taxRecord.invoice_answer]); /* FW5-02: a word taken from a remembered rule is 'not_asked': the api posts the credit with no held mark, it waits until the BAS check confirms it */
     }
     if (taxRecord.direction === 'output') return outputTaxKeysOf(event, taxRecord, item);
     if (event.type === 'contra' && event.fee != null) return { fee_tax_minor: taxRecord.tax_minor }; /* a card settlement net of its fee: the taxRecord inside the fee, the engine's own figure; fee is the NET of it */
@@ -193,9 +192,10 @@
     if (item.ticked && item.onAccount > 0) said.push('excess');
     return said;
   }
-  function paymentBodyOf(item, partyId, modeOf) {
+  function paymentBodyOf(item, partyId, modeOf, settleOf) {
     var line = item.line || {}, event = item.event || {};
     var body = { party_id: partyId, direction: PAYMENT_DIRECTION[event.type], amount_minor: lineFigure(line, item.currency), mode: statementMode(modeOf, event), received_at: event.date || line.date, reference: item.ref, allocate: 'none', client_ref: item.ref };
+    Object.assign(body, settleOf && settleOf()); /* the statement's own ledger (cap-bank.js bkbModeOf as 'payment'): its mode, and its own code when it has no role, so the books post to IT, never to the role-bank ledger */
     if (body.direction === 'out') body.bank_line = true; /* BB-P1-3: the api refuses a money-out bank line with no bill and no account (422 NEEDS_WHICH_*) instead of leaving it on account; money in is unchanged */
     if (item.against && item.against.length) {
       body.allocations = item.against.map(function (one) { return { against_ref: one.against_ref, amount_minor: one.amount_minor }; }); /* the engine found the open document this line IS: the receipt settles it, nothing is worked out here */
@@ -488,7 +488,7 @@
   async function postPayment(deps, item, partyId) { return figureRefusal(item) || recordPayment(deps, item, partyId); }
   async function recordPayment(deps, item, partyId) {
     var reply; try {
-      reply = await deps.api('booksPayRecord', { body: paymentBodyOf(item, partyId, deps.modeOf) });
+      reply = await deps.api('booksPayRecord', { body: paymentBodyOf(item, partyId, deps.modeOf, deps.settleOf) });
     } catch (failure) {
       return paymentQuestion(failure, deps);
     }

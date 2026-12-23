@@ -19,6 +19,6 @@ must(/\.bk-scroll tfoot td\{[^}]*linear-gradient/.test(read('public/app/accounts
 must(!/id === selId && !narrow\) return '<span class="am"><\/span>'/.test(read('public/app/cap-books-tree.js')), '-11 the open ledger is not blanked in the tree');
 must(/\.bk-st \.bk-dl\{white-space:normal/.test(read('public/app/cap-books.js')) && /bk-cols3/.test(read('public/app/cap-books.js')), '-12 statement names wrap and a three-column statement keeps its columns on a phone');
 must(/\.cbsh-working\{min-width:92px/.test(read('public/app/shell.js')), '-12 the working-in chip keeps a floor at phone width');
-must((read('public/app/cap-mis.js').match(/minw: 150/g) || []).length === 3, '-16 the three Finance Reports count columns keep a floor');
+must(/minw: 150/.test(read('public/app/cap-mis.js')) && (read('public/app/cap-mis.js').match(/fmCountCol\('/g) || []).length === 3, '-16 the three Finance Reports count columns keep a floor');
 must(/\.ov-pics\{[^}]*padding-bottom:16px/.test(read('public/app/accounts-page.css')), '-15 the picture panel ends with room under the last card');
 process.exit(bad ? 1 : 0);

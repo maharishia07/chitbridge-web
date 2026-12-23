@@ -55,6 +55,10 @@
   function T(s) {
     return typeof tx === 'function' ? tx(s) : s;
   }
+  /** a failure that is allowed to pass is still recorded in the quiet ring (cb-words.js cbQuiet), so "why did it do that?" has an answer */
+  function quiet(where, failure) {
+    if (typeof cbQuiet === 'function') cbQuiet(where, failure);
+  }
   /**
    * ⭐ STD1 · THE STEPS, ONCE — the rail's statuses grouped the way this sheet asks (the engine's own grouping is workflow.js OPEN_NEW /
    * CLOSED; it is not loaded on every page that opens the sheet, so the sheet holds its one copy HERE and every test below reads it).
@@ -93,7 +97,8 @@
   function isSelf(en, name) {
     try {
       return typeof chitIsSelf === 'function' && chitIsSelf(en, name);
-    } catch (_) {
+    } catch (failure) {
+      quiet('chit-sheet: is this entity the shop itself', failure);
       return false;
     }
   }
@@ -119,6 +124,10 @@
     if (kind.expense && kind.expense.supplier) return CS.supplier[String(kind.expense.supplier)] || T('Supplier');
     if (kind.counterBill) return (text.customer && text.customer.name) || T('Walk-in');
     if (kind.captured) return (text.party && text.party.name) || T('Not named');
+    return whoOfReceivedOrSent(kind, sum, others, senderName);
+  }
+  /** a bill I received: the supplier who sent it; else the other recipients by name; else the sender */
+  function whoOfReceivedOrSent(kind, sum, others, senderName) {
     if (kind.billRx) return (sum.bill_received && sum.bill_received.from) || senderName;
     return (
       others
@@ -130,78 +139,118 @@
   }
   var readOnlySet = root.CBDocHead && root.CBDocHead.readOnlyKit ? root.CBDocHead.readOnlyKit(isSelf) : { isReadOnly: function () { return false; }, selfTest: function () { return isSelf; } }, isReadOnly = readOnlySet.isReadOnly, selfTest = readOnlySet.selfTest;
   function stepWords(m) { return m.readOnly || m.expenseDoc ? '' : T(STEP[m.status] || statusWord(m.status)); /* FW2-22: an expense is in the books at send, nothing to accept */ }
-  function model(r) {
-    var h = (r && r.header) || r || {},
-      det = (r && r.detail) || {}, selfOf = selfTest(r);
-    var text = h.business_json || {},
-      sum = h.summary_json || {},
-      money_ = sum.money || {};
-    var rec = h.all_recipients || [];
+  function model(read) {
+    var ctx = modelContext(read);
+    return Object.assign(serverAnswers(read), modelIdentity(read, ctx), modelWho(ctx), {
+      lines: ctx.live,
+      bj: ctx.text,
+      money: modelMoney(ctx),
+      rec: ctx.rec
+    });
+  }
+  /** the pieces of one chit read the model keeps asking about: header, detail, text, summary, recipients, who is who, the live lines and what kind of document it is */
+  function modelContext(read) {
+    var head = (read && read.header) || read || {},
+      detail = (read && read.detail) || {},
+      text = head.business_json || {},
+      rec = head.all_recipients || [];
+    var parties = sheetParties(rec, head, selfTest(read)),
+      live = liveLinesOf(read, detail);
+    return { head: head, text: text, sum: head.summary_json || {}, rec: rec, parties: parties, live: live, kind: documentKindOf(read, head, text, live, parties) };
+  }
+  /** who sent the chit, who is on the other end, and whether it was this shop that sent it (the sender's own name; the recipients that are not the shop itself) */
+  function sheetParties(rec, head, selfOf) {
     var sender =
       rec.filter(function (x) {
         return x.role === 'sender';
       })[0] || {};
-    var senderName = sender.display_name || h.sender_entity_display_name || '';
-    var iSent = selfOf(sender.entity_id, senderName);
+    var senderName = sender.display_name || head.sender_entity_display_name || '';
     var others = rec.filter(function (x) {
       return x.role !== 'sender' && !selfOf(x.entity_id, x.display_name) && String(x.display_name || '').toLowerCase() !== 'self';
     });
-    var live = Array.isArray(r && r.live_set)
-      ? r.live_set
-          .filter(function (e) {
-            return e && !e.removed && e.live;
-          })
-          .map(function (e) {
-            return e.live;
-          })
-      : det.line_items || [];
-    var purpose = String(h.purpose || '');
-    var cur = sum.currency_code || h.currency;
-    var bill = text.bill_no || text.printed_as || null;
-    var log = (r && r.state_log) || [];
-    /* ⭐ STD1: WHAT DOCUMENT THIS IS, the SERVER says (the chit read's `doc` — folder-inventory docOf, the Bills folders' own test); never guessed
-       here. A bill I received — an invoice sent to me, or MY counter receipt carrying their bill no. AND total (F10: captured) — is accepted
-       like one, and its step is my own copy's. */
-    var tb = text.their_bill,
-      billRx = !!(r && r.doc === 'bill_received'),
-      captured = billRx && purpose === 'receipt';
-    var counterBill = !billRx && !!(text.till && iSent && !others.length); /* rung up at a counter and sent to nobody else */
-    /* ⭐ FW-29: an EXPENSE is a record the books took at send (the server's own `doc`): it has no lines by design — what it was, how it was paid, what it cost and its GST are in business_json.expense, read here, never worked out */
-    var expenseDoc = !!(r && r.doc === 'expense'),
-      expense = expenseRecord(expenseDoc, text, live);
-    var agreement = !!(text.repeat && text.repeat.agreement_id); /* RI1: a repeat-supply agreement (purpose subscription) — its verbs are its own panel's */
-    return Object.assign(serverAnswers(r), {
-      agreement: agreement,
-      expenseDoc: expenseDoc,
-      expense: expense,
-      /* FX-F10W: a captured receipt IS a bill (folder-inventory bill_received), so its step is MY bill_step too (routes/chits.js writes it there);
-         the header's status is the sent copy's and never moves — read alone, Accept stayed "To accept" after the server said accepted */
-      id: h.chit_id || (r && r.id) || null,
-      status: billRx
-        ? billStepStatus(log, captured ? String(h.current_status || h.status || 'pending') : null)
-        : String(h.current_status || h.status || 'pending'),
+    return { senderName: senderName, iSent: selfOf(sender.entity_id, senderName), others: others };
+  }
+  /** the lines the chit holds today: the live set of a read that carries one, else the detail's line items */
+  function liveLinesOf(read, detail) {
+    if (!Array.isArray(read && read.live_set)) return detail.line_items || [];
+    return read.live_set
+      .filter(function (e) {
+        return e && !e.removed && e.live;
+      })
+      .map(function (e) {
+        return e.live;
+      });
+  }
+  /* ⭐ STD1: WHAT DOCUMENT THIS IS, the SERVER says (the chit read's `doc` — folder-inventory docOf, the Bills folders' own test); never guessed
+     here. A bill I received — an invoice sent to me, or MY counter receipt carrying their bill no. AND total (F10: captured) — is accepted
+     like one, and its step is my own copy's. */
+  function documentKindOf(read, head, text, live, parties) {
+    var purpose = String(head.purpose || ''),
+      billRx = !!(read && read.doc === 'bill_received'),
+      expenseDoc = !!(read && read.doc === 'expense');
+    return {
       purpose: purpose,
-      cur: cur, costHidden: costHiddenOf(r) /* RAIL-146: the server took the money off this read for a cost-blind co-assist; the total says "hidden" */,
-      iSent: iSent, readOnly: isReadOnly(r) /* SEC-117: the document as issued, nothing to do on it */,
-      counterBill: counterBill,
-      credit: creditRead(r) /* RW1-27: how much of this bill is already credited (the server's read) */,
       billRx: billRx,
-      captured: captured,
-      hasOther: !iSent || others.length > 0,
-      hasLines: live.length > 0,
-      isTask: !counterBill && !billRx,
-      no: captured && tb ? String(tb.no == null ? '' : tb.no).trim() : bill || h.manual_subject || h.auto_subject || '',
-      at: text.billed_at || h.created_at,
+      captured: billRx && purpose === 'receipt',
+      counterBill: !billRx && !!(text.till && parties.iSent && !parties.others.length) /* rung up at a counter and sent to nobody else */,
+      /* ⭐ FW-29: an EXPENSE is a record the books took at send (the server's own `doc`): it has no lines by design — what it was, how it was paid, what it cost and its GST are in business_json.expense, read here, never worked out */
+      expenseDoc: expenseDoc,
+      expense: expenseRecord(expenseDoc, text, live),
+      agreement: !!(text.repeat && text.repeat.agreement_id) /* RI1: a repeat-supply agreement (purpose subscription) — its verbs are its own panel's */
+    };
+  }
+  /** the chit's own step: a bill I received has MY step (the state log), else the header's status — FX-F10W: a captured receipt IS a bill, so its step is MY bill_step too (routes/chits.js writes it there); the header's status is the sent copy's and never moves */
+  function sheetStatus(read, head, kind) {
+    var own = String(head.current_status || head.status || 'pending');
+    return kind.billRx ? billStepStatus((read && read.state_log) || [], kind.captured ? own : null) : own;
+  }
+  /** the identity and the flags of one sheet: its id, step, kind, currency, who sent it and what it may carry */
+  function modelIdentity(read, ctx) {
+    var kind = ctx.kind;
+    return {
+      agreement: kind.agreement,
+      expenseDoc: kind.expenseDoc,
+      expense: kind.expense,
+      id: ctx.head.chit_id || (read && read.id) || null,
+      status: sheetStatus(read, ctx.head, kind),
+      purpose: kind.purpose,
+      cur: ctx.sum.currency_code || ctx.head.currency,
+      costHidden: costHiddenOf(read) /* RAIL-146: the server took the money off this read for a cost-blind co-assist; the total says "hidden" */,
+      iSent: ctx.parties.iSent,
+      readOnly: isReadOnly(read) /* SEC-117: the document as issued, nothing to do on it */,
+      counterBill: kind.counterBill,
+      credit: creditRead(read) /* RW1-27: how much of this bill is already credited (the server's read) */,
+      billRx: kind.billRx,
+      captured: kind.captured,
+      hasOther: !ctx.parties.iSent || ctx.parties.others.length > 0,
+      hasLines: ctx.live.length > 0,
+      isTask: !kind.counterBill && !kind.billRx
+    };
+  }
+  /** the bill number, date, counter, cashier, the other party and the order block of one sheet */
+  function modelWho(ctx) {
+    var text = ctx.text,
+      bill = text.bill_no || text.printed_as || null,
+      kind = ctx.kind;
+    return {
+      no: billNoOf(ctx, bill),
+      at: text.billed_at || ctx.head.created_at,
       counter: counterOfBill(bill, text.till),
       by: (text.till && text.till.by && text.till.by.name) || '',
-      who: whoOf({ expense: expense, counterBill: counterBill, captured: captured, billRx: billRx }, text, sum, others, senderName),
-      /* a captured bill not yet frozen: the money it carries is THEIR total as the door typed it (read; the server taxes the lines when it posts) */
-      lines: live,
-      bj: text,
-      money: captured && tb && !text.invoice ? receiptMoney(text, tb) : moneyFor(text, money_, cur, sum, expense),
-      rec: rec,
-      order: orderDetails(sum, purpose)
-    });
+      who: whoOf({ expense: kind.expense, counterBill: kind.counterBill, captured: kind.captured, billRx: kind.billRx }, text, ctx.sum, ctx.parties.others, ctx.parties.senderName),
+      order: orderDetails(ctx.sum, kind.purpose)
+    };
+  }
+  /** the number the sheet is titled with: their bill's number on a captured receipt, else our bill number, else the subject */
+  function billNoOf(ctx, bill) {
+    var theirBill = ctx.text.their_bill;
+    return ctx.kind.captured && theirBill ? String(theirBill.no == null ? '' : theirBill.no).trim() : bill || ctx.head.manual_subject || ctx.head.auto_subject || '';
+  }
+  /** the money block: a captured bill not yet frozen carries THEIR total as the door typed it (read; the server taxes the lines when it posts), else the frozen money */
+  function modelMoney(ctx) {
+    var theirBill = ctx.text.their_bill,
+      cur = ctx.sum.currency_code || ctx.head.currency;
+    return ctx.kind.captured && theirBill && !ctx.text.invoice ? receiptMoney(ctx.text, theirBill) : moneyFor(ctx.text, ctx.sum.money || {}, cur, ctx.sum, ctx.kind.expense);
   }
   /* ⭐ WHAT THE CHIT IS FROZEN WITH, in one shape (summary_json.money's names + by_rate · heads · lines): the invoice the
      counter determined, read out by CBTax.moneyOf — else the header's own summary_json.money — else null. A mapping, never a sum. */
@@ -231,16 +280,21 @@
   /* O8: what the customer typed at the online shop - the delivery address, the time asked for, the remark - read from summary_json.order_details (older orders keep only the coarse area) */
   function orderDetails(sum, purpose) {
     if (purpose !== 'order') return null;
-    var d = (sum && sum.order_details) || null,
-      rd = (d && d.requested_delivery) || null;
-    var o = {
-      online: !!(d && d.channel === 'online'),
-      fulfilment: (d && d.fulfilment) || '',
-      address: (d && d.address) || (sum && sum.customer_locality) || '',
-      when: rd ? [rd.date, rd.time].filter(Boolean).join(' ') : '',
-      remark: (d && d.remark) || ''
+    var asked = (sum && sum.order_details) || null,
+      block = Object.assign({ online: !!(asked && asked.channel === 'online'), fulfilment: (asked && asked.fulfilment) || '', remark: (asked && asked.remark) || '' }, orderPlaceAndTime(asked, sum));
+    return orderBlockHasContent(block) ? block : null;
+  }
+  /** an order block says something: it was placed online, or it names an address, a time or a remark */
+  function orderBlockHasContent(block) {
+    return !!(block.online || block.address || block.when || block.remark);
+  }
+  /** where an order goes and when it was asked for: the address typed at the shop (else the coarse area), and the day and time */
+  function orderPlaceAndTime(asked, sum) {
+    var requested = (asked && asked.requested_delivery) || null;
+    return {
+      address: (asked && asked.address) || (sum && sum.customer_locality) || '',
+      when: requested ? [requested.date, requested.time].filter(Boolean).join(' ') : ''
     };
-    return o.online || o.address || o.when || o.remark ? o : null;
   }
   function orderHTML(m) {
     var o = m.order;
@@ -250,19 +304,13 @@
     if (o.when) rows.push(['Asked for', o.when, 'cs-order-when']);
     if (o.remark) rows.push(['Remark', o.remark, 'cs-order-remark']);
     return (
-      '<div class="cs-order" data-testid="cs-order">' +
-      (o.online
-        ? '<div class="cs-online" data-testid="cs-order-online">🌐 ' +
-          esc(T('Online order')) +
-          (o.fulfilment === 'delivery' ? ' · ' + esc(T('Delivery')) : '') +
-          '</div>'
-        : '') +
-      rows
+      '<div class="cs-order" data-testid="cs-order">' + (o.online
+        ? '<div class="cs-online" data-testid="cs-order-online">🌐 ' + esc(T('Online order')) + (o.fulfilment === 'delivery' ? ' · ' + esc(T('Delivery')) : '') + '</div>'
+        : '') + rows
         .map(function (item) {
           return '<div class="cs-row"><span>' + esc(T(item[0])) + '</span><b data-testid="' + item[2] + '">' + esc(item[1]) + '</b></div>';
         })
-        .join('') +
-      '</div>'
+        .join('') + '</div>'
     );
   }
   /* ⭐ A BILL I RECEIVED has its own step per shop: since the API's "bills-private" it is a `bill_step` row in the chit's
@@ -290,10 +338,7 @@
      task / order, in hand         Dispute · Done · Open page
      closed (cancelled/rejected/completed) → only what still makes sense: Print (counter) · Open page */
   function actionsFor(m) {
-    var s = m.status,
-      nestedOpen = stepIn(s, 'open'),
-      live = stepIn(s, 'live'),
-      dead = stepIn(s, 'dead');
+    var dead = stepIn(m.status, 'dead');
     var list = [];
     /* RI1: a repeat-supply AGREEMENT — Accept · Counter · Decline · Skip (the customer) and Run · Pause · End (the seller) are the panel's,
        answered by the server per verb (may/why); the rail's step buttons would move the copy behind the agreement's back */
@@ -302,31 +347,38 @@
       list.push('page');
       return list;
     }
-    if (m.counterBill) {
-      list.push('print');
-      if (!dead) list.push('return');
-    }
-    /* F10: my receipt of their bill — Accept (the goods were counted at my door: no Goods in; nobody else holds it: no Dispute) */
-    else if (m.captured) {
-      if (nestedOpen) {
-        list.push('accept');
-        list.push('reject');
-      }
-    } else if (m.billRx) {
-      if (nestedOpen) {
-        list.push('accept');
-        list.push('reject');
-        list.push('dispute');
-        list.push('goodsin');
-      } else if (!dead) list.push('dispute');
-    } else {
-      if (nestedOpen) list.push('accept');
-      if (!dead && m.hasOther) list.push('dispute');
-      if (live) list.push('done');
-    }
+    if (m.counterBill) list = counterBillActions(dead);
+    else if (m.captured) list = capturedBillActions(m);
+    else if (m.billRx) list = receivedBillActions(m, dead);
+    else list = taskActions(m, dead);
     /* RI1: a bill I sent to a ChitBridge customer can become a repeat-supply agreement (cap-repeat.js rpStart) */
-    if (m.purpose === 'invoice' && m.iSent && m.hasOther && !dead && m.hasLines) list.push('repeat');
+    if (canStartRepeat(m, dead)) list.push('repeat');
     list.push('page');
+    return list;
+  }
+  /** a bill I sent, with lines, to someone else and not closed can become a repeat-supply agreement */
+  function canStartRepeat(m, dead) {
+    return m.purpose === 'invoice' && m.iSent && m.hasOther && !dead && m.hasLines;
+  }
+  /** a counter bill of mine: Print, and Return while it is not closed */
+  function counterBillActions(dead) {
+    return dead ? ['print'] : ['print', 'return'];
+  }
+  /** F10: my receipt of their bill — Accept (the goods were counted at my door: no Goods in; nobody else holds it: no Dispute) */
+  function capturedBillActions(m) {
+    return stepIn(m.status, 'open') ? ['accept', 'reject'] : [];
+  }
+  /** a bill I received: Accept · Reject · Dispute · Goods in while it waits; Dispute alone once it is in hand */
+  function receivedBillActions(m, dead) {
+    if (stepIn(m.status, 'open')) return ['accept', 'reject', 'dispute', 'goodsin'];
+    return dead ? [] : ['dispute'];
+  }
+  /** a task or order: Accept while it waits, Dispute when someone else holds it, Done once it is in hand */
+  function taskActions(m, dead) {
+    var list = [];
+    if (stepIn(m.status, 'open')) list.push('accept');
+    if (!dead && m.hasOther) list.push('dispute');
+    if (stepIn(m.status, 'live')) list.push('done');
     return list;
   }
   /** the supplier name a waiting bill shows: the typed one for a missing supplier, the rail seller's own name (or a dash), else none */
@@ -399,7 +451,8 @@
         .then(function () {
           return root.CBRepeat || null;
         })
-        .catch(function () {
+        .catch(function (failure) {
+          quiet('chit-sheet: the repeat capability did not load', failure);
           return null;
         });
     return Promise.resolve(null);
@@ -407,14 +460,19 @@
 
   /* ── the paint ───────────────────────────────────────────────────────────────────────────────────── */
   /* a line's own frozen total; an unbilled ORDER line that carries only price and quantity is shown as placed (price x quantity, rounded to the paisa) */
-  function lineTotal(l, m) {
-    /* FX-F10W2: a receipt line's own value (counted × their rate) is `value` where a sale line says `total` */
-    var t = l.total != null ? l.total : l.net != null ? l.net : l.line_total != null ? l.line_total : l.amount != null ? l.amount : l.value;
-    if (t == null && m.purpose === 'order' && l.price != null && !isNaN(Number(l.price))) {
-      var q = Number(l.quantity != null ? l.quantity : l.qty != null ? l.qty : 1);
-      if (!isNaN(q) && root.CBMoney && root.CBMoney.round) t = root.CBMoney.round(Number(l.price) * q);
-    } /* the one money engine rounds; without it, no figure rather than a hand-rounded one */
-    return t;
+  function lineTotal(line, m) {
+    /* FX-F10W2: a receipt line's own value (counted × their rate) is `value` where a sale line says `total`: the first figure the line carries */
+    function frozenValue() {
+      return line.total != null ? line.total : line.net != null ? line.net : line.line_total != null ? line.line_total : line.amount != null ? line.amount : line.value;
+    }
+    /* an unbilled order line that carries only price and quantity: price × quantity from the one money engine's rounding; without it (or without a price) the caller's figure, never a hand-rounded one */
+    function placedValue(none) {
+      if (line.price == null || isNaN(Number(line.price))) return none;
+      var qty = Number(line.quantity != null ? line.quantity : line.qty != null ? line.qty : 1);
+      return !isNaN(qty) && root.CBMoney && root.CBMoney.round ? root.CBMoney.round(Number(line.price) * qty) : none;
+    }
+    var frozen = frozenValue();
+    return frozen == null && m.purpose === 'order' ? placedValue(frozen) : frozen;
   }
   /** the line's own tax as the frozen invoice holds it (CBTax.moneyOf lines[i].tax) — read, never worked out; a nil-tax line says nothing */
   function lineTaxHTML(frozenLine, index, currency) {
@@ -429,67 +487,35 @@
       },
       heads = spent.input_tax && typeof spent.input_tax === 'object' ? Object.keys(spent.input_tax).filter(function (k) { return Number(spent.input_tax[k]) > 0; }) : [];
     return (
-      '<div class="cs-sec">' + esc(T('Expense')) + '</div>' +
-      (spent.what ? row('What', String(spent.what), 'cs-exp-what') : '') +
-      (spent.supplier ? row('Owed to', sheet.who, 'cs-exp-who') : '') +
-      (spent.mode ? row('Paid', T(HOW[String(spent.mode).toLowerCase().replace(/\s+/g, '')] || spent.mode), 'cs-exp-mode') : '') +
-      heads.map(function (k) { return row('Includes ' + String(k).toUpperCase(), fmtMoney(spent.input_tax[k], sheet.cur, '—'), 'cs-exp-tax-' + k); }).join('') +
-      '<div class="cs-mute" data-testid="cs-exp-booked">' + esc(T('Already in your books')) + '</div>'
+      '<div class="cs-sec">' + esc(T('Expense')) + '</div>' + (spent.what ? row('What', String(spent.what), 'cs-exp-what') : '') + (spent.supplier ? row('Owed to', sheet.who, 'cs-exp-who') : '') + (spent.mode ? row('Paid', T(HOW[String(spent.mode).toLowerCase().replace(/\s+/g, '')] || spent.mode), 'cs-exp-mode') : '') + heads.map(function (k) { return row('Includes ' + String(k).toUpperCase(), fmtMoney(spent.input_tax[k], sheet.cur, '—'), 'cs-exp-tax-' + k); }).join('') + '<div class="cs-mute" data-testid="cs-exp-booked">' + esc(T('Already in your books')) + '</div>'
     );
   }
   function linesHTML(m) {
     if (m.expense) return expenseHTML(m);
     if (!m.lines.length) return '<div class="cs-mute">' + esc(T('No lines on this chit')) + '</div>';
-    var ml = (m.money && m.money.lines) || [];
+    var frozenLines = (m.money && m.money.lines) || [];
     return (
-      '<table class="cs-lines"><thead><tr><th>' +
-      esc(T('Item')) +
-      '</th><th class="n">' +
-      esc(T('Qty')) +
-      '</th><th class="n">' +
-      esc(T('Price')) +
-      '</th><th class="n">' +
-      esc(T('Total')) +
-      '</th></tr></thead><tbody>' +
-      m.lines
+      '<table class="cs-lines"><thead><tr><th>' + esc(T('Item')) + '</th><th class="n">' + esc(T('Qty')) + '</th><th class="n">' + esc(T('Price')) + '</th><th class="n">' + esc(T('Total')) + '</th></tr></thead><tbody>' + m.lines
         .map(function (item, index) {
-          var f = ml[index],
-            offs = item.offers && item.offers.length ? item.offers : item.offer ? [{ label: item.offer.label, off: item.offer.off }] : [];
-          /* a frozen invoice line says what it took off; one offer on the line wears that figure, several keep their own recorded amounts */
-          if (f && offs.length === 1) offs = f.discount > 0 ? [{ label: offs[0].label, off: f.discount }] : [];
-          return (
-            '<tr data-testid="cs-line-' +
-            index +
-            '"><td>' +
-            esc(item.particulars || item.name || '') +
-            offs
-              .map(function (entry) {
-                return (
-                  '<div class="cs-off" data-testid="cs-offer-' +
-                  index +
-                  '">' +
-                  esc(entry.label || T('Offer')) +
-                  ' −' +
-                  esc(fmtMoney(entry.off, m.cur, '—')) +
-                  '</div>'
-                );
-              })
-              .join('') +
-            lineTaxHTML(f, index, m.cur) +
-            '</td>' +
-            '<td class="n">' +
-            esc(item.quantity != null ? item.quantity : item.qty != null ? item.qty : '') +
-            (item.unit && item.unit !== 'piece' ? ' ' + esc(item.unit) : '') +
-            '</td>' +
-            '<td class="n">' +
-            esc(sheetMoney(item.price, m)) +
-            '</td><td class="n">' +
-            esc(sheetMoney(f ? f.total : lineTotal(item, m), m)) +
-            '</td></tr>'
-          );
+          return lineRowHTML(item, index, frozenLines[index], m);
         })
-        .join('') +
-      '</tbody></table>'
+        .join('') + '</tbody></table>'
+    );
+  }
+  /** what a line took off: its own offers; a frozen invoice line says what it took off, so one offer wears that figure and several keep their own recorded amounts */
+  function lineOffers(item, frozen) {
+    var offers = item.offers && item.offers.length ? item.offers : item.offer ? [{ label: item.offer.label, off: item.offer.off }] : [];
+    if (frozen && offers.length === 1) offers = frozen.discount > 0 ? [{ label: offers[0].label, off: frozen.discount }] : [];
+    return offers;
+  }
+  /** one line of the bill: the item with its offers and tax, the quantity, the price and the line total */
+  function lineRowHTML(item, index, frozen, m) {
+    return (
+      '<tr data-testid="cs-line-' + index + '"><td>' + esc(item.particulars || item.name || '') + lineOffers(item, frozen)
+        .map(function (entry) {
+          return '<div class="cs-off" data-testid="cs-offer-' + index + '">' + esc(entry.label || T('Offer')) + ' −' + esc(fmtMoney(entry.off, m.cur, '—')) + '</div>';
+        })
+        .join('') + lineTaxHTML(frozen, index, m.cur) + '</td><td class="n">' + esc(item.quantity != null ? item.quantity : item.qty != null ? item.qty : '') + (item.unit && item.unit !== 'piece' ? ' ' + esc(item.unit) : '') + '</td><td class="n">' + esc(sheetMoney(item.price, m)) + '</td><td class="n">' + esc(sheetMoney(frozen ? frozen.total : lineTotal(item, m), m)) + '</td></tr>'
     );
   }
   /* the GST summary as the counter prints it (till.html taxSummaryHTML is the reference shape): the frozen by_rate, as it is held.
@@ -504,14 +530,7 @@
     if (!r || typeof r !== 'object') return '';
     var iPay = !(m.iSent || m.counterBill);
     return (
-      '<div class="cs-row cs-rcm" data-testid="cs-rcm" data-side="' +
-      (iPay ? 'buyer' : 'seller') +
-      '"><span>' +
-      esc(T(iPay ? 'Reverse charge — you pay the tax' : 'Reverse charge — the buyer pays the tax')) +
-      '</span>' +
-      '<b data-testid="cs-rcm-tax">' +
-      esc(fmtMoney(r.tax, m.cur, '—')) +
-      '</b></div>'
+      '<div class="cs-row cs-rcm" data-testid="cs-rcm" data-side="' + (iPay ? 'buyer' : 'seller') + '"><span>' + esc(T(iPay ? 'Reverse charge — you pay the tax' : 'Reverse charge — the buyer pays the tax')) + '</span>' + '<b data-testid="cs-rcm-tax">' + esc(fmtMoney(r.tax, m.cur, '—')) + '</b></div>'
     );
   }
   /* ACC-191: the engine reads an undecided tax as null (supply unknown, a rate above 0, no head figure): say so, never a grid of dashes or 0.00 */
@@ -531,114 +550,71 @@
           return Number(first) - Number(second);
         })
       : [];
-    if (!rates.length) {
-      return (
-        '<div class="cs-sec">' +
-        esc(T('GST')) +
-        '</div>' +
-        rcmHTML(m) +
-        (mo.tax != null
-          ? '<div class="cs-row"><span>' + esc(T('GST total')) + '</span><b data-testid="cs-gst-total">' + esc(fmtMoney(mo.tax, m.cur, '—')) + '</b></div>'
-          : '<div class="cs-mute" data-testid="cs-gst-none">' + esc(T('Rate-wise GST is not recorded on this bill')) + '</div>')
-      );
-    }
-    var inter = (mo.supply || m.bj.supply) === 'inter';
+    if (!rates.length) return gstNoRatesHTML(m, mo);
+    var supply = mo.supply || m.bj.supply;
     /* ⭐ CX0: a ONE-HEAD scheme (supply 'domestic' — the border decided: GST in Australia, VAT in the UAE) has one tax column named by its head
        (by_rate[rate].gst · .vat — the pack's taxHeads), never a CGST/SGST grid of 0.00 with the tax nowhere. Same shape as the counter's slip. */
-    if ((mo.supply || m.bj.supply) === 'domestic') {
-      var head = Object.keys(by[rates[0]] || {}).filter(function (item) {
-        return ['taxable', 'base', 'rate', 'tax', 'cess', 'cgst', 'sgst', 'igst'].indexOf(item) < 0;
-      })[0];
-      var hw = head ? head.toUpperCase() : T('Tax');
-      var rows1 = rates
-        .map(function (item) {
-          var v = by[item] || {},
-            b = v.taxable != null ? v.taxable : v.base,
-            tv = head && v[head] != null ? v[head] : v.tax;
-          return (
-            '<tr data-testid="cs-gst-' +
-            esc(item) +
-            '"><td>' +
-            esc(item) +
-            '%</td><td class="n">' +
-            esc(fmtMoney(b, m.cur, '—')) +
-            '</td><td class="n">' +
-            esc(fmtMoney(tv, m.cur, '—')) +
-            '</td></tr>'
-          );
-        })
-        .join('');
-      var foot1 =
-        mo.taxable != null
-          ? '<tr class="tot"><td></td><td class="n">' +
-            esc(fmtMoney(mo.taxable, m.cur, '—')) +
-            '</td><td class="n">' +
-            esc(fmtMoney(mo.tax, m.cur, '—')) +
-            '</td></tr>'
-          : '';
-      return (
-        '<div class="cs-sec">' +
-        esc(hw + ' ' + T('summary')) +
-        '</div>' +
-        rcmHTML(m) +
-        '<table class="cs-lines" data-testid="cs-gst"><thead><tr><th>' +
-        esc(T('Rate')) +
-        '</th><th class="n">' +
-        esc(T('Taxable')) +
-        '</th><th class="n">' +
-        esc(hw) +
-        '</th></tr></thead><tbody>' +
-        rows1 +
-        foot1 +
-        '</tbody></table>'
-      );
-    }
+    return supply === 'domestic' ? gstOneHeadHTML(m, mo, by, rates) : gstTwoHeadHTML(m, mo, by, rates, supply === 'inter');
+  }
+  var GST_BLANK = {}; /* a cell the scheme does not have (IGST between states has no SGST column): drawn empty, where a missing figure is a dash */
+  /** no rate-wise figures on the chit: the GST total when it holds one, else the sentence that says so */
+  function gstNoRatesHTML(m, mo) {
+    return (
+      '<div class="cs-sec">' + esc(T('GST')) + '</div>' + rcmHTML(m) + (mo.tax != null
+        ? '<div class="cs-row"><span>' + esc(T('GST total')) + '</span><b data-testid="cs-gst-total">' + esc(fmtMoney(mo.tax, m.cur, '—')) + '</b></div>'
+        : '<div class="cs-mute" data-testid="cs-gst-none">' + esc(T('Rate-wise GST is not recorded on this bill')) + '</div>')
+    );
+  }
+  /** the tax summary of a one-head scheme: Rate · Taxable · the head's own name (GST, VAT) */
+  function gstOneHeadHTML(m, mo, by, rates) {
+    var head = Object.keys(by[rates[0]] || {}).filter(function (item) {
+      return ['taxable', 'base', 'rate', 'tax', 'cess', 'cgst', 'sgst', 'igst'].indexOf(item) < 0;
+    })[0];
+    var headWord = head ? head.toUpperCase() : T('Tax');
     var rows = rates
       .map(function (item) {
-        var v = by[item] || {},
-          b = v.taxable != null ? v.taxable : v.base;
-        return (
-          '<tr data-testid="cs-gst-' +
-          esc(item) +
-          '"><td>' +
-          esc(item) +
-          '%</td><td class="n">' +
-          esc(fmtMoney(b, m.cur, '—')) +
-          '</td><td class="n">' +
-          esc(fmtMoney(inter ? v.igst : v.cgst, m.cur, '—')) +
-          '</td><td class="n">' +
-          (inter ? '' : esc(fmtMoney(v.sgst, m.cur, '—'))) +
-          '</td></tr>'
-        );
+        var line = by[item] || {};
+        return gstRowHTML(item, line.taxable != null ? line.taxable : line.base, [head && line[head] != null ? line[head] : line.tax], m.cur);
       })
       .join('');
-    var foot =
-      mo.taxable != null
-        ? '<tr class="tot"><td></td><td class="n">' +
-          esc(fmtMoney(mo.taxable, m.cur, '—')) +
-          '</td><td class="n">' +
-          esc(fmtMoney(inter ? mo.igst : mo.cgst, m.cur, '—')) +
-          '</td><td class="n">' +
-          (inter ? '' : esc(fmtMoney(mo.sgst, m.cur, '—'))) +
-          '</td></tr>'
-        : '';
+    var foot = mo.taxable != null ? gstFootHTML([mo.taxable, mo.tax], m.cur) : '';
+    return gstTableHTML(m, esc(headWord + ' ' + T('summary')), [T('Rate'), T('Taxable'), headWord], rows + foot);
+  }
+  /** the tax summary of a two-head scheme: Rate · Taxable · CGST · SGST (IGST alone between states) */
+  function gstTwoHeadHTML(m, mo, by, rates, inter) {
+    var rows = rates
+      .map(function (item) {
+        var line = by[item] || {};
+        return gstRowHTML(item, line.taxable != null ? line.taxable : line.base, inter ? [line.igst, GST_BLANK] : [line.cgst, line.sgst], m.cur);
+      })
+      .join('');
+    var foot = mo.taxable != null ? gstFootHTML(inter ? [mo.taxable, mo.igst, GST_BLANK] : [mo.taxable, mo.cgst, mo.sgst], m.cur) : '';
+    return gstTableHTML(m, esc(T(inter ? 'IGST summary' : 'GST summary')), [T('Rate'), T('Taxable'), T(inter ? 'IGST' : 'CGST'), inter ? '' : T('SGST')], rows + foot);
+  }
+  /** one rate's row: the rate, the taxable amount, then the tax cells (a GST_BLANK cell is an empty one) */
+  function gstRowHTML(rate, taxable, taxCells, currency) {
+    return '<tr data-testid="cs-gst-' + esc(rate) + '"><td>' + esc(rate) + '%</td><td class="n">' + esc(fmtMoney(taxable, currency, '—')) + '</td>' + gstCellsHTML(taxCells, currency) + '</tr>';
+  }
+  /** the footing row: the chit's own totals (never a column sum); a GST_BLANK cell is an empty one */
+  function gstFootHTML(figures, currency) {
+    return '<tr class="tot"><td></td>' + gstCellsHTML(figures, currency) + '</tr>';
+  }
+  /** number cells for a list of frozen figures; GST_BLANK leaves the cell empty, an absent or null figure is a dash */
+  function gstCellsHTML(figures, currency) {
+    return figures
+      .map(function (figure) {
+        return '<td class="n">' + (figure === GST_BLANK ? '' : esc(fmtMoney(figure, currency, '—'))) + '</td>';
+      })
+      .join('');
+  }
+  /** the tax table: its heading, the RCM sentence, a head row of column words and the body rows */
+  function gstTableHTML(m, heading, columns, bodyRows) {
     return (
-      '<div class="cs-sec">' +
-      esc(T(inter ? 'IGST summary' : 'GST summary')) +
-      '</div>' +
-      rcmHTML(m) +
-      '<table class="cs-lines" data-testid="cs-gst"><thead><tr><th>' +
-      esc(T('Rate')) +
-      '</th><th class="n">' +
-      esc(T('Taxable')) +
-      '</th><th class="n">' +
-      esc(T(inter ? 'IGST' : 'CGST')) +
-      '</th><th class="n">' +
-      (inter ? '' : esc(T('SGST'))) +
-      '</th></tr></thead><tbody>' +
-      rows +
-      foot +
-      '</tbody></table>'
+      '<div class="cs-sec">' + heading + '</div>' + rcmHTML(m) + '<table class="cs-lines" data-testid="cs-gst"><thead><tr>' + columns
+        .map(function (word, at) {
+          return '<th' + (at ? ' class="n"' : '') + '>' + esc(word) + '</th>';
+        })
+        .join('') + '</tr></thead><tbody>' + bodyRows + '</tbody></table>'
     );
   }
   function totalHTML(m, tid) {
@@ -646,19 +622,8 @@
       t = mo.total;
     return (
       (mo.round_off
-        ? '<div class="cs-row cs-mute" data-testid="cs-roundoff"><span>' +
-          esc(T('Round off')) +
-          '</span><span>' +
-          esc(fmtMoney(mo.round_off, m.cur, '—')) +
-          '</span></div>'
-        : '') +
-      '<div class="cs-row cs-total"><span>' +
-      esc(T('Total')) +
-      '</span><b data-testid="' +
-      esc(tid || 'cs-total') +
-      '">' +
-      esc(t == null ? T(m.costHidden ? 'hidden' : 'not recorded') : fmtMoney(t, m.cur, '—')) +
-      '</b></div>'
+        ? '<div class="cs-row cs-mute" data-testid="cs-roundoff"><span>' + esc(T('Round off')) + '</span><span>' + esc(fmtMoney(mo.round_off, m.cur, '—')) + '</span></div>'
+        : '') + '<div class="cs-row cs-total"><span>' + esc(T('Total')) + '</span><b data-testid="' + esc(tid || 'cs-total') + '">' + esc(t == null ? T(m.costHidden ? 'hidden' : 'not recorded') : fmtMoney(t, m.cur, '—')) + '</b></div>'
     );
   }
   /* the frozen money as the sheet prints it, for any other screen that shows an issued chit (the Task detail): GST rate-wise, round-off, total.
@@ -673,29 +638,15 @@
     var parts = p.parts && p.parts.length ? p.parts : p.mode ? [{ how: p.mode, amount: p.paid }] : [];
     if (!parts.length) return '';
     return (
-      '<div class="cs-sec">' +
-      esc(T('Paid by')) +
-      '</div>' +
-      parts
+      '<div class="cs-sec">' + esc(T('Paid by')) + '</div>' + parts
         .map(function (x, index) {
           var k = String(x.how || '').toLowerCase();
           return (
-            '<div class="cs-row" data-testid="cs-tender-' +
-            index +
-            '"><span>' +
-            esc(T(HOW[k] || x.how || '')) +
-            '</span><b>' +
-            esc(fmtMoney(x.amount, m.cur, '—')) +
-            '</b></div>'
+            '<div class="cs-row" data-testid="cs-tender-' + index + '"><span>' + esc(T(HOW[k] || x.how || '')) + '</span><b>' + esc(fmtMoney(x.amount, m.cur, '—')) + '</b></div>'
           );
         })
-        .join('') +
-      (p.change > 0
-        ? '<div class="cs-row cs-mute" data-testid="cs-change"><span>' +
-          esc(T('Change')) +
-          '</span><span>' +
-          esc(fmtMoney(p.change, m.cur, '—')) +
-          '</span></div>'
+        .join('') + (p.change > 0
+        ? '<div class="cs-row cs-mute" data-testid="cs-change"><span>' + esc(T('Change')) + '</span><span>' + esc(fmtMoney(p.change, m.cur, '—')) + '</span></div>'
         : '')
     );
   }
@@ -739,27 +690,30 @@
     var body = node.querySelector('.cs-body'),
       id = m.id || CS.id;
     if (!body || !id || (typeof CBThread === 'undefined' && typeof CBAttach === 'undefined')) return;
-    if (!CS.rail || CS.rail.id !== id) {
-      var el = document.createElement('div');
-      el.setAttribute('data-testid', 'cs-rail');
-      el.innerHTML =
-        '<div class="cs-sec">' + esc(T('Messages and files')) + '</div><div data-testid="cs-rail-attach"></div><div data-testid="cs-rail-thread"></div>';
-      CS.rail = { id: id, el: el };
-      var ch = CS.chit || {},
-        who = (typeof SESS !== 'undefined' && SESS) || (typeof SESSION !== 'undefined' && SESSION) || {};
-      if (typeof CBAttach !== 'undefined') CBAttach.mount(el.querySelector('[data-testid="cs-rail-attach"]'), { chit_id: id, label: T('Attach a file') });
-      if (typeof CBThread !== 'undefined')
-        CBThread.mount(el.querySelector('[data-testid="cs-rail-thread"]'), {
-          chit_id: id,
-          actions: ch.actions || undefined,
-          party: m.who || '',
-          me: who.entity || who.name || '',
-          channel: 'both',
-          thread_type: 'internal' /* UX-116 R60: the note starts as a team note; sending to the other side is a deliberate switch */,
-          context: { host: 'chit-sheet' }
-        });
-    }
+    if (!CS.rail || CS.rail.id !== id) railBuild(id, m);
     body.appendChild(CS.rail.el);
+  }
+  /** the Messages and files block of one chit, once per chit: the attach strip and the thread, mounted in its own element and kept in CS.rail */
+  function railBuild(id, m) {
+    var el = document.createElement('div');
+    el.setAttribute('data-testid', 'cs-rail');
+    el.innerHTML = '<div class="cs-sec">' + esc(T('Messages and files')) + '</div><div data-testid="cs-rail-attach"></div><div data-testid="cs-rail-thread"></div>';
+    CS.rail = { id: id, el: el };
+    if (typeof CBAttach !== 'undefined') CBAttach.mount(el.querySelector('[data-testid="cs-rail-attach"]'), { chit_id: id, label: T('Attach a file') });
+    if (typeof CBThread !== 'undefined') CBThread.mount(el.querySelector('[data-testid="cs-rail-thread"]'), railThreadOptions(id, m));
+  }
+  /** how the thread under the sheet opens: this chit, its actions, who the other party is and who is asking */
+  function railThreadOptions(id, m) {
+    var who = (typeof SESS !== 'undefined' && SESS) || (typeof SESSION !== 'undefined' && SESSION) || {};
+    return {
+      chit_id: id,
+      actions: (CS.chit || {}).actions || undefined,
+      party: m.who || '',
+      me: who.entity || who.name || '',
+      channel: 'both',
+      thread_type: 'internal' /* UX-116 R60: the note starts as a team note; sending to the other side is a deliberate switch */,
+      context: { host: 'chit-sheet' }
+    };
   }
 
   /* ⭐ T3-DISPUTES-ASSIST: a page that carries the dispute capability (CBDispute, app/cap-dispute.js — CB Tasks & Orders) gets the chit's disputes
@@ -816,10 +770,14 @@
   /** the word for one history row: my bill_step row says the step it took (Accepted · Rejected — R102), else the action's word, else the status word */
   function histWord(e) {
     var a = String(e.action || '');
-    if (a === 'bill_step' && e.step) return STEP[e.step] || statusWord(e.step); /* UX-122: statusWord is the one code -> words mapping (helpers.js) */
+    if (a === 'bill_step' && e.step) return stepWordOf(e.step); /* UX-122: statusWord is the one code -> words mapping (helpers.js) */
     if (LOGWORD[a]) return LOGWORD[a];
-    if (a.indexOf('status_') === 0) return STEP[a.slice(7)] || statusWord(a.slice(7));
-    return e.new_status ? STEP[e.new_status] || statusWord(e.new_status) : a || 'Event';
+    if (a.indexOf('status_') === 0) return stepWordOf(a.slice(7));
+    return e.new_status ? stepWordOf(e.new_status) : a || 'Event';
+  }
+  /** the words of a step code: the sheet's own step words, else the one code -> words mapping */
+  function stepWordOf(code) {
+    return STEP[code] || statusWord(code);
   }
   /** one history row: "Accepted by Kaveri R" · the time — who acted is the api's action_by_display_name, the same for every step */
   function histRowHTML(e, index) {
@@ -835,7 +793,8 @@
   function pageNoteHTML() {
     try {
       return CS.mode === 'page' && root.CBPage && CS.chit ? root.CBPage.noteHTML((CS.chit.header || {}).business_json) : '';
-    } catch (_) {
+    } catch (failure) {
+      quiet('chit-sheet: the page note could not be drawn', failure);
       return '';
     }
   }
@@ -850,22 +809,9 @@
   function paint() {
     var node = host();
     if (!node) return;
-    var m = CS.view,
-      ttl = node.querySelector('[data-testid="cs-title"]');
-    if (ttl) ttl.textContent = T(m ? titleFor(m) : 'Bill');
-    var sid = node.querySelector('[data-testid="cs-screen-id"]'); /* the popup names its own screen; the page form is named by its page's header */
-    if (sid) sid.innerHTML = m && CS.mode === 'dialog' && root.CBScreenId ? root.CBScreenId.sheetHTML(sheetKind(m)) : '';
-    if (!m) {
-      node.querySelector('.cs-body').innerHTML = CS.err
-        ? '<div class="cs-mute" data-testid="cs-err">' +
-          esc(CS.err) +
-          '</div>' +
-          /* UX-137: the standard Try again (CMP009), drawn in this sheet's chip look; the press is the same retry() */
-          ui.action('reload', { mount: 'TSK005-U01', surface: 'chip', testid: 'cs-retry', onPress: retry })
-        : '<div class="cs-mute">' + esc(T('Reading…')) + '</div>';
-      node.querySelector('.cs-acts').innerHTML = '';
-      return;
-    }
+    var m = CS.view;
+    paintTitle(node, m);
+    if (!m) return paintWithoutView(node);
     var head = [T(kindWord(m)), m.no, when(m.at), counterWord(m.counter), m.by]
       .filter(Boolean)
       .map(function (x, index) {
@@ -873,113 +819,124 @@
       })
       .join(' · ');
     node.querySelector('.cs-body').innerHTML =
-      sampleBannerHTML() +
-      '<div class="cs-head" data-testid="cs-head">' +
-      head +
-      '</div>' +
-      '<div class="cs-who"><span data-testid="cs-who">' +
-      esc(m.who) +
-      '</span> <span class="cs-step" data-testid="cs-step">' +
-      esc(stepWords(m)) +
-      '</span></div>' +
-      pageNoteHTML() + docHeadHTML(m) + /* AU-F-11: the document head, app/chit-doc-head.js */
-      orderHTML(m) +
-      linesHTML(m) +
-      (noGstBlock(m) ? '' : gstBlockHTML(m)) +
-      totalHTML(m) +
-      tenderHTML(m) +
-      (m.agreement
-        ? root.CBRepeat
-          ? root.CBRepeat.panelHTML()
-          : '<div class="cs-sec">' + esc(T('Repeat supply')) + '</div><div class="cs-mute" data-testid="rp-panel">' + esc(T('Reading…')) + '</div>'
-        : '') +
-      (serverSaid(m) ? '<div class="cs-note" data-testid="cs-why">' + esc(serverSaid(m).why) + '</div>' : '') +
-      (serverSaid(m) && serverSaid(m).cands.length
-        ? '<div class="cs-use" data-testid="cs-pick">' +
-          serverSaid(m)
-            .cands.map(function (item, index) {
-              return (
-                '<button data-cbsid="SCR050-B01" type="button" class="optchip" data-testid="cs-link-' +
-                index +
-                '" onclick="CBSheet.link(' +
-                index +
-                ')"' +
-                (CS.busy ? ' disabled' : '') +
-                '>' +
-                esc(isThis(item)) +
-                '</button>'
-              );
-            })
-            .join('') +
-          '</div>'
-        : '') +
-      (CS.rejectAsk
-        ? '<div class="cs-use" data-testid="cs-reject"><label class="cs-sec" for="cs_reason">' +
-          esc(T('Why is it refused?')) +
-          '</label>' +
-          '<input data-cbsid="SCR050-I01" class="inp" id="cs_reason" data-testid="cs-reason" maxlength="500" autocomplete="off" value="' +
-          esc(CS.reason || '') +
-          '" oninput="CBSheet.reason(this.value)">' +
-          '<button data-cbsid="SCR050-B02" type="button" class="optchip" data-testid="cs-reject-go" onclick="CBSheet.reject()"' +
-          (CS.busy ? ' disabled' : '') +
-          '>' +
-          esc(T('Reject — it goes on the bill')) +
-          '</button></div>'
-        : '') +
+      sampleBannerHTML() + '<div class="cs-head" data-testid="cs-head">' + head + '</div>' + '<div class="cs-who"><span data-testid="cs-who">' + esc(m.who) + '</span> <span class="cs-step" data-testid="cs-step">' + esc(stepWords(m)) + '</span></div>' + pageNoteHTML() + docHeadHTML(m) + /* AU-F-11: the document head, app/chit-doc-head.js */
+      orderHTML(m) + linesHTML(m) + (noGstBlock(m) ? '' : gstBlockHTML(m)) + totalHTML(m) + tenderHTML(m) + (m.agreement ? agreementPanelHTML() : '') +
+      serverSaidHTML(m) +
+      (CS.rejectAsk ? rejectAskHTML() : '') +
       (CS.note ? '<div class="cs-note" data-testid="cs-note">' + esc(CS.note) + '</div>' : '') +
-      (CS.useAsk
-        ? '<div class="cs-use" data-testid="cs-use">' +
-          billUseChoiceHTML([m], 'CBSheet.use') +
-          '<button data-cbsid="SCR050-B03" type="button" class="optchip" data-testid="cs-use-auto" onclick="CBSheet.use(\'\')">' +
-          esc(T('Let my catalogue decide')) +
-          '</button></div>'
-        : '') +
+      (CS.useAsk ? useAskHTML(m) : '') +
       (showsHistory() ? historyHTML() : '');
     mountSections(node, m);
-    if (m.agreement)
-      repeatCap().then(function (reply) {
-        if (reply && CS.view === m) {
-          if (!document.getElementById('rp_panel')) paint();
-          else reply.panel(m);
-        }
-      });
+    if (m.agreement) paintAgreementPanel(m);
     /* the page form has no "Open page": the person is on it */
     node.querySelector('.cs-acts').innerHTML = actsHTML(m);
   }
+  /** the sheet's title, and the popup's own screen name (the page form is named by its page's header) */
+  function paintTitle(node, m) {
+    var ttl = node.querySelector('[data-testid="cs-title"]');
+    if (ttl) ttl.textContent = T(m ? titleFor(m) : 'Bill');
+    var sid = node.querySelector('[data-testid="cs-screen-id"]');
+    if (sid) sid.innerHTML = m && CS.mode === 'dialog' && root.CBScreenId ? root.CBScreenId.sheetHTML(sheetKind(m)) : '';
+  }
+  /** nothing read yet: the error with its Try again, or "Reading…"; no actions */
+  function paintWithoutView(node) {
+    node.querySelector('.cs-body').innerHTML = CS.err
+      ? '<div class="cs-mute" data-testid="cs-err">' + esc(CS.err) + '</div>' +
+        /* UX-137: the standard Try again (CMP009), drawn in this sheet's chip look; the press is the same retry() */
+        ui.action('reload', { mount: 'TSK005-U01', surface: 'chip', testid: 'cs-retry', onPress: retry })
+      : '<div class="cs-mute">' + esc(T('Reading…')) + '</div>';
+    node.querySelector('.cs-acts').innerHTML = '';
+  }
+  /** the repeat-supply panel of an agreement (loaded lazily: "Reading…" until it is there) */
+  function agreementPanelHTML() {
+    return root.CBRepeat
+      ? root.CBRepeat.panelHTML()
+      : '<div class="cs-sec">' + esc(T('Repeat supply')) + '</div><div class="cs-mute" data-testid="rp-panel">' + esc(T('Reading…')) + '</div>';
+  }
+  /** an agreement's panel arrives: paint the sheet again until its element is on the page, then let the panel fill itself */
+  function paintAgreementPanel(m) {
+    repeatCap().then(function (reply) {
+      if (reply && CS.view === m) {
+        if (!document.getElementById('rp_panel')) paint();
+        else reply.panel(m);
+      }
+    });
+  }
+  /** what the server said about this bill (the sentence, and the near matches as buttons); nothing when it said nothing */
+  function serverSaidHTML(m) {
+    var said = serverSaid(m);
+    if (!said) return '';
+    return '<div class="cs-note" data-testid="cs-why">' + esc(said.why) + '</div>' + (said.cands.length ? linkPickHTML(said.cands) : '');
+  }
+  /** "Is this …?" — one chip per near match; a press links the bill to that party */
+  function linkPickHTML(cands) {
+    return (
+      '<div class="cs-use" data-testid="cs-pick">' +
+      cands
+        .map(function (item, index) {
+          return '<button data-cbsid="SCR050-B01" type="button" class="optchip" data-testid="cs-link-' + index +
+            '" onclick="CBSheet.link(' +
+            index +
+            ')"' + (CS.busy ? ' disabled' : '') + '>' + esc(isThis(item)) + '</button>';
+        })
+        .join('') +
+      '</div>'
+    );
+  }
+  /** the reason box Reject asks for, and the button that sends it */
+  function rejectAskHTML() {
+    return (
+      '<div class="cs-use" data-testid="cs-reject"><label class="cs-sec" for="cs_reason">' + esc(T('Why is it refused?')) + '</label>' +
+      '<input data-cbsid="SCR050-I01" class="inp" id="cs_reason" data-testid="cs-reason" maxlength="500" autocomplete="off" value="' + esc(CS.reason || '') + '" oninput="CBSheet.reason(this.value)">' +
+      '<button data-cbsid="SCR050-B02" type="button" class="optchip" data-testid="cs-reject-go" onclick="CBSheet.reject()"' + (CS.busy ? ' disabled' : '') + '>' + esc(T('Reject — it goes on the bill')) + '</button></div>'
+    );
+  }
+  /** the stock choice Accept asks for: the picker, and "Let my catalogue decide" */
+  function useAskHTML(m) {
+    return (
+      '<div class="cs-use" data-testid="cs-use">' + billUseChoiceHTML([m], 'CBSheet.use') +
+      '<button data-cbsid="SCR050-B03" type="button" class="optchip" data-testid="cs-use-auto" onclick="CBSheet.use(\'\')">' + esc(T('Let my catalogue decide')) + '</button></div>'
+    );
+  }
   /** the action row: only what this step allows; a refused action is greyed WITH the server's sentence (a sample's are all greyed, and say so) */
   function actsHTML(view) {
-    var no = refusedAccept(view),
-      noReject = refusedReject(view),
-      noCredit = refusedReturn(view),
+    var refusals = { accept: refusedAccept(view), reject: refusedReject(view), 'return': refusedReturn(view) },
       items = actsOf(view).filter(function (item) {
         return !(CS.mode === 'page' && item === 'page');
       });
-    /* UX-116 R60: a greyed action says why in a line on the page, not only in a tooltip a phone never shows */
-    var line = CS.sample ? '' : (items.indexOf('accept') >= 0 && no) || (items.indexOf('reject') >= 0 && noReject) || (items.indexOf('return') >= 0 && noCredit) || '';
-    if (serverSaid(view) && serverSaid(view).why === line) line = ''; /* the body already says it */
+    var line = actsWhyLine(view, items, refusals);
     return (
       (line ? '<p class="cs-why" data-testid="cs-why">' + esc(line) + '</p>' : '') +
       items
         .map(function (item) {
-          var why = CS.sample ? T(SAMPLE_SAY) : item === 'accept' ? no : item === 'reject' ? noReject : item === 'return' ? noCredit : null,
-            refused = !!why; /* the server's refusal (actions.accept / .reject): shown, greyed, with its sentence */
-          return (
-            '<button data-cbsid="SCR050-B04" type="button" class="cs-act" data-testid="cs-act-' +
-            item +
-            '" onclick="CBSheet.act(\'' +
-            item +
-            '\')"' +
-            (CS.busy || refused ? ' disabled' : '') +
-            ' title="' +
-            esc(refused ? why : T(ACT[item][1])) +
-            '"><span class="ic" aria-hidden="true">' +
-            ACT[item][0] +
-            '</span><span>' +
-            esc(item === 'supplier' && serverSaid(view) && serverSaid(view).rail ? tf('Add {name} as supplier and post', { name: serverSaid(view).name }) : T(ACT[item][1])) +
-            '</span></button>'
-          );
+          return actButtonHTML(item, view, refusals);
         })
         .join('')
+    );
+  }
+  /** UX-116 R60: a greyed action says why in a line on the page, not only in a tooltip a phone never shows: the first refusal of an action that is offered (none in the sample, none the body already says) */
+  function actsWhyLine(view, items, refusals) {
+    if (CS.sample) return '';
+    var line = '';
+    ['accept', 'reject', 'return'].forEach(function (item) {
+      line = line || (items.indexOf(item) >= 0 && refusals[item]) || '';
+    });
+    var said = serverSaid(view);
+    return said && said.why === line ? '' : line; /* the body already says it */
+  }
+  /** one action button: its icon and word (Add supplier says who), greyed with the server's sentence when it refused (actions.accept / .reject) */
+  function actButtonHTML(item, view, refusals) {
+    var why = CS.sample ? T(SAMPLE_SAY) : refusals[item] || null,
+      refused = !!why,
+      said = serverSaid(view);
+    return (
+      '<button data-cbsid="SCR050-B04" type="button" class="cs-act" data-testid="cs-act-' + item +
+      '" onclick="CBSheet.act(\'' +
+      item +
+      '\')"' + (CS.busy || refused ? ' disabled' : '') +
+      ' title="' + esc(refused ? why : T(ACT[item][1])) + '"><span class="ic" aria-hidden="true">' + ACT[item][0] + '</span><span>' +
+      esc(item === 'supplier' && said && said.rail ? tf('Add {name} as supplier and post', { name: said.name }) : T(ACT[item][1])) +
+      '</span></button>'
     );
   }
 
@@ -1060,7 +1017,9 @@
     try {
       document.documentElement.style.overflow = on ? 'hidden' : '';
       document.body.classList.toggle('cs-open', !!on);
-    } catch (_) {}
+    } catch (failure) {
+      quiet('chit-sheet: the page scroll lock could not be set', failure);
+    }
   }
   function reset(id) {
     CS.id = id;
@@ -1190,11 +1149,8 @@
     else dialog.setAttribute('open', '');
   }
   /** open(id, { act }) — R106: a row's own button opens the sheet AT that action (the Waiting row's Reject asks its reason here, the one Reject door) */
-  async function open(id, opts) {
-    if (!id) return;
-    /* SPEED (batch 1128): a page that loads engine/tax.js late (CBLate) has it (and the tab code the sheet opens) before the sheet reads a frozen invoice through CBTax.moneyOf */
-    if (root.CBLate && !root.CBLate.isReady()) await root.CBLate.ready();
-    var dialog = ensureDlg();
+  /** seat the dialog for this chit: reset the state, pick pane, page or popup by width, paint "Reading…", lock the page behind it, show it */
+  function openSeated(dialog, id) {
     CS.mode = 'dialog';
     CS.el = dialog;
     reset(id);
@@ -1203,6 +1159,12 @@
     lock(CS.place !== 'pane');
     showDialog(dialog);
     if (CS.place === 'page') pushPageState();
+  }
+  async function open(id, opts) {
+    if (!id) return;
+    /* SPEED (batch 1128): a page that loads engine/tax.js late (CBLate) has it (and the tab code the sheet opens) before the sheet reads a frozen invoice through CBTax.moneyOf */
+    if (root.CBLate && !root.CBLate.isReady()) await root.CBLate.ready();
+    openSeated(ensureDlg(), id);
     try {
       await read(id);
     } catch (e) {
@@ -1309,50 +1271,70 @@
     CS.useAsk = false;
     paint();
     try {
-      if (use && to === 'act' && m.billRx) await api('billUse', { params: { id: id }, body: { use: use } });
-      /* FX-F10W2: Reject is the rail's own step word (STEP_TO reject → rejected), with its reason as the note */
-      var word =
-        to === 'reject'
-          ? 'rejected'
-          : typeof statusWordFor === 'function'
-            ? statusWordFor(to, { billRx: m.billRx })
-            : { open: 'pending', act: m.billRx ? 'accepted' : 'in_progress', close: 'completed' }[to];
+      if (wantsBillUse(use, to, m)) await api('billUse', { params: { id: id }, body: { use: use } });
+      var word = stepWordForMove(to, m);
       var reply = await api('status', { params: { id: id }, body: note ? { status: word, note: note } : { status: word } });
       if (to === 'reject') {
         CS.rejectAsk = false;
         CS.reason = '';
       }
-      if (reply && reply.warning && typeof toast === 'function') toast(reply.warning);
-      /* ⭐ FX-F10W: THE ANSWER IS THE STEP — "pending → accepted" (new_status), or "Already accepted" (a noop's status). The sheet paints it
-         now and keeps it over a read that has not caught up, so a second tap is never offered for what the server already did. */
-      var now = (reply && (reply.new_status || (reply.noop && reply.status))) || null;
+      warnAboutReply(reply);
+      var now = stepAnswerOf(reply);
       if (now) CS.answered[id] = String(now);
-      try {
-        var i = (UI.rows || []).findIndex(function (x) {
-          return x.id === id;
-        });
-        if (i >= 0) UI.rows[i].state = to;
-      } catch (_) {}
+      openRowTakesStep(id, to);
       await rereadAfterStep(id); /* GF-22 M6 / EL-22 S6: the step is written; a failed re-read must not say "Could not change it" */
-      /* the Waiting row leaves at once (bkWaitGone — the row flipped, no reload); the Day book's to-do is the server's: read again behind it */
-      /* FX-F10W2: a rejection closes the row on the server too ("Rejected — not posted") — so it leaves the list the same way */
-      if (now && !stepIn(now, 'open') && typeof root.bkWaitGone === 'function') root.bkWaitGone(id);
-      if (typeof root.bkHealthLoad === 'function')
-        root
-          .bkHealthLoad()
-          .then(function () {
-            if (typeof BK !== 'undefined' && BK.tab && BK.tab !== 'waiting' && typeof bkTab === 'function') bkTab(BK.tab, true);
-          })
-          .catch(function (e) {
-            console.error('chit sheet: the Books to-do could not be read again —', (e && e.message) || e);
-            CS.note = T('Done. The Books to-do did not refresh — open it again to see it.');
-            paint();
-          });
+      refreshAfterStep(id, now);
     } catch (e) {
       CS.note = typeof MSG !== 'undefined' && MSG.fail ? MSG.fail('change status', e) : T('Could not change it');
     }
     CS.busy = false;
     paint();
+  }
+  /** Accept on a bill I received can carry the stock choice (use): sent first */
+  function wantsBillUse(use, to, m) {
+    return !!use && to === 'act' && m.billRx;
+  }
+  /** FX-F10W2: the rail's own step word for a move: Reject is "rejected" (STEP_TO reject → rejected, its reason is the note), else the page's one status word */
+  function stepWordForMove(to, m) {
+    if (to === 'reject') return 'rejected';
+    if (typeof statusWordFor === 'function') return statusWordFor(to, { billRx: m.billRx });
+    return { open: 'pending', act: m.billRx ? 'accepted' : 'in_progress', close: 'completed' }[to];
+  }
+  /** the server's warning on a step, said as a toast when the page has one */
+  function warnAboutReply(reply) {
+    if (reply && reply.warning && typeof toast === 'function') toast(reply.warning);
+  }
+  /* ⭐ FX-F10W: THE ANSWER IS THE STEP — "pending → accepted" (new_status), or "Already accepted" (a noop's status). The sheet paints it
+     now and keeps it over a read that has not caught up, so a second tap is never offered for what the server already did. */
+  function stepAnswerOf(reply) {
+    return (reply && (reply.new_status || (reply.noop && reply.status))) || null;
+  }
+  /** the open list's own row for this chit takes the new step at once */
+  function openRowTakesStep(id, to) {
+    try {
+      var at = (UI.rows || []).findIndex(function (x) {
+        return x.id === id;
+      });
+      if (at >= 0) UI.rows[at].state = to;
+    } catch (failure) {
+      quiet('chit-sheet: the open list row could not take the new step', failure);
+    }
+  }
+  /* the Waiting row leaves at once (bkWaitGone — the row flipped, no reload); the Day book's to-do is the server's: read again behind it */
+  /* FX-F10W2: a rejection closes the row on the server too ("Rejected — not posted") — so it leaves the list the same way */
+  function refreshAfterStep(id, now) {
+    if (now && !stepIn(now, 'open') && typeof root.bkWaitGone === 'function') root.bkWaitGone(id);
+    if (typeof root.bkHealthLoad !== 'function') return;
+    root
+      .bkHealthLoad()
+      .then(function () {
+        if (typeof BK !== 'undefined' && BK.tab && BK.tab !== 'waiting' && typeof bkTab === 'function') bkTab(BK.tab, true);
+      })
+      .catch(function (e) {
+        console.error('chit sheet: the Books to-do could not be read again —', (e && e.message) || e);
+        CS.note = T('Done. The Books to-do did not refresh — open it again to see it.');
+        paint();
+      });
   }
 
   /** the ⚑ Dispute button: in the sheet's own section where the page has one, else the page's form, else Tasks › Disputes on this chit (RAIL-86) */
@@ -1411,56 +1393,64 @@
     if (!m) return;
     if (actsOf(m).indexOf(k) < 0) return; /* a stale tap on an action this step no longer allows */
     if (k === 'accept' && refusedAccept(m)) return; /* greyed: the server refused it, and said why */
-    if (k === 'reject') {
-      if (refusedReject(m)) return;
-      CS.rejectAsk = true;
-      CS.useAsk = false;
-      CS.note = null;
-      paint();
-      var node = document.getElementById('cs_reason');
-      if (node) node.focus();
-      return;
+    var run = ACT_RUN[k];
+    if (run) return run(m, id);
+  }
+  /** what each action does when pressed: (the view, the chit id) → its own move */
+  var ACT_RUN = { reject: actReject, supplier: addSupplierFor, accept: actAccept, done: actDone, goodsin: actAskUse, print: actPrint, 'return': openReturn, dispute: actDispute, repeat: actRepeat, page: actPage };
+  /** Reject asks its reason first (the server needs one on a bill): open the box and focus it */
+  function actReject(m) {
+    if (refusedReject(m)) return;
+    CS.rejectAsk = true;
+    CS.useAsk = false;
+    CS.note = null;
+    paint();
+    var node = document.getElementById('cs_reason');
+    if (node) node.focus();
+  }
+  /* a bill received asks what the goods are for BEFORE the acceptance it decides (the same choice Goods in shows) — a task just moves */
+  function actAccept(m) {
+    if (m.billRx && !m.captured) return actAskUse();
+    return acceptBill(); /* R102: a bill is a money promise — it asks first; a task just moves */
+  }
+  /** show the stock choice (what the goods are for) */
+  function actAskUse() {
+    CS.useAsk = true;
+    CS.note = null;
+    return paint();
+  }
+  /** Done: the step to close */
+  function actDone() {
+    return move('close');
+  }
+  /** Print the sheet; a page that cannot print says so in the quiet ring */
+  function actPrint() {
+    try {
+      window.print();
+    } catch (failure) {
+      quiet('chit-sheet: print', failure);
     }
-    if (k === 'supplier') return addSupplierFor(m, id);
-    /* a bill received asks what the goods are for BEFORE the acceptance it decides (the same choice Goods in shows) — a task just moves */
-    if (k === 'accept') {
-      if (m.billRx && !m.captured) {
-        CS.useAsk = true;
-        CS.note = null;
-        return paint();
+  }
+  /** Dispute: the page's one dispute sheet for this chit */
+  function actDispute(m, id) {
+    return raiseDispute(id);
+  }
+  /** Repeat this…: the repeat-supply capability starts an agreement from this bill */
+  function actRepeat(m, id) {
+    repeatCap().then(function (reply) {
+      if (reply) reply.start(id, m);
+      else {
+        CS.note = T('Repeat supply is not available on this page.');
+        paint();
       }
-      return acceptBill(); /* R102: a bill is a money promise — it asks first; a task just moves */
-    }
-    if (k === 'done') return move('close');
-    if (k === 'goodsin') {
-      CS.useAsk = true;
-      CS.note = null;
-      return paint();
-    }
-    if (k === 'print') {
-      try {
-        window.print();
-      } catch (_) {}
-      return;
-    }
-    if (k === 'return') return openReturn(m, id);
-    if (k === 'dispute') return raiseDispute(id);
-    if (k === 'repeat') {
-      repeatCap().then(function (reply) {
-        if (reply) reply.start(id, m);
-        else {
-          CS.note = T('Repeat supply is not available on this page.');
-          paint();
-        }
-      });
-      return;
-    }
-    if (k === 'page') {
-      CS.pushed = false;
-      close();
-      var pg = typeof openChitPage === 'function' ? openChitPage : openChit;
-      if (typeof pg === 'function') pg(id);
-    }
+    });
+  }
+  /** Open page: close the sheet and go where the link went before */
+  function actPage(m, id) {
+    CS.pushed = false;
+    close();
+    var pageOpener = typeof openChitPage === 'function' ? openChitPage : openChit;
+    if (typeof pageOpener === 'function') pageOpener(id);
   }
 
   /* FX-F10W: "Is this Sri Ganesh Provisions (P-00001)?" — the same link the Waiting row makes (cap-books bkLinkSupplier), then the sheet reads again */

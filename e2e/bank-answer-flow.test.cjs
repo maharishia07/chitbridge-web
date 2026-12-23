@@ -17,7 +17,7 @@ let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
 globalThis.esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '' };
+globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, oldestDueFirst: (list) => list, invoiceLead: () => '', stepOneWords: () => 'Pick one. Nothing is chosen for you.', taxKindField: () => '', NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '' };
 const ITEMS = [
   { id: 'transfer', words: 'Moved between my own accounts', side: 'both', ask: 'account', accounts: [{ role: 'savings', name: 'Savings' }, { role: 'card_acct', name: 'Credit card' }] },
   { id: 'card_settlement', words: 'Card or EFTPOS takings paid to the bank', side: 'in', ask: null, accounts: [{ role: 'card', name: 'Card takings' }] },
@@ -28,6 +28,7 @@ const ITEMS = [
   { id: 'expense', words: 'A cost of the business', side: 'out', ask: 'account', accounts: [] }
 ];
 globalThis.CBBankEntry = { whatIsThis: () => ({ items: ITEMS }) };
+globalThis.CBBankWords = require(pub('app/bank-words.js'));
 require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
 
@@ -131,7 +132,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   t.press('kind', 'r1', { 'data-kind': 'transfer', 'data-pick': '1' });
   assert.deepStrictEqual(t.told, [['resolve', 'r1', { kind: 'transfer', account: 'savings' }]], 'the same resolveLine answer as before');
   html = t.host.innerHTML;
-  assert.ok(/data-step="3"/.test(html) && /Dr Bank/.test(html) && /Press the Add button below/.test(html) && !/data-act="flowadd"/.test(html), 'step 3 says the effect, and the Add stays the sheet\'s one write');
+  assert.ok(/data-step="3"/.test(html) && /paid into Bank/.test(html) && /Press the Add button below/.test(html) && !/data-act="flowadd"/.test(html), 'step 3 says the effect, and the Add stays the sheet\'s one write');
   t.press('change', 'r1');
   assert.ok(/data-step="1"/.test(t.host.innerHTML), 'Change answer returns to step 1');
   ok('step 2 is one box, the answer is the same resolveLine, step 3 holds the line open with the entry sentence, Change answer returns');

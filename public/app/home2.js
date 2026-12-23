@@ -21,7 +21,7 @@
   function quiet(where, failure) { if (typeof root.cbQuiet === 'function') root.cbQuiet(where, failure); }
   /** one stored word of this viewer, '' when the browser refuses or keeps none */
   function lsGet(key) {
-    try { return root.localStorage.getItem(key) || ''; } catch (failure) { quiet('home2:read', failure); return ''; }
+    return (typeof root.cbStoreRead === 'function' ? root.cbStoreRead(key, '', { where: 'home2', root: root }) : '') || '';
   }
   /** store one word for this viewer; a browser that keeps nothing: the choice simply does not stick */
   function lsSet(key, value) {
@@ -35,7 +35,7 @@
   /** a card's first fact as the shell painted it ('' for the dash) */
   function factOf(card) {
     var fact = card.querySelector('.facts .f.dn') || card.querySelector('.facts .f:not(.trendf)');
-    var text = fact ? (fact.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    var text = fact ? (fact.textContent || '').replace(/\s+/g, ' ').replace(/\s*[›»]+\s*$/, '').trim() : ''; /* FW3-03: the door adds its own ›; a fact that already ends in one read "Collections › ›" */
     return text === '—' ? '' : text;
   }
   /** a card's name, the text of its heading */
@@ -197,22 +197,23 @@
     if (want.some(function (card, index) { return card !== cards[index]; })) want.forEach(function (card) { panel.insertBefore(card, panel.querySelector('.ix-ln')); });
     return want;
   }
-  /** hide what does not fit (at most 5 on a laptop, 6 on a phone; not-started cards fold into one line): the counts of the cards shown and folded */
+  /** hide what does not fit (at most 5 on a laptop, 6 on a phone; not-started cards fold into one line): the counts of the cards shown and folded, and the folded cards' own names */
   function hideOverflow(home, want, full) {
-    var limit = full ? 1e3 : home.phone.matches ? 6 : 5, shown = 0, fold = 0;
+    var limit = full ? 1e3 : home.phone.matches ? 6 : 5, shown = 0, fold = 0, names = [];
     want.forEach(function (card) {
-      var hide = !full && rank(card) === 3 ? (fold++, true) : shown >= limit;
+      var hide = !full && rank(card) === 3 ? (fold++, names.push(nameOf(card)), true) : shown >= limit;
       if (!hide) shown++;
       if (card.hidden !== hide) card.hidden = hide;
     });
-    return { shown: shown, fold: fold };
+    return { shown: shown, fold: fold, names: names };
   }
+  function foldWords(counts) { return (counts.fold === 1 && counts.names[0] ? counts.names[0] : counts.fold) + ' ' + sayText('not set up yet') + ' ›'; } /* HOME-MONEY-NOT-SET-1: the fold line's words: ONE folded card is NAMED ("Compare with your old books not set up yet"), never read as the bank; several are counted */
   /** the fold line ("n not set up yet ›") and the "All of …" line of an open row */
   function paintLines(home, id, want, counts, full) {
     var panel = home.panels[id], foldLine = lineOf(panel, 'ix-fold'), allLine = lineOf(panel, 'ix-all'), hidden = want.length - counts.shown - counts.fold;
     foldLine.hidden = !counts.fold || full;
     allLine.hidden = full || !(hidden > 0 || counts.fold);
-    setText(foldLine, counts.fold + ' ' + sayText('not set up yet') + ' ›');
+    setText(foldLine, foldWords(counts));
     setText(allLine, sayText('All of') + ' ' + sayText(home.byId[id].name) + ' (' + want.length + ') ›');
     foldLine.setAttribute('data-sheet', id);
     allLine.setAttribute('data-sheet', id);
@@ -281,9 +282,9 @@
   function doorWords(card) { return card.hasAttribute && card.hasAttribute('data-needs-n') ? needsOf(card) + ' ' + sayText('to do') : factOf(card) || nameOf(card) + ' · ' + sayText('needs you'); }
   /** the doors of the Do-first row, in order: each card that needs you, then new orders, then tasks for you (a figure above zero only) */
   function doorsOf(home, allCards) {
-    var doors = [], figures = (home.work.figures && home.work.figures.figures) || {};
+    var doors = [], figures = (home.work.figures && home.work.figures.figures) || {}, todoCounted = allCards.some(function (card) { return card.hasAttribute && card.hasAttribute('data-needs-n'); }); /* FW3-04: the finance door (a late customer, a bill to pay) is a ROW of the To do list: with the To do's own count on Home it is drawn but not added a second time */
     allCards.filter(function (card) { return rank(card) === 0; }).forEach(function (card) {
-      doors.push({ n: needsOf(card), t: doorWords(card), h: card.getAttribute('href') });
+      doors.push({ n: needsOf(card), t: doorWords(card), h: card.getAttribute('href'), covered: todoCounted && idOf(card) === 'finance' });
     });
     if (Number(figures.orders_new) > 0) doors.push({ n: Number(figures.orders_new), t: figures.orders_new + ' ' + sayText('new orders'), h: home.base + '?view=orders_in' });
     if (Number(figures.tasks_mine) > 0) doors.push({ n: Number(figures.tasks_mine), t: figures.tasks_mine + ' ' + sayText('tasks for you'), h: home.base + '?view=tasks' });
@@ -291,7 +292,7 @@
   }
   /** how many THINGS need you: a card is one, the orders door is its order count, the tasks door its task count; the big digit and the bell's dot both read this, never the number of doors (12 orders and 4 tasks are 16, not 2) */
   function needsCount(doors) {
-    return doors.reduce(function (sum, door) { return sum + (door.n || 1); }, 0);
+    return doors.reduce(function (sum, door) { return sum + (door.covered ? 0 : door.n || 1); }, 0); /* FW3-04: a door the To do list already counts is a way in, never a second thing */
   }
   /** one door of the Do-first row as a link */
   function doorLinkHTML(door) {

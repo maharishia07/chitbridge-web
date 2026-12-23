@@ -13,6 +13,7 @@ const fs = require('fs'),
   path = require('path'),
   vm = require('vm'),
   assert = require('assert');
+const { pageText } = require('./lib/page-text.cjs');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8').split('\r\n').join('\n');
 const box = { esc: (x) => String(x), tx: (x) => x, window: {} };
 vm.createContext(box);
@@ -29,7 +30,7 @@ const on = box.todoNoneHtml(true);
 assert.ok(/data-testid="todo-none"/.test(on) && /Books up to date/.test(on) && !/not-started/.test(on));
 ok('books on: "Books up to date"');
 
-const page = read('accounts.html');
+const page = pageText('accounts.html');
 assert.ok(/todoNoneHtml\(ON\)/.test(page), 'the To do paints through todoNoneHtml with the page switch');
 assert.ok(!/✓ ' \+ esc\(tx\('Books up to date'\)\)/.test(page), 'accounts.html holds no second "up to date" line');
 ok('the To do paints through the one line');

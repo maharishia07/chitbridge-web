@@ -125,6 +125,7 @@ function bkbBookActions(mayAct) {
       when: (r) => mayAct && (r.status === 'suggested' || r.status === 'bank-only' || r.status === 'check') && !bankIsParty(r),
       run: (r) => bankAddBound(r)
     },
+    { id: 'paystaff', icon: '＋', label: 'Pay staff (wages / super)', tid: 'bank-paystaff', when: (r) => mayAct && !r.in && (r.status === 'suggested' || r.status === 'bank-only' || r.status === 'check'), run: (r) => bankPayStaff(r) },
     {
       id: 'dues',
       icon: bkSymbol(bkCur()) || '¤',
@@ -211,7 +212,7 @@ function bankForget(line) {
 function bkbPaySheetStart(line, chit) {
   return {
     amount_minor: line.amount_minor,
-    mode: bkbModeOf(BANK_PAGE.accts, BANK_PAGE.acct) || 'bank',
+    mode: bkbModeOf(BANK_PAGE.accts, BANK_PAGE.acct) || 'bank', /* a roleless account never gets here: bankRecord refuses first */
     reference: chit.ref || line.ref || '',
     name: chit.party.name || '',
     bills: [].concat.apply(
@@ -226,6 +227,7 @@ function bankRecord(line) {
   const chit = (line.chits || [])[0];
   if (!chit || !chit.party || !chit.party.id) return toast(tx('This chit names no party.'));
   if (typeof payOpen !== 'function') return toast(CBBankWords.say('afterUpdate'));
+  if (bkbRoleless(BANK_PAGE.accts, BANK_PAGE.acct)) return bkbNoRoleToast(); /* BANK-SECOND-ACCOUNT-1: the pay sheet would book it to the main bank */
   bkbLearn(line.stmt, { party: chit.party.id, party_name: chit.party.name });
   payOpen(line.in ? 'customer' : 'supplier', chit.party.id, bkbPaySheetStart(line, chit));
 }

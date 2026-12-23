@@ -17,22 +17,9 @@
   "keys": []
  },
  "crm-themes": {
-  "count": 12,
+  "count": 0,
   "owner": "ux-locale",
-  "keys": [
-   "app Task list | calm | other | off",
-   "app Task list | cvd | other | off",
-   "app Task list | dark | other | off",
-   "app Task list | dark | other | ● Online",
-   "app Task list | dark | other | 🟢 Open",
-   "app Task list | hcdark | other | ● Online",
-   "app Task list | hcdark | other | 🟢 Open",
-   "app Task list | slate | other | ● Online",
-   "app Task list | slate | other | 🟢 Open",
-   "app Task list | softpaper | other | off",
-   "app Task list | terminal | other | ● Online",
-   "app Task list | terminal | other | 🟢 Open"
-  ]
+  "keys": []
  },
  "empty-states": {
   "count": 12,
@@ -77,7 +64,7 @@
    "app/ui-standard.js::themesPanel",
    "app/ui-standard.js::tokensPanel",
    "country-lab.html::markup",
-   "country-lab.html::partsTable"
+   "app/country-lab-page-rows.js::partsTable"
   ]
  },
  "policy-reachable": {

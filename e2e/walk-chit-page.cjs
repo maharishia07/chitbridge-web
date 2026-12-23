@@ -19,6 +19,7 @@ const ROOT = path.join(__dirname, '..', 'public');
 const C = require('./lib/contract.cjs');   /* M43: every /api/books · /api/crm answer this stand-in serves is held to the API contract (INT4) */
 const J = (r, status, body) => C.json(r, status, body);
 const crmApi = require('./lib/crm-api.cjs');   /* RAIL-LAB-SRV1: the rail card (GET /api/facts/rail) from its one builder */
+const { pageText } = require('./lib/page-text.cjs');
 const SHOP = 'Fixture Shop', TODAY = TD.TODAY;
 
 /* the frozen invoice the counter determined - the one money engine, run once here, so the page's figures have a reference to the paisa */
@@ -164,7 +165,7 @@ const walk = async (w) => {
   });
   await w.step('C15', 'The three ledger pages\' "Open page" and the registry point at CRM, none at the workshop (static)', async () => {
     const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-    const pages = ['accounts.html', 'finance.html', 'crm.html'].map((f) => { const s = rd(f === 'crm.html' ? 'app/crm-page.js' : f); /* crm.html's own code moved to app/crm-page.js (20 Dec) */ return f + ':' + (/function openChitPage\([^)]*\)\s*\{[^}]*chitPageHref/.test(s) && !/openChitPage[^\n]*app\.html/.test(s)); });
+    const pages = ['accounts.html', 'finance.html', 'crm.html'].map((f) => { const s = pageText(f); /* the own code of crm.html and finance.html moved to app/<page>-page.js (20 Dec) */ return f + ':' + (/function openChitPage\([^)]*\)\s*\{[^}]*chitPageHref/.test(s) && !/openChitPage[^\n]*app\.html/.test(s)); });
     const reg = JSON.parse(rd('app/pages.json')), baseRow = reg.pages.find((r) => r.name + '@' + r.version === reg.base);
     const shell = /chit: '\/crm\.html#\/chit\/'/.test(rd('app/accounts-shell.js'));
     return { ok: pages.every((x) => /true$/.test(x)) && baseRow.script === 'crm.html' && shell, saw: pages.join(' ') + ' · base script ' + baseRow.script + ' · CB_HOMES.chit ' + shell };

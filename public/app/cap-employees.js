@@ -54,7 +54,7 @@
           .then(function (j) {
             if (reply.status === 401 && E.o.onEnded) E.o.onEnded(j);
             if (!reply.ok) {
-              var e = new Error(j.message || j.error || 'API ' + reply.status);
+              var e = new Error(j.message || j.error || j.detail || 'API ' + reply.status);
               e.status = reply.status;
               e.code = j.code || null; /* R112: a refusal that carries a code (CODE_ISSUE_LIMIT, CODE_SHOW_NOT_READY) says its own words even on a 503 */
               throw e;
@@ -381,6 +381,7 @@
       '</span>' +
       /* CX6 (E1): payroll is SAID, not silent — the server's one line, shown while the shop's country pack lists payroll as out of scope */
       (E.payroll && E.payroll.said ? '<div class="sub" data-testid="emp-payroll" style="flex-basis:100%">' + esc(E.payroll.said) + '</div>' : '');
+    if (root.CBPayDetails) root.CBPayDetails.bar(node); /* PPL-53: the Pay items button */
     var btn = $('emp_add');
     if (btn && add.ok !== false)
       btn.onclick = function () {
@@ -451,30 +452,15 @@
         handAllRow(node) +
         '</div><div id="emp_more"></div>'
     );
-    var q = function (k) {
-      return $(k);
-    };
-    if (m.access.ok !== false)
-      q('emp_access').onclick = function () {
-        accessPanel(node);
-      };
-    if ((m.email || m.access).ok !== false)
-      q('emp_email').onclick = function () {
-        emailPanel(node);
-      };
-    if (m.reset_pin.ok !== false)
-      q('emp_pin').onclick = function () {
-        resetPin(node, q('emp_pin'));
-      };
-    if (m.switch.ok !== false)
-      q('emp_switch').onclick = function () {
-        switchIt(node, q('emp_switch'));
-      };
-    if (m.cover.ok !== false)
-      q('emp_cover').onclick = function () {
-        coverPanel(node);
-      };
-    wireHandAll(node, q);
+    wirePersonActions(node, m);
+  }
+  /** the person sheet's presses: a row opens its panel only when the server says it may (the code and switch rows also hand over their button) */
+  function wirePersonActions(node, m) {
+    var presses = [['emp_access', m.access, accessPanel], ['emp_email', m.email || m.access, emailPanel], ['emp_pin', m.reset_pin, resetPin], ['emp_switch', m.switch, switchIt], ['emp_cover', m.cover, coverPanel]];
+    presses.forEach(function (row) {
+      if (row[1].ok !== false) $(row[0]).onclick = function () { row[2](node, $(row[0])); };
+    });
+    wireHandAll(node, $);
   }
   /** the Hand over all… row of a person's sheet: greyed with the server's sentence when it may not be used, and what the person holds now */
   function handAllRow(node) {
@@ -483,6 +469,7 @@
   /** the press on the Hand over all… row, when it may be used */
   function wireHandAll(node, q) {
     if (handAllMay(node).ok !== false) q('emp_handall').onclick = function () { handAll(node); };
+    if (root.CBPayDetails) root.CBPayDetails.wire(node); /* PPL-53: the Pay details row, open or greyed by the server's answer */
   }
   /** shown always; greyed with the server's own sentence when this seat may not read what people hold (the hand-over itself is refused by the server too) */
   function handAllMay(p) {
@@ -922,5 +909,5 @@
     start();
     return { reload: reload };
   }
-  root.CBEmployees = { mount: mount, sinceWord: sinceWord, inPlace: { E: E, load: load, byId: byId, accessPanel: accessPanel, openAdd: openAdd, closeSheet: closeSheet } }; /* the in-place door cap-employees-give.js mounts the SAME access panel through */
+  root.CBEmployees = { mount: mount, sinceWord: sinceWord, inPlace: { E: E, call: call, sheet: sheet, actRow: actRow, openPerson: openPerson, load: load, byId: byId, accessPanel: accessPanel, openAdd: openAdd, closeSheet: closeSheet } }; /* the in-place door cap-employees-give.js mounts the SAME access panel through */
 })(typeof window !== 'undefined' ? window : globalThis);

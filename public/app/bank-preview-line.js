@@ -57,14 +57,12 @@
     if (money && typeof money === 'object') return +money.amount_minor || 0;
     return +money || 0;
   }
-  /** a carried amount as text in its own currency: "AUD 2,200.00"; the digits come from the money unit, never a fixed 2 */
+  /** the page's CBUiMoney, or in node the same file the page loads (never a second copy) */
+  function uiMoney() { return root.CBUiMoney || require('./ui-money.js'); }
+  /** a carried amount as text in its own currency: "AUD 2,200.00"; the digits and the grouping come from CBUiMoney.groupedText, never a fixed 2 */
   function moneyText(money, currency) {
-    var minor = minorOf(money),
-      code = (money && money.currency) || currency,
-      unit = root.CBMoney,
-      digits = unit && unit.decimals && code ? unit.decimals(code) : 2;
-    var text = (Math.abs(minor) / Math.pow(10, digits)).toLocaleString('en-AU', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-    return (code ? code + ' ' : '') + (minor < 0 ? '-' : '') + text;
+    var minor = minorOf(money), code = (money && money.currency) || currency;
+    return (code ? code + ' ' : '') + uiMoney().groupedText(minor, code);
   }
   /** "5 Nov 2026" from 'YYYY-MM-DD'; '' when there is no date */
   function dateText(iso) {
@@ -102,18 +100,26 @@
     return Object.assign({}, proposal, { needs: 'closed_month' });
   }
   /** BB-P1-3: the bill the owner said yes to ("same amount as an open bill, use it?") is the bill this payment settles */
-  function withBillPick(proposal, pick) {
+  function withBillPick(proposal, pick, currency) {
     var type = pick && proposal && proposal.event && proposal.event.type;
     if (type === 'payment_made') return Object.assign({}, proposal, { against: [pick] });
     if (type !== 'payment_received') return proposal;
     var paid = Math.min(+pick.amount_minor || 0, +proposal.amount_minor || 0); /* a receipt settles the invoice up to what is open; the rest stays on the customer's account (the existing excess acknowledge), never auto-split */
-    return Object.assign({}, proposal, { against: [{ against_ref: pick.against_ref, bill_no: pick.bill_no || null, amount_minor: paid }], on_account_minor: Math.max(0, (+proposal.amount_minor || 0) - paid) });
+    return Object.assign({}, proposal, { against: [{ against_ref: pick.against_ref, bill_no: pick.bill_no || null, amount_minor: paid }], on_account_minor: Math.max(0, moneyUnit().diffMinor(+proposal.amount_minor || 0, paid, currency)) });
   }
   /** bank P1: a guess made from a past answer carries that answer's word on the tax invoice (rule.tax_invoice): when the line waits only for that word and the owner has not said it, the same line is read again with the rule's word, so the rule's whole answer (ledger, tax kind, invoice) lands once; the engine stays the one calculation */
   function withRuleInvoice(proposal, recon, line, suggestOpts, said) {
     if (said || !proposal || proposal.needs !== 'tax_invoice' || !proposal.learned_id) return proposal;
     var rule = (suggestOpts.learned || []).filter(function (one) { return one.id === proposal.learned_id; })[0];
-    return rule && rule.tax_invoice ? recon.suggest(line, Object.assign({}, suggestOpts, { tax_invoice: rule.tax_invoice })) : proposal;
+    return rule && rule.tax_invoice ? rememberedInvoice(recon.suggest(line, Object.assign({}, suggestOpts, { tax_invoice: rule.tax_invoice }))) : proposal;
+  }
+  /** FW5-02: the word came from a remembered or guessed rule, not from the owner on THIS purchase: the tax invoice belongs to each purchase, so the line says so and posts it as not asked (cap-bank-post taxKeysOf); the ledger and the tax kind are still the rule's */
+  function rememberedInvoice(proposal) {
+    return proposal && proposal.tax && proposal.tax.invoice_answer === 'held' ? Object.assign({}, proposal, { tax: Object.assign({}, proposal.tax, { invoice_answer: 'not_asked' }) }) : proposal;
+  }
+  /** FW3-01: the owner's word on the tax invoice ('held' or 'none') is part of the rule the answer teaches, so the next line of this payee is not asked it again */
+  function taughtWith(rule, word) {
+    return word ? Object.assign({}, rule, { tax_invoice: word }) : rule;
   }
   /** BANK-PICK-PARTY-1: money in from a named customer who has open bills settles none of them until the owner says which, or says to keep it on account (never silent, never spread by a guess) */
   function invoiceHold(proposal, type, preview, ref) {
@@ -153,9 +159,9 @@
     return Object.assign({}, out, { open_bills: out.open_bills.map(function (bill) { return Object.assign({}, bill, { open_minor: moneyUnit().diffMinor(bill.open_minor, used[bill.ref] || 0, acctCurrency) }); }).filter(function (bill) { return bill.open_minor > 0; }) });
   }
   /** W-56: the card takings the books hold are cleared ONCE: a settlement of this statement that the engine settles against the card ledger (a contra from it to the bank) uses its amount; returns the proposal */
-  function cardUsed(preview, proposal) {
+  function cardUsed(preview, proposal, currency) {
     var event = proposal && proposal.event;
-    if (event && event.type === 'contra' && event.to === 'bank' && proposal.amount_minor > 0 && proposal.what && proposal.what.kind === 'card_settlement') preview.cardUsed = (preview.cardUsed || 0) + proposal.amount_minor;
+    if (event && event.type === 'contra' && event.to === 'bank' && proposal.amount_minor > 0 && proposal.what && proposal.what.kind === 'card_settlement') preview.cardUsed = moneyUnit().addMinor(preview.cardUsed || 0, proposal.amount_minor, currency);
     return proposal;
   }
   /** the place of supply the host settles for one line of a state-split pack (opts.place: the person's pick, else the shop's own state tagged assumed); undefined when the host settles none */
@@ -163,10 +169,10 @@
     return opts.place ? opts.place(preview.place[ref]) : undefined;
   }
   /** the card takings still open for THIS line: the books' open takings less what the lines before it settled (one entry summing the rest; the engine reads only the sum) */
-  function cardSalesLeft(shown, used) {
+  function cardSalesLeft(shown, used, currency) {
     if (!Array.isArray(shown) || !used) return shown;
-    var open = shown.reduce(function (sum, one) { return sum + Math.max(0, Math.round(+(one && one.open_minor) || 0)); }, 0);
-    return [{ code: (shown[0] && shown[0].code) || null, open_minor: Math.max(0, open - used) }];
+    var open = moneyUnit().sumMinor(shown, currency, function (one) { return Math.max(0, +(one && one.open_minor) || 0); });
+    return [{ code: (shown[0] && shown[0].code) || null, open_minor: Math.max(0, moneyUnit().diffMinor(open, used, currency)) }];
   }
   /** what the engine carried about a line besides its entry: the tax record, what made the proposal, the books entries it may already be */
   function carriedOf_(projected) {
@@ -196,6 +202,7 @@
       sure: !!(proposal && proposal.sure === true), /* ACC-461: the engine's one sure match (open_item); a pick the owner made later never sets it */
       currency: proposalField_(proposal, 'currency') /* the currency the engine worked the line in: the post adapter turns the tax heads to its minor units */,
       event: proposalField_(proposal, 'event'),
+      rule: proposalField_(proposal, 'rule') /* FW3-01 (d): the engine's own rule name (open_amount, open_item, a taught rule…): the key a reason's wording is chosen by, never its sentence */,
       source: proposalField_(proposal, 'source') /* the rule's own source (a taught or books-history rule): the reason a Likely line shows */
     };
   }
@@ -221,10 +228,49 @@
     Object.assign(item, proposalOf_(proposal), carriedOf_(projected), standingOf_(projected, lock.closed));
     return item;
   }
+  /** FW3-01 (d): an open_amount guess already NAMES the party it proposes (the engine's one open invoice or bill of exactly this amount), so the reason says that and only admits the bank line does not carry the name; '' for any other line */
+  function openAmountWhy_(item, partyName) {
+    if (!item || item.rule !== 'open_amount' || !partyName) return '';
+    var note = ' The bank line does not carry their name, so check it.';
+    if (!item.against) return partyName + ' is the likely payer, from an open amount that matches.' + note; /* the invoice is already used by an earlier line of this statement */
+    return openPickWords_(item, partyName) + (openPickWords_(item, partyName) ? note : '');
+  }
+  /** "Harbour Cafe has one open invoice INV-7 for exactly this amount." for the one document the engine picked; '' when it picked none or several */
+  function openPickWords_(item, partyName) {
+    var pick = item.against.length === 1 ? item.against[0] : null, kind = item.event && item.event.type === 'payment_made' ? 'bill ' : 'invoice ';
+    return pick && pick.bill_no ? partyName + ' has one open ' + kind + pick.bill_no + ' for exactly this amount.' : '';
+  }
+  /** the name a line's party goes by on the screen: the proposal's own, else the one held on the line; '' when none */
+  function partyWordOf(item) {
+    return (item && (item.partyName || (item.party && item.party.name))) || '';
+  }
+  /** FW3-01 (b): what step 1 says under its question when no answer is guessed: a line with an invoice to pick says so, any other says nothing is chosen */
+  function stepOneWords(item) {
+    return item.needs === 'which_invoice' && partyWordOf(item) ? 'Pick the invoice this paid, then what it was.' : 'Pick one. Nothing is chosen for you.';
+  }
+  /** FW3-01 (b): a customer's open invoices, oldest due first (a copy) */
+  function oldestDueFirst(bills) {
+    var day = function (one) { return String(one.due_date || one.date || ''); };
+    return (bills || []).slice().sort(function (left, right) { return day(left).localeCompare(day(right)); });
+  }
+  /** FW3-01 (b): the sentence that names the customer whose open invoices are offered; '' when no customer is named or none is open */
+  function invoiceLead(item, bills) {
+    var who = partyWordOf(item);
+    if (!who || !bills.length) return '';
+    return who + (bills.length === 1 ? ' has one open invoice: ' + (bills[0].bill_no || bills[0].ref) + '. Pick it if this paid it.' : ' has ' + bills.length + ' open invoices: pick the one this paid.');
+  }
+  /** FW3-01 (f): a cost's tax kind beside its account, labelled; the pack's own suggestion (the one taxKindBox shows) is pre-selected with its reason, and a kind the owner already picked stays picked */
+  function taxKindField(ctx, item, key, state) {
+    var kinds = ctx.chartOf().taxKinds, hint = ctx.suggestionOf ? ctx.suggestionOf(item) : null;
+    var hinted = hint && kinds.some(function (one) { return one.id === hint.kind; }) ? hint : null;
+    if (!kinds.length) return '';
+    var why = hinted && !state.tax ? '<span class="bd-why" data-testid="bd-tax-suggest">' + ctx.escapeHtml('Suggested: ' + hinted.why + ' Check it.') + '</span> ' : '';
+    return '<div class="bd-flow-field"><span class="bd-ask">' + ctx.escapeHtml(ctx.taxWordOf() + ' kind') + '</span> ' + why + '<select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + ctx.optionsOf(kinds, function (one) { return one.id; }, function (one) { return one.name; }, state.tax || (hinted && hinted.kind) || '') + '</select></div>';
+  }
   var UUID_ = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
   /** the engine's reason as the owner reads it: a party it names by key is named by its name, a day written YYYY-MM-DD is written the way every label writes it, the sentence starts with a capital */
-  function plainWhy(why, partyName, partyId) {
-    var text = String(why || '');
+  function plainWhy(why, partyName, partyId, item) {
+    var text = openAmountWhy_(item, partyName) || String(why || '');
     if (partyId && String(partyId).length > 2) text = text.split(String(partyId)).join(partyName || 'this party'); /* the party's own key, whatever its shape (a uuid, P-00003) */
     text = text.replace(UUID_, partyName || 'this party').replace(/\b\d{4}-\d{2}-\d{2}\b/g, dateText);
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -323,8 +369,13 @@
     lockHold: lockHold,
     withBillPick: withBillPick,
     withRuleInvoice: withRuleInvoice,
+    taughtWith: taughtWith,
     invoiceHold: invoiceHold,
     plainWhy: plainWhy,
+    oldestDueFirst: oldestDueFirst,
+    stepOneWords: stepOneWords,
+    taxKindField: taxKindField,
+    invoiceLead: invoiceLead,
     billNo: billNo,
     pickBill: pickBill,
     refundMethods: refundMethods,

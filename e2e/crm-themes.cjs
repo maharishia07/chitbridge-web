@@ -55,6 +55,10 @@ async function route(r) {
   if (p === '/api/books/cheques') return J(r, 200, books.cheques());
   if (p === '/api/books/terms') return J(r, 200, { terms_migrated: false, may_set: true, why_not: null, default: {}, party: null, events: [] });
   if (p === '/api/work/facts') return J(r, 200, { truncated: false, counts: { orders_in: 1, orders_out: 3, tasks: 1, done: 2 }, lines: [{ text: '1 new order', value: 1, tone: 'dn' }], figures: { orders_new: 1, tasks_mine: 0, orders_in: 1, orders_out: 3, tasks: 1, done: 2 } });
+  /* the contract's keys for three more reads the screens make (the catch-all {} below does not conform) */
+  if (p === '/api/books/periods') return J(r, 200, books.periods([]));
+  if ((x = p.match(/^\/api\/books\/ledger\/([^/]+)$/))) return J(r, 200, books.ledger(x[1], x[1] === '1400' ? 'Cash' : x[1], []));
+  if (p === '/api/work/list') return J(r, 200, { view: 'orders_in', page: 1, limit: 100, truncated: false, counts: { orders_in: 1, orders_out: 3, tasks: 1, done: 2 }, total: 0, rows: [] });
   if (p.startsWith('/api/books/')) return J(r, 200, {});
   if (p === '/api/folders') return J(r, 200, { folders: [{ folder_id: 'c0000000-0000-4000-8000-00000000000b', parent_id: null, name: 'Urgent', scope: 'task', kind: 'filed', count: 1 }] });
   if (p === '/api/chits/inbox') return J(r, 200, { chits: [{ chit_id: 'ord1', purpose: 'order', manual_subject: 'Order from Chola', sender_entity_display_name: 'Chola Auto Care', current_status: 'pending', created_at: '2026-10-01T04:00:00Z', summary_json: {}, all_recipients: [] }, { chit_id: 'job1', purpose: 'general', manual_subject: 'Fix the shutter', sender_entity_display_name: 'Bills Shop', current_status: 'pending', created_at: '2026-10-01T03:00:00Z', summary_json: {}, all_recipients: [] }], total: 2, page: 1, limit: 20 });
@@ -104,7 +108,8 @@ const { measure } = require('./lib/theme-measure.cjs');   /* the measurement, ru
 
   /* the screens: [name, page, how to reach it, a selector that proves it is up] */
   const crmSteps = (hash, ready) => async (p) => { await p.evaluate((h) => { location.hash = h; }, hash); await p.waitForSelector(ready, { timeout: 15000 }); await p.waitForTimeout(300); };
-  const accSteps = (tab, ready) => async (p) => { await p.waitForSelector('[data-testid="acc-nav-daybook"]', { timeout: 15000 }); await p.click('[data-testid="acc-nav-' + tab + '"]'); await p.waitForSelector(ready, { timeout: 15000 }); await p.waitForTimeout(300); };
+  /* a 768 px window opens only the open view's menu group (F-54, accounts.html navGroupShut): open the item's group when it is folded */
+  const accSteps = (tab, ready) => async (p) => { await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached', timeout: 15000 }); const item = p.locator('[data-testid="acc-nav-' + tab + '"]'); if (!(await item.isVisible())) await p.click('.nav-sec:has([data-testid="acc-nav-' + tab + '"]) .nav-grp'); await p.click('[data-testid="acc-nav-' + tab + '"]'); await p.waitForSelector(ready, { timeout: 15000 }); await p.waitForTimeout(300); };
   const SCREENS = [
     { name: 'crm Parties', url: '/crm.html', need: 'full', go: crmSteps('#/parties', '[data-testid^="crm-row-"]'), shot: 'crm-parties' },
     { name: 'crm Party record', url: '/crm.html', need: 'full', go: crmSteps('#/party/P-0001', '[data-testid="crm-ident"]'), shot: 'crm-record' },
@@ -112,7 +117,7 @@ const { measure } = require('./lib/theme-measure.cjs');   /* the measurement, ru
     { name: 'accounts Day book', url: '/accounts.html', need: 'full', go: accSteps('daybook', '[data-testid^="db-entry-"]') },
     { name: 'accounts Ledgers', url: '/accounts.html', need: 'full', go: accSteps('ledgers', '[data-testid="lt-band-people"]') },
     { name: 'index (home)', url: '/', go: async (p) => { await p.waitForFunction(() => document.body.innerText.trim().length > 20, null, { timeout: 15000 }); await p.waitForTimeout(1200); } },   /* the N18 shell is fixed-position: <body> has no height, so Playwright calls it hidden — wait for painted text instead */
-    { name: 'app Task list', url: '/app.html#/app', go: async (p) => { await p.waitForSelector('[data-testid="nav-task"]', { timeout: 20000 }); await p.waitForTimeout(1500); } },
+    { name: 'app Task list', url: '/tasks.html', go: async (p) => { await p.waitForSelector('[data-testid="tk-bar"]', { timeout: 20000 }); await p.waitForTimeout(1500); } },
     { name: 'list-lab', url: '/list-lab.html', go: async (p) => { await p.waitForSelector('.cbl-row', { timeout: 15000 }); await p.waitForTimeout(300); } },
   ];
 
@@ -202,7 +207,7 @@ const { measure } = require('./lib/theme-measure.cjs');   /* the measurement, ru
     ok(await p.locator('[data-testid="crm-nav-followups"][aria-current="page"]').count() === 1 && await p.locator('[data-testid="crm-nav-parties"][aria-current="page"]').count() === 0, 'the sidebar marks Follow-ups as the current page');
     const groups = await p.$$eval('#crm_fu .cbl-group', (g) => g.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
     ok(groups.length >= 2 && /Late/.test(groups.join('|')) && /Today|This week|Later/.test(groups.join('|')), 'the follow-ups are grouped by when they are due (' + groups.join(' | ') + ')');
-    const heads = await p.$$eval('#crm_fu .cbl-hc', (h) => h.map((x) => x.innerText.replace(/[▲▼⇅]/g, '').trim()));
+    const heads = await p.$$eval('#crm_fu .cbl-hc', (h) => h.map((x) => x.innerText.replace(/[▲▼⇅]/g, '').trim()).filter(Boolean)); /* the first cell is the unlabelled select column */
     ok(heads[0] === 'DUE' && heads.indexOf('WHAT') > 0, 'its columns are the follow-ups\' own: ' + heads.join(' · '));
     await p.click('[data-testid="crm-nav-parties"]');
     await p.waitForSelector('#crm_list [data-row]', { timeout: 15000 });

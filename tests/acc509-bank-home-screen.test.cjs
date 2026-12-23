@@ -10,6 +10,7 @@
  * OWNS the proof of cap-bank-chart.js bkcNoteOf · chart-draw-views.js levelAnchor (ends) · accounts-page.css #bk_stmts>.bks-bar · cap-bank-home.js bankHomeTrailHtml · bank-band.js toggleHtml/RIGHT_SLOT · cap-bank-opening.js bankBandActsHtml.   CARD 16-finance/bank-reconciliation-and-bank-rail */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const pub = (...p) => fs.readFileSync(path.join(__dirname, '..', 'public', ...p), 'utf8').split('\r\n').join('\n');
 /** the source of one top-level function, cut from its `function name(` to the next line that is only `}` */
 function fn(src, name) {
@@ -78,7 +79,7 @@ ok('3 bank-redesign-1217: the Bank home is a frame, not a box: no Statements bar
   const home = pub('app', 'cap-bank-statements.js');
   assert.ok(!/class="bks-bar"/.test(home) && !/tx\('Hide'\)/.test(home), 'the old bar and its Hide are gone');
   assert.ok(!/CBFocusPop\.mark\('#bk_stmts'/.test(pub('app', 'cap-books-focus.js')), 'the box is not poppable any more');
-  assert.ok(/title_act/.test(pub('app', 'bank-frame.js')) && /id="title_act"/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8')), 'Add a statement is drawn into the title row slot');
+  assert.ok(/title_act/.test(pub('app', 'bank-frame.js')) && /id="title_act"/.test(pageText('accounts.html')), 'Add a statement is drawn into the title row slot');
 });
 
 ok('3b an unreadable figure is a sentence in the small type, never "Could not read your books" at 32px (ten accounts filled the page with it)', () => {

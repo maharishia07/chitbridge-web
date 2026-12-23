@@ -12,6 +12,8 @@
 const BANK_GUESS_GROUPS = { groups: {} };
 /** the page's shared BKSH object, read through one door */
 const bghSheet = () => BKSH;
+/** the open row of the Needs you tab (bank-guess-row.js), read through one door */
+const bghRow = () => BANK_ROW;
 /** the controller holds the lines of THIS account's page */
 const bghPrimed = (account) => !!(typeof BKSH !== 'undefined' && bghSheet().ctl && bghSheet().key === bkshKey() && String(bkshStatementAccount().code || '') === String(account.code));
 /** the page's groups, made from the controller once per paint */
@@ -28,7 +30,9 @@ function bghCountOf(account, tabName) {
 const bghPlace = (account) => String(account.code);
 const bghLater = (account) => bgtLaterSet(window.localStorage, bghPlace(account));
 /** the ledger's name from the chart the page holds, else its code */
-const bghLedgerName = (code) => { const hit = (BANK_PAGE.accts || []).filter((one) => String(one.code) === String(code))[0]; return hit ? hit.name : String(code).replace(/^party:/, ''); };
+const bghLedgerName = (code) => { const hit = (BANK_PAGE.accts || []).filter((one) => String(one.code) === String(code))[0], party = /^party:/.test(String(code)) ? bkshParties().filter((one) => one.id === String(code).slice(6))[0] : null; return hit ? hit.name : party ? partyNameOf(party) : bghUnnamed(code); }; /* BANK-YES-UUID-1: a party is named by the one party-name helper, never by its id */
+/** a party the page cannot name: never its id (a uuid), else the words after party: */
+const bghUnnamed = (code) => { const rest = String(code).replace(/^party:/, ''); return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(rest) ? tx('the customer or supplier') : rest; };
 /** the small print of a line: its carried amount, the tax it carries, the reason */
 function bghSmallPrint(item) {
   const line = item.line || {}, minor = line.debit_minor > 0 ? line.debit_minor : line.credit_minor, hasTax = item.tax && item.tax.tax_minor > 0; /* sum-ok: signs of carried figures, nothing is added */
@@ -64,15 +68,18 @@ function bghNeedButtons(item, asked) {
 }
 /** the Needs you tab: each line with its reason, Answer (the existing dialog) and Ask me later; the lines asked about later are folded below */
 function bghNeedsHtml(account, groups) {
-  const later = bghLater(account), items = [].concat(...groups.needs.map((one) => one.items)), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
-  const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked));
+  const later = bghLater(account), items = bgtByDate([].concat(...groups.needs.map((one) => one.items))), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
+  const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''));
   return (now.map((item) => row(item, false)).join('') || '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>') +
     (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
 }
 /** All lines: every line with where it stands */
 function bghAllHtml(groups) {
   const names = { sure: 'Sure', likely: 'Likely', needs: 'Needs you', done: 'Already in your books' };
-  return ['sure', 'likely', 'needs', 'done'].map((tier) => groups[tier].map((group) => group.items.map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(names[tier])) + '</span>')).join('')).join('')).join('') || '<div class="pe-note">' + bkstE(tx('No lines on this statement.')) + '</div>';
+  const tierOf = new Map();
+  ['sure', 'likely', 'needs', 'done'].forEach((tier) => groups[tier].forEach((group) => group.items.forEach((item) => tierOf.set(item, tier))));
+  const lines = bgtByDate([...tierOf.keys()]).map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(names[tierOf.get(item)])) + '</span>')).join(''); /* FW3-01 (g): every line oldest first, its tier named beside it */
+  return lines || '<div class="pe-note">' + bkstE(tx('No lines on this statement.')) + '</div>';
 }
 /** the body of one line tab, or the way to read the lines when the page has none */
 function bghTabHtml(account, file, tabName) {
@@ -121,8 +128,8 @@ function bghLaterPress(button) {
 }
 /** the line's answer dialog: the page's own (own-ledger picker with search, "use this for N similar") */
 function bghAnswerPress(button) {
-  const key = button.getAttribute('data-key'), found = bkshGuessItem(key);
-  if (found.item) bankSheetOpen({ i: found.item.i });
+  const key = button.getAttribute('data-key');
+  if (bkshGuessItem(key).item) bgrToggle(key); /* FW3-01 D: the answer opens in the row, no dialog */
 }
 /** "Add this and the N like it" (bank redesign 1218, mock 06 fee proposal): the group the open line is in on the Guessed tab (same words by the engine's own phrase, same side, same ledger: bgtGroupsOf), this line first; keys is [] unless it is a guess with others like it. Nothing is counted on the screen */
 function bghLikeGroup(key) {

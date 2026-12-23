@@ -11,6 +11,24 @@ const fs = require('fs');
 const path = require('path');
 const PUB = path.join(__dirname, '..', 'public');
 const ASSIGN = /\b(?:window|root|globalThis)\.([A-Za-z_$][\w$]*)\s*=(?!=)/g;
+/* the other ways to define a window global, all counted as a definition: window['x'] = · Reflect.set / Reflect.defineProperty / Object.defineProperty(window, 'x' · Object.assign(window, { x: … }) */
+const ASSIGN_BRACKET = /\b(?:window|root|globalThis)\[\s*['"]([A-Za-z_$][\w$]*)['"]\s*\]\s*=(?!=)/g;
+const ASSIGN_CALL = /\b(?:Reflect\.(?:set|defineProperty)|Object\.defineProperty)\(\s*(?:window|root|globalThis)\s*,\s*['"]([A-Za-z_$][\w$]*)['"]/g;
+const ASSIGN_MANY = /\bObject\.assign\(\s*(?:window|root|globalThis)\s*,\s*\{([^}]*)\}/g;
+/** every window global a script text defines, by any of those forms */
+function definedNames(text) {
+  const names = [];
+  for (const re of [ASSIGN, ASSIGN_BRACKET, ASSIGN_CALL]) for (const m of text.matchAll(re)) names.push(m[1]);
+  for (const m of text.matchAll(ASSIGN_MANY)) for (const key of m[1].matchAll(/(?:^|,)\s*([A-Za-z_$][\w$]*)\s*:/g)) names.push(key[1]);
+  return names;
+}
+
+/** shell.js holds `renderApp` behind a setter ON PURPOSE (app/shell.js: a language pack calls renderApp(); the page assigns its own AFTER the frame is drawn and the setter chains the frame's words after it): the page's own assignment is the documented way in, not a second owner. Only a page-own script (app/<page>-page*.js) may do it. */
+const HELD_BEHIND_SETTER = { renderApp: '/app/shell.js' };
+function heldBehindSetter(name, files) {
+  const holder = HELD_BEHIND_SETTER[name];
+  return !!holder && files.has(holder) && [...files].every((file) => file === holder || /^\/app\/[a-z]+-page[\w-]*\.js$/.test(file));
+}
 
 function collisions(html, read) {
   const srcs = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script[^>]*\ssrc="(\/[^"?]+)[^"]*"/g)].map((m) => m[1]);
@@ -18,16 +36,21 @@ function collisions(html, read) {
   for (const s of srcs) {
     const text = read(s);
     if (text == null) continue;
-    for (const m of text.matchAll(ASSIGN)) (seen[m[1]] = seen[m[1]] || new Set()).add(s);
+    for (const name of definedNames(text)) (seen[name] = seen[name] || new Set()).add(s);
   }
-  return Object.entries(seen).filter(([, files]) => files.size > 1).map(([name, files]) => name + ' <- ' + [...files].join(' + '));
+  return Object.entries(seen).filter(([name, files]) => files.size > 1 && !heldBehindSetter(name, files)).map(([name, files]) => name + ' <- ' + [...files].join(' + '));
 }
 
 // the check itself must catch the CRM-255 shape
 const fake = { '/a.js': 'root.CBRewards = api;', '/b.js': 'root.CBRewards = API;', '/c.js': 'window.Other = 1; window.Other = 2;' };
+for (const [form, text] of [['Reflect.set', "Reflect.set(window, 'CBRewards', 1);"], ['Object.defineProperty', "Object.defineProperty(window, 'CBRewards', { value: 1 });"], ['window[]', "window['CBRewards'] = 1;"], ['Object.assign', 'Object.assign(window, { a: 1, CBRewards: 2 });']]) {
+  if (!definedNames(text).includes('CBRewards')) { console.error('self-check failed: ' + form + ' is not seen as a definition'); process.exit(1); }
+}
 const html = '<script src="/a.js"></script><!-- <script src="/z.js"></script> --><script src="/b.js"></script><script src="/c.js"></script>';
 const caught = collisions(html, (s) => fake[s]);
 if (caught.length !== 1 || !/^CBRewards <- \/a\.js \+ \/b\.js$/.test(caught[0])) { console.error('self-check failed', caught); process.exit(1); }
+
+if (!heldBehindSetter('renderApp', new Set(['/app/shell.js', '/app/network-page.js'])) || heldBehindSetter('renderApp', new Set(['/app/shell.js', '/app/cap-x.js'])) || heldBehindSetter('CBRewards', new Set(['/app/shell.js', '/app/network-page.js']))) { console.error('self-check failed: the setter-held hook exemption is too wide or too narrow'); process.exit(1); }
 
 let bad = 0, pages = 0;
 for (const h of fs.readdirSync(PUB).filter((f) => f.endsWith('.html'))) {

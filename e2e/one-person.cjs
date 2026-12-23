@@ -85,7 +85,11 @@ function route(S, r) {
   const tab = async (url) => { const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message)); if (url) await p.goto(base + url); return p; };
   const ls = (p, k) => p.evaluate((k) => localStorage.getItem(k), k);
   const sessEnt = async (p) => { const s = JSON.parse(await ls(p, 'cb_sess') || 'null'); return s ? claimsOf('Bearer ' + s.token).parent_entity_id || claimsOf('Bearer ' + s.token).identity_id : null; };
-  const opened = (p, ms) => p.waitForSelector('[data-testid="nav-home"]', { timeout: ms || 15000 }).then(() => true, () => false);
+  /* the shop is open on app.html (topbar nav-home) or on the one Home it lands on after sign-in (the shell's bar with the shop's name, shell-shop, 21 Nov) */
+  const OPEN_SEL = '[data-testid="nav-home"], [data-testid="shell-shop"]';
+  const opened = (p, ms) => p.waitForSelector(OPEN_SEL, { timeout: ms || 15000 }).then(() => true, () => false);
+  /* where a tab is when the shop did not open: its address and first words, so a red line says what the person would see */
+  const where = async (p) => p.url().replace(/^https?:\/\/[^/]+/, '') + ' · "' + (await p.evaluate(() => document.body.innerText).catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 140) + '"';
   const gated = (p, ms) => p.waitForSelector('[data-testid="gate"]', { timeout: ms || 15000 }).then(() => true, () => false);
   async function signIn(p, id, code) {
     if (!/#\/login/.test(p.url())) await p.goto(base + '/app.html#/login');
@@ -96,6 +100,8 @@ function route(S, r) {
     await p.fill(sel, code); await p.click('#l_go');
   }
   async function signOutVia(p) {
+    /* the sign-out door is the workshop top bar's; a tab that landed on the one Home walks into a workshop page first, as a person does */
+    if (!(await p.locator('[data-testid="icon-logout"]').count())) { await p.goto(base + '/app.html#/app/messages'); await p.waitForSelector('[data-testid="icon-logout"]', { timeout: 15000 }); }
     await p.click('[data-testid="icon-logout"]');
     await p.waitForSelector('[data-testid="confirm-ok"]', { timeout: 5000 });
     await p.click('[data-testid="confirm-ok"]');
@@ -104,9 +110,14 @@ function route(S, r) {
   /* ── 1 · A opens ─────────────────────────────────────────────────────────────────────────────────────────── */
   const t1 = await tab('/app.html#/login');
   await signIn(t1, 'alpha', '111111');
-  ok(await opened(t1), '1 · Alpha Timers signs in in tab 1 — the shop opens');
+  ok(await opened(t1), '1 · Alpha Timers signs in in tab 1 — the shop opens (tab 1 is at ' + await where(t1) + ')');
   ok(await sessEnt(t1) === 'ent-A', '1 · cb_sess is A\'s');
   ok(JSON.parse(await ls(t1, 'cb_owner') || '{}').ent === 'ent-A', '1 · cb_owner says the browser\'s work is A\'s');
+  /* 21 Nov: sign-in lands on the one Home, which is QUIET by design (CBOnePerson.attach quiet:true - it holds no work, never stops a sign-in).
+     An "app tab" is a workshop page, so tab 1 walks on into one, as a person does; otherwise the gate says "still signed in" (step 2b). */
+  const t1home = await ls(t1, 'cb_sess') !== null && !/\/app\.html/.test(t1.url());
+  await t1.goto(base + '/app.html#/app/messages');
+  ok(await opened(t1), '1 · tab 1 walks from the Home into a workshop page — that is an app tab' + (t1home ? ' (it had landed on the Home)' : ''));
   /* what A leaves behind: a half-typed message, and a saved screen setting under A's id */
   await t1.evaluate(() => { localStorage.setItem('cb.draft.msg.c1', JSON.stringify({ at: Date.now(), data: 'half a message' }));
                              localStorage.setItem('cb_colw@ent-A', '{"w":1}'); });
@@ -123,7 +134,7 @@ function route(S, r) {
   /* the back doors: an async loader calling renderApp(), and a deep link, from behind the screen */
   await t2.evaluate(() => { try { renderApp(); } catch (_) {} });
   await t2.waitForTimeout(200);
-  ok(await t2.locator('[data-testid="nav-home"]').count() === 0, '2 · a renderApp() from behind the screen paints no shop');
+  ok(await t2.locator(OPEN_SEL).count() === 0, '2 · a renderApp() from behind the screen paints no shop');
   await t2.waitForSelector('[data-testid="gate"]', { timeout: 5000 }).catch(() => {});
   await t2.evaluate(() => { location.hash = '#/app/messages'; }); /* the Ledger moved to accounts.html (app.html:4043), so a deep link to it leaves the page; messages stays in app.html */
   await t2.waitForTimeout(700);
@@ -137,8 +148,8 @@ function route(S, r) {
   ok(await opened(t2, 15000), '3 · after the clear-out, tab 2 opens as Tally Test');
   await t1.waitForSelector('[data-testid="signed-out-why"]', { timeout: 8000 }).catch(() => {});
   const why1 = await t1.textContent('[data-testid="signed-out-why"]').catch(() => '');
-  ok(/^Signed out — Tally Test opened in another tab\.$/.test(why1.trim()), '3 · tab 1 signs out and says why ("' + why1.trim() + '")');
-  ok(await t1.locator('#l_id').count() === 1 && await t1.locator('[data-testid="nav-home"]').count() === 0, '3 · tab 1 is at sign-in — it did not re-render as B');
+  ok(why1.includes('Signed out — Tally Test opened in another tab.') /* the box also carries its icon and the Sign in word */, '3 · tab 1 signs out and says why ("' + why1.trim() + '")');
+  ok(await t1.locator('#l_id').count() === 1 && await t1.locator(OPEN_SEL).count() === 0, '3 · tab 1 is at sign-in — it did not re-render as B');
   ok(await sessEnt(t2) === 'ent-B', '3 · cb_sess is now B\'s');
   ok(await ls(t2, 'cb.draft.msg.c1') === null, '3 · A\'s unsent draft is gone');
   ok(await ls(t2, 'cb_colw@ent-A') === null, '3 · A\'s saved screen settings are gone');
@@ -205,7 +216,7 @@ function route(S, r) {
       tx.oncomplete = () => { db.close(); localStorage.setItem('cb_till_key', 'k-c'); localStorage.setItem('cb_till_lastslot', 'cb-till-c7'); res(); }; };
   }));
   await signIn(t2, 'tallytest', '222222');
-  ok(await opened(t2), '7 · counter paired to Mayuri123, 0 unsent → Tally Test opens (the gate no longer stops for a counter)');
+  ok(await opened(t2), '7 · counter paired to Mayuri123, 0 unsent → Tally Test opens (the gate no longer stops for a counter) (tab 2 is at ' + await where(t2) + ')');
   ok(await t2.locator('[data-testid="gate"]').count() === 0 && await t2.locator('[data-testid="gate-notice"]').count() === 0, '7 · no gate screen and no notice (nothing is unsent)');
   ok(await sessEnt(t2) === 'ent-B', '7 · cb_sess is B\'s');
   const tr7 = await t2.evaluate(() => CBOnePerson.traces({ ent: 'ent-B' }).then((r) => ({ clean: r.clean, notice: r.notice, pair: r.pair.ent })));
@@ -231,21 +242,25 @@ function route(S, r) {
   ok(await opened(t5) && await sessEnt(t5) === 'ent-B', '8 · cleared → Tally Test opens, cb_sess is B\'s');
 
   /* ── 9 · the index, with another shop's app tab still open ───────────────────────────────────────────────── */
-  const fake = await tab('/app.html#/login');   /* a tab that answers as A over the channel, as an old A tab would */
+  const fake = await tab('/app/one-person.js');   /* a tab that answers as A over the channel, as an old A tab would. Not app.html: with B's session held, that page now walks on to the Home and the listener would die with it */
   await fake.evaluate(() => { window.__left = 0; const c = new BroadcastChannel('cb-one-person');
     c.onmessage = (e) => { const m = e.data || {}; if (m.t === 'who') c.postMessage({ t: 'here', q: m.q, tab: 'fake', ent: 'ent-A', uid: 'ent-A', name: 'Alpha Timers' });
       if (m.t === 'leave' && m.ent === 'ent-A') { window.__left++; c.close(); c2.postMessage({ t: 'left', q: m.q, tab: 'fake' }); } };
     const c2 = new BroadcastChannel('cb-one-person'); window.__c = c; });
   const t6 = await tab('/');
   await t6.waitForSelector('[data-testid="close-first"]', { timeout: 10000 }).catch(() => {});
-  ok(/This browser still holds Alpha Timers: an app tab open\. Close it first\./.test(await t6.textContent('[data-slot="alerts"]')), '9 · the index with A\'s app tab open → the close-first row');
+  const seen9 = await t6.evaluate(() => CBOnePerson.traces({ ent: 'ent-B' }).then((r) => JSON.stringify({ clean: r.clean, others: r.others.map((o) => o.name + ':' + o.tabs) }))).catch((e) => 'traces threw ' + e.message);
+  const slot9 = await t6.evaluate(() => (typeof SHELL === 'undefined' ? 'no SHELL' : 'alerts slot ' + (SHELL.slots && SHELL.slots.alerts ? 'there' : 'missing') + ', ready ' + typeof SHELL.ready)).catch((e) => 'probe threw ' + e.message);
+  const gone9 = await fake.evaluate(() => 'left=' + window.__left + ' channel=' + !!window.__c).catch((e) => 'fake gone: ' + e.message);
+  ok(/This browser still holds Alpha Timers: an app tab open\. Close it first\./.test(await t6.textContent('[data-slot="alerts"]')), '9 · the index with A\'s app tab open → the close-first row (it says "' + (await t6.textContent('[data-slot="alerts"]').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160) + '" at ' + await where(t6) + '; traces now: ' + seen9 + '; the A tab: ' + gone9 + '; ' + slot9 + '; page errors: ' + JSON.stringify(threw.slice(-2)) + ')');
   ok(await t6.locator('#f_cat .f').count() === 0, '9 · and no facts while it is there');
   ok(await t6.locator('[data-testid="till-paired"]').count() === 0, '9 · Home says nothing about what the counter is paired to (F-49)');
   await t6.screenshot({ path: path.join(__dirname, 'shots', 'one-person-index-close.png') }).catch(() => {});
-  await t6.click('[data-testid="close-first-go"]');
+  /* the row's absence is already red above (step 9, KNOWN in run-shard.cjs); the click is skipped so steps 10 and 11 still run */
+  if (await t6.locator('[data-testid="close-first-go"]').count()) await t6.click('[data-testid="close-first-go"]');
   await t6.waitForFunction(() => /7/.test((document.getElementById('f_cat') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
   ok(await fake.evaluate(() => window.__left) === 1, '9 · the A tab was told to leave');
-  ok(/\b7\b/.test(await t6.textContent('#f_cat')) && await t6.locator('[data-testid="close-first"]').count() === 0, '9 · cleared → the index shows Tally Test\'s facts');
+  ok(/\b7\b/.test(await t6.textContent('#f_cat', { timeout: 2000 }).catch(() => '')) && await t6.locator('[data-testid="close-first"]').count() === 0, '9 · cleared → the index shows Tally Test\'s facts');
 
   /* ── 10 · START WITH A CLEAN BROWSER — a fresh context where service workers may register, as in a real one ── */
   {
@@ -400,14 +415,15 @@ function route(S, r) {
     ok(await dumpA(pa) === before, '11a · A\'s database, queue rows, fallback row, cb_till_key and @' + SFX + ' keys are byte-identical before and after (' + before.length + ' bytes)');
     ok(await ls(pa, 'cb_till_key') === 'KEY-A' && await ls(pa, 'cb_till_lastslot') === SLOT, '11a · the counter key and slot are still A\'s');
     await pa.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-signin.png') });
-    await pa.click('[data-testid="gate-notice-x"]');
+    /* a notice that is not there is already red above (OB-2 in e2e/known-lines.json); the click is skipped so the rest of step 11 runs */
+    if (await pa.locator('[data-testid="gate-notice-x"]').count()) await pa.click('[data-testid="gate-notice-x"]');
     ok(await pa.locator('[data-testid="gate-notice"]').count() === 0, '11a · the notice is dismissible');
     /* the index page: the same words, no button needed, the facts still show */
     const pi = await tabOf(ca, '/');
     await pi.waitForSelector('[data-testid="gate-notice"]', { timeout: 15000 }).catch(() => {});
     await pi.waitForFunction(() => /7/.test((document.getElementById('f_cat') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
     ok((await pi.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^!/, '') === WORDS + 'Dismiss' && await pi.locator('[data-testid="close-first"]').count() === 0, '11a · the index shows the same words, and no close-first row');
-    ok(/\b7\b/.test(await pi.textContent('#f_cat')), '11a · and B\'s own figures (7 products)');
+    ok(/\b7\b/.test(await pi.textContent('#f_cat', { timeout: 2000 }).catch(() => '')), '11a · and B\'s own figures (7 products)');
     await pi.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-index.png') });
 
     /* ── (e) the kept bills are still sendable: the counter opens against a stand-in, with A's key ── */

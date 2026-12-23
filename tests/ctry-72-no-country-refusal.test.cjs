@@ -9,6 +9,7 @@
    a11y: the refusal block carries no colour of its own (the slip's AA contrast is unchanged).
    Run: node tests/ctry-72-no-country-refusal.test.cjs */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 let n = 0;
 const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const PUB = __dirname + '/../public/';
@@ -53,12 +54,12 @@ const run = (cx, src) => vm.runInContext(src, cx);
 
 /* ── 2 · bill-print.html: the slip itself ──────────────────────────────────────────────────────────────── */
 {
-  const html = read('bill-print.html');
+  const html = pageText('bill-print.html'); /* the html plus app/bill-print-page.js (its code moved out of the page) */
   const { cx, el } = sandbox();
   for (const f of ['engine/money.js', 'app/helpers.js', 'engine/locale.js', 'engine/tax.js', 'engine/docnumber.js', 'engine/profilemap.js']) run(cx, read(f));
   el('kind').value = 'tax'; el('w').value = '80';
   run(cx, read('app/bill-print-rows.js')); /* the page's second script (the Buyer row, the GST-free mark): sampleInvoice calls kindOfFreeLine from it */
-  run(cx, inline(html));
+  run(cx, read('app/bill-print-page.js'));
   const slip = () => el('slip').innerHTML;
   ok(slip() === '', 'a preview not yet told anything paints no slip (no flash of a guessed tax)');
   const send = (m) => vm.runInContext('onPreviewMessage', cx)({ data: Object.assign({ cb_preview: true, paper: '80', kind: 'tax' }, m) });
@@ -72,24 +73,23 @@ const run = (cx, src) => vm.runInContext(src, cx);
   ok(!/slip-no-country/.test(slip()) && /GST/.test(slip()) && !/CGST/.test(slip()) && /TAX INVOICE/.test(slip()), 'AU shop: one GST line, no CGST/SGST (unchanged)');
   send({ tax: { word: 'GST', split: true, rate: 18, id_word: 'GSTIN' }, refusal: '', country: 'IN', currency: undefined });
   ok(/slip-no-country/.test(slip()) && /No money is set/.test(slip()) && !/₹|INR|TAX INVOICE/.test(slip()), 'tax but no currency: the no-money words show, never rupees');
-  ok(!/currency:\s*'INR'/.test(stripComments(inline(html))), 'bill-print.html: the sample money does not start as INR');
+  ok(!/currency:\s*'INR'/.test(stripComments(read('app/bill-print-page.js'))), 'bill-print.html: the sample money does not start as INR');
   const lone = sandbox(); /* the page opened on its own (no ?preview=1, no message): the print test is gone, the sample needs a shop */
   lone.cx.location.search = '';
   for (const f of ['engine/money.js', 'app/helpers.js', 'engine/locale.js', 'engine/tax.js', 'engine/docnumber.js', 'engine/profilemap.js']) run(lone.cx, read(f));
   lone.el('kind').value = 'tax';
   lone.el('w').value = '80';
-  run(lone.cx, inline(html));
+  run(lone.cx, read('app/bill-print-page.js'));
   ok(/slip-no-country/.test(lone.el('slip').innerHTML) && !/GST|TAX INVOICE/.test(lone.el('slip').innerHTML), 'opened on its own: the slip says to open Print setup, no guessed tax');
-  const code = stripComments(inline(html));
+  const code = stripComments(read('app/bill-print-page.js'));
   ok(!/rate:\s*18/.test(code) && !/\|\|\s*'IN'/.test(code), 'bill-print.html names no 18 rate default and no IN default in code');
 }
 
 /* ── 3 · product-lab.html ─────────────────────────────────────────────────────────────────────────────── */
 {
-  const html = read('product-lab.html');
   const { cx, el } = sandbox();
   run(cx, read('app/helpers.js'));
-  const code = inline(html);
+  const code = pageText('product-lab.html'); /* the html and the page's own script files: its inline script moved out */
   const fns = ['tableFits', 'suggestedOf', 'paintNoMoney'].map((f) => { const m = code.match(new RegExp('function ' + f + '\\([\\s\\S]*?\\n\\}')); assert(m, f + ' found'); return m[0]; }).join('\n');
   run(cx, "var TABLE_CURRENCY = 'INR'; var DATA = null;\n" + fns);
   const set = (d) => vm.runInContext('DATA = ' + JSON.stringify(d) + ';', cx);

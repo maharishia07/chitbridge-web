@@ -173,7 +173,7 @@ function evidence(files) {
   const un = by('public/app/accounts-shell-unsaved.js'), sd = by('public/app/sheet-dialog.js'), app = by('public/app.html');
   const nav = (app.match(/function navTo\(k\)\s*\{[\s\S]{0,2500}?\n\}/) || [''])[0];
   const pages = {}; for (const f of files) if (f.rel.endsWith('.html') && f.rel.split('/').length === 2) {
-    const pt = f.text + (f.rel === 'public/crm.html' ? by('public/app/crm-page.js') + by('public/app/crm-page-globals.js') : ''); /* crm.html's own scripts moved to app/crm-page*.js (20 Dec): the page is read with them */ pages[f.rel] = { sheetDialog: /sheet-dialog\.js/.test(pt), unsavedJs: /accounts-shell-unsaved\.js/.test(pt), leaveCall: /CBUnsaved\.leave\s*\(|\bcbGuardNavLinks\s*\(/.test(pt) && /function cbGuardNavLinks[\s\S]{0,600}CBUnsaved\.leave/.test(by('public/app/accounts-shell.js')), popstate: /popstate/.test(pt), modalLeave: /modal-leave\.js/.test(pt), switchSurface: /books-acting\.js/.test(pt) };
+    const pt = f.text + (/^public\/[a-z-]+\.html$/.test(f.rel) ? files.filter((own) => own.rel.indexOf('public/app/' + f.rel.slice(7, -5) + '-page') === 0 && /\.js$/.test(own.rel)).map((own) => own.text).join('') : ''); /* a page's own scripts (app/<page>-page*.js, moved out of line 20 Dec; the same files e2e/lib/page-text.cjs joins): the page is read with them */ pages[f.rel] = { sheetDialog: /sheet-dialog\.js/.test(pt), unsavedJs: /accounts-shell-unsaved\.js/.test(pt), leaveCall: /CBUnsaved\.leave\s*\(|\bcbGuardNavLinks\s*\(/.test(pt) && /function cbGuardNavLinks[\s\S]{0,600}CBUnsaved\.leave/.test(by('public/app/accounts-shell.js')), popstate: /popstate/.test(pt), modalLeave: /modal-leave\.js/.test(pt), switchSurface: /books-acting\.js/.test(pt) };
   }
   return {
     unsavedBeforeunload: /addEventListener\(\s*['"]beforeunload/.test(un),
@@ -352,7 +352,8 @@ function scan(files) {
       const loadsFile = (host, file) => host === file || ((files.find((g) => g.rel === host) || { text: '' }).text.includes('/app/' + path.basename(file))) || (/^cap-/.test(path.basename(file)) && host === 'public/app.html');
       const asksViaAction = /\bCBAction\.run\s*\(/.test(text) && /\bconfirm\s*:/.test(text); /* CBAction.run({confirm}) opens the page's confirm (actAsk → CBConfirm): that edge is real though the unit never names it */
       const onPath = (hit) => (hit.file === f.rel || (asksViaAction && hit.fn.name === 'CBConfirm') || files.some((g) => wordIn(u.fn, g) && wordIn(hit.fn.name, g))) && hostPages(f).every((host) => loadsFile(host, hit.file));
-      const named = (marker) => { const m = text.match(marker); const hit = m && (defs[m[2]] || []).find((d) => d.file === m[1]); return hit && onPath(hit) ? hit.fn.text : ''; };
+      const named = (marker) => { const m = text.match(marker); const ownOf = (page) => files.filter((g) => /\.js$/.test(g.rel) && g.rel.indexOf('public/app/' + path.basename(page, '.html') + '-page') === 0).map((g) => g.rel); /* a marker naming a page also names the page's own scripts (e2e/lib/page-text.cjs) */
+      const hit = m && (defs[m[2]] || []).find((d) => d.file === m[1] || (/\.html$/.test(m[1]) && ownOf(m[1]).includes(d.file))); return hit && onPath(hit) ? hit.fn.text : ''; };
       const popupIn = named(POPUP_IN), coveredBy = named(COVERED_BY);
       const isPopup = POPUP_USE.test(text) || reaches(u.fnObj, f.rel, POPUP_USE) || POPUP_USE.test(popupIn);
       const dialogTech = DIALOG_TECH.test(text) || reaches(u.fnObj, f.rel, DIALOG_TECH) || DIALOG_TECH.test(popupIn);

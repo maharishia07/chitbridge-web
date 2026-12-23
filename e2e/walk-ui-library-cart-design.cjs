@@ -58,12 +58,12 @@ async function tabTo(page, testid) {
   }
   return -1;
 }
-/** put the page on a step with its own go(); 'review' is the last step */
+/** put the page on a step with its own goToStep(); 'review' is the last step */
 async function goStep(page, step) {
-  await page.evaluate((target) => { go(target === 'review' ? STEPS.length - 1 : target); }, step);
+  await page.evaluate((target) => { goToStep(target === 'review' ? STEPS.length - 1 : target); }, step);
 }
 /** the state the page keeps, read back after a press: the step, the recipients, the lines of the cart */
-const stateOf = (page) => page.evaluate(() => ({ step: S.step, to: S.to.length, lines: CBCart.selected('cc').length, name: (document.getElementById('cn') || {}).value }));
+const stateOf = (page) => page.evaluate(() => ({ step: draft.step, to: draft.to.length, lines: CBCart.selected('cc').length, name: (document.getElementById('cn') || {}).value }));
 
 async function identity(page, [testid, mount, element, step, name]) {
   await goStep(page, step);

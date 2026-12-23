@@ -510,7 +510,7 @@ const walk = async (w) => {
       const box = await p.locator(T('alloc-0')).first().boundingBox().catch(() => null), rb = await p.locator(T('pay_record')).boundingBox().catch(() => null);
       const applyIn = !!(box && box.x >= 0 && box.x + box.width <= 390), recIn = !!(rb && rb.y >= 0 && rb.y + rb.height <= 844);
       await p.click(T('pay_done')).catch(() => {}); await p.evaluate(() => { try { closeModal(); } catch (_) {} });
-      return { ok: sw === 390 && applyIn && recIn && /Oldest bill first/.test(t), saw: 'scrollWidth ' + sw + '; Apply box ' + (box ? 'x ' + Math.round(box.x) + '–' + Math.round(box.x + box.width) : 'none') + (applyIn ? '' : ' CLIPPED') + '; Record ' + (rb ? 'y ' + Math.round(rb.y) : 'none') + (recIn ? '' : ' OFF SCREEN') + ' [WX-P2P-14]' + ' · ' + name };
+      return { ok: sw === 390 && applyIn && recIn && /Oldest (bill|invoice) first/.test(t), saw: 'scrollWidth ' + sw + '; Apply box ' + (box ? 'x ' + Math.round(box.x) + '–' + Math.round(box.x + box.width) : 'none') + (applyIn ? '' : ' CLIPPED') + '; Record ' + (rb ? 'y ' + Math.round(rb.y) : 'none') + (recIn ? '' : ' OFF SCREEN') + ' [WX-P2P-14]' + ' · ' + name };
     });
     await w.step('W17', 'Supplies at 390: Add a supply sheet fits (scrollWidth 390), its three fields and two buttons on screen', async () => {
       const p = phone.page;

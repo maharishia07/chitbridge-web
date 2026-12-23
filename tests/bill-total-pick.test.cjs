@@ -21,7 +21,7 @@ const SRC = read('app/helpers.js');
 const pick = helperOf(SRC);
 
 /* one definition, in helpers.js only */
-for (const f of ['app.html', 'app/chit-sheet.js', 'app/cap-chit2.js', 'authority-forms.html'])
+for (const f of ['app.html', 'app/chit-sheet.js', 'app/cap-chit2.js', 'authority-forms.html', 'app/authority-forms-page.js'])
   assert(!/function\s+billTotalOf\s*\(/.test(read(f)), f + ' must not define a second billTotalOf');
 assert.strictEqual((SRC.match(/function\s+billTotalOf\s*\(/g) || []).length, 1, 'exactly one billTotalOf');
 
@@ -29,11 +29,11 @@ assert.strictEqual((SRC.match(/function\s+billTotalOf\s*\(/g) || []).length, 1, 
 const grab = (file, re, what) => { const m = read(file).match(re); assert(m, what + ' call not found in ' + file); return m[1]; };
 const exprApp = grab('app.html', /\bamt: (billTotalOf\(sum, null, c\.bill_total\) \|\| 0),/, 'app.html amt');
 const exprC2 = grab('app/cap-chit2.js', /\bamt: (billTotalOf\(summary, \(reply\.detail && reply\.detail\.total_value\) \|\| header\.total_value, wire\) \|\| 0),/, 'cap-chit2 amt');
-const exprAuth = grab('authority-forms.html', /\bv = (billTotalOf\(sj\)),/, 'authority-forms v');
+const exprAuth = grab('app/authority-forms-page.js', /\bfmtMoney\((billTotalOf\(summary\)), /, 'authority-forms total');
 const stripOf = (bt, expr, r) => new Function('billTotalOf', 'reply', 'header', 'summary', 'wire', 'return ' + expr)(bt,
   { header: { summary_json: r.summary }, detail: { total_value: r.detail }, delivery_summary: { lines: [] } }, { summary_json: r.summary }, r.summary, undefined);
 const listOf = (bt, r) => new Function('billTotalOf', 'sum', 'c', 'return ' + exprApp)(bt, r.summary, {});
-const authOf = (bt, r) => new Function('billTotalOf', 'sj', 'return ' + exprAuth)(bt, r.summary);
+const authOf = (bt, r) => new Function('billTotalOf', 'summary', 'return ' + exprAuth)(bt, r.summary);
 
 const bad = [];
 for (const r of FX.rows) {
@@ -62,7 +62,7 @@ assert.strictEqual(pick({ total_value: 0 }), 0, 'a stored 0 stays 0');
 
 /* currency is the caller's, read from the same header summary */
 assert(/currency: sum\.currency_code/.test(read('app.html')), 'list row still reads sum.currency_code');
-assert(/cur = sj\.currency_code/.test(read('authority-forms.html')), 'authority still reads sj.currency_code');
+assert(/fmtMoney\(billTotalOf\(summary\), code/.test(read('app/authority-forms-page.js')), 'authority still reads summary.currency_code');
 
 /* mutations: each must turn row b red */
 const b = row('b-b2b-before-2nov');

@@ -1,0 +1,178 @@
+/* accounts-page-start.js — THE ACCOUNTS PAGE'S START: who is signed in, whether the Ledger is on, then the first tab; the storage, one-shop and hashchange listeners.
+ * ID        BKS001
+ * OWNER     cb-accounting
+ * RISK      money
+ * OWNS      seatClosed · readProfile · noteCountryOf · noteHealth · paintFrame · startFailedCard · sessionOf · ledgerProfile · offCardChecked · pageClosed · start() · showFirstTab · hashView · the storage / hashchange listeners · the one-person gate
+ * CALLED BY accounts.html (<script src>, last; the page itself only mounts the kural footer and calls start())
+ * FLOW      page loads → start(): session → acting → frame → one-shop check → /me → booksHealth → showFirstTab() or a card from accounts-page-states.js
+ * CARD      16-finance/cb-accounts
+ * ⚠️ A CLASSIC SCRIPT, NOT A MODULE: its top-level let/const/function are the page's shared globals, exactly as when they sat inline.
+ */
+'use strict';
+/* ═══ START ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+/** T7: a screen the address names that this seat cannot open (#/returns on a client's books) is SAID, never swapped for another tab; true = said */
+function seatClosed() {
+  const asked = hashPageOf(), acting = CBBooksActing.current();
+  if (CBBooksActing.isFirm() && asked && !MENU_VIEWS.some((item) => item[0] === asked)) {
+    card('<div id="seat_closed" data-testid="acc-seat-closed"></div>', true);
+    CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('This screen is not open to your seat. Nothing was opened.'), back: { href: CBBooksActing.clientAddress(acting.store), label: tx('Back to this client') } });
+    return true;
+  }
+  return false;
+}
+/** /me says whether the Ledger is on (ledger_on); a failed read is UNKNOWN, never "off" — start() falls through to the old probe, whose 404 is the only "off" */
+async function readProfile() {
+  try {
+    const mine = await api('me');
+    return (mine && mine.entity) || mine || {};
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('accounts: /me was not read, the ledger probe decides', failure);
+    return {};
+  }
+}
+/** the books' country from the ledger status (CS1): the page's shop words (SESSION.country, shopReg) and the ONE books-country reader (CBAvatar.booksCountry), named also when the ledger names none, so the viewer's own /me country is never taken for the client's (BAS-FIRM-SEAT-1) */
+function noteCountryOf(reply) {
+  const code = reply && reply.country && reply.country.country && reply.country.country.code;
+  if (code) SESSION.country = code; /* CX0: the shop's country (CS1 status) — the pack's words on this page (shopReg) */
+  if (reply && typeof CBAvatar !== 'undefined' && CBAvatar.noteBooksCountry) CBAvatar.noteBooksCountry(code);
+}
+/** the ledger's health answer into the page: waiting, year, currency, country (CX0) */
+function noteHealth(reply) {
+  const health = reply || {};
+  BK.waiting = health.waiting || [];
+  if (health.year) BK.year = health.year; /* the shop's year — cap-books bkFyNow / bkMonths paint it, never an April of their own */
+  if (health.currency) BK.cur = health.currency; /* the ledger's money — bkCur's answer when a figure names none */
+  ON = !!(reply && reply.enabled !== false);
+  if (health.currency) SESSION.currency = health.currency; /* CX0: the ledger's currency (AUD · AED · INR) — Receive / Pay send it; 'INR' typed here refused an AU shop (routes/books.js:520) */
+  noteCountryOf(reply);
+}
+/** ⭐ UI9: the WHOLE frame at once — the menu, the title and the rows' room — before anything is read; the views then fill only the rows. */
+function paintFrame() {
+  const f0 = hashPageOf(),
+    v0 = MENU_VIEWS.some((item) => item[0] === f0) ? f0 : CBBooksActing.firstTab();
+  chrome(v0);
+  if (v0 !== 'ledgers')
+    $('content').innerHTML = '<div class="bk-skel" aria-busy="true" data-testid="acc-skeleton"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+}
+/** the card for a start that failed: Accounts off (404), a country not set up yet (422 with its code), else the failure itself */
+function startFailedCard(e) {
+  if (e && e.status === 404) return offCardChecked();
+  if (e && e.status === 422 && e.data && /^(NO_COUNTRY_PACK|NO_COUNTRY|COUNTRY_SETUP_PENDING)$/.test(String(e.data.code || ''))) return countryCard(e.data);
+  return failedCard(e);
+}
+/** what this page keeps of the signed-in person: the identity fields of the stored sign-in, plus the shop they belong to */
+function sessionOf(stored, person) {
+  return Object.assign(
+    { token: null },
+    {
+      entityId: person && person.ent,
+      token: stored.token,
+      role: stored.role,
+      name: stored.name,
+      entity: stored.entity,
+      bridgeId: stored.bridgeId,
+      duty: stored.duty,
+      shop: stored.shop
+    }
+  );
+}
+/** what /me (or the avatar's memory of it) says of the Ledger: { ledger_on } or {} when nothing is said. W-10: right after a Switch on it is {} — the server is asked, the avatar's memory still says off */
+async function ledgerProfile(acting) {
+  const fresh = FRESH_LEDGER;
+  FRESH_LEDGER = false;
+  const known = acting || fresh ? null : knownLedgerOn();
+  startTodoEarly(known);
+  return acting || fresh ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
+}
+/** the off card, after the server was asked whether the country setup is still to do (W-05) */
+/** is the country setup still to do? the switch's own refusal outranks the setup's done mark (sign-up stamps done while tax registration is unanswered); an unread answer stays quiet */
+function setupPendingNow(answer, listed, refusal) {
+  if (refusal || listed) return true;
+  return !!answer && answer.done === false;
+}
+async function offCardChecked(refusedItems, pressed, refusal) {
+  const answer = await countryRead();
+  const listed = refusedItems && refusedItems.length ? refusedItems : null;
+  const pending = setupPendingNow(answer, listed, refusal);
+  offCard({ setupPending: pending, items: listed || (answer ? setupItems(answer) : []), why: refusal }); /* no list from the server: its own sentence and the Country setup button, never silence */
+  const node = $('switchOn');
+  if (pressed && !pending && node) switchOnRun(node); /* the press on To do's Switch on asks the question now: the card it draws is not a second button to find */
+}
+/** the page is closed to this login: its seat is closed or its money is (accounts-start.js moneyClosed: UX-221) */
+function pageClosed() { return seatClosed() || moneyClosed(); }
+/** ACCOUNTS-START-RACE-1: books-acting.js is a plain script above this one, yet a page seen with CBBooksActing present and isFirm missing (a half-loaded or stale copy) died in seatClosed on a skeleton; ready = the object AND its question */
+function actingReady() { return !!(window.CBBooksActing && typeof window.CBBooksActing.isFirm === 'function'); }
+/** true when books-acting is whole: at once, or once the page's load event has passed; false = said by the caller, never an uncaught error under a skeleton */
+async function waitActing() {
+  if (actingReady()) return true;
+  if (document.readyState !== 'complete') await new Promise((go) => window.addEventListener('load', go, { once: true }));
+  return actingReady();
+}
+/** opens the page once books-acting is whole (else says so with the shared card and its Try again, never a skeleton for ever) */
+async function start() {
+  return (await waitActing()) ? startWhole() : failedCard({ status: 0 });
+}
+/** reads who is signed in, whether the Ledger is on, then shows the card or the first tab */
+async function startWhole() {
+  SESS = session(); CBBooksActing.fromAddress(location.search); /* ACC-176b: before the first read, so every request names the store */
+  if (!SESS) return signedOut('');
+  MINE = CBOnePerson.who(SESS);
+  SESSION = sessionOf(SESS, MINE);
+  whoPaint(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, MENU_VIEWS, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
+  if (pageClosed()) return;
+  const generation = ++ACCOUNTS_PAGE.gen;
+  paintFrame();
+  /* ⭐ ONE BROWSER, ONE SHOP: nothing is read until this browser holds no other shop's fingerprint */
+  const traces = await otherShopTraces();
+  if (generation !== ACCOUNTS_PAGE.gen || !MINE) return;
+  if (traces.others.length) return closeFirst(traces);
+  try {
+    /* /me says whether the Ledger is on (ledger_on): GET /books/health answers 404 LEDGER_OFF by design, a failed request in the console on a shop with none */
+    /* SPEED (batch 1128): the avatar already read /me for this page; when it has answered, its ledger_on is the answer - no second /me round trip before the ledger read */
+    /* FW-02: acting for a client, the Ledger that matters is the CLIENT'S, and booksHealth (sent with the acting headers) answers for it. The avatar's switch and /me are the firm's OWN books, so an adviser whose practice keeps none was told "Accounts is not switched on" in the middle of a client's journal */
+    const profile = await ledgerProfile(CBBooksActing.current());
+    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCardChecked(); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
+    const reply = await api('booksHealth');
+    noteHealth(reply);
+  } catch (e) {
+    return startFailedCard(e);
+  }
+  if (!ON) return offCardChecked();
+  showFirstTab();
+}
+/** the ledger is on: the page the address names (else the first tab), then the client-view banner and the tab row under it */
+function showFirstTab() {
+  const first = hashPageOf();
+  show(MENU_VIEWS.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((MENU_VIEWS.find((item) => item[0] === tab) || MENU_VIEWS.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
+}
+
+/* ⭐ THE ONLY READER OF THE `storage` EVENT HERE: a session gone, or now another SHOP's, signs this page out and says why */
+window.addEventListener('storage', (e) => {
+  if (e.key !== null && e.key !== 'cb_sess') return;
+  if (!MINE) return;
+  const next = CBOnePerson.stored();
+  if (next && next.ent === MINE.ent) return;
+  signedOut(CBOnePerson.goneWords(next));
+});
+/* the one-shop gate, attached the way the Labs attach it (offer-lab-next.html): this tab answers the roll and leaves when
+   its shop is signed out or the browser is cleaned — to the home page, which reads nothing while that runs */
+CBOnePerson.attach({
+  quiet: true,
+  who: () => MINE,
+  label: () => 'Accounts',
+  onLeave: (by) => {
+    location.replace('/?left=' + encodeURIComponent(by || ''));
+  },
+  onWipe: () => {
+    location.replace('/?cleaned=1');
+  }
+});
+/* ⭐ THE # DECIDES THE PAGE (M138): Back, Forward and a typed or shared link land on the page the address says. chrome() writes the # with replaceState, which fires nothing, so a click never loops here. */
+function hashView() {
+  const v = hashPageOf();
+  return MENU_VIEWS.some((item) => item[0] === v) ? v : null;
+}
+window.addEventListener('hashchange', () => {
+  const v = hashView();
+  if (v && ON && v !== BK.tab) show(v);
+});

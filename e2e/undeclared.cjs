@@ -27,13 +27,16 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { pageText, pageFiles } = require('./lib/page-text.cjs');
 
 const PUB = path.join(__dirname, '..', 'public');
+/** a small app's own scripts (app/<page>-page*.js): its code moved out of the html, so the page and they are ONE file for this scan (e2e/lib/page-text.cjs joins them) */
+const PAGE_OWN_JS = require('./lib/page-text.cjs').OWN_JS;   /* the ONE list of pages with own scripts */
 const files = [];
 ['', 'app'].forEach((sub) => {
   const d = path.join(PUB, sub);
   if (!fs.existsSync(d)) return;
-  fs.readdirSync(d).filter((f) => /\.(js|html)$/.test(f)).forEach((f) => files.push(path.join(d, f)));
+  fs.readdirSync(d).filter((f) => /\.(js|html)$/.test(f) && !PAGE_OWN_JS.test(f)).forEach((f) => files.push(path.join(d, f)));   /* a page's own scripts are read WITH the page (below), not alone */
 });
 
 /** every browser and language global a SHOUTING name might legitimately be */
@@ -51,7 +54,8 @@ const KNOWN = new Set(['JSON', 'Math', 'Object', 'Array', 'String', 'Number', 'B
  */
 const SHARED = (function () {
   try {
-    var src = fs.readFileSync(path.join(PUB, 'app.html'), 'utf8');
+    var src = fs.readFileSync(path.join(PUB, 'app.html'), 'utf8')
+      + '\n' + fs.readFileSync(path.join(PUB, 'app', 'raida-words.js'), 'utf8'); /* the register words moved out of app.html's inline script into this shell-loaded file (cov-06-1222): still declared for every app/ file */
     var out = new Set();
     /* ⚠ s, not s — the backslash was eaten writing this file, so the pattern read "functions" and
        matched nothing. Which is why SESSION and MSG were still reported when app.html declares both. */
@@ -71,7 +75,7 @@ const SHARED = (function () {
 const PAGE_SHARED = (function () {
   const out = new Set();
   try {
-    const src = fs.readFileSync(path.join(PUB, 'accounts.html'), 'utf8');
+    const src = pageText('accounts.html');
     (src.match(/(?:var|let|const|function)\s+([A-Z][A-Z0-9_]{1,})/g) || []).forEach(function (d) { out.add(d.trim().split(/\s+/).pop()); });
   } catch (_) { /* no page, nothing shared */ }
   return out;
@@ -107,7 +111,7 @@ files.forEach((f) => {
    * contents are code, so only those are read.
    */
   if (/\.html$/.test(f)) {
-    src = (src.match(/<script\b[^>]*>([\s\S]*?)<\/script>/g) || []).join('\n');
+    src = (src.match(/<script\b[^>]*>([\s\S]*?)<\/script>/g) || []).join('\n') + '\n' + pageFiles(f).slice(1).map((own) => fs.readFileSync(own, 'utf8')).join('\n');
   }
   /**
    * ⚠️ COMMENTS AND STRINGS BOTH HAVE TO GO, and the first run proved why by reporting `F6ECD8`, `API`, `RLS`

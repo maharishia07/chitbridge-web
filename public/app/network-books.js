@@ -35,7 +35,7 @@
     if (root.cbQuiet) root.cbQuiet('network:seat', failure); /* storage blocked: the person is asked again next time */
   }
   function rememberedSeat(id) {
-    try { return root.localStorage.getItem(SEAT_KEY + id); } catch (failure) { quietSeat(failure); return null; } /* no storage: ask each time */
+    return typeof root.cbStoreRead === 'function' ? root.cbStoreRead(SEAT_KEY + id, null, { where: 'network-seat', root: root }) : null; /* no storage: ask each time */
   }
   function forgetSeat(id) {
     try { root.localStorage.removeItem(SEAT_KEY + id); } catch (failure) { quietSeat(failure); }

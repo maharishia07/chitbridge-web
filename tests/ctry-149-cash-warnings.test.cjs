@@ -43,6 +43,6 @@ function load(saveReply) {
   t.sb.csuSave(); await new Promise((r) => setTimeout(r, 20));
   ok(!/cs-warning/.test(t.host.innerHTML), 'an old server answer without the ask draws none');
   const period = fs.readFileSync(__dirname + '/../public/app/cap-period.js', 'utf8');
-  ok(/r\.notes\.map\(\(item, index\) => '<div class="pe-note" data-testid="pr-note-'/.test(period), 'the BAS notes (the same words) are drawn line by line from answer.notes');
+  ok(/(?:r\.notes|peFoldedNotes\(returnAnswer\))\.map\(\(item, index\) => '<div class="pe-note" data-testid="pr-note-'/.test(period), 'the BAS notes (the same words) are drawn line by line from answer.notes');
   console.log(n + ' checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { pageText } = require('./lib/page-text.cjs');
 
 const WEB = path.join(__dirname, '..');
 const PUB = path.join(WEB, 'public');
@@ -30,7 +31,7 @@ const has = (app, key) => !!(REG.byApp[app] && REG.byApp[app][key == null ? '' :
 const pages = fs.readdirSync(PUB).filter((f) => f.endsWith('.html')).map((f) => 'public/' + f).concat(['index.html']);
 const frameApps = {};
 for (const f of pages) {
-  const src = rd(f) + (f === 'public/crm.html' ? rd('public/app/crm-page.js') : '');   /* crm.html's own frame call moved to app/crm-page.js (20 Dec) */
+  const src = /^public\//.test(f) ? pageText(f) : rd(f);   /* the own frame call of crm.html and finance.html moved to app/<page>-page.js (20 Dec) */
   /* UX-90 (#352): a Lab wears the Finance frame through CBFrame.lab({ app: … }) — the same register as CBFrame.mount */
   for (const m of src.matchAll(/CBFrame\.(?:mount|lab)\(\{\s*app:\s*'([a-z-]+)'/g)) frameApps[m[1]] = f;
 }
@@ -57,9 +58,9 @@ for (const [app, f] of Object.entries(frameApps)) {
     for (const m of call.matchAll(/\{\s*k:\s*'([a-z_-]+)'/g)) sections.push([app, m[1]]);
   }
 }
-{ const s = rd('public/settings.html'); for (const m of s.matchAll(/\{\s*k:\s*'([a-z_-]+)',\s*label:/g)) sections.push(['settings', m[1]]); }
+{ const s = pageText('settings.html'); for (const m of s.matchAll(/\{\s*k:\s*'([a-z_-]+)',\s*label:/g)) sections.push(['settings', m[1]]); }
 { const m = /var VIEWS = \[([^\]]+)\]/.exec(rd('public/app/cap-tasks.js')); (m ? m[1].match(/'([a-z_]+)'/g) : []).forEach((x) => sections.push(['tasks', x.slice(1, -1)])); }
-{ const s = rd('public/accounts.html'), a = s.indexOf('const MENU_VIEWS = ['), b = s.indexOf('];', a); for (const m of s.slice(a, b).matchAll(/^\s*\['([a-z]+)', '/gm)) sections.push(['accounts', m[1]]); }
+{ const s = pageText('accounts.html'), a = s.indexOf('const MENU_VIEWS = ['), b = s.indexOf('];', a); for (const m of s.slice(a, b).matchAll(/^\s*\['([a-z]+)', '/gm)) sections.push(['accounts', m[1]]); }
 for (const app of ['finance', 'crm']) { const s = rd('public/' + app + '.html'); for (const m of s.matchAll(/class="nav-btn[^"]*" href="#\/([a-z-]+)"/g)) sections.push([app, m[1]]); }
 { const s = rd('public/app/cap-crm.js'), a = s.indexOf('function crmRoute'), b = s.indexOf('\n}', a); for (const m of s.slice(a, b).matchAll(/seg\[0\] === '([a-z]+)'/g)) sections.push(['crm', m[1]]); }
 const uniq = [...new Set(sections.map((x) => x.join('#')))].map((x) => x.split('#'));

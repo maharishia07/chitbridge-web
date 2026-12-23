@@ -62,7 +62,7 @@ async function run(site, o) {
     const second = files.filter((f) => !/^(app\/avatar\.js|till\.html|till-sw\.js|cb-sw\.js)$/.test(rel(f)) && BUILDER.test(fs.readFileSync(f, 'utf8'))).map(rel);
     ok(second.length === 0, 'static · no second avatar builder anywhere in the site' + (second.length ? ' — found in: ' + second.join(', ') : ''));
     const exempt = /^(till\.html|shop\.html)$/;   /* the counter (vendored; wired in its own PR) · the storefront (reads the owner's token only, shows nobody) */
-    const readers = files.filter((f) => /\.html$/.test(f) && !exempt.test(rel(f)) && /cb_sess/.test(fs.readFileSync(f, 'utf8')));
+    const readers = files.filter((f) => /\.html$/.test(f) && !exempt.test(rel(f)) && /cb_sess/.test(require('./lib/page-text.cjs').pageText(f)))   /* a page's own code may sit in app/<page>-page*.js */;
     const miss = readers.filter((f) => !/app\/avatar\.js/.test(fs.readFileSync(f, 'utf8'))).map(rel);
     ok(readers.length >= 8 && miss.length === 0, 'static · every page that reads cb_sess loads avatar.js (' + readers.length + ' pages)' + (miss.length ? ' — missing on: ' + miss.join(', ') : ''));
     const noThemes = files.filter((f) => /\.html$/.test(f) && /app\/avatar\.js/.test(fs.readFileSync(f, 'utf8')) && !/engine\/screen\.js/.test(fs.readFileSync(f, 'utf8'))).map(rel);

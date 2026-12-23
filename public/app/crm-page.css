@@ -17,7 +17,7 @@
   /* the names cap-books.js (the dues chip, the statement) and CBList paint with, mapped onto this palette */
   --fs-1:12px; --fs-2:13.5px; --fs-3:15px; --grey:#6f6450;   /* = the old --muted; --muted reads it, so a chosen theme's --grey reaches both */
   --page:#FCFAF5; --card:#fffdf8; --panel:#F3EFE6;
-  --paper:var(--sub); --sel:var(--hover); --on-card:var(--ink); --on-accent:var(--accent-ink); --grey-2:var(--muted-2);
+  --paper:var(--sub); --sel:var(--hover); --on-card:var(--ink); --grey-2:var(--muted-2);
   /* ⚠️ LITERAL, not aliases of --amber-i / --green-t …: the avatar's data-tokens="list" rule points THOSE at these (--amber-t:var(--warn-tint)), so an alias back is a CYCLE, and a cycle is an invalid
      colour (a transparent chip) in every theme that does not carry the token. These are the Cream values the aliases resolved to. */
   --warn-2:#7A5205; --ok-2:#0D4A2B; --blue-d:#174A87; --blue-2:#174A87; --warn-tint:#FDF3DC; --blue-tint:#E4EEFA; --blue-tint-bg:#E4EEFA; --ok-tint:#E8F4ED;
@@ -307,3 +307,5 @@ dialog.sheet::backdrop{background:var(--scrim)}
 @media (min-width:621px){ .narrow-only{display:none !important} }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 @media print{.side,#shell,.tools,#toast{display:none !important}.main{margin:0}.content{padding:0}}   /* the chit page prints as the document (its Print action), not the frame */
+/* CRMW-01 (walk 19 Dec, P2): on a phone the Parties head was four 44 px rows (Show fold, search, Filters, View) = 38% of 844 px. The search now SHARES the row with Filters and View (the shared list gave it a whole row of its own), so the head is three rows; the 44 px taps stay. The list's own box decides, never the viewport. */
+@container screen (max-width: 460px){#crm_list.cbl:not(#_) .cbl-search{flex:1 1 112px;min-width:0}#crm_list.cbl:not(#_) .cbl-count{flex:0 0 auto}}

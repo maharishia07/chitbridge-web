@@ -72,6 +72,7 @@
       var named = ctx.chartOf ? ctx.chartOf().taxKinds.filter(function (one) { return one.id === kindId; })[0] : null;
       return named ? named.name : String(kindId).replace(/_/g, ' ');
     }
+    function heldWordsOf(rec) { return { held: ', you hold it', not_asked: ', tax invoice not asked: the credit waits until you confirm it' }[rec.invoice_answer] || ''; } /* FW5-02: "you hold it" only when the owner said it on this purchase */
     /** the tax a proposal carries, in words: tax collected or paid, the invoice it needs, or that no credit is claimed */
     function taxWordsOf(taxRecord) {
       if (!taxRecord) return '';
@@ -80,7 +81,7 @@
       var waiting = billWaitWordsOf(taxRecord, taxWord);
       if (waiting) return waiting;
       if (!taxRecord.tax_minor) return taxRecord.kind ? ' No ' + taxWord + ' (' + kindLabelOf(taxRecord.kind) + ').' : ''; /* W-13: a proposal with no tax still says its tax kind, so a wrong GST-free pick is visible */
-      var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + (taxRecord.invoice_answer === 'held' ? ', you hold it' : '') : '';
+      var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + heldWordsOf(taxRecord) : '';
       return ' ' + (taxRecord.direction === 'output' ? taxWord + ' collected ' : taxWord + ' ') + amountText(taxRecord.tax_minor) + ' (' + kindLabelOf(taxRecord.kind) + ')' + invoice + '.';
     }
     Object.assign(ctx, { taxWordOf, taxWordsOf, kindLabelOf });
@@ -90,20 +91,18 @@
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, amountText = ctx.amountText, taxWordsOf = ctx.taxWordsOf;
     /** the entry a proposed line would make, in words: each leg's account and amount, and the tax it carries (shown on the row, ready or not) */
     /** a leg's account in words: the pack's role (bank_charges → bank charges), or the name of the shop's own ledger the leg carries by code (a savings account the owner added) */
-    function legName(leg) {
+    function legName(leg) { return (leg.account === 'bank' && cfg.statementName && cfg.statementName()) || chartLegName(leg); /* FW5-03: the bank leg is the account the STATEMENT is for (a second account's saver), named as the chart names it */ }
+    function chartLegName(leg) {
       var raw = leg.account != null ? leg.account : leg.code != null ? leg.code : leg.ledger,
         own = (cfg.ownAccounts ? cfg.ownAccounts() : []).filter(function (one) { return String(one.code) === String(raw); })[0];
       var named = !own && cfg.accountName ? cfg.accountName(raw) : '';
       var plain = String(raw == null ? 'account' : raw).replace(/_/g, ' ');
-      return own ? own.name : named || plain.charAt(0).toUpperCase() + plain.slice(1); /* the chart's own name for the account, never its key */
+      return own ? own.name : named || root.CBBankWords.keyWords(plain); /* the chart's own name for the account as written; only when the chart has none, the key as words (CBBankWords.keyWords: tax names in capitals) */
     }
     function entryNote(item) {
       if (!item.entry) return '';
-      var legs = item.entry.lines
-        .map(function (leg) {
-          return (leg.dr_minor ? 'Dr' : 'Cr') + ' ' + legName(leg) + ' ' + amountText(leg.dr_minor || leg.cr_minor);
-        })
-        .join(' · ');
+      var moneyIn = !!(item.line && item.line.credit_minor),
+        legs = root.CBBankWords.legWords(item.entry.lines, moneyIn, legName).map(function (one) { return one.lead + one.name + ' ' + amountText(one.minor); }).join(' · '); /* FW2-01 (d): in words, the one helper CBBankWords.legWords */
       return '<span class="bd-why bd-entry">' + escapeHtml(legs + '.' + taxWordsOf(item.tax)) + '</span> ';
     }
     /** the chart the owner may pick from, read from the country pack (never a new account): expense and income classes, and the tax kinds */
@@ -146,7 +145,7 @@
     if (result.needs === 'same_again') return alreadyPaidBox(ctx, item, result);
     if (result.same) return ctx.tag('plain', result.why);
     if (result.ok) return result.held ? ctx.tag('ok', 'Sent to the owner to approve') : ''; /* W-57: the line's state tag already says "Added" (STATE_WORDS.posted): said once, never twice */
-    return ctx.tag('bad', 'Not added: ' + result.why);
+    return ctx.tag('bad', 'Not added: ' + result.why, result.code);
   }
   /** the note under a line: the message of a line the sheet cannot finish, the line's note and the engine's own sentence; each function lands on the one shared `ctx` */
   function addLineNote(ctx) {
@@ -182,10 +181,10 @@
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
       var guess = guessHead(ctx, item, result);
-      return guess + (guess ? '' : againstOrLegs(ctx, item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      return guess + (guess || ctx.inPanel === 'against' ? '' : againstOrLegs(ctx, item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
-    Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf });
+    Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf, againstSaid: (item) => againstWords(item, ctx.amountText) });
   }
   /** FW-02 (c): the invoice or bill a payment line is set against, when it names a party and a payment kind; null otherwise */
   function againstOf(item) {
@@ -196,6 +195,8 @@
   function againstWords(item, amountText) {
     var found = againstOf(item), amount = found ? amountText(found.one.amount_minor) : '';
     if (!found) return '';
+    var isPart = found.received && found.one.bill_no && +found.one.open_minor > +found.one.amount_minor && root.CBBankWords; /* FW2-01 (b): the engine's part-payment offer carries open_minor; sum-ok: a comparison of two figures the engine sent, nothing is added */
+    if (isPart) return found.who + ' paid ' + root.CBBankWords.partOf(found.one.bill_no, amount, amountText(found.one.open_minor)) + '.';
     return (found.received ? found.who + ' paid ' : 'You paid ' + found.who + ' ') + (found.one.bill_no ? found.kind + ' ' + found.one.bill_no + ': ' + amount : amount + ' towards an open ' + found.kind) + '.';
   }
   /** what pressing Add does, in words: a payment against an invoice or bill by name (FW-02 c), else the legs */

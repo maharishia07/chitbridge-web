@@ -45,7 +45,9 @@ function bankHubRoute() {
   if (route && bkhAccountByCode(decodeURIComponent(route[1]))) {
     BANK_HUB.acct = decodeURIComponent(route[1]);
     BANK_HUB.tab = route[2];
-    return bankStmtPaint(); /* a reload draws the page as it was; the lines are read when the person next opens an account (a read here is taken over by the reader's own address: seen on sit-in 18 Dec) */
+    bankStmtPaint();
+    if ({ guessed: 1, needs: 1, all: 1 }[BANK_HUB.tab]) bhtAutoRead(); /* FW3-02 a (walk 22 Dec): a reload on a lines tab reads the newest file once, as opening the page does; bghReadFile gives the address back to the account page, so the reader's own address no longer takes it over */
+    return;
   }
   if (BANK_HUB.acct && !/^#bank\//.test(location.hash || '')) bankHubBack();
 }
@@ -73,7 +75,7 @@ function bhtStatementsHtml(account) {
   const rows = files.concat(gaps).sort((a, b) => b.at.localeCompare(a.at)).map((row) => {
     if (row.gap) return '<div class="bht-row gap" data-testid="bank-hub-gap-' + row.gap + '"><span class="grow">' + bkstE(txf('No statement for {m}', { m: bkhMonthLong(row.gap) })) + '</span>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B94" type="button" class="bks-btn" data-testid="bank-hub-gap-add-' + row.gap + '" data-code="' + bkstE(account.code) + '" onclick="bankHubOpen(this.dataset.code,\'add\',\'\')">' + bkstE(tx('Add it')) + '</button>' : '') + '</div>';
     const file = row.file, id = bkstE(file.id);
-    return '<div class="bht-row" data-testid="bank-hub-file-' + id + '"><span class="grow"><b>' + bkstE(bkDate(file.period_from) + ' – ' + bkDate(file.period_to)) + '</b><br><small>' + bkstE(file.name + ' · ' + bkstFileBy(file)) + (file.overlaps ? ' · ' + bkstE(tx('crosses another statement')) : '') + '</small></span>' +
+    return '<div class="bht-row" data-testid="bank-hub-file-' + id + '"><span class="grow"><b>' + bkstE(bkhStatementName(file.period_from, file.period_to)) + '</b><br><small>' + bkstE(bkstFileBy(file)) + (file.overlaps ? ' · ' + bkstE(tx('crosses another statement')) : '') + '</small></span>' +
       '<button data-cbsid="BKS014-B42" type="button" class="bks-btn" data-testid="bank-hub-read-' + id + '" data-file="' + id + '" onclick="bankStmtRead(this)">' + bkstE(tx('Read')) + '</button>' +
       '<button data-cbsid="BKS014-B43" type="button" class="bks-btn" data-testid="bank-hub-download-' + id + '" data-file="' + id + '" onclick="bankStmtDownload(this)">' + bkstE(tx('Download')) + '</button>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B33" type="button" class="bks-btn" data-testid="bank-hub-undo-' + id + '" data-file="' + id + '" onclick="bankHubUndo(this.dataset.file)">' + bkstE(tx('Undo')) + '</button>' : '') + '</div>';
   }).join('');
@@ -123,6 +125,7 @@ function bankHubDrawn(host) {
   if (html) {
     host.style.display = '';
     host.innerHTML = html;
+    if (typeof bgrMount === 'function') bgrMount(); /* FW3-01 D: the open row's answer card */
   }
   return !!html;
 }

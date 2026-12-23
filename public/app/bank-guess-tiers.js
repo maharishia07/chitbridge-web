@@ -29,15 +29,25 @@ function bgtLedgerOf(item) {
   const event = item.event || {};
   return String(event.class || (event.party ? 'party:' + event.party : '') || '');
 }
+/** FW3-01 (critic): what the owner was SHOWN for a line and a Yes must still find unchanged: where the money goes, the tax kind, the tax invoice word and the amount; a change between painting and pressing is a line to look at again */
+function bgtSignOf(item) {
+  const event = item.event || {}, line = item.line || {};
+  return [bgtLedgerOf(item), event.tax_kind || '', event.tax_invoice || item.tax_invoice || '', line.debit_minor || line.credit_minor || 0].join('|');
+}
 /** the one sentence of why: the rule's own source (books history or a taught rule), else the engine's reason */
 function bgtReasonOf(item) {
   const source = item.source && item.source.narration;
   return String(source || item.why || '');
 }
+/** FW3-01 (g): the lines oldest first, lines of one day keeping the statement's order, so every list the groups feed reads in date order */
+function bgtByDate(items) {
+  const day = (item) => String((item.line && item.line.date) || '');
+  return (items || []).map((item, at) => ({ item, at })).sort((left, right) => day(left.item).localeCompare(day(right.item)) || left.at - right.at).map((one) => one.item);
+}
 /** the items as groups of lines that say the same (same words, same side, same ledger), by tier: { sure, likely, needs, done } each a list of { id, tier, phrase, side, ledger, keys, items } */
 function bgtGroupsOf(items, results, phraseOf, sureOf, skip) {
   const out = { sure: [], likely: [], needs: [], done: [] }, seen = {};
-  (items || []).forEach((item) => {
+  bgtByDate(items).forEach((item) => {
     const tier = bgtTierOf(item, (results || {})[item.key], sureOf, skip), phrase = phraseOf(item.line && item.line.narration) || '', side = bgtSideOf(item), ledger = tier === 'needs' || tier === 'done' ? '' : bgtLedgerOf(item), id = [tier, phrase, side, ledger].join('|');
     if (!seen[id]) {
       seen[id] = { id, tier, phrase, side, ledger, keys: [], items: [] };
@@ -77,4 +87,4 @@ function bgtLaterToggle(storage, place, ref) {
   }
   return set;
 }
-if (typeof module !== 'undefined') module.exports = { bgtTierOf, bgtSideOf, bgtLedgerOf, bgtReasonOf, bgtGroupsOf, bgtCountsOf, bgtLaterSet, bgtLaterToggle };
+if (typeof module !== 'undefined') module.exports = { bgtSignOf, bgtTierOf, bgtSideOf, bgtLedgerOf, bgtReasonOf, bgtGroupsOf, bgtCountsOf, bgtLaterSet, bgtLaterToggle };

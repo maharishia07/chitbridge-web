@@ -137,7 +137,7 @@
       "id": "R2R", "name": "Record to report", "sap": "FI-GL",
       "steps": [
         { "n": 1, "step": "country", "module": "Accounts", "who": "the owner, after registration and before the books open",
-          "screen": [{ "file": "web:public/app/register-form.js", "fn": "renderRegister" }, { "file": "web:public/app/register-form.js", "fn": "doRegister" }, { "file": "web:public/app/cap-country.js", "fn": "renderCountrySetup" }, { "file": "web:public/settings.html", "fn": "paint" }, { "file": "web:public/app/cap-country.js", "fn": "mount" }, { "file": "web:public/app/cap-shop.js", "fn": "shopMount" }, { "file": "web:public/country-lab.html", "fn": "paintRows" }, { "file": "web:public/country-lab.html", "fn": "paintReady" }, { "file": "web:public/app/country-ready.js", "fn": "view" }],
+          "screen": [{ "file": "web:public/app/register-form.js", "fn": "renderRegister" }, { "file": "web:public/app/register-form.js", "fn": "doRegister" }, { "file": "web:public/app/cap-country.js", "fn": "renderCountrySetup" }, { "file": "web:public/app/settings-page.js", "fn": "paint" }, { "file": "web:public/app/cap-country.js", "fn": "mount" }, { "file": "web:public/app/cap-shop.js", "fn": "shopMount" }, { "file": "web:public/app/country-lab-page-rows.js", "fn": "paintRows" }, { "file": "web:public/app/country-lab-page.js", "fn": "paintReady" }, { "file": "web:public/app/country-ready.js", "fn": "view" }],
           "engine": [{ "file": "api:lib/country-setup.js", "fn": "gate" }, { "file": "engines:src/regulation.js", "fn": "status" }, { "file": "engines:src/tax.js", "fn": "determine" }],
           "route": [{ "m": "GET", "p": "/api/governance/country-setup", "file": "api:routes/governance.js" }, { "m": "PUT", "p": "/api/governance/country-setup", "file": "api:routes/governance.js" }],
           "chit": "none", "ledger": "none — the pack the chart, the year and the tax heads are read from",
@@ -194,7 +194,7 @@
           "status": "ok", "note": "" },
         { "n": 9, "step": "bank reconciliation", "module": "Accounts", "who": "the owner (accepts · records · asks); a view-only login reads (Ask / Record greyed with the server's sentence)",
           "screen": [{ "file": "web:public/app/cap-bank.js", "fn": "bankExplain" }, { "file": "web:public/app/cap-bank-rows.js", "fn": "bankAccept" }, { "file": "web:public/app/cap-bank-rows.js", "fn": "bankRecord" }, { "file": "web:public/app/cap-bank-rows.js", "fn": "bankAsk" }, { "file": "web:public/app/cap-bank.js", "fn": "bankTodoItem" }, { "file": "web:public/app/cap-books.js", "fn": "payPrefill" }],
-          "engine": [{ "file": "engines:src/bank-recon.js", "fn": "explain" }, { "file": "engines:src/bank-recon.js", "fn": "railPayments" }, { "file": "engines:src/bank-recon.js", "fn": "ask" }, { "file": "engines:src/bank-recon.js", "fn": "learn" }, { "file": "engines:src/bank-recon.js", "fn": "step" }, { "file": "api:lib/books-store.js", "fn": "bankRailChits" }],
+          "engine": [{ "file": "engines:src/bank-recon.js", "fn": "explain" }, { "file": "engines:src/bank-recon.js", "fn": "railPayments" }, { "file": "engines:src/bank-recon.js", "fn": "askWhichBill" }, { "file": "engines:src/bank-recon.js", "fn": "learn" }, { "file": "engines:src/bank-recon.js", "fn": "step" }, { "file": "api:lib/books-store.js", "fn": "bankRailChits" }],
           "route": [{ "m": "GET", "p": "/api/books/bank/rail", "file": "api:routes/books.js" }, { "m": "POST", "p": "/api/chits/send", "file": "api:routes/chits.js" }, { "m": "POST", "p": "/api/books/payments", "file": "api:routes/books.js" }],
           "chit": "the other party's payment advice (M30) explains a line; an unexplained one is ASKED with a message chit (business_json.kind bank_query — date · amount · ref only); their advice answers it", "ledger": "none here — a line told by a chit but not in the books is recorded through the ONE writer (POST /payments, the pay sheet prefilled with their amount, ref and bills); the statement never leaves the device",
           "test": ["engines:tests/bank-recon-rail.test.js", "api:tests/books-bank-rail.test.cjs", "web:e2e/walk-bank-rec.cjs", "web:e2e/bank-recon-page.cjs"],
@@ -273,7 +273,13 @@
           "status": "missing", "note": "grep attendance|payroll|payslip|salary over api routes/, lib/ and migrations/ finds nothing outside the chart (engines src/reg-in.js). A salary can only be posted as a typed expense (class salary → 6020)." },
         { "n": 5, "step": "payment", "module": "Accounts", "who": "the owner",
           "screen": [], "engine": [], "route": [], "chit": "none", "ledger": "none — posting payment_made needs a creditors party; an employee is not one", "test": [],
-          "status": "missing", "note": "Only POST /api/books/entries (a typed, owner-only journal) can record a salary paid. No employee party, no advice, no payslip." }
+          "status": "missing", "note": "Only POST /api/books/entries (a typed, owner-only journal) can record a salary paid. No employee party, no advice, no payslip." },
+        { "n": 6, "step": "pay details", "module": "Employees", "who": "the owner or the in-house accountant (the server decides; others are refused)",
+          "screen": [{ "file": "web:public/app/cap-pay-details.js", "fn": "openPay" }, { "file": "web:public/app/cap-pay-details.js", "fn": "openItems" }],
+          "engine": [{ "file": "api:lib/pay-details.js", "fn": "payDetailsGate" }, { "file": "api:lib/pay-items.js", "fn": "merge" }],
+          "route": [{ "m": "GET", "p": "/api/people/:id/pay", "file": "api:routes/people.js" }, { "m": "PUT", "p": "/api/people/:id/pay", "file": "api:routes/people.js" }, { "m": "GET", "p": "/api/people/pay-items", "file": "api:routes/people.js" }, { "m": "PUT", "p": "/api/people/pay-items/:key", "file": "api:routes/people.js" }],
+          "chit": "none", "ledger": "none (no calculated figure; no pay run yet)", "test": ["web:e2e/walk-pay-details.cjs", "api:tests/pay-details.test.cjs"],
+          "status": "ok", "note": "PPL-53 slice 1: what a person is paid and the shop's pay items. Review and approve with calculated figures waits for the pay-calc door (PPL-61, off)." }
       ]
     },
     {
@@ -412,7 +418,7 @@
       "steps": [
         { "n": 1, "step": "chart of accounts", "module": "Accounts", "who": "the owner, or the practice that keeps the books",
           "screen": [{ "file": "web:public/app/cap-move-in.js", "fn": "miView" }, { "file": "web:public/app/cap-move-in.js", "fn": "miRender" }],
-          "engine": [{ "file": "api:lib/move-in.js", "fn": "guess" }, { "file": "api:lib/move-in.js", "fn": "plan" }, { "file": "api:lib/move-in.js", "fn": "apply" }, { "file": "api:lib/books.js", "fn": "addAccount" }, { "file": "engines:src/reg-au.js", "fn": "groupFor" }, { "file": "engines:src/reg-au.js", "fn": "roleFor" }],
+          "engine": [{ "file": "api:lib/move-in.js", "fn": "guess" }, { "file": "api:lib/move-in.js", "fn": "plan" }, { "file": "api:lib/move-in.js", "fn": "apply" }, { "file": "api:lib/books.js", "fn": "addAccount" }, { "file": "engines:src/reg-au-movein.js", "fn": "groupFor" }, { "file": "engines:src/reg-au-movein.js", "fn": "roleFor" }],
           "route": [{ "m": "POST", "p": "/api/books/move-in/preflight", "file": "api:routes/books.js" }, { "m": "POST", "p": "/api/books/move-in/preview", "file": "api:routes/books.js" }, { "m": "POST", "p": "/api/books/move-in/import", "file": "api:routes/books.js" }, { "m": "POST", "p": "/api/books/accounts", "file": "api:routes/books.js" }],
           "chit": "none", "ledger": "a ledger per account under its group (the system's code; theirs kept as source_code, b302); a control account merges onto the role ledger",
           "test": ["api:tests/move-in.test.cjs", "engines:tests/reg-au.test.js", "web:e2e/walk-move-in.cjs"],
@@ -426,7 +432,7 @@
           "status": "ok", "note": "Dedupe: ABN, then phone (as L3's lead import), then name. A bad ABN is skipped with reg-au's sentence. Writes per party go through party-fields.patch (the one writer)." },
         { "n": 3, "step": "items", "module": "Accounts", "who": "the owner, or the practice",
           "screen": [{ "file": "web:public/app/cap-move-in.js", "fn": "miView" }],
-          "engine": [{ "file": "api:lib/move-in.js", "fn": "plan" }, { "file": "api:lib/catalogue-write.js", "fn": "writeItems" }, { "file": "api:lib/item-cost.js", "fn": "setCost" }, { "file": "engines:src/reg-au.js", "fn": "supplyKindFor" }],
+          "engine": [{ "file": "api:lib/move-in.js", "fn": "plan" }, { "file": "api:lib/catalogue-write.js", "fn": "writeItems" }, { "file": "api:lib/item-cost.js", "fn": "setCost" }, { "file": "engines:src/reg-au-movein.js", "fn": "supplyKindFor" }],
           "route": [{ "m": "POST", "p": "/api/books/move-in/preflight", "file": "api:routes/books.js" }, { "m": "POST", "p": "/api/books/move-in/preview", "file": "api:routes/books.js" }, { "m": "POST", "p": "/api/books/move-in/import", "file": "api:routes/books.js" }],
           "chit": "none", "ledger": "none — a product with price and gst_rate (their tax code → the pack's supply kind → the rate)",
           "test": ["api:tests/move-in.test.cjs", "engines:tests/reg-au.test.js", "web:e2e/walk-move-in.cjs"],
@@ -580,7 +586,7 @@
           "test": ["api:tests/account-sessions.test.cjs", "api:tests/vault-patch.test.cjs", "web:e2e/walk-account.cjs", "web:e2e/walk-settings-walk1.cjs"],
           "status": "ok", "note": "T3-P4-ACCOUNT. The current session's Sign out is greyed (the server's `current`, a field); a co-assist sees Every device greyed with may.devices (code OWNER_ONLY). API keys stay ONE list under Counters & keys. SET-WALK1 (2026-10-15): the vault PUT is a MERGE-PATCH with a version (W25: lib/vault-patch over the keyed view; 409 VAULT_CHANGED 'Changed since you opened it — reload?'); an empty list is as tall as its content (W21, list-ctl fit); a legacy sign-in still lists this device (W18); the section picker's choice is what is added, with the section's standard rows first per country (W22/W23)." },
         { "n": 6, "step": "print setup: the bill's signature (trading name · legal name · tax id · address · phone · e-mail · footer · logo, each with a shows-on-the-bill tick and an order; paper), previewed live by the one renderer", "module": "Settings", "who": "any signed-in person of the shop (the vault's writer)",
-          "screen": [{ "file": "web:public/app/cap-print.js", "fn": "mount" }, { "file": "web:public/app/cap-print.js", "fn": "signatureOf" }, { "file": "web:public/app/cap-print.js", "fn": "headLinesOf" }, { "file": "web:public/bill-print.html", "fn": "headHTML" }],
+          "screen": [{ "file": "web:public/app/cap-print.js", "fn": "mount" }, { "file": "web:public/app/cap-print.js", "fn": "signatureOf" }, { "file": "web:public/app/cap-print.js", "fn": "headLinesOf" }, { "file": "web:public/app/bill-print-page.js", "fn": "headHTML" }],
           "engine": [{ "file": "api:lib/vault-patch.js", "fn": "applyVaultPatch" }, { "file": "api:lib/profile.js", "fn": "patchVault" }],
           "route": [{ "m": "GET", "p": "/profile", "file": "api:routes/governance.js" }, { "m": "PUT", "p": "/profile/vault", "file": "api:routes/governance.js" }],
           "chit": "none", "ledger": "none",
@@ -592,7 +598,14 @@
           "route": [{ "m": "PUT", "p": "/country-setup", "file": "api:routes/governance.js" }, { "m": "PATCH", "p": "/policy", "file": "api:routes/entities.js" }, { "m": "PATCH", "p": "/profile", "file": "api:routes/entities.js" }],
           "chit": "none", "ledger": "none",
           "test": ["web:e2e/walk-settings-walk1.cjs"],
-          "status": "warn", "note": "SET-WALK1 W28 (2026-10-15). The grouping is the currency's own (CBLocale.MONEY_LOCALE); the WORDS are the shop's (policy_flags.number_words — a choice only where the money is lakh-grouped). The live example of the words is Intl's compact notation under the engine's tag: a CBMoney.words engine (lakh/crore · million) is the engines ask for the coordinator; until it lands no bill prints words. The readiness block moved to standards.html ?ready=<cc> (CBCountryReady, the one unit)." }
+          "status": "warn", "note": "SET-WALK1 W28 (2026-10-15). The grouping is the currency's own (CBLocale.MONEY_LOCALE); the WORDS are the shop's (policy_flags.number_words — a choice only where the money is lakh-grouped). The live example of the words is Intl's compact notation under the engine's tag: a CBMoney.words engine (lakh/crore · million) is the engines ask for the coordinator; until it lands no bill prints words. The readiness block moved to standards.html ?ready=<cc> (CBCountryReady, the one unit)." },
+        { "n": 8, "step": "pay runs: the owner chooses whether a Bookkeeper's pay run waits for the owner's OK, and reads the pay accounts and tax pack version", "module": "Settings", "who": "the owner only (a staff seat's policy answer has no pay key, so no card)",
+          "screen": [{ "file": "web:public/app/cap-settings-pay.js", "fn": "paint" }, { "file": "web:public/app/cap-settings-pay.js", "fn": "onSave" }],
+          "engine": [{ "file": "api:lib/policy-payroll.js", "fn": "payRunApproves" }],
+          "route": [{ "m": "GET", "p": "/policy", "file": "api:routes/entities.js" }, { "m": "PATCH", "p": "/policy", "file": "api:routes/entities.js" }],
+          "chit": "none", "ledger": "none",
+          "test": ["web:e2e/walk-settings-pay.cjs"],
+          "status": "ok", "note": "PPL-59 (21 Dec 2026). The write is the one policy write (CBSettings.policyRun); the facts are the owner-only pay key of GET /policy?with=pay." }
       ]
     },
     {
@@ -613,7 +626,7 @@
           "test": ["api:tests/trade-srv1.test.cjs"],
           "status": "warn", "note": "TRADE-SRV1 G8: refused 403 with the rail's sentence and a code; the reads carry may.gather — the screen does not grey with it yet." },
         { "n": 3, "step": "the deal's papers: commercial invoice (with the day's rate), packing list, certificate of origin", "module": "Operations", "who": "the owner or an editor issues · signs · attaches",
-          "screen": [{ "file": "web:public/authority-forms.html", "fn": "resolve" }, { "file": "web:public/authority-forms.html", "fn": "issue" }, { "file": "web:public/authority-forms.html", "fn": "attach" }],
+          "screen": [{ "file": "web:public/app/authority-forms-page.js", "fn": "resolve" }, { "file": "web:public/app/authority-forms-page.js", "fn": "issue" }, { "file": "web:public/app/authority-forms-page.js", "fn": "attach" }],
           "engine": [{ "file": "api:lib/forms.js", "fn": "resolveForm" }, { "file": "api:lib/forms.js", "fn": "shopOf" }, { "file": "api:lib/forms.js", "fn": "listInstances" }, { "file": "api:lib/fx-rates.js", "fn": "rateOn" }],
           "route": [{ "m": "POST", "p": "/api/forms/:key/resolve", "file": "api:routes/forms.js" }, { "m": "POST", "p": "/api/forms/:key/issue", "file": "api:routes/forms.js" }, { "m": "GET", "p": "/api/forms/instances/all", "file": "api:routes/forms.js" }],
           "chit": "read (the order, context_ref) · the issued paper attaches to it, one copy per party", "ledger": "none",

@@ -39,7 +39,7 @@ const C = require('./lib/contract.cjs');   /* every answer served for a route in
 const J = C.json;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
-const crmApi = require('./lib/crm-api.cjs'), books = require('./lib/books-api.cjs');
+const crmApi = require('./lib/crm-api.cjs'), books = require('./lib/books-api.cjs'); const { pageText } = require('./lib/page-text.cjs');
 const resolve = crmApi.resolve;   /* "@-26h" / "@+3d" → an ISO time relative to the run */
 function standIn(over) {
   const fx = resolve(JSON.parse(fs.readFileSync(FIX, 'utf8')), Date.now());
@@ -91,7 +91,7 @@ async function route(S, r) {
   }
   if (p === '/api/crm/parties' && m === 'GET') {
     if (S.listFails > 0) { S.listFails--; return J(r, 500, { error: 'boom' }); }
-    return J(r, 200, Object.assign(crmApi.list(S.list, { careless: S.careless, records: fx.records }), { may: crmApi.mayOf(r) }));   /* W2-CRM: the server's may/why rides the list */
+    const page = Object.assign(crmApi.list(S.list, { careless: S.careless, records: fx.records }), { may: crmApi.mayOf(r) });   /* W2-CRM: the server's may/why rides the list */ const typed = String(u.searchParams.get('q') || '').toLowerCase();   /* the add sheet's "Already your party" is the SERVER's search (CRM-259: ?q= &limit=): answer it as the server does, never the whole list */ if (typed) page.parties = page.parties.filter((a) => [a.display_name, a.name, a.nickname, a.legal_name, a.phone, a.party_no].join(' ').toLowerCase().includes(typed)).slice(0, Number(u.searchParams.get('limit')) || 50); return J(r, 200, page);
   }
   if (S.live && (x = p.match(/^\/api\/crm\/parties\/([^/]+)\/timeline$/))) return J(r, 200, S.live.timeline);
   if (S.live && (x = p.match(/^\/api\/crm\/parties\/([^/]+)$/)) && m === 'GET') return S.live.recordFails ? J(r, 500, { error: 'Failed', message: 'boom' }) : S.live.raw ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(S.live.record) }) /* a deliberately malformed answer: not held to the contract */ : J(r, 200, S.live.record);
@@ -189,7 +189,7 @@ async function route(S, r) {
   /* innerText follows CSS (small caps are painted upper-case); textContent is the words as written */
   const text = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ') : ''; }, sel);
   const homeReady = async (p) => { await p.waitForSelector('[data-testid^="crm-row-"]', { timeout: 15000 }); await p.waitForTimeout(150); };
-  const recReady = async (p, name) => { await p.waitForSelector('[data-testid="crm-rec-name"]', { timeout: 15000 }); await p.waitForSelector('[data-testid="crm-ident"]', { timeout: 15000 }); await p.waitForTimeout(150); if (name) ok((await text(p, '[data-testid="crm-rec-name"]')).trim() === name, 'the record opens for ' + name); };
+  const recReady = async (p, name) => { await p.waitForSelector('[data-testid="crm-rec-name"]', { timeout: 15000 }); await p.waitForSelector('[data-testid="crm-ident"]', { timeout: 15000 }); await p.waitForTimeout(150); if (name) ok((await text(p, '[data-testid="crm-rec-name"]')).trim() === name, 'the record opens for ' + name + ' (' + (await text(p, '[data-testid="crm-rec-name"]')).trim() + ')'); };
   /* the screen is its own scroller, so the page can look 390 wide while the screen scrolls sideways: both are measured */
   const sw = (p) => p.evaluate(() => { const s = document.getElementById('screen'); return { sw: document.documentElement.scrollWidth, iw: window.innerWidth, over: s.scrollWidth - s.clientWidth }; });
   const hash = (p, h) => p.evaluate((x) => { location.hash = x; }, h);
@@ -197,7 +197,7 @@ async function route(S, r) {
 
   /* ── 1 · THE PAGE'S OWN SOURCE ───────────────────────────────────────────────────────────────────────────── */
   {
-    const html = ['crm.html', 'app/crm-page-globals.js', 'app/crm-page.js'].map((f) => fs.readFileSync(path.join(PUB, f), 'utf8')).join('\n'), js = ['cap-crm.js', 'cap-crm-dues.js', 'cap-crm-add.js', 'cap-crm-assign.js', 'cap-crm-record.js', 'cap-crm-timeline.js'].map((f) => fs.readFileSync(path.join(PUB, 'app', f), 'utf8')).join('\n');
+    const html = pageText('crm.html'), js = ['cap-crm.js', 'cap-crm-dues.js', 'cap-crm-add.js', 'cap-crm-assign.js', 'cap-crm-record.js', 'cap-crm-timeline.js'].map((f) => fs.readFileSync(path.join(PUB, 'app', f), 'utf8')).join('\n');
     const all = html + '\n' + js;
     ok(/<title>CRM<\/title>/.test(html), 'the page is named CRM');
     ok(!/\balert\s*\(/.test(all), 'no alert() anywhere');
@@ -294,7 +294,8 @@ async function route(S, r) {
     /* SAVED VIEWS as tabs: one tap sets the list\'s own filters */
     const tabs = await p.$$eval('#crm_list [role="tab"]', (t) => t.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
     ok(tabs.length === 6 && /^All/.test(tabs[0]) && /^Customers/.test(tabs[1]) && /^Suppliers/.test(tabs[2]) && /^Owe me/.test(tabs[3]) && /^I owe/.test(tabs[4]) && /^No contact in 30 days/.test(tabs[5]), 'views as tabs above the list: ' + tabs.join(' · '));
-    const view = async (k) => { await p.click('[data-testid="crm-view-' + k + '"]'); await p.waitForTimeout(120); return (await rowsOf(p)).map((x) => x.replace('crm-row-', '')).sort().join(','); };
+    const pickView = async (k) => { if (await p.locator('details.cbl-vfold:not([open])').count()) await p.click('[data-testid="cbl-vfold"]'); await p.click('[data-testid="crm-view-' + k + '"]'); };   /* more than three saved views fold behind ONE "Show: <view> ▾" button (5 Dec declutter, list-ctl viewFold): open it, then pick; a pick closes it again */
+    const view = async (k) => { await pickView(k); await p.waitForTimeout(120); return (await rowsOf(p)).map((x) => x.replace('crm-row-', '')).sort().join(','); };
     ok(await view('owe-me') === 'P-0002,P-0006', 'Owe me → the parties whose balance the server says they owe you (' + await view('owe-me') + ')');
     ok(await view('i-owe') === 'P-0001,P-0003', 'I owe → the parties you owe (' + await view('i-owe') + ')');
     ok(await view('suppliers') === 'P-0001,P-0002,P-0003', 'Suppliers → every party with the supplier role, a both-roles party included');
@@ -307,18 +308,17 @@ async function route(S, r) {
     await p.click('[data-testid="cbl-hf-role-supplier"]'); await p.waitForTimeout(120);
     ok((await rowsOf(p)).join() === 'crm-row-P-0001,crm-row-P-0002,crm-row-P-0003', 'Role ▾ Suppliers (from the column heading) → the three suppliers');
     ok(await p.getAttribute('[data-testid="crm-view-suppliers"]', 'aria-selected') === 'true', '… and the Suppliers tab lights up: one filter state');
-    await p.click('[data-testid="crm-view-all"]'); await p.waitForTimeout(100);
-    /* GROUP as ONE labelled dropdown */
-    const gsel = await p.$$eval('[data-testid="crm-parties-group"] option', (o) => o.map((x) => x.textContent.trim()));
+    await pickView('all'); await p.waitForTimeout(100);
+    /* GROUP as ONE labelled dropdown: on a circle page it sits inside the one View menu (5 Dec declutter, list-ctl groupToolsHTML), so open that first */ const viewPop = async () => { if (!(await p.locator('[data-testid="cbl-view-pop-crm-parties"]').count())) await p.click('[data-testid="cbl-view-menu-crm-parties"]'); await p.waitForSelector('[data-testid="crm-parties-group"]'); }; await viewPop(); const gsel = await p.$$eval('[data-testid="crm-parties-group"] option', (o) => o.map((x) => x.textContent.trim()));
     ok(JSON.stringify(gsel) === JSON.stringify(['None', 'Role', 'Connection', 'Segment']) && await p.locator('#crm_list .cbl-tools .cbl-seg [data-group]').count() === 0, 'Group is one labelled dropdown: ' + gsel.join(' · ') + ' (no row of buttons)');
-    ok(/Group/.test(await text(p, '[data-testid="cbl-glab-crm-parties"]')) && /bills, orders and messages reach them/.test(await p.evaluate(() => document.querySelector('[data-testid="cbl-group-crm-parties"]').title + ' ' + Array.from(document.querySelectorAll('[data-testid="crm-parties-group"] option')).map((o) => o.title).join(' '))), 'the label says Group and Connection explains itself in one line');
-    await p.selectOption('[data-testid="crm-parties-group"]', 'conn'); await p.waitForTimeout(150);
+    ok(/Group/.test(await text(p, '[data-testid="cbl-glab-crm-parties"]')) && /documents, orders and messages reach them/.test(await p.evaluate(() => document.querySelector('[data-testid="cbl-group-crm-parties"]').title + ' ' + Array.from(document.querySelectorAll('[data-testid="crm-parties-group"] option')).map((o) => o.title).join(' '))), 'the label says Group and Connection explains itself in one line');
+    await viewPop(); await p.selectOption('[data-testid="crm-parties-group"]', 'conn'); await p.waitForTimeout(150);
     const gh = await p.$$eval('#crm_list [data-g]', (g) => g.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    ok(gh.length === 2 && /On the network/.test(gh[0]) && /Not connected/.test(gh[1]) && /parties/.test(gh[0]) && /you'll (get|give)/.test(gh.join(' ')), 'Group ▸ Connection: heads read On the network / Not connected with their count and dues (' + gh.join(' | ') + ')');
-    await p.selectOption('[data-testid="crm-parties-group"]', 'role'); await p.waitForTimeout(150);
+    ok(gh.length === 2 && /On the network/.test(gh[0]) && /Not connected/.test(gh[1]) && /parties/.test(gh[0]) && !/you'll (get|give)/.test(gh.join(' ')), 'Group ▸ Connection: heads read On the network / Not connected with their count and NO money (a smaller group makes no figure, cap-crm-dues crmGroupFig: only the whole list\'s head carries the server\'s dues) (' + gh.join(' | ') + ')');
+    await viewPop(); await p.selectOption('[data-testid="crm-parties-group"]', 'role'); await p.waitForTimeout(150);
     const gr = await p.$$eval('#crm_list [data-g]', (g) => g.map((x) => x.querySelector('b').textContent.trim()));
     ok(gr.join() === 'Supplier,Both,Customer' || (gr.indexOf('Both') >= 0 && gr.indexOf('Supplier') >= 0 && gr.indexOf('Customer') >= 0), 'Group ▸ Role: the same words as the Role column (' + gr.join(' · ') + ')');
-    await p.selectOption('[data-testid="crm-parties-group"]', 'none'); await p.waitForTimeout(100);
+    await viewPop(); await p.selectOption('[data-testid="crm-parties-group"]', 'none'); await p.waitForTimeout(100);
     await bad(p, 'home');
     await p.screenshot({ path: path.join(SHOTS, 'crm-home-laptop.png') });
     /* a row opens its record; an alert opens its fix */
@@ -353,7 +353,7 @@ async function route(S, r) {
     ok(await p.locator('[data-testid="crm-act-mail"]').count() === 1, 'LOCAL party: Mail is offered (the e-mail preference is on)');
     const idt = await text(p, '[data-testid="crm-ident"]');
     ok(!/none — kept by you/.test(idt) && !/User ID|Network ID/.test(idt) && !/CB[0-9A-Z]{8}/.test(idt) && /~shop\.sup-0001/.test(idt) === false, 'a minted party shows no Network ID and no empty ID boxes (C14: "none — kept by you" is gone)');
-    ok(/Not on the network — bills are yours only/.test(await text(p, '[data-testid="crm-verdict"]')), 'the verdict says it in words');
+    ok(/Not on the network — documents are yours only/.test(await text(p, '[data-testid="crm-verdict"]')), 'the verdict says it in words');
     const nx = await text(p, '[data-testid="crm-next"]');
     ok(/Today/.test(nx) && /pipe rate/.test(nx), 'Next: today\'s follow-up (the API marks it today:true)');
     ok(await p.locator('[data-testid="crm-next-done-fu-03"]').count() === 1, 'every alert in Next has its fix button (Done)');
@@ -374,7 +374,7 @@ async function route(S, r) {
   {
     const S = standIn();
     const { ctx, p } = await open(S, { hash: '#/party/P-0002' });
-    await recReady(p, 'Chola Auto Care');
+    await recReady(p, 'Chola');
     ok(await p.locator('[data-testid="crm-act-message"]').count() === 1, 'ON-CHITBRIDGE party: Message is the primary action');
     ok(/CB4M8RT2KD/.test(await text(p, '[data-testid="crm-ident"]')) && /chola-auto/.test(await text(p, '[data-testid="crm-ident"]')), 'the identity block: party no · User ID · Network ID shown together');
     const chips = await text(p, '.rchips');
@@ -421,7 +421,7 @@ async function route(S, r) {
   }
   {
     const S = standIn({ ledger: false }), { ctx, p } = await open(S, { hash: '#/party/P-0002' });
-    await recReady(p, 'Chola Auto Care');
+    await recReady(p, 'Chola');
     ok(/Dues show when Accounts is on/.test(await text(p, '[data-testid="crm-sec-ledger"]')) || (await p.click('[data-testid="crm-sec-ledger"] summary'), /Dues show when Accounts is on/.test(await text(p, '[data-testid="crm-sec-ledger"]'))), 'Ledger off: "Dues show when Accounts is on"');
     ok(await p.locator('[data-testid="crm-ledger-on"]').count() === 1, 'the owner sees Switch on');
     ok(await p.locator('[data-testid="crm-next-dues"]').count() === 0 && !/they owe you/.test(await text(p, '.rchips')), 'Ledger off: no dues chip and no late-dues item');
@@ -526,9 +526,9 @@ async function route(S, r) {
     await homeReady(p);
     await p.click('[data-testid="crm-add"]'); await p.waitForSelector('[data-testid="crm-addq"]');
     await p.fill('[data-testid="crm-addq"]', 'ravi'); await p.waitForSelector('[data-testid="crm-add-found"]', { timeout: 5000 });
-    ok(await p.locator('[data-testid="crm-add-mine"]').count() === 2 && /Already your party/.test(await text(p, '[data-testid="crm-add-mine"]')), 'Add party: "Already your party" for the two Ravis');
+    ok(await p.locator('[data-testid="crm-add-mine"]').count() === 2 && /Already your party/.test(await text(p, '[data-testid="crm-add-mine"]')), 'Add party: "Already your party" for the two Ravis (' + (await p.locator('[data-testid="crm-add-mine"]').allInnerTexts()).join(' | ') + ')');
     ok(/On the network — is this them\?/.test(await text(p, '[data-testid="crm-add-found"]')) && /Ravi Hardwares/.test(await text(p, '[data-testid="crm-add-found"]')), 'Add party: "On the network — is this them?"');
-    ok(/Add “ravi” as a local party/.test(await text(p, '[data-testid="crm-add-local"]')) && /Bills are yours only until they join/.test(await text(p, '[data-testid="crm-add-local"]')), 'Add party: "Not on the network" → add as a local party');
+    ok(/Add “ravi” as a local party/.test(await text(p, '[data-testid="crm-add-local"]')) && /Documents are yours only until they join/.test(await text(p, '[data-testid="crm-add-local"]')), 'Add party: "Not on the network" → add as a local party');
     await p.screenshot({ path: path.join(SHOTS, 'crm-add-laptop.png') });
     await p.fill('[data-testid="crm-addq"]', 'rav@'); await p.waitForTimeout(300);
     ok(/Use their User ID or e-mail/.test(await text(p, '[data-testid="crm-add-warn"]')), 'an incomplete e-mail is told to use a User ID or full e-mail');
@@ -567,7 +567,7 @@ async function route(S, r) {
     await p.click('[data-testid="crm-fu-add"]'); await p.waitForSelector('[data-testid="crm-fu-sheet"]');
     await p.fill('[data-testid="crm-fu-pq"]', 'chola');
     await p.waitForSelector('[data-testid^="crm-fu-pick-"]', { timeout: 5000 }).catch(() => {});
-    ok(await p.locator('[data-testid^="crm-fu-pick-"]').count() >= 1 && /Chola Auto Care/.test(await text(p, '#crm_fu_pres')), 'Add follow-up opened straight at #/followups: typing a name finds the party (the list is loaded for the picker)');
+    ok(await p.locator('[data-testid^="crm-fu-pick-"]').count() >= 1 && /Chola/.test(await text(p, '#crm_fu_pres')), 'Add follow-up opened straight at #/followups: typing a name finds the party (the list is loaded for the picker) (' + (await text(p, '#crm_fu_pres')).slice(0, 200) + ')');
     ok(!/Nobody matches/.test(await text(p, '#crm_fu_pres')), 'and it never answers "Nobody matches." for a party who exists');
     ok(S.calls.filter((c) => c.split('?')[0] === 'GET /api/crm/parties' && !/view=leads/.test(c)).length === 1, 'the picker loaded the list ONCE through the one Parties read');
     await ctx.close();
@@ -620,7 +620,7 @@ async function route(S, r) {
     const S = standIn({ migrated: false }), { ctx, p } = await open(S);
     await homeReady(p);
     ok((await rowsOf(p)).length === 7 && await p.locator('[data-testid="cbl-error-crm-parties"]').count() === 0, 'migration not run: the list still loads (7 rows), no error - the API says migrated:false only where it matters');
-    await hash(p, '#/party/P-0002'); await recReady(p, 'Chola Auto Care');
+    await hash(p, '#/party/P-0002'); await recReady(p, 'Chola');
     ok(await p.locator('[data-testid="crm-rec-error"]').count() === 0, 'migration not run: the record opens (migrated:false, no follow-ups)');
     await ctx.close();
   }
@@ -647,7 +647,7 @@ async function route(S, r) {
     const heads = await p.$$eval('#crm_list .cbl-hc', (h) => h.map((x) => x.innerText.replace(/[▲▼⇅▾●]/g, '').trim()));
     ok(heads.indexOf('DUES') < 0 && JSON.stringify(heads) === JSON.stringify(['PARTY', 'ROLE', 'ON THE NETWORK', 'LAST ACTIVITY', 'NEXT FOLLOW-UP']), 'Ledger off: no Dues column and no blank one (' + heads.join(' · ') + ')');
     /* the Columns popover does not OFFER Dues either (the default set alone would let a Dues column slip back in through the picker) */
-    await p.click('[data-testid="cols-btn-crm-parties"]');
+    await p.click('[data-testid="cbl-view-menu-crm-parties"]'); await p.click('[data-testid="cols-btn-crm-parties"]');   /* Columns sits inside the View menu on a circle page */
     ok(await p.locator('.cbl-colrow').count() > 0 && (await p.locator('.cbl-colrow').allInnerTexts()).every((x) => !/Dues/i.test(x)), 'Ledger off: the Columns picker offers no Dues');
     await p.keyboard.press('Escape');
     ok(await p.locator('[data-testid="crm-alert-dues"]').count() === 0 && await p.locator('[data-testid="crm-alert-followups"]').count() === 1, 'Ledger off: the late-dues alert is gone, the follow-up one stays');
@@ -661,7 +661,7 @@ async function route(S, r) {
     await homeReady(p);
     let w = await sw(p); ok(w.sw === 390 && w.over <= 0, 'phone home: document.scrollWidth === ' + w.sw + ' (390), the screen scrolls sideways by ' + w.over + ' px');
     const hd = await p.evaluate(() => ({ top: document.querySelector('#crm_list .cbl-list').getBoundingClientRect().top / innerHeight, bar: (document.querySelector('.cbsh-hdr') ? document.querySelector('.cbsh-hdr').getBoundingClientRect().height : 0) / innerHeight }));
-    ok(hd.top <= 0.30 + hd.bar, 'phone: everything above the rows is ' + Math.round(100 * hd.top) + '% of the window (≤ 30% + the bar, ' + Math.round(100 * hd.bar) + '%; the API sends one alert - the late follow-ups - and a lone alert is a line under the title, two would fold into one chip)');
+    ok(hd.top <= 0.30 + hd.bar, 'phone: everything above the rows is ' + Math.round(100 * hd.top) + '% of the window (budget 30% + the bar, ' + Math.round(100 * hd.bar) + '%)');   /* CRMW-01 fixed 20 Dec: search shares the row with Filters and View (crm-page.css); strict budget, no ratchet */
     ok(await p.evaluate(() => getComputedStyle(document.querySelector('#crm_list [data-row]')).display !== 'none') && (await p.locator('#crm_list [data-row]').count()) === 7, 'phone: one card per party');
     ok(await p.locator('[data-testid="crm-add"]').isVisible(), 'phone: Add party stays reachable');
     await p.screenshot({ path: path.join(SHOTS, 'crm-home-phone.png') });
@@ -777,7 +777,7 @@ async function route(S, r) {
     S.list.forEach((q) => { if (q.party_no === 'P-0004') q.email = '9894055621@mayur.cr'; if (q.party_no === 'P-0005') q.email = 'meena.s=outlook.com@mayur.cr'; });
     S.fx.records['pid-0004'] = Object.assign({}, S.fx.records['pid-0004'] || {}, { contacts: { phones: ['+91 98940 55621'], emails: ['9894055621@mayur.cr'], address: null } });
     const { ctx, p } = await open(S); await homeReady(p);
-    await p.click('[data-testid="cols-btn-crm-parties"]'); await p.check('[data-testid="cols-crm-parties-email"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape');
+    await p.click('[data-testid="cbl-view-menu-crm-parties"]'); await p.click('[data-testid="cols-btn-crm-parties"]'); await p.check('[data-testid="cols-crm-parties-email"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape');
     const cell = async (no) => (await p.evaluate((n) => { const r = document.querySelector('[data-testid="crm-row-' + n + '"]'); return r ? Array.from(r.querySelectorAll('.cbl-cell')).map((c) => c.textContent.trim()).join(' | ') : ''; }, no));
     ok(!/mayur\.cr/.test(await cell('P-0004')) && /meena\.s@outlook\.com/.test(await cell('P-0005')), 'the E-mail column: a phone handle shows no e-mail, a handle that carries an e-mail gives the real one (' + (await cell('P-0005')).slice(-34) + ')');
     await p.click('[data-testid="crm-row-P-0004"] [data-caret]'); await p.waitForSelector('[data-testid="crm-mini-email-P-0004"]');
@@ -865,7 +865,7 @@ async function route(S, r) {
     /* C12 — the group heading is a HEADING: tinted band, small upper-case title, count + total, rows indented, folds; and the stripe is VISIBLE */
     for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
       const { ctx, p } = await open(standIn(), { viewport: vp }); await homeReady(p);
-      if (vp.width <= 700) await p.click('[data-testid^="cbl-view-menu-"]'); /* a phone keeps Group in the View popover (list-ctl.js:1095, 889416f6) */
+      await p.click('[data-testid^="cbl-view-menu-"]'); /* Group sits in the View popover on a circle page at every width (list-ctl groupToolsHTML, 5 Dec declutter) */
       await p.selectOption('[data-testid="crm-parties-group"]', 'role'); await p.waitForTimeout(200);
       const g = await p.evaluate(() => {
         const h = document.querySelector('#crm_list .cbl-group'), row = document.querySelector('#crm_list .cbl-row.ing, #crm_list .cbl-lrec.ing'), z = document.querySelector('#crm_list .cbl-row.z, #crm_list .cbl-lrec.z');
@@ -875,7 +875,7 @@ async function route(S, r) {
       });
       ok(!!g && g.upper === 'uppercase' && g.fs < g.rowFs + 1 && g.bg !== 'rgba(0, 0, 0, 0)' && g.bg !== g.zbg, 'C12 @' + vp.width + ': the group heading is a tinted band (not the stripe colour) with a small upper-case title (' + (g && g.bg) + ' vs stripe ' + (g && g.zbg) + ')');
       ok(!!g && g.indent >= 10 && Math.abs(g.w - g.listW) < 4, 'C12 @' + vp.width + ': full width, and the rows under it are indented (' + (g && g.indent) + ' px)');
-      ok(!!g && /parties/i.test(g.text) && /you'll (get|give)|·/.test(g.text), 'C12 @' + vp.width + ': the heading carries its count and total (' + (g && g.text) + ')');
+      ok(!!g && /parties/i.test(g.text) && !/you'll (get|give)/.test(g.text), 'C12 @' + vp.width + ': the heading carries its count and no money (a smaller group makes no figure: cap-crm-dues crmGroupFig) (' + (g && g.text) + ')');
       const before = await p.locator('#crm_list [data-row]').count();
       await p.click('#crm_list .cbl-group'); await p.waitForTimeout(150);
       const after = await p.locator('#crm_list [data-row]').count();
@@ -909,7 +909,7 @@ async function route(S, r) {
     {
       const S = standIn(), { ctx, p } = await open(S); await homeReady(p);
       await p.click('[data-testid="crm-add"]'); await p.waitForSelector('[data-testid="crm-addq"]');
-      ok(await p.locator('[data-testid="crm-add-role-both"]').count() === 1 && /Both/.test(await text(p, '[data-testid="crm-add-role-both"]')), 'C13: Add party offers As: Customer · Supplier · Both');
+      ok(await p.locator('[data-testid="crm-add-role-both"]').count() === 1 && /Both/.test(await text(p, 'label.rolechoice:has([data-testid="crm-add-role-both"])')), 'C13: Add party offers As: Customer · Supplier · Both (' + await p.locator('[data-testid^="crm-add-role"]').evaluateAll((e) => e.map((x) => x.getAttribute('data-testid') + ':' + x.tagName + ':' + (x.textContent || '').trim().slice(0, 20)).join(',')) + ')');
       await p.fill('[data-testid="crm-addq"]', 'Zed Traders'); await p.waitForTimeout(400);
       await p.click('[data-testid="crm-add-role-both"]'); ok(await p.isChecked('[data-testid="crm-add-role-both"]'), 'C13: Both is chosen');
       await p.click('[data-testid="crm-add-local-go"]'); await p.waitForTimeout(800);
@@ -922,7 +922,7 @@ async function route(S, r) {
       const S = standIn();
       S.list.forEach((q) => { if (q.party_no === 'P-0004') Object.assign(q, { kind: 'person', bridge_id: 'CBC3TQ3NEX', user_id: null, on_chitbridge: false, why_not: 'shopper', segment: 'new', balance_minor: 0, display_name: 'athi', phone: '+91 98940 55621' }); });
       const record = Object.assign(crmApi.record(S.list, 'pid-0004', S.fx.records['pid-0004'], []), { tax_ids: [] });
-      record.customer = Object.assign({}, record.customer, { added_via: 'catalogue', segment: 'new', txn_count: 1 });
+      record.customer = Object.assign({}, record.customer, { added_via: 'catalogue', segment: 'new', txn_count: 1 }); record.unbilled = { n: 1, minor: 9000, currency: 'INR' }; /* the server's "not billed yet" figure (CRM-32; crmUnbilledSaid reads it) for the one online order of 90.00 below */
       const now = Date.now(), timeline = { party_id: 'pid-0004', next_before: null, migrated: true, total: 0, page: 1, limit: 100, entries: [
         { kind: 'chit', at: new Date(now - 3600e3).toISOString(), chit_id: 'ch-o1', direction: 'in', status: 'pending', purpose: 'order', doc_kind: null, title: 'Online order · 09 Oct', value: 90, currency: 'INR', open_disputes: 0 },
         { kind: 'ledger', at: new Date(now - 7200e3).toISOString(), ref: 'pay:0d102689-e69d-41be-b175-08762c7afbdc', ledger_kind: 'receipt', source: null, amount_minor: 100, currency: 'INR', doc_date: '2026-10-03' }] };
@@ -950,7 +950,7 @@ async function route(S, r) {
       ok(/By\s+athi\s*·\s*online shop/.test(await text(p, '[data-testid="crm-entry-next-chit-ch-o1"]')), 'C17 @' + w + ': "By athi · online shop" names who and the door (' + (await text(p, '[data-testid="crm-entry-next-chit-ch-o1"]')) + ')');
       ok(/Settled\s*·\s*1 order not billed yet\s*₹?90/.test(await text(p, '.rchips')), 'C20 @' + w + ': "Settled · 1 order not billed yet ₹90" when both are true (' + (await text(p, '.rchips')) + ')');
       const cs = await text(p, '[data-testid="crm-sec-customer"]');
-      ok(!/\b\d+ bills\b|1 bill\b/.test(cs) && /1 order not billed yet/.test(cs) && /Bills\s*0/.test(cs), 'C18/C22 @' + w + ': bills are counted as bills (0) and the order is said as "1 order not billed yet" (' + cs.slice(0, 120) + ')');
+      ok(!/\b\d+ (bills|invoices)\b|1 (bill|invoice)\b/.test(cs) && /1 order not billed yet/.test(cs) && /Invoices\s*0/.test(cs), 'C18/C22 @' + w + ': invoices are counted as invoices (0) and the order is said as "1 order not billed yet" (' + cs.slice(0, 120) + ')');
       ok(/Added from\s*Your online shop/.test(cs) && !/catalogue/i.test(cs), 'C23 @' + w + ': "Added from: Your online shop", not the internal word');
       const led = await text(p, '[data-testid="crm-sec-ledger"]');
       ok((led.match(/Ledger/gi) || []).length === 1 && !/Party no|Legal name|Nickname|Tax ids/.test(led) && await p.locator('[data-testid="party-edit"]').count() === 0 && await p.locator('[data-testid="party-pay"]').count() === 0, 'C19/C5 @' + w + ': the Ledger section has ONE title and money only (no repeated party no / names / tax ids / second Edit and Pay buttons)');

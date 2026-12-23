@@ -3,6 +3,7 @@
  * HAND-COMPUTED  AK shop: TB 2100 is a DEBIT of A$1.00 -> the dues api says balance_minor +100 on side=supplier (+ = they owe you) = a SUPPLIER CREDIT, not "owed to suppliers".
  *   -100 on side=supplier = A$1.00 owed to suppliers. Customer side mirrors it: +100 owed to you, -100 a customer credit. 0 says nothing. Fails on the parent (no bkDuesWords, finTab defaults to collect). */
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (f) => fs.readFileSync(__dirname + '/../public/' + f, 'utf8');
 let pass = 0;
 const ok = (n, f) => { f(); pass++; console.log('  ok   ' + n); };
@@ -15,7 +16,7 @@ ok('supplier +100 (TB 2100 debit) is a supplier credit, never owed to suppliers'
 ok('supplier -100 is owed to suppliers', () => { assert.strictEqual(w('supplier', -100), 'A$1.00 is owed to suppliers in your books'); });
 ok('customer +100 is owed to you; -100 is a customer credit', () => { assert.strictEqual(w('customer', 100), 'A$1.00 is owed to you in your books'); assert.strictEqual(w('customer', -100), 'A$1.00 is a customer credit (paid ahead) in your books'); });
 ok('zero says nothing', () => assert.strictEqual(w('supplier', 0), ''));
-const bills = read('accounts.html') + read('app/accounts-bills.js'), pay = read('app/cap-finance-pay.js');
+const bills = pageText('accounts.html') + read('app/accounts-bills.js'), pay = read('app/cap-finance-pay.js');
 ok('Unpaid bills words the api total by its sign (no abs() figure with a fixed direction)', () => { assert(/bkDuesWords\(supplierSide \? 'supplier' : 'customer', owed\.total_minor/.test(bills)); assert(!/is owed to suppliers in your books'\) : tx\('is owed to you/.test(bills)); });
 ok('Payables reads the same api balance and the same words', () => { assert(/PAYABLES_TAB\.books = reply \? Number\(reply\.total_minor\)/.test(pay)); assert(/bkDuesWords\('supplier', PAYABLES_TAB\.books, PAYABLES_TAB\.cur\)/.test(pay)); });
 // BF-F-07: finTab

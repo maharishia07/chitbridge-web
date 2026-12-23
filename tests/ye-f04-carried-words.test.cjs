@@ -3,7 +3,7 @@
  * OWNS the offline guard of bkCarriedWords and its two uses (the drill, the ledger head chip) in public/app/cap-books.js.   CARD 14-accounting */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-const text = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8').split('\r\n').join('\n');
+const text = ['cap-books.js', 'cap-books-drill.js'].map((file) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', file), 'utf8')).join('\n').split('\r\n').join('\n');
 const pick = (name) => { const at = text.indexOf('function ' + name + '('); return text.slice(at, text.indexOf('\n}\n', at) + 2); };
 const ctx = { tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), bkMoney: (m) => 'A$' + (m / 100).toFixed(2) };
 vm.createContext(ctx);

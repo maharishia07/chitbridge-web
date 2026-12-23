@@ -30,8 +30,7 @@
   /** an amount without its currency symbol: the header says the one symbol, the figures are tabular and right-aligned */
   function plain(minor, currency) {
     var dec = root.bkDec(currency);
-    /* sum-ok: unit display of ONE server figure (minor to major for the locale number, no symbol); nothing is added */
-    return root.CBLocale.number(Number(minor || 0) / Math.pow(10, dec), { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    return root.CBLocale.number(root.CBUiMoney.minorToMajor(minor, currency), { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
   /** the reason for an entry, big: its word with the party and the document number (the one row label, day-book-kind dayBookRowWords), else the party, else the account it is counted as */
   function reason(entry) {

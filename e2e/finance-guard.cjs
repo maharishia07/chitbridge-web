@@ -4,11 +4,12 @@
    · the only call is the existing booksDues row, asked with finance=1; Receive is payOpen (the one payment path), Remind is bkRemind (M28);
    · cap-finance.js computes no money (no arithmetic on *_minor), never paints a server message raw, and shows the owner-only sentence greyed. */
 const fs = require('fs'), path = require('path');
+const { pageText } = require('./lib/page-text.cjs');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let fail = 0; const bad = (m) => { fail++; console.log('FAIL ' + m); }; const ok = (m) => console.log('  ok  ' + m);
 
-const page = read('public/finance.html'), cap = read('public/app/cap-finance.js'), man = JSON.parse(read('public/app/manifest.json'));
+const page = pageText('finance.html') /* the page's own code, out of line since 20 Dec */, cap = read('public/app/cap-finance.js'), man = JSON.parse(read('public/app/manifest.json'));
 
 ['/app/avatar.js', '/app/core.js', '/app/accounts-shell.js', '/app/list-ctl.js', '/app/cap-books.js', '/app/rail-thread.js', '/app/signin-ui.js', '/app/cap-finance.js', '/app/kural.js'].forEach((s) => { if (page.indexOf('src="' + s + '"') < 0) bad('finance.html does not load ' + s); });
 /* the frame is CBFrame.mount (page-frame.js → shell.js): the shell mounts the avatar, the bell and ⌂ Home itself (SHELL-ONE) */
@@ -93,8 +94,8 @@ if (/#[0-9a-fA-F]{3,6}\b/.test(fpc.replace(/var\(--[\w-]+,\s*#[0-9a-fA-F]{3,8}\)
 const fpTabs = read('public/app/cap-finance-tabs.js'); /* 9 Dec (circle error codes): Payables hands a refusal to the one finRefusalSaid, which draws finOff on 404 and finDenied on 403 */
 if (!/finRefusalSaid\(e, FP_OWNER_ONLY/.test(fpc) || !/Only the owner may see what you owe\./.test(fpc) || !/status === 404\) finOff\(\)/.test(fpTabs) || !/status === 403\) finDenied\(whoMay/.test(fpTabs)) bad('Payables: the ledger-off card and the owner-only sentence must be the shared ones'); else ok('Payables: ledger off → finOff · owner only → the sentence, greyed');
 if (!/CBList\.mount\(/.test(fpc) || !/CBList\.nextRow\(/.test(fpc) || !/order: \['overdue', 'msme', 'week', 'later'\]/.test(fpc)) bad('Payables: one list (CBList) grouped Overdue · MSME at risk · Due this week · Later, a row opens with nextRow'); else ok('Payables: CBList grouped by the server\'s group · nextRow');
-/* INT5b: payOpen's third argument is `pre` — a row's name, BR1's prefill, or F4's { offer, after } */
-if (!(/function payOpen\(kind, partyId, pre\)/.test(books) && /'offer' in pre/.test(books)) || !/api\('booksEntryPost', \{ body: Object\.assign\(\{ date: bkToday\(\) \}, discountOffer\.record\.body\) \}\)/.test(books) || !/CBAction\.run\(\s*btn,\s*function \(\) \{\s*return api\('booksEntryPost'/.test(books)) bad('payOpen takes the offer additively; the discount sends the server\'s ready body through CBAction (M64)'); else ok('payOpen: offer widened · Record discount = the server\'s body via CBAction');
+/* INT5b: payOpen's third argument is `prefill` — a row's name, BR1's prefill, or F4's { offer, after } */
+if (!(/function payOpen\(kind, partyId, prefill\)/.test(books) && /'offer' in prefill/.test(books)) || !/api\('booksEntryPost', \{ body: Object\.assign\(\{ date: bkToday\(\) \}, discountOffer\.record\.body\) \}\)/.test(books) || !/CBAction\.run\(\s*btn,\s*function \(\) \{\s*return api\('booksEntryPost'/.test(books)) bad('payOpen takes the offer additively; the discount sends the server\'s ready body through CBAction (M64)'); else ok('payOpen: offer widened · Record discount = the server\'s body via CBAction');
 if (!/data-testid="pay_gst_note" disabled aria-disabled="true"/.test(books) || !/pay_gst_why/.test(books)) bad('the GST credit note is a greyed button WITH the server\'s sentence — never automatic'); else ok('GST credit note: greyed with its sentence');
 if (!/"supplier bill → payment"|"payables"/.test(flows) || !/cap-finance-pay\.js/.test(flows)) bad('flows.json must carry the P2P payables step (PM1)'); else ok('flows.json: P2P payables step');
 

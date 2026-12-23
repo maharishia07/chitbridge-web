@@ -1,7 +1,7 @@
-/* ADOPTED from chitbridge-engines v1.111.4 · bank-statement-check · sha256 ba51442d4984827b100d0a8c421ac945bccdccb8dfdc1b1acdd88c9e58855ca1 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.171.0 · bank-statement-check · sha256 a4edab2e2fd99cd8c6e9f50bd3897f4c2e2c483bc5e9c32e197d05640c09e04d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-statement-check.js: "IS THIS THE RIGHT STATEMENT?" — the questions asked BEFORE any line of a bank statement is worked. PURE: no I/O, no clock (today is an argument), nothing saved.
- * OWNS check (account · continuity · overlap and gapDays · date sanity · what is already done) · maskAccount.
+ * OWNS check (account · continuity · overlap and gapDays (input.gap_lines: the host's journal and bank line dates; none in the gap and the balances agree = info) · date sanity · what is already done) · maskAccount.
  * CALLED BY the web preview (public/app/bank-preview.js): the no-login demo page and the in-app bank screen call the SAME function, then bank-project.project().
  * FLOW bank statement → books: parse → CHECK (here: the right statement?) → match → suggest → project → confirm → post. CARD 16-finance/bank-reconciliation-and-bank-rail.
  * ONE calculation: it computes NO balance. Opening, closing and the books' balance arrive as carried figures (the ledger read, the bank_rec_log rows, the demo's sample state) and are only COMPARED
@@ -201,26 +201,57 @@
   function continuityItems_(moneyEngine, input, statement, rows) {
     var items = [],
       currency = input.currency;
-    if (statement.opening_minor == null) return [item_('opening_missing', 'info', 'The statement does not state its opening balance, so it cannot be compared with your books.')];
+    var worked = statement.opening_minor == null && statement.opening_worked_minor != null,
+      opening = worked ? statement.opening_worked_minor : statement.opening_minor,
+      opensAt = worked ? 'works out to a different balance (the closing balance in the file, less the lines)' : 'opens at a different balance';
+    if (opening == null) return [item_('opening_missing', 'info', 'The statement does not state its opening balance, so it cannot be compared with your books.')];
     var before = lastBefore_(rows, statement.from);
-    if (before && before.closing_bank_minor != null && +before.closing_bank_minor !== +statement.opening_minor)
+    if (before && before.closing_bank_minor != null && +before.closing_bank_minor !== +opening)
       items.push(
-        item_('opening_not_last_closing', 'confirm', 'This statement opens at a different balance than the last reconciled statement closed (' + periodText_(before.period_from, before.period_to) + '). Say why before going on.', {
-          difference: difference_(moneyEngine, +statement.opening_minor, +before.closing_bank_minor, currency),
+        item_('opening_not_last_closing', 'confirm', 'This statement ' + opensAt + ' than the last reconciled statement closed (' + periodText_(before.period_from, before.period_to) + '). Say why before going on.', {
+          difference: difference_(moneyEngine, +opening, +before.closing_bank_minor, currency),
           last_closing: moneyEngine.makeMinor(+before.closing_bank_minor, currency),
-          opening: moneyEngine.makeMinor(+statement.opening_minor, currency)
+          opening: moneyEngine.makeMinor(+opening, currency),
+          opening_derived: worked
         })
       );
     var books = input.books || {};
-    if (books.opening_minor != null && +books.opening_minor !== +statement.opening_minor)
+    if (books.opening_minor != null && +books.opening_minor !== +opening)
       items.push(
-        item_('opening_not_books', 'confirm', 'This statement opens at a different balance than your books show the day before it starts. Say why before going on.', {
-          difference: difference_(moneyEngine, +statement.opening_minor, +books.opening_minor, currency),
+        item_('opening_not_books', 'confirm', 'This statement ' + opensAt + ' than your books show the day before it starts. Say why before going on.', {
+          difference: difference_(moneyEngine, +opening, +books.opening_minor, currency),
           books_balance: moneyEngine.makeMinor(+books.opening_minor, currency),
-          opening: moneyEngine.makeMinor(+statement.opening_minor, currency)
+          opening: moneyEngine.makeMinor(+opening, currency),
+          opening_derived: worked
         })
       );
     return items;
+  }
+  /** the dates of the host's journal and bank lines that fall INSIDE the gap (after `lastTo`, before `from`), oldest first; null when the host did not report lines (then nothing is known) */
+  function gapDates_(gapLines, lastTo, from) {
+    if (!Array.isArray(gapLines)) return null;
+    var days = gapLines.map(function (line) {
+      var day = String(line && typeof line === 'object' ? line.date : line || '');
+      return /^\d{4}-\d{2}-\d{2}/.test(day) ? day.slice(0, 10) : null;
+    });
+    if (days.indexOf(null) >= 0) return null; /* a date that is not YYYY-MM-DD cannot be placed: nothing is known, so the old warning */
+    return days
+      .filter(function (day) {
+        return day > lastTo && day < from;
+      })
+      .sort();
+  }
+  /** the gap between the last reconciled statement and this one: a warning that names the lines in it, or ONE plain "no lines" info.
+   * Info only when the host reported its lines (input.gap_lines), none is dated inside the gap AND the opening equals the last reconciled closing: an equal opening alone proves only a net-zero movement, an unreported list proves nothing. */
+  function gapItem_(statement, last, from, gapDays, gapLines) {
+    var dates = gapDates_(gapLines, last.period_to, from),
+      opening = statement.opening_minor == null ? statement.opening_worked_minor : statement.opening_minor,
+      agrees = opening != null && last.closing_bank_minor != null && +opening === +last.closing_bank_minor,
+      extra = { gap_days: gapDays, from: last.period_to, to: from, gap_line_count: dates ? dates.length : null, first_line: dates && dates.length ? dates[0] : null };
+    if (dates && !dates.length && agrees) return item_('period_gap', 'info', 'No bank lines between ' + dayText_(last.period_to) + ' and ' + dayText_(from) + '.', extra);
+    var lead = gapDays + (gapDays === 1 ? ' day' : ' days') + ' between the last reconciled statement (to ' + dayText_(last.period_to) + ') and this entry (from ' + dayText_(from) + ') are not reconciled.',
+      tail = dates && dates.length ? ' ' + dates.length + (dates.length === 1 ? ' line is' : ' lines are') + ' dated in them, the first on ' + dayText_(dates[0]) + '.' : '';
+    return item_('period_gap', 'warn', lead + tail, extra);
   }
   /** this period against the periods already reconciled: the same period or file again (a stop the owner may confirm), a partial overlap (confirm), a gap (shown) */
   function periodItems_(input, statement, rows) {
@@ -237,10 +268,7 @@
     });
     var last = lastBefore_(rows, from),
       gapDays = last ? dayNo_(from) - dayNo_(last.period_to) - 1 : 0;
-    if (last && gapDays > 0)
-      items.push(
-        item_('period_gap', 'warn', gapDays + (gapDays === 1 ? ' day' : ' days') + ' between the last reconciled statement (to ' + dayText_(last.period_to) + ') and this entry (from ' + dayText_(from) + ') are not reconciled.', { gap_days: gapDays, from: last.period_to, to: from })
-      );
+    if (last && gapDays > 0) items.push(gapItem_(statement, last, from, gapDays, input.gap_lines));
     return items;
   }
   /** lines dated after today, or before the books start, named */
@@ -311,7 +339,7 @@
 
   /**
    * ⭐ check(input) → { ok: true, verdict: 'refuse'|'confirm'|'go', account: { id, name, masked, how: 'matched'|'chosen'|'unknown', remember }, fingerprint_account, items: [{ code, level, why, confirmed, … }], pending: [code], already: { lines, done, all, summary, per_line } }
-   *   input { currency, today, file_hash?, statement: { account?, from?, to?, opening_minor?, closing_minor?, currency }, lines, matched?: boolean[] (match() found it), period_lines?,
+   *   input { currency, today, file_hash?, statement: { account?, from?, to?, opening_minor?, opening_worked_minor?, closing_minor?, currency }, lines, matched?: boolean[] (match() found it), period_lines?,
    *     accounts: [{ id, name?, number? }] (the shop's bank accounts), chosen_account_id? (this time), saved_account_id? (remembered), books: { opening_minor?, start_date? },
    *     log: { statements: [{ period_from, period_to, closing_bank_minor?, currency?, file_hash?, made_by?, made_at? }] } (GET /bank/log), posted?: { <client_ref>: { at, by, entry_no? } },
    *     confirmed?: [code] }

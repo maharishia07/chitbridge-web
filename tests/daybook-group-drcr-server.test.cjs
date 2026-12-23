@@ -15,16 +15,24 @@ const fn = (text, name) => { const i = text.indexOf(NL + 'function ' + name + '(
 const scan = (text) => {
   const out = [], head = fn(text, 'bkDvGroupSummary'), reader = fn(text, 'bkDvGroupDrCr');
   if (!reader || !/drcr_by_day/.test(reader)) out.push('no bkDvGroupDrCr reading drcr_by_day');
-  if (!/bkDvGroupDrCr\(mode, key\)/.test(text.slice(text.indexOf('function bkDvGroup('), text.indexOf('function bkDvGroup(') + 600))) out.push('the group head does not read bkDvGroupDrCr');
+  if (!/bkDvGroupDrCr\(mode, key, currency\)/.test(text.slice(text.indexOf('function bkDvGroup('), text.indexOf('function bkDvGroup(') + 600))) out.push('the group head does not read bkDvGroupDrCr');
   if (/dr\s*\+=|cr\s*\+=|dr_minor|cr_minor/.test(head)) out.push('the head adds Dr or Cr from the page');
   return out;
 };
 check('the head reads the server per-day Dr and Cr and adds none from the page', () => assert.deepStrictEqual(scan(src), []));
-const box = { BK: { dv: { r: { drcr_by_day: { '2026-11-10': { dr_minor: 300000, cr_minor: 300000 }, '2026-11-11': { dr_minor: 50000, cr_minor: 50000 } } } } }, tx: (x) => x, txn: (a, b, o) => (o.count === 1 ? a : b).replace('{count}', o.count), bkMoney: (v) => (v / 100).toFixed(2), bkDaySales: () => ({ tenders: [] }), bkDvFmt: (d) => d, txf: (a) => a };
+/* the real money engine and the page's money helper (cap-books reads its sums through CBUiMoney.wholeOp / sumMinor) */
+function realMoneyUi() {
+  globalThis.window = globalThis; globalThis.ui = { words: (english) => english, escape: (text) => text, style() {} }; globalThis.CBLocale = { number: () => '1' };
+  globalThis.CBMoney = require('../public/engine/money.js');
+  vm.runInThisContext(fs.readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'ui-field.js'), 'utf8'));
+  vm.runInThisContext(fs.readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'ui-money.js'), 'utf8'));
+  return vm.runInThisContext('CBUiMoney');
+}
+const box = { CBUiMoney: realMoneyUi(), BK: { dv: { r: { drcr_by_day: { '2026-11-10': { dr_minor: 300000, cr_minor: 300000 }, '2026-11-11': { dr_minor: 50000, cr_minor: 50000 } } } } }, tx: (x) => x, txn: (a, b, o) => (o.count === 1 ? a : b).replace('{count}', o.count), bkMoney: (v) => (v / 100).toFixed(2), bkDaySales: () => ({ tenders: [] }), bkDvFmt: (d) => d, txf: (a) => a };
 vm.createContext(box);
 vm.runInContext(fn(src, 'bkDvGroupOf') + fn(src, 'bkDvGroupDrCr') + fn(src, 'bkDvGroupSummary'), box);
 const page = [{ posting_date: '2026-11-10', lines: [{ code: '4100', dr_minor: 0, cr_minor: 100000 }, { code: '1010', dr_minor: 100000, cr_minor: 0 }] }];
-const head = (mode, key) => box.bkDvGroupSummary('INR', box.bkDvGroupDrCr(mode, key));
+const head = (mode, key) => box.bkDvGroupSummary('INR', box.bkDvGroupDrCr(mode, key, 'INR'));
 check('golden: the day head says Dr 3000.00 · Cr 3000.00 (the page holds 1000.00 of each)', () => assert.ok(/Dr 3000\.00 · Cr 3000\.00/.test(head('day', '2026-11-10')), head('day', '2026-11-10')));
 check('golden: the week head (Mon 9 Nov) says 3500.00 each and the month head 3500.00 each', () => { assert.ok(/Dr 3500\.00 · Cr 3500\.00/.test(head('week', '2026-11-09')), head('week', '2026-11-09')); assert.ok(/Dr 3500\.00 · Cr 3500\.00/.test(head('month', '2026-11')), head('month', '2026-11')); });
 check('an older api (no drcr_by_day): no Dr and no Cr in the head, never the page\'s own sum', () => { box.BK.dv.r = {}; assert.ok(!/Dr|Cr/.test(head('day', '2026-11-10')), head('day', '2026-11-10')); });

@@ -80,7 +80,7 @@ const WANT = [
 
 /** the source of a file, LF only, with the mutation of this run applied (swap: the first two codes of network-app.js trade places) */
 function source(file) {
-  let src = fs.readFileSync(path.join(PUB, file), 'utf8').split('\r\n').join('\n');
+  let src = (/\.html$/.test(file) ? require('./lib/page-text.cjs').pageText(file) : fs.readFileSync(path.join(PUB, file), 'utf8')).split('\r\n').join('\n');   /* a page's html and its own app/<page>-page*.js */
   if (file === 'app/network-app.js' && mutate === 'remove') src = src.split('data-cbsid="NET001-B01"').join('');
   if (file === 'app/network-app.js' && mutate === 'swap') src = src.split('NET001-B01').join('SWAPX').split('NET001-B02').join('NET001-B01').split('SWAPX').join('NET001-B02');
   return src;

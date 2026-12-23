@@ -11,6 +11,7 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
+const { pageText } = require('./lib/page-text.cjs');
 const pub = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8');
 let ran = 0;
 const ok = (name, fn) => { fn(); ran++; console.log('ok  ' + name); };
@@ -20,11 +21,11 @@ const sheet = pub('app/cap-bank-sheet.js');
 const add = /async function bkshAdd\(btn\) \{[\s\S]*?\n\}\r?\n/.exec(sheet)[0];
 ok('W-54: the Add press asks nothing a second time (no CBAction.ask in bkshAdd) and still refuses an empty press', () => {
   assert(!/CBAction\.ask/.test(add), 'a second confirm came back');
-  assert(/noFigures/.test(add) && /BKSH\.posting/.test(add) && /postReady/.test(add));
+  assert(/noFigures/.test(add) && /BKSH\.posting/.test(add) && /[pP]ostReady/.test(add));
 });
 
 /* 2 · W-55 */
-const acc = pub('accounts.html');
+const acc = pageText('accounts.html');
 const chromeCut = /let chromeView = null;[\s\S]*?\nfunction chrome\(view\) \{[\s\S]*?\n\}\r?\n/.exec(acc);
 ok('W-55: chrome() closes the sheet when the view CHANGES, not when the same view repaints', () => {
   assert(chromeCut, 'chrome() carries the view memory');

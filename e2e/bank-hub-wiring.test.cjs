@@ -11,6 +11,7 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('./lib/page-text.cjs');
 const app = (name) => path.join(__dirname, '..', 'public', 'app', name);
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
@@ -27,7 +28,7 @@ const fyPicked = [], reads = [], replaced = [], shown = [];
 const ctx = vm.createContext({
   console, String, Number, Object, Array, Math, RegExp, JSON,
   tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]),
-  bkhE: String, bkstE: String, bkDate: String, bkQuiet() {}, bkstFileBy: (file) => file.by_name,
+  bkhE: String, bkstE: String, bkDate: String, bkhStatementName: (from, to) => from + ' – ' + to, bkQuiet() {}, bkstFileBy: (file) => file.by_name,
   bkhMonthLong: (month) => 'Month ' + month, bkstMonth: (month) => month.slice(5), bkstAccountName: (one) => one.name,
   bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true,
   bkcHeroHtml: (d) => '<HERO ' + d.accounts[0].account_id + '>', bkhReopenHtml: () => '',
@@ -35,7 +36,7 @@ const ctx = vm.createContext({
   BKST: { data, open: false, fy: 2026, cur: 2026 }, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankHomePickFy: (fy) => fyPicked.push(fy), bankStmtPaint: () => painted.push(1), bankStmtReadFile: async (id) => reads.push(id), bankHomeShow: () => shown.push(1),
   setTimeout, history: { pushState: (s, t, hash) => pushed.push(hash), replaceState: (s, t, hash) => replaced.push(hash) }, location: { hash: '' }, window: { addEventListener() {} }
 });
-['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
+['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-guess-row.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
 const run = (code) => vm.runInContext(code, ctx);
 
 const card = run('bankHubCardsHtml(BKST.data)');
@@ -101,7 +102,7 @@ assert.ok(!run('bankHubPageHtml()').includes('(0)'), 'no count is shown that was
 ok('the line tabs open the newest kept statement in the existing reader, with no invented count');
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
-const home = read('public/app/cap-bank-statements.js'), add = read('public/app/cap-bank-statements-add.js'), html = read('public/accounts.html');
+const home = read('public/app/cap-bank-statements.js'), add = read('public/app/cap-bank-statements-add.js'), html = pageText('accounts.html');
 assert.ok(home.includes('bankHubCardsHtml(BKST.data)') && home.includes('bankHubDrawn(host)'));
 assert.ok(home.split('\n').length < 500, 'the 500-line file stays under its line');
 const page = read('public/app/bank-add-page.js');

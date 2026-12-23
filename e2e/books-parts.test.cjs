@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
+const { pageText } = require('./lib/page-text.cjs');
 const ROOT = path.join(__dirname, '..');
 const PARTS = [
   { file: 'public/app/cap-books-lock.js', parent: 'public/app/cap-books.js' },
@@ -83,10 +84,10 @@ for (const part of PARTS) {
 }
 
 /* the pages that run the parts load them: accounts.html runs every part; crm.html needs the party editor, finance.html the cheques */
-const accounts = read('public/accounts.html');
+const accounts = pageText('accounts.html');
 for (const part of PARTS) check(accounts.includes('/app/' + path.basename(part.file)), 'accounts.html loads ' + path.basename(part.file));
-check(read('public/crm.html').includes('/app/cap-books-party.js'), 'crm.html loads cap-books-party.js (partyEditOpen)');
-check(read('public/finance.html').includes('/app/cap-books-cheques.js'), 'finance.html loads cap-books-cheques.js (bkChequesLoad · bkChequeList)');
+check(pageText('crm.html').includes('/app/cap-books-party.js'), 'crm.html loads cap-books-party.js (partyEditOpen)');
+check(pageText('finance.html').includes('/app/cap-books-cheques.js'), 'finance.html loads cap-books-cheques.js (bkChequesLoad · bkChequeList)');
 
 /* fail closed: a part that is missing a function the parent calls is caught here, not on a customer's screen */
 const parentCalls = (parentRel, partRel) => {

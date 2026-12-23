@@ -7,6 +7,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('  ok   ' + name); };
@@ -61,7 +62,7 @@ const node = (value, own) => {
   await ok('GUARD: Your identity mounts the shared icon, draws no Copy button of its own, and settings.html loads it', () => {
     const shop = read('public/app/cap-shop.js');
     assert.ok(shop.includes('CBCopy.field(valueHtml,') && !/vaultCopyButton|vaultCopyRow|vault-copy" title/.test(shop));
-    assert.ok(read('public/settings.html').includes('<script src="/app/ui-select.js"></script>'));
+    assert.ok(pageText('settings.html').includes('<script src="/app/ui-select.js"></script>'));
   });
   console.log(n + ' passed');
 })().catch((e) => { console.error(e); process.exit(1); });

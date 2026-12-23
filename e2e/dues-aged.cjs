@@ -18,7 +18,7 @@ const party = (id, name, side, balance, f) => ({ party_id: id, name, side, balan
 const DUES = { currency: 'AUD', asOf: '2026-11-16', total_minor: 65000, parties: [
   party('p1', 'Ravi', 'customer', 20000, { d0_30: 10000, d31_60: 10000 }), party('p2', 'Mei', 'customer', 25000, { not_due: 10000, d90_plus: 15000 }), party('p3', 'Zed', 'customer', 50000, { d61_90: 50000 }),
   party('p4', 'Anand', 'supplier', -30000, { d90_plus: 30000 }) ],
-  aged_totals: { customer: Object.assign(fu({ not_due: 10000, d0_30: 10000, d31_60: 10000, d61_90: 50000, d90_plus: 15000 }), { balance_minor: 95000 }), supplier: Object.assign(fu({ d90_plus: 30000 }), { balance_minor: -30000 }) } };
+  aged_totals: { customer: Object.assign(fu({ not_due: 10000, d0_30: 10000, d31_60: 10000, d61_90: 50000, d90_plus: 15000 }), { balance_minor: 95000, not_itemised_minor: 0, books_minor: 95000 }), supplier: Object.assign(fu({ d90_plus: 30000 }), { balance_minor: -30000 }) } };
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const srv = http.createServer((q, r) => {

@@ -56,7 +56,7 @@
    "why": "the shop's own NAME, not a seat decision"
   },
   {
-   "fp": "PE public/app/cap-books.js :: var canAdd = typeof enOpen === 'function' && !(typeof SESSION !== 'undefined' && SESSION && SESSION.role === '",
+   "fp": "PE public/app/cap-books.js :: return typeof enOpen === 'function' && !(typeof SESSION !== 'undefined' && SESSION && SESSION.role === 'custom",
    "verdict": "FINE",
    "where": "-",
    "why": "a shop CUSTOMER session never reaches the books; the server refuses anyway"
@@ -90,6 +90,12 @@
    "verdict": "SAME FAULT",
    "where": "OUTSIDE (Network: the opened store)",
    "why": "its own owner test on the network page; keeper: the grant row; backlog to cb-network"
+  },
+  {
+   "fp": "PE public/app/accounts-page-chrome.js :: const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is its owner (routes/books.js isOwn",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the accounts page's isOwner, moved verbatim from accounts.html's inline script on 20 Dec (that script was never scanned; app/accounts-page-chrome.js is): it mirrors the server's isOwn (routes/books.js) to choose which menu to paint, the server still refuses by seat"
   }
  ]
 }

@@ -22,7 +22,7 @@ ok(/AUD 2500 still to pay/.test(card({ paid_minor: 7500, paid_on: '2026-11-05', 
 /* the sweep: the list the person saw is what the confirm sends back; a changed figure repaints the new list with the server's words */
 const html = {}, sent = [];
 const cy = vm.createContext({
-  tx: (x) => x, esc: (x) => String(x), PE: {}, PE_RET: { r: { currency: 'AUD' } }, peMoney: (minor, currency) => currency + ' ' + minor,
+  tx: (x) => x, esc: (x) => String(x), periodState: {}, PE_RET: { r: { currency: 'AUD' } }, peMoney: (minor, currency) => currency + ' ' + minor,
   peEl: (id) => ({ set innerHTML(v) { html[id] = v; }, get innerHTML() { return html[id]; } }), peBtn: (tid) => '<button data-testid="' + tid + '">',
   bkOnce: async (key, btn, fn) => fn(), peBad: (id, e) => { html[id] = 'BAD ' + e.message; }, peGstPaintClose: (answer) => { html.closed = answer; },
   api: async (name, o) => { sent.push(o.body); return cy.reply; }
@@ -35,14 +35,14 @@ ok(cy.peGstSweepAsk(Object.assign(new Error('x'), { status: 422, data: { code: '
 cy.peGstCloseFailed(refusedWith('BOOKS_CLOSE_ORDER', list, 'Earlier periods are still open.'), { period: '2026-11' }, {}, 'pg_out', 'pg_res');
 ok(/BAD Earlier periods are still open/.test(html.pg_out) && html.pg_res === '' && !/pr-sweep/.test(html.pg_out || ''), 'the year-and-period close (cap-period.js peGstClose) shows the server sentence for a 409 BOOKS_CLOSE_ORDER, no list, no throw');
 cy.peGstAfterClose({ needs_confirm: true, code: 'BOOKS_CLOSE_ORDER', periods: list }, { period: '2026-11' }, {}); /* an older server's 200 is still read */
-ok(/pr-sweep/.test(html.pr_close_out) && !/pr-sweep-changed/.test(html.pr_close_out) && JSON.stringify(cy.PE.sweep.previewed) === JSON.stringify([{ period: '2026-10', amount_minor: 10000 }, { period: '2026-11', amount_minor: 10000 }]), 'the list is painted and the figures shown are kept for the confirm');
+ok(/pr-sweep/.test(html.pr_close_out) && !/pr-sweep-changed/.test(html.pr_close_out) && JSON.stringify(cy.periodState.sweep.previewed) === JSON.stringify([{ period: '2026-10', amount_minor: 10000 }, { period: '2026-11', amount_minor: 10000 }]), 'the list is painted and the figures shown are kept for the confirm');
 const moved = [{ period: '2026-10', label: 'October 2026', amount_minor: 20000 }, { period: '2026-11', label: 'November 2026', amount_minor: 10000 }];
 cy.api = async (name, o) => { sent.push(o.body); throw refusedWith('BOOKS_CLOSE_CHANGED', moved, 'The figures changed since you looked, so nothing was closed.'); };
 /* ERROR ROUND 17 Dec: a shop whose pack reads its return from the rail (India, packRegForm.railReturn) never calls GET /returns: no request is answered for nothing */
 const railCalls = [];
-const rail = (country, registered) => {
+const rail = (country, registered, viewerCountry) => {
   const env = vm.createContext({
-    tx: (x) => x, CBAvatar: { shopCountry: () => country }, PE_RET: { why: '' }, PE_RAIL_WHY: "Your return is made from your bills, not from these books. Close and pay the month's {tax} here.",
+    tx: (x) => x, CBAvatar: { shopCountry: () => viewerCountry === undefined ? country : viewerCountry, booksCountry: () => country }, PE_RET: { why: '' }, PE_RAIL_WHY: "Your return is made from your bills, not from these books. Close and pay the month's {tax} here.",
     CBTaxReg: { read: async () => registered, showsTaxWords: (state) => state !== false }, packWord: () => 'GST', txf: (t, v) => t.replace('{tax}', v.tax),
     packRegForm: (cc) => ({ railReturn: cc === 'IN' }), peReturnQuery: () => ({}), peReturnNotFromLedgers: () => false, peReturnForget: () => false,
     api: async (name) => { railCalls.push(name + ':' + country); return { form: { boxes: [] } }; }
@@ -59,10 +59,23 @@ const rail = (country, registered) => {
   ok(/made from your bills/.test(yes.PE_RET.why) && /made from your bills/.test(unknown.PE_RET.why), 'IN, registered or unknown: the rail sentence as before');
   const au = rail('AU'), got = await au.peReturnLoad();
   ok(got && got.form && railCalls.includes('perReturn:AU'), 'AU: the return is read from the server as before');
+  /* BAS-FIRM-SEAT-1 (22 Dec): the mode keys on the BOOKS' country, never the viewer's /me. An AU client's books opened by an adviser or auditor whose own /me is an IN firm
+     must still read the return (owner = firm seat = same G1/1A); an IN client's books opened by an AU-firm seat still say the rail sentence. */
+  const seen = {};
+  for (const seat of ['owner', 'adviser', 'auditor']) {
+    const env = rail('AU', true, seat === 'owner' ? 'AU' : 'IN');
+    seen[seat] = await env.peReturnLoad();
+    ok(seen[seat] && seen[seat].form && env.PE_RET.why === '', seat + ': AU books, viewer /me ' + (seat === 'owner' ? 'AU' : 'IN') + ' -> GET /returns is read, no rail sentence');
+  }
+  ok(JSON.stringify(seen.adviser) === JSON.stringify(seen.owner) && JSON.stringify(seen.auditor) === JSON.stringify(seen.owner), 'owner, adviser and auditor are handed the SAME return (one reader)');
+  const inFromAu = rail('IN', true, 'AU'); await inFromAu.peReturnLoad();
+  ok(/made from your bills/.test(inFromAu.PE_RET.why) && !railCalls.includes('perReturn:IN'), 'IN books opened by an AU-firm seat: the rail sentence, no GET /returns');
+  const unknownBooks = rail('', true, 'IN'), asked = await unknownBooks.peReturnLoad();
+  ok(asked && asked.form, 'books country unknown: the viewer\'s own country is never used, the server decides');
 })().then(() => {})
 .then(async () => {
   await cy.peGstSweepConfirm({});
-  ok(sent.length === 1 && sent[0].sweep === true && sent[0].through === '2026-11' && JSON.stringify(sent[0].previewed) === JSON.stringify(cy.PE.sweep && [{ period: '2026-10', amount_minor: 10000 }, { period: '2026-11', amount_minor: 10000 }]), 'the confirm sends the figures the person saw: ' + JSON.stringify(sent[0]));
-  ok(/pr-sweep-changed/.test(html.pr_close_out) && /nothing was closed/.test(html.pr_close_out) && /AUD 20000/.test(html.pr_close_out) && cy.PE.sweep.previewed[0].amount_minor === 20000, 'a changed figure repaints the NEW list with the server words and keeps the new figures for the next confirm');
+  ok(sent.length === 1 && sent[0].sweep === true && sent[0].through === '2026-11' && JSON.stringify(sent[0].previewed) === JSON.stringify(cy.periodState.sweep && [{ period: '2026-10', amount_minor: 10000 }, { period: '2026-11', amount_minor: 10000 }]), 'the confirm sends the figures the person saw: ' + JSON.stringify(sent[0]));
+  ok(/pr-sweep-changed/.test(html.pr_close_out) && /nothing was closed/.test(html.pr_close_out) && /AUD 20000/.test(html.pr_close_out) && cy.periodState.sweep.previewed[0].amount_minor === 20000, 'a changed figure repaints the NEW list with the server words and keeps the new figures for the next confirm');
   process.exit(failed ? 1 : 0);
 });

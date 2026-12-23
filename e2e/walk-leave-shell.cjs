@@ -18,6 +18,7 @@
 'use strict';
 const { chromium } = require('@playwright/test');
 const http = require('http'), fs = require('fs'), path = require('path');
+const { pageText } = require('./lib/page-text.cjs');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const MARK = 'zq' + 'Shell9';
@@ -210,8 +211,8 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
   const navFn = (shellSrc.match(/function cbGuardNavLinks\(nav\) \{[^\n]*\n/) || [''])[0];
   const withNav = async () => { const h = await open(); await h.page.evaluate((src) => { document.getElementById('main').innerHTML = '<nav id="nav"><a id="lk" href="#/parties">Parties</a></nav><div id="host"><input id="nf" value=""></div>'; (0, eval)(src + '\ncbGuardNavLinks(document.getElementById("nav"));'); CBUnsaved.reset(); CBUnsaved.watch("host", { save: function () { window.saved++; CBUnsaved.settle("host"); return Promise.resolve(); } }); }, navFn); return h; };
   say(navFn.length > 0 && /CBUnsaved\.leave\(/.test(navFn), 'F accounts-shell.js has cbGuardNavLinks and it asks through CBUnsaved.leave');
-  say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(fs.readFileSync(path.join(PUB, 'finance.html'), 'utf8')), 'F finance.html guards its side menu (cbGuardNavLinks)');
-  say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(fs.readFileSync(path.join(PUB, 'app', 'crm-page.js'), 'utf8')), 'F crm.html guards its side menu (cbGuardNavLinks)');
+  say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(pageText('finance.html')), 'F finance.html guards its side menu (cbGuardNavLinks)');
+  say(/cbGuardNavLinks\(\$\('nav'\)\)/.test(pageText('crm.html')), 'F crm.html guards its side menu (cbGuardNavLinks)');
   { const h = await withNav(); await h.page.click('#nf'); await h.page.keyboard.type(MARK); await h.page.click('#lk'); await settle(h.page);
     say(await questions(h.page) === 1 && await h.page.evaluate(() => location.hash) !== '#/parties' && await value(h.page, '#nf') === MARK, 'F small-app menu link · typed · asks once and stays with the words');
     await h.page.click('[data-testid="confirm-ok"]'); await settle(h.page);
@@ -225,12 +226,12 @@ const say = (ok, name, more) => { if (ok) pass++; else fail++; console.log((ok ?
   /* ---- G: each circle area registers its typed fields on the host that holds them (finance: the menu above; CRM: the consent reason; Settings: counter, key, rule rows; Register): the host id in the code is a real element of its own markup ---- */
   const code = (f) => fs.readFileSync(path.join(PUB, 'app', f), 'utf8');
   const hostOf = (src, host) => src.includes("CBUnsaved.watch('" + host + "'") && src.includes('id="' + host + '"') || src.includes("CBUnsaved.watch('" + host + "'") && src.includes("'" + host + "'");
-  say(hostOf(code('cap-crm-privacy.js'), 'crm_consent_ask') && /id="crm_consent_ask"/.test(code('cap-crm.js') + code('cap-crm-privacy.js') + fs.readFileSync(path.join(PUB, 'crm.html'), 'utf8')), 'G CRM: the consent reason box is watched on #crm_consent_ask, an element of the record');
+  say(hostOf(code('cap-crm-privacy.js'), 'crm_consent_ask') && /id="crm_consent_ask"/.test(code('cap-crm.js') + code('cap-crm-privacy.js') + pageText('crm.html')), 'G CRM: the consent reason box is watched on #crm_consent_ask, an element of the record');
   say(hostOf(code('cap-settings.js'), 'sx_ctr_bar') && hostOf(code('cap-settings.js'), 'sx_key_bar') && /CBUnsaved\.watch\(listEl\)/.test(code('cap-settings.js')), 'G Settings: the counter bar, the key bar and the rules list are each watched');
   say(/CBUnsaved\.form\(\{ key: 'register-form', dirty: regMoved \}\)/.test(code('register-form.js')), 'G Settings > New shop: the register form is registered');
   say(/CBUnsaved\.watch\(node\)/.test(code('cap-admin.js')), 'G Help desk: the knowledge-base answer is watched');
   say(/CBUnsaved\.watch\(body\)/.test(code('cap-books-waiting-view.js')), 'G Books: the add-account form (bkAccounts) is watched');
-  say(/CBUnsaved\.leave\(function \(\) \{ pane\(k\); \}/.test(fs.readFileSync(path.join(PUB, 'tasks.html'), 'utf8')), 'G Tasks: the side menu asks through CBUnsaved.leave before it moves a section');
+  say(/CBUnsaved\.leave\(function \(\) \{ pane\(k\); \}/.test(pageText('tasks.html')), 'G Tasks: the side menu asks through CBUnsaved.leave before it moves a section');
   say(/OPENING\.edited = true; OPENING\.rows\[i\]\.bills\.splice/.test(code('cap-opening-bills.js')), 'G Books: removing an opening bill counts as an unsaved change');
   { const h = await open(); await h.page.evaluate(() => { document.getElementById('main').innerHTML = '<div id="crm_consent_ask"><input id="why" value=""></div>'; CBUnsaved.reset(); CBUnsaved.watch('crm_consent_ask'); });
     await h.page.click('#why'); await h.page.keyboard.type(MARK); await h.page.click('#menu_a'); await settle(h.page);

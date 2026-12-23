@@ -139,7 +139,7 @@ function runHandlers(html, expected, label) {
 
 /* ── site 5 (source layer): the form cards have a keyboard path (the Tab and Enter walk: e2e/page-frame.cjs) ───────────────────────────────────── */
 {
-  const af = read('authority-forms.html');
+  const af = require('./lib/page-text.cjs').pageText('authority-forms.html');
   const card = /<div data-cbsid="DOC001-C01" class="formcard'[\s\S]*?'"><div class="t">/.exec(af);
   t('authority-forms.html form card: role=button, tabindex 0, aria-pressed, data-key, and no inline onclick', !!card && /role="button" tabindex="0"/.test(card[0]) && /aria-pressed/.test(card[0]) && /data-key="/.test(card[0]) && !/onclick/.test(card[0]));
   t('authority-forms.html: one delegated click listener and one keydown listener (Enter and Space) pick a card', /addEventListener\('click'[\s\S]*?pick\(card\.getAttribute\('data-key'\)\)/.test(af) && /addEventListener\('keydown'[\s\S]*?ev\.key !== 'Enter' && ev\.key !== ' '/.test(af));

@@ -219,9 +219,9 @@ function bankBranchRule(cc) {
 function packRowKey(pack, countryCode) {
   return String((pack && pack.id) || countryCode || '').toUpperCase();
 }
-/** the shop's word for its goods (NAMES-1): Inventory · Stock. The page's country when it holds one; else the one /me read's (CBAvatar.shopCountry) */
+/** the shop's word for its goods (NAMES-1): Inventory · Stock. The page's country when it holds one; else the BOOKS' country (CBAvatar.booksCountry) */
 function stockWord(countryCode) {
-  var country = countryCode || (window.CBAvatar && CBAvatar.shopCountry && CBAvatar.shopCountry()) || '';
+  var country = countryCode || (window.CBAvatar && CBAvatar.booksCountry && CBAvatar.booksCountry()) || '';
   return packWord('stock', country);
 }
 /** the pack's own word for a tax id: GSTIN · ABN · TRN — "Tax number" with no pack. The till reads the server's (snapshot shop.tax_id_word), never a copy */
@@ -651,7 +651,7 @@ function jwtPayload(t) {
     const text = String(t || '').split('.')[1];
     if (!text) return null;
     return JSON.parse(atob(text.replace(/-/g, '+').replace(/_/g, '/')));
-  } catch (_) {
-    return null;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('sign-in: the login token body could not be decoded, no claims are read', failure); return null;
   }
 }

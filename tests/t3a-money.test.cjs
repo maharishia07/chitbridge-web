@@ -2,6 +2,7 @@
 /* T3a (M141 · M137 · M136 · M132 · M148-late-count): the money rules, run as the page runs them — functions lifted whole from the page source, no browser.
    Run: node tests/t3a-money.test.cjs */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const src = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
 /** a top-level `function name(` with its body, by brace matching */
 function fn(text, name) {
@@ -16,7 +17,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); 
 const bank = src('cap-bank.js'), sheet = src('cap-bank-sheet.js');
 const book = { acct: '1520', accts: [{ code: '1500', role: 'bank' }, { code: '1520', role: 'card' }, { code: '1530', role: null }] };
 const cx = vm.createContext({ bkshBook: () => book });
-vm.runInContext(fn(bank, 'bkbModeOf') + fn(sheet, 'bkshModeOf'), cx);
+vm.runInContext(bank.split('\n').find((l) => l.startsWith('const bkbRoleOf = ')) + '\n' + bank.split('\n').find((l) => l.startsWith('const bkbIsBank = ')) + '\n' + fn(bank, 'bkbPaymentEnd') + fn(bank, 'bkbModeOf') + fn(sheet, 'bkshModeOf'), cx); /* bkbModeOf reads the role through bkbRoleOf */
 const charge = { paid_from: 'bank', into: undefined, from: undefined, to: undefined };
 ok(cx.bkshModeOf(charge).paid_from === 'card', 'M141: a bank charge on the Card settlements statement (1520) is paid from card — Cr 1520, not Bank 1500');
 book.acct = '1500';
@@ -39,7 +40,7 @@ ok(/Nobody owes you money/.test(books) && /You owe nobody/.test(books), 'M136: t
 /* l16 needsyou (90b30d51): the Needs filter is on every list; only the Side chip is left off a page's own side */
 ok(/filters: bkNeedFilters\(\)\.concat\(bkDuesSideFilter\(onlySide\)\)/.test(books) && /function bkDuesSideFilter\(onlySide\) \{\s*return \(onlySide\s*\?\s*\[\]/.test(books), 'M136: a page\'s own side is not a filter chip');
 ok(/These filters match nothing here/.test(src('list-ctl.js')) && !/These filters'\) \+ ' '\) \+ esc\(T\(I, 'matches/.test(src('list-ctl.js')), 'M136: "These filters match nothing here" (grammar)');
-const acc = fs.readFileSync(__dirname + '/../public/accounts.html', 'utf8');
+const acc = pageText('accounts.html');
 ok(/\['bills', 'Invoices and bills'/.test(acc), 'M139: the menu says "Invoices and bills"');
 ok(/addEventListener\('hashchange'/.test(acc), 'M138: the # decides the page — hashchange is listened to');
 ok(/bkDayBillsLink\(s, tid\)/.test(books) && /function bkDayBillsOpen/.test(books), 'M132: a walk-in day\'s "N bills" opens the bills it covers');

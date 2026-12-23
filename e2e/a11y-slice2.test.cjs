@@ -21,6 +21,7 @@
 // MIN could-not-read-words
 const fs = require('fs'), path = require('path');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+const { pageText } = require('./lib/page-text.cjs');   /* the page's html and its own app/<page>-page*.js */
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('  ✗ ' + msg); } else console.log('  ✓ ' + msg); };
 
@@ -37,7 +38,7 @@ ok(/class="cbl-group" role="row"/.test(list) && /<b role="gridcell">/.test(list)
 ok(/class="cbl-lline" role="gridcell"/.test(list) && /class="cbl-lgist" role="gridcell"/.test(list), 'list-ctl: a lines row holds cells');
 ok(/\.cbl \.cbl-rz\{[^}]*width:24px/.test(list) && /\.cbl \.cbl-hf\{[^}]*min-width:24px;height:24px/.test(list), 'list-ctl: resize handle and filter button are 24 px targets');
 
-const af = read('public/authority-forms.html');
+const af = pageText('public/authority-forms.html');
 ok(/<label for="ctx">/.test(af), 'authority-forms: the order select has its label tied to it');
 ok(!/(input,select|\.netpill)\{[^}]*background:#fff/.test(af), 'authority-forms: field and pill grounds are theme tokens, not white');
 ok(/<div class="tabs" role="group" aria-label="Views">/.test(read('public/signin-lab.html')), 'signin-lab: pressed buttons are a labelled group');
@@ -76,8 +77,8 @@ ok(!/\.act\[aria-busy="true"\]\{[^}]*opacity/.test(read('public/ui-standard.html
 const shellSrc = read('public/app/shell.js');
 ok(/<main class="cbsh-main"[^>]*tabindex="0"/.test(shellSrc), 'shell: the scrolling main region is focusable (scrollable-region-focusable)');
 ok(/id="sidePinned"[^>]*tabindex="0"[^>]*aria-label="/.test(read('public/app/page-frame.js')), 'page-frame: the pinned shelf scrolls, is focusable and named');
-ok(/<div class="rbody" id="rbody"[^>]*tabindex="0"[^>]*aria-label="/.test(read('public/network-design.html')), 'network-design: the .rbody scroll region is focusable and named');
-ok(/ui[.]select[(][{][^}]*id: 'cat', label: 'Shelf', bare: true/.test(read('public/product-lab.html')) && /aria-label/.test(read('public/app/ui-select.js')), 'product-lab: select#cat is the library select, named by aria-label (select-name, critical)');
+ok(/<div class="rbody" id="rbody"[^>]*tabindex="0"[^>]*aria-label="/.test(pageText('public/network-design.html')), 'network-design: the .rbody scroll region is focusable and named');
+ok(/ui[.]select[(][{][^}]*id: 'cat', label: 'Shelf', bare: true/.test(pageText('public/product-lab.html')) && /aria-label/.test(read('public/app/ui-select.js')), 'product-lab: select#cat is the library select, named by aria-label (select-name, critical)');
 ok(!/cbcat-stock[^]{0,400}opacity:\.7/.test(read('public/app/cart.js')), 'cart: a stale stock reading is not faded below AA (the chip says "as of ...")');
 ok(!/see it on your wall <span style="color:#9aa3a7"/.test(read('public/shop.html')), 'shop: the Scan-your-home badge brand line is not #9aa3a7 grey (2.18:1)');
 console.log(fails ? '\n' + fails + ' failure(s)' : '\nall passed');

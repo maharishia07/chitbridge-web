@@ -16,6 +16,8 @@ const bkhE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
 function bkhMonthLong(month) {
   try { return CBShopTime.day(month, { month: 'long', year: 'numeric' }); } catch (_) { return month; /* no shop clock on the page: the YYYY-MM itself */ }
 }
+/** FW3-02 (e): a statement is named by its own days, "20 Oct 2026 – 18 Nov 2026": the ONE name the hub's rows, the Kept line and the sign-off offer all say (the name a file was uploaded under is never its name) */
+const bkhStatementName = (from, to) => (from === to ? bkDate(from) : bkDate(from) + ' – ' + bkDate(to)); /* FW5-05: a one-day file is that day, never "18 Dec 2026 – 18 Dec 2026" */
 const bkhAccountById = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || null;
 const bkhAccountByCode = (code) => ((BKST.data && BKST.data.accounts) || []).filter((item) => String(item.code) === String(code))[0] || null;
 const bkhCellOf = (account, month) => BKST.data.cells.filter((item) => item.account_id === account.account_id && item.month === month)[0];
@@ -73,7 +75,48 @@ function bkhRetention() {
 const bkhCovers = (item, month) => String(item.period_from || item.period_to || '').slice(0, 7) <= month && month <= String(item.period_to || '').slice(0, 7);
 /** a sign-off just made joins the account's signed list at once (newest first), the log's own shape; the next read of GET /bank/log replaces the list */
 const bkhSignedAdd = (account, statement) => { BANK_HOME.signed[account.account_id] = [statement].concat(BANK_HOME.signed[account.account_id] || []); };
-const bkhSignedIn = (account, month) => (BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month));
+/** a day text as a UTC moment */
+const bkhDayMs = (text) => Date.parse(String(text).slice(0, 10) + 'T00:00:00Z');
+/** the days a sign-off covers as moments { from, to }; a period without a start covers its end day only */
+const bkhSpanOf = (item) => ({ from: bkhDayMs(item.period_from || item.period_to), to: bkhDayMs(item.period_to) });
+/** FW3-02 (Fable walk 22 Dec): the days of one kept file are covered by the account's sign-offs TOGETHER (a union with no gap, so a statement signed month by month still counts) */
+function bkhDaysCovered(account, from, to) {
+  const spans = (BANK_HOME.signed[account.account_id] || []).map(bkhSpanOf).sort((x, y) => x.from - y.from);
+  let next = bkhDayMs(from);
+  spans.forEach((span) => { if (span.from <= next && span.to >= next) next = span.to + 86400000; });
+  return next > bkhDayMs(to);
+}
+/** ⭐ THE ONE READER OF "is this statement signed": a KEPT file of the account, by its own days (never by a month name) */
+const bkhFileSigned = (account, file) => bkhDaysCovered(account, file.period_from, file.period_to);
+/** a sign-off of the account covers the month (the record's own word, by days) */
+const bkhMonthCovered = (account, month) => (BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month));
+/** the kept files the month's cell names: { ids, files } or null when the month holds none (signed, no file) */
+function bkhFilesOfMonth(account, month) {
+  const cell = BKST && BKST.data && BKST.data.cells ? bkhCellOf(account, month) : null;
+  if (!cell || cell.missing || !(cell.file_ids || []).length) return null;
+  return { ids: cell.file_ids, files: (BKST.data.files || []).filter((file) => cell.file_ids.indexOf(file.id) >= 0) };
+}
+/** FW3-02 (b): what the month's Sign off offer names: the days of the ONE unsigned statement kept for the month; '' when there is none or more than one (then the month's own name stands) */
+function bkhOfferName(account, month) {
+  const kept = bkhFilesOfMonth(account, month), open = kept ? kept.files.filter((file) => !bkhFileSigned(account, file)) : [];
+  return open.length === 1 ? bkhStatementName(open[0].period_from, open[0].period_to) : '';
+}
+/** a month is signed when a sign-off covers it AND every kept file of the account that touches it is signed; a file the page cannot resolve reads NOT signed (never the other way); a month with no kept file keeps the record's own word */
+function bkhSignedIn(account, month) {
+  if (!bkhMonthCovered(account, month)) return false;
+  const kept = bkhFilesOfMonth(account, month);
+  return !kept || (kept.files.length === kept.ids.length && kept.files.every((file) => bkhFileSigned(account, file)));
+}
+/** a kept file that is the PREVIOUS statement of an account for a day: it ends before it, has a closing, no sign-off covers it, and no signed row ends the same day (the engine would meet two rows of one end) */
+const bkhIsPreviousKept = (account, file, before, signedEnds) => file.account_id === account.account_id && file.closing_minor != null && file.period_to < before && signedEnds.indexOf(String(file.period_to)) < 0 && !bkhFileSigned(account, file);
+/** the account's kept files that no sign-off covers and that END before a day, shaped as the log rows the engine's check reads (a closing the api did not send is skipped: cannot tell) */
+function bkhKeptAsPrevious(account, before) {
+  const signedEnds = (BANK_HOME.signed[account.account_id] || []).map((item) => String(item.period_to));
+  return ((before && BKST && BKST.data && BKST.data.files) || []).filter((file) => bkhIsPreviousKept(account, file, before, signedEnds))
+    .map((file) => ({ period_from: file.period_from, period_to: file.period_to, closing_bank_minor: file.closing_minor, currency: file.currency, made_by: file.by_name || null, made_at: file.added_at || null, kept: true }));
+}
+/** the log rows the engine's check reads for an account (by its code): the signed ones given, plus the previous statement that is only KEPT (FW3-02), one door for the Add page and the sheet */
+const bkhWithKept = (code, rows, before) => rows.concat(bkhAccountByCode(code) ? bkhKeptAsPrevious(bkhAccountByCode(code), before) : []);
 /** ⭐ THE ONE ORDER OF SIGN-OFFS, the api's (lib/bank-rec-log LATEST_SQL: the one signed to the LATEST PERIOD END, a later re-sign of the same end winning: period_to DESC, seq DESC; never the last one MADE).
  *  Cold walk 29 Nov, finding 1: the month cells sorted by when a sign-off was made, so October read a later Oct-only sign-off (A$75, before the rule) over the Oct–28 Nov statement that ties the
  *  bank to the books, and the grid said "Oct: A$75.00 unexplained" while the api, Home and the practice list said nothing is unexplained. A later statement that ties clears the earlier difference. */
@@ -138,13 +181,15 @@ const bkhLegacyWords = (un) => txf('Signed with a difference of {a} (before the 
 const bkhUnexplainedWords = (un) => (un.legacy ? bkhLegacyWords(un) : un.why === 'contradicted' ? CBBankTbLine.laterWords(txf, un.later) : un.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(un.minor, un.currency) }) : txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) }));
 const bkhBooksStartDay = () => (BKST.data && BKST.data.books_start ? String(BKST.data.books_start).slice(0, 10) : null); /* MSC-028: the ONE reader of the day the books start on the Bank side (the api's books_start), null = not known */
 const bkhBeforeBooks = (month) => !!bkhBooksStartDay() && String(month) < bkhBooksStartDay().slice(0, 7); /* PATTERN-A (W-15): a month that ended before the day the books start (the api's books_start) is "before your books": never a statement or a sign-off to do */
+/** FW4-02: a month before the account's own first day (the api's accounts[].starts_on: its first entry or kept statement, else the day an owner-added ledger was made): the hub never asks for a statement from before the account existed. null / no day sent = ask from the books' start as before */
+const bkhBeforeAccount = (account, month) => !!(account && account.starts_on) && String(month) < String(account.starts_on).slice(0, 7);
 /** FW2-08 (walk 27 Nov): a ledger the chart gives another payment role (card or UPI settlements: a clearing channel, api lib/cash-roles TRANSIT) is not a bank account; a user's own bank ledger has role 'bank' or none */
 const bkhClearingLedger = (account) => ((typeof BANK_PAGE !== 'undefined' && BANK_PAGE.accts) || []).some((row) => String(row.code) === String(account.code) && !!row.role && row.role !== 'bank');
 /** a clearing ledger is ASKED for no statement until one is kept or signed for it; from then on its gaps count like a bank's */
 const bkhNotAsked = (account) => bkhClearingLedger(account) && !((BKST.data && BKST.data.cells) || []).some((cell) => cell.account_id === account.account_id && !cell.missing) && !(BANK_HOME.signed[account.account_id] || []).length;
 /** a month with no statement: before the books · a clearing ledger's month, never asked (FW2-08) · else by the calendar (the month in progress is not due yet: never Missing) */
 function bkhGapOf(account, month) {
-  if (bkhBeforeBooks(month)) return 'before';
+  if (bkhBeforeBooks(month) || bkhBeforeAccount(account, month)) return 'before';
   return bkhNotAsked(account) ? 'not_asked' : bkhGapState(month);
 }
 function bkhGapState(month) {
@@ -193,9 +238,12 @@ const bkhMonthsDue = (data) => (data.months_due === undefined ? bkhMonthsDueHere
 function bankHomeLapsed(data, account, month) {
   return bankHomeStateOf(data, account, month) === 'signed' && !!(bkhOvertakenIn(account, month) || bkhUnexplainedIn(account, month));
 }
+/** FW3-02: only the months that are DUE count, the same rule as the total (bkhMonthsDue), so "n of m" can never pass m: a month in progress that is signed early is shown Signed but is not counted yet */
+const bkhDueHere = (month, account) => month < bkhThisMonth() && !bkhBeforeBooks(month) && !bkhBeforeAccount(account, month);
 function bkhHeldCount(data, account) {
-  const t = bkhTally(data, [account]);
-  const lapsed = data.months.filter((month) => bankHomeLapsed(data, account, month)).length;
+  const due = { ...data, months: data.months.filter((month) => bkhDueHere(month, account)) };
+  const t = bkhTally(due, [account]);
+  const lapsed = due.months.filter((month) => bankHomeLapsed(data, account, month)).length;
   return { held: t.signed + t.unfiled - lapsed, lapsed };
 }
 /** bankfix2: months where two statements cover the month (the cell's ⚠), said in words beside the count, never a bare mark */
@@ -227,7 +275,7 @@ function bkhSignedLinesHtml(data) {
 function bkhSignedWords(data, account) {
   const t = bkhTally(data, [account]), held = bkhHeldCount(data, account);
   const noRun = t.signed + t.unfiled > 0 && data.unexplained && data.unexplained.no_run && data.unexplained.words ? ' · ' + tx(data.unexplained.words) : ''; /* DRIFT 10b: the shop-level phrase only on an account that HAS a signed month */
-  const due = bkhMonthsDue(data); /* MSC-006: null = the server could not tell how many months are due: said, never a count made up here */
+  const all = bkhMonthsDue(data), mine = data.months.filter((month) => bkhDueHere(month, account)).length, due = all === null ? null : mine < all ? mine : all; /* sum-ok: a count of months, not money */ /* FW4-02: the months before THIS account existed are not owed by it. MSC-006: null = the server could not tell how many months are due: said, never a count made up here */
   return (due === null ? txf('Monthly sign-offs: {n} signed, how many are due is not known', { n: held.held }) : txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: due })) + (held.lapsed ? ' · ' + txf('{n} no longer hold (the books changed)', { n: held.lapsed }) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun;
 }
 /** P2-11: card and EFTPOS takings still unsettled beyond the server's threshold, each with its oldest day and age; the owner and the shop's auditor read the same line (the server's figures, none made here) */
@@ -261,9 +309,9 @@ function bkhFilesOf(cell) {
     span = (file) => String(file.period_to).localeCompare(String(file.period_from));
   return (cell.file_ids || []).map((id) => all.filter((file) => file.id === id)[0]).filter(Boolean).sort((a, b) => (a.period_from < b.period_from ? -1 : a.period_from > b.period_from ? 1 : String(b.period_to).localeCompare(String(a.period_to))) || span(b));
 }
-/** R7-08: the chooser: one button per kept statement of the month, with its name and its days */
+/** R7-08: the chooser: one button per kept statement of the month, named by its days */
 function bkhChoose(account, month, kept) {
-  const rows = kept.map((file) => '<li><button data-cbsid="BKS014-B65" type="button" class="bks-btn" data-testid="bank-home-choose-' + bkhE(file.id) + '" data-acct="' + bkhE(account.account_id) + '" data-file="' + bkhE(file.id) + '" onclick="bankHomeChosen(this)">' + bkhE((file.name || tx('Statement')) + ' · ' + bkDate(file.period_from) + ' – ' + bkDate(file.period_to)) + '</button></li>').join('');
+  const rows = kept.map((file) => '<li><button data-cbsid="BKS014-B65" type="button" class="bks-btn" data-testid="bank-home-choose-' + bkhE(file.id) + '" data-acct="' + bkhE(account.account_id) + '" data-file="' + bkhE(file.id) + '" onclick="bankHomeChosen(this)">' + bkhE(bkhStatementName(file.period_from, file.period_to)) + '</button></li>').join('');
   modal('<h3>' + bkhE(txf('{n} statements touch {m}. Which one?', { n: kept.length, m: bkhMonthLong(month) })) + '</h3><ul data-testid="bank-home-choose" class="bkh-choose">' + rows + '</ul>');
 }
 /** a statement chosen in the chooser */

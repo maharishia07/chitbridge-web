@@ -13,7 +13,8 @@
 if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksStmtList: { m: 'GET', p: '/api/books/bank/statement-files' },
-    booksStmtAdd: { m: 'POST', p: '/api/books/bank/statement-files' }
+    booksStmtAdd: { m: 'POST', p: '/api/books/bank/statement-files' },
+    booksStmtCount: { m: 'POST', p: '/api/books/bank/statement-files/:id/count' } /* FW4-04 (b961): how many lines of a kept file still need an answer, kept by the server */
   });
 }
 const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' };
@@ -174,6 +175,13 @@ function bankStmtPage(step) {
   BKST.ix = at;
   return bkstFilesGo();
 }
+/** FW5-05: with two or more banks the day is the EARLIEST sign-off of them (the api's `to`), so the account that holds it is named: " (Business saver account)"; '' with one bank, or when the api names none */
+function bkstSignedWho(carried) {
+  const accounts = (BKST.data && BKST.data.accounts) || [];
+  if (accounts.length < 2) return '';
+  const names = (carried.accounts || []).filter((one) => one.to === carried.to).map((one) => (accounts.filter((item) => item.account_id === one.account_id)[0] || {}).name).filter(Boolean);
+  return names.length ? ' (' + names.join(', ') + ')' : '';
+}
 /** " · Signed off to 31 Oct 2026 · A$354.32 unexplained": the practice list's own Bank words, CARRIED by the api (GET /bank/statement-files unexplained: the newest sign-off of each account, one line per currency, never added across); '' when none was signed. No sum here. */
 function bkstSignedLine() {
   const carried = BKST.data && BKST.data.unexplained;
@@ -181,7 +189,7 @@ function bkstSignedLine() {
   const day = typeof shopDay === 'function' ? shopDay(carried.to) : String(carried.to || ''),
     several = (carried.by_currency || []).length > 1, /* two currencies: each figure names its own, so $ cannot be read as the other */
     lines = (carried.by_currency || []).map((line) => bkMoney(line.unexplained_minor, line.currency) + (several ? ' ' + line.currency : ''));
-  return ' · ' + txf('Signed off to {d}', { d: day }) + (lines.length ? ' · ' + txf('{a} unexplained', { a: lines.join(' · ') }) : '');
+  return ' · ' + txf('Signed off to {d}', { d: day }) + bkstSignedWho(carried) + (lines.length ? ' · ' + txf('{a} unexplained', { a: lines.join(' · ') }) : '');
 }
 const bkstMissing = (data) => (data ? bkhTally(data, data.accounts).missing : 0);
 /** the one line of a box with no file in the shown year: the older statements kept, or that nothing (or no file) is kept, then the sign-off */
@@ -335,7 +343,7 @@ function bkstFilesOptions() {
     defaultCols: phone ? ['card'] : ['account', 'period', 'name', 'by', 'acts'],
     columns: (phone ? [{ key: 'card', label: tx('File'), prio: 1, keep: true, w: 300, html: true, cell: bkstFileCard }] : []).concat([
       { key: 'account', label: tx('Account'), prio: 1, keep: true, w: 170, cell: (file) => bkstAccountName(bkstAccountOf(file.account_id)) },
-      { key: 'period', label: tx('Period'), prio: 2, w: 210, html: true, cell: (file) => bkstE(bkDate(file.period_from)) + ' – ' + bkstE(bkDate(file.period_to)) + (file.overlaps ? ' <span class="bks-flag" title="' + bkstE(tx('Two statements cover this month')) + '">⚠ ' + bkstE(tx('overlap')) + '</span>' : '') },
+      { key: 'period', label: tx('Period'), prio: 2, w: 210, html: true, cell: (file) => bkstE(bkhStatementName(file.period_from, file.period_to)) + (file.overlaps ? ' <span class="bks-flag" title="' + bkstE(tx('Two statements cover this month')) + '">⚠ ' + bkstE(tx('overlap')) + '</span>' : '') },
       { key: 'name', label: tx('File'), prio: 3, w: 200, cell: (file) => file.name },
       { key: 'by', label: tx('Added by'), prio: 4, w: 130, cell: bkstFileBy },
       {
@@ -374,6 +382,25 @@ function bkstFetchFile(id, use) {
 const bkstRefusalCode = (res) => res.clone().json().then((j) => ((typeof cbRefusalError === 'function' ? cbRefusalError(res, j) : null), String((j && j.code) || '')), () => ''); /* cbRefusalError keeps the code for the toast and the card (accounts-shell.js) */
 const bkstRefusedWords = async (res) => ((await bkstRefusalCode(res)) === 'GRANT_ROUTE_NOT_LISTED' ? tx('This is not part of this access.') : tx('This access has ended.'));
 const bkstWhyNot = async (res) => (res.status === 403 && (await bkstBlind(res)) ? bksCostBlindSay() : res.status === 403 ? await bkstRefusedWords(res) : res.status === 404 ? CBBankWords.say('statementGone') : tx('The statement could not be opened. Nothing was lost; try again in a minute.'));
+/**
+ * FW4-04: the Bank page counted the lines of the kept file it read that still need an answer; the SERVER keeps it, so the hub's next step reads the same on every device and every paint (bank-hub-card.js bhcServerOpen).
+ * Sent only when the box carries the key (open_lines present on its files: the migration is run), when the count changed, and for a seat that may write; a failure is noted, never shown (the next count sends it again).
+ */
+async function bkstKeepCount(code, to, open) {
+  const data = BKST.data, account = data && data.accounts.filter((one) => String(one.code) === String(code))[0];
+  if (!account || typeof bkbMayAct !== 'function' || !bkbMayAct() || !Number.isInteger(open)) return;
+  const file = data.files.filter((one) => one.account_id === account.account_id && String(one.period_to).slice(0, 10) === String(to).slice(0, 10))[0];
+  if (!file || file.open_lines === undefined || file.open_lines === open) return;
+  const before = file.open_lines;
+  file.open_lines = open; /* the same paint reads it */
+  try {
+    await api('booksStmtCount', { params: { id: file.id }, body: { open_lines: open } });
+  } catch (failure) {
+    file.open_lines = before;
+    toast(cbRefusalSaid(failure, tx('The count of lines to answer was not saved; the page will count again.')));
+  }
+}
+
 /** a 403 whose body says COST_BLIND (the file read has no api() wrapper, so the body is read here) */
 const bkstBlind = (res) => res.clone().json().then((j) => bksCostBlind({ status: res.status, data: j }), () => false);
 /** Read: the kept text goes to the page's ONE reader (bankTake), for the account it was kept against; nothing is parsed or hashed here */
@@ -405,7 +432,7 @@ async function bkstOpenInReader(target, text) {
   const code = target.code,
     name = target.name,
     to = target.to;
-  BANK_PAGE.keptPeriod = { from: target.from, to: target.to }; /* RW2-01: the kept file's own period is the books' window (bankLedger), cleared below */
+  BANK_PAGE.keptSpan = BANK_PAGE.keptPeriod = { from: target.from, to: target.to }; /* RW2-01: the kept file's own period is the books' window (bankLedger), cleared below */
   const select = bkbEl('bk_acct');
   if (select) select.value = String(code);
   bankAcctPick(String(code), true); /* the account the file was kept against; the screen is cleared, the device copy is not loaded over it */

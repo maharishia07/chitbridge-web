@@ -29,6 +29,12 @@ const W = path.join(__dirname, '..', 'public');
  * one place it was granted for.
  */
 const ALLOWED = [
+  { file: 'cart-design-page.js', contains: 'No recipients yet', why: 'the paper design mock of the Compose cart draws its own empty state (moved out of cart-design.html unchanged)' },
+  { file: 'storefront-design-page.js', contains: 'padding:40px 12px', why: 'the paper design mock of the Storefront order draws its own confirmation (moved out of storefront-design.html unchanged)' },
+  { file: 'supplier-design-page.js', contains: 'No supplier matches', why: 'the paper design mock of the Suppliers order draws its own empty list (moved out of supplier-design.html unchanged)' },
+  { file: 'network-design-page.js', contains: 'No store matches', why: 'the Network Lab (a design reference) draws its own empty list (moved out of network-design.html unchanged)' },
+  { file: 'network-design-page.js', contains: 'Pick a store on the left', why: 'the Network Lab (a design reference) draws its own first screen (moved out of network-design.html unchanged)' },
+  { file: 'supplier-design-page.js', contains: 'Pick a supplier on the left', why: 'the paper design mock of the Suppliers order draws its own first screen (moved out of supplier-design.html unchanged)' },
   { file: 'app.html',    contains: '_capLoading ?',   why: 'the capability-loading placeholder — a wait, not an absence' },
   { file: 'helpers.js',  contains: 'function scrErr', why: 'the error primitive itself' },
   { file: 'helpers.js',  contains: 'function emptyState', why: 'the empty-state primitive itself' },

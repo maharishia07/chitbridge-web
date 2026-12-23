@@ -8,7 +8,7 @@
 .bhc-strip{display:flex;flex-wrap:wrap;gap:6px}.bhc-chip{display:flex;flex-direction:column;align-items:flex-start;height:auto;padding:4px 10px;min-width:74px}.bhc-chip small{color:var(--muted-2);font-size:11px}
 .bhc-chip.k-none{border-color:var(--amber,#E0A020)}.bhc-chip.k-check{border-color:var(--amber,#E0A020)}.bhc-chip.k-signed small{color:var(--green,#1E8E4E)}
 .bht-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bht-tab.on{border-color:var(--blue,#2468BD);font-weight:600}.bht-tab .bht-next{font-size:11px;color:var(--blue,#2468BD);border:1px solid var(--blue,#2468BD);border-radius:8px;padding:0 6px;margin-left:4px}
-.bht-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.bht-row.gap{background:var(--amber-bg,#FFF6E0)}.bht-row .grow{flex:1 1 240px}
+.bht-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.bht-row.gap{background:var(--amber-bg,#FFF6E0)}.bht-row .grow{flex:1 1 240px}.bgr-open{flex:1 1 100%;margin:6px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.bgr-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .bhd-box{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
 /* ⭐ bank-redesign-1217 steps 1-2 (DESIGN-REVIEW §6): the Bank page is a FRAME, not a box. Nothing moves after first paint: the skeleton below holds the heights of what replaces it
    (--bhc-h a card, --bkc-h a chart), the plain load form never shows while the box is read, and no region has its own scroll bar. */
@@ -50,8 +50,8 @@
 .bka-ok,.bka-warn{margin:0;display:flex;gap:8px}.bka-ok span{color:var(--green,#1E8E4E);font-weight:700}.bka-warn{padding:6px 10px;border-radius:8px;background:var(--amber-bg,#FFF6E0)}.bka-warn span{color:var(--amber,#B97A00);font-weight:700}
 @media (max-width:700px){#bk_body .bka .bkp-pri{min-height:44px}.bka-steps li{font-size:12px}.bka-card{padding:14px;min-height:350px}}
 /* step 4: the summary page's three labelled figures (mock 04) */
-.bsf{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px 0}.bsf-cell{display:flex;flex-direction:column;gap:2px}.bsf-cell small{color:var(--muted-2);font-size:12px}.bsf-cell b{font-size:22px;font-variant-numeric:tabular-nums}.bsf-warn b{color:var(--amber,#B97A00)}
-@media (max-width:700px){.bsf{grid-template-columns:1fr;gap:6px}.bsf-cell{flex-direction:row;justify-content:space-between;align-items:baseline}.bsf-cell b{font-size:18px}}
+.bsf{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px 0}.bsf-4{grid-template-columns:repeat(4,1fr)}.bsf-cell{display:flex;flex-direction:column;gap:2px}.bsf-cell small{color:var(--muted-2);font-size:12px}.bsf-cell b{font-size:22px;font-variant-numeric:tabular-nums}.bsf-warn b{color:var(--amber,#B97A00)}
+@media (max-width:700px){.bsf,.bsf-4{grid-template-columns:1fr;gap:6px}.bsf-cell{flex-direction:row;justify-content:space-between;align-items:baseline}.bsf-cell b{font-size:18px}}
 #bk_body button.bk-dots.bks-link{min-width:32px;min-height:32px;font-size:20px;line-height:1;text-decoration:none;border:1px solid var(--line,#d9d2c3);border-radius:8px;background:var(--surface,#fff);padding:0 10px}
 @media (max-width:700px){#bk_body button.bk-dots.bks-link{min-width:44px;min-height:44px}}
 #bk_body .bkh-asat{font-size:13px;font-weight:400;color:var(--muted-2)}
@@ -78,3 +78,13 @@
 .bkt-line .bd-row>td.bd-d,.bkt-line .bd-row>td.bd-n,.bkt-line .bd-row>td.bd-m,.bkt-line .bd-st>.bd-tag{display:none}.bkt-line .bd-row{display:block}.bkt-line .bd-row>td.bd-st{display:block;padding:0}
 #bk_body.bk-line-on .bkh-trail .bkh-back,#bk_body.bk-line-on .bkh-asat{display:none}
 .bkt-held{margin:4px 0 0;color:var(--amber,#B97A00);font-weight:600}
+/* FW5-04 (walk 23 Dec): the answer card of the open line is STACKED, never the five-column table. 390: the question, then the buttons full width, then the notes. 1366: the question and its buttons on one line, the notes below. Every button 44 px high. */
+#bgr_host .bd-ans{display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:14px}
+#bgr_host .bd-ans .bd-sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;width:100%;margin:0}
+#bgr_host .bd-ans .bd-ask{order:0;flex:1 1 280px;min-width:0;overflow-wrap:anywhere}
+#bgr_host .bd-ans .bd-btn{order:1;flex:0 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:4px 14px;white-space:normal;text-align:center}
+#bgr_host .bd-ans .bd-why,#bgr_host .bd-ans .bd-note{order:2;flex:1 1 100%;color:var(--muted,#5e594d);font-size:13px;overflow-wrap:anywhere}
+@media (max-width:760px){
+  #bgr_host .bd-ans .bd-ask{flex:1 1 100%}
+  #bgr_host .bd-ans .bd-btn{flex:1 1 100%;width:100%}
+}

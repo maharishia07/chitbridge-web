@@ -4,7 +4,8 @@
    so "employees and network are not in the standard layout" cannot come back a third time. Run: node e2e/skeleton-guard.cjs */
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), pub = path.join(root, 'public');
-const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const { pageText } = require('./lib/page-text.cjs');
+const read = (f) => (/\.html$/.test(f) ? pageText(f) : fs.readFileSync(path.join(root, f), 'utf8'));   /* a page is its html and its own app/<page>-page*.js (the one helper) */
 let fail = 0; const bad = (m) => { fail++; checks++; console.log('FAIL ' + m); };
 let checks = 0;
 const ok = (m) => { checks++; console.log('  ok  ' + m); };
@@ -46,13 +47,13 @@ CUSTOMER_BAR.forEach((f) => {
   else ok(f + ': the customer bar over its own body');
 });
 LABS.forEach((f) => {
-  const h = read('public/' + f).replace(/<!--[\s\S]*?-->/g, '');
+  const h = require('./lib/page-text.cjs').pageText(f).replace(/<!--[\s\S]*?-->/g, '');   /* a lab's own code (its CBFrame.lab call) may sit in app/<page>-page*.js */
   if (!/CBFrame\.lab\(/.test(h)) bad(f + ': a lab must wear the Finance frame — CBFrame.lab({ app, name, icon })');
   else if (!/href="\/app\/page-skeleton\.css"/.test(h) || !/src="\/app\/lab-kit\.js"/.test(h)) bad(f + ': a lab links /app/page-skeleton.css and loads /app/lab-kit.js (the Labs switcher)');
   else ok(f + ': the Finance frame + the Labs switcher');
 });
 FRAMED.forEach((f) => {
-  const h = read('public/' + f);
+  const h = require('./lib/page-text.cjs').pageText(f);   /* the page's own code (CBFrame.mount) may sit in app/<page>-page*.js */
   const m = /CBFrame\.mount\(\{[\s\S]*?skeleton:\s*\{[\s\S]*?sections:\s*(?:[A-Za-z_$][\w$]*\s*=\s*)?(\[|[A-Z_]+\b)/.exec(h);   /* a literal list (also kept in a name: network.html sideSections = [...]), or the page's own constant (settings.html SECTIONS) */
   if (!m) bad(f + ': CBFrame.mount must be given skeleton: { name, icon, sections }');
   else if (h.indexOf('href="/app/page-skeleton.css"') < 0) bad(f + ': must link /app/page-skeleton.css');
@@ -97,7 +98,7 @@ fs.readdirSync(pub).filter((f) => /\.html$/.test(f)).sort().forEach((f) => {
 SHELL_NOT_YET.forEach((f) => { if (!fs.existsSync(path.join(pub, f))) bad(f + ': listed in SHELL_NOT_YET but gone — strike it'); });
 ok('the standard shell: ' + shellPages.join(' · ') + ' (' + SHELL_NOT_YET.length + ' not yet, a list that only shrinks)');
 /* the Country lab is public: CBFrame with signin:false (no sign-in window over it; the avatar's door says Sign in) */
-if (!/CBFrame\.lab\(/.test(read('public/country-lab.html'))) bad('country-lab.html: a public lab wears CBFrame.lab (public: no sign-in window over it)');
+if (!/CBFrame\.lab\(/.test(require('./lib/page-text.cjs').pageText('country-lab.html'))) bad('country-lab.html: a public lab wears CBFrame.lab (public: no sign-in window over it)');
 else ok('country-lab.html: public (signin:false), the avatar still drawn');
 if (fail) { console.log('\nskeleton-guard: ' + fail + ' failure(s)'); process.exit(1); }
 console.log('\nskeleton-guard: ' + checks + ' checks');

@@ -13,8 +13,9 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'public/accounts.html'), 'utf8');
+const html = pageText('accounts.html');
 const object = (name) => {
   const at = html.indexOf('const ' + name + ' = {');
   assert.ok(at >= 0, name + ' found');

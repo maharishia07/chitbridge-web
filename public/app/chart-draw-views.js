@@ -9,9 +9,6 @@
  * ⭐ ONE CALCULATION: nothing here adds, rounds or compares money. The component takes a SERIES (months, each a figure or null); the text of a figure comes from opts.fmt
  *   (the caller's ONE shop-currency formatter, so the symbol is always there). A null month is blank (no value, no zero): future months and months before the books start.
  * OWNS      CBDraw.seriesCaption(points, opts) — the caption line · CBDraw.series(view, points, opts) — the svg or table of one view · CBDraw.seriesMount(host, points, opts) — switch + body + click per point + remembered choice ·
- *           CBDraw.seriesCaption = seriesCaption;
-  CBDraw.seriesRows = seriesRows;
-  CBDraw.seriesColumns = seriesColumns;
   CBDraw.seriesViews — the four view names · CBDraw.periodKeys(kind, today, step, fyStartMonth) — the 12/13 month keys of a period · CBDraw.periodFill(keys, values, bounds) — the series, blank where no books ·
  *           CBDraw.periodTitle(period, opts) — "FY 2026-27 (Apr 2026 to Mar 2027)" · CBDraw.periodMount(host, opts) — the period picker with ‹ › · CBDraw.remembered / remember — localStorage, guarded.
  * CALLED BY e2e/chart-draw-views.test.cjs · public/chart-sample.html (the sample panel); Bank home (ACC-459) and the Trend / overview month charts move onto it next — loaded AFTER engine/chart-draw.js (the core, which owns CBDraw.kit).
@@ -488,6 +485,8 @@
     return { period: current };
   }
 
+  /** ACC-499: { from, to } = first and last point with a value or a last-year line (null when none): blank months at either end are not drawn, a gap inside stays a tick */
+  CBDraw.dataSpan = function (points) { var at = []; (points || []).forEach(function (point, i) { if (point.value != null || point.line != null) at.push(i); }); return at.length ? { from: at[0], to: at[at.length - 1] } : null; };
   CBDraw.series = series;
   CBDraw.seriesMount = seriesMount;
   CBDraw.seriesViews = VIEWS.slice();

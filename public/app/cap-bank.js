@@ -70,12 +70,7 @@ const bkbShop = () => {
 };
 const bkbKey = (what) => 'cb_bankrec:' + bkbShop() + ':' + what;
 function bkbLoad(what, dflt) {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(bkbKey(what)) || 'null');
-    return parsed == null ? dflt : parsed;
-  } catch (_) {
-    return dflt;
-  }
+  return typeof cbStoreRead === 'function' ? cbStoreRead(bkbKey(what), dflt, { json: true, where: 'bank-rec' }) : dflt;
 }
 function bkbSave(what, v) {
   try {
@@ -116,7 +111,7 @@ function bankAcctPick(code, loading) {
   const moved = BANK_PAGE.stmtAcct && BANK_PAGE.stmtAcct !== code;
   BANK_PAGE.acct = code;
   if (!moved) return;
-  Object.assign(BANK_PAGE, { text: null, stmtAcct: '', stmtCur: '', file: null, parsed: null, ledger: null, ledgerRaw: null, m: null, brs: null, rec: null, rows: [], bal: '' });
+  Object.assign(BANK_PAGE, { text: null, stmtAcct: '', stmtCur: '', file: null, parsed: null, ledger: null, ledgerRaw: null, gapLines: null, gapKey: '', m: null, brs: null, rec: null, rows: [], bal: '' });
   const file = bkbEl('bk_file'),
     res = bkbEl('bk_res'),
     out = bkbEl('bk_out');
@@ -179,10 +174,15 @@ function bkbBanks(accts) {
     g = main ? main.parent_code : null;
   return accts.filter((item) => bkbIsBank(item, g) && item.active !== false);
 }
-/** the payment mode of the ledger a statement belongs to (its own role: 1520 Card settlements is 'card'); null when the ledger has no mode, so nothing is posted to another account by guess */
-function bkbModeOf(accts, code) {
-  const a = (accts || []).filter((x) => String(x.code) === String(code))[0];
-  return a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null;
+const bkbRoleOf = (a) => (a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null); /* the role of a ledger when it is a cash, bank, upi or card one, else null */
+function bkbPaymentEnd(list, a) { /* where a payment line of the statement settles: { mode, account } (account only for a bank ledger the owner added, role null), null for a ledger that is no active cash or bank ledger */
+  const mode = bkbRoleOf(a), main = list.filter((x) => x.role === 'bank')[0];
+  return !a || a.active === false || !(mode || bkbIsBank(a, main ? main.parent_code : null)) ? null : mode ? { mode } : { mode: 'bank', account: String(a.code) };
+}
+/** the payment mode of the ledger a statement belongs to (its own role: 1520 Card settlements is 'card'); null when the ledger has no mode, so nothing is posted to another account by guess. as 'payment' (BANK-SECOND-ACCOUNT-1) it is the ONE reader of where a payment line settles = bkbPaymentEnd */
+function bkbModeOf(accts, code, as) {
+  const list = accts || [], a = list.filter((x) => String(x.code) === String(code))[0];
+  return as === 'payment' ? bkbPaymentEnd(list, a) : bkbRoleOf(a);
 }
 /* ── the file: read and hashed on this device ── */
 async function bkbHash(text) {
@@ -341,7 +341,7 @@ function bkbAsAt(reply, from, to) {
 /** the shop's own bank lines for the statement's period → the engine's ledger lines */
 async function bankLedger() {
   await CBBankWaiting.load(); /* ACC-447b: the lines the server holds for the owner (read with the ledger, never kept on the device) */
-  const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod);
+  const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod || (BANK_PAGE.fileId ? BANK_PAGE.keptSpan : null)); /* FW3-02 d: after the first read keptPeriod is let go; while the page shows a KEPT file (fileId) its own period stays the books window, so a re-read after Add reads the same days as a reopen */
   const reply = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: BANK_PAGE.acct }, query: Object.assign({ from: window.from, to: window.to, limit }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
   BANK_PAGE.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10)) });
   return bksLiveLines(reply && reply.lines).map((item, index) => ({
@@ -681,9 +681,10 @@ function bankFigures() {
   if (!worked || !worked.ok) return null;
   const plain = (minor) => (minor < 0 ? figureWords(-minor) + ' ' + tx('overdrawn') : figureWords(minor)),
     difference = worked.gap_minor, /* the engine's own gap (bank-brs v1.111.1): statement figure less books figure, before any listed item */
-    notIn = bkbCount('books'),
-    notBank = bkbCount('bank');
+    notIn = bkbCount('books'), notBank = bkbCount('bank');
+  const opened = BANK_PAGE.parsed && BANK_PAGE.parsed.opening_minor; /* the statement's OWN opening, as the file states it (the same field the line checks of bank-band.js word): shown beside what it closes at */
   return {
+    opening: Number.isSafeInteger(opened) ? plain(opened) : '',
     statement: plain(worked.bank_balance_minor),
     books: plain(worked.book_balance_minor),
     gap: figureWords(Math.abs(difference)),
@@ -810,8 +811,7 @@ const BKB_BRS_ITEMS = [
   ['Credits by the bank not in your books', 'bank_credits_not_in_books'],
   ['Debits by the bank not in your books', 'bank_debits_not_in_books']
 ];
-/** ＋ Entry with the engine's suggestion filled in; the owner confirms in its preview, and the entry is posted through the API */
-/** B5-07: an entry opened from a line belongs to the account the statement was read for */
+/** ＋ Entry with the engine's suggestion filled in; the owner confirms in its preview, and the entry is posted through the API. B5-07: an entry opened from a line belongs to the account the statement was read for */
 function bankAddBound(row) {
   if (bkbBound()) bankAdd(row);
 }

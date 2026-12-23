@@ -22,6 +22,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+
 const claims = (c) => b64({ alg: 'none' }) + '.' + b64(Object.assign({ exp: Math.floor(Date.now() / 1000) + 3600 }, c)) + '.x';
 const OWNER = { token: claims({ identity_id: 'ent-M', identity_type: 'entity' }), role: 'entity', name: 'Athi', entity: 'Mayur Bhavan' };
 const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */
+const { pageText } = require('./lib/page-text.cjs');
 
 const ALLOW = { message_external: { ok: true }, message_internal: { ok: true } };
 const VIEW = { message_external: { ok: false, why: 'read_only' }, message_internal: { ok: false, why: 'read_only' } };
@@ -137,6 +138,11 @@ async function route(S, r) {
     const { ctx, p } = await open(S, '/accounts.html#daybook');
     await p.waitForSelector('[data-testid="acc-nav-daybook"]', { timeout: 20000 });
     await p.click('[data-testid="acc-nav-daybook"]');
+    /* the one-table Day book (FW-10) draws a row per entry; the bill link lives in the entry's own panel (books-grant-drill sourceLink), so open the row first */
+    /* the Table opens with Date · Description · Debit · Credit (cap-daybook-view defaultCols); the Source column (the bill link) is the reader's own pick, remembered per list */
+    await p.evaluate(() => localStorage.setItem('cblist.daybook', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'bill'] })));
+    await p.reload();
+    await p.waitForSelector('[data-testid="db-entry-JV/2026-27/000001"]', { timeout: 15000 });
     await p.waitForSelector('[data-testid="db-src-JV/2026-27/000001"]', { timeout: 15000 });
     await p.locator('[data-testid="db-src-JV/2026-27/000001"]').evaluate((e) => e.click());
     await sheetUp(p);
@@ -170,7 +176,7 @@ async function route(S, r) {
     await ctx.close();
   }
   for (const f of ['accounts.html', 'crm.html']) {
-    const src = ['crm.html' === f ? ['crm.html', 'app/crm-page-globals.js', 'app/crm-page.js'] : [f]][0].map((g) => fs.readFileSync(path.join(PUB, g), 'utf8')).join('\n'); /* crm.html's own scripts moved to app/crm-page*.js (20 Dec) */
+    const src = pageText(f); /* crm.html's own scripts moved to app/crm-page*.js (20 Dec) */
     ok(!/function go\([^)]*\)\s*\{[^}]*app\.html/.test(src) && !/function openChit\([^)]*\)\s*\{[^}]*app\.html/.test(src), 'C · ' + f + ': go() and openChit() no longer point at app.html');
     ok(!/hatAssignable|function statusWordFor/.test(src), 'D · ' + f + ': no own eligibility function');
   }

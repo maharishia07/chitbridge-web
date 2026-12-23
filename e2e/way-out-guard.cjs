@@ -11,6 +11,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { pageText } = require('./lib/page-text.cjs');
 const WEB = path.join(__dirname, '..');
 const BASELINE = path.join(__dirname, 'way-out-baseline.json');
 const SKIP = /node_modules|vendor|locale|strings/;
@@ -39,8 +40,7 @@ function judge(text) {
 function scan() {
   const found = [];
   for (const file of files(path.join(WEB, 'public'), [])) {
-    const own = /[\\/]crm\.html$/.test(file) ? ['crm-page-globals.js', 'crm-page.js'].map((g) => fs.readFileSync(path.join(WEB, 'public', 'app', g), 'utf8')).join('\n') : '';   /* a page is judged with its own scripts (crm.html's moved out of line, 20 Dec) */
-    for (const rule of judge(fs.readFileSync(file, 'utf8') + own)) found.push(path.relative(WEB, file).split(path.sep).join('/') + ' ' + rule);
+    for (const rule of judge(/\.html$/.test(file) ? pageText(file) : fs.readFileSync(file, 'utf8'))) found.push(path.relative(WEB, file).split(path.sep).join('/') + ' ' + rule);   /* a page is judged with its own scripts (e2e/lib/page-text.cjs) */
   }
   return found.sort();
 }
@@ -53,7 +53,7 @@ function bankPins() {
   if (!/CBSheetKeys\.exit\(host/.test(read('public/app/bank-preview-ui.js'))) problems.push('the bank flow does not register its Escape');
   if (!/CBSheetKeys\.exitWhen\('bk_stmts'/.test(read('public/app/bank-frame.js'))) problems.push('FIN-169: the Add statement box does not register its Escape through CBSheetKeys.exitWhen');
   if (!/bd-addown-cancel[\s\S]{0,400}focus\(\)/.test(read('public/app/bank-preview-ui.js'))) problems.push('FIN-170: the add-an-account Back does not return the focus to its opener');
-  for (const page of ['public/bank-demo.html', 'public/accounts.html']) if (!/sheet-keys\.js/.test(read(page))) problems.push(page + ' does not load sheet-keys.js');
+  for (const page of ['public/bank-demo.html', 'public/accounts.html']) if (!/sheet-keys\.js/.test(pageText(page))) problems.push(page + ' does not load sheet-keys.js');
   return problems;
 }
 /** the guard: print what is new, what is fixed and not yet removed, and what the bank pins found; 0 = green */

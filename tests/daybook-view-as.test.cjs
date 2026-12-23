@@ -15,11 +15,14 @@ const ctx = {
   api: async (name, o) => { calls.push([name, o]); return { account: { name: 'Rent' }, closing_minor: 4200, currency: 'NZD' }; }
 };
 ctx.globalThis = ctx;
+ctx.ui = { words: (english) => english, escape: (text) => text, style() {} };
+ctx.CBMoney = require('../public/engine/money.js');
 vm.createContext(ctx);
+['ui-field.js', 'ui-money.js'].forEach((name) => vm.runInContext(fs.readFileSync(__dirname + '/../public/app/' + name, 'utf8') + (name === 'ui-money.js' ? '\nthis.CBUiMoney = CBUiMoney;' : ''), ctx)); /* the gist adds through CBUiMoney */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/day-book-kind.js', 'utf8') + '\n;this.dayBookCountedAs = dayBookCountedAs;', ctx); /* the ONE sentence (day-book-kind.js) the B mode and the firm card share */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-daybook-view.js', 'utf8'), ctx);
 const V = ctx.CBDayView;
-const entry = { lines: [{ code: '4010', name: 'Sales', cr_minor: 100 }, { code: '1010', name: 'Bank', dr_minor: 100 }] };
+const entry = { lines: [{ code: '4010', name: 'Sales', currency: 'NZD', cr_minor: 100 }, { code: '1010', name: 'Bank', currency: 'NZD', dr_minor: 100 }] }; /* each api line names its own currency */
 const base = () => 'TODAY';
 // the Table: Description, Debit, Credit join the page's columns (the Amount column leaves); five open by default; no currency symbol on an amount; a maker chip only when not the owner
 const cols = V.tableCols([{ key: 'date' }, { key: 'no' }, { key: 'how' }, { key: 'mark' }, { key: 'amount' }], 'NZD');

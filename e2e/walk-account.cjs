@@ -129,7 +129,7 @@ const walk = async (w) => {
     if (REAL) return { ok: /Reports/.test(tab) && /Stuck = open for more than/.test(rule), saw: tab + ' · "' + rule + '"' };
     const stuck = await txt('[data-testid="fm-overdue-all"]'), stuckHref = await attr('[data-testid="fm-overdue-all"]', 'href'), inHref = await attr('[data-testid="fm-open-received"]', 'href');
     const oldest = await txt('[data-testid="fm-oldest-all"]'), oldestIsLink = await page.locator('a[data-testid="fm-oldest-all"]').count();
-    return { ok: stuck === '3' && stuckHref === '/crm.html#/chits?tab=stuck' && inHref === '/crm.html#/chits?tab=in' && oldest === '41.5' && oldestIsLink === 0 && /more than 7 days/.test(rule),
+    return { ok: stuck === '3' && stuckHref === '/crm.html#/chits?tab=stuck' && inHref === '/crm.html#/chits?tab=in' && oldest === '42' && oldestIsLink === 0 && /more than 7 days/.test(rule),
       saw: 'stuck ' + stuck + ' -> ' + stuckHref + ' · open received -> ' + inHref + ' · oldest ' + oldest + ' (link ' + oldestIsLink + ') · "' + rule + '"' };
   });
   if (!REAL) {

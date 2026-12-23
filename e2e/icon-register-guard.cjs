@@ -8,6 +8,7 @@
  *   R5  icon-only buttons in the source: each carries aria-label AND title (the words); a RATCHET on e2e/icon-register-baseline.json (only falls; --write lowers it)
  * The measure behind these rules is e2e/scan-icon-clash.cjs (a browser, on a SIT box).  */
 const fs = require('fs'), path = require('path');
+const { pageText } = require('./lib/page-text.cjs');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
 let fail = 0; const bad = (m) => { fail++; console.log('FAIL ' + m); };
@@ -59,7 +60,7 @@ Object.keys(worn).forEach((i) => {
 
 /* R4 ---------------------------------------------------------------------------------------------------------------- */
 {
-  const html = read('public/accounts.html'), start = html.indexOf('const MENU_VIEWS = ['), end = html.indexOf('\n];\n', start);
+  const html = pageText('accounts.html'), start = html.indexOf('const MENU_VIEWS = ['), end = html.indexOf('\n];\n', start);
   const V = require('vm').runInNewContext('(' + html.slice(start + 'const MENU_VIEWS = '.length, end + 2) + ')');
   const segs = (d) => new Set(d.match(/[MLHVZmlhvz][^MLHVZmlhvz]*/g) || []);
   for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {
@@ -71,7 +72,7 @@ Object.keys(worn).forEach((i) => {
 
 /* R5 ---------------------------------------------------------------------------------------------------------------- */
 const files = [].concat(fs.readdirSync(path.join(root, 'public/app')).filter((f) => /\.js$/.test(f)).map((f) => 'public/app/' + f), fs.readdirSync(path.join(root, 'public')).filter((f) => /\.html$/.test(f)).map((f) => 'public/' + f), ['index.html']);
-const SKIP = /^public\/(till|shop|app|cart-design|design-mock|promo|offer-lab-next|screen-gallery|ui-standard|list-lab|shell-lab|signin-lab|country-lab)\.html$|^public\/app\/(cart|cap-testing)\.js$/;   /* till + shop: ICON-MAP guard; workshop and mock pages: not product */
+const SKIP = /^public\/(till|shop|app|cart-design|design-mock|promo|offer-lab-next|screen-gallery|ui-standard|list-lab|shell-lab|signin-lab|country-lab)\.html$|^public\/app\/(cart|cap-testing|cart-design-page)\.js$/;   /* till + shop: ICON-MAP guard; workshop and mock pages: not product */
 const counts = {};
 files.filter((f) => !SKIP.test(f)).forEach((f) => {
   const src = read(f); let n = 0;

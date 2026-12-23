@@ -23,14 +23,14 @@ const data = { accounts: [account], files, months: Object.keys(states), older: 0
 const ctx = vm.createContext({
   console, String, Number, Object, Array, Math, RegExp, JSON,
   tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]),
-  bkhE: escapeHtml, bkstE: escapeHtml, bhcE: escapeHtml, bkDate: String, bkQuiet() {}, bkstFileBy: (file) => file.by_name,
+  bkhE: escapeHtml, bkstE: escapeHtml, bhcE: escapeHtml, bkDate: String, bkhStatementName: (from, to) => from + ' – ' + to, bkQuiet() {}, bkstFileBy: (file) => file.by_name,
   bkhMonthLong: (month) => 'Month ' + month, bkstMonth: (month) => month.slice(5), bkstAccountName: (one) => one.name,
   bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true,
   bkcHeroHtml: () => '', bkhReopenHtml: () => '', bkhAccountByCode: () => account, bkhCellOf: (one, month) => ({ missing: states[month] === 'missing' }),
   BKST: { data, open: false }, BANK_HOME: { signed: {} }, bankStmtPaint() {}, bankStmtReadFile: async () => {}, bankHomeShow() {},
   history: { pushState() {}, replaceState() {} }, location: { hash: '' }, window: { addEventListener() {} }
 });
-['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-hub-tabs.js', 'bank-hub-links.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
+['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-guess-row.js', 'bank-hub-tabs.js', 'bank-hub-links.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
 const run = (code) => vm.runInContext(code, ctx);
 /** every on*= attribute value in the html */
 const handlersOf = (html) => html.match(/\son[a-z]+="[^"]*"/g) || [];

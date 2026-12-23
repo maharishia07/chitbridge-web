@@ -418,7 +418,7 @@ W.run('x-o2c', async (w) => {
         await shot(page, 'ledger-receive');
         await page.click('[data-testid="pay_done"]').catch(() => {});
         const said = (out + ' ' + t).match(/(Recorded|Received|recorded|saved)[^.]{0,80}/);
-        return { ok: /Ravi Stores/.test(title) && /Oldest bill first/.test(bills) && !!said, saw: 'sheet "' + title + '" · bills "' + bills.slice(0, 80) + '" · after Record: "' + (said ? said[0] : (out || 'nothing said').slice(0, 100)) + '"' };
+        return { ok: /Ravi Stores/.test(title) && /Oldest (bill|invoice) first/.test(bills) && !!said, saw: 'sheet "' + title + '" · bills "' + bills.slice(0, 80) + '" · after Record: "' + (said ? said[0] : (out || 'nothing said').slice(0, 100)) + '"' };
       });
       await acc(page, 'receivables', '[data-testid="dues-list"]');
       await w.step('O6.4', 'Ledger › Receivables -> after the receipt Ravi Stores still owes the rest, in Dr/Cr words (the receipt went to the oldest bill)', async () => {

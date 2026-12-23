@@ -1,5 +1,5 @@
 /* app/cap-period-close.js — the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what was paid (BAS-CLOSED-STATE-1).
- * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peRailWords · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
+ * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peRailWords · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard · peLinksWaitingHTML · peFoldedNotes
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peGstCloseReturn and peReturnCloseSection call them at run time
  * FLOW      POST /gst/close refuses 409 BOOKS_CLOSE_ORDER | BOOKS_CLOSE_CHANGED { periods: [{ label, amount_minor }] } (an older server answered 200 { needs_confirm, periods }, still read) ──▶ peGstSweepAsk ──▶ peGstPaintSweep (the list, one button) ──▶ peGstSweepConfirm { sweep: true, through } ; GET /returns closed_state { paid_minor, paid_on, still_to_pay_minor } ──▶ peReturnClosedCard
  * CARD      14-accounting/README
@@ -12,7 +12,7 @@
 /** after POST /gst/close: a list of earlier open periods to confirm, or the finished close painted (the caller keeps its own try/catch) */
 function peGstAfterClose(answer, period, picks) {
   if (answer.needs_confirm) { peGstPaintSweep(answer, period, picks); return; }
-  PE.gst = Object.assign({ period: period.period, picks }, answer);
+  periodState.gst = Object.assign({ period: period.period, picks }, answer);
   peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
 }
 /** the close refused with a list to confirm (409 BOOKS_CLOSE_ORDER, or BOOKS_CLOSE_CHANGED when the figures moved): paint the list and say true; any other failure is not ours (false) */
@@ -31,7 +31,7 @@ function peGstCloseFailed(failure, period, picks, outId, resId) {
 /** the pack's own word that this shop's return is read from the rail, not from the ledgers (India: pack.tax.registrationForm.railReturn, the ONE reader packRegForm); GET /returns is then not asked */
 const PE_RAIL_WHY = "Your return is made from your bills, not from these books. Close and pay the month's {tax} here."; /* the shop's tax word is the pack's (packWord), never a law named here */
 function peReturnFromRail() {
-  const country = typeof CBAvatar !== 'undefined' && CBAvatar.shopCountry ? CBAvatar.shopCountry() : ''; /* the ONE shop-country reader (avatar.js) */
+  const country = String((typeof CBAvatar !== 'undefined' && CBAvatar.booksCountry && CBAvatar.booksCountry()) || '').toUpperCase(); /* the BOOKS' country (CBAvatar.booksCountry), never the viewer's /me: a firm seat's /me is the firm (BAS-FIRM-SEAT-1); '' = unknown, the server decides */
   return !!country && packRegForm(country).railReturn === true;
 }
 /** the sentence the GST page shows above its close when GET /returns answered a shop whose return is not read from the ledgers (200 { form: null, code: RETURN_FROM_RAIL, why }) */
@@ -49,10 +49,10 @@ function peGstPaintSweep(answer, period, picks) {
   const rows = (answer.periods || []).map((item) => ['<li>', esc(item.label), ' · ', esc(peMoney(item.amount_minor, PE_RET.r && PE_RET.r.currency)), '</li>'].join('')).join('');
   const changed = answer.code === 'BOOKS_CLOSE_CHANGED' ? '<div class="pe-note" data-testid="pr-sweep-changed">' + esc(answer.words || answer.detail || answer.message || '') + '</div>' : ''; /* the server's own words: what moved since the list was shown */
   peEl('pr_close_out').innerHTML = changed + '<div class="pe-note" data-testid="pr-sweep">' + esc(tx('Earlier periods are still open. They close first, oldest first.')) + '</div><ul>' + rows + '</ul>' + peBtn('pr-sweep-confirm', 'Close them all', 'peGstSweepConfirm(this)');
-  PE.sweep = { period: period.period, picks, previewed: (answer.periods || []).map((item) => ({ period: item.period, amount_minor: item.amount_minor })) }; /* the figures THIS list showed: the server closes only at these */
+  periodState.sweep = { period: period.period, picks, previewed: (answer.periods || []).map((item) => ({ period: item.period, amount_minor: item.amount_minor })) }; /* the figures THIS list showed: the server closes only at these */
 }
 async function peGstSweepConfirm(btn) {
-  const s = PE.sweep || {};
+  const s = periodState.sweep || {};
   await bkOnce('pe-gst-sweep', btn, async () => {
     try {
       const answer = (await api('perGstClose', { body: Object.assign({ period: s.period, sweep: true, through: s.period, previewed: s.previewed, client_ref: 'gstclose-' + s.period }, s.picks) })) || {};
@@ -66,4 +66,13 @@ function peReturnClosedCard(r) {
   const paid = c.paid_minor > 0 ? txf('Paid {amount} on {day}', { amount: peMoney(c.paid_minor, r.currency), day: bkDate(c.paid_on) }) : tx(c.paid_minor === 0 ? 'Closed. Nothing is paid yet' : 'Closed. What was paid could not be read.'); /* sum-ok: a presence test for the sentence; null = the server could not read the payments, never 'nothing paid' */
   const left = c.still_to_pay_minor > 0 ? txf('{amount} still to pay', { amount: peMoney(c.still_to_pay_minor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
   return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
+}
+/** PLAN-ONCE-WEB-1: while the last move-in file has not come the return says so ABOVE the fold, in the server's own first note, with the way to the last file (money: the sales read as unpaid). '' when nothing waits */
+function peLinksWaitingHTML(r) {
+  if (!r.links_waiting || !(r.notes || []).length) return '';
+  return '<div class="pe-card" role="status" data-testid="pr-links-waiting"><b>' + esc(r.notes[0]) + '</b> <a href="#movein" data-testid="pr-links-add">' + esc(tx('Add the last file')) + '</a></div>';
+}
+/** the notes that stay in the fold: all of them, less the waiting sentence when it was said above */
+function peFoldedNotes(r) {
+  return r.links_waiting ? (r.notes || []).slice(1) : r.notes || [];
 }

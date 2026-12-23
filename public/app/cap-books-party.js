@@ -70,9 +70,9 @@ function partyTaxAdd(kind, partyId) {
   box.appendChild(node.firstChild);
 }
 /* open the party edit form (name, contact, tax ids) for a customer or supplier */
-/** the hint beside a credit-days box: a terms change applies to new bills only (BW-03) */
-function newBillsNote() {
-  return ' <span class="hint" data-testid="terms-new-bills-note">' + tx('applies to new bills') + '</span>';
+/** the hint beside a credit-days box: a terms change applies to new documents only (invoices or bills by side) (BW-03) */
+function newBillsNote(kind) {
+  return ' <span class="hint" data-testid="terms-new-bills-note">' + txf('applies to new {docs}', { docs: docNounOfSide(kind, true) }) + '</span>'; /* FW3-03: a customer's terms apply to new invoices, a supplier's to new bills */
 }
 /** one text input of the party sheet (id doubles as its test id); a null value shows empty */
 function partyInp(id, value, placeholder, extra) {
@@ -103,9 +103,9 @@ function partyTaxesHTML(kind, partyId, taxes) {
   );
 }
 /** the credit days and credit limit row of the party sheet */
-function partyCreditHTML(row) {
+function partyCreditHTML(row, kind) {
   return (
-    '<div style="display:flex;gap:8px"><label style="flex:1">' + tx('Credit days') + newBillsNote() + partyInp('pe_days', row.credit_days, '30', 'inputmode="numeric"') + '</label>' +
+    '<div style="display:flex;gap:8px"><label style="flex:1">' + tx('Credit days') + newBillsNote(kind) + partyInp('pe_days', row.credit_days, '30', 'inputmode="numeric"') + '</label>' +
     '<label style="flex:1">' + tx('Credit limit') + bkMoneyInput({ id: 'pe_limit', minor: row.credit_limit_minor != null ? row.credit_limit_minor : null, ph: '' }) + '</label></div>'
   );
 }
@@ -117,7 +117,7 @@ function partyEditBodyHTML(kind, partyId, row, taxes) {
     partyContactHTML(row) +
     partyTaxesHTML(kind, partyId, taxes) +
     '<div id="pe_dup" data-testid="pe_dup" style="font-size:var(--fs-1);color:var(--warn-2)"></div>' +
-    partyCreditHTML(row) +
+    partyCreditHTML(row, kind) +
     (typeof packSplitsByState !== 'function' || packSplitsByState()
       ? '<label>' + tx('State code') + partyInp('pe_state', row.state_code, '33') + '</label>'
       : '') /* CX0: a state only where the tax turns on it (India) */ +

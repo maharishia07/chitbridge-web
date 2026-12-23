@@ -8,10 +8,14 @@
 /* ═══ 3 · ACCRUALS & RECURRING ═════════════════════════════════════════════════════════════════════════════════════════
    Repeating entries: CRUD /recurring, post or skip a due one. Accruals: POST /accruals (comes back on the first day of the next month), POST /accruals/:ref/reverse.
    There is no list of accruals on the API yet: the page shows the ones that are DUE to turn back (the To-do feed's own list) and the ones made in this visit. */
-/** the sentence a reader who is not the owner sees where the Close card would be (ACC-229): one wording, two places */
+/** the sentence a seat that may not close sees where the Close card would be (ACC-229, FW5-06): ONE helper, the only place the words are typed. WHO may act comes from the may answer (a refusal, or its own waiting / could-not-check words), the tax name from the pack, so the sentence and the greyed button cannot disagree */
 /** the pack's own tax word (GST · VAT · Tax) from the one reader packWord; no tax name is typed in this file */
 const peTaxWord = () => (typeof packWord === 'function' && packWord('taxName')) || tx('Tax');
-const peOwnerOnlyCloses = () => txf('Only the owner closes and pays {name}', { name: peTaxWord() });
+const PE_CLOSE_KEY = 'POST /gst/close';
+const peOwnerOnlyCloses = () => {
+  const may = CBMay.of(PE_CLOSE_KEY);
+  return may.ok ? '' : [CBMay.WAITING, CBMay.FAILED].includes(may.why) ? tx(may.why) : txf('Only the owner closes and pays {name}', { name: peTaxWord() });
+};
 const PE_FREQ = [
   ['monthly', 'Every month'],
   ['quarterly', 'Every 3 months'],
@@ -40,7 +44,7 @@ async function peAccrualsView(body) {
           '<button data-cbsid="BKS016-B04" type="button" class="pe-tab" data-testid="pr-tab-' +
           item[0] +
           '" aria-pressed="' +
-          (PE.tab === item[0]) +
+          (periodState.tab === item[0]) +
           '" onclick="peAccrTab(\'' +
           item[0] +
           '\')">' +
@@ -53,7 +57,7 @@ async function peAccrualsView(body) {
   peAccrPaint();
 }
 function peAccrTab(t) {
-  PE.tab = t;
+  periodState.tab = t;
   document
     .querySelectorAll('[data-testid^="pr-tab-"]')
     .forEach((item) => item.setAttribute('aria-pressed', String(item.getAttribute('data-testid') === 'pr-tab-' + t)));
@@ -62,21 +66,21 @@ function peAccrTab(t) {
 function peAccrPaint() {
   const b = peEl('pr_body');
   if (!b) return;
-  if (PE.tab === 'acc') peAccrBody(b);
+  if (periodState.tab === 'acc') peAccrBody(b);
   else peRecBody(b);
 }
 
 async function peEntryKinds() {
-  if (PE.kinds) return PE.kinds;
+  if (periodState.kinds) return periodState.kinds;
   const reply = await api('booksEvents');
   const picks = (reply && reply.picks) || {};
-  PE.picks = picks;
-  PE.kinds = ((reply && reply.events) || []).filter((e) => e.preview !== false && !e.route && e.kind !== 'journal' && (e.fields || []).length);
-  return PE.kinds;
+  periodState.picks = picks;
+  periodState.kinds = ((reply && reply.events) || []).filter((e) => e.preview !== false && !e.route && e.kind !== 'journal' && (e.fields || []).length);
+  return periodState.kinds;
 }
 /** the form fields the server lists for one repeating-entry kind */
 function peKindFields(kind) {
-  const kindRow = (PE.kinds || []).filter((e) => e.kind === kind)[0];
+  const kindRow = (periodState.kinds || []).filter((e) => e.kind === kind)[0];
   if (!kindRow) return '';
   return (kindRow.fields || [])
     .map((item) => (typeof item === 'string' ? { key: item, kind: item } : item))
@@ -91,7 +95,7 @@ function peKindFields(kind) {
           item.key;
       if (item.kind === 'amount') return peField(id, labelText, peAmt(id));
       if (item.kind === 'pick') {
-        const opts = item.pick === 'mode' ? peModeList() : ((PE.picks || {})[item.pick] || []).map((entry) => [entry.role || entry.code, entry.name]);
+        const opts = item.pick === 'mode' ? peModeList() : ((periodState.picks || {})[item.pick] || []).map((entry) => [entry.role || entry.code, entry.name]);
         return peField(id, labelText, peSel(id, [['', 'Choose…']].concat(opts), ''));
       }
       return peField(id, labelText, peInput(id, '', ''));
@@ -134,7 +138,7 @@ async function peRecList() {
   const host = peEl('bkl_rec');
   if (!host) return;
   try {
-    PE.rec = peList(await CBPageMore.readAllPages(function (next, limit) { return api('perRecList', { query: { page: next || 1, limit: limit } }); }, 'recurring'), 'recurring'); /* PG-3: a page at a time, following `next` while `more` */
+    periodState.rec = peList(await CBPageMore.readAllPages(function (next, limit) { return api('perRecList', { query: { page: next || 1, limit: limit } }); }, 'recurring'), 'recurring'); /* PG-3: a page at a time, following `next` while `more` */
   } catch (e) {
     const words = peWhy(e, tx('Could not be read'));
     host.innerHTML = '<div class="' + (words.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (words.calm ? '⏳ ' : '') + esc(words.text) + '</div>';
@@ -146,10 +150,10 @@ async function peRecList() {
   CBList.mount(host, {
     key: 'recurring',
     t: tx,
-    rows: () => PE.rec,
+    rows: () => periodState.rec,
     id: (t) => t.recurring_id,
     rowTid: (t) => 'rec-' + t.recurring_id,
-    head: () => ({ notices: PE.rec.filter(isDue).length ? [{ cls: 'warn', tid: 'pr-due', text: txf('{n} due', { n: PE.rec.filter(isDue).length }) }] : [] }),
+    head: () => ({ notices: periodState.rec.filter(isDue).length ? [{ cls: 'warn', tid: 'pr-due', text: txf('{n} due', { n: periodState.rec.filter(isDue).length }) }] : [] }),
     columns: peRecColumns(isDue),
     search: (t) => [t.name, t.frequency, t.next_on, (t.event || {}).kind].join(' '),
     sorts: [
@@ -216,14 +220,14 @@ async function peRecForm() {
   } catch (e) {
     return peBad('pr_out', e);
   }
-  PE.ref.rec = PE.ref.rec || bkRef();
+  periodState.ref.rec = periodState.ref.rec || bkRef();
   peEl('pr_form').innerHTML =
     '<div class="pe-card" data-testid="pr-form"><div class="pe-form">' +
     peField('pr_name', 'Name', peInput('pr_name', '', tx('e.g. Shop rent'))) +
     peField(
       'pr_kind',
       'What happens',
-      peSel('pr_kind', [['', 'Choose…']].concat(PE.kinds.map((e) => [e.kind, e.words || e.kind])), '', ' onchange="peRecKind()"')
+      peSel('pr_kind', [['', 'Choose…']].concat(periodState.kinds.map((e) => [e.kind, e.words || e.kind])), '', ' onchange="peRecKind()"')
     ) +
     '<div id="pr_kfields" class="pe-sub-form"></div>' +
     peField('pr_freq', 'How often', peSel('pr_freq', PE_FREQ, 'monthly')) +
@@ -249,7 +253,7 @@ async function peRecForm() {
 /** The entry a repeating entry posts each time, read from the form's fields of that kind; a refusal in words when an amount is not a number. */
 function peRecEntryOf(kind) {
   const entryBody = { kind };
-  const fields = ((PE.kinds || []).filter((e) => e.kind === kind)[0] || {}).fields || [];
+  const fields = ((periodState.kinds || []).filter((e) => e.kind === kind)[0] || {}).fields || [];
   for (const f0 of fields) {
     const field = typeof f0 === 'string' ? { key: f0, kind: f0 } : f0;
     if (field.key === 'date') continue;
@@ -274,7 +278,7 @@ async function peRecSave(btn) {
   await bkOnce('pe-rec-add', btn, async () => {
     try {
       await api('perRecAdd', { body });
-      PE.ref.rec = null;
+      periodState.ref.rec = null;
       peEl('pr_form').innerHTML = '';
       peOk('pr_out', esc(txf('{n} saved', { n: body.name })));
       peRecList();
@@ -301,20 +305,20 @@ async function peAccrBody(node) {
     if (typeof cbQuiet === 'function') cbQuiet('period:accruals-todo', failure);
   }
   const seen = {};
-  PE.accr.forEach((item) => {
+  periodState.accr.forEach((item) => {
     seen[item.ref] = 1;
   });
-  PE.accrDue = list.map((item) => ({ ref: item.ref, kind: '', reverses_on: item.due, posted_on: item.posted_on, due: true }));
-  PE.accrDue.forEach((item) => {
+  periodState.accrDue = list.map((item) => ({ ref: item.ref, kind: '', reverses_on: item.due, posted_on: item.posted_on, due: true }));
+  periodState.accrDue.forEach((item) => {
     if (seen[item.ref]) {
-      const m = PE.accr.filter((a) => a.ref === item.ref)[0];
+      const m = periodState.accr.filter((a) => a.ref === item.ref)[0];
       m.due = true;
     }
   });
   peAccrList();
   if (readFailed) peBad('pc_out', readFailed, tx('Could not read what is due to turn back. Try again.'));
 }
-const peAccrRows = () => PE.accr.concat((PE.accrDue || []).filter((item) => !PE.accr.some((a) => a.ref === item.ref)));
+const peAccrRows = () => periodState.accr.concat((periodState.accrDue || []).filter((item) => !periodState.accr.some((a) => a.ref === item.ref)));
 /** the accruals list columns: reference, kind, when it turns back (with Due or Turned back), entry number */
 function peAccrColumns(isDue) {
   return [
@@ -370,10 +374,10 @@ async function peAccrForm() {
   } catch (e) {
     return peBad('pc_out', e);
   }
-  PE.ref.accr = PE.ref.accr || bkRef();
-  const classes = ((PE.picks || {}).expense_class || [])
+  periodState.ref.accr = periodState.ref.accr || bkRef();
+  const classes = ((periodState.picks || {}).expense_class || [])
     .map((item) => [item.code || item.role, item.name])
-    .concat(((PE.picks || {}).income_class || []).map((item) => [item.code || item.role, item.name]));
+    .concat(((periodState.picks || {}).income_class || []).map((item) => [item.code || item.role, item.name]));
   peEl('pc_form').innerHTML =
     '<div class="pe-card" data-testid="pc-form"><div class="pe-form">' +
     peField('pc_ref', 'Reference', peInput('pc_ref', '', tx('e.g. ELEC-2026-09'))) +
@@ -390,13 +394,13 @@ async function peAccrForm() {
 async function peAccrSave(btn) {
   const minor = bkMoneyMinor(peVal('pc_amt'));
   if (!peVal('pc_ref') || !peVal('pc_class') || isNaN(minor)) return peBad('pc_fout', tx('Give it a reference, pick the expense or income, and say how much.'));
-  const body = { ref: peVal('pc_ref'), kind: peVal('pc_kind'), class: peVal('pc_class'), amount_minor: minor, date: peVal('pc_date'), client_ref: PE.ref.accr };
+  const body = { ref: peVal('pc_ref'), kind: peVal('pc_kind'), class: peVal('pc_class'), amount_minor: minor, date: peVal('pc_date'), client_ref: periodState.ref.accr };
   await bkOnce('pe-accr', btn, async () => {
     try {
       const reply = (await api('perAccrue', { body })) || {};
-      PE.ref.accr = null;
+      periodState.ref.accr = null;
       peEl('pc_form').innerHTML = '';
-      PE.accr = PE.accr.filter((item) => item.ref !== body.ref).concat([{ ref: body.ref, kind: body.kind, reverses_on: reply.reverses_on, entry_no: reply.entry_no }]);
+      periodState.accr = periodState.accr.filter((item) => item.ref !== body.ref).concat([{ ref: body.ref, kind: body.kind, reverses_on: reply.reverses_on, entry_no: reply.entry_no }]);
       peOk('pc_out', esc(txf('Saved · {no} · turns back on {d}', { no: reply.entry_no || '', d: bkDate(reply.reverses_on) })));
       peAccrList();
     } catch (e) {
@@ -409,10 +413,10 @@ async function peAccrRev(accrual) {
   await bkOnce('pe-accr-rev' + accrual.ref, null, async () => {
     try {
       const reply = (await api('perAccrueRev', { params: { ref: accrual.ref }, body: { client_ref: 'accr-rev-' + accrual.ref } })) || {};
-      PE.accr.forEach((x) => {
+      periodState.accr.forEach((x) => {
         if (x.ref === accrual.ref) x.reversed = true;
       });
-      PE.accrDue = (PE.accrDue || []).filter((x) => x.ref !== accrual.ref);
+      periodState.accrDue = (periodState.accrDue || []).filter((x) => x.ref !== accrual.ref);
       peOk('pc_out', esc(txf('Turned back · {no}', { no: reply.entry_no || '' })));
       peAccrList();
     } catch (e) {

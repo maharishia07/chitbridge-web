@@ -88,7 +88,7 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.strictEqual(x.bswHtml('1500', '2026-11', esc), '');
   });
   await say('bank-guess-tabs: a ledger named from the box list, else from its code; no group without the controller', () => {
-    const b = load('bank-guess-tabs', { BANK_PAGE: { accts: [{ code: '4000', name: 'Sales' }] } }), x = b.module.exports;
+    const b = load('bank-guess-tabs', { BANK_PAGE: { accts: [{ code: '4000', name: 'Sales' }] }, bkshParties: () => [], tx: (t) => t }), x = b.module.exports;
     assert.strictEqual(x.bghLedgerName('4000'), 'Sales');
     assert.strictEqual(x.bghLedgerName('party:Acme'), 'Acme');
     assert.deepStrictEqual(x.bghLikeGroup('k1'), { keys: [], label: '' });
@@ -233,8 +233,8 @@ const money = (minor) => (minor / 100).toFixed(2);
   await say('cap-books-paypattern: tone words and colours, the days-late line, the rows worth showing', () => {
     const b = load('cap-books-paypattern', { txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n), bkMoney: (m) => money(m) });
     assert.strictEqual(b.get('payPatternLine')({ paid: [], open: [] }), '');
-    const svg = b.get('payPatternLine')({ tone: 'drifting', paid: [{ days_late: 0 }, { days_late: 5 }], open: [{ days_late: 9 }] });
-    assert.ok(svg.startsWith('<svg') && svg.includes('<path') && (svg.match(/<circle/g) || []).length === 3 && svg.includes('var(--amber'));
+    const svg = b.get('payPatternLine')({ tone: 'drifting', paid: [{ days_late: 0 }, { days_late: 5 }, { days_late: 2 }], open: [{ days_late: 9 }] });
+    assert.ok(svg.startsWith('<svg') && svg.includes('<path') && (svg.match(/<circle/g) || []).length === 4 && svg.includes('var(--amber'));
     assert.ok(b.get('payPatternWords')({ tone: 'on_time', usual_days: -1 }).includes('pays on time') && b.get('payPatternWords')({ tone: 'on_time', usual_days: -1 }).includes('usually 1 day early'));
     assert.ok(b.get('payPatternWords')({}).includes('no payment history yet'));
     const rows = b.get('payPatternRowsOf')([{ side: 'supplier', pattern: {}, balance_minor: 5 }, { pattern: { paid: [] }, balance_minor: 0 }, { party_id: 'a', pattern: { paid: [{}] }, balance_minor: 100 }, { party_id: 'b', pattern: { paid: [] }, balance_minor: 900 }]);
@@ -304,8 +304,8 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.strictEqual(1828075 - books, -168225);
     assert.deepStrictEqual(x.PARTIES.map((one) => one.kind), ['supplier', 'customer', 'customer', 'customer']);
   });
-  await say('bank-demo-ask: the column map offers every heading; the confirm popup says Dr and Cr and the new payee', () => {
-    const ask = load('bank-demo-ask').CBBankDemoAsk;
+  await say('bank-demo-ask: the column map offers every heading; the confirm popup says each leg in words and the new payee', () => {
+    const ask = load('bank-demo-ask', { CBBankWords: load('bank-words').CBBankWords }).CBBankDemoAsk;
     assert.strictEqual(ask.mapCard(''), '');
     const card = ask.mapCard('Date,"Memo",Amount\n1,2,3', true);
     assert.strictEqual((card.match(/data-map="/g) || []).length, 6);
@@ -316,7 +316,7 @@ const money = (minor) => (minor / 100).toFixed(2);
       standing: () => 'ready', amountText: (a) => (a.amount_minor / 100).toFixed(2), nameOf: (c) => 'Acct ' + c, payeeOf: () => 'Origin', accountOf: () => 'Electricity', preview: { dateText: (d) => d }
     };
     const page = ask.create(host), html = page.confirmBody({ lines: ['1 line', '1 new party', 'x'] });
-    assert.ok(html.includes('Acct 6000') && html.includes('242.00') && html.includes('Dr = Cr ✓') && html.includes('1 new payee'));
+    assert.ok(html.includes('Acct 6000') && html.includes('242.00') && html.includes('Both sides agree ✓') && html.includes('Paid from') && !/\b(Dr|Cr)\b/.test(html) && html.includes('1 new payee'));
     assert.deepStrictEqual(page.mapping(), { date: 'Date' }); /* an unchosen select is not in the mapping */
   });
   await say('bank-hub-add: the day before a day, how an account was found, the remembered layouts once each, the file read with the next layout', () => {

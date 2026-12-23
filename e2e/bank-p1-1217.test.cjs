@@ -69,7 +69,7 @@ const seen = JSON.stringify(now.items.map((one) => [one.key, one.state, one.need
 assert.strictEqual(now.counts.guessed, 3, 'HAND: 3 guessed with their tax kind: ' + seen);
 assert.strictEqual(now.counts.needs, 2, 'HAND: 2 need the owner');
 const fuel = now.items.filter((one) => one.key === 'CITY FUEL 4420')[0];
-assert.strictEqual(fuel.tax.kind, 'taxable'); assert.strictEqual(fuel.tax.tax_minor, 800); assert.strictEqual(fuel.tax.invoice_answer, 'held');
+assert.strictEqual(fuel.tax.kind, 'taxable'); assert.strictEqual(fuel.tax.tax_minor, 800); assert.strictEqual(fuel.tax.invoice_answer, 'not_asked'); /* FW5-02: the rule built the credit line (800), but nobody was asked on THIS purchase: not_asked, never held */
 assert.strictEqual(now.items.filter((one) => one.key === 'CITY FUEL 4421')[0].tax.tax_minor, 400);
 assert.strictEqual(now.items.filter((one) => one.key === 'BLUE ROOF CLEANING 91')[0].tax.tax_minor, 600);
 assert.strictEqual(now.items.filter((one) => one.key === 'WATER RATES 4')[0].needs, 'tax_kind', 'the kind never recorded is asked, never guessed from the ledger name');
@@ -90,7 +90,7 @@ ok('one reader: the kind comes from tax_rate through the engine list; no share, 
 
 /* 3 - the rule-check dialog */
 globalThis.esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, NEEDS_WORDS: { rule_check: 'Your rule does not fully fit this line', needs_tick: 'Needs your tick' }, STATE_WORDS: {}, asWritten: () => '' };
+globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, oldestDueFirst: (list) => list, invoiceLead: () => '', stepOneWords: () => 'Pick one. Nothing is chosen for you.', taxKindField: () => '', NEEDS_WORDS: { rule_check: 'Your rule does not fully fit this line', needs_tick: 'Needs your tick' }, STATE_WORDS: {}, asWritten: () => '' };
 require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
 function dialog(event, what) {
