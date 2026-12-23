@@ -1,0 +1,48 @@
+/* e2e/bank-filters-1223.test.cjs — Athi's notes on the live bank run (23 Dec 2026): a cost filter shows its money sign, a date filter is a date, the search matches any part of the words, the tick box is on the left.
+ * OWNS      bulkShown partial search + date range (bank-bulk.js) · the filter boxes' kinds (bank-bulk-filters.js) · the tick box leading the line (bank-guess-tabs.js bghLineHtml)
+ * CALLED BY .github/workflows/ci.yml (web job)
+ * PROVES    undo the change and a test here fails: "coles" must find "SHELL COLES EXPRESS" over the WHOLE list, "to" and "from" cut by date, the amount box is the shared money field, the dates are the shared date control, the tick is drawn first. */
+'use strict';
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const app = (file) => path.join(__dirname, '..', 'public', 'app', file), src = (file) => fs.readFileSync(app(file), 'utf8');
+const B = require(app('bank-bulk.js'));
+const line = (key, narration, debit, date) => ({ key, state: 'needs_you', line: { narration, debit_minor: debit, credit_minor: 0, date } });
+const items = [line('a', 'SHELL COLES EXPRESS 1234', 5500, '2026-03-02'), line('b', 'COLES SUPERMARKET 22', 4400, '2026-06-10'), line('c', 'Shell Reddy 9', 3000, '2026-09-30'), line('d', 'RENT', 132000, '2026-01-05')];
+const keys = (list) => list.map((one) => one.key);
+const set = (patch) => Object.assign(B.BULK, { words: '', limit: '', from: '', to: '' }, patch);
+
+set({ words: 'coles' });
+assert.deepStrictEqual(keys(B.bulkShown(items)), ['a', 'b'], 'any part of the words finds the line');
+set({ words: 'SHELL' });
+assert.deepStrictEqual(keys(B.bulkShown(items)), ['a', 'c'], 'any case');
+set({ words: 'hell col' });
+assert.deepStrictEqual(keys(B.bulkShown(items)), [], 'two typed words must BOTH be inside the line ("hell col" is not one word of it)');
+set({ words: 'shell coles' });
+assert.deepStrictEqual(keys(B.bulkShown(items)), ['a'], 'every typed word is looked for, in any order, anywhere in the narration');
+console.log('ok  partial search: any part, any case, every word');
+
+set({ from: '2026-03-01', to: '2026-06-30' });
+assert.deepStrictEqual(keys(B.bulkShown(items)), ['a', 'b'], 'from and to are both included');
+set({ from: '2026-09-01' });
+assert.deepStrictEqual(keys(B.bulkShown(items)), ['c'], 'from only');
+set({ words: 'shell', limit: '40', from: '2026-09-01' });
+assert.deepStrictEqual(keys(B.bulkShown(items)), ['c'], 'words + under + dates together');
+console.log('ok  date range and amount together');
+
+const rows = Array.from({ length: 10000 }, (v, i) => line('k' + i, i % 97 === 0 ? 'SHELL COLES EXPRESS ' + i : 'WOOLWORTHS ' + i, 1000 + i, '2026-05-05'));
+set({ words: 'coles' });
+const t0 = Date.now(), found = B.bulkShown(rows).length;
+assert.strictEqual(found, Math.ceil(10000 / 97), 'the whole list is searched, not only the drawn page');
+assert.ok(Date.now() - t0 < 500, 'a 10,000-line search is quick (took ' + (Date.now() - t0) + ' ms)');
+console.log('ok  the search reads all 10,000 lines (' + (Date.now() - t0) + ' ms)');
+
+const filters = src('bank-bulk-filters.js'), tabs = src('bank-guess-tabs.js'), bar = src('bank-bulk.js');
+assert.ok(/CBUiMoney\.input\(/.test(filters) && /cur: bulkCurrency\(\)/.test(filters), 'the amount box is the shared money field with the statement currency sign');
+assert.ok(!/bank-bulk-limit"? placeholder/.test(bar), 'no second hand-made amount box in bank-bulk.js');
+assert.ok(/type="date" data-cbdate/.test(filters) && /bank-bulk-' \+ field/.test(filters) && /'From'/.test(filters) && /'To'/.test(filters), 'dates are the shared date control, named From and To');
+assert.ok(/under \{amount\}/.test(filters) && /bkMoney\(limit, bulkCurrency\(\)\)/.test(filters), 'the chip says "under A$60.00" with the sign');
+assert.ok(/bulkFiltersHtml\(\)/.test(bar) && /bulkChipsHtml\(\)/.test(bar), 'the bar draws the boxes and the chip');
+assert.ok(/'<div class="bht-row"[^;]*\+ \(lead \|\| ''\) \+ '<span class="grow">/.test(tabs), 'the tick box (lead) is drawn BEFORE the words: on the left');
+assert.ok(!/bht-btns">' \+ \(typeof bulkTickHtml/.test(tabs), 'the tick box is no longer among the buttons on the right');
+assert.ok(/bank-bulk-filters\.js/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8')), 'the page loads the filters file');
+console.log('ok  filter kinds and the tick on the left');

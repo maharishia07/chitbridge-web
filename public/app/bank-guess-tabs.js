@@ -61,9 +61,9 @@ function bghSmallPrint(item) {
   return [bghWords('m', minor, () => bkbFig(minor)), hasTax ? txf('{t} {n}', { t: packWord('taxName'), n: bghWords('m', item.tax.tax_minor, () => bkbFig(item.tax.tax_minor)) }) : '', bgtReasonOf(item) ? tx(bgtReasonOf(item)) : ''].filter(Boolean).join(' · ');
 }
 /** one line of a group or a list: date, words, the small print, and what the caller adds (a button or a tier word) */
-function bghLineHtml(item, extra) {
+function bghLineHtml(item, extra, lead) {
   const line = item.line || {};
-  return '<div class="bht-row" data-testid="bank-line-' + bkstE(item.key) + '"><span class="grow"><b>' + bkstE(bghWords('d', line.date, () => bkDate(line.date)) + ' · ' + String(line.narration || '').slice(0, 80)) + '</b><br><small>' + bkstE(bghSmallPrint(item)) + '</small></span>' + (extra || '') + '</div>';
+  return '<div class="bht-row" data-testid="bank-line-' + bkstE(item.key) + '">' + (lead || '') + '<span class="grow"><b>' + bkstE(bghWords('d', line.date, () => bkDate(line.date)) + ' · ' + String(line.narration || '').slice(0, 80)) + '</b><br><small>' + bkstE(bghSmallPrint(item)) + '</small></span>' + (extra || '') + '</div>';
 }
 /** a group of lines: its words, how many, where they go, a tick box (Sure tier) and its own Yes */
 function bghGroupHtml(group, tick) {
@@ -82,7 +82,7 @@ function bghGuessedHtml(groups) {
 /** the buttons of a Needs you line: Answer, and Ask me later (or Put back on the list for a line already asked later) */
 function bghNeedButtons(item, asked) {
   const key = bkstE(item.key), ref = bkstE(item.ref);
-  return '<span class="bht-btns">' + (typeof bulkTickHtml === 'function' ? bulkTickHtml(item) : '') +
+  return '<span class="bht-btns">' +
     '<button data-cbsid="BKS014-B30" type="button" class="bks-btn" data-testid="bank-line-answer" data-key="' + key + '" onclick="bghAnswerPress(this)">' + bkstE(tx('Answer')) + '</button>' +
     (asked
       ? '<button data-cbsid="BKS014-B32" type="button" class="bks-btn" data-testid="bank-line-later" data-ref="' + ref + '" onclick="bghLaterPress(this)">' + bkstE(tx('Put back on the list')) + '</button>'
@@ -103,7 +103,7 @@ function bghMore(tab) {
 /** the Needs you tab: each line with its reason, Answer (the existing dialog) and Ask me later; the lines asked about later are folded below */
 function bghNeedsHtml(account, groups) {
   const later = bghLater(account), items = bgtByDate([].concat(...groups.needs.map((one) => one.items))), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
-  const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''));
+  const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''), typeof bulkTickHtml === 'function' ? bulkTickHtml(item) : '');
   const shownNow = typeof bulkRows === 'function' ? bulkRows(now) : now, checking = typeof bulkReviewing === 'function' && bulkReviewing();
   const drawn = bghWindow(shownNow, 'needs');
   return (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
