@@ -28,9 +28,9 @@ of file each thing is; this says what already does the job.
 | 141 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 138 | `pack` | `books-store-packs.js` |  |
 | 129 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 128 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 128 | `again` | `signin-ui.js` |  |
 | 128 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
-| 127 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 124 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 124 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 124 | `next` | `dayopen.js` | the next thing to do — |
