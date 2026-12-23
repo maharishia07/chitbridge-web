@@ -16,6 +16,8 @@ const bgbAmount = (minor) => bkMoney(minor, bgbCur());
 const bgbMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 /** Personal (owner drawings, no tax) follows the books' ONE answer GET /api/books/status takes_drawings: true offers it, false (a company) says ask the client, null (no business type set) says where to set it; nothing here guesses a business type */
 const bgbPersonalOk = (takes) => takes === true;
+/** why Personal is not offered, in words: a company (ask the client), or no business type set (the way out is named) */
+const bgbNoPersonalWords = (takes) => (takes === false ? tx("A company can't take drawings: ask the client.") : tx('Tell us your business type to move lines to Personal (Country setup).'));
 const bgbTakes = () => (GROUP_BOARD.takes === undefined ? null : GROUP_BOARD.takes);
 /** one read of takes_drawings the first time the board is on screen; a failure leaves it unknown (Personal stays off, never guessed) */
 async function bgbLoadTakes() {
