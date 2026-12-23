@@ -143,6 +143,9 @@ function bhtPrimaryHtml(account) {
 }
 /** the page: ← Bank, the account's name, the tabs, the open tab, and the slot every message of the existing doors is said in */
 function bankHubPageHtml() {
+  return typeof bghHold === 'function' ? bghHold(bhtPageHtml) : bhtPageHtml(); /* the page's groups are made once for the whole paint (bank-guess-tabs.js bghHold) */
+}
+function bhtPageHtml() {
   const account = bhtAccount();
   if (!account) return '';
   const body = BANK_HUB.tab === 'statements' ? bhtStatementsHtml(account) : BANK_HUB.tab === 'months' ? bhtMonthsHtml(account) : bhtLinesHtml(account);

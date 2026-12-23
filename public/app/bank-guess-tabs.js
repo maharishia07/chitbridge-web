@@ -18,6 +18,21 @@ const bghRow = () => BANK_ROW;
 const bghPrimed = (account) => !!(typeof BKSH !== 'undefined' && bghSheet().ctl && bghSheet().key === bkshKey() && String(bkshStatementAccount().code || '') === String(account.code));
 /** the page's groups, made from the controller once per paint */
 function bghGroups() {
+  if (BGH_HELD) return BGH_HELD.groups || (BGH_HELD.groups = bghGroupsMade());
+  return bghGroupsMade();
+}
+/** SPD-1223: within ONE page paint the lines cannot change, yet the tab counts and the body each made the groups again (4 times, 0.3 s at 2,000 lines): the paint holds the groups it made and lets them go when it ends */
+let BGH_HELD = null;
+function bghHold(paint) {
+  if (BGH_HELD) return paint();
+  BGH_HELD = {};
+  try {
+    return paint();
+  } finally {
+    BGH_HELD = null;
+  }
+}
+function bghGroupsMade() {
   const model = bghSheet().ctl.view();
   return bgtGroupsOf(model.items, model.results, (words) => (typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? CBBankRecon.phrase(words) : String(words || '')), CBBankPreviewUIAsks.sureOf, bghBeforeStart);
 }
