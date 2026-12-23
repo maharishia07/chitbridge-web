@@ -235,6 +235,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-signoff-why.js` | — | why a month was not signed off, kept for the Months row (bank flow v2 control g, 17 Dec 2026) |
 | `bank-suspense.js` | — | what is parked in Suspense: the one count, the strip, the list page #bank/suspense, the park-rule guard (walk 23 Dec 2026, FW6-09) |
 | `bank-bulk.js` | — | answer many money-out lines with one answer: filter (words, under X), select, check, add through the one runner and the one post (auditor demo 23 Dec 2026) |
+| `bank-groups.js` | — | the statement read by group: same words one group, one-line payees in Not grouped yet, totals and the controller guess read, never made |
 | `bank-summary-figures.js` | — | the three LABELLED figures at the top of a statement's summary page: Statement opens (when the file states it) · Statement closes · Your books say · S |
 | `bank-tb-line.js` | — | bank-tb-line.js — RANK 9: the bank agreement under the trial balance, drawn by ONE function for all three seats (the auditor's and adviser's books vie |
 | `bank-waiting.js` | — |  |

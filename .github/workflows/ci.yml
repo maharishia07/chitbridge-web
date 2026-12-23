@@ -1175,6 +1175,7 @@ jobs:
             e2e/bank-hub-next.test.cjs \
             e2e/bank-suspense.test.cjs \
             e2e/bank-bulk.test.cjs \
+            e2e/bank-groups.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \
