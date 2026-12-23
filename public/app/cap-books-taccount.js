@@ -112,8 +112,8 @@ function bkTApply() {
   var grid = document.getElementById('lg_out'), pager = document.getElementById('lg_pager'), host = document.getElementById('lg_t'), sel = BK.lt.sel;
   if (!host || !sel || sel.party) return;
   var tview = bkTView() === 'T';
-  if (grid) grid.hidden = tview;
-  if (pager) pager.hidden = tview;
+  if (grid) grid.style.display = tview ? 'none' : ''; /* not the hidden attribute: the list's own display rule would win over it */
+  if (pager) pager.style.display = tview ? 'none' : '';
   host.hidden = !tview;
   if (tview) bkTPaint(document.getElementById('lg_t1'), sel.code);
 }
