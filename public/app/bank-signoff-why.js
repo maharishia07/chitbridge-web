@@ -35,6 +35,6 @@ function bswFailed(account, periodTo, failure) {
   if (typeof bsuStale === 'function') bsuStale();
   const slot = typeof document !== 'undefined' && document.getElementById('bks_out');
   if (!slot) return;
-  slot.innerHTML = '<div class="bsw-err" role="alert" data-testid="bank-signoff-refused" data-cb-error-code="' + esc(failure.code) + '"><b>' + esc(tx('This month was not signed off.')) + '</b> ' + esc(String(failure.message || '')) + ' <button type="button" data-cbsid="BKS014-B100" class="bks-btn" data-testid="bank-signoff-see-parked" onclick="bsuOpen()">' + esc(tx('See what is parked')) + '</button></div>';
+  slot.innerHTML = '<div class="bsw-err" role="alert" data-testid="bank-signoff-refused" data-cb-error-code="' + esc(failure.code) + '"><b>' + esc(tx('This month was not signed off.')) + '</b> ' + esc(String(failure.message || '')) + ' <button type="button" data-cbsid="BKS014-C01" class="bks-btn" data-testid="bank-signoff-see-parked" onclick="bsuOpen()">' + esc(tx('See what is parked')) + '</button></div>';
 }
 if (typeof module !== 'undefined') module.exports = { bswRemember, bswForget, bswWhy, bswHtml, bswFailed };
