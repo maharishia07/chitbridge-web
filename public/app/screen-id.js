@@ -442,23 +442,29 @@
     return node;
   }
   /* ── CMP019, the screen's "?" ── one button, in the chip's container, so it sits in the same place on every screen. It is drawn by the standard action
-     set (ui.js) and shown only while HELP_TEXT (app.html, hasHelp) holds a note for this screen's code; with none it stays display:none, so adding
+     set (ui.js) and shown only while a note exists for this screen's code (CBScreenNotes, app/screen-notes.js, else HELP_TEXT in app.html); with none it stays display:none, so adding
      help later is adding a note and nothing else. A page that does not load ui.js has no notes and no button. */
   var helpButton = { el: null };
   function pressHelp() {
     var code = current();
-    if (code && typeof root.showHelp === 'function') root.showHelp(code);
+    if (!code) return;
+    if (root.CBScreenNotes && root.CBScreenNotes.has(code)) root.CBScreenNotes.open(code);
+    else if (typeof root.showHelp === 'function') root.showHelp(code);
   }
   function paintHelp() {
     var code = current();
-    var known = !!code && typeof root.hasHelp === 'function' && root.hasHelp(code);
+    var known = !!code && ((root.CBScreenNotes && root.CBScreenNotes.has(code)) || (typeof root.hasHelp === 'function' && root.hasHelp(code)));
     if (!helpButton.el && known && root.ui && S.el && S.el.parentNode) {
       var wrap = root.document.createElement('span');
-      wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'screen-help', hidden: true, onPress: pressHelp });
+      wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, hidden: true, onPress: pressHelp });
       helpButton.el = wrap.firstChild;
       S.el.parentNode.appendChild(helpButton.el);
     }
-    if (helpButton.el) helpButton.el.style.display = known ? '' : 'none';
+    if (helpButton.el) {
+      helpButton.el.style.display = known ? '' : 'none';
+      /* the sweep and the guard find the slot by testid help-q-<screen code>: the code follows the screen on show */
+      if (code) helpButton.el.setAttribute('data-testid', 'help-q-' + code);
+    }
   }
   function paint() {
     paintHelp();

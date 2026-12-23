@@ -61,6 +61,11 @@
     if (!title) return '';
     return '<span class="cbcb-title" data-testid="shell-title"><span aria-hidden="true">' + root.esc(title.icon || '') + '</span><span class="tw">' + root.esc(sayWords(title.name || '')) + '</span></span>';
   }
+  /** the screen's help "?" (CMP019), the same slot and the same notes (app/screen-notes.js) as the staff bar; empty when the page has no note for its screen */
+  function helpSlot(opts) {
+    if (!root.CBScreenNotes || !opts.screen || !root.CBScreenNotes.has(opts.screen) || !root.ui || !root.ui.action) return '';
+    return root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + opts.screen, onPress: function () { root.CBScreenNotes.open(opts.screen); } });
+  }
   var drawn = null; /* the last mount's options: a language pack lands after the first paint and the bar says its words again */
   function sayAgain() {
     if (drawn) mount(drawn);
@@ -75,6 +80,7 @@
       '<span class="cbcb-mark" aria-hidden="true" data-testid="shell-mark">▣</span>' +
       titleHTML(opts.title) +
       '<span class="cbcb-grow"></span>' +
+      helpSlot(opts) +
       homeLink(opts) +
       '</div></header>';
     opts.host.insertBefore(skipLink(), opts.host.firstChild);

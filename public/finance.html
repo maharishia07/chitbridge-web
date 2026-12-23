@@ -324,7 +324,7 @@ dialog.sheet::backdrop{background:var(--scrim)}
 <script src="/app/list-ctl-css.js"></script><script src="/app/list-ctl-click.js"></script><script src="/app/list-ctl-wire.js"></script><script src="/app/list-ctl.js"></script>   <!-- CBList: the one list -->
 <script src="/app/late-scripts.js"></script>   <!-- CBLate: the tags written type="cb-late" below load AFTER the page is usable, in this order; a screen that needs them waits on CBLate.ready() (batch 1128 fixSpeed) -->
 <script type="cb-late" data-late-group="tax" src="/engine/tax.js"></script>
-<script src="/app/screen-id.js"></script>   <!-- CBScreenId: this screen's name · code in the header, and every sheet's own (SCREEN-ID) -->
+<script src="/app/screen-notes.js"></script><script src="/app/screen-id.js"></script>   <!-- CBScreenId: this screen's name · code in the header, and every sheet's own (SCREEN-ID) -->
 <script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>   <!-- CBShell: THE ONE HEADER (SHELL-ONE) — mounted into #shell by CBFrame -->
 <script src="/app/phone-menu.js"></script><script src="/app/page-frame.js"></script>   <!-- CBFrame.mount({ host }): the frame every page wears; this page's own sidebar stays -->
 <script src="/app/ui.js"></script><script src="/app/sheet-keys.js"></script>   <!-- ui.action: the standard action set (UX-137); chit-sheet.js draws its Try again with it; AFTER accounts-shell (tx, CBAction) and helpers (esc) -->
