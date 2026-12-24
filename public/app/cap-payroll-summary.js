@@ -74,12 +74,12 @@
     if (!answer.people || !answer.people.length) return year + '<p class="sub" data-testid="paysum-none">' + safe(spoken('No pay run with a line for each person is posted in this year yet.')) + '</p>';
     var body = answer.people.map(personRow).concat(quietRows(answer)).map(function (cells) { return tableRow(cells); });
     var foot = ((answer.totals && answer.totals.by_currency) || []).map(function (row) { return tableRow(totalRow(row), 'total'); });
-    return year + '<table class="paysum-t" data-testid="paysum-list"><thead>' + tableRow(HEADS.map(spoken), 'head') + '</thead><tbody>' + body.join(EMPTY) + '</tbody><tfoot>' + foot.join(EMPTY) + '</tfoot></table><p class="sub paysum-note">' + safe(spoken('Totals-only runs are not here.')) + '</p>';
+    return year + '<table class="paysum-t" data-testid="paysum-list"><thead>' + tableRow(HEADS.map(spoken), 'head') + '</thead><tbody>' + body.join(EMPTY) + '</tbody><tfoot>' + foot.join(EMPTY) + '</tfoot></table><p class="sub paysum-note">' + safe(spoken('Runs entered as totals only, and moved-in payroll, are not here.')) + '</p>';
   }
 
   /* ── the sheet ── */
   function sheetHtml() {
-    return '<h2>' + safe(spoken('Payroll summary')) + '</h2><p class="sub">' + safe(spoken('Each person\u2019s pay for the income year, to the day you pick. Runs entered as totals only, and payroll moved in from another program, are not here.')) + '</p>' +
+    return '<h2>' + safe(spoken('Payroll summary')) + '</h2><p class="sub">' + safe(spoken('Each person\u2019s pay for the income year, to the day you pick.')) + '</p>' +
       '<p><label class="sub">' + safe(spoken('To day')) + ' <input data-cbsid="EMP001-I23" class="inp" type="date" data-cbdate id="ps_date" data-testid="paysum-date"></label></p>' +
       '<div id="ps_out" class="paysum-out" role="status" data-testid="paysum-out"></div>' +
       '<p><button data-cbsid="EMP001-B27" type="button" class="act" id="ps_show" data-testid="paysum-show">' + safe(spoken('Show')) + '</button> ' +
