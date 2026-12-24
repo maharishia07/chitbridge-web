@@ -94,7 +94,9 @@ const run = async (spec) => {
   assert.ok(/resolveMany/.test(src('bank-bulk.js')) && /resolveMany: function/.test(src('bank-preview.js')), 'one projection for all the answers, not two per line');
   assert.ok(/deps\.check \|\| bghStillGuess/.test(src('bank-guess-yes.js')) && /deps\.settle \|\| bghSettled/.test(src('bank-guess-yes.js')), 'bghRunYes widened, not copied');
   assert.ok(/bulkTickHtml\(item\)/.test(src('bank-guess-tabs.js')) && /bulkBarHtml\(now\)/.test(src('bank-guess-tabs.js')));
-  assert.ok(/finally \{\s*await bkshAfterPost\(\)/.test(src('bank-bulk.js')), 'the books are read once, in a finally');
+  assert.ok(/finally \{\s*await bulkReadAfter\(\)/.test(src('bank-bulk.js')) && (src('bank-bulk.js').match(/bulkReadAfter\(\)/g) || []).length === 2, 'the books are read once, in a finally');
+  assert.ok(/async function bulkReadAfter\(\) \{\s*if \(typeof bhtPlace !== 'function' \|\| !bhtPlace\(\)\.acct\) return bkshAfterPost\(\);\s*bankHubQuiet\(true\);\s*try \{\s*await bkshAfterPost\(\);\s*await bghReadSettled\(bhtAccount\(\)\);[^\n]*\s*\} finally \{\s*bankHubQuiet\(false\);\s*\}\s*bgrBackToPage\(\);/.test(src('bank-bulk.js')), 'a run made on an account page ends on that page: the reader is quiet while the books are read, the quiet is always lifted, the page is drawn again at its tab (calshow-1224: every Accept had left the board for the reader\'s summary)');
+  assert.ok(/needs === 'tax_invoice' \? 'This line needs a tax invoice before it is added\.'/.test(src('bank-bulk.js')), 'a line held for a tax invoice says so when it is left');
   assert.ok(/confirmAsk\(/.test(src('bank-bulk.js')), 'the owner is asked with the count before anything is added');
     ok('wiring: one post, one runner (widened), tick box and bar on Needs you, one read after in a finally, confirm first');
   console.log(ran + ' checks passed');

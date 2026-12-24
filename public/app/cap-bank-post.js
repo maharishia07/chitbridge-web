@@ -284,7 +284,7 @@
         if (typeof cbQuiet === 'function') cbQuiet('bank-post: the many-entries call could not be used, the lines go one at a time', failure);
         return null;
       }
-      var results = out && out.results;
+      var results = Array.isArray(out) ? out : out && out.results; /* the page's api() hands a list answer as the array itself (core.js collapses { results: [...] }, the other keys ride on it): read as the body only, every batch was thought unusable and each line was sent a second time, one by one (calshow-1224, measured on a box) */
       if (!Array.isArray(results) || results.length !== items.length) return null;
       return results.map(rowOf);
     };

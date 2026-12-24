@@ -58,6 +58,19 @@ function ctlOf(n, shape, post) {
   assert.ok(calls[0][1].events.every((e) => /^bank:/.test(e.client_ref) && e.kind === 'expense'), 'each line keeps its client_ref and the closed body');
   ok('50 plain lines are added in ' + calls.length + ' request(s), not 50');
 
+  /* 1b. the page's own api() hands the batch answer as the ARRAY (core.js collapses { results }, posted and failed ride on it): the lines are added by that one call, none is sent again one by one */
+  calls = [];
+  const apiCollapsed = async (key, o) => {
+    calls.push(key);
+    if (key === 'booksEventsBatch') return Object.assign(o.body.events.map((e, index) => ({ index, client_ref: e.client_ref, ok: true, duplicate: false, entry_no: 'MJ-' + index })), { posted: o.body.events.length, failed: 0 });
+    return { entry_no: 'MJ-1', duplicate: true };
+  };
+  ctl = ctlOf(26, () => null, POST.adapter({ api: apiCollapsed, who: { role: 'owner' } }));
+  said = await ctl.postReady();
+  assert.deepStrictEqual([said.tried, said.added, said.failed], [26, 26, 0]);
+  assert.deepStrictEqual(calls, ['booksEventsBatch'], 'one batch call, no single post after it');
+  ok('a batch answered as the collapsed array is read: 26 lines, one request, no second send');
+
   /* 2. a refused line is named; the others are added */
   calls = [];
   const apiPart = async (key, o) => {
