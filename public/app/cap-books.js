@@ -1014,10 +1014,10 @@ function payOpenFill(kind, due, pre, offer) {
   if (fill) payPrefill(fill);
   else if (offer) payPreviewSoon(0); /* F4: the amount came filled in: read its bills now */
 }
-/** the open total of a party as the ONE dues read carries it (BK.dues balance_minor — never recomputed): Receive needs it owed to us, Pay owed by us; else null (nothing to prefill) */
+/** the open total of a party as the ONE dues read carries it (BK.dues balance_minor — never recomputed): Receive needs it owed to us, Pay owed by us; else null (nothing to prefill). payhold-1224: it is the QUESTION the sheet opens with (owed), which the server's first answer may lower (payOpeningAnswered); held = the row itself says part is in dispute, so the box waits for that answer */
 function payOpenTotal(kind, due) {
   var minor = Number((due && due.balance_minor) || 0);
-  return (kind === 'supplier' ? minor < 0 : minor > 0) ? { amount_minor: Math.abs(minor), mode: 'bank' } : null;
+  return (kind === 'supplier' ? minor < 0 : minor > 0) ? { amount_minor: Math.abs(minor), mode: 'bank', owed: true, held: !!Number(due.disputed_minor) } : null;
 }
 /**
  * BR1 · a payment the OTHER PARTY already told us about (their payment advice chit, read by the Bank page): the amount, How (the statement's
@@ -1026,9 +1026,10 @@ function payOpenTotal(kind, due) {
  */
 function payPrefill(offer) {
   PAY_FORM.pre = offer;
+  PAY_FORM.opening = offer.owed ? offer : null;
   payNameAdopt(offer.name);
   var amountBox = document.getElementById('pay_amt');
-  if (amountBox && offer.amount_minor > 0) amountBox.value = bkMinorText(offer.amount_minor);
+  if (amountBox && offer.amount_minor > 0 && !(offer.owed && offer.held)) amountBox.value = bkMinorText(offer.amount_minor);
   var modeBox = document.getElementById('pay_mode');
   if (modeBox && offer.mode) {
     modeBox.value = offer.mode;
@@ -1041,20 +1042,11 @@ function payPrefill(offer) {
 /** the bills the advice names take the amounts it names; the others 0 — only when the advice's bills are among the open ones (else the server's proposal stands) */
 function payPreBills(reply) {
   var bills = (PAY_FORM.pre && PAY_FORM.pre.bills) || [],
-    rows = (reply && reply.proposal) || [];
-  if (
-    !bills.length ||
-    !rows.some(function (item) {
-      return bills.some(function (b) {
-        return b.ref_chit_id === item.against_ref;
-      });
-    })
-  )
-    return;
+    rows = (reply && reply.proposal) || [],
+    billOf = function (item) { return bills.filter(function (bill) { return bill.ref_chit_id === item.against_ref; })[0]; };
+  if (!bills.length || !rows.some(billOf)) return;
   rows.forEach(function (item) {
-    var b = bills.filter(function (x) {
-      return x.ref_chit_id === item.against_ref;
-    })[0];
+    var b = billOf(item);
     item.apply_minor = b ? Math.min(b.applied_minor != null ? b.applied_minor : item.open_minor, item.open_minor) : 0;
   });
 }
@@ -1161,6 +1153,7 @@ function payIntent(forRecord) {
 }
 var payTimer = null;
 function payPreviewSoon(ms) {
+  if (ms == null && PAY_FORM) PAY_FORM.opening = null; /* no delay given = the person typed (the Amount box's own call): their amount stands, the opening question is over */
   clearTimeout(payTimer);
   payTimer = setTimeout(payPreview, ms == null ? 300 : ms);
 }
@@ -1181,6 +1174,8 @@ function payTitleFromReply(reply) {
 }
 /** the preview's answer lands: keep it, drop the old acknowledgements, place the advice's bill amounts, clear the why line and paint */
 function payPreviewLanded(reply, amount) {
+  PAY_FORM.heldByDispute = reply.held || null; /* payhold-1224: the part a dispute holds, in the server's own figure and sentence (null: none, an older answer, or a reader who may not see costs) */
+  if (payOpeningAnswered(reply, amount)) return;
   PAY_FORM.preview = reply;
   PAY_FORM.ack = [];
   PAY_FORM.amount = amount;
@@ -1189,6 +1184,38 @@ function payPreviewLanded(reply, amount) {
   var whyLine = document.getElementById('pay_why');
   if (whyLine) whyLine.textContent = '';
   payPaint();
+}
+/**
+ * payhold-1224 · the sheet's FIRST answer decides the amount it opens with: the dues figure, unless the server marks a held bill (a dispute holds a bill from payment). Then the
+ * box takes the server's own apply_minor (what that figure settles on the bills NOT held); nothing is worked out here. true = the box changed, so this answer is not the preview:
+ * a lower amount is read again; nothing payable leaves the bills on screen with no amount and no question yet. */
+function payOpeningAnswered(reply, amount) {
+  var opening = PAY_FORM.opening, box = document.getElementById('pay_amt'), shown = bkMoneyRead('pay_amt');
+  PAY_FORM.opening = null;
+  if (!opening || !box || amount !== opening.amount_minor || (shown > 0 && shown !== amount)) return false; /* not the opening question, or the person typed meanwhile: their amount stands */
+  var fill = payOpeningFill(reply, amount);
+  box.value = fill > 0 ? bkMinorText(fill) : '';
+  if (fill === amount) return false;
+  if (fill > 0) payPreview();
+  else payNothingPayable(reply);
+  return true;
+}
+/** the server's apply_minor when its answer marks a held bill and says the figure; else the amount asked (nothing held, an older answer, a reader who may not see costs) */
+function payOpeningFill(reply, amount) {
+  var marked = (reply.proposal || []).some(function (row) { return row.disputed; });
+  return marked && typeof reply.apply_minor === 'number' ? reply.apply_minor : amount;
+}
+/** nothing is payable now: the bills stay on screen (the held one greyed) under the held sentence, with no amount and so no question yet */
+function payNothingPayable(reply) {
+  PAY_FORM.preview = Object.assign({}, reply, { warnings: [], words: '' });
+  PAY_FORM.ack = [];
+  PAY_FORM.amount = 0;
+  payPaint();
+}
+/** the amount the preview is asked about: the box's, or (the box still waiting for the first answer) the dues figure the sheet opened with */
+function payAmountAsked() {
+  var typed = bkMoneyRead('pay_amt'), opening = PAY_FORM.opening;
+  return !(typed > 0) && opening && opening.held ? opening.amount_minor : typed;
 }
 /** the preview call itself: the party, the direction and the amount; the server's answer (the bills, the warnings) comes back whole */
 function payPreviewRead(amount) {
@@ -1200,7 +1227,7 @@ function payPreviewRead(amount) {
 /** the bills table, the line under it and the band all come from ONE read: /payments/preview (no write) */
 async function payPreview() {
   if (!PAY_FORM || PAY_FORM.done) return;
-  var amount = bkMoneyRead('pay_amt');
+  var amount = payAmountAsked();
   if (!(amount > 0)) {
     PAY_FORM.preview = null;
     PAY_FORM.ack = [];
@@ -1239,16 +1266,17 @@ function payPreviewReadEnded(form) {
 /** the acknowledgements sent: each code with the FIGURE the warning showed ({ code, over_minor }) when it carries one, else the bare code (FIN-53: a stale figure is asked again by the server) */
 function payAckList(codes, warnings) {
   return (codes || []).map(function (code) {
-    var shown = (warnings || []).find(function (item) {
-      return item.code === code && item.over_minor != null;
-    });
+    var shown = (warnings || []).find(function (item) { return item.code === code && item.over_minor != null; });
     return shown ? { code: code, over_minor: shown.over_minor } : code;
   });
 }
 function payOpenWarnings() {
-  return ((PAY_FORM.preview && PAY_FORM.preview.warnings) || []).filter(function (item) {
-    return PAY_FORM.ack.indexOf(item.code) < 0;
-  });
+  return ((PAY_FORM.preview && PAY_FORM.preview.warnings) || []).filter(function (item) { return PAY_FORM.ack.indexOf(item.code) < 0; });
+}
+/** the band's own question after a W1/W2: with a part held by a dispute the server's words already say why, so it asks "anyway" (nothing was paid before) */
+function payBandAsk() {
+  if (PAY_FORM.heldByDispute) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} anyway?' : 'Receive {amt} anyway?';
+  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
 }
 /** the band under the bills: the warnings in the server's words and the yes/no that answers them (empty when there is nothing to say) */
 function payBandPaint(band, list) {
@@ -1257,28 +1285,14 @@ function payBandPaint(band, list) {
     /* ⚠️ WX-P2P-11 (2026-10-13, the real stack): the band's yes said "Pay as advance" for EVERY warning — a second genuine payment to the same
        supplier today ("the last bill was settled by PY/… today", the duplicate rule) offered only an advance, though pressing it applies the bills
        on screen exactly as Record would. The words follow the warning: an advance only when nothing is owed / too much is paid. */
-    var asAdvance = list.some(function (item) {
-      return item.code === 'nothing_owed' || item.code === 'excess';
-    });
+    var asAdvance = list.some(function (item) { return item.code === 'nothing_owed' || item.code === 'excess'; });
     band.innerHTML = !list.length
       ? ''
-      : '<div data-testid="pay_band_words">' + list
-          .map(function (item) {
-            return esc(item.words);
-          })
-          .join(' ') + (asAdvance
-          ? ' ' + esc(txf(PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?', { amt: bkMoney(PAY_FORM.amount) }))
+      : '<div data-testid="pay_band_words">' + list.map(function (item) { return esc(item.words); }).join(' ') + (asAdvance
+          ? ' ' + esc(txf(payBandAsk(), { amt: bkMoney(PAY_FORM.amount) }))
           : '') + '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_ack" onclick="payRecord(true)">' + esc(
-          asAdvance
-            ? PAY_FORM.kind === 'supplier'
-              ? tx('Pay as advance')
-              : tx('Receive as advance')
-            : PAY_FORM.kind === 'supplier'
-              ? tx('Pay anyway')
-              : tx('Receive anyway')
-        ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' data-testid="pay_band_cancel" onclick="closeModal()">' +
-        tx('Cancel') +
-        '</button></div>';
+          asAdvance ? (PAY_FORM.kind === 'supplier' ? tx('Pay as advance') : tx('Receive as advance')) : PAY_FORM.kind === 'supplier' ? tx('Pay anyway') : tx('Receive anyway')
+        ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' data-testid="pay_band_cancel" onclick="closeModal()">' + tx('Cancel') + '</button></div>';
   }
 }
 /** one bill of the table: its number (with the dispute chip and flags), due date, open amount and the Apply box */
@@ -1391,13 +1405,14 @@ function payLeftPaint() {
   if (!box) return;
   var amount = bkMoneyRead('pay_amt'),
     preview = PAY_FORM.preview,
+    held = (PAY_FORM.heldByDispute && PAY_FORM.heldByDispute.words) || '', /* payhold-1224: the server's sentence for the part a dispute holds: beside every other line, alone while no amount is typed */
     note = payLeftNote(amount);
-  if (note) return void ((box.textContent = note), (box.style.color = 'var(--grey)'));
+  if (note) return void ((box.textContent = held && !(amount > 0) ? held : [note, held].filter(Boolean).join(' · ')), (box.style.color = 'var(--grey)'));
   var billsCurrency = payBillsCurrency(),
     sums = payAllocSums(payAllocs(), billsCurrency),
     left = payLeftOf(amount, sums, billsCurrency),
     said = left == null || sums.open == null ? '' : payLeftSaid(sums, left); /* no currency of the bills' own, or a figure that is not whole: no sum, the server's words stand (CUR-1 D0) */
-  box.textContent = said || (preview && preview.words) || '';
+  box.textContent = [said || (preview && preview.words) || '', held].filter(Boolean).join(' · ');
   box.style.color = said && left < 0 ? 'var(--warn-2)' : 'var(--grey)';
 }
 /** the sentence under the table from the one reading of the list: where the bills' money goes, then what stays as an advance or is too much ('' when it says nothing) */
@@ -1440,11 +1455,7 @@ function paySaySafe(node, text) {
 }
 /** the warning codes a payment acknowledges: the band's own when its button recorded, else the ones already ticked */
 function payAckCodes(viaBand, open) {
-  return viaBand === true
-    ? open.map(function (item) {
-        return item.code;
-      })
-    : PAY_FORM.ack;
+  return viaBand === true ? open.map(function (item) { return item.code; }) : PAY_FORM.ack;
 }
 /** true when there is no open pay form, or it is done, or a question or a write is already up */
 function payFormBusy() {
@@ -1452,9 +1463,7 @@ function payFormBusy() {
 }
 /** the shape refusals said before the round trip (a negative or odd amount, a disputed bill). "More than that bill has open" is the SERVER's to judge (confirmItems refuses it and the payment rolls back; the words land in pay_why), never compared here. The sentence, or null when nothing is refused */
 function payRefusal(allocations, amount, currency) {
-  var bad = allocations.filter(function (x) {
-    return x.amount_minor < 0 || !isFinite(x.amount_minor) || (x.disputed && x.amount_minor > 0);
-  })[0];
+  var bad = allocations.filter(function (x) { return x.amount_minor < 0 || !isFinite(x.amount_minor) || (x.disputed && x.amount_minor > 0); })[0];
   if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('Type the amount');
   if (payAllocSums(allocations, currency).used > amount) return tx('More applied than paid'); /* a null sum (no currency of the bills' own) is never above a typed amount: the server decides */
   return null;
@@ -1463,19 +1472,9 @@ function payRefusal(allocations, amount, currency) {
 function payHeldBills() {
   var rows = (PAY_FORM.preview && PAY_FORM.preview.proposal) || [];
   return payAllocs()
-    .filter(function (alloc) {
-      return alloc.amount_minor > 0;
-    })
-    .map(function (alloc) {
-      return (
-        rows.filter(function (row) {
-          return row.against_ref === alloc.against_ref;
-        })[0] || null
-      );
-    })
-    .filter(function (row) {
-      return row && row.mark && (row.mark.class === 'hold' || row.mark.kind === 'on_hold');
-    })
+    .filter(function (alloc) { return alloc.amount_minor > 0; })
+    .map(function (alloc) { return rows.filter(function (row) { return row.against_ref === alloc.against_ref; })[0] || null; })
+    .filter(function (row) { return row && row.mark && (row.mark.class === 'hold' || row.mark.kind === 'on_hold'); })
     .map(function (row) {
       return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice'), by: row.mark.by_name || '', note: row.mark.note || '' };
     });
