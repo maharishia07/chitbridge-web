@@ -218,7 +218,8 @@
   function goWords(fact) {
     if (fact.beforeWords) return fact.beforeWords;
     if (!fact.total) return many(fact.toGo || 0, 'line to go', 'lines to go');
-    return (fact.toGo || 0) + ' ' + sayText('of') + ' ' + fact.total + ' ' + sayText(fact.total === 1 ? 'line to answer.' : 'lines to answer.');
+    var said = (fact.toGo || 0) + ' ' + sayText('of') + ' ' + fact.total + ' ' + sayText(fact.total === 1 ? 'line to answer.' : 'lines to answer.');
+    return fact.ready ? said + ' ' + many(fact.ready, 'line ready to add.', 'lines ready to add.') : said; /* FIN-143: the sign-off counts both, so both are said */
   }
   /** ACC-510b: the one door beside the sentence about lines before the books start: the host's own (cap-bank-opening.js bankBeforeDoorHtml, the existing Opening balances page); the public demo has none */
   function doorHtml(prefix) {

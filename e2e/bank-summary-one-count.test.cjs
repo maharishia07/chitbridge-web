@@ -41,4 +41,11 @@ state.needs = 0;
 assert.strictEqual(words(out.button({ nil: true }, [])), 'Sign off', 'every line in the books: the sign-off button, as before');
 assert.strictEqual(out.button({ nil: false }, []), '', 'nothing to answer or add, not at nil: no button, as before');
 ok('with no line left the summary keeps its sign-off');
+/* FIN-143: the sign-off counts the lines not in the books; the sentence says both parts of it: still to answer, and answered but waiting for Add */
+const root = { esc: String, tx: (text) => text };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'bank-band.js'), 'utf8'), { globalThis: root, window: root });
+assert.strictEqual(root.CBBankBand.goWords({ toGo: 1, total: 5, ready: 1 }), '1 of 5 lines to answer. 1 line ready to add.');
+assert.strictEqual(root.CBBankBand.goWords({ toGo: 0, total: 5, ready: 2 }), '0 of 5 lines to answer. 2 lines ready to add.');
+assert.strictEqual(root.CBBankBand.goWords({ toGo: 2, total: 5, ready: 0 }), '2 of 5 lines to answer.');
+ok('the sentence says the lines waiting for Add beside the lines to answer');
 console.log(ran + ' checks passed');

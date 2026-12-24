@@ -25,6 +25,7 @@ function world(over) {
   if (!ctx.bkbEl) ctx.bkbEl = () => null; /* stand-in: no page body in a vm (bankTraverseAfter reads bk_body) */
   if (!ctx.CBBankWaiting) ctx.CBBankWaiting = { state: () => 'read' }; /* stand-in: the waiting list was read (bank-waiting.js) */
   if (!ctx.bkbToAnswer) ctx.bkbToAnswer = () => ctx.bkbCount('books'); /* stand-in for cap-bank.js bkbToAnswer with no Add sheet open: the page's own count of lines still to answer */
+  if (!ctx.bkbAwaitingAdd) ctx.bkbAwaitingAdd = () => ctx.bkbCount('books') - ctx.bkbToAnswer(); /* cap-bank.js: answered, waiting for Add */
   vm.createContext(ctx);
   vm.runInContext(opening + ';this.api = { bankSummaryHtml, bankTraversePaint, bankTraverseKeys, bankBeforeStart, bankBeforeStartWords, bankSummaryButtonHtml };', ctx);
   return ctx;
