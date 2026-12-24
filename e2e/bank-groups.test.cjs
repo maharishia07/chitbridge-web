@@ -58,5 +58,7 @@ console.log('ok  grouping by words, totals, guess, stable order (5 checks)');
   if (Object.keys(F.bgpFlags([whole[0], whole[3]], '2026-10-26', whole)).length) throw new Error('a part of a regular series must not read as late');
   const mixed = [1, 2, 3, 4, 5].map((at) => one('s' + at, '2026-10-0' + at, 1000, 'SNACK BAR')).concat(one('big', '2026-10-09', 90000, 'RENT DEPOT'));
   if ((F.bgpFlags(mixed, '2026-10-09').big || []).length) throw new Error('"higher than usual" is judged within one payee only');
+  const blank = [1, 2, 3, 4, 5].map((at) => one('b' + at, '2026-10-0' + at, 1000, '')).concat(one('b9', '2026-10-09', 90000, ''));
+  if (Object.keys(F.bgpFlags(blank, '2026-10-30')).length) throw new Error('lines with no words are not one payee');
   console.log('ok  flags: same day and amount; a payment a day after the last; a long gap; none since');
 }

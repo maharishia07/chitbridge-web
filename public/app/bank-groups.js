@@ -101,11 +101,11 @@ function bgpFlags(items, asOf, all) {
   (all || items).forEach((item) => {
     const words = bgpWordsOf(item), same = item.line.debit_minor + '|' + words; /* sum-ok: the amount joined to the words as a key, nothing is added */
     series.set(same, (series.get(same) || []).concat(item));
-    payees.set(words, (payees.get(words) || []).concat(item));
+    if (words) payees.set(words, (payees.get(words) || []).concat(item));
   });
   series.forEach((lines) => {
     lines.filter((item) => lines.filter((other) => bgpDay(other) === bgpDay(item)).length > 1).forEach((item) => noteFlag(item, { code: 'dup' })); /* sum-ok: a count of lines on one day */
-    bgpSeries(lines, asOf, noteFlag);
+    if (bgpWordsOf(lines[0])) bgpSeries(lines, asOf, noteFlag); /* lines with no words are not one payee */
   });
   payees.forEach((lines) => {
     const usual = lines.length >= BGP_HIGH_FROM ? bgpMiddle(lines.map((item) => item.line.debit_minor)) : 0; /* sum-ok: the lines' own amounts, to find the middle one */
