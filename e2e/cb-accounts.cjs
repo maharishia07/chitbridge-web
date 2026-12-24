@@ -671,6 +671,48 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     });
     return { names, broken, split, over, lone, under, rights: Array.from(rights), fits: tree.scrollWidth <= tree.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth, bank: (tree.querySelector('[data-testid="bal-1520"]') || { textContent: '' }).textContent.trim() };
   });
+  /* 11 · A DAY BOOK ROW WITH A FIRM'S QUESTION (sit-au 24 Dec, "awful"): the reason, the person chip, the classification and the question shared one line and the reason
+     stood one letter wide. The page is handed a waiting question the way the api's day book answer carries it (mark + mark_actions); then no word of the row breaks, a chip
+     is one line, and the question stands UNDER the reason, never beside it. */
+  const askRow = (p) => p.evaluate(() => {
+    const ask = document.querySelector('#bk_dvlist [data-testid^="db-ask-"]'); if (!ask) return null;
+    const row = ask.closest('.cbl-row, .cbl-lrec'), broken = [], tall = [];
+    const tops = (range) => Array.from(new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top))));
+    row.querySelectorAll('.dbv-d, .dbv-by, .dbv-cls, .dbv-ask b, .dbv-ask > span, .dbv-ask .btn, .mk, .cbl-lflow').forEach((part) => {
+      const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const word = /[^\s\-\/·]+[\-\/]*/g;
+        for (let m = word.exec(node.data); m; m = word.exec(node.data)) { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length); if (tops(r).length > 1) broken.push('"' + m[0] + '"'); }
+      }
+    });
+    row.querySelectorAll('.dbv-by, .dbv-ask .btn, .mk').forEach((chip) => { if (chip.offsetParent && chip.getBoundingClientRect().height > chip.getBoundingClientRect().width) tall.push(chip.textContent.trim().slice(0, 20)); });
+    const d = row.querySelector('.dbv-d'), dr = d ? d.getBoundingClientRect() : null, ar = ask.getBoundingClientRect(), cell = ask.closest('.cbl-cell');
+    return { broken: Array.from(new Set(broken)), tall, first: !!(cell && cell === cell.parentElement.firstElementChild), under: !dr || ar.top >= dr.bottom - 1, dw: dr ? Math.round(dr.width) : null, aw: Math.round(ar.width), reason: d ? d.textContent.trim() : '', fits: document.documentElement.scrollWidth <= innerWidth };
+  });
+  const dayAsk = async (theme, tag, vp, cols) => {
+    const S = standIn();
+    const { ctx, p } = await open(S, { viewport: vp, seed: 'try { localStorage.setItem("cb_theme", ' + JSON.stringify(theme) + '); ' + (cols ? 'localStorage.setItem("cb.db.viewas", "A"); localStorage.setItem("cblist.daybook", JSON.stringify({ cols: ["desc", "debit", "credit", "mark"], view: "grid" }));' : '')   /* the Table with the date column off, as on the finding's screen: the description is the row's first cell */ + ' } catch (_) {}' });
+    const where = 'Day book ' + tag + (cols ? ' Table' : '') + ' in ' + theme;
+    try {
+      await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached', timeout: 15000 });
+      await nav(p, 'daybook'); await p.waitForSelector('[data-testid^="db-entry-"]', { timeout: 8000 }); await p.waitForTimeout(250);
+      await p.evaluate(() => {
+        const r = BK.dv.r, e = r.entries[0];
+        e.posted_by = null;   /* a row from before the stamp: the "Not recorded" chip */
+        e.mark = { class: 'open', waiting_on: 'owner', by_firm: 'Coastal Accounting Advisers - demo', note: 'Please send the invoice for this payment.', at: '2026-12-24T05:00:00.000Z' };
+        r.mark_actions = { set: { ok: false, why: 'Only the firm that reviews these books marks an entry.' } };
+        BK.mk.ingest(r.entries, r);
+        CBList.get('daybook').refresh();   /* the list draws its rows again from the same answer: no second read */
+      });
+      await p.waitForSelector('#bk_dvlist [data-testid^="db-ask-"]', { timeout: 8000 }); await p.waitForTimeout(250);
+      const t = await askRow(p);
+      ok(t && t.broken.length === 0 && t.tall.length === 0, where + ': in a row with a firm\'s question no word breaks inside itself and no chip stands on its side ("' + (t && t.reason) + '", reason ' + (t && t.dw) + ' px, first cell ' + (t && t.first) + (t && t.broken.length ? '; BROKEN: ' + t.broken.join(' ') : '') + (t && t.tall.length ? '; ON ITS SIDE: ' + t.tall.join(' · ') : '') + ')');
+      ok(t && t.under && (t.dw == null || t.dw >= 100) && t.fits, where + ': the question stands UNDER the reason, never beside it; the reason keeps its width (' + (t && t.dw) + ' px, question ' + (t && t.aw) + ' px); the page does not scroll sideways');
+      await p.locator('#bk_dvlist [data-testid^="db-ask-"]').scrollIntoViewIfNeeded();
+      if (theme !== 'terminal') await p.screenshot({ path: path.join(SHOTS, 'daybook-ask-' + tag + (cols ? '-table' : '') + '-' + theme + '.png') });
+    } catch (error) { ok(false, where + ': the row with a firm\'s question could not be drawn (' + String(error && error.message).split('\n')[0] + ')'); }
+    await ctx.close();
+  };
   const longNames = async (theme, tag, vp) => {
     const S = standIn();
     S.accounts = S.accounts.concat(LONG_LEDGERS.map((l) => ({ code: l[0], name: l[1], is_group: false })));
@@ -733,6 +775,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       if (theme === 'dark' && phone) await p.screenshot({ path: path.join(SHOTS, 'ledgers-phone-dark.png') });
       await ctx.close();
       await longNames(theme, tag, vp);
+      await dayAsk(theme, tag, vp, !phone);
     }
   }
   /* a narrow laptop (1080 × 768): the menu rests as its rail, the tree opens OVER the list for one pick, the tools row stays one row — the head within 20% */

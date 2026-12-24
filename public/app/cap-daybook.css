@@ -8,6 +8,17 @@
 @media (max-width: 700px) { #bk_dvview select { max-width: 46% !important; min-width: 0; flex: 1 1 40%; } }
 #bk_dvlist .cbl-row .cbl-cell:first-child, #bk_dvlist .bkdv-dt { white-space: nowrap; }
 #bk_dvlist .cbl-row .cbl-cell:first-child { display: flex; align-items: center; gap: 6px; }
+/* THE DESCRIPTION AS THE FIRST CELL (ledgerwrap-1224, sit-au 24 Dec: with the date column off the rule above laid the reason, the person chip, the classification and the
+   firm's question out as ONE flex line: "Expense · S077-17" stood one letter per line, "Not recorded" went vertical). The cell is a small grid instead: the arrow, then
+   the reason with its chip beside it; the classification and the question each take a line of their own UNDER the reason. A reason is never narrower than its longest
+   word and wraps at its spaces (CSS Text 3 §5.5: break-word, never anywhere); a chip is one line. */
+#bk_dvlist .cbl-row .cbl-cell:first-child:has(> .dbv-d) { display: grid; grid-template-columns: auto minmax(min-content, max-content) minmax(min-content, 1fr); align-items: center; gap: 2px 6px; white-space: normal; overflow-wrap: break-word; }
+#bk_dvlist .cbl-row .cbl-cell:first-child:has(> .dbv-d) > .cbl-tw { grid-column: 1; grid-row: 1; }
+#bk_dvlist .cbl-row .cbl-cell:first-child > .dbv-d { grid-column: 2; }
+#bk_dvlist .cbl-row .cbl-cell:first-child > .dbv-by { grid-column: 3; justify-self: start; margin-left: 0; }
+#bk_dvlist .cbl-row .cbl-cell:first-child > :is(.dbv-cls, .dbv-ask) { grid-column: 2 / -1; }
+#bk_dvlist .dbv-by, #bk_dvlist .dbv-ask > b, #bk_dvlist .dbv-ask > .btn { white-space: nowrap; }
+#bk_dvlist .dbv-ask > span { flex: 1 1 16ch; min-width: min(16ch, 100%); overflow-wrap: break-word; }
 @media (max-width: 700px) {
   #bk_dvview .dbv-lab { display: none; }
   /* at most three bands before the first entry (Athi 11 Dec): [period + ‹ › + Entry] [Needs you, Next, progress] [Filters, View, search icon, no-file note] */
