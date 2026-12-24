@@ -36,7 +36,7 @@ function mountBoard(on) {
   window.bulkChart = () => ({ expense: [{ role: 'motor', name: 'Motor vehicle expenses' }], taxKinds: [{ id: 'std', name: 'GST included' }] });
   window.bkshGuessItem = (key) => ({ item: items.find((one) => one.key === key) || null });
   window.__posted = [];
-  window.bulkNeedItems = () => items;
+  window.bgrNeedKeys = () => items.map((one) => one.key);
   window.bkshPostLine = async (keys) => { window.__posted.push(...keys); };
   window.bkshAfterPost = async () => {};
   window.bkshSay = () => {};
