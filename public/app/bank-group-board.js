@@ -64,7 +64,7 @@ function bgbRowHtml(group, share) {
 function bgbBoardHtml(items, tabName) {
   bgbLoadTakes();
   const shown = tabName === 'guessed' ? 'guessed' : 'needs';
-  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }); /* a group of the other tab is not open here */
+  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, account: '', kind: '', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }); /* a group of the other tab is not open here */
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
   const groups = bgbGroups(items);
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
@@ -87,12 +87,19 @@ function bgbViewHtml() {
 }
 /** another view: the open group and the picked lines belong to the old view, so they close */
 function bgbView(view) {
-  Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
+  Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', account: '', kind: '', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
   bankStmtPaint();
 }
 function bgbToggle(key) {
-  Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
+  Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, bgbGuessAnswer(GROUP_BOARD.open === key ? '' : key));
   bankStmtPaint();
+}
+/** what "What was it?" holds when a group opens: ITS OWN guess (the account and tax kind every line proposes, when the lists offer them), else nothing: an answer is never carried from the group before */
+function bgbGuessAnswer(key) {
+  const group = key ? bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0] : null;
+  if (!group) return { account: '', kind: '' };
+  const chart = bulkChart(), kinds = new Set(group.items.map((item) => (item.event && item.event.tax_kind) || '')), kind = kinds.size === 1 ? [...kinds][0] : '';
+  return { account: chart.expense.some((one) => one.role === group.guess) ? group.guess : '', kind: chart.taxKinds.some((one) => one.id === kind) ? kind : '' };
 }
 /** a line unpicked (odd) or picked back */
 function bgbPick(key, odd) {
@@ -112,10 +119,22 @@ function bgbSets(group) {
 }
 const bgbOption = (value, picked, words) => '<option value="' + bgbEsc(value) + '"' + (picked === value ? ' selected' : '') + '>' + bgbEsc(words) + '</option>';
 const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('Choose')) + list.map((one) => bgbOption(valueOf(one), picked, nameOf(one))).join('');
-/** one line of the open group: ticked = the group's answer; unticked = picked as odd (blue edge and a "picked" tag) */
+/** THE ONE ROW of a group's line, used by the Lines list and by the calendar's list: tick · date · the bank's words · amount in a money column; what is said about it goes under.
+ * row = { on, odd, seen, see (the words are a button that outlines the day), tick (the tick box's handler), under (ready HTML) }. A div, not a label: the page stacks labels */
+function bgbRowOfLine(item, row) {
+  const day = String(item.line.date).slice(0, 10), words = bkDate(item.line.date) + ' ' + bgbAmount(item.line.debit_minor);
+  const said = '<span class="bgc-date">' + bgbEsc(bkDate(item.line.date)) + '</span><span class="bgc-desc">' + bgbEsc(item.line.narration) + '</span>';
+  const what = row.see
+    ? '<button data-cbsid="BKS014-C34" type="button" class="bgc-what" data-testid="bank-group-see" data-day="' + day + '" onclick="bgcSet(\'seen\',this.dataset.day)">' + said + '</button>'
+    : '<span class="bgc-what">' + said + '</span>';
+  return '<div class="bgc-row' + (row.on ? ' on' : '') + (row.odd ? ' bgb-odd' : '') + (row.seen ? ' seen' : '') + '" data-testid="bank-group-row" data-day="' + day + '">' +
+    '<input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (row.on ? ' checked' : '') + ' aria-label="' + bgbEsc(words) + '" onchange="' + row.tick + '">' +
+    what + '<b class="bgc-amt">' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (row.under ? '<span class="bgc-chips">' + row.under + '</span>' : '') + '</div>';
+}
+/** one line of the Lines view: ticked = the group's answer; unticked = picked as odd (blue edge and a "picked" tag) */
 function bgbLineHtml(item) {
   const odd = !!GROUP_BOARD.odd[item.key];
-  return '<label class="bgb-line' + (odd ? ' bgb-odd' : '') + '"><input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (odd ? '' : ' checked') + ' onchange="bgbPick(this.dataset.key,!this.checked)"> ' + bgbEsc(bkDate(item.line.date) + ' · ' + item.line.narration) + ' <b>' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (odd ? ' <span class="bgb-tag">' + bgbEsc(tx('picked')) + '</span>' : '') + bgbWhyHtml(item.key) + '</label>';
+  return bgbRowOfLine(item, { on: !odd, odd, tick: 'bgbPick(this.dataset.key,!this.checked)', under: (odd ? '<span class="bgb-tag">' + bgbEsc(tx('picked')) + '</span>' : '') + bgbWhyHtml(item.key) });
 }
 /** why the last Accept left this line, under it ('' when it did not) */
 function bgbWhyHtml(key) {
@@ -131,7 +150,7 @@ function bgbMoveHtml(oddCount) {
 }
 /** the group's one answer: the account (the controller's own guess preselected) and the tax kind */
 function bgbAnswerHtml(group, chart) {
-  const account = bgbOptions(chart.expense, (one) => one.role, (one) => one.name, GROUP_BOARD.account || group.guess || ''), kind = bgbOptions(chart.taxKinds, (one) => one.id, (one) => one.name, GROUP_BOARD.kind);
+  const account = bgbOptions(chart.expense, (one) => one.role, (one) => one.name, GROUP_BOARD.account), kind = bgbOptions(chart.taxKinds, (one) => one.id, (one) => one.name, GROUP_BOARD.kind);
   return '<div class="bulk-ask"><b>' + bgbEsc(tx('What was it?')) + '</b> <select data-cbsid="BKS014-C14" data-testid="bank-group-account" aria-label="' + bgbEsc(tx('Account')) + '" onchange="bgbSet(\'account\',this.value)">' + account + '</select> <select data-cbsid="BKS014-C15" data-testid="bank-group-kind" aria-label="' + bgbEsc(tx('Tax kind')) + '" onchange="bgbSet(\'kind\',this.value)">' + kind + '</select></div>';
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
@@ -186,7 +205,7 @@ async function bgbRun(keys) {
   BULK.held = false;
   await bulkRun(keys);
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
-  Object.assign(GROUP_BOARD, stay ? { sel: {}, odd: {}, move: 'none' } : { open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
+  Object.assign(GROUP_BOARD, stay ? { sel: {}, odd: {}, move: 'none' } : { account: '', kind: '', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };
+if (typeof module !== 'undefined') module.exports = { bgbToggle, bgbGuessAnswer, bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };

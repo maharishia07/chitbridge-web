@@ -32,6 +32,7 @@ function mountBoard(on) {
   items[0].ready = false; items[0].why = 'Needs a tax invoice.'; /* the stand-in controller's own words for a line it cannot add */
   window.bkCur = () => 'AUD';
   window.CBStatePick.shopCode = async () => 'NSW';
+  window.bkFyPack = () => window.CBRegulation.packFor('AU');
   window.bulkChart = () => ({ expense: [{ role: 'motor', name: 'Motor vehicle expenses' }], taxKinds: [{ id: 'std', name: 'GST included' }] });
   window.bkshGuessItem = (key) => ({ item: items.find((one) => one.key === key) || null });
   window.__posted = [];
@@ -39,7 +40,6 @@ function mountBoard(on) {
   window.bkshPostLine = async (keys) => { window.__posted.push(...keys); };
   window.bkshAfterPost = async () => {};
   window.bkshSay = () => {};
-  window.confirmAsk = (title, body, yes, run) => run();
   BKSH.ctl = { resolveMany() {}, forget() {}, view: () => ({ results: Object.fromEntries(window.__posted.map((key) => [key, { ok: true }])) }) };
   const host = document.createElement('div');
   host.id = 'cal_host';
@@ -130,6 +130,12 @@ function mountBoard(on) {
     ok(g.months === 12 && (width === 390 ? g.under : g.beside), tag + ': 12 months, the lines ' + (width === 390 ? 'under' : 'beside') + ' the calendar');
     ok(g.sw <= g.iw && g.hsw <= g.hcw + 1 && g.clipped === 0, tag + ': nothing scrolls sideways or is clipped (' + g.sw + '/' + g.iw + ', clipped ' + g.clipped + ')');
     ok(g.stops === 1 && g.small >= 24 && g.bands === 4, tag + ': one tab stop; the smallest day target is ' + Math.round(g.small) + ' px; 4 bands told apart (' + g.bands + ')');
+    const rowsAre = () => p.evaluate(() => [...document.querySelectorAll('#cal_host .bgc-row')].slice(0, 40).filter((row) => { const at = (sel) => row.querySelector(sel).getBoundingClientRect(), box = at('input'), words = at('.bgc-what'), amount = at('.bgc-amt'), r = row.getBoundingClientRect(); return !(box.right <= words.left + 1 && words.right <= amount.left + 1 && Math.abs(box.top - amount.top) < 16 && r.right - amount.right < 14 && box.width < 30); }).length);
+    ok(await rowsAre() === 0, tag + ': each line is one row, tick, words, amount at the right');
+    await p.click('[data-testid="bank-group-as"][data-as="lines"]');
+    ok(await lines(p) === 300 && await rowsAre() === 0 && await p.locator('[data-testid="bank-group-account"]').inputValue() === 'motor', tag + ': the Lines view draws the same rows, and the answer starts from this group\'s guess');
+    await p.screenshot({ path: path.join(SHOTS, 'group-lines-' + tag + '.png') });
+    await p.click('[data-testid="bank-group-as"][data-as="calendar"]');
     ok(await lines(p) === 300 && await picked(p) === 0 && await p.locator('[data-testid="bank-group-accept"]').count() === 0, tag + ': all 300 listed, none picked, no Accept yet');
     ok(await p.locator('.bgc-row [data-flag="dup"]').count() === 2 && await p.locator('[data-cbcal-day="2026-07-05"] .cbcal-flag').count() === 1, tag + ': the same day and amount twice is flagged on both rows and on the day');
     ok(await p.locator('[data-cbcal-day="2026-10-05"] .cbcal-holiday').count() === 1, tag + ': the shop state holiday (5 Oct, NSW) is marked');
@@ -167,6 +173,7 @@ function mountBoard(on) {
     await p.selectOption('[data-testid="bank-group-account"]', 'motor');
     await p.selectOption('[data-testid="bank-group-kind"]', 'std');
     await p.click('[data-testid="bank-group-accept"]');
+    await p.getByRole('button', { name: 'Yes, add them' }).click();
     await p.waitForSelector('[data-testid="bank-group-left"]');
     const after = await p.evaluate(() => ({ posted: window.__posted.join(), left: document.querySelector('[data-testid="bank-group-left"]').textContent, row: (document.querySelector('.bgc-row .bgb-why') || {}).textContent, open: !!document.querySelector('.bgc-split') }));
     ok(after.posted === 'k1' && /1 line: Needs a tax invoice\./.test(after.left) && after.row === 'Needs a tax invoice.' && after.open, tag + ': Accept sends the picked line it can; the other says why, on its row and above ' + JSON.stringify(after));

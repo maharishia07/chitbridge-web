@@ -110,14 +110,11 @@ function bgcSwitchHtml() {
   const press = (view, words) => '<button data-cbsid="BKS014-C31" type="button" class="seg2-btn" data-testid="bank-group-as" data-as="' + view + '" aria-pressed="' + ((bgcBoard.as || 'lines') === view) + '" onclick="bgcSet(\'as\',this.dataset.as)">' + bgbEsc(words) + '</button>';
   return '<div class="bgb-views" role="group" aria-label="' + bgbEsc(tx('Show as')) + '">' + press('lines', tx('Lines')) + press('calendar', tx('Calendar')) + '</div>';
 }
-/** one line of the list: tick · date and the bank's words (press: outline its day) · amount; its flags and why it was left, under it */
+/** one line of the list, the board's one row: picked, its day outlined from a row press, its flags and why it was left under it */
 function bgcRowHtml(item, flags, holidays) {
-  const day = bgcDayOf(item), on = !!bgcBoard.sel[item.key], why = typeof BULK !== 'undefined' && BULK.left ? BULK.left[item.key] : '';
-  const chips = (flags || []).map((flag) => '<span class="bgc-flag" data-flag="' + flag.code + '">' + bgbEsc(bgcFlagWords(flag)) + '</span>').join('') + (holidays[day] ? '<span class="bgc-flag bgc-hol">' + bgbEsc(tx('Public holiday')) + '</span>' : '') + (why ? '<span class="bgb-why">' + bgbEsc(why) + '</span>' : '');
-  return '<li class="bgc-row' + (on ? ' on' : '') + (bgcBoard.seen === day ? ' seen' : '') + '" data-testid="bank-group-row" data-day="' + day + '">' +
-    '<input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (on ? ' checked' : '') + ' aria-label="' + bgbEsc(bkDate(item.line.date) + ' ' + bgbAmount(item.line.debit_minor)) + '" onchange="bgcTick(this.dataset.key,this.checked)">' +
-    '<button data-cbsid="BKS014-C34" type="button" class="bgc-what" data-testid="bank-group-see" data-day="' + day + '" onclick="bgcSet(\'seen\',this.dataset.day)"><span class="bgc-date">' + bgbEsc(bkDate(item.line.date)) + '</span><span class="bgc-desc">' + bgbEsc(item.line.narration) + '</span></button>' +
-    '<b class="bgc-amt">' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (chips ? '<span class="bgc-chips">' + chips + '</span>' : '') + '</li>';
+  const day = bgcDayOf(item), why = typeof BULK !== 'undefined' && BULK.left ? BULK.left[item.key] : '';
+  const under = (flags || []).map((flag) => '<span class="bgc-flag" data-flag="' + flag.code + '">' + bgbEsc(bgcFlagWords(flag)) + '</span>').join('') + (holidays[day] ? '<span class="bgc-flag bgc-hol">' + bgbEsc(tx('Public holiday')) + '</span>' : '') + (why ? '<span class="bgb-why">' + bgbEsc(why) + '</span>' : '');
+  return bgbRowOfLine(item, { on: !!bgcBoard.sel[item.key], seen: bgcBoard.seen === day, see: true, tick: 'bgcTick(this.dataset.key,this.checked)', under });
 }
 /** the bar over the list: how many are picked and their total; with picks, the board's answer and Accept */
 function bgcBarHtml(lines, actions) {
@@ -150,7 +147,7 @@ function bgcSplitHtml(lines, actions) {
   const note = bgcState() ? '' : '<p class="cbcal-note" data-testid="bank-group-nostate">' + bgbEsc(tx('State holidays are not marked: your state is not set.')) + '</p>';
   if (typeof queueMicrotask === 'function' && typeof document !== 'undefined') queueMicrotask(bgcAfterPaint);
   return '<div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal" data-testid="bank-group-calendar">' + bgcMonthsHtml(lines, options) + CBDraw.calendar(lines, options) + note + '</div>' +
-    '<div class="bgc-side">' + bgcBarHtml(lines, actions) + '<ul class="bgc-list" data-testid="bank-group-list" tabindex="0" aria-label="' + bgbEsc(tx('Lines in date order')) + '" onscroll="bgcBoard.top=this.scrollTop">' + rows + '</ul></div></div></div>';
+    '<div class="bgc-side">' + bgcBarHtml(lines, actions) + '<div class="bgc-list" role="group" data-testid="bank-group-list" tabindex="0" aria-label="' + bgbEsc(tx('Lines in date order')) + '" onscroll="bgcBoard.top=this.scrollTop">' + rows + '</div></div></div></div>';
 }
 /** the open group's lines and the board's actions: as before when the switch is off or in the Lines view; in the calendar view, the split */
 function bgcOpenHtml(lines, lineHtml, board, actions) {
