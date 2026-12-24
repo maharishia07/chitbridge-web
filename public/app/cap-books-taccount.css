@@ -19,8 +19,10 @@
 
 #bk_lt .cbl-title .vsw .bht-tab{min-height:26px;padding:0 8px;font-size:12px}#bk_lt .cbl-title .vsw{flex:0 0 auto;margin-inline-start:8px}
 /* the switch floats in the empty top-right of the ledger head: it takes no height, so the head budget (20% laptop · 30% phone) is the statement's own */
-.tac-sw{height:0;position:relative;z-index:6;overflow:visible}.tac-sw .bht-tabs.vsw{position:absolute;top:8px;right:58px;margin:0}.tac-sw .bht-tab{min-height:28px;padding:0 10px;font-size:12px}
+.tac-sw{height:0;position:relative;z-index:6;overflow:visible}.tac-sw .bht-tabs.vsw{position:absolute;top:2px;right:58px;margin:0}.tac-sw .bht-tab{min-height:20px!important;height:20px!important;line-height:1!important;padding:0 8px!important;font-size:11px!important}
 .tac-sw2{display:none}
 @media (max-width:700px){.tac-sw{display:none}.tac-sw2{display:block;margin:8px 0 0 14px}}
 /* the pane gives every plain div under it 24px of margin (cap-books.js, with two :not(#id) so it out-ranks a class): the switch holders and the T take none, so the statement keeps its place */
 #bk_lt .lt-pane > .tac-sw,#bk_lt .lt-pane > .tac-sw2,#bk_lt .lt-pane > #lg_t{margin:0!important}#bk_lt .lt-pane > .tac-sw{width:100%}#bk_lt .lt-pane > #lg_t{margin-inline-start:14px!important}#bk_lt .lt-pane > .tac-sw2{margin:8px 0 0 14px!important}
+/* the tree's figure column keeps to its own width, so a name wraps by word (an overdrawn note wraps under its figure) */
+#bk_lt .lt-tree .tn .am{max-width:16ch;white-space:normal;overflow-wrap:break-word;min-width:0}
