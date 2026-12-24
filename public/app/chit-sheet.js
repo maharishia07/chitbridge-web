@@ -1141,6 +1141,7 @@
       console.error('chit sheet: Back could not step the history —', (e && e.message) || e);
     }
   }
+  function leaveFor(href) { var step = CS.pushed ? 'replace' : 'assign'; CS.pushed = false; close(); window.location[step](href); } /* FW24-D02: same tab; an own history step is replaced, since history.back() would race the navigation */
   /** opens the sheet's dialog the way its place asks: beside the page in a pane, modal otherwise, else the plain open attribute */
   function showDialog(dialog) {
     if (dialog.open) return;
@@ -1364,8 +1365,7 @@
     }
     /* RAIL-86: a page with no dispute form of its own (Accounts · Finance · CRM) opens Tasks › Disputes on THIS chit, where the server's may/why is shown - never a button that closes the sheet and does nothing */
     if (typeof disputePageHref === 'function') {
-      var stepped = CS.pushed; CS.pushed = false; close(); /* close() must not history.back(): that would race the navigation */
-      window.location[stepped ? 'replace' : 'assign'](disputePageHref(id)); /* FW24-D02: the same tab, Back returns to the list */
+      leaveFor(disputePageHref(id));
       return;
     }
     CS.note = T('Raise a dispute from Tasks & Orders › Disputes.');
