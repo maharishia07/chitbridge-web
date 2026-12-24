@@ -130,10 +130,22 @@
     });
     picker.addEventListener('input', function (event) { event.stopPropagation(); });
   }
+  /* payui-1224: the box says it opens a calendar. A mark inside its own right edge (the left in a right-to-left page); mid grey, above 3:1 on the light and dark grounds (WCAG 2.2 non-text contrast) */
+  var MARK = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23817868' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E\")";
+  var MARK_CSS = 'input[data-cbdf]{background-image:' + MARK + '!important;background-repeat:no-repeat!important;background-position:right 8px center!important;background-size:16px 16px!important;padding-right:30px!important;cursor:pointer}' +
+    '[dir="rtl"] input[data-cbdf]{background-position:left 8px center!important;padding-right:8px!important;padding-left:30px!important}';
+  function markStyle(page) {
+    if (!page.head || page.getElementById('cbdf_css')) return;
+    var tag = page.createElement('style');
+    tag.id = 'cbdf_css';
+    tag.textContent = MARK_CSS;
+    page.head.appendChild(tag);
+  }
   /** turn one date box into the shop-format face with its hidden picker; once only (data-cbdf), and the same element comes back */
   function dateFace(box) {
     if (!box || box.getAttribute('data-cbdf') || !box.ownerDocument) return box;
     var face = { box: box, picker: makePicker(box), iso: isoOk(box.getAttribute('value')) ? box.getAttribute('value') : '' };
+    if (box.ownerDocument.getElementById) markStyle(box.ownerDocument);
     box.setAttribute('data-cbdf', '1');
     box.type = 'text';
     box.setAttribute('inputmode', 'numeric');

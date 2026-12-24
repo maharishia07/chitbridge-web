@@ -35,11 +35,13 @@
     return root.CBUiField && typeof root.CBUiField.dateWords === 'function' ? root.CBUiField.dateWords(iso) : iso; /* the same words as the date box above it */
   }
   var HEADS = ['Person', 'Gross', 'Tax withheld', 'Super', 'Take home'];
-  function cell(tag, html, right) {
-    return '<' + tag + (right ? ' class="r"' : '') + '>' + html + '</' + tag + '>';
+  /** one cell; a figure cell carries its column's name, which a narrow screen shows beside the figure */
+  function cell(tag, html, at) {
+    var named = at > 0 && tag === 'td' ? ' data-label="' + safe(spoken(HEADS[at])) + '"' : EMPTY;
+    return '<' + tag + (at > 0 ? ' class="r"' : '') + named + '>' + html + '</' + tag + '>';
   }
   function tableRow(cells, kind) {
-    return '<tr' + (kind ? ' class="' + kind + '"' : '') + '>' + cells.map(function (html, at) { return cell(kind === 'head' ? 'th' : 'td', html, at > 0); }).join(EMPTY) + '</tr>';
+    return '<tr' + (kind ? ' class="' + kind + '"' : '') + '>' + cells.map(function (html, at) { return cell(kind === 'head' ? 'th' : 'td', html, at); }).join(EMPTY) + '</tr>';
   }
   function figureCells(one) {
     return [one.gross_minor, one.withheld_minor, one.super_minor, one.net_minor].map(function (minor) { return figureHtml(minor, one.currency); });
@@ -50,12 +52,18 @@
   function totalRow(row) {
     return [safe(spoken('Total')) + ' ' + safe(row.currency)].concat(figureCells(row));
   }
+  var named = function (name) { return String(name || EMPTY).trim().toLowerCase(); };
+  /** who the answer already lists: by id, and by name for a line kept without an id (a pasted or imported run names the person only) */
+  function listed(answer) {
+    var ids = {}, names = {};
+    (answer.people || []).forEach(function (one) { if (one.employee_id) ids[one.employee_id] = true; else names[named(one.name)] = true; });
+    return function (person) { return !!ids[person.id] || !!names[named(person.name)]; };
+  }
   /** the people of the shop the answer has no line for: said quietly, so the table adds up to the people list */
   function quietRows(answer) {
-    var seen = {};
-    (answer.people || []).forEach(function (one) { seen[one.employee_id] = true; });
+    var has = listed(answer);
     var roster = (host().E && host().E.people) || [];
-    return roster.filter(function (one) { return !seen[one.id]; }).map(function (one) {
+    return roster.filter(function (one) { return !has(one); }).map(function (one) {
       return [safe(one.name), '<span class="quiet">' + safe(spoken('No pay this year')) + '</span>', EMPTY, EMPTY, EMPTY];
     });
   }
@@ -66,12 +74,12 @@
     if (!answer.people || !answer.people.length) return year + '<p class="sub" data-testid="paysum-none">' + safe(spoken('No pay run with a line for each person is posted in this year yet.')) + '</p>';
     var body = answer.people.map(personRow).concat(quietRows(answer)).map(function (cells) { return tableRow(cells); });
     var foot = ((answer.totals && answer.totals.by_currency) || []).map(function (row) { return tableRow(totalRow(row), 'total'); });
-    return year + '<table class="paysum-t" data-testid="paysum-list"><thead>' + tableRow(HEADS.map(spoken), 'head') + '</thead><tbody>' + body.join(EMPTY) + '</tbody><tfoot>' + foot.join(EMPTY) + '</tfoot></table>';
+    return year + '<table class="paysum-t" data-testid="paysum-list"><thead>' + tableRow(HEADS.map(spoken), 'head') + '</thead><tbody>' + body.join(EMPTY) + '</tbody><tfoot>' + foot.join(EMPTY) + '</tfoot></table><p class="sub paysum-note">' + safe(spoken('Totals-only runs are not here.')) + '</p>';
   }
 
   /* ── the sheet ── */
   function sheetHtml() {
-    return '<h2>' + safe(spoken('Payroll summary')) + '</h2><p class="sub">' + safe(spoken('Each person\u2019s pay for the income year, to the day you pick. Runs entered as totals only, and payroll moved in from another program, have no line for each person and are not here.')) + '</p>' +
+    return '<h2>' + safe(spoken('Payroll summary')) + '</h2><p class="sub">' + safe(spoken('Each person\u2019s pay for the income year, to the day you pick. Runs entered as totals only, and payroll moved in from another program, are not here.')) + '</p>' +
       '<p><label class="sub">' + safe(spoken('To day')) + ' <input data-cbsid="EMP001-I23" class="inp" type="date" data-cbdate id="ps_date" data-testid="paysum-date"></label></p>' +
       '<div id="ps_out" class="paysum-out" role="status" data-testid="paysum-out"></div>' +
       '<p><button data-cbsid="EMP001-B27" type="button" class="act" id="ps_show" data-testid="paysum-show">' + safe(spoken('Show')) + '</button> ' +
@@ -89,6 +97,7 @@
   }
   function open() {
     host().sheet(sheetHtml());
+    root.CBPayRun.wide();
     el('ps_show').onclick = function () { show(el('ps_show')); };
     el('ps_date').onchange = function () { if (el('ps_show').textContent === spoken('Update')) show(el('ps_show')); }; /* a new day after figures are showing reads again */
     el('ps_close').onclick = function () { host().closeSheet(); };
