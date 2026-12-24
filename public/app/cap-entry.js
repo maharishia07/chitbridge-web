@@ -461,14 +461,14 @@ function enNext() {
   if (EN.step === 4) enPreview();
 }
 /* ── the fields ── */
+/** the choices of one field as [{ v, l }]: the server's own list, its named pick, or the parties; [] for a field that is typed */
 function enOptions(field) {
   /* R106: the server's `pick: 'supplier'` / `'customer'` (books-manual debit_note) is the party list of that side — the one /dues read, as kind party */
   if (field.kind === 'pick' && (field.pick === 'supplier' || field.pick === 'customer')) return enOptions({ kind: 'party', side: field.pick });
-  if (field.kind === 'pick' && field.pick !== 'ledger' && !(field.options && field.options.length))
-    return ((EN.picks || {})[field.pick] || []).map(function (item) {
-      return { v: item.role || item.code, l: item.name };
-    });
-  if (field.options && field.options.length)
+  const sentList = field.options && field.options.length; /* the choices came with the field itself */
+  if (field.kind === 'pick' && field.pick !== 'ledger' && !sentList)
+    return enServerPicks(field.pick);
+  if (sentList)
     return field.options
       .map(function (item) {
         return typeof item === 'object' ? item : { v: item, l: tx((field.key === 'reason' ? EN_REASON : EN_MODE)[item] || item) };
@@ -476,20 +476,19 @@ function enOptions(field) {
       .map(function (item) {
         return { v: item.v != null ? item.v : item.code, l: item.l || item.label || item.name || item.v };
       });
-  if (field.kind === 'party') {
-    /* the one /dues read the whole page shares (cap-books.js booksDuesLoad → BK.dues, party_id → party) */
-    var list = Object.keys(BK.dues || {}).map(function (item) {
-      return BK.dues[item];
+  return field.kind === 'party' ? enPartyOptions(field.side) : [];
+}
+/** the choices the server sent for a named pick, each by its role (else its code) */
+const enServerPicks = (pick) => ((EN.picks || {})[pick] || []).map((item) => ({ v: item.role || item.code, l: item.name }));
+/** the parties of one side (both when none is asked): the one /dues read the whole page shares (cap-books.js booksDuesLoad → BK.dues, party_id → party) */
+function enPartyOptions(side) {
+  return Object.values(BK.dues || {})
+    .filter(function (party) {
+      return !side || party.side === side;
+    })
+    .map(function (party) {
+      return { v: party.party_id, l: bkPartyLabel(party.party_id, party.name) };
     });
-    return list
-      .filter(function (item) {
-        return !field.side || item.side === field.side;
-      })
-      .map(function (item) {
-        return { v: item.party_id, l: bkPartyLabel(item.party_id, item.name) };
-      });
-  }
-  return [];
 }
 /** a ledger the shop added itself (the chart carries no role on it) — the server still refuses one outside Loans and advances, in words */
 function enShopLedger(code) {
@@ -986,7 +985,7 @@ function enReverseHeld(reply, fromSheet) {
  */
 /** the Reverse question's body: what happens to the entry, and the Reason box (the confirm hands the typed reason to onOk as values.en_reason) */
 function enReverseBody(no) {
-  const note = esc(txf('{no} stays as it is. A new entry that cancels it is added.', { no: no || '' })), label = esc(tx('Reason'));
+  const note = esc(txf('{no} stays as it is. A new entry that cancels it is added, on the same date or, if that month is locked, on the next open day.', { no: no || '' })), label = esc(tx('Reason'));
   return note + '<input data-cbsid="SCR022-I08" class="inp" id="en_reason" data-testid="en-reason" placeholder="' + label + '" aria-label="' + label + '" maxlength="120" style="margin-top:8px">';
 }
 /** the Day book repainted after a reversal (M175): its two rows from the answer; a whole-book read only when it cannot */

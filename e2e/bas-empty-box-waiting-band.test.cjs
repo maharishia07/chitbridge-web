@@ -30,8 +30,8 @@ ok(/pr-ledgers-none-W1">No ledger adds to this box in this period\.</.test(panel
 ok(/could not be listed/.test(panel({ code: 'G1', accounts: [], accounts_n: null, accounts_more_n: null })), 'lines the server could not tie (accounts_n null) say so, and that the box is unchanged');
 ok(/pr-ledgers-9"/.test(panel({ code: '9', accounts: [{ code: '2200', name: 'GST collected', amount_minor: 100, tax_minor: null }], accounts_n: 1, accounts_more_n: 0 })) && /Ledger/.test(panel({ code: '9', accounts: [{ code: '2200', name: 'GST collected', amount_minor: 100 }], accounts_n: 1, accounts_more_n: 0 })), 'a box with lines still opens to its table');
 const band = (n) => cx.peReturnWaitingBand({ currency: 'AUD', credit_waiting: { count: n, tax_minor: 900 } });
-ok(/Tax invoices not confirmed: 1 purchase, /.test(band(1)) && !/1 purchases/.test(band(1)), 'one purchase: "1 purchase"');
-ok(/Tax invoices not confirmed: 3 purchases, AUD 900 /.test(band(3)), 'three purchases: "3 purchases, AUD 900"');
+ok(/Tax invoices not confirmed, all periods so far: 1 purchase, /.test(band(1)) && !/1 purchases/.test(band(1)), 'one purchase: "1 purchase"');
+ok(/Tax invoices not confirmed, all periods so far: 3 purchases, AUD 900 /.test(band(3)), 'three purchases: "3 purchases, AUD 900"');
 ok(/data-testid="pr-credit-waiting-see"/.test(band(1)) && /See these purchases/.test(band(1)), 'the band carries the link to the purchases');
 ok(/data-testid="pr-credit-waiting-confirm"/.test(band(2)) && /confirm all/.test(band(2)), 'FW5-02: the band offers one press to confirm all the listed purchases');
 ok(cx.peReturnWaitingBand({ currency: 'AUD', credit_waiting: { count: 0, tax_minor: 0 } }) === '', 'nothing waiting: no band');

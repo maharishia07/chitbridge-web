@@ -208,7 +208,7 @@ function load(extra) {
     b.enPaintTitle();
     assert.strictEqual(title.textContent, 'Saved');
     const body = b.enReverseBody('JV-7');
-    assert.ok(body.includes('JV-7 stays as it is. A new entry that cancels it is added.') && body.includes('id="en_reason"') && body.includes('maxlength="120"'));
+    assert.ok(body.includes('JV-7 stays as it is. A new entry that cancels it is added, on the same date or, if that month is locked, on the next open day.') && body.includes('id="en_reason"') && body.includes('maxlength="120"'));
     assert.ok(b.enReverseBody('').includes(' stays as it is.'));
     const saved = {};
     b.enSavedHeld(saved);
