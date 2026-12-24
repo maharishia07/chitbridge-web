@@ -138,7 +138,7 @@
     );
   }
   var readOnlySet = root.CBDocHead && root.CBDocHead.readOnlyKit ? root.CBDocHead.readOnlyKit(isSelf) : { isReadOnly: function () { return false; }, selfTest: function () { return isSelf; } }, isReadOnly = readOnlySet.isReadOnly, selfTest = readOnlySet.selfTest;
-  function stepWords(m) { return m.readOnly || m.expenseDoc ? '' : T(STEP[m.status] || statusWord(m.status)); /* FW2-22: an expense is in the books at send, nothing to accept */ }
+  function stepWords(m) { return m.readOnly || m.expenseDoc ? '' : T(m.openDispute ? statusWord('disputed') : STEP[m.status] || statusWord(m.status)); /* FW24-R11: an open dispute reads Disputed, as the lists do · FW2-22: an expense is in the books at send, nothing to accept */ }
   function model(read) {
     var ctx = modelContext(read);
     return Object.assign(serverAnswers(read), modelIdentity(read, ctx), modelWho(ctx), {
@@ -760,7 +760,7 @@
     amended: 'Amended',
     bill_step: 'Step',
     assigned: 'Assigned',
-    dispute_opened: 'Disputed',
+    dispute_raised: 'Disputed',
     dispute_resolved: 'Dispute closed'
   };
   /** the chit's history shows on the page form and in the pane / full page — the workshop's small popup leaves it out */
@@ -773,7 +773,7 @@
     if (a === 'bill_step' && e.step) return stepWordOf(e.step); /* UX-122: statusWord is the one code -> words mapping (helpers.js) */
     if (LOGWORD[a]) return LOGWORD[a];
     if (a.indexOf('status_') === 0) return stepWordOf(a.slice(7));
-    return e.new_status ? stepWordOf(e.new_status) : a || 'Event';
+    return e.new_status ? stepWordOf(e.new_status) : statusWord(a) || 'Event';
   }
   /** the words of a step code: the sheet's own step words, else the one code -> words mapping */
   function stepWordOf(code) {
@@ -1217,7 +1217,7 @@
       wait: (read && read.books_wait) || null,
       short: shortOf(read && read.books_wait),
       may: (read && read.actions && read.actions.accept) || null,
-      mayReject: (read && read.actions && read.actions.reject) || null
+      mayReject: (read && read.actions && read.actions.reject) || null, openDispute: Number(Object(read).open_disputes) > 0
     };
   }
   /** the three shortfall figures as integers, or null — never read from a sentence (FIELDS waiting[].short) */
@@ -1515,7 +1515,7 @@
     orderHTML: orderHTML,
     moneyFor: moneyFor,
     moneyBlockHTML: moneyBlockHTML,
-    open: open,
+    open: open, reread: function (id) { return CS.id === id && rereadAfterStep(id); },
     close: close,
     retry: retry,
     placeFor: placeFor,
@@ -1538,7 +1538,7 @@
     shortAsk: shortAsk /* R106: the Waiting row asks the same question the sheet asks */,
     titleFor: titleFor,
     stepWord: function (m) {
-      return T(STEP[m.status] || m.status);
+      return T(m.openDispute ? statusWord('disputed') : STEP[m.status] || m.status);
     }
   };
   root.openChitSheet = open;

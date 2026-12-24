@@ -1393,6 +1393,7 @@ async function submitResolve(chitId, disputeId, partyId) {
     }
   }
   function changed() {
+    if (root.CBSheet && root.CBSheet.reread) root.CBSheet.reread(sheetState.id); /* FW24-R11: the sheet's header and history follow the dispute */
     return sheetRead().then(function () {
       if (node.el && root.document.body.contains(node.el)) return listLoad();
     });

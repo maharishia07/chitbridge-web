@@ -56,5 +56,10 @@ S.open('r1').then(() => {
   return S.open('r1');
 }).then(() => {
   assert(/cs-act-accept"(?![^>]*disabled)/.test(html) && !/cs-act-supplier/.test(html), 'waiting for acceptance: Accept is live');
-  console.log('chit-sheet-captured: all ok');
+  /* FW24-R11: the header says Disputed while a dispute is open on my copy (as the lists do), and the history names it in words */
+const inDispute = S.model(Object.assign(rcpt({}, 'accepted'), { open_disputes: 1 }));
+assert.strictEqual(S.stepWord(inDispute), 'Disputed');
+assert.notStrictEqual(S.stepWord(S.model(Object.assign(rcpt({}, 'accepted'), { open_disputes: 0 }))), 'Disputed');
+assert(/dispute_raised: 'Disputed'/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'chit-sheet.js'), 'utf8')), 'the api writes dispute_raised; the history words it');
+console.log('chit-sheet-captured: all ok');
 }).catch((e) => { console.error(e); process.exit(1); });
