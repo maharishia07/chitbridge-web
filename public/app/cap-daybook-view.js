@@ -57,13 +57,15 @@
   /** the Table row's first line, across the whole row: the description (two lines at most, the whole of it on hover, on focus and in the opened row), who made it, the auditor's question */
   function headLine(entry) {
     var what = reason(entry);
-    return '<span class="dbv-d" title="' + root.esc(what) + '">' + keepNumbers(what) + '</span>' + madeBy(entry) + askLine(entry);
+    return '<span class="dbv-d" title="' + root.esc(what) + '">' + keepNumbers(what) + '</span>' + madeBy(entry) + revLine(entry) + askLine(entry);
   }
   /** the start of the second line: the date (hidden by cap-daybook.css while the Date column stands), the account it is counted as and the entry number */
   function metaLine(entry) {
     var day = root.bkDvFmt ? root.bkDvFmt(String(entry.posting_date || '').slice(0, 10), { day: '2-digit', month: 'short' }) : '';
     return '<span class="dbv-date">' + root.esc(day) + '</span>' + classLine(entry);
   }
+  /** booksfix2-1224: the entry's two-way reversal link ("Reversed by MJ/…" · "Reverses MJ/…"), the page's one renderer (cap-books.js bkDvRevChip), under the reason in EVERY view; '' for an entry that is neither */
+  function revLine(entry) { return typeof root.bkDvRevChip === 'function' ? root.bkDvRevChip(entry) : ''; }
   /** FW4-07: the question waits on THIS seat and the seat answers (the seat that CHECKS is never asked to Answer: once the owner replied its chip says "Answered: check it") */
   function asksThisSeat(mk, id) { return mk.turn(id) === 'waiting' && !mk.mayCheck(id); }
   /** the auditor's open question to THIS seat, said in words under the entry with Answer (P-04: it was hidden inside the entry until clicked); '' when no question waits on this seat. The mark is the api's, read by the one mark control (cap-mark.js turn / row). */
@@ -109,10 +111,10 @@
   /** the gist line as trusted markup for CBList's gistHtml: A is the reason BIG, then small: A the account it is counted as, B the words (counted as, amount, side), C nothing, D today's line (P-08) */
   function html(entry, currency, base) {
     var chosen = mode();
-    if (chosen === 'D') return root.esc(gist(entry, currency, base)) + askLine(entry);
+    if (chosen === 'D') return root.esc(gist(entry, currency, base)) + revLine(entry) + askLine(entry);
     var parts = root.bkDvGist(entry), what = reason(entry), small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
-    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + askLine(entry);
-    return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : '')) + askLine(entry);
+    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + revLine(entry) + askLine(entry);
+    return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : '')) + revLine(entry) + askLine(entry);
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {
@@ -215,11 +217,11 @@
   /** the money cell of one side: the line's own figure, empty on the other side */
   function journalSide(minor, currency) { return minor ? root.esc(root.bkMoney(minor, currency)) : ''; }
   function journalColumns(currency) {
-    var word = root.tx, num = { num: true, html: true, w: 130 };
+    var word = root.tx, num = { num: true, html: true, w: 130, keep: true }; /* C02 (rehearsal critic, 24 Dec): a journal without Debit and Credit is not a journal, so the two money columns are never folded away; 110 + 170 + 240 + 130 + 130 = 780 fits 1152 with the sidebar open */
     return [
       { key: 'date', label: word('Date'), w: 110, prio: 1, html: true, cell: function (row) { return row.first ? root.esc(root.bkDate(row.entry.posting_date || row.entry.date)) : ''; } },
-      { key: 'entry', label: word('Entry'), w: 190, prio: 3, html: true, cell: function (row) { return row.first ? '<span class="mono">' + root.esc(row.entry.entry_no || '') + '</span>' + (reason(row.entry) ? '<br><small style="color:var(--grey)">' + root.esc(reason(row.entry)) + '</small>' : '') : ''; } },
-      { key: 'account', label: word('Account'), w: 320, prio: 1, html: true, cell: function (row) { return '<span' + (row.credit ? ' style="padding-inline-start:24px"' : '') + '><span class="mono">' + root.esc(row.line.code) + '</span> ' + root.esc(row.line.name || '') + '</span>'; } },
+      { key: 'entry', label: word('Entry'), w: 170, prio: 3, html: true, cell: function (row) { return row.first ? '<span class="mono">' + root.esc(row.entry.entry_no || '') + '</span>' + (reason(row.entry) ? '<br><small style="color:var(--grey)">' + root.esc(reason(row.entry)) + '</small>' : '') + revLine(row.entry) : ''; } },
+      { key: 'account', label: word('Account'), w: 240, prio: 1, html: true, cell: function (row) { return '<span' + (row.credit ? ' style="padding-inline-start:24px"' : '') + '><span class="mono">' + root.esc(row.line.code) + '</span> ' + root.esc(row.line.name || '') + '</span>'; } },
       Object.assign({ key: 'debit', label: word('Debit'), prio: 1, cell: function (row) { return journalSide(row.line.dr_minor, currency); } }, num),
       Object.assign({ key: 'credit', label: word('Credit'), prio: 1, cell: function (row) { return journalSide(row.line.cr_minor, currency); } }, num)
     ];

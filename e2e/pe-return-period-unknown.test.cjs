@@ -25,7 +25,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what);
 const make = (answers) => {
   const store = { cb_ret_shop: JSON.stringify({ frequency: 'weekly', simpler: 'yes' }) }, reads = [];
   const sandbox = {
-    SESSION: undefined, PE_RET: { q: { frequency: 'weekly', simpler: 'yes', period: '2026-Q9' }, why: '' }, cbQuiet: () => {},
+    SESSION: undefined, PE_RET: { q: { frequency: 'weekly', simpler: 'yes', period: '2026-Q9' }, why: '' }, cbQuiet: () => {}, bkWhy: (failure, fallback) => (failure && failure.message) || fallback, /* booksfix2-1224: the re-read answer is marked with the refusal's words */
     localStorage: { setItem: (k, v) => { store[k] = v; }, getItem: (k) => (k in store ? store[k] : null), removeItem: (k) => { delete store[k]; } },
     api: async (key, o) => { reads.push(Object.assign({}, o.query)); const a = answers[Math.min(reads.length, answers.length) - 1]; if (a.refuse) { const e = new Error('no'); e.status = a.status || 422; e.data = { code: a.refuse }; throw e; } return a.reply; }
   };
@@ -38,6 +38,7 @@ const make = (answers) => {
   let t = make([{ refuse: 'RETURN_PERIOD_UNKNOWN' }, { reply: good }]);
   const r1 = await t.sandbox.load();
   ok(r1 === good && t.reads.length === 2, '1. unknown period: one more read, and its answer is used');
+  ok(r1.asked_refused === 'no' && r1.asked_code === 'RETURN_PERIOD_UNKNOWN', '1. the answer read again says the asked period was refused (the words and the code), so the page can say it');
   ok(!('frequency' in t.reads[1]) && !('simpler' in t.reads[1]) && !('period' in t.reads[1]), '1. the second read carries no frequency, simpler or period');
   ok(!('cb_ret_shop' in t.store), '1. the remembered pick is dropped from the device');
   t = make([{ refuse: 'RETURN_PERIOD_UNKNOWN' }, { refuse: 'RETURN_PERIOD_UNKNOWN' }, { reply: good }]);

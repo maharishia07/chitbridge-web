@@ -13,7 +13,7 @@ const WORDS = 'Waiting for the last move-in file: sales not yet linked to paymen
 console.log('\n== A: the BAS return ==');
 const sb = { esc, tx: (s) => s };
 const cx = vm.createContext(sb);
-vm.runInContext(liftFns('public/app/cap-period-close.js', ['peLinksWaitingHTML', 'peFoldedNotes']) + '\n' + liftFns('public/app/cap-period.js', ['peReturnNotesHTML']), cx);
+vm.runInContext(liftFns('public/app/cap-period-close.js', ['peLinksWaitingHTML', 'peFoldedNotes', 'peAskedHTML']) + '\n' + liftFns('public/app/cap-period.js', ['peReturnNotesHTML']), cx);
 const waiting = { links_waiting: true, notes: [WORDS, 'Another note'] };
 const html = vm.runInContext('peReturnNotesHTML(' + JSON.stringify(waiting) + ')', cx);
 const above = html.slice(0, html.indexOf('<details'));
