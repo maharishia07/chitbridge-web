@@ -2,8 +2,10 @@
  *  0  sample data: empty · one day · twelve months · large figures · holidays, closed days and flags, at 1366 and 390, light and dark: nothing clipped or sideways, AA, axe; a press lists the day's rows
  *     Screenshots: e2e/shots/calendar-sample-{1366,390}-{light,dark}.png
  *  1  switch off: the open group has no control and draws its lines as before; the AU pack gives the national holidays
- *  2  switch on: Lines | Calendar; 12 months on the page at 1366, one month per row at 390; nothing scrolls sideways; nothing clipped
- *  3  keyboard: one tab stop, arrows, week ends, a month, Enter presses a day and only that day's lines are listed; Show all days brings all back
+ *  2  switch on: Lines | Calendar; calendar left and every line right at 1366, stacked at 390; 12 months; nothing scrolls sideways; nothing clipped
+ *  3  keyboard: one tab stop, arrows, week ends, a month, Enter picks a day's lines and the list scrolls to them; more days add; a row outlines its day; Clear and Select all
+ *  3a flags in words (same day and amount), the shop's state holiday, bands told apart without colour
+ *  3b Accept (the real bulk runner over a stand-in controller): only the picked lines go, and each line left says why
  *  4  light and dark: AA contrast of every text, axe (WCAG 2.2 AA) on the board
  * Screenshots: e2e/shots/group-calendar-{1366,390}-{light,dark}.png
  */
@@ -24,11 +26,21 @@ function mountBoard(on) {
   const items = [];
   for (let i = 0; i < 300; i += 1) {
     const date = new Date(Date.UTC(2026, 6 + Math.floor(i / 25), 1 + (i % 25))).toISOString().slice(0, 10);
-    items.push({ key: 'k' + i, ref: 'r' + i, state: 'open', event: { class: 'motor' }, tax: { tax_minor: 0 }, line: { date, narration: 'FUELMART CARD PURCHASE', debit_minor: 4400 + 110 * (i % 23) } });
+    items.push({ key: 'k' + i, ref: 'r' + i, state: 'open', ready: true, blockers: [], why: '', event: { class: 'motor' }, tax: { tax_minor: 0 }, line: { date, narration: 'FUELMART CARD PURCHASE', debit_minor: 4400 + 110 * (i % 23) } });
   }
+  items[5].line.date = items[4].line.date; items[5].line.debit_minor = items[4].line.debit_minor; /* one possible duplicate */
+  items[0].ready = false; items[0].why = 'Needs a tax invoice.'; /* the stand-in controller's own words for a line it cannot add */
   window.bkCur = () => 'AUD';
+  window.CBStatePick.shopCode = async () => 'NSW';
   window.bulkChart = () => ({ expense: [{ role: 'motor', name: 'Motor vehicle expenses' }], taxKinds: [{ id: 'std', name: 'GST included' }] });
-  window.bkshGuessItem = () => ({ item: null });
+  window.bkshGuessItem = (key) => ({ item: items.find((one) => one.key === key) || null });
+  window.__posted = [];
+  window.bulkNeedItems = () => items;
+  window.bkshPostLine = async (keys) => { window.__posted.push(...keys); };
+  window.bkshAfterPost = async () => {};
+  window.bkshSay = () => {};
+  window.confirmAsk = (title, body, yes, run) => run();
+  BKSH.ctl = { resolveMany() {}, forget() {}, view: () => ({ results: Object.fromEntries(window.__posted.map((key) => [key, { ok: true }])) }) };
   const host = document.createElement('div');
   host.id = 'cal_host';
   host.style.cssText = 'padding:12px;max-width:1100px;box-sizing:border-box';
@@ -89,6 +101,7 @@ function mountBoard(on) {
   }
 
   const lines = (p) => p.locator('#cal_host [data-testid="bank-group-line"]').count();
+  const picked = (p) => p.locator('#cal_host [data-testid="bank-group-line"]:checked').count();
   const focused = (p) => p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-cbcal-day'));
 
   {
@@ -105,31 +118,59 @@ function mountBoard(on) {
     await p.evaluate(mountBoard, true);
     await p.click('[data-testid="bank-group-as"][data-as="calendar"]');
     await p.waitForSelector('[data-testid="bank-group-calendar"] table[role="grid"] [data-cbcal-day]');
+    await p.waitForTimeout(300); /* the shop's state answers and the board paints once more */
     const g = await p.evaluate(() => {
       const host = document.getElementById('cal_host'), tables = [...host.querySelectorAll('.cbcal table[role="grid"]')];
-      const clipped = [...host.querySelectorAll('.cbcal-box i, .cbcal caption, .cbcal th')].filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1).length;
+      const clipped = [...host.querySelectorAll('.cbcal-box i, .cbcal caption, .cbcal th, .bgc-row .bgc-date, .bgc-row .bgc-amt')].filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1).length;
       const cells = [...host.querySelectorAll('.cbcal td[data-cbcal-day]')].map((c) => c.getBoundingClientRect());
-      return { months: tables.length, perRow: tables.filter((t) => t.getBoundingClientRect().top === tables[0].getBoundingClientRect().top).length, sw: document.documentElement.scrollWidth, iw: innerWidth, hsw: host.scrollWidth, hcw: host.clientWidth, clipped, stops: host.querySelectorAll('.cbcal [tabindex="0"]').length, small: Math.min(...cells.map((r) => Math.min(r.width, r.height))) };
+      const cal = host.querySelector('.bgc-cal').getBoundingClientRect(), side = host.querySelector('.bgc-side').getBoundingClientRect();
+      const bands = new Set([1, 2, 3, 4].map((n) => { const e = host.querySelector('.cbcal-months .cbcal-l' + n); return e ? getComputedStyle(e).boxShadow + getComputedStyle(e).backgroundColor : ''; }));
+      return { months: tables.length, beside: side.left >= cal.right - 1, under: side.top >= cal.bottom - 1, sw: document.documentElement.scrollWidth, iw: innerWidth, hsw: host.scrollWidth, hcw: host.clientWidth, clipped, stops: host.querySelectorAll('.cbcal [tabindex="0"]').length, small: Math.min(...cells.map((r) => Math.min(r.width, r.height))), bands: bands.size };
     });
-    ok(g.months === 12 && (width === 390 ? g.perRow === 1 : g.perRow >= 3), tag + ': 12 months, ' + g.perRow + ' a row');
+    ok(g.months === 12 && (width === 390 ? g.under : g.beside), tag + ': 12 months, the lines ' + (width === 390 ? 'under' : 'beside') + ' the calendar');
     ok(g.sw <= g.iw && g.hsw <= g.hcw + 1 && g.clipped === 0, tag + ': nothing scrolls sideways or is clipped (' + g.sw + '/' + g.iw + ', clipped ' + g.clipped + ')');
-    ok(g.stops === 1 && g.small >= 24, tag + ': one tab stop; the smallest day target is ' + Math.round(g.small) + ' px');
+    ok(g.stops === 1 && g.small >= 24 && g.bands === 4, tag + ': one tab stop; the smallest day target is ' + Math.round(g.small) + ' px; 4 bands told apart (' + g.bands + ')');
+    ok(await lines(p) === 300 && await picked(p) === 0 && await p.locator('[data-testid="bank-group-accept"]').count() === 0, tag + ': all 300 listed, none picked, no Accept yet');
+    ok(await p.locator('.bgc-row [data-flag="dup"]').count() === 2 && await p.locator('[data-cbcal-day="2026-07-05"] .cbcal-flag').count() === 1, tag + ': the same day and amount twice is flagged on both rows and on the day');
+    ok(await p.locator('[data-cbcal-day="2026-10-05"] .cbcal-holiday').count() === 1, tag + ': the shop state holiday (5 Oct, NSW) is marked');
     await p.locator('[data-cbcal-day="2026-07-01"]').focus();
     const moved = [];
     for (const key of ['ArrowRight', 'ArrowDown', 'Home', 'End', 'PageDown', 'ArrowUp', 'Control+Home']) { await p.keyboard.press(key); moved.push(await focused(p)); }
     ok(moved.join() === '2026-07-02,2026-07-09,2026-07-06,2026-07-12,2026-08-12,2026-08-05,2026-07-01', tag + ': arrows, week ends, month and first day (' + moved.join(' ') + ')');
     await p.keyboard.press('Enter');
-    ok(await lines(p) === 1 && await focused(p) === '2026-07-01' && await p.locator('[data-testid="bank-group-alldays"]').count() === 1, tag + ': Enter shows that day\'s one line and focus stays on the day');
+    const bar = () => p.textContent('[data-testid="bank-group-picked"]');
+    ok(await picked(p) === 1 && /1 line picked.*44\.00/.test(await bar()) && await focused(p) === '2026-07-01', tag + ': Enter picks that day\'s line and focus stays on the day (' + await bar() + ')');
     const said = await p.textContent('.cbcal-read');
     ok(/1 July? 2026/.test(said) && /44\.00, 1 line/.test(said), tag + ': the read-out says the day (' + said + ')');
+    await p.click('[data-cbcal-day="2027-05-10"]');
+    await p.waitForTimeout(200);
+    const seen = await p.evaluate(() => {
+      const list = document.querySelector('[data-testid="bank-group-list"]'), row = list.querySelector('[data-day="2027-05-10"]'), r = row.getBoundingClientRect(), l = list.getBoundingClientRect();
+      return { inList: r.top >= l.top - 1 && r.bottom <= l.bottom + 1, inWindow: r.top >= 0 && r.bottom <= innerHeight, top: Math.round(list.scrollTop), on: row.classList.contains('on'), side: Math.round(document.querySelector('.bgc-side').getBoundingClientRect().top) };
+    });
+    ok(seen.on && seen.inWindow && (width === 390 || (seen.inList && seen.top > 0)), tag + ': a second day adds to the picks and the list shows its rows ' + JSON.stringify(seen));
+    ok(await picked(p) === 2 && await p.locator('[data-cbcal-day][aria-selected="true"]').count() === 2, tag + ': two days picked on the calendar, two rows ticked');
+    await p.screenshot({ path: path.join(SHOTS, 'group-split-' + tag + '.png') });
+    await p.locator('[data-day="2027-05-11"] [data-testid="bank-group-see"]').click();
+    ok(await p.locator('[data-cbcal-day="2027-05-11"] .cbcal-seen').count() === 1 && await picked(p) === 2, tag + ': a press on a row outlines its day and picks nothing');
     const low = (await p.evaluate(measure)).filter((x) => !x.grad && x.ratio < x.need);
     ok(low.length === 0, tag + ': AA contrast' + (low.length ? ' — ' + low.slice(0, 3).map((x) => '"' + x.text + '" ' + x.ratio).join(' · ') : ''));
     const axe = await A.check(p, { include: '#cal_host' });
     ok(axe.violations.length === 0, tag + ': axe WCAG 2.2 AA on the board' + (axe.violations.length ? ' — ' + axe.violations.map((v) => v.id + ' x' + v.count).join(', ') : ''));
-    await p.setViewportSize({ width: width, height: width < 500 ? 4200 : 1800 }); /* the page scrolls inside itself: a tall window so the picture holds every month */
-    await p.locator('[data-testid="bank-group-window"]').screenshot({ path: path.join(SHOTS, 'group-calendar-' + tag + '.png') }).catch((e) => ok(false, tag + ': picture ' + e.message));
-    await p.click('[data-testid="bank-group-alldays"]');
-    ok(await lines(p) === 300, tag + ': Show all days lists all 300');
+    await p.click('[data-testid="bank-group-none"]');
+    ok(await picked(p) === 0, tag + ': Clear unpicks all');
+    await p.click('[data-testid="bank-group-all"]');
+    ok(await picked(p) === 300 && /300 lines picked/.test(await bar()), tag + ': Select all picks 300');
+    await p.click('[data-testid="bank-group-none"]');
+    await p.click('[data-cbcal-day="2026-07-01"]');
+    await p.click('[data-cbcal-day="2026-07-02"]');
+    await p.selectOption('[data-testid="bank-group-account"]', 'motor');
+    await p.selectOption('[data-testid="bank-group-kind"]', 'std');
+    await p.click('[data-testid="bank-group-accept"]');
+    await p.waitForSelector('[data-testid="bank-group-left"]');
+    const after = await p.evaluate(() => ({ posted: window.__posted.join(), left: document.querySelector('[data-testid="bank-group-left"]').textContent, row: (document.querySelector('.bgc-row .bgb-why') || {}).textContent, open: !!document.querySelector('.bgc-split') }));
+    ok(after.posted === 'k1' && /1 line: Needs a tax invoice\./.test(after.left) && after.row === 'Needs a tax invoice.' && after.open, tag + ': Accept sends the picked line it can; the other says why, on its row and above ' + JSON.stringify(after));
+    await p.screenshot({ path: path.join(SHOTS, 'group-split-left-' + tag + '.png') });
     await ctx.close();
   }
   ok(...C.finish());

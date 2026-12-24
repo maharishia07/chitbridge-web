@@ -9,7 +9,7 @@
  * RISK      money (adds entries; two answers on one group)
  */
 'use strict';
-const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', view: 'payee', account: '', kind: '', takes: null, takesAsked: false, failed: '' };
+const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', view: 'payee', account: '', kind: '', takes: null, takesAsked: false, failed: '' };
 /** the open group's key and the count of picked-odd lines, read through the board's own doors (bank-keys.js reads no board state itself) */
 const bgbOpenKey = () => GROUP_BOARD.open;
 const bgbOddCount = () => Object.keys(GROUP_BOARD.odd).length;
@@ -64,13 +64,21 @@ function bgbRowHtml(group, share) {
 function bgbBoardHtml(items, tabName) {
   bgbLoadTakes();
   const shown = tabName === 'guessed' ? 'guessed' : 'needs';
-  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none', day: '', as: 'lines' }); /* a group of the other tab is not open here */
+  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }); /* a group of the other tab is not open here */
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
   const groups = bgbGroups(items);
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
   const all = bgbMoney().sumMinor(groups, bgbCur(), (group) => group.total_minor); /* sum-ok: the groups' own totals, added once through the money unit */
   const sharePct = (group) => (all > 0 ? Math.max(2, Math.round((group.total_minor * 100) / all)) : 0); /* sum-ok: a bar width, never shown as a figure */
-  return '<div class="bgb" data-testid="bank-groups">' + bgbViewHtml() + groups.map((group) => bgbRowHtml(group, sharePct(group))).join('') + '</div>';
+  return '<div class="bgb" data-testid="bank-groups">' + bgbViewHtml() + bgbLeftHtml() + groups.map((group) => bgbRowHtml(group, sharePct(group))).join('') + '</div>';
+}
+/** why the last Accept left lines: each line's own words (the engine's or the server's answer, never a rule of this screen), the same words counted once */
+function bgbLeftHtml() {
+  const left = typeof BULK === 'undefined' ? {} : BULK.left || {}, counts = new Map();
+  Object.keys(left).forEach((key) => counts.set(left[key], (counts.get(left[key]) || 0) + 1)); /* sum-ok: a count of lines */
+  if (!counts.size) return '';
+  const rows = [...counts].map(([why, count]) => '<li>' + bgbEsc(txn('{count} line', '{count} lines', count, {}) + ': ' + why) + '</li>').join('');
+  return '<div class="bgb-left" role="status" data-testid="bank-group-left"><b>' + bgbEsc(tx('Left for you')) + '</b><ul>' + rows + '</ul></div>';
 }
 /** open or close a group: a new one opens with every line kept (no odd ones) */
 /** the Group by control: the same lines read by payee, suggested account, amount or week (one pure module, one key function per view) */
@@ -79,11 +87,11 @@ function bgbViewHtml() {
 }
 /** another view: the open group and the picked lines belong to the old view, so they close */
 function bgbView(view) {
-  Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', open: '', odd: {}, move: 'none', day: '', as: 'lines' });
+  Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
   bankStmtPaint();
 }
 function bgbToggle(key) {
-  Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none', day: '', as: 'lines' });
+  Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
   bankStmtPaint();
 }
 /** a line unpicked (odd) or picked back */
@@ -97,7 +105,9 @@ function bgbSet(field, value) {
 }
 /** the open group's lines (all but the odd ones are the group's answer), both sets read from the controller now */
 function bgbSets(group) {
-  const items = group.items.map((item) => bgbItem(item.key) || item), odd = items.filter((item) => GROUP_BOARD.odd[item.key]), rest = items.filter((item) => !GROUP_BOARD.odd[item.key]);
+  const items = group.items.map((item) => bgbItem(item.key) || item);
+  if (typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD)) return { odd: [], rest: items.filter((item) => GROUP_BOARD.sel[item.key]) }; /* the calendar view answers the picked lines only */
+  const odd = items.filter((item) => GROUP_BOARD.odd[item.key]), rest = items.filter((item) => !GROUP_BOARD.odd[item.key]);
   return { odd, rest };
 }
 const bgbOption = (value, picked, words) => '<option value="' + bgbEsc(value) + '"' + (picked === value ? ' selected' : '') + '>' + bgbEsc(words) + '</option>';
@@ -105,7 +115,12 @@ const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('
 /** one line of the open group: ticked = the group's answer; unticked = picked as odd (blue edge and a "picked" tag) */
 function bgbLineHtml(item) {
   const odd = !!GROUP_BOARD.odd[item.key];
-  return '<label class="bgb-line' + (odd ? ' bgb-odd' : '') + '"><input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (odd ? '' : ' checked') + ' onchange="bgbPick(this.dataset.key,!this.checked)"> ' + bgbEsc(bkDate(item.line.date) + ' · ' + item.line.narration) + ' <b>' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (odd ? ' <span class="bgb-tag">' + bgbEsc(tx('picked')) + '</span>' : '') + '</label>';
+  return '<label class="bgb-line' + (odd ? ' bgb-odd' : '') + '"><input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (odd ? '' : ' checked') + ' onchange="bgbPick(this.dataset.key,!this.checked)"> ' + bgbEsc(bkDate(item.line.date) + ' · ' + item.line.narration) + ' <b>' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (odd ? ' <span class="bgb-tag">' + bgbEsc(tx('picked')) + '</span>' : '') + bgbWhyHtml(item.key) + '</label>';
+}
+/** why the last Accept left this line, under it ('' when it did not) */
+function bgbWhyHtml(key) {
+  const why = typeof BULK !== 'undefined' && BULK.left ? BULK.left[key] : '';
+  return why ? ' <span class="bgb-why">' + bgbEsc(why) + '</span>' : '';
 }
 /** where the odd lines go: Personal only for a shop known to take drawings (else the reason, in words), another account, or later */
 function bgbMoveHtml(oddCount) {
@@ -121,10 +136,12 @@ function bgbAnswerHtml(group, chart) {
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group) {
-  const sets = bgbSets(group), chart = bulkChart(), review = bgbReviewLine(group, chart), lines = sets.rest.concat(sets.odd).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
+  const sets = bgbSets(group), chart = bulkChart(), review = bgbReviewLine(group, chart);
+  const lines = group.items.map((item) => bgbItem(item.key) || item).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
   const busy = typeof BKSH !== 'undefined' && BKSH.posting;
   const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="bgbAccept(this.dataset.group)">' + bgbEsc(tx('Accept')) + '</button>';
-  return '<div class="bgb-open" data-testid="bank-group-window">' + (typeof bgcOpenHtml === 'function' ? bgcOpenHtml(lines, bgbLineHtml, GROUP_BOARD) : lines.map(bgbLineHtml).join('')) + bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + '</div>';
+  const actions = bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept;
+  return '<div class="bgb-open" data-testid="bank-group-window">' + (typeof bgcOpenHtml === 'function' ? bgcOpenHtml(lines, bgbLineHtml, GROUP_BOARD, actions) : lines.map(bgbLineHtml).join('') + actions) + '</div>';
 }
 /** the answer of the odd set: Personal is the drawings kind; another account is the one answer; later posts nothing */
 function bgbOddAnswer() {
@@ -163,12 +180,13 @@ function bgbAccept(key) {
 const bgbNeedItems = () => (GROUP_BOARD.tab === 'guessed' ? GROUP_BOARD.guessedKeys.map((key) => bgbItem(key)).filter(Boolean) : bulkNeedItems()); /* the lines of the tab the board is on */
 /** each line once (a laid line may still be listed on Needs you) */
 const bgbUnique = (items) => [...new Map(items.map((item) => [item.key, item])).values()];
-/** the run after Yes: one runner, one post for both sets; the lines left for later are not in it */
+/** the run after Yes: one runner, one post for both sets; the lines left for later are not in it. The calendar view stays open with its picks cleared, so what was left is read where it was picked */
 async function bgbRun(keys) {
   BULK.keys = keys;
   BULK.held = false;
   await bulkRun(keys);
-  Object.assign(GROUP_BOARD, { open: '', odd: {}, move: 'none', day: '', as: 'lines' });
+  const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
+  Object.assign(GROUP_BOARD, stay ? { sel: {}, odd: {}, move: 'none' } : { open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
   bankStmtPaint();
 }
 if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };

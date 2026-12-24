@@ -82,6 +82,10 @@ assert.strictEqual(Object.keys(calendar.holidaysInAll(lists)).join(), '2027-01-2
 assert.strictEqual(Object.keys(calendar.holidaysInAll(undefined)).length, 0);
 ok('a national day is one every list holds; no list marks nothing');
 
+const multi = calendar(rows, Object.assign({}, opts, { multi: true, selected: ['2026-07-01', '2026-08-02'], seen: '2026-07-03' }));
+assert.strictEqual(count(multi, 'aria-selected="true"') + ' ' + count(multi, 'aria-multiselectable') + ' ' + count(multi, 'cbcal-seen"'), '2 12 1');
+ok('several days can be pressed at once, and a day can be outlined from a row');
+
 /* the first use: with the switch off the lines are exactly what they were */
 const board = { console, String, module: { exports: {} }, cbStoreRead: (key, fallback) => fallback, CBDraw: ctx.CBDraw };
 vm.createContext(board);
@@ -101,7 +105,7 @@ ok('the five sample cases draw their months through the parameter contract');
 const src = read('app/chart-draw-calendar.js'), boardSrc = read('app/bank-group-board.js');
 assert.ok(!/fmtMoney|bkMoney|toLocaleString|Intl\.NumberFormat/.test(src), 'the helper formats no money');
 assert.ok(/chart-draw-calendar\.js/.test(pageText('accounts.html')) && /bank-group-calendar\.js/.test(pageText('accounts.html')));
-assert.ok(/bgcOpenHtml\(lines, bgbLineHtml, GROUP_BOARD\)/.test(boardSrc));
-assert.strictEqual(count(boardSrc, "day: '', as: 'lines'"), 4, 'every place that closes or changes the group clears the pressed day');
+assert.ok(/bgcOpenHtml\(lines, bgbLineHtml, GROUP_BOARD, actions\)/.test(boardSrc));
+assert.strictEqual(count(boardSrc, "sel: {}, seen: '', as: 'lines'"), 4, 'every place that closes or changes the group clears the picks');
 ok('wiring: the helper formats nothing, the page loads both parts, the board asks the calendar and clears it');
 console.log(ran + ' checks ok');

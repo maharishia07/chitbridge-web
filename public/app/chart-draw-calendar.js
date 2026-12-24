@@ -137,13 +137,18 @@
     return head + body + marksOf(day, view.options).map(function (mark) { return ', ' + mark.words; }).join('');
   }
 
+  /** the pressed days: one day, or the caller's list (opts.multi) */
+  var picks = function (options) {
+    return [].concat(options.selected || []);
+  };
+
   function dayCell(day, view) {
     var has = !!view.data.days[day],
-      classes = ['cbcal-box', has ? 'cbcal-l' + levelOf(view.data.totals[day], view.bounds) : 'cbcal-none'].concat(marksOf(day, view.options).map(function (mark) { return 'cbcal-' + mark.kind; }));
+      classes = ['cbcal-box', has ? 'cbcal-l' + levelOf(view.data.totals[day], view.bounds) : 'cbcal-none'].concat(marksOf(day, view.options).map(function (mark) { return 'cbcal-' + mark.kind; }), day === view.options.seen ? ['cbcal-seen'] : []);
     var short = has && view.options.short ? String(view.options.short(view.data.totals[day])) : '';
     var code = view.options.codes.day ? ' data-cbsid="' + escape(view.options.codes.day) + '"' : '';
     return (
-      '<td role="gridcell" data-cbcal-day="' + day + '"' + code + ' tabindex="' + (day === view.tabDay ? 0 : -1) + '" aria-selected="' + (day === view.options.selected) + '" aria-label="' + escape(sayDay(day, view)) + '">' +
+      '<td role="gridcell" data-cbcal-day="' + day + '"' + code + ' tabindex="' + (day === view.tabDay ? 0 : -1) + '" aria-selected="' + (picks(view.options).indexOf(day) >= 0) + '" aria-label="' + escape(sayDay(day, view)) + '">' +
       '<span class="' + classes.join(' ') + '" aria-hidden="true"><b class="cbcal-d">' + +day.slice(8) + '</b><i class="cbcal-v">' + (short.length < HIDE_FROM ? escape(short) : '') + '</i></span></td>'
     );
   }
@@ -167,8 +172,9 @@
     var weeks = [];
     for (var at = 0; at < cells.length; at += 7) weeks.push('<tr>' + cells.slice(at, at + 7).join('') + '</tr>');
     var facts = monthFacts(month, view.data, view.options);
+    var many = view.options.multi ? ' aria-multiselectable="true"' : '';
     return (
-      '<table role="grid" data-cbcal-month="' + month + '"><caption><b>' + escape(facts.title) + '</b> <span>' + escape(view.options.format(facts.total) + ' · ' + view.options.count(facts.count)) + '</span></caption>' +
+      '<table role="grid"' + many + ' data-cbcal-month="' + month + '"><caption><b>' + escape(facts.title) + '</b> <span>' + escape(view.options.format(facts.total) + ' · ' + view.options.count(facts.count)) + '</span></caption>' +
       headRow(view.options.weekStart) + '<tbody>' + weeks.join('') + '</tbody></table>'
     );
   }
@@ -201,7 +207,8 @@
   function tabDayOf(data, options, months_) {
     var held = instances[options.id] && instances[options.id].focus,
       inRange = function (day) { return !!day && months_.indexOf(day.slice(0, 7)) >= 0; };
-    return [options.selected, held, Object.keys(data.days).sort()[0], months_[0] + '-01'].filter(inRange)[0];
+    var pressed = options.multi ? [held].concat(picks(options)) : [options.selected, held];
+    return pressed.concat([Object.keys(data.days).sort()[0], months_[0] + '-01']).filter(inRange)[0];
   }
 
   function notes(data, options) {
@@ -244,11 +251,11 @@
     return root.document.querySelector('[data-cbcal="' + id + '"] [data-cbcal-day="' + day + '"]');
   };
 
-  /** press a day: the same day again clears it; the caller repaints, then focus returns to the day */
+  /** press a day: the same day again clears it (opts.multi: the pressed day is handed on and the caller keeps the list); the caller repaints, then focus returns to the day */
   function press(id, day) {
     var held = instances[id];
     if (!held || !held.options.onPick) return;
-    var picked = held.options.selected === day ? '' : day;
+    var picked = !held.options.multi && held.options.selected === day ? '' : day;
     held.focus = day;
     held.options.onPick(picked, picked ? held.data.days[day] || [] : []);
     var again = cellIn(id, day);
@@ -316,21 +323,25 @@
   var ramp = function (scope, steps) {
     return steps.map(function (step, at) { return scope + ' .cbcal-l' + (at + 1) + '{background:color-mix(in srgb,var(--accent,var(--ok,#16693F)) ' + step + '%,var(--card,#fff))}'; }).join('');
   };
+  /** a band is also a bar under the figure, 2px a level: in a dark theme four tints of one hue look almost the same */
+  var bars = function (scope) {
+    return [1, 2, 3, 4].map(function (level) { return scope + ' .cbcal-l' + level + '{box-shadow:inset 0 -' + 2 * level + 'px 0 var(--accent,var(--ok,#16693F))}'; }).join('');
+  };
   var STYLESHEET =
     '.cbcal{container-type:inline-size;color:var(--ink,#1D1B16);text-align:start}.cbcal-months{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--cbcal-month)),1fr));gap:14px 18px;align-items:start}' +
     '.cbcal table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px;margin:0}.cbcal caption{text-align:start;font-size:12px;padding:0 2px 4px}.cbcal caption span{color:var(--muted-2,var(--grey,#5E594D))}' +
     '.cbcal th{font-size:11px;font-weight:400;color:var(--muted-2,var(--grey,#5E594D));padding:0;border:0;background:none;text-align:center}.cbcal td{padding:0;border:0;background:none;cursor:default}.cbcal td[data-cbcal-day]{cursor:pointer}' +
     '.cbcal-box{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;box-sizing:border-box;min-height:24px;aspect-ratio:1;border-radius:4px;border:1px solid transparent;font-size:12px;line-height:1.2;overflow:hidden}' +
     '.cbcal-box b{font-weight:600}.cbcal-box i{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}.cbcal-small .cbcal-box i{font-size:10px}.cbcal-none{background:var(--sub,var(--paper,#F3EFE6))}' +
-    ramp('.cbcal', [14, 24, 34, 44]) + ramp('.cbcal-compact', [22, 45, 70, 100]) + ramp('.cbcal-legend', [22, 45, 70, 100]) +
+    ramp('.cbcal', [14, 24, 34, 44]) + bars('.cbcal-figures') + ramp('.cbcal-compact', [22, 45, 70, 100]) + ramp('.cbcal-legend', [22, 45, 70, 100]) +
     '.cbcal-compact td .cbcal-d,.cbcal-compact td .cbcal-v{display:none}.cbcal-figures .cbcal-box{aspect-ratio:auto;min-height:44px}' +
     '.cbcal-closed{border:1px dashed var(--muted-2,var(--grey,#5E594D))}.cbcal-holiday::after{content:"";position:absolute;top:0;right:0;border-top:9px solid var(--ink,#1D1B16);border-left:9px solid transparent}' +
     '.cbcal-flag::before{content:"";position:absolute;left:2px;top:2px;width:7px;height:7px;border-radius:50%;background:var(--amber,#B4690E);box-shadow:0 0 0 1px var(--card,#fff)}' +
-    '.cbcal td[aria-selected="true"] .cbcal-box{outline:2px solid var(--ink,#1D1B16);outline-offset:0;border:2px solid var(--card,#fff)}.cbcal td:focus-visible{outline:2px solid var(--blue,#2468BD);outline-offset:1px}' +
+    '.cbcal-seen{outline:2px dashed var(--ink,#1D1B16);outline-offset:0}.cbcal td[aria-selected="true"] .cbcal-box{outline:2px solid var(--ink,#1D1B16);outline-offset:0;border:2px solid var(--card,#fff)}.cbcal td:focus-visible{outline:2px solid var(--blue,#2468BD);outline-offset:1px}' +
     '.cbcal-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--muted-2,var(--grey,#5E594D))}.cbcal-legend span{display:inline-flex;align-items:center;gap:5px}.cbcal-legend .cbcal-box{width:14px;height:14px;min-height:0}.cbcal-legend .cbcal-holiday::after{border-top-width:6px;border-left-width:6px}' +
     '.cbcal-read,.cbcal-note{margin:6px 0 0;font-size:13px}' +
     /* a narrow box (a phone): one month per row, every cell shows its day and figure */
-    '@container (max-width:520px){.cbcal-months{grid-template-columns:minmax(0,1fr)}.cbcal td .cbcal-box{aspect-ratio:auto;min-height:44px}.cbcal-compact td .cbcal-d,.cbcal-compact td .cbcal-v{display:block}.cbcal-long td .cbcal-box i{display:none}' + ramp('.cbcal-compact td', [14, 24, 34, 44]) + ramp('.cbcal-legend', [14, 24, 34, 44]) + '}';
+    '@container (max-width:400px){.cbcal-months{grid-template-columns:minmax(0,1fr)}.cbcal td .cbcal-box{aspect-ratio:auto;min-height:44px}.cbcal-compact td .cbcal-d,.cbcal-compact td .cbcal-v{display:block}.cbcal-long td .cbcal-box i{display:none}' + ramp('.cbcal-compact td', [14, 24, 34, 44]) + ramp('.cbcal-legend', [14, 24, 34, 44]) + bars('.cbcal-compact td') + bars('.cbcal-legend') + '}';
 
   /** the one style tag, written on the first draw (the list-ctl-css.js precedent) */
   function injectCss() {

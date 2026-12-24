@@ -11,7 +11,7 @@
 'use strict';
 /** a bulk run posts this many lines to a call, then yields to the page (0 = one call for the lot, the way it was) */
 const BULK_CHUNK = 100;
-const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null };
+const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null, left: {} };
 const bulkSheet = () => BKSH;
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
@@ -175,6 +175,7 @@ async function bulkRun(keys) {
   try {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
+    BULK.left = Object.fromEntries(res.skipped.map((one) => [one.key, one.why])); /* each left line's own reason, said on the group board */
     BULK.picked = {};
     BULK.keys = [];
     BULK.review = false;

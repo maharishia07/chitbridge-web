@@ -43,3 +43,15 @@ assert.strictEqual(G.bgpGroup([dated('j', 'FEE', 100000, '2026-12-01', null)], '
 assert.deepStrictEqual([5999, 6000, 49999, 50000].map((minor) => G.bgpGroup([dated('e', 'E', minor, '2026-12-01', null)], 'AUD', 'band')[0].label), ['Under 60', '60 to under 500', '60 to under 500', '500 and over']);
 console.log('every view splits the same lines: same count, same total, bands and weeks in order');
 console.log('ok  grouping by words, totals, guess, stable order (5 checks)');
+
+/* lines worth a look (bgpFlags): made-up rent, one amount; usual gap 7 days */
+{
+  const rent = ['2026-10-05', '2026-10-12', '2026-10-19', '2026-11-09', '2026-11-10', '2026-11-17'].map((date, at) => ({ key: 'r' + at, line: { date, narration: 'RENT DEPOT', debit_minor: 88000 } }));
+  const flags = require('../public/app/bank-groups.js').bgpFlags(rent, '2026-12-20');
+  const codes = (key) => (flags[key] || []).map((flag) => flag.code + (flag.days ? ':' + flag.days + '/' + flag.usual : '')).join();
+  const got = JSON.stringify([0, 1, 2, 3, 4, 5].map((at) => codes('r' + at)));
+  if (got !== JSON.stringify(['', '', '', 'late:21/7,near:1/7', 'near:1/7', 'none_since:33/7'])) throw new Error('flags: ' + got);
+  const twice = require('../public/app/bank-groups.js').bgpFlags([0, 1].map((at) => ({ key: 'd' + at, line: { date: '2026-10-09', narration: 'FUEL STOP', debit_minor: 8000 } })), '');
+  if (twice.d0[0].code !== 'dup' || twice.d1[0].code !== 'dup') throw new Error('duplicate: ' + JSON.stringify(twice));
+  console.log('ok  flags: same day and amount; a payment a day after the last; a long gap; none since');
+}
