@@ -67,6 +67,32 @@ const all = run('bghTabHtml(' + JSON.stringify(account) + ', ' + JSON.stringify(
 assert.ok(all.includes('Already in your books') && all.split('data-testid="bank-line-tier"').length - 1 === 6);
 ok('All lines: 6 lines, the booked one says Already in your books');
 
+/* walk 24 Dec (bankfix2-1224): every All lines row offers the action it already has elsewhere. Hand count: 5 lines wait or are guessed (s1, l1, l2, l3, n1) = 5 Answer buttons; d1 is in the books by MJ/2026-27/000004 */
+assert.strictEqual(all.split('data-testid="bank-line-answer"').length - 1, 5);
+assert.ok(!all.includes('data-testid="bank-line-undo"') && !all.includes('data-testid="bank-line-entry"'));
+ok('All lines: the 5 lines not in the books each offer Answer; a booked line the page has no row for offers nothing it cannot do');
+/* the row's REAL rule (cap-bank-line-undo.js bankMayUndo) decides: the page's row of d1 stands for MJ/2026-27/000004, live in the ledger and in the record of bank-line posts */
+Object.assign(ctx, { bkshItemOf: (row) => items[row.i], bkbReadOnly: () => false, bankStoreState: { posted: [{ ref: 'bank:d1', entry_no: 'MJ/2026-27/000004' }] }, bkshBook: () => ({}) });
+vm.runInContext(fs.readFileSync(app('cap-bank-line-undo.js'), 'utf8'), ctx, { filename: 'cap-bank-line-undo.js' });
+const ledgerRow = { entry_id: 'u-4', ref: 'MJ/2026-27/000004' };
+Object.assign(ctx.BANK_PAGE, { rows: [{ id: 's5', i: 5, key: 'k5', status: 'matched', books: [{ entry_no: 'MJ/2026-27/000004' }] }], ledgerRaw: { lines: [ledgerRow] } });
+const allNow = () => run('bghTabHtml(' + JSON.stringify(account) + ', ' + JSON.stringify(file) + ', "all")');
+const acted = allNow();
+assert.ok(acted.includes('data-testid="bank-line-entry">MJ/2026-27/000004<') && acted.split('data-testid="bank-line-undo"').length - 1 === 1);
+assert.ok(acted.includes('data-key="d1" onclick="bkbLineAct(this.getAttribute(\'data-key\'), \'undo\')"'), 'the press runs the row\'s own action (cap-bank-store.js bkbLineAct -> the Undo of the reconciliation row)');
+ok('All lines: a line in the books names its entry; a never-accepted line the Bank page added offers the reconciliation row\'s own Undo');
+ledgerRow.event_type = 'payment_received';
+assert.ok(!allNow().includes('data-testid="bank-line-undo"'), 'a receipt keeps its own page');
+delete ledgerRow.event_type;
+ctx.bankStoreState.posted = [];
+assert.ok(allNow().includes('data-testid="bank-line-entry"') && !allNow().includes('data-testid="bank-line-undo"'), 'an entry made elsewhere is named, never undone here');
+ctx.BANK_PAGE.rows[0].status = 'accepted';
+assert.ok(allNow().includes('data-testid="bank-line-undo"'), 'an accepted line offers Undo as its row does');
+ctx.bkbReadOnly = () => true;
+assert.ok(!allNow().includes('data-testid="bank-line-undo"'));
+ok('All lines: no Undo for a receipt, for an entry made elsewhere or for a read-only seat; an accepted line keeps it');
+delete ctx.BANK_PAGE.rows; delete ctx.BANK_PAGE.ledgerRaw;
+
 const yes = fs.readFileSync(app('bank-guess-yes.js'), 'utf8');
 assert.ok(yes.includes('post: bkshPostLine') && !/postReady|api\(/.test(yes.replace(/\/\*[\s\S]*?\*\//g, '')));
 const lock = fs.readFileSync(app('cap-bank-sheet-lock.js'), 'utf8');

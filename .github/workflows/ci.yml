@@ -1190,6 +1190,9 @@ jobs:
             e2e/bank-statement-stamp.test.cjs \
             e2e/bank-hub-undo.test.cjs \
             e2e/bank-line-undo-row48.test.cjs \
+            e2e/bank-reverse-frees-line.test.cjs \
+            e2e/bank-summary-one-count.test.cjs \
+            e2e/needs-chip-narrows-bills.test.cjs \
             e2e/bank-hub-add-find.test.cjs \
             e2e/adviser-bank.test.cjs \
             e2e/bank-refund-sales-return.test.cjs \

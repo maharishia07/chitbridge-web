@@ -4947,7 +4947,7 @@ var BK_PB_TABS = [
 ];
 function bkPbOf(pid, list) {
   BK.pb = BK.pb || {};
-  if (!BK.pb[pid]) BK.pb[pid] = { q: { tab: 'needs', paid: false, why: '', band: '', sort: 'date', dir: 'desc', page: 1 }, ans: null, busy: false, list: list || 'dues' };
+  if (!BK.pb[pid]) BK.pb[pid] = { q: { tab: 'needs', paid: false, why: (list || 'dues') === 'dues' && typeof bkNeedPressed === 'function' ? bkNeedPressed() : '', band: '', sort: 'date', dir: 'desc', page: 1 }, ans: null, busy: false, list: list || 'dues' }; /* a party opened while a reason chip is pressed starts on that reason */
   if (list) BK.pb[pid].list = list;
   return BK.pb[pid];
 }
@@ -4988,15 +4988,15 @@ async function bkPbRead(pid) {
   var listApi = CBList.get(pbState.list);
   if (listApi) listApi.refresh();
 }
-/** a press on the bills of party `pid`: set one part of the question and read again (a new tab, band or sort goes back to page 1) */
-function bkPbSet(pid, patch, keepPage) {
-  var s = bkPbOf(pid);
+/** a press on the bills of party `pid`: set one part of the question and read again (a new tab, band or sort goes back to page 1); `later` = the answer is dropped and the pane reads when it is next drawn (a header chip moves many parties at once) */
+function bkPbSet(pid, patch, keepPage, later) {
+  var pane = bkPbOf(pid);
   Object.keys(patch).forEach(function (key) {
-    s.q[key] = patch[key];
+    pane.q[key] = patch[key];
   });
-  if (!keepPage) s.q.page = 1;
-  s.ans = s.ans && Object.assign({}, s.ans, { stale: true });
-  bkPbRead(pid);
+  if (!keepPage) pane.q.page = 1;
+  pane.ans = later ? null : pane.ans && Object.assign({}, pane.ans, { stale: true });
+  if (!later) bkPbRead(pid);
 }
 function bkPbHost(el) {
   var host = el && el.closest && el.closest('[data-pb]');
