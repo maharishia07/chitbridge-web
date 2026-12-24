@@ -4,7 +4,7 @@
 const C = require('./contract.cjs'), books = require('./books-api.cjs');
 const J = C.json;
 const TODAY = require('./today.cjs').TODAY;
-const FYNOW = (() => { const d = new Date(), y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + '-' + String((y + 1) % 100).padStart(2, '0'); })();
+const FYNOW = (() => { const y = Number(TODAY.slice(0, 4)) - (Number(TODAY.slice(5, 7)) >= 4 ? 0 : 1); return y + '-' + String((y + 1) % 100).padStart(2, '0'); })();   /* the shop's financial year from the shop's own day */
 /* the menu's views in the menu's order (A1), plus Bank and the Month & year end pages — [tab id, label, a test id that only that screen paints] */
 const VIEWS = [
   ['todo', 'To do', '[data-testid="todo-list"]'], ['overview', 'How we are doing', '[data-testid="ov"]'], ['daybook', 'Day book', '[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],

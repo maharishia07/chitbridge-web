@@ -30,7 +30,6 @@ const J = C.json;
 const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */ const { pageText } = require('./lib/page-text.cjs');
 const SCREENS_ONLY = !!process.env.CBA_SCREENS_ONLY;   /* e2e/screen-read-accounts.cjs: stop after the views and their reads */
 const SL = require('./lib/screen-log.cjs').hook(SCREENS_ONLY ? 'screen-read-accounts' : 'cb-accounts');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
-const FYNOW = (() => { const d = new Date(), y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + '-' + String((y + 1) % 100).padStart(2, '0'); })();
 const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, claims, route } = require('./lib/cb-accounts-standin.cjs');
 
 (async () => {
