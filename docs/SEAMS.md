@@ -18,8 +18,8 @@ of file each thing is; this says what already does the job.
 | 186 | `money` | `bill-privacy.js` | the api's line money: |
 | 177 | `withEntity` | `books-hooks.js` |  |
 | 176 | `list` | `cap-flag.js` |  |
+| 167 | `entry` | `books-store.js` |  |
 | 167 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
-| 166 | `entry` | `books-store.js` |  |
 | 162 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 158 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 147 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
@@ -157,10 +157,10 @@ of file each thing is; this says what already does the job.
 | 42 | `step` | `cart.js` |  |
 | 42 | `plan` | `books-missed-years.js` |  |
 | 42 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
+| 42 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 42 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 41 | `control` | `period-pick.js` | the control: |
 | 41 | `inline` | `ui.js` | LEVEL 2: |
-| 41 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 41 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 41 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 40 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
