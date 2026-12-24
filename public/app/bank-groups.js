@@ -1,8 +1,8 @@
 /* app/bank-groups.js — the statement read BY GROUP: lines that carry the same bank words are one group, so a person answers a payee once, not forty times (the auditor's complaint, 23 Dec 2026)
- * OWNS      bgpGroup (items -> groups, biggest first, a one-line payee goes into "Not grouped yet") · bgpGuessOf (the controller's own proposal when it is the same on every line, else null = mixed) · bgpWordsOf (the one words key of a line)
+ * OWNS      bgpGroup (items -> groups, biggest first, a one-line payee goes into "Not grouped yet") · bgpGuessOf (the controller's own proposal when it is the same on every line, else null = mixed) · bgpWordsOf (the one words key of a line) · bgpSuggest (the account and tax kind a group opens with: what every line agrees on, else nothing) · bgpKindOfAccount (the tax kind the pack gives an account)
  * CALLED BY bank-group-board.js (the board and its window); tests e2e/bank-groups.test.cjs
  * FLOW      controller items ──▶ bulkEligible (money out, open month) ──▶ words key (CBBankRecon.phrase, the engine's own reader) ──▶ group
- * ⭐ NOTHING IS WORKED OUT HERE: the words key is the engine's phrase, the total is CBMoney.sumMinor over the lines' own minor amounts, the guess is the controller's own proposal (item.event.class) read, never made.
+ * ⭐ NOTHING IS WORKED OUT HERE: the words key is the engine's phrase, the total is CBMoney.sumMinor over the lines' own minor amounts, the guess is the controller's own proposal (item.event.class) read, never made. The suggestion is read too: the pack's own charge table and words (CBBankEntry.chargeClass, suggestTaxKind) and the controller's proposal; a person still confirms it.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
  * OWNER     cb-finance
@@ -18,6 +18,44 @@ const bgpWordsOf = (item) => bgpPhrase(item && item.line ? item.line.narration :
 function bgpGuessOf(items) {
   const ledgers = new Set(items.map((item) => (item.event && item.event.class) || ''));
   return ledgers.size === 1 && !ledgers.has('') ? [...ledgers][0] : null;
+}
+/** the tax kind an account carries in the pack: the kind of its bank.charge_classes rows when they all name ONE (AU: bank account fees are input-taxed); '' for an account the pack says nothing about (the person chooses) */
+function bgpKindOfAccount(pack, role) {
+  const rows = ((pack && pack.bank && pack.bank.charge_classes) || []).filter((row) => row && row.role === role), kinds = new Set(rows.map((row) => row.kind));
+  return role && kinds.size === 1 ? [...kinds][0] : '';
+}
+const BGP_PACK_WORDS = new Map(); /* what the pack says of a narration is the same every time it is asked, and the board asks it for every line on every paint; kept per words, let go at 20,000 (the phrase cache's own limit) */
+/** what the pack says of a line's words, through the engine's two readers: its charge class (account + tax kind) and its tax-kind suggestion; nulls when the engine or the pack has none */
+function bgpPackWords(narration, pack, entry) {
+  const words = String(narration || '');
+  if (!pack || !entry) return { charge: null, hint: null };
+  if (!BGP_PACK_WORDS.has(words)) {
+    if (BGP_PACK_WORDS.size >= 20000) BGP_PACK_WORDS.clear();
+    BGP_PACK_WORDS.set(words, { charge: typeof entry.chargeClass === 'function' ? entry.chargeClass(pack, words) : null, hint: typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, words) : null });
+  }
+  return BGP_PACK_WORDS.get(words);
+}
+/**
+ * what ONE line suggests as its answer: { account, kind, why }. An answer the books already taught (a proposal that carries its own tax kind) stands as it is;
+ * else the pack's charge class of the words (the ONE table for a bank charge's account and kind); else the controller's proposed account with the kind the pack suggests for the words, or the kind that account carries.
+ */
+function bgpLineSuggestion(item, pack, entry) {
+  const proposal = (item && item.event) || {}, said = bgpPackWords(item && item.line ? item.line.narration : '', pack, entry);
+  if (proposal.class && proposal.tax_kind) return { account: proposal.class, kind: proposal.tax_kind, why: '' };
+  if (said.charge) return { account: said.charge.role, kind: said.charge.kind, why: said.charge.why || '' };
+  const account = proposal.class || '';
+  return { account, kind: (said.hint && said.hint.kind) || bgpKindOfAccount(pack, account), why: (said.hint && said.hint.why) || '' };
+}
+/**
+ * the answer a group OPENS with: the account every line suggests and the tax kind every line suggests, each only when the chart offers it; '' where the lines do not agree (nothing is chosen for the person).
+ * `why` is the pack's own reason when every line carries the same one. A suggestion only: the person confirms it (Accept, then the confirm box) or changes it.
+ */
+function bgpSuggest(items, chart, pack, entry) {
+  const each = items.map((item) => bgpLineSuggestion(item, pack, entry));
+  const agreed = (field) => { const seen = new Set(each.map((one) => one[field] || '')); return seen.size === 1 ? [...seen][0] : ''; };
+  const account = (chart.expense || []).some((one) => one.role === agreed('account')) ? agreed('account') : '';
+  const kind = account && (chart.taxKinds || []).some((one) => one.id === agreed('kind')) ? agreed('kind') : '';
+  return { account, kind, why: kind ? agreed('why') : '' };
 }
 /** one group, its figures read from its own lines */
 function bgpShape(key, items, currency) {
@@ -75,4 +113,4 @@ function bgpGroup(items, currency, view) {
   const shown = BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee';
   return shown === 'payee' ? bgpByPayee(items, currency) : bgpByView(items, currency, shown);
 }
-if (typeof module !== 'undefined') module.exports = { BGP_VIEWS, BGP_VIEW_WORDS, bgpWeekOf, bgpGroup, bgpGuessOf, bgpWordsOf, BGP_LONE };
+if (typeof module !== 'undefined') module.exports = { BGP_VIEWS, BGP_VIEW_WORDS, bgpWeekOf, bgpGroup, bgpGuessOf, bgpWordsOf, bgpSuggest, bgpKindOfAccount, BGP_LONE };
