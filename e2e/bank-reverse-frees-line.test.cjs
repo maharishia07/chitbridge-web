@@ -102,6 +102,7 @@ const out = vm.runInNewContext(src, sandbox);
   ok('the row Undo of a never-accepted line: one question, then the same freed function');
   /* 6 two statement lines on ONE entry: its reversal takes back BOTH accepts, whichever line was pressed */
   Object.assign(log, { marks: [], reread: 0, order: [] });
+  assert.ok(BANK_PAGE.ledgerRaw.lines.some((row) => row.entry_id === 'u-6' && !row.reversed_by), 'the page read the books before this reversal');
   reverseOnServer('u-6', 'MJ/2026-27/000011');
   await out.freed('u-6', { entry_no: 'MJ/2026-27/000011' });
   same(log.marks, [{ act: 'undo', key: partOne.key }, { act: 'undo', key: partTwo.key }], 'both lines lose their accept');
