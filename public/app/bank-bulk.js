@@ -229,7 +229,8 @@ async function bulkRun(keys) {
   bulkSummarySet(null);
   BULK.run = keys.slice();
   let summary = null;
-  bulkForgetLeft();
+  const leftBefore = Object.fromEntries(Object.entries(BULK.left).filter(([key]) => keys.indexOf(key) < 0)); /* what an earlier run left keeps its reason until that line is answered: only this run's own lines are judged again */
+  BULK.left = leftBefore;
   BULK.frozen = {};
   for (let at = 0; at < keys.length; at++) { BULK.frozen[keys[at]] = bulkLaidAnswer(keys[at]); if (at % 200 === 199) await bulkYield(); } /* the answers as the owner said yes to them, the page getting a turn every 200 */
   BULK.progress = { done: 0, total: keys.length };
@@ -239,8 +240,9 @@ async function bulkRun(keys) {
   try {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
-    BULK.left = bulkLeftOf(res, keys); /* each left line's own reason, said on the group board */
-    summary = bulkSummaryOf(Object.keys(BULK.left).length); /* after the left lines are known: the summary counts them */
+    const leftNow = bulkLeftOf(res, keys);
+    BULK.left = Object.assign({}, leftBefore, leftNow); /* each left line's own reason, said on the group board */
+    summary = bulkSummaryOf(Object.keys(leftNow).length); /* after the left lines are known: the summary counts this run's own */
     BULK.picked = {};
     BULK.keys = [];
     BULK.review = false;
@@ -248,8 +250,9 @@ async function bulkRun(keys) {
   } catch (failure) {
     bkQuiet('bank-bulk', failure);
     bkshSayAddFailed();
-    BULK.left = bulkLeftOf({ skipped: [] }, keys, 'The run stopped before this line: nothing was added for it.'); /* a run that broke: what was added has left, every other line stays with these words */
-    summary = bulkSummaryOf(Object.keys(BULK.left).length);
+    const leftNow = bulkLeftOf({ skipped: [] }, keys, 'The run stopped before this line: nothing was added for it.'); /* a run that broke: what was added has left, every other line stays with these words */
+    BULK.left = Object.assign({}, leftBefore, leftNow);
+    summary = bulkSummaryOf(Object.keys(leftNow).length);
   } finally {
     await bulkReadAfter().catch((failure) => bkQuiet('bank-bulk-after', failure));
     window.removeEventListener('beforeunload', bulkLeaving);
