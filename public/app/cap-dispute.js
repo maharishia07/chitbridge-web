@@ -1376,7 +1376,12 @@ async function submitResolve(chitId, disputeId, partyId) {
   }
   /** open the form; already open → only look at it (typed words kept) */
   function raiseAsk() {
-    if (sheetState.data && !raiseMay().ok) return; /* the greyed line with its sentence stays */
+    if (sheetState.data && !raiseMay().ok) {
+      var refused = $('dp_raise'); /* the action bar's Dispute is still pressable: show why here, never nothing */
+      if ($('dp_out')) $('dp_out').textContent = raiseMay().say || '';
+      if (refused && refused.scrollIntoView) refused.scrollIntoView({ block: 'center' });
+      return;
+    }
     if (!sheetState.raising) {
       sheetState.raising = true;
       sheetPaint();

@@ -254,9 +254,11 @@ W.run(REAL ? 'disputes-real' : 'disputes', async (w) => {
     await open('disputes'); await openRow('f0');
     const r1 = await greyed('dp_raise'), r2 = await greyed('dp_res_f0'), why = await txt('[data-testid="dp_raise-why"]');
     await page.click('#dp_raise', { force: true, timeout: 2000 }).catch(() => {}); await settle(300);
+    await page.click('#chitsheet [data-testid="cs-act-dispute"]', { timeout: 3000 }).catch(() => {}); await settle(300); /* the action bar's press, refused: said in words, no form */
+    const said = await txt('[data-testid="dp-out"]'), forms = await page.locator('[data-testid="dp-raise-form"]').count();
     S.level = 'editor'; await closeSheet();
     const writes = S.calls.filter((c) => /disputes|resolve/.test(c));
-    return { ok: r1 === true && r2 === true && /view-only/.test(why) && writes.length === 0, saw: 'raise ' + (r1 ? 'greyed' : 'OPEN') + ' · resolve ' + (r2 ? 'greyed' : 'OPEN') + ' · "' + why + '" · dispute writes: ' + (writes.join(' | ') || 'none') };
+    return { ok: r1 === true && r2 === true && /view-only/.test(why) && /view-only/.test(said) && forms === 0 && writes.length === 0, saw: 'raise ' + (r1 ? 'greyed' : 'OPEN') + ' · resolve ' + (r2 ? 'greyed' : 'OPEN') + ' · "' + why + '" · dispute writes: ' + (writes.join(' | ') || 'none') };
   });
   await w.step('D11', 'The queue cannot be read -> a sentence in words and Try again, never "nothing here"; Try again reads it', async () => {
     S.queueFails = true; await open('disputes');
