@@ -143,9 +143,9 @@ function bulkDeps() {
 }
 /** Add: asks with the count and the total, then the lines one after another through the one post; the books are read once, whatever happens */
 function bulkAccept() {
-  const keys = BULK.keys.slice();
-  if (!keys.length || bulkSheet().posting || typeof confirmAsk !== 'function') return;
-  const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', keys.length, {})) + '</p>';
+  const keys = BULK.keys.slice(), adds = keys.filter((key) => bulkWillPost(bkshGuessItem(key).item)); /* the confirm counts what the run adds (the runner's own check), never every checked line */
+  if (!adds.length || bulkSheet().posting || typeof confirmAsk !== 'function') return;
+  const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', adds.length, {})) + '</p>';
   confirmAsk(tx('Add these lines?'), body, tx('Yes, add them'), () => bulkRun(keys));
 }
 /** what a line's answer is now, to tell whether it changed after the Yes */

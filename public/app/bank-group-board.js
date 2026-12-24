@@ -71,7 +71,7 @@ const bgbEntry = () => (typeof CBBankEntry !== 'undefined' ? CBBankEntry : null)
 /** the answer a group suggests (bank-groups.js bgpSuggest: the pack's charge table and words, the controller's proposal), read, never made here */
 const bgbSuggestOf = (group, chart) => bgpSuggest(group.items, chart, bgbPack(), bgbEntry());
 /** an account in the chart's own words: its name, never its key */
-const bgbAccountName = (chart, role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || '';
+const bgbAccountName = (chart, role) => ((chart.expense.filter((one) => one.role === role || (role && one.code === role))[0]) || {}).name || ''; /* a learned rule proposes the account by its code ("6080"): the same name, never the number */
 /** the guess of a group in words for its row: the suggested account's own name; a proposal the chart does not list is said as plain words (never a raw key); '' when the lines do not agree */
 function bgbGuessWords(group, chart) {
   const suggested = bgbSuggestOf(group, chart);
@@ -280,10 +280,16 @@ function bgbStays(keys) {
 /** why the left lines stay: those the engine holds for a tax invoice (and where the owner says they hold one), then any held for another question */
 function bgbStayWords(keys, stays) {
   const forInvoice = (key) => (bgbItem(key) || {}).needs === 'tax_invoice', left = keys.filter((key) => stays[key]), invoice = left.filter(forInvoice).length, other = left.filter((key) => !forInvoice(key)).length; /* sum-ok: how many picked lines stay, by reason: a count of lines on this page, no money and no figure the server answers */
-  return [invoice ? bgbInvoiceWords(invoice) : '', other ? txn('{count} line still has a question open and stays here.', '{count} lines still have a question open and stay here.', other, {}) : ''].filter(Boolean).join(' ');
+  return [invoice ? bgbInvoiceWords(invoice, bgbBarStays(keys, stays)) : '', other ? txn('{count} line still has a question open and stays here.', '{count} lines still have a question open and stay here.', other, {}) : ''].filter(Boolean).join(' ');
 }
-/** what happens to the lines that wait for a tax invoice, and where the owner says they hold one (the bar under the board has that box) */
-function bgbInvoiceWords(count) {
+/** will the bar "Answer many lines at once" still be drawn once these lines are added: only Needs you has it (never the Guessed tab), and only with two or more lines it can answer (bank-bulk.js bulkBarHtml) */
+function bgbBarStays(keys, stays) {
+  if (GROUP_BOARD.tab === 'guessed') return false;
+  return bgbUnique(bulkNeedItems().concat(keys.map(bgbItem)).filter(Boolean)).filter(bulkEligible).filter((item) => stays[item.key] || keys.indexOf(item.key) < 0).length >= 2;
+}
+/** what happens to the lines that wait for a tax invoice; where the owner says they hold one is said only when that bar is on the page */
+function bgbInvoiceWords(count, pointer) {
+  if (!pointer) return txn('{count} line needs a tax invoice and stays here.', '{count} lines need a tax invoice and stay here.', count, {});
   return txn('{count} line needs a tax invoice and stays here. Say you hold it under "Answer many lines at once".', '{count} lines need a tax invoice and stay here. Say you hold them under "Answer many lines at once".', count, {});
 }
 const bgbNeedItems = () => (GROUP_BOARD.tab === 'guessed' ? GROUP_BOARD.guessedKeys.map((key) => bgbItem(key)).filter(Boolean) : bulkNeedItems()); /* the lines of the tab the board is on */
@@ -300,4 +306,4 @@ async function bgbRun(keys) {
   bgbFreshAnswer();
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, GROUP_BOARD };
+if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, GROUP_BOARD };
