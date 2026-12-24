@@ -93,7 +93,7 @@ function bgbBoardHtml(items, tabName) {
   const shown = tabName === 'guessed' ? 'guessed' : 'needs';
   if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_ANSWER); /* a group of the other tab is not open here */
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
-  const groups = bgbGroups(items);
+  const groups = bgbGroups(shown === 'needs' && typeof bulkRunItems === 'function' ? bulkRunItems(items) : items); /* a run's own lines stay on the board until each is added (bank-bulk.js bulkRunItems) */
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
   const all = bgbMoney().sumMinor(groups, bgbCur(), (group) => group.total_minor); /* sum-ok: the groups' own totals, added once through the money unit */
   const sharePct = (group) => (all > 0 ? Math.max(2, Math.round((group.total_minor * 100) / all)) : 0); /* sum-ok: a bar width, never shown as a figure */

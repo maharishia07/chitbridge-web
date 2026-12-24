@@ -77,12 +77,13 @@ function bulkAll() {
   bankStmtPaint();
 }
 /** the Needs you lines of the page, as controller items */
-/** the lines Needs you lists. While a run adds lines, its own lines are listed until each is in the books (laid with an answer they would read as guessed and the open group would vanish at the Yes): the board and its calendar then empty as the work is done */
-function bulkNeedItems() {
-  const waiting = bgrNeedKeys();
-  const keys = BULK.progress ? [...new Set(waiting.concat(BULK.run))].filter((key) => !bulkDone(key).added) : waiting;
-  return keys.map((key) => bkshGuessItem(key).item).filter(Boolean);
+/** while a run adds lines, its own lines stay listed until each is in the books (laid with an answer they would read as guessed, and the open group would vanish at the Yes): the board and its calendar then empty as the work is done. No run: the lines as given */
+function bulkRunItems(items) {
+  if (!BULK.progress) return items;
+  const listed = new Set(items.map((item) => item.key)), more = BULK.run.filter((key) => !listed.has(key)).map((key) => bkshGuessItem(key).item).filter(Boolean);
+  return items.concat(more).filter((item) => !bulkDone(item.key).added);
 }
+const bulkNeedItems = () => bulkRunItems(bgrNeedKeys().map((key) => bkshGuessItem(key).item).filter(Boolean));
 /** the one answer's boxes: the account and the tax kind, from the same lists the single line offers */
 function bulkAnswerHtml(count) {
   const chart = bulkChart();
@@ -281,4 +282,4 @@ function bulkLeftOf(res, keys, unreached) {
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
 const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
-if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkSummaryWords, bulkLeftOf, bulkStripWords, BULK_CHUNK, BULK };
+if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkRunItems, bulkSummaryWords, bulkLeftOf, bulkStripWords, BULK_CHUNK, BULK };

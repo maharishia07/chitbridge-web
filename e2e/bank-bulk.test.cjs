@@ -109,7 +109,16 @@ const run = async (spec) => {
     assert.strictEqual(B.bulkSummaryWords({ count: 2, account: 'Motor', total: 3000, tax: 272, first: 'J-1', last: 'J-2', left: 2 }), '2 entries added to Motor · A$30.00 · tax A$2.72 · J-1 to J-2 · 2 left, shown on this page');
     assert.strictEqual(B.bulkSummaryWords({ count: 0, account: '', total: 0, tax: 0, first: '', last: '', left: 3 }), '3 left, shown on this page', 'nothing added: only what is left is said');
     const text = src('bank-bulk.js');
-    assert.ok(/BULK\.progress \? \[\.\.\.new Set\(waiting\.concat\(BULK\.run\)\)\]\.filter\(\(key\) => !bulkDone\(key\)\.added\) : waiting/.test(text), 'while a run adds lines, its lines are listed until each is in the books: the board empties as the work is done');
+    {
+      const done = { a: true }, hadItem = global.bkshGuessItem, hadSheet = global.BKSH;
+      Object.assign(global, { BKSH: { ctl: { view: () => ({ results: { a: { ok: true } } }) } }, bkshGuessItem: (key) => ({ item: { key } }) });
+      B.BULK.progress = { done: 1, total: 3 }; B.BULK.run = ['a', 'b', 'c'];
+      assert.deepStrictEqual(B.bulkRunItems([{ key: 'z' }, { key: 'b' }]).map((item) => item.key), ['z', 'b', 'c'], 'during a run: the waiting lines, plus the run\'s own lines not yet added (c), without the added one (a)');
+      B.BULK.progress = null; B.BULK.run = [];
+      assert.deepStrictEqual(B.bulkRunItems([{ key: 'z' }]).map((item) => item.key), ['z'], 'no run: the lines as given');
+      Object.assign(global, { BKSH: hadSheet, bkshGuessItem: hadItem }); void done;
+    }
+    assert.ok(/bulkRunItems\(items\) : items\)/.test(src('bank-group-board.js')), 'the board draws a run\'s lines until each is added: it empties as the work is done');
     assert.ok(text.indexOf('summary = bulkSummaryOf(Object.keys(leftNow).length);') > 0 && text.indexOf('summary = bulkSummaryOf(Object.keys(leftNow).length);') < text.indexOf('await bulkReadAfter().catch'), 'the summary is read from the run\'s own results, before the books are read again');
     assert.ok(text.indexOf('const leftNow = bulkLeftOf(res, keys);') > 0 && text.indexOf('const leftNow = bulkLeftOf(res, keys);') < text.indexOf('summary = bulkSummaryOf(Object.keys(leftNow).length);') && /leftBefore = Object\.fromEntries\(Object\.entries\(BULK\.left\)\.filter\(\(\[key\]\) => keys\.indexOf\(key\) < 0\)\)/.test(text), 'the summary is made after the left lines are known (seen on a box: 18 lines left, the summary said none); an earlier run\'s left lines keep their reason');
     assert.ok(/<a href="#daybook" data-testid="bank-bulk-summary-daybook">/.test(text) && (text.match(/bulkSums\(/g) || []).length >= 4, 'the summary leads to the Day book; ONE sum for the checked picture, the strip and the summary');
