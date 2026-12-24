@@ -41,12 +41,13 @@
 
   /* ── the answer as dated rows ── */
   function dueRow(due) {
-    var words = due.kind === 'super' ? spoken('Super due') : due.label + ' ' + spoken('due');
+    var words = due.kind !== 'super' ? due.label + ' ' + spoken('due') : due.label === 'provisional' ? spoken('Super due (date may still change)') : spoken('Super due');
     return { day: due.date, kind: due.kind, words: words, short: due.kind === 'super' ? spoken('Super') : due.label, due: due };
   }
   function flagRow(flag) {
-    if (flag.kind === 'missed') return { day: flag.date, kind: 'missed', words: spoken('No pay run for this pay day'), short: spoken('Missed') };
-    return { day: flag.date, kind: 'late', words: spoken('Paid late, expected') + ' ' + dayWords(flag.expected), short: spoken('Late') };
+    var days = dayWords(flag.from) + ' – ' + dayWords(flag.to);
+    if (flag.kind === 'missed') return { day: flag.date, kind: 'missed', words: spoken('No pay run with a line for each person covers') + ' ' + days, short: spoken('Missed') };
+    return { day: flag.date, kind: 'late', words: spoken('Paid after the next period had ended:') + ' ' + days, short: spoken('Late') };
   }
   function itemsOf(answer) {
     var paid = (answer.pay_days || []).map(function (pay) { return { day: pay.date, kind: 'pay', words: spoken('Pay day'), short: spoken('Pay'), pay: pay }; });
@@ -100,14 +101,14 @@
     var items = itemsOf(state.answer), onScreen = items.filter(function (row) { return row.day >= from && row.day <= to; });
     state.day = openDay(items, from, to);
     var grid = root.CBDraw.calendar(onScreen, {
-      id: 'paycal', from: from, to: to, selected: state.day, day: function (row) { return row.day; }, mark: markOf, legend: keyHtml(), words: spoken, codes: { day: 'EMP001-B33' },
+      id: 'paycal', from: from, to: to, selected: state.day, day: function (row) { return row.day; }, mark: markOf, legend: keyHtml(), words: function (text) { return spoken(text === 'No dated lines to show.' ? 'No pay in these months.' : text); }, codes: { day: 'EMP001-B33' },
       caption: function (month) {
         var days = onScreen.filter(function (row) { return row.kind === 'pay' && row.day.slice(0, 7) === month; }).length;
         return days + ' ' + spoken(days === 1 ? 'pay day' : 'pay days');
       },
       onPick: function (day) { state.day = day || state.day; paint(); }
     });
-    var note = state.answer.frequency ? EMPTY : '<p class="sub" data-testid="paycal-nofreq">' + safe(spoken('Set how often you pay in Settings to see missed pay days.')) + '</p>';
+    var note = '<p class="sub" data-testid="paycal-note">' + safe(spoken('Runs entered as totals only are not here.')) + '</p>';
     el('pc_out').innerHTML = grid + note + dayHtml(state.day, items.filter(function (row) { return row.day === state.day; }));
   }
   function read() {

@@ -61,7 +61,7 @@ dialog.sheet.wide{width:min(720px,96vw)}
   .paysum-t,.paysum-t tbody,.paysum-t tfoot,.paysum-t tr,.paysum-t td{display:block}
   .paysum-t tr{padding:8px 0;border-bottom:1px solid var(--line,#e2dccb)}
   .paysum-t td{border:0;padding:2px 6px;background:none}
-  .paysum-t td:first-child{font-weight:700}
+  .paysum-t td:first-child{font-weight:700;white-space:normal}
   .paysum-t td.r{display:flex;justify-content:space-between;gap:12px}
   .paysum-t td.r::before{content:attr(data-label);color:var(--grey,var(--muted,#5c5240));font-weight:400}
   .paysum-t td.r:empty{display:none}

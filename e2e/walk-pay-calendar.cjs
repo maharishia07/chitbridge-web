@@ -31,10 +31,10 @@ W.run('pay-calendar', async (w) => {
   const lines = () => NAMES.map((name, at) => Object.assign({ employee_id: null, name, currency: 'AUD', lines: 1 }, figures(FIG[at])));
   const payDay = (date, from) => ({ date, periods: [{ from, to: date }], lines: lines(), totals: TOTAL });
   const CALENDAR = {
-    available: true, from: '2026-06-01', to: '2027-01-31', today: '2026-12-24', frequency: 'fortnightly',
+    available: true, from: '2026-06-01', to: '2027-01-31', today: '2026-12-24', 
     pay_days: [payDay('2026-11-13', '2026-10-31'), payDay('2026-11-27', '2026-11-14')],
     due: [{ kind: 'super', date: '2026-11-24', label: '', pay_days: ['2026-11-13'] }, { kind: 'super', date: '2026-12-08', label: '', pay_days: ['2026-11-27'] }, { kind: 'return', date: '2027-02-28', label: 'BAS', pay_days: ['2026-11-13', '2026-11-27'] }],
-    flags: [{ kind: 'missed', date: '2026-12-11' }]
+    flags: [{ kind: 'missed', date: '2026-12-11', from: '2026-11-28', to: '2026-12-11' }]
   };
   const reads = [];
   await ctx.route('**/api/**', async (r) => {
@@ -93,7 +93,7 @@ W.run('pay-calendar', async (w) => {
   await w.step('C5', 'pressing the missed day says so', async () => {
     await page.click('[data-cbcal-day="2026-12-11"]');
     const text = await page.locator('[data-testid="paycal-day"]').innerText();
-    return { ok: /No pay run for this pay day/.test(text), saw: text.replace(/\s+/g, ' ') };
+    return { ok: /No pay run with a line for each person covers/.test(text), saw: text.replace(/\s+/g, ' ') };
   });
   await open(390); await page.click('[data-testid="emp_paycal"]'); await page.waitForSelector('[data-testid="paycal-day"]'); await shot('calendar', 390);
 
