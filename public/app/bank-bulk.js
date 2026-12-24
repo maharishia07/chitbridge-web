@@ -15,7 +15,7 @@ const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, key
 const bulkSheet = () => BKSH;
 /** why the last run left lines, { key: words }: the group board and its calendar read it through here; forgotten at the next run or statement */
 const bulkLeft = () => BULK.left;
-const bulkForgetLeft = () => { BULK.left = {}; };
+const bulkForgetLeft = () => { BULK.left = {}; if (BULK.summary) bulkSummarySet(null); }; /* another statement or account: the last run's summary goes with its left lines (the hub moves by pushState, which no hashchange tells) */
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
 /** the typed limit ("60", "60.00") → whole minor units in the statement's currency, or null when it is empty or not a plain positive number */
@@ -185,7 +185,7 @@ async function bulkProgress(done, total) {
 /** the board drawn again after a part of a run, so its lines leave as they are added; never while the owner is in a box of the page (a redraw would close the list they have open) */
 function bulkRunPaint() {
   const busy = document.activeElement && /^(SELECT|INPUT|TEXTAREA)$/.test(document.activeElement.tagName || '');
-  if (!busy && typeof bankStmtPaint === 'function') bankStmtPaint();
+  try { if (!busy && typeof bankStmtPaint === 'function') bankStmtPaint(); } catch (failure) { bkQuiet('bank-bulk-paint', failure); } /* a drawing fault never stops the run: the lines still to send are sent */
 }
 /** what a finished run added, in one line: how many entries, to which account when it was one, the lines' total and tax, the first and last entry number. Read from the run's own results before the books are read again; null when nothing was added */
 function bulkSummaryOf(left) {
@@ -201,7 +201,7 @@ function bulkSummaryWords(summary) {
   const stays = summary.left ? txn('{count} left, shown on this page', '{count} left, shown on this page', summary.left, {}) : '';
   if (!summary.count) return stays;
   const head = summary.account ? txn('{count} entry added to {account}', '{count} entries added to {account}', summary.count, { account: summary.account }) : txn('{count} entry added', '{count} entries added', summary.count, {});
-  const numbers = !summary.first ? '' : summary.first === summary.last ? summary.first : txf('{first} to {last}', { first: summary.first, last: summary.last });
+  const numbers = !summary.first ? '' : summary.first === summary.last ? summary.first : txf('entries {first} … {last}', { first: summary.first, last: summary.last });
   return [head, amountOf(summary.total), summary.tax > 0 ? txf('tax {tax}', { tax: amountOf(summary.tax) }) : '', numbers, stays].filter(Boolean).join(' · '); /* sum-ok: words joined side by side, no figure made */
 }
 /** the summary stays on the page after a run (the strip's own place), with the way to the Day book; it goes at the next run or when the owner leaves Bank */
@@ -215,7 +215,7 @@ function bulkSummarySet(summary) {
   note.innerHTML = bkstE(bulkSummaryWords(summary)) + (summary.count ? ' · <a href="#daybook" data-testid="bank-bulk-summary-daybook">' + bkstE(tx('See them in the Day book')) + '</a>' : '');
   document.body.appendChild(note);
 }
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (BULK.summary && !/^#bank/.test(location.hash)) bulkSummarySet(null); });
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (BULK.summary && !/^#\/?bank/.test(location.hash)) bulkSummarySet(null); });
 /** the books' read after a run. On an account's page the reader is held quiet while it reads (as when the page reads a file: bank-guess-tabs.js bghReadFile), or it paints its summary over the page and writes its own address; the page is then drawn again at its tab (bank-guess-row.js bgrBackToPage), so a run ends where it was made and the next group can be answered at once */
 async function bulkReadAfter() {
   if (typeof bhtPlace !== 'function' || !bhtPlace().acct) return bkshAfterPost();
@@ -280,7 +280,8 @@ function bulkShowLeft() {
 }
 /** every line of a run that is NOT in the books, with its reason in words: the runner's own (not ready, changed, the books did not answer), the books' refusal of that line, or the given words for a line the run never reached. Nothing is dropped without a word */
 function bulkLeftOf(res, keys, unreached) {
-  const left = Object.fromEntries(res.skipped.map((one) => [one.key, one.why])), results = bulkSheet().ctl.view().results || {};
+  const results = bulkSheet().ctl.view().results || {}, inBooks = (key) => !!(results[key] && (results[key].ok || results[key].same));
+  const left = Object.fromEntries(res.skipped.filter((one) => !inBooks(one.key)).map((one) => [one.key, one.why])); /* a line the books did add is never called left, whatever the call said afterwards */
   keys.filter((key) => !left[key]).forEach((key) => { const result = results[key] || {}; if (!result.ok && !result.same && (result.why || unreached)) left[key] = String(result.why || unreached); });
   return left;
 }

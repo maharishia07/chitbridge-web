@@ -104,9 +104,9 @@ const run = async (spec) => {
     assert.deepStrictEqual(B.bulkSums([{ line: { debit_minor: 1500 }, tax: { tax_minor: 136 } }, { line: { debit_minor: 1500 }, tax: { tax_minor: 136 } }]), { total: 3000, tax: 272 }, 'the one sum: the lines\' own amounts and the engine\'s tax');
     assert.strictEqual(B.bulkStripWords({ done: 0, total: 152 }), 'Adding 0 of 152…');
     assert.strictEqual(B.bulkStripWords({ done: 75, total: 152, so_far: 440210 }), 'Adding 75 of 152 · A$4,402.10 so far');
-    assert.strictEqual(B.bulkSummaryWords({ count: 152, account: 'Motor vehicle expenses', total: 891157, tax: 81021, first: 'J-0041', last: 'J-0192' }), '152 entries added to Motor vehicle expenses · A$8,911.57 · tax A$810.21 · J-0041 to J-0192');
+    assert.strictEqual(B.bulkSummaryWords({ count: 152, account: 'Motor vehicle expenses', total: 891157, tax: 81021, first: 'J-0041', last: 'J-0192' }), '152 entries added to Motor vehicle expenses · A$8,911.57 · tax A$810.21 · entries J-0041 … J-0192');
     assert.strictEqual(B.bulkSummaryWords({ count: 1, account: '', total: 1000, tax: 0, first: 'J-0007', last: 'J-0007' }), '1 entry added · A$10.00 · J-0007', 'one line, no tax, several accounts: nothing is said that is not known');
-    assert.strictEqual(B.bulkSummaryWords({ count: 2, account: 'Motor', total: 3000, tax: 272, first: 'J-1', last: 'J-2', left: 2 }), '2 entries added to Motor · A$30.00 · tax A$2.72 · J-1 to J-2 · 2 left, shown on this page');
+    assert.strictEqual(B.bulkSummaryWords({ count: 2, account: 'Motor', total: 3000, tax: 272, first: 'J-1', last: 'J-2', left: 2 }), '2 entries added to Motor · A$30.00 · tax A$2.72 · entries J-1 … J-2 · 2 left, shown on this page');
     assert.strictEqual(B.bulkSummaryWords({ count: 0, account: '', total: 0, tax: 0, first: '', last: '', left: 3 }), '3 left, shown on this page', 'nothing added: only what is left is said');
     const text = src('bank-bulk.js');
     {
@@ -147,6 +147,11 @@ const run = async (spec) => {
   assert.deepStrictEqual(left, { t: 'Needs a tax invoice: say you hold it, or answer this line on its own.', r: 'The period is locked.' }, 'the two lines not added keep their own reason; the two added are not left: ' + JSON.stringify(left));
   assert.strictEqual(res.added, 2);
   assert.deepStrictEqual(B.bulkLeftOf({ skipped: [] }, ['p1', 'x'], 'The run stopped before this line: nothing was added for it.'), { x: 'The run stopped before this line: nothing was added for it.' }, 'a run that broke: the added line has left, the line it never reached stays with words');
+  /* critic, 24 Dec: (1) a line the books DID add is never called left, even when the runner skipped its whole part after the call threw; (2) a drawing fault inside the run does not stop it; (3) the summary goes when the statement or account changes */
+  assert.deepStrictEqual(B.bulkLeftOf({ skipped: [{ key: 'p1', why: 'The books did not answer, so nothing was added for this line.' }, { key: 't', why: 'x' }] }, keys), { t: 'x', r: 'The period is locked.' }, 'p1 is in the books: not left');
+  const source = fs.readFileSync(app('bank-bulk.js'), 'utf8');
+  assert.ok(/try \{ if \(!busy && typeof bankStmtPaint === 'function'\) bankStmtPaint\(\); \} catch \(failure\) \{ bkQuiet\('bank-bulk-paint', failure\); \}/.test(source), 'the redraw inside a run is caught');
+  assert.ok(/bulkForgetLeft = \(\) => \{ BULK\.left = \{\}; if \(BULK\.summary\) bulkSummarySet\(null\); \}/.test(source) && /\/\^#\\\/\?bank\//.test(source), 'the summary leaves with its statement; both Bank addresses keep it');
   Object.assign(global, had);
   ok('a mixed run: posted lines leave, the tax-invoice line and the refused line stay, each with its reason');
 })().catch((failure) => { console.error(failure); process.exit(1); });
