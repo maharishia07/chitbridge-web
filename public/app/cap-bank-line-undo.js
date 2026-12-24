@@ -1,7 +1,7 @@
 /* app/cap-bank-line-undo.js — the "↶ Undo" of one accepted Bank line: it TAKES THE ENTRY BACK (walk row 48, 14 Dec 2026)
- * OWNS      bankLineEntries (the live books entry an accepted line stands for) · bankUndo (the press) · bankUndoMark (the accept taken back on this device, what was done said)
- * CALLED BY cap-bank-rows.js (the row action Undo); test e2e/bank-line-undo-row48.test.cjs
- * FLOW      press ──▶ the entry found in the loaded ledger ──▶ the Day book's own Reverse question (reason required; POST /entries/:id/reverse, the reversal Undo this statement also uses) ──▶ books read again ──▶ the accept taken back + the words
+ * OWNS      bankLineEntries (the live books entry a line stands for) · bankMayUndo (is Undo offered) · bankUndo (the press) · bankEntryFreed (what follows EVERY reversal, wherever it was pressed) · bankUndoMark (the accept taken back on this device, what was done said)
+ * CALLED BY cap-bank-rows.js (the row action Undo) · bank-guess-tabs.js (All lines: the same Undo) · cap-entry.js enReversed (the one reverse tells the Bank page); tests e2e/bank-line-undo-row48.test.cjs, e2e/bank-reverse-frees-line.test.cjs
+ * FLOW      press (the row's Undo, or Reverse on the Day book) ──▶ the Day book's own Reverse question (reason required; POST /entries/:id/reverse, the reversal Undo this statement also uses) ──▶ enReversed ──▶ bankEntryFreed: the accept taken back + the words ──▶ books read again
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS015
  * OWNER     cb-finance
@@ -28,25 +28,49 @@ function bankLineEntries(line) {
     .filter((row) => numbers.has(String(row.ref)) && row.entry_id && !row.reversed_by && !row.reverses_entry_id && !seen.has(row.entry_id) && seen.add(row.entry_id))
     .map((row) => ({ entry_id: row.entry_id, entry_no: row.ref }));
 }
-/** the Undo of an accepted line TAKES THE ENTRY BACK: the Day book's own Reverse question (reason required, the one reversal the api does for Undo this statement too), then the accept is taken back and the books are read again; a line with no entry in the books only loses its accept */
+/** the one live entry a line stands for that the BANK PAGE ITSELF added (the shared record of bank-line posts, or this session's own post): the entry Undo may take back, or null. A line matched to an entry made elsewhere (a receipt typed in Dues) is not the Bank page's to undo */
+function bankLineUndoEntry(line) {
+  const entries = bankLineEntries(line);
+  if (entries.length !== 1) return null;
+  const fromBank = new Set((bankStoreState.posted || []).map((row) => String(row.entry_no)).concat(Object.values((typeof bkshBook === 'function' && bkshBook().postedLocal) || {}).map(String)));
+  return fromBank.has(String(entries[0].entry_no)) ? entries[0] : null;
+}
+/** A15: is Undo offered on this line? An accepted line (as before), and a line in the books by an entry the Bank page added, accepted or not (posted by an adviser, on another device, or before the accept mark was kept) */
+function bankMayUndo(line) {
+  return line.status === 'accepted' || ((line.status === 'matched' || line.status === 'settled') && !!bankLineUndoEntry(line));
+}
+/** the Undo of a line TAKES THE ENTRY BACK: the Day book's own Reverse question (reason required, the one reversal the api does for Undo this statement too). What follows the reversal is bankEntryFreed, the same for a reversal pressed anywhere. A line with no entry in the books only loses its accept */
 function bankUndo(line) {
   const entries = bankLineEntries(line);
   if (!entries.length) return bankUndoMark(line, tx('Accept taken back. Your notes stay.'));
   if (entries.length > 1 || typeof enReverse !== 'function') return void toast(tx('This line is in your books as more than one entry. Reverse each in the Day book.'));
-  enReverse(entries[0].entry_id, entries[0].entry_no, false, async (reply) => {
-    /* the accept is taken back FIRST (the notes stay: they live with the marks), then only the ledger is read again so the line sees its entry reversed; the notes and rules are not reloaded */
-    bankUndoMark(line, txf('Undone: {no} reversed by {rev}. Your notes stay.', { no: entries[0].entry_no, rev: (reply && (reply.entry_no || reply.no)) || '' }));
-    try {
-      BANK_PAGE.ledger = await bankLedger();
-      bankForgetUndone();
-      if (typeof BKSH !== 'undefined' && BKSH.ctl) BKSH.ctl.answer('ledger_read', Date.now()); /* the Add controller reads the books again too: ONE owner of "is this line in the books" (row 23) */
-      bankExplain();
-      bankBrs(); /* row 23: the three figures are the books' read again (the engine's own brs), never the figure the page held before the undo */
-      bankPaint();
-    } catch (failure) {
-      peBad('bk_out', failure, tx('Could not read the books again after the undo'));
-    }
-  });
+  enReverse(entries[0].entry_id, entries[0].entry_no, false);
+}
+/** the statement line on the page whose one live entry is `entryId`, or null (read BEFORE the ledger is read again: after it the entry shows reversed) */
+function bankLineOfEntry(entryId) {
+  return (BANK_PAGE.rows || []).filter((row) => row.key && bankLineEntries(row).some((entry) => String(entry.entry_id) === String(entryId)))[0] || null;
+}
+/**
+ * ⭐ THE ONE "AN ENTRY WAS REVERSED" OF THE BANK PAGE (P1 reverse-vs-bank-line, 24 Dec 2026). The one reverse (cap-entry.js enReversed) calls it after EVERY reversal, wherever it was pressed: the bank row's Undo,
+ * the Day book, a ledger, a party statement. So a reversal frees its bank line by this function and no other: the accept is taken back (the notes stay), the ledger is read again, the Add flow forgets the line,
+ * the three figures and Still to explain are the books' read again. An entry the page's ledger does not hold changes nothing here (no read); a Bank page never opened reads the books when it opens.
+ */
+async function bankEntryFreed(entryId, reply) {
+  if (typeof BANK_PAGE === 'undefined' || !BANK_PAGE.ledgerRaw || !(BANK_PAGE.ledgerRaw.lines || []).some((row) => String(row.entry_id) === String(entryId))) return;
+  const line = bankLineOfEntry(entryId), entryNo = ((BANK_PAGE.ledgerRaw.lines || []).filter((row) => String(row.entry_id) === String(entryId))[0] || {}).ref || '';
+  /* the accept is taken back FIRST (the notes stay: they live with the marks), then only the ledger is read again so the line sees its entry reversed; the notes and rules are not reloaded */
+  if (line && line.status === 'accepted') bankUndoMark(line, txf('Undone: {no} reversed by {rev}. Your notes stay.', { no: entryNo, rev: (reply && (reply.entry_no || reply.no)) || '' }));
+  try {
+    BANK_PAGE.ledger = await bankLedger();
+    bankForgetUndone();
+    if (typeof BKSH !== 'undefined' && BKSH.ctl) BKSH.ctl.answer('ledger_read', Date.now()); /* the Add controller reads the books again too: ONE owner of "is this line in the books" (row 23) */
+    bankExplain();
+    bankBrs(); /* row 23: the three figures are the books' read again (the engine's own brs), never the figure the page held before the undo */
+    bankPaint();
+    if (typeof bankStmtPaint === 'function') bankStmtPaint(); /* the account's own page (Needs you, All lines) reads the same controller: it follows too */
+  } catch (failure) {
+    peBad('bk_out', failure, tx('Could not read the books again after the undo'));
+  }
 }
 /** the accept taken back on this device (the mark), the lines painted again, and what was done said */
 function bankUndoMark(line, words) {

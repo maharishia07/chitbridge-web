@@ -134,7 +134,7 @@ function bkbBookActions(mayAct) {
       when: (r) => peOwner() && r.status !== 'told' && bankIsParty(r),
       run: () => bkTab('dues')
     },
-    { id: 'undo', icon: '↶', label: 'Undo', tid: 'bank-undo', when: (r) => r.status === 'accepted', run: (r) => bankUndo(r) },
+    { id: 'undo', icon: '↶', label: 'Undo', tid: 'bank-undo', when: (r) => bankMayUndo(r), run: (r) => bankUndo(r) }, /* A15: also a line in the books that nobody accepted, when the Bank page added its entry */
     { id: 'note', icon: '✎', label: 'Note', tid: 'bank-note', when: (r) => !!r.key, run: (r) => bankNote(r) },
     {
       id: 'forget',

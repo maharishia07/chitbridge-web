@@ -1001,6 +1001,7 @@ function enReversed(id, reply, why, fromSheet, done) {
   toast((reply && reply.words) || txf('Reversed — new entry {no}', { no: entry || '' }));
   if (fromSheet) enClose();
   if (typeof done === 'function') done(reply, why);
+  if (typeof bankEntryFreed === 'function') bankEntryFreed(id, reply); /* ONE logic: a reversal pressed anywhere frees its bank line the way the bank row's Undo does (cap-bank-line-undo.js) */
   enDaybookRepaint(id, reply);
 }
 /** the reversal sent with the reason the person typed (once per press: bkOnce) */
