@@ -158,6 +158,11 @@ function mountBoard(on) {
     ok(seen.on && seen.inWindow && (width === 390 || (seen.inList && seen.top > 0)), tag + ': a second day adds to the picks and the list shows its rows ' + JSON.stringify(seen));
     ok(await picked(p) === 2 && await p.locator('[data-cbcal-day][aria-selected="true"]').count() === 2, tag + ': two days picked on the calendar, two rows ticked');
     await p.screenshot({ path: path.join(SHOTS, 'group-split-' + tag + '.png') });
+    if (width === 390) {
+      const phone = await p.evaluate(() => { const rows = [...document.querySelectorAll('.bgc-list .bgc-row')].slice(10, 30), bar = document.querySelector('.bgc-act').getBoundingClientRect(); return { tallest: Math.round(Math.max(...rows.map((row) => row.getBoundingClientRect().height))), bar: bar.bottom <= innerHeight + 1 && bar.top > innerHeight / 2 }; });
+      ok(phone.tallest <= 48 && phone.bar, tag + ': one line a row, the action bar pinned at the bottom ' + JSON.stringify(phone));
+      await p.locator('.bgc-cal').screenshot({ path: path.join(SHOTS, 'group-cal-' + tag + '.png') });
+    }
     await p.locator('[data-day="2027-05-11"] [data-testid="bank-group-see"]').click();
     ok(await p.locator('[data-cbcal-day="2027-05-11"] .cbcal-seen').count() === 1 && await picked(p) === 2, tag + ': a press on a row outlines its day and picks nothing');
     const low = (await p.evaluate(measure)).filter((x) => !x.grad && x.ratio < x.need);

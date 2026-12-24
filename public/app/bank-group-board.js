@@ -123,7 +123,8 @@ const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('
  * row = { on, odd, seen, see (the words are a button that outlines the day), tick (the tick box's handler), under (ready HTML) }. A div, not a label: the page stacks labels */
 function bgbRowOfLine(item, row) {
   const day = String(item.line.date).slice(0, 10), words = bkDate(item.line.date) + ' ' + bgbAmount(item.line.debit_minor);
-  const said = '<span class="bgc-date">' + bgbEsc(bkDate(item.line.date)) + '</span><span class="bgc-desc">' + bgbEsc(item.line.narration) + '</span>';
+  const near = typeof blbDay === 'function' ? blbDay(day) : bkDate(item.line.date); /* a narrow screen says the day without the year: the month captions carry it */
+  const said = '<span class="bgc-date"><span class="bgc-long">' + bgbEsc(bkDate(item.line.date)) + '</span><span class="bgc-short">' + bgbEsc(near) + '</span></span><span class="bgc-desc">' + bgbEsc(item.line.narration) + '</span>';
   const what = row.see
     ? '<button data-cbsid="BKS014-C34" type="button" class="bgc-what" data-testid="bank-group-see" data-day="' + day + '" onclick="bgcSet(\'seen\',this.dataset.day)">' + said + '</button>'
     : '<span class="bgc-what">' + said + '</span>';
