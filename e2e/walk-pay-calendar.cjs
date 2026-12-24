@@ -7,7 +7,7 @@
  *   C4 Pay calendar: one read; pay days, the super and return dates and a missed pay day are marked; the latest pay day is opened with each person's pay
  *   C5 pressing the missed day says so in words
  *   R1-R3 RULE 13 on the three sheets, Cream and Dark at 1366 and 390
- *   Shots: e2e/shots/payui-<name>-<width>.png (PAYUI_ONLY_SHOTS=1 takes the shots alone, for a tree without these screens)
+ *   Shots: e2e/shots/payui-<name>-<width>.png (on a tree without the calendar the walk takes the shots alone)
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-pay-calendar.cjs [--show]
  */
 'use strict';
@@ -15,7 +15,7 @@ const path = require('path');
 const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');
 const J = C.json;
-const BEFORE = process.env.PAYUI_ONLY_SHOTS === '1';
+const BEFORE = !require('fs').existsSync(path.join(__dirname, '..', 'public', 'app', 'cap-pay-calendar.js')); /* a tree without the calendar: its shots alone, the 'before' pictures */
 const NOT_DONE = 'Pay and payroll filings are not done in ChitBridge yet. Keep paying your people the way you do now.';
 
 W.run('pay-calendar', async (w) => {
