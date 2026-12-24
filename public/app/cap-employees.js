@@ -662,6 +662,7 @@
       '<button data-cbsid="EMP001-B10" type="button" class="act" id="emp_email_go" data-testid="emp-email-go">' +
       esc(T('Save')) +
       '</button></div>';
+    /* save the typed email once; the server's answer is what the sheet then shows */
     $('emp_email_go').onclick = function () {
       var node = $('emp_email_in').value.trim();
       root.CBAction.run(

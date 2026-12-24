@@ -72,9 +72,13 @@
     if (!answer || answer.available === false) return '<p class="sub">' + safe(spoken('Pay runs are not kept per person in this shop yet.')) + '</p>';
     var year = answer.year ? '<p class="sub" data-testid="paysum-year">' + safe(spoken('Income year')) + ' ' + safe(answer.year.label) + ' · ' + safe(dayWords(answer.year.start)) + ' – ' + safe(dayWords(answer.year.end)) + '</p>' : EMPTY;
     if (!answer.people || !answer.people.length) return year + '<p class="sub" data-testid="paysum-none">' + safe(spoken('No pay run with a line for each person is posted in this year yet.')) + '</p>';
-    var body = answer.people.map(personRow).concat(quietRows(answer)).map(function (cells) { return tableRow(cells); });
-    var foot = ((answer.totals && answer.totals.by_currency) || []).map(function (row) { return tableRow(totalRow(row), 'total'); });
-    return year + '<table class="paysum-t" data-testid="paysum-list"><thead>' + tableRow(HEADS.map(spoken), 'head') + '</thead><tbody>' + body.join(EMPTY) + '</tbody><tfoot>' + foot.join(EMPTY) + '</tfoot></table><p class="sub paysum-note">' + safe(spoken('Runs entered as totals only, and moved-in payroll, are not here.')) + '</p>';
+    return year + tableHtml('paysum-list', answer.people, answer.totals, quietRows(answer)) + '<p class="sub paysum-note">' + safe(spoken('Runs entered as totals only, and moved-in payroll, are not here.')) + '</p>';
+  }
+  /** one pay table: a row per person, the given quiet rows after them, a Total row per currency. The summary and the pay calendar's day both paint it */
+  function tableHtml(testid, people, totals, quiet) {
+    var body = people.map(personRow).concat(quiet || []).map(function (cells) { return tableRow(cells); });
+    var foot = ((totals && totals.by_currency) || []).map(function (row) { return tableRow(totalRow(row), 'total'); });
+    return '<table class="paysum-t" data-testid="' + testid + '"><thead>' + tableRow(HEADS.map(spoken), 'head') + '</thead><tbody>' + body.join(EMPTY) + '</tbody><tfoot>' + foot.join(EMPTY) + '</tfoot></table>';
   }
 
   /* ── the sheet ── */
@@ -111,5 +115,5 @@
     if (el('emp_paysum')) el('emp_paysum').onclick = open;
   }
 
-  root.CBPaySummary = { button: button, wire: wire, open: open, answerHtml: answerHtml };
+  root.CBPaySummary = { button: button, wire: wire, open: open, answerHtml: answerHtml, tableHtml: tableHtml };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -7,7 +7,7 @@
  * FLOW      open ──▶ GET /api/people/payroll/calendar?from&to ──▶ itemsOf ──▶ CBDraw.calendar (the ONE day grid) ──▶ a day pressed ──▶ dayHtml: its period, each person's pay, what falls due
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
  * ⭐ NOTHING IS CALCULATED HERE: every figure is a whole minor-unit number the api sent (CBPayRun.figureOf paints it) and every date is the server's: super from the engine, the return from the pack, missed and late from the shop's pay frequency. The only dates made here are the months on screen.
- * Host globals: CBEmployees.inPlace (call · sheet · actRow · closeSheet) · CBDraw.calendar · CBPayRun · CBPayDetails.refusalHtml · CBShopTime · CBAction · esc · tx.
+ * Host globals: CBEmployees.inPlace (call · sheet · actRow · closeSheet) · CBDraw.calendar · CBPaySummary (tableHtml · answerHtml) · CBPayRun · CBPayDetails.refusalHtml · CBShopTime · CBAction · esc · tx.
  */
 (function (root) {
   'use strict';
@@ -65,16 +65,9 @@
   }
 
   /* ── one day, opened ── */
-  function personLine(line) {
-    return '<tr><td>' + safe(line.name || spoken('Unnamed')) + '</td>' + ['gross_minor', 'withheld_minor', 'super_minor', 'net_minor'].map(function (key, at) {
-      var label = ['Gross', 'Tax withheld', 'Super', 'Take home'][at];
-      return '<td class="r" data-label="' + safe(spoken(label)) + '">' + safe(root.CBPayRun.figureOf(line[key], line.currency)) + '</td>';
-    }).join(EMPTY) + '</tr>';
-  }
   function payHtml(pay) {
     var periods = pay.periods.map(function (period) { return dayWords(period.from) + ' – ' + dayWords(period.to); }).join(', ');
-    var heads = ['Person', 'Gross', 'Tax withheld', 'Super', 'Take home'].map(function (name, at) { return '<th' + (at ? ' class="r"' : EMPTY) + '>' + safe(spoken(name)) + '</th>'; }).join(EMPTY);
-    return '<p class="sub" data-testid="paycal-period">' + safe(spoken('Pay period')) + ' ' + safe(periods) + '</p><table class="paysum-t" data-testid="paycal-people"><thead><tr>' + heads + '</tr></thead><tbody>' + pay.lines.map(personLine).join(EMPTY) + '</tbody></table>';
+    return '<p class="sub" data-testid="paycal-period">' + safe(spoken('Pay period')) + ' ' + safe(periods) + '</p>' + root.CBPaySummary.tableHtml('paycal-people', pay.lines, pay.totals);
   }
   function otherLine(row) {
     var tail = row.due && row.due.pay_days.length ? spoken('for pay on') + ' ' + row.due.pay_days.map(dayWords).join(', ') : EMPTY;
@@ -103,7 +96,7 @@
     var grid = root.CBDraw.calendar(onScreen, {
       id: 'paycal', from: from, to: to, selected: state.day, day: function (row) { return row.day; }, mark: markOf, legend: keyHtml(), words: function (text) { return spoken(text === 'No dated lines to show.' ? 'No pay in these months.' : text); }, codes: { day: 'EMP001-B33' },
       caption: function (month) {
-        var days = onScreen.filter(function (row) { return row.kind === 'pay' && row.day.slice(0, 7) === month; }).length;
+        var days = onScreen.filter(function (row) { return row.kind === 'pay' && row.day.slice(0, 7) === month; }).length; // sum-ok: counts the pay days on screen for the month caption, no money
         return days + ' ' + spoken(days === 1 ? 'pay day' : 'pay days');
       },
       onPick: function (day) { state.day = day || state.day; paint(); reveal(); }
@@ -121,7 +114,7 @@
     el('pc_out').innerHTML = '<p class="sub">' + safe(spoken('Loading')) + '</p>';
     host().call('GET', '/api/people/payroll/calendar?from=' + from + '&to=' + to).then(function (answer) {
       state.answer = answer;
-      if (answer.available === false) { el('pc_out').innerHTML = '<p class="sub">' + safe(spoken('Pay runs are not kept per person in this shop yet.')) + '</p>'; return; }
+      if (answer.available === false) { el('pc_out').innerHTML = root.CBPaySummary.answerHtml(answer); return; }
       paint();
     }, function (failure) { el('pc_out').innerHTML = root.CBPayDetails.refusalHtml(failure, 'paycal-refusal'); });
   }
