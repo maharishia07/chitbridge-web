@@ -19,6 +19,8 @@ const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS 
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
+const SL = require('./lib/screen-log.cjs').hook('period-end');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
+const okRead = (codes, c, m) => { ok(c, m); codes.forEach((k) => SL.read(k, m, !!c)); };   /* BKS016/017/018 are the three period-end views; SCR032 is the fragment (app/cap-period*.js) that paints them */
 const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs');   /* every answer served for a route in the API contract is checked (e2e/fixtures/web-api.contract.json) */
 const J = C.json;
 const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */
@@ -149,7 +151,7 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
     await p.waitForSelector('[data-testid="ps-form"]', { timeout: 15000 }); await p.waitForSelector('[data-testid="stock-list"].cbl', { timeout: 8000 });
     ok(await active(p) === 'Closing stock' && (await p.textContent('#title')).trim() === 'Closing stock', 'Closing stock opens, lit in the sidebar');
     const rows = await p.$$eval('[data-testid^="stock-"]', (x) => x.filter((e) => /^stock-[0-9]+$/.test(e.getAttribute('data-testid'))).length);
-    ok(rows === 2, 'the last counts are the stock lines the API named "Closing stock" (2 of 3 lines; the sale is not one) — got ' + rows);
+    okRead(['BKS016', 'SCR032'], rows === 2, 'the last counts are the stock lines the API named "Closing stock" (2 of 3 lines; the sale is not one) — got ' + rows);
     await shot(p, 'closingstock', 'laptop');
     await p.fill('#ps_val', '1,25,000.50'); await p.fill('#ps_nrv', '1,10,000');
     await p.click('[data-testid="ps-save"]');
@@ -185,7 +187,7 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
     await p.waitForSelector('[data-testid="assets-list"].cbl', { timeout: 15000 });
     ok(await active(p) === 'Assets & depreciation', 'Assets & depreciation opens');
     const txt = await p.textContent('[data-testid="assets-list"]');
-    ok(/Display fridge/.test(txt) && /Old scooter/.test(txt) && /45,000\.00/.test(txt) && /40,500\.00/.test(txt), 'the register lists asset, written-down value and cost (the top three columns; kind and put-to-use are in the column chooser), in the API figures');
+    okRead(['BKS017', 'SCR032'], /Display fridge/.test(txt) && /Old scooter/.test(txt) && /45,000\.00/.test(txt) && /40,500\.00/.test(txt), 'the register lists asset, written-down value and cost (the top three columns; kind and put-to-use are in the column chooser), in the API figures');
     ok(await p.locator('[data-testid="asset-sold-a2"]').count() === 1, 'a disposed asset carries the Sold chip');
     ok(await p.locator('[data-testid="pa-differs-computers"]').count() === 1 && /differ/.test(await p.textContent('[data-testid="pa-differs-computers"]')), 'a class where the register and the Ledger differ is a notice');
     await shot(p, 'assets', 'laptop');
@@ -246,7 +248,7 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
     const { ctx, p } = await open(S, 'accruals');
     await p.waitForSelector('[data-testid="recurring-list"].cbl', { timeout: 15000 });
     ok(await active(p) === 'Accruals & recurring', 'Accruals & recurring opens on the repeating entries');
-    ok(await p.locator('[data-testid="rec-due-r1"]').count() === 1 && await p.locator('[data-testid="rec-due-r2"]').count() === 0, 'only the entry whose day has come carries Due');
+    okRead(['BKS018', 'SCR032'], await p.locator('[data-testid="rec-due-r1"]').count() === 1 && await p.locator('[data-testid="rec-due-r2"]').count() === 0, 'only the entry whose day has come carries Due');
     await shot(p, 'accruals', 'laptop');
     await p.click('[data-testid="rec-r1"] [data-caret]'); await p.click('[data-testid="rec-post"]');
     await p.waitForSelector('[data-testid="pe-ok"]', { timeout: 5000 });
@@ -295,7 +297,7 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
   {
     const S = stand(), { ctx, p } = await open(S, 'gstclose');
     await p.waitForSelector('[data-testid="pg-form"]', { timeout: 15000 });
-    ok(await active(p) === 'GST close & pay', 'GST close & pay opens');
+    ok(/^(GST|Tax) close & pay$/.test(await active(p)), 'GST close & pay opens');   /* the menu says Tax close until the health answer names the country (cb-accounts.cjs taxWord) */
     await p.selectOption('#pg_fy', FYNOW); await p.selectOption('#pg_p', '6');
     await p.click('[data-testid="pg-close"]'); await p.waitForSelector('[data-testid="pg-setoff"]', { timeout: 5000 });
     const cb = posts(S, /gst\/close/)[0].body;

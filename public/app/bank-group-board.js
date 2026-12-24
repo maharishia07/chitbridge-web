@@ -56,7 +56,7 @@ function bgbRowHtml(group, share) {
   const open = GROUP_BOARD.open === group.key && group.key !== '';
   const head = '<b>' + bgbEsc(group.label) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', group.count, {})) + ' · ' + bgbEsc(bgbAmount(group.total_minor)) + (group.guess ? ' · ' + bgbEsc(tx('guess')) + ' ' + bgbEsc(group.guess) : group.key ? ' · ' + bgbEsc(tx('mixed')) : '') + '</small>';
   const bar = '<span class="bgb-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>';
-  const press = group.key ? '<button data-cbsid="BKS014-C11" type="button" class="bks-btn" data-testid="bank-group-open" data-group="' + bgbEsc(group.key) + '" onclick="bgbToggle(this.dataset.group)">' + bgbEsc(open ? tx('Close') : tx('Open')) + '</button>' : '';
+  const press = group.key ? '<button data-cbsid="BKS014-C18" type="button" class="bks-btn" data-testid="bank-group-open" data-group="' + bgbEsc(group.key) + '" onclick="bgbToggle(this.dataset.group)">' + bgbEsc(open ? tx('Close') : tx('Open')) + '</button>' : '';
   return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + press + '</div>' + (open ? bgbOpenHtml(group) : '');
 }
 /** the board: the groups, and how much of the statement they hold (a share of the money, whole percent read from the lines' own totals) */
@@ -105,7 +105,7 @@ const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('
 /** one line of the open group: ticked = the group's answer; unticked = picked as odd (blue edge and a "picked" tag) */
 function bgbLineHtml(item) {
   const odd = !!GROUP_BOARD.odd[item.key];
-  return '<label class="bgb-line' + (odd ? ' bgb-odd' : '') + '"><input data-cbsid="BKS014-C12" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (odd ? '' : ' checked') + ' onchange="bgbPick(this.dataset.key,!this.checked)"> ' + bgbEsc(bkDate(item.line.date) + ' · ' + item.line.narration) + ' <b>' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (odd ? ' <span class="bgb-tag">' + bgbEsc(tx('picked')) + '</span>' : '') + '</label>';
+  return '<label class="bgb-line' + (odd ? ' bgb-odd' : '') + '"><input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (odd ? '' : ' checked') + ' onchange="bgbPick(this.dataset.key,!this.checked)"> ' + bgbEsc(bkDate(item.line.date) + ' · ' + item.line.narration) + ' <b>' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (odd ? ' <span class="bgb-tag">' + bgbEsc(tx('picked')) + '</span>' : '') + '</label>';
 }
 /** where the odd lines go: Personal only for a shop known to take drawings (else the reason, in words), another account, or later */
 function bgbMoveHtml(oddCount) {

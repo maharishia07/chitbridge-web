@@ -106,6 +106,7 @@ const walk = async (w) => {
   /* ── 1 · GROUPS & SEGMENTS ── */
   await groups();
   await w.step('G1', 'CRM -> Groups: the four segments and the named groups, each with the SERVER\'s member count and its rule in words; the menu marks Groups', async () => {
+    w.screen('SCR018', 'each segment and group reads the member count the server sent');   /* screen log (MNT-43): credited only if this step passes */
     const want = segments(), got = {};
     for (const s of want.segments.concat(want.groups)) got[s.key] = await txt('[data-testid="crm-grp-count-' + s.key.replace(/[^A-Za-z0-9_-]/g, '_') + '"]');
     const okCounts = want.segments.concat(want.groups).every((s) => got[s.key] === String(s.count));
@@ -181,6 +182,7 @@ const walk = async (w) => {
 
   /* ── 2 · THE RECORD'S REWARDS PANE ── */
   await w.step('R1', 'Record (Chola) -> Rewards: the fact is the record\'s own points; open -> the ENGINE\'s words: balance, worth, next, expiry, the last movements', async () => {
+    w.screen('SCR021', 'the record page reads the Rewards fold in the engine words');   /* screen log (MNT-43): credited only if this step passes */
     await page.goto(base + '/crm.html#/party/pid-0002'); await page.waitForSelector('[data-testid="crm-sec-rewards"]', { timeout: 20000 });
     const fact = await txt('[data-testid="crm-sec-fact-rewards"]'), before = S.calls.filter((c) => /\/rewards$/.test(c)).length;
     await page.click('[data-testid="crm-sec-rewards"] summary'); await page.waitForSelector('[data-testid="rw-points"]', { timeout: 8000 });
@@ -199,6 +201,7 @@ const walk = async (w) => {
   const showcase = async () => { await page.goto(base + '/crm.html#/showcase'); await page.reload(); await page.waitForSelector('[data-testid="sc-picks"]', { timeout: 20000 }); await page.waitForTimeout(300); };
   await showcase();
   await w.step('S1', 'CRM -> Shop window: the templates as buttons, the current one lit; the preview is the shop\'s OWN page with ?showcase=<current>; pick another -> ONE PATCH, the lit one and the preview follow', async () => {
+    w.screen('SCR061', 'the lit template and the preview address are the server ones'); w.screen('SCR062', 'the template buttons and the current one are read off the page');   /* screen log (MNT-43): credited only if this step passes */
     const cur = await page.locator('[data-testid="sc-picks"]').getAttribute('data-current'), src0 = await page.locator('[data-testid="sc-preview"]').getAttribute('src');
     const lit0 = await page.locator('[data-sc-pick][aria-pressed="true"]').getAttribute('data-sc-pick');
     await page.click('[data-sc-pick="showcase.paint.specs@1.0"]'); await page.waitForTimeout(600);

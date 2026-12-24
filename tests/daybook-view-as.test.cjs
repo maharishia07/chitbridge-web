@@ -6,7 +6,7 @@ const store = {};
 const nodes = {};
 const calls = [];
 const ctx = {
-  console, window: undefined, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } },
+  console, escJs: String, window: undefined, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } },
   BK: { dv: { range: { from: '2026-04-01', to: '2026-12-10' }, r: { entries: [] }, api: { refresh: () => { ctx.refreshed++; } } } }, refreshed: 0,
   CBList: { isPhone: () => !!(ctx.matchMedia && ctx.matchMedia('(max-width: 700px)').matches) }, /* DUP-8: the day book view asks the list unit's one phone question */
   esc: (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), bkDvParty: () => '', bkMountAttribute: () => '', tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (_, k) => o[k]), bkMoney: (m) => 'M' + m, bkDrCr: (m) => 'DR' + m,
@@ -20,6 +20,7 @@ ctx.CBMoney = require('../public/engine/money.js');
 vm.createContext(ctx);
 ['ui-field.js', 'ui-money.js'].forEach((name) => vm.runInContext(fs.readFileSync(__dirname + '/../public/app/' + name, 'utf8') + (name === 'ui-money.js' ? '\nthis.CBUiMoney = CBUiMoney;' : ''), ctx)); /* the gist adds through CBUiMoney */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/day-book-kind.js', 'utf8') + '\n;this.dayBookCountedAs = dayBookCountedAs;', ctx); /* the ONE sentence (day-book-kind.js) the B mode and the firm card share */
+vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-books-taccount.js', 'utf8') + '\n;this.bkSwitchHTML = bkSwitchHTML;', ctx); /* the one switch row */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-daybook-view.js', 'utf8'), ctx);
 const V = ctx.CBDayView;
 const entry = { lines: [{ code: '4010', name: 'Sales', currency: 'NZD', cr_minor: 100 }, { code: '1010', name: 'Bank', currency: 'NZD', dr_minor: 100 }] }; /* each api line names its own currency */
@@ -95,7 +96,7 @@ ctx.BK.mk = undefined;
 const host = { innerHTML: '', _q: {}, querySelector(sel) { return this._q[sel] || (this._q[sel] = { textContent: '' }); } };
 ctx.BK.dv.r.entries = [entry, other];
 V.mount(host);
-assert(/id="db_viewas"/.test(host.innerHTML) && !/db_ledger/.test(host.innerHTML) && /CMP041-S01/.test(host.innerHTML), 'View as with its code; the Ledger select is gone (the filter is the list\'s)');
+assert(/data-testid="db-viewas"/.test(host.innerHTML) && !/db_ledger/.test(host.innerHTML) && /BKS014-B93/.test(host.innerHTML), 'View as with its code; the Ledger select is gone (the filter is the list\'s)');
 V.rows([entry, other]); cf.match(other, '5010'); cf.match(entry, '5010'); /* a paint: the list asks every row with the picked account */
 V.follow();
 setTimeout(() => {
