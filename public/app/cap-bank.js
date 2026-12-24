@@ -586,8 +586,6 @@ const bkbRowGroup = (item) => {
 };
 const bkbCount = (key) => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === key).length;
 const bkbToAnswer = () => bkbCount('books') - (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : 0); /* sum-ok: a count of lines, not money; a line already answered waits for Add */
-/** the lines that have their answer and wait for Add: not in the books (what the sign-off counts) less those still to answer */
-const bkbAwaitingAdd = () => bkbCount('books') - bkbToAnswer(); /* sum-ok: a count of lines, not money */
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
 const bkbReadyCount = () => (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : bkbCount('books'));
 /** a signed period at nil: "Sign off again" lives in More on a phone, where the band has no room for the button (the band shows it from 760 px up) */

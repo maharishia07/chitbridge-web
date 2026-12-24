@@ -15,7 +15,7 @@ const ctx = {
   bkbCount: () => 4, bkbReadyCount: () => ready, bankStoreGreySign: () => '', bkbToAnswer: () => 0
 };
 vm.createContext(ctx);
-vm.runInContext(fn('bankPrimaryHtml') + fn('bankPrimaryGreyed') + fn('bankAddButton') + fn('bankCanOpenSheet') + fn('bankSeatRefusal') + fn('bankCheckBlocker') + fn('bankAddBlocker') + fn('bankAnswerNextHtml') + fn('bankAddReadyHtml') + ';this.primary=bankPrimaryHtml;', ctx);
+vm.runInContext(fn('bankPrimaryHtml') + fn('bankPrimaryGreyed') + fn('bankAddButton') + fn('bankCanOpenSheet') + fn('bankSeatRefusal') + fn('bankCheckBlocker') + fn('bankAddBlocker') + fn('bankAnswerButton') + fn('bankAnswerNextHtml') + fn('bankAddReadyHtml') + ';this.primary=bankPrimaryHtml;', ctx);
 let pass = 0;
 const ok = (name, f) => { f(); pass++; console.log('  ok   ' + name); };
 ok('4 to go, 0 ready: greyed, with the sentence, no "Add 4"', () => {
