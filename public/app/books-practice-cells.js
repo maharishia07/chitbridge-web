@@ -16,7 +16,6 @@
   practiceKit.trend = trend;
   practiceKit.basCell = basCell;
   practiceKit.queriesCell = queriesCell;
-  practiceKit.yearLabel = yearLabel;
   practiceKit.checkedHeader = checkedHeader;
   practiceKit.yendCell = yendCell;
   practiceKit.bankWords = bankWords;
@@ -79,19 +78,22 @@
     if (q.on_us) parts.push(practiceKit.escapeHtml(q.on_us) + ' ' + practiceKit.escapeHtml(practiceKit.translate('on us')) + (q.waiting_over_14 ? ' <span class="sub">(' + practiceKit.escapeHtml(q.oldest_days) + ' ' + practiceKit.escapeHtml(practiceKit.translate('days')) + ')</span>' : ''));
     return parts.join(' · ');
   }
-  /** the last year end's label for the header, from the server's own year_end (the pack's label as stored: '2025-26' → FY25-26) */
-  function yearLabel() {
-    var row = ((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []).filter(function (r) { return r.year_end; })[0];
-    return row ? 'FY' + String(row.year_end.fy).replace(/^dd(dd)/, '$1') : '';
+  /** the period one row's count is of, from the server's own fields: the year end ('2025-26' → FY25-26), else the quarter in the pack's label (checked.period.label: "FY27 Q2 (Oct–Dec 2026)"); '' when the row counts nothing or names none */
+  function periodOf(r) {
+    var y = r.year_end;
+    if (y && y.entries) return 'FY' + String(y.fy).replace(/^\d\d(\d\d)/, '$1');
+    return (r.checked && r.checked.of > 0 && r.checked.period && r.checked.period.label) || '';
   }
-  /** R6 P2-8 (one roof): the quarter the quarter fallback counts, in the pack's own label from the server (checked.period.label: "FY27 Q2 (Oct–Dec 2026)"), so it is never read against an overdue label of another quarter; '' when no row names one */
-  function quarterLabel() {
-    var row = ((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []).filter(function (r) { return r.checked && r.checked.period && r.checked.period.label; })[0];
-    return row ? row.checked.period.label : '';
+  /** the periods the listed rows count, each once: one roof only when they agree (FW24-R09: the header said Q1 over a row counting Q2) */
+  function countedPeriods() {
+    var rows = (practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || [];
+    return rows.map(periodOf).filter(function (label, at, all) { return label && all.indexOf(label) === at; });
   }
-  /** the Checked column's header: the year when the server gave a year-end count, else the quarter the rows fall back to (said here once, not on every row) */
+  /** the Checked column's header: the one period every row counts (said here once); 'Checked' when the rows differ (each row then names its own); 'this quarter' when the server named none */
   function checkedHeader() {
-    return 'Checked ' + (yearLabel() || quarterLabel() || practiceKit.translate('this quarter'));
+    var periods = countedPeriods();
+    if (periods.length > 1) return 'Checked';
+    return 'Checked ' + (periods[0] || practiceKit.translate('this quarter'));
   }
   /** the year-end cells: the same figures the Complete and Checked tiles count (the server's year_end), never the quarter */
   function yendCell(r) {
@@ -149,12 +151,17 @@
     var e = r.year_end && r.year_end.entries;
     return e ? e.of - e.checked : -1;
   }
+  /** what the row itself says of its period: a year-end count names its year; a quarter is named only when the header cannot (the rows differ) */
+  function rowPeriod(r) {
+    if (r.year_end && r.year_end.fy != null) return String(r.year_end.fy);
+    return countedPeriods().length > 1 ? periodOf(r) : '';
+  }
   function checkedCell(r) {
-    var e = r.year_end && r.year_end.entries, period = r.year_end && r.year_end.fy != null ? String(r.year_end.fy) : '';
+    var e = r.year_end && r.year_end.entries, period = rowPeriod(r);
     if (!e && r.checked && r.checked.of > 0) {
       e = { checked: r.checked.n, of: r.checked.of }; /* fix1117 F4: no year-end answer, the quarter's own count */
       /* L-F-14: the count names its period; the client's own day book counts every entry, so "0 of 4" beside five entries was two counts of different spans, said as one.
-         The REPEAT RULE (Athi 21 Nov): the quarter is said ONCE, in the column header (checkedHeader), never on every row; a year-end count still names its year on its row */
+         The REPEAT RULE (Athi 21 Nov): a quarter every row shares is said ONCE, in the column header (checkedHeader); rows that differ name their own; a year-end count still names its year on its row */
     }
     return e ? practiceKit.escapeHtml(checkedWords(e)) + (period ? ' <span class="sub" data-testid="pr-checked-period">' + practiceKit.escapeHtml(period) + '</span>' : '') + (e.capped ? ' <span class="sub">' + practiceKit.escapeHtml(practiceKit.translate('over 5000')) + '</span>' : '') : '—';
   }
