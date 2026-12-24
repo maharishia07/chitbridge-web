@@ -186,6 +186,25 @@ function ovTaxLineNote(taxLine) {
   var shown = typeof taxLine.net_minor === 'number' ? taxLine.net_minor : taxLine.gst_minor;
   return typeof shown === 'number' ? esc((taxLine.gst_label ? tx(taxLine.gst_label) + ' ' : '') + ovMoney(shown)) : '';
 }
+/** basowed-1224: the books owe tax from BEFORE the period the line holds (the api's earlier.payable_minor above zero) and the api sent the total they owe in all */
+function ovOwesEarlier(taxLine) {
+  return typeof taxLine.owed_total_minor === 'number' && !!taxLine.earlier && Number(taxLine.earlier.payable_minor) > 0; /* sum-ok: a presence test of the api's own figure */
+}
+/** one named part of the tax owed: "FY27 Q1 A$2,330.00 due 28 Oct · overdue" (the api's label, figure and due day; nothing is worked out) */
+function ovOwedPart(label, minor, dueDate, overdue) {
+  var due = dueDate ? ' ' + tx('due') + ' ' + CBLocale.date(Date.parse(dueDate + 'T00:00:00Z'), { day: 'numeric', month: 'short' }) : '';
+  return esc((label ? label + ' ' : '') + ovMoney(minor) + due + (overdue ? ' · ' + tx('overdue') : ''));
+}
+/** the parts the total is made of, oldest first: each earlier return the api names, what no return holds, then the period the line holds; every figure is the api's */
+function ovOwedParts(taxLine) {
+  var earlier = taxLine.earlier,
+    named = earlier.returns || [],
+    parts = named.map(function (item) { return ovOwedPart(item.label, item.payable_minor, item.due_date, item.overdue); }),
+    rest = named.length ? Number(earlier.other_minor) : Number(earlier.payable_minor);
+  if (rest > 0) parts.push(ovOwedPart(tx('On no return'), rest, null, false)); /* sum-ok: a presence test of the api's own figure */
+  if (Number(taxLine.payable_minor) > 0) parts.push(ovOwedPart(taxLine.period_label || tx('This period'), taxLine.payable_minor, taxLine.due_date, false)); /* sum-ok: a presence test */
+  return parts.join('<br>');
+}
 /** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 function ovTiles(answer) {
   /* W6-31: the tax owed is the return's OWN figure, carried by the api (cash.gst, from the cash view's one return reader); this page adds and works out nothing. The word is the pack's (GST · BAS · VAT), the date the return's due date; nothing when the api sent none */
@@ -195,6 +214,7 @@ function ovTiles(answer) {
     var word = tx(taxLine.short || 'Tax') + ' ' + tx('owed'),
       note = taxLine.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(taxLine.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : taxLine.why ? esc(taxLine.why) : '',
       refund = ovRefundMinor(taxLine);
+    if (ovOwesEarlier(taxLine)) return ovTile('gst', word, taxLine.owed_total_minor, ovOwedParts(taxLine), '#returns'); /* basowed-1224: a return of an earlier period is still owed (closed is not paid): the ledger's own total, each part named */
     return ovTile('gst', refund == null ? word : 'Refund due', refund == null ? taxLine.payable_minor : refund, ovNote(note, ovTaxLineNote(taxLine)), '#returns');
   };
   var salesFig = answer.sales || {},
