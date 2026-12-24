@@ -16,7 +16,6 @@
   practiceKit.trend = trend;
   practiceKit.basCell = basCell;
   practiceKit.queriesCell = queriesCell;
-  practiceKit.yearLabel = yearLabel;
   practiceKit.checkedHeader = checkedHeader;
   practiceKit.yendCell = yendCell;
   practiceKit.bankWords = bankWords;

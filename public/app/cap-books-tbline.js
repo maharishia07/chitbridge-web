@@ -66,7 +66,7 @@ function bkTbPicksHTML(asOf) {
   var comparing = BK.tbCmp || (BK.tbLast && !BK.tbLast.compare ? 'none' : 'year'), /* FW24-R11: nothing a year back and nothing picked: it opens plain, not on three empty columns */
     arrow = function (dir, code, mark, word) { return '<button data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' type="button" class="btn sm" data-testid="tb-step-' + (dir < 0 ? 'earlier' : 'later') + '" aria-label="' + esc(tx(word)) + '" title="' + esc(tx(word)) + '" data-dir="' + dir + '" onclick="bkTbStep(Number(this.dataset.dir))">' + mark + '</button>'; };
   return (
-    '<style>.supacts:has(>.tb-line){flex-wrap:wrap}#tb_asof.inp{max-width:14em!important}</style>' + /* FW24-R10: the bar wraps rather than cutting the heading; the day's words whole */
+    '<style>.supacts:has(>.tb-line){flex-wrap:wrap}#tb_asof.inp{max-width:14em!important}.supacts>.tb-heading,.supacts>[data-testid=tb-balanced]{white-space:nowrap}@media (min-width:701px){.supacts:has(>.tb-line){padding-inline-end:40px}}</style>' + /* FW24-R10: the bar wraps rather than cutting the heading; the day's words whole */
     '<span class="tb-line" data-testid="tb-line" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
