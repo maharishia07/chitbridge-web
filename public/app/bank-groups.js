@@ -1,5 +1,5 @@
 /* app/bank-groups.js — the statement read BY GROUP: lines that carry the same bank words are one group, so a person answers a payee once, not forty times (the auditor's complaint, 23 Dec 2026)
- * OWNS      bgpGroup (items -> groups, biggest first, a one-line payee goes into "Not grouped yet") · bgpGuessOf (the controller's own proposal when it is the same on every line, else null = mixed) · bgpWordsOf (the one words key of a line) · bgpSuggest (the account and tax kind a group opens with: what every line agrees on, else nothing) · bgpKindOfAccount (the tax kind the pack gives an account)
+ * OWNS      bgpFlags (lines worth a look: same day and amount; far above usual; a series' unusual gap) · bgpGroup (items -> groups, biggest first, a one-line payee goes into "Not grouped yet") · bgpGuessOf (the controller's own proposal when it is the same on every line, else null = mixed) · bgpWordsOf (the one words key of a line) · bgpSuggest (the account and tax kind a group opens with: what every line agrees on, else nothing) · bgpKindOfAccount (the tax kind the pack gives an account)
  * CALLED BY bank-group-board.js (the board and its window); tests e2e/bank-groups.test.cjs
  * FLOW      controller items ──▶ bulkEligible (money out, open month) ──▶ words key (CBBankRecon.phrase, the engine's own reader) ──▶ group
  * ⭐ NOTHING IS WORKED OUT HERE: the words key is the engine's phrase, the total is CBMoney.sumMinor over the lines' own minor amounts, the guess is the controller's own proposal (item.event.class) read, never made. The suggestion is read too: the pack's own charge table and words (CBBankEntry.chargeClass, suggestTaxKind) and the controller's proposal; a person still confirms it.
@@ -123,4 +123,42 @@ function bgpGroup(items, currency, view) {
   const shown = BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee';
   return shown === 'payee' ? bgpByPayee(items, currency) : bgpByView(items, currency, shown);
 }
-if (typeof module !== 'undefined') module.exports = { BGP_VIEWS, BGP_VIEW_WORDS, bgpWeekOf, bgpGroup, bgpGuessOf, bgpWordsOf, bgpSuggest, bgpKindOfAccount, BGP_LONE };
+/* a hint for the eye, never a rule about money: "high" = twice the group's middle amount; a "series" = lines of one payee and one amount, judged by its OWN usual interval (its middle gap) */
+const BGP_HIGH_TIMES = 2, BGP_HIGH_FROM = 5, BGP_SERIES_FROM = 4, BGP_SHORT_PART = 3, BGP_LATE_TIMES = 1.75, BGP_DAY_MS = 86400000;
+const bgpDay = (item) => String(item.line.date).slice(0, 10);
+const bgpDaysBetween = (from, to) => Math.round((Date.parse(to + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / BGP_DAY_MS); /* sum-ok: days between two dates, not money */
+const bgpMiddle = (numbers) => numbers.slice().sort((one, two) => one - two)[Math.floor((numbers.length - 1) / 2)]; /* sum-ok: ordering to find the middle one */
+/** one series (same words and amount) read by its own interval: a gap far shorter than usual, a gap far longer, or nothing since although one was due before `asOf` */
+function bgpSeries(lines, asOf, noteFlag) {
+  const sorted = lines.slice().sort((one, two) => bgpDay(one).localeCompare(bgpDay(two)));
+  const gaps = sorted.slice(1).map((item, at) => bgpDaysBetween(bgpDay(sorted[at]), bgpDay(item)));
+  if (sorted.length < BGP_SERIES_FROM) return;
+  const usual = bgpMiddle(gaps.filter((gap) => gap > 0));
+  if (!usual) return;
+  gaps.forEach((days, at) => {
+    if (days > 0 && days * BGP_SHORT_PART <= usual) [sorted[at], sorted[at + 1]].forEach((item) => noteFlag(item, { code: 'near', days, usual })); /* sum-ok: a compare of day counts */
+    if (days >= usual * BGP_LATE_TIMES) noteFlag(sorted[at + 1], { code: 'late', days, usual }); /* sum-ok: a compare of day counts */
+  });
+  const last = sorted[sorted.length - 1], since = asOf ? bgpDaysBetween(bgpDay(last), asOf) : 0;
+  if (since >= usual * BGP_LATE_TIMES) noteFlag(last, { code: 'none_since', days: since, usual }); /* sum-ok: a compare of day counts */
+}
+/** the lines worth a look: { key: [{ code: 'dup' | 'high' | 'near' | 'late' | 'none_since', days?, usual? }] } for the lines shown. `all` = every line of the statement, so a payee's usual amount and interval do not change when some are already added or sit in another group. asOf = the last day the statement reaches. A hint: nothing is changed, held or posted by it */
+function bgpFlags(items, asOf, all) {
+  const out = {}, shown = new Set(items.map((item) => item.key)), series = new Map(), payees = new Map();
+  const noteFlag = (item, flag) => { if (!shown.has(item.key)) return; const held = out[item.key] || (out[item.key] = []); if (!held.some((one) => one.code === flag.code)) held.push(flag); };
+  (all || items).forEach((item) => {
+    const words = bgpWordsOf(item), same = item.line.debit_minor + '|' + words; /* sum-ok: the amount joined to the words as a key, nothing is added */
+    series.set(same, (series.get(same) || []).concat(item));
+    if (words) payees.set(words, (payees.get(words) || []).concat(item));
+  });
+  series.forEach((lines) => {
+    lines.filter((item) => lines.filter((other) => bgpDay(other) === bgpDay(item)).length > 1).forEach((item) => noteFlag(item, { code: 'dup' })); /* sum-ok: a count of lines on one day */
+    if (bgpWordsOf(lines[0])) bgpSeries(lines, asOf, noteFlag); /* lines with no words are not one payee */
+  });
+  payees.forEach((lines) => {
+    const usual = lines.length >= BGP_HIGH_FROM ? bgpMiddle(lines.map((item) => item.line.debit_minor)) : 0; /* sum-ok: the lines' own amounts, to find the middle one */
+    lines.forEach((item) => { if (usual && item.line.debit_minor >= usual * BGP_HIGH_TIMES) noteFlag(item, { code: 'high' }); }); /* sum-ok: a compare against twice the middle amount */
+  });
+  return out;
+}
+if (typeof module !== 'undefined') module.exports = { bgpFlags, BGP_VIEWS, BGP_VIEW_WORDS, bgpWeekOf, bgpGroup, bgpGuessOf, bgpWordsOf, bgpSuggest, bgpKindOfAccount, BGP_LONE };

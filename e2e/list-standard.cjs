@@ -73,7 +73,7 @@ const DEBT = {
   'offer-lab-next.html::markup': 'Lab: a static table', 'offer-lab-next.html::percentTableHTML': 'Lab: the percent table',
   'offer-lab-next.html::paintPriceOvBody': 'Lab: a price-override input grid', 'offer-lab-next.html::g3': 'Lab: a preview table',
   'offer-lab-next.html::cartPreviewHTML': 'Lab: the cart preview table', 'offer-lab-next.html::outLine': 'Lab: an output table', 'offer-lab-next.html::outQty': 'Lab: an output table',
-  'app/product-lab-page-views.js::paintRows': 'Lab: the product table (inputs per row)', 'app/product-lab-page-views.js::paintReview': 'Lab: the review table', 'app/screen-gallery-page.js::paintMatrix': 'Lab: the gallery layout matrix, a fixed static grid of parts by layout (moved out of screen-gallery.html unchanged)',
+  'app/product-lab-page-views.js::paintRows': 'Lab: the product table (inputs per row)', 'app/product-lab-page-views.js::paintReview': 'Lab: the review table', 'app/chart-draw-calendar.js::headRow': 'the weekday initials over a month grid: seven fixed columns of a calendar, nothing to sort, resize or hide (SPEC-group-calendar)', 'app/screen-gallery-page.js::paintMatrix': 'Lab: the gallery layout matrix, a fixed static grid of parts by layout (moved out of screen-gallery.html unchanged)',
 };
 
 /* ── the scan ── */

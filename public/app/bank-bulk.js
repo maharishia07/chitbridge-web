@@ -11,8 +11,11 @@
 'use strict';
 /** a bulk run posts this many lines to a call, then yields to the page (0 = one call for the lot, the way it was) */
 const BULK_CHUNK = 100;
-const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null };
+const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null, left: {} };
 const bulkSheet = () => BKSH;
+/** why the last run left lines, { key: words }: the group board and its calendar read it through here; forgotten at the next run or statement */
+const bulkLeft = () => BULK.left;
+const bulkForgetLeft = () => { BULK.left = {}; };
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
 /** the typed limit ("60", "60.00") → whole minor units in the statement's currency, or null when it is empty or not a plain positive number */
@@ -166,6 +169,7 @@ const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = '';
 /** the run after the owner said yes */
 async function bulkRun(keys) {
   bulkSheet().posting = true;
+  bulkForgetLeft();
   BULK.frozen = {};
   for (let at = 0; at < keys.length; at++) { BULK.frozen[keys[at]] = bulkLaidAnswer(keys[at]); if (at % 200 === 199) await bulkYield(); } /* the answers as the owner said yes to them, the page getting a turn every 200 */
   BULK.progress = { done: 0, total: keys.length };
@@ -175,6 +179,7 @@ async function bulkRun(keys) {
   try {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
+    BULK.left = Object.fromEntries(res.skipped.map((one) => [one.key, one.why])); /* each left line's own reason, said on the group board */
     BULK.picked = {};
     BULK.keys = [];
     BULK.review = false;

@@ -16,6 +16,7 @@ global.txf = (text, params) => fill(text, params);
 global.txn = (one, many, count, params) => fill(count === 1 ? one : many, Object.assign({ count }, params));
 global.bkMoney = (minor) => 'A$' + (minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2 });
 global.bkCur = () => 'AUD';
+global.bkDate = (day) => String(day);
 const B = require(app('bank-group-board.js'));
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
@@ -69,3 +70,24 @@ assert.strictEqual(B.bgbNoPersonalWords(null), 'Tell us your business type to mo
 assert.strictEqual(B.bgbNoPersonalWords(false), "A company can't take drawings: ask the client.");
 ok('Personal not offered says why: no business type set names the way out, a company says ask the client');
 console.log(ran + ' checks passed');
+
+/* "What was it?" starts from the group's OWN guess and never from the group before (bank fees had shown Motor vehicle after CAR WASH, walk of 24 Dec) */
+{
+  const lines = (words, ledger, kind) => [1, 2].map((at) => ({ key: words + at, state: 'open', event: { class: ledger, tax_kind: kind }, line: { date: '2026-11-0' + at, narration: words, debit_minor: 1500 } }));
+  const items = lines('CAR WASH BAY', 'motor', 'taxable').concat(lines('BANK FEE', 'bank_charges', 'none'), lines('MIXED PAYEE', '', ''));
+  Object.assign(global, require(app('bank-groups.js')), {
+    bgpGroup: require(app('bank-groups.js')).bgpGroup, BGP_VIEWS: ['payee'], bulkEligible: () => true, bulkNeedItems: () => items, bkshGuessItem: (key) => ({ item: items.filter((one) => one.key === key)[0] }), bankStmtPaint: () => {},
+    bulkChart: () => ({ expense: [{ role: 'motor', name: 'Motor' }, { role: 'bank_charges', name: 'Bank charges' }], taxKinds: [{ id: 'taxable', name: 'Taxable' }, { id: 'none', name: 'No tax' }] }), CBMoney: require(path.join(__dirname, '..', 'public', 'engine', 'money.js'))
+  });
+  const open = (words) => { Object.assign(B.GROUP_BOARD, { open: '', tab: 'needs', view: 'payee' }); B.bgbToggle(require(app('bank-groups.js')).bgpWordsOf({ line: { narration: words } })); return B.GROUP_BOARD.account + '/' + B.GROUP_BOARD.kind; };
+  assert.strictEqual(open('CAR WASH BAY'), 'motor/taxable');
+  assert.strictEqual(open('BANK FEE'), 'bank_charges/none', 'the group\'s own guess, not the one before');
+  assert.strictEqual(open('MIXED PAYEE'), '/', 'no guess: nothing is carried over');
+  Object.assign(global, { BANK_PAGE: { acct: 'a', file: { hash: '1' } }, left: {}, bulkLeft: () => global.left, bulkForgetLeft: () => { global.left = {}; }, BGP_VIEW_WORDS: require(app('bank-groups.js')).BGP_VIEW_WORDS, bkstE: (text) => text, api: async () => ({}) });
+  B.bgbBoardHtml(items, 'needs'); open('CAR WASH BAY'); global.left = { 'BANK FEE1': 'why' };
+  assert.ok(/1 line: why/.test(B.bgbBoardHtml(items, 'needs')) && B.GROUP_BOARD.account === 'motor');
+  global.BANK_PAGE = { acct: 'a', file: { hash: '2' } };
+  assert.ok(!/1 line: why/.test(B.bgbBoardHtml(items, 'needs')) && !B.GROUP_BOARD.open && !B.GROUP_BOARD.account);
+  ok('another statement: no open group, no carried answer, no old reasons');
+  ok('the answer starts from the group\'s own guess and is never carried from the group before');
+}
