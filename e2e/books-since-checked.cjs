@@ -23,7 +23,7 @@ const fs = require('fs'), http = require('http'), path = require('path');
 const { chromium } = require('playwright');
 const { signinCode } = require('./lib/signin-code.cjs');
 
-const API = process.env.API || 'http://localhost:3000', CLIENT = process.env.CLIENT || 'q17shopau', FIRM = process.env.FIRM || 'q17practice', OUT = process.env.OUT || (fs.existsSync('/out') ? '/out' : path.join(__dirname, '..', 'out', 'proof')),PORT = Number(process.env.PORT || 3997);
+const API = process.env.API || 'http://localhost:3000', CLIENT = process.env.CLIENT || 'q17shopau', FIRM = process.env.FIRM || 'q17practice', OUT = process.env.OUT || (fs.existsSync('/out') ? '/out' : path.join(__dirname, '..', 'out', 'proof')), PORT = Number(process.env.PORT || 3997);
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const RUN = Date.now().toString(36).slice(-5);
