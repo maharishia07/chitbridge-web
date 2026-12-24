@@ -695,6 +695,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     const where = 'Day book ' + tag + (cols ? ' Table' : '') + ' in ' + theme;
     try {
       await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached', timeout: 15000 });
+      if (p.viewportSize().width >= 600 && !(await p.locator('[data-testid="acc-nav-daybook"]').isVisible())) await p.click('[data-testid="acc-grp-books"]');   /* F-54: a window under 820 px high shows only the open view's group */
       await nav(p, 'daybook'); await p.waitForSelector('[data-testid^="db-entry-"]', { timeout: 8000 }); await p.waitForTimeout(250);
       await p.evaluate(() => {
         const r = BK.dv.r, e = r.entries[0];
