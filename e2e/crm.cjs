@@ -35,7 +35,6 @@ const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', 
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
-const SL = require('./lib/screen-log.cjs').hook('crm');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 const C = require('./lib/contract.cjs');   /* every answer served for a route in the API contract is checked (e2e/fixtures/web-api.contract.json) */
 const J = C.json;
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -357,7 +356,6 @@ async function route(S, r) {
     ok(/Not on the network — documents are yours only/.test(await text(p, '[data-testid="crm-verdict"]')), 'the verdict says it in words');
     const nx = await text(p, '[data-testid="crm-next"]');
     ok(/Today/.test(nx) && /pipe rate/.test(nx), 'Next: today\'s follow-up (the API marks it today:true)');
-    SL.read('SCR021', 'the record reads the not-on-the-network verdict and the follow-up about the pipe rate', /Not on the network/.test(await text(p, '[data-testid="crm-verdict"]')) && /pipe rate/.test(await text(p, '[data-testid="crm-next"]')));
     ok(await p.locator('[data-testid="crm-next-done-fu-03"]').count() === 1, 'every alert in Next has its fix button (Done)');
     /* the timeline head: a CBList mount of the latest five */
     ok(await p.locator('#crm_tlhead.cbl').count() === 1 && await p.locator('#crm_tlhead [data-row]').count() === 5, 'the record\'s Timeline is a CBList mount of the latest 5 entries');

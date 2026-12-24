@@ -182,6 +182,7 @@ const walk = async (w) => {
 
   /* ── 2 · THE RECORD'S REWARDS PANE ── */
   await w.step('R1', 'Record (Chola) -> Rewards: the fact is the record\'s own points; open -> the ENGINE\'s words: balance, worth, next, expiry, the last movements', async () => {
+    w.screen('SCR021', 'the record page reads the Rewards fold in the engine words');   /* screen log (MNT-43): credited only if this step passes */
     await page.goto(base + '/crm.html#/party/pid-0002'); await page.waitForSelector('[data-testid="crm-sec-rewards"]', { timeout: 20000 });
     const fact = await txt('[data-testid="crm-sec-fact-rewards"]'), before = S.calls.filter((c) => /\/rewards$/.test(c)).length;
     await page.click('[data-testid="crm-sec-rewards"] summary'); await page.waitForSelector('[data-testid="rw-points"]', { timeout: 8000 });
