@@ -16,6 +16,6 @@ assert(/data-cbl-pop="filt"\]::before \{ content/.test(phone), 'Filters and View
 assert(/\.cbl-needs-quiet \{ flex: 1 1 80px[^}]*normal/.test(phone), 'the no-file note shares the Filters band and wraps to two lines');
 assert(/\.cbl-tw \{ width: 20px; min-width: 20px !important/.test(phone), 'the expand arrow is small');
 const shell = fs.readFileSync(__dirname + '/../public/app/shell.js', 'utf8');
-assert(/@container \(max-width:359px\)\{[^']*\.cbsh-who b\{[^}]*white-space:nowrap[^}]*text-overflow:ellipsis/.test(shell) && !/\.cbsh-who b\{[^}]*overflow-wrap:anywhere/.test(shell), 'a long shop name is one line with an ellipsis at 390; the button title keeps the whole name');
+assert(/@container \(max-width:600px\)\{[^']*\.cbsh-who b\{[^}]*-webkit-line-clamp:2[^}]*white-space:normal/.test(shell) && !/\.cbsh-who b\{[^}]*overflow-wrap:anywhere/.test(shell), 'FW24-D05 (25 Dec): in a narrow bar a long shop name takes two whole-word lines (it was cut to "Harb…"), cut only past two; the button title keeps the whole name');
 assert(/who\.title = S\.headerWhy \|\| shopName\(\)/.test(shell), 'the full name stays in the title');
 console.log('daybook-css-390: ok');
