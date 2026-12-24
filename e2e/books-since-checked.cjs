@@ -23,7 +23,7 @@ const fs = require('fs'), http = require('http'), path = require('path');
 const { chromium } = require('playwright');
 const { signinCode } = require('./lib/signin-code.cjs');
 
-const API = process.env.API || 'http://localhost:3000', CLIENT = process.env.CLIENT || 'q17shopau', FIRM = process.env.FIRM || 'q17practice', OUT = process.env.OUT || '/out', PORT = Number(process.env.PORT || 3997);
+const API = process.env.API || 'http://localhost:3000', CLIENT = process.env.CLIENT || 'q17shopau', FIRM = process.env.FIRM || 'q17practice', OUT = process.env.OUT || (fs.existsSync('/out') ? '/out' : path.join(__dirname, '..', 'out', 'proof')),PORT = Number(process.env.PORT || 3997);
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const RUN = Date.now().toString(36).slice(-5);
@@ -217,7 +217,7 @@ async function apiSince(token, clientId) {
   await hb.loc.click();
   await sb.page.waitForSelector('[data-testid="bv-since"]', { timeout: 25000 }); await sleep(1200);
   const sbs = await sinceState(sb.page);
-  ok(sbs.list.includes(E1.no) && sbs.list.includes(E2.no) && /not checked this client yet|posted since/.test(sbs.line || ''), 'B\'s Day book lists E1 and E2 together: "' + sbs.line + '"');
+  ok(sbs.list.includes(E1.no) && sbs.list.includes(E2.no) && /not marked this client as checked yet|posted since/.test(sbs.line || ''), 'B\'s Day book lists E1 and E2 together: "' + sbs.line + '"');
   await sb.page.screenshot({ path: OUT + '/since-8-daybook-B-both.png' });
   await sb.ctx.close();
   await browser.close(); srv.close();
