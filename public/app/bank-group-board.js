@@ -227,8 +227,18 @@ function bgbWhyNot(sets, busy) {
   if (!GROUP_BOARD.kind) return tx('Now choose the tax kind.');
   return sets.odd.length ? txn('Say where the unticked line goes.', 'Say where the {count} unticked lines go.', sets.odd.length, {}) : '';
 }
+/** the person's own answer on the open group that no Accept has sent yet: an account or a tax kind they chose, a line unticked, or where the unticked ones go. The group's own suggestion is ours, not work. */
+function bgbMoved() {
+  const guessed = (GROUP_BOARD.guess || BGB_NO_ANSWER).account;
+  return !!GROUP_BOARD.open && (GROUP_BOARD.kindBy === 'person' || GROUP_BOARD.account !== guessed || bgbOddCount() > 0 || GROUP_BOARD.move !== 'none');
+}
+/** UNSAVED-LEAVE-2 (as UNS-REAL-3 on a single line): that answer asks before the side menu, Back, reload or a client switch drops it. ONE registration by its key (a repaint replaces it), read only while the window is on screen. While Accept is adding the lines the answer is being sent, not lost: nothing is asked (reload and tab close during a run ask through the runner's own guard). */
+function bgbHoldLeave() {
+  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !(typeof BKSH !== 'undefined' && BKSH.posting) && !!document.querySelector('[data-testid="bank-group-window"]') });
+}
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group, chart) {
+  bgbHoldLeave();
   const sets = bgbSets(group), review = bgbReviewLine(group, chart);
   const lines = group.items.map((item) => bgbItem(item.key) || item).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
   const busy = typeof BKSH !== 'undefined' && BKSH.posting;
