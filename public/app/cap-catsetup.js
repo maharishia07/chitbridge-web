@@ -68,18 +68,18 @@ var CATSET_SECS = [
   { key: 'tax', icon: '🧾', name: 'Tax', q: 'Slabs your products cite' },
   { key: 'face', icon: '🛍️', name: 'Storefront', q: 'How customers order from you' }
 ];
+var CATSET_DEFS = {},
+  _catsetDefReq = {};
 /**
  * ⚠️ ONE LOADER FOR EVERY DEFINITION KIND THIS SCREEN HOSTS, keyed by kind. Offers and order models are the same
  * shape of thing — a named, versioned rule a product or an order adopts — so they get one reader, not two that
  * drift. `all=1` because this is the MANAGEMENT view: retired ones must be visible, or someone re-creates
  * something they already withdrew. Compose asks for live only; that difference is the point of having a screen.
  */
-var CATSET_DEFS = {},
-  _catsetDefReq = {};
 function catsetDefsLoad(kind, force) {
   if (!force && CATSET_DEFS[kind]) return Promise.resolve(CATSET_DEFS[kind]);
   if (!force && _catsetDefReq[kind]) return _catsetDefReq[kind];
-  _catsetDefReq[kind] = api('defList', { query: { kind: kind, all: 1 } })
+  _catsetDefReq[kind] = apiEveryPage('defList', 'definitions', { query: { kind: kind, all: 1 } })
     .then(function (reply) {
       CATSET_DEFS[kind] = ((reply && reply.definitions) || []).map(function (item) {
         return {

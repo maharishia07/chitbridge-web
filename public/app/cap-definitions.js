@@ -528,10 +528,10 @@ async function cbDefLoad(force) {
   CBDEF.loading = true;
   CBDEF.err = '';
   try {
-    /* ⚠️ `defListAll`, not defList with params — api() substitutes PATH tokens and silently drops leftover
-       params, so `{all:1}` never reached the server. The shelf was therefore hiding retired definitions by
-       accident rather than by request, which happened to look right. */
-    var reply = await api('defListAll');
+    /* ⚠️ `all` goes in `query`, never in `params`: api() fills PATH tokens from params and silently drops the rest, so the shelf
+       once hid retired definitions by accident. Not the `defListAll` alias either: its path already holds a `?`, and the page
+       numbers of a whole read would come after a second one. */
+    var reply = await apiEveryPage('defList', 'definitions', { query: { all: 1 } });
     CBDEF.mine = (reply && reply.definitions) || [];
   } catch (e) {
     /* ⚠️ A LOAD FAILURE IS SAID, NOT SWALLOWED INTO AN EMPTY SHELF. "you have none" and "we could not ask" look
@@ -2412,7 +2412,7 @@ function cbDefMineHTML() {
 
   return '<div class="cbdef-mine">' + (CBDEF.err ? '<div class="cbdef-err">' + esc(CBDEF.err) + '</div>' : '') + out + '</div>';
 }
-
+/** the whole Definitions screen as html: the heading, what a definition is for, then a section per kind */
 function cbDefHTML() {
   var secs = cbDefRegistries();
   return (

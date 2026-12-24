@@ -1609,7 +1609,7 @@ async function loadCoassists() {
   const node = document.getElementById('ac_rows');
   if (node) node.innerHTML = '<div class="loadwrap"><span class="spin"></span> loading…</div>';
   try {
-    const actorRows = await api('actors', { query: { status: 'all' } });
+    const actorRows = await apiEveryPage('actors', 'actors', { query: { status: 'all' } });
     const actors = (Array.isArray(actorRows) ? actorRows : []).map(mapApiActor);
     UI.acts = actors;
     STORE.actors = actors;
@@ -1620,8 +1620,8 @@ async function loadCoassists() {
       UI.acDet = null;
     }
     if (!UI.acSel && UI.acts.length && UI.vp !== 'mob') {
-      const f = acVisible()[0];
-      if (f) selectActor(f.id, true);
+      const firstShown = acVisible()[0];
+      if (firstShown) selectActor(firstShown.id, true);
       else paintAcDetail();
     } else paintAcDetail();
     loadConnMap(); // annotate which co-assists are CONNECTORS (graceful; needs the connector capability + b57)

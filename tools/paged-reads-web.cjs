@@ -3,7 +3,7 @@
 /* tools/paged-reads-web.cjs — which web screens read a list route without asking for a page, and whether the screen can show more
  * OWNS      the web half of the paged-read check (PERF1, the owner 26 Nov 2026): which screens read a LIST route without asking for a page, and whether the screen has "show more" / lazy loading.
  * CALLED BY by hand and `npm run check:pagedreads` (--check, a ratchet: the counts may only go down, and a screen not yet in the ratchet may not read a list whole) · the PM report C:/dev/PM/PAGED-READS-*.md (--json)
- * FLOW      e2e/fixtures/paged-read-routes.json (api docs/contracts/paged-read-routes.json, a byte copy: the GET list routes and what each answers when nothing is asked) ──▶ every '/api/…' literal in public/app/*.js and public/*.html
+ * FLOW      e2e/fixtures/paged-read-routes.json (api docs/contracts/paged-read-routes.json, a byte copy: the GET list routes and what each answers when nothing is asked) ──▶ every '/api/…' literal in public/app/*.js, public/lab/*.js and public/*.html
  *           that names a list route ──▶ does the call carry limit / page / after / before ──▶ does its file carry a "more" control ──▶ per screen (a module that reads a list): lazy · whole range · first page only
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/paged-reads
  * OWNER     cb-capability
@@ -28,16 +28,16 @@ const RATCHET_FILE = path.join(__dirname, 'paged-reads-web.ratchet.json');
 
 const LITERAL = /(['"`])(\/api\/[^'"`\s]*)/g;
 const PAGE_ASKED = /\bapiEveryPage\b|[{,]\s*limit\s*[,}]|[?&](?:limit|page|after|before|offset|per_page)=|\b(?:limit|page|after|before|offset|per_page)\s*:|\bpageArgs\b/;
-const NOT_A_READ = /['"](?:POST|PUT|PATCH|DELETE)['"]\s*,\s*$|(?:\bpost|\bput|\bpatch|\bdelete|tillPost|tillPut)\s*\(\s*$|method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]|\bm\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]\s*,\s*p\s*:\s*$/i;
+const NOT_A_READ = /['"](?:POST|PUT|PATCH|DELETE)['"]\s*,\s*(?:API\s*\+\s*)?$|(?:\bpost|\bput|\bpatch|\bdelete|tillPost|tillPut)\s*\(\s*$|method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]|\bm\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]\s*,\s*p\s*:\s*$/i;
 const MORE_CONTROL = /data-cbl-more|cbl-more|loadMore|load more|Load more|Show more|show more|IntersectionObserver|\bonQuery\b|next_after|nextCursor|\bafter\s*:/;
 /* a registry row { m: 'GET', p: '/api/…' } under a key, or a plain table entry key: '/api/…' (books-grant-api READS) */
 const REGISTRY_ROW = /\b(\w+)\s*:\s*(?:\{\s*m\s*:\s*'GET'\s*,\s*p\s*:\s*)?'(\/api\/[^'\s]*)'/g;
 const READS_EVERY_PAGE = /CBList\.every\s*\(|\bapiEveryPage\s*\(|\btestEvery\s*\(/; /* apiEveryPage (core.js) is CBList.every over one api key: the whole-list reader of a picker or a party list */
 /* the ONE web helper that follows the answer's `next` page after page (public/app/page-more.js, REQ-1133 s13.8) */
-const FOLLOWS_NEXT = /CBPageMore\.readAllPages\s*\(/;
+const FOLLOWS_NEXT = /CBPageMore\.readAll(?:Pages|ByPage)\s*\(/; /* readAllByPage follows page numbers to the answer's total */
 
 /** THIS call is read to the last page: the helper that follows next / every page sits around it (a per-call fact: a second, unpaged call in the same file does not inherit it) */
-const CALL_FOLLOWS = /CBPageMore\.readAll(?:Pages|Checked)\s*\(|\bapiEveryPage\b|CBList\.every\s*\(/;
+const CALL_FOLLOWS = /CBPageMore\.readAll(?:Pages|Checked|ByPage)\s*\(|\bapiEveryPage\b|CBList\.every\s*\(|\blabEveryPage\s*\(/;
 
 /** an api path from a literal: ${...} and a trailing slash become :p, the query goes */
 const pathOf = (literal) => literal.split('?')[0].replace(/\$\{[^}]*\}/g, ':p').replace(/\/+$/, '/:p');
@@ -49,8 +49,11 @@ const routePatterns = (routes) => routes.map((route) => ({ route, pattern: new R
 const blank = (match) => match.replace(/[^\n]/g, ' ');
 const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/<!--[\s\S]*?-->/g, blank).replace(/(^|[^:'"`\\])(\/\/[^\n]*)/g, (match, lead, comment) => lead + blank(comment));
 
+/** the scripts of one folder of public/ (a folder a small world lacks holds none) */
+const scriptsIn = (base, folder) => (fs.existsSync(path.join(base, 'public', folder)) ? fs.readdirSync(path.join(base, 'public', folder)) : []).filter((name) => name.endsWith('.js')).map((name) => 'public/' + folder + '/' + name);
 const filesOf = (base) => [].concat(
-  fs.readdirSync(path.join(base, 'public', 'app')).filter((name) => name.endsWith('.js')).map((name) => 'public/app/' + name),
+  scriptsIn(base, 'app'),
+  scriptsIn(base, 'lab'),
   fs.readdirSync(path.join(base, 'public')).filter((name) => name.endsWith('.html')).map((name) => 'public/' + name)
 );
 
@@ -81,8 +84,13 @@ function callAt(text, index, route) {
   return { line: text.slice(0, index).split('\n').length, route: route.key, unasked: route.unasked, asks_page: PAGE_ASKED.test(window), follows: CALL_FOLLOWS.test(text.slice(Math.max(0, index - 300), index + 420)) };
 }
 
+/** fetch(path, { method: 'POST' … }): the verb stands after the path, inside the same call (before its .then or its ;) */
+const WRITES_AFTER = /^[^;]*?\bmethod\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/;
+const isFetchWrite = (text, index) => /\bfetch\s*\([^;]*$/.test(text.slice(Math.max(0, index - 40), index)) && WRITES_AFTER.test(text.slice(index, index + 260).split('.then(')[0]);
+
 /** a registry or table row's own path is not a call, and a write is not a read */
 function isRowOrWrite(text, index) {
+  if (isFetchWrite(text, index)) return true;
   const before = text.slice(Math.max(0, index - 80), index);
   return /\b\w+\s*:\s*(?:\{\s*m\s*:\s*'\w+'\s*,\s*p\s*:\s*)?$/.test(before) || NOT_A_READ.test(before.split('\n').pop());
 }

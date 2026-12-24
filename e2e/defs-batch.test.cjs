@@ -37,6 +37,7 @@ const sandbox = {
     return Promise.resolve({ definitions });
   },
 };
+sandbox.apiEveryPage = (key, rowsKey, opts) => sandbox.api(key, opts); /* the whole-list reader (tests/api-every-page.test.cjs holds its paging): here one call */
 vm.createContext(sandbox);
 vm.runInContext(block + '\nthis.cbDefsLive = cbDefsLive; this.cbDefsCached = cbDefsCached;', sandbox);
 
