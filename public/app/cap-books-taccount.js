@@ -98,14 +98,13 @@ function bkTHTML(reply, split, currency, testId, mark) {
 }
 /** one page of the ledger for the T's pager: the lines (each keyed by its page and place), whether more follow and the cursor; the first answer keeps the account, the opening, the closing and the range's sums */
 function bkTFetch(state, page, next) {
-  var query = Object.assign({ limit: BK_PAGE }, state.range, next ? { after: next } : {});
-  return api('booksLedger', { params: { account: state.code }, query: query }).then(function (reply) {
+  return api('booksLedger', { params: { account: state.code }, query: Object.assign({ limit: BK_PAGE }, state.range, next ? { after: next } : {}) }).then(function (reply) {
     var lines = reply.lines || [];
     lines.forEach(function (line, index) { line._tk = page + ':' + index; });
     if (!state.reply) state.reply = Object.assign({}, reply, { from: state.range.from, to: state.range.to, lines: [] });
     state.reply.next = reply.next || null;
     return { rows: lines, more: !!reply.next, next: reply.next || null };
-  }, function (failure) { state.failure = failure; throw failure; });
+  }, function (failure) { state.failure = failure; state.said = bkErr(failure); throw failure; }); /* the words of a refused read are made here; bkTPaint (first page) and bkTMore (a later page) put them on the screen */
 }
 /** put the pager's lines on the T: the first time the whole T, after that only the two row boxes (each keeps its scroll place), the count and the notes; the frozen foot is the first read's and does not move */
 function bkTDraw(state) {
@@ -155,14 +154,14 @@ async function bkTSeek(state) {
 }
 /** read the first page of the ledger for the period and draw the T in the host (the frozen totals are whole at once); more pages follow the reader; a failed read says so in words */
 async function bkTPaint(host, code, mark, testId) {
-  var state = { host: host, code: code, mark: mark || null, testId: testId || 'tac', range: bkRange('lg'), reply: null, failure: null };
+  var state = { host: host, code: code, mark: mark || null, testId: testId || 'tac', range: bkRange('lg'), reply: null, failure: null, said: '' };
   host.__t = state;
   host.innerHTML = '<span style="color:var(--grey)">' + esc(tx('Reading the entries…')) + '</span>';
   state.pager = CBPageMore.create({ keyOf: function (line) { return line._tk; }, pageSize: BK_PAGE, fetch: function (page, next) { return bkTFetch(state, page, next); } });
   await state.pager.more();
   if (state.mark && !state.pager.failed()) await bkTSeek(state);
   if (host.__t !== state) return;
-  if (state.pager.failed() || !state.reply) { host.innerHTML = '<span class="pe-bad" data-testid="tac-failed">' + esc(bkErr(state.failure)) + '</span>'; return; }
+  if (state.pager.failed() || !state.reply) { host.innerHTML = '<span class="pe-bad" data-testid="tac-failed">' + esc(state.said || bkErr(state.failure)) + '</span>'; return; }
   bkTDraw(state);
   var hit = host.querySelector('.tac-row.hit');
   if (hit && hit.scrollIntoView) hit.scrollIntoView({ block: 'nearest' });
