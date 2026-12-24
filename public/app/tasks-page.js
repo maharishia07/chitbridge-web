@@ -89,7 +89,7 @@
   function openDisputeChit() {
     var chit = query.get('chit');
     if (!chit || view !== 'disputes' || !window.CBDispute || !CBDispute.open) return;
-    CBDispute.open({ chit_id: chit });
+    CBDispute.open({ chit_id: chit, raise: true }); /* FW24-D02: they pressed Dispute, so the form is open on landing */
     try {
       var here = new URL(location.href);
       here.searchParams.delete('chit');

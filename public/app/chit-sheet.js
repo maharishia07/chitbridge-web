@@ -941,6 +941,9 @@
   }
 
   var CSS =
+    /* FW24-D03: ONE dispute opener — the action bar's; the section's own stays only as the greyed line with the server's sentence; neither shows beside the open form */
+    ':has(>.cs-body [data-testid="dp-raise-form"])>.cs-acts [data-testid="cs-act-dispute"]{display:none}' +
+    ':has(>.cs-acts [data-testid="cs-act-dispute"]:not([disabled]))>.cs-body .tk-act:has(>#dp_raise:not([disabled])){display:none}' +
     '#chitsheet{border:0;padding:0;margin:auto;width:min(560px,100vw);max-width:100vw;max-height:92dvh;border-radius:14px;background:var(--card,#fff);color:var(--ink,#0F2E3D);box-shadow:var(--shadow,0 12px 34px rgba(15,46,61,.2));overflow:hidden}' +
     '#chitsheet[open]{display:flex;flex-direction:column}#chitsheet::backdrop{background:rgba(15,46,61,.45)}' +
     '#chitsheet.cs-fullpage{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;border-radius:0}' /* PHONE / TABLET: the detail is a full page, one scroll, the action bar at the foot */ +

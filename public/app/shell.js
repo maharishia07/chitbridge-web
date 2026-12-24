@@ -242,9 +242,11 @@
     '.cbsh-chip.gone{background:var(--sh-red-t);border-color:var(--sh-red-b);color:var(--sh-red-i)}',
     '.cbsh-av{flex:0 0 auto;display:flex;align-items:center}',
     /* switcher (inside an app) */
-    '.cbsh-sw{position:relative}',
+    '.cbsh-sw{position:relative;flex:0 0 auto}' /* FW24-D05: the switcher stays on one line */,
     '.cbsh-is-working .cbsh-sw{display:none}',
-    '.cbsh-swb{display:flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--sh-line);border-radius:8px;background:var(--sh-card);font-size:13px;font-weight:600}',
+    '.cbsh-swb{display:flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--sh-line);border-radius:8px;background:var(--sh-card);font-size:13px;font-weight:600;white-space:nowrap}',
+    /* FW24-D05: a bar narrowed by a docked sheet shows the switcher as its icon, so the shop's name keeps its room */
+    '.cbsh-bar{container-type:inline-size}@container (max-width:760px){.cbsh-swb .sn{display:none}}',
     '.cbsh-swb .chev{font-size:10px;color:var(--sh-muted)}',
     '.cbsh-swpop{position:absolute;top:36px;left:0;z-index:30;min-width:180px;background:var(--sh-card);border:1px solid var(--sh-line);border-radius:11px;padding:5px;box-shadow:0 14px 28px var(--sh-shadow);display:flex;flex-direction:column;gap:2px}',
     '.cbsh-swpop[hidden]{display:none}',
