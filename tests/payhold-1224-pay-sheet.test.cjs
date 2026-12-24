@@ -5,6 +5,7 @@
  *   Tallowood Wholesale: W-C11 1,100.00 + W-C12 1,100.00 (in dispute). Dues row: balance -2,200.00. Opens at 1,100.00 (a second read for 1,100.00), "A$1,100.00 settles 1 bill · A$1,100.00 is held … on W-C12 and is not offered".
  *   Resolved (nothing held): Quillfield opens at 880.00 at once, one read, no held sentence.
  *   A door whose row carries no disputed figure (the CRM record): the box is corrected by the first answer all the same.
+ *   Record with every bill on screen held sends the payment as meant for bills (the server asks, W1 names the dispute); a Receive sheet is not touched by this rule.
  *   A typed amount is the person's: the opening answer never overwrites it. An older answer (no apply_minor: a reader who may not see costs) keeps the dues figure.
  * Red first: on develop the box opens at 880.00 / 2,200.00 and the line says "stays with … as an advance". CI / a booked box only. */
 'use strict';
@@ -14,7 +15,7 @@ function part(name) { const at = src.indexOf('function ' + name + '('); assert.o
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + String(e.message).split('\n')[0]); } };
 const text = (minor) => (minor / 100).toFixed(2);
-const PARTS = ['payOpenTotal', 'payOpenFill', 'payPrefill', 'payPreBills', 'payPreviewLanded', 'payOpeningAnswered', 'payOpeningIsAsked', 'payOpeningFill', 'payNothingPayable', 'payAmountAsked', 'payPreviewSoon', 'payBandAsk',
+const PARTS = ['payOpenTotal', 'payOpenFill', 'payPrefill', 'payPreBills', 'payPreviewLanded', 'payOpeningAnswered', 'payOpeningIsAsked', 'payOpeningFill', 'payNothingPayable', 'payAmountAsked', 'payPreviewSoon', 'payBandAsk', 'payOpenWarnings', 'payIntent', 'payAdvanceMeant',
   'payBillsCurrency', 'payAllocSums', 'payLeftOf', 'payAllocWords', 'payLeftSaid', 'payLeftNote', 'payLeftWithHeld', 'payLeftPaint'];
 
 /** a Pay sheet for one supplier with the server's answers by amount asked; the reads are run by hand (no timers, no network) */
@@ -87,8 +88,25 @@ t('a typed amount is the person\'s: 880.00 typed against the held bill keeps the
   page.sb.payPreview();
   assert.strictEqual(page.nodes.pay_amt.value, '880.00', 'not overwritten');
   assert.strictEqual(page.sb.PAY_FORM.preview.warnings[0].code, 'nothing_owed', 'the server asks, the dispute named: the band is up and Record waits');
-  assert.strictEqual(page.nodes.pay_left.textContent, 'A$880.00 stays with Quillfield Studio as an advance · A$880.00 is held by a dispute on S-C12 and is not offered');
+  assert.strictEqual(page.nodes.pay_left.textContent, 'A$880.00 is held by a dispute on S-C12 and is not offered', 'while the server asks, the line says what is held and never states the advance as a fact');
   assert.strictEqual(page.sb.payBandAsk(), 'Pay {amt} anyway?', 'the band asks "anyway", never "again"');
+});
+t('Record can never turn held money into a silent advance: with every bill on screen held, the payment is sent as meant for bills, so the SERVER asks', () => {
+  const page = sheet('Quillfield Studio', QUILL).open({ balance_minor: -88000, disputed_minor: -88000 });
+  page.nodes.pay_amt.value = '880.00'; /* typed, Record pressed before the next read lands: the opening state is still on screen (no warnings, every Apply box 0) */
+  assert.deepStrictEqual(Array.from(page.sb.PAY_FORM.preview.warnings), []);
+  assert.strictEqual(page.sb.payIntent(true).allocate, 'oldest_first', 'not "none": the server raises W1 with the dispute named, nothing posts unasked');
+  const tallow = sheet('Tallowood Wholesale', TALLOW).open({ balance_minor: -220000, disputed_minor: -110000 });
+  tallow.sb.PAY_FORM.preview.proposal.forEach((row) => { row.apply_minor = 0; }); /* the person cleared the one free bill: an advance on purpose, as before */
+  assert.strictEqual(tallow.sb.payIntent(true).allocate, 'none');
+});
+t('payables only: a Receive sheet opens with the dues figure as before, even when the answer marks an invoice disputed', () => {
+  const page = sheet('Corner Cafe', { 33000: answer([bill('INV-9', 33000, 0, true)], 0, 33000, null) });
+  page.sb.PAY_FORM.kind = 'customer';
+  page.sb.payOpenFill('customer', { balance_minor: 33000, disputed_minor: 33000 }, null, null);
+  assert.strictEqual(page.nodes.pay_amt.value, '330.00', 'filled at once: the row\'s disputed figure does not make a receipt wait');
+  page.sb.payPreview();
+  assert.strictEqual(page.nodes.pay_amt.value, '330.00', 'and the answer does not lower it');
 });
 t('an answer that does not say the figure (a reader who may not see costs) keeps the dues figure; so does a customer whose disputed invoice still takes its receipt', () => {
   const blind = { 88000: Object.assign(answer([bill('S-C12', null, null, true)], null, null, null), { cost_hidden: true }) };

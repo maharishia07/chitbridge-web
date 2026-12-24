@@ -1017,7 +1017,7 @@ function payOpenFill(kind, dueRow, prefill, offer) {
 /** the open total of a party as the ONE dues read carries it (BK.dues balance_minor — never recomputed): Receive needs it owed to us, Pay owed by us; else null (nothing to prefill). payhold-1224: it is the QUESTION the sheet opens with (owed), which the server's first answer may lower (payOpeningAnswered); held = the row itself says part is in dispute, so the box waits for that answer */
 function payOpenTotal(kind, dueRow) {
   var minor = Number((dueRow && dueRow.balance_minor) || 0);
-  return (kind === 'supplier' ? minor < 0 : minor > 0) ? { amount_minor: Math.abs(minor), mode: 'bank', owed: true, held: !!Number(dueRow.disputed_minor) } : null;
+  return (kind === 'supplier' ? minor < 0 : minor > 0) ? { amount_minor: Math.abs(minor), mode: 'bank', owed: true, held: kind === 'supplier' && !!Number(dueRow.disputed_minor) } : null;
 }
 /**
  * BR1 · a payment the OTHER PARTY already told us about (their payment advice chit, read by the Bank page): the amount, How (the statement's
@@ -1132,24 +1132,24 @@ function payDayMissing(node) {
  * chosen). The server asks the same question of the same body (lib/books.js duplicateWarnings: `allocating`), so what this returns
  * is what makes W1 fire or stay silent. Change it here, and only here.
  *   · "Keep it as an advance" on, or a cheque (it settles nothing until it clears) → allocate: 'none'   — no bills meant, no W1
- *   · bills on screen and every one set to 0                                        → allocate: 'none'   — an advance on purpose
+ *   · bills on screen and every one set to 0                                        → allocate: 'none'   — an advance on purpose (not when every bill is held by a dispute: nothing could take money, payAdvanceMeant)
  *   · otherwise                                                                      → allocate: 'oldest_first' (+ the ticked list, once recorded)
  */
 function payIntent(forRecord) {
   if (PAY_FORM.advice || payMode() === 'cheque') return { allocate: 'none' };
   var shown = PAY_FORM.preview && PAY_FORM.preview.proposal && PAY_FORM.preview.proposal.length,
-    rows = forRecord
-      ? payAllocs().filter(function (x) {
-          return x.amount_minor > 0;
-        })
-      : [];
-  if (forRecord && shown && !rows.length) return { allocate: 'none' };
+    rows = forRecord ? payAllocs().filter(function (alloc) { return alloc.amount_minor > 0; }) : [];
+  if (forRecord && shown && payAdvanceMeant(rows)) return { allocate: 'none' };
   var intent = { allocate: 'oldest_first' };
   if (rows.length)
     intent.allocations = rows.map(function (x) {
       return { against_ref: x.against_ref, amount_minor: x.amount_minor };
     });
   return intent;
+}
+/** every Apply box at 0 means "an advance on purpose", unless every bill on screen is held by a dispute (payhold-1224): then nothing could take money, so the payment is sent as meant for bills and the SERVER asks (W1, the dispute named) */
+function payAdvanceMeant(rows) {
+  return !rows.length && !PAY_FORM.preview.proposal.every(function (row) { return row.disputed; });
 }
 var payTimer = null;
 function payPreviewSoon(ms) {
@@ -1207,7 +1207,7 @@ function payOpeningIsAsked(opening, amount) {
 }
 /** the server's apply_minor when its answer marks a held bill and says the figure; else the amount asked (nothing held, an older answer, a reader who may not see costs) */
 function payOpeningFill(reply, amount) {
-  var marked = (reply.proposal || []).some(function (row) { return row.disputed; });
+  var marked = PAY_FORM.kind === 'supplier' && (reply.proposal || []).some(function (row) { return row.disputed; }); /* the owner's line covers a bill WE OWE: a receipt opens as before */
   return marked && typeof reply.apply_minor === 'number' ? reply.apply_minor : amount;
 }
 /** nothing is payable now: the bills stay on screen (the held one greyed) under the held sentence, with no amount and so no question yet */
@@ -1397,7 +1397,8 @@ function payLeftNote(amount) {
 /** payhold-1224: a line with the server's own sentence for the part a dispute holds: beside every other line, alone while no amount is typed */
 function payLeftWithHeld(line, amount) {
   var held = (PAY_FORM.heldByDispute && PAY_FORM.heldByDispute.words) || '';
-  return held && !(amount > 0) ? held : [line, held].filter(Boolean).join(' · ');
+  if (!held) return line;
+  return !(amount > 0) || payOpenWarnings().length ? held : [line, held].filter(Boolean).join(' · '); /* a question is up: the band says where the money would go, this line only what is held */
 }
 /** the line under the table — says where the money goes, and follows every edit */
 function payLeftPaint() {
