@@ -6,7 +6,7 @@
  *   C3 Payroll summary: each person once (a pasted run has no id and is matched by name), names on one line, a Total row
  *   C4 Pay calendar: one read; pay days, the super and return dates and a missed pay day are marked; the latest pay day is opened with each person's pay
  *   C5 pressing the missed day says so in words
- *   R1-R3 RULE 13 on the three sheets, Cream and Dark at 1366 and 390
+ *   R1-R3 RULE 13 on the three sheets, Cream and Dark at 1366 and 390 (shots also at 1152, the width of the owner's walk)
  *   Shots: e2e/shots/payui-<name>-<width>.png (on a tree without the calendar the walk takes the shots alone)
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-pay-calendar.cjs [--show]
  */
@@ -56,7 +56,7 @@ W.run('pay-calendar', async (w) => {
   const summary = async () => { await page.click('[data-testid="emp_paysum"]'); await page.waitForSelector('[data-testid="paysum-show"]'); await page.fill('[data-testid="paysum-date"]', '2026-12-24'); await page.click('[data-testid="paysum-show"]'); await page.waitForSelector('[data-testid="paysum-list"]'); };
   const workOut = async () => { await page.fill('[data-testid="payrun-date"]', '2026-12-25'); await page.click('[data-testid="payrun-work"]'); await page.waitForSelector('.pr-figs, [data-testid="payrun-result-0"]:not(:empty)'); await page.waitForTimeout(400); };
 
-  for (const width of [1366, 390]) {
+  for (const width of [1366, 1152, 390]) {
     await open(width); await shot('people', width);
     await payRun(); await shot('payrun', width); await workOut(); await shot('payrun-worked', width);
     await open(width); await summary(); await shot('summary', width);
@@ -95,7 +95,7 @@ W.run('pay-calendar', async (w) => {
     const text = await page.locator('[data-testid="paycal-day"]').innerText();
     return { ok: /No pay run with a line for each person covers/.test(text), saw: text.replace(/\s+/g, ' ') };
   });
-  await open(390); await page.click('[data-testid="emp_paycal"]'); await page.waitForSelector('[data-testid="paycal-day"]'); await shot('calendar', 390);
+  for (const width of [1152, 390]) { await open(width); await page.click('[data-testid="emp_paycal"]'); await page.waitForSelector('[data-testid="paycal-day"]'); await shot('calendar', width); }
 
   const { rule13 } = require('./lib/rule13.cjs');
   await open(1366); await payRun(); await workOut();
