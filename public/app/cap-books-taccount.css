@@ -25,4 +25,4 @@
 /* the pane gives every plain div under it 24px of margin (cap-books.js, with two :not(#id) so it out-ranks a class): the switch holders and the T take none, so the statement keeps its place */
 #bk_lt .lt-pane > .tac-sw,#bk_lt .lt-pane > .tac-sw2,#bk_lt .lt-pane > #lg_t{margin:0!important}#bk_lt .lt-pane > .tac-sw{width:100%}#bk_lt .lt-pane > #lg_t{margin-inline-start:14px!important}#bk_lt .lt-pane > .tac-sw2{margin:8px 0 0 14px!important}
 /* the tree's figure column keeps to its own width, so a name wraps by word (an overdrawn note wraps under its figure) */
-#bk_lt .lt-tree .tn .am{max-width:16ch;white-space:normal;overflow-wrap:break-word;min-width:0}
+#bk_lt .lt-tree .tn .am{max-width:16ch;white-space:normal;overflow-wrap:break-word}
