@@ -100,7 +100,7 @@ const run = async (spec) => {
     const had = { bkMoney: global.bkMoney, txn: global.txn };
     global.bkMoney = (minor) => 'A$' + (minor / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     global.txn = (one, many, count, params) => global.txf(count === 1 ? one : many, Object.assign({ count: String(count) }, params));
-    assert.ok(B.BULK_CHUNK === 25 && B.BULK_CHUNK <= 100, 'a call carries 25 lines, never more than the door takes (100)');
+    assert.ok(B.BULK_CHUNK === 50 && B.BULK_CHUNK <= 100, 'a call carries 50 lines, never more than the door takes (100)');
     assert.deepStrictEqual(B.bulkSums([{ line: { debit_minor: 1500 }, tax: { tax_minor: 136 } }, { line: { debit_minor: 1500 }, tax: { tax_minor: 136 } }]), { total: 3000, tax: 272 }, 'the one sum: the lines\' own amounts and the engine\'s tax');
     assert.strictEqual(B.bulkStripWords({ done: 0, total: 152 }), 'Adding 0 of 152…');
     assert.strictEqual(B.bulkStripWords({ done: 75, total: 152, so_far: 440210 }), 'Adding 75 of 152 · A$4,402.10 so far');
@@ -113,7 +113,7 @@ const run = async (spec) => {
     assert.ok(text.indexOf('summary = bulkSummaryOf(Object.keys(BULK.left).length);') > 0 && text.indexOf('summary = bulkSummaryOf(Object.keys(BULK.left).length);') < text.indexOf('await bulkReadAfter().catch'), 'the summary is read from the run\'s own results, before the books are read again');
     assert.ok(/<a href="#daybook" data-testid="bank-bulk-summary-daybook">/.test(text) && (text.match(/bulkSums\(/g) || []).length >= 4, 'the summary leads to the Day book; ONE sum for the checked picture, the strip and the summary');
     Object.assign(global, had);
-    ok('a run shows its progress: 25 to a call, the amount so far, the summary with its entry numbers, what is left, and the way to the Day book');
+    ok('a run shows its progress: 50 to a call, the amount so far, the summary with its entry numbers, what is left, and the way to the Day book');
   }
   assert.ok(/finally \{\s*await bulkReadAfter\(\)/.test(src('bank-bulk.js')) && (src('bank-bulk.js').match(/bulkReadAfter\(\)/g) || []).length === 2, 'the books are read once, in a finally');
   assert.ok(/async function bulkReadAfter\(\) \{\s*if \(typeof bhtPlace !== 'function' \|\| !bhtPlace\(\)\.acct\) return bkshAfterPost\(\);\s*bankHubQuiet\(true\);\s*try \{\s*await bkshAfterPost\(\);\s*await bghReadSettled\(bhtAccount\(\)\);[^\n]*\s*\} finally \{\s*bankHubQuiet\(false\);\s*\}\s*bgrBackToPage\(\);/.test(src('bank-bulk.js')), 'a run made on an account page ends on that page: the reader is quiet while the books are read, the quiet is always lifted, the page is drawn again at its tab (calshow-1224: every Accept had left the board for the reader\'s summary)');

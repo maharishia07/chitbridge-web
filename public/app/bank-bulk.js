@@ -10,7 +10,7 @@
  */
 'use strict';
 /** a bulk run posts this many lines to a call, then yields to the page (0 = one call for the lot, the way it was) */
-const BULK_CHUNK = 25; /* lines to a call. The batch door takes up to 100; 25 lets the strip and the board move as the entries land (measured on a box, calshow2-1224) */
+const BULK_CHUNK = 50; /* lines to a call. The batch door takes up to 100; 50 lets the strip and the board move as the entries land. Measured on a box (24 Dec, one Accept of 152 lines): 100 to a call 4.4 s, 50 to a call 4.2 s, 25 to a call 6.8 s, so 25 cost too much */
 const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null, left: {}, run: [], summary: null };
 const bulkSheet = () => BKSH;
 /** why the last run left lines, { key: words }: the group board and its calendar read it through here; forgotten at the next run or statement */
