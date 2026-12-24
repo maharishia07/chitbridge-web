@@ -252,8 +252,8 @@ function bgbOddPart(sets, name) {
   return [{ where: GROUP_BOARD.move === 'personal' ? tx('Owner drawings') : name(GROUP_BOARD.account), figures, noTax: GROUP_BOARD.move === 'personal' }];
 }
 /** the review line from the controller as it stands now (nothing is posted): the group's answer, then the odd set's */
-function bgbReviewLine(group, chart) {
-  const sets = bgbSets(group), name = (role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || role, odd = bgbOddPart(sets, name);
+function bgbReviewLine(group, chart, waits) {
+  const all = bgbSets(group), posts = (items) => (waits ? items.filter((item) => !waits[item.key]) : items), sets = { rest: posts(all.rest), odd: posts(all.odd) }, name = (role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || role, odd = bgbOddPart(sets, name);
   if (!GROUP_BOARD.account || !GROUP_BOARD.kind || !sets.rest.length || !odd) return { ok: false, words: '' };
   return { ok: true, words: bgbReviewWords([{ where: name(GROUP_BOARD.account), figures: bgbSetFigures(sets.rest), noTax: false }].concat(odd)) };
 }
@@ -268,8 +268,18 @@ function bgbLay(group) {
 function bgbAccept(key) {
   const group = bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
   if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
-  const keys = bgbLay(group), review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart());
-  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>', tx('Yes, add them'), () => bgbRun(keys));
+  const keys = bgbLay(group), waits = bgbInvoiceWaits(keys), waiting = Object.keys(waits).length;
+  const review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart(), waits);
+  if (!review.ok && waiting) return void bkshSay(bgbInvoiceWords(waiting), false); /* every picked line waits for a tax invoice: nothing to add, so nothing is asked */
+  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>' + (waiting ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(bgbInvoiceWords(waiting)) + '</p>' : ''), tx('Yes, add them'), () => bgbRun(keys));
+}
+/** the laid lines the engine holds for a tax invoice (its own blocker): they are not added by Accept, so the confirm counts and totals only the others */
+function bgbInvoiceWaits(keys) {
+  return Object.fromEntries(keys.filter((key) => (bgbItem(key) || {}).needs === 'tax_invoice').map((key) => [key, true]));
+}
+/** what happens to the lines that wait for a tax invoice, and where the owner says they hold one (the bar under the board has that box) */
+function bgbInvoiceWords(count) {
+  return txn('{count} line needs a tax invoice and stays here. Say you hold it under "Answer many lines at once".', '{count} lines need a tax invoice and stay here. Say you hold them under "Answer many lines at once".', count, {});
 }
 const bgbNeedItems = () => (GROUP_BOARD.tab === 'guessed' ? GROUP_BOARD.guessedKeys.map((key) => bgbItem(key)).filter(Boolean) : bulkNeedItems()); /* the lines of the tab the board is on */
 /** each line once (a laid line may still be listed on Needs you) */
@@ -280,7 +290,8 @@ async function bgbRun(keys) {
   BULK.held = false;
   await bulkRun(keys);
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
-  Object.assign(GROUP_BOARD, stay ? { sel: {}, odd: {}, move: 'none' } : { open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
+  const pickedSince = Object.fromEntries(Object.keys(GROUP_BOARD.sel || {}).filter((picked) => keys.indexOf(picked) < 0).map((picked) => [picked, true])); /* the owner may go on picking while a run adds lines: those picks stay */
+  Object.assign(GROUP_BOARD, stay ? { sel: pickedSince, odd: {}, move: 'none' } : { open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
   bgbFreshAnswer();
   bankStmtPaint();
 }

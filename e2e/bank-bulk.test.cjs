@@ -95,6 +95,8 @@ const run = async (spec) => {
   assert.ok(/deps\.check \|\| bghStillGuess/.test(src('bank-guess-yes.js')) && /deps\.settle \|\| bghSettled/.test(src('bank-guess-yes.js')), 'bghRunYes widened, not copied');
   assert.ok(/bulkTickHtml\(item\)/.test(src('bank-guess-tabs.js')) && /bulkBarHtml\(now\)/.test(src('bank-guess-tabs.js')));
   assert.ok(/finally \{\s*await bkshAfterPost\(\)/.test(src('bank-bulk.js')), 'the books are read once, in a finally');
+  assert.ok(/await bkshAfterPost\(\)[^\n]*\n\s*await bulkBackToPage\(\)/.test(src('bank-bulk.js')) && /async function bulkBackToPage\(\) \{\s*if \(typeof bhtPlace !== 'function' \|\| !bhtPlace\(\)\.acct\) return;\s*await bghReadSettled\(bhtAccount\(\)\);\s*bgrBackToPage\(\);/.test(src('bank-bulk.js')), 'a run made on an account page ends on that page: after the read, the page is drawn again at its tab (calshow-1224: every Accept had left the board for the reader\'s summary)');
+  assert.ok(/needs === 'tax_invoice' \? 'This line needs a tax invoice before it is added\.'/.test(src('bank-bulk.js')), 'a line held for a tax invoice says so when it is left');
   assert.ok(/confirmAsk\(/.test(src('bank-bulk.js')), 'the owner is asked with the count before anything is added');
     ok('wiring: one post, one runner (widened), tick box and bar on Needs you, one read after in a finally, confirm first');
   console.log(ran + ' checks passed');

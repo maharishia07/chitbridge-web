@@ -136,7 +136,7 @@ function bulkDeps() {
     item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: (keys) => bkshPostLine(keys, true), done: bulkDone, chunk: BULK_CHUNK, progress: bulkProgress, moved: bulkMoved,
     check: (deps, key) => (bkshGuessItem(key).item ? { ok: true, item: bkshGuessItem(key).item } : { why: 'This line is not on the statement any more.' }),
     prepare: (key) => { const item = bkshGuessItem(key).item; if (BULK.held && item && item.needs === 'tax_invoice') sheet.ctl.invoice(key, 'held'); },
-    settle: (deps, key) => { const item = bkshGuessItem(key).item; return item && item.ready && !(item.blockers || []).length ? { ok: true } : { why: String((item && item.why) || 'A question is still open on this line.') }; }
+    settle: (deps, key) => { const item = bkshGuessItem(key).item; return item && item.ready && !(item.blockers || []).length ? { ok: true } : { why: item && item.needs === 'tax_invoice' ? 'This line needs a tax invoice before it is added.' : String((item && item.why) || 'A question is still open on this line.') }; } /* a line held for a tax invoice says so, not the reason of its guess */
   };
 }
 /** Add: asks with the count and the total, then the lines one after another through the one post; the books are read once, whatever happens */
@@ -165,6 +165,12 @@ async function bulkProgress(done, total) {
   bulkStripSet(BULK.progress);
   await bulkYield();
 }
+/** a run made on an account's page ends ON that page: the books' read after a post paints the reader's summary over it and writes the reader's address, so the page is drawn again at its tab once the reader's last paint is done (the row add's own two steps, bank-guess-row.js bgrAdd) */
+async function bulkBackToPage() {
+  if (typeof bhtPlace !== 'function' || !bhtPlace().acct) return;
+  await bghReadSettled(bhtAccount());
+  bgrBackToPage();
+}
 const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = ''; };
 /** the run after the owner said yes */
 async function bulkRun(keys) {
@@ -189,6 +195,7 @@ async function bulkRun(keys) {
     bkshSayAddFailed();
   } finally {
     await bkshAfterPost().catch((failure) => bkQuiet('bank-bulk-after', failure));
+    await bulkBackToPage().catch((failure) => bkQuiet('bank-bulk-page', failure));
     window.removeEventListener('beforeunload', bulkLeaving);
     BULK.progress = null;
     bulkStripSet(null);
