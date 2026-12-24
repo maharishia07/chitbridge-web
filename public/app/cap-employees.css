@@ -54,6 +54,14 @@ dialog.sheet.wide{width:min(720px,96vw)}
 .cbcal .cbcal-box.cbcal-tone-due{background:color-mix(in srgb,var(--amber,#B4690E) 20%,var(--card,#fff));box-shadow:inset 0 -2px 0 var(--amber,#B4690E)}
 .cbcal .cbcal-box.cbcal-tone-warn{background:var(--card,#fff);border:2px dashed var(--red-i,#8E3517)}
 
+/* room enough: name, hours and the four figures on one line each, so the whole run and its total are seen together */
+@media (min-width:640px){
+  .pr-headrow,.pr-row,.pr-total{grid-template-columns:130px 80px minmax(0,1fr)}
+  .pr-headrow .pr-hours{text-align:end}
+  .pr-row>.pr-result,.pr-total>.pr-figs{grid-column:3;grid-row:1}
+  .pr-figs{margin-top:0}
+}
+
 @media (max-width:520px){
   .pr-days{grid-template-columns:minmax(0,1fr)}
   .pr-figs{grid-template-columns:repeat(2,minmax(0,1fr))}

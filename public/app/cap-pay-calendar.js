@@ -106,10 +106,15 @@
         var days = onScreen.filter(function (row) { return row.kind === 'pay' && row.day.slice(0, 7) === month; }).length;
         return days + ' ' + spoken(days === 1 ? 'pay day' : 'pay days');
       },
-      onPick: function (day) { state.day = day || state.day; paint(); }
+      onPick: function (day) { state.day = day || state.day; paint(); reveal(); }
     });
     var note = '<p class="sub" data-testid="paycal-note">' + safe(spoken('Runs entered as totals only are not here.')) + '</p>';
     el('pc_out').innerHTML = grid + note + dayHtml(state.day, items.filter(function (row) { return row.day === state.day; }));
+  }
+  /** the opened day sits under the months: bring it into view when a day is pressed */
+  function reveal() {
+    var panel = el('emp_sheet') && el('emp_sheet').querySelector('[data-testid="paycal-day"]');
+    if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
   }
   function read() {
     var from = monthStart(state.first, -READ_BEFORE), to = lastDay(monthStart(state.first, SHOWN_MONTHS - 1));
