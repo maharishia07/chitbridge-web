@@ -94,10 +94,64 @@ const run = async (spec) => {
   assert.ok(/resolveMany/.test(src('bank-bulk.js')) && /resolveMany: function/.test(src('bank-preview.js')), 'one projection for all the answers, not two per line');
   assert.ok(/deps\.check \|\| bghStillGuess/.test(src('bank-guess-yes.js')) && /deps\.settle \|\| bghSettled/.test(src('bank-guess-yes.js')), 'bghRunYes widened, not copied');
   assert.ok(/bulkTickHtml\(item\)/.test(src('bank-guess-tabs.js')) && /bulkBarHtml\(now\)/.test(src('bank-guess-tabs.js')));
+  assert.ok(/adds = keys\.filter\(\(key\) => bulkWillPost\(bkshGuessItem\(key\)\.item\)\)/.test(src('bank-bulk.js')) && /lines, each as its own entry\.', adds\.length/.test(src('bank-bulk.js')), 'the bar\'s confirm counts by the runner\'s own check (calshow2-1224)');
+  /* the run shows its progress (calshow2-1224; Athi 24 Dec: "are we not showcasing the progress?"). HAND FIGURES: 2 lines of 15.00 with 1.36 tax each = 30.00 and 2.72. */
+  {
+    const had = { bkMoney: global.bkMoney, txn: global.txn };
+    global.bkMoney = (minor) => 'A$' + (minor / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    global.txn = (one, many, count, params) => global.txf(count === 1 ? one : many, Object.assign({ count: String(count) }, params));
+    assert.ok(B.BULK_CHUNK === 50 && B.BULK_CHUNK <= 100, 'a call carries 50 lines, never more than the door takes (100)');
+    assert.deepStrictEqual(B.bulkSums([{ line: { debit_minor: 1500 }, tax: { tax_minor: 136 } }, { line: { debit_minor: 1500 }, tax: { tax_minor: 136 } }]), { total: 3000, tax: 272 }, 'the one sum: the lines\' own amounts and the engine\'s tax');
+    assert.strictEqual(B.bulkStripWords({ done: 0, total: 152 }), 'Adding 0 of 152…');
+    assert.strictEqual(B.bulkStripWords({ done: 75, total: 152, so_far: 440210 }), 'Adding 75 of 152 · A$4,402.10 so far');
+    assert.strictEqual(B.bulkSummaryWords({ count: 152, account: 'Motor vehicle expenses', total: 891157, tax: 81021, first: 'J-0041', last: 'J-0192' }), '152 entries added to Motor vehicle expenses · A$8,911.57 · tax A$810.21 · entries J-0041 … J-0192');
+    assert.strictEqual(B.bulkSummaryWords({ count: 1, account: '', total: 1000, tax: 0, first: 'J-0007', last: 'J-0007' }), '1 entry added · A$10.00 · J-0007', 'one line, no tax, several accounts: nothing is said that is not known');
+    assert.strictEqual(B.bulkSummaryWords({ count: 2, account: 'Motor', total: 3000, tax: 272, first: 'J-1', last: 'J-2', left: 2 }), '2 entries added to Motor · A$30.00 · tax A$2.72 · entries J-1 … J-2 · 2 left, shown on this page');
+    assert.strictEqual(B.bulkSummaryWords({ count: 0, account: '', total: 0, tax: 0, first: '', last: '', left: 3 }), '3 left, shown on this page', 'nothing added: only what is left is said');
+    const text = src('bank-bulk.js');
+    {
+      const done = { a: true }, hadItem = global.bkshGuessItem, hadSheet = global.BKSH;
+      Object.assign(global, { BKSH: { ctl: { view: () => ({ results: { a: { ok: true } } }) } }, bkshGuessItem: (key) => ({ item: { key } }) });
+      B.BULK.progress = { done: 1, total: 3 }; B.BULK.run = ['a', 'b', 'c'];
+      assert.deepStrictEqual(B.bulkRunItems([{ key: 'z' }, { key: 'b' }]).map((item) => item.key), ['z', 'b', 'c'], 'during a run: the waiting lines, plus the run\'s own lines not yet added (c), without the added one (a)');
+      B.BULK.progress = null; B.BULK.run = [];
+      assert.deepStrictEqual(B.bulkRunItems([{ key: 'z' }]).map((item) => item.key), ['z'], 'no run: the lines as given');
+      Object.assign(global, { BKSH: hadSheet, bkshGuessItem: hadItem }); void done;
+    }
+    assert.ok(/bulkRunItems\(items\) : items\)/.test(src('bank-group-board.js')), 'the board draws a run\'s lines until each is added: it empties as the work is done');
+    assert.ok(text.indexOf('summary = bulkRunLeft(bulkLeftOf(res, keys), leftBefore);') > 0 && text.indexOf('summary = bulkRunLeft(bulkLeftOf(res, keys), leftBefore);') < text.indexOf('await bulkReadAfter().catch'), 'the summary is read from the run\'s own results, before the books are read again');
+    assert.ok(/BULK\.left = Object\.assign\(\{\}, leftBefore, leftNow\);\s*return bulkSummaryOf\(Object\.keys\(leftNow\)\.length\);/.test(text) && /leftBefore = Object\.fromEntries\(Object\.entries\(BULK\.left\)\.filter\(\(\[key\]\) => keys\.indexOf\(key\) < 0\)\)/.test(text), 'the summary is made after the left lines are known (seen on a box: 18 lines left, the summary said none); an earlier run\'s left lines keep their reason');
+    assert.ok(/<a href="#daybook" data-testid="bank-bulk-summary-daybook">/.test(text) && (text.match(/bulkSums\(/g) || []).length >= 4, 'the summary leads to the Day book; ONE sum for the checked picture, the strip and the summary');
+    Object.assign(global, had);
+    ok('a run shows its progress: 50 to a call, the amount so far, the summary with its entry numbers, what is left, and the way to the Day book');
+  }
   assert.ok(/finally \{\s*await bulkReadAfter\(\)/.test(src('bank-bulk.js')) && (src('bank-bulk.js').match(/bulkReadAfter\(\)/g) || []).length === 2, 'the books are read once, in a finally');
   assert.ok(/async function bulkReadAfter\(\) \{\s*if \(typeof bhtPlace !== 'function' \|\| !bhtPlace\(\)\.acct\) return bkshAfterPost\(\);\s*bankHubQuiet\(true\);\s*try \{\s*await bkshAfterPost\(\);\s*await bghReadSettled\(bhtAccount\(\)\);[^\n]*\s*\} finally \{\s*bankHubQuiet\(false\);\s*\}\s*bgrBackToPage\(\);/.test(src('bank-bulk.js')), 'a run made on an account page ends on that page: the reader is quiet while the books are read, the quiet is always lifted, the page is drawn again at its tab (calshow-1224: every Accept had left the board for the reader\'s summary)');
-  assert.ok(/needs === 'tax_invoice' \? 'This line needs a tax invoice before it is added\.'/.test(src('bank-bulk.js')), 'a line held for a tax invoice says so when it is left');
+  assert.ok(/needs === 'tax_invoice' \? 'Needs a tax invoice: say you hold it, or answer this line on its own\.'/.test(src('bank-bulk.js')), 'a line held for a tax invoice says so when it is left');
   assert.ok(/confirmAsk\(/.test(src('bank-bulk.js')), 'the owner is asked with the count before anything is added');
     ok('wiring: one post, one runner (widened), tick box and bar on Needs you, one read after in a finally, confirm first');
   console.log(ran + ' checks passed');
 })();
+
+/* a MIXED run leaves nothing without a word (Athi 24 Dec: "whatever is left after a bulk run must stay visible"): p1 and p2 post, t waits for a tax invoice (the runner leaves it), r is refused by the books.
+ * The real runner (bghRunYes) with the bar's own deps; only the post and the sheet are stand-ins. */
+(async () => {
+  const results = {}, mk = (key, extra) => Object.assign({ key, ready: true, blockers: [], event: { class: 'motor' }, line: { narration: 'FUEL STOP', debit_minor: 1500 }, tax: { tax_minor: 136 } }, extra || {});
+  const lines = { p1: mk('p1'), p2: mk('p2'), t: mk('t', { ready: false, needs: 'tax_invoice', blockers: ['tax_invoice'] }), r: mk('r') };
+  const had = { BKSH: global.BKSH, bkshGuessItem: global.bkshGuessItem, bkshPostLine: global.bkshPostLine };
+  Object.assign(global, { BKSH: { ctl: { view: () => ({ results }), invoice: () => {} } }, bkshGuessItem: (key) => ({ item: lines[key] }), bkshPostLine: async (keys) => keys.forEach((key) => { results[key] = key === 'r' ? { ok: false, why: 'The period is locked.' } : { ok: true, entry_no: 'J-' + key }; }) });
+  const keys = ['p1', 'p2', 't', 'r'];
+  keys.forEach((key) => { B.BULK.frozen[key] = JSON.stringify(lines[key].event); });
+  const res = await Y.bghRunYes(keys, Object.assign(B.bulkDeps(), { progress: null }));
+  const left = B.bulkLeftOf(res, keys);
+  assert.deepStrictEqual(left, { t: 'Needs a tax invoice: say you hold it, or answer this line on its own.', r: 'The period is locked.' }, 'the two lines not added keep their own reason; the two added are not left: ' + JSON.stringify(left));
+  assert.strictEqual(res.added, 2);
+  assert.deepStrictEqual(B.bulkLeftOf({ skipped: [] }, ['p1', 'x'], 'The run stopped before this line: nothing was added for it.'), { x: 'The run stopped before this line: nothing was added for it.' }, 'a run that broke: the added line has left, the line it never reached stays with words');
+  /* critic, 24 Dec: (1) a line the books DID add is never called left, even when the runner skipped its whole part after the call threw; (2) a drawing fault inside the run does not stop it; (3) the summary goes when the statement or account changes */
+  assert.deepStrictEqual(B.bulkLeftOf({ skipped: [{ key: 'p1', why: 'The books did not answer, so nothing was added for this line.' }, { key: 't', why: 'x' }] }, keys), { t: 'x', r: 'The period is locked.' }, 'p1 is in the books: not left');
+  const source = fs.readFileSync(app('bank-bulk.js'), 'utf8');
+  assert.ok(/try \{ if \(!busy && typeof bankStmtPaint === 'function'\) bankStmtPaint\(\); \} catch \(failure\) \{ bkQuiet\('bank-bulk-paint', failure\); \}/.test(source), 'the redraw inside a run is caught');
+  assert.ok(/bulkForgetLeft = \(\) => \{ BULK\.left = \{\}; if \(BULK\.summary\) bulkSummarySet\(null\); \}/.test(source) && /\/\^#\\\/\?bank\//.test(source), 'the summary leaves with its statement; both Bank addresses keep it');
+  Object.assign(global, had);
+  ok('a mixed run: posted lines leave, the tax-invoice line and the refused line stay, each with its reason');
+})().catch((failure) => { console.error(failure); process.exit(1); });
