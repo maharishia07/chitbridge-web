@@ -81,6 +81,7 @@ function bgbGuessWords(group, chart) {
 function bgbStatementChanged() {
   const stamp = typeof BANK_PAGE === 'undefined' ? '' : BANK_PAGE.acct + ':' + ((BANK_PAGE.file || {}).hash || '');
   if (GROUP_BOARD.stamp === stamp) return;
+  if (GROUP_BOARD.stamp === undefined) { GROUP_BOARD.stamp = stamp; return; } /* the first statement seen: there is nothing of another one to drop */
   Object.assign(GROUP_BOARD, { stamp, open: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', top: 0 }, BGB_NO_ANSWER);
   if (typeof bulkForgetLeft === 'function') bulkForgetLeft();
 }
