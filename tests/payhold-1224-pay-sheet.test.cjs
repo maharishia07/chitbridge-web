@@ -99,6 +99,8 @@ t('Record can never turn held money into a silent advance: with every bill on sc
   const tallow = sheet('Tallowood Wholesale', TALLOW).open({ balance_minor: -220000, disputed_minor: -110000 });
   tallow.sb.PAY_FORM.preview.proposal.forEach((row) => { row.apply_minor = 0; }); /* the person cleared the one free bill: an advance on purpose, as before */
   assert.strictEqual(tallow.sb.payIntent(true).allocate, 'none');
+  page.sb.PAY_FORM.heldByDispute = null; /* a Receive sheet: the server answers held null, so every invoice disputed and every box 0 is an advance on purpose, as before */
+  assert.strictEqual(page.sb.payIntent(true).allocate, 'none', 'the Receive side is not touched by this rule');
 });
 t('payables only: a Receive sheet opens with the dues figure as before, even when the answer marks an invoice disputed', () => {
   const page = sheet('Corner Cafe', { 33000: answer([bill('INV-9', 33000, 0, true)], 0, 33000, null) });

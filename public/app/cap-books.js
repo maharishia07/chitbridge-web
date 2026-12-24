@@ -1149,7 +1149,7 @@ function payIntent(forRecord) {
 }
 /** every Apply box at 0 means "an advance on purpose", unless every bill on screen is held by a dispute (payhold-1224): then nothing could take money, so the payment is sent as meant for bills and the SERVER asks (W1, the dispute named) */
 function payAdvanceMeant(rows) {
-  return !rows.length && !PAY_FORM.preview.proposal.every(function (row) { return row.disputed; });
+  return !rows.length && !(PAY_FORM.heldByDispute && PAY_FORM.preview.proposal.every(function (row) { return row.disputed; })); /* heldByDispute is the server's own held answer: null on a Receive sheet, so that side is as before */
 }
 var payTimer = null;
 function payPreviewSoon(ms) {
