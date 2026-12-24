@@ -22,3 +22,5 @@
 .tac-sw{height:0;position:relative;z-index:6;overflow:visible}.tac-sw .bht-tabs.vsw{position:absolute;top:8px;right:58px;margin:0}.tac-sw .bht-tab{min-height:28px;padding:0 10px;font-size:12px}
 .tac-sw2{display:none}
 @media (max-width:700px){.tac-sw{display:none}.tac-sw2{display:block;margin:8px 0 0 14px}}
+/* the pane gives every plain div under it 24px of margin (cap-books.js, with two :not(#id) so it out-ranks a class): the switch holders and the T take none, so the statement keeps its place */
+#bk_lt .lt-pane > .tac-sw,#bk_lt .lt-pane > .tac-sw2,#bk_lt .lt-pane > #lg_t{margin:0!important}#bk_lt .lt-pane > .tac-sw{width:100%}#bk_lt .lt-pane > #lg_t{margin-inline-start:14px!important}#bk_lt .lt-pane > .tac-sw2{margin:8px 0 0 14px!important}
