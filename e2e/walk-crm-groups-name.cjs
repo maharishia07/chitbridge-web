@@ -42,7 +42,7 @@ W.run('crm-groups-name', async (w) => {
   await w.step('G1', 'CRM > Groups -> the named group row shows its name and member count', async () => {
     await page.waitForSelector('[data-testid="crm-grp-count-g-1"]', { timeout: 15000 });
     await page.waitForTimeout(400);
-    const name = await page.locator('[data-testid="crm-grp-name-g-1"]').innerText();
+    const name = (await page.locator('[data-testid="crm-grp-name-g-1"]').innerText()).replace('▸', ''); /* the first cell also holds the row's caret */
     const count = await page.locator('[data-testid="crm-grp-count-g-1"]').innerText();
     return { ok: name.trim() === 'Regulars' && count.trim() === '4', saw: 'name "' + name.trim() + '", members ' + count.trim() };
   });
