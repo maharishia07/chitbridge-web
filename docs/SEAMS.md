@@ -13,7 +13,7 @@ of file each thing is; this says what already does the job.
 | 278 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 269 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 247 | `words` | `variant.browser.js` |  |
-| 217 | `item` | `bank-band.js` |  |
+| 218 | `item` | `bank-band.js` |  |
 | 212 | `answer` | `availability.js` | from March; then nearest. |
 | 186 | `money` | `bill-privacy.js` | the api's line money: |
 | 178 | `list` | `cap-flag.js` |  |
@@ -53,7 +53,7 @@ of file each thing is; this says what already does the job.
 | 93 | `posted` | `books-event-guard.js` | transaction (onSeen for a live entry, onRepost for a reversed bank line), and the look-alike warning was never |
 | 93 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 91 | `body` | `books-acting.js` | a write's body: |
-| 90 | `money` | `cart.js` |  |
+| 91 | `money` | `cart.js` |  |
 | 90 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
 | 89 | `facts` | `bill-steps.js` | MY state_log — |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
@@ -130,9 +130,9 @@ of file each thing is; this says what already does the job.
 | 49 | `next` | `cap-stock.js` | the next level: |
 | 49 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 48 | `modal` | `app.html` |  |
+| 48 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 48 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 47 | `group` | `cart.js` | A heading's control adds ONE of each — |
-| 47 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 47 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 47 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 47 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
