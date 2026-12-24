@@ -12,12 +12,7 @@
 let bgcWaiting = false;
 /** the preview switch of this device */
 function bgcSwitchedOn() {
-  try {
-    return cbStoreRead('cb_bank_calendar', '') === '1';
-  } catch (failure) {
-    if (typeof bkQuiet === 'function') bkQuiet('bank-calendar-switch', failure);
-    return false;
-  }
+  return cbStoreRead('cb_bank_calendar', '') === '1';
 }
 /** the drawing parts load after the bank's own scripts: not there yet, the board is painted again when they are */
 function bgcDrawReady() {
