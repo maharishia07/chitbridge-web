@@ -41,7 +41,7 @@ function ruleTouch(file, before, after, mode, waived) {
 }
 
 /** the finding ids a PR body names; ONE regex match, no eval, no parse: the body is user-written text (cb-security) */
-const FINDING_RE = /(?:\b(?:FW|AW|W|SEC)-\d{1,5}\b|\bW-RH\d{1,3}-P\d-\w{1,12}\b|\bFW\d{1,3}-\d{1,3}\b|\bFINDINGS row \d{1,5}\b|\bcb-security finding\b)/;
+const FINDING_RE = /(?:\b(?:FW|AW|W|SEC)-\d{1,5}\b|\bW-RH\d{1,3}-P\d-\w{1,12}\b|\bFW\d{1,3}-[A-Z]?\d{1,3}\b|\bFINDINGS row \d{1,5}\b|\bcb-security finding\b)/;
 function findingNamed(body) {
   return typeof body === 'string' && FINDING_RE.test(body.slice(0, 200000));
 }

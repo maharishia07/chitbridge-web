@@ -1122,6 +1122,7 @@ jobs:
             tests/msc-002-parties-check.test.cjs \
             tests/msc-013-crm-late-count.test.cjs \
             tests/msc-019-pay-alloc-one-reading.test.cjs \
+            tests/payhold-1224-pay-sheet.test.cjs \
             tests/money-hand2-1217-web.test.cjs \
             tests/money-std-bank-bills-used.test.cjs \
             tests/money-std-1219a-bank-opening-net.test.cjs \
