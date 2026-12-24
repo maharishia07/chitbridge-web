@@ -16,6 +16,10 @@ assert(/data-cbl-pop="filt"\]::before \{ content/.test(phone), 'Filters and View
 assert(/\.cbl-needs-quiet \{ flex: 1 1 80px[^}]*normal/.test(phone), 'the no-file note shares the Filters band and wraps to two lines');
 assert(/\.cbl-tw \{ width: 20px; min-width: 20px !important/.test(phone), 'the expand arrow is small');
 const shell = fs.readFileSync(__dirname + '/../public/app/shell.js', 'utf8');
-assert(/@container \(max-width:359px\)\{[^']*\.cbsh-who b\{[^}]*white-space:nowrap[^}]*text-overflow:ellipsis/.test(shell) && !/\.cbsh-who b\{[^}]*overflow-wrap:anywhere/.test(shell), 'a long shop name is one line with an ellipsis at 390; the button title keeps the whole name');
+const narrow = (shell.match(/@container \(max-width:600px\)\{[^']*'/) || [''])[0], name = (narrow.match(/\.cbsh-who b\{[^}]*\}/) || [''])[0];
+/* FW24-D05 (25 Dec) replaces the YE-F-15 one-line pin: a name that needs two lines takes two whole-word lines (it was cut to "Harb…") */
+assert(/white-space:normal/.test(name) && !/overflow-wrap:anywhere|word-break:break-all/.test(name), 'in a narrow bar a shop name that needs two lines shows on two whole-word lines');
+/* a name that would need three lines or more is clamped at two with an ellipsis, so it can never overflow the 52px bar; the button title keeps the whole name (asserted below) */
+assert(/display:-webkit-box/.test(name) && /-webkit-box-orient:vertical/.test(name) && /-webkit-line-clamp:2[;}]/.test(name) && /overflow:hidden/.test(name), 'a three-line shop name is clamped to two lines');
 assert(/who\.title = S\.headerWhy \|\| shopName\(\)/.test(shell), 'the full name stays in the title');
 console.log('daybook-css-390: ok');

@@ -245,7 +245,7 @@
     '.cbsh-sw{position:relative;flex:0 0 auto}' /* FW24-D05: the switcher stays on one line */,
     '.cbsh-is-working .cbsh-sw{display:none}',
     '.cbsh-swb{display:flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--sh-line);border-radius:8px;background:var(--sh-card);font-size:13px;font-weight:600;white-space:nowrap}.cbsh-bar{container-type:inline-size}@container (max-width:760px){.cbsh-swb .sn{display:none}}' /* FW24-D05: a bar narrowed by a docked sheet shows the switcher as its icon, so the shop name keeps its room */,
-    '.cbsh-swb .chev{font-size:10px;color:var(--sh-muted)}',
+    '.cbsh-swb .chev{font-size:10px;color:var(--sh-muted)}', '@container (max-width:600px){.cbsh-hdr .cbsh-bar .cbsh-who{padding-inline:2px}.cbsh-hdr .cbsh-bar .cbsh-who .chev{display:none}.cbsh-hdr .cbsh-bar .cbsh-who b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;min-width:0;font-size:12px;line-height:1.15;text-align:start}}' /* FW24-D05: in a narrow bar (a phone, or a docked sheet) the shop's name takes two lines instead of being cut to "Harb…" */,
     '.cbsh-swpop{position:absolute;top:36px;left:0;z-index:30;min-width:180px;background:var(--sh-card);border:1px solid var(--sh-line);border-radius:11px;padding:5px;box-shadow:0 14px 28px var(--sh-shadow);display:flex;flex-direction:column;gap:2px}',
     '.cbsh-swpop[hidden]{display:none}',
     '.cbsh-swpop a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13.5px;font-weight:600}',
@@ -368,11 +368,11 @@
     '.cbsh{--sh-bar:52px}.cbsh-bar{padding:0 13px;gap:4px;container-type:inline-size}.cbsh-who{padding:4px 4px;margin-left:-4px;flex:1 1 auto}.cbsh-who b{font-size:14px}' /* a pane keeps its 55px on a phone too: its line meets the sidebar's brand row (frame-every-width rule f) */,
     /* INT7b-GREEN: a 390 px bar held 405 px (mark · shop · switcher · chip · bell · ⌂ · avatar, 9 px gaps) and cut the shop's name to 55 px. The name takes the slack
        (the spacer gives way to it) at 14 px; a bar narrower than its need (a pane beside the sidebar, ~326 px) shows the whole name or none — never "F…" (the button's aria-label still says it) */
-    '.cbsh-bar:has(.cbsh-who) .cbsh-grow{display:none}',
+    '.cbsh-bar:has(.cbsh-who) .cbsh-grow{display:none}', '.cbsh-hdr .cbsh-bar:has(.cbsh-who){gap:2px;padding-inline-end:6px}' /* FW24-D05: the slack goes to the name */,
     /* BF-F-02 (22 Nov): on a phone the decorative ▣ mark gives its room to the shop's name (aria-hidden; the name says which shop) - the name showed "cbt-…" in 42 of the 88 px it needs */
     '.cbsh-bar:has(.cbsh-who) .cbsh-mark{display:none}.cbsh-who{gap:4px}',
     /* YE-F-15 (21 Nov): the person must always see which shop they are in — a narrow bar (a pane beside the sidebar) keeps the name, cut with an ellipsis (the button's title and aria-label carry the whole name); it is never hidden */
-    '@container (max-width:359px){.cbsh-hdr .cbsh-who{min-width:96px}.cbsh-who b{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}}',
+    '@container (max-width:359px){.cbsh-hdr .cbsh-who{min-width:96px}}',
     '.cbsh-tohome .hw{display:none}.cbsh-tohome{padding:0 8px}.cbsh-title{font-size:13px}' /* TAP RULE (Athi 10 Nov): every control of the header is 44 px on a phone */,
     '.cbsh-hdr .cbsh-who,.cbsh-hdr .cbsh-swb,.cbsh-hdr .cbsid,.cbsh-hdr .cbb-btn,.cbsh-hdr .cbav-btn,.cbsh-hdr .cbav-signin{min-height:44px;min-width:44px}' /* one level more specific: the bell's and the chip's own stylesheets load after this one */ /* a phone: ⌂ alone (aria-label keeps the word) */,
     '.cbsh-swb .sn{display:none}' /* a phone: the switcher is its icon — the screen chip names the screen; with ⌂ Home beside it the app's name no longer fits a 390 px pane (INT7b, walk-returns R6) */,

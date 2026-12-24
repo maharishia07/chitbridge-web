@@ -548,7 +548,7 @@
     inst.figInk = inkWidths(inst, cols.filter(function (column) { return figCol(column) && column.pin !== 'end'; }), rows.slice(0, FIG_ROWS)); /* every row, not the 200-row sample: the widest figure sets the floor, so the column does not jump when a later page brings a bigger one */
     cols.forEach(function (c) {
       if (typeof inst.s.widths[c.key] === 'number') return;
-      var cap = c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, pixelsOf(c.w, 0));
+      var cap = c.maxw || (c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, pixelsOf(c.w, 0))); /* a column may declare its ceiling (maxw): two buttons are counted far wider than they draw */
       auto[c.key] = Math.round(Math.min(cap, Math.max(minW(inst, c), chars[c.key] * AUTO_CHAR + AUTO_PAD + (c === cols[0] ? AUTO_FIRST : 0))));
       if (c.key !== auto.stretch && c.pin !== 'end' && shortPx[c.key]) auto[c.key] = Math.min(auto[c.key], Math.max(minW(inst, c), (String(c.label || c.key).length + 3) * AUTO_CHAR + AUTO_PAD /* the heading with its sort and filter marks stays on one line */, shortPx[c.key] + (c === cols[0] ? AUTO_FIRST : 0))); /* a short column takes its content */
     });
