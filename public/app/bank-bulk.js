@@ -165,10 +165,16 @@ async function bulkProgress(done, total) {
   bulkStripSet(BULK.progress);
   await bulkYield();
 }
-/** a run made on an account's page ends ON that page: the books' read after a post paints the reader's summary over it and writes the reader's address, so the page is drawn again at its tab once the reader's last paint is done (the row add's own two steps, bank-guess-row.js bgrAdd) */
-async function bulkBackToPage() {
-  if (typeof bhtPlace !== 'function' || !bhtPlace().acct) return;
-  await bghReadSettled(bhtAccount());
+/** the books' read after a run. On an account's page the reader is held quiet while it reads (as when the page reads a file: bank-guess-tabs.js bghReadFile), or it paints its summary over the page and writes its own address; the page is then drawn again at its tab (bank-guess-row.js bgrBackToPage), so a run ends where it was made and the next group can be answered at once */
+async function bulkReadAfter() {
+  if (typeof bhtPlace !== 'function' || !bhtPlace().acct) return bkshAfterPost();
+  bankHubQuiet(true);
+  try {
+    await bkshAfterPost();
+    await bghReadSettled(bhtAccount()); /* the reader paints in more than one step: quiet until the last */
+  } finally {
+    bankHubQuiet(false);
+  }
   bgrBackToPage();
 }
 const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = ''; };
@@ -194,8 +200,7 @@ async function bulkRun(keys) {
     bkQuiet('bank-bulk', failure);
     bkshSayAddFailed();
   } finally {
-    await bkshAfterPost().catch((failure) => bkQuiet('bank-bulk-after', failure));
-    await bulkBackToPage().catch((failure) => bkQuiet('bank-bulk-page', failure));
+    await bulkReadAfter().catch((failure) => bkQuiet('bank-bulk-after', failure));
     window.removeEventListener('beforeunload', bulkLeaving);
     BULK.progress = null;
     bulkStripSet(null);
