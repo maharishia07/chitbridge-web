@@ -1009,15 +1009,15 @@ function payOpen(kind, partyId, prefill) {
   payOpenFill(kind, dueRow, prefill, offer);
 }
 /** after the first paint: a given prefill, else the dues figure the list already carries (opens FILLED, Bank first, the bills table at once), else the offered amount's bills */
-function payOpenFill(kind, due, pre, offer) {
-  var fill = pre || (offer ? null : payOpenTotal(kind, due));
+function payOpenFill(kind, dueRow, prefill, offer) {
+  var fill = prefill || (offer ? null : payOpenTotal(kind, dueRow));
   if (fill) payPrefill(fill);
   else if (offer) payPreviewSoon(0); /* F4: the amount came filled in: read its bills now */
 }
 /** the open total of a party as the ONE dues read carries it (BK.dues balance_minor — never recomputed): Receive needs it owed to us, Pay owed by us; else null (nothing to prefill). payhold-1224: it is the QUESTION the sheet opens with (owed), which the server's first answer may lower (payOpeningAnswered); held = the row itself says part is in dispute, so the box waits for that answer */
-function payOpenTotal(kind, due) {
-  var minor = Number((due && due.balance_minor) || 0);
-  return (kind === 'supplier' ? minor < 0 : minor > 0) ? { amount_minor: Math.abs(minor), mode: 'bank', owed: true, held: !!Number(due.disputed_minor) } : null;
+function payOpenTotal(kind, dueRow) {
+  var minor = Number((dueRow && dueRow.balance_minor) || 0);
+  return (kind === 'supplier' ? minor < 0 : minor > 0) ? { amount_minor: Math.abs(minor), mode: 'bank', owed: true, held: !!Number(dueRow.disputed_minor) } : null;
 }
 /**
  * BR1 · a payment the OTHER PARTY already told us about (their payment advice chit, read by the Bank page): the amount, How (the statement's
@@ -1046,8 +1046,8 @@ function payPreBills(reply) {
     billOf = function (item) { return bills.filter(function (bill) { return bill.ref_chit_id === item.against_ref; })[0]; };
   if (!bills.length || !rows.some(billOf)) return;
   rows.forEach(function (item) {
-    var b = billOf(item);
-    item.apply_minor = b ? Math.min(b.applied_minor != null ? b.applied_minor : item.open_minor, item.open_minor) : 0;
+    var advised = billOf(item);
+    item.apply_minor = advised ? Math.min(advised.applied_minor != null ? advised.applied_minor : item.open_minor, item.open_minor) : 0;
   });
 }
 /** F4: the early-pay step under the Pay outcome — the owner's journal (the server's ready body, one client_ref) and the GST credit note the server greys */
@@ -1190,15 +1190,20 @@ function payPreviewLanded(reply, amount) {
  * box takes the server's own apply_minor (what that figure settles on the bills NOT held); nothing is worked out here. true = the box changed, so this answer is not the preview:
  * a lower amount is read again; nothing payable leaves the bills on screen with no amount and no question yet. */
 function payOpeningAnswered(reply, amount) {
-  var opening = PAY_FORM.opening, box = document.getElementById('pay_amt'), shown = bkMoneyRead('pay_amt');
+  var opening = PAY_FORM.opening, box = document.getElementById('pay_amt');
   PAY_FORM.opening = null;
-  if (!opening || !box || amount !== opening.amount_minor || (shown > 0 && shown !== amount)) return false; /* not the opening question, or the person typed meanwhile: their amount stands */
+  if (!box || !payOpeningIsAsked(opening, amount)) return false;
   var fill = payOpeningFill(reply, amount);
   box.value = fill > 0 ? bkMinorText(fill) : '';
   if (fill === amount) return false;
   if (fill > 0) payPreview();
   else payNothingPayable(reply);
   return true;
+}
+/** is this the answer to the opening question, with the box still as the sheet left it? (the person typed meanwhile: their amount stands) */
+function payOpeningIsAsked(opening, amount) {
+  var shown = bkMoneyRead('pay_amt');
+  return !!opening && amount === opening.amount_minor && !(shown > 0 && shown !== amount); /* sum-ok: identity checks only (same question, same box), no figure is judged */
 }
 /** the server's apply_minor when its answer marks a held bill and says the figure; else the amount asked (nothing held, an older answer, a reader who may not see costs) */
 function payOpeningFill(reply, amount) {
@@ -1325,18 +1330,8 @@ function payBillRowHtml(item, index) {
 /** the bills table the preview proposes (oldest first, an Apply box per bill) */
 function payBillsHtml(rows) {
   return (
-    '<div style="font-size:var(--fs-1);color:var(--grey)">' +
-    txf('Oldest {doc} first. Edit any amount', { doc: docNounOfSide(PAY_FORM.kind) }) +
-    '</div>' +
-    '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
-    tx(docWordOfSide(PAY_FORM.kind)) +
-    '</th><th>' +
-    tx('Due') +
-    '</th><th class="num">' +
-    tx('Open') +
-    '</th><th class="num">' +
-    tx('Apply') +
-    '</th></tr></thead><tbody>' +
+    '<div style="font-size:var(--fs-1);color:var(--grey)">' + txf('Oldest {doc} first. Edit any amount', { doc: docNounOfSide(PAY_FORM.kind) }) + '</div>' +
+    '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' + tx(docWordOfSide(PAY_FORM.kind)) + '</th><th>' + tx('Due') + '</th><th class="num">' + tx('Open') + '</th><th class="num">' + tx('Apply') + '</th></tr></thead><tbody>' +
     rows.map(payBillRowHtml).join('') +
     '</tbody></table></div>'
   );
@@ -1399,20 +1394,24 @@ function payLeftOf(amount, sums, currency) {
 function payLeftNote(amount) {
   return !(amount > 0) ? tx('Type the amount') : payMode() === 'cheque' ? tx('Counts against bills when the cheque clears') : null;
 }
+/** payhold-1224: a line with the server's own sentence for the part a dispute holds: beside every other line, alone while no amount is typed */
+function payLeftWithHeld(line, amount) {
+  var held = (PAY_FORM.heldByDispute && PAY_FORM.heldByDispute.words) || '';
+  return held && !(amount > 0) ? held : [line, held].filter(Boolean).join(' · ');
+}
 /** the line under the table — says where the money goes, and follows every edit */
 function payLeftPaint() {
   var box = document.getElementById('pay_left');
   if (!box) return;
   var amount = bkMoneyRead('pay_amt'),
     preview = PAY_FORM.preview,
-    held = (PAY_FORM.heldByDispute && PAY_FORM.heldByDispute.words) || '', /* payhold-1224: the server's sentence for the part a dispute holds: beside every other line, alone while no amount is typed */
     note = payLeftNote(amount);
-  if (note) return void ((box.textContent = held && !(amount > 0) ? held : [note, held].filter(Boolean).join(' · ')), (box.style.color = 'var(--grey)'));
+  if (note) return void ((box.textContent = payLeftWithHeld(note, amount)), (box.style.color = 'var(--grey)'));
   var billsCurrency = payBillsCurrency(),
     sums = payAllocSums(payAllocs(), billsCurrency),
     left = payLeftOf(amount, sums, billsCurrency),
     said = left == null || sums.open == null ? '' : payLeftSaid(sums, left); /* no currency of the bills' own, or a figure that is not whole: no sum, the server's words stand (CUR-1 D0) */
-  box.textContent = [said || (preview && preview.words) || '', held].filter(Boolean).join(' · ');
+  box.textContent = payLeftWithHeld(said || (preview && preview.words) || '', amount);
   box.style.color = said && left < 0 ? 'var(--warn-2)' : 'var(--grey)';
 }
 /** the sentence under the table from the one reading of the list: where the bills' money goes, then what stays as an advance or is too much ('' when it says nothing) */
@@ -1463,7 +1462,7 @@ function payFormBusy() {
 }
 /** the shape refusals said before the round trip (a negative or odd amount, a disputed bill). "More than that bill has open" is the SERVER's to judge (confirmItems refuses it and the payment rolls back; the words land in pay_why), never compared here. The sentence, or null when nothing is refused */
 function payRefusal(allocations, amount, currency) {
-  var bad = allocations.filter(function (x) { return x.amount_minor < 0 || !isFinite(x.amount_minor) || (x.disputed && x.amount_minor > 0); })[0];
+  var bad = allocations.filter(function (alloc) { return alloc.amount_minor < 0 || !isFinite(alloc.amount_minor) || (alloc.disputed && alloc.amount_minor > 0); })[0];
   if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('Type the amount');
   if (payAllocSums(allocations, currency).used > amount) return tx('More applied than paid'); /* a null sum (no currency of the bills' own) is never above a typed amount: the server decides */
   return null;

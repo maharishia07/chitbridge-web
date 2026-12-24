@@ -14,8 +14,8 @@ function part(name) { const at = src.indexOf('function ' + name + '('); assert.o
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + String(e.message).split('\n')[0]); } };
 const text = (minor) => (minor / 100).toFixed(2);
-const PARTS = ['payOpenTotal', 'payOpenFill', 'payPrefill', 'payPreBills', 'payPreviewLanded', 'payOpeningAnswered', 'payOpeningFill', 'payNothingPayable', 'payAmountAsked', 'payPreviewSoon', 'payBandAsk',
-  'payBillsCurrency', 'payAllocSums', 'payLeftOf', 'payAllocWords', 'payLeftSaid', 'payLeftNote', 'payLeftPaint'];
+const PARTS = ['payOpenTotal', 'payOpenFill', 'payPrefill', 'payPreBills', 'payPreviewLanded', 'payOpeningAnswered', 'payOpeningIsAsked', 'payOpeningFill', 'payNothingPayable', 'payAmountAsked', 'payPreviewSoon', 'payBandAsk',
+  'payBillsCurrency', 'payAllocSums', 'payLeftOf', 'payAllocWords', 'payLeftSaid', 'payLeftNote', 'payLeftWithHeld', 'payLeftPaint'];
 
 /** a Pay sheet for one supplier with the server's answers by amount asked; the reads are run by hand (no timers, no network) */
 function sheet(name, answers) {
@@ -97,9 +97,9 @@ t('an answer that does not say the figure (a reader who may not see costs) keeps
   assert.strictEqual(sheet('Quillfield Studio', unmarked).open({ balance_minor: -88000, disputed_minor: -88000 }).nodes.pay_amt.value, '880.00');
 });
 t('nothing is worked out in the browser: the opening functions hold no subtraction and no sum, the figure is the answer\'s apply_minor', () => {
-  for (const name of ['payOpeningAnswered', 'payOpeningFill', 'payNothingPayable', 'payAmountAsked']) assert.ok(!/[^=!<>]\s-\s|\.reduce\(|sumMinor|diffWhole/.test(part(name).replace(/\/\*[\s\S]*?\*\//g, '')), name + ' does no money arithmetic');
+  for (const name of ['payOpeningAnswered', 'payOpeningIsAsked', 'payOpeningFill', 'payNothingPayable', 'payAmountAsked']) assert.ok(!/[^=!<>]\s-\s|\.reduce\(|sumMinor|diffWhole/.test(part(name).replace(/\/\*[\s\S]*?\*\//g, '')), name + ' does no money arithmetic');
   assert.ok(/reply\.apply_minor/.test(part('payOpeningFill')));
-  assert.ok(/PAY_FORM\.heldByDispute\.words/.test(part('payLeftPaint')), 'the held sentence is the server\'s own words');
+  assert.ok(/PAY_FORM\.heldByDispute\.words/.test(part('payLeftWithHeld')), 'the held sentence is the server\'s own words');
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
