@@ -104,7 +104,7 @@ function bgpFlags(items, asOf, all) {
     payees.set(words, (payees.get(words) || []).concat(item));
   });
   series.forEach((lines) => {
-    lines.filter((item) => lines.filter((other) => bgpDay(other) === bgpDay(item)).length > 1).forEach((item) => noteFlag(item, { code: 'dup' }));
+    lines.filter((item) => lines.filter((other) => bgpDay(other) === bgpDay(item)).length > 1).forEach((item) => noteFlag(item, { code: 'dup' })); /* sum-ok: a count of lines on one day */
     bgpSeries(lines, asOf, noteFlag);
   });
   payees.forEach((lines) => {
