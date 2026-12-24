@@ -16,6 +16,7 @@ global.txf = (text, params) => fill(text, params);
 global.txn = (one, many, count, params) => fill(count === 1 ? one : many, Object.assign({ count }, params));
 global.bkMoney = (minor) => 'A$' + (minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2 });
 global.bkCur = () => 'AUD';
+global.bkDate = (day) => String(day);
 const B = require(app('bank-group-board.js'));
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
