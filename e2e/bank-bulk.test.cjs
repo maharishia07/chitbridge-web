@@ -100,7 +100,7 @@ const run = async (spec) => {
     const had = { bkMoney: global.bkMoney, txn: global.txn };
     global.bkMoney = (minor) => 'A.test(src('bank-bulk.js')) && (src('bank-bulk.js').match(/bulkReadAfter\(\)/g) || []).length === 2, 'the books are read once, in a finally');
   assert.ok(/async function bulkReadAfter\(\) \{\s*if \(typeof bhtPlace !== 'function' \|\| !bhtPlace\(\)\.acct\) return bkshAfterPost\(\);\s*bankHubQuiet\(true\);\s*try \{\s*await bkshAfterPost\(\);\s*await bghReadSettled\(bhtAccount\(\)\);[^\n]*\s*\} finally \{\s*bankHubQuiet\(false\);\s*\}\s*bgrBackToPage\(\);/.test(src('bank-bulk.js')), 'a run made on an account page ends on that page: the reader is quiet while the books are read, the quiet is always lifted, the page is drawn again at its tab (calshow-1224: every Accept had left the board for the reader\'s summary)');
-  assert.ok(/needs === 'tax_invoice' \? 'This line needs a tax invoice before it is added\.'/.test(src('bank-bulk.js')), 'a line held for a tax invoice says so when it is left');
+  assert.ok(/needs === 'tax_invoice' \? 'Needs a tax invoice: say you hold it, or answer this line on its own\.'/.test(src('bank-bulk.js')), 'a line held for a tax invoice says so when it is left');
   assert.ok(/confirmAsk\(/.test(src('bank-bulk.js')), 'the owner is asked with the count before anything is added');
     ok('wiring: one post, one runner (widened), tick box and bar on Needs you, one read after in a finally, confirm first');
   console.log(ran + ' checks passed');
@@ -117,13 +117,33 @@ const run = async (spec) => {
     assert.ok(/bgrNeedKeys\(\)\.filter\(\(key\) => !\(BULK\.progress && bulkDone\(key\)\.added\)\)/.test(text), 'while a run adds lines, a line in the books is not listed as waiting: the board empties');
     assert.ok(text.indexOf('summary = bulkSummaryOf();') > 0 && text.indexOf('summary = bulkSummaryOf();') < text.indexOf('await bulkReadAfter().catch'), 'the summary is read from the run\'s own results, before the books are read again');
     assert.ok(/<a href="#daybook" data-testid="bank-bulk-summary-daybook">/.test(text) && (text.match(/bulkSums\(/g) || []).length >= 4, 'the summary leads to the Day book; ONE sum for the checked picture, the strip and the summary');
+    assert.strictEqual(B.bulkSummaryWords({ count: 2, account: 'Motor', total: 3000, tax: 272, first: 'J-1', last: 'J-2', left: 2 }), '2 entries added to Motor · A$30.00 · tax A$2.72 · J-1 to J-2 · 2 left, shown below');
+    assert.strictEqual(B.bulkSummaryWords({ count: 0, account: '', total: 0, tax: 0, first: '', last: '', left: 3 }), '3 left, shown below', 'nothing added: only what is left is said');
     Object.assign(global, had);
     ok('a run shows its progress: 25 to a call, the amount so far, the summary with its entry numbers and the way to the Day book');
   }
   assert.ok(/finally \{\s*await bulkReadAfter\(\)/.test(src('bank-bulk.js')) && (src('bank-bulk.js').match(/bulkReadAfter\(\)/g) || []).length === 2, 'the books are read once, in a finally');
   assert.ok(/async function bulkReadAfter\(\) \{\s*if \(typeof bhtPlace !== 'function' \|\| !bhtPlace\(\)\.acct\) return bkshAfterPost\(\);\s*bankHubQuiet\(true\);\s*try \{\s*await bkshAfterPost\(\);\s*await bghReadSettled\(bhtAccount\(\)\);[^\n]*\s*\} finally \{\s*bankHubQuiet\(false\);\s*\}\s*bgrBackToPage\(\);/.test(src('bank-bulk.js')), 'a run made on an account page ends on that page: the reader is quiet while the books are read, the quiet is always lifted, the page is drawn again at its tab (calshow-1224: every Accept had left the board for the reader\'s summary)');
-  assert.ok(/needs === 'tax_invoice' \? 'This line needs a tax invoice before it is added\.'/.test(src('bank-bulk.js')), 'a line held for a tax invoice says so when it is left');
+  assert.ok(/needs === 'tax_invoice' \? 'Needs a tax invoice: say you hold it, or answer this line on its own\.'/.test(src('bank-bulk.js')), 'a line held for a tax invoice says so when it is left');
   assert.ok(/confirmAsk\(/.test(src('bank-bulk.js')), 'the owner is asked with the count before anything is added');
     ok('wiring: one post, one runner (widened), tick box and bar on Needs you, one read after in a finally, confirm first');
   console.log(ran + ' checks passed');
 })();
+
+/* a MIXED run leaves nothing without a word (Athi 24 Dec: "whatever is left after a bulk run must stay visible"): p1 and p2 post, t waits for a tax invoice (the runner leaves it), r is refused by the books.
+ * The real runner (bghRunYes) with the bar's own deps; only the post and the sheet are stand-ins. */
+(async () => {
+  const results = {}, mk = (key, extra) => Object.assign({ key, ready: true, blockers: [], event: { class: 'motor' }, line: { narration: 'FUEL STOP', debit_minor: 1500 }, tax: { tax_minor: 136 } }, extra || {});
+  const lines = { p1: mk('p1'), p2: mk('p2'), t: mk('t', { ready: false, needs: 'tax_invoice', blockers: ['tax_invoice'] }), r: mk('r') };
+  const had = { BKSH: global.BKSH, bkshGuessItem: global.bkshGuessItem, bkshPostLine: global.bkshPostLine };
+  Object.assign(global, { BKSH: { ctl: { view: () => ({ results }), invoice: () => {} } }, bkshGuessItem: (key) => ({ item: lines[key] }), bkshPostLine: async (keys) => keys.forEach((key) => { results[key] = key === 'r' ? { ok: false, why: 'The period is locked.' } : { ok: true, entry_no: 'J-' + key }; }) });
+  const keys = ['p1', 'p2', 't', 'r'];
+  keys.forEach((key) => { B.BULK.frozen[key] = JSON.stringify(lines[key].event); });
+  const res = await Y.bghRunYes(keys, Object.assign(B.bulkDeps(), { progress: null }));
+  const left = B.bulkLeftOf(res, keys);
+  assert.deepStrictEqual(left, { t: 'Needs a tax invoice: say you hold it, or answer this line on its own.', r: 'The period is locked.' }, 'the two lines not added keep their own reason; the two added are not left: ' + JSON.stringify(left));
+  assert.strictEqual(res.added, 2);
+  assert.deepStrictEqual(B.bulkLeftOf({ skipped: [] }, ['p1', 'x'], 'The run stopped before this line: nothing was added for it.'), { x: 'The run stopped before this line: nothing was added for it.' }, 'a run that broke: the added line has left, the line it never reached stays with words');
+  Object.assign(global, had);
+  ok('a mixed run: posted lines leave, the tax-invoice line and the refused line stay, each with its reason');
+})().catch((failure) => { console.error(failure); process.exit(1); });

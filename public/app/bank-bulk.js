@@ -144,7 +144,7 @@ function bulkDeps() {
     item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: (keys) => bkshPostLine(keys, true), done: bulkDone, chunk: BULK_CHUNK, progress: bulkProgress, moved: bulkMoved,
     check: (deps, key) => (bkshGuessItem(key).item ? { ok: true, item: bkshGuessItem(key).item } : { why: 'This line is not on the statement any more.' }),
     prepare: (key) => { const item = bkshGuessItem(key).item; if (BULK.held && item && item.needs === 'tax_invoice') sheet.ctl.invoice(key, 'held'); },
-    settle: (deps, key) => { const item = bkshGuessItem(key).item; return bulkWillPost(item) ? { ok: true } : { why: item && item.needs === 'tax_invoice' ? 'This line needs a tax invoice before it is added.' : String((item && item.why) || 'A question is still open on this line.') }; } /* a line held for a tax invoice says so, not the reason of its guess */
+    settle: (deps, key) => { const item = bkshGuessItem(key).item; return bulkWillPost(item) ? { ok: true } : { why: item && item.needs === 'tax_invoice' ? 'Needs a tax invoice: say you hold it, or answer this line on its own.' : String((item && item.why) || 'A question is still open on this line.') }; } /* a line held for a tax invoice says so, not the reason of its guess */
   };
 }
 /** Add: asks with the count and the total, then the lines one after another through the one post; the books are read once, whatever happens */
@@ -182,19 +182,21 @@ function bulkRunPaint() {
   if (!busy && typeof bankStmtPaint === 'function') bankStmtPaint();
 }
 /** what a finished run added, in one line: how many entries, to which account when it was one, the lines' total and tax, the first and last entry number. Read from the run's own results before the books are read again; null when nothing was added */
-function bulkSummaryOf() {
+function bulkSummaryOf(left) {
   const items = bulkAddedItems();
-  if (!items.length) return null;
+  if (!items.length && !left) return null;
   const sums = bulkSums(items), results = bulkSheet().ctl.view().results || {}, numbers = items.map((item) => (results[item.key] || {}).entry_no).filter(Boolean);
   const classes = [...new Set(items.map((item) => (item.event && item.event.class) || ''))], account = classes.length === 1 && typeof bgbAccountName === 'function' ? bgbAccountName(bulkChart(), classes[0]) : '';
-  return { count: items.length, account, total: sums.total, tax: sums.tax, first: numbers[0] || '', last: numbers[numbers.length - 1] || '' };
+  return { count: items.length, account, total: sums.total, tax: sums.tax, first: numbers[0] || '', last: numbers[numbers.length - 1] || '', left: left || 0 };
 }
 /** the summary in words (the figures are the run's own, nothing is added here) */
 function bulkSummaryWords(summary) {
   const amountOf = (minor) => bkMoney(minor, bulkCurrency());
+  const stays = summary.left ? txn('{count} left, shown below', '{count} left, shown below', summary.left, {}) : '';
+  if (!summary.count) return stays;
   const head = summary.account ? txn('{count} entry added to {account}', '{count} entries added to {account}', summary.count, { account: summary.account }) : txn('{count} entry added', '{count} entries added', summary.count, {});
   const numbers = !summary.first ? '' : summary.first === summary.last ? summary.first : txf('{first} to {last}', { first: summary.first, last: summary.last });
-  return [head, amountOf(summary.total), summary.tax > 0 ? txf('tax {tax}', { tax: amountOf(summary.tax) }) : '', numbers].filter(Boolean).join(' · '); /* sum-ok: words joined side by side, no figure made */
+  return [head, amountOf(summary.total), summary.tax > 0 ? txf('tax {tax}', { tax: amountOf(summary.tax) }) : '', numbers, stays].filter(Boolean).join(' · '); /* sum-ok: words joined side by side, no figure made */
 }
 /** the summary stays on the page after a run (the strip's own place), with the way to the Day book; it goes at the next run or when the owner leaves Bank */
 function bulkSummarySet(summary) {
@@ -204,7 +206,7 @@ function bulkSummarySet(summary) {
   if (!summary) return;
   const note = document.createElement('p');
   note.className = 'bulk-strip'; note.setAttribute('data-testid', 'bank-bulk-summary'); note.setAttribute('role', 'status');
-  note.innerHTML = bkstE(bulkSummaryWords(summary)) + ' · <a href="#daybook" data-testid="bank-bulk-summary-daybook">' + bkstE(tx('See them in the Day book')) + '</a>';
+  note.innerHTML = bkstE(bulkSummaryWords(summary)) + (summary.count ? ' · <a href="#daybook" data-testid="bank-bulk-summary-daybook">' + bkstE(tx('See them in the Day book')) + '</a>' : '');
   document.body.appendChild(note);
 }
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (BULK.summary && !/^#bank/.test(location.hash)) bulkSummarySet(null); });
@@ -237,8 +239,8 @@ async function bulkRun(keys) {
   try {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
-    summary = bulkSummaryOf();
-    BULK.left = Object.fromEntries(res.skipped.map((one) => [one.key, one.why])); /* each left line's own reason, said on the group board */
+    summary = bulkSummaryOf(Object.keys(BULK.left).length);
+    BULK.left = bulkLeftOf(res, keys); /* each left line's own reason, said on the group board */
     BULK.picked = {};
     BULK.keys = [];
     BULK.review = false;
@@ -246,6 +248,8 @@ async function bulkRun(keys) {
   } catch (failure) {
     bkQuiet('bank-bulk', failure);
     bkshSayAddFailed();
+    BULK.left = bulkLeftOf({ skipped: [] }, keys, 'The run stopped before this line: nothing was added for it.'); /* a run that broke: what was added has left, every other line stays with these words */
+    summary = bulkSummaryOf(Object.keys(BULK.left).length);
   } finally {
     await bulkReadAfter().catch((failure) => bkQuiet('bank-bulk-after', failure));
     window.removeEventListener('beforeunload', bulkLeaving);
@@ -256,9 +260,17 @@ async function bulkRun(keys) {
     bulkSheet().posting = false;
     bkshPaint();
     bankStmtPaint();
+    const leftBlock = summary && summary.left ? document.querySelector('[data-testid="bank-group-left"]') : null;
+    if (leftBlock && leftBlock.scrollIntoView) leftBlock.scrollIntoView({ block: 'center' }); /* what was left is brought into view: nothing is left out of sight */
   }
+}
+/** every line of a run that is NOT in the books, with its reason in words: the runner's own (not ready, changed, the books did not answer), the books' refusal of that line, or the given words for a line the run never reached. Nothing is dropped without a word */
+function bulkLeftOf(res, keys, unreached) {
+  const left = Object.fromEntries(res.skipped.map((one) => [one.key, one.why])), results = bulkSheet().ctl.view().results || {};
+  keys.filter((key) => !left[key]).forEach((key) => { const result = results[key] || {}; if (!result.ok && !result.same && (result.why || unreached)) left[key] = String(result.why || unreached); });
+  return left;
 }
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
 const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
-if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkSummaryWords, bulkStripWords, BULK_CHUNK, BULK };
+if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkSummaryWords, bulkLeftOf, bulkStripWords, BULK_CHUNK, BULK };

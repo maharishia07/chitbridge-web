@@ -126,6 +126,12 @@ console.log(ran + ' checks passed');
   assert.ok(asked && /2 to Motor, A\$30\.00, tax A\$2\.72\./.test(asked.body) && /confirm-waits">1 line still has a question open and stays here\./.test(asked.body), 'a line with another blocker is not counted and is said to stay: ' + (asked && asked.body));
   assert.ok(/bgbStays[\s\S]{0,200}bulkWillPost/.test(fs.readFileSync(app('bank-group-board.js'), 'utf8')) && (fs.readFileSync(app('bank-bulk.js'), 'utf8').match(/bulkWillPost\(/g) || []).length >= 2, 'ONE will-post test: the confirm, the checked picture and the runner');
   ok('Accept: the confirm counts by the runner\'s own test; a line held for another question stays and is said');
+  /* what a run left is DRAWN with its reasons (calshow2-1224): the board's own block, the same words counted once */
+  global.bulkLeft = () => ({ h2: 'Needs a tax invoice: say you hold it, or answer this line on its own.', h3: 'The period is locked.' });
+  const drawn = B.bgbBoardHtml(items, 'needs');
+  assert.ok(/data-testid="bank-group-left"/.test(drawn) && /1 line: Needs a tax invoice: say you hold it, or answer this line on its own\./.test(drawn) && /1 line: The period is locked\./.test(drawn), 'the left lines are on the board with their reasons: ' + drawn.slice(0, 400));
+  delete global.bulkLeft;
+  ok('after a run the lines left are drawn on the board, each reason in words');
   /* picks made while a run adds lines are kept; the run's own lines are unpicked */
   (async () => {
     Object.assign(global, { bgcPicking: () => true, bulkRun: async () => { B.GROUP_BOARD.sel.later = true; } });
