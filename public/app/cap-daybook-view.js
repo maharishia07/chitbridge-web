@@ -217,11 +217,11 @@
   /** the money cell of one side: the line's own figure, empty on the other side */
   function journalSide(minor, currency) { return minor ? root.esc(root.bkMoney(minor, currency)) : ''; }
   function journalColumns(currency) {
-    var word = root.tx, num = { num: true, html: true, w: 130 };
+    var word = root.tx, num = { num: true, html: true, w: 130, keep: true }; /* C02 (rehearsal critic, 24 Dec): a journal without Debit and Credit is not a journal, so the two money columns are never folded away; 110 + 170 + 240 + 130 + 130 = 780 fits 1152 with the sidebar open */
     return [
       { key: 'date', label: word('Date'), w: 110, prio: 1, html: true, cell: function (row) { return row.first ? root.esc(root.bkDate(row.entry.posting_date || row.entry.date)) : ''; } },
-      { key: 'entry', label: word('Entry'), w: 190, prio: 3, html: true, cell: function (row) { return row.first ? '<span class="mono">' + root.esc(row.entry.entry_no || '') + '</span>' + (reason(row.entry) ? '<br><small style="color:var(--grey)">' + root.esc(reason(row.entry)) + '</small>' : '') + revLine(row.entry) : ''; } },
-      { key: 'account', label: word('Account'), w: 320, prio: 1, html: true, cell: function (row) { return '<span' + (row.credit ? ' style="padding-inline-start:24px"' : '') + '><span class="mono">' + root.esc(row.line.code) + '</span> ' + root.esc(row.line.name || '') + '</span>'; } },
+      { key: 'entry', label: word('Entry'), w: 170, prio: 3, html: true, cell: function (row) { return row.first ? '<span class="mono">' + root.esc(row.entry.entry_no || '') + '</span>' + (reason(row.entry) ? '<br><small style="color:var(--grey)">' + root.esc(reason(row.entry)) + '</small>' : '') + revLine(row.entry) : ''; } },
+      { key: 'account', label: word('Account'), w: 240, prio: 1, html: true, cell: function (row) { return '<span' + (row.credit ? ' style="padding-inline-start:24px"' : '') + '><span class="mono">' + root.esc(row.line.code) + '</span> ' + root.esc(row.line.name || '') + '</span>'; } },
       Object.assign({ key: 'debit', label: word('Debit'), prio: 1, cell: function (row) { return journalSide(row.line.dr_minor, currency); } }, num),
       Object.assign({ key: 'credit', label: word('Credit'), prio: 1, cell: function (row) { return journalSide(row.line.cr_minor, currency); } }, num)
     ];
