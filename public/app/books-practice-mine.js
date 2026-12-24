@@ -24,6 +24,12 @@
     try { session = JSON.parse(root.localStorage.getItem('cb_sess') || 'null') || {}; } catch (failure) { if (root.cbQuiet) root.cbQuiet('mine:sess', failure); }
     return { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/json' };
   }
+  /** only the owner answers a request to connect (the server refuses every other seat): true when the token names a person UNDER a business, so the page does not ask; an unreadable token still asks and the server decides */
+  function isStaffSeat() {
+    var token = authHeaders().Authorization.replace('Bearer ', '');
+    var claims = (typeof root.jwtPayload === 'function' && root.jwtPayload(token)) || {};
+    return !!claims.parent_entity_id;
+  }
   function askCall(method, path) {
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
     return root.fetch(base + path, { method: method, cache: 'no-store', headers: authHeaders(), body: method === 'POST' ? '{}' : undefined }).then(function (reply) {
@@ -77,7 +83,7 @@
     var host = section && section.querySelector && section.querySelector('#bp_waiting');
     var loginTail = String(authHeaders().Authorization).slice(-12);
     if (waiting.loginTail !== loginTail) waiting = { rows: null, why: false, loginTail: loginTail };
-    if (!host || waiting.why) return;
+    if (!host || waiting.why || isStaffSeat()) return;
     if (waiting.rows) return paintWaitingRows(host);
     askCall('GET', '/api/network/asks').then(function (answer) {
       waiting.rows = (answer && answer.to_me) || [];
