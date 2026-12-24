@@ -288,11 +288,11 @@ async function route(S, r) {
     };
     await readView('BKS010', 'dues', '[data-testid="dues-list"]', ['Ravi Stores', '3,000.00'], 'Dues: Ravi Stores owes 3,000.00');
     await readView('BKS011', 'bills', '[data-testid="bills-list"]', ['AM-81', '481.65'], 'Invoices and bills: bill AM-81 for 481.65');
-    await readView('BKS012', 'cheques', '[data-testid="chq-chq9"]', ['Meena Traders', '778899', '500.00'], 'Cheques: Meena Traders cheque 778899 for 500.00');
+    await readView('BKS012', 'cheques', '[data-testid="chq-chq9"]', ['Meena Traders', '500.00', 'Received'], 'Cheques: the Meena Traders cheque for 500.00, step Received');
     await readView('BKS022', 'opening', '[data-testid="ob-root"]', ['Cash', 'Capital'], 'Opening balances: the pinned ledgers Cash and Capital');
     await readView('BKS023', 'accounts', '#bk_body', ['Round off', 'Interest received'], 'Shop ledgers: the served ledgers Round off and Interest received');
-    await readView('BKS027', 'access', '#bk_body', ['Who can see my books'], 'Who can see my books: its heading and the served (empty) grant list');
-    await readView('BKS028', 'delegate', '#bk_body', ['Delegate'], 'Delegate work: the delegate panel');
+    await readView('BKS027', 'access', '#bk_body', ['Nobody can see your books yet'], 'Who can see my books: the served empty grant list in words');
+    await readView('BKS028', 'delegate', '#bk_body', ['Who gets the work?', 'No one is on your team yet'], 'Delegate work: the served empty team in words');
     if (SCREENS_ONLY) { await ctx.close(); await b.close(); srv.close(); console.log('\nscreen reads: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
 
     /* A1 — Receivables shows only the party-owes-you side, Payables only the you-owe side (the Dues list, one side each); the old #dues door still opens; the menu shot */
