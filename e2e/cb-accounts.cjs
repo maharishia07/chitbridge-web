@@ -648,6 +648,47 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
   const headParts = (p) => p.evaluate(() => { const o = document.querySelector('#lg_out'); if (!o) return ''; const t = o.getBoundingClientRect().top; return 'above ' + Math.round(t) + ' · ' + Array.from(o.children).filter((c) => c.offsetParent && !c.classList.contains('cbl-list')).map((c) => (c.className.split(' ')[0] || c.tagName) + ' ' + Math.round(c.offsetHeight)).join(' · ') + ' · col-header ' + Math.round((document.querySelector('#lg_out .cbl-hdr') || { offsetHeight: 0 }).offsetHeight) + ' · title parts ' + Array.from(document.querySelectorAll('#lg_out .cbl-title > *, #lg_out .cbl-title .cbl-slot > *')).filter((c) => c.offsetParent).map((c) => { const r = c.getBoundingClientRect(), tt = o.querySelector('.cbl-title').getBoundingClientRect(); return (c.getAttribute('data-testid') || c.getAttribute('data-lt') || c.tagName.toLowerCase() + '.' + c.className + '"' + c.textContent.slice(0, 22) + '"') + '@' + Math.round(r.top - tt.top) + '+' + Math.round(r.height) + 'x' + Math.round(r.width); }).join(' ');  });
   const LSHOTS = process.env.LEDGERS_SHOTS;
   if (LSHOTS) fs.mkdirSync(LSHOTS, { recursive: true });
+  /* 10 · LONG NAMES BESIDE A WIDE FIGURE (ledgerwrap-1224, sit-x3 24 Dec: "1300 Custom / ers / (Trade / debtors / )"): one overdrawn bank made every row's figure
+     column 25ch wide and the names broke letter by letter. The stand-in gains the case (long names, an overdrawn bank), and every WORD of every tree name must sit on
+     one line box; a figure stays whole, on the one right edge, never over a name. Standard: CSS Text 3 §5.5 (overflow-wrap), WCAG 2.2 SC 1.4.10 Reflow. */
+  const LONG_LEDGERS = [['1520', 'Card and EFTPOS settlements', 0, 1500000], ['1530', 'Business bank account', 0, 1500000], ['1540', 'Term deposit with the regional cooperative bank', 123456789, 0], ['6020', 'Superannuation guarantee contributions', 4500000, 0]];
+  const treeWords = (p) => p.evaluate(() => {
+    const tree = document.querySelector('#lt_tree'), broken = [], split = [], over = [], rights = new Set(); let under = 0, names = 0;
+    const tops = (range) => Array.from(new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top))));
+    tree.querySelectorAll('.tn').forEach((row) => {
+      const name = row.querySelector('.nm'), fig = row.querySelector('.am'), said = name.textContent.trim(), walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+      names++;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const word = /[^\s\-\/]+[\-\/]*/g;   /* a break after a hyphen or a slash is a break BETWEEN words */
+        for (let m = word.exec(node.data); m; m = word.exec(node.data)) { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length); if (tops(r).length > 1) broken.push('"' + m[0] + '" in "' + said + '"'); }
+      }
+      if (!fig || !fig.textContent.trim()) return;
+      const r = document.createRange(); r.selectNodeContents(fig);
+      const f = r.getBoundingClientRect(), n = name.getBoundingClientRect();
+      rights.add(Math.round(f.right));
+      if (tops(r).length > 1) split.push(fig.textContent.trim());
+      if (f.top >= n.bottom - 1) under++; else if (f.left < n.right - 1) over.push(said);
+    });
+    return { names, broken, split, over, under, rights: Array.from(rights), fits: tree.scrollWidth <= tree.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth, bank: (tree.querySelector('[data-testid="bal-1520"]') || { textContent: '' }).textContent.trim() };
+  });
+  const longNames = async (theme, tag, vp) => {
+    const S = standIn();
+    S.accounts = S.accounts.concat(LONG_LEDGERS.map((l) => ({ code: l[0], name: l[1], is_group: false })));
+    S.tb = S.tb.concat(LONG_LEDGERS.map((l) => ({ code: l[0], name: l[1], dr_minor: l[2], cr_minor: l[3] })));
+    const { ctx, p } = await open(S, { viewport: vp, seed: 'try { localStorage.setItem("cb_theme", ' + JSON.stringify(theme) + '); } catch (_) {}' });
+    await openLedgers(p);
+    await p.waitForSelector('[data-testid="lt-band-people"]');
+    await p.click('[data-testid="lt-act-all"]');
+    await p.waitForSelector('[data-testid="lg-acc-1520"]');
+    await p.waitForTimeout(250);
+    const t = await treeWords(p);
+    ok(t.names > 20 && t.broken.length === 0, 'Ledgers ' + tag + ' in ' + theme + ': no tree name breaks inside a word, a long name wraps at its spaces (' + t.names + ' names' + (t.broken.length ? '; BROKEN: ' + t.broken.join(' · ') : '') + ')');
+    ok(/overdrawn/.test(t.bank) && t.split.length === 0 && t.over.length === 0 && t.rights.length === 1 && t.fits, 'Ledgers ' + tag + ' in ' + theme + ': beside a long name every figure stays whole on one line ("' + t.bank + '"), on the one right edge (' + t.rights.join(',') + '), never over a name; a figure with no room stands under its name (' + t.under + '); no sideways scroll' + (t.split.length ? '; SPLIT: ' + t.split.join(' · ') : '') + (t.over.length ? '; OVER: ' + t.over.join(' · ') : ''));
+    await p.locator('[data-testid="lg-acc-1520"]').scrollIntoViewIfNeeded();
+    if (theme !== 'terminal') await p.screenshot({ path: path.join(SHOTS, 'ledgers-long-names-' + tag + '-' + theme + '.png') });
+    if (LSHOTS) await p.screenshot({ path: path.join(LSHOTS, '10-long-names-' + tag + '-' + theme + '.png') });
+    await ctx.close();
+  };
   for (const theme of ['cream', 'dark', 'terminal']) {
     for (const [tag, vp] of [['laptop', { width: 1366, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
       const S = standIn();
@@ -691,6 +732,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       if (theme === 'cream' && phone) await p.screenshot({ path: path.join(SHOTS, 'ledgers-phone-cream.png') });
       if (theme === 'dark' && phone) await p.screenshot({ path: path.join(SHOTS, 'ledgers-phone-dark.png') });
       await ctx.close();
+      await longNames(theme, tag, vp);
     }
   }
   /* a narrow laptop (1080 × 768): the menu rests as its rail, the tree opens OVER the list for one pick, the tools row stays one row — the head within 20% */
