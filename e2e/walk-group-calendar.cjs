@@ -11,6 +11,7 @@
 const { chromium } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
 const serve = require('./lib/serve.cjs'), { measure } = require('./lib/theme-measure.cjs'), A = require('./lib/a11y-check.cjs');
+const C = require('./lib/contract.cjs');
 const SHOTS = path.join(__dirname, 'shots');
 let fail = 0;
 const ok = (c, m) => { if (!c) fail++; console.log((c ? '  ok  ' : '  XX  ') + m); };
@@ -45,9 +46,9 @@ function mountBoard(on) {
   async function open(width, theme) {
     const ctx = await b.newContext({ viewport: { width, height: 900 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-    await ctx.route('**/api/**', (r) => {
-      const p = new URL(r.request().url()).pathname;
-      const body = p === '/api/entities/me' ? { entity: { display_name: 'Sample Couriers', currency_code: 'AUD' } } : p === '/api/books/todo' ? [] : {};
+    await ctx.route('**/api/**', (route) => {
+      const r = C.wrap(route, 'walk-group-calendar'), p = new URL(r.request().url()).pathname; /* every answer served for a contract route is held to the contract */
+      const body = p === '/api/entities/me' ? { entity: { display_name: 'Sample Couriers', currency_code: 'AUD' } } : C.example(r.request().method() + ' ' + p);
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
     await ctx.addInitScript(([s, t]) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_theme', t); } catch (_) {} }, [SESSION, theme]);
@@ -131,6 +132,7 @@ function mountBoard(on) {
     ok(await lines(p) === 300, tag + ': Show all days lists all 300');
     await ctx.close();
   }
+  ok(...C.finish());
   ok(threw.length === 0, 'no page error' + (threw.length ? ': ' + threw.slice(0, 3).join(' | ') : ''));
   await b.close();
   srv.close();
