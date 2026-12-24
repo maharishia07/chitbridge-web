@@ -7,7 +7,7 @@
  *           an account or a tax kind they chose, a line unticked, or where the unticked lines go. The group's own suggestion, a closed group, a finished run and a board that is not on screen are not work.
  *           The question itself (Discard / Stay on the side menu, Back, reload, a client switch) is CBUnsaved's, proven by its own tests; on a real screen: e2e/bank-group-answer-live.cjs (a SIT box).
  * HAND CASE ACCOUNT KEEPING FEE (3 lines, the pack guesses bank fees): opened = not moved. The person picks Motor vehicle expenses = moved. Closed = not moved. CAR WASH (no guess): opened = not moved; tax kind chosen = moved;
- *           one line unticked = moved; accepted and run = not moved.
+ *           one line unticked = moved; while the run adds the lines = not moved; accepted and run = not moved.
  * CALLED BY ci.yml (the unit checks): node e2e/bank-group-leave.test.cjs
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
@@ -28,6 +28,7 @@ const line = (key, narration, minor, event) => ({ key, state: 'needs_you', event
 const lines = [line('w1', 'CAR WASH', 1500), line('w2', 'CAR WASH', 1500), line('f1', 'ACCOUNT KEEPING FEE', 1000, { type: 'expense', class: 'bank_charges' }), line('f2', 'ACCOUNT KEEPING FEE', 1000, { type: 'expense', class: 'bank_charges' }), line('f3', 'ACCOUNT KEEPING FEE', 1000, { type: 'expense', class: 'bank_charges' })];
 const byKey = new Map(lines.map((one) => [one.key, one]));
 let waiting = lines.map((one) => one.key);
+const midRun = [];
 Object.assign(page, {
   CBBankPreview: { stepOneWords: require(pub('app/bank-preview-line.js')).stepOneWords },
   tx: (text) => text, txf: fill, txn: (one, many, count, params) => fill(count === 1 ? one : many, Object.assign({ count }, params)),
@@ -39,7 +40,7 @@ Object.assign(page, { /* after the files: the sheet, the chart and the run are t
   BKSH: { posting: false, ctl: { resolveMany: (keys, answer) => keys.forEach((key) => Object.assign(byKey.get(key), { event: { type: 'expense', class: answer.account, tax_kind: answer.tax_kind }, ready: true, tax: { tax_minor: 0 } })), forget: () => {} } },
   bgrNeedKeys: () => waiting, bkshGuessItem: (key) => ({ item: byKey.get(key) || null }),
   bulkChart: () => ({ expense: pack.expense_classes, taxKinds: page.CBBankEntry.taxKinds(pack, '2026-12-24').map((one) => ({ id: one.id, name: one.name })) }),
-  confirmAsk: (title, body, yesWords, yes) => yes(), bulkRun: async (keys) => { waiting = waiting.filter((key) => keys.indexOf(key) < 0); }
+  confirmAsk: (title, body, yesWords, yes) => yes(), bulkRun: async (keys) => { page.BKSH.posting = true; midRun.push(moved()); page.BKSH.posting = false; waiting = waiting.filter((key) => keys.indexOf(key) < 0); } /* the run as the page sees it: posting is on while lines are added, and what a way out would be asked then is noted */
 });
 
 /* a person's hands on the board: every press repaints the screen, as bankStmtPaint does */
@@ -80,6 +81,7 @@ const moved = () => { const one = forms.get('bank-group'); return !!one && one.d
   await page.bgbAccept(keyOf('CAR WASH'));
   await new Promise((done) => setTimeout(done, 20));
   paint();
+  check('while Accept is adding the lines nothing is asked: the answer is being sent, not lost (a menu or Back press mid-run)', midRun.length === 1 && midRun[0] === false, midRun);
   check('accepted and run: the lines are added, nothing is left to ask about', !moved() && waiting.indexOf('w1') < 0, waiting);
   console.log(ran - failed + ' of ' + ran + ' checks passed');
   process.exit(failed ? 1 : 0);
