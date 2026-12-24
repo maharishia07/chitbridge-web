@@ -13,7 +13,7 @@ let bgcWaiting = false;
 /** the preview switch of this device */
 function bgcSwitchedOn() {
   try {
-    return localStorage.getItem('cb_bank_calendar') === '1';
+    return cbStoreRead('cb_bank_calendar', '') === '1';
   } catch (failure) {
     if (typeof bkQuiet === 'function') bkQuiet('bank-calendar-switch', failure);
     return false;

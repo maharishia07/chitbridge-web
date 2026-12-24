@@ -83,7 +83,7 @@ assert.strictEqual(Object.keys(calendar.holidaysInAll(undefined)).length, 0);
 ok('a national day is one every list holds; no list marks nothing');
 
 /* the first use: with the switch off the lines are exactly what they were */
-const board = { console, String, module: { exports: {} }, localStorage: { getItem: () => null }, CBDraw: ctx.CBDraw };
+const board = { console, String, module: { exports: {} }, cbStoreRead: (key, fallback) => fallback, CBDraw: ctx.CBDraw };
 vm.createContext(board);
 vm.runInContext(read('app/bank-group-calendar.js'), board);
 const lines = [{ line: { date: '2026-07-01' } }, { line: { date: '2026-07-02' } }], line = (item) => '<label>' + item.line.date + '</label>';
