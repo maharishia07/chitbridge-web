@@ -239,8 +239,8 @@ async function bulkRun(keys) {
   try {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
-    summary = bulkSummaryOf(Object.keys(BULK.left).length);
     BULK.left = bulkLeftOf(res, keys); /* each left line's own reason, said on the group board */
+    summary = bulkSummaryOf(Object.keys(BULK.left).length); /* after the left lines are known: the summary counts them */
     BULK.picked = {};
     BULK.keys = [];
     BULK.review = false;

@@ -111,6 +111,7 @@ const run = async (spec) => {
     const text = src('bank-bulk.js');
     assert.ok(/bgrNeedKeys\(\)\.filter\(\(key\) => !\(BULK\.progress && bulkDone\(key\)\.added\)\)/.test(text), 'while a run adds lines, a line in the books is not listed as waiting: the board empties');
     assert.ok(text.indexOf('summary = bulkSummaryOf(Object.keys(BULK.left).length);') > 0 && text.indexOf('summary = bulkSummaryOf(Object.keys(BULK.left).length);') < text.indexOf('await bulkReadAfter().catch'), 'the summary is read from the run\'s own results, before the books are read again');
+    assert.ok(text.indexOf('BULK.left = bulkLeftOf(res, keys);') < text.indexOf('summary = bulkSummaryOf(Object.keys(BULK.left).length);'), 'the summary is made after the left lines are known (seen on a box: 18 lines left, the summary said none)');
     assert.ok(/<a href="#daybook" data-testid="bank-bulk-summary-daybook">/.test(text) && (text.match(/bulkSums\(/g) || []).length >= 4, 'the summary leads to the Day book; ONE sum for the checked picture, the strip and the summary');
     Object.assign(global, had);
     ok('a run shows its progress: 50 to a call, the amount so far, the summary with its entry numbers, what is left, and the way to the Day book');
