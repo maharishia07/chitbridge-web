@@ -63,7 +63,7 @@ const sheet = P('app/chit-sheet.js'), tasks = pageText('tasks.html');
 assert(/function disputePageHref\(id\)/.test(shell) && /disputes: '\/tasks\.html\?view=disputes&chit='/.test(shell));
 assert(/disputePageHref\(id\)/.test(sheet) && /Raise a dispute from Tasks/.test(sheet), 'no form here: go to Tasks, or say so');
 assert(/window\.openChitPage = function/.test(tasks) && /chitPageHref\(id\)/.test(tasks), 'Tasks has its own Open page');
-assert(/query\.get\('chit'\)/.test(tasks) && /CBDispute\.open\(\{ chit_id: chit \}\)/.test(tasks), 'Tasks › Disputes opens the chit');
+assert(/query\.get\('chit'\)/.test(tasks) && /CBDispute\.open\(\{ chit_id: chit, raise: true \}\)/.test(tasks), 'Tasks › Disputes opens the chit with the raise form (FW24-D02)');
 
 /* UX-94 · an empty default view is the empty state */
 const dp = P('app/cap-dispute.js'), lc = P('app/list-ctl.js');
