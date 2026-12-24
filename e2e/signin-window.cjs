@@ -278,18 +278,20 @@ const fits = (p) => p.evaluate(() => {
     const p = await ctx.newPage(); const perr = []; p.on('pageerror', (e) => perr.push(String(e)));
     const tap = (sel) => (dev.isMobile ? p.tap(sel) : p.click(sel));
     await p.goto(IDX + '/');
-    await p.waitForSelector('[data-testid="signin-door"]', { timeout: 15000 });
-    const doorTag = await p.evaluate(() => document.querySelector('[data-testid="signin-door"]').tagName);
-    await tap('[data-testid="signin-door"]');
-    await p.waitForSelector('[data-testid="shell-signin"] [data-testid="signin-window"]', { timeout: 10000 }).catch(() => {});
+    /* #1130 (10 Dec), ONE Sign in: with the window already in the shell slot the avatar's door is not shown (app/shell.js), so it cannot be tapped.
+       The page's other door (the hero's, event cb-home-signin) is the one that still brings a person to the box. */
+    await p.waitForSelector('[data-testid="shell-signin"] [data-testid="signin-window"]', { timeout: 15000 });
+    const door = await p.evaluate(() => { const d = document.querySelector('[data-testid="signin-door"]'); return d ? { tag: d.tagName, shown: d.getClientRects().length > 0 } : null; });
+    await p.evaluate(() => { if (document.activeElement) document.activeElement.blur(); window.dispatchEvent(new CustomEvent('cb-home-signin')); });
     const opened = await p.locator('[data-testid="signin-window"]').count();
     const focused = await p.evaluate(() => (document.activeElement || {}).getAttribute && document.activeElement.getAttribute('data-testid'));
     await p.screenshot({ path: path.join(SHOTS, 'signin-' + D.trim() + '-index-door.png') });
-    say(D + ' the index (front door): ONE window in the shell slot; Sign in is a button that brings you to its box — nothing names the workshop', doorTag === 'BUTTON' && opened === 1 && focused === 'signin-id', 'door=' + doorTag + ' windows=' + opened + ' focused=' + focused);
+    say(D + ' the index (front door): ONE window in the shell slot; one Sign in (the header button is there, not shown) and Sign in brings you to its box — nothing names the workshop', !!door && door.tag === 'BUTTON' && !door.shown && opened === 1 && focused === 'signin-id', 'door=' + JSON.stringify(door) + ' windows=' + opened + ' focused=' + focused);
     await tap('[data-testid="signin-id"]'); await p.keyboard.type('9876543210'); await tap('[data-testid="signin-go"]');
     await p.waitForSelector('[data-testid="signin-code"], [data-testid="signin-why"]', { timeout: 10000 });
     /* the real api tells nobody an account does not exist: the ask is answered as for anyone (ASK_ANSWER), a made-up secret is refused with the ONE sentence */
     const asked = await p.locator('[data-testid="signin-code"]').count();
+    if (!asked) console.log('  DIAG ' + JSON.stringify(await p.evaluate(() => (document.querySelector('[data-testid="shell-signin"]') || {}).textContent)) + ' calls=' + api.calls.map((c) => c.u + ':' + JSON.stringify(c.b)).join(' '));
     await tap('[data-testid="signin-code"]'); await p.keyboard.type('000000'); await tap('[data-testid="signin-verify"]');
     await p.waitForSelector('[data-testid="signin-why"]', { timeout: 10000 });
     const why = await p.evaluate(() => { const e = document.querySelector('[data-testid="signin-why"]'); return e ? e.textContent.trim() : ''; });
