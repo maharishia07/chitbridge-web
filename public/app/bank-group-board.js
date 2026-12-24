@@ -279,7 +279,7 @@ function bgbStays(keys) {
 }
 /** why the left lines stay: those the engine holds for a tax invoice (and where the owner says they hold one), then any held for another question */
 function bgbStayWords(keys, stays) {
-  const left = keys.filter((key) => stays[key]), invoice = left.filter((key) => (bgbItem(key) || {}).needs === 'tax_invoice').length, other = left.length - invoice;
+  const forInvoice = (key) => (bgbItem(key) || {}).needs === 'tax_invoice', left = keys.filter((key) => stays[key]), invoice = left.filter(forInvoice).length, other = left.filter((key) => !forInvoice(key)).length;
   return [invoice ? bgbInvoiceWords(invoice) : '', other ? txn('{count} line still has a question open and stays here.', '{count} lines still have a question open and stay here.', other, {}) : ''].filter(Boolean).join(' ');
 }
 /** what happens to the lines that wait for a tax invoice, and where the owner says they hold one (the bar under the board has that box) */
