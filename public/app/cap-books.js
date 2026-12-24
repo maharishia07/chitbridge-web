@@ -4939,7 +4939,7 @@ var BK_PB_TABS = [
 ];
 function bkPbOf(pid, list) {
   BK.pb = BK.pb || {};
-  if (!BK.pb[pid]) BK.pb[pid] = { q: { tab: 'needs', paid: false, why: '', band: '', sort: 'date', dir: 'desc', page: 1 }, ans: null, busy: false, list: list || 'dues' };
+  if (!BK.pb[pid]) BK.pb[pid] = { q: { tab: 'needs', paid: false, why: (list || 'dues') === 'dues' && typeof bkNeedPressed === 'function' ? bkNeedPressed() : '', band: '', sort: 'date', dir: 'desc', page: 1 }, ans: null, busy: false, list: list || 'dues' }; /* a party opened while a reason chip is pressed starts on that reason */
   if (list) BK.pb[pid].list = list;
   return BK.pb[pid];
 }

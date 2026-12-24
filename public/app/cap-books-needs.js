@@ -1,6 +1,6 @@
 /* app/cap-books-needs.js — CB ACCOUNTS · WHO NEEDS YOU, AND WHY (W15-114): the reason chips on a party row, the Needs filter of the Dues list, the header line of Receivables / Payables with a chip for each reason, and the press that opens a party on its fix. Split out of cap-books.js, code moved verbatim; nothing is counted here, every count and amount is the server's (the sums stay in cap-books.js: bkNeedsSum, bkNeedRank).
  * ALSO      bkFailedRead (a background read that failed: logged, said once on the toast with the api's code) moved here so cap-books.js does not grow (file-size ratchet); it is global and called at run time
- * OWNS      BK_NEED (word · action · rule) · BK_NEED_ORDER · bkNeedRule · bkNeedChips · bkNeedFilters · bkNeedsChip · bkNeedsChips · bkNeedsHead · bkNeedsHeadPress · bkNeedOpen
+ * OWNS      BK_NEED (word · action · rule) · BK_NEED_ORDER · bkNeedRule · bkNeedChips · bkNeedFilters · bkNeedsChip · bkNeedsChips · bkNeedsHead · bkNeedsHeadPress · bkNeedPressed · bkNeedsNarrowBills · bkNeedOpen
  * CALLED BY public/accounts.html, crm.html, finance.html, tasks.html (script tag right after cap-books.js; the Dues list calls it at run time) · app.html CAP_WITH books: books-needs; its functions are global
  * FLOW      the Dues read (BK.duesRaw.needs) → bkNeedsHead (the header line, each chip a filter) → bkNeedFilters (CBList) → a row's bkNeedChips → bkNeedOpen → the party on its Needs you tab
  * CARD      16-finance/cb-finance
@@ -116,8 +116,29 @@ function bkNeedsHead() {
 function bkNeedsHeadPress(kind) {
   var list = CBList.get('dues');
   if (!list) return;
-  list.filter('need', list.state().filt.need === kind ? '' : kind);
+  var next = list.state().filt.need === kind ? '' : kind;
+  bkNeedsNarrowBills(next); /* before the list paints again: an open party reads its bills for the pressed reason */
+  list.filter('need', next);
   bkNeedsHead();
+}
+/** the reason the Dues list is narrowed to right now ('' for none, and for "needs you" as a whole): a party opened while a reason chip is pressed starts on that reason (cap-books.js bkPbOf asks) */
+function bkNeedPressed() {
+  var list = typeof CBList !== 'undefined' && CBList.get('dues'),
+    kind = (list && list.state().filt.need) || '';
+  return BK_NEED[kind] ? kind : '';
+}
+/**
+ * DISPUTED CLICK (Athi, walk 24 Dec 2026: "if you click the disputed, will it bring the transaction"): a pressed header chip shows exactly the matching bills, on Receivables and Payables alike.
+ * Every party's bills go to the Needs you tab narrowed to that reason (the server filters: GET /party/:id/bills?why=), and the answer held is dropped so an open row reads again. A press that clears the chip, or "needs you" as a whole, takes the reason off. Nothing is filtered or counted here.
+ */
+function bkNeedsNarrowBills(kind) {
+  var why = BK_NEED[kind] ? kind : '';
+  Object.keys(BK.pb || {}).forEach(function (pid) {
+    var state = BK.pb[pid];
+    if (state.list !== 'dues' || (state.q.tab === 'needs' && state.q.why === why)) return;
+    Object.assign(state.q, { tab: 'needs', why: why, paid: false, band: '', page: 1 });
+    state.ans = null;
+  });
 }
 /** a chip on a party row: that party opens on its Needs you tab, narrowed to the reason */
 function bkNeedOpen(event, pid, kind) {
