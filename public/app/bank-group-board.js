@@ -268,14 +268,19 @@ function bgbLay(group) {
 function bgbAccept(key) {
   const group = bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
   if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
-  const keys = bgbLay(group), waits = bgbInvoiceWaits(keys), waiting = Object.keys(waits).length;
+  const keys = bgbLay(group), waits = bgbStays(keys), waiting = Object.keys(waits).length, words = bgbStayWords(keys, waits);
   const review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart(), waits);
-  if (!review.ok && waiting) return void bkshSay(bgbInvoiceWords(waiting), false); /* every picked line waits for a tax invoice: nothing to add, so nothing is asked */
-  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>' + (waiting ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(bgbInvoiceWords(waiting)) + '</p>' : ''), tx('Yes, add them'), () => bgbRun(keys));
+  if (!review.ok && waiting) return void bkshSay(words, false); /* no picked line will be added: nothing is asked, the reason is said */
+  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>' + (waiting ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(words) + '</p>' : ''), tx('Yes, add them'), () => bgbRun(keys));
 }
-/** the laid lines the engine holds for a tax invoice (its own blocker): they are not added by Accept, so the confirm counts and totals only the others */
-function bgbInvoiceWaits(keys) {
-  return Object.fromEntries(keys.filter((key) => (bgbItem(key) || {}).needs === 'tax_invoice').map((key) => [key, true]));
+/** the laid lines a run will NOT add (the runner's own test, bulkWillPost): the confirm counts and totals only the others */
+function bgbStays(keys) {
+  return Object.fromEntries(keys.filter((key) => !bulkWillPost(bgbItem(key))).map((key) => [key, true]));
+}
+/** why the left lines stay: those the engine holds for a tax invoice (and where the owner says they hold one), then any held for another question */
+function bgbStayWords(keys, stays) {
+  const left = keys.filter((key) => stays[key]), invoice = left.filter((key) => (bgbItem(key) || {}).needs === 'tax_invoice').length, other = left.length - invoice;
+  return [invoice ? bgbInvoiceWords(invoice) : '', other ? txn('{count} line still has a question open and stays here.', '{count} lines still have a question open and stay here.', other, {}) : ''].filter(Boolean).join(' ');
 }
 /** what happens to the lines that wait for a tax invoice, and where the owner says they hold one (the bar under the board has that box) */
 function bgbInvoiceWords(count) {

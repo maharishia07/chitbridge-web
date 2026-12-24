@@ -106,13 +106,15 @@ function bulkReview() {
 /** one checked line, from the controller as it stands now: its words, its own tax, and why not when it is not ready */
 function bulkReviewRow(item) {
   /* sum-ok: the line's own tax figure is said beside its amount, nothing is added */
-  const amountOf = (minor) => bkMoney(minor, bulkCurrency()), ready = !!item.ready && !(item.blockers || []).length, tax = item.tax && item.tax.tax_minor ? ' · ' + txf('tax {amount}', { amount: amountOf(item.tax.tax_minor) }) : '';
+  const amountOf = (minor) => bkMoney(minor, bulkCurrency()), ready = bulkWillPost(item), tax = item.tax && item.tax.tax_minor ? ' · ' + txf('tax {amount}', { amount: amountOf(item.tax.tax_minor) }) : '';
   /* sum-ok: words joined, the line's own amount and the engine's own tax said side by side, nothing added */
   return '<div class="bulk-row" data-testid="bank-bulk-row" data-ready="' + ready + '"><span class="grow">' + bkstE(bkDate(item.line.date) + ' · ' + String(item.line.narration || '').slice(0, 60)) + '</span><span>' + bkstE(amountOf(item.line.debit_minor) + tax) + '</span><span class="bulk-state">' + bkstE(ready ? tx('Ready') : String(item.why || tx('Needs you'))) + '</span></div>';
 }
+/** will this line be added by a run: the engine calls it ready and holds no blocker. The ONE test of the checked picture, the runner's settle and the group board's confirm, so a confirm never counts a line the run then leaves */
+const bulkWillPost = (item) => !!(item && item.ready && !(item.blockers || []).length);
 /** the checked picture: each line, the totals (lines' own amounts and the engine's tax), the tax-invoice box when the engine asks it, the Add button */
 function bulkReviewHtml(keys) {
-  const items = keys.map((key) => bkshGuessItem(key).item).filter(Boolean), ready = items.filter((item) => item.ready && !(item.blockers || []).length), asking = items.filter((item) => item.needs === 'tax_invoice');
+  const items = keys.map((key) => bkshGuessItem(key).item).filter(Boolean), ready = items.filter(bulkWillPost), asking = items.filter((item) => item.needs === 'tax_invoice');
   const amountOf = (minor) => bkMoney(minor, bulkCurrency()), total = bulkMoney().sumMinor(ready, bulkCurrency(), (item) => item.line.debit_minor), taxed = bulkMoney().sumMinor(ready, bulkCurrency(), (item) => (item.tax && item.tax.tax_minor) || 0); /* sum-ok: the lines' own amounts and the engine's own tax figures, added once through the money unit */
   const box = asking.length ? '<label class="bulk-held"><input data-cbsid="BKS014-C09" type="checkbox" data-testid="bank-bulk-held"' + (BULK.held ? ' checked disabled' : '') + ' onchange="bulkSet(\'held\',this.checked)"> ' + bkstE(txn('I hold a tax invoice for this line. Without one the tax is not claimed.', 'I hold a tax invoice for each of these {count} lines. Without one the tax is not claimed.', asking.length, {})) + '</label>' : '';
   return '<div class="bulk-review" data-testid="bank-bulk-review">' + items.map(bulkReviewRow).join('') + box + '<div class="bulk-total" data-testid="bank-bulk-total">' + bkstE(txf('Adds {n} lines, {total}, tax {tax}', { n: ready.length, total: amountOf(total), tax: amountOf(taxed) })) + '</div><button data-cbsid="BKS014-C10" type="button" class="bkp-pri" data-testid="bank-bulk-add"' + (ready.length && !bulkSheet().posting ? '' : ' disabled') + ' onclick="bulkAccept()">' + bkstE(txn('Add {count} line', 'Add {count} lines', ready.length, {})) + '</button></div>';
@@ -136,7 +138,7 @@ function bulkDeps() {
     item: bkshGuessItem, tier: () => 'likely', tick: () => {}, ledger: () => '', many: (keys) => bkshPostLine(keys, true), done: bulkDone, chunk: BULK_CHUNK, progress: bulkProgress, moved: bulkMoved,
     check: (deps, key) => (bkshGuessItem(key).item ? { ok: true, item: bkshGuessItem(key).item } : { why: 'This line is not on the statement any more.' }),
     prepare: (key) => { const item = bkshGuessItem(key).item; if (BULK.held && item && item.needs === 'tax_invoice') sheet.ctl.invoice(key, 'held'); },
-    settle: (deps, key) => { const item = bkshGuessItem(key).item; return item && item.ready && !(item.blockers || []).length ? { ok: true } : { why: item && item.needs === 'tax_invoice' ? 'This line needs a tax invoice before it is added.' : String((item && item.why) || 'A question is still open on this line.') }; } /* a line held for a tax invoice says so, not the reason of its guess */
+    settle: (deps, key) => { const item = bkshGuessItem(key).item; return bulkWillPost(item) ? { ok: true } : { why: item && item.needs === 'tax_invoice' ? 'This line needs a tax invoice before it is added.' : String((item && item.why) || 'A question is still open on this line.') }; } /* a line held for a tax invoice says so, not the reason of its guess */
   };
 }
 /** Add: asks with the count and the total, then the lines one after another through the one post; the books are read once, whatever happens */
@@ -212,4 +214,4 @@ async function bulkRun(keys) {
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
 const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
-if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, BULK };
+if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, bulkWillPost, BULK };
