@@ -9,8 +9,6 @@
 @media print{.tac-go,.bht-tabs{display:none}.tac{border:0}.tac-wrap{display:block}}
 
 .tac-titlerow{flex:0 0 100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:4px 0}.tac-title{font-size:20px}.bht-tabs.vsw{margin:0;gap:0;flex-wrap:nowrap}.vsw .bht-tab{border-radius:0}.vsw .bht-tab:first-child{border-radius:8px 0 0 8px}.vsw .bht-tab:last-child{border-radius:0 8px 8px 0}.vsw .bht-tab+.bht-tab{margin-inline-start:-1px}
-/* the ledger tree (23 Dec, from the r3 pictures): a name wraps by WORD and the amount stands under it, so "1400 Cash on hand" is never broken letter by letter in the narrow pane */
-#bk_lt .lt-tree .tn .nm{overflow-wrap:break-word}
 /* the switch: the chosen word is a filled chip, the other stays outlined; and the page head keeps a gap from the tree */
 .bht-tabs.vsw .bht-tab.on[aria-selected="true"]{background:var(--ink,#1f2a28)!important;color:var(--surface,#fff)!important;border-color:var(--ink,#1f2a28)!important}
 #lg_t,.tac-titlerow{margin-inline-start:14px}.tac-titlerow{margin-inline-end:14px}
@@ -24,5 +22,11 @@
 @media (max-width:700px){.tac-sw{display:none}.tac-sw2{display:block;margin:8px 0 0 14px}}
 /* the pane gives every plain div under it 24px of margin (cap-books.js, with two :not(#id) so it out-ranks a class): the switch holders and the T take none, so the statement keeps its place */
 #bk_lt .lt-pane > .tac-sw,#bk_lt .lt-pane > .tac-sw2,#bk_lt .lt-pane > #lg_t{margin:0!important}#bk_lt .lt-pane > .tac-sw{width:100%}#bk_lt .lt-pane > #lg_t{margin-inline-start:14px!important}#bk_lt .lt-pane > .tac-sw2{margin:8px 0 0 14px!important}
-/* the tree's figure column keeps to its own width, so a name wraps by word (an overdrawn note wraps under its figure) */
-#bk_lt .lt-tree .tn .am{max-width:16ch;white-space:normal;overflow-wrap:break-word}
+/* THE LEDGER TREE ROW (ledgerwrap-1224, sit-x3 24 Dec: "1300 Custom / ers / (Trade / debtors / )"). ONE rule set for the row, over the base in cap-books.js bkCssLedgersTree:
+   a wrapping flex line. The name wraps at its SPACES and is never narrower than its longest word (break-word keeps min-content at word width, CSS Text 3 §5.5;
+   a break inside a word only when one word is longer than the whole row). A figure that cannot fit beside the name stands UNDER it, whole, on the one right edge.
+   The reserved figure width follows the widest figure up to 16ch: one wide figure (an overdrawn bank says so in words) never takes every row's name room. */
+#bk_lt .lt-tree .tn{display:flex;flex-wrap:wrap;align-items:flex-start}
+#bk_lt .lt-tree .tn .tw{flex:0 0 16px}
+#bk_lt .lt-tree .tn .nm{flex:1 1 14ch;min-width:auto;max-width:calc(100% - 22px);overflow-wrap:break-word}
+#bk_lt .lt-tree .tn .am{flex:0 0 auto;min-width:min(var(--am-w,12ch),16ch);margin-inline-start:auto;white-space:nowrap}

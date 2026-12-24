@@ -10,9 +10,7 @@ Finding: sit-x3 (web 6c471322), Accounts → Ledgers at 1366: "1300 Custom / ers
 - The walk's "a long name WRAPS" check (e2e/cb-accounts.cjs:236) passes on a letter-by-letter wrap too: it measures height only. The stand-in has no overdrawn bank and no long name beside a wide figure (e2e/lib/cb-accounts-standin.cjs:49-65).
 
 ## (b) Conflicts with rules and constructs
-- One place per thing: the tree's rules live in bkCssLedgersTree (cap-books.js); two more sit in the T-account sheet, which app.html does not load, so the workshop's Ledgers has a different wrap. The fix is ONE rule in bkCssLedgersTree; the two sheet rules go.
-- e2e/cb-accounts-breaks.cjs:47-48 pins the .nm and .am rule text (line 47 is already stale on develop): both pins move with the rule.
-- cap-books.js is under the readability touch rule: the change removes text only; score checked before push.
+- One place per thing: the tree base rules live in bkCssLedgersTree (cap-books.js); #1462 put two overrides in the T-account sheet. cap-books.js cannot be touched here: the readability touch rule needs its score to fall (was 1, the global name BK) and this finding has no FW-/W- id for the waiver (ledger lesson 23 Dec). So the row rule set stays in ONE block of the sheet accounts.html loads, replacing both #1462 overrides; moving it into bkCssLedgersTree (so the workshop app.html gets it too) is queued for the cap-books owner.
 
 ## (c) Simpler way
 CSS only, no markup or script change: the row becomes a wrapping flex line. The name's floor is its longest word (flex automatic minimum, `overflow-wrap:break-word` leaves min-content at word width: CSS Text 3 §5.5; `anywhere` does not), its preferred width 14ch; a figure that cannot fit beside that moves under the name, right-aligned. The reservation is capped (`min(var(--am-w),16ch)`) so one wide figure cannot take every row's width.
@@ -25,4 +23,4 @@ CSS only, no markup or script change: the row becomes a wrapping flex line. The 
 ## (e) Test strategy
 Stored check in e2e/cb-accounts.cjs (cream · dark · terminal × 1366 · 390): the stand-in gains long names and an overdrawn bank; every word of every tree name must sit on ONE line box (Range rects), figures on one right edge, no figure over a name, no sideways scroll. Red on develop's CSS first, green on the fix, on a booked box. Standard: CSS Text Level 3 §5.5 (overflow-wrap), CSS Flexbox 1 §4.5 (automatic minimum size), WCAG 2.2 SC 1.4.10 Reflow and 1.4.4 Resize text.
 
-VERDICT: BUILD WITH CHANGES (the rule goes in cap-books.js, not the T-account sheet; the reservation is capped; the fixture carries the case).
+VERDICT: BUILD WITH CHANGES (one row rule block in the loaded sheet, cap-books.js untouched; the reservation is capped; the fixture carries the case; two break rows added).
