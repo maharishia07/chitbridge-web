@@ -278,7 +278,6 @@ async function route(S, r) {
     const acts = await p.$$eval('#crm_list .cbl-next [data-act]', (b) => b.map((x) => x.getAttribute('data-act') + (x.disabled ? ':off' : '')));
     ok(JSON.stringify(acts) === JSON.stringify(['call', 'message:off', 'pay', 'followup', 'open']), 'EVERY action is shown (Call · Message · Pay/Receive · Follow-up · Open record); Message is greyed for a party not on the network (' + acts.join(' ') + ')');
     ok(/Not on the network/.test(await text(p, '[data-testid="crm-mini-message-why"]')) && /Not on the network/.test(await p.getAttribute('[data-testid="crm-mini-message"]', 'title')), 'the greyed Message carries its sentence, written out and on hover');
-    SL.read('SCR021', 'the record reads the not-on-the-network verdict and the follow-up about the pipe rate', /Not on the network/.test(await text(p, '[data-testid="crm-verdict"]')) && /pipe rate/.test(await text(p, '[data-testid="crm-next"]')));
     const h3 = await p.evaluate(() => Math.round(document.querySelector('[data-testid="crm-mini-P-0003"]').getBoundingClientRect().height));
     await p.click('[data-testid="crm-row-P-0006"] [data-caret]'); await p.waitForSelector('[data-testid="crm-mini-P-0006"]'); await p.waitForTimeout(600);
     const h6 = await p.evaluate(() => Math.round(document.querySelector('[data-testid="crm-mini-P-0006"]').getBoundingClientRect().height));
@@ -358,6 +357,7 @@ async function route(S, r) {
     ok(/Not on the network — documents are yours only/.test(await text(p, '[data-testid="crm-verdict"]')), 'the verdict says it in words');
     const nx = await text(p, '[data-testid="crm-next"]');
     ok(/Today/.test(nx) && /pipe rate/.test(nx), 'Next: today\'s follow-up (the API marks it today:true)');
+    SL.read('SCR021', 'the record reads the not-on-the-network verdict and the follow-up about the pipe rate', /Not on the network/.test(await text(p, '[data-testid="crm-verdict"]')) && /pipe rate/.test(await text(p, '[data-testid="crm-next"]')));
     ok(await p.locator('[data-testid="crm-next-done-fu-03"]').count() === 1, 'every alert in Next has its fix button (Done)');
     /* the timeline head: a CBList mount of the latest five */
     ok(await p.locator('#crm_tlhead.cbl').count() === 1 && await p.locator('#crm_tlhead [data-row]').count() === 5, 'the record\'s Timeline is a CBList mount of the latest 5 entries');
