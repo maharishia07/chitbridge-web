@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (158)
+## Capabilities (160)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -140,6 +140,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-opening-years.js` | — | cap-opening-years.js — the YEAR STRIP under Opening balances: one chip per financial year, read only; every figure is the server's carry (GET /api/boo |
 | `cap-opening.js` | — | cap-opening.js — OPENING BALANCES on CB Accounts (Setup › Opening balances): a start date, a Debit · Credit grid of the shop's ledgers, the bills behi |
 | `cap-pay-details.js` | — | public/app/cap-pay-details.js — a persons PAY DETAILS and the shops PAY ITEMS: the People sheets "Pay details" row, the People bars "Pay items" button |
+| `cap-payroll-summary.js` | — | public/app/cap-payroll-summary.js — People > Payroll summary: each person's pay for the income year to a day you pick, read from the people lines of p |
+| `cap-payrun.js` | — | public/app/cap-payrun.js — People > Pay run: pick the pay day, type hours where pay is hourly, see what each person is paid, worked out by the server |
 | `cap-period-accruals.js` | — | CB ACCOUNTS › Month & year end › Accruals & recurring. Split out of cap-period.js, code moved verbatim |
 | `cap-period-close.js` | — | the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what |
 | `cap-period-stock.js` | — | CB ACCOUNTS › Month & year end › Closing stock. Split out of cap-period.js (file-size ratchet, 20 Nov), code moved verbatim |
@@ -178,7 +180,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (251)
+## Shared (255)
 
 | file | loading | what it is |
 |---|---|---|
@@ -210,6 +212,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-demo.js` | — | bank-demo.js — the page script of public/bank-demo.html (the no-login Bank-to-books showcase). External, because the page's CSP allows no inline scrip |
 | `bank-frame.js` | — | the Bank PAGE FRAME: the title row's one primary button, the skeleton that holds every region's space, the one quiet line (bank-redesign-1217 steps 1- |
 | `bank-group-board.js` | — | the Needs you lines BY GROUP: one row per payee words (lines, share of the money, total, our guess, Open); one group opens with every line picked for |
+| `bank-group-calendar.js` | — | the open bank group as a calendar (first use of CBDraw.calendar, SPEC-group-calendar §7). A VIEW of the same lines: it answers nothing and posts nothi |
 | `bank-groups.js` | — | the statement read BY GROUP: lines that carry the same bank words are one group, so a person answers a payee once, not forty times (the auditor's comp |
 | `bank-guess-row.js` | — | answer a bank line IN ITS ROW on the Needs you tab (FW3-01 D, walk 22 Dec 2026; mock docs/walks/bank-answer-1222/mock) |
 | `bank-guess-tabs.js` | — | the bodies of Guessed, Needs you and All lines on a bank account's page (bank flow slice 2, 17 Dec 2026) |
@@ -274,6 +277,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-practice.js` | — |  |
 | `books-start.js` | — | THE DAY THE BOOKS START (W-05, the owner YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in") |
 | `books-suspense-list.js` | — | books-suspense-list.js — the aged list on the Suspense ledger (2900): what was parked from a bank line, what is cleared, what is still open and for ho |
+| `calendar-sample-data.js` | — | the SAMPLE DATA of the day grid: each case is exactly what a real caller passes to CBDraw.calendar (rows, then the parameters). Made up: no real shop, |
+| `calendar-sample.js` | — | the day grid on screen from sample data: each case drawn through the parameter contract, with what was passed and what a press hands back |
 | `cart-design-page.js` | — | cart-design-page.js — The paper drawing of the Compose cart: four mock steps: the page's own code |
 | `cart.js` | eager |  |
 | `catalogue-lines.js` | eager |  |
@@ -284,6 +289,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cb-lock.js` | — | public/app/cb-lock.js — CBLock: the owner's SCREEN LOCK. A 6-digit PIN covers an open screen after a quiet spell or on one tap; it is a lock, never a |
 | `cb-may.js` | — |  |
 | `cb-words.js` | eager |  |
+| `chart-draw-calendar.js` | — | CBDraw part: ONE day grid for any dated rows (SPEC-group-calendar, 2026-12-24). The caller says what a row's day, value and words are; this file only |
 | `chart-draw-views.js` | — | CBDraw part: ONE period chart with a view switch, and its period control (ACC-460, 2026-12-06) |
 | `chart-sample.js` | — | the REP-36 theme sample page (public/chart-sample.html): the shared chart helper in each of the 16 themes, contrast measured |
 | `chit-doc-head.js` | eager |  |
@@ -451,21 +457,21 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 187 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 189 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 75 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 5 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
 | `cart-design.html` | 5 | the paper drawing of the Compose (author a chit) cart: four steps, mock only, no request leaves the page. |
 | `catalogue.html` | 39 | the Catalogue page: the shop's products as it keeps them (one CBList), their offers and slabs attached with the downstream result shown beside. |
-| `chart-sample.html` | 25 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
+| `chart-sample.html` | 29 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
 | `country-lab.html` | 23 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
 | `crm.html` | 90 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
-| `employees.html` | 38 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
+| `employees.html` | 40 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
 | `finance.html` | 82 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
 | `intake.html` | 8 | the intake inbox: captured messages waiting to become chits (/api/capture/pending). |
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
@@ -498,4 +504,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*409 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*415 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

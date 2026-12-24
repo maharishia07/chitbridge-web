@@ -9,18 +9,13 @@
  */
 (function (root) {
   'use strict';
-  var CURRENCY = 'AUD';
   var chosen = {};
+  /* no money is named: the sample is nobody's shop, so a figure is written alone (the caller's currency would go here) */
   var amountText = function (minor) {
-    return root.fmtMoney(root.CBUiMoney.minorToMajor(minor, CURRENCY), CURRENCY);
+    return root.fmtMoney(root.CBUiMoney.minorToMajor(minor));
   };
   var whole = function (minor) {
-    return root.CBLocale.number(root.CBUiMoney.minorToMajor(minor, CURRENCY), { maximumFractionDigits: 0 });
-  };
-  var addMoney = function (values) {
-    return root.CBMoney.sumMinor(values, CURRENCY, function (value) {
-      return value;
-    });
+    return root.CBLocale.number(root.CBUiMoney.minorToMajor(minor), { maximumFractionDigits: 0 });
   };
 
   /** the parameters every case shares: how a row gives its day and value, and how a total is written */
@@ -30,7 +25,6 @@
         id: 'sample-' + sample.key,
         day: function (row) { return row.date; },
         value: function (row) { return row.amount_minor; },
-        sum: addMoney,
         format: amountText,
         short: whole,
         selected: chosen[sample.key] || '',
@@ -46,7 +40,7 @@
   /** what a real caller would write, as text */
   function passedText(sample) {
     var head = 'rows: ' + sample.rows.length + ' of { date, amount_minor }\n' + (sample.rows.length ? 'first: ' + JSON.stringify(sample.rows[0]) + '\n' : '');
-    return head + 'day: row.date · value: row.amount_minor · sum: CBMoney.sumMinor · format: money · short: whole units\n' + 'also: ' + JSON.stringify(sample.params);
+    return head + 'day: row.date · value: row.amount_minor · sum: the caller\'s adder (the plain default here) · format: money · short: whole units\n' + 'also: ' + JSON.stringify(sample.params);
   }
 
   function pickedHtml(sample) {
