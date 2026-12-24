@@ -27,6 +27,7 @@ const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', 
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
+const SL = require('./lib/screen-log.cjs').hook('manual-entry');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs');   /* every answer served for a route in the API contract is checked (e2e/fixtures/web-api.contract.json) */
 const J = C.json;
 const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */
@@ -203,6 +204,7 @@ async function route(S, r) {
     ok(JSON.stringify(ids) === JSON.stringify(OFFERED.map((e) => e.kind)), 'the grid is the server\'s events (those the sheet can preview and save), Write a journal LAST: ' + ids.join(' · '));
     ok(!ids.includes('asset'), 'an event with a route of its own (Bought an asset) is not on this sheet');
     ok(/Pay expense/.test(await t(p, 'en-event-expense').innerText()) && /\S/.test((await t(p, 'en-event-expense').innerText()).split('\n')[0]), 'a tile is an icon and the server\'s words');
+    SL.read('SCR022', 'the entry sheet reads the server event tiles, Pay expense among them', /Pay expense/.test(await t(p, 'en-event-expense').innerText()));
     ok(S.calls.some((c) => c === 'GET /api/books/events'), 'the events came from GET /api/books/events');
     await shot(p, 'grid', 'laptop');
     ok(await p.evaluate(() => !!document.querySelector('.cbl')) && await p.evaluate(() => !!document.getElementById('entrysheet')), 'the sheet is over the Day book, which is still a CBList mount');
