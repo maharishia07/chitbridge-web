@@ -17,6 +17,6 @@ const CTRY = {
     picks: [['VAT', /^(yes|registered)/i], ['emirate', /^dubai$/i], ['return period', /^every month$/i], ['zone', /^no, mainland/i], ['legal form', /^limited liability/i]], narr: 'DEPOSIT-TRANSFER', acct: '000-123456', fee: 21, feeKind: /^standard/i, inv: 315, bill: 210, taxAcc: ['2210'], taxAccWord: 'Input VAT (2210)' },
   NZ: { name: 'New Zealand', cur: 'NZD', tz: 'Pacific/Auckland', loc: 'en-NZ', fyMonth: 4, fyIso: '2026-04-01', fyText: '1 Apr 2026', biz: 'Harbour Walk Cafe Ltd - demo', cust: 'Example Customer Ltd', sup: 'Example Supplies Ltd',
     taxNo: '49091850', supNums: ['49-091-850'], supGstin: '49091850', idWord: 'IRD', taxWord: 'GST', retWord: 'GST return', retMenu: 'GST return', rate: 15, scheme: 'regular', basis: null, period: null,
-    picks: [['GST', /^(yes|registered)/i], ['return period', /^every two months \(periods end Jan/i]], narr: 'DEPOSIT-TRANSFER', acct: '12-3456-1234567-00', fee: 23, feeKind: /^taxable/i, inv: 345, bill: 230, taxAcc: ['2210'], taxAccWord: 'Input GST (2210)' }
+    picks: [['GST', /^(yes|registered)/i], ['return period', /^every two months \(periods end Jan/i], ['legal form', /^company$/i], ['how GST is reported', /^invoice basis/i]], narr: 'DEPOSIT-TRANSFER', acct: '12-3456-1234567-00', fee: 23, feeKind: /^taxable/i, inv: 345, bill: 230, taxAcc: ['2210'], taxAccWord: 'Input GST (2210)' }
 };
 module.exports = CTRY;

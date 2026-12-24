@@ -45,6 +45,13 @@ const flush = (b) => { const due = b.timers.splice(0); due.forEach((t) => t.fn()
       assert.ok(/CBLive\.attach\(\{\s*repaint:/.test(read(script)), 'CBLive.attach in ' + script);
     });
   }
+  /* 25 Dec: crm.html took only `me` from CB_SHOP_EP, so api('pulse') was refused on the page and CRM never heard of a change on another device (circle C16, C18, C19) */
+  for (const [html] of PAGES) {
+    await say(html + ' registers the pulse endpoint CBLive asks', () => {
+      const given = (/Object\.assign\(EP, ([^;]*)\);/.exec(read(html)) || [])[1] || '';
+      assert.ok(/CB_SHOP_EP(,|$)/.test(given) || /pulse: CB_SHOP_EP\.pulse/.test(given), 'EP on this page: ' + given);
+    });
+  }
   await say('crm: an open party record repaints through its own loader (crmRecordOpen) in the page repaint', () => {
     const page = read('app/crm-page.js');
     assert.ok(/function crmLivePaint[\s\S]*crmRecordOpen\(CRM\.route\)/.test(page) && /CBLive\.attach\(\{ repaint: crmLivePaint/.test(page));

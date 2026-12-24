@@ -1,6 +1,6 @@
 /**
  * e2e/lib/circle-fee-panel.cjs — C07 of the circle walk: read and drive the open panel of the bank FEE row (17 Dec 2026, r4).
- * OWNS     panelOf(rowId) (the panel is the row's NEXT SIBLING, class cbl-next: list-ctl.js, rows are a grid) · dump (shot + outerHTML + controls) · the proposal driver (answer the tax kind, accept "Looks like a bank charge").
+ * OWNS     panelOf(rowId) (the panel is the row's NEXT SIBLING, class cbl-next: list-ctl.js, rows are a grid) · dump (shot + outerHTML + controls) · the proposal driver (answer the tax kind, accept "Looks like a bank charge", or press "A cost of the business" and fill its step 2).
  * CALLED BY e2e/walk-circle-fresh.cjs C07. Words come from the live DOM; nothing is typed that the panel does not offer.
  * @type: helper
  */
@@ -12,6 +12,41 @@ const controls = (page, root) => page.evaluate((sel) => { const p = document.que
 async function dump(ctx, tag) {
   const { page, findings, snap, rowId } = ctx; const root = panelOf(rowId); const c = await controls(page, root);
   findings.push('C07 PANEL ' + tag + ' outerHTML: ' + c.html); findings.push('C07 PANEL ' + tag + ' buttons: ' + c.btns.join(' ; ') + ' · selects: ' + c.sels.join(' ; ')); await snap('c07-panel-' + tag); return c;
+}
+/** which option of the step-2 tax box the hand figure assumes: the country's own words, else what the page suggested, else the pack rate or "taxable" */
+function taxOption(opts, chosen, T) {
+  if (T.feeKind) return opts.find((o) => T.feeKind.test(o[1]));
+  return opts.find((o) => o[0] && o[0] === chosen) || opts.find((o) => o[1].includes(T.rate + '%')) || opts.find((o) => /^taxable/i.test(o[1]));
+}
+/** step 2 of the flow: "A cost of the business: which account?": the bank-fee account, the tax kind, Next */
+async function costDetails(ctx, root) {
+  const { page, findings, quiet, T, picked } = ctx;
+  const account = page.locator(root + ' select[data-act=kindacct-expense]:visible').first();
+  if (!(await account.count())) return false;
+  const read = (sel) => sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()]));
+  const accounts = await read(account), fee = accounts.find((o) => /bank.*(fee|charge)/i.test(o[1])) || accounts.find((o) => /fees?|charges?/i.test(o[1]));
+  if (!fee) { findings.push('C07 step 2 offers no bank fee account: ' + accounts.map((o) => o[1]).join(' / ')); return false; }
+  await account.selectOption(fee[0]);
+  const tax = page.locator(root + ' select[data-act=taxkind]:visible').first();
+  if (await tax.count()) {
+    const kinds = await read(tax), kind = taxOption(kinds, await tax.inputValue(), T);
+    if (kind) await tax.selectOption(kind[0]);
+    findings.push('C07 step 2 tax kind: ' + (kind ? kind[1] : 'none fits') + ' of ' + kinds.map((o) => o[1]).join(' / '));
+  }
+  picked.push('a cost, account ' + fee[1]);
+  await page.locator(root + ' button[data-act=kind][data-pick="1"]:visible').first().click();
+  await quiet();
+  return true;
+}
+/** the flow's card "A cost of the business" (pressed by its test id: its two lines carry no space between them, so a text match never finds it), then step 2 */
+async function costCard(ctx, root) {
+  if (await costDetails(ctx, root)) return true;
+  const card = ctx.page.locator(root + ' [data-testid=bd-pick-expense]:visible').first();
+  if (!(await card.count())) return false;
+  await card.click();
+  await ctx.quiet();
+  ctx.findings.push('C07 pressed the card "A cost of the business"');
+  return costDetails(ctx, root);
 }
 /** accept the proposal: answer the tax kind when asked, press the button that says it is a bank fee/charge, until the panel offers nothing more to answer */
 async function drive(ctx) {
@@ -39,6 +74,7 @@ async function drive(ctx) {
       if (await gb.count()) { findings.push('C07 proposal: basis question answered ' + (T.basisV || 'cash')); picked.push('basis ' + (T.basisV || 'cash')); await gb.click().catch(() => {}); await quiet(); continue; } }
     const b = c.btns.map((x) => x.split('|')).filter((x) => !/disabled/.test(x[3] || ''));
     const pick = b.find((x) => /^yes, i hold it/i.test(x[2])) /* r6 AE: 'Do you hold the tax invoice?' must be answered Yes for the hand figure (input VAT on the fee) */ || b.find((x) => /bank (fee|charge|cost)|^(a )?(fee|charge)|merchant fee/i.test(x[2])) || b.find((x) => /add missing/i.test(x[2])) /* the proposal's own next step: "＋ Add missing" (the old walk matched /^\s*Add missing/ and the ＋ sign broke it) */ || b.find((x) => /^(yes|use this|that.?s right|accept|looks right|add)\b/i.test(x[2]) && !/something else|someone/i.test(x[2]));
+    if (!pick && await costCard(ctx, root)) continue;
     if (!pick) { findings.push('C07 proposal: nothing more to press in the panel (buttons: ' + c.btns.join(' ; ') + ')'); break; }
     findings.push('C07 proposal: pressing "' + pick[2] + '" (' + pick[0] + ')'); picked.push(pick[2]);
     const el = pick[1] !== '-' ? page.locator(root + ' [data-testid="' + pick[1] + '"]:visible').first() : page.locator(root + ' button:visible').filter({ hasText: pick[2] }).first();

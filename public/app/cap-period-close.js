@@ -65,7 +65,8 @@ function peReturnClosedCard(r) {
   const c = r.closed_state, label = r.period && r.period.label ? r.period.label : '';
   const paid = c.paid_minor > 0 ? txf('Paid {amount} on {day}', { amount: peMoney(c.paid_minor, r.currency), day: bkDate(c.paid_on) }) : tx(c.paid_minor === 0 ? 'Closed. Nothing is paid yet' : 'Closed. What was paid could not be read.'); /* sum-ok: a presence test for the sentence; null = the server could not read the payments, never 'nothing paid' */
   const stillMinor = typeof c.still_total_minor === 'number' ? c.still_total_minor : c.still_to_pay_minor; /* basowed-1224: a BAS closed and not paid still owes its PAYG withheld beside its GST (the server's still_total_minor); a return with one figure keeps still_to_pay_minor */
-  const left = stillMinor > 0 ? txf('{amount} still to pay', { amount: peMoney(stillMinor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
+  const saidAbove = c.still_total_minor > 0 && !(c.paid_minor > 0); /* the headline already reads 'Still to pay' with this amount: nothing paid = not said a second time */ /* sum-ok: a presence test for the sentence, no figure is worked out */
+  const left = stillMinor > 0 && !saidAbove ? txf('{amount} still to pay', { amount: peMoney(stillMinor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
   return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
 }
 /**
