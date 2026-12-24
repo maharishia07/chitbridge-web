@@ -24,10 +24,10 @@ const check = (name, passed, seen) => { ran++; if (passed) return console.log('o
 const page = { console, setTimeout, Promise };
 page.window = page;
 vm.createContext(page);
-['engine/tax.js', 'engine/units.js', 'engine/money.js', 'engine/chart.js', 'engine/accounts-packs.js', 'engine/posting-voucher.js', 'engine/posting-bad-debt.js', 'engine/posting-rcm-base.js', 'engine/posting-depreciation.js', 'engine/posting.js', 'engine/bank-entry.js'].forEach((name) => vm.runInContext(src(name), page));
+['money', 'tax', 'chart', 'accounts-packs', 'posting-voucher', 'posting-bad-debt', 'posting-rcm-base', 'posting-depreciation', 'posting', 'bank-entry', 'bank-json', 'bank-brs', 'bank-files', 'bank-recon-match', 'bank-recon'].forEach((name) => vm.runInContext(src('engine/' + name + '.js'), page)); /* the page's own order (accounts.html) */
 const pack = page.CBRegulation.resolve({ country: 'AU' });
 Object.assign(page, {
-  CBBankRecon: require(pub('engine/bank-recon.js')), CBBankPreview: { stepOneWords: require(pub('app/bank-preview-line.js')).stepOneWords },
+  CBBankPreview: { stepOneWords: require(pub('app/bank-preview-line.js')).stepOneWords },
   tx: (text) => text, txf: fill, txn: (one, many, count, params) => fill(count === 1 ? one : many, Object.assign({ count }, params)),
   bkMoney: (minor) => 'A$' + (minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }), bkCur: () => 'AUD', bkDate: (day) => day, bkstE: (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
   bkbCountry: () => 'AU', bankStmtPaint: () => {}, bkshPaint: () => {}, api: async () => ({ takes_drawings: false }), bkQuiet: () => {}
@@ -63,7 +63,8 @@ const board = () => page.bgbBoardHtml(waiting.map((key) => byKey.get(key)));
 const boxOf = (html, testid) => (new RegExp('<select[^>]*data-testid="' + testid + '"[^>]*>(.*?)</select>').exec(html) || [])[1] || '';
 const chosen = (html, testid) => { const hit = /<option value="([^"]*)" selected>/.exec(boxOf(html, testid)); return hit ? hit[1] : '(none selected)'; };
 const choose = (testid, value) => { const handler = new RegExp('data-testid="' + testid + '"[^>]*onchange="(\\w+)\\(\'(\\w+)\'').exec(board()); page[handler[1]](handler[2], value); };
-const keyOf = (narration) => page.bgpWordsOf({ line: { narration } });
+const wordsOf = vm.runInContext('bgpWordsOf', page); /* a const of the page's files is read in the page's own scope */
+const keyOf = (narration) => wordsOf({ line: { narration } });
 const open = (narration) => { page.bgbToggle(keyOf(narration)); return board(); };
 const rowOf = (html, narration) => (new RegExp('<div class="bgb-row"[^>]*data-group="' + keyOf(narration) + '">(.*?)</small>').exec(html) || [])[1] || '';
 const acceptOff = (html) => /data-testid="bank-group-accept" disabled/.test(html);
