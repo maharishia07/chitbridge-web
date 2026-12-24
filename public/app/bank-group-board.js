@@ -64,7 +64,7 @@ function bgbRowHtml(group, share) {
 function bgbBoardHtml(items, tabName) {
   bgbLoadTakes();
   const shown = tabName === 'guessed' ? 'guessed' : 'needs';
-  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, account: '', kind: '', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }); /* a group of the other tab is not open here */
+  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', account: '', kind: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }); /* a group of the other tab is not open here */
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
   const groups = bgbGroups(items);
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
@@ -87,7 +87,7 @@ function bgbViewHtml() {
 }
 /** another view: the open group and the picked lines belong to the old view, so they close */
 function bgbView(view) {
-  Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', account: '', kind: '', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
+  Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', open: '', account: '', kind: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
   bankStmtPaint();
 }
 function bgbToggle(key) {

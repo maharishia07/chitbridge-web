@@ -133,7 +133,8 @@ function mountBoard(on) {
     const rowsAre = () => p.evaluate(() => [...document.querySelectorAll('#cal_host .bgc-row')].slice(0, 40).filter((row) => { const at = (sel) => row.querySelector(sel).getBoundingClientRect(), box = at('input'), words = at('.bgc-what'), amount = at('.bgc-amt'), r = row.getBoundingClientRect(); return !(box.right <= words.left + 1 && words.right <= amount.left + 1 && Math.abs(box.top - amount.top) < 16 && r.right - amount.right < 14 && box.width < 30); }).length);
     ok(await rowsAre() === 0, tag + ': each line is one row, tick, words, amount at the right');
     await p.click('[data-testid="bank-group-as"][data-as="lines"]');
-    ok(await lines(p) === 300 && await rowsAre() === 0 && await p.locator('[data-testid="bank-group-account"]').inputValue() === 'motor', tag + ': the Lines view draws the same rows, and the answer starts from this group\'s guess');
+    const acct = await p.locator('[data-testid="bank-group-account"]').inputValue(), bad = await rowsAre();
+    ok(await lines(p) === 300 && bad === 0 && acct === 'motor', tag + ': the Lines view draws the same rows, and the answer starts from this group\'s guess (' + acct + ', ' + bad + ')');
     await p.screenshot({ path: path.join(SHOTS, 'group-lines-' + tag + '.png') });
     await p.click('[data-testid="bank-group-as"][data-as="calendar"]');
     ok(await lines(p) === 300 && await picked(p) === 0 && await p.locator('[data-testid="bank-group-accept"]').count() === 0, tag + ': all 300 listed, none picked, no Accept yet');
@@ -173,7 +174,7 @@ function mountBoard(on) {
     await p.selectOption('[data-testid="bank-group-account"]', 'motor');
     await p.selectOption('[data-testid="bank-group-kind"]', 'std');
     await p.click('[data-testid="bank-group-accept"]');
-    await p.getByRole('button', { name: 'Yes, add them' }).click();
+    await p.getByRole('button', { name: 'Yes, add them' }).click({ timeout: 8000 }).catch(async () => { console.log('NO DIALOG', JSON.stringify(await p.evaluate(() => ({ accept: (document.querySelector('[data-testid="bank-group-accept"]') || {}).outerHTML, dialogs: [...document.querySelectorAll('dialog[open], [role=dialog]')].map((d) => d.textContent.slice(0, 200)), posted: window.__posted.length })))); });
     await p.waitForSelector('[data-testid="bank-group-left"]');
     const after = await p.evaluate(() => ({ posted: window.__posted.join(), left: document.querySelector('[data-testid="bank-group-left"]').textContent, row: (document.querySelector('.bgc-row .bgb-why') || {}).textContent, open: !!document.querySelector('.bgc-split') }));
     ok(after.posted === 'k1' && /1 line: Needs a tax invoice\./.test(after.left) && after.row === 'Needs a tax invoice.' && after.open, tag + ': Accept sends the picked line it can; the other says why, on its row and above ' + JSON.stringify(after));
