@@ -80,8 +80,8 @@ console.log('\n(d) a file at 0 passes with no body');
 ok(failOf(none, 'touch', 'zero.js').length === 0 && failOf(none, 'ratchet', 'zero.js').length === 0 && failOf(noBody, 'touch', 'zero.js').length === 0, 'zero.js: no touch or ratchet failure');
 
 console.log('\n(e) how the body is read: one regex match, the named forms only');
-const yes = ['W-RH1-P1-2', 'W-RH1-P2-LAND', 'FW6-19', 'FW-11', 'W-3', 'AW-120', 'SEC-7', 'FINDINGS row 14', 'the cb-security finding on the keys route'];
-const no = ['W-RH-P1', 'W-RH1-P1-', 'FW6-', 'XFW6-19x', '', 'no finding', 'FW-', 'FW-x', 'XFW-11', 'SEC-', 'FINDINGS row', 'finding 12', 'fw-11', '$(rm -rf /) `id` ${process.exit(1)}'];
+const yes = ['W-RH1-P1-2', 'W-RH1-P2-LAND', 'FW6-19', 'FW24-R15', 'FW-11', 'W-3', 'AW-120', 'SEC-7', 'FINDINGS row 14', 'the cb-security finding on the keys route'];
+const no = ['W-RH-P1', 'W-RH1-P1-', 'FW6-', 'FW24-R', 'FW24-RR15', 'FW24-r15', 'qzx7-R15 kplm', 'XFW6-19x', '', 'no finding', 'FW-', 'FW-x', 'XFW-11', 'SEC-', 'FINDINGS row', 'finding 12', 'fw-11', '$(rm -rf /) `id` ${process.exit(1)}'];
 ok(yes.every((text) => touchRule.findingNamed(text)), 'each named form is recognised: ' + yes.join(' | '));
 ok(no.every((text) => !touchRule.findingNamed(text)), 'junk, partial ids and shell text are not: ' + no.length + ' strings');
 ok(!touchRule.findingNamed(null) && !touchRule.findingNamed(undefined) && !touchRule.findingNamed(42), 'a missing or non-text body names nothing');
