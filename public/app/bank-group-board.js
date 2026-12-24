@@ -232,10 +232,13 @@ function bgbMoved() {
   const guessed = (GROUP_BOARD.guess || BGB_NO_ANSWER).account;
   return !!GROUP_BOARD.open && (GROUP_BOARD.kindBy === 'person' || GROUP_BOARD.account !== guessed || bgbOddCount() > 0 || GROUP_BOARD.move !== 'none');
 }
+/** UNSAVED-LEAVE-2 (as UNS-REAL-3 on a single line): that answer asks before the side menu, Back, reload or a client switch drops it. ONE registration by its key (a repaint replaces it), read only while the window is on screen. */
+function bgbHoldLeave() {
+  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !!document.querySelector('[data-testid="bank-group-window"]') });
+}
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group, chart) {
-  /* UNSAVED-LEAVE-2 (as UNS-REAL-3 on a single line): an answer chosen for the group and not yet accepted asks before the side menu, Back, reload or a client switch; one registration by its key, read while the window is on screen */
-  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !!document.querySelector('[data-testid="bank-group-window"]') });
+  bgbHoldLeave();
   const sets = bgbSets(group), review = bgbReviewLine(group, chart);
   const lines = group.items.map((item) => bgbItem(item.key) || item).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
   const busy = typeof BKSH !== 'undefined' && BKSH.posting;
