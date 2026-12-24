@@ -176,6 +176,7 @@
       return;
     }
     SESSION.token = frame.token;
+    document.addEventListener('cb:me', function (e) { if (e.detail && e.detail.country) SESSION.country = SESSION.country || e.detail.country; }); /* FW24-D07: the country pack's words here too (ABN, not "Tax number"), as on Accounts */
     pane(first);
     openDisputeChit();
     return;

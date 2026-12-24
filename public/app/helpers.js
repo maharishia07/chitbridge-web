@@ -226,8 +226,7 @@ function stockWord(countryCode) {
 }
 /** the pack's own word for a tax id: GSTIN · ABN · TRN — "Tax number" with no pack. The till reads the server's (snapshot shop.tax_id_word), never a copy */
 function taxIdWord(cc) {
-  /* FW24-D07: a page that has not set SESSION.country (Tasks & Orders) still says the books' country word, the same as Accounts */
-  return packWord('taxId', cc || (typeof SESSION !== 'undefined' && SESSION && SESSION.country) || (window.CBAvatar && CBAvatar.booksCountry && CBAvatar.booksCountry()) || '');
+  return packWord('taxId', cc);
 }
 /** does the shop's tax turn on the STATE (India's CGST/SGST · IGST, pack.tax.supply 'state')? false under a border pack (Australia, the UAE); N2: false too when no pack is known (neutral, never India) */
 function packSplitsByState(cc) {

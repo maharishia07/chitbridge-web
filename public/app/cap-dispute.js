@@ -1073,33 +1073,9 @@ async function submitResolve(chitId, disputeId, partyId) {
         }
       },
       { key: 'with', label: T('With'), prio: 3, w: 170, cell: withWord, value: withWord },
-      {
-        key: 'why',
-        label: T('Why'),
-        prio: 4,
-        w: 260,
-        cell: function (dispute) {
-          return dispute.reason || '';
-        }
-      },
-      {
-        key: 'when',
-        label: T('Raised on'),
-        prio: 5,
-        w: 130,
-        cell: function (dispute) {
-          return dayWord(dispute.created_at);
-        }
-      },
-      {
-        key: 'note',
-        label: T('How it ended'),
-        prio: 6,
-        w: 220,
-        cell: function (dispute) {
-          return dispute.resolution_note || '';
-        }
-      }
+      { key: 'why', label: T('Why'), prio: 4, w: 260, cell: (dispute) => dispute.reason || '' },
+      { key: 'when', label: T('Raised on'), prio: 5, w: 130, cell: (dispute) => dayWord(dispute.created_at) },
+      { key: 'note', label: T('How it ended'), prio: 6, w: 220, cell: (dispute) => dispute.resolution_note || '' }
     ];
   }
   function listMount() {
@@ -1200,11 +1176,11 @@ async function submitResolve(chitId, disputeId, partyId) {
   function inSheet(el, id) {
     sheetState = { id: id, el: el, data: null, err: null, raising: false, talk: {}, threads: {} };
     if (node.focus && node.focus.chit === id && node.focus.dispute) sheetState.talk[node.focus.dispute] = true;
-    if (node.focus && node.focus.chit === id && node.focus.raise) {
-      node.focus.raise = false; /* once: the landing from another app's Dispute button */
-      sheetState.landing = true;
-    }
-    sheetRead();
+    var land = node.focus && node.focus.chit === id && node.focus.raise; /* FW24-D02: the landing from another app's Dispute button, once */
+    if (land) node.focus.raise = false;
+    sheetRead().then(function () {
+      if (land && sheetState.data && !(sheetState.data.disputes || []).some((item) => item.mine && item.status === 'open')) raiseAsk();
+    });
   }
   function sheetRead() {
     var id = sheetState.id,
@@ -1215,12 +1191,7 @@ async function submitResolve(chitId, disputeId, partyId) {
           if (sheetState.id !== id) return;
           sheetState.data = reply || { disputes: [] };
           sheetState.err = null;
-          var landing = sheetState.landing && !(sheetState.data.disputes || []).some(function (item) {
-            return item.mine && item.status === 'open';
-          });
-          sheetState.landing = false;
           sheetPaint();
-          if (landing && raiseMay().ok) raiseAsk();
         },
         function (e) {
           if (sheetState.id !== id) return;
@@ -1403,9 +1374,9 @@ async function submitResolve(chitId, disputeId, partyId) {
   function raiseMay() {
     return (sheetState.data && sheetState.data.actions && sheetState.data.actions.raise) || { ok: false, say: T('Raise is not answered for this chit') };
   }
-  /** open the form; refused by the server → the greyed line with its sentence stays; already open → only look at it (typed words kept) */
+  /** open the form; already open → only look at it (typed words kept) */
   function raiseAsk() {
-    if (sheetState.data && !raiseMay().ok) return showEl($('dp_raise'));
+    if (sheetState.data && !raiseMay().ok) return; /* the greyed line with its sentence stays */
     if (!sheetState.raising) {
       sheetState.raising = true;
       sheetPaint();
@@ -1413,11 +1384,8 @@ async function submitResolve(chitId, disputeId, partyId) {
     var element = $('dp_reason');
     if (element) {
       element.focus();
-      showEl(element);
+      if (element.scrollIntoView) element.scrollIntoView({ block: 'center' });
     }
-  }
-  function showEl(element) {
-    if (element && element.scrollIntoView) element.scrollIntoView({ block: 'center' });
   }
   function changed() {
     return sheetRead().then(function () {
