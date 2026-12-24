@@ -55,7 +55,7 @@ function bgcMonthsHtml(items, options) {
   return CBDraw.bars(points, { height: 90, id: 'bank-group-months', tid: 'bank-group-months', aria: tx('Total each month') + '. ' + points.map((point) => point.title).join('; ') });
 }
 function bgcSet(field, value) {
-  GROUP_BOARD[field] = value;
+  bgcBoard[field] = value;
   if (field === 'as') bgcBoard.day = '';
   bankStmtPaint();
 }
