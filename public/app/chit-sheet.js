@@ -1364,8 +1364,8 @@
     }
     /* RAIL-86: a page with no dispute form of its own (Accounts · Finance · CRM) opens Tasks › Disputes on THIS chit, where the server's may/why is shown - never a button that closes the sheet and does nothing */
     if (typeof disputePageHref === 'function') {
-      close();
-      window.location.assign(disputePageHref(id)); /* FW24-D02: the same tab, Back returns here */
+      var stepped = CS.pushed; CS.pushed = false; close(); /* close() must not history.back(): that would race the navigation */
+      window.location[stepped ? 'replace' : 'assign'](disputePageHref(id)); /* FW24-D02: the same tab, Back returns to the list */
       return;
     }
     CS.note = T('Raise a dispute from Tasks & Orders › Disputes.');

@@ -176,8 +176,8 @@
     buttons = buttons.filter(function (entry) {
       var box = entry.box, rect = box.isConnected && box.hasAttribute('data-focus') ? box.getBoundingClientRect() : null;
       if (!rect) { entry.button.remove(); return false; }
-      entry.button.style.display = 'block'; /* measured while showing */
-      var left = Math.min(rect.right, root.innerWidth) - 40, top = cornerTop(rect, left, Math.max(34, entry.button.offsetHeight)); /* the corner slot: above the box (the title line's empty end) when there is room and no control is there, else inside it */
+      entry.button.style.display = 'block'; var tall = Math.max(34, entry.button.offsetHeight); entry.button.style.display = 'none'; /* measured, then out of its own probes */
+      var left = Math.min(rect.right, root.innerWidth) - 40, top = cornerTop(rect, left, tall); /* the corner slot: above the box (the title line's empty end) when there is room and no control is there, else inside it */
       var shows = rect.width > 80 && rect.height > 40 && rect.bottom > 40 && !box.closest('.fp-body') && cornerShows(box, left + 30, Math.max(rect.top, 0) + 6) && !coversControl(left + 16, top + 16); /* a control already there (the way back) wins: the Focus button hides rather than cover it */
       entry.button.style.display = shows ? 'block' : 'none';
       entry.button.style.left = left + 'px';
