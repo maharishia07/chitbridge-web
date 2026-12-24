@@ -132,6 +132,7 @@ W.run(REAL ? 'finance-money-real' : 'finance-money', async (w) => {
     /* ── CHEQUES ──────────────────────────────────────────────────────────────────────────────────────────────────── */
     await open('cheques');
     await w.step('Q1', 'Finance -> Cheques -> five cheques, grouped Received (4) and Written by you (1); the Cheques nav is current; on top "2 cheques to deposit"', async () => {
+      w.screen('SCR025', 'five cheques read, grouped Received 4 and Written by you 1');   /* screen log (MNT-43): credited only if this step passes */
       const n = await rows(), cur = await page.locator(T('fin-nav-cheques') + '[aria-current="page"]').count(), gi = await txt(T('fq-group-in')), go = await txt(T('fq-group-out')), note = await txt(T('fq-pdc'));
       /* the group head is set in capitals by the list's own style: the words are held case-blind */
       return { ok: n === 5 && cur === 1 && /Received/i.test(gi) && /4 cheques/.test(gi) && /Written by you/i.test(go) && /1 cheque/.test(go) && note === '2 cheques to deposit', saw: n + ' rows; nav ' + cur + '; "' + gi + '" / "' + go + '"; notice "' + note + '"' };
@@ -209,6 +210,7 @@ W.run(REAL ? 'finance-money-real' : 'finance-money', async (w) => {
     /* ── RETURNS ──────────────────────────────────────────────────────────────────────────────────────────────────── */
     const LM = lastMonth();
     await w.step('R1', 'Finance -> Returns (an Indian shop) -> GSTR-1 and GSTR-3B, the month picker on last month with twelve months, two file buttons; nothing written', async () => {
+      w.screen('SCR026', 'GSTR-1 and GSTR-3B with the month picker on last month');   /* screen log (MNT-43): credited only if this step passes */
       S.writes = []; await open('returns', T('fr-gstr'));
       const h = await txt(T('fr-gstr') + ' h2'), opts = await page.locator(T('fr-month') + ' option').count(), v = await page.locator(T('fr-month')).inputValue().catch(() => ''), label = await page.locator(T('fr-month') + ' option').first().innerText().catch(() => '');
       const b1 = await page.locator(T('fr-gstr1')).count(), b3 = await page.locator(T('fr-gstr3b')).count(), cur = await page.locator(T('fin-nav-returns') + '[aria-current="page"]').count();

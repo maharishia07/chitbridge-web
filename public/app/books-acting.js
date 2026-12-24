@@ -449,12 +449,13 @@
     if (!stamp || !ROLE_WORDS[stamp.role] && stamp.role !== 'system') return { said: true, known: false };
     return { said: true, known: true, system: stamp.role === 'system', name: stamp.name ? String(stamp.name).trim() : '', role: stamp.role, firm: stamp.firm ? String(stamp.firm).trim() : '' };
   }
-  /** a stamped person → "Pat Lee (adviser, Bayside Bookkeeping)", or with no name the role alone: "the staff" inside a sentence (lead 'the '), "Staff" for a filter option (lead ''); "(name not recorded)" is never said (ACC-501) (pure) */
+  /** a stamped person → "Pat Lee · Bayside Bookkeeping (adviser)", or with no name the role alone: "the staff" inside a sentence (lead 'the '), "Staff" for a filter option (lead ''); "(name not recorded)" is never said (ACC-501) (pure) */
   function personWords(maker, lead) {
-    var role = words(ROLE_WORDS[maker.role]), seat = maker.role === 'adviser' && maker.firm && maker.firm !== maker.name ? role + ', ' + maker.firm : role;
-    if (maker.name) return fill('{name} ({role})', { name: maker.name, role: seat });
+    var seat = words(ROLE_WORDS[maker.role]);
+    if (maker.name) return fill('{name} ({role})', { name: personAtFirm(maker.name, maker.role === 'adviser' ? maker.firm : ''), role: seat }); /* W-RH1-P1-9: the person at their firm is ONE spelling (personAtFirm) */
     return lead ? words(lead) + seat : seat.charAt(0).toUpperCase() + seat.slice(1);
   }
+  function personAtFirm(name, firm) { var who = String(name || '').trim(), at = String(firm || '').trim(); return !who || who === at ? at || who : at ? who + ' · ' + at : who; } /* W-RH1-P1-9: ONE spelling of a person at their firm, 'Priya Shah · Coolabah Advisers'; one name when equal (a firm's owner sign-in) (pure) */
   /** the person part, for a "Made by" filter option (ui-copy 4 Dec): "Pat Lee (adviser, Bayside Bookkeeping)" · "Owner" · "Automatic" · "Not recorded"; '' when the reader sent no stamp */
   function madeByWho(entry) {
     var maker = makerOf(entry);
@@ -495,5 +496,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, madeByWho: madeByWho, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, madeByWho: madeByWho, personAtFirm: personAtFirm, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

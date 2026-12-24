@@ -31,12 +31,16 @@
   function stateWord(status) {
     return sayWords(STATE[status] || String(status || ''));
   }
+  /** W-RH1-P1-9: the person who acted and, when a firm's person did, their firm — the ONE spelling is CBBooksActing.personAtFirm (checked at call time: load order is not guaranteed) */
+  function personOf(ev) {
+    return root.CBBooksActing && root.CBBooksActing.personAtFirm ? root.CBBooksActing.personAtFirm(ev.by_name, ev.by_firm) : ev.by_name || '';
+  }
   /** one trail row → "Locked by Eastlake owner · 15 Nov 2026" · "Opened again by Pat Lee · 3 Oct 2026 · Why: late bill" · "Closed by … · …" */
   function eventWords(ev) {
-    var holes = { who: ev.by_name || '', date: dayOf(ev.at) };
-    if (ev.action === 'unlocked') return (ev.by_name ? sayWords('Opened again by {who} · {date}', holes) : sayWords('Opened again · {date}', holes)) + (ev.reason ? ' · ' + sayWords('Why: {reason}', { reason: ev.reason }) : '');
-    if (ev.to === 'hard_locked') return ev.by_name ? sayWords('Closed by {who} · {date}', holes) : sayWords('Closed · {date}', holes);
-    return ev.by_name ? sayWords('Locked by {who} · {date}', holes) : sayWords('Locked · {date}', holes);
+    var holes = { who: personOf(ev), date: dayOf(ev.at) };
+    if (ev.action === 'unlocked') return (holes.who ? sayWords('Opened again by {who} · {date}', holes) : sayWords('Opened again · {date}', holes)) + (ev.reason ? ' · ' + sayWords('Why: {reason}', { reason: ev.reason }) : '');
+    if (ev.to === 'hard_locked') return holes.who ? sayWords('Closed by {who} · {date}', holes) : sayWords('Closed · {date}', holes);
+    return holes.who ? sayWords('Locked by {who} · {date}', holes) : sayWords('Locked · {date}', holes);
   }
   /** the month's own line: its last trail row, else (a month locked before the trail) the lock's own moment; '' when nobody ever touched it */
   function whoLine(row, state, last) {

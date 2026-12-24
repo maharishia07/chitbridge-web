@@ -132,6 +132,7 @@ W.run('repeat-supply', async (w) => {
 
   await open();
   await w.step('R1', 'Finance -> Repeat supply -> the agreements, each with the customer, the schedule, the next run, the last run and THEIR side\'s state in words', async () => {
+    w.screen('SCR034', 'the agreements read customer, schedule, next run and their side state');   /* screen log (MNT-43): credited only if this step passes */
     const n = await page.locator('[data-testid^="rp-row-"]').count(), a = await txt('[data-testid="rp-row-A"]'), b = await txt('[data-testid="rp-row-B"]'), c = await txt('[data-testid="rp-row-C"]');
     const ok = n === 4 && /Ravi Stores/.test(a) && /every week/.test(a) && /Agreed/.test(a) && /Due/.test(a) && /Customer proposed a change/.test(b) && /Waiting for the customer/.test(c) && /1,?180/.test(a);
     return { ok, saw: n + ' rows; A: "' + a.slice(0, 120) + '" | B: ' + /Customer proposed/.test(b) + ' | C: ' + /Waiting/.test(c) };

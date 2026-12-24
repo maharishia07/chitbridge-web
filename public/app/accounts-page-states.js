@@ -128,6 +128,15 @@ function offCard(opts) {
   const node = $('switchOn');
   if (node && !pending) node.onclick = () => switchOnRun(node);
 }
+/** W-RH1-P1-9: a PRACTICE's own books are off (its work is People and Clients, not Accounts): its own card, the Switch on kept below for the firm's own books; never while acting for a client */
+function practiceOffCard() {
+  ON = false;
+  navPaint('');
+  $('nav').innerHTML = '';
+  card(`<h2 data-testid="acc-off">${tx("Your firm's own books are not switched on")}</h2><p data-testid="acc-practice">${tx('Your clients\' books open from Clients. Add each accountant and auditor in People, then give them clients.')} <a class="act" data-testid="acc-practice-people" href="/employees.html">${tx('People')}</a> <a class="act" data-testid="acc-practice-clients" href="/network.html">${tx('Clients')}</a></p>${isOwner() ? switchButtonHTML(false) : ''}`);
+  const node = $('switchOn');
+  if (node) node.onclick = () => switchOnRun(node);
+}
 /** the owner pressed Switch on: confirm, call, then start again — asking the server, since the avatar's memory still says off (W-10) */
 function switchOnRun(node) {
   CBLedger.run(true, {

@@ -128,6 +128,7 @@ W.run('move-in', async (w) => {
     return { ok, saw: sent.preflight.length + ' preflight call · *Code→' + code + ' · *Name→' + name + ' · Balance→' + (bal || 'not read') + ' · ' + total };
   });
   await w.step('M3', 'Preview -> ONE preview call with the confirmed decisions; will add 6 · will merge 8 · will skip 1, and a row with its reason', async () => {
+    w.screen('SCR030', 'the preview counts will add 6, will merge 8, will skip 1');   /* screen log (MNT-43): credited only if this step passes */
     await page.click('[data-testid="mi-next"]');
     await page.waitForSelector('[data-testid="mi-preview-step"]', { timeout: 10000 });
     await page.waitForSelector('[data-testid="mi-row-16"]', { timeout: 10000 });

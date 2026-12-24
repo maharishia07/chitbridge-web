@@ -17,7 +17,7 @@ A.enter({ id: 'S', name: shop }, 'auditor');
 assert.strictEqual(A.madeByWords(typed), 'Maker not recorded', 'the firm seat: never "Made by <company> (owner)"');
 // a stamped person is named with the role; the till's person (source.by) is never read for it
 assert.strictEqual(A.madeByWords({ made_by: 'x', source: { by: 'casey-till' }, posted_by: { name: 'Ravi Kumar', role: 'staff', firm: null } }), 'Made by Ravi Kumar (staff) for ' + shop);
-assert.match(A.madeByWords({ made_by: 'x', posted_by: { name: 'Pat Lee', role: 'adviser', firm: 'Bayside Bookkeeping' } }), /^Made by Pat Lee \(adviser, Bayside Bookkeeping\)/);
+assert.match(A.madeByWords({ made_by: 'x', posted_by: { name: 'Pat Lee', role: 'adviser', firm: 'Bayside Bookkeeping' } }), /^Made by Pat Lee · Bayside Bookkeeping \(adviser\)/);
 // both screens use it, neither keeps its own made_by rule
 const drill = read('books-grant-drill.js'), books = read('cap-books.js');
 assert.ok(/CBBooksActing\.madeByWords\(entry/.test(drill), 'the practice door entry panel says who made it with the shared sentence');
