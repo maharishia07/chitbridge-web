@@ -479,11 +479,7 @@ function enOptions(field) {
   return field.kind === 'party' ? enPartyOptions(field.side) : [];
 }
 /** the choices the server sent for a named pick, each by its role (else its code) */
-function enServerPicks(pick) {
-  return ((EN.picks || {})[pick] || []).map(function (item) {
-    return { v: item.role || item.code, l: item.name };
-  });
-}
+const enServerPicks = (pick) => ((EN.picks || {})[pick] || []).map((item) => ({ v: item.role || item.code, l: item.name }));
 /** the parties of one side (both when none is asked): the one /dues read the whole page shares (cap-books.js booksDuesLoad → BK.dues, party_id → party) */
 function enPartyOptions(side) {
   return Object.values(BK.dues || {})
