@@ -116,14 +116,14 @@ function bgcSwitchHtml() {
 }
 /** one line of the list, the board's one row: picked, its day outlined from a row press, its flags and why it was left under it */
 function bgcRowHtml(item, flags, holidays) {
-  const day = bgcDayOf(item), why = typeof BULK !== 'undefined' && BULK.left ? BULK.left[item.key] : '';
+  const day = bgcDayOf(item), why = typeof bulkLeft === 'function' ? bulkLeft()[item.key] : '';
   const under = (flags || []).map((flag) => '<span class="bgc-flag" data-flag="' + flag.code + '">' + bgbEsc(bgcFlagWords(flag)) + '</span>').join('') + (holidays[day] ? '<span class="bgc-flag bgc-hol">' + bgbEsc(tx('Public holiday')) + '</span>' : '') + (why ? '<span class="bgb-why">' + bgbEsc(why) + '</span>' : '');
-  return bgbRowOfLine(item, { on: !!bgcBoard.sel[item.key], seen: bgcBoard.seen === day, see: true, tick: 'bgcTick(this.dataset.key,this.checked)', under });
+  return bgbRowOfLine(item, { on: !!bgcBoard.sel[item.key], seen: bgcBoard.seen === day, see: true, under });
 }
 /** the bar over the list: how many are picked and their total; with picks, the board's answer and Accept */
 function bgcBarHtml(lines, actions) {
   const picked = lines.filter((item) => bgcBoard.sel[item.key]), figures = bgbSetFigures(picked);
-  const press = (code, id, on, words) => '<button data-cbsid="' + code + '" type="button" class="bks-btn" data-testid="' + id + '" onclick="bgcPickAll(' + on + ')">' + bgbEsc(words) + '</button>';
+  const press = (code, id, on, words) => '<button data-cbsid="' + code + '" type="button" class="bks-btn" data-testid="' + id + '" data-all="' + (on ? '1' : '') + '" onclick="bgcPickAll(this.dataset.all===\'1\')">' + bgbEsc(words) + '</button>';
   const head = picked.length ? txn('{count} line picked', '{count} lines picked', picked.length, {}) + ' · ' + bgbAmount(figures.total) : tx('Press a day or tick lines');
   return '<div class="bgc-act" data-testid="bank-group-bar"><div class="bgc-head"><b data-testid="bank-group-picked" aria-live="polite">' + bgbEsc(head) + '</b>' + (picked.length < lines.length ? press('BKS014-C35', 'bank-group-all', true, tx('Select all')) : '') + (picked.length ? press('BKS014-C33', 'bank-group-none', false, tx('Clear')) : '') + '</div>' + (picked.length ? actions : '') + '</div>';
 }
