@@ -195,7 +195,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const grp = /crm/.test(hrefPart) ? 'Customers' : /finance/.test(hrefPart) ? 'Money' : /accounts/.test(hrefPart) ? 'Money' : 'Customers';
       const head = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\\s*' + grp + '\\b') }).first();
       if (await head.count()) { await head.click().catch(() => {}); await quiet(); }
-      await page.getByText(new RegExp('^\s*All of ' + grp)).first().waitFor({ timeout: 8000 }).catch(() => {});
+      await page.getByText(new RegExp('^\\s*All of ' + grp)).first().waitFor({ timeout: 8000 }).catch(() => {});
       await snap('open-' + grp);
       { const panelText = await page.evaluate(() => [...document.querySelectorAll('.ix-panel:not([hidden])')].map((p) => (p.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 260)).join(' || ')); findings.push('PANEL of ' + grp + ' (open): ' + panelText);
         const pl = page.locator('.ix-panel:not([hidden]) a:visible, .ix-panel:not([hidden]) .cbsh-box:visible, .ix-panel:not([hidden]) .cbsh-sc:visible').filter({ hasText: words }).first();
@@ -442,7 +442,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
           const g = o1.find((t) => /bank.*(fee|charge)|merchant fee/i.test(t)) || o1.find((t) => /^(?!.*not an expense).*(expense|cost)/i.test(t)) || o1.find((t) => t && !/^Choose/.test(t));
           if (g) { await s1.selectOption({ label: g }).catch(() => {}); await page.waitForTimeout(1200); }
           const o2 = await s2.locator('option').allInnerTexts(); findings.push('C07 account options after "' + g + '": ' + o2.slice(0, 30).join(' | '));
-          const a2 = (CC !== 'AU' && !FEE_NORATE && o2.find((t) => new RegExp('^' + T.taxWord + ' ' + T.rate + '(\.0+)?%$', 'i').test(t))) || o2.find((t) => /bank (fees?|charges?)|bank/i.test(t)) || o2.find((t) => /fees?|charges?/i.test(t)) || o2.find((t) => t && !/^Choose/.test(t));
+          const a2 = (CC !== 'AU' && !FEE_NORATE && o2.find((t) => new RegExp('^' + T.taxWord + ' ' + T.rate + '(\\.0+)?%$', 'i').test(t))) || o2.find((t) => /bank (fees?|charges?)|bank/i.test(t)) || o2.find((t) => /fees?|charges?/i.test(t)) || o2.find((t) => t && !/^Choose/.test(t));
           if (a2) { await s2.selectOption({ label: a2 }).catch(() => {}); await page.waitForTimeout(1000); picked.push(g + ' > ' + a2); }
           await snap('c07-account-chosen');
           if (await FP.supplier(fctx)) { await settle(); await FP.dump(fctx, 'after-supplier'); await FP.drive(fctx); await FP.dump(fctx, 'after-supplier-drive'); } await settle(); /* r6 IN: choosing a rated account makes the line ask 'Whose GST number is on this bill?' (the box is on the line itself): type it here, not only after 'Use this account' */

@@ -130,7 +130,7 @@ const walk = async (w) => {
       const needsId = await page.evaluate((id) => CBCountries.meta(CBRegulation.get ? CBRegulation.get(id) : CBRegulation.list().find((p) => p.id === id)).invoice.requiredLines.includes('tax_id'), c.id);
       const slip = await page.evaluate((id) => CBCountries.rulesTable({ year: 2026 }).rules.find((r) => r.key === 'slip').values[id], c.id);
       const okTxt = txt.includes('Sample shop') && txt.includes(slip) && (!needsId || txt.includes(c.word || '')) && /Cash rounds to/.test(txt) && /Thank you/.test(txt) && /Item A/.test(txt) && !/NaN|undefined|₹/.test(c.id === 'IN' ? txt.replace(/₹/g, '') : txt);
-      const foreign = all.filter((o) => o.id !== c.id && o.cur !== c.cur && new RegExp('\b' + o.cur + '\b').test(txt)).map((o) => o.cur);
+      const foreign = all.filter((o) => o.id !== c.id && o.cur !== c.cur && new RegExp('\\b' + o.cur + '\\b').test(txt)).map((o) => o.cur);
       await page.keyboard.press('Escape'); if (!okTxt || foreign.length) out.push(c.id + ' ✗' + (foreign.length ? ' foreign ' + foreign : ''));
     }
     return { ok: !out.length, saw: (all.length - out.length) + ' receipts' + (out.length ? ' · ' + out.join(', ') : '') };
