@@ -77,7 +77,12 @@ function bulkAll() {
   bankStmtPaint();
 }
 /** the Needs you lines of the page, as controller items */
-const bulkNeedItems = () => bgrNeedKeys().filter((key) => !(BULK.progress && bulkDone(key).added)).map((key) => bkshGuessItem(key).item).filter(Boolean); /* while a run adds lines, a line that is in the books now is not waiting any more: the board and its calendar empty as the work is done */
+/** the lines Needs you lists. While a run adds lines, its own lines are listed until each is in the books (laid with an answer they would read as guessed and the open group would vanish at the Yes): the board and its calendar then empty as the work is done */
+function bulkNeedItems() {
+  const waiting = bgrNeedKeys();
+  const keys = BULK.progress ? [...new Set(waiting.concat(BULK.run))].filter((key) => !bulkDone(key).added) : waiting;
+  return keys.map((key) => bkshGuessItem(key).item).filter(Boolean);
+}
 /** the one answer's boxes: the account and the tax kind, from the same lists the single line offers */
 function bulkAnswerHtml(count) {
   const chart = bulkChart();
@@ -192,7 +197,7 @@ function bulkSummaryOf(left) {
 /** the summary in words (the figures are the run's own, nothing is added here) */
 function bulkSummaryWords(summary) {
   const amountOf = (minor) => bkMoney(minor, bulkCurrency());
-  const stays = summary.left ? txn('{count} left, shown below', '{count} left, shown below', summary.left, {}) : '';
+  const stays = summary.left ? txn('{count} left, shown on this page', '{count} left, shown on this page', summary.left, {}) : '';
   if (!summary.count) return stays;
   const head = summary.account ? txn('{count} entry added to {account}', '{count} entries added to {account}', summary.count, { account: summary.account }) : txn('{count} entry added', '{count} entries added', summary.count, {});
   const numbers = !summary.first ? '' : summary.first === summary.last ? summary.first : txf('{first} to {last}', { first: summary.first, last: summary.last });
