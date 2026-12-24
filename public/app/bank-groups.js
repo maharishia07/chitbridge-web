@@ -43,12 +43,18 @@ function bgpPackWords(narration, pack, entry) {
  * else the controller's proposed account with the kind the pack suggests for the words, or NO kind: an account's usual kind is never an opening suggestion (an overdraft, loan or international fee is asked, never pre-filled Taxable).
  */
 function bgpLineSuggestion(item, pack, entry) {
-  const proposal = (item && item.event) || {}, said = bgpPackWords(item && item.line ? item.line.narration : '', pack, entry);
-  if (item && (item.rule_flag || (item.blockers || []).indexOf('rule_check') >= 0)) return { account: '', kind: '', why: '' };
+  const proposal = item.event || {};
+  if (bgpRuleUnfit(item)) return { account: '', kind: '', why: '' };
   if (proposal.class && proposal.tax_kind) return { account: proposal.class, kind: proposal.tax_kind, why: '' };
+  return bgpFromPack(proposal.class || '', bgpPackWords(item.line ? item.line.narration : '', pack, entry));
+}
+/** a line whose taught rule does not fully fit it (the engine's rule_check): only the person's answer clears that */
+const bgpRuleUnfit = (item) => !!item.rule_flag || (item.blockers || []).indexOf('rule_check') >= 0;
+/** the pack's part of a line's suggestion: its charge class (account and kind), else the proposed account with the kind the pack suggests for the words, or none */
+function bgpFromPack(account, said) {
   if (said.charge) return { account: said.charge.role, kind: said.charge.kind, why: said.charge.why || '' };
-  const account = proposal.class || '';
-  return { account, kind: (said.hint && said.hint.kind) || '', why: (said.hint && said.hint.why) || '' };
+  const hint = said.hint || {};
+  return { account, kind: hint.kind || '', why: hint.why || '' };
 }
 /**
  * the answer a group OPENS with: the account every line suggests and the tax kind every line suggests, each only when the chart offers it; '' where the lines do not agree (nothing is chosen for the person).

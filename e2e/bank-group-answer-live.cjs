@@ -112,7 +112,7 @@ const acceptOff = (page) => page.locator('[data-testid="bank-group-accept"]').is
     console.log('  .. C opens: ' + JSON.stringify(groupC));
     ok(groupC.account === '' && groupC.kind === '', 'a group with no guess opens with nothing chosen (saw: ' + (groupC.accountWords || '') + ' + ' + (groupC.kindWords || '') + ')');
     ok(/Nothing is chosen for you/.test(groupC.window), 'it says nothing is chosen, in the single line\'s words');
-    ok((await acceptOff(page)) && /Choose the account\./.test(groupC.window), 'Accept is off and says why');
+    ok((await acceptOff(page)) && /Choose the account first\./.test(groupC.window), 'Accept is off and says why');
     await stage(page, '6-c-open');
     await page.selectOption('[data-testid="bank-group-account"]', 'bank_account_fees');
     await page.waitForTimeout(600);

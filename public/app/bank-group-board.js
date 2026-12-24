@@ -56,12 +56,15 @@ const bgbItem = (key) => bkshGuessItem(key).item;
 /** one row of the board */
 function bgbRowHtml(group, share, chart) {
   const open = GROUP_BOARD.open === group.key && group.key !== '', guess = bgbGuessWords(group, chart);
-  const label = GROUP_BOARD.view === 'account' && group.guess ? guess || group.label : group.label; /* the Our guess view names its groups by the proposed ledger: said in the chart's words too */
-  const head = '<b>' + bgbEsc(label) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', group.count, {})) + ' · ' + bgbEsc(bgbAmount(group.total_minor)) + (guess ? ' · ' + bgbEsc(tx('guess')) + ' ' + bgbEsc(guess) : group.key ? ' · ' + bgbEsc(tx('mixed')) : '') + '</small>';
+  const head = '<b>' + bgbEsc(bgbRowLabel(group, chart, guess)) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', group.count, {})) + ' · ' + bgbEsc(bgbAmount(group.total_minor)) + bgbGuessTag(group, guess) + '</small>';
   const bar = '<span class="bgb-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>';
   const press = group.key ? '<button data-cbsid="BKS014-C18" type="button" class="bks-btn" data-testid="bank-group-open" data-group="' + bgbEsc(group.key) + '" onclick="bgbToggle(this.dataset.group)">' + bgbEsc(open ? tx('Close') : tx('Open')) + '</button>' : '';
   return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + press + '</div>' + (open ? bgbOpenHtml(group, chart) : '');
 }
+/** a row's name: the group's own label; the Our guess view groups by the proposed ledger, so there it is the ledger's name in the chart's words, never its key */
+const bgbRowLabel = (group, chart, guess) => (GROUP_BOARD.view === 'account' && group.guess ? bgbAccountName(chart, group.guess) || guess || group.label : group.label);
+/** the end of a row's small line: our guess in words, or "mixed" for a payee group whose lines do not agree */
+const bgbGuessTag = (group, guess) => (guess ? ' · ' + bgbEsc(tx('guess')) + ' ' + bgbEsc(guess) : group.key ? ' · ' + bgbEsc(tx('mixed')) : '');
 /** the pack of the open books and the engine's bank-entry readers (null where a page or a test has none: then nothing is suggested) */
 const bgbPack = () => (typeof CBRegulation !== 'undefined' && typeof bkbCountry === 'function' ? CBRegulation.resolve({ country: bkbCountry() }) : null);
 const bgbEntry = () => (typeof CBBankEntry !== 'undefined' ? CBBankEntry : null);
@@ -164,19 +167,26 @@ function bgbAnswerHtml(group, chart) {
 }
 /** the one line under the two boxes: our guess in words with the pack's reason while the boxes still hold it, or that nothing is chosen (the single line's own words, CBBankPreview.stepOneWords); '' once the person has chosen */
 function bgbHintWords(chart) {
-  const suggested = GROUP_BOARD.guess || BGB_NO_ANSWER, usual = bgbUsualKind(GROUP_BOARD.account, chart), kindName = (id) => ((chart.taxKinds.filter((one) => one.id === id)[0]) || {}).name || '';
-  if (suggested.account && GROUP_BOARD.account === suggested.account && GROUP_BOARD.kind === suggested.kind) return txf('Our guess: {account}.', { account: bgbAccountName(chart, suggested.account) }) + (suggested.why ? ' ' + suggested.why : '') + ' ' + tx('Check it before you accept.');
+  return bgbGuessHint(chart) || bgbKindHint(chart) || (GROUP_BOARD.account || GROUP_BOARD.kind || typeof CBBankPreview === 'undefined' ? '' : CBBankPreview.stepOneWords({})); /* nothing chosen: the single line's own sentence, from its one home */
+}
+/** our guess in words with the pack's own reason, while both boxes still hold it ('' once the person changed either) */
+function bgbGuessHint(chart) {
+  const guess = GROUP_BOARD.guess;
+  if (!guess || GROUP_BOARD.account !== guess.account || GROUP_BOARD.kind !== guess.kind) return '';
+  return txf('Our guess: {account}.', { account: bgbAccountName(chart, guess.account) }) + (guess.why ? ' ' + guess.why : '') + ' ' + tx('Check it before you accept.');
+}
+/** what the tax kind box holds against the account's usual kind: it followed the account, or the person's own kind differs from it ('' otherwise) */
+function bgbKindHint(chart) {
+  const usual = bgbUsualKind(GROUP_BOARD.account, chart), kindName = (id) => (chart.taxKinds.filter((one) => one.id === id)[0] || {}).name || '';
   if (GROUP_BOARD.kindBy === 'account') return txf('The tax kind follows the account: {kind}. Change it if this is not so.', { kind: kindName(GROUP_BOARD.kind) });
-  if (usual && GROUP_BOARD.kind && GROUP_BOARD.kind !== usual) return txf('This account is usually {kind}. Check the tax kind.', { kind: kindName(usual) });
-  if (!GROUP_BOARD.account && !GROUP_BOARD.kind) return typeof CBBankPreview !== 'undefined' && CBBankPreview.stepOneWords ? CBBankPreview.stepOneWords({}) : ''; /* the single line's own sentence, from its one home; the pack's reason above is the pack's own text too */
-  return '';
+  return usual && GROUP_BOARD.kind && GROUP_BOARD.kind !== usual ? txf('This account is usually {kind}. Check the tax kind.', { kind: kindName(usual) }) : '';
 }
 /** why Accept is off, in one line: the first thing still missing ('' when Accept is on, or while a run is adding lines) */
 function bgbWhyNot(sets, busy) {
   if (busy) return '';
   if (!sets.rest.length) return tx('Tick at least one line for this answer.');
-  if (!GROUP_BOARD.account) return tx('Choose the account.');
-  if (!GROUP_BOARD.kind) return tx('Choose the tax kind too.');
+  if (!GROUP_BOARD.account) return tx('Choose the account first.');
+  if (!GROUP_BOARD.kind) return tx('Now choose the tax kind.');
   return sets.odd.length ? txn('Say where the unticked line goes.', 'Say where the {count} unticked lines go.', sets.odd.length, {}) : '';
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */

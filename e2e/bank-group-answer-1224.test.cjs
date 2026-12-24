@@ -99,7 +99,7 @@ const NAME = { fuel: 'Motor vehicle expenses', bank_account_fees: 'Bank account 
   html = open('OFFICE SUPPLY');
   check('a group with no guess opens with nothing chosen, never the group before it', chosen(html, 'bank-group-account') === '' && chosen(html, 'bank-group-kind') === '', [chosen(html, 'bank-group-account'), chosen(html, 'bank-group-kind')]);
   check('it says so in the single line\'s own words', html.indexOf('Pick one. Nothing is chosen for you.') >= 0);
-  check('Accept is off and says why: the account first', acceptOff(html) && />Choose the account\.</.test(html));
+  check('Accept is off and says why: the account first', acceptOff(html) && />Choose the account first\.</.test(html));
 
   /* 4. the tax kind follows the account */
   choose('bank-group-account', 'bank_account_fees');
@@ -107,7 +107,7 @@ const NAME = { fuel: 'Motor vehicle expenses', bank_account_fees: 'Bank account 
   check('choosing Bank account fees (input-taxed) sets the tax kind to input-taxed', chosen(html, 'bank-group-kind') === 'input_taxed', chosen(html, 'bank-group-kind'));
   choose('bank-group-account', 'fuel');
   html = board();
-  check('a kind that only followed is cleared by an account the pack says nothing about, and Accept says what is missing', chosen(html, 'bank-group-kind') === '' && acceptOff(html) && />Choose the tax kind too\.</.test(html), chosen(html, 'bank-group-kind'));
+  check('a kind that only followed is cleared by an account the pack says nothing about, and Accept says what is missing', chosen(html, 'bank-group-kind') === '' && acceptOff(html) && />Now choose the tax kind\.</.test(html), chosen(html, 'bank-group-kind'));
   choose('bank-group-kind', 'gst_free');
   choose('bank-group-account', 'rent');
   html = board();
@@ -131,7 +131,7 @@ const NAME = { fuel: 'Motor vehicle expenses', bank_account_fees: 'Bank account 
   /* 5b. the critic's cases (24 Dec): a fee the pack deliberately asks about, a rule that does not fit, a person's own kind, another country's books in the same page, the Our guess view */
   for (const words of ['OVERDRAFT SERVICE FEE', 'INTERNATIONAL SERVICE FEE']) {
     html = open(words);
-    check(words + ': the account is guessed but the tax kind is ASKED, never pre-filled Taxable from the account', chosen(html, 'bank-group-account') === 'bank_charges' && chosen(html, 'bank-group-kind') === '' && acceptOff(html) && />Choose the tax kind too\.</.test(html), [chosen(html, 'bank-group-account'), chosen(html, 'bank-group-kind')]);
+    check(words + ': the account is guessed but the tax kind is ASKED, never pre-filled Taxable from the account', chosen(html, 'bank-group-account') === 'bank_charges' && chosen(html, 'bank-group-kind') === '' && acceptOff(html) && />Now choose the tax kind\.</.test(html), [chosen(html, 'bank-group-account'), chosen(html, 'bank-group-kind')]);
   }
   html = open('FLAGGED RULE');
   check('a line whose taught rule does not fully fit (rule_check) suggests nothing', chosen(html, 'bank-group-account') === '' && chosen(html, 'bank-group-kind') === '' && acceptOff(html), [chosen(html, 'bank-group-account'), chosen(html, 'bank-group-kind')]);
@@ -148,10 +148,10 @@ const NAME = { fuel: 'Motor vehicle expenses', bank_account_fees: 'Bank account 
   check('a kind that followed the account says so', /The tax kind follows the account: Input-taxed supply\./.test(board()));
   page.bgbToggle(keyOf('OFFICE SUPPLY'));
   const suggest = vm.runInContext('bgpSuggest', page), other = page.CBRegulation.resolve({ country: 'NZ' }), fee = [byKey.get('m1'), byKey.get('m2')];
-  const chartOf = (one) => ({ expense: one.expense_classes, taxKinds: page.CBBankEntry.taxKinds(one, '2026-12-24') }), fresh = JSON.stringify([page.CBBankEntry.chargeClass(other, 'MERCHANT FEE'), page.CBBankEntry.suggestTaxKind(other, 'MERCHANT FEE')]);
-  suggest(fee, chartOf(pack), pack, page.CBBankEntry);
+  const chartOf = (one) => ({ expense: one.expense_classes, taxKinds: page.CBBankEntry.taxKinds(one, '2026-12-24') });
+  const alone = page.CBBankEntry.chargeClass(other, 'MERCHANT FEE') || page.CBBankEntry.suggestTaxKind(other, 'MERCHANT FEE') || { kind: '', why: '' }, ours = suggest(fee, chartOf(pack), pack, page.CBBankEntry);
   const after = suggest(fee, chartOf(other), other, page.CBBankEntry);
-  check('another country\'s books in the same page never read this pack\'s answer (AU then NZ: NZ says what NZ alone says)', fresh === '[null,null]' ? after.kind === '' && after.why === '' : true, { fresh, after });
+  check('another country\'s books in the same page never read this pack\'s answer (AU then NZ: NZ says what the engine says of the NZ pack alone)', ours.kind === 'taxable' && (after.kind === '' || after.kind === alone.kind) && (after.why || '') === (after.kind ? alone.why || '' : ''), { alone, after });
   page.bgbView('account');
   html = board();
   check('the Our guess view names its groups in the chart\'s words, never a raw key', !/<b>(bank_charges|fuel|rent|bank_account_fees)<\/b>/.test(html) && html.indexOf('<b>Motor vehicle expenses</b>') >= 0, (html.match(/<b>[^<]*<\/b>/g) || []).join(' '));
