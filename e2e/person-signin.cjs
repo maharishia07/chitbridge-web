@@ -11,8 +11,8 @@
  *   T0  ⚠️⚠️ A PHONE THAT ALREADY HOLDS A KEY (the owner's own phone, with UNSENT bills in its key store): after the M08 page
  *       loads, the same store is read, its bills are still listed, and they still go under the key. Nothing moved, renamed
  *       or cleared until the person signs in (M10, T7); the phone is asked once to sign in as itself.
- *   T1  a fresh phone signs in as a PERSON: no POST /api/till/enrol, no /api/counters, no key; a 30-day session bound to
- *       this device; the store is per shop + device.
+ *   T1  a fresh phone signs in as a PERSON: no POST /api/till/enrol, no /api/counters, no key; a 7-day web session bound to
+ *       this device (not a paired till: 30 days is a paired counter only, 177e470d8); the store is per shop + device.
  *   T2  the shop PC opens C1 while the phone bills 3 times: the phone never sees a 401, never hears COUNTER_HELD, its
  *       prefix is not C1, and the 3 bills land once (a second drain adds nothing).
  *   T3  a PC takes C1 over from another PC: the phone is untouched — same session, next bill lands.
@@ -35,7 +35,7 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { recheckStub } = require('./lib/recheck-stub.cjs');
 const ROOT = path.join(__dirname, '..', 'public');
 const SHOTS = path.join(__dirname, 'shots');
 const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
@@ -144,7 +144,7 @@ function standIn() {
       chits.push({ chit_id, client_ref: ref, till: (b.business_json && b.business_json.till) || null, by: who.person ? who.person.identity_id : 'key', at: Date.now() });
       return j(201, { ok: true, chit_id, client_ref: ref });
     }
-    if (u === '/api/till/bills') return j(200, { bills: [] });
+    if (u === '/api/till/recheck') return j(200, recheckStub(raw, { [TEA.item_id]: TEA.price }));   /* CTR-243: a bare {ok:true} reads as an unreachable door */ if (u === '/api/till/bills') return j(200, { bills: [] });
     if (u === '/api/till/tasks') return j(200, { tasks: [] });
     if (u === '/api/events/ticket') return j(200, { ticket: null });
     return j(200, { ok: true });
@@ -311,7 +311,7 @@ const facts = (p) => p.evaluate(async () => ({
   say('⭐ user id + 123456 → the phone reloads into the shop, signed in', f1.who === 'Athi' && f1.shop === 'Athi Stores', 'who=' + f1.who + ' shop=' + f1.shop + ' loads=' + loads);
   say('⭐⭐⭐ no POST /api/till/enrol, no /api/counters — a phone claims no counter', !api.calls.some((c) => c.u === '/api/till/enrol' || c.u.indexOf('/api/counters') === 0), api.calls.slice(callsT1).map((c) => c.u).filter((x, i, a) => a.indexOf(x) === i).join(' '));
   say('⭐⭐ no key on the phone; a person session is kept instead, naming its shop', f1.key === null && f1.person && f1.person.entity_id === 'ent-a' && f1.person.by === 'athi' && !!f1.person.jti, 'key=' + f1.key + ' person=' + JSON.stringify(f1.person && { entity_id: f1.person.entity_id, by: f1.person.by }));
-  say('the sign-in named this device and the surface (a 30-day listed session, D3)', verifyCall && verifyCall.b.device_id === f1.device && verifyCall.b.surface === 'till' && verifyCall.dev === f1.device && api.sessions[f1.person.jti] && api.sessions[f1.person.jti].exp - api.sessions[f1.person.jti].iat === 30 * 86400, JSON.stringify(verifyCall && { device_id: verifyCall.b.device_id, surface: verifyCall.b.surface }));
+  say('the sign-in named this device and the surface (a 7-day listed web session: no till pairing, D3)', verifyCall && verifyCall.b.device_id === f1.device && verifyCall.b.surface === 'web' && verifyCall.dev === f1.device && api.sessions[f1.person.jti] && api.sessions[f1.person.jti].exp - api.sessions[f1.person.jti].iat === 7 * 86400, JSON.stringify(verifyCall && { device_id: verifyCall.b.device_id, surface: verifyCall.b.surface }));
   say('the device id was made once (at the first cloud call), device-wide, and is the same after the reload', !!f1.device && verifyCall && verifyCall.b.device_id === f1.device && f1.device === f1.person.device_id && (f0.device === null || f0.device === f1.device), f1.device);
   say('⭐⭐ the store is per SHOP + DEVICE (never per token)', f1.store === 'cb-till-ent-a-' + String(f1.device).replace(/[^A-Za-z0-9_-]/g, ''), f1.store);
   const snaps = api.calls.filter((c) => c.u === '/api/till/snapshot' && c.auth === 'bearer');
