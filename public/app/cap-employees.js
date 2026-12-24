@@ -383,6 +383,7 @@
       (E.payroll && E.payroll.said ? '<div class="sub" data-testid="emp-payroll" style="flex-basis:100%">' + esc(E.payroll.said) + '</div>' : '');
     if (root.CBPayDetails) root.CBPayDetails.bar(node); /* PPL-53: the Pay items button */
     if (root.CBPayRun) root.CBPayRun.bar(node); /* S04: the Pay run button, only while the shop's payroll_suite switch is on */
+    if (root.CBLeave) root.CBLeave.bar(node); /* PAY-SUITE S14: the Leave button, only while payroll_suite is on */
     var btn = $('emp_add');
     if (btn && add.ok !== false)
       btn.onclick = function () {
@@ -471,6 +472,7 @@
   function wireHandAll(node, q) {
     if (handAllMay(node).ok !== false) q('emp_handall').onclick = function () { handAll(node); };
     if (root.CBPayDetails) root.CBPayDetails.wire(node); /* PPL-53: the Pay details row, open or greyed by the server's answer */
+    if (root.CBLeave) root.CBLeave.wire(node); /* PAY-SUITE S14: the Leave row, only while payroll_suite is on */
   }
   /** shown always; greyed with the server's own sentence when this seat may not read what people hold (the hand-over itself is refused by the server too) */
   function handAllMay(p) {
@@ -898,6 +900,7 @@
         });
         paintBar();
         mountList($('emp_list'));
+        if (root.CBLeave && !E.o.embed) root.CBLeave.openFromAddress(); /* PAY-SUITE S14: employees.html#leave */
       },
       function (e) {
         paintFail(e);
