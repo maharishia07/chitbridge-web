@@ -811,12 +811,14 @@ function bkStmtReverse(partyId, i) {
 function bkLineChips(line, testId) {
   return bkReversedChip(line, testId) + bkAdviceChip(line, testId) + bkAdviceButton(line, testId);
 }
-/** the "reversed by MJ/… — reason" chip of a reversed line; '' for any other */
+/** the reversal chip of a ledger line: "Reversed by MJ/… — reason" on the reversed line, "Reverses MJ/…" on its reversal, each number a link to the other line (bkRevLinkHTML) */
 function bkReversedChip(line, testId) {
-  if (!(line && line.reversed_by)) return '';
-  return (
-    ' <span class="cbl-chip" data-testid="' + esc(testId) + '-rev">' + esc(tx('reversed by') + ' ' + line.reversed_by + (line.reversed_why ? ' — ' + line.reversed_why : '')) + '</span>'
-  );
+  return line ? bkRevLinkHTML(line, { near: BK.lt.r && BK.lt.r.lines, go: 'bkLgGoto', box: testId + '-rev', chip: true }) : '';
+}
+/** bring the ledger line of an entry number into view (the reversal, or the entry it reverses), or say it is not on the page */
+function bkLgGoto(no) {
+  var line = ((BK.lt.r && BK.lt.r.lines) || []).filter(function (item) { return (item.entry_no || item.ref) === no; })[0], node = line ? document.querySelector('[data-testid="stmt-what-' + line._ix + '"]') : null;
+  if (node) node.scrollIntoView({ block: 'center' }); else toast(tx('Not in these dates'));
 }
 /** the advice-state chip (CBAdvice's words); '' when the line has no advice state or it is none */
 function bkAdviceChip(line, testId) {
@@ -2166,7 +2168,7 @@ function bkDvNarrationText(e, source) {
 }
 /** the Day book's Entry cell: the entry number and its reversal chip */
 function bkDvCellNo(e) {
-  return '<span class="mono">' + esc(e.entry_no) + '</span>' + bkDvRevChip(e);
+  return '<span class="mono">' + esc(e.entry_no) + '</span>' + (window.CBDayView ? '' : bkDvRevChip(e)); /* booksfix2-1224: with the View as switch loaded, the link stands in the Description (every view shows it); here it sat in a column the Table does not open */
 }
 /** the Day book's Counter cell: the counter word, then who rang it up as secondary text, never in the Party column */
 function bkDvCellCounter(e) {
@@ -2214,27 +2216,27 @@ function bkDvCols(currency) {
     { key: 'amount', label: tx('Amount'), prio: 2, pin: 'end', sort: 'amount', w: 130, html: true, cell: amount }
   ];
 }
-/** M174: a reversed entry says "Reversed by <its reversal's number>" - a link to that row - and offers no Reverse button (the action's `when`); the reversal says what it undoes */
+/**
+ * M174 + booksfix2-1224 · THE TWO-WAY REVERSAL LINK, one renderer for the Day book (every View as), a ledger line and a T-account line: the reversed entry says "Reversed by <number>" (and why),
+ * its reversal says "Reverses <number>"; each number goes to the other row (`go`, a function name). Both read the ONE link the reverse wrote: reversed_by on the original, reverses_entry_id on the
+ * reversal (its original's number is found among the rows held, `near`; when that row is not held the reversal's own words still name it). Nothing is kept here.
+ */
+function bkRevLinkHTML(e, opt) {
+  var original = e.reversed_by ? null : e.reverses_entry_id ? bkDvEntryById(opt.near || [], e.reverses_entry_id) : null,
+    no = e.reversed_by || (original && (original.entry_no || original.ref)) || '';
+  if (!no) return '';
+  var link = no === '—' ? esc(no) : '<a data-cbsid="CMP044-C03"' + bkMountAttribute('CMP044') + ' href="#" class="mono" data-testid="' + esc(opt.link || opt.box + '-link') + '" onclick="event.stopPropagation();' + opt.go + '(\'' + escJs(no) + '\');return false">' + esc(no) + '</a>';
+  var words = esc(tx(e.reversed_by ? (opt.chip ? 'reversed by' : 'Reversed by') : opt.chip ? 'reverses' : 'Reverses')) + ' ' + link + (e.reversed_by && e.reversed_why ? ' — ' + esc(e.reversed_why) : '');
+  return opt.chip ? ' <span class="cbl-chip" data-testid="' + esc(opt.box) + '">' + words + '</span>' : '<div style="font-size:var(--fs-1);color:var(--grey)" data-testid="' + esc(opt.box) + '">' + words + '</div>';
+}
+/** the Day book's reversal line of an entry (its row is found by number, bkDvGoto) */
 function bkDvRevChip(e) {
-  if (e.reversed_by)
-    return (
-      '<div style="font-size:var(--fs-1);color:var(--grey)" data-testid="db-rev-' +
-      esc(e.entry_no) +
-      '">' +
-      esc(tx('Reversed by')) +
-      ' <a data-cbsid="CMP044-C03"' + bkMountAttribute('CMP044') + ' href="#" class="mono" data-testid="db-rev-link-' +
-      esc(e.entry_no) +
-      '" onclick="event.stopPropagation();bkDvGoto(\'' +
-      escJs(e.reversed_by) +
-      '\');return false">' +
-      esc(e.reversed_by) +
-      '</a></div>'
-    );
-  return '';
+  return bkRevLinkHTML(e, { near: BK.dv && BK.dv.r && BK.dv.r.entries, go: 'bkDvGoto', box: 'db-rev-' + e.entry_no, link: 'db-rev-link-' + e.entry_no });
 }
 /** bring a row of the Day book into view (its reversal, from the chip) - or say it is outside these dates */
 function bkDvGoto(no) {
-  var node = document.querySelector('#bk_dvlist [data-no="' + String(no).replace(/"/g, '') + '"]');
+  var safe = String(no).replace(/"/g, ''), journal = document.getElementById('bk_dvj'), shown = journal && journal.style.display !== 'none'; /* the Journal view draws its own rows (cap-daybook-view.js): the entry's first row is the one to show */
+  var node = shown ? journal.querySelector('[data-testid="db-jrow-' + safe + '#0"]') : document.querySelector('#bk_dvlist [data-no="' + safe + '"]');
   if (!node) {
     toast(tx('Not in these dates'));
     return;
