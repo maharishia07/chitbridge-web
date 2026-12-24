@@ -59,10 +59,18 @@ function bgbRowHtml(group, share) {
   const press = group.key ? '<button data-cbsid="BKS014-C18" type="button" class="bks-btn" data-testid="bank-group-open" data-group="' + bgbEsc(group.key) + '" onclick="bgbToggle(this.dataset.group)">' + bgbEsc(open ? tx('Close') : tx('Open')) + '</button>' : '';
   return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + press + '</div>' + (open ? bgbOpenHtml(group) : '');
 }
+/** another statement or account: nothing picked, answered or said about the last one stays */
+function bgbStatementChanged() {
+  const stamp = typeof BANK_PAGE === 'undefined' ? '' : BANK_PAGE.acct + ':' + ((BANK_PAGE.file || {}).hash || '');
+  if (GROUP_BOARD.stamp === stamp) return;
+  Object.assign(GROUP_BOARD, { stamp, open: '', account: '', kind: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', top: 0 });
+  if (typeof BULK !== 'undefined') BULK.left = {};
+}
 /** the board: the groups, and how much of the statement they hold (a share of the money, whole percent read from the lines' own totals) */
 /** the ONE board is on two tabs: Needs you (the lines nobody guessed) and Guessed (the likely guesses, confirmed by group); each tab hands in its own lines, and the pick, the review line, the post are the same */
 function bgbBoardHtml(items, tabName) {
   bgbLoadTakes();
+  bgbStatementChanged();
   const shown = tabName === 'guessed' ? 'guessed' : 'needs';
   if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', account: '', kind: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }); /* a group of the other tab is not open here */
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
@@ -75,7 +83,8 @@ function bgbBoardHtml(items, tabName) {
 /** why the last Accept left lines: each line's own words (the engine's or the server's answer, never a rule of this screen), the same words counted once */
 function bgbLeftHtml() {
   const left = typeof BULK === 'undefined' ? {} : BULK.left || {}, counts = new Map();
-  Object.keys(left).forEach((key) => counts.set(left[key], (counts.get(left[key]) || 0) + 1)); /* sum-ok: a count of lines */
+  const waiting = Object.keys(left).length ? new Set(bgbNeedItems().map((item) => item.key)) : new Set(); /* a line added since, one by one, is no longer left */
+  Object.keys(left).filter((key) => waiting.has(key)).forEach((key) => counts.set(left[key], (counts.get(left[key]) || 0) + 1)); /* sum-ok: a count of lines */
   if (!counts.size) return '';
   const rows = [...counts].map(([why, count]) => '<li>' + bgbEsc(txn('{count} line', '{count} lines', count, {}) + ': ' + why) + '</li>').join('');
   return '<div class="bgb-left" role="status" data-testid="bank-group-left"><b>' + bgbEsc(tx('Left for you')) + '</b><ul>' + rows + '</ul></div>';
@@ -127,11 +136,13 @@ function bgbRowOfLine(item, row) {
   const said = '<span class="bgc-date"><span class="bgc-long">' + bgbEsc(bkDate(item.line.date)) + '</span><span class="bgc-short">' + bgbEsc(near) + '</span></span><span class="bgc-desc">' + bgbEsc(item.line.narration) + '</span>';
   const what = row.see
     ? '<button data-cbsid="BKS014-C34" type="button" class="bgc-what" data-testid="bank-group-see" data-day="' + day + '" onclick="bgcSet(\'seen\',this.dataset.day)">' + said + '</button>'
-    : '<span class="bgc-what">' + said + '</span>';
+    : '<span class="bgc-what" onclick="bgbTap(this)">' + said + '</span>';
   return '<div class="bgc-row' + (row.on ? ' on' : '') + (row.odd ? ' bgb-odd' : '') + (row.seen ? ' seen' : '') + '" data-testid="bank-group-row" data-day="' + day + '">' +
-    '<input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (row.on ? ' checked' : '') + ' aria-label="' + bgbEsc(words) + '" onchange="' + row.tick + '">' +
-    what + '<b class="bgc-amt">' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (row.under ? '<span class="bgc-chips">' + row.under + '</span>' : '') + '</div>';
+    '<label class="bgc-tick"><input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (row.on ? ' checked' : '') + ' aria-label="' + bgbEsc(words) + '" onchange="' + row.tick + '"></label>' +
+    what + '<b class="bgc-amt"' + (row.see ? '' : ' onclick="bgbTap(this)"') + '>' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</b>' + (row.under ? '<span class="bgc-chips">' + row.under + '</span>' : '') + '</div>';
 }
+/** in the Lines view a press on the words or the amount is a press on the line's tick box */
+const bgbTap = (part) => part.parentNode.querySelector('input').click();
 /** one line of the Lines view: ticked = the group's answer; unticked = picked as odd (blue edge and a "picked" tag) */
 function bgbLineHtml(item) {
   const odd = !!GROUP_BOARD.odd[item.key];
@@ -209,4 +220,4 @@ async function bgbRun(keys) {
   Object.assign(GROUP_BOARD, stay ? { sel: {}, odd: {}, move: 'none' } : { account: '', kind: '', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbToggle, bgbGuessAnswer, bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };
+if (typeof module !== 'undefined') module.exports = { bgbBoardHtml, bgbToggle, bgbGuessAnswer, bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };

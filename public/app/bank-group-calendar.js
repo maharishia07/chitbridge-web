@@ -13,7 +13,7 @@ let bgcWaiting = false;
 /* the board's own state object, handed in by the board when it paints (its view and pressed day are kept there) */
 let bgcBoard = {};
 /* the lines now on screen, the state of the shop for its holidays (read once), and what the next paint must scroll to or focus */
-let bgcShown = [], bgcShopState = null, bgcJump = '', bgcFocusKey = '';
+let bgcShown = [], bgcShopState = null, bgcStateAsked = false, bgcJump = '', bgcFocusKey = '';
 /** the preview switch of this device */
 function bgcSwitchedOn() {
   return cbStoreRead('cb_bank_calendar', '') === '1';
@@ -29,18 +29,22 @@ function bgcDrawReady() {
 }
 const bgcDayOf = (item) => String(item.line.date).slice(0, 10);
 const bgcCount = (count) => txn('{count} line', '{count} lines', count, {});
-/** the shop's own state from its profile, asked once; the board is painted again when it answers. '' = unknown, so only national days are marked */
+/** the shop's own state from its profile; the board is painted again when it answers. null = not answered (asked again on a later paint after a failure), '' = the profile names none */
 function bgcState() {
-  if (bgcShopState === null && typeof CBStatePick !== 'undefined' && typeof api === 'function') {
-    bgcShopState = '';
-    CBStatePick.shopCode(api).then((code) => { bgcShopState = code; if (code) bankStmtPaint(); }).catch((failure) => bkQuiet('bank-group-shop-state', failure));
+  if (bgcShopState === null && !bgcStateAsked && typeof CBStatePick !== 'undefined' && typeof api === 'function') {
+    bgcStateAsked = true;
+    CBStatePick.shopCode(api).then((code) => { bgcShopState = code || ''; bankStmtPaint(); }).catch((failure) => { bgcStateAsked = false; bkQuiet('bank-group-shop-state', failure); });
   }
-  return bgcShopState || '';
+  return bgcShopState;
+}
+/** the pack's dated holiday lists by state, null when it has none */
+function bgcStateLists() {
+  const pack = typeof bkFyPack === 'function' ? bkFyPack() : null;
+  return (pack && pack.payroll && pack.payroll.payday_super && pack.payroll.payday_super.holidays) || null;
 }
 /** the public holidays of the shop's pack: the days every jurisdiction holds, plus the shop's own state's when known; a pack with no dated list marks nothing */
 function bgcHolidays() {
-  const pack = typeof bkFyPack === 'function' ? bkFyPack() : null, lists = pack && pack.payroll && pack.payroll.payday_super && pack.payroll.payday_super.holidays;
-  const days = CBDraw.calendar.holidaysInAll(lists), own = lists && lists[bgcState()];
+  const lists = bgcStateLists(), days = CBDraw.calendar.holidaysInAll(lists), state = bgcState(), own = lists && state ? lists[state] : null;
   ((own && own.days) || []).forEach((day) => { days[day] = true; });
   return days;
 }
@@ -123,10 +127,11 @@ function bgcBarHtml(lines, actions) {
   const head = picked.length ? txn('{count} line picked', '{count} lines picked', picked.length, {}) + ' · ' + bgbAmount(figures.total) : tx('Press a day or tick lines');
   return '<div class="bgc-act" data-testid="bank-group-bar"><div class="bgc-head"><b data-testid="bank-group-picked" aria-live="polite">' + bgbEsc(head) + '</b>' + (picked.length < lines.length ? press('BKS014-C35', 'bank-group-all', true, tx('Select all')) : '') + (picked.length ? press('BKS014-C33', 'bank-group-none', false, tx('Clear')) : '') + '</div>' + (picked.length ? actions : '') + '</div>';
 }
-/** the last day any line on this board's tab reaches, so a payment that stopped coming is seen */
-function bgcAsOf(lines) {
-  const all = typeof bgbNeedItems === 'function' && typeof bulkNeedItems === 'function' ? bgbNeedItems() : [];
-  return all.concat(lines).map(bgcDayOf).sort().pop() || '';
+/** every money-out line of the statement (the ones already added too), with the group's own, each once */
+function bgcAllLines(lines) {
+  const read = typeof BKSH !== 'undefined' && BKSH.ctl ? BKSH.ctl.view().items || [] : [];
+  const all = read.filter((item) => item && item.line && item.line.debit_minor > 0).concat(lines); /* sum-ok: a compare, money out only */
+  return [...new Map(all.map((item) => [item.key, item])).values()];
 }
 /** after the paint: the list keeps its place; a pressed day is scrolled to; a ticked box keeps the focus */
 function bgcAfterPaint() {
@@ -142,9 +147,9 @@ function bgcAfterPaint() {
 }
 /** calendar on the left, every line in date order on the right (stacked on a narrow screen) */
 function bgcSplitHtml(lines, actions) {
-  const flags = bgpFlags(lines, bgcAsOf(lines)), options = bgcOptions(lines, flags);
+  const all = bgcAllLines(lines), flags = bgpFlags(lines, all.map(bgcDayOf).sort().pop() || '', all), options = bgcOptions(lines, flags);
   const rows = lines.map((item) => bgcRowHtml(item, flags[item.key], options.holidays)).join('');
-  const note = bgcState() ? '' : '<p class="cbcal-note" data-testid="bank-group-nostate">' + bgbEsc(tx('State holidays are not marked: your state is not set.')) + '</p>';
+  const note = !bgcStateLists() || bgcState() !== '' ? '' : '<p class="cbcal-note" data-testid="bank-group-nostate">' + bgbEsc(tx('State holidays are not marked: your state is not set.')) + '</p>';
   if (typeof queueMicrotask === 'function' && typeof document !== 'undefined') queueMicrotask(bgcAfterPaint);
   return '<div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal" data-testid="bank-group-calendar">' + bgcMonthsHtml(lines, options) + CBDraw.calendar(lines, options) + note + '</div>' +
     '<div class="bgc-side">' + bgcBarHtml(lines, actions) + '<div class="bgc-list" role="group" data-testid="bank-group-list" tabindex="0" aria-label="' + bgbEsc(tx('Lines in date order')) + '" onscroll="bgcBoard.top=this.scrollTop">' + rows + '</div></div></div></div>';

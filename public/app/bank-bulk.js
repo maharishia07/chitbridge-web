@@ -166,6 +166,7 @@ const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = '';
 /** the run after the owner said yes */
 async function bulkRun(keys) {
   bulkSheet().posting = true;
+  BULK.left = {};
   BULK.frozen = {};
   for (let at = 0; at < keys.length; at++) { BULK.frozen[keys[at]] = bulkLaidAnswer(keys[at]); if (at % 200 === 199) await bulkYield(); } /* the answers as the owner said yes to them, the page getting a turn every 200 */
   BULK.progress = { done: 0, total: keys.length };

@@ -94,17 +94,23 @@ function bgpSeries(lines, asOf, add) {
   const last = sorted[sorted.length - 1], since = asOf ? bgpDaysBetween(bgpDay(last), asOf) : 0;
   if (since >= usual * BGP_LATE_TIMES) add(last, { code: 'none_since', days: since, usual }); /* sum-ok: a compare of day counts */
 }
-/** the lines of one group worth a look: { key: [{ code: 'dup' | 'high' | 'near' | 'late' | 'none_since', days?, usual? }] }. asOf = the last day the statement's lines reach. Nothing is changed, held or posted by it */
-function bgpFlags(items, asOf) {
-  const out = {}, series = new Map(), same = (item) => item.line.debit_minor + '|' + bgpWordsOf(item);
-  const add = (item, flag) => { const held = out[item.key] || (out[item.key] = []); if (!held.some((one) => one.code === flag.code)) held.push(flag); };
-  items.forEach((item) => series.set(same(item), (series.get(same(item)) || []).concat(item)));
-  const usual = items.length >= BGP_HIGH_FROM ? bgpMiddle(items.map((item) => item.line.debit_minor)) : 0;
+/** the lines worth a look: { key: [{ code: 'dup' | 'high' | 'near' | 'late' | 'none_since', days?, usual? }] } for the lines shown. `all` = every line of the statement, so a payee's usual amount and interval do not change when some are already added or sit in another group. asOf = the last day the statement reaches. A hint: nothing is changed, held or posted by it */
+function bgpFlags(items, asOf, all) {
+  const out = {}, shown = new Set(items.map((item) => item.key)), series = new Map(), payees = new Map();
+  const add = (item, flag) => { if (!shown.has(item.key)) return; const held = out[item.key] || (out[item.key] = []); if (!held.some((one) => one.code === flag.code)) held.push(flag); };
+  (all || items).forEach((item) => {
+    const words = bgpWordsOf(item), same = item.line.debit_minor + '|' + words;
+    series.set(same, (series.get(same) || []).concat(item));
+    payees.set(words, (payees.get(words) || []).concat(item));
+  });
   series.forEach((lines) => {
     lines.filter((item) => lines.filter((other) => bgpDay(other) === bgpDay(item)).length > 1).forEach((item) => add(item, { code: 'dup' }));
     bgpSeries(lines, asOf, add);
   });
-  items.forEach((item) => { if (usual && item.line.debit_minor >= usual * BGP_HIGH_TIMES) add(item, { code: 'high' }); }); /* sum-ok: a compare against twice the middle amount */
+  payees.forEach((lines) => {
+    const usual = lines.length >= BGP_HIGH_FROM ? bgpMiddle(lines.map((item) => item.line.debit_minor)) : 0;
+    lines.forEach((item) => { if (usual && item.line.debit_minor >= usual * BGP_HIGH_TIMES) add(item, { code: 'high' }); }); /* sum-ok: a compare against twice the middle amount */
+  });
   return out;
 }
 if (typeof module !== 'undefined') module.exports = { bgpFlags, BGP_VIEWS, BGP_VIEW_WORDS, bgpWeekOf, bgpGroup, bgpGuessOf, bgpWordsOf, BGP_LONE };

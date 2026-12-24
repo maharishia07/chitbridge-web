@@ -82,5 +82,11 @@ console.log(ran + ' checks passed');
   assert.strictEqual(open('CAR WASH BAY'), 'motor/taxable');
   assert.strictEqual(open('BANK FEE'), 'bank_charges/none', 'the group\'s own guess, not the one before');
   assert.strictEqual(open('MIXED PAYEE'), '/', 'no guess: nothing is carried over');
+  Object.assign(global, { BANK_PAGE: { acct: 'a', file: { hash: '1' } }, BULK: { left: {} }, BGP_VIEW_WORDS: require(app('bank-groups.js')).BGP_VIEW_WORDS, bkstE: (text) => text, api: async () => ({}) });
+  B.bgbBoardHtml(items, 'needs'); open('CAR WASH BAY'); global.BULK.left = { 'BANK FEE1': 'why' };
+  assert.ok(/1 line: why/.test(B.bgbBoardHtml(items, 'needs')) && B.GROUP_BOARD.account === 'motor');
+  global.BANK_PAGE = { acct: 'a', file: { hash: '2' } };
+  assert.ok(!/1 line: why/.test(B.bgbBoardHtml(items, 'needs')) && !B.GROUP_BOARD.open && !B.GROUP_BOARD.account);
+  ok('another statement: no open group, no carried answer, no old reasons');
   ok('the answer starts from the group\'s own guess and is never carried from the group before');
 }

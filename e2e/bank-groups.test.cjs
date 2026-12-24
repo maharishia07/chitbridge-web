@@ -53,5 +53,10 @@ console.log('ok  grouping by words, totals, guess, stable order (5 checks)');
   if (got !== JSON.stringify(['', '', '', 'late:21/7,near:1/7', 'near:1/7', 'none_since:33/7'])) throw new Error('flags: ' + got);
   const twice = require('../public/app/bank-groups.js').bgpFlags([0, 1].map((at) => ({ key: 'd' + at, line: { date: '2026-10-09', narration: 'FUEL STOP', debit_minor: 8000 } })), '');
   if (twice.d0[0].code !== 'dup' || twice.d1[0].code !== 'dup') throw new Error('duplicate: ' + JSON.stringify(twice));
+  const F = require('../public/app/bank-groups.js'), one = (key, date, minor, words) => ({ key, line: { date, narration: words, debit_minor: minor } });
+  const whole = ['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26'].map((date, at) => one('w' + at, date, 88000, 'RENT DEPOT'));
+  if (Object.keys(F.bgpFlags([whole[0], whole[3]], '2026-10-26', whole)).length) throw new Error('a part of a regular series must not read as late');
+  const mixed = [1, 2, 3, 4, 5].map((at) => one('s' + at, '2026-10-0' + at, 1000, 'SNACK BAR')).concat(one('big', '2026-10-09', 90000, 'RENT DEPOT'));
+  if ((F.bgpFlags(mixed, '2026-10-09').big || []).length) throw new Error('"higher than usual" is judged within one payee only');
   console.log('ok  flags: same day and amount; a payment a day after the last; a long gap; none since');
 }

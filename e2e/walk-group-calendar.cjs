@@ -136,6 +136,10 @@ function mountBoard(on) {
     const acct = await p.locator('[data-testid="bank-group-account"]').inputValue(), bad = await rowsAre();
     ok(await lines(p) === 300 && bad === 0 && acct === 'motor', tag + ': the Lines view draws the same rows, and the answer starts from this group\'s guess (' + acct + ', ' + bad + ')');
     await p.screenshot({ path: path.join(SHOTS, 'group-lines-' + tag + '.png') });
+    await p.click('#cal_host .bgc-row .bgc-desc');
+    ok(await picked(p) === 299, tag + ': Lines view, a press on the words unticks the line');
+    await p.click('#cal_host .bgc-row .bgc-amt');
+    ok(await picked(p) === 300, tag + ': and a press on the amount ticks it back');
     await p.click('[data-testid="bank-group-as"][data-as="calendar"]');
     ok(await lines(p) === 300 && await picked(p) === 0 && await p.locator('[data-testid="bank-group-accept"]').count() === 0, tag + ': all 300 listed, none picked, no Accept yet');
     ok(await p.locator('.bgc-row [data-flag="dup"]').count() === 2 && await p.locator('[data-cbcal-day="2026-07-05"] .cbcal-flag').count() === 1, tag + ': the same day and amount twice is flagged on both rows and on the day');
