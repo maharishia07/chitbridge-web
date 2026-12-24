@@ -62,7 +62,7 @@ const revFacts = (sel) => {
   const sess = { token: held.token, role: 'entity', name: 'Booksfix Scale Test', entity: 'Booksfix Scale Test' };
   const srv = serve(); await new Promise((answer) => srv.listen(0, '127.0.0.1', answer));
   const base = 'http://127.0.0.1:' + srv.address().port, browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block', colorScheme: 'light' });
+  const ctx = await browser.newContext({ viewport: { width: Number(process.env.WIDE || 1366), height: Number(process.env.HIGH || 768) }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block', colorScheme: 'light' });
   await ctx.addInitScript(([s, id]) => { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_device_id', id); localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_theme', 'light'); localStorage.removeItem('cb.lg.viewas'); localStorage.removeItem('cb.db.viewas'); } }, [sess, DEVICE]);
   await ctx.route('http://localhost:3000/**', async (answer) => { if (answer.request().url().includes('/events/stream')) return answer.abort(); const u = new URL(answer.request().url()); const hs = Object.assign({}, answer.request().headers()); delete hs.origin; delete hs.referer; hs['x-device-id'] = DEVICE; return answer.fulfill({ response: await answer.fetch({ url: base + u.pathname + u.search, headers: hs }) }); });
   const page = await ctx.newPage(), threw = [], ledgerReads = [];
@@ -70,6 +70,18 @@ const revFacts = (sel) => {
   page.on('request', (q) => { if (/\/api\/books\/ledger\/1500/.test(q.url())) ledgerReads.push(Date.now()); });
   page.on('response', (answer) => { if (answer.status() >= 400 && !/returns/.test(answer.url())) console.log('HTTP ' + answer.status() + ' ' + answer.url().slice(0, 140)); });
   const shot = (name) => page.screenshot({ path: OUT + '/' + TAG + '-' + name + '.png', fullPage: false });
+
+  /* C02 (rehearsal critic): ONLY=journal draws just the Day book's Journal view at the asked width and says which column heads are shown */
+  if (process.env.ONLY === 'journal') {
+    await page.goto(base + '/accounts.html#daybook'); await pause(4000);
+    await page.evaluate(() => { if (typeof bkTab === 'function') bkTab('daybook'); }); await pause(5000);
+    const journalTab = page.locator('[data-testid="db-viewas-J"]');
+    if (await journalTab.count()) { await journalTab.click(); await pause(3000); }
+    fact('journal at ' + (process.env.WIDE || 1366), await page.evaluate(() => ({ window_wide: innerWidth, heads: Array.from(document.querySelectorAll('th')).filter((n) => n.offsetParent).map((n) => n.textContent.trim()).filter(Boolean).slice(0, 12), sideways: document.documentElement.scrollWidth - innerWidth, columns_button: (Array.from(document.querySelectorAll('button')).find((n) => /Columns/.test(n.textContent) && n.offsetParent) || { textContent: '' }).textContent.trim() })));
+    await shot('c02-journal-' + (process.env.WIDE || 1366));
+    fact('page errors', threw);
+    await browser.close(); srv.close(); return;
+  }
 
   /* 3 · the T-account of the bank, 1,000 lines */
   await page.goto(base + '/accounts.html#ledgers'); await pause(4000);
