@@ -274,7 +274,8 @@ const fits = (p) => p.evaluate(() => {
   for (const dev of [LAPTOP, PHONE]) {
     const D = dev.isMobile ? 'phone ' : 'laptop';
     const ctx = await b.newContext(dev);
-    await ctx.addInitScript((a) => { try { localStorage.setItem('cb_api_base', a); } catch (_) {} }, API);
+    /* window.CB_API first: this server hands out the real public/config.js, whose default is the PRODUCTION api; cb_api_base alone does not override it */
+    await ctx.addInitScript((a) => { window.CB_API = a; try { localStorage.setItem('cb_api_base', a); } catch (_) {} }, API);
     const p = await ctx.newPage(); const perr = []; p.on('pageerror', (e) => perr.push(String(e)));
     const tap = (sel) => (dev.isMobile ? p.tap(sel) : p.click(sel));
     await p.goto(IDX + '/');
@@ -291,7 +292,6 @@ const fits = (p) => p.evaluate(() => {
     await p.waitForSelector('[data-testid="signin-code"], [data-testid="signin-why"]', { timeout: 10000 });
     /* the real api tells nobody an account does not exist: the ask is answered as for anyone (ASK_ANSWER), a made-up secret is refused with the ONE sentence */
     const asked = await p.locator('[data-testid="signin-code"]').count();
-    if (!asked) console.log('  DIAG ' + JSON.stringify(await p.evaluate(() => (document.querySelector('[data-testid="shell-signin"]') || {}).textContent)) + ' calls=' + api.calls.map((c) => c.u + ':' + JSON.stringify(c.b)).join(' '));
     await tap('[data-testid="signin-code"]'); await p.keyboard.type('000000'); await tap('[data-testid="signin-verify"]');
     await p.waitForSelector('[data-testid="signin-why"]', { timeout: 10000 });
     const why = await p.evaluate(() => { const e = document.querySelector('[data-testid="signin-why"]'); return e ? e.textContent.trim() : ''; });
