@@ -736,8 +736,8 @@ function wlRender(rows, keys, depth, path) {
   });
   var html = wlOrder(buckets, key)
     .map(function (item) {
-      var rs = buckets[item];
-      var title = group.label(item, rs),
+      var groupRows = buckets[item];
+      var title = group.label(item, groupRows),
         tone = group.tone(item);
       var level = wlLvl(depth),
         indent = 16 + depth * 15;
@@ -755,7 +755,7 @@ function wlRender(rows, keys, depth, path) {
       /* Every level carries its OWN roll-up: a breakdown that only totals at the top is a total, not a breakdown. */
       var head =
         depth === 0
-          ? wlHead(caret + (tone === 'var(--disp)' ? '⚠️ ' : '') + title, wlRollupText(rs), tone, id)
+          ? wlHead(caret + (tone === 'var(--disp)' ? '⚠️ ' : '') + title, wlRollupText(groupRows), tone, id)
           : '<div data-cbsid="RAL002-C07" onclick="wlToggle(&quot;' +
             escJs(id) +
             '&quot;)" style="cursor:pointer;padding:7px ' +
@@ -775,9 +775,9 @@ function wlRender(rows, keys, depth, path) {
             title +
             '</span>' +
             '<span style="font-size:var(--fs-1);color:var(--grey);text-align:end;flex:none">' +
-            wlRollupText(rs) +
+            wlRollupText(groupRows) +
             '</span></div>';
-      return head + (isOpen ? wlRender(rs, rest, depth + 1, path.concat([key, item])) : '');
+      return head + (isOpen ? wlRender(groupRows, rest, depth + 1, path.concat([key, item])) : '');
     })
     .join('');
   return html;
@@ -989,7 +989,7 @@ async function wlLine(line_id) {
   try {
     WLL.det = await api('wlChit', { params: { id: row.chit_id } });
     if (!WLL.actors) {
-      var reply = await api('wlActors').catch(function () {
+      var reply = await apiEveryPage('wlActors', 'actors').catch(function () {
         return null;
       });
       WLL.actors = (reply && (reply.actors || reply.items || (Array.isArray(reply) ? reply : []))) || [];

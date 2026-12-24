@@ -11640,7 +11640,7 @@ async function enquiryLoad() {
    * on this deployment" banner below could never fire either. It is now carried (core.js SIBS).
    */
   try {
-    var reply = await api('enquiryRead', { params: { itemId: _ENQ.item_id } });
+    var reply = await apiEveryPage('enquiryRead', 'messages', { params: { itemId: _ENQ.item_id } });
     _ENQ.msgs = Array.isArray(reply) ? reply : (reply && reply.messages) || [];
     _ENQ.migrated = !(reply && reply.migrated === false);
     _ENQ.err = null;
@@ -11765,7 +11765,7 @@ var _SUPREQ = null;
 async function supReqLoad(force) {
   if (_SUPREQ && !force) return;
   try {
-    const reply = await api('defList', { query: { kind: 'requirement', all: 1 } });
+    const reply = await apiEveryPage('defList', 'definitions', { query: { kind: 'requirement', all: 1 } });
     _SUPREQ = ((reply && reply.definitions) || []).map((item) => ({
       id: item.definition_id,
       name: item.name,
@@ -15368,7 +15368,7 @@ var _REQ = null,
 function cbRequirementsLive(force) {
   if (!force && _REQ) return Promise.resolve(_REQ);
   if (!force && _reqReq) return _reqReq;
-  _reqReq = api('defList', { query: { kind: 'requirement', status: 'live' } })
+  _reqReq = apiEveryPage('defList', 'definitions', { query: { kind: 'requirement', status: 'live' } })
     .then(function (reply) {
       var keys = {},
         out = [];
@@ -15399,9 +15399,9 @@ function cbRequirementsLive(force) {
  * satisfy itself and every supplier would read "✓ has all 0 certificates you require" — a green tick earned by
  * asking for nothing. Every path with no real list must land on the wording that claims less, never more.
  */
-function supRequiredScope(rd) {
-  if (!_REQ || !_REQ.length || !rd) return null;
-  const items = rd.clearances || [];
+function supRequiredScope(readinessData) {
+  if (!_REQ || !_REQ.length || !readinessData) return null;
+  const items = readinessData.clearances || [];
   /* ⚠️ A standard is met if ANY of its documents is met — readiness is keyed standard+doc, so one standard can
      carry several rows, and requiring every row would mark a supplier short for a document nobody asked for. */
   const metBy = {};

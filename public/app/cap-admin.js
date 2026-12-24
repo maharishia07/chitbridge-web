@@ -1114,13 +1114,13 @@ async function _loadMIS() {
        below. A period selector on screen beside a figure measured over all time is worse than no selector. */
     const _days = misPeriod() === 'all' ? null : parseInt(misPeriod(), 10);
     const _since = misWindow(misPeriod()); /* ONE window rule (app/cap-mis.js, T3-P4-ACCOUNT): the same `since` CB Finance › Reports sends */
-    const [inb, snt, dq, ac, sp, msgRaw, srv] = await Promise.all([
+    const [inboxRows, snt, dq, ac, sp, msgRaw, srv] = await Promise.all([
       api('inbox'),
       api('sent').catch((failure) => (cbQuiet('mis-sent', failure), [])),
       api('disputeQueue').catch(function () {
         return {};
       }),
-      api('actors').catch(function () {
+      apiEveryPage('actors', 'actors').catch(function () {
         return [];
       }),
       apiEveryPage('supList', 'suppliers').catch(function () {
@@ -1138,7 +1138,7 @@ async function _loadMIS() {
     ]);
     const seen = {},
       chits = [];
-    (inb || []).concat(snt || []).forEach(function (item) {
+    (inboxRows || []).concat(snt || []).forEach(function (item) {
       const c = mapApiChit(item);
       if (!c || seen[c.id]) return;
       seen[c.id] = 1;
@@ -1618,7 +1618,7 @@ function iamTab() {
 async function iamLoadActors() {
   if (UI._iamActors) return UI._iamActors;
   try {
-    UI._iamActors = (await api('actors', { query: { status: 'all' } })) || [];
+    UI._iamActors = (await apiEveryPage('actors', 'actors', { query: { status: 'all' } })) || [];
   } catch (_) {
     UI._iamActors = [];
   }
@@ -4857,7 +4857,7 @@ async function loadSettings() {
   try {
     const [s, _acts] = await Promise.all([
       api('getSettings').then((reply) => reply || {}),
-      api('actors')
+      apiEveryPage('actors', 'actors')
         .then((reply) => (reply || []).map(mapApiActor))
         .catch(() => [])
     ]);

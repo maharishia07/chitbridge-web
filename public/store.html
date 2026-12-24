@@ -71,7 +71,7 @@
 <script src="/app/cb-words.js"></script>   <!-- the string door · toast · confirm: the neutral floor; never the back-office shell (CUSTOMER-DELINK) -->
 <script src="/app/ui.js"></script>   <!-- CMP023 Home: the shell draws its ⌂ Home link from the standard components -->
 <script src="/app/customer-bar.js"></script>   <!-- CBCustomerBar: the customer header — no staff session, no staff menu (CUSTOMER-DELINK) -->
-<script src="/engine/locale.js"></script><script src="/app/shop-time.js"></script>
+<script src="/engine/locale.js"></script><script src="/app/shop-time.js"></script><script src="/app/page-more.js"></script>
 <script>
 if (window.CBCustomerBar)
   CBCustomerBar.mount({ host: document.getElementById('shell'), screen: 'STR001', homeHref: location.pathname + location.search, title: { icon: '◇', name: 'Store' } });
@@ -112,7 +112,7 @@ function renderCart() {
   var n = list.reduce(function (total, item) {
       return total + item.qty;
     }, 0),
-    tot = list.reduce(function (total, item) {
+    cartTotal = list.reduce(function (total, item) {
       return total + (item.price || 0) * item.qty;
     }, 0);
   if (!n) {
@@ -121,7 +121,7 @@ function renderCart() {
     return;
   }
   bar.className = 'cartbar show';
-  bar.innerHTML = '<div class="ct">🛒 ' + n + ' item' + (n === 1 ? '' : 's') + ' · ' + rs(tot) + '</div><button type="button" data-cbsid="STR001-B01" onclick="placeOrder()">Place order</button>';
+  bar.innerHTML = '<div class="ct">🛒 ' + n + ' item' + (n === 1 ? '' : 's') + ' · ' + rs(cartTotal) + '</div><button type="button" data-cbsid="STR001-B01" onclick="placeOrder()">Place order</button>';
 }
 /* MONEY PROMISE = DELIBERATE CONFIRM (UX-5): Place order opens the library's one confirm (CBConfirm) saying WHAT is promised (the lines, the total) and TO WHOM (this store); the name and e-mail are form fields in it, not prompt() boxes. Nothing is sent until Place order is pressed in it. */
 /** the lines the buyer is about to order, as a list: quantity, name, line total */
@@ -267,11 +267,11 @@ function load() {
     return;
   }
   document.getElementById('netlabel').textContent = NET;
-  fetch(API + '/api/catalogue/network-store/' + encodeURIComponent(NET), { cache: 'no-store' })
+  CBPageMore.readAllByPage(function (page) {
+    return fetch(API + '/api/catalogue/network-store/' + encodeURIComponent(NET) + '?limit=200&page=' + page, { cache: 'no-store' }).then((reply) => reply.json());
+  }, 'products', 'total')
     .then(function (reply) {
-      return reply.json();
-    })
-    .then(function (reply) {
+      if (reply.cut) throw new Error('store: a page did not come'); /* never a part of the store shown as the whole */
       STATE.all = reply.products || [];
       STATE.categories = reply.categories || [];
       STATE.cur = reply.currency_code || (reply.shop && reply.shop.currency_code) || (reply.network && reply.network.currency_code) || '';
