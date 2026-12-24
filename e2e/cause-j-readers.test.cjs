@@ -31,9 +31,9 @@ const books = source('cap-books.js');
 const dayContext = vm.createContext({ console, BK: { dv: { r: { quiet: 3, needs: 2 } } }, tx: (text) => text, txn: (one, many, count) => (count === 1 ? one : many).replace('{count}', count), bkSeatChores: () => ({ day: false }), bkDvEvState: () => null });
 vm.runInContext('this.needs = ' + fnText(books, 'bkDvNeeds').replace('function bkDvNeeds', 'function'), dayContext);
 const strip = dayContext.needs().quiet();
-check(strip === '3 entries have no file or receipt', 'row 35d: the strip shows the api\'s `quiet` figure in words that name both (got "' + strip + '")');
+check(strip === '3 entries have no bill or receipt attached', 'row 35d: the strip shows the api\'s `quiet` figure in words that name both (got "' + strip + '")');
 dayContext.BK.dv.r.quiet = 1;
-check(dayContext.needs().quiet() === '1 entry has no file or receipt', 'row 35d: the singular says the same');
+check(dayContext.needs().quiet() === '1 entry has no bill or receipt attached', 'row 35d: the singular says the same');
 
 /* row 9: the PIN sentence */
 const registration = source('register-country.js');

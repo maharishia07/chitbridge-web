@@ -89,7 +89,8 @@
   function openDisputeChit() {
     var chit = query.get('chit');
     if (!chit || view !== 'disputes' || !window.CBDispute || !CBDispute.open) return;
-    CBDispute.open({ chit_id: chit });
+    query.delete('chit'); /* once */
+    CBDispute.open({ chit_id: chit, raise: true }); /* FW24-D02: they pressed Dispute, so the form is open on landing */
     try {
       var here = new URL(location.href);
       here.searchParams.delete('chit');
@@ -176,8 +177,10 @@
       return;
     }
     SESSION.token = frame.token;
+    document.addEventListener('cb:me', function (e) { if (e.detail && e.detail.country) SESSION.country = SESSION.country || e.detail.country; }); /* FW24-D07: the country pack's words here too (ABN, not "Tax number"), as on Accounts */
     pane(first);
-    openDisputeChit();
+    if (SESSION.country) openDisputeChit();
+    else { document.addEventListener('cb:me', openDisputeChit, { once: true }); setTimeout(openDisputeChit, 2000); } /* FW24-D07: the sheet paints once, so it waits for the country's words */
     return;
   }
   /* embed: no frame. A host page (the till, signed in under its own shop-scoped store) is asked for its person's token over postMessage -

@@ -2633,7 +2633,7 @@ function bkDvNeeds() {
     extra: function () { return !bkSeatChores().day ? [] : ((BK.dv && BK.dv.r && BK.dv.r.day_close) || []).map(function (item) { return { entry_no: 'close:' + item.counter + ':' + item.day, close: item }; }); }, /* a missed day close is a thing that needs you: Next steps onto it */
     quiet: function () {
       var quiet = BK.dv && BK.dv.r && BK.dv.r.quiet;
-      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file or receipt', '{count} entries have no file or receipt', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
+      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no bill or receipt attached', '{count} entries have no bill or receipt attached', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
     },
     count: function () {
       var asks = BK.dv && BK.dv.r && BK.dv.r.needs;

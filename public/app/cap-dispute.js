@@ -705,7 +705,7 @@ async function quickDispute(idArg, opt) {
       return x && x.entity_id && !chitIsSelf(x.entity_id, x.display_name) && !seen[x.entity_id] && (seen[x.entity_id] = 1);
     });
     MODALS.disp.parties = parties;
-    if (parties.length) {
+    if (parties.length > 1) {
       partyRows =
         '<div style="font-size:var(--fs-2);color:var(--grey);margin:9px 0 3px">Which parties <span style="color:#9aa3ad">(none = all involved)</span></div>' +
         parties
@@ -1042,6 +1042,12 @@ async function submitResolve(chitId, disputeId, partyId) {
       '</span>'
     );
   }
+  /** what is disputed: the bill's number and amount (the server sends them; no amount to a cost-blind seat), else the subject */
+  function billWords(dispute) {
+    if (!dispute.bill_no) return dispute.auto_subject || dispute.purpose || T('Chit');
+    var amount = dispute.bill_total != null && typeof root.fmtMoney === 'function' ? ' · ' + root.fmtMoney(dispute.bill_total, dispute.currency_code) : '';
+    return T(dispute.purpose === 'invoice' ? 'Bill' : 'No.') + ' ' + dispute.bill_no + amount;
+  }
   function cols() {
     return [
       {
@@ -1050,11 +1056,9 @@ async function submitResolve(chitId, disputeId, partyId) {
         prio: 1,
         w: 240,
         html: true,
-        value: function (dispute) {
-          return dispute.auto_subject || '';
-        },
+        value: billWords,
         cell: function (dispute) {
-          return '<b>' + esc(dispute.auto_subject || dispute.purpose || T('Chit')) + '</b> <span class="sub">' + esc(kindWord(dispute.category)) + '</span>';
+          return '<b>' + esc(billWords(dispute)) + '</b> <span class="sub">' + esc(kindWord(dispute.category)) + '</span>';
         }
       },
       {
@@ -1069,33 +1073,9 @@ async function submitResolve(chitId, disputeId, partyId) {
         }
       },
       { key: 'with', label: T('With'), prio: 3, w: 170, cell: withWord, value: withWord },
-      {
-        key: 'why',
-        label: T('Why'),
-        prio: 4,
-        w: 260,
-        cell: function (dispute) {
-          return dispute.reason || '';
-        }
-      },
-      {
-        key: 'when',
-        label: T('Raised on'),
-        prio: 5,
-        w: 130,
-        cell: function (dispute) {
-          return dayWord(dispute.created_at);
-        }
-      },
-      {
-        key: 'note',
-        label: T('How it ended'),
-        prio: 6,
-        w: 220,
-        cell: function (dispute) {
-          return dispute.resolution_note || '';
-        }
-      }
+      { key: 'why', label: T('Why'), prio: 4, w: 260, cell: (dispute) => dispute.reason || '' },
+      { key: 'when', label: T('Raised on'), prio: 5, w: 130, cell: (dispute) => dayWord(dispute.created_at) },
+      { key: 'note', label: T('How it ended'), prio: 6, w: 220, cell: (dispute) => dispute.resolution_note || '' }
     ];
   }
   function listMount() {
@@ -1114,7 +1094,7 @@ async function submitResolve(chitId, disputeId, partyId) {
         return 'dp-row-' + dispute.dispute_id;
       },
       columns: cols(),
-      defaultCols: ['what', 'where', 'with'],
+      defaultCols: ['what', 'where', 'with', 'why'],
       filters: [
         {
           key: 'status',
@@ -1163,7 +1143,7 @@ async function submitResolve(chitId, disputeId, partyId) {
   }
   /** a row → the chit sheet, with this dispute's room open (the sheet's dispute section reads the focus) */
   function open(picked) {
-    node.focus = { chit: picked.chit_id, dispute: picked.dispute_id };
+    node.focus = { chit: picked.chit_id, dispute: picked.dispute_id, raise: !!picked.raise };
     if (root.CBSheet && root.CBSheet.open) return root.CBSheet.open(picked.chit_id);
     say('error', 'disputes: the chit sheet is not on this page');
   }
@@ -1196,7 +1176,11 @@ async function submitResolve(chitId, disputeId, partyId) {
   function inSheet(el, id) {
     sheetState = { id: id, el: el, data: null, err: null, raising: false, talk: {}, threads: {} };
     if (node.focus && node.focus.chit === id && node.focus.dispute) sheetState.talk[node.focus.dispute] = true;
-    sheetRead();
+    var land = node.focus && node.focus.chit === id && node.focus.raise; /* FW24-D02: the landing from another app's Dispute button, once */
+    if (land) node.focus.raise = false;
+    sheetRead().then(function () {
+      if (land && sheetState.data && !(sheetState.data.disputes || []).some((item) => item.mine && item.status === 'open')) raiseAsk();
+    });
   }
   function sheetRead() {
     var id = sheetState.id,
@@ -1288,7 +1272,7 @@ async function submitResolve(chitId, disputeId, partyId) {
       esc(T('Say what happened (at least 10 letters)')) +
       '</label>' +
       '<textarea data-cbsid="TSK006-T03" class="inp" id="dp_reason" data-testid="dp-reason" rows="3" maxlength="1000"></textarea>' +
-      (parties.length
+      (parties.length > 1
         ? '<div class="sub">' +
           esc(T('Between which parties? None ticked = everyone on the chit.')) +
           '</div>' +
@@ -1335,9 +1319,7 @@ async function submitResolve(chitId, disputeId, partyId) {
     else {
       var list = sheetState.data.disputes || [];
       html += list.length ? list.map(disputeHTML).join('') : '<div class="sub" data-testid="dp-none">' + esc(T('No dispute on this chit.')) + '</div>';
-      html +=
-        actRow('dp_raise', T('⚑ Raise a dispute'), (sheetState.data.actions && sheetState.data.actions.raise) || { ok: false, say: T('Raise is not answered for this chit') }, '', '', 'TSK006-B20') +
-        (sheetState.raising ? raiseHTML() : '');
+      html += sheetState.raising ? raiseHTML() : actRow('dp_raise', T('⚑ Raise a dispute'), raiseMay(), '', '', 'TSK006-B20');
     }
     html += '<div id="dp_out" class="tk-out" role="status" data-testid="dp-out">' + esc(keep) + '</div>';
     el.innerHTML = html;
@@ -1389,9 +1371,21 @@ async function submitResolve(chitId, disputeId, partyId) {
       decorate: typeof disputeByline === 'function' ? disputeByline : undefined
     }); /* CBThread hands decorate the message TEXT */
   }
+  function raiseMay() {
+    return (sheetState.data && sheetState.data.actions && sheetState.data.actions.raise) || { ok: false, say: T('Raise is not answered for this chit') };
+  }
+  /** open the form; already open → only look at it (typed words kept) */
   function raiseAsk() {
-    sheetState.raising = true;
-    sheetPaint();
+    if (sheetState.data && !raiseMay().ok) {
+      var refused = $('dp_raise'); /* the action bar's Dispute is still pressable: show why here, never nothing */
+      if ($('dp_out')) $('dp_out').textContent = raiseMay().say || '';
+      if (refused && refused.scrollIntoView) refused.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (!sheetState.raising) {
+      sheetState.raising = true;
+      sheetPaint();
+    }
     var element = $('dp_reason');
     if (element) {
       element.focus();
@@ -1399,6 +1393,7 @@ async function submitResolve(chitId, disputeId, partyId) {
     }
   }
   function changed() {
+    if (root.CBSheet && root.CBSheet.reread) root.CBSheet.reread(sheetState.id); /* FW24-R11: the sheet's header and history follow the dispute */
     return sheetRead().then(function () {
       if (node.el && root.document.body.contains(node.el)) return listLoad();
     });

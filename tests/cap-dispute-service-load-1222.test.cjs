@@ -89,7 +89,7 @@ function run(file, extra) {
     has(els.dp_bar.innerHTML, '<span class="tk-count" data-testid="dp-count"><b>3</b> open · 1 resolved</span>');
     const cfg = cfgs[0];
     assert.strictEqual(cfg.columns.map((c) => c.key).join(), 'what,where,with,why,when,note');
-    assert.strictEqual(cfg.defaultCols.join(), 'what,where,with');
+    assert.strictEqual(cfg.defaultCols.join(), 'what,where,with,why'); /* FW24-D06: the reason shows in the list */
     const row = reply.rows[0];
     const cell = (key) => cfg.columns.filter((c) => c.key === key)[0].cell(row);
     assert.strictEqual(cell('what'), '<b>Bill 12</b> <span class="sub">Quality</span>');
