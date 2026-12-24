@@ -689,6 +689,21 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     const d = row.querySelector('.dbv-d'), dr = d ? d.getBoundingClientRect() : null, ar = ask.getBoundingClientRect(), cell = ask.closest('.cbl-cell');
     return { broken: Array.from(new Set(broken)), tall, first: !!(cell && cell === cell.parentElement.firstElementChild), under: !dr || ar.top >= dr.bottom - 1, dw: dr ? Math.round(dr.width) : null, aw: Math.round(ar.width), reason: d ? d.textContent.trim() : '', fits: document.documentElement.scrollWidth <= innerWidth };
   });
+  /* EVERY Table row, plain ones too (sit-grund 24 Dec, develop, a 1138 px page: "Business / bank / account · / MJ/2026-27/00000 / 7" stood beside the reason in a thin second strip):
+     no word of a reason or a classification breaks inside itself, and the classification stands UNDER the reason, never beside it */
+  const plainRows = (p) => p.evaluate(() => {
+    const broken = [], beside = []; let rows = 0;
+    const tops = (range) => Array.from(new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top))));
+    document.querySelectorAll('#bk_dvlist .cbl-row').forEach((row) => {
+      const d = row.querySelector('.dbv-d'), c = row.querySelector('.dbv-cls'); if (!d) return;
+      rows++;
+      [d, c].filter(Boolean).forEach((part) => { const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) { const word = /[^\s\-\/·]+[\-\/]*/g;
+          for (let m = word.exec(node.data); m; m = word.exec(node.data)) { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length); if (tops(r).length > 1) broken.push('"' + m[0] + '" in "' + part.textContent.trim() + '"'); } } });
+      if (c && c.getBoundingClientRect().top < d.getBoundingClientRect().bottom - 1) beside.push(d.textContent.trim());
+    });
+    return { rows, broken, beside, firsts: document.querySelectorAll('#bk_dvlist .cbl-row .cbl-cell:first-child > .dbv-d').length };
+  });
   const dayAsk = async (theme, tag, vp, cols) => {
     const S = standIn();
     const { ctx, p } = await open(S, { viewport: vp, seed: 'try { localStorage.setItem("cb_theme", ' + JSON.stringify(theme) + '); ' + (cols ? 'localStorage.setItem("cb.db.viewas", "A");' : '') + ' } catch (_) {}' });
@@ -709,8 +724,9 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       const wide = await askRow(p);   /* the row as this seat draws it (the date column on) */
       /* the finding's state: a firm seat at 1138 px had no room for the date column (the list leaves a column out for width; Mark and Evidence are kept), so the DESCRIPTION
          was the row's first cell, the one that also holds the arrow. The stand-in seat has room, so the date cell of that one row is taken out and the description takes its place. */
-      if (cols) await p.evaluate(() => { const cell = document.querySelector('#bk_dvlist [data-testid^="db-ask-"]').closest('.cbl-cell'), row = cell.parentElement, tw = row.firstElementChild.querySelector('.cbl-tw'); if (cell === row.firstElementChild) return; if (tw) cell.insertBefore(tw, cell.firstChild); row.firstElementChild.remove(); cell.style.gridColumn = 'span 2'; });
+      if (cols) await p.evaluate(() => { document.querySelectorAll('#bk_dvlist .cbl-row').forEach((row) => { const d = row.querySelector('.dbv-d'), cell = d && d.closest('.cbl-cell'), tw = row.firstElementChild.querySelector('.cbl-tw'); if (!cell || cell === row.firstElementChild) return; if (tw) cell.insertBefore(tw, cell.firstChild); row.firstElementChild.remove(); cell.style.gridColumn = 'span 2'; }); });
       const t = await askRow(p);
+      if (cols) { const all = await plainRows(p); ok(all.rows >= 3 && all.firsts === all.rows && all.broken.length === 0 && all.beside.length === 0, where + ': in EVERY row (' + all.rows + ', the description the first cell in ' + all.firsts + ') no word of a reason or a classification breaks inside itself, and the classification stands under the reason' + (all.broken.length ? '; BROKEN: ' + all.broken.join(' · ') : '') + (all.beside.length ? '; BESIDE: ' + all.beside.join(' · ') : '')); }
       ok(!cols || (wide && wide.broken.length === 0 && wide.tall.length === 0 && wide.under && t.first), where + ': the same holds with the date column on (reason ' + (wide && wide.dw) + ' px), and the check then reads the row with the description as its first cell (' + (t && t.first) + ')');
       ok(t && t.broken.length === 0 && t.tall.length === 0, where + ': in a row with a firm\'s question no word breaks inside itself and no chip stands on its side ("' + (t && t.reason) + '", reason ' + (t && t.dw) + ' px, first cell ' + (t && t.first) + (t && t.broken.length ? '; BROKEN: ' + t.broken.join(' ') : '') + (t && t.tall.length ? '; ON ITS SIDE: ' + t.tall.join(' · ') : '') + ')');
       ok(t && t.under && t.fits, where + ': the question stands UNDER the reason, never beside it; the reason keeps its width (' + (t && t.dw) + ' px, question ' + (t && t.aw) + ' px); the page does not scroll sideways');
