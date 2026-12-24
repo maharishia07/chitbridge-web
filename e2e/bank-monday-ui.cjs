@@ -117,7 +117,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
       ok((await p.textContent('[data-testid="bank-finish"]')).includes('Account no. ****1234 held'), tag + ': the band says the account holds ****1234 and the file carries no number (shown masked, last four only)');
     }
     /* M1 · one primary, sign-off only at nil */
-    ok(await p.locator('[data-testid="bank-sheet-open"]').count() === 1 && await p.locator('[data-testid="bank-signoff"]').count() === 0, tag + ': ONE primary button (Add to your books) and no Sign off while the difference is not nil');
+    ok(await p.locator('[data-testid="bank-lines-answer"]').count() === 1 && await p.locator('[data-testid="bank-sheet-open"]').count() === 0 && await p.locator('[data-testid="bank-signoff"]').count() === 0, tag + ': ONE primary button (Answer the lines: none is ready to add, FIN-155) and no Sign off while the difference is not nil');
     ok(await p.locator('[data-testid="bank-actions"] button:visible').count() === 2, tag + ': the band carries two buttons only: the primary and More');
     /* M1 · the form is one line; the lines fill the screen; no page scroll */
     ok(await p.locator('[data-testid="bank-form"] .pe-form').isHidden(), tag + ': the load form is folded to one line');
@@ -212,8 +212,8 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     ok(await w.p.locator('[data-testid="bank-sheet-open"]').isDisabled(), 'wrong account: Add is held until the question is answered');
     await w.p.screenshot({ path: path.join(ASHOTS, 'bank-laptop-wrong-account.png') });
     await w.p.click('[data-testid="bank-opening-go"]');
-    /* AD-F-02: with no line ready the primary stays greyed, with ITS sentence; the hold is lifted when that sentence is no longer the opening question */
-    ok(!/First record the opening balance|First confirm this is the right bank account/.test(await w.p.locator('[data-testid="bank-sheet-open"]').getAttribute('title') || '') && await w.p.locator('[data-testid="bank-opening-check"]').count() === 0, 'wrong account: "It is right, go on" lifts the hold');
+    /* FIN-155: with the hold lifted and no line ready, the primary is "Answer the N lines"; the greyed Add and its opening question are gone */
+    ok(await w.p.locator('[data-testid="bank-lines-answer"]').count() === 1 && await w.p.locator('[data-testid="bank-opening-check"]').count() === 0, 'wrong account: "It is right, go on" lifts the hold');
     await w.ctx.close();
     globalThis.__opening = null;
   }

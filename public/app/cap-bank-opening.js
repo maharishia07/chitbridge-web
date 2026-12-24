@@ -185,8 +185,15 @@ function bankSeatRefusal(fig) {
 function bankAddReadyHtml(fig) {
   const blocker = bankAddBlocker(), held = blocker ? ' disabled title="' + bkbE(blocker.words) + '"' : '',
     ready = bkbReadyCount();
-  if (!ready) return bankPrimaryGreyed(tx('No line is ready to add yet: answer the lines that need you first.')) + bankStoreGreySign(fig); /* AD-F-02: greyed with a sentence, never an Add that promises lines that are not ready */
+  if (!ready) return ((blocker ? '' : bankAnswerNextHtml()) || bankPrimaryGreyed(tx('No line is ready to add yet: answer the lines that need you first.'))) + bankStoreGreySign(fig); /* AD-F-02: never an Add that promises lines that are not ready */
   return bankAddButton(held + ' onclick="bankAdd()"', txn('Add {count} line to your books', 'Add {count} lines to your books', ready)) + bankStoreGreySign(fig);
+}
+/** the lines that have their answer and wait for Add: not in the books (what the sign-off counts) less those still to answer (cap-bank.js bkbCount / bkbToAnswer) */
+const bkbAwaitingAdd = () => bkbCount('books') - bkbToAnswer(); /* sum-ok: a count of lines, not money */
+/** FIN-155: no line is ready and lines need an answer: the ONE primary is the work itself, the summary's own "Answer the N lines" press; '' when there is nothing to open or the seat may not post */
+function bankAnswerNextHtml() {
+  if (typeof bkbToAnswer !== 'function' || !(bkbToAnswer() > 0) || bkbSeatNoPost() || !bankTraverseKeys().length) return '';
+  return bankAnswerButton('bank-lines-answer', bankSummaryNextWords(0));
 }
 /** [] or one sentence: the statement holds lines dated after today (the shop's day), said beside the other notes, never silently read */
 function bankLaterNote(parsed) {
@@ -309,17 +316,21 @@ function bankSummaryNextWords(waiting) {
   const needs = bkbToAnswer();
   return needs > 0 ? txn('Answer the {count} line', 'Answer the {count} lines', needs) : txn('Add {count} line to your books', 'Add {count} lines to your books', waiting);
 }
+/** BKS014-B72, the ONE definition of the press that opens the first line still to answer (the summary's and the lines page's) */
+function bankAnswerButton(testid, label) {
+  return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="' + testid + '" onclick="bankTraverseAnswer()">' + bkbE(label) + '</button>';
+}
 /** the button of the summary: record the opening (the blocker's button, while the opening question is open) · answer the lines · sign off; '' for a reader who may do none */
 function bankSummaryButtonHtml(figures, keys) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
   const record = bankSummaryRecord(); /* ACC-518: the blocker's own button, the same words the row and the Add button say */
   if (record) return record;
   if (bankBeforeDoorHtml('bank-summary-before-door')) return bankBeforeDoorHtml('bank-summary-before-door').replace('class="act bb-door"', 'class="pri bk-primary"'); /* ACC-510b: every line is before the books start: the one button is the door to the opening balance */
-  if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="bank-summary-answer" onclick="bankTraverseAnswer()">' + bkbE(bankSummaryNextWords(keys.length)) + '</button>';
+  if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return bankAnswerButton('bank-summary-answer', bankSummaryNextWords(keys.length));
   return figures.nil && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
 }
 /** the sentence under the figures is drawn only when it says more than the button (lines waiting, lines before the books start); otherwise only a screen reader hears it */
-const bankSaySpoken = (waits, before) => (waits || before ? '' : ' sr-only');
+const bankSaySpoken = (waits, before, ready) => (waits || before || ready ? '' : ' sr-only');
 /** the summary's "…" menu: Details first, then the page's own More items */
 function bankSummaryMoreHtml() {
   const details = '<button data-cbsid="BKS014-B73" type="button" role="menuitem" class="bk-mi" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankMoreToggle(false);bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>';
@@ -352,7 +363,7 @@ function bankSummaryChipsHtml(before, mismatch) {
 /** screen 1: the account and period, opens to closes, the status, ONE sentence, ONE button, and the two ways on */
 function bankSummaryHtml(figures) {
   const parsed = BANK_PAGE.parsed, facts = bankOpeningFacts(), offer = facts && facts.offer, keys = bankTraverseKeys(), before = bankBeforeStart().count;
-  const waits = bkbCount('waiting'), sentence = [CBBankBand.goWords({ toGo: bkbToAnswer(), total: parsed.lines.length, beforeWords: bankBeforeStartWords() }), waits ? txn('{count} line is waiting for the owner. Nothing is posted until the owner accepts it.', '{count} lines are waiting for the owner. Nothing is posted until the owner accepts them.', waits) : ''].filter(Boolean).join(' ');
+  const waits = bkbCount('waiting'), ready = bkbAwaitingAdd(), sentence = [CBBankBand.goWords({ toGo: bkbToAnswer(), total: parsed.lines.length, ready, beforeWords: bankBeforeStartWords() }), waits ? txn('{count} line is waiting for the owner. Nothing is posted until the owner accepts it.', '{count} lines are waiting for the owner. Nothing is posted until the owner accepts them.', waits) : ''].filter(Boolean).join(' ');
   const mismatch = facts && !offer;
   return (
     (facts && !bankSummaryRecord() ? bankOpeningHtml() : '') + /* the opening question stays asked (Add is held until it is answered) unless this summary's own button answers it */
@@ -360,7 +371,7 @@ function bankSummaryHtml(figures) {
     '<div class="bkt-period" data-testid="bank-summary-period">' + bkbE((bkbAcctName() || BANK_PAGE.stmtAcct) + ' · ' + CBBankBand.periodText(parsed.from, parsed.to) + ' · ' + txn('{count} line', '{count} lines', parsed.lines.length)) + '</div>' +
     (typeof bankSummaryFiguresHtml === 'function' ? bankSummaryFiguresHtml(figures) : '') + /* mock 04: three LABELLED figures, no unlabelled range */
     bankSummaryChipsHtml(before, mismatch) + bankSummaryHeldHtml() +
-    '<p class="bkt-say' + bankSaySpoken(waits, before) + '" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
+    '<p class="bkt-say' + bankSaySpoken(waits, before, ready) + '" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
     (bkbCount('matched') ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bkbCount('matched') }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
     '<div class="bkt-acts">' +
     '<button data-cbsid="BKS014-B74" type="button" class="bks-link" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(tx('All lines')) + '</button>' +

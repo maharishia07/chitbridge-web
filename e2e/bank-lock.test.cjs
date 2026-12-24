@@ -16,9 +16,11 @@ const path = require('path'),
 const pub = (rel) => path.join(__dirname, '..', 'public', rel);
 /* the page loads helpers.js first (monthNames, the one list of month words); so does this unit */
 globalThis.window = globalThis;
+require('vm').runInThisContext(require('fs').readFileSync(pub('engine/locale.js'), 'utf8'), { filename: 'locale.js' }); /* loaded before helpers.js, as the pages do: helpers gives it the shop zone */
 require('vm').runInThisContext(require('fs').readFileSync(pub('app/shop-time.js'), 'utf8'), { filename: 'shop-time.js' }); /* monthNames reads the one date formatter */
 require('vm').runInThisContext(require('fs').readFileSync(pub('app/helpers.js'), 'utf8'), { filename: 'helpers.js' });
 require('vm').runInThisContext(require('fs').readFileSync(pub('app/day-book-kind.js'), 'utf8'), { filename: 'day-book-kind.js' }); /* DUP-7: bank-lock asks bkPeriodHolding, which the page loads from here */
+require(pub('app/lock-words.js')); /* FW24-R18: who locked a month and when is said by the Month lock page's own reader */
 const L = require(pub('app/bank-lock.js'));
 globalThis.CBBankLock = L;
 const P = require(pub('app/bank-preview.js')),
@@ -35,19 +37,26 @@ const ROWS = [
 /* ── 1 · the month rows ── */
 const sep = L.lockedOf(ROWS, '2026-09-15');
 assert.strictEqual(sep.label, 'September 2026');
-assert.strictEqual(sep.by, 'Anna Lee');
-assert.strictEqual(sep.at, '2026-10-03');
+assert.strictEqual(sep.said, 'Locked by Anna Lee · ' + shopDay('2026-10-03')); /* the page's one day writer, whatever the locale */
 assert.strictEqual(sep.may, true);
 assert.deepStrictEqual(sep.next && sep.next.date, '2026-10-01');
 ok('a day in a locked month: its label, who closed it, when, may it reopen, the next open month');
 assert.strictEqual(L.lockedOf(ROWS, '2026-10-02'), null);
 assert.strictEqual(L.lockedOf(ROWS, '2027-01-02'), null);
 ok('an open month, or a month the rows do not cover, is not locked');
-assert.strictEqual(L.noticeWords(Object.assign({ count: 1 }, sep)), "September 2026 is locked (closed by Anna Lee, 3 Oct 2026). New lines can't be added until it's reopened.");
+assert.strictEqual(L.noticeWords(Object.assign({ count: 1 }, sep)), "September 2026: " + sep.said + ". New lines can't be added until it's opened again.");
 const aug = L.lockedOf(ROWS, '2026-08-10');
 assert.strictEqual(aug.may, false);
-assert.strictEqual(aug.by, null);
-assert.strictEqual(L.noticeWords(aug), "August 2026 is locked. New lines can't be added until it's reopened.");
+assert.strictEqual(aug.said, '');
+assert.strictEqual(L.noticeWords(aug), "August 2026 is locked. New lines can't be added until it's opened again.");
+/* FW24-R18: one lock, one date. The same lock made at 14:30 UTC on 24 Dec is 25 Dec in the shop: the band says the shop's day, as Month lock does, never the UTC one */
+const zone = process.env.TZ;
+globalThis.CB_SHOP_TZ = 'Australia/Sydney';
+const late = [{ fiscal_year: '2026-27', period: 5, start_date: '2026-11-01', end_date: '2026-11-30', status: 'soft_locked', reopen: { may: true }, lock_trail: [{ action: 'locked', by_name: 'Anna Lee', at: '2026-12-24T14:30:00Z' }] }];
+assert.strictEqual(L.lockedOf(late, '2026-11-10').said, 'Locked by Anna Lee · ' + shopDay('2026-12-25'));
+assert.strictEqual(L.lockedOf(late, '2026-11-10').said, globalThis.CBLockWords.whoOf(late[0], 'soft_locked').line);
+globalThis.CB_SHOP_TZ = ''; process.env.TZ = zone;
+ok('one lock, one date: the band says the shop day, in the Month lock words');
 ok('a month whose trail names nobody is just "locked": nothing is filled in; a hard lock offers no reopen');
 const twoLocked = ROWS.concat([{ fiscal_year: '2026-27', period: 5, start_date: '2026-11-01', end_date: '2026-11-30', status: 'open' }]).map((row) => (row.period === 4 ? Object.assign({}, row, { status: 'soft_locked' }) : row));
 assert.strictEqual(L.lockedOf(twoLocked, '2026-09-15').next.date, '2026-11-01');
@@ -180,7 +189,7 @@ ok('"Keep them out" takes it back');
   {
     const vm = require('vm'), src = require('fs').readFileSync(pub('app/cap-bank-sheet-lock.js'), 'utf8');
     const at = src.indexOf('function bkshLockNotice()'), body = src.slice(at, src.indexOf('\n}\n', at) + 3);
-    const group = { key: '2026-09', label: 'September 2026', name: 'September', may: true, next: { name: 'October', date: '2026-10-01' }, moved: false, count: 1, by: null, at: null };
+    const group = { key: '2026-09', label: 'September 2026', name: 'September', may: true, next: { name: 'October', date: '2026-10-01' }, moved: false, count: 1, said: '' };
     const seat = (signed) => {
       const sb = { bkshSignedIn: () => signed, bkshLockGroups: () => [group], CBBankLock: L, CBBankPost: require(pub('app/cap-bank-post.js')), bkbE: (x) => x, tx: (x) => x, txf: (x) => x };
       vm.createContext(sb);
