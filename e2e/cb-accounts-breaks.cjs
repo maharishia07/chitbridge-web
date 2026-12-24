@@ -11,7 +11,7 @@ const SITE = BR.site(W); process.on('exit', () => SITE.dispose());
 const CAPB = 'public/app/cap-books.js', LCTL = 'public/app/list-ctl.js';
 const AV = 'public/app/avatar.js';   /* the avatar is CBAvatar now: its Profile link and its sign-out live here, not on the page */
 const PAGE = 'public/accounts.html', CHROME = 'public/app/accounts-page-chrome.js' /* the menu rows, isOwner and navTo moved here on 20 Dec */, STATES = 'public/app/accounts-page-states.js', START = 'public/app/accounts-page-start.js', BILLS = 'public/app/accounts-bills.js' /* the states card and start() moved to STATES / START on 20 Dec */, SHELL = 'public/app/accounts-shell.js', FRAME = 'public/app/page-frame.js';   /* SHELL-ONE: ⌂ Home is the frame's */   /* N18: the index tile is a manifest card now (e2e/index-page.cjs); its breaks left with it */
-const A = 'e2e/cb-accounts.cjs';
+const A = 'e2e/cb-accounts.cjs', TREECSS = 'public/app/cap-books-taccount.css' /* the ledger tree row's wrap rule (ledgerwrap-1224) */;
 const BREAKS = [
   /* the four the task names */
   ['a view goes missing from the sidebar (Bills)', CHROME, "  ['bills', 'Invoices and bills', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4'],\n", "", A],
@@ -46,6 +46,8 @@ const BREAKS = [
   /* ── THE LEDGERS PAGE (docs/design/ledgers-page, 2026-10-03) ── */
   ['LP the tree clips a long name instead of wrapping it', CAPB, `'#bk_lt .tn .nm{min-width:0;overflow-wrap:normal;`, `'#bk_lt .tn .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;`, A],
   ['LP the figures are not in one aligned column', CAPB, `white-space:nowrap;text-align:end;min-width:var(--am-w,12ch)`, `white-space:nowrap;text-align:start;min-width:var(--am-w,12ch)`, A],
+  ['LP a tree name breaks inside a word (ledgerwrap-1224)', TREECSS, `#bk_lt .lt-tree .tn .nm{flex:1 1 10ch;min-width:auto;max-width:calc(100% - 22px);overflow-wrap:break-word}`, `#bk_lt .lt-tree .tn .nm{flex:1 1 0;min-width:0;overflow-wrap:anywhere}`, A],
+  ['LP one wide figure takes every row (ledgerwrap-1224)', TREECSS, `min-width:min(var(--am-w,12ch),16ch);margin-inline-start:auto;white-space:nowrap}`, `flex-basis:var(--am-w,12ch);min-width:var(--am-w,12ch);white-space:nowrap}#bk_lt .lt-tree .tn .nm{flex:1 1 0;min-width:0}`, A],
   ['LP the chosen ledger is a solid block', CAPB, `background:color-mix(in srgb,var(--blue-tint-bg,var(--blue-t,#E4EEFA)) 60%,transparent);`, `background:var(--blue-2,#174A87);`, A],
   ['LP every node is a tab stop', CAPB, "' tabindex=\"-1\" data-testid=\"' +\n      esc(tid) +", "' tabindex=\"0\" data-testid=\"' +\n      esc(tid) +", A],
   ['LP the arrow keys do nothing in the tree', CAPB, "      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {\n        event.preventDefault();\n        var innerNode", "      if (false) {\n        event.preventDefault();\n        var innerNode", A],
