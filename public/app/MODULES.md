@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (160)
+## Capabilities (161)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -56,6 +56,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-books-party.js` | — | CB ACCOUNTS: the party's own fields, edited where the party is shown (name, phone, tax ids, terms), and the PICK CONTROLS that move between parties an |
 | `cap-books-paypattern.js` | — | cap-books-paypattern.js — the PAYMENT PATTERN of customers (Journey 11 Receivables + 12 Customer; mock docs/walks/mocks/journey/11-receivables.html, w |
 | `cap-books-plcols.js` | — | cap-books-plcols.js — the PROFIT AND LOSS by month / by quarter, and its chart (P-14, P-11; mock docs/walks/mocks/journey/08-pl.html, walk W6-30..34, |
+| `cap-books-taccount.js` | — | cap-books-taccount.js — any ledger as a T-account (the auditor's "T table", 23 Dec 2026): debit lines on the left, credit lines on the right, the bala |
 | `cap-books-tbline.js` | — | cap-books-tbline.js — the TRIAL BALANCE's one line (ACC-471, BKS004; mock docs/walks/mocks/journey/06-trial-balance.html, walk W6-24..27, 7 Dec 2026) |
 | `cap-books-tree.js` | — | CB ACCOUNTS: the Ledgers tab tree: bands, groups, ledgers and the parties under a control account. Split out of cap-books.js, code moved verbatim; not |
 | `cap-books-waiting-cells.js` | — | CB ACCOUNTS: the cells of the Waiting grid (what is stuck, why, and the one fix per row). Split out of cap-books.js, code moved verbatim; nothing is a |
@@ -500,4 +501,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*411 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*412 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
