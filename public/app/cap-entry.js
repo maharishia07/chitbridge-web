@@ -666,16 +666,16 @@ function enDateInputHTML(tid, value) { /* unsaved-blur-ok: books-entry-sheet */
   return '<input data-cbsid="SCR022-I02" data-testid="' + tid + '" type="date" data-cbdate value="' + esc(value) + '" onchange="enSet(\'date\',this.value);enCheckDate()">';
 }
 /** the typed, photo, lines and plain-text fields (the last is the default for any other kind) */
-function enFieldOtherHTML(field, tid, value, on, wrap) {
-  if (field.kind === 'paste' || field.kind === 'day') return enTypedField(field, tid, value, on, wrap);
+function enFieldOtherHTML(field, testid, value, on, wrap) {
+  if (field.kind === 'paste' || field.kind === 'day') return enTypedField(field, testid, value, on, wrap);
   if (field.kind === 'photo') {
     return (
-      wrap('<input data-cbsid="SCR022-I05" data-testid="' + tid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
+      wrap('<input data-cbsid="SCR022-I05" data-testid="' + testid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
       (EN.photo ? '<div class="en-why" data-testid="en-photo-name">📎 ' + esc(EN.photo.name) + '</div>' : '')
     );
   }
   if (field.kind === 'lines') return enLinesField();
-  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + tid + '" value="' + esc(value) + '" oninput="' + on + '">');
+  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + testid + '" value="' + esc(value) + '" oninput="' + on + '">');
 }
 /** a plain select from a list of options with the current value chosen */
 function enSelect(id, opts, chosen, onch) {
@@ -937,10 +937,10 @@ function enSavedTell(saved) {
 }
 /** SHOPBK-B: the screen after a Bookkeeper's Save while the owner OKs entries first: said plainly, with what was sent and its amount (the server's, in its currency); no entry number, because there is none yet */
 function enPaintHeld(body, acts) {
-  var s = EN.saved;
+  var saved = EN.saved;
   body.innerHTML =
     '<h3 data-testid="en-held"><span class="en-ok">✓</span> ' + esc(tx('Sent to the owner for OK')) + '</h3>' +
-    (s.total_minor != null ? '<div data-testid="en-held-total" class="en-chip">' + esc(bkMoney(s.total_minor, s.currency)) + '</div>' : '') +
+    (saved.total_minor != null ? '<div data-testid="en-held-total" class="en-chip">' + esc(bkMoney(saved.total_minor, saved.currency)) + '</div>' : '') +
     '<div class="en-why" style="border:0;margin-top:10px">' + esc(tx('Not in the books until the owner accepts.')) + '</div>';
   acts.innerHTML = '<button data-cbsid="CMP004" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(tx('Done')) + '</button>';
 }
@@ -997,10 +997,10 @@ function enDaybookRepaint(id, reply) {
 }
 /** the words after a reversal went through (the API's own, else the new entry's number), the sheet closed, the caller told, the Day book repainted */
 function enReversed(id, reply, why, fromSheet, done) {
-  const entry = reply && (reply.entry_no || reply.no);
-  toast((reply && reply.words) || txf('Reversed — new entry {no}', { no: entry || '' }));
+  toast((reply && reply.words) || txf('Reversed — new entry {no}', { no: (reply && (reply.entry_no || reply.no)) || '' }));
   if (fromSheet) enClose();
   if (typeof done === 'function') done(reply, why);
+  if (typeof bankEntryFreed === 'function') bankEntryFreed(id, reply); /* ONE logic: a reversal pressed anywhere frees its bank line the way the bank row's Undo does (cap-bank-line-undo.js) */
   enDaybookRepaint(id, reply);
 }
 /** the reversal sent with the reason the person typed (once per press: bkOnce) */

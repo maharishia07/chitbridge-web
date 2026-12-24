@@ -51,7 +51,7 @@ it('the BAS headline of the CLOSED Q1 says what is still to pay (closed_state.st
   const toPay = sandbox.peReturnToPay(returnQ1);
   assert.strictEqual(toPay.label + ' ' + money(toPay.minor), 'Still to pay A$830.00');
 });
-it('closed AND paid (after the Q1 payment, still 0): the headline is the return's own amount again, never "Still to pay A$0.00"; Copy and Print always carry the return's own amount', () => {
+it('closed AND paid (after the Q1 payment, still 0): the headline is the amount of the return again, never "Still to pay A$0.00"; Copy and Print always carry the amount of the return', () => {
   const paid = Object.assign({}, returnQ1, { closed_state: { closed: true, paid_minor: 83000, paid_on: '2026-12-25', still_to_pay_minor: 0, still_payg_minor: 0, still_total_minor: 0 } });
   assert.strictEqual(sandbox.peReturnToPay(paid).label + ' ' + money(sandbox.peReturnToPay(paid).minor), 'To pay A$830.00');
   assert.deepStrictEqual(Array.from(sandbox.peToPayCopyLines(returnQ1)), ['To pay\t830.00', 'GST\t830.00', 'PAYG withheld\t0.00']);

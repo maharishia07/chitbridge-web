@@ -100,6 +100,12 @@ function peToPayCopyLines(r) {
   const toPay = peReturnToPay(r, true);
   return [toPay.label + '\t' + bkMinorText(toPay.minor, r.currency)].concat(toPay.parts.map((part) => part.word + '\t' + bkMinorText(part.minor, r.currency)));
 }
+/** booksfix2-1224: the period asked for is not one of this business's (the server refused it, 422 RETURN_PERIOD_UNKNOWN) and the return was read once more without it: said ABOVE the fold in the server's own sentence, with the period now shown, never a silent switch; '' otherwise */
+function peAskedHTML(r) {
+  if (!r.asked_refused) return '';
+  const label = r.period && (r.period.label || r.period.period);
+  return '<div class="pe-card" role="status" data-testid="pr-asked-refused" data-cb-error-code="' + esc(r.asked_code || '') + '"><b>' + esc(r.asked_refused) + '</b>' + (label ? ' ' + esc(txf('This is {period}.', { period: label })) : '') + '</div>';
+}
 /** PLAN-ONCE-WEB-1: while the last move-in file has not come the return says so ABOVE the fold, in the server's own first note, with the way to the last file (money: the sales read as unpaid). '' when nothing waits */
 function peLinksWaitingHTML(r) {
   if (!r.links_waiting || !(r.notes || []).length) return '';

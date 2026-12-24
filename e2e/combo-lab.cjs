@@ -159,7 +159,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(58) + '· ' + d 
   const TPL = { id: 'tpl1', name: 'My topping combo', definition: [{ name: 'Extra toppings', required: false, max: 2, options: [{ name: 'Extra cheese', price: 20 }, { name: 'Extra chutney', price: 10 }] }] };
   const lib = await p.evaluate(async (tpl) => {
     window.apiFetch = async (method, url) => {
-      if (method === 'GET' && /\/api\/combo-templates$/.test(url)) return { ok: true, body: { templates: [tpl] } };
+      if (method === 'GET' && /\/api\/combo-templates(\?|$)/.test(url)) return { ok: true, body: { templates: [tpl] } };
       return { ok: true, body: {} };
     };
     modLabCancelBuild(true);           /* clear the earlier draft so the "used" groups below are unambiguous */
@@ -206,7 +206,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(58) + '· ' + d 
   const liveCombo = await p.evaluate(async () => {
     P.push({ id: 'livecombo1', name: 'Already a combo', cat: 'combos', price: 90, cost: null,
       modifiers: [{ name: 'Pick one', required: true, max: 1, options: [{ name: 'A', price: 0 }, { name: 'B', price: 0 }] }] });
-    window.apiFetch = async (method, url) => { if (method === 'GET' && /\/api\/combo-templates$/.test(url)) return { ok: true, body: { templates: [] } }; return { ok: true, body: {} }; };
+    window.apiFetch = async (method, url) => { if (method === 'GET' && /\/api\/combo-templates(\?|$)/.test(url)) return { ok: true, body: { templates: [] } }; return { ok: true, body: {} }; };
     await modLabOpenLibrary();
     const html = document.getElementById('modLabBody').innerHTML;
     return {

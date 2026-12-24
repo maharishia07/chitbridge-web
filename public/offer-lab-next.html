@@ -1394,17 +1394,12 @@ function catDisplayName(id) {
 }
 async function loadCatNames() {
   try {
-    var reply = await fetch(API + '/api/definitions?kind=category&all=1', { headers: { Authorization: 'Bearer ' + savedToken() } });
-    if (reply.ok) {
-      var j = await reply.json();
-      var defs = j.definitions || j.rows || (Array.isArray(j) ? j : []);
-      var m = {};
-      defs.forEach(function (item) {
-        var id = item.definition_id || item.id;
-        if (id) m[id] = item.name || '';
-      });
-      CATNAMES = m;
-    }
+    var defs = await CBList.every(async function (page) {
+      var reply = await fetch(API + '/api/definitions?kind=category&all=1&limit=200&page=' + page, { headers: { Authorization: 'Bearer ' + savedToken() } });
+      if (!reply.ok) throw new Error('category names: ' + reply.status);
+      return reply.json();
+    }, 'definitions');
+    CATNAMES = Object.fromEntries(defs.map((item) => [item.definition_id || item.id, item.name || '']).filter((pair) => pair[0]));
   } catch (e) {
     console.warn('Offer Lab: category names did not load — keeping the names already shown', e);
   } /* a stale name beats a UUID on screen */
@@ -4980,6 +4975,8 @@ window.addEventListener('online', function () {
   labDrainOutbox();
 });
 
+/** labEveryPage(read(page), key) → every row of a paged list, or null when a page did not come (the list on screen then stays): the Offer Lab and the Combo Lab */
+const labEveryPage = (read, key) => CBList.every((page) => read(page).then((reply) => (reply.ok && !reply.queued ? reply.body : Promise.reject(reply))), key).catch((failure) => (console.warn('Offer Lab: a page of ' + key + ' did not come, keeping what is shown', failure), null));
 function defFetch(method, path, body) {
   return apiFetch(method, API + '/api/definitions' + path, body, method === 'GET' ? null : 'definitions');
 }
@@ -5378,9 +5375,9 @@ async function loadSaved() {
   /* ⚠️ NOT &all=1 — retired must leave this list, exactly as routes/definitions.js excludes it by default.
      A retired offer stays resolvable by id forever (openSaved could still fetch one directly); it is simply
      not on the shelf any more, which is the entire point of "Retire" over the old prototype's silent forget. */
-  var r = await defFetch('GET', '?kind=offer');
-  if (!r.ok) return;
-  SAVED = (r.body.definitions || []).map(function (item) {
+  var offers = await labEveryPage((page) => defFetch('GET', '?kind=offer&limit=200&page=' + page), 'definitions');
+  if (!offers) return;
+  SAVED = offers.map(function (item) {
     var lab = (item.rules && item.rules._lab) || {};
     return {
       id: item.definition_id,

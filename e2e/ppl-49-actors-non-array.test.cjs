@@ -12,7 +12,7 @@ const errs = [];
 const UI = { acts: null, vp: 'desk' };
 const sb = {
   UI, STORE: {}, SESSION: {}, document: { getElementById: () => null },
-  api: async () => ({}), mapApiActor: (x) => x, paintAcList() {}, paintAcDetail() {}, acVisible: () => [], selectActor() {}, loadConnMap() {},
+  apiEveryPage: async () => ({}), mapApiActor: (x) => x, paintAcList() {}, paintAcDetail() {}, acVisible: () => [], selectActor() {}, loadConnMap() {},
   scrErr: (e) => { errs.push(e.message); return ''; },
 };
 vm.createContext(sb);

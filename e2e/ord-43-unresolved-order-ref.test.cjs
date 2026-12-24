@@ -22,6 +22,7 @@ const sb = loadScript('public/app/cart.js', {
   api: () => { asked++; return Promise.resolve({ definitions: [{ kind: 'ordermodel', definition_id: 'om-carton', name: 'Carton of 6', sub: 'pack', rules: { step: 6 } }] }); }
 });
 vm.runInContext(block + '\n' + liftFns('public/app/core.js', ['cbOrderLive', 'cbOrderDecl']) + '\nthis.cbOrderLive = cbOrderLive; this.cbOrderDecl = cbOrderDecl; this.cbDefsLive = cbDefsLive;', sb);
+sb.apiEveryPage = (key, rowsKey, opts) => sb.api(key, opts); /* the whole-list reader: here one call */
 const Cart = sb.CBCart;
 
 let bad = 0;

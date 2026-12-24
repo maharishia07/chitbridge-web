@@ -747,7 +747,7 @@ async function peReturnLoad(retried) {
     return null;
   } catch (failure) {
     if (peReturnNotFromLedgers(failure)) return null;
-    if (!retried && peReturnForget(failure)) return peReturnLoad(true); /* an unknown remembered period: one more read without it */
+    if (!retried && peReturnForget(failure)) return peReturnForgot(await peReturnLoad(true), failure); /* an unknown period: one more read without it, and the return SAYS the asked period was not read (booksfix2-1224) */
     throw failure;
   }
 }
@@ -924,10 +924,10 @@ function peReturnPaint(returnAnswer) {
   }
   let html = peReturnPickers(returnAnswer);
   if (returnAnswer.needs) {
-    host.innerHTML = html + '<div class="pe-note" data-testid="pr-needs">' + esc(returnAnswer.why || '') + '</div></div>';
+    host.innerHTML = html + peAskedHTML(returnAnswer) + '<div class="pe-note" data-testid="pr-needs">' + esc(returnAnswer.why || '') + '</div></div>';
     return;
   }
-  html += peReturnTotalsHTML(returnAnswer) + peReturnNotesHTML(returnAnswer);
+  html += peAskedHTML(returnAnswer) + peReturnTotalsHTML(returnAnswer) + peReturnNotesHTML(returnAnswer);
   host.innerHTML = '<div id="bk_attn_bas"></div>' + html + peReturnCloseSection(returnAnswer);
   if (typeof CBAttention !== 'undefined' && returnAnswer.period) CBAttention.mount(document.getElementById('bk_attn_bas'), { from: returnAnswer.period.start, to: returnAnswer.period.end }); /* W15-102: the same strip, the return's days */
   peReturnList(returnAnswer);

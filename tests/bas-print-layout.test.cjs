@@ -11,6 +11,8 @@ const ctx = { Object, String, Array, PE_RET: { r: null }, tx: (s) => s, esc: (s)
   peMoney: (m, c) => c + ' ' + (m / 100).toFixed(2), peTaxWord: () => 'GST', peReturnStage: (r) => ({ word: r.prepared, lodge: true }) };
 vm.createContext(ctx);
 ['peReturnBasisHtml', 'peReturnPrintRow', 'peReturnPrintTop', 'peReturnPrintHtml'].forEach((name) => vm.runInContext(grab(name), ctx));
+vm.runInContext(require('../e2e/lib/lift-fn.cjs').liftFns('public/app/cap-period-close.js', ['peReturnToPay', 'peToPayParts', 'peToPayWords', 'peToPayPartsHTML']), ctx); /* basowed-1224 C01: the print's amount to pay is the headline's own reader */
+ctx.txf = (text, values) => text.replace(/\{(\w+)\}/g, (match, key) => values[key]);
 const r = { currency: 'AUD', form: 'BAS', name: 'Business activity statement', authority: 'ATO', prepared: 'Prepared, not lodged', tax_basis: 'cash', period: { label: '2026-27 Q1', due: '2026-10-28' },
   columns: [], net_minor: 15000, notes: ['Cash basis, read from the books'],
   boxes: [{ code: 'G1', label: 'Total sales', amount_minor: 1045000 }, { code: '1A', label: 'GST on sales', amount_minor: 95000 }, { code: '1B', label: 'GST on purchases', amount_minor: 80000 }, { code: '9', label: 'Payable', amount_minor: 15000 }] };

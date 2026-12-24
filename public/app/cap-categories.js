@@ -37,7 +37,7 @@ async function cbcatLoad(force) {
   CBCAT_UI.err = '';
   cbcatPaint();
   try {
-    var reply = await api('defList', { query: { kind: 'category', all: 1 } });
+    var reply = await apiEveryPage('defList', 'definitions', { query: { kind: 'category', all: 1 } });
     CBCAT_UI.list = ((reply && reply.definitions) || []).map(function (item) {
       /* ⭐ `parent` RIDES IN `rules` — free-form jsonb, so a tree costs NO MIGRATION (backlog 22, step 1).
          Same trick that let multi-category ship against live data this morning. */
@@ -205,7 +205,7 @@ function cbcatSetSort(value) {
   } catch (_) {}
   cbcatPaintList();
 }
-
+/** put the categories in tree order, each with its depth: a missing parent makes a root, a loop is listed flat, nothing is lost */
 function cbcatOrder() {
   var all = CBCAT_UI.list || [];
   var byParent = {},

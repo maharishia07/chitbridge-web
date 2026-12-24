@@ -304,13 +304,18 @@ function bankAddBlockerButton(testid) {
 function bankSummaryRecord() {
   return bkbReadOnly() ? '' : bankAddBlockerButton('bank-summary-record');
 }
+/** the words of the summary's one button, from the SAME count its sentence says (bkbToAnswer: "N of M lines to answer"), so the two never disagree (rehearsal 24 Dec: "0 of 5 lines to answer" beside "Answer the 1 line" after a reversal freed a line that still had its answer). Lines that need an answer: "Answer the N lines"; none needs one and `waiting` lines are answered but not in the books yet: the Add words of the list page, and the press opens those lines, where each has its Add */
+function bankSummaryNextWords(waiting) {
+  const needs = bkbToAnswer();
+  return needs > 0 ? txn('Answer the {count} line', 'Answer the {count} lines', needs) : txn('Add {count} line to your books', 'Add {count} lines to your books', waiting);
+}
 /** the button of the summary: record the opening (the blocker's button, while the opening question is open) · answer the lines · sign off; '' for a reader who may do none */
 function bankSummaryButtonHtml(figures, keys) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
   const record = bankSummaryRecord(); /* ACC-518: the blocker's own button, the same words the row and the Add button say */
   if (record) return record;
   if (bankBeforeDoorHtml('bank-summary-before-door')) return bankBeforeDoorHtml('bank-summary-before-door').replace('class="act bb-door"', 'class="pri bk-primary"'); /* ACC-510b: every line is before the books start: the one button is the door to the opening balance */
-  if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="bank-summary-answer" onclick="bankTraverseAnswer()">' + bkbE(txn('Answer the {count} line', 'Answer the {count} lines', keys.length)) + '</button>';
+  if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="bank-summary-answer" onclick="bankTraverseAnswer()">' + bkbE(bankSummaryNextWords(keys.length)) + '</button>';
   return figures.nil && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
 }
 /** the sentence under the figures is drawn only when it says more than the button (lines waiting, lines before the books start); otherwise only a screen reader hears it */
