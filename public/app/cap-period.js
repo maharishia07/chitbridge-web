@@ -747,7 +747,7 @@ async function peReturnLoad(retried) {
     return null;
   } catch (failure) {
     if (peReturnNotFromLedgers(failure)) return null;
-    if (!retried && peReturnForget(failure)) return peReturnLoad(true); /* an unknown remembered period: one more read without it */
+    if (!retried && peReturnForget(failure)) return peReturnForgot(await peReturnLoad(true), failure); /* an unknown period: one more read without it, and the return SAYS the asked period was not read (booksfix2-1224) */
     throw failure;
   }
 }
@@ -901,8 +901,8 @@ function peReturnTotalsHTML(returnAnswer) {
 }
 /** the folded "How it was read" notes under the return, nothing when the server sent none */
 function peReturnNotesHTML(returnAnswer) {
-  if (!(returnAnswer.notes || []).length) return '';
-  return peLinksWaitingHTML(returnAnswer) + (
+  if (!(returnAnswer.notes || []).length) return peAskedHTML(returnAnswer);
+  return peAskedHTML(returnAnswer) + peLinksWaitingHTML(returnAnswer) + (
       '<details class="pe-card pe-fold" data-testid="pr-basis"><summary class="pe-sub">' +
       esc(tx('How it was read')) +
       '</summary>' +
