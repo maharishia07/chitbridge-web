@@ -246,6 +246,7 @@
     '.cbsh-is-working .cbsh-sw{display:none}',
     '.cbsh-swb{display:flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--sh-line);border-radius:8px;background:var(--sh-card);font-size:13px;font-weight:600;white-space:nowrap}.cbsh-bar{container-type:inline-size}@container (max-width:760px){.cbsh-swb .sn{display:none}}' /* FW24-D05: a bar narrowed by a docked sheet shows the switcher as its icon, so the shop name keeps its room */,
     '.cbsh-swb .chev{font-size:10px;color:var(--sh-muted)}',
+    '@container (max-width:600px){.cbsh-hdr .cbsh-bar .cbsh-who{padding-inline:2px}.cbsh-hdr .cbsh-bar .cbsh-who .chev{display:none}.cbsh-hdr .cbsh-bar .cbsh-who b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;min-width:0;font-size:12px;line-height:1.15;text-align:start}}' /* FW24-D05: in a narrow bar (a phone, or a docked sheet) the shop's name takes two lines instead of being cut to "Harb…" */,
     '.cbsh-swpop{position:absolute;top:36px;left:0;z-index:30;min-width:180px;background:var(--sh-card);border:1px solid var(--sh-line);border-radius:11px;padding:5px;box-shadow:0 14px 28px var(--sh-shadow);display:flex;flex-direction:column;gap:2px}',
     '.cbsh-swpop[hidden]{display:none}',
     '.cbsh-swpop a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13.5px;font-weight:600}',
@@ -369,6 +370,7 @@
     /* INT7b-GREEN: a 390 px bar held 405 px (mark · shop · switcher · chip · bell · ⌂ · avatar, 9 px gaps) and cut the shop's name to 55 px. The name takes the slack
        (the spacer gives way to it) at 14 px; a bar narrower than its need (a pane beside the sidebar, ~326 px) shows the whole name or none — never "F…" (the button's aria-label still says it) */
     '.cbsh-bar:has(.cbsh-who) .cbsh-grow{display:none}',
+    '.cbsh-hdr .cbsh-bar:has(.cbsh-who){gap:2px;padding-inline-end:6px}' /* FW24-D05: the slack goes to the name */,
     /* BF-F-02 (22 Nov): on a phone the decorative ▣ mark gives its room to the shop's name (aria-hidden; the name says which shop) - the name showed "cbt-…" in 42 of the 88 px it needs */
     '.cbsh-bar:has(.cbsh-who) .cbsh-mark{display:none}.cbsh-who{gap:4px}',
     /* YE-F-15 (21 Nov): the person must always see which shop they are in — a narrow bar (a pane beside the sidebar) keeps the name, cut with an ellipsis (the button's title and aria-label carry the whole name); it is never hidden */

@@ -321,13 +321,14 @@ function finCols() {
       prio: 3, keep: true,
       sort: 'oldest',
       w: 150,
+      minw: 120 /* FIN-74: room for a date on one line */,
       html: true,
       cell: function (p) {
         var ag = finAgeTail(p);
         var ageSpan = ag ? '<span data-b="age" title="' + esc(tx('Days past the due date')) + '" style="color:var(--grey);white-space:nowrap">' + (p.oldest_due ? '· ' : '') + esc(ag) + '</span>' : '';
         // no overdue bill but money owed later still says so ("Current"), never a bare dash (FIN-72, walk F15)
         if (!p.oldest_due) return ageSpan || dash;
-        return '<span data-b="due">' + esc(bkDate(p.oldest_due)) + '</span> ' + ageSpan;
+        return '<span data-b="due" style="white-space:nowrap">' + esc(bkDate(p.oldest_due)) + '</span> ' + ageSpan;
       }
     },
     finLimitCol(),
