@@ -2224,7 +2224,7 @@ function bkDvCols(currency) {
 function bkRevLinkHTML(e, opt) {
   var no = bkRevOtherNo(e, opt.near);
   if (!no) return '';
-  var link = no === '—' ? esc(no) : '<a data-cbsid="CMP044-C03"' + bkMountAttribute('CMP044') + ' href="#" class="mono" data-testid="' + esc(opt.link || opt.box + '-link') + '" onclick="event.stopPropagation();' + opt.go + '(\'' + escJs(no) + '\');return false">' + esc(no) + '</a>';
+  var link = no === '—' ? esc(no) : '<a data-cbsid="CMP044-C03"' + bkMountAttribute('CMP044') + ' href="#" class="mono" data-testid="' + esc(opt.link || opt.box + '-link') + '" onclick="event.stopPropagation();' + escJs(opt.go) + '(\'' + escJs(no) + '\');return false">' + esc(no) + '</a>';
   var words = esc(tx(BK_REV_WORDS[(e.reversed_by ? 'by' : 'of') + (opt.chip ? 'Chip' : '')])) + ' ' + link + (e.reversed_by && e.reversed_why ? ' — ' + esc(e.reversed_why) : '');
   return opt.chip ? ' <span class="cbl-chip" data-testid="' + esc(opt.box) + '">' + words + '</span>' : '<div style="font-size:var(--fs-1);color:var(--grey)" data-testid="' + esc(opt.box) + '">' + words + '</div>';
 }
