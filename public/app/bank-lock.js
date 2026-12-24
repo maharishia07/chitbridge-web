@@ -48,7 +48,7 @@
     return root.CBLockWords ? root.CBLockWords.whoOf(row, row.status).line : '';
   }
   /**
-   * lockedOf(rows, day) → null when the day's month is open (or unknown), else what the controller keeps on the line: { key 'YYYY-MM', month (same), name, label, hard, by, at, may (the server's reopen.may), fy, period, next, words }.
+   * lockedOf(rows, day) → null when the day's month is open (or unknown), else what the controller keeps on the line: { key 'YYYY-MM', month (same), name, label, hard, said, may (the server's reopen.may), fy, period, next, words }.
    * `words` is what the line itself says; the band says the longer sentence (noticeWords).
    */
   function lockedOf(rows, isoDay) {
@@ -61,7 +61,7 @@
       words: fillText('{month} is locked', { month: monthLabel(dayOf(row.start_date)) })
     };
   }
-  /** the locked months the not-yet-booked lines fall in, oldest first: [{ key, label, name, by, at, may, next, count, moved }]. `moved` = the person chose to post this month's lines in the next open month. */
+  /** the locked months the not-yet-booked lines fall in, oldest first: [{ key, label, name, said, may, next, count, moved }]. `moved` = the person chose to post this month's lines in the next open month. */
   function groupsOf(items, moved) {
     var by = {};
     (items || []).forEach(function (item) {
