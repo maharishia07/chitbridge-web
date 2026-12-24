@@ -44,6 +44,21 @@ async function strip() {
   win2.CBPracticeKit.paintWaiting({ querySelector: () => host2 }); await new Promise((r) => setTimeout(r, 20));
   assert.strictEqual(host2.hidden, true); assert.strictEqual(host2.innerHTML, '');
   pass('a staff seat (the owner answers requests) draws nothing, and no guess');
+  await staffSeatIsNotAsked(win);
+}
+
+/** a seat under the business never calls the owner's read (it answered 403 on every Home); the owner's own token still does */
+async function staffSeatIsNotAsked(base) {
+  const asksOf = async (claims) => {
+    const asked = [], slot = { hidden: true, innerHTML: '', querySelectorAll: () => [] };
+    const seat = Object.assign({}, base, { CBPracticeKit: { practiceState: { data: { clients: [] } } }, jwtPayload: () => claims, fetch: (url) => { asked.push(url); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ to_me: [], by_me: [] }) }); } });
+    new Function('window', read('public', 'app', 'books-practice-mine.js').replace(/\}\)\(typeof window[^\n]*$/, '})(window);'))(seat);
+    seat.CBPracticeKit.paintWaiting({ querySelector: () => slot }); await new Promise((r) => setTimeout(r, 20));
+    return asked.length;
+  };
+  assert.strictEqual(await asksOf({ identity_id: 'p1', parent_entity_id: 'firm' }), 0, 'a staff seat makes no call');
+  assert.strictEqual(await asksOf({ identity_id: 'firm' }), 1, 'the owner still asks once');
+  pass('a staff seat never calls the owner\'s read; the owner still does');
 }
 
 /* 2. W-22 root cause: books-practice-mine.js was never loaded by index.html (the One Home fold, 21 Nov), so Add a client and the one line were never drawn.

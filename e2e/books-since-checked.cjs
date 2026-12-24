@@ -26,6 +26,7 @@ const { signinCode } = require('./lib/signin-code.cjs');
 const API = process.env.API || 'http://localhost:3000', CLIENT = process.env.CLIENT || 'q17shopau', FIRM = process.env.FIRM || 'q17practice', OUT = process.env.OUT || (fs.existsSync('/out') ? '/out' : path.join(__dirname, '..', 'out', 'proof')), PORT = Number(process.env.PORT || 3997);
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const DEVICE = process.env.CB_DEVICE_ID || 'sitfull-device-0001'; /* a sign-in belongs to its device: the api calls and the browser say the same one */
 const RUN = Date.now().toString(36).slice(-5);
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
@@ -34,7 +35,7 @@ const say = (m) => console.log('      ' + m);
 
 async function j(p, token, o) {
   o = o || {};
-  const r = await fetch(API + p, { method: o.method || (o.body ? 'POST' : 'GET'), headers: Object.assign({ 'content-type': 'application/json' }, token ? { authorization: 'Bearer ' + token } : {}, o.headers || {}), body: o.body ? JSON.stringify(o.body) : undefined });
+  const r = await fetch(API + p, { method: o.method || (o.body ? 'POST' : 'GET'), headers: Object.assign({ 'content-type': 'application/json', 'x-device-id': DEVICE }, token ? { authorization: 'Bearer ' + token } : {}, o.headers || {}), body: o.body ? JSON.stringify(o.body) : undefined });
   return { status: r.status, b: await r.json().catch(() => ({})) };
 }
 const OTP = () => signinCode('owner', API);
@@ -57,6 +58,13 @@ async function actorIn(key, firmToken) {
   const x = r.b;
   return { token: x.token, sess: { token: x.token, role: x.role || 'actor', name: x.name || key, entity: x.entity, bridgeId: x.bridgeId, duty: x.duty, shop: 'open' } };
 }
+/** an Australian shop's country setup, once */
+async function auSetup(shop) {
+  const setup = await j('/api/governance/country-setup', shop.token);
+  if (setup.b.done) return;
+  const saved = await j('/api/governance/country-setup', shop.token, { method: 'PUT', body: { country: 'AU', particulars: { period: 'quarterly', basis: 'accrual' }, currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: false }, source: { country: 'q17', currency: 'q17', fy_start_month: 'q17', tax: 'q17' } } });
+  say('country setup of ' + shop.name + ': ' + saved.status + (saved.status >= 300 ? ' ' + JSON.stringify(saved.b).slice(0, 200) : ''));
+}
 /** the api's own count for a seat on a client (the practice list), the figure the Home link must show */
 async function apiChanged(token, clientId) {
   const r = await j('/api/books-grants/practice', token);
@@ -73,8 +81,10 @@ async function apiSince(token, clientId) {
   /* ── seed, through the api's doors ── */
   const owner = await ownerIn(CLIENT, 'Client ' + CLIENT);
   const firm = await ownerIn(FIRM, 'Q17 Practice - demo');
-  const cs = await j('/api/governance/country-setup', firm.token);
-  if (!cs.b.done) await j('/api/governance/country-setup', firm.token, { method: 'PUT', body: { country: 'AU', particulars: { period: 'quarterly', basis: 'accrual' }, currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: false }, source: { country: 'q17', currency: 'q17', fy_start_month: 'q17', tax: 'q17' } } });
+  await auSetup(firm);
+  await auSetup(owner);
+  const books = await j('/api/books/enable', owner.token, { body: { start_date: '2026-07-01' } }); /* a client shop made here has no books yet; one that has them answers so and stays as it is */
+  say('client books ' + books.status + (books.status >= 300 ? ' ' + JSON.stringify(books.b).slice(0, 160) : ''));
   for (const [key, name] of [['aud1', 'Auditor A'], ['aud2', 'Auditor B']]) {
     const a = await j('/api/actors', firm.token, { body: { display_name: name, actor_key: key, access_level: 'commenter', whole_entity: true } });
     say('actor ' + key + ': ' + a.status + (a.status >= 300 && a.status !== 409 ? ' ' + JSON.stringify(a.b).slice(0, 120) : ''));
@@ -109,6 +119,7 @@ async function apiSince(token, clientId) {
   async function seat(who, vp) {
     const ctx = await browser.newContext({ viewport: vp || { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block', isMobile: !!vp && vp.width < 500, hasTouch: !!vp && vp.width < 500 });
     await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (r) => r.abort());
+    await ctx.addInitScript(({ api, device }) => { window.CB_API = api; try { localStorage.setItem('cb_device_id', device); } catch (_) { /* a blank page has no storage */ } }, { api: API, device: DEVICE }); /* public/config.js names the live api unless a deploy or the page says otherwise */
     await ctx.addInitScript((s) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s)); } } catch (_) {} }, who.sess);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => bad.push('THROW ' + e.message.slice(0, 160)));
@@ -118,12 +129,25 @@ async function apiSince(token, clientId) {
   /** Home: the practice list row of the client; returns its changed-link (or null) */
   async function home(page) {
     await page.goto(base + '/');
-    await page.waitForSelector('[data-testid="practice-band"]', { timeout: 25000 });
+    await page.waitForSelector('[data-testid="practice-band"]', { timeout: 25000 }).catch(async (stopped) => {
+      await page.screenshot({ path: path.join(OUT, 'home-no-band.png') });
+      say('Home shows no client list at ' + page.url() + ' · errors: ' + bad.join(' | ').slice(0, 600) + ' · says: ' + (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 400));
+      throw stopped;
+    });
     const link = page.locator('[data-testid="practice-changed-' + owner.id + '"]');
     if (!(await link.count())) { const tab = page.locator('[data-testid="practice-band-on_us"]'); if (await tab.count()) { await tab.click(); await sleep(700); } }
+    if (!(await link.count())) { const everyone = page.getByRole('button', { name: /^Everyone/ }).or(page.getByRole('tab', { name: /^Everyone/ })).first(); if (await everyone.count()) { await everyone.click(); await sleep(700); } } /* the list opens on Mine; this client is assigned to nobody */
+    if (!(await link.count())) { const all = page.getByRole('button', { name: /Expand all/ }).first(); if (await all.count()) { await all.click(); await sleep(900); } } /* at 1366 the Changed column folds into the row */
     await sleep(600);
     const l = page.locator('[data-testid="practice-changed-' + owner.id + '"]');
     return (await l.count()) ? { text: (await l.first().innerText()).replace(/\s+/g, ' ').trim(), href: await l.first().getAttribute('href'), code: await l.first().getAttribute('data-cbsid'), loc: l.first() } : null;
+  }
+  /** opens the changed entries: by the Home link, or, when Home hides it (its check has then already failed), by the address the link carries */
+  async function openChanged(page, link) {
+    if (link) return link.loc.click();
+    const address = await page.evaluate((id) => window.CBBooksActing.clientAddress({ id }, '&view=daybook&since=mine'), owner.id);
+    say('Home showed no link; opened ' + address);
+    return page.goto(base + address);
   }
   const wordsOf = (c) => (c ? c.n + ' ' + (c.never ? 'not checked yet' : 'since my last check') : null);
   const sinceState = (page) => page.evaluate(() => {
@@ -146,7 +170,7 @@ async function apiSince(token, clientId) {
   /* 2 the link opens the Day book on the changed entries; the toggle. DOORS: the auditor (a commenter seat) first keeps a private bookmark on E1 through the real api, so the page's POST /api/flags/query has something to draw */
   const kept = await j('/api/flags', A.token, { body: { kind: 'bookmark', visibility: 'me', subject_kind: 'posting', subject_entity: owner.id, items: [{ id: E1.id, label: 'Entry ' + E1.no }] } });
   ok(kept.status === 201, 'the auditor (commenter seat) keeps a private bookmark on E1: POST /api/flags 201 (was 403 at the hat gate) ' + kept.status);
-  await h.loc.click();
+  await openChanged(sa.page, h);
   await sa.page.waitForSelector('[data-testid="bv-since"]', { timeout: 25000 });
   await sleep(1200);
   let s = await sinceState(sa.page);
@@ -188,7 +212,7 @@ async function apiSince(token, clientId) {
   h = await home(sa.page);
   ok(!!h && h.text === '1 since my last check' && h.code === 'HOM001-B05', 'A Home shows "1 since my last check" (got "' + (h && h.text) + '")');
   await sa.page.screenshot({ path: OUT + '/since-4-home-A-1-since-checked.png' });
-  await h.loc.click();
+  await openChanged(sa.page, h);
   await sa.page.waitForSelector('[data-testid="bv-since"]', { timeout: 25000 });
   await sleep(1200);
   s = await sinceState(sa.page);
@@ -201,7 +225,7 @@ async function apiSince(token, clientId) {
   const hp = await home(sp.page);
   ok(!!hp && hp.text === '1 since my last check' && noScroll(await sinceState(sp.page)), '390x844 Home: the link "' + (hp && hp.text) + '" shows and the page does not scroll sideways');
   await sp.page.screenshot({ path: OUT + '/since-6-home-A-390.png' });
-  await hp.loc.click();
+  await openChanged(sp.page, hp);
   await sp.page.waitForSelector('[data-testid="bv-since"]', { timeout: 25000 }); await sleep(1200);
   const s390 = await sinceState(sp.page);
   const rects = await sp.page.evaluate(() => ['[data-testid="bv-since-bar"]', '[data-testid="bv-since"]', '[data-testid="bv-mark-checked"]', '[data-testid="bv-since-line"]'].map((q) => { const n = document.querySelector(q); if (!n) return null; const r = n.getBoundingClientRect(); return { q, right: Math.round(r.right), left: Math.round(r.left) }; }));
@@ -214,7 +238,7 @@ async function apiSince(token, clientId) {
   const hb = await home(sb.page);
   ok(!!hb && hb.text === wordsOf(apiB2) && apiB2.never === true && apiB2.n >= 2, 'B Home "' + (hb && hb.text) + '" = the api\'s count for B "' + wordsOf(apiB2) + '": still from the start of the grant, A\'s check did not move it');
   ok(apiB2.n === apiB1.n + 1, 'B\'s count grew by exactly the one new entry (' + apiB1.n + ' -> ' + apiB2.n + '), not reset by A');
-  await hb.loc.click();
+  await openChanged(sb.page, hb);
   await sb.page.waitForSelector('[data-testid="bv-since"]', { timeout: 25000 }); await sleep(1200);
   const sbs = await sinceState(sb.page);
   ok(sbs.list.includes(E1.no) && sbs.list.includes(E2.no) && /not marked this client as checked yet|posted since/.test(sbs.line || ''), 'B\'s Day book lists E1 and E2 together: "' + sbs.line + '"');
