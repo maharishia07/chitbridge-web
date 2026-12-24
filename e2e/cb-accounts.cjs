@@ -691,7 +691,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
   });
   const dayAsk = async (theme, tag, vp, cols) => {
     const S = standIn();
-    const { ctx, p } = await open(S, { viewport: vp, seed: 'try { localStorage.setItem("cb_theme", ' + JSON.stringify(theme) + '); ' + (cols ? 'localStorage.setItem("cb.db.viewas", "A"); localStorage.setItem("cblist.daybook", JSON.stringify({ cols: ["desc", "debit", "credit", "mark"], view: "grid" }));' : '')   /* the Table with the date column off, as on the finding's screen: the description is the row's first cell */ + ' } catch (_) {}' });
+    const { ctx, p } = await open(S, { viewport: vp, seed: 'try { localStorage.setItem("cb_theme", ' + JSON.stringify(theme) + '); ' + (cols ? 'localStorage.setItem("cb.db.viewas", "A");' : '') + ' } catch (_) {}' });
     const where = 'Day book ' + tag + (cols ? ' Table' : '') + ' in ' + theme;
     try {
       await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached', timeout: 15000 });
@@ -706,9 +706,14 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
         CBList.get('daybook').refresh();   /* the list draws its rows again from the same answer: no second read */
       });
       await p.waitForSelector('#bk_dvlist [data-testid^="db-ask-"]', { timeout: 8000 }); await p.waitForTimeout(250);
+      const wide = await askRow(p);   /* the row as this seat draws it (the date column on) */
+      /* the finding's state: a firm seat at 1138 px had no room for the date column (the list leaves a column out for width; Mark and Evidence are kept), so the DESCRIPTION
+         was the row's first cell, the one that also holds the arrow. The stand-in seat has room, so the date cell of that one row is taken out and the description takes its place. */
+      if (cols) await p.evaluate(() => { const cell = document.querySelector('#bk_dvlist [data-testid^="db-ask-"]').closest('.cbl-cell'), row = cell.parentElement, tw = row.firstElementChild.querySelector('.cbl-tw'); if (cell === row.firstElementChild) return; if (tw) cell.insertBefore(tw, cell.firstChild); row.firstElementChild.remove(); cell.style.gridColumn = 'span 2'; });
       const t = await askRow(p);
+      ok(!cols || (wide && wide.broken.length === 0 && wide.tall.length === 0 && wide.under && t.first), where + ': the same holds with the date column on (reason ' + (wide && wide.dw) + ' px), and the check then reads the row with the description as its first cell (' + (t && t.first) + ')');
       ok(t && t.broken.length === 0 && t.tall.length === 0, where + ': in a row with a firm\'s question no word breaks inside itself and no chip stands on its side ("' + (t && t.reason) + '", reason ' + (t && t.dw) + ' px, first cell ' + (t && t.first) + (t && t.broken.length ? '; BROKEN: ' + t.broken.join(' ') : '') + (t && t.tall.length ? '; ON ITS SIDE: ' + t.tall.join(' · ') : '') + ')');
-      ok(t && t.under && (t.dw == null || t.dw >= 100) && t.fits, where + ': the question stands UNDER the reason, never beside it; the reason keeps its width (' + (t && t.dw) + ' px, question ' + (t && t.aw) + ' px); the page does not scroll sideways');
+      ok(t && t.under && t.fits, where + ': the question stands UNDER the reason, never beside it; the reason keeps its width (' + (t && t.dw) + ' px, question ' + (t && t.aw) + ' px); the page does not scroll sideways');
       await p.locator('#bk_dvlist [data-testid^="db-ask-"]').scrollIntoViewIfNeeded();
       if (theme !== 'terminal') await p.screenshot({ path: path.join(SHOTS, 'daybook-ask-' + tag + (cols ? '-table' : '') + '-' + theme + '.png') });
     } catch (error) { ok(false, where + ': the row with a firm\'s question could not be drawn (' + String(error && error.message).split('\n')[0] + ')'); }

@@ -17,8 +17,9 @@
 #bk_dvlist .cbl-row .cbl-cell:first-child > .dbv-d { grid-column: 2; }
 #bk_dvlist .cbl-row .cbl-cell:first-child > .dbv-by { grid-column: 3; justify-self: start; margin-left: 0; }
 #bk_dvlist .cbl-row .cbl-cell:first-child > :is(.dbv-cls, .dbv-ask) { grid-column: 2 / -1; }
-#bk_dvlist .dbv-by, #bk_dvlist .dbv-ask > b, #bk_dvlist .dbv-ask > .btn { white-space: nowrap; }
-#bk_dvlist .dbv-ask > span { flex: 1 1 16ch; min-width: min(16ch, 100%); overflow-wrap: break-word; }
+#bk_dvlist .dbv-by, #bk_dvlist .dbv-ask > .btn { white-space: nowrap; }
+#bk_dvlist .dbv-ask > span { flex: 1 1 16ch; min-width: min(16ch, 100%); }
+#bk_dvlist .dbv-ask { overflow-wrap: break-word; min-width: 0; }
 @media (max-width: 700px) {
   #bk_dvview .dbv-lab { display: none; }
   /* at most three bands before the first entry (Athi 11 Dec): [period + ‹ › + Entry] [Needs you, Next, progress] [Filters, View, search icon, no-file note] */
