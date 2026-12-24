@@ -101,7 +101,7 @@ ok('the five sample cases draw their months through the parameter contract');
 const src = read('app/chart-draw-calendar.js'), boardSrc = read('app/bank-group-board.js');
 assert.ok(!/fmtMoney|bkMoney|toLocaleString|Intl\.NumberFormat/.test(src), 'the helper formats no money');
 assert.ok(/chart-draw-calendar\.js/.test(pageText('accounts.html')) && /bank-group-calendar\.js/.test(pageText('accounts.html')));
-assert.ok(/bgcOpenHtml\(lines, bgbLineHtml\)/.test(boardSrc));
+assert.ok(/bgcOpenHtml\(lines, bgbLineHtml, GROUP_BOARD\)/.test(boardSrc));
 assert.strictEqual(count(boardSrc, "day: '', as: 'lines'"), 4, 'every place that closes or changes the group clears the pressed day');
 ok('wiring: the helper formats nothing, the page loads both parts, the board asks the calendar and clears it');
 console.log(ran + ' checks ok');
