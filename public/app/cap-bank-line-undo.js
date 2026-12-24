@@ -28,10 +28,19 @@ function bankLineEntries(line) {
     .filter((row) => numbers.has(String(row.ref)) && row.entry_id && !row.reversed_by && !row.reverses_entry_id && !seen.has(row.entry_id) && seen.add(row.entry_id))
     .map((row) => ({ entry_id: row.entry_id, entry_no: row.ref }));
 }
-/** the one live entry a line stands for that the BANK PAGE ITSELF added (the shared record of bank-line posts, or this session's own post): the entry Undo may take back, or null. A line matched to an entry made elsewhere (a receipt typed in Dues) is not the Bank page's to undo */
+/** the page's ledger row of one entry (as the books sent it), or null: the Bank page holds only the entries of the account and period on screen */
+function bankLedgerRowOf(entryId) {
+  return (((typeof BANK_PAGE !== 'undefined' && BANK_PAGE.ledgerRaw) || {}).lines || []).filter((row) => String(row.entry_id) === String(entryId))[0] || null;
+}
+/** an entry a line's Undo leaves to its own page, as "Undo this statement" leaves it (api lib/bank-statement-undo.js: a receipt or payment is undone in Collections / Payables, a bill raised from a line from the bill) */
+function bankEntryHasOwnPage(entryId) {
+  const row = bankLedgerRowOf(entryId) || {};
+  return !!row.source_chit_id || /^payment_/.test(String(row.event_type || ''));
+}
+/** the one live entry a line stands for that the BANK PAGE ITSELF added as a plain bank entry (the shared record of bank-line posts of THIS account, or this session's own post): the entry Undo may take back, or null. A line matched to an entry made elsewhere (a receipt typed in Dues), a receipt or payment, and a bill raised from the line are not this Undo's */
 function bankLineUndoEntry(line) {
   const entries = bankLineEntries(line);
-  if (entries.length !== 1) return null;
+  if (entries.length !== 1 || bankEntryHasOwnPage(entries[0].entry_id)) return null;
   const fromBank = new Set((bankStoreState.posted || []).map((row) => String(row.entry_no)).concat(Object.values((typeof bkshBook === 'function' && bkshBook().postedLocal) || {}).map(String)));
   return fromBank.has(String(entries[0].entry_no)) ? entries[0] : null;
 }
@@ -46,9 +55,9 @@ function bankUndo(line) {
   if (entries.length > 1 || typeof enReverse !== 'function') return void toast(tx('This line is in your books as more than one entry. Reverse each in the Day book.'));
   enReverse(entries[0].entry_id, entries[0].entry_no, false);
 }
-/** the statement line on the page whose one live entry is `entryId`, or null (read BEFORE the ledger is read again: after it the entry shows reversed) */
-function bankLineOfEntry(entryId) {
-  return (BANK_PAGE.rows || []).filter((row) => row.key && bankLineEntries(row).some((entry) => String(entry.entry_id) === String(entryId)))[0] || null;
+/** every statement line on the page that stands for the live entry `entryId` (read BEFORE the ledger is read again: after it the entry shows reversed). Two lines can stand for one entry: each is freed */
+function bankLinesOfEntry(entryId) {
+  return (BANK_PAGE.rows || []).filter((row) => row.key && bankLineEntries(row).some((entry) => String(entry.entry_id) === String(entryId)));
 }
 /**
  * ⭐ THE ONE "AN ENTRY WAS REVERSED" OF THE BANK PAGE (P1 reverse-vs-bank-line, 24 Dec 2026). The one reverse (cap-entry.js enReversed) calls it after EVERY reversal, wherever it was pressed: the bank row's Undo,
@@ -56,10 +65,17 @@ function bankLineOfEntry(entryId) {
  * the three figures and Still to explain are the books' read again. An entry the page's ledger does not hold changes nothing here (no read); a Bank page never opened reads the books when it opens.
  */
 async function bankEntryFreed(entryId, reply) {
-  if (typeof BANK_PAGE === 'undefined' || !BANK_PAGE.ledgerRaw || !(BANK_PAGE.ledgerRaw.lines || []).some((row) => String(row.entry_id) === String(entryId))) return;
-  const line = bankLineOfEntry(entryId), entryNo = ((BANK_PAGE.ledgerRaw.lines || []).filter((row) => String(row.entry_id) === String(entryId))[0] || {}).ref || '';
+  const held = bankLedgerRowOf(entryId);
+  if (!held) return;
+  const words = txf('Undone: {no} reversed by {rev}. Your notes stay.', { no: held.ref || '', rev: bankReplyNo(reply) });
   /* the accept is taken back FIRST (the notes stay: they live with the marks), then only the ledger is read again so the line sees its entry reversed; the notes and rules are not reloaded */
-  if (line && line.status === 'accepted') bankUndoMark(line, txf('Undone: {no} reversed by {rev}. Your notes stay.', { no: entryNo, rev: (reply && (reply.entry_no || reply.no)) || '' }));
+  bankLinesOfEntry(entryId).filter((line) => line.status === 'accepted').forEach((line) => bankUndoMark(line, words));
+  await bankBooksReadAgain();
+}
+/** the number of the reversal entry the api's reply names, '' when it names none */
+const bankReplyNo = (reply) => (reply && (reply.entry_no || reply.no)) || '';
+/** after a reversal: the ledger read again, and everything on the Bank page that reads it worked again from that read */
+async function bankBooksReadAgain() {
   try {
     BANK_PAGE.ledger = await bankLedger();
     bankForgetUndone();

@@ -4980,15 +4980,15 @@ async function bkPbRead(pid) {
   var listApi = CBList.get(pbState.list);
   if (listApi) listApi.refresh();
 }
-/** a press on the bills of party `pid`: set one part of the question and read again (a new tab, band or sort goes back to page 1) */
-function bkPbSet(pid, patch, keepPage) {
+/** a press on the bills of party `pid`: set one part of the question and read again (a new tab, band or sort goes back to page 1); `later` = the answer is dropped and the pane reads when it is next drawn (a header chip moves many parties at once) */
+function bkPbSet(pid, patch, keepPage, later) {
   var s = bkPbOf(pid);
   Object.keys(patch).forEach(function (key) {
     s.q[key] = patch[key];
   });
   if (!keepPage) s.q.page = 1;
-  s.ans = s.ans && Object.assign({}, s.ans, { stale: true });
-  bkPbRead(pid);
+  s.ans = later ? null : s.ans && Object.assign({}, s.ans, { stale: true });
+  if (!later) bkPbRead(pid);
 }
 function bkPbHost(el) {
   var host = el && el.closest && el.closest('[data-pb]');

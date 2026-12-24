@@ -117,7 +117,7 @@ function bkNeedsHeadPress(kind) {
   var list = CBList.get('dues');
   if (!list) return;
   var next = list.state().filt.need === kind ? '' : kind;
-  bkNeedsNarrowBills(next); /* before the list paints again: an open party reads its bills for the pressed reason */
+  bkNeedsNarrowBills(next, list.state().filt.need || ''); /* before the list paints again: an open party reads its bills for the pressed reason */
   list.filter('need', next);
   bkNeedsHead();
 }
@@ -131,13 +131,13 @@ function bkNeedPressed() {
  * DISPUTED CLICK (Athi, walk 24 Dec 2026: "if you click the disputed, will it bring the transaction"): a pressed header chip shows exactly the matching bills, on Receivables and Payables alike.
  * Every party's bills go to the Needs you tab narrowed to that reason (the server filters: GET /party/:id/bills?why=), and the answer held is dropped so an open row reads again. A press that clears the chip, or "needs you" as a whole, takes the reason off. Nothing is filtered or counted here.
  */
-function bkNeedsNarrowBills(kind) {
+function bkNeedsNarrowBills(kind, was) {
   var why = BK_NEED[kind] ? kind : '';
   Object.keys(BK.pb || {}).forEach(function (pid) {
     var state = BK.pb[pid];
     if (state.list !== 'dues' || (state.q.tab === 'needs' && state.q.why === why)) return;
-    Object.assign(state.q, { tab: 'needs', why: why, paid: false, band: '', page: 1 });
-    state.ans = null;
+    if (!why && state.q.why !== was) return; /* the chip is let go: only a party still on that chip's reason goes back to its whole Needs you tab; one the person moved to Open or All stays where they put it */
+    bkPbSet(pid, { tab: 'needs', why: why, paid: false, band: '' }, false, true); /* the party pane's ONE setter; it reads when the list draws it again */
   });
 }
 /** a chip on a party row: that party opens on its Needs you tab, narrowed to the reason */

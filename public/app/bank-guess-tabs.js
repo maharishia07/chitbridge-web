@@ -113,30 +113,23 @@ function bghNeedsHtml(account, groups) {
   return (typeof bgbBoardHtml === 'function' ? bgbBoardHtml(now) : '') + (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
     (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
 }
-/** the Bank page's own row of a controller item (the row the reconciliation list draws, with its entry and its accept), or null: All lines offers the row's existing actions through it, never a second lookup of the books */
-function bghPageRowOf(item) {
-  return (BANK_PAGE.rows || []).filter((row) => row.i !== undefined && bkshItemOf(row) === item)[0] || null;
-}
-/** walk 24 Dec: what a line on All lines offers, the actions it already has elsewhere and no new one. A line that waits or is guessed: Answer (it opens in the row). A line in the books: the entry's number and, where the row's own rule offers it (bankMayUndo), Undo */
-function bghAllActions(item, tier) {
+/** the Bank page's own row of every controller item, read once per paint (the pairing bkbRawOfKey reads for one key: the row the reconciliation list draws, with its entry and its accept) */
+const bghPageRows = () => new Map((BANK_PAGE.rows || []).filter((row) => row.i !== undefined).map((row) => [bkshItemOf(row), row]));
+/** walk 24 Dec: what a line on All lines offers, the actions it already has elsewhere and no new one. A line that waits or is guessed: Answer (it opens in the row). A line in the books: the entry's number and, where the row's own rule offers it (bankMayUndo), the row's own Undo (bkbLineAct: the function the row's button runs) */
+function bghAllActions(item, tier, rows) {
   if (tier !== 'done') return '<span class="bht-btns">' + bghAnswerButton(item) + '</span>' + (item.key === bghRow().key ? bgrOpenHtml() : '');
-  const row = bghPageRowOf(item), numbers = row ? (row.books || []).map((one) => one.entry_no).filter(Boolean) : [];
+  const row = rows.get(item), numbers = row ? (row.books || []).map((one) => one.entry_no).filter(Boolean) : [];
   if (!numbers.length) return '';
   return '<span class="bht-btns"><span class="mono" data-testid="bank-line-entry">' + bkstE(numbers.join(', ')) + '</span>' +
-    (bankMayUndo(row) && !bkbReadOnly() ? '<button data-cbsid="BKS014-B37" type="button" class="bks-btn" data-testid="bank-line-undo" data-key="' + bkstE(item.key) + '" onclick="bghUndoPress(this)">↶ ' + bkstE(tx('Undo')) + '</button>' : '') + '</span>';
-}
-/** the Undo of a line on All lines: the reconciliation row's own Undo (bankUndo: the one Reverse question with its reason), on the same row */
-function bghUndoPress(button) {
-  const row = bghPageRowOf(bkshGuessItem(button.getAttribute('data-key')).item);
-  if (row) bankUndo(row);
+    (bankMayUndo(row) && !bkbReadOnly() ? '<button data-cbsid="BKS014-B37" type="button" class="bks-btn" data-testid="bank-line-undo" data-key="' + bkstE(item.key) + '" onclick="bkbLineAct(this.getAttribute(\'data-key\'), \'undo\')">↶ ' + bkstE(tx('Undo')) + '</button>' : '') + '</span>';
 }
 /** All lines: every line with where it stands and what can be done with it */
 function bghAllHtml(groups) {
   const names = { sure: 'Sure', likely: 'Likely', needs: 'Needs you', done: 'Already in your books' };
   const tierOf = new Map();
   ['sure', 'likely', 'needs', 'done'].forEach((tier) => groups[tier].forEach((group) => group.items.forEach((item) => tierOf.set(item, tier))));
-  const drawn = bghWindow(bgtByDate([...tierOf.keys()]), 'all');
-  const lines = drawn.list.map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(names[tierOf.get(item)])) + '</span>' + bghAllActions(item, tierOf.get(item)))).join('') + drawn.more; /* FW3-01 (g): every line oldest first, its tier named beside it */
+  const drawn = bghWindow(bgtByDate([...tierOf.keys()]), 'all'), rows = bghPageRows();
+  const lines = drawn.list.map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(names[tierOf.get(item)])) + '</span>' + bghAllActions(item, tierOf.get(item), rows))).join('') + drawn.more; /* FW3-01 (g): every line oldest first, its tier named beside it */
   return lines || '<div class="pe-note">' + bkstE(tx('No lines on this statement.')) + '</div>';
 }
 /** the body of one line tab, or the way to read the lines when the page has none */

@@ -997,8 +997,7 @@ function enDaybookRepaint(id, reply) {
 }
 /** the words after a reversal went through (the API's own, else the new entry's number), the sheet closed, the caller told, the Day book repainted */
 function enReversed(id, reply, why, fromSheet, done) {
-  const entry = reply && (reply.entry_no || reply.no);
-  toast((reply && reply.words) || txf('Reversed — new entry {no}', { no: entry || '' }));
+  toast((reply && reply.words) || txf('Reversed — new entry {no}', { no: (reply && (reply.entry_no || reply.no)) || '' }));
   if (fromSheet) enClose();
   if (typeof done === 'function') done(reply, why);
   if (typeof bankEntryFreed === 'function') bankEntryFreed(id, reply); /* ONE logic: a reversal pressed anywhere frees its bank line the way the bank row's Undo does (cap-bank-line-undo.js) */

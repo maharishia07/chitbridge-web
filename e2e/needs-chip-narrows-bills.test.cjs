@@ -26,8 +26,10 @@ const BK = { duesSide: 'pay', pb: {
   quillfield: { q: question({ tab: 'all', paid: true, band: 'd30' }), ans: { bills: [] }, busy: false, list: 'dues' },
   crmParty: { q: question({ tab: 'open' }), ans: { bills: [{ ref: 'X' }] }, busy: false, list: 'crm' }
 } };
-const sandbox = { BK, console, window: {}, document: { getElementById: () => null }, CBList: { get: (key) => (key === 'dues' ? duesList : null) }, tx: (text) => text, esc: String };
-vm.runInNewContext(app('cap-books-needs.js') + '\n;this.out = { press: bkNeedsHeadPress, pressed: bkNeedPressed };', sandbox);
+const reads = [];
+const sandbox = { BK, console, window: {}, document: { getElementById: () => null }, CBList: { get: (key) => (key === 'dues' ? duesList : null) }, tx: (text) => text, esc: String, bkPbOf: (pid) => BK.pb[pid], bkPbRead: (pid) => reads.push(pid) };
+const booksSource = app('cap-books.js'), setter = booksSource.slice(booksSource.indexOf('function bkPbSet('), booksSource.indexOf('function bkPbHost(')); /* the party pane's ONE setter, the real one */
+vm.runInNewContext(setter + '\n' + app('cap-books-needs.js') + '\n;this.out = { press: bkNeedsHeadPress, pressed: bkNeedPressed };', sandbox);
 const out = sandbox.out;
 
 /* 1 "1 disputed" pressed */
@@ -37,6 +39,7 @@ same(BK.pb.tallowood.q, question({ why: 'disputed' }), 'the open party asks for 
 assert.strictEqual(BK.pb.tallowood.ans, null, 'the overdue bill it was showing is dropped: the row reads again');
 same(BK.pb.quillfield.q, question({ why: 'disputed' }), 'a party left on All · Paid · a band goes to Needs you · disputed too');
 assert.strictEqual(out.pressed(), 'disputed');
+assert.strictEqual(reads.length, 0, 'no party is read by the press itself: an open one reads when the list draws it again (bkPartyBillsHTML reads a pane with no answer), a closed one not at all');
 ok('a pressed reason chip narrows the parties AND each party\'s bills to that reason');
 
 /* 5 another list's party panes are not this page's */
@@ -59,6 +62,16 @@ same(BK.pb.tallowood.q, question(), 'the party is back on its whole Needs you ta
 assert.strictEqual(BK.pb.tallowood.ans, null, 'and reads again');
 assert.strictEqual(out.pressed(), '');
 ok('the same press again takes the reason off the list and off the bills');
+
+/* a party the person moved off the chip's reason stays where they put it when the chip is let go */
+out.press('disputed');
+Object.assign(BK.pb.quillfield.q, { tab: 'open', why: '' });
+BK.pb.quillfield.ans = { bills: [{ ref: 'Q-1' }] };
+out.press('disputed');
+same(BK.pb.quillfield.q.tab, 'open', 'the party put on Open stays on Open');
+assert.ok(BK.pb.quillfield.ans, 'and is not read again');
+same(BK.pb.tallowood.q.why, '', 'the party still on the chip goes back to its whole Needs you tab');
+ok('letting a chip go leaves a party the person moved where they put it');
 
 /* 3 "N suppliers need you": the parties narrow, each party keeps its whole Needs you tab */
 BK.pb.tallowood.ans = { bills: [{ ref: 'W-C11' }, { ref: 'W-C12' }] };
