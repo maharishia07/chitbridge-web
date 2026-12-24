@@ -1,7 +1,7 @@
 /* app/bank-group-board.js — the Needs you lines BY GROUP: one row per payee words (lines, share of the money, total, our guess, Open); one group opens with every line picked for the one answer; the odd ones are unpicked and moved; ONE review line, ONE confirm, ONE post
- * OWNS      GROUP_BOARD (which group is open, the odd lines, where they move, the one answer) · bgbBoardHtml (the board above the Needs you lines) · bgbOpenHtml (the open group) · bgbReviewWords (the review line) · bgbAccept (confirm, then the two sets in one post) · bgbPersonalOk (Personal only for a sole trader or partnership)
+ * OWNS      GROUP_BOARD (which group is open, the odd lines, where they move, the one answer) · bgbBoardHtml (the board above the Needs you lines) · bgbOpenHtml (the open group) · bgbReviewWords (the review line) · bgbAccept (confirm, then the two sets in one post) · bgbPersonalOk (Personal only for a sole trader or partnership) · bgbFreshAnswer (a group opens with ITS OWN answer: its suggestion or nothing) · bgbAnswer (the tax kind follows the account) · bgbWhyNot (why Accept is off)
  * CALLED BY bank-guess-tabs.js (bghNeedsHtml); tests e2e/bank-group-board.test.cjs
- * FLOW      Needs you items ──▶ bgpGroup (bank-groups.js) ──▶ board rows ──▶ Open: lines, odd ones unpicked ──▶ Move N to Personal / another account / later ──▶ controller.resolveMany per set (one projection each) ──▶ review line ──▶ confirmAsk ──▶ bghRunYes (many) ──▶ the one post
+ * FLOW      Needs you items ──▶ bgpGroup (bank-groups.js) ──▶ board rows ──▶ Open: the group's own suggestion in the two boxes (bgpSuggest), lines, odd ones unpicked ──▶ Move N to Personal / another account / later ──▶ controller.resolveMany per set (one projection each) ──▶ review line ──▶ confirmAsk ──▶ bghRunYes (many) ──▶ the one post
  * ⭐ NOTHING IS CALCULATED HERE: every figure is a sum of the lines' own engine amounts and tax (CBMoney); the entries are the engine's (resolveMany); the odd lines teach no rule (controller.forget); a company is never offered Personal.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
@@ -9,7 +9,9 @@
  * RISK      money (adds entries; two answers on one group)
  */
 'use strict';
-const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', view: 'payee', account: '', kind: '', takes: null, takesAsked: false, failed: '' };
+const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', view: 'payee', account: '', kind: '', kindBy: '', takes: null, takesAsked: false, failed: '' };
+/** no answer in the two boxes: what a closed board holds, and a group whose lines suggest nothing */
+const BGB_NO_ANSWER = { account: '', kind: '', kindBy: '', guess: null };
 /** the open group's key and the count of picked-odd lines, read through the board's own doors (bank-keys.js reads no board state itself) */
 const bgbOpenKey = () => GROUP_BOARD.open;
 const bgbOddCount = () => Object.keys(GROUP_BOARD.odd).length;
@@ -52,25 +54,42 @@ function bgbReviewWords(sets) {
 const bgbGroups = (items) => bgpGroup(items.filter(bulkEligible), bgbCur(), GROUP_BOARD.view);
 const bgbItem = (key) => bkshGuessItem(key).item;
 /** one row of the board */
-function bgbRowHtml(group, share) {
-  const open = GROUP_BOARD.open === group.key && group.key !== '';
-  const head = '<b>' + bgbEsc(group.label) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', group.count, {})) + ' · ' + bgbEsc(bgbAmount(group.total_minor)) + (group.guess ? ' · ' + bgbEsc(tx('guess')) + ' ' + bgbEsc(group.guess) : group.key ? ' · ' + bgbEsc(tx('mixed')) : '') + '</small>';
+function bgbRowHtml(group, share, chart) {
+  const open = GROUP_BOARD.open === group.key && group.key !== '', guess = bgbGuessWords(group, chart);
+  const head = '<b>' + bgbEsc(bgbRowLabel(group, chart, guess)) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', group.count, {})) + ' · ' + bgbEsc(bgbAmount(group.total_minor)) + bgbGuessTag(group, guess) + '</small>';
   const bar = '<span class="bgb-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>';
   const press = group.key ? '<button data-cbsid="BKS014-C18" type="button" class="bks-btn" data-testid="bank-group-open" data-group="' + bgbEsc(group.key) + '" onclick="bgbToggle(this.dataset.group)">' + bgbEsc(open ? tx('Close') : tx('Open')) + '</button>' : '';
-  return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + press + '</div>' + (open ? bgbOpenHtml(group) : '');
+  return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + press + '</div>' + (open ? bgbOpenHtml(group, chart) : '');
+}
+/** a row's name: the group's own label; the Our guess view groups by the proposed ledger, so there it is the ledger's name in the chart's words, never its key */
+const bgbRowLabel = (group, chart, guess) => (GROUP_BOARD.view === 'account' && group.guess ? bgbAccountName(chart, group.guess) || guess || group.label : group.label);
+/** the end of a row's small line: our guess in words, or "mixed" for a payee group whose lines do not agree */
+const bgbGuessTag = (group, guess) => (guess ? ' · ' + bgbEsc(tx('guess')) + ' ' + bgbEsc(guess) : group.key ? ' · ' + bgbEsc(tx('mixed')) : '');
+/** the pack of the open books and the engine's bank-entry readers (null where a page or a test has none: then nothing is suggested) */
+const bgbPack = () => (typeof CBRegulation !== 'undefined' && typeof bkbCountry === 'function' ? CBRegulation.resolve({ country: bkbCountry() }) : null);
+const bgbEntry = () => (typeof CBBankEntry !== 'undefined' ? CBBankEntry : null);
+/** the answer a group suggests (bank-groups.js bgpSuggest: the pack's charge table and words, the controller's proposal), read, never made here */
+const bgbSuggestOf = (group, chart) => bgpSuggest(group.items, chart, bgbPack(), bgbEntry());
+/** an account in the chart's own words: its name, never its key */
+const bgbAccountName = (chart, role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || '';
+/** the guess of a group in words for its row: the suggested account's own name; a proposal the chart does not list is said as plain words (never a raw key); '' when the lines do not agree */
+function bgbGuessWords(group, chart) {
+  const suggested = bgbSuggestOf(group, chart);
+  return bgbAccountName(chart, suggested.account) || bgbAccountName(chart, group.guess) || String(group.guess || '').replace(/_/g, ' ');
 }
 /** the board: the groups, and how much of the statement they hold (a share of the money, whole percent read from the lines' own totals) */
 /** the ONE board is on two tabs: Needs you (the lines nobody guessed) and Guessed (the likely guesses, confirmed by group); each tab hands in its own lines, and the pick, the review line, the post are the same */
 function bgbBoardHtml(items, tabName) {
   bgbLoadTakes();
   const shown = tabName === 'guessed' ? 'guessed' : 'needs';
-  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none' }); /* a group of the other tab is not open here */
+  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none' }, BGB_NO_ANSWER); /* a group of the other tab is not open here */
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
   const groups = bgbGroups(items);
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
   const all = bgbMoney().sumMinor(groups, bgbCur(), (group) => group.total_minor); /* sum-ok: the groups' own totals, added once through the money unit */
   const sharePct = (group) => (all > 0 ? Math.max(2, Math.round((group.total_minor * 100) / all)) : 0); /* sum-ok: a bar width, never shown as a figure */
-  return '<div class="bgb" data-testid="bank-groups">' + bgbViewHtml() + groups.map((group) => bgbRowHtml(group, sharePct(group))).join('') + '</div>';
+  const chart = bulkChart(); /* read once for the board: every row says its guess in the chart's words */
+  return '<div class="bgb" data-testid="bank-groups">' + bgbViewHtml() + groups.map((group) => bgbRowHtml(group, sharePct(group), chart)).join('') + '</div>';
 }
 /** open or close a group: a new one opens with every line kept (no odd ones) */
 /** the Group by control: the same lines read by payee, suggested account, amount or week (one pure module, one key function per view) */
@@ -80,11 +99,38 @@ function bgbViewHtml() {
 /** another view: the open group and the picked lines belong to the old view, so they close */
 function bgbView(view) {
   Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', open: '', odd: {}, move: 'none' });
+  bgbFreshAnswer();
   bankStmtPaint();
 }
 function bgbToggle(key) {
   Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none' });
+  bgbFreshAnswer();
   bankStmtPaint();
+}
+/**
+ * a group opens with ITS OWN answer: the account and tax kind its lines suggest, else nothing chosen; never the answer given to the group before it.
+ * (24 Dec 2026: after Car wash was accepted as Motor vehicle + Taxable, the bank fee group opened with the same two choices and Accept one press away.) The ONE place the two boxes are reset: every open, close, view change and finished run comes here.
+ */
+function bgbFreshAnswer() {
+  const group = GROUP_BOARD.open ? bgbGroups(bgbNeedItems()).filter((one) => one.key === GROUP_BOARD.open)[0] : null;
+  const suggested = group ? bgbSuggestOf(group, bulkChart()) : BGB_NO_ANSWER;
+  Object.assign(GROUP_BOARD, { account: suggested.account, kind: suggested.kind, kindBy: suggested.kind ? 'guess' : '', guess: suggested.account ? suggested : null }); /* the guess is kept as it was at the opening: an answer the person lays later is never called ours */
+}
+/**
+ * a box of the group's answer changed. The account: the tax kind FOLLOWS the kind the pack gives that account (bank account fees are input-taxed), a kind that had only followed a guess or another account is cleared
+ * when the new account has none, and a kind the PERSON chose is never overwritten (the line under the boxes says when it differs from the account's usual kind). The tax kind: the person's own from here on. Nothing is posted.
+ */
+function bgbAnswer(field, value) {
+  if (field === 'kind') Object.assign(GROUP_BOARD, { kind: value, kindBy: value ? 'person' : '' });
+  else Object.assign(GROUP_BOARD, { account: value }, GROUP_BOARD.kindBy === 'person' ? {} : bgbFollowed(value));
+  bankStmtPaint();
+}
+/** the account's usual kind when the chart offers it, '' when the pack gives none */
+const bgbUsualKind = (role, chart) => { const usual = bgpKindOfAccount(bgbPack(), role); return usual && chart.taxKinds.some((one) => one.id === usual) ? usual : ''; };
+/** the kind after an account pick: the account's usual kind, unless the lines' own guess said another kind (then nothing: the person is asked, never told Taxable on a fee the pack calls input-taxed) */
+function bgbFollowed(role) {
+  const usual = bgbUsualKind(role, bulkChart()), guessed = (GROUP_BOARD.guess && GROUP_BOARD.guess.kind) || '';
+  return usual && (!guessed || guessed === usual) ? { kind: usual, kindBy: 'account' } : { kind: '', kindBy: '' };
 }
 /** a line unpicked (odd) or picked back */
 function bgbPick(key, odd) {
@@ -114,17 +160,41 @@ function bgbMoveHtml(oddCount) {
   const choices = bgbOption('none', move, tx('Choose')) + (known ? bgbOption('personal', move, tx('Personal (owner drawings, no tax)')) : '') + bgbOption('account', move, tx('Another account (the one answer below)')) + bgbOption('later', move, tx('Leave for later'));
   return '<div class="bgb-move"><b>' + bgbEsc(txn('Move {count} line to…', 'Move {count} lines to…', oddCount, {})) + '</b> <select data-cbsid="BKS014-C13" data-testid="bank-group-move" aria-label="' + bgbEsc(tx('Move to')) + '" onchange="bgbSet(\'move\',this.value)">' + choices + '</select>' + (known ? '' : '<small data-testid="bank-group-nopersonal"> ' + bgbEsc(bgbNoPersonalWords(bgbTakes())) + '</small>' + GROUP_BOARD.failed) + '</div>';
 }
-/** the group's one answer: the account (the controller's own guess preselected) and the tax kind */
+/** the group's one answer: the account and the tax kind, each showing exactly what the board holds (the group's own suggestion from its opening, or the person's choice), and one line that says which */
 function bgbAnswerHtml(group, chart) {
-  const account = bgbOptions(chart.expense, (one) => one.role, (one) => one.name, GROUP_BOARD.account || group.guess || ''), kind = bgbOptions(chart.taxKinds, (one) => one.id, (one) => one.name, GROUP_BOARD.kind);
-  return '<div class="bulk-ask"><b>' + bgbEsc(tx('What was it?')) + '</b> <select data-cbsid="BKS014-C14" data-testid="bank-group-account" aria-label="' + bgbEsc(tx('Account')) + '" onchange="bgbSet(\'account\',this.value)">' + account + '</select> <select data-cbsid="BKS014-C15" data-testid="bank-group-kind" aria-label="' + bgbEsc(tx('Tax kind')) + '" onchange="bgbSet(\'kind\',this.value)">' + kind + '</select></div>';
+  const account = bgbOptions(chart.expense, (one) => one.role, (one) => one.name, GROUP_BOARD.account), kind = bgbOptions(chart.taxKinds, (one) => one.id, (one) => one.name, GROUP_BOARD.kind), hint = bgbHintWords(chart);
+  return '<div class="bulk-ask"><b>' + bgbEsc(tx('What was it?')) + '</b> <select data-cbsid="BKS014-C14" data-testid="bank-group-account" aria-label="' + bgbEsc(tx('Account')) + '" onchange="bgbAnswer(\'account\',this.value)">' + account + '</select> <select data-cbsid="BKS014-C15" data-testid="bank-group-kind" aria-label="' + bgbEsc(tx('Tax kind')) + '" onchange="bgbAnswer(\'kind\',this.value)">' + kind + '</select></div>' + (hint ? '<div class="bd-why" data-testid="bank-group-hint">' + bgbEsc(hint) + '</div>' : '');
+}
+/** the one line under the two boxes: our guess in words with the pack's reason while the boxes still hold it, or that nothing is chosen (the single line's own words, CBBankPreview.stepOneWords); '' once the person has chosen */
+function bgbHintWords(chart) {
+  return bgbGuessHint(chart) || bgbKindHint(chart) || (GROUP_BOARD.account || GROUP_BOARD.kind || typeof CBBankPreview === 'undefined' ? '' : CBBankPreview.stepOneWords({})); /* nothing chosen: the single line's own sentence, from its one home */
+}
+/** our guess in words with the pack's own reason, while both boxes still hold it ('' once the person changed either) */
+function bgbGuessHint(chart) {
+  const guess = GROUP_BOARD.guess;
+  if (!guess || GROUP_BOARD.account !== guess.account || GROUP_BOARD.kind !== guess.kind) return '';
+  return txf('Our guess: {account}.', { account: bgbAccountName(chart, guess.account) }) + (guess.why ? ' ' + guess.why : '') + ' ' + tx('Check it before you accept.');
+}
+/** what the tax kind box holds against the account's usual kind: it followed the account, or the person's own kind differs from it ('' otherwise) */
+function bgbKindHint(chart) {
+  const usual = bgbUsualKind(GROUP_BOARD.account, chart), kindName = (id) => (chart.taxKinds.filter((one) => one.id === id)[0] || {}).name || '';
+  if (GROUP_BOARD.kindBy === 'account') return txf('The tax kind follows the account: {kind}. Change it if this is not so.', { kind: kindName(GROUP_BOARD.kind) });
+  return usual && GROUP_BOARD.kind && GROUP_BOARD.kind !== usual ? txf('This account is usually {kind}. Check the tax kind.', { kind: kindName(usual) }) : '';
+}
+/** why Accept is off, in one line: the first thing still missing ('' when Accept is on, or while a run is adding lines) */
+function bgbWhyNot(sets, busy) {
+  if (busy) return '';
+  if (!sets.rest.length) return tx('Tick at least one line for this answer.');
+  if (!GROUP_BOARD.account) return tx('Choose the account first.');
+  if (!GROUP_BOARD.kind) return tx('Now choose the tax kind.');
+  return sets.odd.length ? txn('Say where the unticked line goes.', 'Say where the {count} unticked lines go.', sets.odd.length, {}) : '';
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
-function bgbOpenHtml(group) {
-  const sets = bgbSets(group), chart = bulkChart(), review = bgbReviewLine(group, chart), lines = sets.rest.concat(sets.odd).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
+function bgbOpenHtml(group, chart) {
+  const sets = bgbSets(group), review = bgbReviewLine(group, chart), lines = sets.rest.concat(sets.odd).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
   const busy = typeof BKSH !== 'undefined' && BKSH.posting;
   const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="bgbAccept(this.dataset.group)">' + bgbEsc(tx('Accept')) + '</button>';
-  return '<div class="bgb-open" data-testid="bank-group-window">' + lines.map(bgbLineHtml).join('') + bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + '</div>';
+  return '<div class="bgb-open" data-testid="bank-group-window">' + lines.map(bgbLineHtml).join('') + bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + (review.ok ? '' : ' <small class="bd-why" data-testid="bank-group-why">' + bgbEsc(bgbWhyNot(sets, busy)) + '</small>') + '</div>';
 }
 /** the answer of the odd set: Personal is the drawings kind; another account is the one answer; later posts nothing */
 function bgbOddAnswer() {
@@ -169,6 +239,7 @@ async function bgbRun(keys) {
   BULK.held = false;
   await bulkRun(keys);
   Object.assign(GROUP_BOARD, { open: '', odd: {}, move: 'none' });
+  bgbFreshAnswer();
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, GROUP_BOARD };
+if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, GROUP_BOARD };
