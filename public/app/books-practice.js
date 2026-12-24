@@ -160,7 +160,7 @@
       num('held', 'Held by', 130, function (r) { return root.CBAssign ? root.CBAssign.heldCell(r, assignOpts()) : ''; }, function (r) { return root.CBAssign ? root.CBAssign.heldByText(r) : ''; }, { prio: 1, keep: true, minw: 100, hfilter: 'held' }),
       num('role', 'Role', 90, function (r) { return escapeHtml(translate(ROLE[r.role] || r.role)); }, function (r) { return r.role; }, {}),
       num('bank', 'Bank', 150, practiceKit.bankCell, function (r) { return r.bank.state; }, { hfilter: 'bank' }),
-      num('queries', 'Queries', 120, practiceKit.queriesCell, function (r) { return r.queries.open; }),
+      num('queries', 'Queries', 120, practiceKit.queriesCell, function (r) { return r.queries.open; }, { keep: true /* the first tile of On us today: stays on screen beside Changed */ }),
       num('changed', 'Changed', 130, practiceKit.changedCell, function (r) { return r.changed ? r.changed.n : 0; }, { hfilter: 'changed', keep: true /* FW24-H: the On us today tile counts clients changed, so this column is never folded behind Columns +n */, cardAct: true /* on a phone card the link is the action line under the fields (the auditor's next step), not one of the capped fields */ }),
       num('bas', 'Due', 120, practiceKit.basCell, function (r) { return r.bas.due_date || ''; }, { hfilter: 'bas', prio: 1 } /* R6 15: the overdue return is the auditor's next step, so it is on the phone card */),
       num('yend', 'Year end', 230, practiceKit.yendCell, function (r) { return r.year_end ? r.year_end.locked : -1; }, { prio: 1, cl: 2 }),
