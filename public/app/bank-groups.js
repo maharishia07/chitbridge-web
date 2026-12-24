@@ -99,7 +99,7 @@ function bgpFlags(items, asOf, all) {
   const out = {}, shown = new Set(items.map((item) => item.key)), series = new Map(), payees = new Map();
   const noteFlag = (item, flag) => { if (!shown.has(item.key)) return; const held = out[item.key] || (out[item.key] = []); if (!held.some((one) => one.code === flag.code)) held.push(flag); };
   (all || items).forEach((item) => {
-    const words = bgpWordsOf(item), same = item.line.debit_minor + '|' + words;
+    const words = bgpWordsOf(item), same = item.line.debit_minor + '|' + words; /* sum-ok: the amount joined to the words as a key, nothing is added */
     series.set(same, (series.get(same) || []).concat(item));
     payees.set(words, (payees.get(words) || []).concat(item));
   });
@@ -108,7 +108,7 @@ function bgpFlags(items, asOf, all) {
     bgpSeries(lines, asOf, noteFlag);
   });
   payees.forEach((lines) => {
-    const usual = lines.length >= BGP_HIGH_FROM ? bgpMiddle(lines.map((item) => item.line.debit_minor)) : 0;
+    const usual = lines.length >= BGP_HIGH_FROM ? bgpMiddle(lines.map((item) => item.line.debit_minor)) : 0; /* sum-ok: the lines' own amounts, to find the middle one */
     lines.forEach((item) => { if (usual && item.line.debit_minor >= usual * BGP_HIGH_TIMES) noteFlag(item, { code: 'high' }); }); /* sum-ok: a compare against twice the middle amount */
   });
   return out;
