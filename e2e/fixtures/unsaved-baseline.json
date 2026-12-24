@@ -1,33 +1,33 @@
 {
  "schema": "unsaved-baseline/1",
  "note": "RATCHET (only shrinks / only rises): guarded counts per exit may not fall; a unit not listed in unguarded_ids and not guarded is a NEW form screen without the helper and fails. After closing screens: node e2e/lib/unsaved-inventory.cjs --baseline",
- "commit": "7a8c1d98a",
+ "commit": "319e75bd8",
  "summary": {
   "circle": {
-   "total": 61,
-   "all_exits_guarded": 61,
+   "total": 63,
+   "all_exits_guarded": 63,
    "any_exit_guarded": 0,
-   "with_test": 4,
+   "with_test": 7,
    "exits": {
     "menu": {
-     "yes": 33,
+     "yes": 35,
      "part": 0,
-     "of": 33
+     "of": 35
     },
     "back": {
-     "yes": 61,
+     "yes": 63,
      "part": 0,
-     "of": 61
+     "of": 63
     },
     "reload": {
-     "yes": 61,
+     "yes": 63,
      "part": 0,
-     "of": 61
+     "of": 63
     },
     "switch": {
-     "yes": 9,
+     "yes": 10,
      "part": 0,
-     "of": 9
+     "of": 10
     },
     "close": {
      "yes": 28,
@@ -37,40 +37,41 @@
    }
   },
   "whole": {
-   "total": 226,
-   "all_exits_guarded": 125,
+   "total": 230,
+   "all_exits_guarded": 129,
    "any_exit_guarded": 0,
-   "with_test": 4,
+   "with_test": 7,
    "exits": {
     "menu": {
-     "yes": 55,
+     "yes": 57,
      "part": 3,
-     "of": 138
+     "of": 140
     },
     "back": {
-     "yes": 127,
+     "yes": 131,
      "part": 5,
-     "of": 226
+     "of": 230
     },
     "reload": {
-     "yes": 127,
+     "yes": 131,
      "part": 5,
-     "of": 226
+     "of": 230
     },
     "switch": {
-     "yes": 11,
+     "yes": 12,
      "part": 0,
-     "of": 18
+     "of": 19
     },
     "close": {
-     "yes": 70,
+     "yes": 72,
      "part": 4,
-     "of": 88
+     "of": 90
     }
    }
   }
  },
  "guarded_ids": [
+  "public/app/bank-group-board.js::bgbOpenHtml",
   "public/app/bank-preview-ui-parts.js::accountBox",
   "public/app/bank-preview-ui-parts.js::build",
   "public/app/books-actions-view.js::openSendBack",
@@ -125,6 +126,7 @@
   "public/app/cap-register.js::rgEditPaint",
   "public/app/cap-register.js::rgQuickAdd",
   "public/app/cap-register.js::rgScope",
+  "public/app/cap-settings-pay.js::paint",
   "public/app/cap-settings.js::paintCtrBar",
   "public/app/cap-settings.js::paintKeyBar",
   "public/app/cap-settings.js::policyRowEdit",
@@ -181,6 +183,8 @@
   "public/app/cap-messages.js::messagesScreen",
   "public/app/cap-network.js::_netAddNode",
   "public/app/cap-network.js::netNewNetwork",
+  "public/app/cap-payroll-summary.js::open",
+  "public/app/cap-payrun.js::open",
   "public/app/cap-print.js::mount",
   "public/app/cap-readiness.js::gatherReadiness",
   "public/app/cap-readiness.js::verifyReadiness",
@@ -198,6 +202,10 @@
   "public/app/chit-sheet.js::raiseDispute"
  ],
  "yes_exits": [
+  "public/app/bank-group-board.js::bgbOpenHtml|menu",
+  "public/app/bank-group-board.js::bgbOpenHtml|back",
+  "public/app/bank-group-board.js::bgbOpenHtml|reload",
+  "public/app/bank-group-board.js::bgbOpenHtml|switch",
   "public/app/bank-preview-ui-parts.js::accountBox|menu",
   "public/app/bank-preview-ui-parts.js::accountBox|back",
   "public/app/bank-preview-ui-parts.js::accountBox|reload",
@@ -369,6 +377,9 @@
   "public/app/cap-register.js::rgScope|close",
   "public/app/cap-register.js::rgScope|back",
   "public/app/cap-register.js::rgScope|reload",
+  "public/app/cap-settings-pay.js::paint|menu",
+  "public/app/cap-settings-pay.js::paint|back",
+  "public/app/cap-settings-pay.js::paint|reload",
   "public/app/cap-settings.js::paintCtrBar|menu",
   "public/app/cap-settings.js::paintCtrBar|back",
   "public/app/cap-settings.js::paintCtrBar|reload",
@@ -543,6 +554,12 @@
   "public/app/cap-network.js::netNewNetwork|close",
   "public/app/cap-network.js::netNewNetwork|back",
   "public/app/cap-network.js::netNewNetwork|reload",
+  "public/app/cap-payroll-summary.js::open|close",
+  "public/app/cap-payroll-summary.js::open|back",
+  "public/app/cap-payroll-summary.js::open|reload",
+  "public/app/cap-payrun.js::open|close",
+  "public/app/cap-payrun.js::open|back",
+  "public/app/cap-payrun.js::open|reload",
   "public/app/cap-print.js::mount|menu",
   "public/app/cap-print.js::mount|back",
   "public/app/cap-print.js::mount|reload",
@@ -590,7 +607,6 @@
   "public/app/chit-sheet.js::raiseDispute|reload"
  ],
  "unguarded_ids": [
-  "public/app/bank-group-board.js::bgbOpenHtml",
   "public/app.html::apBarHTML",
   "public/app.html::groupHTML",
   "public/app.html::personLeave",
