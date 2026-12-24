@@ -13,7 +13,7 @@ Finding: sit-x3 (web 6c471322), Accounts → Ledgers at 1366: "1300 Custom / ers
 - One place per thing: the tree base rules live in bkCssLedgersTree (cap-books.js); #1462 put two overrides in the T-account sheet. cap-books.js cannot be touched here: the readability touch rule needs its score to fall (was 1, the global name BK) and this finding has no FW-/W- id for the waiver (ledger lesson 23 Dec). So the row rule set stays in ONE block of the sheet accounts.html loads, replacing both #1462 overrides; moving it into bkCssLedgersTree (so the workshop app.html gets it too) is queued for the cap-books owner.
 
 ## (c) Simpler way
-CSS only, no markup or script change: the row becomes a wrapping flex line. The name's floor is its longest word (flex automatic minimum, `overflow-wrap:break-word` leaves min-content at word width: CSS Text 3 §5.5; `anywhere` does not), its preferred width 14ch; a figure that cannot fit beside that moves under the name, right-aligned. The reservation is capped (`min(var(--am-w),16ch)`) so one wide figure cannot take every row's width.
+CSS only, no markup or script change: the row becomes a wrapping flex line. The name's floor is its longest word (flex automatic minimum, `overflow-wrap:break-word` leaves min-content at word width: CSS Text 3 §5.5; `anywhere` does not), its preferred width 10ch; a figure that cannot fit beside that moves under the name, right-aligned. The reservation is capped (`min(var(--am-w),16ch)`) so one wide figure cannot take every row's width.
 
 ## (d) Risks
 - Figures must still end on one right edge (walk line 237) and short names stay one line (235); a word longer than the row still breaks (last resort, never clipped).

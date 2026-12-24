@@ -46,7 +46,7 @@ const BREAKS = [
   /* ── THE LEDGERS PAGE (docs/design/ledgers-page, 2026-10-03) ── */
   ['LP the tree clips a long name instead of wrapping it', CAPB, `'#bk_lt .tn .nm{min-width:0;overflow-wrap:normal;`, `'#bk_lt .tn .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;`, A],
   ['LP the figures are not in one aligned column', CAPB, `white-space:nowrap;text-align:end;min-width:var(--am-w,12ch)`, `white-space:nowrap;text-align:start;min-width:var(--am-w,12ch)`, A],
-  ['LP a tree name breaks inside a word (ledgerwrap-1224)', TREECSS, `#bk_lt .lt-tree .tn .nm{flex:1 1 14ch;min-width:auto;max-width:calc(100% - 22px);overflow-wrap:break-word}`, `#bk_lt .lt-tree .tn .nm{flex:1 1 0;min-width:0;overflow-wrap:anywhere}`, A],
+  ['LP a tree name breaks inside a word (ledgerwrap-1224)', TREECSS, `#bk_lt .lt-tree .tn .nm{flex:1 1 10ch;min-width:auto;max-width:calc(100% - 22px);overflow-wrap:break-word}`, `#bk_lt .lt-tree .tn .nm{flex:1 1 0;min-width:0;overflow-wrap:anywhere}`, A],
   ['LP one wide figure takes every row (ledgerwrap-1224)', TREECSS, `min-width:min(var(--am-w,12ch),16ch);margin-inline-start:auto;white-space:nowrap}`, `flex-basis:var(--am-w,12ch);min-width:var(--am-w,12ch);white-space:nowrap}#bk_lt .lt-tree .tn .nm{flex:1 1 0;min-width:0}`, A],
   ['LP the chosen ledger is a solid block', CAPB, `background:color-mix(in srgb,var(--blue-tint-bg,var(--blue-t,#E4EEFA)) 60%,transparent);`, `background:var(--blue-2,#174A87);`, A],
   ['LP every node is a tab stop', CAPB, "' tabindex=\"-1\" data-testid=\"' +\n      esc(tid) +", "' tabindex=\"0\" data-testid=\"' +\n      esc(tid) +", A],

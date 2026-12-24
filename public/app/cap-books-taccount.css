@@ -25,8 +25,9 @@
 /* THE LEDGER TREE ROW (ledgerwrap-1224, sit-x3 24 Dec: "1300 Custom / ers / (Trade / debtors / )"). ONE rule set for the row, over the base in cap-books.js bkCssLedgersTree:
    a wrapping flex line. The name wraps at its SPACES and is never narrower than its longest word (break-word keeps min-content at word width, CSS Text 3 §5.5;
    a break inside a word only when one word is longer than the whole row). A figure that cannot fit beside the name stands UNDER it, whole, on the one right edge.
+   The name asks for 10ch beside its figure (14ch sent the figure of "1400 Cash" under it in the 320 px tree, box run 24 Dec); its longest word is the floor.
    The reserved figure width follows the widest figure up to 16ch: one wide figure (an overdrawn bank says so in words) never takes every row's name room. */
 #bk_lt .lt-tree .tn{display:flex;flex-wrap:wrap;align-items:flex-start}
 #bk_lt .lt-tree .tn .tw{flex:0 0 16px}
-#bk_lt .lt-tree .tn .nm{flex:1 1 14ch;min-width:auto;max-width:calc(100% - 22px);overflow-wrap:break-word}
+#bk_lt .lt-tree .tn .nm{flex:1 1 10ch;min-width:auto;max-width:calc(100% - 22px);overflow-wrap:break-word}
 #bk_lt .lt-tree .tn .am{flex:0 0 auto;min-width:min(var(--am-w,12ch),16ch);margin-inline-start:auto;white-space:nowrap}
