@@ -128,7 +128,7 @@ function bkNeedPressed() {
   return BK_NEED[kind] ? kind : '';
 }
 /**
- * DISPUTED CLICK (Athi, walk 24 Dec 2026: "if you click the disputed, will it bring the transaction"): a pressed header chip shows exactly the matching bills, on Receivables and Payables alike.
+ * DISPUTED CLICK (walk 24 Dec 2026, FW24-06: "if you click the disputed, will it bring the transaction"): a pressed header chip shows exactly the matching bills, on Receivables and Payables alike.
  * Every party's bills go to the Needs you tab narrowed to that reason (the server filters: GET /party/:id/bills?why=), and the answer held is dropped so an open row reads again. A press that clears the chip, or "needs you" as a whole, takes the reason off. Nothing is filtered or counted here.
  */
 function bkNeedsNarrowBills(kind, was) {

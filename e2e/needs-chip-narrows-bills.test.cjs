@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * needs-chip-narrows-bills.test.cjs - DISPUTED CLICK (Athi, walk 24 Dec 2026: "if you click the disputed, will it bring the transaction"), lane bankfix2-1224.
+ * needs-chip-narrows-bills.test.cjs - DISPUTED CLICK (walk 24 Dec 2026, FW24-06: "if you click the disputed, will it bring the transaction"), lane bankfix2-1224.
  *
  * OWNS      the proof that a press on a reason chip of the Receivables / Payables header line (public/app/cap-books-needs.js bkNeedsHeadPress) shows exactly the matching bills: (1) the party list narrows to that
  *           reason AND every party's bills go to the Needs you tab narrowed to the same reason, the answer held dropped so an open row asks the server again (GET /party/:id/bills?tab=needs&why=<reason>),
