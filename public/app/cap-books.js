@@ -4982,12 +4982,12 @@ async function bkPbRead(pid) {
 }
 /** a press on the bills of party `pid`: set one part of the question and read again (a new tab, band or sort goes back to page 1); `later` = the answer is dropped and the pane reads when it is next drawn (a header chip moves many parties at once) */
 function bkPbSet(pid, patch, keepPage, later) {
-  var s = bkPbOf(pid);
+  var pane = bkPbOf(pid);
   Object.keys(patch).forEach(function (key) {
-    s.q[key] = patch[key];
+    pane.q[key] = patch[key];
   });
-  if (!keepPage) s.q.page = 1;
-  s.ans = later ? null : s.ans && Object.assign({}, s.ans, { stale: true });
+  if (!keepPage) pane.q.page = 1;
+  pane.ans = later ? null : pane.ans && Object.assign({}, pane.ans, { stale: true });
   if (!later) bkPbRead(pid);
 }
 function bkPbHost(el) {
