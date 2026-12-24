@@ -246,9 +246,7 @@ async function bulkRun(keys) {
   try {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
-    const leftNow = bulkLeftOf(res, keys);
-    BULK.left = Object.assign({}, leftBefore, leftNow); /* each left line's own reason, said on the group board */
-    summary = bulkSummaryOf(Object.keys(leftNow).length); /* after the left lines are known: the summary counts this run's own */
+    summary = bulkRunLeft(bulkLeftOf(res, keys), leftBefore);
     BULK.picked = {};
     BULK.keys = [];
     BULK.review = false;
@@ -256,9 +254,7 @@ async function bulkRun(keys) {
   } catch (failure) {
     bkQuiet('bank-bulk', failure);
     bkshSayAddFailed();
-    const leftNow = bulkLeftOf({ skipped: [] }, keys, 'The run stopped before this line: nothing was added for it.'); /* a run that broke: what was added has left, every other line stays with these words */
-    BULK.left = Object.assign({}, leftBefore, leftNow);
-    summary = bulkSummaryOf(Object.keys(leftNow).length);
+    summary = bulkRunLeft(bulkLeftOf({ skipped: [] }, keys, 'The run stopped before this line: nothing was added for it.'), leftBefore); /* a run that broke: what was added has left, every other line stays with these words */
   } finally {
     await bulkReadAfter().catch((failure) => bkQuiet('bank-bulk-after', failure));
     window.removeEventListener('beforeunload', bulkLeaving);
@@ -269,9 +265,18 @@ async function bulkRun(keys) {
     bulkSheet().posting = false;
     bkshPaint();
     bankStmtPaint();
-    const leftBlock = summary && summary.left ? document.querySelector('[data-testid="bank-group-left"]') : null;
-    if (leftBlock && leftBlock.scrollIntoView) leftBlock.scrollIntoView({ block: 'center' }); /* what was left is brought into view: nothing is left out of sight */
+    if (summary && summary.left) bulkShowLeft();
   }
+}
+/** what THIS run left is kept with what an earlier run left (each line's own reason, said on the group board), then the run's summary: made after the left lines are known, it counts this run's own */
+function bulkRunLeft(leftNow, leftBefore) {
+  BULK.left = Object.assign({}, leftBefore, leftNow);
+  return bulkSummaryOf(Object.keys(leftNow).length);
+}
+/** what was left is brought into view: nothing is left out of sight */
+function bulkShowLeft() {
+  const leftBlock = document.querySelector('[data-testid="bank-group-left"]');
+  if (leftBlock && leftBlock.scrollIntoView) leftBlock.scrollIntoView({ block: 'center' });
 }
 /** every line of a run that is NOT in the books, with its reason in words: the runner's own (not ready, changed, the books did not answer), the books' refusal of that line, or the given words for a line the run never reached. Nothing is dropped without a word */
 function bulkLeftOf(res, keys, unreached) {

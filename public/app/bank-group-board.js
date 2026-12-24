@@ -285,7 +285,7 @@ function bgbStayWords(keys, stays) {
 /** will the bar "Answer many lines at once" still be drawn once these lines are added: only Needs you has it (never the Guessed tab), and only with two or more lines it can answer (bank-bulk.js bulkBarHtml) */
 function bgbBarStays(keys, stays) {
   if (GROUP_BOARD.tab === 'guessed') return false;
-  return bgbUnique(bulkNeedItems().concat(keys.map(bgbItem)).filter(Boolean)).filter(bulkEligible).filter((item) => stays[item.key] || keys.indexOf(item.key) < 0).length >= 2;
+  return bgbUnique(bulkNeedItems().concat(keys.map(bgbItem)).filter(Boolean)).filter(bulkEligible).filter((item) => stays[item.key] || keys.indexOf(item.key) < 0).length >= 2; /* sum-ok: how many lines the bar could still answer, a count of lines on this page, no money */
 }
 /** what happens to the lines that wait for a tax invoice; where the owner says they hold one is said only when that bar is on the page */
 function bgbInvoiceWords(count, pointer) {
