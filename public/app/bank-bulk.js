@@ -10,8 +10,8 @@
  */
 'use strict';
 /** a bulk run posts this many lines to a call, then yields to the page (0 = one call for the lot, the way it was) */
-const BULK_CHUNK = 100;
-const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null, left: {} };
+const BULK_CHUNK = 25; /* lines to a call. The batch door takes up to 100; 25 lets the strip and the board move as the entries land (measured on a box, calshow2-1224) */
+const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null, left: {}, run: [], summary: null };
 const bulkSheet = () => BKSH;
 /** why the last run left lines, { key: words }: the group board and its calendar read it through here; forgotten at the next run or statement */
 const bulkLeft = () => BULK.left;
@@ -77,7 +77,7 @@ function bulkAll() {
   bankStmtPaint();
 }
 /** the Needs you lines of the page, as controller items */
-const bulkNeedItems = () => bgrNeedKeys().map((key) => bkshGuessItem(key).item).filter(Boolean);
+const bulkNeedItems = () => bgrNeedKeys().filter((key) => !(BULK.progress && bulkDone(key).added)).map((key) => bkshGuessItem(key).item).filter(Boolean); /* while a run adds lines, a line that is in the books now is not waiting any more: the board and its calendar empty as the work is done */
 /** the one answer's boxes: the account and the tax kind, from the same lists the single line offers */
 function bulkAnswerHtml(count) {
   const chart = bulkChart();
@@ -112,10 +112,16 @@ function bulkReviewRow(item) {
 }
 /** will this line be added by a run: the engine calls it ready and holds no blocker. The ONE test of the checked picture, the runner's settle and the group board's confirm, so a confirm never counts a line the run then leaves */
 const bulkWillPost = (item) => !!(item && item.ready && !(item.blockers || []).length);
+/** the lines' own amounts and the engine's own tax, each added once through the money unit: the ONE sum of the checked picture, the strip and a run's summary */
+function bulkSums(items) {
+  return { total: bulkMoney().sumMinor(items, bulkCurrency(), (item) => item.line.debit_minor), tax: bulkMoney().sumMinor(items, bulkCurrency(), (item) => (item.tax && item.tax.tax_minor) || 0) }; /* sum-ok: the lines' own amounts and the engine's own tax figures, added once through the money unit */
+}
+/** the lines of the run (running, or just finished) that are in the books now, in the order they were sent */
+const bulkAddedItems = () => BULK.run.filter((key) => bulkDone(key).added).map((key) => bkshGuessItem(key).item).filter(Boolean);
 /** the checked picture: each line, the totals (lines' own amounts and the engine's tax), the tax-invoice box when the engine asks it, the Add button */
 function bulkReviewHtml(keys) {
   const items = keys.map((key) => bkshGuessItem(key).item).filter(Boolean), ready = items.filter(bulkWillPost), asking = items.filter((item) => item.needs === 'tax_invoice');
-  const amountOf = (minor) => bkMoney(minor, bulkCurrency()), total = bulkMoney().sumMinor(ready, bulkCurrency(), (item) => item.line.debit_minor), taxed = bulkMoney().sumMinor(ready, bulkCurrency(), (item) => (item.tax && item.tax.tax_minor) || 0); /* sum-ok: the lines' own amounts and the engine's own tax figures, added once through the money unit */
+  const amountOf = (minor) => bkMoney(minor, bulkCurrency()), sums = bulkSums(ready), total = sums.total, taxed = sums.tax;
   const box = asking.length ? '<label class="bulk-held"><input data-cbsid="BKS014-C09" type="checkbox" data-testid="bank-bulk-held"' + (BULK.held ? ' checked disabled' : '') + ' onchange="bulkSet(\'held\',this.checked)"> ' + bkstE(txn('I hold a tax invoice for this line. Without one the tax is not claimed.', 'I hold a tax invoice for each of these {count} lines. Without one the tax is not claimed.', asking.length, {})) + '</label>' : '';
   return '<div class="bulk-review" data-testid="bank-bulk-review">' + items.map(bulkReviewRow).join('') + box + '<div class="bulk-total" data-testid="bank-bulk-total">' + bkstE(txf('Adds {n} lines, {total}, tax {tax}', { n: ready.length, total: amountOf(total), tax: amountOf(taxed) })) + '</div><button data-cbsid="BKS014-C10" type="button" class="bkp-pri" data-testid="bank-bulk-add"' + (ready.length && !bulkSheet().posting ? '' : ' disabled') + ' onclick="bulkAccept()">' + bkstE(txn('Add {count} line', 'Add {count} lines', ready.length, {})) + '</button></div>';
 }
@@ -152,7 +158,9 @@ function bulkAccept() {
 const bulkLaidAnswer = (key) => { const item = bkshGuessItem(key).item; return JSON.stringify((item && item.event) || null); };
 const bulkMoved = (key) => BULK.frozen[key] !== undefined && BULK.frozen[key] !== bulkLaidAnswer(key);
 /** the progress strip ("Adding 240 of 1,000…"), drawn in the Needs you tab while a run is on */
-const bulkStripWords = (progress) => txf('Adding {done} of {total}…', { done: String(progress.done), total: String(progress.total) });
+const bulkStripWords = (progress) => (progress.done > 0 && progress.so_far != null
+  ? txf('Adding {done} of {total} · {amount} so far', { done: String(progress.done), total: String(progress.total), amount: bkMoney(progress.so_far, bulkCurrency()) })
+  : txf('Adding {done} of {total}…', { done: String(progress.done), total: String(progress.total) }));
 /** the strip is one small fixed note put on the page by itself: drawing the 1,000-row list again just to show it cost over a second (measured on 2,000 lines, 23 Dec) */
 function bulkStripSet(progress) {
   let strip = document.querySelector('[data-testid="bank-bulk-progress"]');
@@ -163,10 +171,43 @@ function bulkStripSet(progress) {
 const bulkYield = () => new Promise((resume) => setTimeout(resume, 0));
 /** after each part: the strip says how far, and the page gets a turn (scroll, view switch) before the next call */
 async function bulkProgress(done, total) {
-  BULK.progress = { done, total };
+  BULK.progress = { done, total, so_far: bulkSums(bulkAddedItems()).total };
   bulkStripSet(BULK.progress);
+  bulkRunPaint();
   await bulkYield();
 }
+/** the board drawn again after a part of a run, so its lines leave as they are added; never while the owner is in a box of the page (a redraw would close the list they have open) */
+function bulkRunPaint() {
+  const busy = document.activeElement && /^(SELECT|INPUT|TEXTAREA)$/.test(document.activeElement.tagName || '');
+  if (!busy && typeof bankStmtPaint === 'function') bankStmtPaint();
+}
+/** what a finished run added, in one line: how many entries, to which account when it was one, the lines' total and tax, the first and last entry number. Read from the run's own results before the books are read again; null when nothing was added */
+function bulkSummaryOf() {
+  const items = bulkAddedItems();
+  if (!items.length) return null;
+  const sums = bulkSums(items), results = bulkSheet().ctl.view().results || {}, numbers = items.map((item) => (results[item.key] || {}).entry_no).filter(Boolean);
+  const classes = [...new Set(items.map((item) => (item.event && item.event.class) || ''))], account = classes.length === 1 && typeof bgbAccountName === 'function' ? bgbAccountName(bulkChart(), classes[0]) : '';
+  return { count: items.length, account, total: sums.total, tax: sums.tax, first: numbers[0] || '', last: numbers[numbers.length - 1] || '' };
+}
+/** the summary in words (the figures are the run's own, nothing is added here) */
+function bulkSummaryWords(summary) {
+  const amountOf = (minor) => bkMoney(minor, bulkCurrency());
+  const head = summary.account ? txn('{count} entry added to {account}', '{count} entries added to {account}', summary.count, { account: summary.account }) : txn('{count} entry added', '{count} entries added', summary.count, {});
+  const numbers = !summary.first ? '' : summary.first === summary.last ? summary.first : txf('{first} to {last}', { first: summary.first, last: summary.last });
+  return [head, amountOf(summary.total), summary.tax > 0 ? txf('tax {tax}', { tax: amountOf(summary.tax) }) : '', numbers].filter(Boolean).join(' · '); /* sum-ok: words joined side by side, no figure made */
+}
+/** the summary stays on the page after a run (the strip's own place), with the way to the Day book; it goes at the next run or when the owner leaves Bank */
+function bulkSummarySet(summary) {
+  const old = document.querySelector('[data-testid="bank-bulk-summary"]');
+  if (old) old.remove();
+  BULK.summary = summary || null;
+  if (!summary) return;
+  const note = document.createElement('p');
+  note.className = 'bulk-strip'; note.setAttribute('data-testid', 'bank-bulk-summary'); note.setAttribute('role', 'status');
+  note.innerHTML = bkstE(bulkSummaryWords(summary)) + ' · <a href="#daybook" data-testid="bank-bulk-summary-daybook">' + bkstE(tx('See them in the Day book')) + '</a>';
+  document.body.appendChild(note);
+}
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (BULK.summary && !/^#bank/.test(location.hash)) bulkSummarySet(null); });
 /** the books' read after a run. On an account's page the reader is held quiet while it reads (as when the page reads a file: bank-guess-tabs.js bghReadFile), or it paints its summary over the page and writes its own address; the page is then drawn again at its tab (bank-guess-row.js bgrBackToPage), so a run ends where it was made and the next group can be answered at once */
 async function bulkReadAfter() {
   if (typeof bhtPlace !== 'function' || !bhtPlace().acct) return bkshAfterPost();
@@ -183,6 +224,9 @@ const bulkLeaving = (event) => { event.preventDefault(); event.returnValue = '';
 /** the run after the owner said yes */
 async function bulkRun(keys) {
   bulkSheet().posting = true;
+  bulkSummarySet(null);
+  BULK.run = keys.slice();
+  let summary = null;
   bulkForgetLeft();
   BULK.frozen = {};
   for (let at = 0; at < keys.length; at++) { BULK.frozen[keys[at]] = bulkLaidAnswer(keys[at]); if (at % 200 === 199) await bulkYield(); } /* the answers as the owner said yes to them, the page getting a turn every 200 */
@@ -193,6 +237,7 @@ async function bulkRun(keys) {
   try {
     const res = await bghRunYes(keys, bulkDeps());
     bkshSay(bghYesOf(res), !res.failed);
+    summary = bulkSummaryOf();
     BULK.left = Object.fromEntries(res.skipped.map((one) => [one.key, one.why])); /* each left line's own reason, said on the group board */
     BULK.picked = {};
     BULK.keys = [];
@@ -205,7 +250,9 @@ async function bulkRun(keys) {
     await bulkReadAfter().catch((failure) => bkQuiet('bank-bulk-after', failure));
     window.removeEventListener('beforeunload', bulkLeaving);
     BULK.progress = null;
+    BULK.run = [];
     bulkStripSet(null);
+    bulkSummarySet(summary);
     bulkSheet().posting = false;
     bkshPaint();
     bankStmtPaint();
@@ -214,4 +261,4 @@ async function bulkRun(keys) {
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
 const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
-if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, bulkWillPost, BULK };
+if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkSummaryWords, bulkStripWords, BULK_CHUNK, BULK };
