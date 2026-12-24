@@ -37,6 +37,10 @@
     var parts = root.bkDvGist(entry);
     return root.dayBookRowWords(entry) || root.bkDvParty(entry) || (parts[0] || {}).name || '';
   }
+  /** escaped text with every entry number (series / year / serial) held on one line (a reversal's reason broke "MJ/2026-/27/000004" at its hyphen); a bank's UPI or NEFT string is not one and wraps */
+  function keepNumbers(text) {
+    return root.esc(text).replace(/\b[A-Z][A-Z0-9]{0,5}\/\d{2,4}(?:-\d{2})?\/\d{1,8}\b/g, '<span class="dbv-no">$&</span>');
+  }
   /** the person chip, only when the maker is not the owner (ACC-501): the person in WORDS ("Alex Accountant (staff)", the one formatter madeByWho), the whole sentence on hover; the api's posted_by only (R8-11: initials alone said nothing to an auditor) */
   function madeBy(entry) {
     var words = root.bkPostedByText ? root.bkPostedByText(entry) : '', who = root.CBBooksActing && root.CBBooksActing.madeByWho ? root.CBBooksActing.madeByWho(entry) : '';
@@ -48,7 +52,17 @@
     var first = (root.bkDvGist(entry)[0] || {}).name;
     var number = entry && entry.entry_no ? String(entry.entry_no) : ''; /* walk P2 row 35: a row that reads only "Sale" says WHICH sale: its entry number rides with the account */
     var words = first && number ? first + ' · ' + number : first || number;
-    return words ? '<small class="dbv-cls" data-testid="db-class" style="color:var(--grey)">' + root.esc(words) + '</small>' : '';
+    return words ? '<small class="dbv-cls" data-testid="db-class" style="color:var(--grey)">' + keepNumbers(words) + '</small>' : '';
+  }
+  /** the Table row's first line, across the whole row: the description (two lines at most, the whole of it on hover, on focus and in the opened row), who made it, the auditor's question */
+  function headLine(entry) {
+    var what = reason(entry);
+    return '<span class="dbv-d" title="' + root.esc(what) + '">' + keepNumbers(what) + '</span>' + madeBy(entry) + askLine(entry);
+  }
+  /** the start of the second line: the date (hidden by cap-daybook.css while the Date column stands), the account it is counted as and the entry number */
+  function metaLine(entry) {
+    var day = root.bkDvFmt ? root.bkDvFmt(String(entry.posting_date || '').slice(0, 10), { day: '2-digit', month: 'short' }) : '';
+    return '<span class="dbv-date">' + root.esc(day) + '</span>' + classLine(entry);
   }
   /** FW4-07: the question waits on THIS seat and the seat answers (the seat that CHECKS is never asked to Answer: once the owner replied its chip says "Answered: check it") */
   function asksThisSeat(mk, id) { return mk.turn(id) === 'waiting' && !mk.mayCheck(id); }
@@ -63,9 +77,9 @@
   function tableCols(cols, currency) {
     if (mode() !== 'A') return cols.filter(function (c) { return c.key === 'date' || c.pin === 'end' || c.key === 'mark' || c.key === 'evidence' || c.key === 'flag'; }); /* Words, List and Accounts read the entry from the gist line: the flow keeps the date, the chips and the pinned amount */
     var amount = function (key, label) {
-      return { key: key, label: label, prio: 1, num: true, keep: true, html: true, w: 130, sort: 'amount', cell: function (e) { var n = root.dayBookTotal(e); return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
+      return { key: key, label: label, prio: 1, num: true, keep: true, html: true, w: 130, sort: 'amount', cell: function (e) { var n = root.dayBookTotal(e); return '<span class="dbv-n dbv-' + key + '" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
     };
-    var desc = { key: 'desc', label: root.tx('Description'), prio: 1, html: true, cell: function (e) { return '<span class="dbv-d">' + root.esc(reason(e)) + '</span>' + madeBy(e) + classLine(e) + askLine(e); } };
+    var desc = { key: 'desc', label: root.tx('Description'), prio: 1, stretch: true, html: true, head: headLine, cell: metaLine }; /* CBList draws `head` as the row's first line; the cell and the money columns make the second */
     cols = cols.filter(function (c) { return c.key !== 'amount'; }).map(function (c) { return c.key === 'date' ? Object.assign({}, c, { w: 150 }) : c.key === 'mark' ? Object.assign({}, c, { w: 240, keep: true }) : c.key === 'bill' ? Object.assign({}, c, { label: root.tx('Source') }) : c; }); /* the Bill column is where the entry came from (a bill, a walk-in day, a bank line): the Table calls it Source (P-05); it stays in the chooser, not among the five that open */ /* Debit and Credit say the amount: no third copy, and the date keeps its room; Debit and Credit are `keep`: a narrow box squeezes the description, never leaves the amount out (walk run 15: they were dropped first, being last of the same priority) */
     var at = cols.map(function (c) { return c.key; }).indexOf('date') + 1;
     return cols.slice(0, at).concat([desc, amount('debit', root.tx('Debit')), amount('credit', root.tx('Credit'))], cols.slice(at));
@@ -97,8 +111,8 @@
     var chosen = mode();
     if (chosen === 'D') return root.esc(gist(entry, currency, base)) + askLine(entry);
     var parts = root.bkDvGist(entry), what = reason(entry), small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
-    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(what) + '</b>' + askLine(entry);
-    return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(what) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : '')) + askLine(entry);
+    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + askLine(entry);
+    return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : '')) + askLine(entry);
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {

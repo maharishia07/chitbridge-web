@@ -692,7 +692,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
   /* EVERY Table row, plain ones too (sit-grund 24 Dec, develop, a 1138 px page: "Business / bank / account · / MJ/2026-27/00000 / 7" stood beside the reason in a thin second strip):
      no word of a reason or a classification breaks inside itself, and the classification stands UNDER the reason, never beside it */
   const plainRows = (p) => p.evaluate(() => {
-    const broken = [], beside = []; let rows = 0;
+    const broken = [], beside = [], tallest = [], edges = { debit: new Set(), credit: new Set() }; let rows = 0, faint = 99; const lum = (rgb) => rgb.match(/[\d.]+/g).slice(0, 3).map((n) => n / 255).map((c) => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)).reduce((t, c, i) => t + c * [0.2126, 0.7152, 0.0722][i], 0), ground = (at) => !at ? 'rgb(255,255,255)' : /^rgb\(/.test(getComputedStyle(at).backgroundColor) ? getComputedStyle(at).backgroundColor : ground(at.parentElement), ratio = (n) => { const a = lum(getComputedStyle(n).color), z = lum(ground(n)); return (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05); };
     const tops = (range) => Array.from(new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top))));
     document.querySelectorAll('#bk_dvlist .cbl-row').forEach((row) => {
       const d = row.querySelector('.dbv-d'), c = row.querySelector('.dbv-cls'); if (!d) return;
@@ -701,8 +701,9 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
         for (let node = walker.nextNode(); node; node = walker.nextNode()) { const word = /[^\s\-\/·]+[\-\/]*/g;
           for (let m = word.exec(node.data); m; m = word.exec(node.data)) { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length); if (tops(r).length > 1) broken.push('"' + m[0] + '" in "' + part.textContent.trim() + '"'); } } });
       if (c && c.getBoundingClientRect().top < d.getBoundingClientRect().bottom - 1) beside.push(d.textContent.trim());
+      if (d.getBoundingClientRect().height > 2.5 * parseFloat(getComputedStyle(d).lineHeight)) tallest.push(d.textContent.trim().slice(0, 30)); ['debit', 'credit'].forEach((side) => { const n = row.querySelector('.dbv-' + side), box = n && n.getBoundingClientRect(); edges[side].add(box && box.width > 0 && box.right <= innerWidth ? Math.round(box.right) : 'missing'); if (n) faint = Math.min(faint, ratio(n)); });   /* daybookrow-1224: two lines at most; Debit and Credit seen, each on one right edge */
     });
-    return { rows, broken, beside, firsts: document.querySelectorAll('#bk_dvlist .cbl-row .cbl-cell:first-child > .dbv-d').length };
+    return { rows, broken, beside, tallest, contrast: +faint.toFixed(2), money: ['debit', 'credit'].map((side) => Array.from(edges[side]).join('/')), firsts: document.querySelectorAll('#bk_dvlist .cbl-row .cbl-cell:first-child > .dbv-d').length };
   });
   const dayAsk = async (theme, tag, vp, cols) => {
     const S = standIn();
@@ -714,7 +715,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       await nav(p, 'daybook'); await p.waitForSelector('[data-testid^="db-entry-"]', { timeout: 8000 }); await p.waitForTimeout(250);
       await p.evaluate(() => {
         const r = BK.dv.r, e = r.entries[0];
-        e.posted_by = null;   /* a row from before the stamp: the "Not recorded" chip */
+        e.posted_by = null; e.narration = 'Bank statement 22 Dec 2026: HIGHWAY SERVO CO CARD 1234 · Motor vehicle expenses · Bank and merchant fees'; r.entries[1].narration = 'Reversal of MJ/2026-27/000004 — Recorded against the wrong bank statement line; the amount belongs to the owner personal card';   /* the "Not recorded" chip; the long narrations of daybookrow-1224 */
         e.mark = { class: 'open', waiting_on: 'owner', by_firm: 'Coastal Accounting Advisers - demo', note: 'Please send the invoice for this payment.', at: '2026-12-24T05:00:00.000Z' };
         r.mark_actions = { set: { ok: false, why: 'Only the firm that reviews these books marks an entry.' } };
         BK.mk.ingest(r.entries, r);
@@ -726,7 +727,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
          was the row's first cell, the one that also holds the arrow. The stand-in seat has room, so the date cell of that one row is taken out and the description takes its place. */
       if (cols) await p.evaluate(() => { document.querySelectorAll('#bk_dvlist .cbl-row').forEach((row) => { const d = row.querySelector('.dbv-d'), cell = d && d.closest('.cbl-cell'), tw = row.firstElementChild.querySelector('.cbl-tw'); if (!cell || cell === row.firstElementChild) return; if (tw) cell.insertBefore(tw, cell.firstChild); row.firstElementChild.remove(); cell.style.gridColumn = 'span 2'; }); });
       const t = await askRow(p);
-      if (cols) { const all = await plainRows(p); ok(all.rows >= 3 && all.firsts === all.rows && all.broken.length === 0 && all.beside.length === 0, where + ': in EVERY row (' + all.rows + ', the description the first cell in ' + all.firsts + ') no word of a reason or a classification breaks inside itself, and the classification stands under the reason' + (all.broken.length ? '; BROKEN: ' + all.broken.join(' · ') : '') + (all.beside.length ? '; BESIDE: ' + all.beside.join(' · ') : '')); }
+      if (cols) { const all = await plainRows(p); ok(all.rows >= 3 && all.firsts === all.rows && all.broken.length === 0 && all.beside.length === 0, where + ': in EVERY row (' + all.rows + ', the description the first cell in ' + all.firsts + ') no word of a reason or a classification breaks inside itself, and the classification stands under the reason' + (all.broken.length ? '; BROKEN: ' + all.broken.join(' · ') : '') + (all.beside.length ? '; BESIDE: ' + all.beside.join(' · ') : '')); ok(all.tallest.length === 0 && all.money.every((edge) => /^\d+$/.test(edge)) && all.money[0] !== all.money[1] && all.contrast >= 4.5, where + ': a long narration shows two lines at most; Debit and Credit are on screen, each down one right edge (' + all.money.join(' | ') + '), their ink at 4.5:1 or better (worst ' + all.contrast + ')' + (all.tallest.length ? '; MORE THAN TWO LINES: ' + all.tallest.join(' · ') : '')); await p.screenshot({ path: path.join(SHOTS, 'daybook-rowblock-' + tag.replace(/ /g, '-') + '-' + theme + '.png') }); }
       ok(!cols || (wide && wide.broken.length === 0 && wide.tall.length === 0 && wide.under && t.first), where + ': the same holds with the date column on (reason ' + (wide && wide.dw) + ' px), and the check then reads the row with the description as its first cell (' + (t && t.first) + ')');
       ok(t && t.broken.length === 0 && t.tall.length === 0, where + ': in a row with a firm\'s question no word breaks inside itself and no chip stands on its side ("' + (t && t.reason) + '", reason ' + (t && t.dw) + ' px, first cell ' + (t && t.first) + (t && t.broken.length ? '; BROKEN: ' + t.broken.join(' ') : '') + (t && t.tall.length ? '; ON ITS SIDE: ' + t.tall.join(' · ') : '') + ')');
       ok(t && t.under && t.fits, where + ': the question stands UNDER the reason, never beside it; the reason keeps its width (' + (t && t.dw) + ' px, question ' + (t && t.aw) + ' px); the page does not scroll sideways');
@@ -797,7 +798,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       if (theme === 'dark' && phone) await p.screenshot({ path: path.join(SHOTS, 'ledgers-phone-dark.png') });
       await ctx.close();
       await longNames(theme, tag, vp);
-      await dayAsk(theme, tag, vp, !phone);
+      await dayAsk(theme, tag, vp, !phone); await dayAsk(theme, phone ? 'phone Table picked' : 'laptop 1138', phone ? vp : { width: 1138, height: 800 }, true);   /* daybookrow-1224: the row block at 1138, 1366 and 390 */
     }
   }
   /* a narrow laptop (1080 × 768): the menu rests as its rail, the tree opens OVER the list for one pick, the tools row stays one row — the head within 20% */

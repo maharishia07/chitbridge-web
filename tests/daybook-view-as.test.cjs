@@ -30,12 +30,17 @@ const cols = V.tableCols([{ key: 'date' }, { key: 'no' }, { key: 'how' }, { key:
 assert.deepStrictEqual(V.defaultCols(cols), ['date', 'desc', 'debit', 'credit', 'mark'], 'Date, Description, Debit, Credit, Mark; Ref and Source stay behind the chooser');
 assert(!cols.some((c) => c.key === 'amount'), 'the Table has no third Amount copy');
 const sale = { entry_no: 'J1', narration: 'Beans', total_minor: 12345, lines: [{ code: '1010', name: 'Bank', dr_minor: 12345 }, { code: '4010', name: 'Sales', cr_minor: 12345 }] };
-const cell = (key, e) => cols.find((c) => c.key === key).cell(e);
+const cell = (key, e) => { const c = cols.find((col) => col.key === key); return (c.head ? c.head(e) : '') + c.cell(e); }; /* the row block: a column's head is the row's first line, its cell is on the second */
 assert(/>123\.45</.test(cell('debit', sale)) && !/\$|A\$/.test(cell('debit', sale)), 'Debit is the api total_minor, no currency symbol');
 assert(/><\/span>/.test(cell('credit', { entry_no: 'J2', lines: sale.lines })), 'no total_minor from the api: nothing is drawn, never a sum of the lines');
 const maker = Object.assign({ posted_by: { role: 'staff', name: 'Mia Lee' } }, sale);
 assert(cell('desc', maker).includes('data-testid="db-made-by"') && cell('desc', maker).includes('>Mia Lee (staff)<'), 'Made by: the person in words (name and role) when not the owner, never initials alone (R8-11)');
 assert(!cell('desc', Object.assign({ posted_by: { role: 'owner', name: 'O' } }, sale)).includes('db-made-by'), 'Made by: nothing when the owner made it');
+const head = (words) => cols.find((c) => c.key === 'desc').head(Object.assign({}, sale, { narration: words }));
+const rowWords = ctx.dayBookRowWords; ctx.dayBookRowWords = (e) => e.narration;
+assert(head('Reversal of MJ/2026-27/000004 and C2/26-27/0016').includes('<span class="dbv-no">MJ/2026-27/000004</span> and <span class="dbv-no">C2/26-27/0016</span>'), 'an entry number is held whole');
+assert(!head('UPI/412345678901/HIGHWAY SERVO/OKAXIS/PAYMENT 22 DEC NEFT/N355260/ACME/000123').split('">').pop().includes('dbv-no') && !head('UPI/412345678901/HIGHWAY/000123').includes('class="dbv-no"'), 'a bank string is not an entry number: it wraps');
+ctx.dayBookRowWords = rowWords;
 assert.strictEqual(V.dayFig({ dr: 500, cr: 500 }, 'NZD'), '5.00', 'the day heading says one total');
 assert.strictEqual(V.dayFig(null, 'NZD'), '', 'no server total: the page\'s own line stands');
 store['cb.db.viewas'] = 'B';

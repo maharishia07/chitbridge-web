@@ -6,7 +6,7 @@
 #bk_dvlist .dbv-n { display: block; text-align: right; font-variant-numeric: tabular-nums; }
 #bk_dvlist .dbv-by { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--cl-zebra); color: var(--grey); font-size: var(--fs-1); }
 @media (max-width: 700px) { #bk_dvview select { max-width: 46% !important; min-width: 0; flex: 1 1 40%; } }
-#bk_dvlist .cbl-row .cbl-cell:first-child, #bk_dvlist .bkdv-dt { white-space: nowrap; }
+#bk_dvlist .cbl-row .cbl-cell:first-child, #bk_dvlist .bkdv-dt, #bk_dvlist .dbv-no { white-space: nowrap; }
 #bk_dvlist .cbl-row .cbl-cell:first-child { display: flex; align-items: center; gap: 6px; }
 /* THE DESCRIPTION AS THE FIRST CELL (ledgerwrap-1224, sit-au 24 Dec: with the date column off the rule above laid the reason, the person chip, the classification and the
    firm's question out as ONE flex line: "Expense · S077-17" stood one letter per line, "Not recorded" went vertical). The cell is a small grid instead: the arrow, then
@@ -20,6 +20,20 @@
 #bk_dvlist .dbv-by, #bk_dvlist .dbv-ask > .btn { white-space: nowrap; }
 #bk_dvlist .dbv-ask > span { flex: 1 1 16ch; min-width: min(16ch, 100%); }
 #bk_dvlist .dbv-ask { overflow-wrap: break-word; min-width: 0; }
+/* THE ENTRY AS A ROW BLOCK (daybookrow-1224, 24 Dec; the two-line list item): line 1 is the description across the whole row (CBList's row head, the first cell above), two lines at most,
+   whole on focus and in the opened row (and on hover, its title); line 2 is date, account and entry number under it, then the columns, each on its header. Debit is inked, Credit stays the text ink (amber read as a warning); they differ by
+   their column header (on a phone their label) AND by ink, never by ink alone (WCAG 2.2 1.4.1); the ink is a theme text-on-surface token (1.4.3). */
+#bk_dvlist .dbv-d { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#bk_dvlist .cbl-row:is(.cbl-open, :focus-visible) .dbv-d { -webkit-line-clamp: unset; }
+#bk_dvlist .cbl-row .cbl-rowhead { padding-block: 10px 0; }
+#bk_dvlist .cbl-row .cbl-rowhead ~ .cbl-cell { padding-block: 4px 8px; }
+#bk_dvlist .cbl-row .cbl-rowhead ~ .cbl-cell:has(> .bkdv-dt), #bk_dvlist .cbl-row:not(:has(.bkdv-dt)) .cbl-rowhead ~ .cbl-cell:has(> .dbv-date) { padding-inline-start: 52px; } /* line 2 starts under the description, past the arrow: the date, or the account when the date column is left out */
+#bk_dvlist .cbl-cell > .dbv-date { font-size: var(--fs-1); color: var(--grey); }
+#bk_dvlist .cbl-cell > .dbv-date ~ .dbv-cls { display: inline; margin-top: 0; }
+#bk_dvlist .cbl-cell > .dbv-date ~ .dbv-cls::before { content: "\00B7"; margin-inline: 6px; }
+#bk_dvlist .cbl-row:has(.bkdv-dt) .dbv-date { display: none; }
+#bk_dvlist .cbl-row:has(.bkdv-dt) .dbv-date ~ .dbv-cls::before { content: none; }
+#bk_dvlist .dbv-debit { color: var(--cl-blue-i); }
 @media (max-width: 700px) {
   #bk_dvview .dbv-lab { display: none; }
   /* at most three bands before the first entry (Athi 11 Dec): [period + ‹ › + Entry] [Needs you, Next, progress] [Filters, View, search icon, no-file note] */
@@ -50,6 +64,15 @@
   #bk_dvlist.cbl:not(#_) .cbl-lines .cbl-lgist .cbl-clamp2 { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; cursor: pointer; }
   #bk_dvlist.cbl:not(#_) .cbl-lines .cbl-lgist .cbl-clamp2.open { display: block; -webkit-line-clamp: unset; overflow: visible !important; }
   #bk_dvlist.cbl:not(#_) .cbl-lgist[data-cut]::after { content: attr(data-more) " ›"; display: block; font-size: var(--fs-1); color: var(--grey); }
+  /* a phone (the card): the description has its line (the maker's chip goes under it); line 2 is the date, the account and the entry number as ONE line (the card's own date cell and "Description" label go); then Debit and Credit each in its own half, right-aligned, so the figures stand under each other down the list */
+  #bk_dvlist .cbl-row .cbl-cell.cbl-rowhead:first-child > .dbv-by { grid-column: 2; }
+  #bk_dvlist .cbl-row .cbl-rowhead ~ .cbl-cell:has(> .bkdv-dt) { display: none; }
+  #bk_dvlist .cbl-row:has(.bkdv-dt) .dbv-date { display: inline; }
+  #bk_dvlist .cbl-row:has(.bkdv-dt) .dbv-date ~ .dbv-cls::before { content: "\00B7"; }
+  #bk_dvlist .cbl-row .cbl-rowhead ~ .cbl-cell:has(> .dbv-date) { padding-inline-start: 0 !important; width: 100%; }
+  #bk_dvlist.cbl:not(#_) .cbl-row .cbl-rowhead ~ .cbl-cell:has(> .dbv-date)::before { content: none; }
+  #bk_dvlist .cbl-row .cbl-cell:has(> .dbv-n) { flex: 0 0 calc(50% - 5px); display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
+  #bk_dvlist .cbl-row .cbl-cell > .dbv-n { display: inline-block; }
 }
 /* the classification, small, under the big reason; the auditor's open question in words under the entry (P-04, P-08) */
 #bk_dvlist .dbv-cls { display: block; margin-top: 2px; font-size: var(--fs-1); }

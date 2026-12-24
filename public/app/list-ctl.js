@@ -2310,6 +2310,14 @@ var o = inst.o;
       (item.cardAct ? ' cbl-actline' : '') + (item.cl ? ' cl' + item.cl : '') /* cl: a phone card line, 1 = head (name, amount), 2 = under it, the rest follow as chips; nl: no label on the card */
     );
   }
+  /** the row's arrow, one writer: a table cell, a head line and a line row all draw this */
+  function caretHTML(inst, open) {
+    return '<span class="cbl-tw" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' data-caret role="button" aria-label="' + expandWord(inst, open) + '" title="' + expandWord(inst, open) + '" aria-expanded="' + !!open + '">▸</span>';
+  }
+  /** the row's first line: a column with `head` draws it across every column, above the column cells (the two-line list item); the arrow stands on it */
+  function rowHeadHTML(inst, column, ctx) {
+    return '<div class="cbl-cell cbl-rowhead" role="gridcell">' + (ctx.nx ? caretHTML(inst, ctx.open) : '') + column.head(ctx.row) + '</div>';
+  }
   /** one body cell of a row: its classes (money and numbers right-aligned in mono, the pinned action column strong), its phone label, its test id and the expand caret on the first cell */
   function rowCellHTML(item, index, ctx, inst) {
         return (
@@ -2328,21 +2336,14 @@ var o = inst.o;
               '"'
             : '') +
           '>' +
-          (index === 0 && ctx.nx
-            ? '<span class="cbl-tw" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' data-caret role="button" aria-label="' +
-              expandWord(inst, ctx.open) +
-              '" title="' +
-              expandWord(inst, ctx.open) +
-              '" aria-expanded="' +
-              !!ctx.open +
-              '">▸</span>'
-            : '') +
+          (index === 0 && ctx.nx && !ctx.headed ? caretHTML(inst, ctx.open) : '') +
           cellOf(inst, item, ctx.row) +
           '</div>'
         );
       }
   /** rowHTML, step 2 of 3 (part 2, lines 2431-2465 of the one function): runs on, nothing here ends the call */
   function rowHTMLStep2(inst, it, cols, tpl, zb, ctx) {
+    ctx.headed = cols.filter(function (item) { return item.head; })[0];
     ctx.cells = cols
       .map(function (item, index) {
           return rowCellHTML(item, index, ctx, inst);
@@ -2350,7 +2351,7 @@ var o = inst.o;
       .join('');
   }
   /** rowHTML, step 3 of 3 (part 3, lines 2466-2483 of the one function): runs on, nothing here ends the call */
-  function rowHTMLStep3(inst, entry, cols, tpl, zebra, ctx) {
+  function rowHTMLStep3(inst, entry, cols, columnTemplate, zebra, ctx) {
     var lead = leadOn(inst) ? '<div class="cbl-lead" role="gridcell">' + leadCell(inst, ctx.row, ctx.id) + '</div>' : '';
     ctx.out = '<div class="cbl-row lrow grow' +
       (ctx.open ? ' cbl-open open' : '') +
@@ -2360,20 +2361,21 @@ var o = inst.o;
       '" tabindex="0"' +
       (ctx.nx ? ' aria-expanded="' + !!ctx.open + '"' : '') +
       ' style="grid-template-columns:' +
-      tpl +
+      columnTemplate +
       '"' +
       rowAttrs(inst, ctx.row, ctx.id) +
       '>' +
+      (ctx.headed ? rowHeadHTML(inst, ctx.headed, ctx) : '') +
       lead +
       ctx.cells +
       '</div>';
     if (ctx.open) ctx.out += nextHTML(inst, ctx.row, ctx.id);
   }
-  function rowHTML(I, it, cols, tpl, zb) {
+  function rowHTML(inst, entry, cols, template, zebra) {
   var ctx = {},
     steps = [rowHTMLStep1, rowHTMLStep2, rowHTMLStep3];
   for (var at = 0; at < steps.length; at++) {
-    if (steps[at](I, it, cols, tpl, zb, ctx)) return;
+    if (steps[at](inst, entry, cols, template, zebra, ctx)) return;
   }
   return ctx.out;
   }
@@ -2467,9 +2469,7 @@ ctx.pin = cols.filter(function (item) {
       rowAttrs(inst, ctx.row, ctx.id) +
       '><div class="cbl-lline" role="gridcell">' +
       ctx.lead +
-      (ctx.nx
-        ? '<span class="cbl-tw" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' data-caret role="button" aria-label="' + expandWord(inst, ctx.open) + '" title="' + expandWord(inst, ctx.open) + '" aria-expanded="' + !!ctx.open + '">▸</span>'
-        : '') +
+      (ctx.nx ? caretHTML(inst, ctx.open) : '') +
       '<span class="cbl-lflow">' +
       ctx.flow +
       '</span>' +
