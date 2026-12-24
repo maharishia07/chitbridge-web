@@ -70,6 +70,7 @@ const acceptOff = (page) => page.locator('[data-testid="bank-group-accept"]').is
   try {
     await addStatement(page);
     await stage(page, '1-board');
+    const needsHash = await page.evaluate(() => location.hash);
     ok((await page.locator('[data-testid="bank-group"]').count()) >= 3, 'the board lists the three payees as groups: ' + flat(await page.locator('[data-testid="bank-groups"]').innerText()).slice(0, 300));
 
     /* group A: CAR WASH, answered by the person and accepted; the server posts it */
@@ -87,8 +88,12 @@ const acceptOff = (page) => page.locator('[data-testid="bank-group-accept"]').is
     await stage(page, '3-a-confirm');
     await page.getByRole('button', { name: 'Yes, add them', exact: true }).click();
     await page.waitForFunction(() => ![...document.querySelectorAll('[data-testid="bank-group"]')].some((row) => /CAR WASH/.test(row.textContent)), null, { timeout: 90000 });
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2500);
     await stage(page, '4-a-added');
+    /* the post lands on the month's summary: the person goes back to the account's Needs you tab (the same page, nothing is loaded again) */
+    if (!(await page.locator('[data-testid="bank-groups"]').count())) await page.evaluate((hash) => { location.hash = hash; }, needsHash);
+    await page.waitForSelector('[data-testid="bank-groups"]', { timeout: 40000 });
+    await page.waitForTimeout(800);
 
     /* group B: ACCOUNT KEEPING FEE, opened next */
     const groupB = await openGroup(page, 'ACCOUNT KEEPING FEE');
