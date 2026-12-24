@@ -141,7 +141,11 @@ const at = (h, a, b) => h.indexOf(a) >= 0 && h.indexOf(b) >= 0 && h.indexOf(a) <
   ok(h.includes('data-testid="tb-dr"') && h.includes('data-testid="tb-cr"'), 'the Total row keeps its Debit and Credit (the engines own, equal)');
   reply = Object.assign({}, reply, { compare: null, rows: reply.rows.map((x) => ({ code: x.code, name: x.name, dr_minor: x.dr_minor, cr_minor: x.cr_minor, net_minor: x.net_minor })) });
   b = body(); await cx.bkTB(b); h = b.innerHTML;
-  ok((h.match(/<th[ >]/g) || []).length === 7 && h.includes('No figures last year') && !h.includes('BKS004-P02'), 'the first year (compare null): the compare columns stay, the heading says No figures last year, no dots');
+  ok((h.match(/<th[ >]/g) || []).length === 4 && !h.includes('No figures last year') && !h.includes('BKS004-P02'), 'the first year, nothing picked: the plain view, no empty compare columns (FW24-R11)');
+  cx.BK.tbCmp = 'year';
+  b = body(); await cx.bkTB(b); h = b.innerHTML;
+  ok((h.match(/<th[ >]/g) || []).length === 7 && h.includes('No figures last year') && !h.includes('BKS004-P02'), 'the first year, Vs last year PICKED: the compare columns stay, the heading says No figures last year, no dots');
+  cx.BK.tbCmp = undefined;
   /* ACC-495 / ACC-496: the result line is one bar, red only when the server's figure is a loss / net liabilities (made-up figures; the sign is the server's) */
   const win = cx.bkPlLeadHTML({ profit_minor: 125000 }, null, 'AUD'), lose = cx.bkPlLeadHTML({ profit_minor: -4000 }, null, 'AUD');
   ok(/class="bk-result" data-testid="pl-profit"/.test(win) && !/bk-result bad/.test(win), 'a profit is the result line, not red');

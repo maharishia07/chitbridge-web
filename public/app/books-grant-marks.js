@@ -56,7 +56,7 @@
     return '<button type="button" class="act" id="bv_mark_checked" data-cbsid="' + MARK_CODE + '" data-testid="bv-mark-checked">' + esc(grantKit.words('Mark as checked')) + '</button>';
   }
   /** the tab row carries the since toggle: one line at a laptop, never a row of its own */
-  grantKit.TABROW_CSS = '<style>.bv-tabrow .act{white-space:nowrap}@media (max-width:700px){.bv-tabrow{row-gap:2px}}</style>';
+  grantKit.TABROW_CSS = '<style>.bv-tabrow:has(.bv-since){flex-wrap:wrap}.bv-since>.sub{min-width:0}.bv-tabrow .act{white-space:nowrap}@media (max-width:700px){.bv-tabrow{row-gap:2px}}</style>';
   function setSince(on) {
     grantKit.viewState.since = on;
     grantKit.viewState.seen = null;
