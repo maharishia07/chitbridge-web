@@ -19,32 +19,36 @@ function bgpGuessOf(items) {
   const ledgers = new Set(items.map((item) => (item.event && item.event.class) || ''));
   return ledgers.size === 1 && !ledgers.has('') ? [...ledgers][0] : null;
 }
-/** the tax kind an account carries in the pack: the kind of its bank.charge_classes rows when they all name ONE (AU: bank account fees are input-taxed); '' for an account the pack says nothing about (the person chooses) */
+/** the tax kind an account usually carries in the pack: the kind of its bank.charge_classes rows when they all name ONE (AU: bank account fees are input-taxed); '' for an account the pack says nothing about (the person chooses). Used ONLY when the person picks an account, never for what a group opens with. The table is keyed by words, so this is a reading of it: an engines reader (role to kind) should replace it. */
 function bgpKindOfAccount(pack, role) {
   const rows = ((pack && pack.bank && pack.bank.charge_classes) || []).filter((row) => row && row.role === role), kinds = new Set(rows.map((row) => row.kind));
   return role && kinds.size === 1 ? [...kinds][0] : '';
 }
-const BGP_PACK_WORDS = new Map(); /* what the pack says of a narration is the same every time it is asked, and the board asks it for every line on every paint; kept per words, let go at 20,000 (the phrase cache's own limit) */
+const BGP_PACK_WORDS = new WeakMap(); /* what ONE pack says of a narration is the same every time it is asked, and the board asks it for every line on every paint; kept per pack (another country's books never read this one's answers), then per words, let go at 20,000 */
 /** what the pack says of a line's words, through the engine's two readers: its charge class (account + tax kind) and its tax-kind suggestion; nulls when the engine or the pack has none */
 function bgpPackWords(narration, pack, entry) {
   const words = String(narration || '');
   if (!pack || !entry) return { charge: null, hint: null };
-  if (!BGP_PACK_WORDS.has(words)) {
-    if (BGP_PACK_WORDS.size >= 20000) BGP_PACK_WORDS.clear();
-    BGP_PACK_WORDS.set(words, { charge: typeof entry.chargeClass === 'function' ? entry.chargeClass(pack, words) : null, hint: typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, words) : null });
+  if (!BGP_PACK_WORDS.has(pack)) BGP_PACK_WORDS.set(pack, new Map());
+  const kept = BGP_PACK_WORDS.get(pack);
+  if (!kept.has(words)) {
+    if (kept.size >= 20000) kept.clear();
+    kept.set(words, { charge: typeof entry.chargeClass === 'function' ? entry.chargeClass(pack, words) : null, hint: typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, words) : null });
   }
-  return BGP_PACK_WORDS.get(words);
+  return kept.get(words);
 }
 /**
- * what ONE line suggests as its answer: { account, kind, why }. An answer the books already taught (a proposal that carries its own tax kind) stands as it is;
- * else the pack's charge class of the words (the ONE table for a bank charge's account and kind); else the controller's proposed account with the kind the pack suggests for the words, or the kind that account carries.
+ * what ONE line suggests as its answer: { account, kind, why }. A line whose taught rule does not fully fit (rule_check: only the person's answer clears it) suggests nothing.
+ * An answer the books already taught (a proposal that carries its own tax kind) stands as it is; else the pack's charge class of the words (the ONE table for a bank charge's account and kind);
+ * else the controller's proposed account with the kind the pack suggests for the words, or NO kind: an account's usual kind is never an opening suggestion (an overdraft, loan or international fee is asked, never pre-filled Taxable).
  */
 function bgpLineSuggestion(item, pack, entry) {
   const proposal = (item && item.event) || {}, said = bgpPackWords(item && item.line ? item.line.narration : '', pack, entry);
+  if (item && (item.rule_flag || (item.blockers || []).indexOf('rule_check') >= 0)) return { account: '', kind: '', why: '' };
   if (proposal.class && proposal.tax_kind) return { account: proposal.class, kind: proposal.tax_kind, why: '' };
   if (said.charge) return { account: said.charge.role, kind: said.charge.kind, why: said.charge.why || '' };
   const account = proposal.class || '';
-  return { account, kind: (said.hint && said.hint.kind) || bgpKindOfAccount(pack, account), why: (said.hint && said.hint.why) || '' };
+  return { account, kind: (said.hint && said.hint.kind) || '', why: (said.hint && said.hint.why) || '' };
 }
 /**
  * the answer a group OPENS with: the account every line suggests and the tax kind every line suggests, each only when the chart offers it; '' where the lines do not agree (nothing is chosen for the person).
