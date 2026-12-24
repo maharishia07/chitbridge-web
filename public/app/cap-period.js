@@ -885,10 +885,10 @@ function peReturnTotalsHTML(returnAnswer) {
     peBtn('pr-print', 'Print', 'peReturnPrint()', undefined, '-') +
     '</div><div id="pr_out" class="pe-slot"></div>' +
     '<div class="pe-total" data-testid="pr-total" style="justify-content:flex-start"><span>' +
-    esc(returnAnswer.net_minor < 0 ? tx('Refund due') : tx('To pay')) +
+    esc(peReturnToPay(returnAnswer).label) + /* C01: GST + PAYG withheld for a BAS, what is still to pay for a closed period (cap-period-close.js peReturnToPay; server figures only) */
     '</span><span class="mono">' +
-    esc(peMoney(Math.abs(returnAnswer.net_minor || 0), currency)) +
-    '</span>' +
+    esc(peMoney(peReturnToPay(returnAnswer).minor, currency)) +
+    '</span>' + peToPayPartsHTML(returnAnswer) +
     peReturnRisk(returnAnswer) +
     '</div>' +
     peReturnWaitingBand(returnAnswer) + peReturnClaimBand(returnAnswer) +
@@ -1123,7 +1123,7 @@ function peReturnBlock(returnAnswer) {
         .replace(/\t+$/, '')
     );
   });
-  lines.push((returnAnswer.net_minor < 0 ? tx('Refund due') : tx('To pay')) + '\t' + bkMinorText(Math.abs(returnAnswer.net_minor || 0), currency));
+  peToPayCopyLines(returnAnswer).forEach((line) => lines.push(line)); /* C01: the same amount and parts the headline shows */
   lines.push(peReturnStage(returnAnswer).word + ' · ChitBridge');
   return lines.join('\n');
 }
