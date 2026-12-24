@@ -50,3 +50,21 @@ assert.ok(/'<div class="bht-row"[^;]*\+ \(lead \|\| ''\) \+ '<span class="grow">
 assert.ok(!/bht-btns">' \+ \(typeof bulkTickHtml/.test(tabs), 'the tick box is no longer among the buttons on the right');
 assert.ok(/bank-bulk-filters\.js/.test(pageText('accounts.html')), 'the page loads the filters file');
 console.log('ok  filter kinds and the tick on the left');
+
+/* 24 Dec (covweb-1224): the file above was only read as text, so nothing ever RAN the two functions. Load it under its own name and call them. */
+const vm = require('vm'), sandbox = {
+  BULK: { words: '', limit: '', over: '', from: '', to: '' },
+  bkstE: (text) => String(text).replace(/"/g, '&quot;'), tx: (text) => text,
+  txf: (text, values) => text.replace(/\{(\w+)\}/g, (whole, name) => values[name]),
+  CBUiMoney: { input: (field) => '<money ' + field.tid + ' ' + field.cur + '>' },
+  bulkCurrency: () => 'AUD', bulkLimitMinor: (typed) => (typed ? Number(typed) * 100 : null),
+  bkMoney: (minor, currency) => currency + ' ' + (minor / 100).toFixed(2), bkDate: (day) => day,
+};
+vm.runInNewContext(filters, sandbox, { filename: app('bank-bulk-filters.js') });
+const boxes = sandbox.bulkFiltersHtml();
+assert.ok(/<money bank-bulk-over AUD>/.test(boxes) && /<money bank-bulk-limit AUD>/.test(boxes), 'both amount boxes are the money field in the statement currency');
+assert.strictEqual((boxes.match(/type="date"/g) || []).length, 2, 'a From and a To date box');
+assert.strictEqual(sandbox.bulkChipsHtml(), '', 'no filter, no chip line');
+Object.assign(sandbox.BULK, { words: ' petrol ', over: '10', limit: '60', from: '2026-10-01', to: '2026-10-31' });
+assert.strictEqual(sandbox.bulkChipsHtml(), '<div class="bulk-chips" data-testid="bank-bulk-chip">&quot;petrol&quot; · at least AUD 10.00 · under AUD 60.00 · from 2026-10-01 · to 2026-10-31</div>');
+console.log('ok  the filter boxes and the chip line, run');
