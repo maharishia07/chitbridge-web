@@ -55,13 +55,13 @@ function bgcWeek() {
 }
 /** what the grid needs to know about a bank line: its day, its own minor amount, and how this page writes money (the cell's short figure is whole units, rounded by the one number formatter) */
 function bgcOptions(lines, flags) {
-  const cur = bgbCur(), days = [...new Set(lines.map(bgcDayOf))], picked = (day) => lines.filter((item) => bgcDayOf(item) === day).every((item) => bgcBoard.sel[item.key]);
+  const currency = bgbCur(), days = [...new Set(lines.map(bgcDayOf))], picked = (day) => lines.filter((item) => bgcDayOf(item) === day).every((item) => bgcBoard.sel[item.key]);
   const byDay = {};
   lines.filter((item) => flags[item.key]).forEach((item) => { const words = byDay[bgcDayOf(item)] || (byDay[bgcDayOf(item)] = []); flags[item.key].forEach((flag) => { const said = bgcFlagWords(flag); if (words.indexOf(said) < 0) words.push(said); }); });
   Object.keys(byDay).forEach((day) => { byDay[day] = byDay[day].join('; '); });
   return Object.assign(bgcWeek(), {
-    id: 'bank-group', multi: true, day: bgcDayOf, value: (item) => item.line.debit_minor, sum: (values) => bgbMoney().sumMinor(values, cur, (value) => value) /* sum-ok: the lines' own amounts, added once through the money unit */,
-    format: bgbAmount, short: (minor) => CBLocale.number(CBUiMoney.minorToMajor(minor, cur), { maximumFractionDigits: 0 }),
+    id: 'bank-group', multi: true, day: bgcDayOf, value: (item) => item.line.debit_minor, sum: (values) => bgbMoney().sumMinor(values, currency, (value) => value) /* sum-ok: the lines' own amounts, added once through the money unit */,
+    format: bgbAmount, short: (minor) => CBLocale.number(CBUiMoney.minorToMajor(minor, currency), { maximumFractionDigits: 0 }),
     count: bgcCount, words: tx, holidays: bgcHolidays(), flags: byDay, selected: days.filter(picked), seen: bgcBoard.seen, codes: { day: 'BKS014-C32' },
     onPick: (day, rows) => bgcPickDay(day, rows)
   });

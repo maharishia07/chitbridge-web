@@ -131,13 +131,13 @@ const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('
 /** THE ONE ROW of a group's line, used by the Lines list and by the calendar's list: tick · date · the bank's words · amount in a money column; what is said about it goes under.
  * row = { on, odd, seen, see (the words are a button that outlines the day), tick (the tick box's handler), under (ready HTML) }. A div, not a label: the page stacks labels */
 function bgbRowOfLine(item, row) {
-  const tickId = 'bgl-' + bgbEsc(item.key), day = String(item.line.date).slice(0, 10), words = bkDate(item.line.date) + ' ' + bgbAmount(item.line.debit_minor);
-  const near = typeof blbDay === 'function' ? blbDay(day) : bkDate(item.line.date); /* a narrow screen says the day without the year: the month captions carry it */
+  const tickId = 'bgl-' + bgbEsc(item.key), lineDay = String(item.line.date).slice(0, 10), words = bkDate(item.line.date) + ' ' + bgbAmount(item.line.debit_minor);
+  const near = typeof blbDay === 'function' ? blbDay(lineDay) : bkDate(item.line.date); /* a narrow screen says the day without the year: the month captions carry it */
   const said = '<span class="bgc-date"><span class="bgc-long">' + bgbEsc(bkDate(item.line.date)) + '</span><span class="bgc-short">' + bgbEsc(near) + '</span></span><span class="bgc-desc">' + bgbEsc(item.line.narration) + '</span>';
   const what = row.see
-    ? '<button data-cbsid="BKS014-C34" type="button" class="bgc-what" data-testid="bank-group-see" data-day="' + day + '" onclick="bgcSet(\'seen\',this.dataset.day)">' + said + '</button>'
+    ? '<button data-cbsid="BKS014-C34" type="button" class="bgc-what" data-testid="bank-group-see" data-day="' + lineDay + '" onclick="bgcSet(\'seen\',this.dataset.day)">' + said + '</button>'
     : '<label class="bgc-what" for="' + tickId + '">' + said + '</label>'; /* in the Lines view the words and the amount are the tick box's own label */
-  return '<div class="bgc-row' + (row.on ? ' on' : '') + (row.odd ? ' bgb-odd' : '') + (row.seen ? ' seen' : '') + '" data-testid="bank-group-row" data-day="' + day + '">' +
+  return '<div class="bgc-row' + (row.on ? ' on' : '') + (row.odd ? ' bgb-odd' : '') + (row.seen ? ' seen' : '') + '" data-testid="bank-group-row" data-day="' + lineDay + '">' +
     '<label class="bgc-tick"><input id="' + tickId + '" data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (row.on ? ' checked' : '') + ' aria-label="' + bgbEsc(words) + '" onchange="' + row.tick + '"></label>' +
     what + '<label class="bgc-amt" for="' + tickId + '">' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</label>' + (row.under ? '<span class="bgc-chips">' + row.under + '</span>' : '') + '</div>';
 }
