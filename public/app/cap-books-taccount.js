@@ -23,30 +23,33 @@ function bkTBalance(signed) {
 }
 /** the two sides of a ledger read: { debit: [{ line, minor }], credit: [...], opening: { side, minor }, closing: { side, minor }, totals: { debit, credit }, balanced, whole, linesAgree }; a debit is never on the right.
  *  A paged read carries the range's own sums (`totals`): the side totals come from them, so they are whole before the last page; `whole` = every page is held, and only then are the held lines compared with the carried sums (linesAgree). */
-function bkTSplit(reply, currency) {
-  var money = window.CBMoney, lines = (reply && reply.lines) || [], carried = reply && reply.totals,
+function bkTSplit(read, currency) {
+  var money = window.CBMoney, reply = read || {}, lines = reply.lines || [], carried = reply.totals,
     debit = bkTSideLines(lines, 'dr_minor'), credit = bkTSideLines(lines, 'cr_minor'),
-    open = bkTBalance(Number((reply && reply.opening_minor) || 0)), close = bkTBalance(Number((reply && reply.closing_minor) || 0));
+    open = bkTBalance(Number(reply.opening_minor || 0)), close = bkTBalance(Number(reply.closing_minor || 0));
   var carriedDown = { side: close.side === 'debit' ? 'credit' : 'debit', minor: close.minor }; /* c/d sits on the LIGHTER side, opposite the balance's own */
   var pick = function (item) { return item.minor; };
   var held = { debit: money.sumMinor(debit, currency, pick), credit: money.sumMinor(credit, currency, pick) }; /* sum-ok: the lines held, added once to stand beside the read's own sums */
-  var range = carried ? { debit: Number(carried.dr_minor), credit: Number(carried.cr_minor) } : held;
-  var sideTotal = function (side) {
-    var parts = [{ minor: range[side] }];
-    if (open.side === side && open.minor) parts.push({ minor: open.minor });
-    if (carriedDown.side === side && carriedDown.minor) parts.push({ minor: carriedDown.minor });
-    return money.sumMinor(parts, currency, pick); /* sum-ok: the side total of the T, the one sum here; the range's sum, b/d and c/d are the server's own figures */
-  };
-  var totals = { debit: sideTotal('debit'), credit: sideTotal('credit') }, whole = !(reply && reply.next);
+  var range = carried ? { debit: Number(carried.dr_minor), credit: Number(carried.cr_minor) } : held, whole = !reply.next;
+  var totals = { debit: bkTSideTotal(range, [open, carriedDown], 'debit', currency), credit: bkTSideTotal(range, [open, carriedDown], 'credit', currency) };
   var same = function (side) { return money.compareMinor(held[side], range[side], currency) === 0; };
   return { debit: debit, credit: credit, opening: open, closing: close, carriedDown: carriedDown, totals: totals, balanced: money.compareMinor(totals.debit, totals.credit, currency) === 0, whole: whole, linesAgree: !carried || !whole || (same('debit') && same('credit')) };
 }
+/** the Total of one side of the T: the range's sum for that side plus the balances that stand on it (b/d, c/d), each one the server's own figure */
+function bkTSideTotal(range, balances, side, currency) {
+  var parts = [{ minor: range[side] }].concat(balances.filter(function (balance) { return balance.side === side && balance.minor; }));
+  return window.CBMoney.sumMinor(parts, currency, function (item) { return item.minor; }); /* sum-ok: the side total of the T, the one sum here; the range's sum, b/d and c/d are the server's own figures */
+}
 /** one line of a side: date, the other account (the ledger's own Details words) with its entry number and its reversal link, the amount; a press opens the entry */
 function bkTLineHTML(item, index, side, mark) {
-  var line = item.line, other = bkLgOtherWords(line) || bkEntryHeadWord(line), no = line.entry_no || line.ref || '',
-    open = line.source_chit_id ? ' style="cursor:pointer" onclick="openChitSheet(\'' + escJs(line.source_chit_id) + '\')"' : '',
-    reversal = typeof bkRevLinkHTML === 'function' ? bkRevLinkHTML(line, { near: item.near, go: 'bkTGoto', box: 'tac-rev-' + side + '-' + index, chip: true }) : '';
-  return '<div class="tac-row' + (mark && mark === line.entry_id ? ' hit' : '') + '"' + open + ' data-no="' + esc(no) + '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + esc(bkDate(line.date)) + '</span><span class="tac-w">' + esc(other) + (no ? ' <small class="mono">' + esc(no) + '</small>' : '') + bkTContraHTML(line) + reversal + '</span><b class="num">' + esc(item.amount) + '</b></div>';
+  var line = item.line, number = line.entry_no || line.ref || '',
+    press = line.source_chit_id ? ' style="cursor:pointer" onclick="openChitSheet(\'' + escJs(line.source_chit_id) + '\')"' : '';
+  return '<div class="tac-row' + (mark && mark === line.entry_id ? ' hit' : '') + '"' + press + ' data-no="' + esc(number) + '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + esc(bkDate(line.date)) + '</span><span class="tac-w">' + bkTLineWords(item, number, 'tac-rev-' + side + '-' + index) + '</span><b class="num">' + esc(item.amount) + '</b></div>';
+}
+/** the words of a line: the other account (the ledger's own Details words), the entry number, the contra offer and the reversal link (the page's one renderer, bkRevLinkHTML) */
+function bkTLineWords(item, number, revId) {
+  var line = item.line, reversal = typeof bkRevLinkHTML === 'function' ? bkRevLinkHTML(line, { near: item.near, go: 'bkTGoto', box: revId, chip: true }) : '';
+  return esc(bkLgOtherWords(line) || bkEntryHeadWord(line)) + (number ? ' <small class="mono">' + esc(number) + '</small>' : '') + bkTContraHTML(line) + reversal;
 }
 /** a line between two bank or cash accounts is a contra: it offers the other side beside it (a split has no single other account, so none is offered) */
 function bkTContraHTML(line) {
@@ -161,16 +164,21 @@ async function bkTPaint(host, code, mark, testId) {
   await state.pager.more();
   if (state.mark && !state.pager.failed()) await bkTSeek(state);
   if (host.__t !== state) return;
-  if (state.pager.failed() || !state.reply) { host.innerHTML = '<span class="pe-bad" data-testid="tac-failed">' + esc(state.said || bkErr(state.failure)) + '</span>'; return; }
+  if (state.pager.failed() || !state.reply) { host.innerHTML = '<span class="pe-bad" data-testid="tac-failed">' + (state.said || bkErr(state.failure)) + '</span>'; return; } /* bkErr's words are already escaped */
   bkTDraw(state);
-  var hit = host.querySelector('.tac-row.hit');
-  if (hit && hit.scrollIntoView) hit.scrollIntoView({ block: 'nearest' });
+  bkTShowMarked(host);
   if (bkTShort(state)) await bkTMore(state);
+}
+/** bring the marked line of a T (the contra's entry) into view inside its side */
+function bkTShowMarked(host) {
+  var marked = host.querySelector('.tac-row.hit');
+  if (marked && marked.scrollIntoView) marked.scrollIntoView({ block: 'nearest' });
 }
 /** bring the line of an entry number into view inside the T (its reversal, or the entry it reverses), or say it is not read yet */
 function bkTGoto(no) {
-  var row = document.querySelector('#lg_t .tac-row[data-no="' + String(no).replace(/"/g, '') + '"]');
-  if (!row) { toast(tx('Not in these dates')); return; }
+  var host = document.getElementById('lg_t'), row = host && host.querySelector('.tac-row[data-no="' + String(no).replace(/"/g, '') + '"]'), first = document.getElementById('lg_t1'), state = first && first.__t;
+  if (!row) { toast(tx(state && state.pager.hasMore() ? 'That entry is further down: scroll for more' : 'Not in these dates')); return; }
+  Array.prototype.forEach.call(host.querySelectorAll('.tac-row.hit'), function (other) { other.classList.remove('hit'); });
   row.scrollIntoView({ block: 'nearest' });
   row.classList.add('hit');
 }

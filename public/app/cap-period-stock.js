@@ -284,8 +284,8 @@ function peReturnForget(failure) {
 }
 /** booksfix2-1224: the return read again after a refused period carries the server's own sentence (`asked_refused`), so the page says above the fold that the asked period was not read; a null answer (no return here) passes through */
 function peReturnForgot(reply, failure) {
-  const said = (failure && failure.data && (failure.data.detail || failure.data.error)) || (failure && failure.message) || '';
-  if (reply && reply.form && said) reply.asked_refused = String(said);
+  const said = bkWhy(failure, ''); /* the page's one reader of a refusal's words */
+  if (reply && said) { reply.asked_refused = String(said); reply.asked_code = (failure.data && failure.data.code) || ''; }
   return reply;
 }
 /* ═══ THE ASSET LIST'S PARTS — moved from cap-period.js peAssetsList so that file stays inside its size row; the list itself is peAssetsList there ═══ */

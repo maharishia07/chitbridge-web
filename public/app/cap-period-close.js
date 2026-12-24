@@ -71,7 +71,7 @@ function peReturnClosedCard(r) {
 function peAskedHTML(r) {
   if (!r.asked_refused) return '';
   const label = r.period && (r.period.label || r.period.period);
-  return '<div class="pe-card" role="status" data-testid="pr-asked-refused"><b>' + esc(r.asked_refused) + '</b>' + (label ? ' ' + esc(txf('This is {period}.', { period: label })) : '') + '</div>';
+  return '<div class="pe-card" role="status" data-testid="pr-asked-refused" data-cb-error-code="' + esc(r.asked_code || '') + '"><b>' + esc(r.asked_refused) + '</b>' + (label ? ' ' + esc(txf('This is {period}.', { period: label })) : '') + '</div>';
 }
 /** PLAN-ONCE-WEB-1: while the last move-in file has not come the return says so ABOVE the fold, in the server's own first note, with the way to the last file (money: the sales read as unpaid). '' when nothing waits */
 function peLinksWaitingHTML(r) {

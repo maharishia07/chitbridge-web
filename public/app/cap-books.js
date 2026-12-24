@@ -818,7 +818,7 @@ function bkReversedChip(line, testId) {
 /** bring the ledger line of an entry number into view (the reversal, or the entry it reverses), or say it is not on the page */
 function bkLgGoto(no) {
   var line = ((BK.lt.r && BK.lt.r.lines) || []).filter(function (item) { return (item.entry_no || item.ref) === no; })[0], node = line ? document.querySelector('[data-testid="stmt-what-' + line._ix + '"]') : null;
-  if (node) node.scrollIntoView({ block: 'center' }); else toast(tx('Not in these dates'));
+  if (node) node.scrollIntoView({ block: 'center' }); else toast(tx(BK.lt.r && BK.lt.r.next ? 'That entry is on a later page' : 'Not in these dates'));
 }
 /** the advice-state chip (CBAdvice's words); '' when the line has no advice state or it is none */
 function bkAdviceChip(line, testId) {
@@ -2222,12 +2222,18 @@ function bkDvCols(currency) {
  * reversal (its original's number is found among the rows held, `near`; when that row is not held the reversal's own words still name it). Nothing is kept here.
  */
 function bkRevLinkHTML(e, opt) {
-  var original = e.reversed_by ? null : e.reverses_entry_id ? bkDvEntryById(opt.near || [], e.reverses_entry_id) : null,
-    no = e.reversed_by || (original && (original.entry_no || original.ref)) || '';
+  var no = bkRevOtherNo(e, opt.near);
   if (!no) return '';
   var link = no === '—' ? esc(no) : '<a data-cbsid="CMP044-C03"' + bkMountAttribute('CMP044') + ' href="#" class="mono" data-testid="' + esc(opt.link || opt.box + '-link') + '" onclick="event.stopPropagation();' + opt.go + '(\'' + escJs(no) + '\');return false">' + esc(no) + '</a>';
-  var words = esc(tx(e.reversed_by ? (opt.chip ? 'reversed by' : 'Reversed by') : opt.chip ? 'reverses' : 'Reverses')) + ' ' + link + (e.reversed_by && e.reversed_why ? ' — ' + esc(e.reversed_why) : '');
+  var words = esc(tx(BK_REV_WORDS[(e.reversed_by ? 'by' : 'of') + (opt.chip ? 'Chip' : '')])) + ' ' + link + (e.reversed_by && e.reversed_why ? ' — ' + esc(e.reversed_why) : '');
   return opt.chip ? ' <span class="cbl-chip" data-testid="' + esc(opt.box) + '">' + words + '</span>' : '<div style="font-size:var(--fs-1);color:var(--grey)" data-testid="' + esc(opt.box) + '">' + words + '</div>';
+}
+var BK_REV_WORDS = { by: 'Reversed by', byChip: 'reversed by', of: 'Reverses', ofChip: 'reverses' }; /* a chip sits inside a sentence, so its words are lower case */
+/** the number at the other end of an entry's reversal link: its reversal's (reversed_by), or, for a reversal, its original's found among the rows held; '' for an entry that is neither or whose original is not held */
+function bkRevOtherNo(e, near) {
+  if (e.reversed_by) return e.reversed_by;
+  var original = e.reverses_entry_id ? bkDvEntryById(near || [], e.reverses_entry_id) : null;
+  return (original && (original.entry_no || original.ref)) || '';
 }
 /** the Day book's reversal line of an entry (its row is found by number, bkDvGoto) */
 function bkDvRevChip(e) {

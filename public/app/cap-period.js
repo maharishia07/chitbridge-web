@@ -901,8 +901,8 @@ function peReturnTotalsHTML(returnAnswer) {
 }
 /** the folded "How it was read" notes under the return, nothing when the server sent none */
 function peReturnNotesHTML(returnAnswer) {
-  if (!(returnAnswer.notes || []).length) return peAskedHTML(returnAnswer);
-  return peAskedHTML(returnAnswer) + peLinksWaitingHTML(returnAnswer) + (
+  if (!(returnAnswer.notes || []).length) return '';
+  return peLinksWaitingHTML(returnAnswer) + (
       '<details class="pe-card pe-fold" data-testid="pr-basis"><summary class="pe-sub">' +
       esc(tx('How it was read')) +
       '</summary>' +
@@ -924,10 +924,10 @@ function peReturnPaint(returnAnswer) {
   }
   let html = peReturnPickers(returnAnswer);
   if (returnAnswer.needs) {
-    host.innerHTML = html + '<div class="pe-note" data-testid="pr-needs">' + esc(returnAnswer.why || '') + '</div></div>';
+    host.innerHTML = html + peAskedHTML(returnAnswer) + '<div class="pe-note" data-testid="pr-needs">' + esc(returnAnswer.why || '') + '</div></div>';
     return;
   }
-  html += peReturnTotalsHTML(returnAnswer) + peReturnNotesHTML(returnAnswer);
+  html += peAskedHTML(returnAnswer) + peReturnTotalsHTML(returnAnswer) + peReturnNotesHTML(returnAnswer);
   host.innerHTML = '<div id="bk_attn_bas"></div>' + html + peReturnCloseSection(returnAnswer);
   if (typeof CBAttention !== 'undefined' && returnAnswer.period) CBAttention.mount(document.getElementById('bk_attn_bas'), { from: returnAnswer.period.start, to: returnAnswer.period.end }); /* W15-102: the same strip, the return's days */
   peReturnList(returnAnswer);
