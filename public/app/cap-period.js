@@ -80,12 +80,7 @@ function peList(r, k) {
 function peFix(msg, code) {
   if (code === 'PERIOD_RETURN_OPEN') return { label: txf('Open {name}', { name: peReturnName() }), tab: 'gstclose' }; /* ACC-204: the year close waits for every BAS period — branch on the code, never the prose */
   if (code === 'TAX_REGISTRATION_UNKNOWN') return { label: tx('Open Country setup'), href: '/settings.html#/country' }; /* ACC-593: opens beside, so what was typed stays */
-  if (/locked|closed for good/i.test(msg)) return { label: tx('Open Month lock'), tab: 'lock' };
-  return null;
-}
-function peFixControl(fix) {
-  if (fix.href) return '<a data-cbsid="BKS016-B01" class="pe-fix" data-testid="pe-fix" target="_blank" rel="noopener" href="' + fix.href + '">' + esc(fix.label) + '</a>';
-  return '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="show(\'' + fix.tab + '\')">' + esc(fix.label) + '</button>';
+  return /locked|closed for good/i.test(msg) ? { label: tx('Open Month lock'), tab: 'lock' } : null;
 }
 function peWhy(e, fallback) {
   if (e && e.status === 403) CBMay.refused(e); /* the map and the server disagree: ask again */ if (e && e.status === 503) return { text: tx('Starts after an update'), calm: true, fix: null };
@@ -100,7 +95,7 @@ function peBad(id, e, fallback) {
   el.innerHTML =
     '<div class="pe-' + (words.calm ? 'calm' : 'bad') + '" data-testid="pe-refused" role="alert"><span>' + (words.calm ? '⏳ ' : '⚠ ') +
     esc(words.text) + '</span>' +
-    (words.fix ? peFixControl(words.fix) : '') +
+    (words.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="' + (words.fix.href ? 'window.open(\'' + words.fix.href + '\',\'_blank\',\'noopener\')' : 'show(\'' + words.fix.tab + '\')') + '">' + esc(words.fix.label) + '</button>' : '') +
     '</div>';
 }
 function peOk(id, html) {
