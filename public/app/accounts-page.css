@@ -502,5 +502,9 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-st tbody t
 .rk-kind { display: flex; flex-direction: column; }
 .rk-points { list-style: none; margin: 0; padding: 0; }
 .rk-off { border-style: dashed; }
-.rk-pop-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+dialog.rk-pop { width: min(820px, calc(100vw - 16px)); max-height: calc(100vh - 32px); }
+.rk-pop-head { padding-right: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-pop-x { position: absolute; right: 6px; top: 6px; }
+.rk-pop-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.rk-pop tr[data-rk-party], .rk-pop tr[data-rk-bill] { cursor: pointer; }
 @media (max-width: 600px) { .rk-band { grid-template-columns: minmax(0, 1fr); } }
