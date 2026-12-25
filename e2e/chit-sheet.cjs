@@ -273,8 +273,7 @@ async function route(S, r) {
     ok(await full.isDisabled() && /already been credited in full/.test((await full.getAttribute('title')) || '') && /already been credited in full/.test(await p.textContent('[data-testid="cs-why"]')), 'credited in full: Credit note is greyed and says why (hint and line)');
     await p.click('[data-testid="cs-close"]'); await p.waitForTimeout(250);
     await p.locator('[data-testid="db-entry-JV/2026-27/000001"] [data-caret]').click();   /* the Table has no Expand all in its tools: the row's own caret opens its actions */
-    ok(await p.locator('[data-testid="db-credit"]').count() >= 1, 'the Day book sale entry offers Credit note');
-    await p.locator('[data-testid="db-entry-JV/2026-27/000004"] [data-caret]').click(); const sent = p.locator('[data-next="JV/2026-27/000004"] [data-testid="db-credit"]');   /* ACC-617 */
+    ok(await p.locator('[data-testid="db-credit"]').count() >= 1, 'the Day book sale entry offers Credit note'); await p.locator('[data-testid="db-entry-JV/2026-27/000004"] [data-caret]').click(); const sent = p.locator('[data-next="JV/2026-27/000004"] [data-testid="db-credit"]');   /* ACC-617 */
     ok(await sent.isDisabled() && /was sent, so it cannot be credited here yet/.test((await sent.getAttribute('title')) || ''), 'a sent invoice: Credit note is greyed and says why'); await B.windowScrollSpy(env, p);
     await p.route('**/till.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<title>till</title>' }));
     await p.locator('[data-next="JV/2026-27/000001"] [data-testid="db-credit"]').click();
