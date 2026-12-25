@@ -218,7 +218,7 @@
         return monthLabel(point, index, step, opts, layout);
       })
       .join('');
-    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
+    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + (opts.lineColour ? opts.lineColour() : LINE) + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
   }
   function columnsView(points, asked) {
     var opts = isInside(asked) ? CBDraw.inside.tallerBothWays(points, asked) : asked,

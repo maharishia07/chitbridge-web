@@ -193,7 +193,7 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
     return { from: month + '01', to: month + [31, 31, 30, 31, 30, 25][at], income_minor: 0, expense_minor: loss, profit_minor: -loss };
   });
   /* mounts the chart with stand-ins and returns what the shared chart was handed */
-  const mounted = (bookForm, rows) => {
+  const mounted = (bookForm, rows, show) => {
     const seen = {};
     const node = () => ({ style: {}, clientWidth: 700, setAttribute() {}, appendChild() {}, addEventListener() {}, querySelector: () => node() });
     const page = {
@@ -206,6 +206,7 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
     if (bookForm) page.bookForm = bookForm;
     vm.createContext(page);
     vm.runInContext(read('app/cap-books-plcols.js'), page);
+    if (show) vm.runInContext("PLCOLS.show = '" + show + "'", page);
     vm.runInContext('plcChartMount', page)(node(), { by: 'month' }, rows || columns, 'AUD');
     return seen;
   };
@@ -222,6 +223,19 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
   check(on.points.map((point) => (point.hatch ? 1 : 0)).join('') === '000001', 'on: only December is a part month');
   const both = columns.map((column, at) => Object.assign({}, column, { profit_minor: at ? column.profit_minor : 90000 }));
   check(mounted((part) => part === 'plchart', both).options.title === 'Profit (loss) by month', 'on: months with both signs are Profit (loss)');
+  {
+    const colours = (rows, show) => { const made = mounted((part) => part === 'plchart', rows, show); return [made.options.colourOf('2026-07'), made.options.colourOf('2026-12'), made.options.lineColour()].join(' '); };
+    const RED = 'var(--red-i,#8E3517)', GREEN = 'var(--green-d,#1f6b46)', BLUE = 'var(--blue,#2468BD)';
+    check(colours() === [RED, RED, RED].join(' '), 'colour: losses are red');
+    check(colours(columns.map((column) => Object.assign({}, column, { profit_minor: 90000 }))) === [GREEN, GREEN, GREEN].join(' '), 'colour: profits are green');
+    check(colours(both) === [GREEN, RED, BLUE].join(' '), 'colour: each month of a mixed run its own, the line between them neutral');
+    for (const show of ['income_minor', 'expense_minor']) check(colours(columns, show) === [BLUE, BLUE, BLUE].join(' '), 'colour: ' + show + ' is the neutral blue, never green');
+    const points = ['2026-07', '2026-08'].map((key) => ({ key, label: key, value: 5, reason: null }));
+    for (const view of ['line', 'columns', 'bars']) {
+      const svg = D.series(view, points, { valueLabels: 'inside', width: 700, fmt: plain, tid: 't', colourOf: () => BLUE, lineColour: () => BLUE });
+      check(svg.includes(BLUE) && !svg.includes('--green-d'), 'colour: the ' + view + ' view paints nothing green when told blue');
+    }
+  }
   check(on.options.noteOf('2026-12') === 'so far' && on.options.noteOf('2026-07') === '' && /--red-i/.test(on.options.colourOf('2026-07')), 'on: December says so far; a loss has the loss colour');
 }
 
