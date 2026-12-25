@@ -135,7 +135,8 @@ function peBasMarkWords(r, period) {
   if (period.handled_outside) return peOutsideLabel();
   if (period.before_books) return tx('Before your books');
   const stage = peReturnStage(r), due = period.due ? bkDate(period.due) : '';
-  if (r.stage && r.stage.code === 'part') return txf('{stage} · due {day}', { stage: stage.word, day: due });
+  const soFar = (r.stage && r.stage.code === 'part' && r.stage.to) || (period.ended === false && period.part_to); /* GET /returns sends period.part_to; its allow-list drops `stage` today (books-box-rows returnReply) */
+  if (soFar) return txf('So far, to {to} · due {day}', { to: bkDate(soFar), day: due });
   if (!stage.lodge) return stage.word; /* declared lodged: the server's own word */
   if (period.state === 'year_closed') return txf('Due {day}, closed with the year', { day: due });
   if (peBasClosed(r)) return txf('Due {day}, closed here', { day: due });

@@ -29,6 +29,7 @@ const mark = (period, stage, more) => {
   return (html.includes(' over') ? 'AMBER ' : '') + html.replace(/<[^>]*>/g, '');
 };
 assert.strictEqual(mark({ ended: false }, { code: 'part', to: '27' }), 'So far, to 27 · due 28');
+assert.strictEqual(mark({ ended: false, part_to: '27' }), 'So far, to 27 · due 28', 'the server sends part_to and no stage');
 assert.strictEqual(mark({ closed: true }, null), 'Due 28, closed here');
 assert.strictEqual(mark({}, null, { closed_state: { closed: true } }), 'Due 28, closed here');
 assert.strictEqual(mark({ closed: true, state: 'year_closed' }), 'Due 28, closed with the year');
