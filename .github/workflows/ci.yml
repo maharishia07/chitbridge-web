@@ -864,6 +864,7 @@ jobs:
           node tests/dispute-state-word.test.cjs
           node tests/firm-walk-1225.test.cjs
           node tests/books-form-switch.test.cjs
+          node tests/ledger-pick-1225.test.cjs
           node tests/books-bs-form.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs

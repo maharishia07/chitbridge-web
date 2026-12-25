@@ -10,7 +10,7 @@ const accts = [], act = {};
 for (let n = 0; n < 16; n++) { accts.push({ code: 4000 + n }); if (n < 14) act[String(4000 + n)] = true; }
 const ctx = { BK: { lt: { all: false, bal: { act }, sel: null, model: [{ ctrl: [{ code: 1100 }, { code: 2100 }], groups: [{ accts }] }] } } };
 vm.createContext(ctx);
-vm.runInContext(['bkLtShown', 'bkLtActive', 'bkLtCounts'].map(lift).join('\n'), ctx);
+vm.runInContext(['bkLtShown', 'bkLtMoved', 'bkLtActive', 'bkLtCounts'].map(lift).join('\n'), ctx);
 const c = vm.runInContext('bkLtCounts()', ctx);
 assert.deepStrictEqual([c.active, c.total], [16, 18], 'with activity = 14 moved + 2 control; all = 18');
 const listed = accts.filter((a) => vm.runInContext('bkLtShown(' + a.code + ')', ctx)).length + 2;
@@ -39,7 +39,7 @@ function viewerCount(booksStartKnownAtBoot) {
   sandbox.CBMoney = require('../public/engine/money.js');
   vm.createContext(sandbox);
   ['ui-field.js', 'ui-money.js'].forEach((name) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8') + (name === 'ui-money.js' ? '\nthis.CBUiMoney = CBUiMoney;' : ''), sandbox)); /* the screen adds through CBUiMoney */
-  const lifted = ['bkTotalsWord', 'bkOpeningTotals', 'bkBalances', 'bkLtActive', 'bkLtCounts'].map((n) => (n === 'bkBalances' ? 'async ' : '') + liftFrom(text, n)).concat(['bkRange', 'bkDbPeriod', 'bkLastYearWithEntries', 'bkDayBefore', 'bkBooksStart', 'bkTabWaitsForBooksStart', 'bkTab', 'bkToday'].map((n) => liftFrom(booksText, n)));
+  const lifted = ['bkTotalsWord', 'bkOpeningTotals', 'bkBalances', 'bkLtMoved', 'bkLtActive', 'bkLtCounts'].map((n) => (n === 'bkBalances' ? 'async ' : '') + liftFrom(text, n)).concat(['bkRange', 'bkDbPeriod', 'bkLastYearWithEntries', 'bkDayBefore', 'bkBooksStart', 'bkTabWaitsForBooksStart', 'bkTab', 'bkToday'].map((n) => liftFrom(booksText, n)));
   vm.runInContext(lifted.join('\n') + '\nfunction bkFyFrom() { return BK.year.from; }\nBK.views = { ledgers: async function () { BK.lt.bal = await bkBalances(bkRange("lg")); painted.push(JSON.stringify(bkLtCounts())); } };', sandbox);
   vm.runInContext('bkTab("ledgers")', sandbox);
   return new Promise((done) => setTimeout(() => done(painted[0]), 30));
