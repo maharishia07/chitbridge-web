@@ -56,7 +56,7 @@ assert.deepStrictEqual(out.walk, ['k3', 'k4', 'k5']);
 ok('the Answer walk leaves out the line that waits for the owner and the one before the books');
 const cfg = { key: 'k', rows: () => out.chips.map((status, i) => ({ id: 'l' + i, status })), fmt: String };
 linesSandbox.CBLabKit = { statusIcon: (o) => '<i>' + o.status + '</i>' };
-const chips = linesSandbox.CBBankLines.options(cfg).views.items;
+const chips = JSON.parse(JSON.stringify(linesSandbox.CBBankLines.options(cfg).views.items));
 assert.deepStrictEqual(chips.map((chip) => chip.label), ['All', 'In your books', 'Ready to add', 'Needs you', 'Waiting for the owner', 'Before your books start']);
 ok('the chips name every standing, so they add up to All');
 sandbox.BANK_PAGE.counts = null;
