@@ -311,7 +311,7 @@
     var account = function (key, label, field, testid) {
       return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: 200, maxw: 200, minw: 120, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
     };
-    var amount = { key: 'amount', label: root.tx('Amount'), prio: 1, num: true, keep: true, html: true, w: 100, maxw: 100, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
+    var amount = { key: 'amount', label: root.tx('Amount'), prio: 1, num: true, keep: true, html: true, w: 92, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
     return [account('dracc', 'Debit a/c', 'dr_minor', 'db-dracc'), account('cracc', 'Credit a/c', 'cr_minor', 'db-cracc'), amount];
   }
   /** the month's heading says how many entries it holds (the server's count); day and week keep their own figures */
@@ -327,12 +327,12 @@
   function proof(byKey) {
     var chips = ['evidence', 'mark', 'flag'].filter(function (key) { return byKey[key]; }).map(function (key) { return byKey[key]; });
     if (!chips.length) return [];
-    var width = 112; /* its heading's width: the account names get the room */
+    var width = 132; /* the "Reversal" chip's width; the account names get the rest of the room */
     return [Object.assign({}, chips[0], { prio: 1, keep: true, w: width, maxw: width, minw: width, html: true, cell: function (entry) { return '<span class="dbr-proof">' + chips.map(function (chip) { return chip.cell(entry); }).join('') + '</span>'; } })];
   }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
-    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 110, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc(reason(entry) + ' · ' + String(entry.entry_no || '')) + '">' + headLine(entry) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
+    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 110, maxw: root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc(reason(entry) + ' · ' + String(entry.entry_no || '')) + '">' + headLine(entry) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
     declared.columns.forEach(function (column) { byKey[column.key] = column; });
     var date = Object.assign({}, byKey.date, { w: 104, maxw: 104, minw: 100, keep: true });
     var shown = [date, what].concat(columns(currency), proof(byKey));
