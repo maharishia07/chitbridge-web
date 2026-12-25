@@ -15,6 +15,7 @@ const ROOT = path.join(__dirname, '..', 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 let bad = 0, n = 0;
 const say = (l, ok, d) => { n++; console.log(String(l).padEnd(30) + '· ' + d + '  ' + (ok ? 'OK' : (bad++, '✗ FAILED'))); };
+const SL = require('./lib/screen-log.cjs').hook('print-s1b-same-total');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 
 /* each shop: the lines (name, qty, shelf price incl tax, rate) the till is given and the preview is given */
 const SHOPS = [
@@ -69,6 +70,7 @@ const SHOPS = [
     say(sh.country + ' preview painted', !shown.refused && shown.total !== null, 'total ' + shown.total + ' · taxable ' + shown.taxable + ' · tax ' + shown.tax);
     say(sh.country + ' till carried', !carried.stop && carried.total > 0, 'total ' + carried.total + ' · taxable ' + carried.taxable + ' · tax ' + carried.tax);
     say(sh.country + ' hand values', shown.total === sh.hand.total && shown.taxable === sh.hand.taxable && shown.tax === sh.hand.tax, 'on paper ' + JSON.stringify(sh.hand));
+    SL.read('SCR047', 'the bill print preview paints the hand total, taxable value and tax', shown.total === sh.hand.total && shown.taxable === sh.hand.taxable && shown.tax === sh.hand.tax);
     say(sh.country + ' same total', shown.total === carried.total, 'preview ' + shown.total + ' = till ' + carried.total);
     say(sh.country + ' same taxable', shown.taxable === carried.taxable, 'preview ' + shown.taxable + ' = till ' + carried.taxable);
     say(sh.country + ' same tax', shown.tax === carried.tax, 'preview ' + shown.tax + ' = till ' + carried.tax);

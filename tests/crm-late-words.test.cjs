@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const app = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8').replace(/\r\n/g, '\n');
+const { CB_SAID } = require('./said-kit.cjs');
 const src = app('cap-crm.js') + '\n' + app('cap-crm-dues.js'); /* the party money lives in cap-crm-dues.js */
 const NL = String.fromCharCode(10);
 const fn = (name) => {
@@ -22,6 +23,6 @@ const P = (o) => Object.assign({ party_id: 'p1', balance_minor: 0, customer: {},
 
 let h = due(P({ balance_minor: -5000, no_terms: true, dues_overdue: false, oldest_due: null }));
 assert(/no terms set/.test(h) && !/late/.test(h), 'no terms: "no terms set", never late (' + h + ')');
-assert(/late since 2026-07-08/.test(due(P({ balance_minor: 5000, dues_overdue: true, oldest_due: '2026-07-08' }))), 'a real due date past still says late since');
+assert(/overdue since 2026-07-08/.test(due(P({ balance_minor: 5000, dues_overdue: true, oldest_due: '2026-07-08' }))), 'a real due date past still says late since');
 assert(from({ party_id: 'p1', dues: { balance_minor: 5, customer_oldest_due: null, customer_no_terms: true }, customer: {} }).no_terms === true, 'the API row maps dues.customer_no_terms once');
 console.log('crm-late-words: all ok');

@@ -80,6 +80,7 @@ W.run('register-chit2', async (w) => {
 
   /* ── the register ── */
   await w.step('R1', 'Register -> "3 open · 1 closed", each row names who has it and the day, and the three views are there', async () => {
+    w.screen('SCR007', 'the register reads 3 open 1 closed with the owner and day');   /* screen log (MNT-43): credited only if this step passes */
     await openRegister(true);
     const t = await screenText('#modalhost');
     const views = await page.locator('[data-testid^="register-tab-"]').count();
@@ -148,6 +149,7 @@ W.run('register-chit2', async (w) => {
     await page.waitForTimeout(300);
   };
   await w.step('C1', 'Open the task as Design 2 -> Them and Us, the subject, and the order says "2 lines" with the one that has no price', async () => {
+    w.screen('DTL006', 'Design 2 reads Them and Us and 2 lines, one with no price');   /* screen log (MNT-43): credited only if this step passes */
     await openChit2();
     await page.click('[data-testid="c2-tab-ord"]'); await page.waitForTimeout(250);
     const t = await screenText('#detailpane');

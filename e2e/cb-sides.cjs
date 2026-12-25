@@ -19,6 +19,7 @@
  * Run one at a time:  sh C:/dev/toolset/e2e.sh <checkout> e2e/cb-sides.cjs                                                              */
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
+const SL = require('./lib/screen-log.cjs').hook('cb-sides');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.SIDES_SHOTS || os.tmpdir();
 const J = (r, status, o) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
@@ -109,6 +110,7 @@ async function run() {
       const l = await box(pg, '[data-testid="sides-left"]'), m = await box(pg, '[data-testid="shell-main"]');
       ok(l && m && l.width <= 332 && l.width >= 280 && l.x < m.x + m.width, '1600 · the left drawer opens over the work area, about 330 px (' + [l && Math.round(l.x), l && Math.round(l.width)].join(' · ') + ')');
       ok(/We lean on/.test(await T(pg, '[data-testid="sides-left"] h3')), '1600 · titles are the plain words, not Upstream / Dependents');
+      SL.read('SCR044', 'the left drawer is titled We lean on', /We lean on/.test(await T(pg, '[data-testid="sides-left"] h3')));
       const arrows = await pg.evaluate(() => [document.querySelector('[data-testid="sides-left"] .cbsd-arr').textContent, document.querySelector('[data-testid="sides-right"] .cbsd-arr').textContent]);
       ok(arrows[0] === '→' && arrows[1] === '←', '1600 · blue → in, green ← out');
       ok(await T(pg, '[data-testid="sides-left"] [data-testid="sides-count"]') === String(NL), '1600 · the left count is the rows with something real behind them: ' + NL);
