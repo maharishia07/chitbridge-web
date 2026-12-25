@@ -109,14 +109,15 @@ function ovFindGoBank(words) {
   var account = ovFindAccount();
   if (!account) return;
   location.hash = '#bank';
-  ovFindWhen(function () { return typeof bankHubOpen === 'function' && bkhAccountByCode(account.code); }, function () {
-    bankHubOpen(account.code, 'needs', '');
+  ovFindWhen(function () {
+    if (document.getElementById('ov_main') || typeof bankHubOpen !== 'function' || !bkhAccountByCode(account.code)) return null; /* the Bank page is not on yet */
+    if (String(BANK_HUB.acct) !== String(account.code) || BANK_HUB.tab !== 'needs') bankHubOpen(account.code, 'needs', ''); /* again if the Bank's own first paint put it back to the cards */
+    return document.querySelector('[data-testid="bank-groups"]');
+  }, function () {
     if (!words) return;
-    ovFindWhen(function () { return document.querySelector('[data-testid="bank-groups"]'); }, function () {
-      if (GROUP_BOARD.view !== 'payee') bgbView('payee');
-      bgwOpen(words);
-      ovFindWhen(function () { return document.querySelector('[data-testid="bank-group-show"][data-show="suspicious"]'); }, function (filter) { filter.click(); }, 0);
-    }, 0);
+    if (GROUP_BOARD.view !== 'payee') bgbView('payee');
+    bgwOpen(words);
+    ovFindWhen(function () { return document.querySelector('[data-testid="bank-group-show"][data-show="suspicious"]'); }, function (filter) { filter.click(); }, 0);
   }, 0);
 }
 /** every press of the box goes through here */
