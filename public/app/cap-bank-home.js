@@ -354,7 +354,11 @@ function bankHomeEnter() {
   }
 }
 /** the step back landed on an address that is not the bank's (bankHomeRoute leaves those alone): the home is shown all the same */
-const bankHomeAfterBack = () => { if (BANK_PAGE.view === 'lines') bankHomeShow(); };
+const bankHomeAfterBack = () => {
+  if (BANK_PAGE.view !== 'lines') return;
+  history.replaceState(history.state, '', '#bank'); /* never the bank shown under another page's address */
+  bankHomeShow();
+};
 /** Back: one step in the browser's history when the lines were entered from the home (the popstate paints the home), else straight to the home */
 function bankHomeBack() {
   if (!(history.state && history.state.bk)) return bankHomeShow();
