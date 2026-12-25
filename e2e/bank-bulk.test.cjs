@@ -108,6 +108,12 @@ const run = async (spec) => {
     assert.strictEqual(B.bulkSummaryWords({ count: 1, account: '', total: 1000, tax: 0, first: 'J-0007', last: 'J-0007' }), '1 entry added · A$10.00 · J-0007', 'one line, no tax, several accounts: nothing is said that is not known');
     assert.strictEqual(B.bulkSummaryWords({ count: 2, account: 'Motor', total: 3000, tax: 272, first: 'J-1', last: 'J-2', left: 2 }), '2 entries added to Motor · A$30.00 · tax A$2.72 · entries J-1 … J-2 · 2 left, shown on this page');
     assert.strictEqual(B.bulkSummaryWords({ count: 0, account: '', total: 0, tax: 0, first: '', last: '', left: 3 }), '3 left, shown on this page', 'nothing added: only what is left is said');
+    /* 25 Dec step 14: the tax is named by the shop's own pack (packWord taxName), in AU and in AE; no pack = "tax" (the cases above) */
+    for (const [name, word] of [['GST', 'GST'], ['VAT', 'VAT']]) {
+      global.packWord = (kind) => (kind === 'taxName' ? word : '');
+      assert.strictEqual(B.bulkSummaryWords({ count: 1, account: 'Motor', total: 3000, tax: 272, first: 'J-1', last: 'J-1' }), '1 entry added to Motor · A$30.00 · ' + name + ' A$2.72 · J-1');
+    }
+    delete global.packWord;
     const text = src('bank-bulk.js');
     {
       const done = { a: true }, hadItem = global.bkshGuessItem, hadSheet = global.BKSH;

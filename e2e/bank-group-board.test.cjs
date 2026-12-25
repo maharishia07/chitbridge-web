@@ -55,6 +55,7 @@ const src = (file) => fs.readFileSync(app(file), 'utf8');
 /* the order shown and the At least / Under limits (25 Dec). HAND FIGURES: k1 3 Jul 500.00 · k2 1 Jul 1,200.00 · k3 2 Jul 500.00 · k4 4 Jul 80.00 · k5 5 Jul 2,000.00 */
 global.CBMoney = require(path.join(__dirname, '..', 'public', 'engine', 'money.js'));
 global.bulkAmountIn = require(app('bank-bulk.js')).bulkAmountIn;
+Object.assign(global, { bulkTaxName: require(app('bank-bulk.js')).bulkTaxName, bulkTaxWords: require(app('bank-bulk.js')).bulkTaxWords }); /* the tax's own name, from the page's one place */
 /* the boxes and words over the list are bank-bulk-filters.js (the page loads it; drawn here as nothing) */
 Object.assign(global, { bulkAmountBoxHtml: () => '', bulkAmountWords: () => [], bulkLimitMinor: require(app('bank-bulk.js')).bulkLimitMinor });
 const four = [['k1', '03', 50000], ['k2', '01', 120000], ['k3', '02', 50000], ['k4', '04', 8000]].map(([key, day, minor]) => ({ key, line: { date: '2026-07-' + day, debit_minor: minor } }));
