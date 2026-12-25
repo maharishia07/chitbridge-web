@@ -225,8 +225,11 @@
     };
   }
   /* ═════ MOUNT ═════ */
+  /** another form of one of a page's lists, given by the file that draws it: asked at each mount of that key, it answers the list to draw (the declared one to leave it as it is) */
+  var FORMS = {}, reform = function (key, form) { FORMS[key] = form; };
   function mount(el, o) {
     if (!el || !o) return null;
+    o = FORMS[o.key] ? FORMS[o.key](o) : o;
     injectCss();
     prune();
     var key = String(o.key || el.id || 'list');
@@ -1004,14 +1007,15 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function itemCount(rows) {
     return (rows || []).filter(function (row) { return !(row && row._total); }).length;
   }
-  function countText(I, m) {
-    var shown = itemCount(m.rows);
-    var t = T(I, '{n} shown', { n: shown });
-    if (remote(I)) {
-      var tot = val(I.o.remote.total);
-      if (tot != null && tot !== shown) t += ' ' + T(I, 'of') + ' ' + tot;
-    } else if (shown !== itemCount(m.all)) t += ' ' + T(I, 'of') + ' ' + itemCount(m.all);
-    return t;
+  function countText(list, match) {
+    var shown = itemCount(match.rows), whole = wholeCount(list, match);
+    var words = T(list, '{n} shown', { n: shown });
+    if (whole != null && whole !== shown) words += ' ' + T(list, 'of') + ' ' + whole;
+    return words;
+  }
+  /** how big the whole set is: the server's figure for a remote or a paged list that gives one, else the rows held */
+  function wholeCount(list, match) {
+    return remote(list) ? val(list.o.remote.total) : list.o.total != null ? Number(val(list.o.total)) : itemCount(match.all);
   }
   /* ── ⚑ NEEDS YOU (W15-116 / W15-117) — ONE toggle for every list, FIRST in the toolbar (left of the search), and the stepper that walks what it holds ──
      A page that has something to ask of the person says so with `needs: { count, match(row), rank?(row), onToggle?(on), onNext?(row), unit? }`:
@@ -1918,14 +1922,14 @@ ctx.tpl = template(inst, ctx.cols);
       inst.io = null;
     }
     inst.el.classList.toggle('tbllines', ctx.s.view === 'lines');
-    ctx.state = typeof ctx.o.state === 'function' ? ctx.o.state() : ctx.o.state;
+    ctx.state = inst.reading ? 'loading' : typeof ctx.o.state === 'function' ? ctx.o.state() : ctx.o.state;
     ctx.hdr = headerHTML(inst, ctx.cols, ctx.tpl, ctx.state === 'loading');
   }
   /** paintList, step 3 of 10 (part 3, lines 2057-2081 of the one function): true when it handled the call and nothing else should run */
   function paintListStep3(inst, ctx) {
     if (ctx.state === 'loading') {
       ctx.box.innerHTML =
-        '<div class="cbl-grid cbl-fit" role="grid" aria-busy="true">' + (ctx.s.view === 'grid' ? ctx.hdr : '') + '</div>' + new Array(7).join('<div class="cbl-skel"></div>');
+        '<div class="cbl-grid cbl-fit" role="grid" aria-busy="true">' + (ctx.s.view === 'grid' && !inst.reading ? ctx.hdr : '') + '</div>' + (inst.reading ? '<div class="cbl-state" role="status" data-testid="cbl-reading">' + esc(T(inst, 'Loading all…')) + '</div>' : '') + new Array(7).join('<div class="cbl-skel"></div>');
       setHdrH(inst, ctx.box);
       return true;
     }
@@ -2140,6 +2144,8 @@ ctx.limit = inst.limit;
   }
   /* the rows area: header (sticky) + rows, or one of the four states */
   function paintList(I) {
+  /* readAllFirst: a filter or a sort reads the rest first, as a search does, so a count against the whole has looked at the whole */
+  I.reading = !!I.o.readAllFirst && !!(isNarrowed(I) || needsOn(I) || (I.s.sort && !(I.s.sort.key === 'date' && I.s.sort.dir < 0))) && loadAllThen(I, function () { paintList(I); }); /* true: the list shows its loading state */
   var ctx = {},
     steps = [paintListCblPart, paintListStep2, paintListStep3, paintListStep4, paintListStep5, paintListStep6, paintListStep7, paintListStep8, paintListStep9, paintListCblSentinel];
   for (var at = 0; at < steps.length; at++) {
@@ -2733,13 +2739,13 @@ ctx.pin = cols.filter(function (item) {
   }
   function closePop(list, refocus) {
     if (!list.pop) return;
-    var was = list.pop;
+    var closed = list.pop;
     list.pop = null;
     list.pv = null;
     paintTitle(list);
     paintTools(list);
     if (refocus) {
-      var node = list.el.querySelector('[data-cbl-pop="' + was + '"]') || list.el.querySelector('[data-cbl-pop="view"]');
+      var node = list.el.querySelector('[data-cbl-pop="' + closed + '"]') || list.el.querySelector('[data-cbl-pop="view"]');
       if (node) node.focus();
     }
   }
@@ -2897,7 +2903,7 @@ ctx.pin = cols.filter(function (item) {
     prune();
     var f = null;
     INST.forEach(function (item) {
-      if (item.key === String(key) && !item.dead) f = item.api;
+      if ((item.key === String(key) || item.o.formOf === String(key)) && !item.dead) f = item.api; /* a redrawn form answers to its list's name too */
     });
     return f;
   }
@@ -2990,5 +2996,5 @@ ctx.pin = cols.filter(function (item) {
   root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
 
-  root.CBList = { textHas: textHas, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl };
+  root.CBList = { textHas: textHas, reform: reform, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl };
 })(typeof window !== 'undefined' ? window : this);
