@@ -224,6 +224,11 @@ function bkBsCsv(reply) {
   lines.push(total('Total liabilities and equity', 'total_liab_equity_minor'));
   return lines.map(function (row) { return row.map(bkCsvCell).join(','); }).join('\r\n') + '\r\n';
 }
+/** the day a statement's file is named by: the day it was read at, else the end of its period (the balance sheet's as_at is a set of days, never a name) */
+function bkStmtDay(reply) {
+  var days = [reply.asOf, reply.as_at, reply.to, (reply.period || {}).to].filter(function (day) { return typeof day === 'string'; });
+  return String(days[0] || bkToday()).slice(0, 10);
+}
 /** the Export dropdown's pick: the CSV file of the statement on screen, or the browser's print dialog (which also saves a PDF); the box goes back to "Export" */
 function bkTbExport(pick) {
   var kind = pick.value, of = (pick.getAttribute && pick.getAttribute('data-kind')) || 'tb';
@@ -231,5 +236,5 @@ function bkTbExport(pick) {
   if (kind === 'pdf') return window.print();
   if (kind !== 'csv') return;
   var file = { tb: ['trial-balance-', BK.tbLast, bkTbCsv], pl: ['profit-and-loss-', BK.plLast, bkPlCsv], bs: ['balance-sheet-', BK.bsLast, bkBsCsv] }[of];
-  if (file && file[1]) bkSaveCsv(file[0] + String(file[1].asOf || (typeof file[1].as_at === 'string' && file[1].as_at) || file[1].to || (file[1].period || {}).to || bkToday()).slice(0, 10) + '.csv', file[2](file[1]));
+  if (file && file[1]) bkSaveCsv(file[0] + bkStmtDay(file[1]) + '.csv', file[2](file[1]));
 }
