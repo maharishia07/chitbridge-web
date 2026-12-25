@@ -52,9 +52,9 @@ of file each thing is; this says what already does the job.
 | 95 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
 | 94 | `posted` | `books-event-guard.js` | transaction (onSeen for a live entry, onRepost for a reversed bank line), and the look-alike warning was never |
 | 93 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
+| 92 | `lines` | `cart.js` |  |
 | 92 | `money` | `cart.js` |  |
 | 91 | `body` | `books-acting.js` | a write's body: |
-| 91 | `lines` | `cart.js` |  |
 | 90 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
 | 89 | `facts` | `bill-steps.js` | MY state_log — |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
@@ -136,12 +136,12 @@ of file each thing is; this says what already does the job.
 | 47 | `bkDate` | `cap-books.js` |  |
 | 47 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 47 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
+| 47 | `head` | `list-ctl.js` |  |
 | 47 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 47 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 47 | `work` | `pay-calc-run.js` | the people of a run worked out, door and all: |
 | 46 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 46 | `kept` | `cb-lock.js` | a kept value, or null |
-| 46 | `head` | `list-ctl.js` |  |
 | 46 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
 | 46 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 45 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
@@ -191,13 +191,13 @@ of file each thing is; this says what already does the job.
 | 38 | `kinds` | `move-in-ledger.js` | the two kinds this file adds to the move-in's KINDS; `trialFields` are the trial balance kind's own (their clo |
 | 38 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 38 | `allowed` | `trips.js` | let _idsFrom = null, |
+| 37 | `pick` | `assign-bar.js` | open the person popover (ui.dialog, the library popup) → done({ id·null, note }) on a press; nothing when it i |
 | 37 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 37 | `settings` | `chart-draw-calendar.js` | the options with every default filled in |
 | 37 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
 | 37 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
 | 37 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
 | 37 | `customer` | `mintuserid.js` | silently becomes a second identity. |
-| 36 | `pick` | `assign-bar.js` | open the person popover (ui.dialog, the library popup) → done({ id·null, note }) on a press; nothing when it i |
 | 36 | `shows` | `edition.js` |  |
 | 36 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
 | 36 | `governance` | `home-facts.js` | governance — |
