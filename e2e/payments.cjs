@@ -34,7 +34,6 @@ const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), PNG = 
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
-const SL = require('./lib/screen-log.cjs').hook('payments');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 const C = require('./lib/contract.cjs'), J = C.json;
 const crmApi = require('./lib/crm-api.cjs'), books = require('./lib/books-api.cjs');
 const FX = path.join(__dirname, 'fixtures', 'golden-parties.json');
@@ -482,8 +481,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     ok((S.adv.reads || 0) === 0 && S.calls.filter((c) => /\/advice$/.test(c)).length === 0, 'E5 the outcome panel mounts CBAdvice from the record\'s own advice block — no second read');
     ok(await text(p, 'adv-send') === '✉ Send advice' && !(await p.getAttribute('[data-testid="adv-send"]', 'class') || '').split(' ').includes('off') && await p.locator('[data-testid="adv-share"]').count() === 1 && (await p.getAttribute('[data-testid="adv-share"]', 'class') || '').split(' ').includes('off'),
       'E5 on rail: Send advice is live, Share is shown greyed (every action shown; the server\'s may decides) (' + (await text(p, 'adv-send')) + ')');
-    ok(/is on ChitBridge — send the advice instead\./.test(await p.getAttribute('[data-testid="adv-share"]', 'title') || ''), 'E5 the greyed Share carries the server\'s sentence as its title');
-    SL.read('SCR052', 'the advice panel greys Share with the rail sentence', /is on ChitBridge — send the advice instead\./.test(await p.getAttribute('[data-testid="adv-share"]', 'title') || ''));
+    ok(require('./lib/screen-log.cjs').seen('payments', 'SCR052', 'the advice panel greys Share with the rail sentence', /is on ChitBridge — send the advice instead\./.test(await p.getAttribute('[data-testid="adv-share"]', 'title') || '')), 'E5 the greyed Share carries the server\'s sentence as its title');
     await p.click('[data-testid="adv-send"]');
     await p.waitForFunction(() => /✓/.test((document.querySelector('[data-testid="adv-out"]') || {}).textContent || ''), null, { timeout: 8000 });
     const sent = S.adv.sends[0] || {}, bj = sent.business_json || {}, pa = bj.payment_advice || {};

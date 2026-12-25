@@ -159,14 +159,13 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       await nav(p, id); await p.waitForSelector(sel, { timeout: 8000 });
       await p.waitForFunction(({ s, w }) => w.every((t) => (document.querySelector(s) || { textContent: '' }).textContent.includes(t)), { s: sel, w: want }, { timeout: 8000 }).catch(() => {});
       const t = await p.textContent(sel), hit = want.every((w) => t.includes(w));
-      ok(hit, what + ' is on the screen' + (hit ? '' : ' - it reads: ' + t.replace(/\s+/g, ' ').slice(0, 200))); SL.read(code, what + ' is on the screen', hit);
+      ok(hit, what + ' is on the screen' + (hit ? '' : ' - it reads: ' + t.replace(/\s+/g, ' ').slice(0, 200))); for (const c of [].concat(code)) SL.read(c, what + ' is on the screen', hit);
     };
     await readView('BKS010', 'dues', '[data-testid="dues-list"]', ['Ravi Stores', '3,000.00'], 'Dues: Ravi Stores owes 3,000.00');
     await readView('BKS011', 'bills', '[data-testid="bills-list"]', ['AM-81', '481.65'], 'Invoices and bills: bill AM-81 for 481.65');
     await readView('BKS012', 'cheques', '[data-testid="chq-chq9"]', ['Meena Traders', '500.00', 'Received'], 'Cheques: the Meena Traders cheque for 500.00, step Received');
     await readView('BKS022', 'opening', '[data-testid="ob-root"]', ['Cash', 'Capital'], 'Opening balances: the pinned ledgers Cash and Capital');
-    await readView('BKS023', 'accounts', '#bk_body', ['Round off', 'Interest received'], 'Shop ledgers: the served ledgers Round off and Interest received');
-    await readView('SCR013', 'accounts', '#bk_body', ['Round off', 'Interest received'], 'Books: the served ledgers Round off and Interest received');
+    await readView(['BKS023', 'SCR013'], 'accounts', '#bk_body', ['Round off', 'Interest received'], 'Shop ledgers: the served ledgers Round off and Interest received');
     await readView('BKS027', 'access', '#bk_body', ['Nobody can see your books yet'], 'Who can see my books: the served empty grant list in words');
     await readView('BKS028', 'delegate', '#bk_body', ['Who gets the work?', 'No one is on your team yet'], 'Delegate work: the served empty team in words');
     if (SCREENS_ONLY) { await ctx.close(); await b.close(); srv.close(); console.log('\nscreen reads: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
