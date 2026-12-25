@@ -428,7 +428,7 @@ async function bkshPrime() {
   BKSH.pairSig = bkshPairSig(); BKSH.refs = null; /* the baseline the page follows from */
   bkshTodo();
 }
-/** the Accounts Home count: the lines still to add that are not ready, from the same controller */
+/** the count kept on the server, which To do, Home and the Bank card read: the lines still to add, from the same controller */
 function bkshTodo() {
   if (!BKSH.ctl) return;
   const count = bankLineCounts();
