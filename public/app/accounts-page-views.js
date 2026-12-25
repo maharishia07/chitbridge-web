@@ -40,9 +40,8 @@ function chromeAddress(viewRow) {
  * the same words as the menu (one vocabulary), so a seat never loses its place. Only a firm seat gets it, and only the tabs its menu still keeps; a press opens that view in place.
  */
 const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs'];
-/** "← Bank" on Delegate work: the same place as a press on Bank in the menu; the bank home keeps its scroll place where it can */
+/** "← Bank" on Delegate work: the same place as a press on Bank in the menu */
 function delegateBack() {
-  if (typeof bankPlaceBack === 'function') bankPlaceBack();
   location.hash = 'bank';
 }
 /** HELD (batch auditor-1129b): the extra row pushes the first data row past the W19 space budget (22% of the viewport, Athi 16 Nov) on six measured owner screens (walk-books-grant W19o: 28%, 27%, 27% at 1366 and 45%, 45%, 41% at 390). Switch on when the one-shell decision (the left menu beside the row) is made and the row fits the budget. */
