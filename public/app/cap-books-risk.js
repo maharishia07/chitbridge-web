@@ -149,9 +149,13 @@ function rkBand(kind) {
     rkKindHead(kind) + '<ul class="rk-points">' + lines + '</ul>' +
     (open ? '<button type="button" class="btn" data-rk-go="' + open[0] + '" data-cbsid="BKS031-B01">' + esc(tx(open[1])) + '</button>' : '') + '</section>';
 }
+/** the five names, shown while the read is away: no figure, never a nought */
+var RK_KINDS = ['Credit', 'Cash', 'Operations', 'Market', 'Compliance'];
+/** one band before its answer */
+const rkWaiting = (label) => '<section class="card rk-band" data-testid="rk-waiting"><div class="rk-kind"><b>' + esc(tx(label)) + '</b></div><ul class="rk-points"><li class="hint">' + esc(tx('Looking…')) + '</li></ul></section>';
 /** what the page holds for its state: reading, a failure with a button, or the heading and the bands */
 function rkPageHtml() {
-  if (RISK.state === 'loading') return rkHint(tx('Reading…'));
+  if (RISK.state === 'loading') return RK_KINDS.map(rkWaiting).join('');
   if (RISK.state === 'ready') return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + RISK.answer.kinds.map(rkBand).join('');
   return '<p class="hint" data-testid="rk-failed">' + esc(RISK.state) + '</p><button type="button" class="btn" data-rk-retry data-cbsid="BKS031-B04">' + esc(tx('Try again')) + '</button>';
 }
