@@ -240,23 +240,84 @@
     if (whyWords(client.bank, bankLeft(client))) return practiceKit.escapeHtml(whyWords(client.bank, bankLeft(client)));
     return practiceKit.escapeHtml(bankLeft(client)) + ' ' + practiceKit.escapeHtml(practiceKit.translate('unexplained'));
   }
+  /* HOM001 the opened row as cards (the owner, 25 Dec): only what the answer says, each once; nothing said is not drawn */
+  function card(key, label, figure, under, tone) {
+    return '<div class="bp-card' + (tone ? ' warn' : '') + '" data-testid="practice-card-' + key + '"><span>' + label + '</span><b>' + figure + '</b>' + (under ? '<small>' + under + '</small>' : '') + '</div>';
+  }
+  /** the profit or loss of the quarter, its margin under it; the server's reasons are one amber mark beside it; a refusal stays said */
+  function profitCard(client) {
+    var health = client.health, minor = health.profit_quarter_minor, say = practiceKit.escapeHtml, tell = practiceKit.translate;
+    var reasons = (health.status === 'help' || health.status === 'watch') && health.reasons && health.reasons.length ? ' <span class="bp-mark" role="img" aria-label="' + say(health.reasons.join(' · ')) + '" title="' + say(health.reasons.join(' · ')) + '">&#9888;</span>' : '';
+    if (minor == null) return withheldWord(client) ? card('profit', say(tell('Profit this quarter')), say(withheldWord(client)) + reasons, '') : '';
+    var margin = health.gross_margin_pct == null ? '' : say(tell('Margin this quarter')) + ' ' + say(health.gross_margin_pct) + '%';
+    return card('profit', say(tell(minor < 0 ? 'Loss this quarter' : 'Profit this quarter')), say(practiceKit.money(Math.abs(minor), client.currency)) + reasons, margin, minor < 0);
+  }
+  /** sales this year to date; last year only when the server compared the two */
+  function salesCard(client) {
+    var health = client.health, say = practiceKit.escapeHtml, tell = practiceKit.translate;
+    if (!health.sales_ytd_minor && !health.sales_prev_ytd_minor) return '';
+    var last = health.sales_yoy_state === 'ok' ? say(practiceKit.money(health.sales_prev_ytd_minor, client.currency)) + ' ' + say(tell('last year')) : '';
+    return card('sales', say(tell('Sales this year')), say(practiceKit.money(health.sales_ytd_minor, client.currency)), last);
+  }
+  /** the return: the oldest overdue one in amber, else the next one due */
+  function returnCard(client) {
+    var bas = client.bas || {}, late = bas.overdue, say = practiceKit.escapeHtml, tell = practiceKit.translate;
+    if (late) return card('return', say(tell('Return overdue')), say(late.label || late.form), say(tell('due')) + ' ' + say(practiceKit.dayWords(late.due)) + (late.n > 1 ? ' (+' + (late.n - 1) + ')' : ''), true);
+    if (!bas.due_date) return bas.why ? card('return', say(tell('Return due')), /^Not registered/.test(bas.why) ? say(tell('Not registered')) : '—', say(bas.why)) : '';
+    return card('return', say(tell('Return due')), say(practiceKit.dayWords(bas.due_date)), say(bas.form || '') + (bas.due_in_days != null ? ' · ' + say(bas.due_in_days) + ' ' + say(tell('days')) : ''));
+  }
+  /** entries checked of entries, the open queries under it */
+  function checkedCard(client) {
+    var entries = (client.year_end && client.year_end.entries) || (client.checked && client.checked.of > 0 ? { checked: client.checked.n, of: client.checked.of } : null);
+    var queries = client.queries && client.queries.open ? queriesCell(client) : '';
+    if (!entries || !entries.of) return queries ? card('queries', practiceKit.escapeHtml(practiceKit.translate('Queries')), queries, '') : '';
+    return card('checked', practiceKit.escapeHtml(practiceKit.translate('Entries checked')), practiceKit.escapeHtml(entries.checked + ' ' + practiceKit.translate('of') + ' ' + entries.of), queries);
+  }
+  /** the two places the firm goes from here: the client's books, and the return when one is named */
+  function openActions(client) {
+    var say = practiceKit.escapeHtml, tell = practiceKit.translate, bas = client.bas || {};
+    var link = function (key, href, label) { return '<a class="btn2 sm" data-cbsid="HOM001-P16" data-testid="practice-open-' + key + '-' + say(client.entity_id) + '" href="' + say(href) + '">' + say(tell(label)) + '</a>'; };
+    return '<div class="bp-acts">' + link('books', landAddress(client.entity_id), 'Open the books') +
+      (bas.overdue || bas.due_date ? link('return', root.CBBooksActing.auditAddressOf({ id: client.entity_id }, 'bas', '', client.role), 'Open the return') : '') + '</div>';
+  }
+  /** the row of cards, then the actions; rest = the cards after profit and sales (none twice: what the year-end sheet says is not a card) */
+  function cardsHTML(client, rest) {
+    var money = client.health ? profitCard(client) + salesCard(client) : '';
+    return '<div class="bp-cards" data-testid="practice-cards-' + practiceKit.escapeHtml(client.entity_id) + '"><div class="bp-cardrow">' + money + rest + '</div>' + openActions(client) + '</div>';
+  }
+  /** the reasons stay said unless the profit card carries them as its mark */
+  function whyUnmarked(client) {
+    var health = client.health;
+    if (!health) return '';
+    return (health.status === 'help' || health.status === 'watch') && (health.profit_quarter_minor != null || withheldWord(client)) ? '' : whyLine(client);
+  }
+  /** who holds the client, said only when somebody does or the firm has begun to hand clients out */
+  function holderWhenItSays(client) {
+    var rows = (practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || [];
+    return rows.some(function (row) { return row.holders && row.holders.length; }) ? holderLine(client) : '';
+  }
+  /** the year-on-year pair only when the server compared the two years: a missing last year says nothing */
+  function pairWhenCompared(client) {
+    return client.health && client.health.sales_yoy_state === 'ok' ? practiceKit.pairHTML(client) : '';
+  }
   function detailHTML(client, band) {
-    if (band === 'pipeline') return '<div class="bp-detail" data-testid="practice-detail-' + practiceKit.escapeHtml(client.entity_id) + '">' + holderLine(client) + sheetHTML(client) + practiceKit.stripHTML(client) + practiceKit.pairHTML(client) + whyLine(client) + '</div>';
+    var open = '<div class="bp-detail" data-testid="practice-detail-' + practiceKit.escapeHtml(client.entity_id) + '">';
+    if (band === 'pipeline') {
+      var sheet = client.year_end ? sheetHTML(client) : '';
+      return open + cardsHTML(client, sheet ? '' : returnCard(client) + checkedCard(client)) + holderWhenItSays(client) + sheet + practiceKit.stripHTML(client) + pairWhenCompared(client) + whyUnmarked(client) + '</div>';
+    }
     var health = client.health, held = withheldWord(client) || practiceKit.translate('Not shown');
     var line = function (label, value) { return '<div class="bp-fig"><span class="sub">' + practiceKit.escapeHtml(practiceKit.translate(label)) + '</span><b>' + value + '</b></div>'; };
+    var cash = card('cash', practiceKit.escapeHtml(practiceKit.translate('Cash and bank')), figureOrWhy(client, health.cash_minor, practiceKit.escapeHtml(practiceKit.money(health.cash_minor, client.currency)), true), bankStateHTML(client));
     return (
-      '<div class="bp-detail" data-testid="practice-detail-' + practiceKit.escapeHtml(client.entity_id) + '">' + holderLine(client) + practiceKit.stripHTML(client) + practiceKit.pairHTML(client) +
-      line('Sales vs 3-month average', practiceKit.escapeHtml(trend(client))) +
-      line('Margin this quarter', figureOrWhy(client, health.gross_margin_pct, practiceKit.escapeHtml(health.gross_margin_pct) + '%')) +
-      line('Cash and bank', figureOrWhy(client, health.cash_minor, practiceKit.escapeHtml(practiceKit.money(health.cash_minor, client.currency)), true)) +
-      line('Bills due in 30 days', health.bills_due_30_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.bills_due_30_minor, client.currency))) +
-      line('Cash for those bills', cashForBillsHTML(health, held)) +
-      line('Customers owe, over 60 days late', health.receivables_over60_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.receivables_over60_minor, client.currency)) + (health.receivables_over60_share_pct == null ? '' : ' (' + practiceKit.escapeHtml(health.receivables_over60_share_pct) + '%)')) +
-      line('Bank', bankStateHTML(client)) +
-      line('Profit this quarter', figureOrWhy(client, health.profit_quarter_minor, practiceKit.escapeHtml(practiceKit.money(health.profit_quarter_minor, client.currency)))) +
-      line('Months not locked', practiceKit.escapeHtml(client.months_unlocked)) +
+      open + cardsHTML(client, returnCard(client) + checkedCard(client) + cash) + holderWhenItSays(client) + practiceKit.stripHTML(client) + pairWhenCompared(client) +
+      (health.sales_trend_pct == null ? '' : line('Sales vs 3-month average', practiceKit.escapeHtml(trend(client)))) +
+      (health.bills_due_30_minor === 0 ? '' : line('Bills due in 30 days', health.bills_due_30_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.bills_due_30_minor, client.currency)))) +
+      (health.bills_due_30_minor === 0 ? '' : line('Cash for those bills', cashForBillsHTML(health, held))) +
+      (health.receivables_over60_minor === 0 ? '' : line('Customers owe, over 60 days late', health.receivables_over60_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.receivables_over60_minor, client.currency)) + (health.receivables_over60_share_pct == null ? '' : ' (' + practiceKit.escapeHtml(health.receivables_over60_share_pct) + '%)'))) +
+      (client.months_unlocked ? line('Months not locked', practiceKit.escapeHtml(client.months_unlocked)) : '') +
       line('Access ends', practiceKit.escapeHtml(practiceKit.dayWords(client.grant.expires_at)) + readOnlyChip(client, 'NET001-B10', 'practice-readonly-card')) +
-      whyLine(client) +
+      whyUnmarked(client) +
       '</div>'
     );
   }
