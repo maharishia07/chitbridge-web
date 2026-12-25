@@ -56,9 +56,9 @@ const opened = async (read) => {
     bkDrillReadAll: read, bkErr: () => 'Could not read the ledger', tx: (words) => '«' + words + '»', txf: (words) => '«' + words + '»', txn: (one) => one, esc: (text) => text,
     bkMoney: (minor) => String(minor), bkDate: (day) => day, bkDrCr: (minor) => String(minor), bgpFlags: () => ({}), CBUiMoney: { input: () => '<input>' }, CBDraw: { control: () => '', calendar: () => '' }
   });
-  await win.open('1500', '2026-07-01', '2026-12-25', null);
+  await global.CBLedgerWindow.open('1500', '2026-07-01', '2026-12-25', null);
   const html = node.innerHTML;
-  win.close();
+  global.CBLedgerWindow.close();
   return html;
 };
 (async () => {
