@@ -41,7 +41,7 @@ function bankHubNoNeeds(code) {
 function bhtMoveTo(tabName) {
   BANK_HUB.tab = tabName;
   try {
-    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/needs');
+    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + tabName);
   } catch (failure) {
     bkQuiet('bank-hub-history', failure);
   }
