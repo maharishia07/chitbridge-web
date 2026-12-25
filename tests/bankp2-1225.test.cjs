@@ -24,37 +24,58 @@ const cut = (source, name) => {
   return line.endsWith('{') ? source.slice(source.indexOf(line), source.indexOf('\n};', source.indexOf(line)) + 3) : line;
 };
 
-const rows = ['matched', 'matched', 'matched', 'bank-only', 'asked', 'suggested', 'told', 'bank-only'].map((status, i) => ({ i, status, waiting: i === 6 }));
+const rows = ['matched', 'matched', 'matched', 'bank-only', 'asked', 'suggested', 'told', 'bank-only'].map((status, i) => ({ i, status, waiting: i === 6, date: '2026-12-0' + (i + 1), amount_minor: 100 + i }));
+const items = rows.map((row, i) => ({ key: 'k' + i, state: row.status === 'matched' ? 'in_books' : i === 5 ? 'proposed' : 'needs_you', ready: i === 5, line: { date: row.date, debit_minor: row.amount_minor } }));
 const kept = {};
+const linesSandbox = { tx: (words) => words, CBBankPreview: {}, CBList: {}, esc: String };
+linesSandbox.globalThis = linesSandbox;
+vm.runInNewContext(read('bank-lines.js').replace(/\}\)\(typeof globalThis[^\n]*$/m, '})(globalThis);'), linesSandbox);
+const preview = require('../public/app/bank-preview.js');
 const sandbox = {
-  BANK_PAGE: { rows, counts: { needs_you: 1 } },
-  BKSH: { key: 'k', ctl: { readyCount: (whole) => (whole ? 1 : 0) } }, bkshKey: () => 'k', bkshItemOf: () => null,
-  bankBeforeStart: () => ({ at: { 7: true } }),
+  BANK_PAGE: { rows, counts: { needs_you: 1 }, lines: null }, CBBankLines: linesSandbox.CBBankLines, CBBankPreview: preview,
+  BKSH: { key: 'k', ctl: { readyCount: (whole) => (whole ? 1 : 0), view: () => ({ items, results: {} }) } }, bkshKey: () => 'k',
+  bkshItemOf: (row) => items[row.i], bankBeforeStart: () => ({ at: { 7: true } }), bankStoreSignedNow: () => null,
   bkbSave: (name, value) => { kept[name] = value; }, bkstKeepCount: (code, to, open) => { kept.server = open; },
   bkshBook: () => ({ acct: '1000', to: '2026-12-31' }), bkshStatementAccount: () => ({ code: '1000' })
 };
 vm.createContext(sandbox);
+const rowsFile = read('cap-bank-rows.js');
 const code = bank.slice(bank.indexOf('const BKB_GROUPS'), bank.indexOf('/* ── ON THIS DEVICE')) + '\n' +
-  ['bkbBeforeBooks', 'bkbRowGroup', 'bkbCount', 'bankLineCounts', 'bkbToAnswer', 'bkbReadyCount'].map((name) => cut(bank, name)).join('\n') + '\n' +
-  cut(sheet, 'bkshTodo') + '\n' + cut(store, 'bankStoreOpenLines');
-vm.runInContext(code + '\n;out = { counts: bankLineCounts(), band: bkbToAnswer(), add: bkbReadyCount(), gate: bankStoreOpenLines() }; bkshTodo();', sandbox);
+  ['bkbBeforeBooks', 'bkbRowGroup', 'bkbCount', 'bkbToAnswer', 'bkbReadyCount'].map((name) => cut(bank, name)).join('\n') + '\n' +
+  ['bkbRowStanding', 'bkbLineRows', 'bkbLineRow', 'bankLineCounts', 'bkbStandingByKey'].map((name) => cut(rowsFile, name)).join('\n') + '\n' +
+  cut(sheet, 'bkshToAddItems') + '\n' + cut(sheet, 'bkshTodo') + '\n' + cut(store, 'bankStoreOpenLines');
+vm.runInContext(code + '\n;out = { counts: bankLineCounts(), band: bkbToAnswer(), add: bkbReadyCount(), gate: bankStoreOpenLines(), chips: bkbLineRows().map((row) => row.status), walk: bkshToAddItems(BKSH.ctl.view()).map((item) => item.key) }; bkshTodo();', sandbox);
 const out = JSON.parse(JSON.stringify(sandbox.out));
-assert.deepStrictEqual(out.counts, { toAdd: 3, ready: 1, held: true, toAnswer: 2, open: 5 });
-ok('8 lines by hand: to answer 2, ready 1, not in the books 5');
+assert.deepStrictEqual(out.counts, { toAdd: 3, ready: 1, held: true, toAnswer: 2, waiting: 1, opening: 1, inBooks: 3, open: 5 });
+ok('8 lines by hand: to answer 2, ready 1, waiting 1, before the books 1, not in the books 5');
 assert.deepStrictEqual([out.band, kept.todo.n, kept.server, out.add, out.gate], [2, 2, 2, 1, 5]);
-ok('the band, Home and the kept count say 2; Add says 1; Sign off counts 5 (2 to answer + 1 ready + 1 with the owner + 1 before the books)');
+ok('the band, Home and the kept count say 2; Add says 1; Sign off counts 5');
+assert.deepStrictEqual(out.chips, ['in', 'in', 'in', 'need', 'need', 'ready', 'waiting', 'opening']);
+ok('the rows under "Needs you" are the 2 the count says; the waiting line and the before-the-books line say their own name');
+assert.deepStrictEqual(out.walk, ['k3', 'k4', 'k5']);
+ok('the Answer walk leaves out the line that waits for the owner and the one before the books');
+const cfg = { key: 'k', rows: () => out.chips.map((status, i) => ({ id: 'l' + i, status })), fmt: String };
+linesSandbox.CBLabKit = { statusIcon: (o) => '<i>' + o.status + '</i>' };
+const chips = linesSandbox.CBBankLines.options(cfg).views.items;
+assert.deepStrictEqual(chips.map((chip) => chip.label), ['All', 'In your books', 'Ready to add', 'Needs you', 'Waiting for the owner', 'Before your books start']);
+ok('the chips name every standing, so they add up to All');
 sandbox.BANK_PAGE.counts = null;
 assert.strictEqual(vm.runInContext('bankStoreOpenLines()', sandbox), 0);
 ok('lines not read: no count is claimed (the sign-off stays shut on its own word)');
 
+/* THE GUARD (Athi 25 Dec: one helper for every status and count): no other file may tally a statement line's state by itself */
 const app = path.join(__dirname, '..', 'public', 'app');
-const others = fs.readdirSync(app).filter((file) => /^cap-bank.*\.js$/.test(file)).filter((file) => /bkshCounts|counts\.needs_you/.test(read(file).replace(/\/\*[\s\S]*?\*\//g, '')));
-assert.deepStrictEqual(others, ['cap-bank-store.js'], 'only the sign-off\'s no-page fallback may name the engine\'s count');
-assert.strictEqual(store.replace(/\/\*[\s\S]*?\*\//g, '').split('counts.needs_you').length, 2);
-ok('guard: no second reader of the count of lines to answer');
-
-assert.ok(/!\(typeof CBBankWaiting !== 'undefined' && CBBankWaiting\.holdsRef\(item\.key\)\)/.test(cut(sheet, 'bkshToAddItems')), 'a line waiting for the owner is not in this seat\'s list');
-ok('the Answer walk leaves out a line that waits for the owner');
+const bare = (file) => read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n'"`]*$/gm, '');
+const bankFiles = fs.readdirSync(app).filter((file) => /^(cap-)?bank.*\.js$/.test(file));
+const readers = (pattern) => bankFiles.filter((file) => pattern.test(bare(file)));
+assert.deepStrictEqual(readers(/counts\.needs_you/), ['bank-preview-reach.js', 'cap-bank-store.js'], 'the engine\'s count: only the popup of a host with none (the demo) and the sign-off with no page rows');
+assert.deepStrictEqual(readers(/\bbkbRowGroup\(/), ['cap-bank-rows.js', 'cap-bank.js'], 'a line\'s group is read by the one standing only');
+assert.deepStrictEqual(readers(/bkbCount\('(books|matched|waiting|opening)'\)/), [], 'no tally of a standing beside bankLineCounts');
+assert.deepStrictEqual(readers(/\.status === '(need|ready|waiting|opening)'[^;\n]*\)\.length/), [], 'no filtered count of standings');
+assert.deepStrictEqual(readers(/(function bankLineCounts|function bkbLineRow\b)/), ['cap-bank-rows.js']);
+assert.ok(/needsYou: \(\) =>/.test(sheet) && /standingByKey: bkbStandingByKey/.test(sheet), 'the popup and the sheet are handed the page\'s standing');
+assert.ok(/bkbStandingByKey\(\)/.test(read('bank-line-beside.js')), 'so is the list beside a line');
+ok('guard: no second reader of a line\'s state or count');
 
 assert.ok(/minw: 216 \/\* FIN-74/.test(read('cap-finance.js')), 'the Age column keeps date and band on one line');
 ok('FIN-74: the Age column floor holds "28 Sept 2026 · 61-90 days"');

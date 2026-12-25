@@ -151,7 +151,7 @@ function bankHeldWords(count) {
 /** ACC-510: the band's one sentence for the lines before the books start; '' when there are none or lines remain to answer */
 function bankBeforeStartWords() {
   const before = bankBeforeStart();
-  return before.count && !bkbCount('books') ? txn('Nothing to answer. This line is before your books start ({date}), so it belongs in your opening balance.', 'Nothing to answer. These {count} lines are before your books start ({date}), so they belong in your opening balance.', before.count, { date: bkDate(before.date) }) : '';
+  return before.count && !bankLineCounts().toAdd ? txn('Nothing to answer. This line is before your books start ({date}), so it belongs in your opening balance.', 'Nothing to answer. These {count} lines are before your books start ({date}), so they belong in your opening balance.', before.count, { date: bkDate(before.date) }) : '';
 }
 /** the ONE definition of the button that goes to the Opening balances page (BKS014-B67): "Review first" under the opening question and, ACC-510b, the door beside the before-books-start sentence */
 function bankReviewButton(testid, label, cls, press) { /* press: 'door' or 'use' (read by bankReviewPress) */
@@ -189,7 +189,7 @@ function bankAddReadyHtml(fig) {
   return bankAddButton(held + ' onclick="bankAdd()"', txn('Add {count} line to your books', 'Add {count} lines to your books', ready)) + bankStoreGreySign(fig);
 }
 /** the lines that have their answer and wait for Add: not in the books (what the sign-off counts) less those still to answer (cap-bank.js bkbCount / bkbToAnswer) */
-const bkbAwaitingAdd = () => bkbCount('books') - bkbToAnswer(); /* sum-ok: a count of lines, not money */
+const bkbAwaitingAdd = () => bankLineCounts().ready;
 /** FIN-155: no line is ready and lines need an answer: the ONE primary is the work itself, the summary's own "Answer the N lines" press; '' when there is nothing to open or the seat may not post */
 function bankAnswerNextHtml() {
   if (typeof bkbToAnswer !== 'function' || !(bkbToAnswer() > 0) || bkbSeatNoPost() || !bankTraverseKeys().length) return '';
@@ -352,18 +352,18 @@ function bankSummaryPrimaryHtml() {
 function bankSummaryDetailsHtml(figures) {
   const parts = ['<div class="bk-note" data-testid="bank-summary-totals">' + bkbE(CBBankBand.totalsLine(BANK_PAGE.parsed, bkbFig, tx, BANK_PAGE.stmtCur)) + '</div>',
     '<div class="bk-note" data-testid="bank-summary-figures">' + bkbE(txf('Statement {s} · Your books {b} · Difference {d}', { s: figures.statement, b: figures.books, d: figures.gap })) + '</div>',
-    CBBankBand.detailsHtml({ currency: bkCur(), total: BANK_PAGE.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-summary' })];
+    CBBankBand.detailsHtml({ currency: bkCur(), total: BANK_PAGE.parsed.lines.length, inBooks: bankLineCounts().inBooks, differenceWords: figures.dir, tid: 'bank-summary' })];
   return '<div class="bkt-details" id="bkt_details" data-testid="bank-summary-details" hidden>' + parts.join('') + (bkbReadOnly() ? '' : bkbWrongAccountButton('bank-summary-wrong', 'Not this account?')) + '</div>';
 }
 /** the two chips of the summary: where the statement stands (before the books start · in progress · matched) and whether the account looks right */
 function bankSummaryChipsHtml(before, mismatch) {
-  const toGo = bkbCount('books'), waits = bkbCount('waiting'), status = before && !toGo ? 'Before your books start' : toGo ? 'In progress' : waits ? 'Waiting for the owner' : CBBankWaiting.state() === 'unknown' ? 'Not known' : 'Matched'; /* ACC-447b: Matched only when nothing waits and the waiting list was read */
+  const counts = bankLineCounts(), toGo = counts.toAdd, waits = counts.waiting, status = before && !toGo ? 'Before your books start' : toGo ? 'In progress' : waits ? 'Waiting for the owner' : CBBankWaiting.state() === 'unknown' ? 'Not known' : 'Matched'; /* ACC-447b: Matched only when nothing waits and the waiting list was read */
   return '<div class="bkt-chips"><span class="bkt-chip' + (status === 'In progress' || status === 'Matched' ? ' sr-only' : '') + '" data-testid="bank-summary-status">' + bkbE(tx(status)) + '</span>' + (mismatch ? '<span class="bkt-chip" data-testid="bank-summary-account-ok">○ ' + bkbE(tx('Check the account')) + '</span>' : '') + '</div>';
 }
 /** screen 1: the account and period, opens to closes, the status, ONE sentence, ONE button, and the two ways on */
 function bankSummaryHtml(figures) {
   const parsed = BANK_PAGE.parsed, facts = bankOpeningFacts(), offer = facts && facts.offer, keys = bankTraverseKeys(), before = bankBeforeStart().count;
-  const waits = bkbCount('waiting'), ready = bkbAwaitingAdd(), sentence = [CBBankBand.goWords({ toGo: bkbToAnswer(), total: parsed.lines.length, ready, beforeWords: bankBeforeStartWords() }), waits ? txn('{count} line is waiting for the owner. Nothing is posted until the owner accepts it.', '{count} lines are waiting for the owner. Nothing is posted until the owner accepts them.', waits) : ''].filter(Boolean).join(' ');
+  const waits = bankLineCounts().waiting, ready = bkbAwaitingAdd(), sentence = [CBBankBand.goWords({ toGo: bkbToAnswer(), total: parsed.lines.length, ready, beforeWords: bankBeforeStartWords() }), waits ? txn('{count} line is waiting for the owner. Nothing is posted until the owner accepts it.', '{count} lines are waiting for the owner. Nothing is posted until the owner accepts them.', waits) : ''].filter(Boolean).join(' ');
   const mismatch = facts && !offer;
   return (
     (facts && !bankSummaryRecord() ? bankOpeningHtml() : '') + /* the opening question stays asked (Add is held until it is answered) unless this summary's own button answers it */
@@ -372,7 +372,7 @@ function bankSummaryHtml(figures) {
     (typeof bankSummaryFiguresHtml === 'function' ? bankSummaryFiguresHtml(figures) : '') + /* mock 04: three LABELLED figures, no unlabelled range */
     bankSummaryChipsHtml(before, mismatch) + bankSummaryHeldHtml() +
     '<p class="bkt-say' + bankSaySpoken(waits, before, ready) + '" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
-    (bkbCount('matched') ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bkbCount('matched') }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
+    (bankLineCounts().inBooks ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bankLineCounts().inBooks }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
     '<div class="bkt-acts">' +
     '<button data-cbsid="BKS014-B74" type="button" class="bks-link" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(tx('All lines')) + '</button>' +
     bankSummaryMoreHtml() + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'
