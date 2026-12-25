@@ -22,6 +22,49 @@ function guardWith(registered, inputCredit) {
 const takings = { event: { type: 'walkin_day' } }, rent = { event: { type: 'expense' } };
 const WAITS = 'We could not read whether this shop is registered for GST. Try again.';
 
+/** the real engine, loaded as the page loads it */
+function engine() {
+  const sandbox = { console };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(__dirname + '/../public/engine/tax.js', 'utf8'), sandbox);
+  global.CBRegulation = sandbox.CBRegulation;
+  vm.runInContext(fs.readFileSync(__dirname + '/../public/engine/bank-entry.js', 'utf8'), sandbox);
+  global.CBBankEntryRated = sandbox.CBBankEntryRated;
+  global.CBBankEntryTakings = sandbox.CBBankEntryTakings;
+  return require('../public/engine/bank-recon.js');
+}
+/** the source of one top-level function of a page file */
+const source = (file, name) => new RegExp('\\nfunction ' + name + '\\([\\s\\S]*?\\n\\}').exec(fs.readFileSync(__dirname + '/../public/app/' + file, 'utf8').replace(/\r\n/g, '\n'))[0];
+
+/** the sheet is opened with the registration unread, then opened again and read: the entry is proposed afresh, the person's answer stays */
+async function theReadFailsThenWorks() {
+  const recon = engine(), line = { date: '2026-12-02', narration: 'EFTPOS SETTLEMENT 02DEC', debit_minor: 0, credit_minor: 55000 };
+  const page = vm.createContext({ BKSH: { taxRegistered: 'unread', inputCredit: null, ctl: null, key: 'statement', carried: null }, bkshKey: () => 'statement', bkshBook: () => ({ text: '', file: null }) });
+  page.bkshController = () => {
+    const options = Object.assign({ country: 'AU', parties: [], gst_basis: 'accrual', card_sales: [] }, page.bkshInputCredit());
+    const controller = { answers: {}, load: () => { controller.proposal = recon.suggest(line, options); return { ok: true }; }, carry: () => controller.answers, adopt: (kept) => { controller.answers = Object.assign({}, kept, controller.answers); } };
+    return controller;
+  };
+  vm.runInContext(source('cap-bank-sheet.js', 'bkshInputCredit') + source('cap-bank-opening.js', 'bkshLoadStatement') + source('cap-bank-settle.js', 'bkshFollowRegistration'), page);
+  const bodyNow = () => POST.bodyOf({ event: page.BKSH.ctl.proposal.event, tax: page.BKSH.ctl.proposal.tax, ref: 'bank:1', line }, null, null);
+
+  page.bkshFollowRegistration();
+  page.BKSH.ctl = page.bkshController();
+  page.bkshLoadStatement();
+  assert.deepStrictEqual([bodyNow().amount, bodyNow().output_tax_minor], [550, undefined], 'unread: proposed with no tax (and held by the guard)');
+  page.BKSH.ctl.answers = { ticked: true };
+
+  Object.assign(page.BKSH, { taxRegistered: true, inputCredit: true });
+  page.bkshFollowRegistration();
+  assert.deepStrictEqual([bodyNow().amount, bodyNow().output_tax_minor, bodyNow().tax_rate], [500, 5000, '10'], 'read: 550.00 = 500.00 + 50.00');
+  assert.deepStrictEqual(page.BKSH.ctl.answers, { ticked: true }, 'the answer given by hand is still on its line');
+
+  const same = page.BKSH.ctl;
+  page.bkshFollowRegistration();
+  assert.strictEqual(page.BKSH.ctl, same, 'nothing changed: nothing is made again');
+}
+
 (async () => {
   for (const [name, registered, credit] of [['the read failed', 'unread', null], ['registered, tax collection not said', true, null]]) {
     const { guarded, sent } = guardWith(registered, credit);
@@ -43,5 +86,6 @@ const WAITS = 'We could not read whether this shop is registered for GST. Try ag
   await adapter(item(10, 5000));
   await adapter(item(0, 0));
   assert.deepStrictEqual(bodies.map((body) => [body.kind, body.amount, body.output_tax_minor, body.tax_rate]), [['bank_sale', 500, 5000, '10'], ['bank_sale', 550, undefined, '0']]);
+  await theReadFailsThenWorks();
   console.log('fin208-bank-takings-words: ok');
 })().catch((failure) => { console.error(failure); process.exitCode = 1; });

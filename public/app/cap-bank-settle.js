@@ -1,5 +1,5 @@
 /* app/cap-bank-settle.js — the ledger a bank line settles in: an account with no cash or bank role posts nothing but a transfer (BANK-SECOND-ACCOUNT-1 slice 1, 20 Dec 2026)
- * OWNS      bkshTaxUnread · bkshUnreadRefusal (FIN-208: card takings wait when the registration was not read) · bkbRoleless (the ONE yes/no, read from bkbModeOf: the statement's ledger is in the chart and has no cash, bank, upi or card role) · bkshGuardPost (the post adapter wrapped so a line of such an account is refused before any door is called) · bkbNoRoleRefusal / bkbNoRoleToast (the refusal in words, with its code) · bkshStatementOwn (the roleless statement's own ledger as the engine's statement_account, so a savings statement may name the main bank in a transfer)
+ * OWNS      bkshFollowRegistration · bkshTaxUnread · bkshUnreadRefusal (FIN-208: card takings wait when the registration was not read) · bkbRoleless (the ONE yes/no, read from bkbModeOf: the statement's ledger is in the chart and has no cash, bank, upi or card role) · bkshGuardPost (the post adapter wrapped so a line of such an account is refused before any door is called) · bkbNoRoleRefusal / bkbNoRoleToast (the refusal in words, with its code) · bkshStatementOwn (the roleless statement's own ledger as the engine's statement_account, so a savings statement may name the main bank in a transfer)
  * CALLED BY cap-bank-sheet.js (the answer sheet's post) · cap-bank-rows.js bankRecord (a chit's pay sheet); loaded before both by accounts.html
  * FLOW      the statement's account -> bkbModeOf (cap-bank.js) says its mode or null -> null on a ledger in the chart = refused with BANK_ACCOUNT_NO_ROLE; a transfer and a returned-cheque reversal pass (they name their own ledgers); an account the chart does not list is left as before
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -33,6 +33,12 @@ function bkbNoRoleToast() {
 function bkshTaxUnread() { return BKSH.taxRegistered === 'unread' || (BKSH.taxRegistered === true && typeof BKSH.inputCredit !== 'boolean'); }
 /** the line waits, in the shop's own tax word; the other lines of the press go through */
 function bkshUnreadRefusal() { return { ok: false, why: txf('We could not read whether this shop is registered for {tax}. Try again.', { tax: packWord('taxName') }) }; }
+/** FIN-208: a line's entry is proposed with the registration as it was read then. Read again and different (a read that failed, then worked) → the proposals are made again, here only; the person's own answers go back on their lines (ACC-518) */
+function bkshFollowRegistration() {
+  const now = JSON.stringify([BKSH.taxRegistered, BKSH.inputCredit]);
+  if (BKSH.ctl && BKSH.key === bkshKey() && BKSH.madeWith !== now) { BKSH.carried = BKSH.ctl.carry(); BKSH.ctl = bkshController(); BKSH.said = bkshLoadStatement(); }
+  BKSH.madeWith = now;
+}
 /** a cost paid to a supplier (the event is an expense, or the api's bank_expense_supplier kind); a party who is a customer is not one */
 function bkbCostToSupplier(item, kind) {
   return ['expense', 'bank_expense_supplier'].includes(kind) && (item.party || {}).kind !== 'customer';

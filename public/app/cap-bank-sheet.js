@@ -418,7 +418,7 @@ function bkshKeyOfRow(row) {
 /** the sheet made ready: the shop's tax registration, the books' answers, the controller for this statement, the gap read, the baseline the page follows from */
 async function bkshPrime() {
   if (!bkbBound() || !bkshReady()) return;
-  if (BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread') BKSH.taxRegistered = await bkshRegistered();
+  if (BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread') BKSH.taxRegistered = await bkshRegistered(); bkshFollowRegistration();
   BKSH.answersSaid = (await Promise.all([bkshReadMonths(), bkaLoad()]))[1]; /* the first words say when the books' answers could not be read */
   if (!BKSH.ctl || BKSH.key !== bkshKey()) {
     BKSH.ctl = bkshController(); BKSH.key = bkshKey();
@@ -466,7 +466,7 @@ async function bankSheetOpen(row) {
   if (!bkbBound()) return;
   if (!bkshReady()) return toast(tx('Load the statement file again to add its lines.'));
   BKSH.row = row;
-  BKSH.taxRegistered = await bkshRegistered();
+  BKSH.taxRegistered = await bkshRegistered(); bkshFollowRegistration();
   await Promise.all([bkshReadMonths(), bkaLoad()]);
   BANK_PAGE.receipts = await bkshReceipts();
   BKSH.refs = null;
