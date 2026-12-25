@@ -82,7 +82,7 @@ async function bghYesRun(keys) {
   bghSheetOf().posting = true;
   bkshPaint();
   try {
-    const tier = (item, result) => bgtTierOf(item, result, CBBankPreviewUIAsks.sureOf, bghBeforeStart);
+    const skip = bghNotToAnswer(), tier = (item, result) => bgtTierOf(item, result, CBBankPreviewUIAsks.sureOf, skip);
     const res = await bghRunYes(keys, { item: bkshGuessItem, tier, tick: (key) => bghSheetOf().ctl.tick(key), post: bkshPostLine, ledger: bgtSignOf });
     await bkshAfterPost();
     bkshSay(bghYesOf(res), !res.failed);
@@ -104,5 +104,7 @@ function bghYesGroups(groups, after) {
   if (typeof confirmAsk !== 'function') return toast(tx('Adding from this list is not ready yet.'));
   confirmAsk(tx('Add these lines as guessed?'), '<p>' + bkbE(txn('Adds {count} line, each as its own entry: {where}.', 'Adds {count} lines, each as its own entry: {where}.', keys.length, { where })) + '</p>', tx('Yes, add them'), () => bghYesRun(keys).then(after));
 }
-const bghBeforeStart = (item) => typeof bankBeforeStart === 'function' && !!bankBeforeStart().at[item.i];
+/** FIN-154: every line's ONE standing on this page (bkbStandingByKey), and the lines it says are not to answer: sent to the owner, or before the books start. Never a second reading of either */
+const bghStanding = () => (typeof bkbStandingByKey === 'function' ? bkbStandingByKey() : {});
+const bghNotToAnswer = (standing = bghStanding()) => (item) => standing[item.key] === 'waiting' || standing[item.key] === 'opening';
 if (typeof module !== 'undefined') module.exports = { bghRunYes, bghYesOf, bghOwnRule };

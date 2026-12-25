@@ -99,4 +99,14 @@ vm.runInNewContext(cut(daybook.replace(/\n  /g, '\n'), 'lastAsked') + ';out = [l
 assert.deepStrictEqual(JSON.parse(JSON.stringify(ask.out)), ['And the receipt?', 'Which bill?', 'Which bill?']);
 assert.ok(/root\.esc\(lastAsked\(row\)\)/.test(daybook), 'the line prints it, escaped');
 ok('ACC-467b: the Day book line says the latest message, else the question');
+/* the account page's tabs (bank-guess-tabs.js) take the same standing: a line sent to the owner is never "Needs you" there */
+const tiers = require('../public/app/bank-guess-tiers.js');
+const yes = read('bank-guess-yes.js'), at = yes.indexOf('const bghStanding');
+const pick = vm.createContext({ bkbStandingByKey: () => ({ a: 'need', b: 'waiting', c: 'opening' }) });
+vm.runInContext(yes.slice(at, yes.indexOf("if (typeof module !== 'undefined')", at)) + ';this.skip = bghNotToAnswer;', pick);
+const lineOf = (key) => ({ key, ref: key, line: { narration: key, date: '2026-12-25', debit_minor: 100 } });
+const tabCounts = (keys) => { const counts = tiers.bgtCountsOf(tiers.bgtGroupsOf(keys.map(lineOf), {}, (words) => words, null, pick.skip())); return [counts.needs, counts.all]; };
+assert.deepStrictEqual([tabCounts(['b']), tabCounts(['a', 'b']), tabCounts(['a', 'b', 'c'])], [[0, 1], [1, 2], [1, 3]]);
+assert.ok(/CBBankPreviewUIAsks\.sureOf, bghNotToAnswer\(\)\)/.test(read('bank-guess-tabs.js')) && !/item\.waiting|bankBeforeStart/.test(read('bank-guess-tabs.js') + yes), 'no second reading of waiting or before-the-start');
+ok('account tabs: only-waiting says Needs you 0; one to answer beside one waiting says 1; All lines keeps them');
 console.log('\n' + ran + ' checks passed');
