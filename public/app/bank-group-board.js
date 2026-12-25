@@ -428,7 +428,7 @@ async function bgbRun(keys) {
   try {
     await bulkRun(keys);
   } finally {
-    clearInterval(moving);
+    if (moving) clearInterval(moving);
   }
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
   const pickedSince = Object.fromEntries(Object.keys(GROUP_BOARD.sel || {}).filter((picked) => keys.indexOf(picked) < 0).map((picked) => [picked, true])); /* the owner may go on picking while a run adds lines: those picks stay */

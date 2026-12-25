@@ -186,12 +186,14 @@ function bgwDeadHtml() {
   if (!count) return '';
   return '<div class="bgw-held" role="status" data-testid="bank-group-held">' + bgbEsc(bgwHeldWords(count)) + ' <button data-cbsid="BKS014-C36" type="button" class="bks-btn" data-testid="bank-group-held-see" data-show="suspicious" onclick="bgwShow(this.dataset.show)">' + bgbEsc(tx('Look at them and authorise')) + '</button></div>';
 }
+/** how many only went to the owner, in words */
+const bgwSentWords = (count) => txn('{count} payment sent to the owner to approve.', '{count} payments sent to the owner to approve.', count, {});
 /** "in the books" is said only when every payment of this payee on the statement is: one may wait elsewhere (guessed, sent to the owner) */
 function bgwDoneWords(group) {
   const results = bulkSheet().ctl.view().results || {}, mine = bgcAllLines([]).filter((item) => bgpWordsOf(item) === group.key);
   if (mine.length && mine.every((item) => bgwInBooks(item, results[item.key]))) return txf('All payments of {name} are in the books.', { name: group.label });
-  const sent = mine.some((item) => results[item.key] && results[item.key].held);
-  return [txf('Nothing of {name} is left under Needs you.', { name: group.label }), sent ? tx('Sent to the owner to approve') + '.' : ''].filter(Boolean).join(' ');
+  const sent = mine.filter((item) => results[item.key] && results[item.key].held).length; /* sum-ok: a count of lines */
+  return [txf('Nothing of {name} is left under Needs you.', { name: group.label }), sent ? bgwSentWords(sent) : ''].filter(Boolean).join(' ');
 }
 /** no payment of this payee waits here: said in the middle, with the one way back */
 function bgwDoneHtml(group) {
@@ -207,9 +209,9 @@ function bgwWhyHeld(key) {
 const bgwInBooks = (item, result) => !(result && result.held) && bgtIsDone(item, result);
 /** what a finished run did: how many it added, and whether some went to the owner instead */
 function bgwRanWords(keys, results) {
-  const done = keys.filter((key) => results[key] && results[key].ok && !results[key].held).length, sent = keys.some((key) => results[key] && results[key].held); /* sum-ok: a count of lines */
+  const done = keys.filter((key) => results[key] && results[key].ok && !results[key].held).length, sent = keys.filter((key) => results[key] && results[key].held).length; /* sum-ok: a count of lines */
   const added = done || !sent ? txn('{count} payment added.', '{count} payments added.', done, {}) : '';
-  return [added, sent ? tx('Sent to the owner to approve') + '.' : ''].filter(Boolean).join(' ');
+  return [added, sent ? bgwSentWords(sent) : ''].filter(Boolean).join(' ');
 }
 /** while a run adds lines: how far it is; after it: how many it added */
 function bgwProgressHtml() {
