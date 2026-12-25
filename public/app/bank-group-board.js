@@ -309,7 +309,7 @@ function bgbAcceptButton(group, sets, ok) {
   let off = '';
   if (busy || (!ok && !inWindow)) off = ' disabled';
   else if (!ok) off = ' aria-disabled="true" title="' + bgbEsc(bgbWhyNot(sets, busy)) + '"';
-  return '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + off + ' data-group="' + bgbEsc(group.key) + '" onclick="' + (inWindow ? 'bgwPress' : 'bgbAccept') + '(this.dataset.group)">' + bgbEsc(inWindow ? bgwAcceptWords(sets) : tx('Accept')) + '</button>';
+  return '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + off + ' data-group="' + bgbEsc(group.key) + '" onclick="' + (inWindow ? 'bgwPress' : 'bgbAccept') + '(this.dataset.group)">' + bgbEsc(inWindow ? bgwAcceptWords(sets.rest.length) : tx('Accept')) + '</button>';
 }
 /** why nothing can be added, beside the button */
 function bgbNoteHtml(group, sets, ok) {
