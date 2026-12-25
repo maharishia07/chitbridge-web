@@ -258,7 +258,6 @@ function route(S, r) {
   ok(await stopsLoading(t6), '9 · Do first does not stay on "Still loading" while the row stands');
   ok(await t6.locator('[data-testid="till-paired"]').count() === 0, '9 · Home says nothing about what the counter is paired to (F-49)');
   await t6.screenshot({ path: path.join(__dirname, 'shots', 'one-person-index-close.png') }).catch(() => {});
-  /* a missing row is already red above; the click is skipped so steps 10 and 11 still run */
   if (await t6.locator('[data-testid="close-first-go"]').count()) await t6.click('[data-testid="close-first-go"]');
   const drawn9 = await stopsLoading(t6);
   ok(await fake.evaluate(() => window.__left) === 1, '9 · the A tab was told to leave');
@@ -417,7 +416,6 @@ function route(S, r) {
     ok(await dumpA(pa) === before, '11a · A\'s database, queue rows, fallback row, cb_till_key and @' + SFX + ' keys are byte-identical before and after (' + before.length + ' bytes)');
     ok(await ls(pa, 'cb_till_key') === 'KEY-A' && await ls(pa, 'cb_till_lastslot') === SLOT, '11a · the counter key and slot are still A\'s');
     await pa.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-signin.png') });
-    /* a notice that is not there is already red above; the click is skipped so the rest of step 11 runs */
     if (await pa.locator('[data-testid="gate-notice-x"]').count()) await pa.click('[data-testid="gate-notice-x"]');
     await laterWord(pa);
     ok(await pa.locator('[data-testid="gate-notice"]').count() === 0, '11a · the notice is dismissible, and a later word does not bring it back');
