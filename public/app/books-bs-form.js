@@ -31,20 +31,35 @@
     var head = form.beside === 'year' ? '' : 'month_';
     return served && served[head + 'change_minor'] != null ? { minor: served[head + 'change_minor'], bp: served[head + 'change_bp'] } : null;
   }
-  /** the words for a ledger that stands on two sides of the sheet (ACC-562): the same name on both, and each row says where the other stands, naming the day (or days) of the columns shown that hold the figure; '' for every other ledger */
+  /** the same ledger's row on another side of the sheet, or null */
+  function twinOf(line, reply) {
+    return ['assets', 'liabilities', 'equity'].filter(function (side) { return (reply[side] || []).indexOf(line) < 0; })
+      .map(function (side) { var twin = (reply[side] || []).filter(function (other) { return line.code && other.code === line.code; })[0]; return twin ? { side: side, row: twin } : null; }).filter(Boolean)[0] || null;
+  }
+  /** "a month ago", "a year ago" or both, for the earlier days that hold a figure on the other side */
+  function whenWords(days) {
+    if (days.length > 1) return 'a month and a year ago';
+    return days[0] === 'year' ? 'a year ago' : 'a month ago';
+  }
+  /** this row holds a figure today and the ledger stood on the other side on these days */
+  function stoodThere(line, held, days) {
+    var owed = held.side === 'liabilities', when = whenWords(days);
+    if (line.role !== 'bank') return 'Under ' + held.side + ' ' + when;
+    return owed ? 'Overdrawn ' + when + ', see liabilities' : 'In credit ' + when + ', see assets';
+  }
+  /** this row is nil today because the ledger stands on the other side now */
+  function standsThere(line, held) {
+    if (line.role !== 'bank') return 'Under ' + held.side + ' today';
+    return held.side === 'liabilities' ? 'Overdrawn today, see liabilities' : 'In credit today, see assets';
+  }
+  /** the words for a ledger that stands on two sides of the sheet (ACC-562): the same name on both, and each row says where the other stands, naming the day or days of the columns shown that hold the figure; '' for every other ledger */
   function sideNote(line, reply, periods) {
-    var held = ['assets', 'liabilities', 'equity'].filter(function (side) { return (reply[side] || []).indexOf(line) < 0; })
-      .map(function (side) { var twin = (reply[side] || []).filter(function (other) { return line.code && other.code === line.code; })[0]; return twin ? { side: side, row: twin } : null; }).filter(Boolean)[0];
+    var held = twinOf(line, reply);
     if (!held) return '';
-    var owed = held.side === 'liabilities', bank = line.role === 'bank';
-    var days = periods.filter(function (period) { return held.row['prior_' + period + '_minor']; });
+    var holds = function (row) { return periods.filter(function (period) { return row['prior_' + period + '_minor']; }); };
     var said = '';
-    if (line.amount_minor && days.length) {
-      var ago = days.length > 1 ? 'a month and a year ago' : (days[0] === 'year' ? 'a year ago' : 'a month ago');
-      said = bank ? (owed ? 'Overdrawn ' + ago + ', see liabilities' : 'In credit ' + ago + ', see assets') : 'Under ' + held.side + ' ' + ago;
-    } else if (!line.amount_minor && held.row.amount_minor && periods.some(function (period) { return line['prior_' + period + '_minor']; })) {
-      said = bank ? (owed ? 'Overdrawn today, see liabilities' : 'In credit today, see assets') : 'Under ' + held.side + ' today';
-    }
+    if (line.amount_minor && holds(held.row).length) said = stoodThere(line, held, holds(held.row));
+    else if (!line.amount_minor && held.row.amount_minor && holds(line).length) said = standsThere(line, held);
     return said ? '<span class="bk-note" data-testid="st-otherside">' + root.esc(root.tx(said)) + '</span>' : '';
   }
   /** a row listed only for the other earlier day (nil today and nil in the column beside) has nothing to say here */
