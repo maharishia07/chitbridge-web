@@ -498,5 +498,3 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-st tbody t
 /* bank-redesign-1217 step 1: the title row's ONE primary button (accounts.html #title_act). Absolute inside the sticky titlebar, so an empty slot moves nothing on any page. */
 .titlebar .title-act{position:absolute;inset-inline-end:40px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;z-index:11}.titlebar .title-act:empty{display:none}
 @media (max-width:700px){.titlebar .title-act{inset-inline-end:16px}}body:has(#bk_body .pe-bank):not(.bk-on) .titlebar{min-height:56px}
-
-/* Risk & Compliance (app/cap-books-risk.js): five bands, one per kind: name and figure, its points, one button */
