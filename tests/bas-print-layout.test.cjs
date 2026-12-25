@@ -16,6 +16,10 @@ ctx.txf = (text, values) => text.replace(/\{(\w+)\}/g, (match, key) => values[ke
 const r = { currency: 'AUD', form: 'BAS', name: 'Business activity statement', authority: 'ATO', prepared: 'Prepared, not lodged', tax_basis: 'cash', period: { label: '2026-27 Q1', due: '2026-10-28' },
   columns: [], net_minor: 15000, notes: ['Cash basis, read from the books'],
   boxes: [{ code: 'G1', label: 'Total sales', amount_minor: 1045000 }, { code: '1A', label: 'GST on sales', amount_minor: 95000 }, { code: '1B', label: 'GST on purchases', amount_minor: 80000 }, { code: '9', label: 'Payable', amount_minor: 15000 }] };
+/* the sheet's rules: amounts and labels never wrap, and the line above the figure to pay is on the sum row only */
+const css = read('public/app/accounts-page.css');
+assert.ok(css.includes('.pr-print-table td.mono,.pr-print-table th:first-child,.pr-print-table td:first-child{white-space:nowrap;overflow-wrap:normal}'), 'amounts and first column keep nowrap');
+assert.deepStrictEqual(css.match(/[^{}]*\{border-bottom:0;border-top:1px solid\}/g).map((rule) => rule.split('{')[0]), ['.pr-print-table .pr-print-sum td'], 'the sum line only on the sum row');
 const html = ctx.peReturnPrintHtml(r);
 ['G1', '1A', '1B', '9'].forEach((code) => assert.ok(html.includes('data-testid="pr-print-box-' + code + '"'), 'box ' + code));
 assert.ok(html.includes('AUD 950.00') && html.includes('AUD 150.00'), "amounts with the answer's currency");
