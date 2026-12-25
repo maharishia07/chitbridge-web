@@ -323,7 +323,7 @@ function bankStoreSignedWords() {
 /** walk AU-R5: a stored sign-off never repeats a claim the live lines contradict. Lines still needing a decision NOW (the page holds them) are said first; a row signed before the count was kept says so. '' when clean. */
 function bankStoreOpenWords(item) {
   const live = bankStoreOpenLines();
-  if (live > 0) return ' · ' + txf(live === 1 ? '{n} statement line still needs you' : '{n} statement lines still need you', { n: live });
+  if (live > 0) return ' · ' + txf(live === 1 ? '{n} statement line is not in your books yet' : '{n} statement lines are not in your books yet', { n: live });
   return item && item.open_lines == null && 'open_lines' in item ? ' · ' + tx('lines still open were not counted') : '';
 }
 /** W4-11: a sign-off record names the two balances it was signed on (as carried, never recomputed): "Bank A$1,000.00 · Books A$645.68 · "; '' for a record that carries neither */

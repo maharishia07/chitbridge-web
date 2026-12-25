@@ -59,6 +59,10 @@ linesSandbox.CBLabKit = { statusIcon: (o) => '<i>' + o.status + '</i>' };
 const chips = JSON.parse(JSON.stringify(linesSandbox.CBBankLines.options(cfg).views.items));
 assert.deepStrictEqual(chips.map((chip) => chip.label), ['All', 'In your books', 'Ready to add', 'Needs you', 'Waiting for the owner', 'Before your books start']);
 ok('the chips name every standing, so they add up to All');
+/* a waiting line the controller still holds ready: the Add press posts it, so "ready" says it too; the chips and Sign off do not move */
+items[6].ready = true; sandbox.BKSH.ctl.readyCount = () => 2;
+assert.deepStrictEqual(JSON.parse(JSON.stringify(vm.runInContext('[bankLineCounts(), bkbReadyCount()]', sandbox))), [{ toAdd: 4, ready: 2, held: true, toAnswer: 2, waiting: 1, opening: 1, inBooks: 3, open: 5 }, 2]);
+ok('with a waiting line held ready: the sentence, the button and the press all say 2; to answer stays 2, open stays 5');
 sandbox.BANK_PAGE.counts = null;
 assert.strictEqual(vm.runInContext('bankStoreOpenLines()', sandbox), 0);
 ok('lines not read: no count is claimed (the sign-off stays shut on its own word)');

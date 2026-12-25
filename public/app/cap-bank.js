@@ -587,7 +587,7 @@ const bkbRowGroup = (item) => {
 const bkbCount = (key) => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === key).length;
 const bkbToAnswer = () => bankLineCounts().toAnswer;
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
-const bkbReadyCount = () => { const count = bankLineCounts(); return count.held ? BKSH.ctl.readyCount(true) : count.toAdd; }; /* what the press posts; the whole statement, also while one line is answered alone (W-12) */
+const bkbReadyCount = () => { const count = bankLineCounts(); return count.held ? count.ready : count.toAdd; }; /* what the press posts; the whole statement, also while one line is answered alone (W-12) */
 /** a signed period at nil: "Sign off again" lives in More on a phone, where the band has no room for the button (the band shows it from 760 px up) */
 function bankMoreSignAgain() {
   const fig = bankFigures();
