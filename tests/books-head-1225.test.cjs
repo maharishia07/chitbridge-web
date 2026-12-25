@@ -33,7 +33,7 @@ function page() {
   const screen = node('ba_screen', { textContent: 'Trial balance' });
   const band = node('ba_band');
   const reg = node('ba-reg');
-  reg.setAttribute('title', 'Tax registered · ABN 53 004 085 616 · accrual basis · Tax registration, read only');
+  reg.setAttribute('title', 'Tax registered · ABN 12 345 679 016 · accrual basis · Tax registration, read only');
   band.querySelector = (sel) => (sel === '.ba-reg' ? reg : sel === '.bk-headline' ? band.children.find((c) => c.className === 'bk-headline') || null : null);
   const made = [];
   const document = {
