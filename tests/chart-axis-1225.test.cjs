@@ -262,7 +262,7 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
     });
   }
   /* a day's amount stands on its own ground: a dashed zero line running into it reads as a minus */
-  assert(/data-testid="[^"]*-start"[^>]*paint-order:stroke/.test(box.CBDraw.cashLine([{ label: 'a', value: 2000000 }, { label: 'b', value: -2000000 }], { currency: 'AUD', height: 84, startWords: 'A$20,000.00' })), 'the amounts at the days of the cash line have a ground');
+  assert(/data-testid="[^"]*-start-words"[^>]*paint-order:stroke/.test(box.CBDraw.cashLine([{ label: 'a', value: 2000000 }, { label: 'b', value: -2000000 }], { currency: 'AUD', height: 84, startWords: 'A$20,000.00' })), 'the amounts at the days of the cash line have a ground');
   /* and never on the dashed zero line, its last dash before the figure reads as a minus */
   for (const height of [84, 150]) {
     for (const run of [[2000000, -1000000, 500000, -2000000], [-2000000, 2000000, -500000, 1000000], [100000, -2000000, 2000000, -100000]]) {
