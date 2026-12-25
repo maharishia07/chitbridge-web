@@ -312,7 +312,7 @@ function bgbAcceptButton(group, sets, ok) {
   return '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + off + ' data-group="' + bgbEsc(group.key) + '" onclick="' + (inWindow ? 'bgwPress' : 'bgbAccept') + '(this.dataset.group)">' + bgbEsc(inWindow ? bgwAcceptWords(sets) : tx('Accept')) + '</button>';
 }
 /** why nothing can be added, beside the button */
-function bgbWhyHtml(group, sets, ok) {
+function bgbNoteHtml(group, sets, ok) {
   const nothing = GROUP_BOARD.nothing && GROUP_BOARD.nothing.picks === bgbPickSign(group) ? GROUP_BOARD.nothing.words : '';
   const said = ok ? nothing : bgbWhyNot(sets, bgbPosting());
   if (!said) return '';
@@ -322,7 +322,7 @@ function bgbWhyHtml(group, sets, ok) {
 /** where the unticked lines go, the one answer, the review line and the button that adds (with why it is off) */
 function bgbActionsHtml(group, chart) {
   const sets = bgbSets(group), review = bgbReviewLine(group, chart);
-  return bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + bgbAcceptButton(group, sets, review.ok) + bgbWhyHtml(group, sets, review.ok);
+  return bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + bgbAcceptButton(group, sets, review.ok) + bgbNoteHtml(group, sets, review.ok);
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group, chart) {
