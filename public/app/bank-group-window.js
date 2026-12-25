@@ -45,16 +45,18 @@ function bgwFlags(group) {
 const bgwHas = (flags, key, codes) => (flags[key] || []).some((flag) => codes.indexOf(flag.code) >= 0);
 /** the line's day is in the month chosen in the month box; no month chosen: every line */
 const bgwInMonth = (item) => !bgwBoard().only || bgcDayOf(item).startsWith(bgwBoard().only);
+/** the ONE month cut: every list of lines in the window is read through it */
+const bgwMonthLines = (lines) => lines.filter(bgwInMonth);
 /** the one cut on what can be added: only lines of the chosen month; flagged lines only from Suspicious, the others only outside it. Without the window: no cut. Both of bgbSets' branches go through here */
 function bgwCut(items, group) {
   if (bgwBoard().win !== group.key) return items;
   const flags = bgwFlags(group), want = bgwBoard().show === 'suspicious';
-  return items.filter((item) => bgwInMonth(item) && bgwHas(flags, item.key, BGW_HOLDS) === want);
+  return bgwMonthLines(items).filter((item) => bgwHas(flags, item.key, BGW_HOLDS) === want);
 }
 /** the lines on screen under the chosen month and filter (the amount limits cut them further) */
 function bgwShown(whole, flags) {
   const show = bgwBoard().show;
-  const inMonth = whole.filter(bgwInMonth);
+  const inMonth = bgwMonthLines(whole);
   if (show === 'all') return inMonth;
   return inMonth.filter((item) => bgwHas(flags, item.key, show === 'high' ? ['high'] : BGW_HOLDS));
 }
@@ -62,7 +64,7 @@ function bgwShown(whole, flags) {
 function bgwDefaultPicks(group) {
   if (bgwBoard().show !== 'all') return {};
   const flags = bgwFlags(group);
-  return Object.fromEntries(bgbInAmount(bgwWhole(group).filter(bgwInMonth)).filter((item) => !bgwHas(flags, item.key, BGW_HOLDS)).map((item) => [item.key, true]));
+  return Object.fromEntries(bgbInAmount(bgwMonthLines(bgwWhole(group))).filter((item) => !bgwHas(flags, item.key, BGW_HOLDS)).map((item) => [item.key, true]));
 }
 /** the window has just opened on a group */
 function bgwBegin() {
@@ -129,12 +131,12 @@ function bgwStayWords(keys, stays) {
   return said.join(' ');
 }
 const bgwPoint = (item, flags, shown) => ({ key: item.key, day: bgcDayOf(item), minor: item.line.debit_minor, held: bgwHas(flags, item.key, BGW_HOLDS), shown: shown.has(item.key) });
-/** one dot a payment still waiting; the two lines are read from every payment of this payee, the added ones too */
+/** one dot a payment still waiting (of the chosen month); the two lines are read from every payment of this payee, the added ones too */
 function bgwChartHtml(group, flags, lines) {
   const board = bgwBoard(), shown = new Set(lines.map((item) => item.key)), whole = bgwWhole(group);
   const basis = bgcAllLines(whole).filter((item) => bgpWordsOf(item) === group.key);
   const minor = (text) => (String(text).trim() ? bulkLimitMinor(text) : null);
-  return CBDraw.control(whole.map((item) => bgwPoint(item, flags, shown)), {
+  return CBDraw.control(bgwMonthLines(whole).map((item) => bgwPoint(item, flags, shown)), {
     id: 'bank-group', limits: { atLeast: minor(board.over), under: minor(board.limit) }, side: board.side, month: board.month, seen: board.seen,
     basis: basis.map((item) => bgwPoint(item, flags, shown)), format: bgbAmount, codes: { side: 'BKS014-C37', line: 'BKS014-C37' },
     onLimits: bgwLimits, onSide: bgwSide, onDay: bgwDay
@@ -229,7 +231,7 @@ function bgwProgressHtml() {
 }
 /** the left of the bottom row: what the button would add, and how many are held back */
 function bgwSummaryHtml(group, flags) {
-  const figures = bgbSetFigures(bgbSets(group).rest), held = bgwWhole(group).filter(bgwInMonth).filter((item) => bgwHas(flags, item.key, BGW_HOLDS)).length; /* sum-ok: a count of payments */
+  const figures = bgbSetFigures(bgbSets(group).rest), held = bgwMonthLines(bgwWhole(group)).filter((item) => bgwHas(flags, item.key, BGW_HOLDS)).length; /* sum-ok: a count of payments */
   const words = [txf('{count} to accept', { count: figures.count }), bgbAmount(figures.total), txf('{count} held as suspicious', { count: held })];
   return '<b class="bgw-sum" data-testid="bank-group-summary" aria-live="polite">' + bgbEsc(words.join(' · ')) + '</b>';
 }
@@ -268,7 +270,7 @@ function bgwHtml(group) {
   const title = '<b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b> <small>' + bgbEsc(txn('{count} payment', '{count} payments', figures.count, {}) + ' · ' + bgbAmount(figures.total)) + '</small>';
   const close = '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="bank-group-close" onclick="bgwClose()"' + (bgbPosting() ? ' disabled' : '') + '>' + bgbEsc(tx('Close')) + '</button>';
   return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow">' + title + '</span>' + close + '</div>' +
-    '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(whole, lines) + '</div>' + bgwStatementHtml() +
+    '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(bgwMonthLines(whole), lines) + '</div>' + bgwStatementHtml() +
     '<div class="bgw-chart" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
     '<div class="bgw-mid">' + bgcOpenHtml(lines, bgbLineHtml, board, '', { html: bgbSortHtml(), whole, bare: true }) + '</div>' +
     '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + bgwDeadHtml() + bgwProgressHtml() + (typeof bulkQuestionHtml === 'function' ? bulkQuestionHtml() : '') + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
@@ -409,4 +411,4 @@ function bgwMonth(month) {
   bgwBoard().only = month;
   bgwShow(bgwBoard().show);
 }
-if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwRanWords, bgwDoneHtml, bgwDead, bgwRunning, bgwCut, bgwShown, bgwStatement, bgwDefaultPicks, bgwHas, BGW_HOLDS };
+if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwRanWords, bgwDoneHtml, bgwDead, bgwRunning, bgwCut, bgwShown, bgwMonthLines, bgwChartHtml, bgwStatement, bgwDefaultPicks, bgwHas, BGW_HOLDS };
