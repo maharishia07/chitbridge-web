@@ -149,9 +149,7 @@ const peBasExportButtonsHTML = (r) =>
     : '';
 /** whose return it is, from what the page already holds (no read): the client a firm works for, else the shop; its tax number when the registration was read */
 function peBasWhose() {
-  const acting = window.CBBooksActing && CBBooksActing.isFirm() ? CBBooksActing.current().store.name : '';
-  const own = SESSION.entity || (SESSION.role === 'entity' ? SESSION.name : '');
-  return { business: acting || own || '', abn: (window.CBTaxReg && CBTaxReg.knownNumber()) || '' };
+  return { business: window.CBBooksActing ? window.CBBooksActing.booksName() : '', abn: (window.CBTaxReg && CBTaxReg.knownNumber()) || '' };
 }
 /** what both files hold, from the answer the page drew (no sum of its own): whose and which period, each label with its amount, then the return's own amount with its parts, as Copy and Print say it. The entries behind a label are not on this page, so none are written */
 function peBasFile(answer) {

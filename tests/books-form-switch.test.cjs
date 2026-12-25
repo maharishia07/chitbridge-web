@@ -65,8 +65,19 @@ console.log('books-form-switch: ok');
   const vm = require('vm'), assert = require('assert'), fs = require('fs'), path = require('path');
   const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-close.js'), 'utf8');
   const words = (text, vars) => text.replace(/\{(\w+)\}/g, (_, key) => vars[key]);
-  const sandbox = { tx: (text) => text, txf: words, esc: String, peTaxWord: () => 'GST', bkPlainMinor: (minor) => (minor / 100).toFixed(2), bkCsvCell: (v) => (String(v).includes(',') ? '"' + v + '"' : String(v)), peSel: (id) => '<' + id + '>', peReturnStage: (r) => ({ lodge: !r.said, word: 'So far' }), SESSION: { role: 'entity', name: 'Corner Cafe' }, window: {}, on: false };
+  const sandbox = { tx: (text) => text, txf: words, esc: String, peTaxWord: () => 'GST', bkPlainMinor: (minor) => (minor / 100).toFixed(2), bkCsvCell: (v) => (String(v).includes(',') ? '"' + v + '"' : String(v)), peSel: (id) => '<' + id + '>', peReturnStage: (r) => ({ lodge: !r.said, word: 'So far' }), window: {}, on: false };
   sandbox.bookForm = () => sandbox.on;
+  /* whose books, from the real helper (books-acting.js): the export itself reads no session */
+  const seat = { SESSION: { role: 'entity', name: 'Corner Cafe' }, tx: (text) => text };
+  seat.window = seat;
+  vm.createContext(seat);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-acting.js'), 'utf8'), seat);
+  sandbox.window.CBBooksActing = seat.CBBooksActing;
+  seat.SESSION = { role: 'staff', name: 'Sam', entity: 'Corner Cafe Pty' };
+  assert.strictEqual(seat.CBBooksActing.booksName(), 'Corner Cafe Pty');
+  seat.SESSION = { role: 'staff', name: 'Sam' };
+  assert.strictEqual(seat.CBBooksActing.booksName(), ''); /* a staff name is never the shop's */
+  seat.SESSION = { role: 'entity', name: 'Corner Cafe' };
   vm.createContext(sandbox);
   vm.runInContext(source, sandbox);
   const run = (code) => vm.runInContext(code, sandbox);
