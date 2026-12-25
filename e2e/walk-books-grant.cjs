@@ -3,7 +3,7 @@
  * e2e/walk-books-grant.cjs — ACC-176 WALKED: "Who can see my books" (the member) and "Open books" (the auditor), on a MOCKED api.
  *
  * OWNS      the proof of the two web screens of the auditor grant: (member) the grant list, the plain-words consent, Give access held until yes and asked in a confirm that names who, until when and read only,
- *           End access, Who looked; (auditor) "Open books" only on a store with a live grant, the "Viewing <store> — read only" band, the X-Books-For header on every read, a refusal said in the server's words, Back to My network.
+ *           End access, Who looked; (auditor) "Open books" only on a store with a live grant, the "Viewing <store> — read only" band, the X-Books-For header on every read, a refusal said in the server's words, Back leads to Clients.
  *           Fit at 1366×768 and 390×844 with no page scroll, a keyboard path through the auditor's screen, no write control in the read-only view.
  * CALLED BY e2e/run-shard.cjs (walk-*.cjs) · the PR's CI walk
  * CARD      04-network/ACC-176-AUDITOR-GRANT
@@ -221,12 +221,12 @@ W.run('books-grant', async (w) => {
     const owner = await noScroll(); await openBooks(); const a = await noScroll();
     return { ok: owner.y && owner.x && a.y && a.x, saw: 'owner screen: no vertical scroll ' + owner.y + ' · no sideways ' + owner.x + ' | the list: ' + a.y + ' / ' + a.x };
   });
-  await w.step('A7', 'the auditor · Back to My network → the list again, focus on the same "Open books"', async () => {
-    await page.click(T('bv-back')); await page.waitForSelector(T('nw-store-' + MEMBER), { timeout: 10000 }); await page.waitForTimeout(200);
-    const focused = await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid'));
-    return { ok: focused === 'nw-books-' + MEMBER, saw: 'focus on ' + focused };
+  await w.step('A7', 'the auditor · Back leads to Clients, however the client was opened', async () => {
+    await page.click(T('bv-back')); await page.waitForURL((u) => u.pathname === '/' && !u.searchParams.has('open'), { timeout: 10000 }).catch(() => {});
+    const at = new URL(page.url());
+    return { ok: at.pathname === '/' && !at.searchParams.has('open'), saw: 'address ' + at.pathname + at.search };
   });
-  await page.setViewportSize(NARROW); await page.waitForTimeout(300);
+  await page.setViewportSize(NARROW); await openNetwork();
   await w.step('A8', 'the auditor · 390×844: Open books → the band and the list fit, no page scroll, no sideways scroll', async () => {
     await page.click(T('nw-books-' + MEMBER)); await page.waitForSelector(T('bv-band'), { timeout: 10000 }); await page.waitForSelector(T('bv-row-0'), { timeout: 10000 });
     const a = await noScroll();
