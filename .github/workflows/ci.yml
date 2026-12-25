@@ -1277,6 +1277,7 @@ jobs:
             tests/country-tax-pick.test.cjs \
             tests/delegate-in-place.test.cjs \
             tests/drift-display-1138.test.cjs \
+            tests/home2-doors.test.cjs \
             tests/ledger-whole-range-1133.test.cjs \
             tests/ops-walk-1202-bank-named-figures.test.cjs \
             tests/ops-walk-1202-register-pack-line.test.cjs \
