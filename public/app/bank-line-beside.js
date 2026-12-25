@@ -26,7 +26,8 @@ function blbHtml(rows, openKey, words, money, esc) {
 /** the page's own: the controller's rows, the one status words (CBBankLines.STATUS), the page's money writer */
 function bankLineBesideHtml() {
   if (typeof BKSH === 'undefined' || !BKSH.ctl || typeof CBBankLines === 'undefined') return '';
-  const rows = CBBankLines.rowsOfModel(BKSH.ctl.view());
+  const rows = CBBankLines.rowsOfModel(BKSH.ctl.view()), standing = bkbStandingByKey();
+  rows.forEach((row) => { row.status = standing[row.id] || row.status; }); /* FIN-154: the page's own standing, as the list says it */
   const words = (code) => (CBBankLines.STATUS[code] ? tx(CBBankLines.STATUS[code]) : tx(code));
   return blbHtml(rows, BANK_PAGE.lineKey, words, (minor) => bkMoney(minor, bkCur()), bkbE);
 }

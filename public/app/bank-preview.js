@@ -461,8 +461,8 @@
   }
   /** the words of the confirm popup for what a press would reach; null when it reaches nothing */
   function confirmTextOf_(opts, preview) {
-    var reach = reachOf(preview);
-    return reach ? confirmWords(reach, opts.amountText) : null;
+    var reach = reachOf(preview), pageCount = opts.needsYou ? opts.needsYou() : null;
+    if (reach && !reach.single && pageCount != null) reach.needs_you = Math.max(0, pageCount - reach.closed); return reach ? confirmWords(reach, opts.amountText) : null; /* FIN-154: a host with its own count of lines to answer says that one */
   }
   /** keep one answer to a question the sheet asks, and work the lines out again when a statement is loaded */
   function answerOne_(opts, preview, name, value) {

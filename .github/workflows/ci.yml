@@ -822,6 +822,7 @@ jobs:
           node tests/daybook-view-as.test.cjs
           node tests/daybook-css-390.test.cjs
           node tests/fit-pass-1224.test.cjs
+          node tests/bankp2-1225.test.cjs
           node tests/todo-nothing-waiting.test.cjs
           node tests/daybook-journal-total.test.cjs
           node tests/aw07-accounts-door.test.cjs

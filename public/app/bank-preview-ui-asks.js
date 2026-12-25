@@ -414,7 +414,8 @@
     }
     /** the objective, said once above the lines: what the person is doing and how far they are */
     function objectiveHtml(items, results) {
-      var waiting = items.filter(function (item) { return ctx.needsAnswer(item, results); }).length;
+      var standing = ctx.cfg.standingByKey ? ctx.cfg.standingByKey() : {}; /* FIN-154: a line the page holds as waiting or before the books is not asked for */
+      var waiting = items.filter(function (item) { return standing[item.key] !== 'waiting' && standing[item.key] !== 'opening' && ctx.needsAnswer(item, results); }).length;
       if (!waiting) return '';
       return '<div class="bd-objective" data-testid="bd-objective"><b>Tell us what each line was — ' + waiting + ' left</b><progress max="' + items.length + '" value="' + (items.length - waiting) + '"></progress><span>' + (items.length - waiting) + ' of ' + items.length + ' done</span></div>';
     }

@@ -510,7 +510,7 @@ function bankExplain() {
   BANK_PAGE.rows = rows;
   BANK_PAGE.counts = explained.counts;
   /* the Home count: what needs a person, from the last statement read on this device */
-  if (typeof bkshTodo !== 'function') bkbSave('todo', { n: explained.counts.needs_you, acct: BANK_PAGE.acct, to: BANK_PAGE.to }); /* FW-36: ONE writer of the Home count — the statement screen's own (bkshTodo, "Needs you n"); two definitions made the banner read 1, then 2 */
+  if (typeof bkshTodo !== 'function') bkbSave('todo', { n: bankLineCounts().toAnswer, acct: BANK_PAGE.acct, to: BANK_PAGE.to }); /* FW-36: ONE writer of the Home count — the statement screen's own (bkshTodo, "Needs you n"); two definitions made the banner read 1, then 2 */
 }
 /** the name of the ledger the statement is for, as the chart names it */
 const bkbAcctName = () => ((BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.stmtAcct || BANK_PAGE.acct))[0] || {}).name || '';
@@ -585,9 +585,9 @@ const bkbRowGroup = (item) => {
   return bkbBeforeBooks(item, group) ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === key).length;
-const bkbToAnswer = () => bkbCount('books') - (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : 0); /* sum-ok: a count of lines, not money; a line already answered waits for Add */
+const bkbToAnswer = () => bankLineCounts().toAnswer;
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
-const bkbReadyCount = () => (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : bkbCount('books'));
+const bkbReadyCount = () => { const count = bankLineCounts(); return count.held ? count.ready : count.toAdd; }; /* what the press posts; the whole statement, also while one line is answered alone (W-12) */
 /** a signed period at nil: "Sign off again" lives in More on a phone, where the band has no room for the button (the band shows it from 760 px up) */
 function bankMoreSignAgain() {
   const fig = bankFigures();
@@ -681,7 +681,7 @@ function bankFigures() {
   if (!worked || !worked.ok) return null;
   const plain = (minor) => (minor < 0 ? figureWords(-minor) + ' ' + tx('overdrawn') : figureWords(minor)),
     difference = worked.gap_minor, /* the engine's own gap (bank-brs v1.111.1): statement figure less books figure, before any listed item */
-    notIn = bkbCount('books'), notBank = bkbCount('bank');
+    notIn = bankLineCounts().open, notBank = bkbCount('bank');
   const opened = BANK_PAGE.parsed && BANK_PAGE.parsed.opening_minor; /* the statement's OWN opening, as the file states it (the same field the line checks of bank-band.js word): shown beside what it closes at */
   return {
     opening: Number.isSafeInteger(opened) ? plain(opened) : '',
@@ -740,7 +740,7 @@ function bankPrimaryHtml(fig) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : ''; /* the auditor: the sign-off is SAID whenever the month is signed, whatever the difference; no button */
   const canAdd = bankCanOpenSheet(), no = bankSeatRefusal(fig); /* app.html loads cap-bank.js without the Statements box */
   if (fig && fig.nil && typeof bankStoreSignButton === 'function') return bankStoreSignButton();
-  if (no || !canAdd || (fig && !bkbCount('books'))) return bankPrimaryGreyed(no) + bankStoreGreySign(fig); /* FIN-129: a seat the server refuses sees the button greyed, with why and who can */
+  if (no || !canAdd || (fig && !bankLineCounts().toAdd)) return bankPrimaryGreyed(no) + bankStoreGreySign(fig); /* FIN-129: a seat the server refuses sees the button greyed, with why and who can */
   return bankAddReadyHtml(fig);
 }
 /** FIN-129: the greyed button with the server's sentence beside it, or nothing when the seat is not refused (no = '') */
@@ -772,7 +772,7 @@ function bankFinish() {
 /** W-50: the band's small print (currency · lines in the books · who shows more) for the More menu — the same facts the band's own painter words (CBBankBand.detailsHtml) */
 function bankBandDetails(figures) {
   if (!figures || !BANK_PAGE.parsed) return '';
-  return CBBankBand.detailsHtml({ currency: bkCur(), total: BANK_PAGE.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-finish' });
+  return CBBankBand.detailsHtml({ currency: bkCur(), total: BANK_PAGE.parsed.lines.length, inBooks: bankLineCounts().inBooks, differenceWords: figures.dir, tid: 'bank-finish' });
 }
 /** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
 function bankBandCore() {
@@ -796,7 +796,7 @@ function bankBandCore() {
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx, BANK_PAGE.stmtCur), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,
-    toGo: bkbToAnswer(), ready: bkbAwaitingAdd(), beforeWords: bankBeforeStartWords(), inBooks: bkbCount('matched'), total: parsed.lines.length,
+    toGo: bkbToAnswer(), ready: bkbAwaitingAdd(), beforeWords: bankBeforeStartWords(), inBooks: bankLineCounts().inBooks, total: parsed.lines.length,
     unexplained: figures.unexplained && /[1-9]/.test(figures.unexplained) ? figures.unexplained : '', nil: figures.nil
   });
 }

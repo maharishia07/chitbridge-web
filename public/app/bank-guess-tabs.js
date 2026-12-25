@@ -34,7 +34,7 @@ function bghHold(paint) {
 }
 function bghGroupsMade() {
   const model = bghSheet().ctl.view();
-  return bgtGroupsOf(model.items, model.results, (words) => (typeof bulkPhrase === 'function' ? bulkPhrase(words) : typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? CBBankRecon.phrase(words) : String(words || '')), CBBankPreviewUIAsks.sureOf, bghBeforeStart);
+  return bgtGroupsOf(model.items, model.results, (words) => (typeof bulkPhrase === 'function' ? bulkPhrase(words) : typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase ? CBBankRecon.phrase(words) : String(words || '')), CBBankPreviewUIAsks.sureOf, bghNotToAnswer());
 }
 /** SPD-1223: the words of a day or an amount, written once per paint (2,000 lines carry ~365 days, 0.9 ms each); outside a paint they are written as before, so a changed language or zone is never stale */
 function bghWords(kind, value, write) {
@@ -126,10 +126,10 @@ function bghAllActions(item, tier, rows) {
 /** All lines: every line with where it stands and what can be done with it */
 function bghAllHtml(groups) {
   const names = { sure: 'Sure', likely: 'Likely', needs: 'Needs you', done: 'Already in your books' };
-  const tierOf = new Map();
+  const tierOf = new Map(), standing = bghStanding(), held = bghNotToAnswer(standing);
   ['sure', 'likely', 'needs', 'done'].forEach((tier) => groups[tier].forEach((group) => group.items.forEach((item) => tierOf.set(item, tier))));
   const drawn = bghWindow(bgtByDate([...tierOf.keys()]), 'all'), rows = bghPageRows();
-  const lines = drawn.list.map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(names[tierOf.get(item)])) + '</span>' + bghAllActions(item, tierOf.get(item), rows))).join('') + drawn.more; /* FW3-01 (g): every line oldest first, its tier named beside it */
+  const lines = drawn.list.map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(held(item) ? CBBankLines.STATUS[standing[item.key]] : names[tierOf.get(item)])) + '</span>' + bghAllActions(item, tierOf.get(item), rows))).join('') + drawn.more; /* FW3-01 (g): every line oldest first, its tier named beside it */
   return lines || '<div class="pe-note">' + bkstE(tx('No lines on this statement.')) + '</div>';
 }
 /** the body of one line tab, or the way to read the lines when the page has none */

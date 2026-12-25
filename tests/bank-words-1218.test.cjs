@@ -17,13 +17,13 @@ let pass = 0;
 const ok = (name, fn) => { fn(); pass++; console.log('  ok   ' + name); };
 ok('one open line says "line ... needs", never "1 statement lines"', () => {
   const api = words(1);
-  assert.strictEqual(api.bankStoreOpenWords({ open_lines: 1 }), ' · 1 statement line still needs you');
+  assert.strictEqual(api.bankStoreOpenWords({ open_lines: 1 }), ' · 1 statement line is not in your books yet');
   assert.strictEqual(api.bankStoreUnmatchedWords(1), ' · 1 line still unmatched');
   assert.strictEqual(api.bkbSheetGap(null, 1), '1 statement line still needs you: it is not explained.');
 });
 ok('two open lines keep the plural', () => {
   const api = words(2);
-  assert.strictEqual(api.bankStoreOpenWords({ open_lines: 2 }), ' · 2 statement lines still need you');
+  assert.strictEqual(api.bankStoreOpenWords({ open_lines: 2 }), ' · 2 statement lines are not in your books yet');
   assert.strictEqual(api.bankStoreUnmatchedWords(2), ' · 2 lines still unmatched');
   assert.strictEqual(api.bkbSheetGap(null, 2), '2 statement lines still need you: they are not explained.');
 });
