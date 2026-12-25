@@ -172,6 +172,7 @@ const run = async (spec) => {
     const item = { key: 'a', state: 'proposed', entry: {}, blockers: ['needs_tick'], event: { class: 'bank_charges', tax_kind: 'gst_free' }, line: { debit_minor: 100 } };
     global.bkshGuessItem = () => ({ item });
     global.bulkLeftStands = B.bulkLeftStands;
+    const hadSheet = global.BKSH; global.BKSH = { ctl: { view: () => ({ results: {} }) } }; B.BULK.run = [];
     B.BULK.left = {}; B.BULK.leftAnswer = {};
     assert.strictEqual(T.bgtTierOf(item, undefined), 'likely', 'never run: an answered line reads as guessed');
     B.bulkRunLeft({ a: 'Answer the questions about this statement first.' }, {});
@@ -181,6 +182,7 @@ const run = async (spec) => {
     assert.strictEqual(T.bgtTierOf(item, undefined), 'likely', 'answered again');
     B.BULK.left = {}; B.BULK.leftAnswer = {};
     Object.assign(global, had);
+    global.BKSH = hadSheet;
     ok('a left line stays under Needs you until it is in the books or answered again');
   }
   /* an open question about the statement is asked before "Add these lines?", with the check's own words and its Confirm */
