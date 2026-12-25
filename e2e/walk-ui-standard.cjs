@@ -96,10 +96,7 @@ const noScroll = (page) => page.evaluate(() => {
     const codes = await page.$$eval('[data-testid="gal-code"]', (nodes) => nodes.map((node) => node.textContent));
     for (let n = 1; n <= 10; n++) check(codes.indexOf('CMP' + String(n).padStart(3, '0')) >= 0, 'CMP' + String(n).padStart(3, '0') + ' renders with its code chip');
     check((await page.$$eval('[data-testid="gal-fcode"]', (nodes) => nodes.length)) >= 10, 'every row shows its fcode');
-    /* SCREEN READS (MNT-43): each live component is read in its own row (a row that only lists element codes claims nothing), then each tab's own content */
-    for (const row of await page.$$eval('section[data-testid^="gal-row-CMP"]', (nodes) => nodes.map((n) => ({ code: n.getAttribute('data-testid').slice(8, 14), live: [...n.querySelectorAll('button, input, select, [role="progressbar"], [role="status"]')].filter((x) => x.getBoundingClientRect().height > 0).length })))) {
-      if (row.live) painted(row.code, row.live > 0, 'its row paints ' + row.live + ' live control(s) under its code');
-    }
+    /* SCREEN READS (MNT-43): each tab's own content. No component row is logged here: "it paints some control" is not a read of that component; one expected word or state each, from its card, comes later */
     painted('UIS001', (await page.$$('section[data-testid^="gal-row-CMP"]')).length >= 10, 'the Components tab paints a row per component');
     await goTab(page, 'popups');
     painted('UIS002', /Post this bill\?/.test(await page.textContent('#panel')) && (await page.$$('[data-testid="gal-open-commit"]')).length === 1, 'the Popups tab offers the commit confirm Post this bill');
