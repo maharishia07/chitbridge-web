@@ -94,11 +94,17 @@ function bgcSet(field, value) {
   if (field === 'seen') bgcShowDay = value;
   bankStmtPaint();
 }
+/** what the person ticked off by hand stays off when the amount line moves (the window ticks the rest again); ticked on again, it is forgotten */
+function bgcByHand(items, on) {
+  const off = bgcBoard.off || (bgcBoard.off = {});
+  items.forEach((key) => { if (on) delete off[key]; else off[key] = true; });
+}
 /** a day pressed on the calendar: its lines are picked (all picked already: unpicked), and the list scrolls to them */
 function bgcPickDay(day, onDay) {
   const rows = onDay.filter((item) => !(bgcBoard.held || {})[item.key]); /* a line held as suspicious is not picked by its day */
   const all = rows.length && rows.every((item) => bgcBoard.sel[item.key]);
   rows.forEach((item) => { if (all) delete bgcBoard.sel[item.key]; else bgcBoard.sel[item.key] = true; });
+  bgcByHand(rows.map((item) => item.key), !all);
   bgcBoard.seen = '';
   bgcJump = rows.length && !all ? day : '';
   bgcBoard.dropped = 0;
@@ -107,12 +113,14 @@ function bgcPickDay(day, onDay) {
 /** one line's tick box */
 function bgcTick(key, on) {
   if (on) bgcBoard.sel[key] = true; else delete bgcBoard.sel[key];
+  bgcByHand([key], on);
   bgcFocusKey = key;
   bgcBoard.dropped = 0;
   bankStmtPaint();
 }
 /** every line, or none */
 function bgcPickAll(on) {
+  bgcByHand(bgcShown.map((item) => item.key), on);
   bgcBoard.sel = on ? Object.fromEntries(bgcShown.filter((item) => !(bgcBoard.held || {})[item.key]).map((item) => [item.key, true])) : {};
   bgcBoard.dropped = 0;
   bankStmtPaint();

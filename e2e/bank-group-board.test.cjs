@@ -109,7 +109,7 @@ delete global.bulkSheet;
 Object.assign(B.GROUP_BOARD, { over: '', limit: '', sel: {} });
 ok('limits during a run are ignored; a pick clears the unpicked sentence');
 assert.ok(/controller\.forget\(/.test(src('bank-group-board.js')) && /forget: function/.test(src('bank-preview.js')), 'the moved lines teach no rule');
-assert.ok(/confirmAsk\(tx\('Add these lines\?'\), '<p data-testid="bank-group-confirm">' \+ bgbEsc\(review\.words\)/.test(src('bank-group-board.js')), 'the review line is the confirm body');
+assert.ok(/confirmAsk\(own\.title, '<p data-testid="bank-group-confirm">' \+ bgbEsc\(ask\.review\)/.test(src('bank-group-board.js')) && /bgbAsk\(key, \{[^}]*review: review\.words/.test(src('bank-group-board.js')), 'the review line is the confirm body');
 assert.ok(/await bulkRun\(keys\)/.test(src('bank-group-board.js')) && !/postReady|api\('booksEntry|bkshPostLine/.test(src('bank-group-board.js')), 'one runner, no second post path');
 assert.ok(src('bank-group-board.js').indexOf('resolveMany(oddKeys') > 0 && src('bank-group-board.js').indexOf('resolveMany(oddKeys') < src('bank-group-board.js').indexOf('resolveMany(restKeys'), 'the odd set is answered first');
 assert.ok(/bgbBoardHtml\(now\)/.test(src('bank-guess-tabs.js')), 'the board is on the Needs you tab');
@@ -125,6 +125,12 @@ ok('the one board is mounted on both tabs (Needs you and Guessed), with one func
 assert.strictEqual(B.bgbNoPersonalWords(null), 'Tell us your business type to move lines to Personal (Country setup).');
 assert.strictEqual(B.bgbNoPersonalWords(false), "A company can't take drawings: ask the client.");
 ok('Personal not offered says why: no business type set names the way out, a company says ask the client');
+/* the drawn button of the window says HOW MANY lines it adds (25 Dec: it once read "Accept [object Object]" with every test green). HAND FIGURE: three unticked-free lines */
+B.GROUP_BOARD.win = 'k';
+global.bgwAcceptWords = (count) => 'Accept ' + count;
+assert.ok(B.bgbAcceptButton({ key: 'k' }, { odd: [], rest: [1, 2, 3] }, true).indexOf('>Accept 3</button>') > 0);
+B.GROUP_BOARD.win = '';
+ok('the window button reads Accept 3 for three lines');
 console.log(ran + ' checks passed');
 
 /* "What was it?" starts from the group's OWN guess and never from the group before (bank fees had shown Motor vehicle after CAR WASH, walk of 24 Dec) */

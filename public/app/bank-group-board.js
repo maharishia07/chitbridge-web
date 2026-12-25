@@ -188,6 +188,7 @@ function bgbSortBy(sort) {
 function bgbLimit(field, value) {
   if (bgbPosting()) return; /* lines being added keep their picks: the boxes are off until the run ends */
   bgbLimitSet(field, value);
+  if (GROUP_BOARD.win && typeof bgwRetick === 'function') bgwRetick();
   bankStmtPaint();
 }
 /** the limit kept, and a picked line it now hides unpicked (nothing is painted: the window paints itself while the line is pulled) */
@@ -203,7 +204,7 @@ function bgbLimitWords(all, shown) {
   const bad = ['over', 'limit'].filter((field) => String(GROUP_BOARD[field]).trim() && bulkLimitMinor(GROUP_BOARD[field]) === null).map((field) => txf('"{typed}" is not an amount and hides nothing. Type it like 500.00.', { typed: GROUP_BOARD[field] }));
   const shownWords = GROUP_BOARD.win ? 'Showing {shown} of {all} payments, {total}: {limits}.' : 'Showing {shown} of {all} lines, {total}: {limits}.';
   const said = limits.length ? [txf(shownWords, { shown: figures.count, all: all.length, total: bgbAmount(figures.total), limits: limits.join(' · ') }), tx('Hidden lines are not picked or added.')] : [];
-  if (GROUP_BOARD.dropped) said.push(txn('{count} picked line is now hidden and was unpicked.', '{count} picked lines are now hidden and were unpicked.', GROUP_BOARD.dropped, {}));
+  if (GROUP_BOARD.dropped) said.push((GROUP_BOARD.win ? txn('{count} ticked payment is now hidden and was unticked.', '{count} ticked payments are now hidden and were unticked.', GROUP_BOARD.dropped, {}) : txn('{count} picked line is now hidden and was unpicked.', '{count} picked lines are now hidden and were unpicked.', GROUP_BOARD.dropped, {})));
   return said.concat(bad).join(' ');
 }
 /** over the list: sort by date or amount, and the At least / Under limits (the bar's own money field and words) */
@@ -421,4 +422,4 @@ async function bgbRun(keys) {
   bgbFreshAnswer();
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, bgbOrdered, bgbSets, bgbLimit, bgbSortBy, bgbToolsHtml, GROUP_BOARD, bgbPick };
+if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, bgbOrdered, bgbSets, bgbLimit, bgbSortBy, bgbToolsHtml, bgbAcceptButton, GROUP_BOARD, bgbPick };

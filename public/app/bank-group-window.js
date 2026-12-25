@@ -64,14 +64,31 @@ function bgwDefaultPicks(group) {
 /** the window has just opened on a group */
 function bgwBegin() {
   const board = bgwBoard();
-  Object.assign(board, { win: board.open, as: 'calendar', show: 'all', side: 'above', month: '', calTop: 0, top: 0, odd: {}, move: 'none', seen: '', nothing: null, asked: false, ran: [] });
+  Object.assign(board, { win: board.open, as: 'calendar', show: 'all', side: 'above', month: '', calTop: 0, top: 0, odd: {}, move: 'none', seen: '', nothing: null, asked: false, ran: [], off: {} });
   board.sel = bgwDefaultPicks(bgwGroup(board.open));
+}
+/** the ticks All stands with: every unflagged line in view, but for those the person unticked by hand */
+function bgwTicks(group, off) {
+  return Object.fromEntries(Object.keys(bgwDefaultPicks(group)).filter((key) => !(off || {})[key]).map((key) => [key, true]));
+}
+/** the amount line or a box moved: in All the lines back in view are ticked again (Suspicious and High value keep what was picked by hand) */
+function bgwRetick() {
+  const board = bgwBoard();
+  if (board.show === 'all') board.sel = bgwTicks(bgwGroup(board.open), board.off);
+}
+/** both limits set in one move: the sentence counts every tick the move hid, and the lines back in view are ticked again */
+function bgwMoveLine(over, under) {
+  const board = bgwBoard(), ticked = Object.keys(board.sel);
+  bgbLimitSet('over', over);
+  bgbLimitSet('limit', under);
+  board.dropped = ticked.filter((key) => !bgbInAmount([bgbItem(key)].filter(Boolean)).length).length;
+  bgwRetick();
 }
 /** another filter: the picks, the odd lines and the sentence start again */
 function bgwShow(show) {
   if (bgbPosting()) return;
   const board = bgwBoard();
-  Object.assign(board, { show, odd: {}, move: 'none', seen: '', nothing: null, asked: false, top: 0, calTop: 0, month: '' });
+  Object.assign(board, { show, odd: {}, move: 'none', seen: '', nothing: null, asked: false, top: 0, calTop: 0, month: '', off: {} });
   board.sel = bgwDefaultPicks(bgwGroup(board.open));
   bgwPaint();
 }
@@ -79,8 +96,7 @@ function bgwShow(show) {
 function bgwLimits(limits) {
   if (bgbPosting()) return;
   const asText = (minor) => (minor === null || minor === undefined ? '' : String(CBUiMoney.minorToMajor(minor, bgbCur())));
-  bgbLimitSet('over', asText(limits.atLeast));
-  bgbLimitSet('limit', asText(limits.under));
+  bgwMoveLine(asText(limits.atLeast), asText(limits.under));
   bgwPaint();
 }
 function bgwSide(side) {
@@ -92,8 +108,7 @@ function bgwSwap() {
   const board = bgwBoard(), level = board.over || board.limit, side = board.side === 'below' ? 'above' : 'below';
   if (bgbPosting()) return;
   board.side = side;
-  bgbLimitSet('over', side === 'above' ? level : '');
-  bgbLimitSet('limit', side === 'below' ? level : '');
+  bgwMoveLine(side === 'above' ? level : '', side === 'below' ? level : '');
   bgwPaint();
 }
 /** the button: with something missing it says what, else it asks and adds */
@@ -313,4 +328,4 @@ function bgwMonth(month) {
   bgwBoard().month = '';
   bgwFollow(node, 'month', month);
 }
-if (typeof module !== 'undefined') module.exports = { bgwWhere, bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };
+if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwWhere, bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };
