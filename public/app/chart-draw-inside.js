@@ -36,9 +36,14 @@
     if (across >= long) return down ? zero - long / 2 : zero + long / 2;
     return down ? box.top + box.height + long / 2 : box.top - long / 2;
   }
+  /** the words of an amount that stands with its bar: the page's barFmt where it has one (a loss chart drops the sign there, its word says it), else its one writer */
+  function barText(point, opts) {
+    var value = views.figure(point.value);
+    return value === null ? '' : (opts.barFmt || opts.fmt)(value);
+  }
   /** an upright value inside its column, or beside it when the column is too short */
   function columnValue(point, box, range, opts) {
-    var text = views.textOf(point, opts), long = text.length * CHAR_PX + 8, inBar = box.height >= long;
+    var text = barText(point, opts), long = text.length * CHAR_PX + 8, inBar = box.height >= long;
     var y = inBar ? box.top + box.height / 2 : besideY(views.figure(point.value) < 0, box, long, range);
     return (inBar ? ground(point, box.x - 8, y - long / 2, 16, long) : '') + barWords(text, 'transform="rotate(-90 ' + box.x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + box.x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle"', inBar, point, opts);
   }
@@ -65,7 +70,7 @@
   }
   /** the value of a row: at the end of its bar, or beside a bar too short to hold it */
   function rowWords(point, bar, opts) {
-    var note = views.hookOf(opts, 'noteOf', point), text = views.textOf(point, opts) + (note ? ' · ' + note : '');
+    var note = views.hookOf(opts, 'noteOf', point), text = barText(point, opts) + (note ? ' · ' + note : '');
     var inBar = bar.length >= text.length * CHAR_PX + 12;
     var within = { x: bar.back ? bar.zero - bar.length + 6 : bar.zero + bar.length - 6, anchor: bar.back ? 'start' : 'end' };
     var spot = inBar ? within : rowPast(bar, text.length * CHAR_PX, opts);

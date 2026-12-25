@@ -246,9 +246,21 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   /* the callers: a writer that drops the sign stands only beside a side word or amounts that say their side in the bar; the axis never asks a writer about the sign */
   fs.readdirSync(path.join(__dirname, '..', 'public', 'app')).filter((file) => file.endsWith('.js')).forEach((file) => {
     const source = read('app/' + file);
-    if (/\bfmt: [^\n]*Math\.abs/.test(source)) assert(/sideWord|valueLabels: 'inside'/.test(source), file + ': a writer that drops the sign with nothing that says the side');
+    assert(!/\bfmt: [^\n]*Math\.abs/.test(source), file + ': the one writer of a chart keeps the sign');
+    if (/barFmt[:(]/.test(source) && !file.startsWith('chart-draw')) assert(/valueLabels: 'inside'/.test(source), file + ': a writer without the sign is only for amounts that stand with their bar');
   });
   assert(!/fmt\(-/.test(read('app/chart-draw-axis.js')), 'the side asks the writer about the sign');
+  /* a low card: the lines stay, the amounts thin out so no two touch; zero keeps its own */
+  for (const height of [84, 90, 140, 150, 170]) {
+    const money = { currency: 'AUD', height };
+    const charts = [box.CBDraw.cashLine([{ label: 'a', value: 4200000 }, { label: 'b', value: 5200000 }], money), box.CBDraw.bars(points, money)];
+    charts.forEach((svg) => {
+      const at = Array.from(svg.matchAll(/<text x="[^"]*" y="([\d.]+)" text-anchor="end" data-axis="amount"/g), (found) => Number(found[1])).sort((one, two) => one - two);
+      assert(at.length >= 2, height + ' high: ' + at.length + ' amounts');
+      at.slice(1).forEach((y, i) => assert(y - at[i] >= 12.9, height + ' high: two amounts ' + (y - at[i]).toFixed(1) + ' apart'));
+      if (/data-axis="zero"/.test(svg)) assert(sides(svg).includes('s0'), height + ' high: zero keeps its amount');
+    });
+  }
   /* by hand, one set of figures for each caller (minor units): lowest, highest → start, end, step */
   [
     ['Finance Cash, running balance', [550000, -2450000], -3000000, 1000000, 1000000],

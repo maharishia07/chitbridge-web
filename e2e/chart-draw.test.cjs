@@ -182,7 +182,7 @@ console.log('every value on its bar (the shared period chart, valueLabels inside
   const wordsAt = (mixed.match(/ y="[\d.]+" text-anchor="middle" data-testid="t-value"/g) || []).map((found) => Number(/[\d.]+/.exec(found)[0]));
   check(tall > Number(/viewBox="0 0 320 (\d+)"/.exec(columns)[1]), 'bars both ways: the chart is taller so the words have room');
   check(wordsAt.length === 6 && wordsAt.every((y) => y > 12 && y < 12 + 230), 'every word stays inside the plot, never over the months or the heading');
-  for (const view of ['columns']) check(/data-testid="cv-zero"[^>]*>0<\/text>/.test(D.series(view, six, loss)) && !D.series(view, six, { fmt: plain, tid: 't' }).includes('cv-zero'), view + ': a small 0 at the zero line, in this form only');
+  for (const view of ['columns']) check(/data-testid="cv-zero"[^>]*>[^<]*0[^<]*<\/text>/.test(D.series(view, six, loss)) && !D.series(view, six, { fmt: plain, tid: 't' }).includes('cv-zero'), view + ': a small 0 at the zero line, in this form only');
   check(!D.series('line', six, loss).includes('cv-zero'), 'line: losses far from zero are drawn without the zero line (a line chart starts at the round amount below the lowest)');
   const host = { ownerDocument: null, innerHTML: '', addEventListener() {} };
   D.seriesMount(host, six, Object.assign({ firstView: 'columns', storage: { getItem: () => null, setItem() {} } }, loss));
@@ -222,7 +222,7 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
   const on = mounted((part) => part === 'plchart');
   check(on.options.valueLabels === 'inside' && on.options.firstView === 'columns' && on.options.width === 700 && on.options.title === 'Loss by month', 'on: upright columns under the word Loss');
   check(on.points.map((point) => point.value).join() === LOSSES.map((loss) => -loss).join(), 'on: months in order, the server figures');
-  check(on.points.map((point) => on.options.fmt(point.value)).join(' ') === LOSSES.map(plain).join(' '), 'on: every loss written with its symbol and without a minus sign');
+  check(on.points.map((point) => on.options.barFmt(point.value)).join(' ') === LOSSES.map(plain).join(' ') && on.points.every((point) => on.options.fmt(point.value).startsWith('-')), 'on: every loss on its bar without a minus sign, everywhere else with it');
   check(on.points.map((point) => (point.hatch ? 1 : 0)).join('') === '000001', 'on: only December is a part month');
   const both = columns.map((column, at) => Object.assign({}, column, { profit_minor: at ? column.profit_minor : 90000 }));
   check(mounted((part) => part === 'plchart', both).options.title === 'Profit (loss) by month', 'on: months with both signs are Profit (loss)');
@@ -276,6 +276,22 @@ console.log('one colour rule for a month of profit: the P&L and How we are doing
       }
     }
   }
+  /* one writer: the line point, the table and the side keep the minus; the amount with its bar says Loss instead */
+  {
+    const signed = (minor) => (minor < 0 ? '-' : '') + '$' + Math.abs(minor), kept = page.bkMoney, months = ['2026-07', '2026-08'];
+    page.bkMoney = signed;
+    page.columns = months.map((key, at) => ({ from: key + '-01', to: key + '-28', profit_minor: [1930000, -970000][at] }));
+    page.points = months.map((key, at) => ({ key, label: key, value: [1930000, -970000][at], reason: null }));
+    for (const call of ["plcLooks({ by: 'month' }, columns, 'AUD')", "ovFindProfit(points, 'AUD', 700)"]) {
+      const looks = Object.assign({ valueLabels: 'inside', width: 700, tid: 't', currency: 'AUD' }, vm.runInContext(call, page));
+      const line = D.series('line', page.points, looks), columns = D.series('columns', page.points, looks);
+      check(looks.fmt(-970000) === '-$970000' && looks.barFmt(-970000) === '$970000', call + ': one signed writer, and one for the bar');
+      check(line.includes('>-$970000<'), 'the line writes a loss with its minus');
+      check(columns.includes('>$970000</text>') && !columns.includes('>-$970000</text>') && columns.includes('>Loss<'), 'the column writes the amount without it, the word Loss under the month');
+    }
+    page.bkMoney = kept;
+  }
+  check(/views\.textOf\(point, opts\)/.test(read('app/chart-draw-table.js')) && !/barFmt/.test(read('app/chart-draw-table.js')), 'the table takes the one signed writer');
   page.points = keys.map((key, at) => ({ key, value: -5 - at }));
   const lost = vm.runInContext("ovFindProfit(points, 'AUD', 700)", page);
   check(lost.side === 'loss' && keys.every((key) => lost.noteOf(key) === ''), 'all losses: no word under a month');

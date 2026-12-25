@@ -88,11 +88,22 @@
     return made;
   }
   /** a thin line across at every step with its amount at the side; zero, where it is on the chart, is the stronger line. These texts are drawn only: no page reads them back */
+  var SIDE_GAP = 13; /* px two side amounts of 10px text must stand apart */
+  /** which lines carry their amount: every one, or every k-th where they stand closer than the text is high, counted from zero (from the lowest line where zero is off the axis); never fewer than two */
+  function writtenOn(made, yOf) {
+    var count = made.ticks.length, base = Math.max(made.ticks.indexOf(0), 0);
+    var apart = count > 1 ? Math.abs(yOf(made.ticks[1]) - yOf(made.ticks[0])) : SIDE_GAP;
+    var every = Math.max(1, Math.ceil(SIDE_GAP / apart)); /* sum-ok: pixels between the axis lines, no money */
+    var on = made.ticks.map(function (tick, at) { return (at - base) % every === 0; }); /* sum-ok: which line, by its place; no money */
+    if (count > 1 && on.filter(Boolean).length < 2) on[base * 2 < count - 1 ? count - 1 : 0] = true; /* sum-ok: the end farther from the first amount */
+    return on;
+  }
   function grid(made, yOf, width, zeroMark, dashedZero) {
+    var written = writtenOn(made, yOf);
     return made.ticks.map(function (tick, at) {
       var y = yOf(tick).toFixed(1), zero = tick === 0;
       return '<line x1="' + made.gutter + '" x2="' + width + '" y1="' + y + '" y2="' + y + '" data-axis="' + (zero ? 'zero' : 'step') + '" style="stroke:' + (zero ? 'var(--muted,#6f6450)' : 'var(--line-3,#d8ccb0)') + ';stroke-width:' + (zero ? 1.5 : 0.5) + (zero && dashedZero ? ';stroke-dasharray:4 3' : '') + '"/>' +
-        '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + (zero && zeroMark ? '0' : root.CBDraw.kit.escape(made.texts[at])) + '</text>';
+        (!written[at] ? '' : '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + root.CBDraw.kit.escape(made.texts[at]) + '</text>');
     }).join('');
   }
   /** does the straight run from a to b pass through the box */
