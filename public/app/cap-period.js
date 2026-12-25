@@ -914,7 +914,7 @@ function peReturnNotesHTML(returnAnswer) {
 function peReturnPaint(returnAnswer) {
   const host = peEl('pr_host');
   if (!host) return;
-  PE_RET.r = returnAnswer;
+  PE_RET.r = returnAnswer = peReturnShown(returnAnswer);
   /* GREY-AU (U-F-09): the server says this shop is not registered for the tax (needs 'registration' + its sentence): no pickers, no boxes, the Close greyed with that sentence */
   if (returnAnswer.needs === 'registration') {
     host.innerHTML =
