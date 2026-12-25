@@ -179,9 +179,9 @@ function bkCsvPct(bp) { return bp == null ? '' : String(bp / 100); }
 /** the profit and loss on screen as CSV text: the server's own lines and totals, with the compare columns when it sent them */
 function bkPlCsv(reply) {
   var currency = reply.currency, compared = reply.compare, by = reply.by_line || {};
-  var money = function (minor) { return bkTbCsvMoney(minor, currency); };
+  var plFigure = function (minor) { return bkTbCsvMoney(minor, currency); };
   var line = function (code, name, now, prior, change, changeBp, share) {
-    return [code, name, money(now)].concat(compared ? [money(prior), money(change), bkCsvPct(changeBp)] : [], [bkCsvPct(share)]);
+    return [code, name, plFigure(now)].concat(compared ? [plFigure(prior), plFigure(change), bkCsvPct(changeBp)] : [], [bkCsvPct(share)]);
   };
   var lines = [['code', 'ledger', 'this period'].concat(compared ? [compared.how === 'year' ? 'last year' : 'before', 'change', 'change %'] : [], ['% of income'])];
   ['income', 'expense'].forEach(function (side) {
@@ -197,12 +197,12 @@ function bkPlCsv(reply) {
 /** the balance sheet on screen as CSV text: each side's ledgers as the server sent them, then the carried totals */
 function bkBsCsv(reply) {
   var currency = reply.currency, compare = reply.compare || {};
-  var money = function (minor) { return bkTbCsvMoney(minor, currency); };
+  var bsFigure = function (minor) { return bkTbCsvMoney(minor, currency); };
   var before = function (side) { return bkBsWas(compare, side); };
-  var total = function (name, side) { return ['', name, money(reply[side]), money(before(side).month), money(before(side).year), '', '']; };
+  var total = function (name, side) { return ['', name, bsFigure(reply[side]), bsFigure(before(side).month), bsFigure(before(side).year), '', '']; };
   var lines = [['code', 'ledger', 'this date', 'a month ago', 'a year ago', 'change', 'change %']];
   [['assets', 'Total assets', 'total_assets_minor'], ['liabilities', 'Total liabilities', 'total_liabilities_minor'], ['equity', 'Total equity', 'total_equity_minor']].forEach(function (side) {
-    (reply[side[0]] || []).forEach(function (x) { lines.push([x.code, x.name, money(x.amount_minor), money(x.prior_month_minor), money(x.prior_year_minor), money(x.change_minor), bkCsvPct(x.change_bp)]); });
+    (reply[side[0]] || []).forEach(function (x) { lines.push([x.code, x.name, bsFigure(x.amount_minor), bsFigure(x.prior_month_minor), bsFigure(x.prior_year_minor), bsFigure(x.change_minor), bkCsvPct(x.change_bp)]); });
     lines.push(total(side[1], side[2]));
   });
   lines.push(total('Total liabilities and equity', 'total_liab_equity_minor'));
