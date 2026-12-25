@@ -1,0 +1,318 @@
+/* app/chart-draw-control.js — CBDraw part: the CONTROL CHART of one payee's payments (payments window, PM shots/walk-1225/SUNDAY-WINDOW.md, 25 Dec 2026). One dot a payment on its day,
+ * the usual line, the limit line, and the line the person pulls. It draws and reports; the caller keeps every choice.
+ *
+ * OWNS      CBDraw.control(points, opts) → HTML · CBDraw.control.stats(points) → { usual, limit } (the one place the two lines are worked out) · the drag on the pulled line
+ * CALLED BY the payments window (bank group, app/bank-group-*.js). Loaded AFTER engine/chart-draw.js (CBDraw); words through tx()/txf(), dates through CBLocale
+ * FLOW      points + limits + side ──▶ scale (to scale up to the limit; higher payments squeezed at the top and said so) ──▶ SVG ──▶ drag / arrows / side button / dot ──▶ onLimits · onSide · onDay
+ * SPEC      usual = the median of the payments. limit = median + 3.145 × the median moving range (the differences between one payment and the next, in day order). Fewer than 8 payments, or a
+ *           median moving range of 0 (the same charge every time): no limit. The limit is DRAWN ONLY: it holds nothing, picks nothing, posts nothing. "At least" keeps >=, "Under" keeps <.
+ *           Hand cases: e2e/chart-draw-control.test.cjs. Baseline: the individuals chart with a median moving range (3.145 = 3 / 0.954).
+ * CONTRACT  points [{key, day:'YYYY-MM-DD', minor, held, shown}] · opts { id, limits:{atLeast, under} (minor or null), side:'above'|'below', month:'YYYY-MM'|'', seen:'YYYY-MM-DD'|'',
+ *           basis (all the payee's payments, for the two lines, when `points` is fewer), format(minor)→text, step (minor, default 100), codes:{side, line}, onLimits({atLeast, under}), onSide(side), onDay(day) }
+ *           The caller sets its state in a callback and draws again; the drag and the keyboard focus carry over the new HTML.
+ * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
+ * ID        CMP045
+ * OWNER     cb-ux-locale
+ * RISK      plain (draws; no money is added, stored or sent)
+ */
+(function (root) {
+  'use strict';
+  var CBDraw = root.CBDraw;
+  if (!CBDraw || !CBDraw.kit) return; /* chart-draw.js loads first */
+  var escape = CBDraw.kit.escape;
+  var MIN_PAYMENTS = 8, RANGE_FACTOR = 3.145;
+  var BASE_Y = 160, TOP_Y = 10, SQUEEZE_PX = 36, HEIGHT = 186, TWIN_PX = 8;
+  var instances = {};
+  var dragging = '';
+
+  function say(english) { return typeof root.tx === 'function' ? root.tx(english) : english; }
+  function fill(english, values) {
+    if (typeof root.txf === 'function') return root.txf(english, values);
+    return english.replace(/\{(\w+)\}/g, function (whole, name) { return values[name]; });
+  }
+
+  function median(numbers) {
+    var sorted = numbers.slice().sort(function (one, two) { return one - two; }), half = sorted.length >> 1;
+    return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2; /* sum-ok: the middle of two amounts, for a drawn line only */
+  }
+
+  /** day order; payments of one day keep the order they came in (the statement's) */
+  function byDay(points) {
+    return points.slice().sort(function (one, two) { return one.day < two.day ? -1 : one.day > two.day ? 1 : 0; });
+  }
+
+  /** the two drawn lines in minor units: usual, and limit (null when there is nothing honest to draw) */
+  function stats(points) {
+    var amounts = byDay(points || []).map(function (point) { return point.minor; });
+    if (!amounts.length) return { usual: null, limit: null };
+    var usual = median(amounts);
+    var moves = amounts.slice(1).map(function (minor, index) { return Math.abs(minor - amounts[index]); }); /* sum-ok: the step from one payment to the next */
+    var range = amounts.length >= MIN_PAYMENTS ? median(moves) : 0;
+    return { usual: Math.round(usual), limit: range > 0 ? Math.round(usual + RANGE_FACTOR * range) : null }; /* sum-ok: the control limit, drawn only */
+  }
+
+  /** the vertical scale: to scale from just under the smallest payment up to the knee (the limit, or the highest payment inside it); what is higher is squeezed */
+  function scaleOf(points, lines) {
+    var amounts = points.map(function (point) { return point.minor; });
+    var most = Math.max.apply(null, amounts), least = Math.min.apply(null, amounts);
+    var inside = lines.limit === null ? amounts : amounts.filter(function (minor) { return minor <= lines.limit; });
+    var knee = Math.max(lines.limit || 0, inside.length ? Math.max.apply(null, inside) : most);
+    var squeezed = most > knee;
+    return { least: least, most: most, knee: knee, low: Math.floor(least * 0.85), squeezed: squeezed, normal: BASE_Y - TOP_Y - (squeezed ? SQUEEZE_PX : 0) };
+  }
+
+  function yOf(minor, scale) {
+    if (minor > scale.knee && scale.squeezed) {
+      return BASE_Y - scale.normal - Math.min(1, Math.log(minor / scale.knee) / Math.log(scale.most / scale.knee)) * SQUEEZE_PX;
+    }
+    var share = (minor - scale.low) / Math.max(1, scale.knee - scale.low);
+    return BASE_Y - Math.max(0, Math.min(1, share)) * scale.normal;
+  }
+
+  /** the amount at a height: the reverse of yOf */
+  function minorAt(y, scale) {
+    var up = BASE_Y - y;
+    if (up <= scale.normal || !scale.squeezed) return scale.low + Math.min(1, up / scale.normal) * (scale.knee - scale.low);
+    return scale.knee * Math.exp(Math.min(1, (up - scale.normal) / SQUEEZE_PX) * Math.log(scale.most / scale.knee));
+  }
+
+  var dayStamp = function (day) { return Date.parse(day + 'T00:00:00Z'); };
+  var dateText = function (day, shape) { return root.CBLocale.date(dayStamp(day), Object.assign({ timeZone: 'UTC' }, shape)); };
+
+  /** across: the share of the days shown, kept off both edges */
+  function acrossOf(points) {
+    var days = points.map(function (point) { return dayStamp(point.day); });
+    var first = Math.min.apply(null, days), span = Math.max.apply(null, days) - first;
+    return function (stamp) { return (span ? 2 + Math.max(0, Math.min(1, (stamp - first) / span)) * 96 : 50).toFixed(2) + '%'; };
+  }
+
+  /** the line the person pulls: which limit, and its level (null = everything) */
+  function levelOf(options) {
+    var limits = options.limits || {};
+    var level = options.side === 'below' ? limits.under : limits.atLeast;
+    return level === undefined || level === null || level === '' ? null : Number(level);
+  }
+
+  function wordsOfLevel(view) {
+    if (view.level === null) return say('everything');
+    return fill(view.below ? 'under {amount}' : 'at least {amount}', { amount: view.options.format(view.level) });
+  }
+
+  /** one mark: a filled dot (in the list), a hollow ring (filtered out), a diamond (held): shape, not colour alone */
+  function markOf(point, view, shift) {
+    var kind = point.held ? 'held' : point.shown ? 'in' : 'out';
+    var shape = point.held ? '<path d="M0-8L8 0L0 8L-8 0Z"/>' : '<circle r="' + (point.shown ? 4.5 : 3.5) + '"/>';
+    var words = dateText(point.day, { day: 'numeric', month: 'short' }) + ' · ' + view.options.format(point.minor) + (point.held ? ' · ' + say('held as suspicious') : '');
+    var ring = view.options.seen === point.day ? '<circle class="cbctl-seen" r="11"/>' : '';
+    return '<svg x="' + view.across(dayStamp(point.day)) + '" y="' + yOf(point.minor, view.scale).toFixed(1) + '" overflow="visible"><g class="cbctl-mark cbctl-' + kind + (point.held && !point.shown ? ' cbctl-off' : '') +
+      '" data-cbctl-day="' + point.day + '" transform="translate(' + shift + ',0)"><title>' + escape(words) + '</title><circle class="cbctl-hit" r="9"/>' + ring + shape + '</g></svg>';
+  }
+
+  /** payments of the same day and amount sit side by side, not on top of each other */
+  function marks(view) {
+    var total = {}, seen = {};
+    var keyOf = function (point) { return point.day + ' ' + point.minor; };
+    view.points.forEach(function (point) { total[keyOf(point)] = (total[keyOf(point)] || 0) + 1; });
+    return view.points.map(function (point) {
+      var key = keyOf(point), at = seen[key] || 0;
+      seen[key] = at + 1;
+      return markOf(point, view, Math.round((at - (total[key] - 1) / 2) * TWIN_PX * 2));
+    }).join('');
+  }
+
+  /** a level line with its words at the right end */
+  function ruleOf(kind, minor, words, view) {
+    var y = yOf(minor, view.scale).toFixed(1);
+    var textY = kind === 'usual' ? +y + 13 : +y - 4;
+    return '<line class="cbctl-' + kind + '" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/>' + (words ? '<text class="cbctl-' + kind + '-words" x="100%" y="' + textY + '" text-anchor="end">' + escape(words) + '</text>' : '');
+  }
+
+  function rules(view) {
+    var lines = view.lines, format = view.options.format;
+    var usual = ruleOf('usual', lines.usual, fill('usual {amount}', { amount: format(lines.usual) }), view);
+    return usual + (lines.limit === null ? '' : ruleOf('limit', lines.limit, fill('limit {amount}', { amount: format(lines.limit) }), view));
+  }
+
+  /** the month the lists are on, as a box over its days */
+  function monthBox(view) {
+    var month = view.options.month;
+    if (!month) return '';
+    var from = dayStamp(month + '-01'), parts = month.split('-'), to = Date.UTC(+parts[0], +parts[1], 0);
+    var left = parseFloat(view.across(from)), right = parseFloat(view.across(to));
+    return '<rect class="cbctl-month" x="' + (left - 1).toFixed(2) + '%" y="4" width="' + Math.max(2, right - left + 2).toFixed(2) + '%" height="' + (BASE_Y - 2) + '" rx="6"/>';
+  }
+
+  function monthNames(view) {
+    var months = view.points.map(function (point) { return point.day.slice(0, 7); }).filter(function (month, index, all) { return all.indexOf(month) === index; });
+    return months.map(function (month) {
+      return '<text class="cbctl-axis" x="' + view.across(dayStamp(month + '-01')) + '" y="' + (HEIGHT - 8) + '">' + escape(dateText(month + '-01', { month: 'short' })) + '</text>';
+    }).join('');
+  }
+
+  /** the pulled line with its grip in the left gutter; parked at the open end while nothing is cut */
+  function pullLine(view) {
+    var parked = view.below ? TOP_Y - 4 : BASE_Y;
+    var y = view.level === null ? parked : Math.max(TOP_Y - 4, Math.min(BASE_Y, yOf(Math.min(view.level, view.scale.most), view.scale)));
+    var words = view.level === null ? say('pull') : view.options.format(view.level);
+    return '<line class="cbctl-pull" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><rect class="cbctl-grip" x="-72" y="' + (y - 10) + '" width="70" height="20" rx="6"/>' +
+      '<text class="cbctl-grip-words" x="-37" y="' + (y + 4) + '" text-anchor="middle">' + escape(words) + '</text>';
+  }
+
+  var codeOf = function (options, part) {
+    var code = (options.codes || {})[part];
+    return code ? ' data-cbsid="' + escape(code) + '"' : '';
+  };
+
+  function slider(view) {
+    var options = view.options;
+    var label = view.below ? say('Show payments under this amount') : say('Show payments of at least this amount');
+    var now = view.level === null ? (view.below ? view.scale.most : 0) : view.level;
+    return '<svg class="cbctl-plot" width="100%" height="' + HEIGHT + '" tabindex="0" role="slider" aria-orientation="vertical" aria-label="' + escape(label) + '"' + codeOf(options, 'line') +
+      ' aria-valuemin="0" aria-valuemax="' + view.scale.most / 100 + '" aria-valuenow="' + now / 100 + '" aria-valuetext="' + escape(wordsOfLevel(view)) + '">' +
+      monthBox(view) + (view.scale.squeezed ? ruleOf('break', view.scale.knee, '', view) : '') + rules(view) + marks(view) + monthNames(view) + pullLine(view) + '</svg>';
+  }
+
+  function legend(view) {
+    var keys = '<span><b aria-hidden="true">●</b> ' + escape(say('a payment')) + '</span><span><b aria-hidden="true">◆</b> ' + escape(say('held as suspicious')) + '</span><span><b aria-hidden="true">○</b> ' + escape(say('not in the list')) + '</span>';
+    var squeeze = view.scale.squeezed ? '<span>' + escape(fill('Above {amount} the chart is squeezed, not to scale.', { amount: view.options.format(view.scale.knee) })) + '</span>' : '';
+    return '<div class="cbctl-legend">' + keys + squeeze + '</div>';
+  }
+
+  function sideButton(view) {
+    var words = view.below ? say('Keep below the line ▼') : say('Keep above the line ▲');
+    return '<button type="button" class="cbctl-side" data-cbctl-side aria-pressed="' + view.below + '"' + codeOf(view.options, 'side') + '>' + escape(words) + '</button>';
+  }
+
+  /** CBDraw.control(points, opts) → HTML string ('' when there is no payment) */
+  function control(points, opts) {
+    var options = Object.assign({ id: 'cbctl', side: 'above', step: 100, format: String }, opts);
+    if (!points || !points.length) return '';
+    var lines = stats(options.basis && options.basis.length ? options.basis : points);
+    var view = { points: byDay(points), options: options, lines: lines, below: options.side === 'below', level: levelOf(options) };
+    view.scale = scaleOf(points, lines);
+    view.across = acrossOf(view.points);
+    instances[options.id] = view;
+    injectCss();
+    return '<div class="cbctl" data-cbctl="' + escape(options.id) + '"><div class="cbctl-head">' + sideButton(view) + legend(view) + '</div>' + slider(view) + '</div>';
+  }
+
+  var rounded = function (minor, step) { return Math.round(minor / step) * step; };
+
+  /** a level held in range: null when it would cut nothing (at or below the smallest; under more than the highest) */
+  function held(minor, view) {
+    if (view.below) return minor > view.scale.most ? null : Math.max(view.options.step, minor);
+    return minor <= view.scale.least ? null : Math.min(view.scale.most, minor);
+  }
+
+  function hostOf(id) {
+    return root.document.querySelector('[data-cbctl="' + id + '"]');
+  }
+
+  function focusOn(id, selector) {
+    var host = hostOf(id);
+    if (host) host.querySelector(selector).focus();
+  }
+
+  /** tell the caller the new level of the pulled line (the other limit is cleared: one line, one side), only when it moved */
+  function move(id, level) {
+    var view = instances[id];
+    if (!view || level === view.level || !view.options.onLimits) return false;
+    view.options.onLimits(view.below ? { atLeast: null, under: level } : { atLeast: level, under: null });
+    return true;
+  }
+
+  /** the key pressed → the next level; undefined when the key is not the chart's */
+  function keyLevel(key, view) {
+    var step = view.options.step, steps = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 };
+    if (key === 'Home') return null;
+    if (key === 'End') return view.scale.most;
+    if (!steps[key]) return undefined;
+    var open = view.below ? (Math.floor(view.scale.most / step) + 1) * step : Math.floor(view.scale.least / step) * step;
+    var from = view.level === null ? open : view.level;
+    return held(rounded(from + steps[key] * step, step), view);
+  }
+
+  function pull(event) {
+    var view = instances[dragging], host = view && hostOf(dragging);
+    if (!host) return;
+    var y = event.clientY - host.querySelector('.cbctl-plot').getBoundingClientRect().top;
+    var atOpenEnd = view.below ? y <= TOP_Y - 1 : y >= BASE_Y - 1;
+    move(dragging, atOpenEnd ? null : held(rounded(minorAt(Math.max(TOP_Y, Math.min(BASE_Y, y)), view.scale), view.options.step), view));
+  }
+
+  var idOf = function (event) {
+    var host = event.target && event.target.closest ? event.target.closest('[data-cbctl]') : null;
+    return host ? host.getAttribute('data-cbctl') : '';
+  };
+
+  /** press the side button: the same amount, the other side of the line */
+  function swap(id) {
+    var view = instances[id];
+    if (!view.options.onSide) return;
+    var level = view.level, side = view.below ? 'above' : 'below';
+    view.options.onSide(side);
+    if (level !== null && view.options.onLimits) view.options.onLimits(side === 'below' ? { atLeast: null, under: level } : { atLeast: level, under: null });
+    focusOn(id, '[data-cbctl-side]');
+  }
+
+  function onClick(event) {
+    var id = idOf(event), view = instances[id];
+    if (!view) return;
+    var mark = event.target.closest('[data-cbctl-day]');
+    if (event.target.closest('[data-cbctl-side]')) swap(id);
+    else if (mark && view.options.onDay) view.options.onDay(mark.getAttribute('data-cbctl-day'));
+  }
+
+  function onKey(event) {
+    var id = idOf(event), view = instances[id];
+    if (!view || event.altKey || event.metaKey || event.ctrlKey || !event.target.closest('.cbctl-plot')) return;
+    var level = keyLevel(event.key, view);
+    if (level === undefined) return;
+    event.preventDefault();
+    if (move(id, level)) focusOn(id, '.cbctl-plot');
+  }
+
+  /** a drag starts on the plot, not on a dot (a dot press shows its day) */
+  function onDown(event) {
+    var id = idOf(event);
+    if (!id || !event.target.closest('.cbctl-plot') || event.target.closest('[data-cbctl-day]')) return;
+    dragging = id;
+    pull(event);
+  }
+
+  var STYLESHEET = '.cbctl{color:var(--ink,#1D1B16);font-size:13px}.cbctl-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-bottom:6px}' +
+    '.cbctl-side{min-height:32px;padding:4px 10px;font:inherit;font-weight:600;border:1px solid var(--line-3,#8a8272);border-radius:8px;background:var(--surface,var(--card,#fff));color:inherit;cursor:pointer}' +
+    '.cbctl-legend{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--muted-2,var(--grey,#5E594D));font-size:12px}' +
+    '.cbctl-plot{display:block;overflow:visible;touch-action:none;cursor:ns-resize;margin-left:72px;width:calc(100% - 76px)}' +
+    '.cbctl-side:focus-visible,.cbctl-plot:focus-visible{outline:3px solid var(--amber,#B4690E);outline-offset:2px}' +
+    '.cbctl-mark{cursor:pointer}.cbctl-hit{fill:transparent}.cbctl-in{fill:var(--accent,#1f5f5b)}.cbctl-out{fill:none;stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1.5}.cbctl-out .cbctl-hit,.cbctl-held .cbctl-hit{stroke:none}' +
+    '.cbctl-held{fill:var(--amber,#B4690E)}.cbctl-held.cbctl-off{fill:none;stroke:var(--amber,#B4690E);stroke-width:1.5}.cbctl-mark .cbctl-seen{fill:none;stroke:var(--ink,#1D1B16);stroke-width:2.5}' +
+    '.cbctl-usual{stroke:var(--accent,#1f5f5b);stroke-width:1.5}.cbctl-limit{stroke:var(--amber,#B4690E);stroke-width:1.5;stroke-dasharray:3 4}.cbctl-break{stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1;stroke-dasharray:1 6}' +
+    '.cbctl-pull{stroke:var(--ink,#1D1B16);stroke-width:2;stroke-dasharray:7 4}.cbctl-grip{fill:var(--ink,#1D1B16)}.cbctl-grip-words{fill:var(--surface,var(--card,#fff));font-size:12px}' +
+    '.cbctl-plot text{font-variant-numeric:tabular-nums}.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{fill:var(--ink,#1D1B16);font-size:12px;paint-order:stroke;stroke:var(--surface,var(--card,#fff));stroke-width:3}' +
+    '.cbctl-month{fill:none;stroke:var(--accent,#1f5f5b);stroke-width:1.5;pointer-events:none}';
+
+  /** the one style tag, written on the first draw (the calendar's precedent) */
+  function injectCss() {
+    var page = root.document;
+    if (!page || !page.getElementById || page.getElementById('cbctl_css')) return;
+    var tag = page.createElement('style');
+    tag.id = 'cbctl_css';
+    tag.textContent = STYLESHEET;
+    page.head.appendChild(tag);
+  }
+
+  function listen(page) {
+    var stop = function () { dragging = ''; };
+    page.addEventListener('click', onClick);
+    page.addEventListener('keydown', onKey, true);
+    page.addEventListener('pointerdown', onDown);
+    page.addEventListener('pointermove', function (event) { if (dragging) pull(event); });
+    page.addEventListener('pointerup', stop);
+    page.addEventListener('pointercancel', stop);
+  }
+  if (root.document && root.document.addEventListener) listen(root.document);
+
+  control.stats = stats;
+  CBDraw.control = control;
+})(typeof window !== 'undefined' ? window : globalThis);

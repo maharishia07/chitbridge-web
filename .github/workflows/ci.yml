@@ -1186,6 +1186,7 @@ jobs:
             e2e/bank-groups.test.cjs \
             e2e/bank-group-board.test.cjs \
             e2e/chart-draw-calendar.test.cjs \
+            e2e/chart-draw-control.test.cjs \
             e2e/bank-group-answer-1224.test.cjs \
             e2e/bank-group-leave.test.cjs \
             e2e/bank-finish-1217.test.cjs \
