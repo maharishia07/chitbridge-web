@@ -86,4 +86,4 @@
 /* the one-row Table (cap-daybook-rows.js): what, on one line, cut with the whole of it on hover */
 #bk_dvlist .dbr-what .dbv-d { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 #bk_dvlist .dbr-acct { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-#bk_dvlist .dbr-proof { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+#bk_dvlist .dbr-proof { display: inline-flex; gap: 2px; align-items: center; flex-wrap: wrap; }
