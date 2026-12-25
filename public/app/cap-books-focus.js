@@ -30,6 +30,20 @@
       return '<div class="sub" data-testid="focus-ledger-cut">' + root.esc(root.txf('The newest {n} of {m} entries. Open the ledger for all of them.', { n: held, m: total })) + '</div>';
     }
   };
+  /** bookForm('ledgerwin'): the ledger box's button opens the ledger's own window (books-ledger-window.js) for the ledger and period on screen; a party's statement keeps the popup */
+  function ledgerWindow(page) {
+    if (typeof page.bookForm !== 'function' || !page.bookForm('ledgerwin') || !page.CBFocusPop.own) return;
+    var node = page.document.createElement('script');
+    node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
+    page.document.head.appendChild(node);
+    page.CBFocusPop.own('#lt_pane', 'Open this ledger large', function (button) {
+      var chosen = page.BK && page.BK.lt && page.BK.lt.sel;
+      if (!chosen || chosen.party || !page.CBLedgerWindow) return false;
+      var range = page.bkRange('lg');
+      page.CBLedgerWindow.open(chosen.code, range.from, range.to, button);
+      return true;
+    });
+  }
   helpers(wire);
   function wire() {
   if (!root.CBFocusPop) return;
@@ -39,6 +53,7 @@
   }
   root.CBFocusPop.mark('#lt_tree', said('Ledgers'));
   root.CBFocusPop.mark('#lt_pane', said('Ledger entries'));
+  ledgerWindow(root);
   /* the body of the Books page is one box for every tab: only these tabs are poppable, the title follows the tab */
   root.CBFocusPop.mark('#bk_body', function () {
     var tab = root.BK && root.BK.tab;
