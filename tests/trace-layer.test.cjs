@@ -10,8 +10,16 @@ const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 
 ok(layerOf('api', 'tools/tally-connector/prove.js') === 'tool', 'api tools/tally-connector/prove.js is a tool (dev proof script)');
 ok(layerOf('api', 'tools/tally-connector/till.js') === 'counter', 'api tools/tally-connector/till.js stays counter');
-ok(layerOf('api', 'tools/tally-connector/core.js') === 'counter', 'api tools/tally-connector/core.js stays counter');
-ok(layerOf('api', 'tools/tally-connector/adapters/prove.js') === 'counter', 'only the folder-top prove.js moves, not a same-named file below it');
+ok(layerOf('api', 'tools/tally-connector/core.js') === 'lib' && layerOf('api', 'tools/tally-connector/adapters/zoho.js') === 'lib', 'the adapters and core.js carry money and tax on a customer PC: lib (a test per rule, the refusal path, fail closed)');
+ok(layerOf('api', 'tools/tally-connector/fake-zoho.js') === 'tool' && layerOf('api', 'tools/tally-connector/fake-tally.js') === 'tool', 'a stand-in server ships to no shop: tool');
+ok(layerOf('api', 'tools/tally-connector/adapters/prove.js') === 'lib' && layerOf('api', 'tools/tally-connector/counter-bill.js') === 'counter', 'a same-named file under adapters is an adapter; a file the rule does not name stays counter');
+
+/* a test reaches what it STARTS: a stand-in server is spawned by path, never required */
+const { spawnedNames } = require('../tools/graph/test-links.cjs');
+const { lex } = require('../tools/graph/scan.cjs');
+ok(spawnedNames(lex("spawn(process.execPath, [path.join(DIR, 'fake-zoho.js'), port])")).join() === 'fake-zoho.js', 'a file named inside spawn( is read');
+ok(spawnedNames(lex("fork('./worker.cjs')")).join() === 'worker.cjs', 'and inside fork(');
+ok(spawnedNames(lex("const other = 'fake-zoho.js'; spawn('git', ['status']); read('x.js')")).length === 0, 'a name outside the call, or in another call, is not');
 ok(layerOf('api', 'tools/other-script.cjs') === 'tool', 'other api tools stay tool');
 ok(layerOf('api', 'routes/chits.js') === 'route' && layerOf('api', 'lib/books.js') === 'lib', 'route and lib are unchanged');
 

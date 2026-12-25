@@ -40,8 +40,9 @@ const MIN_STEP_WORDS = 12;
 // ── layers (§7) and what each layer's tests must evidence
 const LAYER_RULES = [
   { repo: 'api', test: /^routes\//, layer: 'route' },
-  /* prove.js is a dev proof script (live api + CB_TOKEN, ships to no shop, is not the till): it takes the tool minimums, not the counter's */
-  { repo: 'api', test: /^tools\/tally-connector\/prove\.js$/, layer: 'tool' },
+  /* the connector folder (CON-210, 25 Dec 2026): the stand-in servers (fake-*.js) and prove.js ship to no shop (tool); the adapters and core.js run on a customer's PC and carry money and tax (lib); the rest is the till's */
+  { repo: 'api', test: /^tools\/tally-connector\/(.*fake-.*\.js|prove\.js)$/, layer: 'tool' },
+  { repo: 'api', test: /^tools\/tally-connector\/(adapters\/|core\.js$)/, layer: 'lib' },
   { repo: 'api', test: /^tools\/tally-connector\//, layer: 'counter' },
   { repo: 'api', test: /^(tools|scripts)\//, layer: 'tool' },
   { repo: 'api', test: /./, layer: 'lib' },
