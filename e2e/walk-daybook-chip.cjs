@@ -26,7 +26,8 @@ const ok = (c, m) => { console.log((c ? '  ok  ' : '  XX  ') + m); if (!c) fail+
       const entry = { entry_no: 'MJ/2026-27/000151', what: 'Bank statement 17 Dec 2026: PUMPHOUSE CARD PURCHASE', lines: [], posted_by: { name: NAME, firm: NAME, role: 'adviser' } };
       const what = window.CBDayRows.options({ key: 'daybook', columns: [{ key: 'date' }, { key: 'desc' }], group: { by: () => [] } }, 'AUD').columns[1];
       const html = oneRow ? what.cell(entry) : '<span class="dbv-d">' + entry.what + '</span> <span class="dbv-by" data-testid="db-made-by">' + NAME + ' (adviser)</span>';
-      document.body.innerHTML = '<div id="bk_dvlist"><div class="cbl-row" style="display:flex"><div class="cbl-cell" id="cell" style="width:' + width + 'px;flex:none">' + html + '</div><div class="cbl-cell">and 1 more</div></div></div>';
+      const before = oneRow ? '<div class="cbl-cell">17 Dec</div>' : '';
+      document.body.innerHTML = '<div id="bk_dvlist"><div class="cbl-row" style="display:grid;grid-template-columns:' + (oneRow ? '104px ' : '') + width + 'px 135px">' + before + '<div class="cbl-cell" id="cell" style="min-width:0">' + html + '</div><div class="cbl-cell">and 1 more</div></div></div>';
       const edge = document.getElementById('cell').getBoundingClientRect().right;
       return [...document.querySelectorAll('#cell *')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > edge + 0.5).map((e) => (e.className || e.tagName) + ' +' + Math.round(e.getBoundingClientRect().right - edge));
     }, { width, oneRow, NAME });
