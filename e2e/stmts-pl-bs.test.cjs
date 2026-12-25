@@ -23,6 +23,7 @@ const cx = vm.createContext({
   bkErr: (e) => 'ERR ' + e,
   bkToday: () => '2026-11-16',
   bkMountAttribute: () => '',
+  bkStmtFootHTML: () => '', bkStmtToolsHTML: () => '',
   window: {},
   document: { getElementById: () => null },
   api: async () => reply

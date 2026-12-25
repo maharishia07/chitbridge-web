@@ -4452,7 +4452,7 @@ function bkPlLeadHTML(reply, comparison, currency) {
   var row = [profit].concat(comparison ? comparison.profit_minor : []);
   return bkResultHTML('pl-profit', bkProfitWord(row), bkMoney(bkProfitShown(profit, row), currency), profit < 0,
     (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
-    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(bkProfitShown(comparison.profit_minor, row), currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
+    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(bkProfitShown(comparison.profit_minor, row), currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true, comparison.profit_minor, currency) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
 /** W-RH1-P2-PL: a firm seat reading a client's books has the Profit/Loss row as the one result (no bar above or below it); the owner keeps the bar */

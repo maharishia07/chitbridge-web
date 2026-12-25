@@ -33,9 +33,10 @@ function band() {
     api: () => Promise.resolve({ country: { code: 'AU' }, tax: { registered: true, number: '53004931591' } }),
   };
   root.window = root;
+  root.taxNumberShown = require('./support-tax-number.cjs')((country) => root.shopReg && root.shopReg(country));
   vm.runInNewContext(pub('app/tax-registration.js'), root, {});
   const paint = () => root.CBTaxReg.paintBand({ querySelector: () => line });
-  const pack = () => { root.shopReg = () => ({ abn: { check: (number) => ({ formatted: number.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4') }) } }); };
+  const pack = () => { root.shopReg = () => ({ abn: { check: (number) => ({ ok: true, formatted: number.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4') }) } }); };
   return { paint, pack, chip, root, arrive: () => packArrived() };
 }
 (async () => {
