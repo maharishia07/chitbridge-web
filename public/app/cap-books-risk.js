@@ -17,6 +17,13 @@ var RK_PAGE = 50;
 var RK_CASH_DAYS = 30;
 /** what a kind with nothing to read says, never a figure */
 var RK_NO_DATA = { market: 'Nothing here compares what you pay with what you sell for.' };
+/** a kind that was looked at and holds nothing */
+var RK_NONE = { credit: 'No customer is late.' };
+/** a point whose figure no screen shows is not shown (privacy requests have no screen yet) */
+var RK_NO_SCREEN = ['privacy_request'];
+const rkShown = (point) => !RK_NO_SCREEN.includes(point.rule);
+const rkGroups = (kind) => kind.groups.filter(rkShown);
+const rkItems = (kind) => kind.items.filter(rkShown);
 /** where a kind's one button goes (the screen that owns its figures) */
 var RK_OPEN = { credit: ['dues', 'Open Dues'], cash: ['overview', 'Open cash'], operations: ['bank', 'Open Bank'], compliance: ['gstclose', 'Open returns'] };
 var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return late', privacy_request: 'Privacy request', no_tax_invoice: 'Supplier bills with no tax invoice', over_limit: 'Over the credit limit' };
@@ -53,10 +60,9 @@ async function rkLoad() {
   }
   rkPaint();
 }
-/** the heading line: late, next date, cash; a part that could not be read says so, and nothing says "not short" alone */
+/** the heading line: next date and cash. No count of late things here: it would open no list of its own, so nobody could check it */
 function rkSummary(summary) {
   const parts = [];
-  parts.push(summary.late === null ? tx('Late: could not be read') : txf('{n} late', { n: summary.late }));
   if (summary.next_date) parts.push(txf('next date {date}', { date: bkDate(summary.next_date) }));
   if (summary.below_zero_now) parts.push(tx('cash below zero today'));
   else if (summary.short) parts.push(txf('cash short {amount} on {date}', { amount: rkMoney(summary.short.minor), date: bkDate(summary.short.date) }));
@@ -66,7 +72,7 @@ function rkSummary(summary) {
 const rkStateWords = (kind) => {
   if (kind.state === 'failed') return tx('Could not be read');
   if (kind.state === 'not_looked') return tx(RK_NO_DATA[kind.key] || 'Not looked at');
-  return kind.groups.length || kind.items.length ? '' : tx('Nothing open');
+  return rkGroups(kind).length || rkItems(kind).length ? '' : tx(RK_NONE[kind.key] || 'Nothing open');
 };
 function rkPoint(kind, point) {
   const words = point.who || point.words || tx(RK_RULES[point.rule] || point.rule);
@@ -87,7 +93,7 @@ function rkCashLines(cash) {
     (cash.uncounted && cash.uncounted.words ? '<li class="hint">' + esc(cash.uncounted.words) + '</li>' : '');
 }
 function rkBand(kind) {
-  const points = kind.items.length ? kind.items : kind.groups.map((group) => Object.assign({}, group, { words: tx(group.words) }));
+  const points = rkItems(kind).length ? rkItems(kind) : rkGroups(kind).map((group) => Object.assign({}, group, { words: tx(group.words) }));
   const open = RK_OPEN[kind.key];
   const said = rkStateWords(kind);
   return '<section class="card rk-band' + (kind.state === 'not_looked' ? ' rk-off' : '') + '" data-testid="rk-' + esc(kind.key) + '" data-state="' + esc(kind.state) + '">' +
