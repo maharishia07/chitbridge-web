@@ -334,6 +334,7 @@ console.log('a column too short for its amount writes it on its own side of the 
     const words = Array.from(svg.matchAll(/transform="rotate\(-90 [\d.]+ ([\d.]+)\)"[^>]*>([^<]*)</g), (found) => ({ y: Number(found[1]), text: found[2], half: (found[2].length * 6.8) / 2 }));
     check(words.length === 12 && words.every((word) => (word.text.startsWith('-') ? word.y - word.half >= zero - 1 : word.y + word.half <= zero + 1) && word.y + word.half <= tall && word.y - word.half >= 0), width + ' wide: every amount on its own side of the zero line, inside the box');
     const names = Array.from(svg.matchAll(/<text x="([\d.]+)" y="(\d+)" text-anchor="middle" style="font:10px[^>]*>([^<]*)</g), (found) => ({ x: Number(found[1]), y: found[2], half: found[3].length * 3, text: found[3] }));
+    check(!svg.includes('>26</text>') && (width > 330 || svg.includes('>2026</text>')), width + ' wide: a year alone under a month is written in four figures');
     check(names.length > 3 && !names.some((one, at) => names.slice(at + 1).some((two) => one.y === two.y && Math.abs(one.x - two.x) < one.half + two.half)), width + ' wide: no two month names meet: ' + names.map((name) => name.text).join(' '));
   }
 }

@@ -132,7 +132,7 @@
     var every = Math.max(1, Math.ceil(wide(parts.map(function (part) { return part[1]; })) / step)), said = '', years = [];
     var names = parts.map(function (part, index) {
       if ((points.length - 1 - index) % every) return ''; /* sum-ok: which month, by its place; no money */
-      if (part[2] !== said) years[index] = said = part[2];
+      if (part[2] !== said) { said = part[2]; years[index] = said.length === 2 ? '20' + said : said; } /* four figures: "26" under "Jan" reads as a day */
       return part[1];
     });
     return { names: names, years: years, below: years.length ? NOTE_LINE : 0 };
