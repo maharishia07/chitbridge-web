@@ -302,7 +302,7 @@ function fmPaintTop() {
       '" data-testid="fm-period-' +
       periodKey +
       '" onclick="fmSetPeriod(\'' +
-      periodKey +
+      escJs(periodKey) +
       '\')">' +
       esc(words) +
       '</button>'

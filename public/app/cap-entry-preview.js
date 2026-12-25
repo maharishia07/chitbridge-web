@@ -213,7 +213,7 @@ function enRefusalHTML(list, listKey) {
         '" onclick="enFixGo(' +
         index +
         ",'" +
-        listKey +
+        escJs(listKey) +
         '\')">' +
         esc((refusal.fix && refusal.fix.label) || tx('Change it')) +
         '</button></div>'

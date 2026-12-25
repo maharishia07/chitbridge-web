@@ -334,12 +334,12 @@ function docControls(inst) {
     '.</div><div class="row">' +
     (inst.signed_at ? '' : '<button data-cbsid="DOC001-B03" class="pri" data-form-id="' + esc(inst.form_id) + '" onclick="sign(this.dataset.formId)">Sign (authorised signatory)</button>') +
     '<button data-cbsid="DOC001-B04" class="gh" onclick="window.print()">Print / Save PDF</button>' + '<button data-cbsid="DOC001-B05" class="gh" onclick="pick(\'' +
-    chosenForm +
+    escJs(chosenForm) +
     '\')">New form</button></div><div id="signErr" class="err"></div>' + '<label style="margin-top:12px">Transfer on the rail — file onto a chit (per-copy)</label>' +
     '<div class="row"><div style="flex:1;min-width:150px">' +
     orderSelect('attach_chit', CTX, 'Pick the order to file it on') +
     '</div>' + '<button data-cbsid="DOC001-B06" class="ok" onclick="attach(\'' +
-    inst.form_id +
+    escJs(inst.form_id) +
     '\')">File on rail</button></div>' + '<div id="attachMsg" style="margin-top:6px"></div>' +
     '<div class="note" style="margin-top:4px">Files the frozen form as an attachment on that chit — every participant gets their own copy to view, verify at source, or dispute.</div></div>'
   );

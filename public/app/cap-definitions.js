@@ -2379,9 +2379,9 @@ function cbDefMineHTML() {
           ? '<button data-cbsid="SCR003-B03" class="cbdef-new" data-testid="cbdef-home-' +
             kind +
             '" onclick="event.stopPropagation();cbDefGoHome(\'' +
-            authorable.home.nav +
+            escJs(authorable.home.nav) +
             "','" +
-            (authorable.home.sec || '') +
+            escJs(authorable.home.sec || '') +
             '\')">' +
             esc(authorable.home.label) +
             '</button>'

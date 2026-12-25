@@ -151,10 +151,10 @@ function capCard(capture) {
     esc(capture.raw_text) +
     '</div>' +
     '<div class="row"><button data-cbsid="WRK003-B03" class="pur" data-testid="cap-structure" onclick="structure(\'' +
-    capture.id +
+    escJs(capture.id) +
     '\')">✨ Structure with AI</button>' +
     '<button data-cbsid="WRK003-B04" class="gh" onclick="dismiss(\'' +
-    capture.id +
+    escJs(capture.id) +
     '\')">Dismiss</button></div>' +
     '<div id="draft_' +
     capture.id +

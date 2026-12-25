@@ -461,11 +461,11 @@ function misTax() {
     ) +
     taxLeftOutHtml(taxLeftOutOf(taxLedger)) + '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
     '<button data-cbsid="INS001-B03" onclick="misTaxSetMonth(\'' +
-    shifted(-1) +
+    escJs(shifted(-1)) +
     '\')">‹</button><button data-cbsid="INS001-B04" class="on">' +
     esc(m) +
     '</button><button data-cbsid="INS001-B05" onclick="misTaxSetMonth(\'' +
-    shifted(1) +
+    escJs(shifted(1)) +
     '\')">›</button></span>' +
     '<span class="misbar-r" style="font-size:var(--fs-1);color:var(--grey)">' +
     esc((taxLedger.gstin ? 'GSTIN ' + taxLedger.gstin : tx('no GSTIN on the profile')) + ' · ' + taxLedger.registration) +

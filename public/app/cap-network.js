@@ -2521,7 +2521,7 @@ function _catFieldRow(node, field, i) {
     var ok = _legBacked(node, field);
     viaSel =
       '<select data-cbsid="BUS004-S01" onchange="netSetCatField(\'' +
-      node.key +
+      escJs(node.key) +
       "'," +
       i +
       ',\'via\',this.value)" title="' +
@@ -2548,12 +2548,12 @@ function _catFieldRow(node, field, i) {
     '<input data-cbsid="BUS004-I01" value="' +
     esc(field.name || '') +
     '" oninput="netSetCatField(\'' +
-    node.key +
+    escJs(node.key) +
     "'," +
     i +
     ',\'name\',this.value)" placeholder="what you need to know" style="flex:1;min-width:0;font-size:var(--fs-2);padding:5px 7px;border:1px solid var(--line);border-radius:6px">' +
     '<select data-cbsid="BUS004-S02" onchange="netSetCatField(\'' +
-    node.key +
+    escJs(node.key) +
     "'," +
     i +
     ',\'leg\',this.value)" style="font-size:var(--fs-1);padding:4px;border:1px solid var(--line);border-radius:6px">' +
@@ -2561,14 +2561,14 @@ function _catFieldRow(node, field, i) {
     '</select>' +
     viaSel +
     '<select data-cbsid="BUS004-S03" onchange="netSetCatField(\'' +
-    node.key +
+    escJs(node.key) +
     "'," +
     i +
     ',\'type\',this.value)" style="font-size:var(--fs-1);padding:4px;border:1px solid var(--line);border-radius:6px">' +
     typOpts +
     '</select>' +
     '<span data-cbsid="BUS004-C07" onclick="netDelCatField(\'' +
-    node.key +
+    escJs(node.key) +
     "'," +
     i +
     ')" title="remove" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 4px">×</span>' +
@@ -2632,7 +2632,7 @@ function _adoptedPricing(node, catalogue) {
       var on = value === item.k;
       return (
         '<div data-cbsid="BUS004-C08" onclick="netSetPriceSrc(\'' +
-        node.key +
+        escJs(node.key) +
         "','" +
         item.k +
         '\')" style="cursor:pointer;flex:1;min-width:210px;' +
@@ -2713,13 +2713,13 @@ function _catConfig(node) {
         '<div style="display:flex;gap:6px;align-items:center;padding:2px 0"><input data-cbsid="BUS004-I02" value="' +
         esc(item.name || '') +
         '" oninput="netSetVariant(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',this.value)" placeholder="variant (e.g. Sunlit Ivory · Matte · 4L)" style="flex:1;min-width:0;' +
         inputStyle +
         '"><span data-cbsid="BUS004-C09" onclick="netDelVariant(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px">×</span></div>'
@@ -2732,7 +2732,7 @@ function _catConfig(node) {
         '<div style="display:flex;gap:4px;align-items:center;padding:2px 0"><input data-cbsid="BUS004-I03" value="' +
         esc(item.unit || '') +
         '" oninput="netSetAltUnit(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'unit\',this.value)" placeholder="unit" style="width:66px;' +
@@ -2740,7 +2740,7 @@ function _catConfig(node) {
         '"><span style="font-size:var(--fs-1);color:var(--grey)">1=</span><input data-cbsid="BUS004-I04" type="number" min="1" value="' +
         (item.num || 1) +
         '" oninput="netSetAltUnit(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'num\',this.value)" style="width:48px;' +
@@ -2748,7 +2748,7 @@ function _catConfig(node) {
         '"><span style="font-size:var(--fs-1);color:var(--grey)">/</span><input data-cbsid="BUS004-I05" type="number" min="1" value="' +
         (item.den || 1) +
         '" oninput="netSetAltUnit(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'den\',this.value)" style="width:48px;' +
@@ -2756,7 +2756,7 @@ function _catConfig(node) {
         '"><span style="font-size:var(--fs-1);color:var(--grey)">' +
         esc(catalogue.baseUnit || 'base') +
         '</span><span data-cbsid="BUS004-C10" onclick="netDelAltUnit(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px">×</span></div>'
@@ -2773,27 +2773,27 @@ function _catConfig(node) {
     '<input data-cbsid="BUS004-I06" value="' +
     esc(catalogue.product || '') +
     '" oninput="netSetCatProduct(\'' +
-    node.key +
+    escJs(node.key) +
     '\',this.value)" placeholder="product / family name" style="width:100%;margin-top:4px;box-sizing:border-box;' +
     inputStyle +
     '">' +
     '<label style="font-size:var(--fs-1);color:var(--grey);display:block;margin-top:9px">Variants <span style="color:var(--faint,var(--grey-3))">(the orderable unit — the chit freezes the variant; none = product is its own)</span></label>' +
     variantRows +
     '<div data-cbsid="BUS004-C11" onclick="netAddVariant(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600;padding:4px 0">＋ variant</div>' +
     '<label style="font-size:var(--fs-1);color:var(--grey);display:block;margin-top:6px">Base unit <span style="color:var(--faint,var(--grey-3))">(lowest indivisible — kg, litre)</span></label>' +
     '<input data-cbsid="BUS004-I07" value="' +
     esc(catalogue.baseUnit || '') +
     '" oninput="netSetBaseUnit(\'' +
-    node.key +
+    escJs(node.key) +
     '\',this.value)" placeholder="e.g. kg" style="width:120px;margin-top:4px;' +
     inputStyle +
     '">' +
     '<label style="font-size:var(--fs-1);color:var(--grey);display:block;margin-top:9px">Alternative units <span style="color:var(--faint,var(--grey-3))">(integer conversion — 1 crate = 20/1 kg)</span></label>' +
     altRows +
     '<div data-cbsid="BUS004-C12" onclick="netAddAltUnit(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600;padding:4px 0">＋ unit</div>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);font-style:italic;margin-top:2px">Orderable unit is resolved by the buyer\'s tier; unit + factor freeze on the chit.</div>';
   var refRows = (catalogue.refs || [])
@@ -2802,7 +2802,7 @@ function _catConfig(node) {
         '<div style="display:flex;gap:6px;align-items:center;padding:2px 0"><input data-cbsid="BUS004-I08" value="' +
         esc(item.system || '') +
         '" oninput="netSetRef(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'system\',this.value)" placeholder="system (ERP, Tally, Supplier A)" style="width:150px;' +
@@ -2810,13 +2810,13 @@ function _catConfig(node) {
         '"><input data-cbsid="BUS004-I09" value="' +
         esc(item.code || '') +
         '" oninput="netSetRef(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'code\',this.value)" placeholder="their code / local name" style="flex:1;min-width:0;' +
         inputStyle +
         '"><span data-cbsid="BUS004-C13" onclick="netDelRef(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px">×</span></div>'
@@ -2827,7 +2827,7 @@ function _catConfig(node) {
     '<div style="font-size:var(--fs-1);font-weight:800;color:var(--blue-2);letter-spacing:.05em;margin-top:14px;border-top:1px solid var(--line);padding-top:9px">B · KNOWN AS <span style="font-weight:500;color:var(--faint,var(--grey-3));letter-spacing:0">(the same item — its name in each system)</span></div>' +
     refRows +
     '<div data-cbsid="BUS004-C14" onclick="netAddRef(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600;padding:4px 0">＋ system name</div>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);font-style:italic;margin-top:2px">CB stores the reference {system · their code}, not their data — so it can gather from, and order in, each system\'s own name.</div>';
   var bomRows = (catalogue.bom || [])
@@ -2836,7 +2836,7 @@ function _catConfig(node) {
         '<div style="display:flex;gap:6px;align-items:center;padding:2px 0"><input data-cbsid="BUS004-I10" value="' +
         esc(block.item || '') +
         '" oninput="netSetBom(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'item\',this.value)" placeholder="component / related item" style="flex:1;min-width:0;' +
@@ -2844,7 +2844,7 @@ function _catConfig(node) {
         '"><span style="font-size:var(--fs-1);color:var(--grey)">×</span><input data-cbsid="BUS004-I11" type="number" min="0" step="any" value="' +
         (block.qty != null ? block.qty : 1) +
         '" oninput="netSetBom(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'qty\',this.value)" style="width:64px;' +
@@ -2852,7 +2852,7 @@ function _catConfig(node) {
         '"><span style="font-size:var(--fs-1);color:var(--grey)">' +
         esc(catalogue.baseUnit || 'unit') +
         '</span><span data-cbsid="BUS004-C15" onclick="netDelBom(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px">×</span></div>'
@@ -2863,7 +2863,7 @@ function _catConfig(node) {
     '<div style="font-size:var(--fs-1);font-weight:800;color:var(--blue-2);letter-spacing:.05em;margin-top:14px;border-top:1px solid var(--line);padding-top:9px">MADE OF <span style="font-weight:500;color:var(--faint,var(--grey-3));letter-spacing:0">(related line items — a reorder cascades to these)</span></div>' +
     bomRows +
     '<div data-cbsid="BUS004-C16" onclick="netAddBom(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600;padding:4px 0">＋ component</div>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);font-style:italic;margin-top:2px">Ordering the parent proposes its components (a BOM), not a full MRP explosion.</div>';
   // Part C · standards (by reference)
@@ -2874,7 +2874,7 @@ function _catConfig(node) {
       }).join('');
       return (
         '<div style="display:flex;gap:6px;align-items:center;padding:2px 0"><select data-cbsid="BUS004-S04" onchange="netSetStd(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'scheme\',this.value)" style="font-size:var(--fs-1);padding:4px;border:1px solid var(--line);border-radius:6px">' +
@@ -2882,7 +2882,7 @@ function _catConfig(node) {
         '</select><input data-cbsid="BUS004-I12" value="' +
         esc(item.code || '') +
         '" oninput="netSetStd(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'code\',this.value)" placeholder="code (e.g. 8544.49)" style="width:120px;' +
@@ -2890,13 +2890,13 @@ function _catConfig(node) {
         '"><input data-cbsid="BUS004-I13" value="' +
         esc(item.label || '') +
         '" oninput="netSetStd(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'label\',this.value)" placeholder="what it classifies (optional)" style="flex:1;min-width:0;' +
         inputStyle +
         '"><span data-cbsid="BUS004-C17" onclick="netDelStd(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px">×</span></div>'
@@ -2907,7 +2907,7 @@ function _catConfig(node) {
     '<div style="font-size:var(--fs-1);font-weight:800;color:var(--blue-2);letter-spacing:.05em;margin-top:14px;border-top:1px solid var(--line);padding-top:9px">C · STANDARDS <span style="font-weight:500;color:var(--faint,var(--grey-3));letter-spacing:0">(classification — by reference, never mirrored)</span></div>' +
     stdRows +
     '<div data-cbsid="BUS004-C18" onclick="netAddStd(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600;padding:4px 0">＋ standard</div>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);font-style:italic;margin-top:2px">HS / GS1 / Schema.org codes point OUT to the authority; CB holds the reference, not the scheme.</div>';
   // Part D · pricing (governance context + by ref / by value)
@@ -2926,7 +2926,7 @@ function _catConfig(node) {
             ? '<input data-cbsid="BUS004-I14" type="number" step="any" value="' +
               (item.amount != null ? item.amount : '') +
               '" oninput="netSetPrice(\'' +
-              node.key +
+              escJs(node.key) +
               "'," +
               index +
               ',\'amount\',this.value)" placeholder="amount" style="width:88px;' +
@@ -2934,7 +2934,7 @@ function _catConfig(node) {
               '"><input data-cbsid="BUS004-I15" value="' +
               esc(item.currency || '') +
               '" oninput="netSetPrice(\'' +
-              node.key +
+              escJs(node.key) +
               "'," +
               index +
               ',\'currency\',this.value)" placeholder="' +
@@ -2945,7 +2945,7 @@ function _catConfig(node) {
             : '<input data-cbsid="BUS004-I16" value="' +
               esc(item.source || '') +
               '" oninput="netSetPrice(\'' +
-              node.key +
+              escJs(node.key) +
               "'," +
               index +
               ',\'source\',this.value)" placeholder="source ref (LBMA fix · SAP ZPR0 · buyer offer)" style="flex:1;min-width:0;' +
@@ -2956,24 +2956,24 @@ function _catConfig(node) {
           '<div style="display:flex;gap:6px;align-items:center"><input data-cbsid="BUS004-I17" value="' +
           esc(item.label || '') +
           '" oninput="netSetPrice(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'label\',this.value)" placeholder="price label (list · trade · spot)" style="flex:1;min-width:0;' +
           inputStyle +
           '"><span data-cbsid="BUS004-C19" onclick="netDelPrice(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px">×</span></div>' +
           '<div style="display:flex;gap:6px;align-items:center;margin-top:5px"><select data-cbsid="BUS004-S05" onchange="netSetPrice(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'basis\',this.value)" style="font-size:var(--fs-1);padding:4px;border:1px solid var(--line);border-radius:6px">' +
           basisOpts +
           '</select><select data-cbsid="BUS004-S06" onchange="netSetPrice(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'by\',this.value)" style="font-size:var(--fs-1);padding:4px;border:1px solid var(--line);border-radius:6px">' +
@@ -2984,7 +2984,7 @@ function _catConfig(node) {
           '<div style="display:flex;gap:6px;align-items:center;margin-top:5px;font-size:var(--fs-1);color:var(--grey)">valid <input data-cbsid="BUS004-I18" type="date" value="' +
           esc(item.validFrom || '') +
           '" onchange="netSetPrice(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'validFrom\',this.value)" style="' +
@@ -2992,7 +2992,7 @@ function _catConfig(node) {
           '"><span class=arw>→</span><input data-cbsid="BUS004-I19" type="date" value="' +
           esc(item.validTo || '') +
           '" onchange="netSetPrice(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'validTo\',this.value)" style="' +
@@ -3000,7 +3000,7 @@ function _catConfig(node) {
           '"> · region <input data-cbsid="BUS004-I20" value="' +
           esc(item.region || '') +
           '" oninput="netSetPrice(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'region\',this.value)" placeholder="' +
@@ -3023,19 +3023,19 @@ function _catConfig(node) {
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;padding:6px 9px;border:1px dashed var(--line);border-radius:9px;background:var(--blue-tint-bg);color:var(--on-card)"><span style="font-size:var(--fs-1);color:var(--grey)">Context governs <span class=arw>→</span></span><input data-cbsid="BUS004-I21" value="' +
     esc(ctx.currency || '') +
     '" oninput="netSetContext(\'' +
-    node.key +
+    escJs(node.key) +
     '\',\'currency\',this.value)" placeholder="currency (INR)" style="width:108px;' +
     inputStyle +
     '"><input data-cbsid="BUS004-I22" value="' +
     esc(ctx.region || '') +
     '" oninput="netSetContext(\'' +
-    node.key +
+    escJs(node.key) +
     '\',\'region\',this.value)" placeholder="region (IN)" style="width:108px;' +
     inputStyle +
     '"></div>' +
     priceRows +
     '<div data-cbsid="BUS004-C20" onclick="netAddPrice(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600;padding:5px 0">＋ price</div>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);font-style:italic;margin-top:2px">Currency &amp; region inherit the context unless overridden. A by-ref price (and its FX rate) freezes only when the chit is sealed.</div>';
   var fbRows = (catalogue.feedback || [])
@@ -3043,7 +3043,7 @@ function _catConfig(node) {
       var onRail = !!item.onRail;
       var railBtn =
         '<span data-cbsid="BUS004-C21" onclick="netSetFeedbackFmt(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'onRail\')" title="is this party on C&B?" style="cursor:pointer;font-size:var(--fs-1);font-weight:700;padding:3px 9px;border-radius:12px;border:1px solid ' +
@@ -3060,7 +3060,7 @@ function _catConfig(node) {
         : '<input data-cbsid="BUS004-I23" value="' +
           esc(item.format || '') +
           '" oninput="netSetFeedbackFmt(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'format\',this.value)" placeholder="their format (EDI 850, cXML PO, PDF…)" style="flex:1;min-width:0;' +
@@ -3070,7 +3070,7 @@ function _catConfig(node) {
         '<div style="border:1px solid var(--line);border-radius:9px;padding:6px 8px;margin-top:5px"><div style="display:flex;gap:6px;align-items:center"><input data-cbsid="BUS004-I24" value="' +
         esc(item.system || '') +
         '" oninput="netSetFeedback(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',this.value)" placeholder="system / party to feed back (SAP, Supplier A)" style="flex:1;min-width:0;' +
@@ -3078,7 +3078,7 @@ function _catConfig(node) {
         '">' +
         railBtn +
         '<span data-cbsid="BUS004-C22" onclick="netDelFeedback(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px">×</span></div><div style="display:flex;gap:6px;align-items:center;margin-top:5px">' +
@@ -3106,14 +3106,14 @@ function _catConfig(node) {
           'When <input data-cbsid="BUS004-I25" value="' +
           esc(item.watch || '') +
           '" oninput="netSetTrigger(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'watch\',this.value)" placeholder="stock" style="width:78px;' +
           smallStyle +
           '">' +
           ' is <select data-cbsid="BUS004-S07" onchange="netSetTrigger(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'op\',this.value)" style="' +
@@ -3124,14 +3124,14 @@ function _catConfig(node) {
           ' <input data-cbsid="BUS004-I26" value="' +
           esc(item.value || '') +
           '" oninput="netSetTrigger(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'value\',this.value)" placeholder="EOQ / min" style="width:70px;' +
           smallStyle +
           '">' +
           ' <span class=arw>→</span> <select data-cbsid="BUS004-S08" onchange="netSetTrigger(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'action\',this.value)" style="' +
@@ -3142,14 +3142,14 @@ function _catConfig(node) {
           ' to <input data-cbsid="BUS004-I27" value="' +
           esc(item.target || '') +
           '" oninput="netSetTrigger(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ',\'target\',this.value)" placeholder="supplier / system" style="width:110px;' +
           smallStyle +
           '">' +
           '<span data-cbsid="BUS004-C23" onclick="netDelTrigger(\'' +
-          node.key +
+          escJs(node.key) +
           "'," +
           index +
           ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px;margin-inline-start:auto">×</span></div>'
@@ -3175,7 +3175,7 @@ function _catConfig(node) {
       var on = tabKey === item.k;
       return (
         '<span data-cbsid="BUS004-C24" onclick="netCatTab(\'' +
-        node.key +
+        escJs(node.key) +
         "','" +
         item.k +
         '\')" style="cursor:pointer;font-size:var(--fs-1);font-weight:600;padding:4px 11px;border-radius:14px;border:1px solid ' +
@@ -3195,9 +3195,9 @@ function _catConfig(node) {
     body =
       '<label style="font-size:var(--fs-1);color:var(--grey);display:block;margin-top:10px">Purpose <span style="color:var(--faint,var(--grey-3))">(what this catalogue is for — in your words)</span></label>' +
       '<textarea data-cbsid="BUS004-T01" oninput="netSetCatStory(\'' +
-      node.key +
+      escJs(node.key) +
       '\',this.value)" onchange="netCatTab(\'' +
-      node.key +
+      escJs(node.key) +
       '\',\'purpose\')" placeholder="e.g. Gather stock from ERP + Tally, work out the reorder, and send POs to my suppliers by EOQ." rows="3" style="width:100%;margin-top:4px;box-sizing:border-box;resize:vertical;' +
       inputStyle +
       '">' +
@@ -3225,7 +3225,7 @@ function _catConfig(node) {
       '</b> <span style="color:var(--faint,var(--grey-3))">— when a watched signal crosses a threshold, act automatically</span></label>' +
       trigRows +
       '<div data-cbsid="BUS004-C25" onclick="netAddTrigger(\'' +
-      node.key +
+      escJs(node.key) +
       '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600;padding:5px 0">＋ trigger</div>' +
       '<div style="font-size:var(--fs-1);color:var(--grey);font-style:italic;margin-top:2px">The signal is usually a Computed value (e.g. EOQ) or a System-fed one (e.g. stock). The action fires down a Feed-back destination.</div>';
   } else if (tabKey === 'reqs') {
@@ -3238,12 +3238,12 @@ function _catConfig(node) {
       '</div>' +
       fields +
       '<div data-cbsid="BUS004-C26" onclick="netAddCatField(\'' +
-      node.key +
+      escJs(node.key) +
       '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-2);font-weight:600;padding:5px 0">＋ requirement</div>' +
       legNote +
       '<label style="font-size:var(--fs-1);color:var(--grey);display:block;margin-top:10px">List is built by <span style="color:var(--faint,var(--grey-3))">(how the catalogue itself is loaded)</span></label>' +
       '<select data-cbsid="BUS004-S09" onchange="netSetCatLoad(\'' +
-      node.key +
+      escJs(node.key) +
       '\',this.value)" style="margin-top:4px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:var(--fs-2)">' +
       loadOpts +
       '</select>';
@@ -3254,7 +3254,7 @@ function _catConfig(node) {
       '</b> <span style="color:var(--faint,var(--grey-3))">— once complete, push the record to these systems (with a receipt)</span></label>' +
       fbRows +
       '<div data-cbsid="BUS004-C27" onclick="netAddFeedback(\'' +
-      node.key +
+      escJs(node.key) +
       '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600;padding:4px 0">＋ system to feed back</div>' +
       '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:6px">Nothing here = CB is the end of the chain (it just holds the record).</div>';
   } else {
@@ -3262,7 +3262,7 @@ function _catConfig(node) {
       _catChain(node) +
       _catRecordPreview(node) +
       '<div data-cbsid="BUS004-C28" onclick="netExportCat(\'' +
-      node.key +
+      escJs(node.key) +
       '\')" style="cursor:pointer;display:inline-block;margin-top:10px;font-size:var(--fs-1);font-weight:600;color:var(--blue);border:1px solid var(--line);border-radius:6px;padding:5px 11px">⤓ Export draft (JSON)</div>' +
       '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:4px">' +
       tx('Feeds the compute') +
@@ -3906,11 +3906,11 @@ function _coassistConfig(node) {
         '<span style="display:inline-flex;align-items:center;gap:3px;margin:0 5px 4px 0"><input data-cbsid="BUS004-I33" value="' +
         esc(item) +
         '" oninput="netCaHumanSetRole(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',this.value)" placeholder="role" style="width:96px;font-size:var(--fs-1);padding:3px 6px;border:1px solid var(--line);border-radius:6px"><span data-cbsid="BUS004-C40" onclick="netCaHumanDelRole(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ')" style="cursor:pointer;color:var(--grey);font-weight:700">×</span></span>'
@@ -3925,12 +3925,12 @@ function _coassistConfig(node) {
     '<span style="font-size:var(--fs-1);color:var(--grey)">count</span><input data-cbsid="BUS004-I34" type="number" min="0" value="' +
     (catalogue.human.count || '') +
     '" oninput="netCaHuman(\'' +
-    node.key +
+    escJs(node.key) +
     '\',this.value)" placeholder="0" style="width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:var(--fs-2)"></div>' +
     '<div style="margin-top:6px">' +
     roleChips +
     '<span data-cbsid="BUS004-C41" onclick="netCaHumanAddRole(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600">＋ role</span></div>' +
     '</div>';
   var iotRows = catalogue.iot.connections
@@ -3940,7 +3940,7 @@ function _coassistConfig(node) {
       }).join('');
       return (
         '<div style="display:flex;gap:5px;align-items:center;padding:3px 0;flex-wrap:wrap"><select data-cbsid="BUS004-S13" onchange="netCaSetIot(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'type\',this.value)" style="font-size:var(--fs-1);padding:4px;border:1px solid var(--line);border-radius:6px">' +
@@ -3948,17 +3948,17 @@ function _coassistConfig(node) {
         '</select><span style="font-size:var(--fs-1);color:var(--grey)">how many</span><input data-cbsid="BUS004-I35" type="number" min="0" value="' +
         (item.count || '') +
         '" oninput="netCaSetIot(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'count\',this.value)" placeholder="1" style="width:46px;font-size:var(--fs-1);padding:4px 6px;border:1px solid var(--line);border-radius:6px"><span style="font-size:var(--fs-1);color:var(--grey)">devices</span><input data-cbsid="BUS004-I36" type="number" min="0" value="' +
         (item.devices || '') +
         '" oninput="netCaSetIot(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'devices\',this.value)" placeholder="0" style="width:54px;font-size:var(--fs-1);padding:4px 6px;border:1px solid var(--line);border-radius:6px"><span data-cbsid="BUS004-C42" onclick="netCaDelIot(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px">×</span></div>'
@@ -3972,7 +3972,7 @@ function _coassistConfig(node) {
     '<div style="margin-top:5px">' +
     iotRows +
     '<span data-cbsid="BUS004-C43" onclick="netCaAddIot(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600">＋ connection</span></div></div>';
   var erpRows = catalogue.erp.connectors
     .map(function (e, index) {
@@ -3981,7 +3981,7 @@ function _coassistConfig(node) {
       }).join('');
       return (
         '<div style="display:flex;gap:6px;align-items:center;padding:3px 0"><select data-cbsid="BUS004-S14" onchange="netCaSetErp(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'system\',this.value)" style="font-size:var(--fs-1);padding:4px;border:1px solid var(--line);border-radius:6px">' +
@@ -3989,11 +3989,11 @@ function _coassistConfig(node) {
         '</select><input data-cbsid="BUS004-I37" value="' +
         esc(e.label || '') +
         '" oninput="netCaSetErp(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ',\'label\',this.value)" placeholder="label (e.g. SAP-Prod)" style="flex:1;min-width:0;font-size:var(--fs-1);padding:4px 7px;border:1px solid var(--line);border-radius:6px"><span data-cbsid="BUS004-C44" onclick="netCaDelErp(\'' +
-        node.key +
+        escJs(node.key) +
         "'," +
         index +
         ')" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 3px">×</span></div>'
@@ -4007,7 +4007,7 @@ function _coassistConfig(node) {
     '<div style="margin-top:5px">' +
     erpRows +
     '<span data-cbsid="BUS004-C45" onclick="netCaAddErp(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-1);font-weight:600">＋ connector</span></div></div>';
   var auOpts = AI_AUTONOMY.map(function (item) {
     return '<option value="' + item + '"' + (catalogue.ai.autonomy === item ? ' selected' : '') + '>' + item + '</option>';
@@ -4020,14 +4020,14 @@ function _coassistConfig(node) {
     '<span style="font-size:var(--fs-1);color:var(--grey)">count</span><input data-cbsid="BUS004-I38" type="number" min="0" value="' +
     (catalogue.ai.count || '') +
     '" oninput="netCaAiCount(\'' +
-    node.key +
+    escJs(node.key) +
     '\',this.value)" placeholder="0" style="width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:var(--fs-2)"></div>' +
     '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap"><input data-cbsid="BUS004-I39" value="' +
     esc(catalogue.ai.role || '') +
     '" oninput="netCaAiRole(\'' +
-    node.key +
+    escJs(node.key) +
     '\',this.value)" placeholder="what it does" style="flex:1 0 110px;min-width:0;font-size:var(--fs-1);padding:4px 7px;border:1px solid var(--line);border-radius:6px"><span style="font-size:var(--fs-1);color:var(--grey)">autonomy</span><select data-cbsid="BUS004-S15" onchange="netCaAiAutonomy(\'' +
-    node.key +
+    escJs(node.key) +
     '\',this.value)" style="font-size:var(--fs-1);padding:4px;border:1px solid var(--line);border-radius:6px">' +
     auOpts +
     '</select></div>' +
@@ -4134,11 +4134,11 @@ function _tradereadyConfig(node) {
                   '<div style="display:flex;gap:6px;align-items:center;padding:3px 0"><input data-cbsid="BUS004-I40" value="' +
                   esc(item) +
                   '" oninput="netSetCert(\'' +
-                  node.key +
+                  escJs(node.key) +
                   "'," +
                   index +
                   ',this.value)" placeholder="certification (e.g. FSC, ISO 9001)" style="flex:1;font-size:var(--fs-2);padding:5px 7px;border:1px solid var(--line);border-radius:6px"><span data-cbsid="BUS004-C47" onclick="netDelCert(\'' +
-                  node.key +
+                  escJs(node.key) +
                   "'," +
                   index +
                   ')" title="remove" style="cursor:pointer;color:var(--grey);font-weight:700;padding:0 4px">×</span></div>'
@@ -4147,7 +4147,7 @@ function _tradereadyConfig(node) {
               .join('')
           : '<div style="font-size:var(--fs-1);color:var(--grey)">No certifications yet.</div>') +
         '<div data-cbsid="BUS004-C48" onclick="netAddCert(\'' +
-        node.key +
+        escJs(node.key) +
         '\')" style="cursor:pointer;color:var(--blue);font-size:var(--fs-2);font-weight:600;padding:5px 0">＋ add certification</div></div>'
       : '';
   return (
@@ -4789,7 +4789,7 @@ function _netNetworkVisibilityBlock() {
     var on = value === newValue;
     return (
       '<div data-cbsid="BUS004-C49" onclick="netSetNetworkVisibility(\'' +
-      newValue +
+      escJs(newValue) +
       '\')" style="cursor:pointer;flex:1;min-width:190px;padding:10px 12px;border:1px solid ' +
       (on ? 'var(--blue-2)' : 'var(--line)') +
       ';border-radius:9px;background:' +
@@ -4861,7 +4861,7 @@ function _netVisibilityBlock(node) {
           );
         return (
           '<button data-cbsid="BUS004-B10" onclick="netSetExposure(\'' +
-          node.key +
+          escJs(node.key) +
           "','" +
           item.k +
           '\')" style="padding:7px 13px;border-radius:9px;font-size:var(--fs-2);font-weight:' +
@@ -5118,31 +5118,31 @@ function _netGeneralTab(node) {
     '<div style="padding-top:14px">' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
     '<button data-cbsid="BUS004-B12" class="pri" onclick="netAddChild(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="padding:8px 13px">＋ Add owned node</button>' +
     '<button data-cbsid="BUS004-B13" onclick="netAddPartner(\'' +
-    node.key +
+    escJs(node.key) +
     '\')" style="padding:8px 13px">' +
     tx('🤝 Add partner') +
     '</button>' +
     (isRoot
       ? ''
       : '<button data-cbsid="BUS004-B14" onclick="netRename(\'' +
-        node.key +
+        escJs(node.key) +
         '\')" style="padding:8px 13px">' +
         tx('✏️ Rename') +
         '</button><button data-cbsid="BUS004-B15" onclick="netDelete(\'' +
-        node.key +
+        escJs(node.key) +
         '\')" style="padding:8px 13px">' +
         tx('🗑️ Remove') +
         '</button>' +
         // The arrangement everyone sees. Applied to the stores at the next Build, like every other change.
         '<span style="margin-inline-start:4px;display:inline-flex;gap:4px">' +
         '<button data-cbsid="BUS004-B16" onclick="netMove(\'' +
-        node.key +
+        escJs(node.key) +
         '\',-1)" title="Move up among its siblings" style="padding:8px 11px">↑</button>' +
         '<button data-cbsid="BUS004-B17" onclick="netMove(\'' +
-        node.key +
+        escJs(node.key) +
         '\',1)" title="Move down among its siblings" style="padding:8px 11px">↓</button></span>') +
     '</div>' +
     // A partner is INVITED, never created — so Build needs to know WHO. Without a handle here the node is
@@ -5155,7 +5155,7 @@ function _netGeneralTab(node) {
         '<input data-cbsid="BUS004-I42" value="' +
         esc(node.partner_ref || '') +
         '" oninput="netSetPartnerRef(\'' +
-        node.key +
+        escJs(node.key) +
         '\', this.value)" placeholder="e.g. ravi.timbers — ask them for it" style="width:100%;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:var(--fs-2);box-sizing:border-box">' +
         '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:5px;line-height:1.5">Build sends them an invitation. <b>' +
         tx('They have to accept it') +
@@ -5183,7 +5183,7 @@ function _netGeneralTab(node) {
         '<input data-cbsid="BUS004-I43" value="' +
         esc(node.purpose || '') +
         '" oninput="netSetPurpose(\'' +
-        node.key +
+        escJs(node.key) +
         '\', this.value)" onchange="_netRerender()" placeholder="what is this store for? one line — it shows under the name in the map" style="width:100%;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:var(--fs-2);box-sizing:border-box"></div>') +
     // ── THE ONE DECISION ────────────────────────────────────────────────────────────────────────────────────
     // Athi, 2026-08-07: *"we keep the catalogue setting simple — here we have to decide only the visibility part
@@ -5413,7 +5413,7 @@ function _capPanel(node, k) {
       (NET_SOON[k] ? ' ' + esc(NET_SOON[k].q) : '') +
       '</div>' +
       '<button data-cbsid="BUS004-B19" class="pri" onclick="netCapYes(\'' +
-      node.key +
+      escJs(node.key) +
       "','" +
       k +
       '\')" style="margin-top:13px;padding:9px 15px">' +
@@ -5429,7 +5429,7 @@ function _capPanel(node, k) {
     esc(_capSummary(node, k)) +
     '</span>' +
     '<span data-cbsid="BUS004-C52" onclick="netCapNo(\'' +
-    node.key +
+    escJs(node.key) +
     "','" +
     k +
     '\')" style="cursor:pointer;font-size:var(--fs-1);color:var(--blue)">turn off</span>' +

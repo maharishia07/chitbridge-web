@@ -210,7 +210,7 @@ function catsetDefListHTML(kind, singleKey) {
           '" onclick="catsetDefStatus(\'' +
           escJs(definition.id) +
           "','" +
-          (definition.status === 'live' ? 'draft' : 'live') +
+          escJs(definition.status === 'live' ? 'draft' : 'live') +
           '\')">' +
           (definition.status === 'live' ? tx('Back to draft') : tx('Make live')) +
           '</span>' +
