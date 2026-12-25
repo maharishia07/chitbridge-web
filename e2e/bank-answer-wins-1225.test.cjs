@@ -91,10 +91,14 @@ const make = async (learned) => {
   assert.deepStrictEqual([guessed.class, guessed.input_tax_minor > 0], [motor, true], 'a guess left as it is posts unchanged: ' + JSON.stringify(guessed));
   ok('a guess left as it is posts as it was proposed');
 
-  /* after "Forget" and a reload the guess comes back from the payee's booked lines (bank-answers.js): the same `learned` list, here with LONGER words than the answer's own rule, which would win on any date */
-  const fromBooks = Object.assign({}, kept.rule, { id: 'books:1', has: 'PUMPHOUSE CARD PURCHASE', from_books: true, source: null });
-  ctl = await make([fromBooks]);
-  assert.strictEqual(at(one).event.class, motor, 'the books\' own past entries guess again after a reload');
+  /* after "Forget" and a reload the guess comes back from the payee's booked lines: made here by the page's own bank-answers.js, its class the account CODE (an answer's is the role) */
+  const answersOfBooks = require(path.join(WEB, 'app/bank-answers.js'));
+  const motorCode = items().filter((item) => item.id === 'expense')[0].accounts.filter((entry) => (entry.role || entry.code) === motor)[0].code;
+  const booked = [{ narration: 'PUMPHOUSE CARD PURCHASE', side: 'out', account_code: motorCode, account_name: 'Motor', n: 5, hist: 0, tax_rate: null, last: '2026-10-01' }];
+  const fromBooks = answersOfBooks.bkaRulesOf(booked, globalThis.CBBankRecon.phrase, () => '');
+  assert.strictEqual(fromBooks.length, 1, 'the books give one guess for the payee');
+  ctl = await make(fromBooks);
+  assert.strictEqual(at(one).event.class, motorCode, 'the books guess again after a reload, by account code');
   ctl.resolveMany([one, two], { account: repairs, tax_kind: 'gst_free' });
   for (const key of [one, two]) {
     const sent = await bodyOf(at(key)), saved = ctl.view().taught[key];
