@@ -1,0 +1,117 @@
+/* app/books-print.js — THE ONE paper form of a books statement (the owner, 25 Dec 2026), behind the part 'head' of bookForm: trial balance and balance sheet.
+ * OWNS      the print sheet (business, statement and day, tax number and basis, currency — repeated on every page — then every row of the table on screen, its total once at the end) · when it is built and removed
+ * CALLED BY accounts.html loads it after cap-books.js and books-bs-form.js; the browser's beforeprint calls it, so Ctrl+P, the menu's Print and Export → "Print or save as PDF" (window.print) all pass here
+ * FLOW      the table on screen ──▶ its own cells' text ──▶ #bk_print_sheet ──▶ print ──▶ removed
+ * ⭐ NOTHING IS WORKED OUT, READ OR CHANGED ON A FIGURE: paper says what the screen says. Part off = nothing is registered and the page prints as before. A print that has its own sheet (bank statement, return, chit) is left alone.
+ * CARD      14-accounting/books
+ * ID        BKS034
+ * OWNER     cb-accounting
+ * RISK      ui (paper form only)
+ */
+'use strict';
+(function (root) {
+  if (typeof root.bookForm !== 'function' || !root.bookForm('head') || !root.document) return;
+  var doc = root.document, SHEET = 'bk_print_sheet', OTHER_SHEETS = ['brs-printing', 'ret-printing', 'cs-open'];
+  var facts = { who: null, words: '' }, balanceSheet = null;
+  var STYLE = '#bk_print_sheet{display:none}@media print{' +
+    'html:has(body.bk-printing),body.bk-printing{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important;background:#fff!important;margin:0!important;padding:0!important}' +
+    'body.bk-printing>*{display:none!important}body.bk-printing>#bk_print_sheet{display:block!important;color:#000;font-size:10px}' +
+    '#bk_print_sheet table{width:100%;border-collapse:collapse}#bk_print_sheet thead{display:table-header-group}#bk_print_sheet tr{break-inside:avoid;page-break-inside:avoid}' +
+    '#bk_print_sheet th,#bk_print_sheet td{padding:2px 4px;border-bottom:1px solid #ddd;text-align:left;vertical-align:baseline}#bk_print_sheet .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+    '#bk_print_sheet th.top{border:0;padding:0 0 1px;font-weight:400}#bk_print_sheet th.top.name{font-size:14px;font-weight:700}#bk_print_sheet th.top.title{font-size:12px;font-weight:700}' +
+    '#bk_print_sheet tr.cols th{border-bottom:1px solid #000;padding-top:6px}#bk_print_sheet tr.strong td{font-weight:700}#bk_print_sheet tr.total td{border-top:1px solid #000}}';
+
+  /** one cell's words as the screen says them: the drill arrow and the change dot are not for paper */
+  function cellWords(cell) {
+    var copy = cell.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('button,select,input,style,script'), function (node) { node.remove(); });
+    Array.prototype.forEach.call(copy.querySelectorAll('.bk-note,div,br,small'), function (node) { node.insertAdjacentText('beforebegin', ' '); });
+    return String(copy.textContent || '').replace(/[▸▾●]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  /** is this cell a figure (right, never broken) */
+  function isFigure(cell, words) {
+    return cell.classList.contains('num') || /^[-+−(]?\s?(A\$|NZ\$|US\$|₹|AED\s?|\$)\s?[\d,]+(\.\d+)?/.test(words) || /^[-+−]?[\d.,]+%$/.test(words);
+  }
+  /** one row of the screen's table as a row of paper */
+  function paperRow(row, total) {
+    var cells = Array.prototype.map.call(row.cells, function (cell) {
+      var words = cellWords(cell), tag = cell.tagName === 'TH' ? 'th' : 'td';
+      return '<' + tag + (cell.colSpan > 1 ? ' colspan="' + cell.colSpan + '"' : '') + (isFigure(cell, words) ? ' class="n"' : '') + '>' + root.esc(words) + '</' + tag + '>';
+    }).join('');
+    var strong = total || /(^| )bk-(tot|sub|sec|grp)( |$)/.test(row.className);
+    return '<tr class="' + (strong ? 'strong' : '') + (total || /(^| )bk-tot( |$)/.test(row.className) ? ' total' : '') + '">' + cells + '</tr>';
+  }
+  /** the statement on screen: its table, its name and its day; null when neither statement is drawn */
+  function onScreen() {
+    var body = doc.getElementById('bk_body');
+    if (!body) return null;
+    var table = body.querySelector('[data-testid="bs-table"]');
+    if (table && balanceSheet) return { table: table, name: root.tx('Balance sheet'), day: root.bkBsShownDay(balanceSheet), currency: balanceSheet.currency };
+    var total = body.querySelector('[data-testid="tb-dr"]'), books = root.BK || {}, reply = books.tbLast;
+    if (total && reply && total.closest('table')) return { table: total.closest('table'), name: root.tx('Trial balance'), day: root.bkShownAsAt(reply), currency: reply.currency };
+    return null;
+  }
+  /** the business the books belong to, by the books' one name helper */
+  function business() {
+    return String((root.CBBooksActing && root.CBBooksActing.booksName()) || '');
+  }
+  /** the whole sheet as HTML: the four top lines sit in the head, so every page repeats them */
+  function sheetHTML(page) {
+    var head = page.table.tHead, body = [], totals = [];
+    Array.prototype.forEach.call(page.table.rows, function (row) {
+      if (head && row.parentNode === head) return;
+      if (row.style.display === 'none' || row.hidden) return;
+      var isTotal = row.parentNode.tagName === 'TFOOT';
+      (isTotal ? totals : body).push(paperRow(row, isTotal));
+    });
+    var columns = head && head.rows[0] ? head.rows[0].cells.length : 2;
+    var top = function (cls, words) { return words ? '<tr><th class="top ' + cls + '" colspan="' + columns + '">' + root.esc(words) + '</th></tr>' : ''; };
+    var heads = head && head.rows[0] ? paperRow(head.rows[0], false).replace('<tr class="', '<tr class="cols ') : '';
+    var who = business();
+    return (columns > 8 ? '<style>@page{size:A4 landscape;margin:10mm}</style>' : '<style>@page{size:A4 portrait;margin:12mm}</style>') +
+      '<table><thead>' + top('name', who) + top('title', page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
+      top('facts', facts.who === who ? facts.words : '') + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
+  }
+  /** take the sheet away */
+  function clear() {
+    var sheet = doc.getElementById(SHEET);
+    if (sheet) sheet.remove();
+    doc.body.classList.remove('bk-printing');
+  }
+  /** build the sheet for the statement on screen, just before the browser draws the paper */
+  function build() {
+    clear();
+    if (OTHER_SHEETS.some(function (name) { return doc.body.classList.contains(name); })) return;
+    var page = onScreen();
+    if (!page) return;
+    var sheet = doc.createElement('div');
+    sheet.id = SHEET;
+    sheet.setAttribute('data-testid', 'bk-print-sheet');
+    sheet.innerHTML = sheetHTML(page);
+    doc.body.appendChild(sheet);
+    doc.body.classList.add('bk-printing');
+  }
+  /** the tax number and basis, read while the page is used (a print cannot wait): the registration's one read and one wording (tax-registration.js) */
+  function keepFacts() {
+    var body = doc.getElementById('bk_body');
+    if (!root.CBTaxReg || !body || !body.querySelector('[data-testid="bs-table"],[data-testid="tb-dr"]')) return;
+    var who = business();
+    if (facts.who === who) return;
+    facts = { who: who, words: '' };
+    root.CBTaxReg.readAnswer().then(function (answer) {
+      if (facts.who === who && answer) facts.words = root.CBTaxReg.bandWords(answer, true);
+      else if (facts.who === who) facts.who = null; /* a failed read is asked again */
+    });
+  }
+  var style = doc.createElement('style');
+  style.textContent = STYLE;
+  doc.head.appendChild(style);
+  root.addEventListener('beforeprint', build);
+  root.addEventListener('afterprint', clear);
+  /* the balance sheet's reply carries its day and currency: kept at the seam books-bs-form.js also uses */
+  var chart = root.bkBsChart;
+  if (chart) root.bkBsChart = function (body, reply) { balanceSheet = reply; chart(body, reply); };
+  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { who: null, words: '' }; balanceSheet = null; }); /* one client's facts never print on another's books */
+  if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
+  root.CBBooksPrint = { build: build, clear: clear };
+})(typeof window !== 'undefined' ? window : globalThis);

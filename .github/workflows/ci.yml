@@ -868,6 +868,7 @@ jobs:
           node tests/books-form-switch.test.cjs
           node tests/ledger-pick-1225.test.cjs
           node tests/books-bs-form.test.cjs
+          node tests/books-print.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs
           node tests/journey-1210-reports.test.cjs
