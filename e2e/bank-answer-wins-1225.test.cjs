@@ -91,6 +91,18 @@ const make = async (learned) => {
   assert.deepStrictEqual([guessed.class, guessed.input_tax_minor > 0], [motor, true], 'a guess left as it is posts unchanged: ' + JSON.stringify(guessed));
   ok('a guess left as it is posts as it was proposed');
 
+  /* after "Forget" and a reload the guess comes back from the payee's booked lines (bank-answers.js): the same `learned` list, here with LONGER words than the answer's own rule, which would win on any date */
+  const fromBooks = Object.assign({}, kept.rule, { id: 'books:1', has: 'PUMPHOUSE CARD PURCHASE', from_books: true, source: null });
+  ctl = await make([fromBooks]);
+  assert.strictEqual(at(one).event.class, motor, 'the books\' own past entries guess again after a reload');
+  ctl.resolveMany([one, two], { account: repairs, tax_kind: 'gst_free' });
+  for (const key of [one, two]) {
+    const sent = await bodyOf(at(key)), saved = ctl.view().taught[key];
+    assert.deepStrictEqual([sent.class, sent.input_tax_minor || 0], [repairs, 0], 'posted: ' + JSON.stringify(sent));
+    assert.deepStrictEqual([saved.event.class, saved.event.tax_kind], [sent.class, 'gst_free'], 'the rule saved after the answer is the one that was posted');
+  }
+  ok('a guess taught again from the books does not beat the answer; the saved rule is the posted one');
+
   ctl = await fresh();
   const undo = ctl.checkpoint(), before = JSON.stringify(ctl.view().items.map((item) => item.event || null));
   ctl.resolveMany([one, two], { account: repairs, tax_kind: 'gst_free' });
