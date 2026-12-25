@@ -2846,8 +2846,7 @@ function bkDvMount(el) {
     actions: bkDvActions(),
     tids: { expand: 'db-expand-all', collapse: 'db-collapse-all', csv: 'db-csv', count: 'db-count' },
     empty: { title: tx('Nothing in these dates') }
-  };
-  return CBList.mount(el, window.CBDayRows && CBDayRows.on() ? CBDayRows.options(list, currency) : list); /* one row an entry, behind the books switch (cap-daybook-rows.js) */
+  }; return CBList.mount(el, window.CBDayRows && CBDayRows.on() ? CBDayRows.options(list, currency) : list); /* one row an entry, behind the books switch (cap-daybook-rows.js) */
 }
 /** ACC-358 (cap-mark.js): the auditor's marks arrive on each Day book entry; the owner sees the chip and may reply to a Query, never set one (the server's `mark_actions` says so) */
 function bkMarksIngest(r, list) {
