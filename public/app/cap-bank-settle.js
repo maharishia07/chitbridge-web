@@ -1,5 +1,5 @@
 /* app/cap-bank-settle.js — the ledger a bank line settles in: an account with no cash or bank role posts nothing but a transfer (BANK-SECOND-ACCOUNT-1 slice 1, 20 Dec 2026)
- * OWNS      bkbRoleless (the ONE yes/no, read from bkbModeOf: the statement's ledger is in the chart and has no cash, bank, upi or card role) · bkshGuardPost (the post adapter wrapped so a line of such an account is refused before any door is called) · bkbNoRoleRefusal / bkbNoRoleToast (the refusal in words, with its code) · bkshStatementOwn (the roleless statement's own ledger as the engine's statement_account, so a savings statement may name the main bank in a transfer)
+ * OWNS      bkshTaxUnread · bkshUnreadRefusal (FIN-208: card takings wait when the registration was not read) · bkbRoleless (the ONE yes/no, read from bkbModeOf: the statement's ledger is in the chart and has no cash, bank, upi or card role) · bkshGuardPost (the post adapter wrapped so a line of such an account is refused before any door is called) · bkbNoRoleRefusal / bkbNoRoleToast (the refusal in words, with its code) · bkshStatementOwn (the roleless statement's own ledger as the engine's statement_account, so a savings statement may name the main bank in a transfer)
  * CALLED BY cap-bank-sheet.js (the answer sheet's post) · cap-bank-rows.js bankRecord (a chit's pay sheet); loaded before both by accounts.html
  * FLOW      the statement's account -> bkbModeOf (cap-bank.js) says its mode or null -> null on a ledger in the chart = refused with BANK_ACCOUNT_NO_ROLE; a transfer and a returned-cheque reversal pass (they name their own ledgers); an account the chart does not list is left as before
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -29,6 +29,10 @@ function bkbNoRoleToast() {
   refusalFacts(new Error(words), { code: BKB_NO_ROLE }); /* the one place a refusal's code is kept for the toast (core.js) */
   toast(words);
 }
+/** FIN-208: card takings carry tax or not by the shop's registration. Not read = the read failed, or it said "registered" without saying whether tax is collected: never taken as "no tax" */
+function bkshTaxUnread() { return BKSH.taxRegistered === 'unread' || (BKSH.taxRegistered === true && typeof BKSH.inputCredit !== 'boolean'); }
+/** the line waits, in the shop's own tax word; the other lines of the press go through */
+function bkshUnreadRefusal() { return { ok: false, why: txf('We could not read whether this shop is registered for {tax}. Try again.', { tax: packWord('taxName') }) }; }
 /** a cost paid to a supplier (the event is an expense, or the api's bank_expense_supplier kind); a party who is a customer is not one */
 function bkbCostToSupplier(item, kind) {
   return ['expense', 'bank_expense_supplier'].includes(kind) && (item.party || {}).kind !== 'customer';
@@ -38,6 +42,7 @@ function bkshGuardPost(post) {
   const own = () => bkshBook().stmtAcct || bkshBook().acct, kind = (item) => CBBankPost.typeOf(item.event);
   const named = (item) => !!(item.party || (item.event || {}).party), onLedger = (item) => bkbModeOf(bkshBook().accts, own(), 'payment') && (BKB_PAYMENT_KINDS.includes(kind(item)) || bkbCostToSupplier(item, kind(item)) || (BKB_LEDGER_KINDS.includes(kind(item)) && !named(item))); /* a cost to a named supplier names its ledger by code like any cost (api books-bank-tax bankExpenseSupplier, ruling 30 Nov) */
   const refused = (item) => bkbRoleless(bkshBook().accts, own()) && !BKB_NO_ROLE_PASSES.includes(kind(item)) && !onLedger(item);
-  const guarded = async (item) => (refused(item) ? bkbNoRoleRefusal() : post(item));
-  return Object.assign(guarded, post, { batchable: (item) => !refused(item) && post.batchable(item) });
+  const unread = (item) => kind(item) === 'walkin_day' && bkshTaxUnread();
+  const guarded = async (item) => (refused(item) ? bkbNoRoleRefusal() : unread(item) ? bkshUnreadRefusal() : post(item));
+  return Object.assign(guarded, post, { batchable: (item) => !refused(item) && !unread(item) && post.batchable(item) });
 }

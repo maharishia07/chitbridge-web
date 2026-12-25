@@ -127,7 +127,7 @@
   /** the tax the proposal carries, as the keys POST /events takes (the engine's own figures, nothing is worked out here): the input tax of an expense (with the person's word on the tax invoice), the output tax inside an other-income figure, the tax inside a card settlement's fee; {} when the line carries none */
   function taxKeysOf(event, item) {
     var taxRecord = item.tax;
-    if (!taxRecord || !(taxRecord.tax_minor > 0) || taxRecord.door === 'bill') return {}; /* a bill-door line sends no tax figure (billDoorKeysOf) */
+    if (!taxRecord || !(taxRecord.tax_minor > 0) || taxRecord.door === 'bill') return event.type === 'walkin_day' && taxRecord && taxRecord.rate === 0 ? { tax_rate: '0' } : {}; /* a bill-door line sends no tax figure (billDoorKeysOf) · FIN-208: card takings with no tax on them SAY so */
     if (event.type === 'expense' || event.type === SUPPLIER_EXPENSE) {
       /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
       return Object.assign({ input_tax_minor: taxRecord.tax_minor }, { held: { tax_invoice: 'held' }, not_asked: { tax_invoice: 'not_asked' } }[taxRecord.invoice_answer]); /* FW5-02: a word taken from a remembered rule is 'not_asked': the api posts the credit with no held mark, it waits until the BAS check confirms it */
