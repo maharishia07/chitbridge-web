@@ -42,6 +42,18 @@ ok('LW25-28: a row of profit figures has one word and one sign rule', () => {
   assert.strictEqual(ctx.bkProfitWord(-1), 'Loss');
 });
 
+ok('LW25-28: the columns table: one month profit, one loss keeps the minus and reads Profit (loss); nil reads Profit, never Loss', () => {
+  const ctx = vm.createContext({ tx: (w) => w, esc: String, bkFig: (m) => '[' + m + ']', plcHeading: () => 'month', plcDrillCell: () => '' });
+  const books = src('cap-books.js'), line = (name) => books.slice(books.indexOf('function ' + name), books.indexOf('\n', books.indexOf('function ' + name)));
+  const cols = src('cap-books-plcols.js').replace(/\r\n/g, '\n'), at = cols.indexOf('function plcTable(');
+  vm.runInContext(line('bkProfitWord(') + '\n' + line('bkProfitShown(') + '\n' + cols.slice(at, cols.indexOf('\n}\n', at) + 3), ctx);
+  const bottom = (a, b) => /<tr class="bk-tot"><td>([^<]*)<\/td>((?:<td class="num">\[-?\d+\]<\/td>)+)<\/tr><\/tbody>/.exec(ctx.plcTable({ profit_minor: a + b }, [{ profit_minor: a }, { profit_minor: b }], 'AUD')).slice(1).join(' ').replace(/<[^>]+>/g, '');
+  assert.strictEqual(bottom(450000, -1260136), 'Profit (loss) [450000][-1260136][-810136]');
+  assert.strictEqual(bottom(0, 0), 'Profit [0][0][0]');
+  assert.strictEqual(ctx.bkProfitWord(0), 'Profit');
+  assert.strictEqual(ctx.bkProfitWord([0]), 'Profit');
+});
+
 /* [file, how many times it must read CB_SAID at least, what it must never type again] */
 const READS = [
   ['cap-finance-pay.js', 1, /tx\('Held'\)/],
