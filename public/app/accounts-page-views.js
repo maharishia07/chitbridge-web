@@ -131,7 +131,7 @@ BK.views = {
 };
 /* SPEED (batch 1128): the views whose code loads late (type="cb-late" tags above — period, bank, opening, move in, compare, rates, delegate, overview)
    wait for CBLate.ready() while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
-['overview', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
+['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
   const paint = BK.views[name];
   BK.views[name] = (body) => {
     if (!window.CBLate || CBLate.isReady()) return paint(body);
