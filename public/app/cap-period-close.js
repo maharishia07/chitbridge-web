@@ -116,3 +116,82 @@ function peLinksWaitingHTML(r) {
 function peFoldedNotes(r) {
   return r.links_waiting ? (r.notes || []).slice(1) : r.notes || [];
 }
+/** is the new head on for this answer: the Australian return, and the 'bas' part of the one switch (books-form.js; a page without it = off) */
+const peBasHeadOn = (r) => !!r && typeof r.total_payable_minor === 'number' && typeof bookForm === 'function' && bookForm('bas'); /* only the return that answers its own total to pay has this head, the fact peReturnToPay reads: no other return sends it */
+/** the page title of the return: with the head on it says where it was prepared ("BAS (prepared here)") */
+const peBasTitle = (r, word) => (peBasHeadOn(r) ? txf('{name} (prepared here)', { name: word }) : word);
+/** the period the head's chip speaks of: none for a period that is running, or handled or declared outside these books, or with the head off */
+function peBasChipPeriod(r) {
+  const period = peBasHeadOn(r) && r.period;
+  if (!period || !period.due) return null;
+  return period.ended === false || period.handled_outside || period.before_books || !peReturnStage(r).lodge ? null : period;
+}
+/** the head's one chip, from the server's period and stage: its due day, and whether it is closed in these books */
+function peBasDueChipHTML(r) {
+  const period = peBasChipPeriod(r);
+  if (!period) return '';
+  const closed = !!((r.closed_state && r.closed_state.closed) || period.closed);
+  const words = closed ? txf('Due {day}, closed here', { day: bkDate(period.due) }) : txf('Due {day}, not closed here', { day: bkDate(period.due) });
+  return '<span class="pe-due' + (!closed && period.overdue ? ' over' : '') + '" data-testid="pr-due-chip">' + esc(words) + '</span>';
+}
+/** the picker's chosen period reads by its own name alone when the chip beside the amount says its due day and state */
+const peBasPickBare = (item) => !!PE_RET.r && !!PE_RET.r.period && item.period === PE_RET.r.period.period && !!peBasChipPeriod(PE_RET.r);
+/** may this return be saved as a file: the head on, and a period of these books (never one handled or declared outside them; a running one says "So far" in the file) */
+function peBasCanExport(r) {
+  const period = peBasHeadOn(r) && r.period;
+  if (!period || period.handled_outside || period.before_books) return false;
+  return (!!r.stage && r.stage.code === 'part') || peReturnStage(r).lodge;
+}
+/** the one Export box beside Copy figures and Print (the trial balance's own pattern): CSV or JSON */
+const peBasExportButtonsHTML = (r) =>
+  peBasCanExport(r)
+    ? peSel('pr_export', [['', 'Export'], ['csv', 'CSV file (Excel opens it)'], ['json', 'JSON file']], '', ' onchange="peBasExport(this)" style="max-width:7em" aria-label="' + esc(tx('Export')) + '"')
+    : '';
+/** whose return it is, from what the page already holds (no read): the client a firm works for, else the shop; its tax number when the registration was read */
+function peBasWhose() {
+  return { business: window.CBBooksActing ? window.CBBooksActing.booksName() : '', abn: (window.CBTaxReg && CBTaxReg.knownNumber()) || '' };
+}
+/** what both files hold, from the answer the page drew (no sum of its own): whose and which period, each label with its amount, then the return's own amount with its parts, as Copy and Print say it. The entries behind a label are not on this page, so none are written */
+function peBasFile(answer) {
+  const amount = (minor) => (minor == null ? '' : bkPlainMinor(minor, answer.currency));
+  const line = (label, minor) => ({ label, amount: amount(minor) });
+  const toPay = peReturnToPay(answer, true); /* the return's own amount: never "Still to pay" of a part-paid quarter */
+  return {
+    return: answer.form,
+    ...peBasWhose(),
+    status: 'prepared here, not lodged from here',
+    figures: answer.stage && answer.stage.code === 'part' ? peReturnStage(answer).word : '',
+    period: answer.period.label || answer.period.period,
+    due: answer.period.due || '',
+    currency: answer.currency,
+    labels: (answer.boxes || []).map((box) => ({ code: box.code, label: box.label, amount: amount(box.amount_minor), tax: amount(box.tax_minor) })),
+    total: line(toPay.label, toPay.minor),
+    parts: toPay.parts.map((part) => line(part.word, part.minor)),
+    refund: toPay.refund ? line(toPay.refund.word, toPay.refund.minor) : null
+  };
+}
+/** the same file as CSV: the head lines, one line per label, then the amount to pay, its parts and a refund said beside it */
+function peBasCsv(file) {
+  const head = ['return', 'business', 'abn', 'status', 'figures', 'period', 'due', 'currency'].filter((key) => file[key]).map((key) => [key, file[key]]);
+  const amounts = [file.total].concat(file.parts || [], file.refund ? [file.refund] : []).map((row) => ['', row.label, row.amount, '']);
+  const lines = head.concat([['code', 'label', 'amount', 'tax']], file.labels.map((row) => [row.code, row.label, row.amount, row.tax]), amounts);
+  return lines.map((cells) => cells.map(bkCsvCell).join(',')).join('\r\n') + '\r\n';
+}
+/** a name as part of a file name: letters and digits only */
+const peBasSafe = (text) => String(text || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+/** the Export box's pick: the drawn return as a CSV or a JSON file on this device; the box goes back to "Export" */
+function peBasExport(pick) {
+  const kind = pick.value, answer = PE_RET.r;
+  pick.value = '';
+  if (!kind || !answer || !peBasCanExport(answer)) return;
+  const file = peBasFile(answer);
+  const name = ['bas', peBasSafe(file.business), peBasSafe(answer.period.period || answer.period.label)].filter(Boolean).join('-') + '.' + kind;
+  if (kind === 'csv') return bkSaveCsv(name, peBasCsv(file));
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}

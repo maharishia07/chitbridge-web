@@ -495,7 +495,7 @@ function dispCtl() {
         all: tx('Open and resolved'),
         options: [
           { v: 'open', label: tx('Still open') },
-          { v: 'resolved', label: tx('Resolved') }
+          { v: 'resolved', label: statusWord('resolved') }
         ],
         match: function (dispute, value) {
           return value === 'open' ? dispute.status === 'open' : dispute.status !== 'open';
@@ -892,6 +892,10 @@ async function submitResolve(chitId, disputeId, partyId) {
   function T(words) {
     return typeof root.tx === 'function' ? root.tx(words) : words;
   }
+  /** FW24-R21: the word of a resolved dispute, from the one status mapping (helpers.js statusWord); the typed word only where a test loads this file alone */
+  function resolvedWord() {
+    return typeof root.statusWord === 'function' ? root.statusWord('resolved') : T('Resolved');
+  }
   function $(id) {
     return root.document.getElementById(id);
   }
@@ -1035,7 +1039,7 @@ async function submitResolve(chitId, disputeId, partyId) {
       '" data-testid="dp-word-' +
       esc(dispute.dispute_id) +
       '">' +
-      esc(T(nestedOpen ? 'Open' : 'Resolved')) +
+      esc(nestedOpen ? T('Open') : resolvedWord()) +
       '</span> ' +
       '<span class="sub">' +
       esc(T(dispute.mine ? 'You raised' : 'Against you')) +
@@ -1102,7 +1106,7 @@ async function submitResolve(chitId, disputeId, partyId) {
           all: T('Open and resolved'),
           options: [
             { v: 'open', label: T('Still open') },
-            { v: 'resolved', label: T('Resolved') }
+            { v: 'resolved', label: resolvedWord() }
           ]
         },
         {

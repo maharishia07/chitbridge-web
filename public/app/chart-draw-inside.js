@@ -1,0 +1,92 @@
+/* app/chart-draw-inside.js — CBDraw part: the period chart with EVERY VALUE ON ITS BAR (opts.valueLabels 'inside'), for columns and bars (LW25-16/27, 25 Dec 2026).
+ * OWNS      CBDraw.inside: the columns and bars that carry every value on the bar
+ * ID        CHS008
+ * OWNER     cb-ux-locale
+ * RISK      ui (screen only; draws the figures the caller hands it, sums nothing)
+ * CARD      26-reporting-mis-and-bi/charts
+ * CALLED BY chart-draw-views.js (a caller that passes valueLabels 'inside': today the P&L month by month, cap-books-plcols.js); loaded after chart-draw-views.js
+ * FLOW      CBDraw.seriesKit (the views file's geometry) ──▶ CBDraw.inside.column / barsView / tallerBothWays ──▶ svg text
+ * A part period (point.hatch) is drawn hatched with its words on a plain ground; a bar too short for its words carries them beside it, inside the chart's box.
+ */
+'use strict';
+(function (root) {
+  var CBDraw = root.CBDraw, views = CBDraw.seriesKit;
+  var CHAR_PX = 6.8, BOTH_WAYS_PLOT = 230; /* one 11px mono character; bars both ways need a taller plot to hold their words */
+  /** a part period is drawn hatched in the bar's own colour */
+  function barFill(point, opts, rect) {
+    var colour = views.colourFor(point, opts);
+    if (!point.hatch) return '<rect ' + rect + ' rx="2" style="fill:' + colour + '"/>';
+    var id = views.escape(opts.tid + '-part-' + point.key);
+    return '<pattern id="' + id + '" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:' + colour + ';stroke-width:2.5"/></pattern>' +
+      '<rect ' + rect + ' rx="2" data-state="partial" style="fill:url(#' + id + ');stroke:' + colour + ';stroke-width:1.5"/>';
+  }
+  /** a plain ground under the words that stand on a hatched bar, so the stripes never run through a figure */
+  function ground(point, x, y, width, height) {
+    return point.hatch ? '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + width.toFixed(1) + '" height="' + height.toFixed(1) + '" rx="3" data-ground="words" style="fill:var(--card,#fffdf8);stroke:none"/>' : '';
+  }
+  /** the words on a bar: light on a solid bar; ink with a halo on a hatched one or beside a bar too short to hold them */
+  function barWords(text, at, inBar, point, opts) {
+    var solid = inBar && !point.hatch;
+    var look = solid ? 'fill:var(--card,#fffdf8);stroke:none' : 'fill:' + views.textColour + ';stroke:var(--card,#fffdf8);stroke-width:3;paint-order:stroke';
+    return '<text ' + at + ' data-testid="' + views.escape(opts.tid + '-value') + '" data-at="' + (inBar ? 'inside' : 'beside') + '" style="font:600 11px var(--mono,monospace);' + look + '">' + views.escape(text) + '</text>';
+  }
+  /** where a word that does not fit its column goes: across the zero line when that side has the room, else past the bar's own end */
+  function besideY(down, box, long, range) {
+    var zero = views.heightOf(0, range), across = down ? zero - range.top : range.top + range.plot - zero;
+    if (across >= long) return down ? zero - long / 2 : zero + long / 2;
+    return down ? box.top + box.height + long / 2 : box.top - long / 2;
+  }
+  /** an upright value inside its column, or beside it when the column is too short */
+  function columnValue(point, box, range, opts) {
+    var text = views.textOf(point, opts), long = text.length * CHAR_PX + 8, inBar = box.height >= long;
+    var y = inBar ? box.top + box.height / 2 : besideY(views.figure(point.value) < 0, box, long, range);
+    return (inBar ? ground(point, box.x - 8, y - long / 2, 16, long) : '') + barWords(text, 'transform="rotate(-90 ' + box.x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + box.x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle"', inBar, point, opts);
+  }
+  /** an 'inside' chart with bars both ways is taller, so a bar each way can hold its words */
+  function tallerBothWays(points, opts) {
+    var range = views.rangeOf(points, opts);
+    return range.high > 0 && range.lowest < 0 ? Object.assign({}, opts, { plot: BOTH_WAYS_PLOT }) : opts;
+  }
+  var ROW_HEIGHT = 26, ROW_LABEL_WIDTH = 64; /* "Sept 2026" in full; the same gutter as the kit's own bars */
+  /** one row of the 'inside' bars: the month, the bar from the zero edge, the value at its end */
+  function insideBarRow(point, index, scale, opts) {
+    var value = views.figure(point.value), y = index * ROW_HEIGHT,
+      label = '<text x="0" y="' + (y + 16) + '" style="font:10px var(--mono,monospace);fill:' + views.muted + ';stroke:none">' + views.escape(point.label || '') + '</text>';
+    if (value === null) return views.pointGroup(point, label, opts);
+    var length = Math.max(1, (Math.abs(value) / scale.span) * scale.area), back = value < 0 && !scale.flipped;
+    var rect = 'x="' + (back ? scale.zero - length : scale.zero).toFixed(1) + '" y="' + (y + 3) + '" width="' + length.toFixed(1) + '" height="18"';
+    return views.pointGroup(point, label + barFill(point, opts, rect) + rowWords(point, { y: y, zero: scale.zero, length: length, back: back }, opts), opts);
+  }
+  /** where the words of a short bar start: past its end; words that would leave the box end at its edge (a loss) or left of the zero line (a gain) */
+  function rowPast(bar, wide, opts) {
+    var x = bar.zero + (bar.back ? 0 : bar.length) + 6, width = views.widthOf(opts);
+    if (x + wide <= width) return { x: x, anchor: 'start' };
+    return { x: bar.back ? width - 1 : bar.zero - 6, anchor: 'end' };
+  }
+  /** the value of a row: at the end of its bar, or beside a bar too short to hold it */
+  function rowWords(point, bar, opts) {
+    var note = views.hookOf(opts, 'noteOf', point), text = views.textOf(point, opts) + (note ? ' · ' + note : '');
+    var inBar = bar.length >= text.length * CHAR_PX + 12;
+    var within = { x: bar.back ? bar.zero - bar.length + 6 : bar.zero + bar.length - 6, anchor: bar.back ? 'start' : 'end' };
+    var spot = inBar ? within : rowPast(bar, text.length * CHAR_PX, opts);
+    var at = 'x="' + spot.x.toFixed(1) + '" y="' + (bar.y + 16) + '" text-anchor="' + spot.anchor + '"';
+    var wide = text.length * CHAR_PX, left = spot.anchor === 'end' ? spot.x - wide : spot.x;
+    return (inBar ? ground(point, left - 3, bar.y + 5, wide + 6, 14) : '') + barWords(text, at, inBar, point, opts);
+  }
+  /** 'inside' bars; when no value is above zero the bars grow from the left (the title says Loss) */
+  function insideBarsView(points, opts) {
+    var range = views.rangeOf(points, opts), area = views.widthOf(opts) - ROW_LABEL_WIDTH, flipped = range.high === 0;
+    var scale = { span: range.span, area: area, flipped: flipped, zero: ROW_LABEL_WIDTH + (flipped ? 0 : (-range.lowest / range.span) * area) };
+    var body = points.map(function (point, index) { return insideBarRow(point, index, scale, opts); }).join('');
+    return views.frame(body, points.length * ROW_HEIGHT, opts);
+  }
+  /** one column: its bar and its value */
+  function column(point, box, range, opts) {
+    return barFill(point, opts, box.at) + columnValue(point, box, range, opts);
+  }
+  /** the small 0 at the zero line, at the left edge, clear of the first month's bar and words */
+  function zero(range) {
+    return '<text x="0" y="' + (views.heightOf(0, range) - 3).toFixed(1) + '" data-testid="cv-zero" style="font:10px var(--mono,monospace);fill:' + views.muted + ';stroke:none">0</text>';
+  }
+  CBDraw.inside = { zero: zero, column: column, barsView: insideBarsView, tallerBothWays: tallerBothWays };
+})(typeof window !== 'undefined' ? window : globalThis);

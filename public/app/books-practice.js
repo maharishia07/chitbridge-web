@@ -207,7 +207,7 @@
     ]);
   }
   function filters() {
-    var filterOf = function (key, label, options, match) { return { key: key, label: translate(label), all: translate('All'), options: options.map(function (o) { return { v: o[0], label: translate(o[1]) }; }), match: match }; };
+    var filterOf = function (key, label, options, match) { return { key: key, label: translate(label), all: translate('All'), options: options.map(function (o) { return { v: o[0], label: key === 'status' ? practiceKit.moneyWords(o[0], o[1]) : translate(o[1]) }; }), match: match }; };
     return [
       filterOf('status', 'Status', [['good', 'Doing well'], ['watch', 'Watch'], ['help', 'Needs help'], ['none', 'Not enough books yet']], function (r, v) { return r.health.status === v; }),
       filterOf('stage', 'Year end', ['books_in', 'complete', 'checked', 'ready', 'lodged'].map(function (k) { return [k, practiceKit.stageWord(k)]; }), function (r, v) { return r.stage === v; }),
@@ -241,10 +241,10 @@
   /** the group a client stands under: its health status, the heading's words, the key the order and the fold read */
   function healthGroup(r) {
     var status = r.health && r.health.status;
-    return status ? [translate(HEALTH_HEADS[status] || status), status] : null;
+    return status ? [practiceKit.moneyWords(status, HEALTH_HEADS[status] || status), status] : null;
   }
-  /** the heading's count: how many clients stand under it */
-  function healthFig(rows) { return rows.length + ' ' + translate(rows.length === 1 ? 'client' : 'clients'); }
+  /** the heading's count: how many clients stand under it; nothing when that is every client, which the title has already said */
+  function healthFig(rows) { return rows.length >= clientCount(practiceKit.practiceState.data) ? '' : rows.length + ' ' + translate(rows.length === 1 ? 'client' : 'clients'); }
   /** the list unit is loaded when the practice has answered (Home carries no list otherwise) */
   function withList(then) {
     if (root.CBList) return then();
@@ -384,8 +384,8 @@
   /** the section's head, band and the slot for the list, from the server's counts */
   function sectionHTML() {
     return (
-   (practiceKit.mineLine ? practiceKit.mineLine() : '') + practiceKit.waitingHTML() + (practiceKit.addClient ? practiceKit.addClient() : '') + '<div class="bp-head"><h2>' + escapeHtml(translate('Your practice')) + ' · ' + escapeHtml(clientCount(practiceKit.practiceState.data)) + ' ' + escapeHtml(clientNoun(practiceKit.practiceState.data)) + (allReadOnly() ? ' <span class="sub" data-testid="practice-readonly-all">· ' + escapeHtml(translate('Read only · auditor access')) + '</span>' : '') + '</h2>' + (practiceKit.bandShown(practiceKit.practiceState.data) ? practiceKit.pictureHTML(practiceKit.bandShown(practiceKit.practiceState.data)) : '') +
-   (practiceKit.practiceState.filter ? '<button type="button" class="bp-bandtab bp-clear" data-cbsid="CMP014-B01" data-bp-clear="1" data-testid="practice-clear">' + escapeHtml(translate('Show all clients')) + '</button>' : '') + '<span data-bp-flagslot="1">' + flagButton() + '</span></div>' + (practiceKit.bandShown(practiceKit.practiceState.data) && practiceKit.bandShown(practiceKit.practiceState.data).key === 'advisory' ? practiceKit.ruleHTML(practiceKit.practiceState.data.rule) : '') + practiceKit.bandHTML(practiceKit.practiceState.data) +
+   (practiceKit.mineLine ? practiceKit.mineLine() : '') + practiceKit.waitingHTML() + '<div class="bp-head"><h2>' + escapeHtml(translate('Your practice')) + ' · ' + escapeHtml(clientCount(practiceKit.practiceState.data)) + ' ' + escapeHtml(clientNoun(practiceKit.practiceState.data)) + (allReadOnly() ? ' <span class="sub" data-testid="practice-readonly-all">· ' + escapeHtml(translate('Read only · auditor access')) + '</span>' : '') + '</h2>' + (practiceKit.bandShown(practiceKit.practiceState.data) ? practiceKit.pictureHTML(practiceKit.bandShown(practiceKit.practiceState.data)) : '') +
+   (practiceKit.practiceState.filter ? '<button type="button" class="bp-bandtab bp-clear" data-cbsid="CMP014-B01" data-bp-clear="1" data-testid="practice-clear">' + escapeHtml(translate('Show all clients')) + '</button>' : '') + '<span data-bp-flagslot="1">' + flagButton() + '</span></div>' + (practiceKit.bandShown(practiceKit.practiceState.data) && practiceKit.bandShown(practiceKit.practiceState.data).key === 'advisory' ? practiceKit.ruleHTML(practiceKit.practiceState.data.rule) : '') + practiceKit.bandHTML(practiceKit.practiceState.data) + (practiceKit.addClient ? practiceKit.addClient() : '') +
    (practiceKit.practiceState.data.truncated ? '<p class="sub">' + escapeHtml(translate('Some clients are not shown.')) + '</p>' : '') +
    (root.CBAssign ? root.CBAssign.slotHTML() : '') +
    '<div id="bp_list" data-testid="practice-list"></div>'
@@ -476,7 +476,7 @@
     root.document.documentElement.classList.toggle('bp-firm', hidesShopCards('sides'));
   }
   var fs = root.document.createElement('style');
-  fs.textContent = 'html.bp-firm [data-testid="shell-sidetools"],html.bp-firm .cbsh-side,html.bp-firm #railbox,html.bp-firm .ix-sw,html.bp-firm [data-testid="till-paired"]{display:none!important}html.bp-firm:not(.bp-setup) .cbsh-main[data-tab=home] .cbsh-sec.setup{display:none!important}#bp_failed .btn{font:inherit;font-weight:700;min-height:36px;padding:6px 16px;border:1px solid currentColor;border-radius:18px;background:var(--card,#fff);color:inherit;cursor:pointer}'; /* W9: a firm's Home is its practice only: the folded "What it all stands on" holds only the cards FIRM_KEEPS names (its own Setup), so it is not drawn on Home; the Setup button reveals it (shell go) */
+  fs.textContent = 'html.bp-firm .cbsh-main[data-tab=home] .cbsh-inner{max-width:none}#bp_practice>p.bp-addline{flex:0 0 auto;width:auto;margin:0 0 0 auto}#bp_practice>p.bp-addline .bp-add{min-height:32px}#bp_list .cbl-row[aria-expanded]>.cbl-cell:has(>.bp-nm){display:flex;align-items:center;gap:6px}#bp_list .cbl-cell:has(>.bp-nm)>.cbl-tw{flex:0 0 auto;margin:0}' + 'html.bp-firm [data-testid="shell-sidetools"],html.bp-firm .cbsh-side,html.bp-firm #railbox,html.bp-firm .ix-sw,html.bp-firm [data-testid="till-paired"]{display:none!important}html.bp-firm:not(.bp-setup) .cbsh-main[data-tab=home] .cbsh-sec.setup{display:none!important}#bp_failed .btn{font:inherit;font-weight:700;min-height:36px;padding:6px 16px;border:1px solid currentColor;border-radius:18px;background:var(--card,#fff);color:inherit;cursor:pointer}'; /* W9: a firm's Home is its practice only: the folded "What it all stands on" holds only the cards FIRM_KEEPS names (its own Setup), so it is not drawn on Home; the Setup button reveals it (shell go) */
   (root.document.head || root.document.documentElement).appendChild(fs);
   function dropById(id) { var n = root.document.getElementById(id); if (n && n.parentNode) n.parentNode.removeChild(n); } /* one remover for the frames */
   function dropWaiting() { dropById('bp_wait'); }
@@ -558,5 +558,5 @@
   else start();
   root.CBPractice = { settled: settled, hasData: function () { return !!practiceKit.practiceState.data; }, holding: function () { return holding; }, isFirm: isFirm, unsure: function () { return !practiceKit.practiceState.data && meSays !== false && hintRaw() !== '0'; }, hidesShopCards: hidesShopCards, movesToSetup: function (id) { return isFirm() && !!FIRM_SETUP[id]; }, start: start, checkedWords: practiceKit.checkedWords, checkedLeft: practiceKit.checkedLeft, checkedCell: practiceKit.checkedCell, checkedHeader: practiceKit.checkedHeader,
     /* the pure pieces, for e2e/practice-rep73-fable.cjs (no browser): feed an answer, read the words */
-    parts: { clientCount: clientCount, readAll: readAll, bankWords: practiceKit.bankWords, openBooks: openBooks, use: function (d) { practiceKit.practiceState.data = d; practiceKit.practiceState.band = null; practiceKit.practiceState.filter = null; }, compareHTML: practiceKit.compareHTML, pairHTML: practiceKit.pairHTML, yendCell: practiceKit.yendCell, detailHTML: practiceKit.detailHTML, sorts: sorts, statusCell: practiceKit.statusCell, workOrder: workOrder, sheetHTML: practiceKit.sheetHTML, pictureHTML: practiceKit.pictureHTML, stripHTML: practiceKit.stripHTML, columns: columns, filters: filters, bandHTML: practiceKit.bandHTML, stageWord: practiceKit.stageWord, BAND_COLS: BAND_COLS } };
+    parts: { clientCount: clientCount, healthGroup: healthGroup, healthFig: healthFig, readAll: readAll, bankWords: practiceKit.bankWords, openBooks: openBooks, use: function (d) { practiceKit.practiceState.data = d; practiceKit.practiceState.band = null; practiceKit.practiceState.filter = null; }, compareHTML: practiceKit.compareHTML, pairHTML: practiceKit.pairHTML, yendCell: practiceKit.yendCell, detailHTML: practiceKit.detailHTML, sorts: sorts, statusCell: practiceKit.statusCell, workOrder: workOrder, sheetHTML: practiceKit.sheetHTML, pictureHTML: practiceKit.pictureHTML, stripHTML: practiceKit.stripHTML, columns: columns, filters: filters, bandHTML: practiceKit.bandHTML, stageWord: practiceKit.stageWord, BAND_COLS: BAND_COLS } };
 })(typeof window !== 'undefined' ? window : globalThis);

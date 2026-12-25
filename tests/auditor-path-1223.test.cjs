@@ -49,7 +49,7 @@ ok('the entry sheet words the marks through the one markLine', /CBEntryHistory\.
 ok('the Focus button never covers a control (the way back)', /!coversControl\(left \+ 16, top \+ 16\)/.test(src('app/focus-pop.js')));
 
 /* P1-3: an entry opened from a ledger line (so from a Trial balance figure) carries the mark chip with words */
-const withMarks = sandbox({ CBBooksActing: { madeByWords: () => '' }, BK: { mk: { state: () => ({ may: true }), chip: (id) => '<span class="mk" data-id="' + id + '"></span>' } }, bkLgNext: (line) => '<div>JOURNAL ' + line.entry_id + '</div>' });
+const withMarks = sandbox({ CBBooksActing: { madeByWords: () => '' }, BK: { mk: { state: () => ({ may: true }), mayCheck: () => true, row: () => null, chip: (id) => '<span class="mk" data-id="' + id + '"></span>' } }, bkLgNext: (line) => '<div>JOURNAL ' + line.entry_id + '</div>' });
 vm.runInContext(src('app/cap-entry-history.js'), withMarks);
 const opened = withMarks.bkLgNext({ entry_id: 'e1', _ix: 0 }, 'AUD');
 ok('the ledger-opened entry is the page painter\'s result with the mark chip and its words above it', /^<div class="nw-acts"[^>]*><span class="sub">Mark checked, or ask a question<\/span> <span class="mk" data-id="e1">/.test(opened) && /JOURNAL e1/.test(opened), opened);
@@ -90,7 +90,7 @@ ok('entry head: the poster line reads madeByWords and is drawn in the head', /en
 /* 6. W-RH1-P2-PL: in a firm seat the Profit/Loss row IS the result (carries pl-profit, no bar); the owner keeps the bar and the row has no pl-profit */
 const capSrc = src('app/cap-books.js');
 const lift = (name) => { const at = capSrc.indexOf('function ' + name + '('); let depth = 0, end = capSrc.indexOf('{', at); for (let k = end; k < capSrc.length; k++) { if (capSrc[k] === '{') depth++; if (capSrc[k] === '}' && --depth === 0) { end = k + 1; break; } } return capSrc.slice(at, end); };
-const plFns = ['bkResultIsRow', 'bkResultRowTag', 'bkPlLeadFor', 'bkPlProfitRow'].map(lift).join('\n');
+const plFns = ['bkProfitWord', 'bkResultIsRow', 'bkResultRowTag', 'bkPlLeadFor', 'bkPlProfitRow'].map(lift).join('\n');
 const plBox = (firm) => { const b = sandbox({ BK_PL_FOOT_ON: true, BK_PL: { compare: 'none' }, bkFig: (m) => 'F' + m, bkPct: (x) => (x == null ? '' : 'P' + x), bkPlLeadHTML: () => 'BAR', bkStRow: (cls, label, cells) => '<tr class="' + cls + '"><td>' + label + '</td></tr>' }); if (firm !== null) b.CBBooksActing = { isFirm: () => firm }; vm.runInContext(plFns, b); return b; };
 const reply = { profit_minor: -41200, profit_share_bp: -4580 };
 ok('firm seat: the row carries pl-profit and no bar is drawn', /<tr data-testid="pl-profit" class="bk-tot"><td>Loss/.test(plBox(true).bkPlProfitRow(reply, null, 'AUD')) && plBox(true).bkPlLeadFor(reply, null, 'AUD') === '');

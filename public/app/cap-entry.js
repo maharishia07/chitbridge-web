@@ -254,7 +254,7 @@ function enPresetStart(kind) {
 function enNorm(e) {
   return Object.assign({}, e, {
     id: e.kind,
-    label: e.words || e.label || e.kind,
+    label: e.kind === 'journal' ? enJournalWords() : e.words || e.label || e.kind,
     group: EN_BAND[e.band] || e.group || '',
     icon: EN_ICON[e.icon] || e.icon || '＋',
     fields: e.fields || []
@@ -411,7 +411,7 @@ function enJournalEv() {
     id: 'journal',
     kind: 'journal',
     icon: '✍️',
-    label: 'Write a journal',
+    label: enJournalWords(),
     fields: [
       { key: 'lines', kind: 'lines', required: true },
       { key: 'narration', kind: 'text', required: true },
@@ -918,6 +918,7 @@ function enSavedHeld(saved) {
   if (typeof bkHealthLoad === 'function') bkHealthLoad().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry held: the to-do count was not refreshed', failure); });
 }
 /** this sheet is open on a page acting for a store as the adviser: Save PREPARES, or POSTS under the grant's adviser_posts (CBBooksActing is loaded only by the pages that act) */
+function enJournalWords() { return typeof CBBooksActing !== 'undefined' ? CBBooksActing.journalWords() : 'Write a journal'; }
 function enActingAdviser() { return typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser(); }
 /** after a save: the to-do count is read again (a failure is logged) and an open Day book is read again */
 function enSavedRefresh() {

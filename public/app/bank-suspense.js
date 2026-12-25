@@ -64,7 +64,7 @@ function bsuStripHtml(account) {
 /** one parked line: the day, the statement words, in or out, the month, the days parked, what is left; and how it is resolved today */
 function bsuRowHtml(item, currency) {
   const say = bkstE, side = item.side === 'cr' ? tx('Money in') : tx('Money out');
-  return '<div class="bsu-row" data-testid="bank-suspense-row-' + say(item.entry_no) + '"><div class="bsu-head"><div class="grow"><b>' + say(shopDay(item.date)) + ' · ' + say(item.line || item.narration || item.entry_no) + '</b><br><span class="bsu-tag">' + say(side) + '</span><span class="bsu-tag">' + say(bkstMonth(item.date.slice(0, 7)) + ' ' + item.date.slice(0, 4)) + '</span><span class="bsu-tag">' + say(txf('{n} days parked', { n: item.days_open })) + '</span></div><div class="bsu-amt">' + say(bkMoney(item.open_minor, currency)) + '</div></div>' +
+  return '<div class="bsu-row" data-testid="bank-suspense-row-' + say(item.entry_no) + '"><div class="bsu-head"><div class="grow"><b>' + say(shopDay(item.date)) + ' · ' + say(item.narration || item.entry_no) + '</b><br><span class="bsu-tag">' + say(side) + '</span><span class="bsu-tag">' + say(bkstMonth(item.date.slice(0, 7)) + ' ' + item.date.slice(0, 4)) + '</span><span class="bsu-tag">' + say(txf('{n} days parked', { n: item.days_open })) + '</span></div><div class="bsu-amt">' + say(bkMoney(item.open_minor, currency)) + '</div></div>' +
     '<div class="bsu-how" data-testid="bank-suspense-how">' + say(tx('To resolve it today: reverse the park in the Bank ledger, then answer the line again.')) + '</div></div>';
 }
 /** the list page: everything parked, all months, and the total */

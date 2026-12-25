@@ -19,7 +19,9 @@
 #bk_dvlist .cbl-row .cbl-cell:first-child > :is(.dbv-cls, .dbv-ask) { grid-column: 2 / -1; }
 #bk_dvlist .dbv-by, #bk_dvlist .dbv-ask > .btn { white-space: nowrap; }
 #bk_dvlist .dbv-ask > span { flex: 1 1 16ch; min-width: min(16ch, 100%); }
-#bk_dvlist .dbv-ask { overflow-wrap: break-word; min-width: 0; }
+#bk_dvlist .dbv-ask { overflow-wrap: anywhere; min-width: 0; }
+/* ACC-467b: what was asked last can be long (10,000 characters): two lines in the list, wrapped; the whole text is in the mark's dialog */
+#bk_dvlist .dbv-ask > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 /* THE ENTRY AS A ROW BLOCK (daybookrow-1224, 24 Dec; the two-line list item): line 1 is the description across the whole row (CBList's row head, the first cell above), two lines at most,
    whole on focus and in the opened row (and on hover, its title); line 2 is date, account and entry number under it, then the columns, each on its header. Debit is inked, Credit stays the text ink (amber read as a warning); they differ by
    their column header (on a phone their label) AND by ink, never by ink alone (WCAG 2.2 1.4.1); the ink is a theme text-on-surface token (1.4.3). */

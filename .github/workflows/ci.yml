@@ -822,6 +822,8 @@ jobs:
           node tests/daybook-view-as.test.cjs
           node tests/daybook-css-390.test.cjs
           node tests/fit-pass-1224.test.cjs
+          node tests/bankp2-1225.test.cjs
+          node tests/lw25-marks-evidence.test.cjs
           node tests/todo-nothing-waiting.test.cjs
           node tests/daybook-journal-total.test.cjs
           node tests/aw07-accounts-door.test.cjs
@@ -858,6 +860,11 @@ jobs:
           node tests/books-sales-no-code-rule.test.cjs
           node tests/circle-ux-gaps-1210.test.cjs
           node tests/firm-parity-1211.test.cjs
+          node tests/daybook-counted-as.test.cjs
+          node tests/dispute-state-word.test.cjs
+          node tests/firm-walk-1225.test.cjs
+          node tests/books-form-switch.test.cjs
+          node tests/books-bs-form.test.cjs
           node tests/journey-1210-reports.test.cjs
           node tests/onep2-pl-one-path.test.cjs
           node tests/onep2-tb-one-path.test.cjs
@@ -1186,8 +1193,13 @@ jobs:
             e2e/bank-groups.test.cjs \
             e2e/bank-group-board.test.cjs \
             e2e/chart-draw-calendar.test.cjs \
+            e2e/chart-draw-control.test.cjs \
             e2e/bank-group-answer-1224.test.cjs \
             e2e/bank-group-leave.test.cjs \
+            e2e/bank-part-accept-1225.test.cjs \
+            e2e/bank-group-window.test.cjs \
+            e2e/books-ledger-window.test.cjs \
+            e2e/bank-answer-wins-1225.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \

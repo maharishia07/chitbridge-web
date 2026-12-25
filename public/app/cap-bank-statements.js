@@ -234,7 +234,7 @@ function bkbSeatNoWrite() {
   return BK_SEAT.writeWhy ? tx(BK_SEAT.writeWhy) + ' ' + tx('Ask the owner or the shop bookkeeper.') : tx('Only the owner or the shop bookkeeper can do this.');
 }
 /** FIN-129: why the page button (BKS014-B18, Add to your books) is greyed for this seat: the server's sentence, or '' when it is not; cap-bank.js bankPrimaryHtml draws the ONE button in its disabled state */
-const bkbSeatNoPrimary = (fig) => { const no = BANK_PAGE.text && typeof bankSheetOpen === 'function' && (!fig || bkbCount('books')) && (bkbSeatNo('write') || bkbSeatNo('post')); return no || ''; };
+const bkbSeatNoPrimary = (fig) => { const no = BANK_PAGE.text && typeof bankSheetOpen === 'function' && (!fig || bankLineCounts().toAdd) && (bkbSeatNo('write') || bkbSeatNo('post')); return no || ''; };
 /** under the chart: the kept files, the quiet "just read a file" and the note on where statements are kept (the Add form, when open, is drawn ABOVE the cards: bkstHomeHtml) */
 function bkstBodyHtml() {
   return '<div class="bkh-body">' + bankHomeGridHtml() + (BKST.data && BKH.known ? bkstBalanceHtml() : '') + bkstFilesHtml() + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';

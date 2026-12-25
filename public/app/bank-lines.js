@@ -9,13 +9,15 @@
  */
 (function (root) {
   'use strict';
-  var STATUS = { need: 'Needs you', ready: 'Ready to add', in: 'In your books', done: 'Added', books: 'Not on the statement', lock: 'Month locked', signed: 'Signed off' };
+  var STATUS = { need: 'Needs you', ready: 'Ready to add', in: 'In your books', done: 'Added', books: 'Not on the statement', lock: 'Month locked', signed: 'Signed off', waiting: 'Waiting for the owner', opening: 'Before your books start' };
+  /** a status with no icon of its own borrows one */
+  var ICON = { waiting: 'lock', opening: 'books' };
   /** pending first: what a person must still answer sits at the top */
-  var ORDER = { lock: 0, need: 0, ready: 1, books: 2, done: 3, signed: 4, in: 4 };
+  var ORDER = { lock: 0, need: 0, waiting: 1, opening: 1, ready: 1, books: 2, done: 3, signed: 4, in: 4 };
   /** the chip's words on a phone, where four full words do not fit on one row */
-  var SHORT = { in: 'In books', ready: 'Ready', need: 'Needs you', books: 'Not on statement', signed: 'Signed off', done: 'Added', lock: 'Month locked' };
+  var SHORT = { in: 'In books', ready: 'Ready', need: 'Needs you', books: 'Not on statement', signed: 'Signed off', done: 'Added', lock: 'Month locked', waiting: 'Waiting', opening: 'Before books' };
   /** statuses that get their own chip only where a line has them (so the chips always add up to All): the owner's books-only lines, a signed-off month's open line (R7-10) */
-  var WHEN_PRESENT = ['books', 'signed', 'done', 'lock']; /* P-F: every status a line can have (STATUS) sits in a chip, so the chips add up to All: a line just added and a line in a locked month included */
+  var WHEN_PRESENT = ['waiting', 'opening', 'books', 'signed', 'done', 'lock']; /* P-F: every status a line can have (STATUS) sits in a chip, so the chips add up to All: a line just added and a line in a locked month included */
   function chipKeysOf(rows, base) {
     return base.concat(WHEN_PRESENT.filter(function (key) { return rows.some(function (row) { return row.status === key; }); }));
   }
@@ -173,7 +175,7 @@
     var kit = root.CBLabKit,
       keys = chipKeysOf(cfg.rows(), ['in', 'ready', 'need']); /* "Not on the statement" and "Signed off": a chip only where the page has such lines; every line sits in one chip */
     var chip = function (key, label, status) {
-      return { key: key, label: sayText(label), iconHtml: status ? kit.statusIcon({ status: status, name: '' }).replace(/<span class="lk-sr">[^<]*<\/span>/, '') : '', labelHtml: '<span class="bl-chip-l"><span class="bl-lg">' + root.esc(sayText(label)) + '</span><span class="bl-sh">' + root.esc(sayText(SHORT[key] || label)) + '</span></span>', filt: status ? { status: status } : {}, tip: '' };
+      return { key: key, label: sayText(label), iconHtml: status ? kit.statusIcon({ status: ICON[status] || status, name: '' }).replace(/<span class="lk-sr">[^<]*<\/span>/, '') : '', labelHtml: '<span class="bl-chip-l"><span class="bl-lg">' + root.esc(sayText(label)) + '</span><span class="bl-sh">' + root.esc(sayText(SHORT[key] || label)) + '</span></span>', filt: status ? { status: status } : {}, tip: '' };
     };
     return { merge: true, tid: 'bank-status', items: [chip('all', 'All', '')].concat(keys.map(function (key) { return chip(key, STATUS[key], key); })) };
   }
@@ -202,7 +204,7 @@
         defaultCols: ['status', 'date', 'payee', 'out', 'in'],
         views: viewsOf(cfg),
         columns: [
-          { key: 'status', label: sayText('Status'), prio: 1, keep: true, w: 44, sort: 'status', html: true, cell: function (row) { var icon = labKit.statusIcon({ status: row.status, name: sayText(STATUS[row.status]) }); return extra.wrapStatus ? extra.wrapStatus(row, icon) : icon; } },
+          { key: 'status', label: sayText('Status'), prio: 1, keep: true, w: 44, sort: 'status', html: true, cell: function (row) { var icon = labKit.statusIcon({ status: ICON[row.status] || row.status, name: sayText(STATUS[row.status]) }); return extra.wrapStatus ? extra.wrapStatus(row, icon) : icon; } },
           { key: 'date', label: sayText('Date'), prio: 2, w: 112, sort: 'date', cell: function (row) { return root.CBBankPreview.dateText(row.date); } },
           { key: 'payee', label: sayText('Payee or note'), prio: 3, w: 380, html: true, cell: function (row) { return '<span class="bl-pay" data-cbsid="CMP077-D01" data-testid="bank-payee">' + root.esc(row.narration) + '</span>'; } },
           { key: 'out', label: sayText('Out'), prio: 4, keep: true, num: true, w: 140, sort: 'amount', html: true, cell: amountCell(true) },

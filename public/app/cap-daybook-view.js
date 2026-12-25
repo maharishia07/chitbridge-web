@@ -34,8 +34,12 @@
   }
   /** the reason for an entry, big: its word with the party and the document number (the one row label, day-book-kind dayBookRowWords), else the party, else the account it is counted as */
   function reason(entry) {
-    var parts = root.bkDvGist(entry);
-    return root.dayBookRowWords(entry) || root.bkDvParty(entry) || (parts[0] || {}).name || '';
+    return root.dayBookRowWords(entry) || root.bkDvParty(entry) || countedName(entry);
+  }
+  /** the name of the ledger the entry is counted as (day-book-kind.js dayBookCountedPart, the one answer); '' for an entry with no lines */
+  function countedName(entry) {
+    var part = root.dayBookCountedPart(entry, typeof root.packWord === 'function' ? root.packWord('taxName') : '');
+    return part ? part.name : '';
   }
   /** escaped text with every entry number (series / year / serial) held on one line (a reversal's reason broke "MJ/2026-/27/000004" at its hyphen); a bank's UPI or NEFT string is not one and wraps */
   function keepNumbers(text) {
@@ -49,7 +53,7 @@
   }
   /** the classification, small, under the big reason: the account the entry is counted as (P-08: "the reason is the big text and the classification small beside it") */
   function classLine(entry) {
-    var first = (root.bkDvGist(entry)[0] || {}).name;
+    var first = countedName(entry);
     var number = entry && entry.entry_no ? String(entry.entry_no) : ''; /* walk P2 row 35: a row that reads only "Sale" says WHICH sale: its entry number rides with the account */
     var words = first && number ? first + ' · ' + number : first || number;
     return words ? '<small class="dbv-cls" data-testid="db-class" style="color:var(--grey)">' + keepNumbers(words) + '</small>' : '';
@@ -68,12 +72,14 @@
   function revLine(entry) { return typeof root.bkDvRevChip === 'function' ? root.bkDvRevChip(entry) : ''; }
   /** FW4-07: the question waits on THIS seat and the seat answers (the seat that CHECKS is never asked to Answer: once the owner replied its chip says "Answered: check it") */
   function asksThisSeat(mk, id) { return mk.turn(id) === 'waiting' && !mk.mayCheck(id); }
+  /** ACC-467b: what was asked LAST: the server's latest message of the other side on the open query, else the question itself */
+  function lastAsked(row) { return row.latest_message || row.note; }
   /** the auditor's open question to THIS seat, said in words under the entry with Answer (P-04: it was hidden inside the entry until clicked); '' when no question waits on this seat. The mark is the api's, read by the one mark control (cap-mark.js turn / row). */
   function askLine(entry) {
     var mk = root.BK && root.BK.mk, id = entry && entry.entry_id, row = mk && id != null ? mk.row(id) : null;
     if (!row || !row.note || !asksThisSeat(mk, id)) return '';
     var who = row.by_firm || row.by_name || root.tx('Your auditor');
-    return '<span class="dbv-ask" data-testid="db-ask-' + root.esc(entry.entry_no) + '"><b>' + root.esc(root.txf('{who} asks:', { who: who })) + '</b> <span>' + root.esc(row.note) + '</span> <button type="button" class="btn sm" data-cbsid="CMP058-B02" data-dbv-answer="' + root.esc(id) + '" data-testid="db-answer-' + root.esc(entry.entry_no) + '">' + root.esc(root.tx('Answer')) + '</button></span>';
+    return '<span class="dbv-ask" data-testid="db-ask-' + root.esc(entry.entry_no) + '"><b>' + root.esc(root.txf('{who} asks:', { who: who })) + '</b> <span>' + root.esc(lastAsked(row)) + '</span> <button type="button" class="btn sm" data-cbsid="CMP058-B02" data-dbv-answer="' + root.esc(id) + '" data-testid="db-answer-' + root.esc(entry.entry_no) + '">' + root.esc(root.tx('Answer')) + '</button></span>';
   }
   /** the Table's columns: Description, Debit, Credit added to the page's own; Date and the mark chips stay; Ref and Source are the page's Entry and Tender, left to the chooser */
   function tableCols(cols, currency) {
@@ -104,7 +110,7 @@
   function gist(entry, currency, base) {
     var chosen = mode(), parts = root.bkDvGist(entry);
     if (chosen === 'D' || chosen === 'A' || !parts.length) return base(entry, currency); /* A draws through html() (the row template); its text stays today's line */
-    if (chosen === 'C') return parts[0].name;
+    if (chosen === 'C') return countedName(entry);
     if (chosen === 'B') return root.dayBookCountedAs(entry, function (minor) { return root.bkMoney(minor, currency); }, typeof root.packWord === 'function' ? root.packWord('taxName') : '');
     return parts.map(function (item) { return item.name; }).join(' · ');
   }
@@ -112,9 +118,9 @@
   function html(entry, currency, base) {
     var chosen = mode();
     if (chosen === 'D') return root.esc(gist(entry, currency, base)) + revLine(entry) + askLine(entry);
-    var parts = root.bkDvGist(entry), what = reason(entry), small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
+    var what = reason(entry), small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
     if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + revLine(entry) + askLine(entry);
-    return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : '')) + revLine(entry) + askLine(entry);
+    return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', countedName(entry))) + revLine(entry) + askLine(entry);
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {

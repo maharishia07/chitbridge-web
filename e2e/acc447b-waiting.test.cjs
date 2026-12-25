@@ -30,10 +30,17 @@ const REF = 'bank:' + 'a'.repeat(24) + '-1', OTHER = 'bank:' + 'b'.repeat(24) + 
   assert.strictEqual(group({ status: 'bank-only', i: 0, waiting: true }), 'waiting', 'a line the server holds for the owner still counts in "to answer"');
   assert.strictEqual(group({ status: 'bank-only', i: 1, waiting: false }), 'books');
   ok('a line the server holds is "waiting" (not to answer); any other open line stays to answer');
+  /* the page's REAL bankLineCounts (cap-bank-rows.js, the whole file) over lines of the named groups */
+  const countsOf = (groups) => {
+    const rows = [].concat(...Object.keys(groups).map((group) => Array.from({ length: groups[group] }, () => ({ group }))));
+    const page = require('vm').createContext({ BANK_PAGE: { rows }, bkbRowGroup: (found) => found.group });
+    require('vm').runInContext(fs.readFileSync(app('cap-bank-rows.js'), 'utf8'), page);
+    return page.bankLineCounts;
+  };
   const chips = (counts, state) => {
     const text = lift('cap-bank-opening.js', 'function bankSummaryChipsHtml(before, mismatch) {');
-    const run = new Function('bkbCount', 'CBBankWaiting', 'tx', 'bkbE', text + '; return bankSummaryChipsHtml;');
-    return run((key) => counts[key] || 0, { state: () => state }, (words) => words, (words) => words)(false, false);
+    const run = new Function('bankLineCounts', 'CBBankWaiting', 'tx', 'bkbE', text + '; return bankSummaryChipsHtml;');
+    return run(countsOf(counts), { state: () => state }, (words) => words, (words) => words)(false, false);
   };
   const said = (html) => /data-testid="bank-summary-status">([^<]*)</.exec(html)[1];
   assert.strictEqual(said(chips({ waiting: 1 }, 'known')), 'Waiting for the owner', 'the band says Matched while a line waits for the owner');

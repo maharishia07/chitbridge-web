@@ -23,7 +23,19 @@ function bankHubShow(code, tabName, month) {
     bkQuiet('bank-hub-history', failure);
   }
   bankStmtPaint();
-  bhtAutoRead();
+  return bhtAutoRead() || Promise.resolve();
+}
+/** the lines are read and nothing is guessed: the person is taken on to Needs you, in place (no history entry of its own) */
+function bankHubNoGuess(code) {
+  const account = bhtAccount();
+  if (!account || BANK_HUB.acct !== String(code) || BANK_HUB.tab !== 'guessed' || bghCountOf(account, 'guessed') !== 0) return;
+  BANK_HUB.tab = 'needs';
+  try {
+    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/needs');
+  } catch (failure) {
+    bkQuiet('bank-hub-history', failure);
+  }
+  bankStmtPaint();
 }
 /** a press on a tab of the page already open */
 function bankHubTab(tab) {
@@ -62,7 +74,7 @@ const bhtAccount = () => (BANK_HUB.acct && bhtBankState().data ? bkhAccountByCod
 const bhtNextMark = () => ' <span class="bht-next" data-testid="bank-hub-next-mark" title="' + bkstE(tx('The card on the Bank page says do this next')) + '">' + bkstE(tx('Next')) + '</span>';
 /** the tabs: the one the card named as next carries the word "next"; counts only where they are known */
 function bhtTabsHtml(account) {
-  const next = bhcNextOf(bhtBankState().data, account).tab, owed = bhcToAnswer(bhtBankState().data, account);
+  const next = bhcNextOf(bhtBankState().data, account).tab, owed = bhcOwed(bhtBankState().data, account);
   return '<div class="bht-tabs" role="tablist">' + BHT_TABS.map((one) => {
     const on = BANK_HUB.tab === one[0], known = bghCountOf(account, one[0]), count = known !== '' ? ' (' + known + ')' : one[0] === 'needs' && owed ? ' (' + owed + ')' : '';
     return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="bank-hub-tab-' + one[0] + '" data-tab="' + one[0] + '" onclick="bankHubTab(this.dataset.tab)">' + bkstE(tx(one[1]) + count) + (next === one[0] || (next === 'add' && one[0] === 'statements') ? bhtNextMark() : '') + '</button>';
@@ -99,7 +111,7 @@ function bhtAutoRead() {
   const account = bhtAccount(), file = account ? bhtNewestFile(account) : null, tried = file ? account.code + ':' + file.id : '';
   if (!file || bghPrimed(account) || BHT_TRIED[tried]) return;
   BHT_TRIED[tried] = true;
-  bghReadFile(file, account).catch((failure) => bkQuiet('bank-hub-autoread', failure));
+  return bghReadFile(file, account).catch((failure) => bkQuiet('bank-hub-autoread', failure));
 }
 /** Guessed, Needs you, All lines: the tiers and groups from the page's controller (bank-guess-tabs.js); before the lines are read, one press reads the newest file */
 function bhtLinesHtml(account) {

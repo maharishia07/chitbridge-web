@@ -181,7 +181,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (255)
+## Shared (262)
 
 | file | loading | what it is |
 |---|---|---|
@@ -214,6 +214,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-frame.js` | — | the Bank PAGE FRAME: the title row's one primary button, the skeleton that holds every region's space, the one quiet line (bank-redesign-1217 steps 1- |
 | `bank-group-board.js` | — | the Needs you lines BY GROUP: one row per payee words (lines, share of the money, total, our guess, Open); one group opens with every line picked for |
 | `bank-group-calendar.js` | — | the open bank group as a calendar BESIDE its lines (first use of CBDraw.calendar, SPEC-group-calendar §7). Pressing a day picks that day's lines in th |
+| `bank-group-window.js` | — | one payee's payments in a WINDOW over the bank page: the control chart, the calendar beside its lines, the one answer (25 Dec 2026). The board (bank-g |
 | `bank-groups.js` | — | the statement read BY GROUP: lines that carry the same bank words are one group, so a person answers a payee once, not forty times (the auditor's comp |
 | `bank-guess-row.js` | — | answer a bank line IN ITS ROW on the Needs you tab (FW3-01 D, walk 22 Dec 2026; mock docs/walks/bank-answer-1222/mock) |
 | `bank-guess-tabs.js` | — | the bodies of Guessed, Needs you and All lines on a bank account's page (bank flow slice 2, 17 Dec 2026) |
@@ -254,8 +255,10 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bill-print-rows.js` | — | the two rows the printed bill reads from the PACK and the ENGINE (AU document gallery, gaps 1 and 2; split out of bill-print.html to keep it under 500 |
 | `books-acting.js` | — |  |
 | `books-actions-view.js` | — |  |
+| `books-bs-form.js` | — | the Balance sheet's new form (the owner, 25 Dec 2026), drawn only when bookForm('bs') is on for this device |
 | `books-clients-door.js` | eager |  |
 | `books-doc.js` | — | ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, the owner 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup w |
+| `books-form.js` | — | THE ONE SWITCH of the books pages' new form (the owner, 25 Dec 2026): is a part of it on, on this device? |
 | `books-grant-api.js` | eager |  |
 | `books-grant-asks.js` | — |  |
 | `books-grant-cells.js` | — |  |
@@ -272,6 +275,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-grant-who.js` | — |  |
 | `books-grant-words.js` | — |  |
 | `books-held-ok.js` | — |  |
+| `books-ledger-window.js` | — | one ledger's entries in a WINDOW over the Ledgers page: the control chart of one side, the calendar beside its lines, both sides' totals at the foot ( |
 | `books-practice-band.js` | — |  |
 | `books-practice-cells.js` | — |  |
 | `books-practice-mine.js` | — | public/app/books-practice-mine.js — 'Your books today: <client> · <country>': the first line of a firm seat's Home ID HOM001 OWNER cb |
@@ -291,6 +295,9 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cb-may.js` | — |  |
 | `cb-words.js` | eager |  |
 | `chart-draw-calendar.js` | — | CBDraw part: ONE day grid for any dated rows (SPEC-group-calendar, 2026-12-24). The caller says what a row's day, value and words are; this file only |
+| `chart-draw-control.js` | — | CBDraw part: the CONTROL CHART of one payee's payments (payments window, PM shots/walk-1225/SUNDAY-WINDOW.md, 25 Dec 2026). One dot a payment on its d |
+| `chart-draw-inside.js` | — | CBDraw part: the period chart with EVERY VALUE ON ITS BAR (opts.valueLabels 'inside'), for columns and bars (LW25-16/27, 25 Dec 2026) |
+| `chart-draw-table.js` | — | CBDraw part: the period chart's TABLE view, one row per month, mounted with the one list control (moved out of chart-draw-views.js, ACC-460; 25 Dec 20 |
 | `chart-draw-views.js` | — | CBDraw part: ONE period chart with a view switch, and its period control (ACC-460, 2026-12-06) |
 | `chart-sample.js` | — | the REP-36 theme sample page (public/chart-sample.html): the shared chart helper in each of the 16 themes, contrast measured |
 | `chit-doc-head.js` | eager |  |
@@ -458,14 +465,14 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 189 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 195 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 75 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 5 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
 | `cart-design.html` | 5 | the paper drawing of the Compose (author a chit) cart: four steps, mock only, no request leaves the page. |
 | `catalogue.html` | 39 | the Catalogue page: the shop's products as it keeps them (one CBList), their offers and slabs attached with the downstream result shown beside. |
-| `chart-sample.html` | 30 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
+| `chart-sample.html` | 31 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
 | `country-lab.html` | 23 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
@@ -481,7 +488,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `list-lab.html` | 18 | the List Lab: the list control (app/list-ctl.js · CBList) on a sample day book, dues list and stock list, with the prototype switches. |
 | `network-design.html` | 18 | the Network Lab: a network sketched on sample stores and checked by the server's dry run (POST /api/network-design/validate with sample:true: nothing is saved or made), p |
 | `network-shop.html` | 6 | a network member's shop front: the brand's catalogue as this shop sells it (?bridge=). |
-| `network.html` | 71 | the Network page: the networks this shop is in, the requests to join and the offers across them (may/why per row). |
+| `network.html` | 72 | the Network page: the networks this shop is in, the requests to join and the offers across them (may/why per row). |
 | `offer-lab-next.html` | 18 | the Offer lab (and its combo mode): the offers engine on a bare page — a cart priced live by engine/offers.js, never a second sum. |
 | `offer-lab.html` | 0 | the retired old Offer Lab address: it only forwards |
 | `operations.html` | 34 | the Operations page: counters · connectors · the day (open · close) · the queue — what runs in the shop and whether it is well. |
@@ -505,4 +512,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*416 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*423 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

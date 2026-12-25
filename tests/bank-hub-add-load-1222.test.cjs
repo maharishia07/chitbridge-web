@@ -33,7 +33,7 @@ function world() {
   box.bghPrimed = () => false;
   box.bghCountOf = (account, tab) => (tab === 'guessed' ? 5 : '');
   box.bhcNextOf = () => ({ tab: 'needs' });
-  box.bhcToAnswer = () => 3;
+  box.bhcToAnswer = () => 3; box.bhcOwed = () => 3;
   box.bhnKind = (row) => row.kind;
   box.BKST = { data: null, fy: 2026, cur: 2026, mode: 'server', busy: false };
   box.BANK_HOME = { signed: {} };
@@ -90,6 +90,28 @@ const peek = (box, expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, box)
   box.location.hash = '#bank/acct/ZZ/months';
   box.bankHubRoute();
   assert.strictEqual(peek(box, 'BANK_HUB.acct'), 'A1', 'an unknown account in the address changes nothing');
+}
+{
+  /* 25 Dec step 14: after Keep it, a statement with no guess lands on Needs you, not on an empty Guessed tab */
+  const { box, log } = world();
+  load(box, 'bank-hub-tabs.js');
+  box.bhtAutoRead = () => undefined;
+  box.BKST.data = { files: [], older: 0 };
+  let guessed = 0;
+  box.bghCountOf = () => guessed;
+  box.bhtAccount = () => ({ code: 'A1' });
+  box.bankHubShow('A1', 'guessed', '');
+  const painted = log.paint;
+  box.bankHubNoGuess('A1');
+  assert.strictEqual(peek(box, 'BANK_HUB.tab'), 'needs', 'no guess: Needs you');
+  assert.strictEqual(log.replace[log.replace.length - 1], '#bank/acct/A1/needs');
+  assert.strictEqual(log.paint, painted + 1);
+  for (const [count, tab, why] of [[3, 'guessed', 'guesses stay on Guessed'], ['', 'guessed', 'lines not read: nothing is claimed'], [0, 'months', 'a person who moved on is left there']]) {
+    box.bankHubShow('A1', tab, '');
+    guessed = count;
+    box.bankHubNoGuess('A1');
+    assert.strictEqual(peek(box, 'BANK_HUB.tab'), tab, why);
+  }
 }
 {
   const { box, log } = world();

@@ -1,0 +1,77 @@
+'use strict';
+// @type: unit
+/**
+ * bank-group-window.test.cjs - the one cut of the payments window (25 Dec): a line flagged as a possible duplicate or far above usual is added only from Suspicious, picked by hand.
+ * OWNS      the proof, by hand figures, that All never picks or adds a flagged line, Suspicious adds only flagged ones and ticks nothing, and without the window nothing is cut
+ * CALLED BY ci.yml (the unit checks)
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ */
+const path = require('path'), assert = require('assert');
+const app = (name) => path.join(__dirname, '..', 'public', 'app', name);
+const line = (key, date, minor) => ({ key, line: { date, narration: 'PUMPHOUSE CARD PURCHASE', debit_minor: minor } });
+/* HAND FIGURES: 61.60 twice on 11 Aug (a possible duplicate), 418.00 against a middle of 58.30 (far above usual); the other three are 44.00 + 55.00 + 50.00 = 149.00 */
+const items = [line('d1', '2026-08-11', 6160), line('d2', '2026-08-11', 6160), line('a', '2026-08-18', 4400), line('b', '2026-09-02', 5500), line('h', '2026-09-09', 41800), line('c', '2026-09-20', 5000)];
+const board = { win: 'k', show: 'all' }, group = { key: 'k', items };
+Object.assign(global, { GROUP_BOARD: board, bgbItem: (key) => items.filter((item) => item.key === key)[0], bgcAllLines: (lines) => lines, bgcDayOf: (item) => item.line.date, bgbInAmount: (lines) => lines, bkQuiet: () => {} });
+global.bgpFlags = require(app('bank-groups.js')).bgpFlags;
+const win = require(app('bank-group-window.js'));
+const keys = (lines) => lines.map((item) => item.key).join();
+let ran = 0;
+const ok = (name) => console.log('ok  ' + name) || ran++;
+assert.strictEqual(keys(win.bgwCut(items, group)), 'a,b,c');
+assert.strictEqual(Object.keys(win.bgwDefaultPicks(group)).join(), 'a,b,c', 'All starts with the unflagged lines ticked');
+ok('All: the flagged lines are neither ticked nor added');
+board.show = 'suspicious';
+assert.strictEqual(keys(win.bgwCut(items, group)), 'd1,d2,h');
+assert.deepStrictEqual(win.bgwDefaultPicks(group), {}, 'a held line is picked by hand');
+ok('Suspicious: only the flagged lines, nothing ticked');
+board.show = 'all';
+assert.strictEqual(Object.keys(win.bgwTicks(group, {})).join(), 'a,b,c', 'the line moved and back: every unflagged line in view is ticked again');
+assert.strictEqual(Object.keys(win.bgwTicks(group, { b: true })).join(), 'a,c', 'what was unticked by hand stays unticked');
+assert.strictEqual(Object.keys(win.bgwTicks(group, { d1: false })).join(), 'a,b,c', 'never a flagged one');
+ok('the ticks after a move: all unflagged in view, less those unticked by hand');
+board.show = 'suspicious';
+board.show = 'high';
+assert.strictEqual(keys(win.bgwShown(items, { h: [{ code: 'high' }], d1: [{ code: 'dup' }] })), 'h');
+assert.strictEqual(keys(win.bgwCut(items, group)), 'a,b,c', 'nothing held is added from High value');
+ok('High value shows the far-above-usual lines and adds none of them');
+board.win = '';
+assert.strictEqual(win.bgwCut(items, group).length, 6);
+ok('without the window nothing is cut');
+/* every redraw of the window is the two panes AT ONCE (25 Dec, a window seen in the Lines form with its list under the Accept row): even when the board says Lines, the bare (window) split is drawn and no Lines | Calendar switch */
+Object.assign(global, { cbStoreRead: () => '', CBDraw: { bars: true, calendar: Object.assign(() => '<table></table>', { holidaysInAll: () => ({}) }) }, CBLocale: { weekInfo: () => null, hasWorkdayOverride: () => false }, bgbCur: () => 'AUD', bgbEsc: String, tx: String, txn: (one) => one, bgbAmount: String, bgbSetFigures: () => ({ count: 0, total: 0 }) });
+const calendar = require(app('bank-group-calendar.js'));
+const drawn = calendar.bgcOpenHtml([], () => '', { as: 'lines', open: 'k', wantWin: 'k', sel: {} }, '', { html: '', whole: items, bare: true });
+assert.ok(drawn.indexOf('class="bgc-split"') >= 0 && drawn.indexOf('bank-group-as') < 0, 'two panes, no switch');
+ok('the window is never drawn in the Lines form');
+/* HAND: after the three unflagged lines are added, d1, d2 and h remain and all are held: the view has nothing to tick and says so; with one unflagged line left it does not */
+assert.strictEqual(win.bgwDead([items[0], items[1], items[4]], { d1: true, d2: true, h: true }), 3);
+assert.strictEqual(win.bgwDead([items[0], items[2]], { d1: true }), 0);
+assert.strictEqual(win.bgwDead([], {}), 0);
+ok('a view with every line held is known as one');
+/* the window is redrawn whole only when no run is on: during a run the bar alone moves */
+Object.assign(global, { bgbPosting: () => true });
+Object.assign(board, { win: 'k', ran: ['a'] });
+assert.strictEqual(win.bgwRunning(), true);
+board.ran = [];
+assert.strictEqual(win.bgwRunning(), false);
+ok('a run of the window is known while its lines are being added');
+/* nothing left: said only when no payment of the payee waits */
+Object.assign(global, { bgbEsc: String, tx: (words) => words, txf: (words, v) => words.replace('{name}', v.name) });
+const results = {}, done = { key: 'PUMPHOUSE CARD', label: 'PUMPHOUSE CARD', items: [] };
+Object.assign(global, { bulkSheet: () => ({ ctl: { view: () => ({ results }) } }), bgcAllLines: () => items, bgpWordsOf: () => 'PUMPHOUSE CARD', bgtIsDone: (item, result) => !!(result && result.ok) });
+items.forEach((item) => { results[item.key] = { ok: true }; });
+assert.ok(win.bgwDoneHtml(done).indexOf('All payments of PUMPHOUSE CARD are in the books.') > 0);
+delete results.h;
+assert.ok(win.bgwDoneHtml(done).indexOf('Nothing of PUMPHOUSE CARD is left under Needs you.') > 0, 'one not in the books (guessed, or with the owner): the books are not claimed');
+assert.strictEqual(win.bgwDoneHtml({ label: 'PUMPHOUSE CARD', items: [items[0]] }), '', 'a held line still waits: not said');
+ok('nothing left is said only when nothing is left');
+/* a line that went to the owner to approve is ok AND held: it is not in the books and is not counted as added */
+global.txn = (one, many, count) => (count === 1 ? one : many).replace('{count}', count);
+items.forEach((item) => { results[item.key] = { ok: true }; });
+results.h = { ok: true, held: true };
+assert.ok(win.bgwDoneHtml(done).indexOf('in the books') < 0 && win.bgwDoneHtml(done).indexOf('1 payment sent to the owner to approve.') > 0);
+assert.strictEqual(win.bgwRanWords(['h'], results), '1 payment sent to the owner to approve.');
+assert.strictEqual(win.bgwRanWords(['a', 'h'], results), '1 payment added. 1 payment sent to the owner to approve.');
+ok('a line waiting for the owner is neither in the books nor added');
+console.log(ran + ' checks passed');

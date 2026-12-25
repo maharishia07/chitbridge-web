@@ -6,6 +6,7 @@
  *  3  keyboard: one tab stop, arrows, week ends, a month, Enter picks a day's lines and the list scrolls to them; more days add; a row outlines its day; Clear and Select all
  *  3a flags in words (same day and amount), the shop's state holiday, bands told apart without colour
  *  3b Accept (the real bulk runner over a stand-in controller): only the picked lines go, and each line left says why
+ *  3c sort by amount (largest first), a row press brings its day into view, the At least / Under limits narrow list and calendar and unpick what they hide
  *  4  light and dark: AA contrast of every text, axe (WCAG 2.2 AA) on the board
  * Screenshots: e2e/shots/group-calendar-{1366,390}-{light,dark}.png
  */
@@ -40,7 +41,7 @@ function mountBoard(on) {
   window.bkshPostLine = async (keys) => { window.__posted.push(...keys); };
   window.bkshAfterPost = async () => {};
   window.bkshSay = () => {};
-  BKSH.ctl = { resolveMany() {}, forget() {}, view: () => ({ results: Object.fromEntries(window.__posted.map((key) => [key, { ok: true }])) }) };
+  BKSH.ctl = { resolveMany() {}, forget() {}, checkpoint: () => () => {}, view: () => ({ results: Object.fromEntries(window.__posted.map((key) => [key, { ok: true }])) }) };
   const host = document.createElement('div');
   host.id = 'cal_host';
   host.style.cssText = 'padding:12px;max-width:1100px;box-sizing:border-box';
@@ -175,6 +176,44 @@ function mountBoard(on) {
     ok(axe.violations.length === 0, tag + ': axe WCAG 2.2 AA on the board' + (axe.violations.length ? ' — ' + axe.violations.map((v) => v.id + ' x' + v.count).join(', ') : ''));
     await p.click('[data-testid="bank-group-none"]');
     ok(await picked(p) === 0, tag + ': Clear unpicks all');
+    /* sort by amount and the At least / Under limits (25 Dec). HAND FIGURES: at least 60.00 keeps 13 cycles x 8 lines = 104, A$6,692.40; under 65.00 as well keeps 65 of them */
+    const amounts = () => p.locator('#cal_host .bgc-list .bgc-amt').allTextContents();
+    const inView = (selector) => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }, selector);
+    await p.click('[data-testid="bank-group-sort"][data-sort="amount"]');
+    const sorted = (await amounts()).map((text) => Number(text.replace(/[^0-9.]/g, '')));
+    ok(sorted.length === 300 && sorted.every((value, at) => !at || sorted[at - 1] >= value) && sorted[0] === 68.2, tag + ': by amount, the largest first (' + sorted.slice(0, 3).join(' ') + ')');
+    ok(await p.getAttribute('[data-testid="bank-group-list"]', 'aria-label') === 'Lines, largest amount first', tag + ': the list is named for the order shown');
+    await p.locator('#cal_host .bgc-list [data-day="2027-06-12"] [data-testid="bank-group-see"]').click();
+    await p.waitForTimeout(300);
+    ok(await inView('#cal_host .bgc-cal [data-cbcal-day="2027-06-12"]') && await p.locator('[data-cbcal-day="2027-06-12"] .cbcal-seen').count() === 1 && await picked(p) === 0, tag + ': a row press brings its day into view on the calendar, outlined, and picks nothing');
+    await p.screenshot({ path: path.join(SHOTS, 'group-sort-seen-' + tag + '.png') });
+    await p.click('[data-cbcal-day="2027-05-10"]');
+    await p.waitForTimeout(200);
+    ok(await picked(p) === 1 && await inView('#cal_host .bgc-list [data-day="2027-05-10"]'), tag + ': sorted by amount, a day press scrolls to that day\'s line');
+    await p.click('[data-testid="bank-group-all"]');
+    await p.fill('[data-testid="bank-group-over"]', '60.00');
+    await p.locator('[data-testid="bank-group-over"]').blur();
+    const limits = () => p.textContent('[data-testid="bank-group-limits"]');
+    ok(await lines(p) === 104 && await picked(p) === 104 && /104 of 300 lines, [^0-9]*6,692\.40: at least .*60\.00/.test(await limits()) && /196 picked lines/.test(await limits()), tag + ': at least 60.00 narrows the list and unpicks what it hides (' + await limits() + ')');
+    ok(await p.locator('[data-cbcal-day="2026-07-01"] .cbcal-none').count() === 1, tag + ': the calendar narrows with it (a 44.00 day is empty)');
+    await p.fill('[data-testid="bank-group-under"]', '65');
+    await p.locator('[data-testid="bank-group-under"]').blur();
+    ok(await lines(p) === 65 && await picked(p) === 65, tag + ': and under 65.00 as well (' + await lines(p) + ')');
+    await p.screenshot({ path: path.join(SHOTS, 'group-limits-' + tag + '.png') });
+    const wide = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    ok(wide[0] <= wide[1], tag + ': nothing scrolls sideways with the limits on');
+    for (const box of ['bank-group-over', 'bank-group-under']) { await p.fill('[data-testid="' + box + '"]', ''); await p.locator('[data-testid="' + box + '"]').blur(); }
+    ok(await lines(p) === 300 && await picked(p) === 65 && await p.locator('[data-testid="bank-group-limits"]').count() === 0, tag + ': limits cleared: all 300 shown, what was hidden stays unpicked');
+    await p.click('[data-testid="bank-group-none"]');
+    /* the reverse: a pick made under a limit stays exactly that when the limit is cleared */
+    await p.fill('[data-testid="bank-group-over"]', '60.00');
+    await p.locator('[data-testid="bank-group-over"]').blur();
+    await p.click('[data-testid="bank-group-all"]');
+    await p.fill('[data-testid="bank-group-over"]', '');
+    await p.locator('[data-testid="bank-group-over"]').blur();
+    ok(await lines(p) === 300 && await picked(p) === 104, tag + ': picked under a limit, then cleared: the pick is still the 104');
+    await p.click('[data-testid="bank-group-none"]');
+    await p.click('[data-testid="bank-group-sort"][data-sort="date"]');
     await p.click('[data-testid="bank-group-all"]');
     ok(await picked(p) === 300 && /300 lines picked/.test(await bar()), tag + ': Select all picks 300');
     await p.click('[data-testid="bank-group-none"]');

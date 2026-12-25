@@ -239,6 +239,10 @@
   function longEntry(entry) {
     return (entry.lines || []).length > 10;
   }
+  /** a short entry's lines box takes the height of its lines (bd-fit), so History is not pushed below the sheet's edge */
+  function linesBoxClass(entry) {
+    return 'nw-list bd-list' + (longEntry(entry) ? '' : ' bd-fit');
+  }
   /** the entry's one timeline (cap-entry-history.js), with the mark's own row when this seat reads marks */
   function historyBlock(ctx, entry) {
     return root.CBEntryHistory ? root.CBEntryHistory.html(entry, ctx.mk && ctx.mk.state().may ? ctx.mk.row(entry.entry_id) : null) : '';
@@ -254,7 +258,7 @@
       (madeBy ? '<p class="sub" data-testid="bd-who">' + esc(madeBy) + '</p>' : '') + bankLineLine(entry) + reversal + sourceLink(entry) + evidenceLine(ctx, entry) + markLine(ctx, entry) +
       '<div class="nw-acts" data-testid="bd-facts">' + fact('Amount', totalText, 'amount') + fact('Total debit', totalText, 'dr') + fact('Total credit', totalText, 'cr') +
       (entry.balanced !== false ? '' : '<span class="tag" data-testid="bd-unbalanced">' + esc(words('Debit and credit differ')) + '</span>') + '</div>' +
-      '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>' + historyBlock(ctx, entry), (back ? [words('Ledger')] : []).concat([words('Entry') + ' ' + entry.entry_no]));
+      '<div class="' + linesBoxClass(entry) + '" id="bd_list" data-testid="bd-list"></div>' + historyBlock(ctx, entry), (back ? [words('Ledger')] : []).concat([words('Entry') + ' ' + entry.entry_no]));
     if ($('bd_back')) $('bd_back').onclick = back;
     wireSource(ctx, entry, function () { openEntry(ctx, entry, currency, back); });
     var rows = (entry.lines || []).map(function (line, n) { return Object.assign({ _n: n, account: line.code + ' ' + line.name + root.CBLineWords.lineWords(line).rate, party: root.CBLineWords.lineWords(line).party }, line); }); /* R6 P2-13: the owner's reading of a line, one function */
