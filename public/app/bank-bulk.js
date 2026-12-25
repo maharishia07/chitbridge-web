@@ -117,7 +117,7 @@ function bulkReviewRow(item) {
   return '<div class="bulk-row" data-testid="bank-bulk-row" data-ready="' + ready + '"><span class="grow">' + bkstE(bkDate(item.line.date) + ' · ' + String(item.line.narration || '').slice(0, 60)) + '</span><span>' + bkstE(amountOf(item.line.debit_minor) + tax) + '</span><span class="bulk-state">' + bkstE(ready ? tx('Ready') : String(item.why || tx('Needs you'))) + '</span></div>';
 }
 /** will this line be added by a run: the engine calls it ready and holds no blocker. The ONE test of the checked picture, the runner's settle and the group board's confirm, so a confirm never counts a line the run then leaves */
-const bulkWillPost = (item) => !!(item && item.ready && !(item.blockers || []).length);
+const bulkWillPost = (item) => !!(item && item.ready && !item.resolveWhy && !(item.blockers || []).length); /* FIN-194: a line whose answer was refused still carries its old guess: a run never adds it */
 /** the lines' own amounts and the engine's own tax, each added once through the money unit: the ONE sum of the checked picture, the strip and a run's summary */
 function bulkSums(items) {
   return { total: bulkMoney().sumMinor(items, bulkCurrency(), (item) => item.line.debit_minor), tax: bulkMoney().sumMinor(items, bulkCurrency(), (item) => (item.tax && item.tax.tax_minor) || 0) }; /* sum-ok: the lines' own amounts and the engine's own tax figures, added once through the money unit */

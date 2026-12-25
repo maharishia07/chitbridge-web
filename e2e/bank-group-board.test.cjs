@@ -182,6 +182,14 @@ console.log(ran + ' checks passed');
   assert.ok(asked && /2 to Motor, A\$30\.00, tax A\$2\.72\./.test(asked.body) && /confirm-waits">1 line still has a question open and stays here\./.test(asked.body), 'a line with another blocker is not counted and is said to stay: ' + (asked && asked.body));
   assert.ok(/bgbStays[\s\S]{0,200}bulkWillPost/.test(fs.readFileSync(app('bank-group-board.js'), 'utf8')) && (fs.readFileSync(app('bank-bulk.js'), 'utf8').match(/bulkWillPost\(/g) || []).length >= 2, 'ONE will-post test: the confirm, the checked picture and the runner');
   ok('Accept: the confirm counts by the runner\'s own test; a line held for another question stays and is said');
+  /* FIN-194: the confirm names the account the lines were COMPOSED with (what is posted), not the picker's word. HAND FIGURES: 2 lines of 15.00 composed to Repairs while the box says motor. */
+  items = [mk('r1', 1500), mk('r2', 1500)]; asked = null;
+  const layRepairs = (keys) => { lay(keys); items.forEach((item) => { item.event = { class: 'Repairs', tax_kind: 'taxable' }; }); };
+  global.bulkSheet = () => ({ posting: false, ctl: { checkpoint: () => () => {}, resolveMany: layRepairs, forget: () => {} } });
+  Object.assign(B.GROUP_BOARD, { open: '', tab: 'needs', view: 'payee' }); B.bgbToggle(groupKey); Object.assign(B.GROUP_BOARD, { account: 'motor', kind: 'taxable', odd: {}, move: 'none' });
+  B.bgbAccept(groupKey);
+  assert.ok(asked && /2 to Repairs, A\$30\.00/.test(asked.body), 'the confirm says where the composed entries go: ' + (asked && asked.body));
+  ok('FIN-194: the confirm takes the account from the composed lines');
   /* what a run left is DRAWN with its reasons (calshow2-1224): the board's own block, the same words counted once */
   global.bulkLeft = () => ({ h2: 'Needs a tax invoice: say you hold it, or answer this line on its own.', h3: 'The period is locked.' });
   const drawn = B.bgbBoardHtml(items, 'needs');

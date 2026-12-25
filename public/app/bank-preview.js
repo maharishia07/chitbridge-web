@@ -88,12 +88,12 @@
     delete preview.taught[ref];
     if (!asked || !entry || !entry.resolve) return holdProposal_(proposal, opts, preview, ref, line);
     var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind, sale: asked.sale };
-    var resolved = entry.resolve(line, answers, suggestOpts); /* the rule the answer taught is held here by line and kept by the host ONLY when Add posts the line (view().taught): an abandoned answer teaches nothing */
+    var resolved = entry.resolve(line, answers, Object.assign({}, suggestOpts, { learned: [], at: new Date().toISOString() })); /* FIN-194: the answer is this line's ONLY rule (a kept, dated one beat it). The taught rule is kept by the host ONLY when Add posts the line */
     if (resolved.ok === false) {
       preview.resolveRefusal[ref] = resolved.why; /* the engine's side refusal already names the way out (engines 1.159.0, 9d) */
       return proposal;
     }
-    delete preview.resolveRefusal[ref];
+    delete preview.resolveRefusal[ref], resolved = Line.asAnswered(entry, answers, resolved, suggestOpts);
     Reach.teach(preview, ref, resolved.taught && Line.taughtWith(resolved.taught, preview.invoice[ref]));
     return holdProposal_(Line.withBillPick(resolved, preview.billPick[ref], opts.currency), opts, preview, ref, line);
   }
@@ -205,7 +205,7 @@
     preview.items = out.lines.map(function (projected, index) {
       var item = lineOf_(projected, preview.parsed.lines[index], preview.proposals[index], opts.lockedMonth, out.parties_to_create || [], preview.moved, preview.keep);
       item.why = Line.plainWhy(item.why, (item.party && item.party.name) || Line.partyNameOf(opts, item), item.event && item.event.party, item); /* the engine's reason names a party by its key: say its name */
-      item.resolveWhy = preview.resolveRefusal[projected.ref] || null;
+      item.resolveWhy = preview.resolveRefusal[projected.ref] || (preview.proposals[index] || {}).answer_refused || null;
       item.tillAsked = !!(item.ask && item.ask.answers && item.ask.answers.length === 2 && !preview.ticks[projected.ref]); /* W-58: the till question (card takings already in the till?) is still unanswered: it comes BEFORE the cash-or-accrual question */
       item.alreadyWhy = alreadyOf_(preview, index, opts, projected.ref);
       item.partyName = Line.partyNameOf(opts, item); /* ACC-483: a line the engine matched to a document names its party by id; the name comes from the one party list */
