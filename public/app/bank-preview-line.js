@@ -379,11 +379,20 @@
   }
   /** the name of the party an event names, read from the ONE party list the engine was given (opts.suggestOpts.parties: every customer and supplier of the shop, on the network or not); '' when the list has none by that id */
   function partyNameOf(opts, item) {
+    var hit = partyOfEvent_(opts, item);
+    return hit ? String(hit.name || hit.id) : '';
+  }
+  /** the row of that list the line's event names by its key, or undefined */
+  function partyOfEvent_(opts, item) {
     var id = item && item.event && item.event.party,
       list = (opts && opts.suggestOpts && opts.suggestOpts.parties) || [];
-    if (id === undefined || id === null) return '';
-    var hit = list.filter(function (one) { return String(one.id || one.name) === String(id); })[0];
-    return hit ? String(hit.name || hit.id) : '';
+    if (id === undefined || id === null) return undefined;
+    return list.filter(function (one) { return String(one.id || one.name) === String(id); })[0];
+  }
+  /** the supplier a money-out line's proposal names (the engine found the party in the bank's words, or a rule taught it, and puts it only on event.party, never on the line): it stays with the account the owner then picks */
+  function payeeOf(opts, item) {
+    var hit = item && item.event && (item.event.type === 'payment_made' || item.event.type === 'expense') ? partyOfEvent_(opts, item) : null;
+    return hit && hit.id && hit.kind !== 'customer' ? { status: 'existing', id: hit.id, name: hit.name, kind: hit.kind || 'supplier' } : null;
   }
   /** re-guess (bank-redesign-1218): the rules the owner's answers taught on OTHER lines of this statement join the learned rules handed to the engine's suggest(), so a line of the same payee is proposed at once; the line's own rule is left out */
   function learnedWith(opts, taught, ref) {
@@ -394,6 +403,7 @@
   var lineKit = {
     learnedWith: learnedWith,
     partyNameOf: partyNameOf,
+    payeeOf: payeeOf,
     STATE_WORDS: STATE_WORDS,
     NEEDS_WORDS: NEEDS_WORDS,
     ASKED: ASKED_,
