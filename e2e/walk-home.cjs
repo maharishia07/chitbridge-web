@@ -26,7 +26,7 @@ W.run('home', async (w) => {
   const { page, ctx, base } = w;
   /* a walk file has a 240 s slot in CI (run-shard.cjs): a step that takes more than 5 s says so, so the slow one is named and not guessed */
   const plainStep = w.step.bind(w);
-  w.step = async (id, pathText, fn) => { const from = Date.now(); await plainStep(id, pathText, fn); const secs = Math.round((Date.now() - from) / 1000); if (secs > 5) console.log('   took ' + secs + ' s: ' + id); };
+  w.step = async (id, pathText, fn) => { const from = Date.now(); await plainStep(id, pathText, fn); const secs = Math.round((Date.now() - from) / 1000); if (secs > 5) console.log('   took ' + secs + ' s: ' + id); };   /* clock-ok: how long a step ran, never a business date */
   /* the day as the log found it: 24 in, 0 out, 21 stuck; 1 supplier, 2 customers (self excluded); one posting waiting for the ledger */
   const RAIL = crmApi.railFacts({ suppliers: 1, customers: 2, in: 24, out: 0, stuck: 21 });
   /* the one-page Home draws the work figures of GET /api/work/facts as doors in its "Do first" row: new orders and tasks for you, each only when above zero */
