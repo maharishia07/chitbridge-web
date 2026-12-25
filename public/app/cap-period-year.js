@@ -153,14 +153,29 @@ function peReturnPrintRow(box, hasTax, currency) {
     (box.note ? ' <span class="sub">' + esc(box.note) + '</span>' : '') + '</td>' + amountCell(box.amount_minor) + (hasTax ? amountCell(box.tax_minor) : '') + '</tr>'
   );
 }
+/** the business and its tax number over a printed return, from the statements' own print head (books-print.js) */
+function peReturnWhoHtml() {
+  const who = typeof CBBooksPrint !== 'undefined' ? CBBooksPrint.whose() : null;
+  if (!who || !who.name) return '';
+  return '<div class="pr-print-who" data-testid="pr-print-who"><b>' + esc(who.name) + '</b>' + (who.facts ? '<div class="pe-note">' + esc(who.facts) + '</div>' : '') + '</div>';
+}
 /** the top of the printed return: the form's name, the authority, the period and its due date, then the basis */
 function peReturnPrintTop(answer) {
   const period = answer.period || {};
   const due = period.due ? ' · ' + esc(tx('due')) + ' ' + esc(bkDate(period.due)) : '';
   return (
+    peReturnWhoHtml() +
     '<h2 class="pr-print-title">' + esc(answer.name || answer.form) + '</h2>' +
     '<div class="pe-note">' + esc(answer.authority || '') + ' · ' + esc(period.label || period.period || '') + due + '</div>' +
     peReturnBasisHtml(answer)
+  );
+}
+/** the headline's own amount and parts (C01) as the table's last row, so the figure stands in the Amount column */
+function peReturnSumRow(answer, hasTax) {
+  const total = peReturnToPay(answer, true);
+  return (
+    '<tbody><tr class="pr-print-sum" data-testid="pr-print-total"><td></td><td><b>' + esc(total.label) + '</b> ' + peToPayPartsHTML(answer, true) + '</td><td class="mono"><b>' +
+    esc(peMoney(total.minor, answer.currency)) + '</b></td>' + (hasTax ? '<td></td>' : '') + '</tr></tbody>'
   );
 }
 /** PRINT: the return as the server answered it, on paper — the top, every box (code · label · amount · tax when the return has that column), the total, the engine's notes and its stage words. Reads `answer` as it stands: no sum, no new box */
@@ -170,8 +185,7 @@ function peReturnPrintHtml(answer) {
   const head = '<th>' + esc(tx('Box')) + '</th><th>' + esc(tx('Label')) + '</th><th>' + esc(tx('Amount')) + '</th>' + (hasTax ? '<th>' + esc(peTaxWord()) + '</th>' : '');
   return (
     peReturnPrintTop(answer) +
-    '<table class="pr-print-table" data-testid="pr-print-boxes"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>' +
-    '<div class="pe-total" data-testid="pr-print-total"><span>' + esc(peReturnToPay(answer, true).label) + '</span><span class="mono">' + esc(peMoney(peReturnToPay(answer, true).minor, answer.currency)) + '</span>' + peToPayPartsHTML(answer, true) + '</div>' + /* C01: the headline's own amount and parts */
+    '<table class="pr-print-table" data-testid="pr-print-boxes"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody>' + peReturnSumRow(answer, hasTax) + '</table>' +
     (answer.notes || []).map((item) => '<div class="pe-note">' + esc(item) + '</div>').join('') +
     '<div class="pe-note" data-testid="pr-print-prepared"><b>' + esc(typeof peBasSays === 'function' ? peBasSays(answer) : peReturnStage(answer).word) + '</b> · ChitBridge</div>'
   );
