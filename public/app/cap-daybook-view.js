@@ -292,8 +292,10 @@
   }
   /** "Motor vehicle expenses and 1 more", as markup, the whole of it on hover */
   function sideHTML(entry, key, testid) {
-    var found = side(entry, key), words = found.more ? found.name + ' ' + root.txf('and {n} more', { n: found.more }) : found.name;
-    return '<span class="dbr-acct" data-testid="' + testid + '-' + root.esc(entry.entry_no) + '" title="' + root.esc(words) + '">' + root.esc(words) + '</span>';
+    var found = side(entry, key), rest = found.more ? root.txf('and {n} more', { n: found.more }) : '', words = rest ? found.name + ' ' + rest : found.name;
+    /* the count stands on its own line: a long account name is cut, "and 1 more" never is */
+    return '<span class="dbr-side" data-testid="' + testid + '-' + root.esc(entry.entry_no) + '" title="' + root.esc(words) + '"><span class="dbr-acct">' + root.esc(found.name) + '</span>' +
+      (rest ? ' <span class="dbr-more">' + root.esc(rest) + '</span>' : '') + '</span>';
   }
   /** the three columns the form adds: both sides by name, then the one amount */
   function columns(currency) {
