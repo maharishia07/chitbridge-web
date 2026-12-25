@@ -6,7 +6,7 @@
  * ⭐ NO SECOND PARSER AND NO MONEY: the period is what CBBankRecon.parse already returned (bankStmtPeriod); Read hands the text to bankTake, which parses, hashes, projects and posts as it always did. A file with no period is refused, never guessed.
  * ⭐ EVERY FILE IS FILED AGAINST AN ACCOUNT AND A PERIOD (the owner, 15 Nov): the account is required; "Oct missing" is a cell of the grid, with a shortcut that picks that account.
  * ⭐ THE WORDS: "Kept on our server for the record period; visible to the accountant or auditor you give access." is the box's own line (cb-compliance owns the final text). The plain picker above keeps its own, still-true device-only sentence.
- * IDS       BKS014-B45 (Just read a file, do not keep it) · BKS014-B41 (Show/Hide the box) · BKS014-I12 (the account label) · BKS014-I13 (the statement file) · BKS014-B42 (Read) · BKS014-B43 (Download) · BKS014-B44 (a missing month: add for it); the account select and Add button are the page's library builders (peSel BKS016-S01, peBtn BKS016-B02).
+ * IDS       BKS014-B41 (Show/Hide the box) · BKS014-I12 (the account label) · BKS014-I13 (the statement file) · BKS014-B42 (Read) · BKS014-B43 (Download) · BKS014-B44 (a missing month: add for it); the account select and Add button are the page's library builders (peSel BKS016-S01, peBtn BKS016-B02).
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 'use strict';
@@ -120,6 +120,7 @@ async function bkstReadYear() {
   }
   BKST.auto = false;
   BKST.data = answer;
+  if (BKST.fy === BKST.cur) BKST.now = answer; /* today's answer is kept for what does not follow the year on screen (bank-hub-card.js bhcNowOf) */
   BKST.fileTotal = answer.total;
   BKST.last = answer.files[0] ? String(answer.files[0].period_to || '').slice(0, 7) : '';
   BKST.mode = 'server';
@@ -194,7 +195,7 @@ function bkstSignedLine() {
 const bkstMissing = (data) => (data ? bkhTally(data, data.accounts).missing : 0);
 /** the one line of a box with no file in the shown year: the older statements kept, or that nothing (or no file) is kept, then the sign-off */
 function bkstEmptyWords(data) {
-  const said = data && data.older ? txf('{n} older statements kept', { n: data.older }) : bkstSignedLine() ? tx('No statement file kept') : tx('Nothing kept yet');
+  const said = data && data.older ? txn('{n} older bank statement added', '{n} older bank statements added', data.older, { n: data.older }) : bkstSignedLine() ? tx('No bank statement added') : tx('Nothing kept yet');
   return said + bkstSignedLine();
 }
 /** the line said when the read failed: the other panel's refusal first, else this panel's own (the api's code rides on it); '' when nothing failed */
@@ -237,7 +238,7 @@ function bkbSeatNoWrite() {
 const bkbSeatNoPrimary = (fig) => { const no = BANK_PAGE.text && typeof bankSheetOpen === 'function' && (!fig || bankLineCounts().toAdd) && (bkbSeatNo('write') || bkbSeatNo('post')); return no || ''; };
 /** under the chart: the kept files, the quiet "just read a file" and the note on where statements are kept (the Add form, when open, is drawn ABOVE the cards: bkstHomeHtml) */
 function bkstBodyHtml() {
-  return '<div class="bkh-body">' + bankHomeGridHtml() + (BKST.data && BKH.known ? bkstBalanceHtml() : '') + bkstFilesHtml() + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
+  return '<div class="bkh-body">' + bankHomeGridHtml() + (BKST.data && BKH.known ? bkstBalanceHtml() : '') + bkstFilesHtml() + '</div>';
 }
 /** the home's page, top to bottom: the quiet line · the Add form when open (never at the bottom of a scroller) · the cards · the chart, then the notes, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(ready) {
@@ -284,24 +285,19 @@ function bkstOneDoor(ready) {
   if (field) field.style.display = ready ? 'none' : '';
   if (note) note.style.display = ready ? 'none' : '';
 }
-/** the quiet secondary: read a file for this visit, keep nothing on our server (the device keeps the latest, as the picker always did) */
-function bkstJustReadHtml() {
-  return (
-    '<div class="bks-just" data-testid="bank-stmts-justread"><button data-cbsid="BKS014-B45" type="button" class="bks-link" id="bks_just" data-testid="bank-stmts-justread-go" onclick="bankStmtJustRead()">' + bkstE(tx("Just read a file, don't keep it")) + '</button> ' +
-    '<span class="bks-sum">' + bkstE(tx('Read on this device only. Not sent to our server; this device keeps the latest one.')) + '</span></div>'
-  );
-}
 /** opens the plain picker's file input (bankPick reads it: the ONE reader) */
 function bankStmtJustRead() {
   const input = bkstEl('bk_file');
   if (input) input.click();
 }
 
+/** where an added statement is kept and who sees it: ONE sentence (cb-compliance owns the words), said in Add a statement BEFORE one is added and under the added list */
+const bkstKeptSentence = () => tx('Kept on our server for the record period; visible to the accountant or auditor you give access.');
 /* ── the files: a CBList the SERVER pages (25 a page, newest first, searched by account, month or file name), then Read and Download ── */
 function bkstFilesHtml() {
   if (!BKST.fileTotal && !BKST.q) return '';
   return (
-    '<details class="bkh-files" data-testid="bank-stmts-filesbox"' + (BKST.filesOpen ? ' open' : '') + ' ontoggle="bkstFilesToggle(this)"><summary>' + bkstE(txf('Kept files · {n}', { n: BKST.fileTotal })) + ' · ' + bkstE(bkhFyLabel(BKST.fy)) + '</summary><div id="bks_pager" class="bkh-pager" data-testid="bank-stmts-pager">' + bkstFilesFoot() + '</div><div id="bks_fileslist" class="bkh-fileslist" data-testid="bank-stmts-files"></div></details>'
+    '<details class="bkh-files" data-testid="bank-stmts-filesbox"' + (BKST.filesOpen ? ' open' : '') + ' ontoggle="bkstFilesToggle(this)"><summary>' + bkstE(txf('Bank statements added: {n}', { n: BKST.fileTotal })) + ' · ' + bkstE(bkhFyLabel(BKST.fy)) + '</summary><div id="bks_pager" class="bkh-pager" data-testid="bank-stmts-pager">' + bkstFilesFoot() + '</div><div id="bks_fileslist" class="bkh-fileslist" data-testid="bank-stmts-files"></div><div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(bkstKeptSentence()) + '</div></details>'
   );
 }
 function bkstFilesToggle(node) {
@@ -312,7 +308,7 @@ const bkstFileBy = (file) => (file.by_name ? file.by_name + (file.by_firm ? ', '
 /** Previous · "1–25 of 41" · Next: above the rows, so it is on screen however long the page is (the list's own foot would sit below the fold) */
 function bkstFilesFoot() {
   const data = BKST.data;
-  if (!data || !data.total) return '';
+  if (!data || !data.total || (BKST.ix === 0 && !data.next)) return ''; /* one page: nothing to page through */
   const from = BKST.ix * BKST_PAGE + 1;
   return (
     '<span class="bkh-pageof" data-testid="bank-stmts-pageof">' + bkstE(txf('{a}–{b} of {n}', { a: from, b: from + data.files.length - 1, n: data.total })) + '</span> ' +
@@ -360,7 +356,7 @@ function bkstFilesOptions() {
     ]),
     search: (file) => [bkstAccountName(bkstAccountOf(file.account_id)), file.name, file.period_from, file.period_to].join(' '),
     searchHint: tx('Account, month or file name'),
-    empty: { title: tx('No kept file matches') },
+    empty: { title: tx('No added statement matches') },
     tools: { count: false } /* the pager above says "1–25 of 41" once; no second "25 shown of 41" */,
     remote: { total: () => (BKST.data ? BKST.data.total : 0), onQuery: (query) => bkstFilesQuery(query.q) }
   };
@@ -370,6 +366,7 @@ function bkstFilesMount() {
   const host = bkstEl('bks_fileslist');
   BKST.filesApi = null;
   if (host && window.CBList) BKST.filesApi = CBList.mount(host, bkstFilesOptions());
+  if (typeof bkstBackToRead === 'function') bkstBackToRead(); /* cap-bank-home.js, with the other ways back */
 }
 /** the kept file's bytes through the seat's own headers (the adviser's X-Books-For rides in CBBooksActing), never cached */
 function bkstFetchFile(id, use) {
@@ -406,7 +403,8 @@ async function bkstKeepCount(code, to, open) {
 const bkstBlind = (res) => res.clone().json().then((j) => bksCostBlind({ status: res.status, data: j }), () => false);
 /** Read: the kept text goes to the page's ONE reader (bankTake), for the account it was kept against; nothing is parsed or hashed here */
 async function bankStmtRead(button) {
-  return bankStmtReadFile(button.getAttribute('data-file'));
+  BKST.readFrom = button.getAttribute('data-file'); /* bkstBackToRead returns here */
+  return bankStmtReadFile(BKST.readFrom);
 }
 /** which statement a Read means: the file named by id, the account's code, the file's name and its end date — a month of the grid names its newest file (hint), a row of the list is the file itself */
 function bkstReadTarget(id, hint) {

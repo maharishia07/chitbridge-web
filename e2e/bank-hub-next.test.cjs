@@ -26,7 +26,7 @@ assert.deepStrictEqual([got.tab, got.words], ['statements', 'Waiting for the M 2
 ok('a seat that may not add is told it is waiting, with no Add');
 const noGap = base.filter((one) => one.state !== 'missing');
 got = next(noGap, { toAnswer: 5 });
-assert.deepStrictEqual([got.tab, got.words], ['needs', '5 lines need you']);
+assert.deepStrictEqual([got.tab, got.words, got.once], ['needs', '5 lines need you', true]);
 assert.strictEqual(next(noGap, { toAnswer: 1 }).words, '1 line needs you');
 /* lines not read yet: the server's count holds guesses and questions together, so neither is claimed */
 assert.deepStrictEqual([next(noGap, { toAnswer: 93, unsorted: true }).words, next(noGap, { toAnswer: 1, unsorted: true }).words, next(noGap, { toAnswer: 93, unsorted: true }).tab], ['93 lines to answer', '1 line to answer', 'needs']);
