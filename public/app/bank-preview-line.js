@@ -127,7 +127,7 @@
   /** the chart's own name (role, else code) of the account an answer said by role or code; what was said when the list does not hold it */
   function namedAccount(items, said) {
     var chosen = items.filter(function (item) { return BOOKED_BY_ACCOUNT.indexOf(item.event) >= 0; })
-      .reduce(function (all, item) { return all.concat(item.accounts); }, [])
+      .flatMap(function (item) { return item.accounts; })
       .filter(function (one) { return one.role === said || one.code === said; })[0];
     return chosen ? chosen.role || chosen.code : said;
   }
