@@ -79,8 +79,9 @@
     '.ev-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev-file span{color:var(--grey,#5E594D);font-size:var(--fs-1,12px);white-space:nowrap}' +
     '.ev-out{font-size:var(--fs-1,12px);min-height:1em}.ev-out[data-tone=error]{color:var(--disp,#8E3517);font-weight:700}' +
     '@media (max-width:700px){.ev{min-height:44px;padding:3px 12px}' +
-    /* phone, Lines view: the 44px chip has a line of its own, so it never lies over the date line or the check buttons under it */
-    '.cbl .cbl-lines .cbl-lflow>span:has(.ev){flex-basis:100%;padding-block:8px}.cbl .cbl-lines .cbl-lflow>span:has(.ev)::after{content:none}.cbl .cbl-lines .cbl-lflow button.ev{margin-block:0}}';
+    /* phone, Lines view: the 44px chip has a line of its own, and no control in that row is pulled over its neighbours (list-ctl's -6px), so nothing lies on anything; no lone dot beside the chip */
+    '.cbl .cbl-lines .cbl-lflow>span:has(.ev){flex-basis:100%;padding-block:4px}.cbl .cbl-lines .cbl-lflow>span:has(.ev)::after,.cbl .cbl-lines .cbl-lflow>span:has(+ span .ev)::after{content:none}' +
+    '.cbl .cbl-lines .cbl-lflow:has(.ev){row-gap:4px}.cbl .cbl-lines .cbl-lflow:has(.ev) button,.cbl .cbl-lines .cbl-lflow:has(.ev) .cbl-chip{margin-block:0}}';
   var cssDone = false;
   function addCss() {
     if (cssDone || !doc) return;
