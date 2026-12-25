@@ -84,7 +84,9 @@
 #bk_dvlist .mk { max-width: 100%; min-width: 0; }
 #bk_dvlist .mk-w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 /* the one-row Table (cap-daybook-rows.js): what, on one line, cut with the whole of it on hover */
-#bk_dvlist .dbr-what .dbv-d { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+#bk_dvlist .dbr-what .dbv-d { white-space: normal; overflow-wrap: break-word; } /* "What" takes two lines before it is cut (the clamp above) */
+#bk_dvlist .dbr-what:where(:has([data-testid^="db-rev-"])) .dbv-d { -webkit-line-clamp: 1; } /* a reversal row already says which entry under it: one line, so the row stays low */
+#bk_dvlist .dbr-what > [data-testid^="db-rev-"] { font-size: 11px !important; } /* the renderer sets its size inline */
 #bk_dvlist .dbr-acct { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; min-width: 0; } /* a long name takes two lines before it is cut */
 #bk_dvlist .dbr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #bk_dvlist .dbr-no { display: block; font-size: 11px; color: var(--grey); }

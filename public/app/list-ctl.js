@@ -1929,7 +1929,7 @@ ctx.tpl = template(inst, ctx.cols);
   function paintListStep3(inst, ctx) {
     if (ctx.state === 'loading') {
       ctx.box.innerHTML =
-        '<div class="cbl-grid cbl-fit" role="grid" aria-busy="true">' + (ctx.s.view === 'grid' ? ctx.hdr : '') + '</div>' + (inst.reading ? '<div class="cbl-state" role="status" data-testid="cbl-reading">' + esc(T(inst, 'Loading all…')) + '</div>' : '') + new Array(7).join('<div class="cbl-skel"></div>');
+        '<div class="cbl-grid cbl-fit" role="grid" aria-busy="true">' + (ctx.s.view === 'grid' && !inst.reading ? ctx.hdr : '') + '</div>' + (inst.reading ? '<div class="cbl-state" role="status" data-testid="cbl-reading">' + esc(T(inst, 'Loading all…')) + '</div>' : '') + new Array(7).join('<div class="cbl-skel"></div>');
       setHdrH(inst, ctx.box);
       return true;
     }
