@@ -432,7 +432,7 @@ async function bkshPrime() {
 function bkshTodo() {
   if (!BKSH.ctl) return;
   const count = bankLineCounts();
-  bkbSave('todo', { n: count.toAdd, acct: bkshBook().acct, to: bkshBook().to }); if (typeof bkstKeepCount === 'function') bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.toAdd); /* FW4-04: the server keeps the count too; a guessed line with no entry is still open (FIN-217), Home says the same figure; the hub reads it */
+  if (typeof bkstKeepCount === 'function') bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.toAdd); /* FW4-04: the server keeps the count too; a guessed line with no entry is still open (FIN-217), Home says the same figure; the hub reads it */
 }
 /** the controller's own item for a page row, or null when the sheet's controller is not there for this statement */
 function bkshItemOf(row) {

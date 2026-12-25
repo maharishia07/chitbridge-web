@@ -53,18 +53,17 @@ function bkcHeroHtml(data) {
 function bkcSlotsHtml(data) {
   return data.accounts.map((account) => '<div class="bkc" data-bkc="' + bkcE(account.account_id) + '" data-testid="bank-chart-' + bkcE(account.account_id) + '"></div>').join('');
 }
-/** FW4-04: the account's kept files that END in the month when the box sends their server-kept count (open_lines present on each), else null (an older server: the device's own count stands) */
+/** FW4-04: the account's kept files that END in the month when the box sends their server-kept count (open_lines present on each), else null (an older server: nothing is said) */
 function bkcServerFiles(account, month) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null;
   const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_to || '').slice(0, 7) === month && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
   return files.length && files.every((file) => file.open_lines !== undefined) ? files : null;
 }
-/** the device's own count of lines to answer, when it was counted for this account and month (bankTodoItem's record; never invented) */
+/** the lines to answer of one account and month: the SERVER's count of the kept files (FIN-218: nothing is kept in this browser); 0 when the box sends none */
 function bkcToAnswer(account, month) {
   const kept = typeof bkcServerFiles === 'function' ? bkcServerFiles(account, month) : null;
-  if (kept) return bhcOpenOf(kept); /* FW4-04: the SERVER's count when the box sends it */
-  const todo = typeof bkbLoad === 'function' ? bkbLoad('todo', null) : null;
-  return todo && Number(todo.n) > 0 && String(todo.acct) === String(account.code) && String(todo.to || '').slice(0, 7) === month ? Number(todo.n) : 0;
+  if (kept) return bhcOpenOf(kept);
+  return 0;
 }
 /** the status of a month the box's answer covers; '' for a month outside it (nothing is known, nothing is said) */
 function bkcStateOf(account, month) {
