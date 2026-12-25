@@ -75,6 +75,13 @@
     if (!spec.unit) return parts.map(function (p) { var word = (spec.counts || {})[p.key]; return p.value + (word ? ' ' + practiceKit.translate(word) : ''); }).join(' · ');
     return total + (listed > total ? ' ' + practiceKit.translate('of') + ' ' + listed : '') + ' ' + practiceKit.translate(spec.unit === 'clients' && (listed > total ? listed : total) === 1 ? 'client' : spec.unit); /* NOPR9 R5#20: one client is '1 client', never '1 clients' */
   }
+  /** the caption beside the picture; nothing when it would only repeat the number the title has just said (LW25) */
+  function captionWords(spec, parts, total) {
+    var data = practiceKit.practiceState.data;
+    if (spec.unit === 'clients' && data && data.clients && total === practiceKit.clientCount(data)) return '';
+    var listed = ((data && data.clients) || []).length; /* W4-06: the strip counts the clients with books in; when the title says more, the strip says "75 of 76 clients" */
+    return pictureCountText(spec, parts, total, listed);
+  }
   function pictureHTML(shown) {
     var spec = PICTURES[shown.key];
     if (!spec || !root.CBDraw) return '';
@@ -83,10 +90,7 @@
     var narrow = root.innerWidth && root.innerWidth <= 700;
     var statusBarSvg = parts.length < 2 ? '' : root.CBDraw.statusBar(parts, { palette: paletteHere(), width: narrow ? 112 : 200, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
     var total = parts.reduce(function (sum, p) { return sum + p.value; }, 0);
-    var data = practiceKit.practiceState.data;
-    var listed = ((data && data.clients) || []).length; /* W4-06: the strip counts the clients with books in; when the title says more, the strip says "75 of 76 clients" */
-    var words = pictureCountText(spec, parts, total, listed);
-    if (spec.unit === 'clients' && data && data.clients && total === practiceKit.clientCount(data)) words = ''; /* LW25: the title beside it has just said this number */
+    var words = captionWords(spec, parts, total);
     if (!words && !statusBarSvg) return '';
     return '<div class="bp-pic" style="--pw:' + (narrow ? 112 : 200) + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(words) + '</span></div>';
   }
