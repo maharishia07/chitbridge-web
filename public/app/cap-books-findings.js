@@ -1,7 +1,7 @@
 /* app/cap-books-findings.js — CB ACCOUNTS · WHAT STANDS OUT (the owner, 25 Dec 2026): one read-only box at the top of How we are doing, four checks the books already make, each a press to the list that holds them.
- * OWNS      OV_FIND_WORDS · ovFindSupplier · ovFindBank · ovFindBoxHtml · ovFindingsPaint · ovFindGoDues · ovFindGoBank
+ * OWNS      OV_FIND_WORDS · ovFindSupplier · ovFindAccount · ovFindBank · ovFindBoxHtml · ovFindingsPaint · ovFindGoDues · ovFindGoBank
  * CALLED BY cap-books-overview.js ovPaint (one line, when this file is there) · accounts.html late group "overview" · tests/books-form-switch.test.cjs
- * FLOW      supplier bills: booksDuesLoad → bkNeedsSum('pay') (the server's counts and overdue total) · bank lines: bulkNeedItems → bgpFlags ('dup', 'high') · press → the Payables list with that
+ * FLOW      supplier bills: booksDuesLoad → bkNeedsSum('pay') (the server's counts and overdue total) · bank lines: the bank page's Needs you lines → bgpFlags ('dup', 'high') · press → the Payables list with that
  *           header chip pressed, or the payee's payments window on Suspicious
  * ⭐ NOTHING IS WORKED OUT HERE: no new rule, no sum, nothing asked of a new door, nothing stored. A check that could not be made is said as "not looked at here", never as nothing found.
  * CARD      26-reporting-mis-and-bi/charts
@@ -25,11 +25,18 @@ function ovFindSupplier() {
   if (sum.overdue) rows.push({ kind: 'overdue', count: sum.overdue, total: sum.overdue_minor });
   return { looked: true, rows: rows };
 }
+/** the account of the statement whose lines this page has read, or null: asked of the bank page's own test, not of the tab that is open (leaving the Bank closes the account) */
+function ovFindAccount() {
+  if (typeof bghPrimed !== 'function' || typeof bgpFlags !== 'function' || typeof bkshStatementAccount !== 'function') return null;
+  var account = bkshStatementAccount();
+  return account.code && bghPrimed(account) ? account : null;
+}
 /** the waiting statement lines the bank page holds, read with its own two rules; looked false when no statement's lines are loaded */
 function ovFindBank() {
-  var ready = typeof bulkNeedItems === 'function' && typeof bgpFlags === 'function' && typeof bhtAccount === 'function' && !!bhtAccount() && bghPrimed(bhtAccount());
-  if (!ready) return { looked: false, rows: [] };
-  var lines = bulkNeedItems().filter(bulkEligible), all = bgcAllLines(lines);
+  var account = ovFindAccount();
+  if (!account) return { looked: false, rows: [] };
+  var later = bghLater(account), waiting = [].concat.apply([], bghGroups().needs.map(function (one) { return one.items; })).filter(function (item) { return !later.has(item.ref); }); /* the bank page's own Needs you */
+  var lines = waiting.filter(bulkEligible), all = bgcAllLines(lines);
   var flags = bgpFlags(lines, all.map(bgcDayOf).sort().pop() || '', all);
   var rows = ['dup', 'high'].map(function (code) {
     var payees = new Map(), count = 0;
@@ -95,7 +102,7 @@ function ovFindGoDues(kind) {
 }
 /** the bank account's Needs you, this payee's payments window, its Suspicious filter (the window's own control) */
 function ovFindGoBank(words) {
-  var account = bhtAccount();
+  var account = ovFindAccount();
   location.hash = '#bank/acct/' + encodeURIComponent(account.code) + '/needs';
   if (!words) return;
   ovFindWhen(function () { return document.querySelector('[data-testid="bank-groups"]'); }, function () {
