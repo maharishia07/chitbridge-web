@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs'), vm = require('vm'), assert = r
 const app = (name) => path.join(__dirname, '..', 'public', 'app', name);
 global.CBMoney = require(path.join(__dirname, '..', 'public', 'engine', 'money.js'));
 global.tx = (words) => words;
-const win = require(app('books-ledger-window.js'));
+const win = require('../public/app/books-ledger-window.js');
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 /* HAND FIGURES: a bank ledger with 60,000.00 in once and three out: 44.00, 55.00, 418.00 */

@@ -141,6 +141,7 @@
     return '<div class="bgw-foot">' + parts.join('') + cut + '<span class="lw-balance" data-testid="ledger-window-balance">' + escape(wording('Balance')) + ' <b>' + escape(root.bkDrCr(view.reply.closing_minor, view.currency)) + '</b></span></div>';
   }
 
+  /** the whole window: head, narrowing, chart, calendar beside the lines, foot */
   function bodyHtml() {
     var all = linesOf(view.reply, view.side), dup = twins(all), shown = shownLines(all, view.state, dup);
     var rows = shown.map(function (entry) { return rowHtml(entry, dup); }).join('') || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
@@ -204,6 +205,7 @@
     paint();
   }
 
+  /** shut the window and give the keyboard back to what opened it */
   function close() {
     var node = root.document.getElementById(ID), opener = view && view.opener;
     view = null;
@@ -216,6 +218,7 @@
     '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
     '.bgw .lw-balance{margin-inline-start:auto}.bgw .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
 
+  /** the one dialog of the window, made on the first press */
   function sheet() {
     var node = root.document.getElementById(ID);
     if (node) return node;
