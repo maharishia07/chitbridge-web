@@ -33,8 +33,8 @@ async function open(seat, search, over, shared, extra) {
   const ctx = shared || {
     BK: {}, URLSearchParams, JSON, Date, Number, Math, isNaN, Object, Array, Promise,
     location: { search }, document: { getElementById: () => null },
-    esc: String, tx: (s) => s, bkStmtCss: () => '', bkAmountsIn: () => '', bkMountAttribute: () => '', bkRefused: (e) => 'REFUSED ' + e, bkOverNote: () => '',
-    bkMoney: (v, c) => c + ':' + v, bkFig: (v, c) => c + ':' + v, bkPct: (v) => 'pct' + v, bkChange: (v) => 'chg' + v, bkSpan: (a, b) => '[' + a + ' - ' + b + ']', bkFyFrom: () => '2025-07-01', bkToday: () => '2026-11-28',
+    esc: String, tx: (s) => s, bkStmtCss: () => '', bkAmountsIn: () => '', bkMountAttribute: () => '', bkRefused: (e) => 'REFUSED ' + e, bkOverNote: () => '', bkStmtFootHTML: () => '', bkTbLineLoaded: async () => {},
+    bkMoney: (v, c) => c + ':' + v, bkFig: (v, c) => c + ':' + v, bkChangePct: (v) => 'pct' + v, bkSharePct: (v) => 'pct' + v, bkChange: (v) => 'chg' + v, bkSpan: (a, b) => '[' + a + ' - ' + b + ']', bkFyFrom: () => '2025-07-01', bkToday: () => '2026-11-28',
     bkStRow: (cls, label, cells) => '[row ' + label + ' ' + cells.map((c) => c.v).join('/') + ']', bkDrillLink: (code, name) => name,
     bkPeriodBar: (o) => '[bar ' + o.cur + ' ' + o.range + ']'
   };
