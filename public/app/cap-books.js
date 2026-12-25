@@ -5434,12 +5434,12 @@ function bkDuesGroup(currency) {
       if (bkDuesAdvance(p)) return [tx('Advance paid'), 'adv'];
       if (bkDuesCustomerCredit(p)) return [tx('Customers paid ahead'), 'cadv'];
       var s = bkDuesSide(p);
-      return [tx(s === 'rcv' ? 'To collect' : 'To pay'), s];
+      return [tx(s === 'rcv' ? 'To collect' : CB_SAID.youOwe), s];
     },
     /* the group line: how many parties, and what they owe in all — the server's whole-set head (side_groups); a narrowed list says "n of m parties" and no money */
     fig: function (rows, mode, key) {
       var head = bkDuesServerHead(key);
-      if (head) return rows.length !== head.count ? txf('{n} of {m} parties', { n: rows.length, m: head.count }) : txn('{count} party', '{count} parties', head.count) + ' · ' + bkOwes(head.total_minor, currency);
+      if (head) return rows.length !== head.count ? txf('{n} of {m} parties', { n: rows.length, m: head.count }) : txn('{count} party', '{count} parties', head.count) + ' · ' + bkOwes(head.total_minor, currency) + (key === 'pay' ? bkDuesHeldWords(currency) : '');
       var sum = CBUiMoney.sumMinor(rows.map(function (item) { return item.balance_minor || 0; }), currency); /* each party's own balance in the page's currency; none → no figure (CUR-1 D0) */
       return txn('{count} party', '{count} parties', rows.length) + (sum == null ? '' : ' · ' + bkOwes(sum, currency)); /* an older api sends no side_groups: the page's own sum, as before */
     },
@@ -5508,7 +5508,7 @@ function bkDuesSideFilter(onlySide) {
           all: tx('Both sides'),
           options: [
             { v: 'rcv', label: tx('To collect') },
-            { v: 'pay', label: tx('To pay') }
+            { v: 'pay', label: tx(CB_SAID.youOwe) }
           ],
           match: function (party, filterValue) {
             return filterValue === 'pay' ? bkDuesSide(party) === 'pay' && !bkDuesAdvance(party) : bkDuesSide(party) === 'rcv' || bkDuesAdvance(party);
@@ -5526,6 +5526,7 @@ async function bkDues(body, onlySide) {
   try {
     var reply = await bkDuesPages(function (more) { return api('booksDues', { query: bkDuesAskOf(onlySide, more) }); });
     var currency = reply && reply.currency;
+    await bkDuesHeldRead(reply, onlySide);
     bkDuesStore(reply);
     BK.duesSide = onlySide || null;
     body.innerHTML = bkDuesFrameHTML(onlySide);

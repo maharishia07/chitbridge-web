@@ -33,6 +33,21 @@ var BK_NEED = {
 function bkNeedRule(kind) {
   return BK_NEED[kind] && BK_NEED[kind][2] ? ' title="' + esc(tx(BK_NEED[kind][2])) + '"' : '';
 }
+/** FIN-193: what a dispute holds on the pay side, the SERVER's own figure (the Payables read), for the "You owe" head; asked only when a row is disputed, never added up here */
+async function bkDuesHeldRead(reply, onlySide) {
+  if (!reply || onlySide === 'rcv' || !(reply.parties || []).some(function (party) { return Number(party.disputed_minor); })) return;
+  try {
+    var answer = await api('booksDues', { query: { side: 'supplier', finance: '1', limit: '1', asOf: reply.asOf } });
+    reply.held_minor = answer && answer.payables ? Number(answer.payables.held_minor) || 0 : 0;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('dues: the disputed part was not read, the head is said without it', failure);
+  }
+}
+/** " · includes A$1,100.00 held in dispute", '' when nothing is held or it was not read */
+function bkDuesHeldWords(currency) {
+  var held = BK.duesRaw && BK.duesRaw.held_minor;
+  return Number(held) > 0 ? ' · ' + cbHeldNote(bkMoney(held, currency)) : '';
+}
 var BK_NEED_ORDER = ['disputed', 'query', 'held', 'no_tax_invoice', 'no_terms', 'overdue'];
 /** the chips of one party row: up to three reasons with their counts, then "+n"; each opens the party on its fix. Nothing wraps (one line a row). */
 function bkNeedChips(party) {

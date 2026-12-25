@@ -175,7 +175,7 @@ function ovNote() {
 }
 /** drift 8: To pay counts the bills held in dispute (the Payables page does not); the server's held line (one reader) is said under the figure so the two screens reconcile */
 function ovHeldNote(toPay) {
-  return toPay && Number(toPay.held_minor) > 0 ? esc(tx('includes')) + ' ' + esc(ovMoney(Number(toPay.held_minor))) + ' ' + esc(tx('held in dispute')) : '';
+  return toPay && Number(toPay.held_minor) > 0 ? esc(cbHeldNote(ovMoney(Number(toPay.held_minor)))) : '';
 }
 /** W-RH1-P1-10: nothing owed and the return's own signed 1A − 1B (the api's net_minor) below zero = a REFUND: the amount as the BAS screen shows it (only its sign dropped), else null */
 function ovRefundMinor(taxLine) {

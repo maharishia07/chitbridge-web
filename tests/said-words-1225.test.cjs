@@ -60,4 +60,29 @@ ok('BAS Copy figures and Print are not solid: solid is the main action', () => {
   const t = src('cap-period.js');
   ['pr-copy', 'pr-print'].forEach((id) => assert.ok(new RegExp("peBtn\\('" + id + "', '[^']+', '[^']+', 'supact-sec', '-'\\)").test(t), id));
 });
-console.log('said-words-1225: ' + pass + ' checks passed');
+/* FIN-193, hand case: owed 1,100.00 + 1,100.00 in dispute + 880.00 = 3,080.00 "You owe"; 1,100.00 held, so To pay 1,980.00. After the 880.00 is disputed too: still 3,080.00, held 1,980.00, To pay 1,100.00 */
+(async () => {
+  const run = async (disputed, held) => {
+    const asked = [];
+    const ctx = vm.createContext({ tx: (w) => w, BK: {}, bkMoney: (m) => 'A$' + (m / 100).toFixed(2), api: async (name, o) => { asked.push(o.query); return { payables: { held_minor: held } }; } });
+    vm.runInContext(src('day-book-kind.js'), ctx);
+    vm.runInContext(src('cap-books-needs.js'), ctx);
+    const reply = { asOf: '2026-12-25', parties: [{ disputed_minor: disputed }, { disputed_minor: 0 }] };
+    await ctx.bkDuesHeldRead(reply, 'pay');
+    ctx.BK.duesRaw = reply;
+    return { words: ctx.bkDuesHeldWords('AUD'), asked };
+  };
+  const before = await run(110000, 110000), after = await run(198000, 198000), none = await run(0, 0);
+  ok('FIN-193: the You owe head says the held part with the server figure, before and after step 16', () => {
+    assert.strictEqual(before.words, ' · includes A$1100.00 held in dispute');
+    assert.strictEqual(after.words, ' · includes A$1980.00 held in dispute');
+    assert.strictEqual(before.asked[0].finance, '1');
+    assert.strictEqual(none.asked.length, 0, 'nothing disputed: nothing more is read');
+  });
+  ok('the pay side is headed You owe, never To pay', () => {
+    const t = src('cap-books.js');
+    assert.ok(!/'To collect' : 'To pay'\), s\]/.test(t) && !/v: 'pay', label: tx\('To pay'\)/.test(t));
+    assert.strictEqual(words.CB_SAID.youOwe, 'You owe');
+  });
+  console.log('said-words-1225: ' + pass + ' checks passed');
+})().catch((e) => { console.error(e); process.exit(1); });
