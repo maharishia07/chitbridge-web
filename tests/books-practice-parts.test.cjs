@@ -139,5 +139,11 @@ t('LW25-65 a reason is never lost: with no profit figure to mark, the reasons st
   const html = opened({ bas: late, health: { status: 'help', words: 'Needs help', reasons: ['cash low'], withheld: {} } });
   assert.ok(/cash low/.test(html), html);
 });
+/* HAND: bills due 1,200.00 = 120000 minor · over 60 days late 300.00 = 30000 minor, 25 % of what customers owe */
+t('LW25-65 the Advice list draws the bill figures: due in 30 days 1,200.00, over 60 days late 300.00 (25%)', () => {
+  const html = opened({ health: { status: 'watch', words: 'Watch', reasons: ['cash low'], withheld: {}, profit_quarter_minor: -5000, cash_minor: 900, bills_due_30_minor: 120000, receivables_over60_minor: 30000, receivables_over60_share_pct: 25 } }, 'advisory');
+  assert.ok(/1,200\.00/.test(html) && /300\.00 \(25%\)/.test(html), html);
+  assert.ok(/<small class="bp-why">cash low<\/small>/.test(html), 'the reason is said in words under the card, not only in a title: ' + html);
+});
 console.log(failures ? failures + ' FAILED' : 'books-practice-parts: all ok');
 process.exit(failures ? 1 : 0);
