@@ -4,7 +4,7 @@
  * OWNS      CBDraw.control(points, opts) → HTML · CBDraw.control.stats(points) → { usual, limit } (the one place the two lines are worked out) · the drag on the pulled line
  * CALLED BY the payments window (bank group, app/bank-group-*.js). Loaded AFTER engine/chart-draw.js (CBDraw); words through tx()/txf(), dates through CBLocale
  * FLOW      points + limits + side ──▶ scale (to scale up to the limit; higher payments squeezed at the top and said so) ──▶ SVG ──▶ drag / arrows / side button / dot ──▶ onLimits · onSide · onDay
- * SPEC      usual = the median of the payments. limit = median + 3.145 × the median moving range (the differences between one payment and the next, in day order). Fewer than 8 payments, or a
+ * SPEC      usual = the median of the payments. limit = median + 3.145 × the median moving range (the differences between one payment and the next, in day order). Fewer than 20 payments, or a
  *           median moving range of 0 (the same charge every time): no limit. The limit is DRAWN ONLY: it holds nothing, picks nothing, posts nothing. "At least" keeps >=, "Under" keeps <.
  *           Hand cases: e2e/chart-draw-control.test.cjs. Baseline: the individuals chart with a median moving range (3.145 = 3 / 0.954).
  * CONTRACT  points [{key, day:'YYYY-MM-DD', minor, held, shown}] · opts { id, limits:{atLeast, under} (minor or null), side:'above'|'below', month:'YYYY-MM'|'', seen:'YYYY-MM-DD'|'',
@@ -20,7 +20,7 @@
   var CBDraw = root.CBDraw;
   if (!CBDraw || !CBDraw.kit) return; /* chart-draw.js loads first */
   var escape = CBDraw.kit.escape;
-  var MIN_PAYMENTS = 8, RANGE_FACTOR = 3.145;
+  var MIN_PAYMENTS = 20, RANGE_FACTOR = 3.145;
   var BASE_Y = 160, TOP_Y = 10, SQUEEZE_PX = 36, HEIGHT = 186, TWIN_PX = 8;
   var DRAG_SLOP_PX = 4;
   var instances = {};
