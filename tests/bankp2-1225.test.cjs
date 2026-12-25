@@ -21,7 +21,7 @@ const cut = (source, name) => {
   if (at >= 0) return source.slice(at, source.indexOf('\n}', at) + 2);
   const line = source.split('\n').find((text) => text.startsWith('const ' + name + ' = '));
   assert.ok(line, name + ' is in the source');
-  return line;
+  return line.endsWith('{') ? source.slice(source.indexOf(line), source.indexOf('\n};', source.indexOf(line)) + 3) : line;
 };
 
 const rows = ['matched', 'matched', 'matched', 'bank-only', 'asked', 'suggested', 'told', 'bank-only'].map((status, i) => ({ i, status, waiting: i === 6 }));
