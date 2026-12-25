@@ -47,7 +47,7 @@ async function signIn() {
 /** a page's money text -> signed minor units (digits only: the api's figure is in minor units, the page's is the shop's currency format) */
 const minorOf = (text) => { const d = String(text).replace(/[^\d]/g, ''); return d === '' ? null : (/[-−(]/.test(text) ? -1 : 1) * Number(d); };
 const CODES = { pick: 'BKS026-S01', retry: 'BKS026-B01', sales: 'BKS026-B02', income: 'BKS026-B03', profit: 'BKS026-B04', collect: 'BKS026-B05', pay: 'BKS026-B06', cash: 'BKS026-B07', headline: 'BKS026-P01' };
-const WORDS = { week: 'This week so far', mtd: 'This month so far', quarter: 'This quarter so far', ytd: 'This year so far' };
+const WORDS = { week: 'This week so far', mtd: 'This month so far', quarter: 'This quarter so far', ytd: 'This year to date' };
 
 /** what the page must draw for an answer: tile key -> minor (null = no tile) */
 function expectOf(a) {

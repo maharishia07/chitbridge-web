@@ -28,6 +28,7 @@
  * // CARD 11-crm-and-marketing/cap-crm
  */
 'use strict';
+var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-kind.js); a page without that file does not throw */
 
 /* ── the CRM API (chitbridge-api PR #15). The party routes it also calls (custAdd · supAdd · custGroup · supPatch · supDel · entitySearch
    · crmParties · booksTerms — shared with CB Finance) are CB_PARTY_EP in accounts-shell.js ── */
@@ -972,7 +973,7 @@ function crmNotices() {
     });
   if (CRM.ledger && duesOverdue > 0)
     out.push({
-      text: crmPlural(duesOverdue, 'party with late dues', 'parties with late dues') + ' · ' + tx('See dues'),
+      text: crmPlural(duesOverdue, 'party', 'parties') + ' ' + tx(CB_SAID.overdue) + ' · ' + tx('See dues'),
       cls: 'warn',
       tid: 'crm-alert-dues',
       onOpen: function () {

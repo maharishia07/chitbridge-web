@@ -3,7 +3,7 @@
 /**
  * locale-pack-tag.test.cjs - W-36: a country's dates are written in ITS pack's order, from pack data, never the browser's (en-US).
  *
- * OWNS      the proof that CBShopTime (1) writes a pack's sample day in the pack's own tag (NZ: 02 Dec 2026, not Dec 02, 2026), (2) takes the tag from the
+ * OWNS      the proof that CBShopTime (1) writes a pack's sample day in the pack's own tag (NZ: 2 Dec 2026, not Dec 02, 2026), (2) takes the tag from the
  *           server's pack list (usePacks), never a per-country table in code, (3) answers the shop's date tag from the pack when the adopted engine has no
  *           region row for the shop's country, and (4) FAILS for a pack that sends no locale (a new pack cannot ship without one).
  * SCREEN    Country setup's Money row date (cap-country.js csuMoneyExamples); walked by e2e/walk-country.cjs.
@@ -26,7 +26,7 @@ const PACKS = [
   { code: 'NZ', locale: 'en-NZ' }
 ];
 const DAY = new Date(Date.UTC(2026, 11, 2, 6, 0, 0));
-const EXPECT = '02 Dec 2026';
+const EXPECT = '2 Dec 2026'; /* row 10: beside a month word the day has no zero */
 
 global.window = global;
 let region = null; /* the engine's row for the shop's country: null = the adopted engine has no row (NZ) */

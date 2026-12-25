@@ -11,7 +11,7 @@
  *  E3  part + advance: ₹2,000 → two bills and part of the third, no band; ₹5,000 → "₹1,279.88 stays with … as an advance"; the outcome words are exact and name the bills.
  *  E4  (M29) reverse from the row: the ledger statement's payment row → Reverse → asks the reason → ONE POST /entries/:id/reverse; the row repaints "reversed by MJ/… — reason"
  *      from the answer (no /daybook, no statement re-read); the toast says the bills reopened; a reversed row offers no second Reverse.
- *  E10 (M28) doors + Dues: Dues has To collect / To pay (total in words = the /dues balances), rows with age + due date + Receive/Pay (+ Remind on what is owed to you); the ledger's party view has Pay beside Statement;
+ *  E10 (M28) doors + Dues: Dues has To collect / You owe (total in words = the /dues balances), rows with age + due date + Receive/Pay (+ Remind on what is owed to you); the ledger's party view has Pay beside Statement;
  *      Remind = ONE message on the oldest open bill's line through CBThread (prefilled, editable; no new chit, nothing posted); "Not paid yet — remind me" is the same Remind; the 5,000 test run from the ledger. png/Dues.png
  *  E10 the door: the CRM record's Pay button opens the ONE popup (pay_amt), the URL does not change; the popup has no "Later" (the ledger/Dues doors are M28).
  *  E11 owner 2026-10-08 — W1 fires ONLY with an allocation: nothing owed + bills meant → the band; "Keep it as an advance" (no allocation) → no band, Record works,
@@ -379,7 +379,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     ok(await text(p, 'pay_outcome') === 'Paid ₹5,000 cash to Agro Mills. ₹5,000 left with Agro Mills as an advance — they owe you this.', 'E11 outcome words (' + (await text(p, 'pay_outcome')) + ')');
     await ctx.close();
   }
-  /* ── E10 · M28 doors + Dues: the ledger's Pay beside Statement, Dues rows with To collect / To pay, Remind = a message on the oldest open bill ── */
+  /* ── E10 · M28 doors + Dues: the ledger's Pay beside Statement, Dues rows with To collect / You owe, Remind = a message on the oldest open bill ── */
   {
     const S = standIn(), { ctx, p } = await open('/accounts.html', S);
     await p.waitForSelector('[data-testid="acc-nav-receivables"]', { timeout: 15000 });
@@ -387,10 +387,10 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     await p.waitForSelector('[data-testid="dues-side-pay"]', { timeout: 15000 });
     await p.waitForTimeout(400);
     const hr = await text(p, 'dues-side-rcv'), hp = await text(p, 'dues-side-pay');
-    ok(/To collect/.test(hr) && /To pay/.test(hp) && !/They owe you|You owe\b/.test(hr + hp), 'E10 Dues has two headings: To collect and To pay (' + hr + ' | ' + hp + ')');
+    ok(/To collect/.test(hr) && /You owe\b/.test(hp) && !/To pay|They owe you/.test(hr + hp), 'E10 Dues has two headings: To collect and You owe (' + hr + ' | ' + hp + ')');
     const sum = (side) => DUES.filter((d) => (side === 'rcv' ? d.balance_minor > 0 : d.balance_minor < 0)).reduce((t, d) => t + d.balance_minor, 0);
     ok(/they owe you ₹3,000\.00/.test(hr) && /you owe ₹2,500\.00/.test(hp) && sum('rcv') === 300000 && sum('pay') === -250000, 'E10 each heading carries its total in words, equal to the /dues balances (' + hr + ' | ' + hp + ')');
-    ok(await p.locator('[data-testid="dues-pay-c1"]').innerText() === 'Receive' && await p.locator('[data-testid="dues-pay-s1"]').innerText() === 'Pay' && await p.locator('[data-testid="dues-remind-c1"]').count() === 1 && await p.locator('[data-testid="dues-remind-s1"]').count() === 0, 'E10 To collect rows say Receive and Remind; To pay rows say Pay and have no Remind');
+    ok(await p.locator('[data-testid="dues-pay-c1"]').innerText() === 'Receive' && await p.locator('[data-testid="dues-pay-s1"]').innerText() === 'Pay' && await p.locator('[data-testid="dues-remind-c1"]').count() === 1 && await p.locator('[data-testid="dues-remind-s1"]').count() === 0, 'E10 To collect rows say Receive and Remind; You owe rows say Pay and have no Remind');
     ok(/Ravi Stores/.test(await text(p, 'dues-c1')) && /₹3,000.00/.test(await text(p, 'dues-c1')), 'E10 a row names the party and what is owed; the ageing is said once, in the ageing chips and the bill lines, no longer on the row (l16 one ageing, 7da93b84) (' + (await text(p, 'dues-c1')) + ')');
     const url0 = p.url();
     await p.click('[data-testid="dues-pay-s1"]'); await p.waitForSelector('[data-testid="pay_amt"]', { timeout: 8000 });
@@ -423,7 +423,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     await p.click('[data-testid="lg-acc-2100"]'); await p.waitForSelector('[data-testid="lg-party-s1"]', { timeout: 8000 });
     const leaves = await p.$$eval('[data-testid="lg-party-s1"], [data-testid="lg-party-s2"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
     const tot = leaves.map((t) => Number((t.match(/₹\s?([\d,]+\.\d\d)/) || [0, '0'])[1].replace(/,/g, ''))).reduce((a, b) => a + b, 0);
-    ok(tot === 2500, 'E10 the ledger\'s supplier balances (' + leaves.join(' | ') + ') add to the To pay total, 2,500.00');
+    ok(tot === 2500, 'E10 the ledger\'s supplier balances (' + leaves.join(' | ') + ') add to the You owe total, 2,500.00');
     await p.click('[data-testid="lg-party-s1"]'); await p.waitForSelector('[data-testid="lg-statement"]', { timeout: 8000 });
     ok(await p.locator('[data-testid="lg-pay"]').count() === 1 && (await text(p, 'lg-pay')) === 'Pay', 'E10 a party\'s ledger has Pay beside Statement');
     const url0 = p.url();

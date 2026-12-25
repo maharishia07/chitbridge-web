@@ -11,6 +11,7 @@ const from = src.indexOf('function finOwes'), to = src.indexOf('/** the unbilled
 assert(from > 0 && to > from, 'the cut points moved');
 const sb = { FIN: { cur: 'INR' }, esc: (s) => String(s), tx: (s) => s, bkMoney: (m, c) => c + ' ' + (m / 100).toFixed(2) };
 vm.createContext(sb);
+vm.runInContext(require('./said-kit.cjs').SAID, sb);
 vm.runInContext(src.slice(from, to) + '\nthis.__t = { finOwes, finDisputeHTML };', sb);
 let pass = 0;
 const it = (what, fn) => { try { fn(); pass++; console.log('  ok  ' + what); } catch (e) { console.log('  FAIL ' + what + '\n      ' + e.message); process.exitCode = 1; } };
