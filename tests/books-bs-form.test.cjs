@@ -99,4 +99,15 @@ const sided = words(ctx.cbBsForm.tableHTML(sides));
 assert.ok(sided.includes('Business bank accountOverdrawn a month ago, see liabilities | A$500.00 | A$0.00 | A$500.00 | — |'), sided);
 assert.ok(sided.includes('Business bank accountIn credit today, see assets | A$0.00 | A$200.00 | -A$200.00 | — |'), sided);
 assert.ok(/Cash float \| A\$0\.00 \| A\$100\.00 \| -A\$100\.00 \| -100\.0% \|/.test(sided), sided);
+/* on the other side only a year ago: the month column says nothing about it, the year column says "a year ago", and the old form (both columns) too; on both days it says both */
+const crossed = (month, year) => Object.assign({}, one, { compare: { month: day('2026-11-25', 0, 0, 0, 0), year: day('2025-12-25', 0, 0, 0, 0) },
+  assets: [line('1000', 'Business bank account', 50000, month ? 0 : 30000, 0, { role: 'bank' })], liabilities: [line('1000', 'Business bank account', 0, month, year, { role: 'bank' })] });
+assert.ok(!ctx.cbBsForm.tableHTML(crossed(0, 20000)).includes('see '), 'month beside: only the year-ago day differs');
+ctx.cbBsForm.beside('year');
+assert.ok(words(ctx.cbBsForm.tableHTML(crossed(0, 20000))).includes('Overdrawn a year ago, see liabilities'), words(ctx.cbBsForm.tableHTML(crossed(0, 20000))));
+const both = crossed(20000, 20000);
+assert.ok(ctx.cbBsForm.sideNote(both.assets[0], both).includes('Overdrawn a month and a year ago, see liabilities'), ctx.cbBsForm.sideNote(both.assets[0], both));
+const yearOnly = crossed(0, 20000);
+assert.ok(ctx.cbBsForm.sideNote(yearOnly.assets[0], yearOnly).includes('Overdrawn a year ago, see liabilities'));
+ctx.cbBsForm.beside('month');
 console.log('books-bs-form: ok');
