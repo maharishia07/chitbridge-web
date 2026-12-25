@@ -1,15 +1,18 @@
-/* tests/books-form-switch.test.cjs - the one switch of the books pages' new form: missing key, unknown part and broken text are all OFF.
- * HAND: saved "head, plchart,nonsense" on: head and plchart, nothing else; no key: nothing.
+/* tests/books-form-switch.test.cjs - the one switch of the books pages' new form: no key = the default; empty, "none", unknown part and broken text are all OFF.
+ * HAND: saved "head, plchart,nonsense" on: head and plchart, nothing else; blocked store: the default.
  * CARD 14-accounting/books */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-form.js'), 'utf8');
+/* the one safe read itself, taken from its file: never a copy of it */
+const cbStoreRead = vm.runInNewContext('(' + /function cbStoreRead[\s\S]*?\r?\n  \}/.exec(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'device-id.js'), 'utf8'))[0] + ')', { root: {} });
 /** load the module over a fake page that holds `saved` under cb_books_form (undefined: no key; an Error: the store is blocked) */
 function load(saved) {
   const classes = [];
   const window = {
     document: { documentElement: { classList: { add: (name) => classes.push(name) } } },
-    cbStoreRead: (key, fallback) => (key !== 'cb_books_form' || saved === undefined || saved instanceof Error ? fallback : saved),
+    cbStoreRead,
+    localStorage: { getItem: (key) => { if (saved instanceof Error) throw saved; return key === 'cb_books_form' && saved !== undefined ? saved : null; } },
   };
   vm.runInNewContext(source, { window });
   return { bookForm: window.bookForm, classes };
@@ -17,10 +20,14 @@ function load(saved) {
 const PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings'];
 const on = (saved) => { const page = load(saved); return PARTS.filter((part) => page.bookForm(part)); };
 
-assert.deepStrictEqual(on(undefined), [], 'missing key: off');
-assert.deepStrictEqual(load(undefined).classes, [], 'missing key: no class on the page');
-assert.deepStrictEqual(on(new Error('private mode')), [], 'a blocked store: off');
-for (const broken of ['', '1', 'true', '{"head":true}', '["head"]', 'HEAD', 'headbas', 'head;bas']) assert.deepStrictEqual(on(broken), [], 'broken text is off: ' + broken);
+assert.deepStrictEqual(on(undefined), [], 'missing key: the default');
+assert.deepStrictEqual(on(new Error('private mode')), on(undefined), 'a blocked store: the default, as for no key');
+assert.deepStrictEqual(on(''), [], 'an empty key: all off');
+assert.deepStrictEqual(on('none'), [], '"none": all off');
+assert.deepStrictEqual(on('findings'), ['findings'], 'one part: exactly it');
+/* the class on <html> says what bookForm says, for each of them */
+for (const saved of [undefined, '', 'none', 'findings', 'nonsense', new Error('private mode'), 'head,plchart']) assert.deepStrictEqual(load(saved).classes, on(saved).map((part) => 'bf-' + part), 'classes: ' + String(saved));
+for (const broken of ['1', 'true', '{"head":true}', '["head"]', 'HEAD', 'headbas', 'head;bas']) assert.deepStrictEqual(on(broken), [], 'broken text is off: ' + broken);
 assert.deepStrictEqual(on('head, plchart,nonsense'), ['head', 'plchart']);
 assert.strictEqual(load('nonsense').bookForm('nonsense'), false, 'an unknown part is never on');
 assert.deepStrictEqual(load('head,bas').classes, ['bf-head', 'bf-bas']);
