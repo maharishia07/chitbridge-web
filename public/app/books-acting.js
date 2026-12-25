@@ -163,13 +163,9 @@
     return !!context && context.role === 'adviser' && context.posting === 'adviser_posts';
   }
   /** LW25-15: the one name of the journal act, for the button, the menu, the sheet's tile and its title: it is prepared where the owner must say yes, written where the post is direct */
-  function journalWords() {
-    return words(context && context.role === 'adviser' && context.posting !== 'adviser_posts' ? 'Prepare a journal' : 'Write a journal');
-  }
+  function journalWords() { return words(context && context.role === 'adviser' && context.posting !== 'adviser_posts' ? 'Prepare a journal' : 'Write a journal'); }
   /** LW25-13: every way back reads alike: a quiet button, dark word, the arrow in the accent colour */
-  function backWords(label) {
-    return '<span class="ba-arr" aria-hidden="true">←</span> ' + (typeof root.esc === 'function' ? root.esc(label) : label);
-  }
+  function backWords(label) { return '<span class="ba-arr" aria-hidden="true">←</span> ' + (typeof root.esc === 'function' ? root.esc(label) : label); }
   /** BB-P1-2: this store's grant is owner_approves: the firm's bank lines are PROPOSED (the server holds them for the owner), never posted; the grant row decides, the page only says it first */
   function proposes() {
     return !!context && context.role === 'adviser' && context.posting === 'owner_approves';
@@ -287,9 +283,7 @@
     );
   }
   /** W19: the header line's empty, named slot for the period control (W14/W8 fill it); it takes the free room and pushes the way back to the right */
-  function periodSlot() {
-    return '<span class="bv-slot" id="bv_period_slot" data-testid="bv-period-slot"></span>';
-  }
+  function periodSlot() { return '<span class="bv-slot" id="bv_period_slot" data-testid="bv-period-slot"></span>'; }
   /** the screen's name in the breadcrumb, when the screen changes without a repaint of the band */
   function setScreen(label) {
     var node = root.document.getElementById('ba_screen');
@@ -342,16 +336,12 @@
   }
 
   /** this page acts for a store as the adviser */
-  function isAdviser() {
-    return !!context && context.role === 'adviser';
-  }
+  function isAdviser() { return !!context && context.role === 'adviser'; }
   /** an adviser's Save: POST /api/books-actions { store_id, kind: 'journal', body, client_ref, working_month } through the screen's own api; the journal's date is required; under the grant's adviser_posts the server posts it at once (state accepted, with its entry), otherwise it waits for review and the owner's accept */
   async function prepare(api, tx, entry, month) {
     if (entry.event !== 'journal') throw new Error(tx('An accountant prepares journals. Pick Journal.'));
     if (!entry.date) throw new Error(tx('Give the journal its date.'));
-    var journal = Object.assign({}, entry);
-    delete journal.event;
-    delete journal.client_ref;
+    var journal = Object.assign({}, entry, { event: undefined, client_ref: undefined }); /* both leave with JSON */
     var made = await api('booksActionPrepare', { body: body({ kind: 'journal', body: journal, client_ref: entry.client_ref, working_month: month }) });
     return Object.assign({ prepared: true, posted: made.state === 'accepted' && !!(made.entry || made.entry_no) }, made);
   }
