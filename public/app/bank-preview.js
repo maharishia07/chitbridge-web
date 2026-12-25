@@ -278,15 +278,15 @@
     return { ok: true };
   }
   /** BB-P1-3: the party a money-out line already has stays with the account the owner picks for it (the entry then keeps both); a transfer or other "what is this" answer drops it */
-  function partyKept_(item, key, given) {
+  function partyKept_(item, key, given, payee) {
     if (given.party) return { party: given.party, sale: given.sale }; /* FIN-new-2: a refund names an existing customer and (BANK-REFUND-1) its sale, kept as given */
-    var party = item.party;
+    var party = item.party || payee;
     if (!party || given.kind || !(item.line && item.line.debit_minor > 0) || party.kind === 'customer') return {};
     return party.status === 'existing' ? { party: party } : party.named ? { party: { status: 'new', name: party.name, kind: party.kind, id: 'new:' + key } } : {}; /* FW-05: a payee the bank's words guessed is a rule (payee memory), never a new party: only a named one is made */
   }
   /** the answers the owner gave for a line, as resolve() takes them: the party (new or existing), or an account from the chart (+ the tax kind on money out); or the words for what is missing */
-  function answersOf(item, key, given) {
-    if (given && (given.kind || given.account)) return { answers: Object.assign({ kind: given.kind || undefined, account: given.account || undefined, tax_kind: given.tax_kind || undefined }, partyKept_(item, key, given)) }; /* kind = an id of CBBankEntry.whatIsThis (transfer, card_settlement, tax_payment ...) */
+  function answersOf(item, key, given, payee) {
+    if (given && (given.kind || given.account)) return { answers: Object.assign({ kind: given.kind || undefined, account: given.account || undefined, tax_kind: given.tax_kind || undefined }, partyKept_(item, key, given, payee)) }; /* kind = an id of CBBankEntry.whatIsThis (transfer, card_settlement, tax_payment ...) */
     if (given) return { why: 'Pick an account from the list first.' };
     if (!item.party) return { why: 'Say who this is first.' };
     var party = item.party.status === 'existing' ? item.party : { status: 'new', name: item.party.name, kind: item.party.kind, id: 'new:' + key };
@@ -301,7 +301,7 @@
     var again = hold ? Function.prototype : function () { projectAgain(opts, preview); }, item = preview.items.filter(function (one) {
       return one.key === key;
     })[0];
-    var read = item ? answersOf(item, key, given) : { why: 'This line is not on the statement.' };
+    var read = item ? answersOf(item, key, given, Line.payeeOf(opts, item)) : { why: 'This line is not on the statement.' };
     delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key], delete preview.keep[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
     delete preview.dupAck[key]; delete preview.quiet[key]; /* a new answer: the second-payment choice was for the old one, and a single answer teaches as it always did */
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key]; /* the api asked a question of this line (nothing was posted): the new answer lets it be tried again */

@@ -15,7 +15,7 @@ function world(on) {
   ctx.window = ctx;
   vm.createContext(ctx);
   ['engine/money.js', 'app/ui-money.js'].forEach((f) => vm.runInContext(src(f), ctx, { filename: f }));
-  vm.runInContext(['bkPct', 'bkFig', 'bkStRow', 'bkShownAsAt', 'bkBsShownDay', 'bkProfitWord', 'bkBsBalanced'].map(block).join('\n') + '\nfunction bkBsChart() { mounted++; }', ctx);
+  vm.runInContext(['bkChangePct', 'bkSharePct', 'bkPctCell', 'bkFig', 'bkStRow', 'bkShownAsAt', 'bkBsShownDay', 'bkProfitWord', 'bkBsBalanced'].map(block).join('\n') + '\nfunction bkBsChart() { mounted++; }', ctx);
   vm.runInContext(src('app/books-bs-form.js'), ctx);
   return ctx;
 }

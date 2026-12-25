@@ -71,15 +71,15 @@ var CBSuppliers = (function () {
     };
   }
   /** the tax-id cell of the suppliers table */
-function taxCell(x) {
-    var f = x.facts || {};
+function taxCell(supplier) {
+    var f = supplier.facts || {};
     if (!f.gstin) return '<span class="sub">—</span>';
     var word = typeof taxIdWord === 'function' ? taxIdWord(f.country || '') : t('Tax number');
     return (
       '<span class="sub">' +
       esc(t(word)) +
       '</span> <span class="mono">' +
-      esc(f.gstin) +
+      esc(taxNumberShown(f.country, f.gstin)) +
       '</span>' +
       (f.gstin_rung ? ' <span class="sub">· ' + esc(t(f.gstin_rung)) + '</span>' : '')
     );

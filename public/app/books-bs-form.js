@@ -73,7 +73,7 @@
     var mine = servedChange(served);
     var minor = mine ? mine.minor : changeMinor(now, was, currency);
     var bp = mine ? mine.bp : changeBp(minor, was, currency);
-    return [first, { v: root.bkFig(was, currency) }, { v: root.bkFig(minor, currency), wide: true }, { v: root.bkPct(bp), wide: true }];
+    return [first, { v: root.bkFig(was, currency) }, { v: root.bkFig(minor, currency), wide: true }, { v: root.bkChangePct(bp, undefined, was, currency), wide: true }];
   }
   /** a ledger's figure on the earlier day beside (undefined: no earlier column) */
   function wasOfLine(reply, line) {

@@ -10,7 +10,7 @@
  *   C3  the Sales line -> different, both figures, WHY names the rail bill they keyed later; its next level lists our entry and the chit
  *   C4  Open the ledger -> the Ledgers view on that ledger for the period (the entries behind it); nothing was posted by the compare
  *   C5  Download CSV -> the server's file, every line with the why
- *   C6  AU: Xero TB (CSV, headings on row 5, columns guessed) -> kept; then add their P&L to the same snapshot (the date column picked)
+ *   C6  AU: Xero TB (CSV, headings on row 5, columns guessed) -> kept; then add their P&L to the same snapshot (the date column offered as the amount)
  *   C7  AU compare: Sales the same ✓, Bank Fees not mapped (said why), GST paid only ours
  *   C8  rule 13, Cream and Dark at 1366 and 390: AA contrast of every text, no sideways scroll, nothing clipped, nothing floating over the bar, no app.html link, copy in budget
  *   C9  every compare answer had the API's keys, nesting and types (the contract)
@@ -143,7 +143,7 @@ W.run('compare', async (w) => {
   });
 
   RIG.shop(AU_SHOP);
-  await w.step('C6', 'AU: Xero TB (CSV, headings on row 5, columns guessed) -> kept; then their P&L added to the same snapshot (the date column picked)', async () => {
+  await w.step('C6', 'AU: Xero TB (CSV, headings on row 5, columns guessed) -> kept; then their P&L added to the same snapshot (the date column offered as the amount)', async () => {
     await open();
     await page.click('[data-testid="cmp-load"]'); await page.waitForSelector('[data-testid="cmp-file-step"]');
     await page.fill('[data-testid="cmp-label"]', 'Xero Q1');
@@ -164,12 +164,15 @@ W.run('compare', async (w) => {
     await page.setInputFiles('[data-testid="cmp-file"]', FIX('xero-pl.csv'));
     await page.waitForFunction(() => { const b = document.querySelector('[data-testid="cmp-next"]'); return b && !b.disabled; });
     await page.click('[data-testid="cmp-next"]'); await page.waitForSelector('[data-testid="cmp-columns-step"]', { timeout: 10000 });
+    /* a single column headed by a period arrives offered as the amount (ACC-236); the person can still change it, and without it Keep says why it is greyed */
+    const offered = await page.$eval('[data-testid="cmp-pick-30 Sep 2026"]', (s) => s.value), atOnce = await page.$eval('[data-testid="cmp-keep"]', (b) => b.title || '');
+    await page.selectOption('[data-testid="cmp-pick-30 Sep 2026"]', '');
     const keepGrey = await page.$eval('[data-testid="cmp-keep"]', (b) => b.title || '');
     await page.selectOption('[data-testid="cmp-pick-30 Sep 2026"]', 'amount');
     await page.click('[data-testid="cmp-keep"]'); await page.waitForSelector('[data-testid="cmp-part-pl"]', { timeout: 15000 });
     const pl = sent.keep[sent.keep.length - 1] || {};
-    return { ok: dr === 'debit' && adding === 'Xero Q1' && /Amount/.test(keepGrey) && sent.keep.length === 3 && pl.snapshot_id && pl.part === 'pl' && pl.header_row === 5 && (pl.decisions || []).some((d) => d.incoming === '30 Sep 2026' && d.field === 'amount'),
-      saw: 'Debit - Year to date → ' + dr + ' · adding to ' + adding + ' · Keep greyed "' + keepGrey + '" until the amount column was picked · ' + sent.keep.length + ' keep calls' };
+    return { ok: dr === 'debit' && adding === 'Xero Q1' && offered === 'amount' && !atOnce && /Amount/.test(keepGrey) && sent.keep.length === 3 && pl.snapshot_id && pl.part === 'pl' && pl.header_row === 5 && (pl.decisions || []).some((d) => d.incoming === '30 Sep 2026' && d.field === 'amount'),
+      saw: 'Debit - Year to date → ' + dr + ' · adding to ' + adding + ' · offered ' + offered + ' · Keep "' + atOnce + '" · set to not read: greyed "' + keepGrey + '" · ' + sent.keep.length + ' keep calls' };
   });
   await w.step('C7', 'AU compare: Sales the same ✓, Bank Fees not mapped (said why), GST paid only ours; the P&L tab beside it', async () => {
     await page.click('[data-testid="cmp-part-tb"]'); await page.waitForTimeout(300);
