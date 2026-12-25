@@ -18,6 +18,7 @@ global.bkMoney = (minor) => 'A$' + (minor / 100).toLocaleString('en-US', { minim
 global.bkCur = () => 'AUD';
 global.bkDate = (day) => String(day);
 const B = require(app('bank-group-board.js'));
+Object.assign(global, { bulkTaxName: require(app('bank-bulk.js')).bulkTaxName, bulkTaxWords: require(app('bank-bulk.js')).bulkTaxWords }); /* the tax's own name, from the page's one place */
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
