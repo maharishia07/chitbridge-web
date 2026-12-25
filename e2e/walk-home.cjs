@@ -15,6 +15,7 @@
 'use strict';
 const TD = require('./lib/today.cjs');
 const fs = require('fs'), path = require('path');
+require('./lib/ready-manifest.cjs');   /* as e2e/run-shard.cjs preloads it: by hand or on a box this walk sees the same Home that CI sees */
 const W = require('./lib/walk.cjs');
 const books = require('./lib/books-api.cjs'), crmApi = require('./lib/crm-api.cjs');
 const FX = crmApi.resolve(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'golden-parties.json'), 'utf8')), TD.nowMs());   /* the designer's golden parties: so the CRM page draws a real toolbar */
@@ -23,15 +24,19 @@ const J = (r, status, body) => r.fulfill({ status, contentType: 'application/jso
 
 W.run('home', async (w) => {
   const { page, ctx, base } = w;
+  /* a walk file has a 240 s slot in CI (run-shard.cjs): a step that takes more than 5 s says so, so the slow one is named and not guessed */
+  const plainStep = w.step.bind(w);
+  w.step = async (id, pathText, fn) => { const from = Date.now(); await plainStep(id, pathText, fn); const secs = Math.round((Date.now() - from) / 1000); if (secs > 5) console.log('   took ' + secs + ' s: ' + id); };
   /* the day as the log found it: 24 in, 0 out, 21 stuck; 1 supplier, 2 customers (self excluded); one posting waiting for the ledger */
   const RAIL = crmApi.railFacts({ suppliers: 1, customers: 2, in: 24, out: 0, stuck: 21 });
-  /* Home's rail is "Your work" since 17 Oct (4652ab12, Athi's index walk): ONE read, GET /api/work/facts, figures the server computed; the old suppliers · in · out · stuck chips are gone */
+  /* the one-page Home draws the work figures of GET /api/work/facts as doors in its "Do first" row: new orders and tasks for you, each only when above zero */
   const WORK = { truncated: false, counts: { orders_in: 24, orders_out: 0, tasks: 5, done: 7 }, lines: [{ text: '3 new orders', value: 3, tone: 'dn' }], figures: { orders_new: 3, orders_in: 24, orders_out: 0, tasks: 5, tasks_mine: 2, done: 7 } };
+  let served = WORK;   /* what /api/work/facts answers now: H2-r serves zeros for one load, then puts WORK back */
   await ctx.route('**/api/**', (r0) => {
     const r = C.wrap(r0);
     const u = new URL(r.request().url());
     if (u.pathname === '/api/facts/rail') return J(r, 200, RAIL);
-    if (u.pathname === '/api/work/facts') return J(r, 200, WORK);
+    if (u.pathname === '/api/work/facts') return J(r, 200, served);
     if (u.pathname === '/api/books/health') return J(r, 200, books.health({ waiting: [books.waitingRow({ id: 1, reason: 'September is locked.' })] }));
     if (u.pathname === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Fixture Shop', currency_code: 'INR' } });
     if (u.pathname === '/api/crm/parties') return J(r, 200, crmApi.list(FX.list, { records: FX.records }));
@@ -42,36 +47,54 @@ W.run('home', async (w) => {
 
   const txt = (sel) => page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const man = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'manifest.json'), 'utf8'));
-  const home = async () => { await page.goto(base + '/'); await page.waitForSelector('[data-testid="cbshell"]', { timeout: 20000 }); await page.evaluate(() => window.SHELL && window.SHELL.ready); await page.waitForSelector('[data-testid="rail"]', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300); };
+  const DF = '[data-testid="ix2-dofirst"]', SHEET = '[data-testid="ix2-sheet"]';
+  /* Home is painted when Do first shows a door: the cards' reads land one by one, so a short beat follows the first */
+  const home = async () => { await page.goto(base + '/'); await page.waitForSelector('[data-testid="cbshell"]', { timeout: 20000 }); await page.evaluate(() => window.SHELL && window.SHELL.ready); await page.waitForSelector(DF + ' a', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(600); };
+  /* every door of Do first, those behind "+n" included: its words, its tag, where it leads */
+  const readDoors = (sel) => page.$$eval(sel, (list) => list.map((a) => ({ t: a.textContent.replace(/\s+/g, ' ').trim(), tag: a.tagName, href: a.getAttribute('href') || '' })));
+  const moreDoors = () => page.locator(DF + ' [data-more]');
+  const doors = async () => {
+    if (!(await moreDoors().count())) return readDoors(DF + ' a');
+    await moreDoors().click(); const list = await readDoors(SHEET + ' a'); await page.click(SHEET + ' .ix-x'); return list;
+  };
+  const openDoor = async (view) => {
+    const shown = page.locator(DF + ' a[href$="view=' + view + '"]');
+    if (await shown.count()) return shown.first().click({ timeout: 5000 });
+    await moreDoors().click({ timeout: 5000 }); await page.locator(SHEET + ' a[href$="view=' + view + '"]').first().click({ timeout: 5000 });
+  };
+  const said = (list) => list.map((d) => d.t + ' -> ' + (d.tag === 'A' ? d.href : 'NOT A LINK')).join(' | ') || 'no doors';
+  const workDoors = (list) => list.filter((d) => /\b(new orders|tasks for you)\b/.test(d.t));
+  const isDoor = (d, figure, words, view) => d.tag === 'A' && d.t === figure + ' ' + words + ' ›' && d.href.endsWith('/tasks.html?view=' + view);
   await home();
 
-  /* H1 H2-r H4 H10-r H11 H16-r pinned the OLD Home: a rail of suppliers · in · out · stuck chips (read from /api/facts/rail) and a roadmap fold. Athi's index walk of
-     17 Oct (commit 4652ab12 "Home, first impression") replaced the rail by "Your work" (/api/work/facts: new orders · orders in · orders out · tasks for you · done, each
-     figure a door to its folder in Tasks & Orders) and took the roadmap off Home (index.html "the roadmap is our own self-declaration"; roadmap.js retired, RETIRED.md).
-     The same six paths now walk the same promises on what Home draws: figures are the server's, each is a door with a word on it, a click opens its folder, no second roadmap. */
-  await w.step('H1', 'Home -> "Your work" shows 3 new · 24 in · 0 out · 2 for you · 7 done, and each figure is a door to its folder', async () => {
-    const pips = await page.$$eval('[data-testid="rail"] a.node', (as) => as.map((a) => ({ t: a.textContent.replace(/\s+/g, ' ').trim().replace(/^(\d+)\s*/, '$1 '), href: a.getAttribute('href') })));   /* the figure and its word sit in two spans: "3" + "New orders" */
-    const want = [['3 New orders', /\/tasks\.html\?view=orders_in$/], ['24 Orders in', /\/tasks\.html\?view=orders_in$/], ['0 Orders out', /\/tasks\.html\?view=orders_out$/], ['2 Tasks for you', /\/tasks\.html\?view=tasks$/], ['7 Done', /\/tasks\.html\?view=done$/]];
-    const ok = want.every(([t, h]) => pips.some((p) => p.t === t && h.test(p.href || '')));
-    return { ok, saw: 'figures: ' + pips.map((p) => p.t + ' -> ' + (p.href || 'NOT A LINK')).join(' | ') };
+  /* H1 H2-r H4 H10-r H11 H16-r walk the promises of the old "Your work" rail on what the one-page Home draws now: the figures are the server's, a figure above zero is a door
+     with a word on it, a click opens its folder, and there is no second roadmap. orders in, orders out and done have no door on this Home. */
+  await w.step('H1', 'Home -> Do first has a door for the 3 new orders and one for the 2 tasks for you, each to its folder', async () => {
+    const list = await doors(), mine = workDoors(list);
+    return { ok: mine.length === 2 && mine.some((d) => isDoor(d, 3, 'new orders', 'orders_in')) && mine.some((d) => isDoor(d, 2, 'tasks for you', 'tasks')), saw: said(list) };
   });
-  await w.step('H2-r', 'Home "Your work" vs the server -> each number is exactly what /api/work/facts said (none made up, none 0 for a missing one)', async () => {
-    const got = {}; for (const k of ['new', 'in', 'out', 'mine', 'done']) got[k] = await txt('[data-testid="work-' + k + '"]');
-    return { ok: got.new === '3' && got.in === '24' && got.out === '0' && got.mine === '2' && got.done === '7', saw: JSON.stringify(got) };
+  await w.step('H2-r', 'Home -> each work figure is exactly what /api/work/facts said, and a figure of zero is not drawn', async () => {
+    const figureOf = (list, words) => workDoors(list).filter((d) => d.t.includes(words)).map((d) => parseInt(d.t, 10)).join();
+    const before = await doors(), got = { orders_new: figureOf(before, 'new orders'), tasks_mine: figureOf(before, 'tasks for you') };
+    served = Object.assign({}, WORK, { figures: Object.assign({}, WORK.figures, { orders_new: 0, tasks_mine: 0 }) });
+    await home(); const none = await doors(); served = WORK; await home();
+    const exact = got.orders_new === String(WORK.figures.orders_new) && got.tasks_mine === String(WORK.figures.tasks_mine);
+    return { ok: exact && !workDoors(none).length, saw: 'served ' + WORK.figures.orders_new + ' and ' + WORK.figures.tasks_mine + ', drawn ' + got.orders_new + ' and ' + got.tasks_mine + '; served 0 and 0, drawn: ' + said(workDoors(none)) };
   });
-  await w.step('H4', 'Home -> "24 Orders in" is a door with a word on it, not a bare number', async () => {
-    const t = await txt('[data-testid="work-in-open"]'); const tag = await page.locator('[data-testid="work-in-open"]').first().evaluate((e) => e.tagName);
-    return { ok: /^24\s*Orders in$/.test(t) && tag === 'A', saw: '"' + t + '" is ' + (tag === 'A' ? 'a link' : 'plain text') };
+  await w.step('H4', 'Home -> every door of Do first is a link with words, not a bare number', async () => {
+    const list = await doors();
+    return { ok: list.length >= 2 && list.every((d) => d.tag === 'A' && d.href && /[A-Za-z]{2,}/.test(d.t)), saw: said(list) };
   });
-  await w.step('H10-r', 'Home -> click "24 Orders in" -> opens Tasks & Orders on the Orders in folder', async () => {
-    await Promise.all([page.waitForNavigation({ timeout: 10000 }).catch(() => null), page.click('[data-testid="work-in-open"]')]);
+  await w.step('H10-r', 'Home -> click the new orders door -> opens Tasks & Orders on the Orders in folder', async () => {
+    await Promise.all([page.waitForNavigation({ timeout: 10000 }).catch(() => null), openDoor('orders_in')]);
     await page.waitForTimeout(400);
     const u = page.url();
     return { ok: /\/tasks\.html/.test(u) && /view=orders_in/.test(u), saw: 'went to ' + u.replace(base, '') };
   });
   await home();
-  await w.step('H11', 'Home -> click "2 Tasks for you" -> Tasks & Orders on the Tasks folder', async () => {
-    await page.click('[data-testid="work-mine-open"]'); await page.waitForTimeout(500);
+  await w.step('H11', 'Home -> click the tasks for you door -> Tasks & Orders on the Tasks folder', async () => {
+    await Promise.all([page.waitForNavigation({ timeout: 10000 }).catch(() => null), openDoor('tasks')]);
+    await page.waitForTimeout(400);
     const u = page.url();
     return { ok: /\/tasks\.html/.test(u) && /view=tasks/.test(u), saw: 'went to ' + u.replace(base, '') };
   });
@@ -94,12 +117,13 @@ W.run('home', async (w) => {
     const h = await page.locator('[data-testid="shell-card-catalogue"]').first().getAttribute('href').catch(() => null);
     return { ok: /\/catalogue\.html/.test(h || ''), saw: 'the card links to ' + h };
   });
-  await w.step('H37', 'Left menu -> Running -> scrolls Home to that section', async () => {
-    const nav = page.locator('[data-testid="shell-nav-running"]').first();
-    if (!(await nav.count())) return { ok: false, saw: 'no "Running" entry in the left menu' };
-    await nav.click(); await page.waitForTimeout(600);
-    const vis = await page.evaluate(() => { const s = document.querySelector('.cbsh-sec.running'); if (!s) return null; const r = s.getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0; });
-    return { ok: vis !== false, saw: vis === null ? 'the section is its own page' : 'the Running section is on screen' };
+  /* the one-page Home has no left menu: a pillar is a row that opens in place */
+  await w.step('H37', 'Home -> press the People & work row -> it opens and shows the Tasks card', async () => {
+    const row = page.locator('[data-testid="ix2-row-people"]');
+    await row.click({ timeout: 5000 }); await page.waitForTimeout(400);
+    const open = await row.getAttribute('aria-expanded'), card = await page.locator('[data-testid="ix2-panel-people"] [data-testid="shell-card-tasks"]').isVisible();
+    await row.click({ timeout: 5000 });
+    return { ok: open === 'true' && card, saw: 'row open: ' + open + ', Tasks card on screen: ' + card };
   });
   /* ROUND P: CB Commerce pillar boxes - the manifest places every entry in ONE box; Home draws them in order; no new read */
   const PIL = ['marketing', 'sales', 'finance', 'accounting', 'operations', 'people', 'trade'];
@@ -139,11 +163,10 @@ W.run('home', async (w) => {
     const out = [];
     for (const [vw, vh] of [[1366, 800], [390, 844]]) {
       await page.setViewportSize({ width: vw, height: vh }); await home(); await page.waitForTimeout(500);
-      if (vw === 390) { await page.click('[data-testid="shell-nav-selling"]').catch(() => {}); await page.waitForTimeout(500); }
       const m = await page.evaluate(() => { const mn = document.querySelector('.cbsh-main'); return { over: mn.scrollWidth - mn.clientWidth, boxes: [...document.querySelectorAll('.cbsh-pil')].filter((p) => p.offsetParent).length }; });
       await page.screenshot({ path: path.join(PS, 'home-' + vw + '.png') });
       if (vw === 1366) { await page.evaluate(() => { const s = document.querySelector('.cbsh-main'); if (s) s.scrollTop = 0; }); await page.screenshot({ path: path.join(PS, 'home-' + vw + '-full.png'), fullPage: true }).catch(() => {}); }
-      if (vw === 390) { await page.click('[data-testid="shell-nav-running"]').catch(() => {}); await page.waitForTimeout(400); await page.screenshot({ path: path.join(PS, 'home-390-supporting.png') }); }
+      if (vw === 390) { await page.click('[data-testid="ix2-row-people"]', { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(400); await page.screenshot({ path: path.join(PS, 'home-390-supporting.png') }); }
       out.push(vw + ': overflow ' + m.over + ', ' + m.boxes + ' boxes in view');
       if (m.over > 1) return { ok: false, saw: out.join(' | ') };
     }
@@ -178,7 +201,10 @@ W.run('home', async (w) => {
       const a = els[i], b = els[j]; if (a.contains(b) || b.contains(a)) continue;
       const x = a.getBoundingClientRect(), y = b.getBoundingClientRect();
       const ox = Math.min(x.right, y.right) - Math.max(x.left, y.left), oy = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
-      if (ox > 3 && oy > 3) bad.push(nm(a) + ' over ' + nm(b));
+      if (ox <= 3 || oy <= 3) continue;
+      /* how much, and whose press it is in the middle of each of the two: a control whose middle answers to the other one cannot be pressed where it is read */
+      const pressed = (e, r) => { const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (e === hit || e.contains(hit)) ? 'own' : 'covered'; };
+      bad.push(nm(a) + ' over ' + nm(b) + ' by ' + Math.round(ox) + 'x' + Math.round(oy) + ' px (middles: ' + pressed(a, x) + ', ' + pressed(b, y) + ')');
     }
     const k = document.querySelector('#cbkural, [data-testid="kural"], .cbkural');
     let band = null;
@@ -196,6 +222,7 @@ W.run('home', async (w) => {
       await w.step('L-' + pg + '-' + vw, pg + ' at ' + vw + ' px -> no two header / toolbar controls overlap, and the kural band is not squeezed over its own lines', async () => {
         await goPage(url); const r = await probe(); bands[pg].push({ vw, band: r.band });
         const bandBad = r.band && (r.band.linesOverlap > 0 || !r.band.inside);
+        if (r.bad.length) await page.screenshot({ path: path.join(PS, 'overlap-' + pg + '-' + vw + '.png') });
         return { ok: r.bad.length === 0 && !bandBad, saw: r.n + ' controls in the top of the page; ' + (r.bad.length ? 'OVERLAP: ' + r.bad.join('; ') : 'none overlap') + '; band ' + (r.band ? r.band.where + ', ' + r.band.w + 'x' + r.band.h + (bandBad ? ', ITS LINES OVERLAP / it spills off the screen' : ', lines clear') : 'not on this page') };
       });
     }
@@ -228,7 +255,7 @@ W.run('home', async (w) => {
     return { ok: g.boxes === 3 && g.tel && g.acts.join() === 'call,message:off,pay,followup,open' && /Not on the network/.test(g.why), saw: g.boxes + ' boxes; actions ' + g.acts.join(' ') + '; Message says "' + g.why + '"' };
   });
   await w.step('C9-O6', 'CRM -> an internal handle (…@fixture-shop.cr) is never shown as an e-mail — list, E-mail column, mini-card', async () => {
-    await page.click('[data-testid="cols-btn-crm-parties"]'); await page.check('[data-testid="cols-crm-parties-email"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    await page.click('[data-testid="cbl-view-menu-crm-parties"]'); await page.click('[data-testid="cols-btn-crm-parties"]');   /* Columns sits inside the View menu on a circle page */ await page.check('[data-testid="cols-crm-parties-email"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
     await page.click('[data-testid="crm-row-P-0004"] [data-caret]'); await page.waitForSelector('[data-testid="crm-mini-email-P-0004"]');
     const t = await page.evaluate(() => document.body.textContent), mini = await txt('[data-testid="crm-mini-email-P-0004"]');
     await page.click('[data-testid="crm-row-P-0004"] [data-caret]');
@@ -262,33 +289,28 @@ W.run('home', async (w) => {
     const box = () => page.evaluate(() => { const r = (s, n) => { const e = document.querySelectorAll(s)[n || 0]; if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
       return { nav: document.querySelectorAll('[data-testid^="shell-nav-"]').length, n0: r('[data-testid="shell-nav-home"]'), n1: r('[data-testid="shell-nav-running"]'), hdr: r('[data-testid="shell-header"]'), title: r('.cbsh-ph'), band: r('#cbkural,#cbkural-reserve') }; });
     const a = await box();
-    await page.waitForSelector('[data-testid="rail-suppliers"]', { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(600);
+    await page.waitForSelector('[data-testid="ix2-dofirst"] a', { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(600);
     const z = await box(); await ctx.unroute('**/app/manifest.json', slow); await ctx.unroute('**/api/**', slow);
     const same = (p, q) => !!p && !!q && p.every((v, i) => Math.abs(v - q[i]) <= 1);
     return { ok: a.nav >= 4 && same(a.n0, z.n0) && same(a.n1, z.n1) && same(a.hdr, z.hdr) && same(a.title, z.title) && !!a.band, saw: 'first paint: ' + a.nav + ' menu items, header ' + JSON.stringify(a.hdr) + ', title ' + JSON.stringify(a.title) + ', kural room ' + (a.band && a.band[3]) + ' px; after: menu ' + JSON.stringify([z.n0, z.n1]) + ' header ' + JSON.stringify(z.hdr) };
   });
   await w.step('P2-2', 'Home -> the kural is in the FOOTER on every width: under the page on a laptop, above the tab bar on a phone — never a card in the middle', async () => {
-    const where = () => page.evaluate(() => { const k = document.querySelector('#cbkural'); if (!k) return null; const nav = document.querySelector('[data-testid="shell-nav"]'), r = k.getBoundingClientRect(), n = nav && nav.getBoundingClientRect(); return { inFoot: !!k.closest('[data-testid="shell-foot"],[data-testid="shell-pfoot"]'), inSec: !!k.closest('.cbsh-sec'), bottom: Math.round(r.bottom), navTop: n ? Math.round(n.top) : null, navLeft: n ? Math.round(n.left) : null, ih: innerHeight, hidden: k.hidden }; });
+    const where = () => page.evaluate(() => { const k = document.querySelector('#cbkural'); if (!k) return null; const nav = document.querySelector('[data-testid="shell-nav"]'), r = k.getBoundingClientRect(), n = nav && nav.getBoundingClientRect().height ? nav.getBoundingClientRect() : null; return { inFoot: !!k.closest('[data-testid="shell-foot"],[data-testid="shell-pfoot"]'), inSec: !!k.closest('.cbsh-sec'), bottom: Math.round(r.bottom), navTop: n ? Math.round(n.top) : null, navLeft: n ? Math.round(n.left) : null, ih: innerHeight, hidden: k.hidden }; });
     /* the band is the OWNER'S choice since WALK-REG 2026-10-16 (off for an English shop by default, on when chosen: walk-settings-walk1 A25), so this walk chooses it first */
     await page.evaluate(() => { try { localStorage.setItem('cb_kural', 'on'); } catch (_) {} });
     await page.setViewportSize({ width: 390, height: 844 }); await goPage('/'); await page.waitForSelector('#cbkural:not([hidden])', { timeout: 8000 }).catch(() => {});
     const ph = await where();
     await page.setViewportSize({ width: 1366, height: 800 }); await goPage('/'); await page.waitForSelector('#cbkural:not([hidden])', { timeout: 8000 }).catch(() => {});
     const lp = await where();
-    const phoneOk = ph && !ph.hidden && ph.inFoot && !ph.inSec && ph.navTop != null && ph.bottom <= ph.navTop + 1, lapOk = lp && !lp.hidden && lp.inFoot && !lp.inSec;
+    const phoneOk = ph && !ph.hidden && ph.inFoot && !ph.inSec && ph.bottom <= (ph.navTop === null ? ph.ih : ph.navTop) + 1,   /* the one-page Home draws no tab bar; where one is drawn, the band stays above it */ lapOk = lp && !lp.hidden && lp.inFoot && !lp.inSec;
     return { ok: !!phoneOk && !!lapOk, saw: 'phone: ' + JSON.stringify(ph) + ' | laptop: ' + JSON.stringify(lp) };
   });
   await page.setViewportSize({ width: 1280, height: 860 });
-  await w.step('H14-chip', 'Home -> the Connectors chip does not say WORKSHOP when Tally + Zoho work (manifest works = true)', async () => {
-    await goPage('/'); await page.waitForSelector('[data-testid="shell-chip-connectors"], [data-testid="shell-card-connectors"]', { timeout: 15000 });
-    /* T3-SETTINGS: Connectors is BUILT (CB Settings › Connectors) — a built door is a card, never a chip, so it cannot say workshop */
-    if (await page.locator('[data-testid="shell-card-connectors"]').count()) {
-      const others = await page.$$eval('[data-testid^="shell-chip-"][data-state="workshop"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-      return { ok: others.every((t) => !/Connectors/.test(t)), saw: 'Connectors is a built card (Settings); chips still marked workshop: ' + others.length };
-    }
-    const c = await page.locator('[data-testid="shell-chip-connectors"]').first().evaluate((e) => ({ st: e.getAttribute('data-state'), t: e.textContent.replace(/\s+/g, ' ').trim() }));
-    const others = await page.$$eval('[data-testid^="shell-chip-"][data-state="workshop"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    return { ok: c.st === 'works' && !/workshop/i.test(c.t) && /works today/i.test(c.t) && others.every((t) => !/Connectors/.test(t)), saw: '"' + c.t + '" (state ' + c.st + '); chips still marked workshop: ' + others.length };
+  await w.step('H14-chip', 'Home -> Setup -> Connectors is a built card, and nothing says Connectors is workshop when Tally + Zoho work (manifest works = true)', async () => {
+    await goPage('/'); await page.click('[data-testid="ix2-foot-setup"]', { timeout: 15000 });
+    const card = await page.locator('[data-testid="ix2-sheet"] [data-testid="shell-card-connectors"]').isVisible();
+    const marked = await page.$$eval('[data-testid^="shell-chip-"][data-state="workshop"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+    return { ok: card && marked.every((t) => !/Connectors/.test(t)), saw: 'Connectors card in the Setup sheet: ' + card + '; chips still marked workshop: ' + marked.length };
   });
 
   await w.step('M43', 'the stand-in answered every /api/books and /api/crm call as the API contract says', async () => { const [ok, saw] = C.finish(); return { ok, saw }; });
