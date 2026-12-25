@@ -29,7 +29,7 @@ const BK = { duesSide: 'pay', pb: {
 const reads = [];
 const sandbox = { BK, console, window: {}, document: { getElementById: () => null }, CBList: { get: (key) => (key === 'dues' ? duesList : null) }, tx: (text) => text, esc: String, bkPbOf: (pid) => BK.pb[pid], bkPbRead: (pid) => reads.push(pid) };
 const booksSource = app('cap-books.js'), setter = booksSource.slice(booksSource.indexOf('function bkPbSet('), booksSource.indexOf('function bkPbHost(')); /* the party pane's ONE setter, the real one */
-vm.runInNewContext(setter + '\n' + app('cap-books-needs.js') + '\n;this.out = { press: bkNeedsHeadPress, pressed: bkNeedPressed };', sandbox);
+vm.runInNewContext(require('../tests/said-kit.cjs').SAID + setter + '\n' + app('cap-books-needs.js') + '\n;this.out = { press: bkNeedsHeadPress, pressed: bkNeedPressed };', sandbox);
 const out = sandbox.out;
 
 /* 1 "1 disputed" pressed */

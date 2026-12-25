@@ -8,9 +8,10 @@ const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file
 const networkPage = pageText('public/network.html');
 const books = read('app/cap-books.js');
 const block = (name) => books.slice(books.indexOf('function ' + name + '('), books.indexOf('\n}\n', books.indexOf('function ' + name + '(')) + 3);
+const grab = (name) => { const at = books.indexOf('function ' + name + '('), one = books.slice(at, books.indexOf('\n', at)); return /\}\s*(\/\*.*)?$/.test(one) ? one : block(name); };
 const box = { tx: (s) => s, bkBsShownDay: () => '2026-12-25', bkBooksStart: () => '', bkSpan: (a, b) => a + ' to ' + b };
 vm.createContext(box);
-vm.runInContext(block('bkProfitWord') + block('bkBsLineName'), box);
+vm.runInContext(grab('bkProfitWord') + '\n' + grab('bkProfitShown') + '\n' + block('bkBsLineName'), box);
 const line = (amount) => box.bkBsLineName({ role: 'profit_to_date', name: 'Profit for the year to date', amount_minor: amount }, { fy_from: '2026-07-01' });
 assert.strictEqual(line(-810136), 'Loss for the year to date · 2026-07-01 to 2026-12-25');
 assert.strictEqual(line(810136), 'Profit for the year to date · 2026-07-01 to 2026-12-25');

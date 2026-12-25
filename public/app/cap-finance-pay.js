@@ -131,7 +131,7 @@ function fpPartyCell(party) {
   return (
     esc(bkPartyLabel(party.party_id, party.name)) +
     (party.payable.msme ? ' <span class="tag" data-b="msme">' + esc(tx('MSME')) + '</span>' : '') +
-    (Number(party.disputed_minor) ? ' <span class="tag amber" data-b="held">' + esc(tx('Held')) + ' ' + esc(bkMoney(Math.abs(Number(party.disputed_minor)), PAYABLES_TAB.cur)) + '</span>' : '')
+    (Number(party.disputed_minor) ? ' <span class="tag amber" data-b="held">' + esc(tx(CB_SAID.dispute)) + ' ' + esc(bkMoney(Math.abs(Number(party.disputed_minor)), PAYABLES_TAB.cur)) + '</span>' : '')
   );
 }
 /** the tab's frame: the outcome line (R106: the hold's and the release's word) over the one list */

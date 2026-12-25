@@ -338,7 +338,7 @@ function cbInstallReader() {
       var when = engine._d(ts);
       if (!when) return '';
       try {
-        return engine.ltr(when[shapes[name][0]](cbReadTag(), engine.zoned(opts || shapes[name][1])));
+        return engine.ltr(when[shapes[name][0]](cbReadTag(), engine.zoned(typeof CBShopTime !== 'undefined' && CBShopTime.plainDay ? CBShopTime.plainDay(opts || shapes[name][1]) : opts || shapes[name][1])));
       } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: a moment could not be written in the reader words, shown blank', failure); return ''; }
     };
   });

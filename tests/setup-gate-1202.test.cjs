@@ -3,7 +3,7 @@
    W-29  an unset tax registration on Country setup is the QUESTION (the select), not "Not set yet" + pencil, even after the step was saved; an answered one keeps value + pencil
    W-06  the pack's setup asks (AU: BAS period, GST basis) are rows; a choice marked `coming` is shown, disabled, never selected
    W-27  one zone name (CBShopTime.zoneName): Asia/Kolkata reads Kolkata everywhere
-   W-31  one day sample (CBShopTime.sampleDay): "02 Dec 2026" words in the pack's order, not 2026/12/02
+   W-31  one day sample (CBShopTime.sampleDay): "2 Dec 2026" words in the pack's order, not 2026/12/02
    W-03  Register step 2: a several-zone country asks the city (a select of the pack's zones), never "not known"; the pick goes with verify as `timezone`
    Runs public/app/*.js in a vm with stubs (no browser). Run on CI. */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
@@ -56,7 +56,7 @@ const w = t.sb.CBShopTime;
 ok(w.zoneName('Asia/Kolkata') === 'Kolkata' && w.zoneName('Australia/Perth') === 'Perth (WA)' && w.zoneName('Australia/Eucla') === 'Eucla', 'W-27: one zone name: city, or the common AU name');
 const day = w.sampleDay('ar-AE', Date.UTC(2026, 11, 2, 12));
 ok(/^\d{2} Dec 2026$/.test(day) || /Dec/.test(day) && !/^2026/.test(day), 'W-31: the AE sample reads "' + day + '", never 2026/12/02');
-ok(w.sampleDay('en-AU', Date.UTC(2026, 11, 2, 12)) === '02 Dec 2026', 'W-31: AU sample is 02 Dec 2026');
+ok(w.sampleDay('en-AU', Date.UTC(2026, 11, 2, 12)) === '2 Dec 2026', 'W-31: AU sample is 2 Dec 2026' /* row 10: beside a month word the day has no zero */);
 
 /* W-03: the register panel */
 function register(pk) {

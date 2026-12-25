@@ -16,6 +16,7 @@ const check = (condition, message) => {
 const ctx = { console, esc: (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) };
 ctx.window = ctx;
 vm.createContext(ctx);
+vm.runInContext(require('../tests/said-kit.cjs').SAID, ctx);
 vm.runInContext(read('engine/chart-draw.js'), ctx);
 vm.runInContext(read('engine/chart-draw-status.js'), ctx);
 vm.runInContext(read('engine/chart-draw-rows.js'), ctx);

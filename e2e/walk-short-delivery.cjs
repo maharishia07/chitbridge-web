@@ -12,7 +12,7 @@
  *   S5  the row's Reject opens the sheet's one Reject door (the reason question)
  *   P1  CB Finance › Payables: the bill's row carries the server's note "₹250 short against their ₹2,940"; Hold this bill · Note a difference
  *   P2  Hold asks first (supplier · ₹, a note); Yes → POST /parties/:id/dispute { against_ref, side supplier, disputed true, note }; the server's word is said
- *   P3  the held bill: the supplier row stays (Held ₹2,690), its held list reads the pay sheet's open-bills reader; "Held — in dispute with you" · Release
+ *   P3  the held bill: the supplier row stays (In dispute ₹2,690), its held list reads the pay sheet's open-bills reader; "Held — in dispute with you" · Release
  *   P4  Release asks first; Yes → disputed false; "Released — payable again"
  *   P5  Note a difference → the ONE ＋ Entry door at kind debit_note, the supplier and the bill filled, one item line to type
  *   P6  the typed line (toor dal · 10 · ₹10 · 5 %) → the server's preview (its lines, balanced) → Save ASKS FIRST naming the ₹ and the supplier
@@ -191,12 +191,12 @@ W.run('short-delivery', async (w) => {
     const sent = c && c.id === PID && c.body.against_ref === CHIT && c.body.side === 'supplier' && c.body.disputed === true && c.body.note === '5 kg rice short, holding';
     return { ok: okT && S.disputeCalls.length === 1 && sent && out === HELD, saw: '"' + t.slice(0, 120) + '"; sent ' + JSON.stringify(c) + '; said "' + out + '"' };
   });
-  await w.step('P3', 'the held bill: the supplier row stays with "Held ₹2,690" (the server\'s disputed_minor), opens to the held list read from the pay sheet\'s open-bills reader: SG-1022 · ₹2,690 · "Held — in dispute with you" · Release', async () => {
+  await w.step('P3', 'the held bill: the supplier row stays with "In dispute ₹2,690" (the server\'s disputed_minor), opens to the held list read from the pay sheet\'s open-bills reader: SG-1022 · ₹2,690 · "Held — in dispute with you" · Release', async () => {
     await page.waitForSelector('[data-testid="fp-row-' + PID + '"]', { timeout: 6000 }).catch(() => {});
     const row = await txt('[data-testid="fp-row-' + PID + '"]');
     await openRow(); await page.waitForSelector('[data-testid="fp-release-' + CHIT + '"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(200);
     const held = await txt('[data-testid="fp-held-' + PID + '"]'), rel = await page.locator('[data-testid="fp-release-' + CHIT + '"]').count(), pv = S.previews.filter((b) => b && b.party_id === PID)[0];
-    return { ok: /Held ₹\s?2,690/.test(row) && held.indexOf(BILL) >= 0 && held.indexOf(HELD) >= 0 && /2,690/.test(held) && rel === 1 && pv && pv.direction === 'out' && pv.allocate === 'none', saw: 'row "' + row.slice(0, 100) + '"; held "' + held.slice(0, 120) + '"; Release ' + rel + '; preview asked ' + JSON.stringify(pv && { d: pv.direction, a: pv.allocate }) };
+    return { ok: /In dispute ₹\s?2,690/.test(row) && held.indexOf(BILL) >= 0 && held.indexOf(HELD) >= 0 && /2,690/.test(held) && rel === 1 && pv && pv.direction === 'out' && pv.allocate === 'none', saw: 'row "' + row.slice(0, 100) + '"; held "' + held.slice(0, 120) + '"; Release ' + rel + '; preview asked ' + JSON.stringify(pv && { d: pv.direction, a: pv.allocate }) };
   });
   await w.step('P4', 'Release ASKS FIRST ("Release ₹2,690 from …? It is payable again."); Yes → disputed false; "Released — payable again"; the bill is back with its note', async () => {
     await page.click('[data-testid="fp-release-' + CHIT + '"]');

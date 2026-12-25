@@ -37,6 +37,7 @@ check(carried('2027-02-30x') === '', 'a bad day is no pick');
 /* (2) the firm's own ageing read */
 const root = { CBShopTime: { today: () => TODAY } };
 vm.createContext(root); root.root = root;
+vm.runInContext(require('../tests/said-kit.cjs').SAID, root);
 vm.runInContext(reports, Object.assign(root, { window: root }));
 const kit = root.CBBooksGrantKit || {};
 kit.viewState = { period: { kind: 'year', from: '2026-07-01', to: '2027-06-30' } };

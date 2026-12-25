@@ -22,7 +22,7 @@ function bkFailedRead(where, failure, words, shape) {
  */
 /* AW-17 (walk 3 Dec: "1 no terms" and "1 overdue" on one bill, the rule unsaid): the third word is the RULE the server used (api lib/books-needs + books-bill-bands, ACC-412), shown on every chip's hover */
 var BK_NEED = {
-  disputed: ['disputed', 'Answer', 'A dispute on this bill is open'],
+  disputed: [CB_SAID.disputeCount, 'Answer', 'A dispute on this bill is open'],
   query: ['open query', 'Answer', 'A question on this entry waits for an answer'],
   held: ['on hold', 'Release', 'Held: not paid or counted until it is released'],
   no_tax_invoice: ['no tax invoice', 'Attach', 'No tax invoice is held for this purchase, so its tax cannot be claimed'],
@@ -32,6 +32,22 @@ var BK_NEED = {
 /** the rule behind a reason, for the chip's hover (title); '' for a kind with none (the "needs you" total) */
 function bkNeedRule(kind) {
   return BK_NEED[kind] && BK_NEED[kind][2] ? ' title="' + esc(tx(BK_NEED[kind][2])) + '"' : '';
+}
+/** FIN-193: what a dispute holds on the pay side, the SERVER's own figure (the Payables read), for the "You owe" head; asked only when a row is disputed, never added up here */
+async function bkDuesHeldRead(reply, onlySide) {
+  if (!reply || onlySide === 'rcv' || !(reply.parties || []).some(function (party) { return Number(party.disputed_minor); })) return;
+  try {
+    var answer = await api('booksDues', { query: { side: 'supplier', finance: '1', limit: '1', asOf: reply.asOf } });
+    reply.held_minor = answer && answer.payables ? Number(answer.payables.held_minor) || 0 : 0;
+  } catch (failure) {
+    reply.held_why = bkWhy(failure, tx('The disputed part could not be read'));
+  }
+}
+/** " · includes A$1,100.00 held in dispute", '' when nothing is held, the server's words when it was not read */
+function bkDuesHeldWords(currency) {
+  if (BK.duesRaw && BK.duesRaw.held_why) return ' · ' + esc(BK.duesRaw.held_why); /* a read that failed is said, never left looking like nothing held */
+  var held = BK.duesRaw && BK.duesRaw.held_minor;
+  return Number(held) > 0 ? ' · ' + cbHeldNote(bkMoney(held, currency)) : '';
 }
 var BK_NEED_ORDER = ['disputed', 'query', 'held', 'no_tax_invoice', 'no_terms', 'overdue'];
 /** the chips of one party row: up to three reasons with their counts, then "+n"; each opens the party on its fix. Nothing wraps (one line a row). */
@@ -91,7 +107,7 @@ function bkNeedsChips(sum, side, currency, pressed) {
   [
     ['no_tax_invoice', tx('no tax invoice')],
     ['no_terms', tx('without terms')],
-    ['disputed', tx('disputed')],
+    ['disputed', tx(CB_SAID.disputeCount)],
     ['query', txn('open query', 'open queries', sum.query)] /* RW1-15: one is "1 open query", never "1 open queries" (the one plural helper) */,
     ['held', tx('on hold')]
   ].forEach(function (reason) {
