@@ -34,7 +34,7 @@ assert.ok(src('app/cap-books-lock.js').includes('bkLockBarHTML(isOwner) +'), 'th
 /* ── BAS: not registered ── */
 const sentence = 'This shop is not registered for GST, so there is no BAS to lodge.';
 const host = { innerHTML: '' };
-const pcx = vm.createContext({ tx: (s) => s, esc: (s) => String(s), PE_RET: {}, peEl: () => host });
+const pcx = vm.createContext({ tx: (s) => s, esc: (s) => String(s), PE_RET: {}, peEl: () => host, peReturnShown: (r) => r });
 vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnPaint']) + '\nthis.f = peReturnPaint;', pcx);
 pcx.f({ form: 'BAS', short: 'BAS', needs: 'registration', why: sentence, periods: [], period: null, boxes: [] });
 assert.ok(host.innerHTML.includes(sentence) && /data-testid="pr-close" disabled/.test(host.innerHTML) && host.innerHTML.includes('title="' + sentence + '"'), 'the sentence + a greyed Close with it');

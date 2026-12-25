@@ -118,6 +118,8 @@ function peFoldedNotes(r) {
 }
 /** is the new head on for this answer: the Australian return, and the 'bas' part of the one switch (books-form.js; a page without it = off) */
 const peBasHeadOn = (r) => !!r && typeof r.total_payable_minor === 'number' && typeof bookForm === 'function' && bookForm('bas'); /* only the return that answers its own total to pay has this head, the fact peReturnToPay reads: no other return sends it */
+/** ACC-571: with PAYG withheld, row 9 (the GST alone) reads as the amount to pay, so with the head on it is left out of a copy of the drawn answer (the list, Copy, Print, CSV and JSON read it). The headline keeps the server's total */
+const peReturnShown = (r) => (peBasHeadOn(r) && r.payg_payable_minor > 0 ? Object.assign({}, r, { boxes: (r.boxes || []).filter((box) => String(box.code) !== '9') }) : r); /* sum-ok: a presence test for PAYG withheld, no figure is worked out */
 /** the page title of the return: with the head on it says where it was prepared ("BAS (prepared here)") */
 const peBasTitle = (r, word) => (peBasHeadOn(r) ? txf('{name} (prepared here)', { name: word }) : word);
 /** the period the head's chip speaks of: none for a period that is running, or handled or declared outside these books, or with the head off */
