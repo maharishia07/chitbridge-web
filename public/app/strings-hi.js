@@ -985,7 +985,9 @@
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
-  } catch (_) {}
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('strings-hi: the screen was not repainted with the new words', failure);
+  }
 })();
 
 /* The Tax month's left-out bills line (api #1180); the plural category is the gettext key (msgid, a separator, then the plural category). */
@@ -1039,6 +1041,8 @@
     'Customers are late with {money}': 'ग्राहकों की {money} की देरी है',
     'Customers owe you {money} net': 'ग्राहकों पर आपका {money} बकाया (शुद्ध)',
     'You owe suppliers {money} net': 'आप पर आपूर्तिकर्ताओं का {money} बकाया (शुद्ध)',
+    'Customers owe you {money}': 'ग्राहकों पर आपका {money} बकाया',
+    'You owe suppliers {money}': 'आप पर आपूर्तिकर्ताओं का {money} बकाया',
     'Day': 'दिन',
     'Gross profit (sales less cost of sales)': 'सकल लाभ (बिक्री घटा बिक्री की लागत)',
     'Home': 'होम',

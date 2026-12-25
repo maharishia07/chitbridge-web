@@ -938,7 +938,9 @@
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
-  } catch (_) {}
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('strings-ta: the screen was not repainted with the new words', failure);
+  }
 })();
 
 /* The Tax month's left-out bills line (api #1180); the plural category is the gettext key (msgid, a separator, then the plural category). */
@@ -989,6 +991,8 @@
     'Customers are late with {money}': 'வாடிக்கையாளர்கள் {money} தாமதமாகத் தர வேண்டும்',
     'Customers owe you {money} net': 'வாடிக்கையாளர்கள் உங்களுக்கு {money} நிகரமாகத் தர வேண்டும்',
     'You owe suppliers {money} net': 'நீங்கள் சப்ளையர்களுக்கு {money} நிகரமாகத் தர வேண்டும்',
+    'Customers owe you {money}': 'வாடிக்கையாளர்கள் உங்களுக்கு {money} தர வேண்டும்',
+    'You owe suppliers {money}': 'நீங்கள் சப்ளையர்களுக்கு {money} தர வேண்டும்',
     'Day': 'நாள்',
     'Gross profit (sales less cost of sales)': 'மொத்த லாபம் (விற்பனை கழித்து விற்ற பொருள் செலவு)',
     'Home': 'முகப்பு',

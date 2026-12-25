@@ -39,7 +39,7 @@ const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + messag
   /* the How we are doing tiles, both ways, on the walk's own figure (income 12,000.00 through a journal) */
   const src = read('cap-books-overview.js');
   const take = (name) => { const m = new RegExp('(?:async )?function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}\\n').exec(src); if (!m) throw new Error('missing ' + name); return m[0]; };
-  const names = ['ovTaxFree', 'ovNote', 'ovTile', 'ovTiles', 'ovChange', 'ovSplitNote', 'ovHeldNote', 'ovCashWide', 'ovMoney'];
+  const names = ['ovTaxFree', 'ovNote', 'ovTile', 'ovTiles', 'ovChange', 'ovSplitNote', 'ovAmountSaid', 'ovHeldNote', 'ovAheadNote', 'ovCashWide', 'ovMoney'];
   const tiles = { OVERVIEW: { reg: null, answer: { currency: 'INR' } }, CBTaxReg: T, esc: (t) => String(t), tx: (t) => t, bkSoldLabel: () => 'Sales', bkSoldLabelFrom: () => 'Sales', bkMoney: (m) => String(m / 100), bkChangePct: () => '', bkSharePct: () => '', OV_CODES: {}, ovChange: null, ovDeps: () => ({}), MC: { basisWords: (kind) => (kind === 'sold' ? 'tax in' : kind === 'income' ? 'tax out' : ''), withBasis: (label, kind) => label + (kind === 'income' ? ', tax out' : '') } }; /* the G3 basis helper, as mis-charts.js words it */
   vm.createContext(tiles);
   vm.runInContext(names.map(take).join('\n'), tiles);
@@ -50,6 +50,10 @@ const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + messag
   check(/Income, tax out/.test(registered) && /tax in/.test(registered), 'registered: "Income, tax out" and the sales note "tax in" stay');
   check(/Income, tax out/.test(unknown) && /tax in/.test(unknown), 'unknown: the tax words stay');
   check(!/Sales by month, tax in/.test(vm.runInContext('(OVERVIEW.reg = false, ovTaxFree("Sales by month, tax in"))', tiles)), 'a chart title drops ", tax in" for a not-registered shop');
+
+  /* ACC-577: what a customer paid ahead is said under the figure, by the sheet's row name; an answer without it (an older api) says nothing */
+  const ahead = vm.runInContext('ovAheadNote(' + JSON.stringify({ minor: 2310000, ahead_minor: 90000, ahead_name: 'Customer deposits' }) + ')', tiles);
+  check(ahead === 'Customer deposits 900' && vm.runInContext('ovAheadNote({ minor: 2220000 })', tiles) === '', 'the paid-ahead note: ' + ahead);
 
   /* the Returns tab (NW-15 / CW-06), both ways: India not registered says "no return to lodge", registered and unknown keep the GSTR rail */
   const fsrc = read('cap-finance-returns.js');

@@ -1092,7 +1092,9 @@
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
-  } catch (_) {}
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('strings-ar: the screen was not repainted with the new words', failure);
+  }
 })();
 
 /* The Tax month's left-out bills line (api #1180); the plural category is the gettext key (msgid, a separator, then the plural category). */
@@ -1146,6 +1148,8 @@
     'Customers are late with {money}': 'العملاء متأخرون في دفع {money}',
     'Customers owe you {money} net': 'العملاء مدينون لك بـ {money} صافي',
     'You owe suppliers {money} net': 'مستحق عليك للموردين {money} صافي',
+    'Customers owe you {money}': 'العملاء مدينون لك بـ {money}',
+    'You owe suppliers {money}': 'مستحق عليك للموردين {money}',
     'Day': 'اليوم',
     'Gross profit (sales less cost of sales)': 'إجمالي الربح (المبيعات ناقص تكلفة المبيعات)',
     'Home': 'الرئيسية',
