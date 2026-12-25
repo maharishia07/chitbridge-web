@@ -79,7 +79,7 @@ function bkcHeldOf(account, month) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null;
   const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
   const read = typeof bankOpenInMonth === 'function' && typeof bghPrimed === 'function' && bghPrimed(account);
-  const open = files.some((file) => file.open_lines > 0) ? 'open' : files.some((file) => file.open_lines === null) ? 'unknown' : '';
+  const open = (read && typeof bankOpenLinesInMonth === 'function' && bankOpenLinesInMonth(month) > 0) || files.some((file) => file.open_lines > 0) ? 'open' : files.some((file) => file.open_lines === null) ? 'unknown' : '';
   return { own: read ? bankOpenInMonth(month) : null, open, many: files.some((file) => String(file.period_from || '').slice(0, 7) !== String(file.period_to || '').slice(0, 7)) };
 }
 /** the lines to answer said under a month: its own once read; a file over several months keeps ONE count, which is never put on its last month */
