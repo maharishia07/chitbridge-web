@@ -53,7 +53,7 @@ ok('1b a seat that may not add is told Missing, never an Add it cannot press (sh
 /* 2 · level value labels, held inside the frame */
 const ctx2 = { console, esc: (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) };
 ctx2.window = ctx2; vm.createContext(ctx2);
-vm.runInContext(pub('engine', 'chart-draw.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-views.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-table.js'), ctx2);
+vm.runInContext(pub('engine', 'chart-draw.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-views.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-axis.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-period.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-table.js'), ctx2);
 const months = ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04'];
 const bigPoints = months.map((key, i) => ({ key, label: key.slice(5), value: i === 0 ? 123456789 : i === 12 ? 98765432 : 5000 + i, title: key }));
 const fmt = (minor) => 'A$' + (minor / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 });
@@ -63,13 +63,14 @@ ok('2 level labels: no rotated figure, the first and last long figures stay insi
   const texts = [...svg.matchAll(/<text x="([\d.-]+)"[^>]*text-anchor="(\w+)"[^>]*data-testid="t-value"[^>]*>([^<]*)</g)].map((m) => ({ x: Number(m[1]), anchor: m[2], text: m[3] }));
   assert.strictEqual(texts.length, 3);
   const first = texts.find((t) => /1,234,567/.test(t.text)), last = texts.find((t) => /987,654/.test(t.text));
-  assert.ok(first.anchor === 'start' && first.x === 0, 'the first long figure starts at the frame edge: ' + JSON.stringify(first));
-  assert.ok(last.anchor === 'end' && last.x === 640, 'the last long figure ends at the frame edge: ' + JSON.stringify(last));
+  assert.ok(first.anchor === 'middle' && first.x - first.text.length * 3.4 >= 0, 'the first long figure stays inside the frame: ' + JSON.stringify(first));
+  assert.ok(last.anchor === 'middle' && last.x + last.text.length * 3.4 <= 640, 'the last long figure stays inside the frame: ' + JSON.stringify(last));
 });
 ok('2c level labels give the room back: the chart is 30 + 150 + 22 = 202 high, not 84 + 150 + 22 = 256, so the months and their words fit the box (the notes row was cut off at 1366x768)', () => {
   const level = ctx2.CBDraw.series('line', bigPoints, { fmt, tid: 't', valueLabels: 'ends' }), upright = ctx2.CBDraw.series('line', bigPoints, { fmt, tid: 't' });
   assert.ok(/viewBox="0 0 640 202"/.test(level), 'level: ' + (level.match(/viewBox="[^"]*"/) || [])[0]);
-  assert.ok(/viewBox="0 0 640 256"/.test(upright), 'upright figures keep their tall room (Reports charts that do not ask for level labels)');
+  assert.ok(/viewBox="0 0 640 202"/.test(upright), 'a line on the axis writes its figures level, so it keeps no tall room either'); /* 25 Dec: amounts level, never across a line */
+  assert.ok(Number(/viewBox="0 0 640 (\d+)"/.exec(ctx2.CBDraw.series('columns', bigPoints, { fmt, tid: 't' }))[1]) >= 256, 'upright figures on columns keep their tall room');
 });
 ok('2b the bank chart stands every figure UPRIGHT (FW6-11, Athi 23 Dec): no level labels that print over each other', () => {
   assert.ok(!/valueLabels: 'ends'/.test(chart), 'the bank chart does not pass valueLabels ends');
@@ -142,7 +143,7 @@ ok('2d level label thinning is for the drawn chart only: 5 level months give the
   mountOf('table');
   assert.strictEqual(rows.filter((row) => row.amount).length, 5, 'the table shows every month that has a figure');
   assert.ok(rows.slice(0, 5).every((row) => /^w\d\d$/.test(row.note)), 'and its word'); assert.strictEqual(rows[5].amount, '', 'no figure from the server: blank (the list shows a dash)');
-  assert.strictEqual((mountOf('line').innerHTML.match(/A\$/g) || []).length, 2, 'the chart carries the two end labels only');
+  assert.strictEqual((mountOf('line').innerHTML.match(/data-testid="t-value"/g) || []).length, 2, 'the chart carries the two end labels only'); /* the amounts at the side are the axis, not labels of months */
 });
 console.log(n + ' checks passed');
 
