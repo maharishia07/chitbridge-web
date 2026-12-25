@@ -78,8 +78,13 @@ const run = async (spec) => {
   ok('a bulk run posts in parts of 100 and the strip hears after each part (100, 200, 250 of 250)');
   let nth = 0;
   got = await part({ many: async (keys) => { if (++nth === 2) throw new Error('offline'); } });
-  assert.deepStrictEqual([got.res.added, got.res.skipped.length, got.res.skipped[0].why], [150, 100, 'The books did not answer, so nothing was added for this line.']);
-  ok('a part that fails leaves its 100 lines with the reason and the other parts still post (150 added, 100 left)');
+  assert.deepStrictEqual([nth, got.res.added, got.res.skipped.length, got.res.skipped[0].why], [2, 100, 150, 'The books did not answer, so nothing was added for this line.']);
+  ok('a part that throws stops the run: its lines and the ones after it are left with that reason (100 added, 150 left, the third part is not sent)');
+  /* 25 Dec (bankp2, sit-in): "Accept 600" entered nothing because a question about the statement was open, and nothing said so. HAND: the first call answers blocked: no second call, 0 added, 250 left with THAT reason */
+  nth = 0;
+  got = await part({ many: async () => { nth++; return { tried: 0, added: 0, failed: 0, blocked: 'Answer the questions about this statement first.' }; }, done: () => ({}) });
+  assert.deepStrictEqual([nth, got.res.added, got.res.skipped.length, [...new Set(got.res.skipped.map((one) => one.why))]], [1, 0, 250, ['Answer the questions about this statement first.']]);
+  ok('a blocked answer enters nothing: every line is left with its reason and the run stops');
   got = await part({ moved: (key) => key === 'k7' });
   assert.deepStrictEqual([got.res.added, got.res.skipped.map((one) => one.key), got.calls[0]], [249, ['k7'], 99]);
   ok('a line whose answer changed after the yes is not posted and stays for the owner');
@@ -160,4 +165,35 @@ const run = async (spec) => {
   assert.ok(/bulkForgetLeft = \(\) => \{ BULK\.left = \{\}; if \(BULK\.summary\) bulkSummarySet\(null\); \}/.test(source) && /\/\^#\\\/\?bank\//.test(source), 'the summary leaves with its statement; both Bank addresses keep it');
   Object.assign(global, had);
   ok('a mixed run: posted lines leave, the tax-invoice line and the refused line stay, each with its reason');
+  /* a line a run left counts as Needs you until it is in the books or answered again; the finished window never says nothing is left (25 Dec) */
+  {
+    const had = { bulkLeftStands: global.bulkLeftStands, bkshGuessItem: global.bkshGuessItem };
+    const T = require(app('bank-guess-tiers.js'));
+    const item = { key: 'a', state: 'proposed', entry: {}, blockers: ['needs_tick'], event: { class: 'bank_charges', tax_kind: 'gst_free' }, line: { debit_minor: 100 } };
+    global.bkshGuessItem = () => ({ item });
+    global.bulkLeftStands = B.bulkLeftStands;
+    B.BULK.left = {}; B.BULK.leftAnswer = {};
+    assert.strictEqual(T.bgtTierOf(item, undefined), 'likely', 'never run: an answered line reads as guessed');
+    B.bulkRunLeft({ a: 'Answer the questions about this statement first.' }, {});
+    assert.strictEqual(T.bgtTierOf(item, undefined), 'needs', 'left by a run: a person has to see it');
+    assert.strictEqual(T.bgtTierOf(item, { ok: true }), 'done', 'in the books since');
+    item.event = { class: 'motor', tax_kind: 'taxable' };
+    assert.strictEqual(T.bgtTierOf(item, undefined), 'likely', 'answered again');
+    B.BULK.left = {}; B.BULK.leftAnswer = {};
+    Object.assign(global, had);
+    ok('a left line stays under Needs you until it is in the books or answered again');
+  }
+  /* an open question about the statement is asked before "Add these lines?", with the check's own words and its Confirm */
+  {
+    const had = { bankCheckBlocker: global.bankCheckBlocker, bankConfirmCheck: global.bankConfirmCheck, confirmAsk: global.confirmAsk }, asked = [], done = [];
+    Object.assign(global, { bankCheckBlocker: () => null, bankConfirmCheck: (code) => done.push(code), confirmAsk: (title, body, yes, go) => asked.push({ title, body, yes, go }) });
+    assert.strictEqual(B.bulkAskFirst(() => done.push('then')), false);
+    global.bankCheckBlocker = () => ({ words: 'A line is dated before the books start.', confirm: 'before_books' });
+    assert.strictEqual(B.bulkAskFirst(() => done.push('then')), true);
+    assert.deepStrictEqual([asked.length, asked[0].yes, /dated before the books start/.test(asked[0].body), done], [1, 'Confirm', true, []], 'nothing moves before Confirm');
+    asked[0].go();
+    assert.deepStrictEqual(done, ['before_books', 'then']);
+    Object.assign(global, had);
+    ok('the open question is asked first; Confirm answers it and goes on');
+  }
 })().catch((failure) => { console.error(failure); process.exit(1); });

@@ -52,18 +52,20 @@ async function bghYesMany(keys, deps, out) {
     if (settled.ok) ready.push(key); else out.skipped.push({ key, why: settled.why });
   }
   const size = deps.chunk || ready.length || 1; /* a bulk run posts in parts (the one runner, 100 to a call) and lets the page breathe between them; no chunk size = one call, as before */
-  for (let at = 0; at < ready.length; at += size) await bghYesChunk(ready.slice(at, at + size), deps, out, { at, all: ready.length });
+  for (let at = 0; at < ready.length; at += size) if (out.stopped) ready.slice(at, at + size).forEach((key) => out.skipped.push({ key, why: out.stopped })); else await bghYesChunk(ready.slice(at, at + size), deps, out, { at, all: ready.length });
   return out;
 }
-/** one part of a bulk run: lines whose answer changed since the Yes are left for the owner, the rest go in one call; a call that fails leaves ITS lines with the reason and the next part still posts */
+/** one part of a bulk run: lines whose answer changed since the Yes are left for the owner, the rest go in one call. A call that answers `blocked` (a question about the statement is open) or throws entered nothing: its lines are left with THAT reason and the run stops (25 Dec: an Accept of 600 entered nothing and nothing said so) */
 async function bghYesChunk(part, deps, out, where) {
   const same = part.filter((key) => !deps.moved || !deps.moved(key));
   part.filter((key) => same.indexOf(key) < 0).forEach((key) => out.skipped.push({ key, why: 'This line changed after you said yes: it stays here for you.' }));
   try {
-    if (same.length) await deps.many(same);
-    same.forEach((key) => bghCount(out, key, deps.done(key)));
+    const sent = same.length ? await deps.many(same) : null;
+    if (sent && sent.blocked) { out.stopped = tx(sent.blocked); same.forEach((key) => out.skipped.push({ key, why: out.stopped })); }
+    else same.forEach((key) => bghCount(out, key, deps.done(key)));
   } catch (failure) {
-    same.forEach((key) => out.skipped.push({ key, why: 'The books did not answer, so nothing was added for this line.' }));
+    out.stopped = tx('The books did not answer, so nothing was added for this line.');
+    same.forEach((key) => out.skipped.push({ key, why: out.stopped }));
   }
   if (deps.progress) await deps.progress(Math.min(where.at + part.length, where.all), where.all);
 }

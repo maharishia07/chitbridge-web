@@ -11,10 +11,14 @@
 'use strict';
 /** a bulk run posts this many lines to a call, then yields to the page (0 = one call for the lot, the way it was) */
 const BULK_CHUNK = 50; /* lines to a call. The batch door takes up to 100; 50 lets the strip and the board move as the entries land. Measured on a box (24 Dec, one Accept of 152 lines): 100 to a call 4.4 s, 50 to a call 4.2 s, 25 to a call 6.8 s, so 25 cost too much */
-const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null, left: {}, run: [], summary: null };
+const BULK = { words: '', limit: '', over: '', from: '', to: '', picked: {}, keys: [], account: '', kind: '', held: false, review: false, frozen: {}, progress: null, left: {}, leftAnswer: {}, run: [], summary: null };
 const bulkSheet = () => BKSH;
 /** why the last run left lines, { key: words }: the group board and its calendar read it through here; forgotten at the next run or statement */
 const bulkLeft = () => BULK.left;
+/** the answer a line carries, in the words that tell two answers apart */
+const bulkAnswerSign = (item) => JSON.stringify(item && item.event ? [item.event.class, item.event.tax_kind, item.event.party] : null);
+/** a run left this line and it still carries the answer it was left with */
+const bulkLeftStands = (item) => !!(BULK.left[item.key] && BULK.leftAnswer[item.key] === bulkAnswerSign(item));
 const bulkForgetLeft = () => { BULK.left = {}; if (BULK.summary) bulkSummarySet(null); }; /* another statement or account: the last run's summary goes with its left lines (the hub moves by pushState, which no hashchange tells) */
 const bulkMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bulkCurrency = () => String(typeof bkCur === 'function' ? bkCur() : '').toUpperCase();
@@ -157,10 +161,18 @@ function bulkDeps() {
     settle: (deps, key) => { const item = bkshGuessItem(key).item; return bulkWillPost(item) ? { ok: true } : { why: item && item.needs === 'tax_invoice' ? 'Needs a tax invoice: say you hold it, or answer this line on its own.' : String((item && item.why) || 'A question is still open on this line.') }; } /* a line held for a tax invoice says so, not the reason of its guess */
   };
 }
+/** an open question about the statement is asked BEFORE "Add these lines?" (the check's own words and its Confirm, cap-bank-opening.js): the books take nothing while it is open. true = asked, `then` runs after Confirm */
+function bulkAskFirst(then) {
+  const blocker = typeof bankCheckBlocker === 'function' ? bankCheckBlocker() : null;
+  if (!blocker) return false;
+  confirmAsk(tx('Before these lines are added'), '<p data-testid="bank-add-question">' + bkstE(blocker.words) + '</p>', tx('Confirm'), () => { bankConfirmCheck(blocker.confirm); then(); });
+  return true;
+}
 /** Add: asks with the count and the total, then the lines one after another through the one post; the books are read once, whatever happens */
 function bulkAccept() {
   const keys = BULK.keys.slice(), adds = keys.filter((key) => bulkWillPost(bkshGuessItem(key).item)); /* the confirm counts what the run adds (the runner's own check), never every checked line */
   if (!adds.length || bulkSheet().posting || typeof confirmAsk !== 'function') return;
+  if (bulkAskFirst(bulkAccept)) return;
   const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', adds.length, {})) + '</p>';
   confirmAsk(tx('Add these lines?'), body, tx('Yes, add them'), () => bulkRun(keys));
 }
@@ -276,6 +288,7 @@ async function bulkRun(keys) {
 /** what THIS run left is kept with what an earlier run left (each line's own reason, said on the group board), then the run's summary: made after the left lines are known, it counts this run's own */
 function bulkRunLeft(leftNow, leftBefore) {
   BULK.left = Object.assign({}, leftBefore, leftNow);
+  Object.keys(leftNow).forEach((key) => { BULK.leftAnswer[key] = bulkAnswerSign((bkshGuessItem(key) || {}).item); });
   return bulkSummaryOf(Object.keys(leftNow).length);
 }
 /** what was left is brought into view: nothing is left out of sight */
@@ -293,4 +306,4 @@ function bulkLeftOf(res, keys, unreached) {
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
 const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
-if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkAmountIn, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkRunItems, bulkSummaryWords, bulkLeftOf, bulkStripWords, bulkTaxName, bulkTaxWords, BULK_CHUNK, BULK };
+if (typeof module !== 'undefined') module.exports = { bulkLeftStands, bulkRunLeft, bulkAskFirst, bulkRows, bulkLimitMinor, bulkAmountIn, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkRunItems, bulkSummaryWords, bulkLeftOf, bulkStripWords, bulkTaxName, bulkTaxWords, BULK_CHUNK, BULK };

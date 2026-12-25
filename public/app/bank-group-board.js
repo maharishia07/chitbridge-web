@@ -377,6 +377,7 @@ function bgbLay(group) {
 function bgbAccept(key) {
   const group = bgbGroupOf(key);
   if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
+  if (typeof bulkAskFirst === 'function' && bulkAskFirst(() => bgbAccept(key))) return;
   const undo = bulkSheet().ctl.checkpoint(), back = () => { undo(); bankStmtPaint(); }; /* nothing posts, or the confirm is not answered Yes: no answer and no taught rule stays */
   const keys = bgbLay(group), waits = bgbStays(keys), waiting = Object.keys(waits).length, words = GROUP_BOARD.win === key ? bgwStayWords(keys, waits) : bgbStayWords(keys, waits);
   const review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart(), waits);
