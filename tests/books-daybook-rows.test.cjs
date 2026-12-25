@@ -9,7 +9,7 @@ const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app
 /** the module over a fake page: the switch, the view, the screen width */
 function load({ part = true, view = 'A', phone = false } = {}) {
   const window = {
-    bookForm: part === undefined ? undefined : (name) => part && name === 'daybook',
+    bookForm: part === null ? undefined : (name) => part && name === 'daybook',
     CBDayView: { mode: () => view, plain: (minor) => (minor / 100).toFixed(2), headLine: (entry) => entry.what, reason: (entry) => entry.what },
     CBList: { isPhone: () => phone },
     BK: { dv: { r: { total: 154 } } },
@@ -37,8 +37,8 @@ const declared = {
 const list = load().options(declared, 'AUD');
 const cell = (key, entry) => list.columns.find((column) => column.key === key).cell(entry).replace(/<[^>]*>/g, '');
 
-assert.deepStrictEqual(list.defaultCols, ['date', 'desc', 'dracc', 'cracc', 'amount', 'evidence'], 'the drawing: one evidence column');
-assert.deepStrictEqual(list.columns.slice(6).map((column) => column.key), ['no', 'kind'], 'the chooser keeps the rest');
+assert.deepStrictEqual(Array.from(list.defaultCols), ['date', 'desc', 'dracc', 'cracc', 'amount', 'evidence'], 'the drawing: one evidence column');
+assert.deepStrictEqual(Array.from(list.columns.slice(6).map((column) => column.key)), ['no', 'kind'], 'the chooser keeps the rest');
 assert.strictEqual(cell('evidence', fuel), 'evidencemarkflag', 'nothing the page had is dropped: the three chips stand together');
 assert.deepStrictEqual([cell('dracc', fuel), cell('cracc', fuel), cell('amount', fuel)], ['Motor vehicle expenses', 'Business bank account', '72.14']);
 assert.deepStrictEqual([cell('dracc', withGst), cell('cracc', withGst), cell('amount', withGst)], ['Motor vehicle expenses and 1 more', 'Business bank account', '61.60'], 'the main account, never the tax line first');
@@ -52,7 +52,7 @@ assert.strictEqual(declared.key, 'daybook', 'the declared list is not changed');
 
 assert.strictEqual(load().on(), true);
 assert.strictEqual(load({ part: false }).on(), false, 'switch off');
-assert.strictEqual(load({ part: undefined }).on(), false, 'a page without the switch reader');
+assert.strictEqual(load({ part: null }).on(), false, 'a page without the switch reader');
 assert.strictEqual(load({ view: 'B' }).on(), false, 'the other views stay');
 assert.strictEqual(load({ phone: true }).on(), false, 'a phone stays');
 assert.ok(read('cap-books.js').includes('CBList.mount(el, window.CBDayRows && CBDayRows.on() ? CBDayRows.options(list, currency) : list)'), 'off mounts the declared list');
