@@ -71,7 +71,10 @@
   /** the short money text of the chart's own currency (opts.currency, ui-money.js shortText); a chart that names none writes its own exact text */
   function shortOf(opts) {
     var write = opts.fmt || function () { return ''; }; /* no writer and no currency: the lines without amounts */
-    if (!opts.currency || typeof root.CBUiMoney === 'undefined') return function (tick) { return write(tick); };
+    if (!opts.currency || typeof root.CBUiMoney === 'undefined') {
+      if (opts.sideWord) return function (tick) { return write(tick); }; /* a ledger's writer already says Dr or Cr */
+      return function (tick) { var text = write(Math.abs(tick)); return (tick < 0 && text ? '-' : '') + text; }; /* sum-ok: the writer is asked for the figure, the axis puts the minus itself */
+    }
     var bare = !!opts.sideWord; /* only a ledger's side drops the minus: its word (Dr, Cr) says the side. A loss chart's writer may drop the sign on the columns, the scale keeps it */ /* sum-ok: the side amount without its sign, as the points are written */
     var side = opts.sideWord || function () { return ''; }; /* a ledger says Dr or Cr, where its bars carry no sign */
     return function (tick, places) { return root.CBUiMoney.shortText(bare ? Math.abs(tick) : tick, opts.currency, places) + side(tick); }; /* sum-ok: the side amount without its sign, as the points are written */

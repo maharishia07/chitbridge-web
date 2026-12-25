@@ -261,6 +261,21 @@ console.log('one colour rule for a month of profit: the P&L and How we are doing
   }
   const zero = D.inside.signLooks(keys, (key) => [-5, 0, -9][keys.indexOf(key)]);
   check(/--blue/.test(zero.colourOf('2026-08')) && /--red-i/.test(zero.lineColour()), 'a month of 0.00 is neutral; the line through it and losses is red');
+  /* the side amounts with the pages' own options, line and columns: a minus on every one below zero, none above */
+  {
+    const run = [2000000, -1000000, 500000, -2000000], months = ['2026-07', '2026-08', '2026-09', '2026-10'];
+    page.columns = months.map((key, at) => ({ from: key + '-01', to: key + '-28', profit_minor: run[at] }));
+    page.points = months.map((key, at) => ({ key, label: key, value: run[at], reason: null }));
+    const pages = { 'P&L month chart': "plcLooks({ by: 'month' }, columns, 'AUD')", 'How we are doing': "ovFindProfit(points, 'AUD', 700)" };
+    for (const [name, call] of Object.entries(pages)) {
+      for (const view of ['line', 'columns']) {
+        const svg = D.series(view, page.points, Object.assign({ currency: 'AUD', valueLabels: 'inside', width: 700, tid: 't' }, vm.runInContext(call, page)));
+        const sides = Array.from(svg.matchAll(/data-axis="amount"[^>]*>([^<]*)</g), (found) => found[1]);
+        const below = sides.filter((text) => text.startsWith('-'));
+        check(sides.length > 2 && below.length > 0 && below.length < sides.length && new Set(sides).size === sides.length, name + ', ' + view + ': losses read with a minus at the side, no two alike: ' + sides.join(' '));
+      }
+    }
+  }
   page.points = keys.map((key, at) => ({ key, value: -5 - at }));
   const lost = vm.runInContext("ovFindProfit(points, 'AUD', 700)", page);
   check(lost.side === 'loss' && keys.every((key) => lost.noteOf(key) === ''), 'all losses: no word under a month');

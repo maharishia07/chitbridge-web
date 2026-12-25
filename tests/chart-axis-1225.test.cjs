@@ -232,6 +232,23 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   const sided = (values) => Array.from(box.CBDraw.axis.frame(values, { currency: 'AUD', fmt: bare }, true).texts);
   assert(sided([400000, -600000]).some((text) => text === 's-600000'), 'profit and loss on one chart: ' + sided([400000, -600000]).join(' '));
   assert(sided([-200000, -100000]).some((text) => text.startsWith('s-')), 'all losses: the scale below zero keeps its minus');
+  /* one axis, no two side amounts alike; losses only keep the minus, profits only none; with a currency and without one */
+  const both = [2000000, -1000000, 500000, -2000000];
+  for (const more of [{ currency: 'AUD', fmt: bare }, { fmt: bare }]) {
+    const texts = (values) => Array.from(box.CBDraw.axis.frame(values, more, true).texts);
+    const ticks = (values) => Array.from(box.CBDraw.axis.scale(values, true).ticks);
+    for (const values of [both, [-200000, -100000], [200000, 100000]]) {
+      const read = texts(values);
+      assert.strictEqual(new Set(read).size, read.length, 'two side amounts read the same: ' + read.join(' '));
+      assert.deepStrictEqual(read.map((text) => text.startsWith('-') || text.startsWith('s-')), ticks(values).map((tick) => tick < 0), 'a minus below zero and only there: ' + read.join(' '));
+    }
+  }
+  /* the callers: a writer that drops the sign stands only beside a side word or amounts that say their side in the bar; the axis never asks a writer about the sign */
+  fs.readdirSync(path.join(__dirname, '..', 'public', 'app')).filter((file) => file.endsWith('.js')).forEach((file) => {
+    const source = read('app/' + file);
+    if (/\bfmt: [^\n]*Math\.abs/.test(source)) assert(/sideWord|valueLabels: 'inside'/.test(source), file + ': a writer that drops the sign with nothing that says the side');
+  });
+  assert(!/fmt\(-/.test(read('app/chart-draw-axis.js')), 'the side asks the writer about the sign');
   /* by hand, one set of figures for each caller (minor units): lowest, highest → start, end, step */
   [
     ['Finance Cash, running balance', [550000, -2450000], -3000000, 1000000, 1000000],
