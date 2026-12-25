@@ -96,30 +96,39 @@ const sides = Object.assign({}, one, {
 });
 ctx.cbBsForm.beside('month');
 const sided = words(ctx.cbBsForm.tableHTML(sides));
-assert.ok(sided.includes('Business bank accountOverdrawn a month ago, see liabilities | A$500.00 | A$0.00 | A$500.00 | — |'), sided);
-assert.ok(sided.includes('Business bank accountNow under Assets | A$0.00 | A$200.00 | -A$200.00 | — |'), sided);
+assert.ok(sided.includes('Business bank accountOverdrawn a month ago, see Liabilities | A$500.00 | A$0.00 | A$500.00 | — |'), sided);
+assert.ok(sided.includes('Business bank accountIn credit now, see Assets | A$0.00 | A$200.00 | -A$200.00 | — |'), sided);
 assert.ok(/Cash float \| A\$0\.00 \| A\$100\.00 \| -A\$100\.00 \| -100\.0% \|/.test(sided), sided);
 /* on the other side only a year ago: the month column says nothing about it, the year column says "a year ago", and the old form (both columns) too; on both days it says both */
 const crossed = (month, year) => Object.assign({}, one, { compare: { month: day('2026-11-25', 0, 0, 0, 0), year: day('2025-12-25', 0, 0, 0, 0) },
   assets: [line('1000', 'Business bank account', 50000, month ? 0 : 30000, 0, { role: 'bank' })], liabilities: [line('1000', 'Business bank account', 0, month, year, { role: 'bank' })] });
 assert.ok(!ctx.cbBsForm.tableHTML(crossed(0, 20000)).includes('see '), 'month beside: only the year-ago day differs');
 ctx.cbBsForm.beside('year');
-assert.ok(words(ctx.cbBsForm.tableHTML(crossed(0, 20000))).includes('Overdrawn a year ago, see liabilities'), words(ctx.cbBsForm.tableHTML(crossed(0, 20000))));
+assert.ok(words(ctx.cbBsForm.tableHTML(crossed(0, 20000))).includes('Overdrawn a year ago, see Liabilities'), words(ctx.cbBsForm.tableHTML(crossed(0, 20000))));
 const both = crossed(20000, 20000);
-assert.ok(ctx.cbBsForm.sideNote(both.assets[0], both).includes('Overdrawn a month and a year ago, see liabilities'), ctx.cbBsForm.sideNote(both.assets[0], both));
+assert.ok(ctx.cbBsForm.sideNote(both.assets[0], both).includes('Overdrawn a month and a year ago, see Liabilities'), ctx.cbBsForm.sideNote(both.assets[0], both));
 const yearOnly = crossed(0, 20000);
-assert.ok(ctx.cbBsForm.sideNote(yearOnly.assets[0], yearOnly).includes('Overdrawn a year ago, see liabilities'));
+assert.ok(ctx.cbBsForm.sideNote(yearOnly.assets[0], yearOnly).includes('Overdrawn a year ago, see Liabilities'));
 ctx.cbBsForm.beside('month');
-/* as the server sends it: the overdrawn row's role is bank_od (a second bank has none until it is overdrawn). Today in credit, overdrawn a month ago; and the other way round */
+/* as the server sends it: the overdrawn row's role is bank_od (a second bank has none until it is overdrawn).
+   A: bank 1500 was overdrawn 1,481.00 a month ago, in credit today. B: bank 1501 was in credit 300.00, overdrawn 200.00 today. C: the GST ledger crossed too. D: bank 1502 did not. */
 const od = { role: 'bank_od' };
+const flat = served(0, null);
 const cafe = Object.assign({}, one, {
-  assets: [line('1500', 'Business bank account', 50000, 0, null, { role: 'bank' }), line('1501', 'Savings account', 0, 17600, null)],
-  liabilities: [line('1501', 'Savings account (overdrawn)', 20000, 0, null, od), line('1500', 'Business bank account (overdrawn)', 0, 148100, null, od)],
+  assets: [line('1500', 'Business bank account', 50000, 0, null, Object.assign({ role: 'bank' }, flat)), line('1501', 'Savings account', 0, 30000, null, flat),
+    line('2300', 'GST', 4000, 0, null, flat), line('1502', 'Till float account', 900, 900, null, { role: 'bank' })],
+  liabilities: [line('1500', 'Business bank account (overdrawn)', 0, 148100, null, Object.assign({}, od, flat)), line('1501', 'Savings account (overdrawn)', 20000, 0, null, Object.assign({}, od, flat)),
+    line('2300', 'GST', 0, 5000, null, flat)],
 });
 const notes = (side, at) => ctx.cbBsForm.sideNote(cafe[side][at], cafe);
-assert.ok(notes('assets', 0).includes('Overdrawn a month ago, see liabilities'), notes('assets', 0));
-assert.ok(notes('liabilities', 0).includes('In credit a month ago, see assets'), notes('liabilities', 0));
-assert.ok(notes('assets', 1).includes('Now under Liabilities') && notes('liabilities', 1).includes('Now under Assets'), notes('assets', 1) + notes('liabilities', 1));
+assert.ok(notes('liabilities', 0).includes('In credit now, see Assets'), 'A, the nil row: ' + notes('liabilities', 0));
+assert.ok(notes('assets', 0).includes('Overdrawn a month ago, see Liabilities'), 'A, the live row: ' + notes('assets', 0));
+assert.ok(notes('assets', 1).includes('Overdrawn now, see Liabilities'), 'B, the nil row: ' + notes('assets', 1));
+assert.ok(notes('liabilities', 1).includes('In credit a month ago, see Assets'), 'B, the live row: ' + notes('liabilities', 1));
+assert.ok(notes('assets', 2).includes('Under Liabilities a month ago') && notes('liabilities', 2).includes('Now under Assets'), 'C, never the bank\'s words: ' + notes('assets', 2) + notes('liabilities', 2));
+assert.strictEqual(notes('assets', 3), '', 'D: the bank that did not cross says nothing');
+const both4 = words(ctx.cbBsForm.tableHTML(cafe));
+assert.ok(/Savings account \(overdrawn\)In credit a month ago, see Assets \| A\$200\.00 \| A\$0\.00 \| A\$0\.00 \| — \|/.test(both4), 'no percent on a crossed row: ' + both4);
 /* a row nil today and nil in the column shown is left out, although the other earlier day holds a figure; totals are the server's and do not move */
 const gone = Object.assign({}, two, { assets: two.assets.concat(line('1100', 'Old float', 0, 0, 10000)) });
 assert.ok(!ctx.cbBsForm.tableHTML(gone).includes('Old float'), 'month beside: nil on both columns');

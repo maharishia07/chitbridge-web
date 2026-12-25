@@ -41,16 +41,21 @@
     if (days.length > 1) return 'a month and a year ago';
     return days[0] === 'year' ? 'a year ago' : 'a month ago';
   }
+  /* one word list for both directions: what a bank is on the side its other row stands, and the section's own name */
+  var BANK_ON = { assets: 'In credit', liabilities: 'Overdrawn' };
+  var SECTION = { assets: 'Assets', liabilities: 'Liabilities', equity: 'Equity' };
+  /** a bank by its role on either row: bank, or bank_od where it is overdrawn (a second bank has no role until it is) */
+  function isBank(line, held) {
+    return [line.role, held.row.role].some(function (role) { return role === 'bank' || role === 'bank_od'; }) && !!BANK_ON[held.side];
+  }
   /** this row holds a figure today and the ledger stood on the other side on these days */
   function stoodThere(line, held, days) {
-    var owed = held.side === 'liabilities', when = whenWords(days);
-    /* a bank's row is named by its role on either side: bank, or bank_od where it is overdrawn; a second bank has no role until it is */
-    if (![line.role, held.row.role].some(function (role) { return role === 'bank' || role === 'bank_od'; })) return 'Under ' + held.side + ' ' + when;
-    return owed ? 'Overdrawn ' + when + ', see liabilities' : 'In credit ' + when + ', see assets';
+    var when = whenWords(days);
+    return isBank(line, held) ? BANK_ON[held.side] + ' ' + when + ', see ' + SECTION[held.side] : 'Under ' + SECTION[held.side] + ' ' + when;
   }
   /** this row is nil today because the ledger stands on the other side now (its opened entries end with that balance) */
-  function standsThere(held) {
-    return 'Now under ' + held.side.charAt(0).toUpperCase() + held.side.slice(1); /* the section's own word */
+  function standsThere(line, held) {
+    return isBank(line, held) ? BANK_ON[held.side] + ' now, see ' + SECTION[held.side] : 'Now under ' + SECTION[held.side];
   }
   /** the words for a ledger that stands on two sides of the sheet (ACC-562): the same name on both, and each row says where the other stands, naming the day or days of the columns shown that hold the figure; '' for every other ledger */
   function sideNote(line, reply, periods) {
@@ -59,7 +64,7 @@
     var holds = function (row) { return periods.filter(function (period) { return row['prior_' + period + '_minor']; }); };
     var said = '';
     if (line.amount_minor && holds(held.row).length) said = stoodThere(line, held, holds(held.row));
-    else if (!line.amount_minor && held.row.amount_minor && holds(line).length) said = standsThere(held);
+    else if (!line.amount_minor && held.row.amount_minor && holds(line).length) said = standsThere(line, held);
     return said ? '<span class="bk-note" data-testid="st-otherside">' + root.esc(root.tx(said)) + '</span>' : '';
   }
   /** a row or a head that is nil in every column SHOWN is left out: today, and the day beside when there is one */
