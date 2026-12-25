@@ -1,6 +1,6 @@
 /* cap-books-ledgerpick.js — go from one ledger to another without the list: the ledger's title is a box (number or name), ‹ › to the neighbour, and the T-account's other side opens its ledger (the owner, 25 Dec 2026).
  * OWNS      bkPickAll (every ledger in the tree's order) · bkPickShown (what the box lists for the typed words) · bkPickMount (the box in the Ledgers title) · bkPickOtherHTML (the T's other side as a link)
- * CALLED BY cap-books.js bkLgHeadSlot (bkPickMount) · cap-books-taccount.js bkTLineWords (bkPickOtherHTML) · tests/ledger-pick-1225.test.cjs
+ * CALLED BY its own watcher of the Ledgers head (bkPickWatch → bkPickMount) · cap-books-taccount.js bkTLineWords (bkPickOtherHTML) · tests/ledger-pick-1225.test.cjs
  * FLOW      the tree's own answer (BK.lt.model, BK.lt.bal) and its own search (bkLtLedgerHit) ──▶ a combobox (WAI-ARIA) ──▶ bkLtPickLedger, the tree's own way of opening a ledger; no read of its own, the chosen period and view stay
  * ⭐ Behind bookForm('ledgerpick'): off or missing, the page is as before. A party's statement keeps its own picker.
  * CARD      14-accounting/books
@@ -186,22 +186,32 @@ function bkPickListBoxHTML() {
 }
 
 /** put the box in the Ledgers title, where the ledger's name stood */
-function bkPickMount(slot) {
-  var title = slot && slot.closest && slot.closest('.cbl-title'), selection = BK.lt.sel;
-  var heading = title && title.querySelector('h1');
-  if (!heading || !bkPickOn() || !selection || selection.party) return;
-  var entry = bkLtAcct(selection.code);
-  if (!entry || heading.querySelector('#lp_q')) return;
+function bkPickMount(heading) {
+  var selection = BK.lt.sel;
+  if (!bkPickOn() || !selection || selection.party) return;
+  var entry = bkLtAcct(selection.code), title = heading.parentNode;
+  if (!entry) return;
   var around = bkPickNeighbours(entry.code);
   heading.innerHTML = bkPickBoxHTML(bkPickName(entry));
   var box = heading.firstChild;
   heading.insertBefore(bkPickArrow('lp-prev', '‹', 'Previous ledger', around.before), box);
   heading.appendChild(bkPickArrow('lp-next', '›', 'Next ledger', around.after));
+  title.querySelectorAll('#lp_list').forEach(function (old) { old.remove(); });
   title.insertAdjacentHTML('beforeend', bkPickListBoxHTML());
   var list = title.lastElementChild;
   bkPickReset();
   bkPickWire(box, list);
 }
+
+/** the Ledgers head is redrawn by the list's own control: each time its title stands without the box, mount it */
+function bkPickWatch() {
+  var seen = function () {
+    var heading = document.querySelector('#bk_lt .cbl-title h1');
+    if (heading && !heading.querySelector('#lp_q')) bkPickMount(heading);
+  };
+  new MutationObserver(seen).observe(document.body, { childList: true, subtree: true });
+}
+if (typeof document !== 'undefined' && document.body && typeof MutationObserver === 'function' && bkPickOn()) bkPickWatch();
 
 /** the T-account's other side as a press that opens that ledger; '' when the part is off or the line carries no ledger of the list */
 function bkPickOtherHTML(line, words) {
