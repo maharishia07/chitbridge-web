@@ -15,8 +15,8 @@ box.window = box;
 box.globalThis = box;
 box.esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); // helpers.js: the one esc the charts read
 vm.createContext(box);
-for (const name of ['chart-draw.js', 'chart-draw-status.js', 'chart-draw-rows.js']) {
-  const full = path.join(ROOT, 'public', 'engine', name);
+for (const name of ['engine/chart-draw.js', 'engine/chart-draw-status.js', 'engine/chart-draw-rows.js', 'app/chart-draw-axis.js']) {
+  const full = path.join(ROOT, 'public', name);
   vm.runInContext(fs.readFileSync(full, 'utf8'), box, { filename: full });
 }
 const D = box.CBDraw;
@@ -97,12 +97,12 @@ assert.ok(D.hbars([{ label: 'Z', value: 0 }], {}).includes('width="0.0"'), 'zero
 const pts = [{ value: 100, label: 'Jan' }, { value: -50, label: 'Feb' }, { value: null, label: 'Mar' }, { value: 80, label: 'Apr' }];
 const cash = D.cashLine(pts, { lowestAt: 1, startWords: 'Start 100', endWords: 'End 80', lowestWords: 'Low -50', id: 'k1', tid: 'k1' });
 assert.ok(cash.startsWith('<svg viewBox="0 0 640 150"'));
-assert.ok(cash.includes('d="M6.0 18.0L215.3 118.0M634.0 31.3"'), 'the pen lifts over a missing month');
+assert.ok(cash.includes('d="M14.0 18.0L220.7 93.0M634.0 28.0"'), 'the pen lifts over a missing month');
 assert.ok(cash.includes('data-testid="k1-start"') && cash.includes('data-testid="k1-end"') && cash.includes('data-testid="k1-lowest"'), 'start, end and lowest dots');
 assert.ok(cash.includes('Start 100') && cash.includes('End 80') && cash.includes('Low -50') && cash.includes('text-anchor="start"') && cash.includes('text-anchor="end"'), 'the words, kept inside the edges');
-assert.ok(cash.includes('y1="84.7"'), 'a zero line where the line crosses it');
+assert.ok(cash.includes('y1="68.0"') && cash.includes('data-axis="zero"') && cash.includes('stroke-dasharray:4 3'), 'a zero line where the line crosses it, dashed');
 const flat = D.cashLine([{ value: 5, label: 'a' }, { value: 6, label: 'b' }], { width: 200, height: 100 });
-assert.ok(flat.startsWith('<svg viewBox="0 0 200 100"') && !flat.includes('y1="') && !flat.includes('-lowest'), 'all positive: no zero line, no lowest dot');
+assert.ok(flat.startsWith('<svg viewBox="0 0 200 100"') && !flat.includes('data-axis="zero"') && !flat.includes('-lowest'), 'all positive: no zero line, no lowest dot');
 assert.strictEqual(D.cashLine([{ value: 1, label: 'a' }], {}), '');
 assert.ok(D.cashLine([{ value: null, label: 'a' }, { value: 3, label: 'b' }], {}).includes('d="M634.0'), 'a missing first point has no start dot');
 console.log('chart-draw-status-rows-load-1222: ok');

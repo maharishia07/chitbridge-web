@@ -23,7 +23,7 @@ function load(tx) {
   const sandbox = vm.createContext({ module: { exports: {} }, window: root, globalThis: root, setInterval() {}, setTimeout() {} }); /* the page loads helpers.js first: the one esc · fmtMoney · monthNames */
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', 'money.js'), 'utf8'), sandbox, { filename: 'money.js' });
   sandbox.CBMoney = sandbox.module.exports;
-  ['public/app/helpers.js', 'public/app/books-practice-band.js', 'public/app/books-practice-cells.js', 'public/app/books-grant-api.js', 'public/app/books-practice.js'].forEach((part) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', part), 'utf8'), sandbox, { filename: part }));
+  ['public/app/helpers.js', 'public/app/books-acting.js', 'public/app/books-practice-band.js', 'public/app/books-practice-cells.js', 'public/app/books-grant-api.js', 'public/app/books-practice.js'].forEach((part) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', part), 'utf8'), sandbox, { filename: part }));
   return root;
 }
 const world = load((s) => s);
@@ -107,6 +107,43 @@ t('W4-02 the Bank cell of a client with one signed month and A$354.32 unexplaine
   assert.ok(/354.32/.test(html) && /unexplained/.test(html) && /none in an unbroken run/.test(html) && !/No statement/.test(html) && !/undefined|NaN|Invalid/.test(html), html);
   const quiet = K.bankCell(row({ bank: { state: 'no_run', in_run: false, reconciled_to: null, unexplained_minor: null, currency: null, by_currency: [], words: 'Months are signed off, none in an unbroken run from the first bank entry' } }));
   assert.ok(/none in an unbroken run/.test(quiet) && !/No statement/.test(quiet), quiet);
+});
+/* HOM001 / LW25-65 (Athi 25 Dec): the opened client row is cards; only what says something is drawn, each once. HAND: profit 500 minor = 5.00; the return late since 28 Oct 2026 */
+const opened = (o, band) => {
+  const r = row(Object.assign({ stage: null, year_end: null, books_on: true, currency: 'AUD', holders: [] }, o));
+  T.use({ clients: [r] });
+  return T.detailHTML(r, band || 'pipeline');
+};
+const late = { form: 'BAS', due_date: '2027-02-28', due_in_days: 65, overdue: { n: 1, label: 'FY27 Q1', due: '2026-10-28', days_late: 58 } };
+t('LW25-65 the opened row is cards with the two ways on; nothing that says nothing is drawn', () => {
+  const html = opened({ bas: late, checked: { n: 0, of: 0 } });
+  assert.ok(/practice-card-profit/.test(html) && /Profit this quarter/.test(html) && /5\.00/.test(html), html);
+  assert.ok(/practice-card-return/.test(html) && /<span>Return late<\/span>/.test(html) && /<b>[^<]*28[^<]*<\/b>/.test(html) && /58 days late/.test(html) && /FY27 Q1/.test(html), html);
+  assert.ok(/practice-open-books-c1/.test(html) && /practice-open-return-c1/.test(html), html);
+  assert.ok(!/No financial year has ended|Held by|Unassigned|practice-card-checked/.test(html), html);
+});
+t('LW25-65 a client that is not registered: the card says so, with the server\'s sentence', () => {
+  const html = opened({ bas: { form: 'BAS', due_date: null, overdue: null, why: 'Not registered for GST: no return is due.' } });
+  assert.ok(/practice-card-return/.test(html) && /<span>Return<\/span><b>Not registered<\/b>/.test(html) && /no return is due/.test(html), html);
+});
+t('LW25-65 no year end: the Year end cell says no stage word (a phone card put it under "Year end")', () => {
+  T.use(answer([]));
+  assert.strictEqual(T.yendCell(row({ stage: 'books_in', year_end: null })), '');
+  assert.strictEqual(T.yendCell(row({ stage: 'books_in', year_end: null, bank: { state: 'none' }, stage_blocker: 'bank' })).indexOf('Books in'), -1);
+});
+t('LW25-65 with a year-end sheet the return and the checked count are said once, by the sheet', () => {
+  const html = opened({ bas: late, stage: 'books_in', year_end: { fy: '2025-26', of: 12, locked: 9, bank_to_end: true, end: '2026-06-30', entries: { checked: 4, of: 9 } } });
+  assert.ok(/practice-sheet-due-c1/.test(html) && !/practice-card-return|practice-card-checked/.test(html), html);
+});
+t('LW25-65 a reason is never lost: with no profit figure to mark, the reasons stay said', () => {
+  const html = opened({ bas: late, health: { status: 'help', words: 'Needs help', reasons: ['cash low'], withheld: {} } });
+  assert.ok(/cash low/.test(html), html);
+});
+/* HAND: bills due 1,200.00 = 120000 minor · over 60 days late 300.00 = 30000 minor, 25 % of what customers owe */
+t('LW25-65 the Advice list draws the bill figures: due in 30 days 1,200.00, over 60 days late 300.00 (25%)', () => {
+  const html = opened({ health: { status: 'watch', words: 'Watch', reasons: ['cash low'], withheld: {}, profit_quarter_minor: -5000, cash_minor: 900, bills_due_30_minor: 120000, receivables_over60_minor: 30000, receivables_over60_share_pct: 25 } }, 'advisory');
+  assert.ok(/1,200\.00/.test(html) && /300\.00 \(25%\)/.test(html), html);
+  assert.ok(/<small class="bp-said">cash low<\/small>/.test(html), 'the reason is said in words under the card, not only in a title: ' + html);
 });
 console.log(failures ? failures + ' FAILED' : 'books-practice-parts: all ok');
 process.exit(failures ? 1 : 0);

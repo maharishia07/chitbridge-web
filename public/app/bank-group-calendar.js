@@ -82,7 +82,7 @@ function bgcMonthsHtml(items, options) {
   const points = CBDraw.calendar.months(items, options).map((month) => ({ key: month.key, label: month.label, value: month.total, title: month.title + ': ' + options.format(month.total) + ', ' + options.count(month.count) }));
   if (points.length < 2) return '';
   /* the static columns (one image, no inner buttons); each month's figure is in its caption below */
-  return CBDraw.bars(points, { height: 90, id: 'bank-group-months', tid: 'bank-group-months', aria: tx('Total each month') + '. ' + points.map((point) => point.title).join('; ') });
+  return CBDraw.bars(points, { height: 90, currency: bgbCur(), id: 'bank-group-months', tid: 'bank-group-months', aria: tx('Total each month') + '. ' + points.map((point) => point.title).join('; ') });
 }
 /** the calendar view is on for this board (the board then answers the picked lines only) */
 function bgcPicking(board) {

@@ -20,6 +20,7 @@ vm.runInContext(require('../tests/said-kit.cjs').SAID, ctx);
 vm.runInContext(read('engine/chart-draw.js'), ctx);
 vm.runInContext(read('engine/chart-draw-status.js'), ctx);
 vm.runInContext(read('engine/chart-draw-rows.js'), ctx);
+vm.runInContext(read('app/chart-draw-axis.js'), ctx);
 vm.runInContext(read('app/mis-charts.js'), ctx);
 const D = ctx.CBDraw,
   MC = ctx.MC;

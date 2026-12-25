@@ -67,7 +67,7 @@
   /* ── geometry shared by the three pictures ── */
   var isInside = function (opts) { return !!opts && opts.valueLabels === 'inside'; };
   /** 'inside' draws at the host's true width (opts.width), so the words keep their size on a phone; every other chart keeps the fixed frame */
-  var widthOf = function (opts) { return (isInside(opts) && opts.width) || CHART_WIDTH; };
+  var widthOf = function (opts) { return (isInside(opts) && opts.width) || (opts && opts.fitWidth) || CHART_WIDTH; };
   /** a page's own svg style may stroke every text: an 'inside' chart says no stroke on its words */
   var noStroke = function (opts) { return isInside(opts) ? ';stroke:none' : ''; };
   var topOf = function (opts) { if (isInside(opts) && opts.view === 'columns') return INSIDE_TOP; return opts && (opts.valueLabels === 'ends' || (opts.axis && opts.view === 'line')) ? LEVEL_TOP : TOP; }; /* a line's amounts stand level, so it keeps no room for upright ones */ /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
@@ -139,8 +139,23 @@
     );
   }
   /** where a level figure stands: centred on its point, or held at the frame's edge when its width would cross it (a max-data shop's A$1,234,567.89 on the first month is never cut off; 11px mono is about 6.8px a character) */
-  function levelAnchor(text, x, left) {
-    var half = text.length * 3.4; return x - half < left ? { x: left, anchor: 'start' } : x + half > CHART_WIDTH ? { x: CHART_WIDTH, anchor: 'end' } : { x: x, anchor: 'middle' };
+  function levelAnchor(text, x, left, right) {
+    var half = text.length * 3.4; return x - half < left ? { x: left, anchor: 'start' } : x + half > right ? { x: right, anchor: 'end' } : { x: x, anchor: 'middle' };
+  }
+  /** where one level amount is written: above its point, or beside a bar that goes below zero (aside { y, dx }) */
+  function levelSpot(text, x, y, opts, aside) {
+    var edge = aside ? besideAnchor(text, x, aside.dx, leftOf(opts)) : levelAnchor(text, x, leftOf(opts), widthOf(opts));
+    return { x: edge.x, y: (aside ? aside.y : y) + 4, anchor: edge.anchor };
+  }
+  /** do any two level amounts meet, by the boxes they really take (11px mono: 6.8 a character) */
+  function meet(spots) {
+    var boxes = spots.map(function (spot) {
+      var wide = spot.text.length * 6.8, left = spot.x - (spot.anchor === 'start' ? 0 : spot.anchor === 'end' ? wide : wide / 2); /* sum-ok: pixels of an amount on the drawing, no money */
+      return { left: left, right: left + wide, top: spot.y - 9, bottom: spot.y + 2 }; /* sum-ok: pixels of the drawing, no money */
+    });
+    return boxes.some(function (one, at) {
+      return boxes.slice(at + 1).some(function (two) { return one.left < two.right + 4 && two.left < one.right + 4 && one.top < two.bottom && two.top < one.bottom; }); /* sum-ok: pixels of the drawing, no money */
+    });
   }
   /** a figure beside its bar or point: to the left of it, or to the right where the left would run into the side amounts */
   function besideAnchor(text, x, dx, left) {
@@ -150,8 +165,8 @@
   function upright(text, x, y, opts, anchor, aside) {
     if (text && opts.valueLabels === 'ends') {
       /* level figures (opts.valueLabels 'ends'): above the point; a figure BELOW the zero line stands beside its point (aside { y, dx }), to the left, so it never sits on the dot or the month words */
-      var beside = !!aside, edge = beside ? besideAnchor(text, x, aside.dx, leftOf(opts)) : levelAnchor(text, x, leftOf(opts));
-      return '<text x="' + edge.x.toFixed(1) + '" y="' + ((beside ? aside.y : y) + 4).toFixed(1) + '" text-anchor="' + edge.anchor + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>';
+      var spot = levelSpot(text, x, y, opts, aside);
+      return '<text x="' + spot.x.toFixed(1) + '" y="' + spot.y.toFixed(1) + '" text-anchor="' + spot.anchor + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>';
     }
     return text
       ? '<text transform="rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (anchor || 'start') +
@@ -232,7 +247,8 @@
       range = rangeOf(points, opts),
       step = stepOf(points, opts),
       width = Math.max(4, Math.floor(step * 0.6)),
-      zero = heightOf(0, range);
+      zero = heightOf(0, range),
+      level = [];
     var body = points
       .map(function (point, index) {
         var value = figure(point.value),
@@ -243,9 +259,12 @@
         var at = 'x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '"';
         if (isInside(opts)) return pointGroup(point, CBDraw.inside.column(point, { x: x, top: top, height: height, at: at }, range, opts), opts);
         var rect = '<rect ' + at + ' rx="2" style="fill:' + colourFor(point, opts) + '"/>';
-        return pointGroup(point, rect + upright(textOf(point, opts, true), x, (value >= 0 ? top : zero) - 8, opts, null, value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null), opts);
+        var label = textOf(point, opts, true), foot = (value >= 0 ? top : zero) - 8, aside = value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null; /* sum-ok: where an amount stands on the drawing */
+        if (label && opts.valueLabels === 'ends') level.push(Object.assign({ text: label }, levelSpot(label, x, foot, opts, aside)));
+        return pointGroup(point, rect + upright(label, x, foot, opts, null, aside), opts);
       })
       .join('');
+    if (meet(level)) return columnsView(points, Object.assign({}, asked, { valueLabels: '' })); /* two amounts would meet: all of this chart's stand upright */
     var layout = noteLayout(points, opts), labels = points
       .map(function (point, index) {
         return monthLabel(point, index, middleOf(index, points, opts), opts, layout);
@@ -259,7 +278,7 @@
       row = 24,
       labelW = 64,
       endW = 96,
-      area = CHART_WIDTH - labelW - endW,
+      area = widthOf(opts) - labelW - endW,
       zero = labelW + (-range.lowest / range.span) * area;
     var body = points
       .map(function (point, index) {
@@ -298,6 +317,37 @@
     if (options.view === 'columns' && options.axis) keepBars(list, options);
     var draw = { line: lineView, columns: columnsView, bars: barsView }[options.view];
     return draw ? draw(list, options) : ''; /* the Table is the list control's: seriesMount mounts it */
+  }
+
+  var MONTH_ROOM = 40, SIDE_ROOM = 60; /* a narrow page: the least one month and the side amounts take, at the page's own letter size */
+  /** while the months scroll sideways the side amounts stay: a copy of them lies over the left edge */
+  function keepSide(body, drawing) {
+    var texts = drawing.querySelectorAll('[data-axis="amount"]'), doc = body.ownerDocument;
+    var scroller = doc.createElement('div'), side = drawing.cloneNode(false), high = drawing.getAttribute('viewBox').split(' ')[3], wide = 0;
+    scroller.style.overflowX = 'auto';
+    body.style.position = 'relative';
+    body.insertBefore(scroller, drawing);
+    scroller.appendChild(drawing);
+    scroller.scrollLeft = scroller.scrollWidth; /* it opens on the newest months */
+    if (!texts.length) return;
+    [].forEach.call(texts, function (text) { wide = Math.max(wide, Number(text.getAttribute('x')) + 4); var copy = text.cloneNode(true); copy.removeAttribute('data-testid'); side.appendChild(copy); }); /* sum-ok: pixels of the side amounts, no money */
+    ['data-testid', 'role', 'aria-label'].forEach(function (name) { side.removeAttribute(name); }); /* one chart to a page and to a screen reader: the copy is only for the eye */
+    side.setAttribute('aria-hidden', 'true');
+    side.setAttribute('viewBox', '0 0 ' + wide + ' ' + high);
+    side.style.cssText = 'position:absolute;left:0;top:0;width:' + wide + 'px;height:' + high + 'px;background:var(--card,#fffdf8);pointer-events:none';
+    body.appendChild(side);
+  }
+  /** a narrow page: the chart is drawn at the page's own width so its letters keep their size; months that do not fit scroll inside the chart's box */
+  function fitNarrow(host, state, options) {
+    var body = host.querySelector ? host.querySelector('.cb-cv-body') : null, room = body && body.clientWidth; /* a host without a page (a test stand-in) keeps the plain drawing */
+    if (!(room > 0 && room < CHART_WIDTH) || isInside(options) || state.view === 'table') return;
+    options.fitWidth = Math.max(room, state.points.length * MONTH_ROOM + SIDE_ROOM); /* sum-ok: the drawing's width in pixels, no money */
+    body.innerHTML = series(state.view, state.points, options);
+    var drawing = body.querySelector('svg');
+    if (!drawing || options.fitWidth <= room) return;
+    drawing.style.width = options.fitWidth + 'px';
+    drawing.style.maxWidth = 'none';
+    keepSide(body, drawing);
   }
 
   /* ── the type dropdown: a select at every width (Athi 6 Dec), never a segmented switch ── */
@@ -374,7 +424,9 @@
     addStyle(host.ownerDocument);
     function paint() {
       options.shownKeys = options.valueLabels === 'ends' ? endsOf(state.points) : null;
+      options.fitWidth = 0;
       host.innerHTML = switchHtml(state.view, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
+      fitNarrow(host, state, options);
       if (state.view === 'table' && state.points.length) CBDraw.tableMount(host.querySelector('.cb-cv-body'), state.points, options); /* chart-draw-table.js */
     }
     function choose(name) {

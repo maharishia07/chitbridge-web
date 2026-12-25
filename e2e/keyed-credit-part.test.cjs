@@ -15,9 +15,11 @@ const check = (condition, message) => { console.log((condition ? '  ok ' : '  FA
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8').replace(/\r\n/g, '\n');
 const slice = (name) => { const start = source.indexOf('\nfunction ' + name + '('); if (start < 0) return ''; const end = source.indexOf('\n}\n', start); return source.slice(start, end + 3); };
 const opened = [];
-const sandbox = { enOpen: (preset) => opened.push(preset), bkRef: () => 'ref-1', bkSeatWhy: () => '', enReverse: () => null, window: { CBSheet: { creditNote: () => null } }, bkTab: () => null };
+const sheet = { creditNote: () => null };
+const sandbox = { enOpen: (preset) => opened.push(preset), bkRef: () => 'ref-1', bkSeatWhy: () => '', enReverse: () => null, window: { CBSheet: sheet }, CBSheet: sheet, tx: (words) => words, bkTab: () => null };
 vm.createContext(sandbox);
-vm.runInContext(['bkDvKeyedCustomer', 'bkDvKeyedInvoice', 'bkDvCreditPart', 'bkDvCreditPartAction', 'bkDvActions'].map(slice).join('\n') + ';this.actions = bkDvActions; this.keyed = bkDvKeyedInvoice;', sandbox);
+const creditWay = (source.match(/^function bkDvCreditWay.*$/m) || [''])[0];
+vm.runInContext([creditWay].concat(['bkDvKeyedCustomer', 'bkDvKeyedInvoice', 'bkDvCreditPart', 'bkDvCreditPartAction', 'bkDvActions'].map(slice)).join('\n') +';this.actions = bkDvActions; this.keyed = bkDvKeyedInvoice;', sandbox);
 const typed = { entry_id: 'e1', entry_no: 'MJ/2026-27/000001', event_type: 'sale_bill', source_chit_id: null, lines: [{ code: '1100', party_id: 'cust-1', dr_minor: 220000, cr_minor: 0 }, { code: '4000', dr_minor: 0, cr_minor: 200000 }] };
 const row = (id) => sandbox.actions().filter((a) => a.id === id)[0];
 
@@ -31,4 +33,11 @@ check(row('credit_part').when(Object.assign({}, typed, { event_type: 'manual' })
 row('credit_part').run(typed);
 check(opened.length === 1 && opened[0].kind === 'sale_credit_note' && opened[0].v.customer === 'cust-1' && opened[0].v.against_ref === 'MJ/2026-27/000001' && opened[0].ref === 'ref-1', 'pressing it opens the entry sheet at "Credit a customer" with the customer and the invoice number: ' + JSON.stringify(opened[0]));
 check(!!row('credit') && !!row('reverse'), 'the till Credit note and Reverse this entry stay as they were');
+/* ACC-617: the till's Credit note is open on a counter bill, greyed with its reason on a sent invoice, absent elsewhere */
+const counterBill = { entry_id: 'e2', event_type: 'sale_bill', source: { chit_id: 'chit-1', kind: 'bill', counter: 'C2' } }, sentInvoice = { entry_id: 'e3', event_type: 'sale_bill', source: { chit_id: 'chit-2', kind: 'bill', counter: null } };
+check(row('credit').when(counterBill) === true && row('credit').why(counterBill) === '', 'a counter bill: the Credit note button, open');
+check(row('credit').when(sentInvoice) === true && row('credit').why(sentInvoice) === 'This invoice was sent, so it cannot be credited here yet.', 'a sent invoice: the button greyed with the sentence');
+check(row('credit').when(Object.assign({}, counterBill, { reversed_by: 'JV/2' })) === false, 'a reversed entry: no Credit note button');
+check(row('credit').when(Object.assign({}, sentInvoice, { reverses_entry_id: 'e0' })) === false, 'a reversal: no Credit note button');
+check(row('credit').when(typed) === false, 'a typed sale: no till Credit note button');
 process.exit(failures ? 1 : 0);

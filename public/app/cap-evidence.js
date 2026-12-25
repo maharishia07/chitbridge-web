@@ -78,7 +78,9 @@
     '.ev-file{display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;border:1px solid var(--line,#DDD6C6);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:var(--fs-2,14px);padding:8px 12px;min-height:44px;cursor:pointer;text-align:start}' +
     '.ev-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev-file span{color:var(--grey,#5E594D);font-size:var(--fs-1,12px);white-space:nowrap}' +
     '.ev-out{font-size:var(--fs-1,12px);min-height:1em}.ev-out[data-tone=error]{color:var(--disp,#8E3517);font-weight:700}' +
-    '@media (max-width:700px){.ev{min-height:44px;padding:3px 12px}}';
+    '@media (max-width:700px){.ev{min-height:44px;padding:3px 12px}' +
+    /* phone, Lines view: the 44px chip has a line of its own, so it never lies over the date line or the check buttons under it */
+    '.cbl .cbl-lines .cbl-lflow>span:has(.ev){flex-basis:100%;padding-block:8px}.cbl .cbl-lines .cbl-lflow>span:has(.ev)::after{content:none}.cbl .cbl-lines .cbl-lflow button.ev{margin-block:0}}';
   var cssDone = false;
   function addCss() {
     if (cssDone || !doc) return;
