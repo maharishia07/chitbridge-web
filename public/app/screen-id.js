@@ -362,8 +362,8 @@
     return code ? BYCODE[code] : null;
   }
   function sheet(kind) {
-    var c = BYSHEET[kind];
-    return c ? BYCODE[c] : null;
+    var code = BYSHEET[kind];
+    return code ? BYCODE[code] : null;
   }
 
   /* ── the chip: tokens only (var(--token,#fallback)); the page's own ink, so it reads at AA in every theme the page reads in ── */
@@ -391,14 +391,14 @@
     }
   }
   function ensureCss() {
-    var d = root.document;
-    if (!d) return;
-    if (codesOn()) d.documentElement.setAttribute('data-ids', '1');
-    if (d.getElementById('cbsid-css')) return;
-    var node = d.createElement('style');
+    var page = root.document;
+    if (!page) return;
+    if (codesOn()) page.documentElement.setAttribute('data-ids', '1');
+    if (page.getElementById('cbsid-css')) return;
+    var node = page.createElement('style');
     node.id = 'cbsid-css';
     node.textContent = CSS;
-    (d.head || d.documentElement).appendChild(node);
+    (page.head || page.documentElement).appendChild(node);
   }
   function inner(r) {
     if (!r) return '';
