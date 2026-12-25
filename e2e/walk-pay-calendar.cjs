@@ -1,11 +1,13 @@
 /**
  * e2e/walk-pay-calendar.cjs — PEOPLE › the pay screens' look and the Pay calendar, WALKED (payui-1224, 24 Dec 2026; app/cap-pay-calendar.js, cap-payrun.js, cap-payroll-summary.js).
  * Black box, a stand-in api answering inside the page (nothing leaves the runner); every figure and date is the stand-in's, as the server's would be.
- *   C1 payroll_suite ON: the three pay buttons are one numbered group, Pay calendar beside it, and the "not done in ChitBridge" line is gone
+ *   C1 payroll_suite ON: the three pay buttons are one numbered group in the order 1 Pay items, 2 Pay run, 3 Payroll summary, also when Pay items answers last; Pay calendar beside it, and the "not done in ChitBridge" line is gone
  *   C2 Pay run: every day box carries the calendar mark; names and hours line up in columns; after Work out, Post is the main button and is on screen without scrolling
  *   C3 Payroll summary: each person once (a pasted run has no id and is matched by name), names on one line, a Total row
  *   C4 Pay calendar: one read; pay days, the super and return dates and a missed pay day are marked; the latest pay day is opened with each person's pay
  *   C5 pressing the missed day says so in words
+ *   C6 Later pressed twice, the first answer coming last: the months on screen keep their own pay day
+ *   C7 the sheet closed before the answer: nothing breaks
  *   R1-R3 RULE 13 on the three sheets, Cream and Dark at 1366 and 390 (shots also at 1152, the width of the owner's walk)
  *   Shots: e2e/shots/payui-<name>-<width>.png (on a tree without the calendar the walk takes the shots alone)
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-pay-calendar.cjs [--show]
@@ -37,15 +39,19 @@ W.run('pay-calendar', async (w) => {
     flags: [{ kind: 'missed', date: '2026-12-11', from: '2026-11-28', to: '2026-12-11' }]
   };
   const reads = [];
+  const slow = { items: 0, calendar: [], done: 0 }; /* ms each stand-in answer is held back: C1, C6, C7 */
+  const held = (ms) => new Promise((go) => setTimeout(go, ms));
+  /** an answer for the range asked: one pay day, in the first month on screen (five months after the first month read) */
+  const answerFor = (from) => { const day = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1 + 5, 13)).toISOString().slice(0, 10); return Object.assign({}, CALENDAR, { pay_days: [payDay(day, day)], due: [], flags: [] }); };
   await ctx.route('**/api/**', async (r) => {
     const q = r.request(), u = new URL(q.url()), m = q.method(), p = u.pathname;
     if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Fixture Shop', currency_code: 'AUD', country: 'AU' } });
     if (p === '/api/entities/policy' && m === 'GET') return J(r, 200, { flags: { payroll_suite: 'on' }, schema: {} });
-    if (p === '/api/people/pay-items') return J(r, 200, { items: [] });
+    if (p === '/api/people/pay-items') { if (slow.items) await held(slow.items); return J(r, 200, { items: [] }); }
     if (p === '/api/people' && m === 'GET') return J(r, 200, { people: PEOPLE, may: { add: { ok: true } }, access_choices: [CHOICE], counts: { on: 4, off: 0 }, payroll: { here: false, said: NOT_DONE } });
     if (p === '/api/people/pay-calc') return J(r, 200, { pay_date: '2026-12-25', lines: FIG.map((row, at) => Object.assign({ person_id: 'p' + (at + 1) }, figures(row))), totals: TOTAL, basis: 'c3d4e5f6'.repeat(4) });
     if (p === '/api/people/payroll/ytd') return J(r, 200, { available: true, year: { label: '2026-27', start: '2026-07-01', end: '2027-06-30' }, people: lines(), totals: TOTAL });
-    if (p === '/api/people/payroll/calendar') { reads.push(u.search); return J(r, 200, CALENDAR); }
+    if (p === '/api/people/payroll/calendar') { reads.push(u.search); if (!slow.calendar.length) return J(r, 200, CALENDAR); await held(slow.calendar.shift()); await J(r, 200, answerFor(u.searchParams.get('from'))); slow.done++; return; }
     return J(r, 200, {});
   });
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_api_base', location.origin); localStorage.setItem('cb_sess', s); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
@@ -63,10 +69,13 @@ W.run('pay-calendar', async (w) => {
   }
   if (BEFORE) return w.note('B1', 'shots of the tree before the change', 'taken');
 
+  slow.items = 1500; /* Pay items answers after the policy: the order must hold */
   await open(1366);
-  await w.step('C1', 'the pay buttons are one numbered group; the calendar is beside it; the not-done line is gone', async () => {
+  await w.step('C1', 'the pay buttons are one numbered group in the order they are used, though Pay items answers last; the calendar is beside it; the not-done line is gone', async () => {
+    await page.waitForSelector('#emp_items', { timeout: 8000 }); slow.items = 0;
+    const steps = await page.locator('[data-testid="emp-steps"] > .emp-add').evaluateAll((all) => all.map((one) => (one.getAttribute('data-step') || '-') + ' ' + one.querySelector('button').id).join(', '));
     const group = await page.locator('[data-testid="emp-steps"] button').count(), line = await page.locator('[data-testid="emp-payroll"]').count();
-    return { ok: group === 4 && line === 0, saw: group + ' buttons in the group, ' + line + ' not-done lines' };
+    return { ok: group === 4 && line === 0 && steps === '1 emp_items, 2 emp_payrun, 3 emp_paysum, - emp_paycal', saw: steps + '; ' + group + ' buttons in the group, ' + line + ' not-done lines' };
   });
   await w.step('C2', 'Pay run: the day boxes carry the calendar mark, hours line up, Post leads after Work out and is on screen', async () => {
     await payRun(); await workOut();
@@ -94,6 +103,24 @@ W.run('pay-calendar', async (w) => {
     await page.click('[data-cbcal-day="2026-12-11"]');
     const text = await page.locator('[data-testid="paycal-day"]').innerText();
     return { ok: /No pay run with a line for each person covers/.test(text), saw: text.replace(/\s+/g, ' ') };
+  });
+  await w.step('C6', 'Later pressed twice, the first answer last: the months on screen keep their own pay day', async () => {
+    slow.done = 0; slow.calendar = [1500, 50];
+    await page.click('[data-testid="paycal-next"]'); await page.click('[data-testid="paycal-next"]');
+    await page.waitForSelector('[data-testid="paycal-day"]');
+    const seen = async () => ({ month: await page.locator('[data-cbcal-month]').first().getAttribute('data-cbcal-month'), days: await page.locator('td:has(.cbcal-tone-pay)').evaluateAll((all) => all.map((one) => one.getAttribute('data-cbcal-day')).join(',')) });
+    const before = await seen();
+    for (let turn = 0; turn < 40 && slow.done < 2; turn++) await page.waitForTimeout(100);
+    await page.waitForTimeout(300);
+    const after = await seen();
+    return { ok: slow.done === 2 && before.days === before.month + '-13' && after.days === before.days && after.month === before.month, saw: slow.done + ' answers; before the late one ' + before.days + ', after it ' + (after.days || 'no pay day') };
+  });
+  await w.step('C7', 'the sheet closed before the answer: nothing breaks', async () => {
+    slow.done = 0; slow.calendar = [600]; const errors = w.errs.length;
+    await page.click('[data-testid="paycal-next"]'); await page.click('#emp_x');
+    for (let turn = 0; turn < 40 && slow.done < 1; turn++) await page.waitForTimeout(100);
+    await page.waitForTimeout(300);
+    return { ok: slow.done === 1 && w.errs.length === errors, saw: slow.done + ' answer after closing, ' + (w.errs.length - errors) + ' new page errors' };
   });
   for (const width of [1152, 390]) { await open(width); await page.click('[data-testid="emp_paycal"]'); await page.waitForSelector('[data-testid="paycal-day"]'); await shot('calendar', width); }
 

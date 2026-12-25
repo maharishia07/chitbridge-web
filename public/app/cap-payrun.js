@@ -175,7 +175,7 @@
     el('pr_close').onclick = function () { host().closeSheet(); };
   }
 
-  /* ── the buttons: present only while the shops payroll_suite switch is on, numbered in the order they are used ── */
+  /* ── the buttons: present only while the shops payroll_suite switch is on; each carries its written step number (Pay items is step 1: cap-pay-details.js) ── */
   /** with the suite on, the line saying pay is not done here is no longer true: take it off */
   function dropNotDone() {
     var line = root.document && root.document.querySelector && root.document.querySelector('[data-testid="emp-payroll"]');
@@ -185,9 +185,9 @@
     host().call('GET', '/api/entities/policy').then(function (answer) {
       if (!node || el('emp_payrun') || !answer || !answer.flags || answer.flags.payroll_suite !== 'on') return;
       dropNotDone();
-      node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + host().actRow('emp_payrun', '\uD83D\uDCB5', spoken('Pay run'), { ok: true }, EMPTY, 'EMP001-B23') + '</span>');
+      node.insertAdjacentHTML('beforeend', '<span class="emp-add" data-step="2">' + host().actRow('emp_payrun', '\uD83D\uDCB5', spoken('Pay run'), { ok: true }, EMPTY, 'EMP001-B23') + '</span>');
       if (el('emp_payrun')) el('emp_payrun').onclick = open;
-      if (root.CBPaySummary) { node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + root.CBPaySummary.button() + '</span>'); root.CBPaySummary.wire(); } /* S07: the Payroll summary, beside Pay run, under the same switch */
+      if (root.CBPaySummary) { node.insertAdjacentHTML('beforeend', '<span class="emp-add" data-step="3">' + root.CBPaySummary.button() + '</span>'); root.CBPaySummary.wire(); } /* S07: the Payroll summary, beside Pay run, under the same switch */
       if (root.CBPayCalendar) { node.insertAdjacentHTML('beforeend', '<span class="emp-add emp-aside">' + root.CBPayCalendar.button() + '</span>'); root.CBPayCalendar.wire(); } /* payui-1224: the pay calendar, a view beside the three steps */
     }, function () { /* no policy answer: no button; the pay screens stay as they were */ });
   }

@@ -17,12 +17,12 @@
 
 /* payui-1224: the pay sheets (wider), the pay run grid, the step buttons and the pay calendar */
 dialog.sheet.wide{width:min(720px,96vw)}
-.emp-steps{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;flex-basis:100%;counter-reset:empstep}
+.emp-steps{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;flex-basis:100%}
 .emp-steps:empty{display:none}
-.emp-steps>.emp-add{counter-increment:empstep;display:flex;align-items:center;gap:8px}
-.emp-steps>.emp-add::before{content:counter(empstep);display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-3,#d8ccb0);font-size:12px;font-weight:700;color:var(--ink,#2a2418)}
+.emp-steps>.emp-add{display:flex;align-items:center;gap:8px}
+.emp-steps>.emp-add[data-step]::before{content:attr(data-step);display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-3,#d8ccb0);font-size:12px;font-weight:700;color:var(--ink,#2a2418)}
 .emp-steps>.emp-aside{margin-inline-start:auto}
-.emp-steps>.emp-aside::before{display:none}
+.emp-steps>.emp-add:only-child::before{display:none}
 .pr-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 .pr-days label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:13px;color:var(--grey,var(--muted,#5c5240))}
 .pr-headrow,.pr-row,.pr-total{display:grid;grid-template-columns:minmax(0,1fr) 110px;column-gap:12px;align-items:center}

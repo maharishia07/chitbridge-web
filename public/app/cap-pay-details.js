@@ -75,10 +75,11 @@
       if (answer.ok && el('emp_pay')) el('emp_pay').onclick = function () { openPay(person); };
     });
   }
+  /** the Pay items button: step 1, always placed first, whichever answer comes first (Pay run is step 2, Payroll summary step 3: cap-payrun.js) */
   function bar(node) {
     access().then(function (answer) {
       if (!node || el('emp_items')) return;
-      node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + entryHtml('emp_items', '🧾', 'Pay items', answer, 'EMP001-B17') + '</span>');
+      node.insertAdjacentHTML('afterbegin', '<span class="emp-add" data-step="1">' + entryHtml('emp_items', '🧾', 'Pay items', answer, 'EMP001-B17') + '</span>');
       if (answer.ok && el('emp_items')) el('emp_items').onclick = function () { openItems(answer.items); };
     });
   }

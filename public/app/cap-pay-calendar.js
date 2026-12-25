@@ -14,7 +14,7 @@
   var EMPTY = String();
   var SHOWN_MONTHS = 3; /* on screen at once */
   var READ_BEFORE = 5; /* months read before the first shown: a quarter's return falls due up to two months after it ends */
-  var state = { first: EMPTY, answer: null, day: EMPTY };
+  var state = { first: EMPTY, answer: null, day: EMPTY, asked: null };
 
   function spoken(text) {
     return typeof root.tx === 'function' ? root.tx(text) : text;
@@ -109,14 +109,20 @@
     var panel = el('emp_sheet') && el('emp_sheet').querySelector('[data-testid="paycal-day"]');
     if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
   }
+  /** true while this is the last read asked for and its sheet is still open: an answer that comes late, or after the sheet closed, is dropped */
+  function wanted(asked) {
+    return state.asked === asked && !!el('pc_out');
+  }
   function read() {
+    var asked = (state.asked = {});
     var from = monthStart(state.first, -READ_BEFORE), to = lastDay(monthStart(state.first, SHOWN_MONTHS - 1));
     el('pc_out').innerHTML = '<p class="sub">' + safe(spoken('Loading')) + '</p>';
     host().call('GET', '/api/people/payroll/calendar?from=' + from + '&to=' + to).then(function (answer) {
+      if (!wanted(asked)) return;
       state.answer = answer;
       if (answer.available === false) { el('pc_out').innerHTML = root.CBPaySummary.answerHtml(answer); return; }
       paint();
-    }, function (failure) { el('pc_out').innerHTML = root.CBPayDetails.refusalHtml(failure, 'paycal-refusal'); });
+    }, function (failure) { if (wanted(asked)) el('pc_out').innerHTML = root.CBPayDetails.refusalHtml(failure, 'paycal-refusal'); });
   }
   function step(months) {
     state.first = monthStart(state.first, months);
