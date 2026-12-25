@@ -102,7 +102,7 @@ function stand() {
       if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
       if (/^\/api\/books\/entries\/[^/]+\/reverse$/.test(p) && m === 'POST') return J(r, 200, { ok: true, entry_id: 'rev-1', entry_no: 'MJ/26-27/0099', posting_date: '2026-09-01', moved: false, reverses: 'MJ/26-27/0001', reverses_entry_id: decodeURIComponent(p.split('/')[4]), items: 0, reopened: [], words: 'Reversed MJ/26-27/0001 by MJ/26-27/0099.' }); /* the line Undo reverses the entry (walk row 48) */
       if (p === '/api/books/health') return J(r, 200, books.health());
-      if (p === '/api/books/todo') return J(r, 200, []);
+      if (p === '/api/books/todo') return J(r, 200, S.todo || []);
       if (p === '/api/books/daybook') return J(r, 200, books.daybook([], { from: u.searchParams.get('from') || '2026-04-01', to: u.searchParams.get('to') || '2026-12-14', currency: 'INR', country: 'IN' }));   /* the page asks for the Day book on some runs (a race with the Bank tab); the stand-in used to answer {} and the contract check B0 failed on a box where it was asked: the same answer every other books walk gives */
       if (p === '/api/books/periods') return J(r, 200, books.periods([]));
       if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
@@ -246,12 +246,12 @@ function stand() {
   await ctx.close(); S.who = 'owner';
 
   /* ── B8 ── */
+  S.todo = [{ kind: 'bank_lines', count: 2, words: '2 bank lines are still to answer. Open Bank and answer them.', action: { label: 'Open Bank', screen: 'bank', call: 'GET /api/books/bank/statement-files' }, items: [] }]; /* FIN-218: the server's row. Real items when QA-226 is in (the contract does not list open_lines and uncounted yet) */
   ({ ctx, p } = await open(S, { keep: true, hash: 'todo' }));
-  await p.evaluate(() => { try { localStorage.setItem('cb_bankrec:ent-M:todo', JSON.stringify({ n: 2, acct: '1500', to: '2026-09-25' })); } catch (_) {} });
-  await p.reload(); await p.waitForSelector('[data-testid="todo-row-bank"]', { timeout: 10000 }).catch(() => {});
-  const home = await p.locator('[data-testid="todo-row-bank"]').count() ? (await p.textContent('[data-testid="todo-row-bank"]')).replace(/\s+/g, ' ').trim() : '';
-  ok('B8', /^⚠ 2 bank lines need you — from the last statement read on this device Open Bank$/.test(home), 'Accounts Home: the bank row in the Home\'s own to-do row ("' + home + '")');
-  await p.click('[data-testid="todo-go-bank"]').catch(() => {}); await p.waitForTimeout(500);
+  await p.waitForSelector('[data-testid="todo-row-bank_lines"]', { timeout: 10000 }).catch(() => {});
+  const home = await p.locator('[data-testid="todo-row-bank_lines"]').count() ? (await p.textContent('[data-testid="todo-row-bank_lines"]')).replace(/\s+/g, ' ').trim() : '';
+  ok('B8', /2 bank lines are still to answer\. Open Bank and answer them\..*Open Bank$/.test(home), 'Accounts Home: the server\'s bank row in the Home\'s own to-do row ("' + home + '")');
+  await p.click('[data-testid="todo-go-bank_lines"]').catch(() => {}); await p.waitForTimeout(500);
   ok('B8', /#bank$/.test(p.url()) || (await p.locator('[data-testid="bank-file"]').count()) === 1, 'its button opens Bank');
   await ctx.close();
 
