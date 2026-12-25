@@ -13,7 +13,14 @@ const BGP_LONE = 'Not grouped yet';
 const bgpMoney = () => (typeof CBMoney !== 'undefined' ? CBMoney : require('../engine/money.js'));
 const bgpPhrase = (text) => (typeof CBBankRecon !== 'undefined' ? String(CBBankRecon.phrase(String(text || '')) || '') : String(text || '').toUpperCase());
 /** the words key of one line: the engine's phrase of its narration ('' when it has none) */
-const bgpWordsOf = (item) => bgpPhrase(item && item.line ? item.line.narration : '');
+const BGP_PHRASES = new Map(); /* a narration's phrase never changes and the board asks for it for every line on every paint (429 ms of one window paint, 25 Dec); let go at 20,000 */
+function bgpWordsOf(item) {
+  const text = item && item.line ? String(item.line.narration || '') : '';
+  if (typeof CBBankRecon === 'undefined') return bgpPhrase(text); /* without the engine nothing is kept */
+  if (BGP_PHRASES.size >= 20000) BGP_PHRASES.clear();
+  if (!BGP_PHRASES.has(text)) BGP_PHRASES.set(text, bgpPhrase(text));
+  return BGP_PHRASES.get(text);
+}
 /** the controller's own proposal for a group: the ledger every line proposes, or null when the lines do not agree (the board says "mixed") */
 function bgpGuessOf(items) {
   const ledgers = new Set(items.map((item) => (item.event && item.event.class) || ''));
