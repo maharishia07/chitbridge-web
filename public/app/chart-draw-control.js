@@ -296,7 +296,10 @@
   /** the keyboard on the chart for a mouse pull: no ring round the whole plot, the arrows work from where the mouse left it */
   function keyboardTo(id) {
     var host = hostOf(id);
-    if (host) host.querySelector('.cbctl-plot').focus({ preventScroll: true, focusVisible: false });
+    var plot = host && host.querySelector('.cbctl-plot');
+    if (!plot) return;
+    if (plot.style) plot.style.outline = 'none'; /* Chrome draws the keyboard's ring on a focus given by script, asked or not */
+    plot.focus({ preventScroll: true });
   }
 
   /** a drag starts only on the grip or the pulled line, and moves nothing until the pointer really moves; a press anywhere else is not the chart's to move */
