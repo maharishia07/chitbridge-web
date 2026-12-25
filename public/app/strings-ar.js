@@ -1089,7 +1089,7 @@
     'Search chits, party, item': 'ابحث في السندات والأطراف والأصناف',
     'Search my orders': 'ابحث في طلباتي'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var key in pack) if (Object.prototype.hasOwnProperty.call(pack, key)) target[key] = pack[key];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -1372,7 +1372,7 @@
     'Match': 'المطابقة',
     'Online': 'متصل'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var key in pack) if (Object.prototype.hasOwnProperty.call(pack, key)) target[key] = pack[key];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {

@@ -935,7 +935,7 @@
     'Search chits, party, item': 'Rechercher chits, parties, articles',
     'Search my orders': 'Rechercher mes commandes'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var key in pack) if (Object.prototype.hasOwnProperty.call(pack, key)) target[key] = pack[key];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -1179,7 +1179,7 @@
     'Status icon': 'Icône d’état',
     'Bank statement band': 'Bandeau du relevé bancaire', 'List row': 'Ligne de liste'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var key in pack) if (Object.prototype.hasOwnProperty.call(pack, key)) target[key] = pack[key];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {

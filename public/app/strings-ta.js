@@ -935,7 +935,7 @@
     'Search chits, party, item': 'சீட்டு, தரப்பு, பொருள் தேடு',
     'Search my orders': 'என் ஆர்டர்களைத் தேடு'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var key in pack) if (Object.prototype.hasOwnProperty.call(pack, key)) target[key] = pack[key];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -1176,7 +1176,7 @@
     'Status icon': 'நிலை ஐகான்',
     'Bank statement band': 'வங்கி அறிக்கைப் பட்டை', 'List row': 'பட்டியல் வரிசை'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var key in pack) if (Object.prototype.hasOwnProperty.call(pack, key)) target[key] = pack[key];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {

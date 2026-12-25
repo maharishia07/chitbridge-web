@@ -982,7 +982,7 @@
     'Search chits, party, item': 'चिट, पक्ष, आइटम खोजें',
     'Search my orders': 'मेरे ऑर्डर खोजें'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var key in pack) if (Object.prototype.hasOwnProperty.call(pack, key)) target[key] = pack[key];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -1233,7 +1233,7 @@
     'Status icon': 'स्थिति आइकन',
     'Bank statement band': 'बैंक विवरण पट्टी', 'List row': 'सूची की पंक्ति'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var key in pack) if (Object.prototype.hasOwnProperty.call(pack, key)) target[key] = pack[key];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {
