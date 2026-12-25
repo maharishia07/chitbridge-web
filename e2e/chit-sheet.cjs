@@ -104,6 +104,7 @@ function standIn() {
     lines: [{ code: '1400', name: 'Cash', dr_minor: 68201, cr_minor: 0 }, { code: '4000', name: 'Sales', dr_minor: 0, cr_minor: 68201 }] }, extra || {});
   S.entries = [e(1, 'ch1', 'C2/26-27/0002', 'bill', SHOP), e(2, 'sb1', 'AM-81', 'purchase', 'Mani'), e(3, 'sb2', 'SRT-7', 'purchase', 'Mani')];
   for (let i = 4; i < 40; i++) S.entries.push(e(i, null, 'X' + i, 'bill', 'Mani', { source_chit_id: null, source: null }));   /* filler so the Day book scrolls */
+  S.entries[3] = e(4, 'inv4', 'INV-4', 'bill', SHOP); S.entries[3].source.counter = null;   /* ACC-617: one sent invoice (no counter) */
   S.waiting = [{ id: 1, chit_id: 'sb1', ref: 'bill:sb1', todo: 'accept', reason: 'Waiting for you to confirm Agro Mills’ bill AM-81.', tries: 0, since: TODAY + 'T04:00:00Z', stuck: true }];
   /* F10: MY counter receipt carrying their bill (their_bill no + total) — the supplier bill to accept; sent by me, the header's status stays 'pending' */
   S.chits.rc1 = { header: { chit_id: 'rc1', purpose: 'receipt', current_status: 'pending', manual_subject: 'Receipt R/0007', created_at: TODAY + 'T04:20:00.000Z', sender_entity_id: 'ent-books',
@@ -274,9 +275,12 @@ async function route(S, r) {
     await p.click('[data-testid="cs-close"]'); await p.waitForTimeout(250);
     await p.locator('[data-testid="db-entry-JV/2026-27/000001"] [data-caret]').click();   /* the Table has no Expand all in its tools: the row's own caret opens its actions */
     ok(await p.locator('[data-testid="db-credit"]').count() >= 1, 'the Day book sale entry offers Credit note');
+    await p.locator('[data-testid="db-entry-JV/2026-27/000004"] [data-caret]').click();
+    const sent = p.locator('[data-next="JV/2026-27/000004"] [data-testid="db-credit"]');
+    ok(await sent.isDisabled() && /was sent, so it cannot be credited here yet/.test((await sent.getAttribute('title')) || ''), 'a sent invoice: Credit note is greyed and says why');
     await B.windowScrollSpy(env, p);
     await p.route('**/till.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<title>till</title>' }));
-    await p.locator('[data-testid="db-credit"]').first().click();
+    await p.locator('[data-next="JV/2026-27/000001"] [data-testid="db-credit"]').click();
     await p.waitForURL(/till\.html\?return=ch1/,{ timeout: 5000 }).catch(() => {});
     ok(/till\.html\?return=ch1$/.test(await p.evaluate(() => location.href)), 'Credit note from the Day book opens the counter at /till.html?return=<the bill>');
     await ctx.close();

@@ -2729,9 +2729,9 @@ function bkDvDefaultCols(cols) {
 }
 /** a Day book row's second line: its next-step words, and in the lines view its evidence chip (CMP062) */
 function bkDvNextCell(e, currency, ctx) {
-  return bkDvNext(e, currency, ctx.view === 'lines') + (bkDvCreditWay(e) === 'sent' ? '<div class="sub" data-testid="db-credit-why">' + esc(tx('This invoice was sent, so it cannot be credited here yet.')) + '</div>' : '') + (ctx.view === 'lines' && BK.ev ? '<div data-testid="db-ev-' + esc(e.entry_no) + '" style="padding:4px 0">' + BK.ev.chip(e) + '</div>' : '');
+  return bkDvNext(e, currency, ctx.view === 'lines') + (ctx.view === 'lines' && BK.ev ? '<div data-testid="db-ev-' + esc(e.entry_no) + '" style="padding:4px 0">' + BK.ev.chip(e) + '</div>' : '');
 }
-/** THE ONE decision on crediting a sale's chit from the Day book: 'counter' (the till's return sheet takes it) · 'sent' (no door yet: the row says why) · '' (not a live sale with a chit) */
+/** THE ONE decision on crediting a sale's chit from the Day book: 'counter' (the till's return sheet takes it) · 'sent' (no door yet: the button is greyed and says why) · '' (not a live sale with a chit) */
 function bkDvCreditWay(entry) { var source = entry.source; return !source || source.kind !== 'bill' || !source.chit_id || entry.reversed_by || entry.reverses_entry_id || entry.event_type === 'reversal' ? '' : source.counter ? 'counter' : 'sent'; }
 /** the seat's refusal sentence for a write control ('' = may try): CBBooksActing.seatRefusal, the one answer every greyed write reads */
 function bkSeatWhy() {
@@ -2764,9 +2764,9 @@ function bkDvActions() {
     icon: '↩',
     label: 'Credit note',
     tid: 'db-credit',
-    why: bkSeatWhy,
+    why: function (entry) { return bkSeatWhy() || (bkDvCreditWay(entry) === 'sent' ? tx('This invoice was sent, so it cannot be credited here yet.') : ''); },
     when: function (entry) {
-      return !!(bkDvCreditWay(entry) === 'counter' && window.CBSheet && CBSheet.creditNote);
+      return !!(bkDvCreditWay(entry) && window.CBSheet && CBSheet.creditNote);
     },
     run: function (entry) { CBSheet.creditNote(entry.source.chit_id); }
   };
