@@ -49,6 +49,16 @@ check(select.selectedIndex === 3 && select.fired === 3, 'at the end of the list 
 ctx.cbPickStep('nope', 1, false);
 check(true, 'a missing select is ignored');
 
+const three = '<select id="pr_p"><option value="a" selected>a</option><option value="b">b</option></select>';
+const drawn = () => ctx.cbPickWrap(three, 'pr_p', { earlier: 'BKS016-B15', later: 'BKS016-B16' }, true).match(/<button.*?<\/button>/g);
+ctx.bookForm = () => false;
+check(!drawn().join().includes(' disabled') && !drawn().join().includes('|'), 'part bas off: the arrows are as before');
+ctx.bookForm = () => true;
+const [earlier, later] = drawn();
+check(earlier.includes('>‹</button>') && !earlier.includes(' disabled'), 'the newest of a newest-first list can still step earlier');
+check(later.includes('>›|</button>') && later.includes(' disabled') && later.includes('aria-label="Later"'), 'at the end of the list the arrow is the stop mark, disabled, with its name kept');
+delete ctx.bookForm;
+
 console.log('the customer switcher');
 ctx.BK.dues = {
   a: { party_id: 'a', name: 'Aroha Ltd', balance_minor: 50000, side: 'customer' },
