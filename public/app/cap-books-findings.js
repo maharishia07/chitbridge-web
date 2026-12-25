@@ -48,7 +48,10 @@ function ovFindBank() {
     });
     return { kind: code, count: count, payees: Array.from(payees) };
   });
-  return { looked: true, rows: rows.filter(function (row) { return row.count; }) };
+  /* a press lands on the account's Needs you tab, which draws lines only for a statement that was kept (bank-hub-tabs.js): one that was only read here gets no press */
+  var held = typeof bhtNewestFile === 'function' && bkhAccountByCode(account.code);
+  var kept = !!held && !!bhtNewestFile(held);
+  return { looked: true, rows: rows.filter(function (row) { return row.count; }).map(function (row) { return Object.assign(row, { kept: kept }); }) };
 }
 /** one press: a button with the words of where it goes */
 function ovFindPress(code, testid, act, words) {
@@ -63,7 +66,7 @@ function ovFindRowHtml(row, written) {
   if (bank) {
     var onlyPayee = row.payees.length === 1 ? row.payees[0][0] : '';
     payeeWords = row.payees.length > 1 ? txf('{count} payees', { count: row.payees.length }) : onlyPayee;
-    press = ovFindPress('BKS026-B15', 'ov-find-open-' + row.kind, 'bank|' + onlyPayee, tx('Show the payments'));
+    press = row.kept ? ovFindPress('BKS026-B15', 'ov-find-open-' + row.kind, 'bank|' + onlyPayee, tx('Show the payments')) : '<small>' + esc(tx('This statement was not kept: see the lines in the Bank')) + '</small>';
   } else press = ovFindPress('BKS026-B14', 'ov-find-open-' + row.kind, 'dues|' + row.kind, tx('Show the bills'));
   return '<li data-testid="ov-find-' + row.kind + '"><span class="ov-find-w">' + esc(tx(OV_FIND_WORDS[row.kind])) + (payeeWords ? ' <small>· ' + esc(payeeWords) + '</small>' : '') + '</span><span class="ov-find-n">' + esc(many) + total + '</span><span class="ov-find-go">' + press + '</span></li>';
 }
