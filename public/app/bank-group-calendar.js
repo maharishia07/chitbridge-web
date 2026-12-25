@@ -64,7 +64,7 @@ function bgcOptions(lines, flags) {
   return Object.assign(bgcWeek(), {
     id: 'bank-group', multi: true, day: bgcDayOf, value: (item) => item.line.debit_minor, sum: (values) => bgbMoney().sumMinor(values, currency, (value) => value) /* sum-ok: the lines' own amounts, added once through the money unit */,
     format: bgbAmount, short: (minor) => CBLocale.number(CBUiMoney.minorToMajor(minor, currency), { maximumFractionDigits: 0 }),
-    count: bgcCount, words: tx, holidays: bgcHolidays(), flags: byDay, selected: days.filter(picked), seen: bgcBoard.seen, codes: { day: 'BKS014-C32' },
+    count: bgcBoard.win ? (count) => txn('{count} payment', '{count} payments', count, {}) : bgcCount, words: tx, holidays: bgcHolidays(), flags: byDay, selected: days.filter(picked), seen: bgcBoard.seen, codes: { day: 'BKS014-C32' },
     onPick: (day, rows) => bgcPickDay(day, rows)
   });
 }

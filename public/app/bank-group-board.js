@@ -113,7 +113,7 @@ function bgbLeftHtml() {
   const waiting = Object.keys(left).length ? new Set(bgbNeedItems().map((item) => item.key)) : new Set(); /* a line added since, one by one, is no longer left */
   Object.keys(left).filter((key) => waiting.has(key)).forEach((key) => counts.set(left[key], (counts.get(left[key]) || 0) + 1)); /* sum-ok: a count of lines */
   if (!counts.size) return '';
-  const rows = [...counts].map(([why, count]) => '<li>' + bgbEsc(txn('{count} line', '{count} lines', count, {}) + ': ' + why) + '</li>').join('');
+  const rows = [...counts].map(([why, count]) => '<li>' + bgbEsc((GROUP_BOARD.win ? txn('{count} payment', '{count} payments', count, {}) : txn('{count} line', '{count} lines', count, {})) + ': ' + why) + '</li>').join('');
   return '<div class="bgb-left" role="status" data-testid="bank-group-left"><b>' + bgbEsc(tx('Left for you')) + '</b><ul>' + rows + '</ul></div>';
 }
 /** open or close a group: a new one opens with every line kept (no odd ones) */
@@ -196,19 +196,30 @@ function bgbLimitSet(field, value) {
 function bgbLimitWords(all, shown) {
   const limits = bulkAmountWords(GROUP_BOARD), figures = bgbSetFigures(shown);
   const bad = ['over', 'limit'].filter((field) => String(GROUP_BOARD[field]).trim() && bulkLimitMinor(GROUP_BOARD[field]) === null).map((field) => txf('"{typed}" is not an amount and hides nothing. Type it like 500.00.', { typed: GROUP_BOARD[field] }));
-  const said = limits.length ? [txf('Showing {shown} of {all} lines, {total}: {limits}.', { shown: figures.count, all: all.length, total: bgbAmount(figures.total), limits: limits.join(' · ') }), tx('Hidden lines are not picked or added.')] : [];
+  const shownWords = GROUP_BOARD.win ? 'Showing {shown} of {all} payments, {total}: {limits}.' : 'Showing {shown} of {all} lines, {total}: {limits}.';
+  const said = limits.length ? [txf(shownWords, { shown: figures.count, all: all.length, total: bgbAmount(figures.total), limits: limits.join(' · ') }), tx('Hidden lines are not picked or added.')] : [];
   if (GROUP_BOARD.dropped) said.push(txn('{count} picked line is now hidden and was unpicked.', '{count} picked lines are now hidden and were unpicked.', GROUP_BOARD.dropped, {}));
   return said.concat(bad).join(' ');
 }
 /** over the list: sort by date or amount, and the At least / Under limits (the bar's own money field and words) */
-function bgbToolsHtml(all, shown) {
+function bgbSortHtml() {
   const press = (sort, words) => '<button data-cbsid="BKS014-C36" type="button" class="seg2-btn" data-testid="bank-group-sort" data-sort="' + sort + '" aria-pressed="' + (GROUP_BOARD.sort === sort) + '" onclick="bgbSortBy(this.dataset.sort)">' + bgbEsc(words) + '</button>';
+  return '<div class="bgb-views bgb-sort" role="group" aria-label="' + bgbEsc(tx('Sort by')) + '"><small>' + bgbEsc(tx('Sort by')) + '</small>' + press('date', tx('Date')) + press('amount', tx('Amount, largest first')) + '</div>';
+}
+/** the At least / Under boxes (off while a run adds lines) */
+function bgbBoxesHtml() {
   const busy = bgbPosting();
   const box = (field, code, tid, label) => bulkAmountBoxHtml({ id: 'bgb_' + field, tid, label, text: GROUP_BOARD[field], extra: 'data-cbsid="' + code + '" data-field="' + field + '" onchange="bgbLimit(this.dataset.field,this.value)"' + (busy ? ' disabled' : '') });
+  return '<div class="bulk-filters">' + box('over', 'BKS014-C37', 'bank-group-over', 'At least') + box('limit', 'BKS014-C38', 'bank-group-under', 'Under') + '</div>';
+}
+/** what the limits show, under the boxes ('' when no box is typed in) */
+function bgbChipsHtml(all, shown) {
   const said = bgbLimitWords(all, shown);
-  return '<div class="bgb-tools"><div class="bgb-views bgb-sort" role="group" aria-label="' + bgbEsc(tx('Sort by')) + '"><small>' + bgbEsc(tx('Sort by')) + '</small>' + press('date', tx('Date')) + press('amount', tx('Amount, largest first')) + '</div>' +
-    '<div class="bulk-filters">' + box('over', 'BKS014-C37', 'bank-group-over', 'At least') + box('limit', 'BKS014-C38', 'bank-group-under', 'Under') + '</div>' +
-    (said ? '<div class="bulk-chips" role="status" data-testid="bank-group-limits">' + bgbEsc(said) + '</div>' : '') + '</div>';
+  return said ? '<div class="bulk-chips" role="status" data-testid="bank-group-limits">' + bgbEsc(said) + '</div>' : '';
+}
+/** over the list: sort by date or amount, and the At least / Under limits (the bar's own money field and words) */
+function bgbToolsHtml(all, shown) {
+  return '<div class="bgb-tools">' + bgbSortHtml() + bgbBoxesHtml() + bgbChipsHtml(all, shown) + '</div>';
 }
 /** the open group's lines (all but the odd ones are the group's answer), both sets read from the controller now; a line the amount limits hide is in neither set, so it is never posted */
 function bgbSets(group) {
@@ -290,9 +301,10 @@ function bgbHoldLeave() {
 /** where the unticked lines go, the one answer, the review line and the button that adds (with why it is off) */
 function bgbActionsHtml(group, chart) {
   const sets = bgbSets(group), review = bgbReviewLine(group, chart), busy = bgbPosting();
-  const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="bgbAccept(this.dataset.group)">' + bgbEsc(GROUP_BOARD.win === group.key ? bgwAcceptWords(sets.rest.length) : tx('Accept')) + '</button>';
+  const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : GROUP_BOARD.win === group.key && !busy ? ' aria-disabled="true" title="' + bgbEsc(bgbWhyNot(sets, busy)) + '"' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="' + (GROUP_BOARD.win === group.key ? 'bgwPress' : 'bgbAccept') + '(this.dataset.group)">' + bgbEsc(GROUP_BOARD.win === group.key ? bgwAcceptWords(sets.rest.length) : tx('Accept')) + '</button>';
   const said = !review.ok ? bgbWhyNot(sets, busy) : GROUP_BOARD.nothing && GROUP_BOARD.nothing.picks === bgbPickSign(group) ? GROUP_BOARD.nothing.words : '';
-  const reasonHtml = said ? ' <small class="bd-why" role="status" data-testid="bank-group-why">' + bgbEsc(said) + '</small>' : '';
+  const quiet = !review.ok && GROUP_BOARD.win === group.key && !GROUP_BOARD.asked ? ' data-quiet="1"' : ''; /* in the window the reason is said when the button is pressed */
+  const reasonHtml = said ? ' <small class="bd-why" role="status"' + quiet + ' data-testid="bank-group-why">' + bgbEsc(said) + '</small>' : '';
   return bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + reasonHtml;
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
@@ -336,7 +348,7 @@ function bgbAccept(key) {
   const group = bgbGroupOf(key);
   if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
   const undo = bulkSheet().ctl.checkpoint(), back = () => { undo(); bankStmtPaint(); }; /* nothing posts, or the confirm is not answered Yes: no answer and no taught rule stays */
-  const keys = bgbLay(group), waits = bgbStays(keys), waiting = Object.keys(waits).length, words = bgbStayWords(keys, waits);
+  const keys = bgbLay(group), waits = bgbStays(keys), waiting = Object.keys(waits).length, words = GROUP_BOARD.win === key ? bgwStayWords(keys, waits) : bgbStayWords(keys, waits);
   const review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart(), waits);
   if (!review.ok && waiting) { GROUP_BOARD.nothing = { words, picks: bgbPickSign(group) }; back(); return void bkshSay(words, false); } /* no picked line will be added: nothing is asked, the reason is said (beside the button too) */
   const held = GROUP_BOARD.win === key ? bgwConfirm(group, keys, waits) : null; /* lines held as suspicious are authorised in their own words */

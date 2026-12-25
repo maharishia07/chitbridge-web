@@ -59,14 +59,14 @@ function bgwDefaultPicks(group) {
 /** the window has just opened on a group */
 function bgwBegin() {
   const board = bgwBoard();
-  Object.assign(board, { win: board.open, as: 'calendar', show: 'all', side: 'above', month: '', calTop: 0, top: 0, odd: {}, move: 'none', seen: '', nothing: null, ran: [] });
+  Object.assign(board, { win: board.open, as: 'calendar', show: 'all', side: 'above', month: '', calTop: 0, top: 0, odd: {}, move: 'none', seen: '', nothing: null, asked: false, ran: [] });
   board.sel = bgwDefaultPicks(bgwGroup(board.open));
 }
 /** another filter: the picks, the odd lines and the sentence start again */
 function bgwShow(show) {
   if (bgbPosting()) return;
   const board = bgwBoard();
-  Object.assign(board, { show, odd: {}, move: 'none', seen: '', nothing: null, top: 0, calTop: 0, month: '' });
+  Object.assign(board, { show, odd: {}, move: 'none', seen: '', nothing: null, asked: false, top: 0, calTop: 0, month: '' });
   board.sel = bgwDefaultPicks(bgwGroup(board.open));
   bgwPaint();
 }
@@ -81,6 +81,29 @@ function bgwLimits(limits) {
 function bgwSide(side) {
   bgwBoard().side = side;
   bgwPaint();
+}
+/** Keep above / under the line: the same amount, the other side */
+function bgwSwap() {
+  const board = bgwBoard(), level = board.over || board.limit, side = board.side === 'below' ? 'above' : 'below';
+  if (bgbPosting()) return;
+  board.side = side;
+  bgbLimitSet('over', side === 'above' ? level : '');
+  bgbLimitSet('limit', side === 'below' ? level : '');
+  bgwPaint();
+}
+/** the button: with something missing it says what, else it asks and adds */
+function bgwPress(key) {
+  const button = document.querySelector('#' + BGW_ID + ' [data-testid="bank-group-accept"]');
+  if (!button || button.getAttribute('aria-disabled') !== 'true') return bgbAccept(key);
+  bgwBoard().asked = true;
+  bgwPaint();
+}
+/** why picked payments stay, in this window's words */
+function bgwStayWords(keys, stays) {
+  const left = keys.filter((key) => stays[key]), invoice = left.filter((key) => (bgbItem(key) || {}).needs === 'tax_invoice').length, other = left.length - invoice; /* sum-ok: a count of payments */
+  const said = invoice ? [txn('{count} payment needs a tax invoice and stays here.', '{count} payments need a tax invoice and stay here.', invoice, {})] : [];
+  if (other) said.push(txn('{count} payment has a question open and stays here.', '{count} payments have a question open and stay here.', other, {}));
+  return said.join(' ');
 }
 const bgwPoint = (item, flags, shown) => ({ key: item.key, day: bgcDayOf(item), minor: item.line.debit_minor, held: bgwHas(flags, item.key, BGW_HOLDS), shown: shown.has(item.key) });
 /** one dot a payment still waiting; the two lines are read from every payment of this payee, the added ones too */
@@ -107,15 +130,23 @@ function bgwFiltersHtml(lines) {
   const name = (month) => CBLocale.date(Date.parse(month + '-01T00:00:00Z'), { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const pick = '<select data-cbsid="BKS014-C36" data-testid="bank-group-month" aria-label="' + bgbEsc(tx('Month')) + '" onchange="bgwMonth(this.value)"><option value="">' + bgbEsc(tx('Month')) + '</option>' +
     months.map((month) => bgbOption(month, board.month, name(month))).join('') + '</select>';
-  return '<div class="bgb-views bgw-show" role="group" aria-label="' + bgbEsc(tx('Show')) + '">' + press('all', tx('All')) + press('high', tx('High value')) + press('suspicious', tx('Suspicious')) + pick + '</div>';
+  const side = '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="bank-group-side" onclick="bgwSwap()"' + busy + '>' + bgbEsc(board.side === 'below' ? tx('Keep under the line') : tx('Keep above the line')) + '</button>';
+  const show = '<div class="bgb-views" role="group" aria-label="' + bgbEsc(tx('Show')) + '">' + press('all', tx('All')) + press('high', tx('High value')) + press('suspicious', tx('Suspicious')) + '</div>';
+  return show + side + bgbBoxesHtml() + pick;
 }
 /** while a run adds lines: how far it is; after it: how many it added */
 function bgwProgressHtml() {
   const keys = bgwBoard().ran || [];
   if (!keys.length) return '';
   const results = bulkSheet().ctl.view().results || {}, done = keys.filter((key) => results[key] && results[key].ok).length; /* sum-ok: a count of lines */
-  const words = bgbPosting() ? txf('Adding lines: {done} of {all}.', { done, all: keys.length }) : txn('{count} line added.', '{count} lines added.', done, {});
+  const words = bgbPosting() ? txf('Adding payments: {done} of {all}.', { done, all: keys.length }) : txn('{count} payment added.', '{count} payments added.', done, {});
   return '<div class="bulk-chips" role="status" data-testid="bank-group-progress">' + bgbEsc(words) + '</div>';
+}
+/** the left of the bottom row: what the button would add, and how many are held back */
+function bgwSummaryHtml(group, flags) {
+  const figures = bgbSetFigures(bgbSets(group).rest), held = bgwWhole(group).filter((item) => bgwHas(flags, item.key, BGW_HOLDS)).length; /* sum-ok: a count of payments */
+  const words = [txf('{count} to accept', { count: figures.count }), bgbAmount(figures.total), txf('{count} held as suspicious', { count: held })];
+  return '<b class="bgw-sum" data-testid="bank-group-summary" aria-live="polite">' + bgbEsc(words.join(' · ')) + '</b>';
 }
 /** the whole window: head and filters stay, the chart under them, the two panes scroll, the answer stays at the foot */
 function bgwHtml(group) {
@@ -124,14 +155,14 @@ function bgwHtml(group) {
   const lines = bgbOrdered(bgbInAmount(bgwShown(whole, flags))), figures = bgbSetFigures(lines);
   board.held = Object.fromEntries(whole.filter((item) => (board.show !== 'suspicious' && bgwHas(flags, item.key, BGW_HOLDS))).map((item) => [item.key, true]));
   board.noAll = board.show === 'suspicious';
-  const title = '<b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', figures.count, {}) + ' · ' + bgbAmount(figures.total)) + '</small>';
+  const title = '<b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b> <small>' + bgbEsc(txn('{count} payment', '{count} payments', figures.count, {}) + ' · ' + bgbAmount(figures.total)) + '</small>';
   const close = '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="bank-group-close" onclick="bgwClose()"' + (bgbPosting() ? ' disabled' : '') + '>' + bgbEsc(tx('Close')) + '</button>';
   const held = board.show === 'high' ? '<small class="bd-why">' + bgbEsc(tx('These lines are held. Add them from Suspicious.')) + '</small>' : '';
   return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow">' + title + '</span>' + close + '</div>' +
-    '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbToolsHtml(whole, lines) + '</div>' +
+    '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(whole, lines) + '</div>' +
     '<div class="bgw-chart" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
-    '<div class="bgw-mid">' + bgcOpenHtml(lines, bgbLineHtml, board, '', { html: '', whole, bare: true }) + '</div>' +
-    '<div class="bgw-foot">' + bgwProgressHtml() + bgbLeftHtml() + held + bgbActionsHtml(group, bulkChart()) + '</div></div>';
+    '<div class="bgw-mid">' + bgcOpenHtml(lines, bgbLineHtml, board, '', { html: bgbSortHtml(), whole, bare: true }) + '</div>' +
+    '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + held + bgwProgressHtml() + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
 }
 /** what a repaint must not lose: the control that had the keyboard */
 function bgwFocused(node) {
