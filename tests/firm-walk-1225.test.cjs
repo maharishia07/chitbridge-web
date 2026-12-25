@@ -20,4 +20,6 @@ assert.ok(css.includes('.cbl .cbl-row[aria-expanded]>.cbl-cell:has(>.cbl-tw){dis
 assert.ok(!books.includes('.cbl-cell:first-child .cbl-tw{flex:0 0 auto}'), 'the ledger carries no copy of that rule');
 assert.ok(read('app/books-grant-drill.js').includes("(longEntry(entry) ? '' : ' bd-fit')") && read('network.html').includes('.bd-list.bd-fit{height:auto;min-height:0;flex:none}'), 'a short entry takes its lines\' height');
 assert.ok(read('app/books-practice.js').includes('html.bp-firm .cbsh-main[data-tab=home] .cbsh-inner{max-width:none}'), 'a firm\'s Home uses the whole width');
+const practice = read('app/books-practice.js');
+assert.ok(practice.indexOf('practiceKit.bandHTML(practiceKit.practiceState.data) + (practiceKit.addClient') > 0 && read('app/books-practice-mine.js').includes('<p class="bp-addline">'), 'Add a client ends the title line');
 console.log('firm-walk-1225: ok');
