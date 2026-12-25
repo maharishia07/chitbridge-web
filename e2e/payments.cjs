@@ -423,7 +423,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     await p.click('[data-testid="lg-acc-2100"]'); await p.waitForSelector('[data-testid="lg-party-s1"]', { timeout: 8000 });
     const leaves = await p.$$eval('[data-testid="lg-party-s1"], [data-testid="lg-party-s2"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
     const tot = leaves.map((t) => Number((t.match(/₹\s?([\d,]+\.\d\d)/) || [0, '0'])[1].replace(/,/g, ''))).reduce((a, b) => a + b, 0);
-    ok(tot === 2500, 'E10 the ledger\'s supplier balances (' + leaves.join(' | ') + ') add to the To pay total, 2,500.00');
+    ok(tot === 2500, 'E10 the ledger\'s supplier balances (' + leaves.join(' | ') + ') add to the You owe total, 2,500.00');
     await p.click('[data-testid="lg-party-s1"]'); await p.waitForSelector('[data-testid="lg-statement"]', { timeout: 8000 });
     ok(await p.locator('[data-testid="lg-pay"]').count() === 1 && (await text(p, 'lg-pay')) === 'Pay', 'E10 a party\'s ledger has Pay beside Statement');
     const url0 = p.url();
