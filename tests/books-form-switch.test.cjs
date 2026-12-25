@@ -54,6 +54,7 @@ console.log('books-form-switch: ok');
   assert.ok(/, closed here</.test(draw(true, { form: 'BAS', period: { due: '2026-10-28', closed: true } })[1]));
   assert.strictEqual(draw(true, { form: 'BAS', said: true, period: { due: '2026-10-28' } })[1], '');
   assert.deepStrictEqual(Array.from(draw(true, { form: 'VAT201', period: open.period })), ['BAS', '']);
+  assert.deepStrictEqual(Array.from(draw(true, { form: 'GST101', period_choices: [1], period: open.period })), ['BAS', '']);
   console.log('PASS BAS head: off = today, on = title + chip');
 }
 

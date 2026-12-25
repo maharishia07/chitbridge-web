@@ -22,6 +22,7 @@ function inClientBooks(view) {
 }
 /** the address follows the view, and the acting band names the screen (a failure here never stops the paint) */
 function chromeAddress(viewRow) {
+  if (viewRow[0] !== 'bank' && typeof bulkSummarySet === 'function') bulkSummarySet(null); /* ACC-556: a menu press moves by replaceState, which no hashchange tells: the bulk run's note goes with the Bank page */
   try {
     /* the page's own deep address (#bank/<account>/<month>) stays through the first paint, so a reload or a bookmark reopens it (cap-bank-home bankHomeDeepOnce); a press on the menu after that names the page alone */
     if (hashPageOf() !== viewRow[0] || (typeof BKH !== 'undefined' && BKH.deepDone)) {
