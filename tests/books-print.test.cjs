@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-print.js'), 'utf8');
 
 const list = (items) => Object.assign(items.slice(), { forEach: Array.prototype.forEach });
-function cell(text, tag, cls) {
+function cell(text, tag, cls = /\$/.test(text) ? 'num' : '') {
   return { tagName: tag || 'TD', colSpan: 1, textContent: text, classList: { contains: (c) => c === cls }, cloneNode() { return { textContent: text, querySelectorAll: () => list([]) }; } };
 }
 const row = (parent, cells, className) => ({ parentNode: parent, cells, className: className || '', style: {}, hidden: false });
@@ -56,6 +56,10 @@ assert.ok(!on.byId.bk_print_sheet && !on.marks.has('bk-printing'), 'the sheet is
 const other = world(true, ['ret-printing']);
 other.listeners.beforeprint();
 assert.ok(!other.byId.bk_print_sheet, 'a print with its own sheet is left alone');
-on.ctx.CBBooksPrint.seen({ asOf: '2026-12-25', currency: 'AUD' });
-assert.ok(on.ctx.bkBsChart === undefined, 'the balance sheet seam is not wrapped a second time: one script assigns it');
+const sheet = world(true);
+const bsTable = { tHead: { rows: [] }, rows: [] };
+sheet.byId.bk_body.querySelector = (s) => (s === '[data-testid="bs-table"]' ? bsTable : null);
+Object.assign(sheet.ctx, { bkBsShownDay: (r) => r.asOf, cbBsForm: { lastReply: () => ({ asOf: '2026-12-24', currency: 'AUD' }) } });
+sheet.listeners.beforeprint();
+assert.ok(sheet.byId.bk_print_sheet.innerHTML.indexOf('Balance sheet as at 2026-12-24') >= 0, 'the balance sheet takes its day from the reply books-bs-form kept');
 console.log('books-print: ok');

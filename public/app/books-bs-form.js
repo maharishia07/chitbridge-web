@@ -161,7 +161,9 @@
     mountChoice(body);
   }
   /* the seam: today's page calls bkBsChart(body, reply) once it is drawn; the form draws over it then. No edit to cap-books.js, and with the part off paint() does nothing */
-  var chart = root.bkBsChart;
-  if (chart) root.bkBsChart = function (body, reply) { chart(body, reply); paint(body, reply); if (root.CBBooksPrint) root.CBBooksPrint.seen(reply); };
-  root.cbBsForm = { paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; } };
+  var chart = root.bkBsChart, drawn = null;
+  if (chart) root.bkBsChart = function (body, reply) { drawn = reply; chart(body, reply); paint(body, reply); };
+  /* the reply of the last draw, part bs on or off, for whoever needs its day and currency (the paper form). One client's reply is never handed to another's books */
+  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { drawn = null; });
+  root.cbBsForm = { paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, lastReply: function () { return drawn; } };
 })(typeof window !== 'undefined' ? window : globalThis);

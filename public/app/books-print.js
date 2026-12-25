@@ -12,7 +12,7 @@
 (function (root) {
   if (typeof root.bookForm !== 'function' || !root.bookForm('head') || !root.document) return;
   var doc = root.document, SHEET = 'bk_print_sheet', OTHER_SHEETS = ['brs-printing', 'ret-printing', 'cs-open'];
-  var facts = { owner: null, words: '' }, balanceSheet = null;
+  var facts = { owner: null, words: '' };
   var STYLE = '#bk_print_sheet{display:none}@media print{' +
     'html:has(body.bk-printing),body.bk-printing{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important;background:none!important;margin:0!important;padding:0!important}' +
     'body.bk-printing>*{display:none!important}body.bk-printing>#bk_print_sheet{display:block!important;color-scheme:light;color:CanvasText;font-size:10px}' +
@@ -28,15 +28,11 @@
     Array.prototype.forEach.call(copy.querySelectorAll('.bk-note,div,br,small'), function (node) { node.insertAdjacentText('beforebegin', ' '); });
     return String(copy.textContent || '').replace(/[▸▾●]/g, '').replace(/\s+/g, ' ').trim();
   }
-  /** is this cell a figure (right, never broken) */
-  function isFigure(cell, words) {
-    return cell.classList.contains('num') || /^[-+−(]?[^\d\s]{0,3}\s?\d[\d,]*\.\d{2,3}\b/.test(words) || /^[-+−]?[\d.,]+%$/.test(words);
-  }
   /** one row of the screen's table as a row of paper */
   function paperRow(row, total) {
     var cells = Array.prototype.map.call(row.cells, function (cell) {
       var words = cellWords(cell), tag = cell.tagName === 'TH' ? 'th' : 'td';
-      return '<' + tag + (cell.colSpan > 1 ? ' colspan="' + cell.colSpan + '"' : '') + (isFigure(cell, words) ? ' class="n"' : '') + '>' + root.esc(words) + '</' + tag + '>';
+      return '<' + tag + (cell.colSpan > 1 ? ' colspan="' + cell.colSpan + '"' : '') + (cell.classList.contains('num') ? ' class="n"' : '') + '>' + root.esc(words) + '</' + tag + '>';
     }).join('');
     var strong = total || /(^| )bk-(tot|sub|sec|grp)( |$)/.test(row.className);
     return '<tr class="' + (strong ? 'strong' : '') + (total || /(^| )bk-tot( |$)/.test(row.className) ? ' total' : '') + '">' + cells + '</tr>';
@@ -46,7 +42,8 @@
     var body = doc.getElementById('bk_body');
     if (!body) return null;
     var table = body.querySelector('[data-testid="bs-table"]');
-    if (table && balanceSheet) return { table: table, name: root.tx('Balance sheet'), day: root.bkBsShownDay(balanceSheet), currency: balanceSheet.currency };
+    var sheetReply = table && root.cbBsForm && root.cbBsForm.lastReply(); /* the balance sheet's day and currency: books-bs-form.js keeps them */
+    if (sheetReply) return { table: table, name: root.tx('Balance sheet'), day: root.bkBsShownDay(sheetReply), currency: sheetReply.currency };
     var total = body.querySelector('[data-testid="tb-dr"]'), books = root.BK || {}, reply = books.tbLast;
     if (total && reply && total.closest('table')) return { table: total.closest('table'), name: root.tx('Trial balance'), day: root.bkShownAsAt(reply), currency: reply.currency };
     return null;
@@ -91,8 +88,6 @@
     doc.body.appendChild(sheet);
     doc.body.classList.add('bk-printing');
   }
-  /** the balance sheet's reply carries its day and currency: books-bs-form.js, which owns that seam, hands it over */
-  function seen(reply) { balanceSheet = reply; }
   /** the tax number and basis, read while the page is used (a print cannot wait): the registration's one read and one wording (tax-registration.js) */
   function keepFacts() {
     var body = doc.getElementById('bk_body');
@@ -110,7 +105,7 @@
   doc.head.appendChild(style);
   root.addEventListener('beforeprint', build);
   root.addEventListener('afterprint', clear);
-  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, words: '' }; balanceSheet = null; }); /* one client's facts never print on another's books */
+  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, words: '' }; }); /* one client's facts never print on another's books */
   if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-  root.CBBooksPrint = { build: build, clear: clear, seen: seen };
+  root.CBBooksPrint = { build: build, clear: clear };
 })(typeof window !== 'undefined' ? window : globalThis);
