@@ -53,18 +53,17 @@ function bkcHeroHtml(data) {
 function bkcSlotsHtml(data) {
   return data.accounts.map((account) => '<div class="bkc" data-bkc="' + bkcE(account.account_id) + '" data-testid="bank-chart-' + bkcE(account.account_id) + '"></div>').join('');
 }
-/** FW4-04: the account's kept files that END in the month when the box sends their server-kept count (open_lines present on each), else null (an older server: the device's own count stands) */
+/** FW4-04: the account's kept files that END in the month when the box sends their server-kept count (open_lines present on each), else null (an older server: nothing is said) */
 function bkcServerFiles(account, month) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null;
   const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_to || '').slice(0, 7) === month && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
   return files.length && files.every((file) => file.open_lines !== undefined) ? files : null;
 }
-/** the device's own count of lines to answer, when it was counted for this account and month (bankTodoItem's record; never invented) */
+/** the lines to answer of one account and month: the SERVER's count of the kept files (FIN-218: nothing is kept in this browser); 0 when the box sends none */
 function bkcToAnswer(account, month) {
   const kept = typeof bkcServerFiles === 'function' ? bkcServerFiles(account, month) : null;
-  if (kept) return bhcOpenOf(kept); /* FW4-04: the SERVER's count when the box sends it */
-  const todo = typeof bkbLoad === 'function' ? bkbLoad('todo', null) : null;
-  return todo && Number(todo.n) > 0 && String(todo.acct) === String(account.code) && String(todo.to || '').slice(0, 7) === month ? Number(todo.n) : 0;
+  if (kept) return bhcOpenOf(kept);
+  return 0;
 }
 /** the status of a month the box's answer covers; '' for a month outside it (nothing is known, nothing is said) */
 function bkcStateOf(account, month) {
@@ -73,6 +72,11 @@ function bkcStateOf(account, month) {
 }
 /** FW2-02: "Sign off" under a kept month, but "Check lines" while this page has not read that month's lines (an unknown count is not nothing to answer) */
 const bkcSignWords = (account, month) => { const kept = typeof bkcServerFiles === 'function' ? bkcServerFiles(account, month) : null; return (kept ? kept.some((file) => file.open_lines === null) : typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account)) ? tx('Check lines') : tx('Sign off'); }; /* FW4-04: never counted on the server = Check lines, never Sign off */
+/** 'open' while a line of the month or of its files still waits (a waiting line holds back Sign off), 'unknown' when never counted, else '' */
+function bkcOpenWord(files, read, month) {
+  if (read && typeof bankOpenLinesInMonth === 'function' && bankOpenLinesInMonth(month) > 0) return 'open';
+  return files.some((file) => file.open_lines > 0) ? 'open' : files.some((file) => file.open_lines === null) ? 'unknown' : '';
+}
 /**
  * what waits for a month: own = its own lines (null until this page reads them) · open = 'open' when a kept, unsigned file over the month still has waiting lines, 'unknown' when never counted · many = such a file runs over several months
  */
@@ -80,7 +84,7 @@ function bkcHeldOf(account, month) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null;
   const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
   const read = typeof bankOpenInMonth === 'function' && typeof bghPrimed === 'function' && bghPrimed(account);
-  const open = files.some((file) => file.open_lines > 0) ? 'open' : files.some((file) => file.open_lines === null) ? 'unknown' : '';
+  const open = bkcOpenWord(files, read, month);
   return { own: read ? bankOpenInMonth(month) : null, open, many: files.some((file) => String(file.period_from || '').slice(0, 7) !== String(file.period_to || '').slice(0, 7)) };
 }
 /** the lines to answer said under a month: its own once read; a file over several months keeps ONE count, which is never put on its last month */
@@ -160,7 +164,7 @@ function bkcMountOne(host, account) {
     storeKey: 'cb.bank.chartView',
     codes: { view: 'BKS014-S02' },
     aria: tx('Month-end balance in your books'),
-    fmt: (minor) => bkMoney(minor, currency),
+    fmt: (minor) => bkMoney(minor, currency), currency,
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),
     noteOf: (month) => bkcNoteOf(account, month), /* FW6-11 (Athi 23 Dec): every month's figure stands UPRIGHT (the chart helper's default), never level 'ends' labels that print over each other */

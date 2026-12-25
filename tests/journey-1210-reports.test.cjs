@@ -74,7 +74,7 @@ assert(/opts\.valueLabels === 'ends'/.test(drawSrc) && /function endsOf/.test(dr
 /* 4c. the Balance sheet chart is the SAME helper (CBDraw.seriesMount) as the P&L's: full width, title and Show select in the head row, level figures on the ends only; a figure below zero stands beside its point */
 const partySrc = read('public/app/cap-books-party.js');
 assert(/valueLabels: 'ends', title: cbBsChartTitle\(\), headHtml: cbBsPickHTML\(\)/.test(partySrc) && /data-bsc-view style="width:100%"/.test(partySrc) && /view\.setOptions\(\{ title: cbBsChartTitle\(\), headHtml: cbBsPickHTML\(\) \}\)/.test(partySrc), 'the Balance sheet chart uses the one chart helper');
-assert(/aside \{ y, dx \}|aside\.dx/.test(drawSrc) && /figure\(point\.value\) < 0 \? \{ y: y, dx: 10 \}/.test(drawSrc), 'a level figure below zero stands beside its point, never on it');
+assert(/CBDraw\.axis\.amounts\(/.test(drawSrc) && /crosses\(marks\[at - 1\], one, spot\)/.test(read('public/app/chart-draw-axis.js')), 'a level figure is placed clear of its point and of the line (chart-draw-axis.js place)');
 /* 5. Balance sheet: a heading is a choice beside the three totals (P-14) */
 const bs = Object.assign({}, base, { BS_FIGURE: {} });
 vm.createContext(bs);
@@ -120,5 +120,6 @@ assert.strictEqual(ov.ovMessageTitle('Sales by month', { change_bp: 1250 }, 'Sal
 assert.strictEqual(ov.ovMessageTitle('Profit by month', { change_bp: -300 }, 'Profit'), 'Profit down 3% on the same dates last year');
 assert.strictEqual(ov.ovMessageTitle('Sales by month', { change_bp: null }, 'Sales'), 'Sales by month', 'no change carried: the plain title, never an invented message');
 assert(/ovMessageTitle\(title/.test(ovSrc) && /ovMessageTitle\('Profit by month'/.test(ovSrc), 'the sales and profit pictures use it');
+assert(/aria: tx\(name\)/.test(ovSrc) && /said \? said \+/.test(ovSrc), 'all losses: the spoken label says Loss by month and the sentence against last year stays');
 console.log('journey-1210-reports: ok');
 require('./acc-499-chart-dropdown-1214.cases.cjs'); /* ACC-499 (14 Dec 2026): the Chart dropdown on weekday and cash, the flat-cash sentence */
