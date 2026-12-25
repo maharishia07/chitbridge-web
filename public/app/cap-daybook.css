@@ -4,7 +4,8 @@
 #bk_dvlist .cbl-group ~ .cbl-group { margin-top: 26px; }
 #bk_dvlist .cbl-group { background: transparent; border-bottom: 2px solid var(--cl-line); padding: 8px 16px; font-size: var(--fs-2); color: var(--grey); }
 #bk_dvlist .dbv-n { display: block; text-align: right; font-variant-numeric: tabular-nums; }
-#bk_dvlist .dbv-by { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--cl-zebra); color: var(--grey); font-size: var(--fs-1); }
+#bk_dvlist .dbv-by { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--cl-zebra); color: var(--grey); font-size: var(--fs-1); max-width: 22ch; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; } /* a long firm name is cut inside its column, never laid over the next: a length, so a grid track cannot take the whole name as its least width */
+#bk_dvlist .dbr-what .dbv-by { max-width: 100%; margin-left: 0; }
 @media (max-width: 700px) { #bk_dvview select { max-width: 46% !important; min-width: 0; flex: 1 1 40%; } }
 #bk_dvlist .cbl-row .cbl-cell:first-child, #bk_dvlist .bkdv-dt, #bk_dvlist .dbv-no { white-space: nowrap; }
 #bk_dvlist .cbl-row .cbl-cell:first-child { display: flex; align-items: center; gap: 6px; }
