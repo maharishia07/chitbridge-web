@@ -9,8 +9,7 @@
 'use strict';
 const fs = require('fs'),
   path = require('path'),
-  vm = require('vm'),
-  crypto = require('crypto');
+  vm = require('vm');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
 let failures = 0;
 const check = (condition, message) => {
@@ -25,15 +24,16 @@ vm.createContext(ctx);
 vm.runInContext(read('engine/chart-draw.js'), ctx, { filename: 'engine/chart-draw.js' });
 vm.runInContext(read('engine/chart-draw-status.js'), ctx, { filename: 'engine/chart-draw-status.js' });
 vm.runInContext(read('engine/chart-draw-rows.js'), ctx, { filename: 'engine/chart-draw-rows.js' });
+vm.runInContext(read('app/chart-draw-axis.js'), ctx, { filename: 'app/chart-draw-axis.js' });
 const D = ctx.CBDraw;
 
-console.log('the Trend chart is unchanged by the lift (a fixed fixture, byte-compared by hash)');
+console.log('the Trend chart stands on the month charts\' one axis');
 {
   const points = [];
   for (let i = 0; i < 12; i++) points.push({ key: 'k' + i, label: 'M' + i, value: i === 5 ? null : 1000 + i * 370, line: i < 3 ? null : 900 + i * 200, hatch: i === 11, title: 't' + i, lineTitle: 'l' + i });
   const svg = D.bars(points, { width: 390, height: 170, id: 'tr', tid: 'tr', aria: 'Sales' }) + '\n' + D.spark([1, 2, null, 5, 3], { aria: 's' });
-  const sha = crypto.createHash('sha256').update(svg, 'utf8').digest('hex');
-  check(sha === 'e06178b755d41b34aa3563e16fb1e35b2d0f368943c88ef9edafc6b89777f341', 'bars() + spark() on the fixture hash to the pre-REP-36 output ' + sha.slice(0, 12));
+  const drawn = D.bars(points, { width: 390, height: 170, id: 'tr', tid: 'tr', aria: 'Sales', fmt: (minor) => 'm' + minor });
+  check((drawn.match(/data-testid="tr-bar-/g) || []).length === 12 && /data-axis="zero"/.test(drawn) && /data-axis="amount"[^>]*>m0</.test(drawn), 'twelve bars over the one axis, from zero, its amounts at the side');
   check(/stroke:var\(--muted,#6f6450\)/.test(svg), 'the previous line keeps the Trend page colour when no previous colour is passed');
   check(/stroke:rgb\(1,2,3\)/.test(D.bars(points, { width: 390, previous: 'rgb(1,2,3)', id: 'x' })), 'a caller-measured previous colour reaches the dashed line');
   check(/<title>Sales<\/title><desc>12 months/.test(D.spark([1, 2], { aria: 's', title: 'Sales', desc: '12 months' })), 'a sparkline given title + desc carries both');

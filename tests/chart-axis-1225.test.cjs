@@ -208,3 +208,46 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   pages.filter((file) => read(file).includes('/engine/chart-draw-rows.js"')).forEach((file) => assert(read(file).includes('/app/chart-draw-axis.js"'), file + ' draws the cash line without the axis'));
   console.log('chart-axis-1225: the cash line stands on the one axis');
 }
+
+// REP-87: columns with last year, the cash line and Finance's running balance take the same axis
+{
+  const box = { console };
+  box.window = box;
+  box.globalThis = box;
+  box.esc = (text) => String(text);
+  box.CBUiMoney = { shortText: (minor) => 's' + minor };
+  vm.createContext(box);
+  ['engine/chart-draw.js', 'engine/chart-draw-rows.js'].forEach((file) => vm.runInContext(read(file), box));
+  const points = [{ key: 'a', label: 'a', value: -2450000, line: 0 }, { key: 'b', label: 'b', value: 550000, line: null }];
+  const days = [{ label: 'a', value: 550000 }, { label: 'b', value: -2450000 }];
+  assert.strictEqual(box.CBDraw.bars(points, { currency: 'AUD' }), '', 'columns without the shared axis: no chart');
+  assert.strictEqual(box.CBDraw.cashLine(days, { currency: 'AUD' }), '', 'the cash line without the shared axis: no chart');
+  vm.runInContext(read('app/chart-draw-axis.js'), box);
+  const sides = (svg) => Array.from(svg.matchAll(/data-axis="amount"[^>]*>([^<]*)</g), (found) => found[1]);
+  const fromTo = ['s-3000000', 's-2000000', 's-1000000', 's0', 's1000000'];
+  assert.deepStrictEqual(sides(box.CBDraw.bars(points, { currency: 'AUD' })), fromTo, 'columns: a loss keeps its minus at the side');
+  assert.deepStrictEqual(sides(box.CBDraw.cashLine(days, { currency: 'AUD' })), fromTo, 'the cash line: a balance below zero keeps its minus at the side');
+  /* by hand, one set of figures for each caller (minor units): lowest, highest → start, end, step */
+  [
+    ['Finance Cash, running balance', [550000, -2450000], -3000000, 1000000, 1000000],
+    ['How we are doing: sales by month', [1234500, 4890000, 0], 0, 5000000, 1000000],
+    ['How we are doing: profit by month', [-230000, 410000], -400000, 600000, 200000],
+    ['How we are doing: this week by weekday', [12000, 98000], 0, 100000, 20000],
+    ['Bank lines: total each month', [320000, 1575000], 0, 2000000, 500000],
+    ['the sample page', [42, 70], 0, 80, 20]
+  ].forEach(([name, values, low, high, step]) => {
+    const made = box.CBDraw.axis.scale(values, true);
+    assert.deepStrictEqual([made.low, made.high, made.step], [low, high, step], name);
+  });
+  /* every caller of the columns names its currency (the sample page its own writer) */
+  [['cap-books-overview.js', 4], ['cap-mis-pictures.js', 1], ['cap-mis-trend.js', 1], ['bank-group-calendar.js', 1], ['chart-sample.js', 1]].forEach(([file, calls]) => {
+    const source = read('app/' + file);
+    const found = source.split('CBDraw.bars(').slice(1).filter((after) => /(currency|fmt):/.test(after.slice(0, 400)));
+    assert.strictEqual(found.length, calls, file + ': a call to the columns names no currency');
+  });
+  const finance = read('app/cap-finance-cash.js');
+  assert(/CBDraw\.axis\.frame\(vals, \{ currency: currency \}, true\)/.test(finance) && /CBDraw\.axis\.grid\(/.test(finance) && !/Math\.max\.apply\(null, vals\)/.test(finance), 'Finance Cash brings its own scale');
+  const columnsPages = ['../index.html'].concat(fs.readdirSync(path.join(__dirname, '..', 'public')).filter((file) => file.endsWith('.html')));
+  columnsPages.filter((file) => read(file).includes('/engine/chart-draw.js"')).forEach((file) => assert(read(file).includes('/app/chart-draw-axis.js"'), file + ' draws charts without the axis'));
+  console.log('chart-axis-1225: columns, cash line and running balance stand on the one axis');
+}

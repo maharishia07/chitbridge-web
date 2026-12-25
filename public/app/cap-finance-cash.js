@@ -213,7 +213,7 @@ function fcChart(report, width) {
     fcChartHead(report, frame.currency) +
     /* inline sizes: the page's icon rule (svg{width:18px;height:18px;stroke:currentColor}) would otherwise shrink the chart to an icon */
     '<svg viewBox="0 0 ' + size + '" role="img" aria-label="' + esc(report.words || '') + '" style="display:block;width:100%;height:' + frame.chartHeight + 'px;overflow:visible;stroke:none;fill:none">' +
-    '<line x1="0" x2="' + frame.chartWidth + '" y1="' + frame.zeroY.toFixed(1) + '" y2="' + frame.zeroY.toFixed(1) + '" style="stroke:var(--line-3,#d8ccb0);stroke-width:1"/>' +
+    CBDraw.axis.grid(frame.made, frame.y, frame.chartWidth) + /* the month charts' one axis: the amounts at the side, the zero line */
     bars + fcLowLabel(vals.indexOf(Math.min.apply(null, vals)), Math.min.apply(null, vals), frame) + '</svg>'
   );
 }
@@ -224,33 +224,34 @@ function fcChartHead(report, currency) {
     esc(tx('Today') + ' ' + fcBal(fcHeadlineMinor(report), currency)) + '</span></div>'
   );
 }
-/** the chart's measures for these balances: the size, the bar width and step, and y(): a balance → its height (zero line at zeroY) */
+/** the chart's measures for these balances: the size, the bar width and step beside the side amounts, and y(): a balance → its height. The scale is the month charts' one axis, from zero (a bar's length is its amount) */
 function fcChartFrame(vals, chartWidth, currency) {
   var count = vals.length, top = 14, bottom = 22, chartHeight = 150;
-  var highest = Math.max(0, Math.max.apply(null, vals)), lowest = Math.min(0, Math.min.apply(null, vals));
+  var made = CBDraw.axis.frame(vals, { currency: currency }, true);
   var y = function (v) {
-    return top + ((highest - v) / (highest - lowest || 1)) * (chartHeight - top - bottom);
+    return top + ((made.high - v) / (made.high - made.low)) * (chartHeight - top - bottom);
   };
-  return { count: count, step: chartWidth / count, barWidth: Math.max(2, Math.floor(chartWidth / count) - 2), chartHeight: chartHeight, chartWidth: chartWidth, bottom: bottom, y: y, zeroY: y(0), currency: currency };
+  var step = (chartWidth - made.gutter) / count;
+  return { count: count, made: made, left: made.gutter, step: step, barWidth: Math.max(2, Math.floor(step) - 2), chartHeight: chartHeight, chartWidth: chartWidth, bottom: bottom, y: y, zeroY: y(0), currency: currency };
 }
 /** one day's bar (accent above zero, red below, today at full strength) with its title and, on every 5th day, the day number under it */
 function fcBarSvg(item, index, value, frame) {
   var barHeight = Math.max(1, Math.abs(frame.y(value) - frame.zeroY)), negative = value < 0;
   var barTop = value >= 0 ? frame.zeroY - barHeight : frame.zeroY;
   return (
-    '<rect x="' + (index * frame.step + (frame.step - frame.barWidth) / 2).toFixed(1) + '" y="' + barTop.toFixed(1) + '" width="' + frame.barWidth + '" height="' + barHeight.toFixed(1) +
+    '<rect x="' + (frame.left + index * frame.step + (frame.step - frame.barWidth) / 2).toFixed(1) + '" y="' + barTop.toFixed(1) + '" width="' + frame.barWidth + '" height="' + barHeight.toFixed(1) +
     '" rx="2" data-testid="fc-bar-' + esc(item.date) + '" data-neg="' + negative + '"' +
     ' style="fill:' + (negative ? 'var(--red,#C4562F)' : 'var(--accent,#1f5f5b)') + (index === 0 ? '' : ';opacity:.82') + '"><title>' +
     esc(bkDate(item.date) + ' · ' + fcBal(value, frame.currency)) + '</title></rect>' +
     (frame.count <= 7 || index % 5 === 0 || index === frame.count - 1
-      ? '<text x="' + (index * frame.step + frame.step / 2).toFixed(1) + '" y="' + (frame.chartHeight - 6) +
+      ? '<text x="' + (frame.left + index * frame.step + frame.step / 2).toFixed(1) + '" y="' + (frame.chartHeight - 6) +
         '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450)">' + esc(String(item.date).slice(8, 10)) + '</text>'
       : '')
   );
 }
 /** the label on the lowest day: its balance, kept inside the chart and anchored away from the nearer edge */
 function fcLowLabel(lowIndex, lowValue, frame) {
-  var lowX = lowIndex * frame.step + frame.step / 2;
+  var lowX = frame.left + lowIndex * frame.step + frame.step / 2;
   var lowY = lowValue < 0 ? Math.min(frame.chartHeight - frame.bottom - 2, frame.y(lowValue) + 11) : Math.max(10, frame.y(lowValue) - 4);
   return (
     '<text x="' + lowX.toFixed(1) + '" y="' + lowY.toFixed(1) + '" text-anchor="' + (lowX > frame.chartWidth * 0.8 ? 'end' : lowX < frame.chartWidth * 0.2 ? 'start' : 'middle') +

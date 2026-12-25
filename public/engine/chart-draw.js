@@ -34,19 +34,13 @@
     return value === null || value === undefined || !isFinite(Number(value)) ? null : Number(value);
   }
 
-  /** the vertical scale over every figure drawn (bars and line), always including zero */
-  function scaleOf(points) {
-    var high = 0,
-      lowest = 0;
+  /** the month charts' one axis (app/chart-draw-axis.js) over every figure drawn, bars and line, from zero; no figure at all = the bare zero line */
+  function axisOfBars(points, options) {
+    var values = [];
     points.forEach(function (point) {
-      [figure(point.value), figure(point.line)].forEach(function (value) {
-        if (value !== null) {
-          high = Math.max(high, value);
-          lowest = Math.min(lowest, value);
-        }
-      });
+      values.push(figure(point.value), figure(point.line));
     });
-    return { high: high, low: lowest, span: high - lowest || 1 };
+    return CBDraw.axis.frame(values, { currency: options.currency, fmt: options.fmt }, true) || { low: 0, high: 1, ticks: [0], texts: [''], gutter: 0 };
   }
 
   /** the empty tick drawn where a period has no record: a dashed stub on the baseline */
@@ -71,7 +65,7 @@
   /** one bar: a filled rect, a hatched outline (part of a period) or an empty tick (no record) — its <title> is the caller's words */
   function barOf(point, index, layout, testId) {
     var value = figure(point.value),
-      left = index * layout.step + (layout.step - layout.width) / 2,
+      left = layout.left + index * layout.step + (layout.step - layout.width) / 2,
       barTestId = escape(testId + '-bar-' + point.key),
       title = '<title>' + escape(point.title || '') + '</title>';
     if (value === null) return missingBarOf(left, barTestId, title, layout);
@@ -110,7 +104,7 @@
         penDown = false;
         return;
       }
-      var across = (index * layout.step + layout.step / 2).toFixed(1),
+      var across = (layout.left + index * layout.step + layout.step / 2).toFixed(1),
         down = layout.yOf(value).toFixed(1);
       path += (penDown ? ' L' : ' M') + across + ' ' + down;
       penDown = true;
@@ -141,7 +135,7 @@
         if ((count - 1 - index) % every) return '';
         return (
           '<text x="' +
-          (index * layout.step + layout.step / 2).toFixed(1) +
+          (layout.left + index * layout.step + layout.step / 2).toFixed(1) +
           '" y="' +
           (chartHeight - 5) +
           '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' +
@@ -154,17 +148,19 @@
       .join('');
   }
 
-  /** where everything sits: the bar step and width, the y of a figure, the zero line */
-  function geometryOf(points, width, height, id) {
-    var scale = scaleOf(points),
-      plot = height - PAD_TOP - PAD_BOTTOM,
-      step = width / points.length;
+  /** where everything sits: the bar step and width beside the side amounts, the y of a figure, the zero line */
+  function geometryOf(points, settings) {
+    var made = axisOfBars(points, settings.options),
+      plot = settings.height - PAD_TOP - PAD_BOTTOM,
+      step = (settings.width - made.gutter) / points.length;
     var layout = {
-      id: id,
+      id: settings.id,
+      made: made,
+      left: made.gutter,
       step: step,
       width: Math.max(2, Math.floor(step * 0.7)),
       yOf: function (value) {
-        return PAD_TOP + ((scale.high - value) / scale.span) * plot;
+        return PAD_TOP + ((made.high - value) / (made.high - made.low)) * plot;
       }
     };
     layout.zero = layout.yOf(0);
@@ -182,21 +178,6 @@
     );
   }
 
-  /** the horizontal rule at zero that every bar stands on */
-  function zeroLineOf(width, layout) {
-    return (
-      '<line x1="0" x2="' +
-      width +
-      '" y1="' +
-      layout.zero.toFixed(1) +
-      '" y2="' +
-      layout.zero.toFixed(1) +
-      '" style="stroke:' +
-      BASELINE +
-      ';stroke-width:1"/>'
-    );
-  }
-
   /** the size, ids and colours of a bars chart, each with its default (REP-36: a caller that measured the colours passes them) */
   function barsSettings(options) {
     return {
@@ -204,25 +185,26 @@
       height: options.height || 170,
       id: escape(options.id || 'cd'),
       testId: options.tid || 'cd',
+      options: options,
       actual: options.actual || BAR,
       previous: options.previous || LAST_YEAR
     };
   }
   /**
    * bars(points, opts) → '<svg …>' — points [{ key, label, value|null, line|null, hatch, title, lineTitle }] oldest first;
-   * opts { width, height, id (unique per page: the hatch pattern's id), aria (the sentence a screen reader hears), tid, top (words at the top-left: the scale) }.
+   * opts { width, height, currency (the side amounts') or fmt (their writer), id (unique per page: the hatch pattern's id), aria (the sentence a screen reader hears), tid, top (words at the top-left: the scale) }.
    * No points → ''. Sizes are inline: the page's icon rule (svg{width:18px}) would otherwise shrink the chart to an icon.
    */
   function bars(points, opts) {
     var options = opts || {},
       list = points || [];
-    if (!list.length) return '';
+    if (!list.length || !CBDraw.axis) return ''; /* no scale of its own: without the axis helper there is no chart */
     var settings = barsSettings(options),
       width = settings.width,
       height = settings.height,
       id = settings.id,
       testId = settings.testId;
-    var layout = geometryOf(list, width, height, id);
+    var layout = geometryOf(list, settings);
     layout.actual = settings.actual;
     layout.previous = settings.previous; /* REP-36: a caller that measured the previous colour (palette) passes it; the Trend page does not */
     var hatch = hatchDefs(id, layout.actual);
@@ -241,7 +223,7 @@
       'px;overflow:visible;stroke:none;fill:none">' +
       hatch +
       scaleWords +
-      zeroLineOf(width, layout) +
+      CBDraw.axis.grid(layout.made, layout.yOf, width) +
       list
         .map(function (point, index) {
           return barOf(point, index, layout, testId);

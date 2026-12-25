@@ -92,7 +92,7 @@ function pcSales(answer) {
     points = MC.salesPoints(slots, PICS.period, deps),
     drawn = points.some(function (point) { return point.value !== null; });
   var picture = drawn
-    ? CBDraw.bars(points, { width: pcWidth(box, 1100), height: 150, actual: PC_INK, previous: PC_GREY, id: 'pcs', tid: 'pcs', aria: tx('Sales by period'), codes: { chart: 'FIN008-P06' } }) + pcSalesLegend()
+    ? CBDraw.bars(points, { width: pcWidth(box, 1100), height: 150, currency: deps.cur, actual: PC_INK, previous: PC_GREY, id: 'pcs', tid: 'pcs', aria: tx('Sales by period'), codes: { chart: 'FIN008-P06' } }) + pcSalesLegend()
     : '';
   pcFill('sales', picture, MC.salesTable(slots, PICS.period, deps), tx('No sales summaries on CB yet.'));
 }

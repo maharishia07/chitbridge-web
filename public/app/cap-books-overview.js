@@ -135,7 +135,7 @@ function ovSalesByPeriod(deps) {
   points = kept.points;
   slots = kept.rows;
   var title = ovTaxFree(want[2]);
-  return ovCard('sales', 'BKS026-P02', ovMessageTitle(title, (OVERVIEW.answer || {}).sales, 'Sales'), ovChartSwitch('ov-sales', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(title) }), tx(title)), tx('Solid = sales · line = same time last year · hatched = the period so far') + ovFillWords(kept.hidden), MC.salesTable(slots, want[0], deps), 'BKS026-B08');
+  return ovCard('sales', 'BKS026-P02', ovMessageTitle(title, (OVERVIEW.answer || {}).sales, 'Sales'), ovChartSwitch('ov-sales', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovsales', tid: 'ov-sales', aria: tx(title) }), tx(title)), tx('Solid = sales · line = same time last year · hatched = the period so far') + ovFillWords(kept.hidden), MC.salesTable(slots, want[0], deps), 'BKS026-B08');
 }
 /** the top line: the lead figure (income, tax out; sales for a reader without costs), what it is, and its change on last year, all carried */
 function ovHeadline(a) {
@@ -351,8 +351,8 @@ function ovSalesCards(answer) {
     months = kept.points,
     days = MC.weekdayPoints(answer.weekdays, deps);
   return (
-    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }), tx(ovTaxFree('Sales by month, tax in'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'sold_minor', deps, true), 'BKS026-B08')) +
-    ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? ovChartSwitch('ov-weekday', days, CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }), tx('Sales by weekday this week')) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(answer.weekdays, deps), 'BKS026-B10')
+    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }), tx(ovTaxFree('Sales by month, tax in'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'sold_minor', deps, true), 'BKS026-B08')) +
+    ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? ovChartSwitch('ov-weekday', days, CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }), tx('Sales by weekday this week')) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(answer.weekdays, deps), 'BKS026-B10')
   );
 }
 /** the profit picture: its title and spoken name say Loss when every month is a loss, and the sentence against last year stays under it */
@@ -366,7 +366,7 @@ function ovProfitCard(answer) {
     allLoss = !!looks && looks.side === 'loss'; /* months all at a loss: said once in the title, as the P&L says it, and no word under each month */
   var name = allLoss ? 'Loss by month' : 'Profit by month',
     said = allLoss ? ovMessageTitle('', answer.profit, 'Profit') : ''; /* all losses: the title says Loss, and the sentence against last year stays, under the picture */
-  return ovCard('profit', 'BKS026-P03', allLoss ? name : ovMessageTitle('Profit by month', answer.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx(name) }), tx(name), false, looks) : '', (said ? said + ' · ' : '') + tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
+  return ovCard('profit', 'BKS026-P03', allLoss ? name : ovMessageTitle('Profit by month', answer.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovprofit', tid: 'ov-profit', aria: tx(name) }), tx(name), false, looks) : '', (said ? said + ' · ' : '') + tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
 }
 /** what customers owe and what we owe, each by age (hbars); a side the server did not send has no card */
 function ovDuesCard(a, side) {

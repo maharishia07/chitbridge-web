@@ -177,7 +177,7 @@
   /** the line's x/y per point on the month charts' one axis (app/chart-draw-axis.js): it starts at the round amount below the lowest, with the amounts at the side */
   function cashGeometry(points, options, width, height) {
     var vals = points.map(function (p) { return figure(p.value); }),
-      made = CBDraw.axis.frame(vals, { currency: options.currency, fmt: options.fmt || function () { return ''; } }, false),
+      made = CBDraw.axis.frame(vals, { currency: options.currency, fmt: options.fmt }, false),
       inner = height - CASH_SIZE.padTop - CASH_SIZE.padBottom,
       left = made.gutter + CASH_SIZE.padX;
     var yAtValue = function (v) { return CASH_SIZE.padTop + ((made.high - v) / (made.high - made.low)) * inner; };
