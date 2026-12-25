@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const vm = require('vm');
 let pass = 0, fail = 0;
 const ok = (n, c, w) => { if (c) { pass++; console.log('   ok   ' + n); } else { fail++; console.log('   FAIL ' + n + (w ? '\n          ' + w : '')); } };
@@ -65,7 +66,7 @@ setImmediate(() => {
       ok('nothing picked: nothing is sent', done === null && sent === null);
       const marks = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-grant-marks.js'), 'utf8');
       ok('the firm view attaches through the same upload, and only for an adviser', /CBEvidence\.upload\(entry/.test(marks) && /member\.role === 'adviser'/.test(marks));
-      ok('network.html loads the picker before the chips', /attach-ui\.js"><\/script><script src="\/app\/cap-evidence\.js/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'network.html'), 'utf8')));
+      ok('network.html loads the picker before the chips', /attach-ui\.js"><\/script><script src="\/app\/cap-evidence\.js/.test(pageText('network.html')));
       /* TWO UPLOADS, held together until the shop Day book moves to CBEvidence.upload: cap-books.js bkAttachToEntry (the shop) and CBEvidence.upload with firmAttach (the firm). One changing alone goes red. */
       const text = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8').replace(/\r\n/g, '\n');
       const body = (src, from) => { const at = src.indexOf(from); return at < 0 ? '' : src.slice(at, src.indexOf('\n' + from.match(/^ */)[0] + '}\n', at) + 1); };
