@@ -82,7 +82,7 @@
       return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, wording(side.words) + ' · ' + linesOf(view.reply, side).length);
     }).join('');
     var account = view.reply.account || {};
-    return '<div class="bgw-head"><span><b data-testid="ledger-window-title">' + escape(view.code + ' ' + (account.name || '')) + '</b> <small>' + escape(fill('{from} to {to}', { from: root.bkDate(view.from), to: root.bkDate(view.to) })) + '</small></span>' +
+    return '<div class="bgw-head lw-top"><span class="lw-title"><b data-testid="ledger-window-title">' + escape(view.code + ' ' + (account.name || '')) + '</b> <small>' + escape(fill('{from} to {to}', { from: root.bkDate(view.from), to: root.bkDate(view.to) })) + '</small></span>' +
       '<span class="bgb-views" role="group" aria-label="' + escape(wording('Side')) + '">' + switches + '</span>' +
       '<button data-cbsid="CMP005" type="button" class="bks-btn lw-close" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Close')) + '</button></div>';
   }
@@ -248,7 +248,7 @@
   /** the page's look for a window (bank-hub.css .bgw), and the ledger's own rows */
   var ROW_STYLES = '.lw-row{cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,12em) auto;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}' +
     '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
-    '.bgw .lw-close{margin-inline-start:auto}.bgw .bgc-side .lw-head{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}' +
+    '.bgw .lw-title{min-width:0;overflow-wrap:anywhere}.bgw .lw-top .bgb-views,.bgw .lw-close{flex:0 0 auto}.bgw .lw-close{margin-inline-start:auto}@media (min-width:621px){.bgw .lw-top{flex-wrap:nowrap}}.bgw .bgc-side .lw-head{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}' +
     '.bgw .seg2-btn,.bgw .bgw-filters .mi{min-height:32px;font-size:14px}.bgw .bgw-filters .mi{gap:4px;padding:0 10px;border-radius:999px}.bgw .bgw-filters .mi input.mi-in{width:6.5em;padding:4px 0;font-size:14px}' +
     '.lw-row+.tac-open{font-size:13px}.bgw .lw-balance{margin-inline-start:auto}.bgw .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
 
