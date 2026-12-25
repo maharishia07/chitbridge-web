@@ -149,8 +149,19 @@
       chip.setAttribute('title', wordOf('Tax registration, read only: the owner keeps it'));
       placeChip(band, chip);
     }
-    readAnswer().then(function (answer) {
+    paintFacts(band, chip);
+  }
+  /** the facts, painted at once; when the page's country pack is still on its way (Accounts loads it late) they are painted once more with it, so the number reads in the pack's groups */
+  function paintFacts(band, chip) {
+    readAnswer();
+    var asked = held;
+    asked.promise.then(function (answer) {
       showFacts(band, chip, bandWords(answer, onPhone()));
+      var late = root.CBLate;
+      if (!late) return;
+      late.ready('tax').then(function () {
+        if (chip.isConnected && held === asked) showFacts(band, chip, bandWords(answer, onPhone())); /* not after the band was redrawn, nor after another client was entered */
+      });
     });
   }
   root.CBTaxReg = { read: read, readAnswer: readAnswer, bandWords: bandWords, paintBand: paintBand, creditOf: creditOf, known: known, knownNumber: function () { return lastNumber; }, showsTaxWords: showsTaxWords, reset: reset };
