@@ -1441,7 +1441,7 @@ ctx.se = null;
       try {
         ctx.ss = ae.selectionStart;
         ctx.se = ae.selectionEnd;
-      } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+      } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
     }
   }
   /** paintToolsBar, step 7 of 7 (part 7, lines 1627-1638 of the one function): runs on, nothing here ends the call */
