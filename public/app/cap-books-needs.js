@@ -40,11 +40,12 @@ async function bkDuesHeldRead(reply, onlySide) {
     var answer = await api('booksDues', { query: { side: 'supplier', finance: '1', limit: '1', asOf: reply.asOf } });
     reply.held_minor = answer && answer.payables ? Number(answer.payables.held_minor) || 0 : 0;
   } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('dues: the disputed part was not read, the head is said without it', failure);
+    reply.held_why = bkWhy(failure, tx('The disputed part could not be read'));
   }
 }
-/** " · includes A$1,100.00 held in dispute", '' when nothing is held or it was not read */
+/** " · includes A$1,100.00 held in dispute", '' when nothing is held, the server's words when it was not read */
 function bkDuesHeldWords(currency) {
+  if (BK.duesRaw && BK.duesRaw.held_why) return ' · ' + esc(BK.duesRaw.held_why); /* a read that failed is said, never left looking like nothing held */
   var held = BK.duesRaw && BK.duesRaw.held_minor;
   return Number(held) > 0 ? ' · ' + cbHeldNote(bkMoney(held, currency)) : '';
 }

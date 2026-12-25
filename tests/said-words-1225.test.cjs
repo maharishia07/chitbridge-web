@@ -1,6 +1,6 @@
 'use strict';
 // @type: unit
-/* tests/said-words-1225.test.cjs — the same thing is said one way (Athi 25 Dec) on the pages of the Sunday path.
+/* tests/said-words-1225.test.cjs — the same thing is said one way (the owner, 25 Dec) on the pages of the Sunday path.
  * HAND-COMPUTED  2 July 2026 reads "2 ..." (never "02 ..."); an all-figures date stays 02/07; the five age words are Not due · 1–30 · 31–60 · 61–90 days · Over 90 days.
  * GUARD: each screen that says one of these reads CB_SAID (day-book-kind.js); the old wording typed again in that file fails here.
  * OWNS CB_SAID and CBShopTime.plainDay's proof. */
