@@ -23,7 +23,7 @@ const scan = (text) => {
 check('the head reads the server per-day entry count and counts no loaded row', () => assert.deepStrictEqual(scan(src), []));
 const box = { BK: { dv: { r: { entries_by_day: { '2026-11-10': 2, '2026-11-11': 1 } } } }, tx: (x) => x, txn: (a, b, n) => (n === 1 ? a : b).replace('{count}', n), bkMoney: (m) => (m / 100).toFixed(2), bkDaySales: () => ({ tenders: [] }), bkDvFmt: (d) => d, txf: (a) => a };
 vm.createContext(box);
-vm.runInContext(fn(src, 'bkDvGroupOf') + fn(src, 'bkDvGroupEntries') + fn(src, 'bkDvGroupSummary'), box);
+vm.runInContext(fn(src, 'bkDvKeyOf') + fn(src, 'bkDvGroupOf') + fn(src, 'bkDvByGroup') + fn(src, 'bkDvGroupEntries') + fn(src, 'bkDvGroupSummary'), box);
 const page = [{ posting_date: '2026-11-10', lines: [] }];
 const head = (mode, key) => box.bkDvGroupSummary('INR', null, box.bkDvGroupEntries(mode, key));
 check('golden: the day head says 2 entries (the page holds 1)', () => assert.ok(/^2 entries/.test(head('day', '2026-11-10')), head('day', '2026-11-10')));

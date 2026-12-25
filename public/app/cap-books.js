@@ -2000,23 +2000,28 @@ function bkDvFmt(day, o) {
     return String(day).slice(0, 10);
   }
 }
+/** a date's group key by mode: the day, the week's Monday, or the month. No words and no date formatting: the group totals ask it for every day of the range */
+function bkDvKeyOf(date, mode) {
+  var dayKey = String(date || '').slice(0, 10);
+  if (mode === 'month') return dayKey.slice(0, 7);
+  if (mode !== 'week') return dayKey;
+  var dayStart = new Date(dayKey + 'T00:00:00Z');
+  return new Date(dayStart.getTime() - ((dayStart.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
+}
 /** Day = the date · Week = Mon–Sun with the ISO week number · Month = its name */
 function bkDvGroupOf(date, mode) {
   var dayKey = String(date || '').slice(0, 10),
-    dayStart = new Date(dayKey + 'T00:00:00Z');
-  if (mode === 'month') return { key: dayKey.slice(0, 7), label: bkDvFmt(dayKey, { month: 'long', year: 'numeric' }) };
+    key = bkDvKeyOf(date, mode);
+  if (mode === 'month') return { key: key, label: bkDvFmt(dayKey, { month: 'long', year: 'numeric' }) };
   if (mode === 'week') {
-    var monday = new Date(dayStart.getTime() - ((dayStart.getUTCDay() + 6) % 7) * 864e5),
+    var monday = new Date(key + 'T00:00:00Z'),
       thursday = new Date(monday.getTime() + 3 * 864e5),
       sunday = new Date(monday.getTime() + 6 * 864e5);
     var isoWeek = Math.ceil(((thursday - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7),
-      isoDate = function (x) {
-        return x.toISOString().slice(0, 10);
-      },
       dateFormat = { day: '2-digit', month: 'short' };
-    return { key: isoDate(monday), label: txf('Week {n}', { n: isoWeek }) + ' · ' + bkDvFmt(isoDate(monday), dateFormat) + ' – ' + bkDvFmt(isoDate(sunday), dateFormat) };
+    return { key: key, label: txf('Week {n}', { n: isoWeek }) + ' · ' + bkDvFmt(key, dateFormat) + ' – ' + bkDvFmt(sunday.toISOString().slice(0, 10), dateFormat) };
   }
-  return { key: dayKey, label: bkDvFmt(dayKey, { weekday: 'short', day: '2-digit', month: 'short' }) };
+  return { key: key, label: bkDvFmt(dayKey, { weekday: 'short', day: '2-digit', month: 'short' }) };
 }
 /** one CSV cell: a cell that starts like a formula is quoted as text (a plain number, negative too, stays a number), a cell with a comma, quote or line break is wrapped (the one reader: Day book and the bank's BRS) */
 function bkCsvCell(value) {
@@ -2107,24 +2112,39 @@ function bkDvText(entry, currency) {
     )
     .join(' ');
 }
+/** a server per-day map folded into mode's groups ONCE per answer, so a group head reads its total by key (walking every day for every group froze the tab, 25 Dec) */
+function bkDvByGroup(name, mode, fold, start) {
+  var answer = BK.dv.r, memo = answer.group_memo || (answer.group_memo = {}), id = name + ':' + mode;
+  if (!memo[id]) {
+    var byDay = answer[name], groups = (memo[id] = {});
+    Object.keys(byDay).forEach(function (day) {
+      var key = bkDvKeyOf(day, mode);
+      groups[key] = fold(key in groups ? groups[key] : start, byDay[day]);
+    });
+  }
+  return memo[id];
+}
+/** a day's Dr and Cr added to a group's: a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0), the total turns null and stays null */
+function bkDvAddDrCr(total, day, currency) {
+  if (!total) return null;
+  var one = day || {},
+    dr = CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency),
+    cr = CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency);
+  return dr == null || cr == null ? null : { dr: dr, cr: cr };
+}
 /** ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range, so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page. */
 function bkDvGroupDrCr(mode, key, currency) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.drcr_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  var total = { dr: 0, cr: 0 }; /* a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0): the total turns null and stays null */
-  Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; }).forEach(function (day) {
-    var one = byDay[day] || {}, dr = total && CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency), cr = total && CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency);
-    total = dr == null || cr == null ? null : { dr: dr, cr: cr };
-  });
-  return total;
+  var none = { dr: 0, cr: 0 }, groups = bkDvByGroup('drcr_by_day', mode, function (total, day) { return bkDvAddDrCr(total, day, currency); }, none);
+  return key in groups ? groups[key] : none;
 }
 /** ⭐ DRIFT per-day entry count (28 Nov 2026, P2 extra): a group's "n entries" is the SERVER's too — GET /daybook answers `entries_by_day` { day: n } for EVERY day of the range (the days add up to `total`). null = the server sent none (an older api): the head says no count rather than the number of rows loaded. */
 function bkDvGroupEntries(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.entries_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  return Object.keys(byDay).reduce(function (sum, day) {
-    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
-  }, 0);
+  var groups = bkDvByGroup('entries_by_day', mode, function (sum, day) { return sum + Number(day || 0); }, 0);
+  return groups[key] || 0;
 }
 /** the group head's words: how many entries (the server's, per day — bkDvGroupEntries) and Dr and Cr (the server's, per day — bkDvGroupDrCr); no sales, no tenders: the Day book shows none (Athi 10 Dec). (backlog: a server per-day tender reader) (plain text: the unit escapes it) */
 function bkDvGroupSummary(c, drcr, count) {
