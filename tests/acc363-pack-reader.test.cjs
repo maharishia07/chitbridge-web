@@ -28,7 +28,7 @@ function ctxFor(code, extra) {
   vm.createContext(ctx);
   vm.runInContext(read('engine/tax.js'), ctx, { filename: 'tax.js' });
   const helpers = read('app/helpers.js');
-  const names = ['shopReg', 'packWord', 'packRowKey', 'packRegForm', 'taxIdWord', 'bankCodeWord', 'PACK_WORDS', 'PACK_WORDS_NONE', 'REG_FORM_NONE'];
+  const names = ['shopReg', 'taxNumberReader', 'taxNumberShown', 'packWord', 'packRowKey', 'packRegForm', 'taxIdWord', 'bankCodeWord', 'PACK_WORDS', 'PACK_WORDS_NONE', 'REG_FORM_NONE'];
   vm.runInContext(names.map((n) => part(helpers, n)).join('\n'), ctx, { filename: 'helpers.js' });
   return ctx;
 }

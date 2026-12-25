@@ -33,7 +33,7 @@ const get = (p) => fetch('http://localhost:' + port + p, { headers: H }).then((r
   ok(kumar && kumar.gst_treatment === 'business_gst' && kumar.gst_no === '29ABCDE1234F1Z5' && kumar.place_of_contact === 'KA' && kumar.billing_address && kumar.billing_address.state === 'KA', 'the buyer contact: business_gst · gst_no · place_of_contact KA: ' + JSON.stringify(kumar && { t: kumar.gst_treatment, g: kumar.gst_no, p: kumar.place_of_contact }));
   const inv = (await get('/_invoices')).find((i) => i.reference_number === 'CB-zb2b1aaa');
   ok(inv && inv.customer_id === kumar.contact_id && inv.gst_treatment === 'business_gst' && inv.gst_no === '29ABCDE1234F1Z5' && inv.place_of_supply === 'KA', 'the invoice: customer_id of the buyer · business_gst · place_of_supply KA: ' + JSON.stringify(inv && { c: inv.customer_id, pos: inv.place_of_supply }));
-  ok(inv && inv.line_items[0].tax_id === 'gst5' && inv.line_items[0].hsn_or_sac === '1006', 'the line names the org GST5 tax group and the HSN: ' + JSON.stringify(inv && inv.line_items[0]));
+  ok(inv && inv.line_items[0].tax_id === 'igst5' && inv.line_items[0].hsn_or_sac === '1006', 'TN to KA is between two states: the line names IGST5, and the HSN: ' + JSON.stringify(inv && inv.line_items[0]));
   ok(r1.their_id === inv.invoice_id && r1.their_party === kumar.contact_id, 'pushOrder returns their_id + their_party for the receipt later');
   await a.pushOrder(Object.assign({}, inter, { chit_id: 'zb2b2bbb-0000' }));
   ok((await get('/_contacts')).filter((c) => c.contact_name === 'Kumar Traders Pvt Ltd').length === 1, 'second order from the same buyer: no second contact');
@@ -55,8 +55,18 @@ const get = (p) => fetch('http://localhost:' + port + p, { headers: H }).then((r
     items: [{ name: 'Idli Rice 25kg', hsn: '1006', qty: 4, unit: 'bag', rate: 1200, ass: 4800, gst_rate: 5, igst: 240, cgst: 0, sgst: 0 }], taxes: { cgst: 0, sgst: 0, igst: 240, cess: 0 }, taxable: 4800, total: 5040, itc_claim: 240, buyer_state: '29' };
   const pr1 = await a.pushPurchase(purchase); const vend = (await get('/_contacts')).find((c) => c.contact_name === 'Chennai Stores'); const bill = (await get('/_bills'))[0];
   ok(vend && vend.contact_type === 'vendor' && vend.gst_no === '33ABCDE1234F1Z7' && vend.place_of_contact === 'TN', 'the seller became a vendor contact with GSTIN + TN: ' + JSON.stringify(vend && { t: vend.contact_type, g: vend.gst_no }));
-  ok(bill && bill.vendor_id === vend.contact_id && bill.bill_number === 'CB-zpur5eee' && bill.source_of_supply === 'TN' && bill.destination_of_supply === 'KA' && bill.line_items[0].tax_id === 'gst5' && pr1.input_tax === 240, 'the Bill: vendor · seller ref as bill number · TN → KA · GST5 on the line · ITC 240: ' + JSON.stringify(bill && { v: bill.vendor_id, n: bill.bill_number, s: bill.source_of_supply, d: bill.destination_of_supply }));
+  ok(bill && bill.vendor_id === vend.contact_id && bill.bill_number === 'CB-zpur5eee' && bill.source_of_supply === 'TN' && bill.destination_of_supply === 'KA' && bill.line_items[0].tax_id === 'igst5' && pr1.input_tax === 240, 'the Bill: vendor · seller ref as the bill number · TN to KA is between two states, so IGST5 · input tax 240' + JSON.stringify(bill && { v: bill.vendor_id, n: bill.bill_number, s: bill.source_of_supply, d: bill.destination_of_supply }));
   await a.pushPurchase(purchase); ok((await get('/_contacts')).filter((c) => c.contact_name === 'Chennai Stores').length === 1, 'the vendor is created once');
+
+  /* inside one state (TN to TN) the same 5% is the GST group, not IGST: the two answers are told apart */
+  const state = '33', split = { cgst: 50, sgst: 50, igst: 0, cess: 0 };
+  await a.pushOrder({ chit_id: 'zin44ddd-0000', at: '2026-09-05T13:00:00Z', buyer: 'Madurai Stores', total: 2000, lines,
+    b2b: { buyer: { name: 'Madurai Stores', gstin: '33ABCDE5678F1Z3', state_code: state }, place_of_supply: state, supply: 'intra', taxes: split, taxable: 2000, total: 2100 } });
+  const local = (await get('/_invoices')).find((i) => i.reference_number === 'CB-zin44ddd');
+  ok(local && local.line_items[0].tax_id === 'gst5', 'TN to TN is inside one state: the invoice line names the GST5 group: ' + JSON.stringify(local && local.line_items[0]));
+  await a.pushPurchase(Object.assign({}, purchase, { chit_id: 'zpur6fff-0000', ref: 'CB-zpur6fff', buyer_state: state, items: [Object.assign({}, purchase.items[0], { igst: 0, cgst: 120, sgst: 120 })], taxes: { cgst: 120, sgst: 120, igst: 0, cess: 0 } }));
+  const localBill = (await get('/_bills')).find((b) => b.bill_number === 'CB-zpur6fff');
+  ok(localBill && localBill.line_items[0].tax_id === 'gst5', 'TN to TN: the bill line names the GST5 group: ' + JSON.stringify(localBill && localBill.line_items[0]));
 
   console.log((fail ? 'RED ' : 'GREEN ') + pass + ' passed · ' + fail + ' failed');
   fake.kill(); setTimeout(() => process.exit(fail ? 1 : 0), 200);

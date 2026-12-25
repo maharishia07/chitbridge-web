@@ -12,7 +12,7 @@ const ctx = { console, window: { addEventListener() {} }, document: { getElement
 ctx.tx = (s) => s; ctx.txn = (a) => a; ctx.esc = (s) => String(s); ctx.bkMoney = (m) => 'A$' + (m / 100).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',');
 ctx.CBLocale = { date: (ms) => new Date(ms).toISOString().slice(0, 10), number: (v) => String(v) };
 ctx.CBDraw = { bars: () => '<svg></svg>', cashLine: () => '<svg></svg>' };
-ctx.bkSoldLabel = () => 'Sold this year so far'; ctx.bkPeriodFrom = (from) => from; ctx.bkPct = (v) => v + '%';
+ctx.bkSoldLabel = () => 'Sold this year so far'; ctx.bkPeriodFrom = (from) => from; ctx.bkChangePct = (v) => v + '%'; ctx.bkSharePct = ctx.bkChangePct;
 ctx.api = async () => ({}); ctx.fmViews = () => ''; ctx.CBList = {};
 vm.createContext(ctx);
 vm.runInContext(require('./said-kit.cjs').SAID, ctx);

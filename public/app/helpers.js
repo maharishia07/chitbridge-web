@@ -228,6 +228,13 @@ function stockWord(countryCode) {
 function taxIdWord(cc) {
   return packWord('taxId', cc);
 }
+/** THE ONE WAY A TAX NUMBER IS SHOWN: as the country's pack writes it (ABN in groups); one the pack cannot read is shown as typed */
+function taxNumberReader(cc) { var pack = shopReg(cc) || {}; return pack.abn || pack.trn || pack.gstin; }
+function taxNumberShown(cc, number) {
+  var typed = String(number == null ? '' : number).trim(), reader = typed ? taxNumberReader(cc) : null;
+  var verdict = reader && reader.check ? reader.check(typed) : {};
+  return verdict.ok && verdict.formatted ? verdict.formatted : typed;
+}
 /** does the shop's tax turn on the STATE (India's CGST/SGST · IGST, pack.tax.supply 'state')? false under a border pack (Australia, the UAE); N2: false too when no pack is known (neutral, never India) */
 function packSplitsByState(cc) {
   var p = shopReg(cc);
@@ -250,11 +257,7 @@ function payModeOpts() {
 function moneyCellRead(cell) {
   return cell !== null && typeof cell === 'object' ? moneyRead(cell) : { amount: Number(cell || 0), currency: null };
 }
-/**
- * ⭐⭐ ONE GROUP SUM — TOTALLED PER CURRENCY, NEVER ACROSS (Athi, 2026-08-21: "a single group sum, gold standard").
- * ⚠️ lib/money.js THROWS on mixed currencies and _gsMoney (cap-folders) shows them side by side; the select bar once added a ₹500 chit and a $2,000 chit
- * into one tidy total in the READER's currency. A wrong number that looks like a total gets used, so a sum never spans two currencies.
- * ⚠️ A MISSING CURRENCY FALLS BACK TO THE READER'S (a row with none is almost always their own): grouping it under 'unknown' would split one honest total in two.
+/** ⭐⭐ ONE GROUP SUM — TOTALLED PER CURRENCY, NEVER ACROSS (Athi, 2026-08-21: "a single group sum, gold standard"). ⚠️ lib/money.js THROWS on mixed currencies and _gsMoney (cap-folders) shows them side by side; the select bar once added a ₹500 chit and a $2,000 chit into one tidy total in the READER's currency. A wrong number that looks like a total gets used, so a sum never spans two currencies. ⚠️ A MISSING CURRENCY FALLS BACK TO THE READER'S (a row with none is almost always their own): grouping it under 'unknown' would split one honest total in two.
  */
 function cbSumByCurrency(rows, amtKey, curKey) {
   var by = {};
@@ -294,8 +297,7 @@ function nm(v, fb) {
 /**
  * ⚠️ THE en-IN PIN IS GONE. It was deliberate and its reason was good — "so time is deterministic across
  * browsers" for the tests — but it showed 09:15 pm to a reader in Tokyo (21:15) and Dubai (09:15 م). Keeping
- * the test honest and the product wrong is the wrong trade: determinism belongs in the TEST, by setting a
- * locale, not in the product by denying every reader their own.
+ * the test honest and the product wrong is the wrong trade: determinism belongs in the TEST, by setting a locale, not in the product by denying every reader their own.
  * ⚠️ A reader who has chosen nothing gets their shop's country format, else the browser's (engines locale, XC-1119) — never a fixed country.
  */
 function fmtAt(ts) {
@@ -376,10 +378,8 @@ function timeAgo(ts) {
 /**
  * R7: one empty-state + one loader — every list re-hand-rolled these. (sub may contain HTML; title is escaped.)
  *
- * ⭐ `act` — THE EMPTY STATE OFFERS THE NEXT STEP. An empty screen is the FIRST screen: it is what a new user
- * and every prospect sees before there is any data to look at, and ours described the next step in prose
- * ("Add one with + New product") while making them go find the button. Naming the action and not offering it is
- * the one thing an empty state must never do — it is the only moment where the app knows exactly what the
+ * ⭐ `act` — THE EMPTY STATE OFFERS THE NEXT STEP. An empty screen is the FIRST screen: it is what a new user and every prospect sees before there is any data to look at, and ours described the next step in prose
+ * ("Add one with + New product") while making them go find the button. Naming the action and not offering it is the one thing an empty state must never do — it is the only moment where the app knows exactly what the
  * person should do next.
  *
  *   act = { label:'+ New product', onclick:"newProduct()" }
