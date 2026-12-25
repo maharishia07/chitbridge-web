@@ -188,3 +188,115 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   assert.deepStrictEqual(broken, []);
   console.log('chart-axis-1225: phone, Dr/Cr and meeting amounts ok');
 }
+
+// REP-87: the days-ahead cash line takes this axis, it brings no scale of its own
+{
+  const box = { console };
+  box.window = box;
+  box.globalThis = box;
+  box.esc = (text) => String(text);
+  vm.createContext(box);
+  ['engine/chart-draw.js', 'engine/chart-draw-rows.js', 'app/chart-draw-axis.js'].forEach((file) => vm.runInContext(read(file), box));
+  const balances = [5830000, 5620000, 6110000];
+  const short = (minor) => 'k' + minor / 100000;
+  const svg = box.CBDraw.cashLine(balances.map((value, at) => ({ label: 'day ' + at, value })), { fmt: short, tid: 'c' });
+  const sides = Array.from(svg.matchAll(/data-axis="amount"[^>]*>([^<]*)</g), (found) => found[1]);
+  assert.deepStrictEqual(sides, Array.from(box.CBDraw.axis.scale(balances, false).ticks, short), 'the side amounts are the axis helper\'s, from the round amount below the lowest');
+  const geometry = /function cashGeometry[\s\S]*?\n  }\n/.exec(read('engine/chart-draw-rows.js'))[0];
+  assert(/CBDraw\.axis\.frame/.test(geometry) && !/Math\.(max|min)/.test(geometry), 'the cash line brings its own scale');
+  const pages = ['../index.html'].concat(fs.readdirSync(path.join(__dirname, '..', 'public')).filter((file) => file.endsWith('.html')));
+  pages.filter((file) => read(file).includes('/engine/chart-draw-rows.js"')).forEach((file) => assert(read(file).includes('/app/chart-draw-axis.js"'), file + ' draws the cash line without the axis'));
+  console.log('chart-axis-1225: the cash line stands on the one axis');
+}
+
+// REP-87: columns with last year, the cash line and Finance's running balance take the same axis
+{
+  const box = { console };
+  box.window = box;
+  box.globalThis = box;
+  box.esc = (text) => String(text);
+  box.CBUiMoney = { shortText: (minor) => 's' + minor };
+  vm.createContext(box);
+  ['engine/chart-draw.js', 'engine/chart-draw-rows.js'].forEach((file) => vm.runInContext(read(file), box));
+  const points = [{ key: 'a', label: 'a', value: -2450000, line: 0 }, { key: 'b', label: 'b', value: 550000, line: null }];
+  const days = [{ label: 'a', value: 550000 }, { label: 'b', value: -2450000 }];
+  assert.strictEqual(box.CBDraw.bars(points, { currency: 'AUD' }), '', 'columns without the shared axis: no chart');
+  assert.strictEqual(box.CBDraw.cashLine(days, { currency: 'AUD' }), '', 'the cash line without the shared axis: no chart');
+  vm.runInContext(read('app/chart-draw-axis.js'), box);
+  const sides = (svg) => Array.from(svg.matchAll(/data-axis="amount"[^>]*>([^<]*)</g), (found) => found[1]);
+  const fromTo = ['s-3000000', 's-2000000', 's-1000000', 's0', 's1000000'];
+  assert.deepStrictEqual(sides(box.CBDraw.bars(points, { currency: 'AUD' })), fromTo, 'columns: a loss keeps its minus at the side');
+  assert.deepStrictEqual(sides(box.CBDraw.cashLine(days, { currency: 'AUD' })), fromTo, 'the cash line: a balance below zero keeps its minus at the side');
+  /* a writer that drops the sign (a loss chart) does not take the minus off the scale: profit 4,000 and loss -6,000 read -s below zero */
+  const bare = (minor) => 'x' + Math.abs(minor);
+  const sided = (values) => Array.from(box.CBDraw.axis.frame(values, { currency: 'AUD', fmt: bare }, true).texts);
+  assert(sided([400000, -600000]).some((text) => text === 's-600000'), 'profit and loss on one chart: ' + sided([400000, -600000]).join(' '));
+  assert(sided([-200000, -100000]).some((text) => text.startsWith('s-')), 'all losses: the scale below zero keeps its minus');
+  /* one axis, no two side amounts alike; losses only keep the minus, profits only none; with a currency and without one */
+  const both = [2000000, -1000000, 500000, -2000000];
+  for (const more of [{ currency: 'AUD', fmt: bare }, { fmt: bare }]) {
+    const texts = (values) => Array.from(box.CBDraw.axis.frame(values, more, true).texts);
+    const ticks = (values) => Array.from(box.CBDraw.axis.scale(values, true).ticks);
+    for (const values of [both, [-200000, -100000], [200000, 100000]]) {
+      const read = texts(values);
+      assert.strictEqual(new Set(read).size, read.length, 'two side amounts read the same: ' + read.join(' '));
+      assert.deepStrictEqual(read.map((text) => text.startsWith('-') || text.startsWith('s-')), ticks(values).map((tick) => tick < 0), 'a minus below zero and only there: ' + read.join(' '));
+    }
+  }
+  /* the callers: a writer that drops the sign stands only beside a side word or amounts that say their side in the bar; the axis never asks a writer about the sign */
+  fs.readdirSync(path.join(__dirname, '..', 'public', 'app')).filter((file) => file.endsWith('.js')).forEach((file) => {
+    const source = read('app/' + file);
+    assert(!/\bfmt: [^\n]*Math\.abs/.test(source), file + ': the one writer of a chart keeps the sign');
+    if (/barFmt[:(]/.test(source) && !file.startsWith('chart-draw')) assert(/valueLabels: 'inside'/.test(source), file + ': a writer without the sign is only for amounts that stand with their bar');
+  });
+  assert(!/fmt\(-/.test(read('app/chart-draw-axis.js')), 'the side asks the writer about the sign');
+  /* a low card: the lines stay, the amounts thin out so no two touch; zero keeps its own */
+  for (const height of [84, 90, 140, 150, 170]) {
+    const money = { currency: 'AUD', height };
+    const charts = [box.CBDraw.cashLine([{ label: 'a', value: 4200000 }, { label: 'b', value: 5200000 }], money), box.CBDraw.bars(points, money)];
+    charts.forEach((svg) => {
+      const at = Array.from(svg.matchAll(/<text x="[^"]*" y="([\d.]+)" text-anchor="end" data-axis="amount"/g), (found) => Number(found[1])).sort((one, two) => one - two);
+      assert(at.length >= 2, height + ' high: ' + at.length + ' amounts');
+      at.slice(1).forEach((y, i) => assert(y - at[i] >= 12.9, height + ' high: two amounts ' + (y - at[i]).toFixed(1) + ' apart'));
+      if (/data-axis="zero"/.test(svg)) assert(sides(svg).includes('s0'), height + ' high: zero keeps its amount');
+    });
+  }
+  /* a day's amount stands on its own ground: a dashed zero line running into it reads as a minus */
+  assert(/data-testid="[^"]*-start-words"[^>]*paint-order:stroke/.test(box.CBDraw.cashLine([{ label: 'a', value: 2000000 }, { label: 'b', value: -2000000 }], { currency: 'AUD', height: 84, startWords: 'A$20,000.00' })), 'the amounts at the days of the cash line have a ground');
+  /* and never on the dashed zero line, its last dash before the figure reads as a minus */
+  for (const height of [84, 150]) {
+    for (const run of [[2000000, -1000000, 500000, -2000000], [-2000000, 2000000, -500000, 1000000], [100000, -2000000, 2000000, -100000]]) {
+      const svg = box.CBDraw.cashLine(run.map((value) => ({ label: 'd', value })), { currency: 'AUD', height, startWords: 'first', endWords: 'last', lowestAt: run.indexOf(Math.min(...run)), lowestWords: 'low' });
+      const zero = Number(/y1="([\d.]+)"[^>]*data-axis="zero"/.exec(svg)[1]);
+      for (const found of svg.matchAll(/<text x="[^"]*" y="([\d.]+)"[^>]*data-testid="[^"]*-words"/g)) assert(zero < Number(found[1]) - 10 || zero > Number(found[1]) + 3, height + ' high: a day amount stands on the zero line');
+    }
+  }
+  /* one ground for words over lines: the four charts take it from the axis, none writes its own */
+  ['app/chart-draw-axis.js', 'app/chart-draw-inside.js', 'engine/chart-draw-rows.js', 'app/cap-finance-cash.js'].forEach((file) => {
+    const source = read(file);
+    assert(/\bGROUND\b/.test(source) && source.split('paint-order:stroke').length === (file === 'app/chart-draw-axis.js' ? 2 : 1), file + ': the words stand on the one ground');
+  });
+  /* by hand, one set of figures for each caller (minor units): lowest, highest → start, end, step */
+  [
+    ['Finance Cash, running balance', [550000, -2450000], -3000000, 1000000, 1000000],
+    ['How we are doing: sales by month', [1234500, 4890000, 0], 0, 5000000, 1000000],
+    ['How we are doing: profit by month', [-230000, 410000], -400000, 600000, 200000],
+    ['How we are doing: this week by weekday', [12000, 98000], 0, 100000, 20000],
+    ['Bank lines: total each month', [320000, 1575000], 0, 2000000, 500000],
+    ['the sample page', [42, 70], 0, 80, 20]
+  ].forEach(([name, values, low, high, step]) => {
+    const made = box.CBDraw.axis.scale(values, true);
+    assert.deepStrictEqual([made.low, made.high, made.step], [low, high, step], name);
+  });
+  /* every caller of the columns names its currency (the sample page its own writer) */
+  [['cap-books-overview.js', 4], ['cap-mis-pictures.js', 1], ['cap-mis-trend.js', 1], ['bank-group-calendar.js', 1], ['chart-sample.js', 1]].forEach(([file, calls]) => {
+    const source = read('app/' + file);
+    const found = source.split('CBDraw.bars(').slice(1).filter((after) => /(currency|fmt):/.test(after.slice(0, 400)));
+    assert.strictEqual(found.length, calls, file + ': a call to the columns names no currency');
+  });
+  const finance = read('app/cap-finance-cash.js');
+  assert(/CBDraw\.axis\.frame\(vals, \{ currency: currency \}, true\)/.test(finance) && /CBDraw\.axis\.grid\(/.test(finance) && !/Math\.max\.apply\(null, vals\)/.test(finance), 'Finance Cash brings its own scale');
+  const columnsPages = ['../index.html'].concat(fs.readdirSync(path.join(__dirname, '..', 'public')).filter((file) => file.endsWith('.html')));
+  columnsPages.filter((file) => read(file).includes('/engine/chart-draw.js"')).forEach((file) => assert(read(file).includes('/app/chart-draw-axis.js"'), file + ' draws charts without the axis'));
+  console.log('chart-axis-1225: columns, cash line and running balance stand on the one axis');
+}
