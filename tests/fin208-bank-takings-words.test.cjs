@@ -88,4 +88,4 @@ async function theReadFailsThenWorks() {
   assert.deepStrictEqual(bodies.map((body) => [body.kind, body.amount, body.output_tax_minor, body.tax_rate]), [['bank_sale', 500, 5000, '10'], ['bank_sale', 550, undefined, '0']]);
   await theReadFailsThenWorks();
   console.log('fin208-bank-takings-words: ok');
-})().catch((failure) => { console.error(failure); process.exitCode = 1; });
+})().catch((failure) => { console.log('failed: ' + String(failure.message).split('\n')[0] + ' · got ' + JSON.stringify(failure.actual) + ' · wanted ' + JSON.stringify(failure.expected)); process.exitCode = 1; });
