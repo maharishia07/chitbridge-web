@@ -52,11 +52,11 @@ const DAY = 'booksBS{"asOf":"2026-06-30"}', TODAY = 'booksBS{"kind":"today","ste
   });
   await ok('the profit line carries its period (server name + fy_from to the heading day); a loss keeps the server word; no fy_from leaves the row as it is', async () => {
     const own = await open(false, '?to=2026-06-30');
-    assert.ok(own.html.includes('Net profit 2025-07-01 – 2026-06-30'), own.html);
+    assert.ok(own.html.includes('Net profit · 2025-07-01 – 2026-06-30'), own.html);
     const loss = await open(true, '?to=2026-06-30', { equity: [{ code: null, name: 'Net loss', role: 'profit_to_date', amount_minor: -50000 }] });
-    assert.ok(loss.html.includes('Net loss 2025-07-01 – 2026-06-30') && !loss.html.includes('Net profit'), loss.html);
+    assert.ok(loss.html.includes('Net loss · 2025-07-01 – 2026-06-30') && !loss.html.includes('Net profit'), loss.html);
     const noFy = await open(true, '?to=2026-06-30', { fy_from: '' });
-    assert.ok(noFy.html.includes('Net profit') && !noFy.html.includes('Net profit 20'), noFy.html);
+    assert.ok(noFy.html.includes('Net profit') && !noFy.html.includes('Net profit · 20'), noFy.html);
   });
   await ok('no address: all three ask the owner default (today), no seat default of its own', async () => {
     for (const seat of [false, true]) assert.deepStrictEqual(q(await open(seat, '')), [TODAY]);
