@@ -136,7 +136,7 @@ function bkcMountOne(host, account) {
     storeKey: 'cb.bank.chartView',
     codes: { view: 'BKS014-S02' },
     aria: tx('Month-end balance in your books'),
-    fmt: (minor) => bkMoney(minor, currency),
+    fmt: (minor) => bkMoney(minor, currency), currency,
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),
     noteOf: (month) => bkcNoteOf(account, month), /* FW6-11 (Athi 23 Dec): every month's figure stands UPRIGHT (the chart helper's default), never level 'ends' labels that print over each other */

@@ -34,9 +34,45 @@ const short = require('../public/app/ui-money.js').shortText;
 const say = (minor, code) => short(minor, code).replace(/\s/g, ' ');
 const seen = [[0, 'AUD'], [99950, 'AUD'], [5000000, 'AUD'], [125000000, 'AUD'], [313215910850, 'AUD'], [-120000, 'AUD'], [99999999, 'AUD'], [5000000, 'INR'], [125000000, 'INR'], [313215910850, 'INR'], [5000000, 'AED'], [5000000, 'NZD']].map(([minor, code]) => say(minor, code));
 console.log(seen.join(' | '));
-const bare = seen.map((text) => text.replace(/[0-9].*/, ''));
-assert.deepStrictEqual(seen.map((text, i) => text.slice(bare[i].length)), ['0', '999.5', '50K', '1.25M', '3.13B', '1.2K', '1M', '50K', '12.5L', '313.22Cr', '50K', '50K']);
-assert(seen[5].startsWith('-') && !seen[0].startsWith('-'), 'a minus only where the amount is below zero');
+assert.deepStrictEqual(seen, ['A$0', 'A$999.5', 'A$50K', 'A$1.25M', 'A$3.13B', '-A$1.2K', 'A$1M', '\u20b950K', '\u20b912.5L', '\u20b9313.22Cr', 'AED 50K', 'NZ$50K']);
+assert.strictEqual(say(100000000000000, 'INR'), '\u20b91,00,000Cr', 'crores group in twos above the thousand');
+assert.strictEqual(say(100000000000000, 'AUD'), 'A$1,000B');
 assert.throws(() => short(100, ''), /currency/);
 assert.deepStrictEqual(Array.from(labels([100000000, 100100000, 100200000], (minor, places) => short(minor, 'AUD', places))).map((text) => text.replace(/.*\$/, '')), ['1M', '1.001M', '1.002M'], 'neighbours never read alike');
+const close = Array.from(labels([100000000, 100000020, 100000040], (minor, places) => short(minor, 'AUD', places)));
+assert(close[0] !== close[1] && close[1] !== close[2], 'twenty cents apart at a million: ' + close.join(' '));
+/* a steep line that runs through zero: no amount may sit on it, on the zero line or on another amount */
+{
+  const box = { left: 60, right: 760, top: 0, bottom: 230, zero: 150 };
+  const marks = [200, 40, 148, 152, 90, 220].map((y, i) => ({ x: 120 + i * 116, y, text: 'A$58,338.17' }));
+  const spots = page.CBDraw.axis.place(marks, box);
+  spots.forEach((spot, i) => {
+    assert(!(spot.top < box.zero + 1 && spot.bottom > box.zero - 1), 'amount ' + i + ' sits on the zero line');
+    assert(spot.left >= box.left && spot.right <= box.right, 'amount ' + i + ' leaves the chart');
+    for (let at = 1; at < marks.length; at++) {
+      for (let x = Math.max(spot.left, marks[at - 1].x); x <= Math.min(spot.right, marks[at].x); x += 1) {
+        const y = marks[at - 1].y + ((marks[at].y - marks[at - 1].y) * (x - marks[at - 1].x)) / (marks[at].x - marks[at - 1].x);
+        assert(!(y > spot.top && y < spot.bottom), 'amount ' + i + ' sits on the line');
+      }
+    }
+    spots.slice(i + 1).forEach((other, j) => assert(!(spot.left < other.right && other.left < spot.right && spot.top < other.bottom && other.top < spot.bottom), 'amounts ' + i + ' and ' + (i + 1 + j) + ' overlap'));
+  });
+}
+/* a steady fall, months closer together than an amount is wide (Harbour, Jul to Dec): every amount reads as its own point's */
+{
+  const box = { left: 46, right: 760, top: 0, bottom: 208 };
+  const marks = [33, 60, 86, 116, 144, 162].map((y, i) => ({ x: 76 + i * 60, y, text: 'A$58,338.17' }));
+  const far = (mark, spot) => Math.hypot(Math.max(spot.left - mark.x, 0, mark.x - spot.right), Math.max(spot.top - mark.y, 0, mark.y - spot.bottom));
+  page.CBDraw.axis.place(marks, Object.assign({ zero: null }, box)).forEach((spot, i) => marks.forEach((other, j) => assert(j === i || far(marks[i], spot) < far(other, spot), 'amount ' + i + ' reads as month ' + j)));
+}
 console.log('chart-axis-1225: ok');
+
+/* guard: no month chart without the axis helper, and every screen that draws one names its book's currency (else the side amounts print in full) */
+{
+  const app = path.join(__dirname, '..', 'public', 'app');
+  const views = fs.readFileSync(path.join(app, 'chart-draw-views.js'), 'utf8');
+  assert(/options\.axis = CBDraw\.axis\.frame\(/.test(views) && (views.match(/CBDraw\.axis\.ground\(/g) || []).length === 2, 'the line and the columns are drawn on the axis (chart-draw-axis.js)');
+  const callers = fs.readdirSync(app).filter((name) => name !== 'chart-sample.js' && /CBDraw\.series(Mount)?\(/.test(fs.readFileSync(path.join(app, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')) && !/^chart-draw-/.test(name));
+  assert(callers.length >= 5, 'the month charts are found: ' + callers.join(' '));
+  callers.forEach((name) => assert(/\bcurrency\b[,:]? ?/.test(fs.readFileSync(path.join(app, name), 'utf8')) && /(fmt: .*currency|currency: |\bcurrency,)/.test(fs.readFileSync(path.join(app, name), 'utf8')), name + ' draws a month chart and names no currency for its axis'));
+}

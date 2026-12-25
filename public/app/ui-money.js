@@ -119,7 +119,7 @@ var CBUiMoney = (function () {
     var major = minorToMajor(minorUnits, code),
       parts = shortParts(Math.abs(major), shortUnits(code), places === undefined ? 2 : places, decimalsOf(code)),
       halves = String(parts.number).split('.'),
-      digits = halves[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (halves[1] ? '.' + halves[1] : '');
+      digits = halves[0].replace(shortUnits(code) === SHORT_INDIAN ? /\B(?=(\d\d)*\d{3}(?!\d))/g : /\B(?=(\d{3})+(?!\d))/g, ',') + (halves[1] ? '.' + halves[1] : ''); /* lakh and crore group in twos above the thousand */
     var sign = drawnSign(code) || code;
     return (major < 0 && parts.number ? '-' : '') + sign + (/[A-Za-z]$/.test(sign) ? ' ' : '') + digits + parts.letter; /* a sign that is letters stands apart from the number: AED 50K */
   }

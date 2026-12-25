@@ -451,7 +451,7 @@ async function cbBsChartDraw(slot) {
     storeKey: 'cb.bs.chartView',
     codes: { view: 'CMP040-S01' },
     aria: tx('Balance sheet by month end'),
-    fmt: (minor) => bkMoney(minor, BS_CHART.currency),
+    fmt: (minor) => bkMoney(minor, BS_CHART.currency), currency: BS_CHART.currency,
     firstKey: bkBooksStartMonth(),
     monthWord: cbBsChartMonth,
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month end'), amount: tx('Amount'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }

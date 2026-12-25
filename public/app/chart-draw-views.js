@@ -73,7 +73,7 @@
   var widthOf = function (opts) { return (isInside(opts) && opts.width) || CHART_WIDTH; };
   /** a page's own svg style may stroke every text: an 'inside' chart says no stroke on its words */
   var noStroke = function (opts) { return isInside(opts) ? ';stroke:none' : ''; };
-  var topOf = function (opts) { if (isInside(opts) && opts.view === 'columns') return INSIDE_TOP; return opts && opts.valueLabels === 'ends' ? LEVEL_TOP : TOP; }; /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
+  var topOf = function (opts) { if (isInside(opts) && opts.view === 'columns') return INSIDE_TOP; return opts && (opts.valueLabels === 'ends' || (opts.axis && opts.view === 'line')) ? LEVEL_TOP : TOP; }; /* a line's amounts stand level, so it keeps no room for upright ones */ /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
   /** the plot's height: the fixed one, or the taller one a caller of this render asked for */
   var plotOf = function (opts) { return (opts && opts.plot) || PLOT; };
   function rangeOf(points, opts) {
@@ -86,6 +86,7 @@
         lowest = Math.min(lowest, value);
       }
     });
+    if (opts && opts.axis) { high = opts.axis.high; lowest = opts.axis.low; } /* chart-draw-axis.js says where the scale starts and ends */
     return { high: high, lowest: lowest, span: high - lowest || 1, top: topOf(opts), plot: plotOf(opts) };
   }
   function textOf(point, opts, thin) {
@@ -121,9 +122,13 @@
       return lines;
     }, []);
   }
+  /** the room the side amounts take at the left, the width of one month and the middle of a month */
+  var leftOf = function (opts) { return (opts.axis && opts.axis.gutter) || 0; };
+  var stepOf = function (points, opts) { return (widthOf(opts) - leftOf(opts)) / points.length; };
+  var middleOf = function (index, points, opts) { return leftOf(opts) + (index + 0.5) * stepOf(points, opts); };
   /** how one chart's status words are set out: each month's lines, the rows of the tallest, and stagger = one word alone is wider than its month (a narrow box), so every second month stands below */
   function noteLayout(points, opts) {
-    var room = widthOf(opts) / points.length - NOTE_GAP;
+    var room = stepOf(points, opts) - NOTE_GAP;
     var lines = points.map(function (point) { return noteLines(hookOf(opts, 'noteOf', point), room); });
     var rows = Math.max.apply(null, lines.map(function (own) { return own.length; }).concat(0));
     var stagger = lines.some(function (own) { return own.some(function (line) { return line.length * NOTE_CHAR > room; }); });
@@ -155,13 +160,13 @@
   /** the status word under a month, on as many lines as its layout says; it stays inside the box at both ends */
   function monthNote(lines, x, top, opts) {
     var long = Math.max.apply(null, lines.map(function (line) { return line.length; }));
-    var at = (isInside(opts) ? Math.max(long * 3, Math.min(x, widthOf(opts) - long * 3.1)) : x).toFixed(1); /* an 'inside' chart keeps the first and last month's words in the box */
+    var at = (isInside(opts) ? Math.max(leftOf(opts) + long * 3, Math.min(x, widthOf(opts) - long * 3.1)) : x).toFixed(1); /* an 'inside' chart keeps the first and last month's words in the box */
     var body = lines.length > 1 ? lines.map(function (line, row) { return '<tspan x="' + at + '" dy="' + (row ? NOTE_LINE : 0) + '">' + escape(line) + (row < lines.length - 1 ? '<tspan style="font-size:0"> </tspan>' : '') + '</tspan>'; }).join('') : escape(lines[0]);
     return '<text x="' + at + '" y="' + top + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + noStroke(opts) + '">' + body + '</text>';
   }
   /** the month under its point, the caller's note (a status word) below it */
-  function monthLabel(point, index, step, opts, layout) {
-    var x = index * step + step / 2, lines = layout.lines[index], foot = topOf(opts) + plotOf(opts);
+  function monthLabel(point, index, x, opts, layout) {
+    var lines = layout.lines[index], foot = topOf(opts) + plotOf(opts);
     var down = layout.stagger && index % 2 ? layout.rows * NOTE_LINE : 0;
     return (
       '<text x="' + x.toFixed(1) + '" y="' + (foot + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + noStroke(opts) + '">' + escape(point.label || '') + '</text>' +
@@ -186,7 +191,7 @@
   }
 
   /* what chart-draw-inside.js draws with: this file's own geometry, never a second copy */
-  CBDraw.seriesKit = { escape: escape, figure: figure, hookOf: hookOf, colourFor: colourFor, textOf: textOf, rangeOf: rangeOf, heightOf: heightOf, frame: frame, pointGroup: pointGroup, widthOf: widthOf, linked: linked, textColour: TEXT_COLOUR, muted: MUTED };
+  CBDraw.seriesKit = { escape: escape, figure: figure, hookOf: hookOf, colourFor: colourFor, textOf: textOf, zeroLine: zeroLine, rangeOf: rangeOf, heightOf: heightOf, frame: frame, pointGroup: pointGroup, widthOf: widthOf, linked: linked, textColour: TEXT_COLOUR, muted: MUTED };
 
   /* ── the four views ── */
   /** a point of the line: filled, or open for a part period (opts.valueLabels 'inside') */
@@ -196,13 +201,14 @@
   }
   function lineView(points, opts) {
     var range = rangeOf(points, opts),
-      step = widthOf(opts) / points.length,
+      amounts = CBDraw.axis.amounts(points, opts, range, function (index) { return middleOf(index, points, opts); }),
+      step = stepOf(points, opts),
       path = '',
       penDown = false,
       dots = '';
     points.forEach(function (point, index) {
       var value = figure(point.value),
-        x = index * step + step / 2;
+        x = middleOf(index, points, opts);
       if (value === null) {
         penDown = false;
         dots += pointGroup(point, '<rect x="' + (x - step / 2).toFixed(1) + '" y="' + range.top + '" width="' + step.toFixed(1) + '" height="' + PLOT + '" style="fill:transparent"/>', opts);
@@ -211,25 +217,25 @@
       var y = heightOf(value, range);
       path += (penDown ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
       penDown = true;
-      dots += pointGroup(point, dotOf(point, x, y, opts) + upright(textOf(point, opts, true), x, y - 10, opts, null, figure(point.value) < 0 ? { y: y, dx: 10 } : null), opts);
+      dots += pointGroup(point, dotOf(point, x, y, opts) + (amounts[point.key] || ''), opts);
     });
     var layout = noteLayout(points, opts), labels = points
       .map(function (point, index) {
-        return monthLabel(point, index, step, opts, layout);
+        return monthLabel(point, index, middleOf(index, points, opts), opts, layout);
       })
       .join('');
-    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + (opts.lineColour ? opts.lineColour() : LINE) + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
+    return frame(CBDraw.axis.ground(opts, range) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + (opts.lineColour ? opts.lineColour() : LINE) + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
   }
   function columnsView(points, asked) {
     var opts = isInside(asked) ? CBDraw.inside.tallerBothWays(points, asked) : asked,
       range = rangeOf(points, opts),
-      step = widthOf(opts) / points.length,
+      step = stepOf(points, opts),
       width = Math.max(4, Math.floor(step * 0.6)),
       zero = heightOf(0, range);
     var body = points
       .map(function (point, index) {
         var value = figure(point.value),
-          x = index * step + step / 2;
+          x = middleOf(index, points, opts);
         if (value === null) return pointGroup(point, '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + (zero - 3).toFixed(1) + '" width="' + width + '" height="3" style="fill:none;stroke:' + GRID + ';stroke-dasharray:2 2"/>', opts);
         var height = Math.max(1, Math.abs(heightOf(value, range) - zero)),
           top = value >= 0 ? zero - height : zero;
@@ -241,10 +247,10 @@
       .join('');
     var layout = noteLayout(points, opts), labels = points
       .map(function (point, index) {
-        return monthLabel(point, index, step, opts, layout);
+        return monthLabel(point, index, middleOf(index, points, opts), opts, layout);
       })
       .join('');
-    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + body + labels, chartHeight(points, opts, layout), opts);
+    return frame(CBDraw.axis.ground(opts, range) + body + labels, chartHeight(points, opts, layout), opts);
   }
   function barsView(points, opts) {
     if (isInside(opts)) return CBDraw.inside.barsView(points, opts);
@@ -273,6 +279,11 @@
       .join('');
     return frame(body, points.length * row, opts);
   }
+  /** the scale rounds up past the highest column, so the plot grows by the same share and no column gets shorter than its words */
+  function keepBars(list, options) {
+    var own = rangeOf(list, Object.assign({}, options, { axis: null })).span;
+    options.plot = Math.round(plotOf(options) * Math.max(1, (options.axis.high - options.axis.low) / own)); /* sum-ok: the plot's height on screen, no money figure */
+  }
   /**
    * series(view, points, opts) → the svg of Line, Columns or Bars ('' for table: the Table is mounted by seriesMount through CBList). opts { fmt (minor → text WITH the currency symbol: required), tid, aria }.
    * An unknown view is Line. No points → ''.
@@ -281,6 +292,8 @@
     var list = points || [],
       options = Object.assign({ tid: 'cv', aria: '' }, opts || {}, { view: viewOf(view) });
     if (!list.length || typeof options.fmt !== 'function') return '';
+    if (options.view === 'line' || options.view === 'columns') options.axis = CBDraw.axis.frame(list.map(function (point) { return figure(point.value); }), options, options.view === 'columns');
+    if (options.view === 'columns' && options.axis) keepBars(list, options);
     var draw = { line: lineView, columns: columnsView, bars: barsView }[options.view];
     return draw ? draw(list, options) : ''; /* the Table is the list control's: seriesMount mounts it */
   }
@@ -310,13 +323,12 @@
       '<div class="cb-cv-head">' + (opts.title ? '<strong class="cb-cv-title" data-testid="' + escape(opts.tid + '-title') + '" style="flex:1 1 auto;margin-right:auto;min-width:0">' + escape(opts.title) + '</strong>' : '') + (opts.headHtml || '') + '<select class="cb-cv-select" data-cbsid="' + escape(codeOf(opts, 'view')) + '" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
     );
   }
-  /** the line under the controls: what the chart leaves blank and why, built from the series (a blank month's reason) and opts.firstKey / opts.monthWord; '' when nothing is blank */
+  /** the line under the controls: what the chart leaves blank and why (months still to come say it by standing empty, Athi 25 Dec), built from the series (a blank month's reason) and opts.firstKey / opts.monthWord; '' when nothing is blank */
   function seriesCaption(points, opts) {
     var options = opts || {},
       list = points || [],
-      words = Object.assign({ later: 'later months still to come', before: 'no books before' }, options.words || {}),
+      words = Object.assign({ before: 'no books before' }, options.words || {}),
       parts = [];
-    if (list.some(function (point) { return point.reason === 'later'; })) parts.push(words.later);
     if (list.some(function (point) { return point.reason === 'before'; })) {
       parts.push(words.before + (options.firstKey ? ' ' + (options.monthWord ? options.monthWord(options.firstKey) : options.firstKey) : ''));
     }

@@ -159,6 +159,7 @@ console.log('compare (REP-66b): the nine hand-computed rows, geometry from the c
 const LOSSES = [151073, 147291, 135062, 152233, 141596, 82881];
 const plain = (minor) => 'A$' + (Math.abs(minor) / 100).toFixed(2);
 vm.runInContext(read('app/chart-draw-views.js'), ctx, { filename: 'app/chart-draw-views.js' });
+vm.runInContext(read('app/chart-draw-axis.js'), ctx, { filename: 'app/chart-draw-axis.js' });
 vm.runInContext(read('app/chart-draw-inside.js'), ctx, { filename: 'app/chart-draw-inside.js' });
 
 console.log('every value on its bar (the shared period chart, valueLabels inside)');
@@ -180,7 +181,8 @@ console.log('every value on its bar (the shared period chart, valueLabels inside
   const wordsAt = (mixed.match(/ y="[\d.]+" text-anchor="middle" data-testid="t-value"/g) || []).map((found) => Number(/[\d.]+/.exec(found)[0]));
   check(tall > Number(/viewBox="0 0 320 (\d+)"/.exec(columns)[1]), 'bars both ways: the chart is taller so the words have room');
   check(wordsAt.length === 6 && wordsAt.every((y) => y > 12 && y < 12 + 230), 'every word stays inside the plot, never over the months or the heading');
-  for (const view of ['columns', 'line']) check(/data-testid="cv-zero"[^>]*>0<\/text>/.test(D.series(view, six, loss)) && !D.series(view, six, { fmt: plain, tid: 't' }).includes('cv-zero'), view + ': a small 0 at the zero line, in this form only');
+  for (const view of ['columns']) check(/data-testid="cv-zero"[^>]*>0<\/text>/.test(D.series(view, six, loss)) && !D.series(view, six, { fmt: plain, tid: 't' }).includes('cv-zero'), view + ': a small 0 at the zero line, in this form only');
+  check(!D.series('line', six, loss).includes('cv-zero'), 'line: losses far from zero are drawn without the zero line (a line chart starts at the round amount below the lowest)');
   const host = { ownerDocument: null, innerHTML: '', addEventListener() {} };
   D.seriesMount(host, six, Object.assign({ firstView: 'columns', storage: { getItem: () => null, setItem() {} } }, loss));
   check(host.innerHTML.includes('data-view="columns"'), 'upright columns are the first view until the viewer picks another');

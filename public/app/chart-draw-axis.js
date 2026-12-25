@@ -1,10 +1,12 @@
 /* app/chart-draw-axis.js — CBDraw part: the value axis of a month chart — where it starts, where it ends and its round steps (25 Dec 2026).
- * OWNS      CBDraw.axis.scale(values, fromZero) → { low, high, step, ticks } in the values' own minor units · CBDraw.axis.labels(ticks, short) → one text for each tick, no two neighbours alike
+ * OWNS      CBDraw.axis.scale(values, fromZero) → { low, high, step, ticks } in the values' own minor units · CBDraw.axis.labels(ticks, short) → one text for each tick, no two neighbours alike ·
+ *           CBDraw.axis.frame(values, opts, fromZero) → the scale with its texts and the left gutter · CBDraw.axis.grid(made, yOf, width) → the lines and their amounts · CBDraw.axis.place(marks, box) → where each level amount stands, clear of the line ·
+ *           CBDraw.axis.amounts and CBDraw.axis.ground → the two parts the line and column views put in their svg
  * ID        CHS009
  * OWNER     cb-ux-locale
  * RISK      ui (screen only; picks the ends and steps of a scale, adds no money)
  * CARD      26-reporting-mis-and-bi/charts
- * CALLED BY nothing yet: the month chart views are to read it; loaded after chart-draw-views.js
+ * CALLED BY chart-draw-views.js (line and columns); loaded after it
  * FLOW      a chart's values ──▶ scale ──▶ low, high, ticks
  *
  * Athi, 25 Dec: "also the chart hangs on the middle, there is no x / y bar 0 line?" · "it has to be a chart form with amounts in it" · "we don;t need to start from zero" ·
@@ -61,9 +63,104 @@
     do {
       places += 1;
       texts = ticks.map(function (tick) { return short(tick, places); });
-    } while (places < 6 && texts.some(function (text, at) { return text === texts[at + 1]; }));
+    } while (places < 11 && texts.some(function (text, at) { return text === texts[at + 1]; }));
     return texts;
   }
+  var OWN_BY = 4; /* px an amount must be nearer its own point than the next */
+  var LABEL_CHAR = 6, AMOUNT_CHAR = 6.8, AMOUNT_HIGH = 11; /* one mono character of a 10px side label and of an 11px amount */
+  /** the short money text of the chart's own currency (opts.currency, ui-money.js shortText); a chart that names none writes its own exact text */
+  function shortOf(opts) {
+    if (!opts.currency || typeof root.CBUiMoney === 'undefined') return function (tick) { return opts.fmt(tick); };
+    var bare = opts.fmt(-100) === opts.fmt(100); /* a loss chart writes its amounts without the minus sign (the title says Loss): the side amounts do the same */
+    return function (tick, places) { return root.CBUiMoney.shortText(bare ? Math.abs(tick) : tick, opts.currency, places); };
+  }
+  /** a chart's axis: its scale, the short text of each line and the room they need at the left; null when the chart has no figure */
+  function frame(values, opts, fromZero) {
+    var made = scale(values, fromZero);
+    if (!made) return null;
+    made.texts = labels(made.ticks, shortOf(opts));
+    made.gutter = Math.max.apply(null, made.texts.map(function (text) { return text.length; })) * LABEL_CHAR + 8;
+    return made;
+  }
+  /** a thin line across at every step with its amount at the side; zero, where it is on the chart, is the stronger line. These texts are drawn only: no page reads them back */
+  function grid(made, yOf, width, zeroMark) {
+    return made.ticks.map(function (tick, at) {
+      var y = yOf(tick).toFixed(1), zero = tick === 0;
+      return '<line x1="' + made.gutter + '" x2="' + width + '" y1="' + y + '" y2="' + y + '" data-axis="' + (zero ? 'zero' : 'step') + '" style="stroke:' + (zero ? 'var(--muted,#6f6450)' : 'var(--line-3,#d8ccb0)') + ';stroke-width:' + (zero ? 1.5 : 0.5) + '"/>' +
+        '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + (zero && zeroMark ? '0' : made.texts[at].replace(/&/g, '&amp;').replace(/</g, '&lt;')) + '</text>';
+    }).join('');
+  }
+  /** does the straight run from a to b pass through the box */
+  function crosses(a, b, box) {
+    var from = Math.max(Math.min(a.x, b.x), box.left), to = Math.min(Math.max(a.x, b.x), box.right);
+    if (from > to) return false;
+    var yAt = function (x) { return b.x === a.x ? a.y : a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x); };
+    var one = yAt(from), two = yAt(to);
+    return Math.min(one, two) < box.bottom && Math.max(one, two) > box.top;
+  }
+  function meets(one, two) {
+    return one.left < two.right && two.left < one.right && one.top < two.bottom && two.top < one.bottom;
+  }
+  /** the places tried for one amount, nearest first: level above and below, further out, level beside the point, then upright */
+  function candidates(mark, box) {
+    var wide = mark.text.length * AMOUNT_CHAR, held = function (x) { return Math.max(box.left + wide / 2, Math.min(x, box.right - wide / 2)); };
+    var levelAt = function (dx, dy) {
+      var x = held(mark.x + dx), y = mark.y + dy;
+      return { x: x, y: y, upright: false, left: x - wide / 2, right: x + wide / 2, top: y - AMOUNT_HIGH + 2, bottom: y + 2 };
+    };
+    var aside = wide / 2 + 8;
+    var lean = wide / 2 - 6; /* starting or ending just past the point: the clear side of a sloping line */
+    var level = [levelAt(0, -9), levelAt(0, 17), levelAt(lean, -9), levelAt(-lean, 17), levelAt(-lean, -9), levelAt(lean, 17), levelAt(0, -23), levelAt(0, 31)];
+    [4, -9, 17].forEach(function (dy) { level.push(levelAt(-aside, dy), levelAt(aside, dy)); });
+    [-37, 45].forEach(function (dy) { level.push(levelAt(0, dy)); });
+    var standing = [-10, 10].map(function (dy) {
+      var end = mark.y + dy, top = dy < 0 ? end - wide : end;
+      return { x: mark.x, y: dy < 0 ? end : end + wide, upright: true, left: mark.x - AMOUNT_HIGH / 2, right: mark.x + AMOUNT_HIGH / 2, top: top, bottom: top + wide };
+    });
+    return level.concat(standing);
+  }
+  /** how far a point is from an amount's box: an amount must read as its own point's, so it stands nearer to it than to any other */
+  function away(mark, box) {
+    var dx = Math.max(box.left - mark.x, 0, mark.x - box.right), dy = Math.max(box.top - mark.y, 0, mark.y - box.bottom);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  /** marks = [{ x, y, text }] along the line, box = { left, right, top, bottom, zero (its y, or null) }: each amount level where it is clear of the line, the zero line and the other amounts, upright where no level place is */
+  function place(marks, box) {
+    var taken = [];
+    return marks.map(function (mark) {
+      var all = candidates(mark, box);
+      var clear = function (spot) {
+        return spot.top >= box.top && spot.bottom <= box.bottom && !taken.some(function (other) { return meets(spot, other); }) &&
+          !marks.some(function (one) { return one !== mark && away(one, spot) < away(mark, spot) + OWN_BY; }) &&
+          !(box.zero !== null && spot.top < box.zero + 1 && spot.bottom > box.zero - 1) &&
+          !marks.some(function (one, at) { return at > 0 && crosses(marks[at - 1], one, spot); });
+      };
+      var chosen = all.filter(clear)[0] || all[0];
+      taken.push(chosen);
+      return chosen;
+    });
+  }
+  /** the amounts of a line, each level above or below its point and never across the line (place) → { month key: svg text }; middleX(index) = the middle of that month */
+  function amounts(points, opts, range, middleX) {
+    var kit = root.CBDraw.seriesKit, shown = [], out = {};
+    points.forEach(function (point, index) {
+      var value = kit.figure(point.value), text = kit.textOf(point, opts, true);
+      if (value !== null && text) shown.push({ key: point.key, x: middleX(index), y: kit.heightOf(value, range), text: text });
+    });
+    var spots = place(shown, { left: (opts.axis && opts.axis.gutter) || 0, right: kit.widthOf(opts), top: 0, bottom: range.top + range.plot, zero: range.lowest <= 0 && range.high >= 0 ? kit.heightOf(0, range) : null });
+    shown.forEach(function (mark, at) { out[mark.key] = amountText(mark.text, spots[at], opts); });
+    return out;
+  }
+  function amountText(text, spot, opts) {
+    var kit = root.CBDraw.seriesKit, turn = spot.upright ? ' transform="rotate(-90 ' + spot.x.toFixed(1) + ' ' + spot.y.toFixed(1) + ')"' : '';
+    return '<text' + turn + ' x="' + spot.x.toFixed(1) + '" y="' + (spot.y + (spot.upright ? 4 : 0)).toFixed(1) + '" text-anchor="' + (spot.upright ? 'start' : 'middle') + '" data-testid="' + kit.escape(opts.tid + '-value') +
+      '" style="font:11px var(--mono,monospace);fill:' + kit.textColour + ';stroke:var(--card,#fffdf8);stroke-width:3;paint-order:stroke">' + kit.escape(text) + '</text>';
+  }
+  /** the lines across with their amounts; a chart with no figure keeps the one zero line */
+  function ground(opts, range) {
+    var kit = root.CBDraw.seriesKit;
+    return opts.axis ? grid(opts.axis, function (value) { return kit.heightOf(value, range); }, kit.widthOf(opts), opts.valueLabels === 'inside' && opts.view === 'columns') : kit.zeroLine(range, kit.widthOf(opts));
+  }
   root.CBDraw = root.CBDraw || {};
-  root.CBDraw.axis = { scale: scale, labels: labels };
+  root.CBDraw.axis = { scale: scale, labels: labels, frame: frame, grid: grid, place: place, amounts: amounts, ground: ground };
 })(typeof window !== 'undefined' ? window : globalThis);
