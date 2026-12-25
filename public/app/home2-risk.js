@@ -48,7 +48,7 @@
       line.className = 'ix-risk';
       line.href = PAGE;
       line.setAttribute('data-testid', 'ix2-risk');
-      line.setAttribute('data-cbsid', 'HOM001-B25');
+      line.setAttribute('data-cbsid', 'HOM001-B28');
       after.parentNode.insertBefore(line, after.nextSibling);
     }
     if (line.getAttribute('data-sig') !== inner) { line.setAttribute('data-sig', inner); line.innerHTML = inner; }
