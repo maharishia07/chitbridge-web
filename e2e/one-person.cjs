@@ -418,7 +418,7 @@ function route(S, r) {
     ok(await opened(pa), '11a · A\'s counter holds 2 unsent bills (1 database, 1 fallback) → Tally Test signs in and the shop OPENS');
     ok(await pa.locator('[data-testid="gate"]').count() === 0, '11a · no gate screen');
     await pa.waitForSelector('[data-testid="gate-notice"]', { timeout: 5000 }).catch(() => {});
-    const nt = (await pa.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim();
+    const nt = (await pa.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^!/, '');   /* the Home's row carries its ! mark */
     ok(nt === WORDS + 'Dismiss', '11a · one line names A and the count: "' + nt + '"');
     ok(await sessEnt(pa) === 'ent-B' && JSON.parse(await ls(pa, 'cb_owner') || '{}').ent === 'ent-B', '11a · B\'s own session is in place, and the browser\'s work is now B\'s');
     ok(await dumpA(pa) === before, '11a · A\'s database, queue rows, fallback row, cb_till_key and @' + SFX + ' keys are byte-identical before and after (' + before.length + ' bytes)');
@@ -475,7 +475,7 @@ function route(S, r) {
     await pd.click('[data-testid="gate-clear"]');
     ok(await opened(pd), '11d · once the tab is cleared, Tally Test opens');
     await pd.waitForSelector('[data-testid="gate-notice"]', { timeout: 5000 }).catch(() => {});
-    ok((await pd.textContent('[data-testid="gate-notice"]').catch(() => '')).indexOf(WORDS) === 0, '11d · and the notice follows the clear-out');
+    ok((await pd.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^!/, '').indexOf(WORDS) === 0, '11d · and the notice follows the clear-out');
     ok(await dumpA(pd) !== null && (await ls(pd, 'cb_till_key')) === 'KEY-A' && JSON.parse(dBefore).idb.queue.rows.length === 1 && (await queueCount(pd)) === 1, '11d · clearing the tab touched nothing of A\'s counter (key kept, queue 1)');
     await cd.close();
 
