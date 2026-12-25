@@ -76,8 +76,8 @@
     '.ev-warnbox{border:1px solid var(--warn,#B7791F);background:var(--warn-tint,#FFF4D6);color:var(--warn-3,#7A4B00);border-radius:8px;padding:8px 10px;font-size:var(--fs-2,14px);font-weight:700}' +
     '.ev-warnbox small{display:block;font-weight:400;margin-top:4px;font-size:var(--fs-1,12px)}' +
     '.ev-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}' +
-    '.ev-file{display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;border:1px solid var(--line,#DDD6C6);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:var(--fs-2,14px);padding:8px 12px;min-height:44px;cursor:pointer;text-align:start}' +
-    '.ev-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev-file span{color:var(--grey,#5E594D);font-size:var(--fs-1,12px);white-space:nowrap}' +
+    '.ev-file{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;border:1px solid var(--line,#DDD6C6);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:var(--fs-2,14px);padding:8px 12px;min-height:44px;cursor:pointer;text-align:start}' +
+    '.ev-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev-file span{color:var(--grey,#5E594D);font-size:var(--fs-1,12px);}' +
     '.ev-out{font-size:var(--fs-1,12px);min-height:1em}.ev-out[data-tone=error]{color:var(--disp,#8E3517);font-weight:700}' +
     '@media (max-width:700px){.ev{min-height:44px;padding:3px 12px}}';
   var cssDone = false;
@@ -293,7 +293,7 @@
   }
   /** who put a file there, when the server says so (a firm's seat under a grant): ' · Added by <name>, <firm>' */
   function addedBy(file) {
-    var who = file.added_by && [file.added_by.name, file.added_by.firm].filter(Boolean).join(', ');
+    var who = file.added_by && [file.added_by.name, file.added_by.firm].filter(function (part, at, parts) { return part && parts.indexOf(part) === at; }).join(', '); /* a firm signing in as itself is named once */
     return who ? ' · ' + esc(evidenceText(EVIDENCE_WORDS.addedBy).replace('{who}', who)) : '';
   }
   /** S1: pick a file and put it on the entry through the page's own door (cfg.attach(entry) → a promise; it refuses in the server's words); then the page repaints (cfg.after) and the sheet closes */
