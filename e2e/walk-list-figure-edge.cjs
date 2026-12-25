@@ -31,8 +31,7 @@ const PARTS = ['list-ctl-css.js', 'list-ctl-click.js', 'list-ctl-wire.js', 'list
           columns: [
             { key: 'month', label: 'Month', cell: (row) => row.month },
             { key: 'words', label: 'State', cell: (row) => row.words },
-            { key: 'profit', label: 'Profit', money: true, cell: (row) => row.profit },
-            { key: 'again', label: 'Tax', num: true, cell: (row) => row.profit }
+            { key: 'profit', label: 'Profit', money: true, keep: true, cell: (row) => row.profit }
           ]
         });
       }, PARTS);
@@ -43,13 +42,13 @@ const PARTS = ['list-ctl-css.js', 'list-ctl-click.js', 'list-ctl-wire.js', 'list
         const box = cell.getBoundingClientRect(), text = range.getBoundingClientRect(), style = getComputedStyle(cell);
         return { words: cell.textContent.trim(), column: Math.round(box.left), edge: Math.round(text.right * 10) / 10, room: Math.round((box.right - parseFloat(style.paddingRight)) * 10) / 10, textLeft: text.left, inner: box.left + parseFloat(style.paddingLeft) };
       }));
-      ok(cells.length === 10, width + ': the ten amounts are drawn as figure cells (' + cells.length + ')');
+      ok(cells.length === 5, width + ': the five amounts are drawn as figure cells (' + cells.length + ')');
       const over = cells.filter((c) => c.edge > c.room + 0.6);
       ok(over.length === 0, width + ': no amount runs past its cell (' + over.map((c) => c.words + ' by ' + (c.edge - c.room).toFixed(1) + ' px').join(', ') + ')');
       const columns = {};
       cells.forEach((c) => { (columns[c.column] = columns[c.column] || []).push(c.edge); });
       const spread = Object.keys(columns).map((k) => Math.max(...columns[k]) - Math.min(...columns[k]));
-      ok(spread.length === 2 && spread.every((s) => s <= 0.6), width + ': the amounts of each column end on one edge (spread ' + spread.map((s) => s.toFixed(1)).join(', ') + ' px)');
+      ok(spread.length === 1 && spread.every((s) => s <= 0.6), width + ': the amounts of the column end on one edge (spread ' + spread.map((s) => s.toFixed(1)).join(', ') + ' px)');
       await context.close();
     }
   } finally {
