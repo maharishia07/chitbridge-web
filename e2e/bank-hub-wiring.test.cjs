@@ -47,7 +47,7 @@ assert.strictEqual((card.match(/data-testid="bank-hub-go-/g) || []).length, 1, '
 assert.ok(card.includes('>Add Month 2026-09<'), 'the card button names the month, not Open');
 /* 25 Dec: signed months side by side are one chip (July and August here), so four months stand as three chips */
 assert.strictEqual((card.match(/data-testid="bank-hub-chip-/g) || []).length, 3, 'one chip for the signed run and one for each other month with a state');
-assert.ok(card.includes('<b>Month 2026-07\u2013Month 2026-08</b>') && card.includes('data-testid="bank-hub-chip-a1-2026-07"'), 'the joined chip names July to August and opens July');
+assert.ok(card.includes('<b>07\u201308</b>') && card.includes('data-testid="bank-hub-chip-a1-2026-07"'), 'the joined chip names July to August and opens July');
 assert.ok(card.includes('<small>No statement</small>') && card.includes('<small>Signed</small>') && card.includes('<small>Statement</small>'));
 ok('the card: name, the chart\'s own figure, one next action, a strip of 4 months in words');
 

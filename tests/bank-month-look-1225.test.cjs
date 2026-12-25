@@ -23,7 +23,7 @@ const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'
 function world(extra) {
   const ctx = Object.assign({
     console, window: { addEventListener() {} }, tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]),
-    bhnKind: NEXT.bhnKind, BKST: { data: { months, files: [file], today: '2026-12-25' } }, bankHomeStateOf: () => 'open', bankHomeLapsed: () => false, bankHomeMayAdd: () => true, bkbLoad: () => null, bkhFileSigned: () => false,
+    bhnKind: NEXT.bhnKind, bhnMonthLook: NEXT.bhnMonthLook, BKST: { data: { months, files: [file], today: '2026-12-25' } }, bankHomeStateOf: () => 'open', bankHomeLapsed: () => false, bankHomeMayAdd: () => true, bkbLoad: () => null, bkhFileSigned: () => false,
     bhcOpenOf: (files) => files.reduce((sum, one) => sum + (Number(one.open_lines) || 0), 0), bkhClearingLedger: (one) => !!one.clearing
   }, extra || {});
   vm.createContext(ctx);
