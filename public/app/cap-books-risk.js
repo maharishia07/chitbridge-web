@@ -62,7 +62,7 @@ function rkReadCash() {
 /** one read; a newer read wins; a failure is a sentence and a button, never a half page */
 async function rkLoad() {
   const generation = ++RISK.gen;
-  RISK.state = 'loading';
+  Object.assign(RISK, { state: 'loading', refused: false });
   rkPaint();
   try {
     const answer = await api('booksRisk');
@@ -72,7 +72,8 @@ async function rkLoad() {
   } catch (error) {
     if (generation !== RISK.gen) return;
     console.warn('risk: not read', error);
-    RISK.state = cbRefusalSaid(error, tx('Could not be read'));
+    RISK.refused = error.status === 403; /* a refusal is the server's own sentence and the way home; anything else may be tried again */
+    RISK.state = cbRefusalSaid(error, RISK.refused && error.message ? error.message : tx('Could not be read'));
   }
   rkPaint();
 }
@@ -157,7 +158,8 @@ const rkWaiting = (label) => '<section class="card rk-band" data-testid="rk-wait
 function rkPageHtml() {
   if (RISK.state === 'loading') return RK_KINDS.map(rkWaiting).join('');
   if (RISK.state === 'ready') return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + RISK.answer.kinds.map(rkBand).join('');
-  return '<p class="hint" data-testid="rk-failed">' + esc(RISK.state) + '</p><button type="button" class="btn" data-rk-retry data-cbsid="BKS031-B04">' + esc(tx('Try again')) + '</button>';
+  const next = RISK.refused ? '<a class="btn" href="index.html" data-cbsid="BKS031-B10">' + esc(tx('Back to Home')) + '</a>' : '<button type="button" class="btn" data-rk-retry data-cbsid="BKS031-B04">' + esc(tx('Try again')) + '</button>';
+  return '<p class="hint" data-testid="rk-failed">' + esc(RISK.state) + '</p>' + next;
 }
 /** paint the page where it is mounted */
 function rkPaint() {
