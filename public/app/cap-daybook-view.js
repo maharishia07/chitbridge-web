@@ -52,6 +52,11 @@
     if (!words) return '';
     return ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(words) + '">' + root.esc(who || words) + '</span>';
   }
+  /** one row an entry: the reader's own firm on every row says nothing (the name stays on the cell's hover) */
+  function ownName(entry) {
+    var stamp = entry.posted_by, acting = root.CBBooksActing;
+    return !!(stamp && acting && acting.isShopName && acting.isShopName(stamp.name || stamp.firm));
+  }
   /** the classification, small, under the big reason: the account the entry is counted as (P-08: "the reason is the big text and the classification small beside it") */
   function classLine(entry) {
     var first = countedName(entry);
@@ -60,9 +65,9 @@
     return words ? '<small class="dbv-cls" data-testid="db-class" style="color:var(--grey)">' + keepNumbers(words) + '</small>' : '';
   }
   /** the Table row's first line, across the whole row: the description (two lines at most, the whole of it on hover, on focus and in the opened row), who made it, the auditor's question */
-  function headLine(entry) {
-    var what = reason(entry);
-    return '<span class="dbv-d" title="' + root.esc(what) + '">' + keepNumbers(what) + '</span>' + madeBy(entry) + revLine(entry) + askLine(entry);
+  function headLine(entry, oneRow) {
+    var what = reason(entry), said = oneRow ? what.replace(/^Bank statement [^:]{6,30}: /, '') : what; /* one row an entry: the date has its own column, the bank's own words come first; the whole on hover */
+    return '<span class="dbv-d" title="' + root.esc(what) + '">' + keepNumbers(said) + '</span>' + (oneRow && ownName(entry) ? '' : madeBy(entry)) + revLine(entry) + askLine(entry);
   }
   /** the start of the second line: the date (hidden by cap-daybook.css while the Date column stands), the account it is counted as and the entry number */
   function metaLine(entry) {
@@ -332,7 +337,7 @@
   }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
-    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 110, maxw: root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc(reason(entry) + ' · ' + String(entry.entry_no || '')) + '">' + headLine(entry) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
+    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 110, maxw: root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc([reason(entry), entry.entry_no, root.bkPostedByText && root.bkPostedByText(entry)].filter(Boolean).join(' · ')) + '">' + headLine(entry, true) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
     declared.columns.forEach(function (column) { byKey[column.key] = column; });
     var date = Object.assign({}, byKey.date, { w: 104, maxw: 104, minw: 100, keep: true });
     var shown = [date, what].concat(columns(currency), proof(byKey));
@@ -340,6 +345,8 @@
     var total = root.BK && root.BK.dv && root.BK.dv.r ? root.BK.dv.r.total : null;
     var rest = declared.columns.filter(function (column) { return !taken[column.key]; });
     var list = Object.assign({}, declared, { key: 'daybook-rows', view: 'grid', columns: shown.concat(rest), defaultCols: shown.map(function (column) { return column.key; }), group: group(declared.group), total: total, readAllFirst: true, formOf: declared.key });
+    var opened = declared.next; /* what the row only says on hover stands in the opened row too (a keyboard or a finger has no hover); who made it is said there already (bkPostedByHTML) */
+    if (opened) list.next = function (entry, ctx) { return '<div class="sub" data-testid="db-all-words">' + root.esc(reason(entry)) + '</div>' + opened(entry, ctx); };
     delete list.gist;
     delete list.gistHtml;
     delete list.gistTid;
