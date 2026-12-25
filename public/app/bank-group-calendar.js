@@ -100,17 +100,20 @@ function bgcPickDay(day, rows) {
   rows.forEach((item) => { if (all) delete bgcBoard.sel[item.key]; else bgcBoard.sel[item.key] = true; });
   bgcBoard.seen = '';
   bgcJump = rows.length && !all ? day : '';
+  bgcBoard.dropped = 0;
   bankStmtPaint();
 }
 /** one line's tick box */
 function bgcTick(key, on) {
   if (on) bgcBoard.sel[key] = true; else delete bgcBoard.sel[key];
   bgcFocusKey = key;
+  bgcBoard.dropped = 0;
   bankStmtPaint();
 }
 /** every line, or none */
 function bgcPickAll(on) {
   bgcBoard.sel = on ? Object.fromEntries(bgcShown.map((item) => [item.key, true])) : {};
+  bgcBoard.dropped = 0;
   bankStmtPaint();
 }
 function bgcSwitchHtml() {

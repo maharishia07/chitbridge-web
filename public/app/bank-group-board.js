@@ -155,6 +155,7 @@ function bgbFollowed(role) {
 /** a line unpicked (odd) or picked back */
 function bgbPick(key, odd) {
   if (odd) GROUP_BOARD.odd[key] = true; else delete GROUP_BOARD.odd[key];
+  GROUP_BOARD.dropped = 0;
   bankStmtPaint();
 }
 function bgbSet(field, value) {
@@ -175,6 +176,7 @@ function bgbSortBy(sort) {
 }
 /** an amount limit changed: a picked line it now hides is unpicked (and said), so a hidden line is never posted */
 function bgbLimit(field, value) {
+  if (typeof BKSH !== 'undefined' && BKSH.posting) return; /* lines being added keep their picks: the boxes are off until the run ends */
   GROUP_BOARD[field === 'over' ? 'over' : 'limit'] = value;
   const hidden = Object.keys(GROUP_BOARD.sel).filter((key) => !bgbInAmount([bgbItem(key)].filter(Boolean)).length);
   hidden.forEach((key) => delete GROUP_BOARD.sel[key]);
@@ -192,7 +194,8 @@ function bgbLimitWords(all, shown) {
 /** over the list: sort by date or amount, and the At least / Under limits (the bar's own money field and words) */
 function bgbToolsHtml(all, shown) {
   const press = (sort, words) => '<button data-cbsid="BKS014-C36" type="button" class="seg2-btn" data-testid="bank-group-sort" data-sort="' + sort + '" aria-pressed="' + (GROUP_BOARD.sort === sort) + '" onclick="bgbSortBy(this.dataset.sort)">' + bgbEsc(words) + '</button>';
-  const box = (field, code, tid, label) => bulkAmountBoxHtml({ id: 'bgb_' + field, tid, label, text: GROUP_BOARD[field], extra: 'data-cbsid="' + code + '" data-field="' + field + '" onchange="bgbLimit(this.dataset.field,this.value)"' });
+  const busy = typeof BKSH !== 'undefined' && BKSH.posting;
+  const box = (field, code, tid, label) => bulkAmountBoxHtml({ id: 'bgb_' + field, tid, label, text: GROUP_BOARD[field], extra: 'data-cbsid="' + code + '" data-field="' + field + '" onchange="bgbLimit(this.dataset.field,this.value)"' + (busy ? ' disabled' : '') });
   const said = bgbLimitWords(all, shown);
   return '<div class="bgb-tools"><div class="bgb-views bgb-sort" role="group" aria-label="' + bgbEsc(tx('Sort by')) + '"><small>' + bgbEsc(tx('Sort by')) + '</small>' + press('date', tx('Date')) + press('amount', tx('Amount, largest first')) + '</div>' +
     '<div class="bulk-filters">' + box('over', 'BKS014-C37', 'bank-group-over', 'At least') + box('limit', 'BKS014-C38', 'bank-group-under', 'Under') + '</div>' +
@@ -351,7 +354,7 @@ async function bgbRun(keys) {
   await bulkRun(keys);
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
   const pickedSince = Object.fromEntries(Object.keys(GROUP_BOARD.sel || {}).filter((picked) => keys.indexOf(picked) < 0).map((picked) => [picked, true])); /* the owner may go on picking while a run adds lines: those picks stay */
-  Object.assign(GROUP_BOARD, stay ? { sel: pickedSince, odd: {}, move: 'none' } : Object.assign({ open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_LIMITS));
+  Object.assign(GROUP_BOARD, stay ? { sel: pickedSince, odd: {}, move: 'none', dropped: 0 } : Object.assign({ open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_LIMITS));
   bgbFreshAnswer();
   bankStmtPaint();
 }
