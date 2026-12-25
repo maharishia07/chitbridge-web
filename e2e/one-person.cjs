@@ -58,7 +58,7 @@ function route(S, r) {
   if (p === '/api/entities/verify' && m === 'POST') { const s = Object.values(SHOPS).find((x) => x.email === body.email); return s ? J(r, 200, { token: s.token, entity: { display_name: s.name, bridge_id: s.ent + '-br' } }) : J(r, 401, { error: 'bad code' }); }
   if (p === '/api/actors/check-login') return J(r, 200, { valid: true, has_pin: true });
   if (p === '/api/actors/login' && m === 'POST') return J(r, 200, { token: RAVI, actor: { display_name: 'Ravi', parent_entity: 'Tally Test', break_status: 'active' } });
-  if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: shop ? shop.name : '', currency_code: 'INR', gstn: null } });
+  if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: shop ? shop.name : '', currency_code: 'INR', gstn: null, country: 'IN' } });
   if (p === '/api/products') {
     const n = shop ? shop.items : 0, items = [];
     for (let i = 0; i < n; i++) items.push({ id: 'p' + i, item_data: { price: { amount: 10 }, cost: { amount: 5 }, category: 'S' + i } });
