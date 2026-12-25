@@ -241,12 +241,15 @@ function bkLtNodes() {
 function bkLtShown(code) {
   return BK.lt.all || bkLtActive(code);
 }
-/** the ONE 'with activity' rule (the tree and its count both ask it): moved in the period, or the open ledger; with no opening read every ledger counts */
+/** did the ledger move in the period shown; with no opening read every ledger counts */
+function bkLtMoved(code) {
+  var balances = BK.lt.bal;
+  return !balances || !balances.act || !!balances.act[String(code)];
+}
+/** the ONE 'with activity' rule (the tree and its count both ask it): moved in the period, or the open ledger */
 function bkLtActive(code) {
-  var b = BK.lt.bal,
-    sel = BK.lt.sel;
-  if (!b || !b.act) return true;
-  return !!b.act[String(code)] || !!(sel && !sel.party && sel.code === String(code));
+  var sel = BK.lt.sel;
+  return bkLtMoved(code) || !!(sel && !sel.party && sel.code === String(code));
 }
 /** the two counts of the switch: NOPR9 R5#17 one count, read from the SAME ledgers bkLtNodes lists: the control accounts (always listed, with their parties) count as ledgers, and 'with activity' asks bkLtShown, the rule the tree itself uses (so the open ledger counts too; before, '14' stood over 16 listed) */
 function bkLtCounts() {

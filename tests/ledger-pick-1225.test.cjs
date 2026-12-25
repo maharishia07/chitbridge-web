@@ -12,7 +12,7 @@ const acct = (code, name) => ({ code, name });
 function load(model, moved, on) {
   const page = {
     BK: { lt: { model, sel: { code: '6080' } } }, bookForm: () => on, esc: String, tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]),
-    bkLtActive: (code) => moved.includes(String(code)), bkLtBal: (code) => '<span data-testid="bal-' + code + '">A$1.00</span>',
+    bkLtActive: (code) => moved.includes(String(code)), bkLtMoved: (code) => moved.includes(String(code)), bkLtBal: (code) => '<span data-testid="bal-' + code + '">A$1.00</span>',
     bkLtAcct: (code) => [].concat(...model.map((b) => b.ctrl.concat(...b.groups.map((g) => g.accts)))).find((a) => a.code === code) || null
   };
   vm.createContext(page);
@@ -30,6 +30,12 @@ assert.deepStrictEqual(found('608'), ['6080'], 'the number\'s beginning');
 assert.deepStrictEqual(found('motor'), ['6080']);
 assert.deepStrictEqual(found('Vehicle'), ['6080'], 'any part of the name, any case');
 assert.deepStrictEqual(found('080'), [], 'the middle of a number is not its beginning');
+/* Harbour's case: 1040 Motor vehicles has no entries, 6080 Motor vehicle expenses has: a word finds the one with entries first, an exact number wins anyway */
+const motors = load([{ ctrl: [], groups: [{ accts: [acct('1040', 'Motor vehicles')] }, { accts: [acct('6080', 'Motor vehicle expenses'), acct('10401', 'Motor shed')] }] }], ['6080', '10401'], true);
+assert.deepStrictEqual(codes(motors.bkPickShown('motor').found), ['6080', '10401', '1040'], 'ledgers with entries first, in list order');
+assert.deepStrictEqual(codes(motors.bkPickShown('1040').found), ['1040', '10401'], 'the exact number always wins');
+vm.runInContext("BK_PICK.words = 'motor';", motors);
+assert.strictEqual(motors.bkPickListHTML().split('no entries').length - 1, 1, 'only the quiet one says so');
 assert.deepStrictEqual(found('rent'), ['6010'], 'a ledger with no activity is found');
 assert.deepStrictEqual(codes(page.bkPickShown('').active), moved, 'with nothing typed: the ledgers with activity');
 assert.strictEqual(page.bkPickShown('').total, 5);

@@ -41,7 +41,9 @@ function bkPickShown(words) {
   var all = bkPickAll(), query = String(words || '').trim().toLowerCase();
   if (query) {
     var matches = bkLtHit(query);
-    return { total: all.length, found: all.filter(function (entry) { return bkLtLedgerHit(entry, query, matches); }), active: [] };
+    var rank = function (entry) { return String(entry.code) === query ? 0 : bkLtMoved(entry.code) ? 1 : 2; }; /* the exact number, then ledgers with entries, then the rest; each in list order */
+    var found = all.filter(function (entry) { return bkLtLedgerHit(entry, query, matches); }).sort(function (left, right) { return rank(left) - rank(right); });
+    return { total: all.length, found: found, active: [] };
   }
   return { total: all.length, found: null, active: all.filter(function (entry) { return bkLtActive(entry.code); }) };
 }
@@ -58,10 +60,15 @@ function bkPickMark() {
   return typeof bkMountAttribute === 'function' ? bkMountAttribute('CMP079') : '';
 }
 
+/** 'no entries' beside a ledger that did not move in the period (the tree's own answer, no new read) */
+function bkPickQuietHTML(entry) {
+  return bkLtMoved(entry.code) ? '' : ' <small class="lp-quiet">' + esc(tx('no entries')) + '</small>';
+}
+
 /** one row of the list: number, name, the balance the tree shows */
 function bkPickRowHTML(entry, index) {
   var balance = bkLtBal(entry.code).replace(/ data-testid="[^"]*"/, ''); /* the tree keeps the one bal-<code> */
-  return '<div data-cbsid="CMP079-B03"' + bkPickMark() + ' role="option" id="lp-o-' + index + '" class="lp-row" data-testid="lp-opt-' + esc(entry.code) + '" data-code="' + esc(entry.code) + '" aria-selected="' + (index === BK_PICK.at) + '"><span>' + esc(bkPickName(entry)) + '</span>' + balance + '</div>';
+  return '<div data-cbsid="CMP079-B03"' + bkPickMark() + ' role="option" id="lp-o-' + index + '" class="lp-row" data-testid="lp-opt-' + esc(entry.code) + '" data-code="' + esc(entry.code) + '" aria-selected="' + (index === BK_PICK.at) + '"><span>' + esc(bkPickName(entry)) + bkPickQuietHTML(entry) + '</span>' + balance + '</div>';
 }
 
 /** a headed block of rows */
@@ -98,11 +105,20 @@ function bkPickHighlight(box, list) {
   row.scrollIntoView({ block: 'nearest' });
 }
 
+/** the list hangs at the box's lower edge, over the row below, at least as wide as the box */
+function bkPickPlace(box, list) {
+  if (!list.style) return;
+  list.style.top = box.offsetTop + box.offsetHeight + 'px';
+  list.style.insetInlineStart = box.offsetLeft + 'px';
+  list.style.minWidth = box.offsetWidth + 'px';
+}
+
 /** draw the list, or take it away */
 function bkPickPaint(box, list) {
   list.hidden = !BK_PICK.open;
   box.setAttribute('aria-expanded', String(BK_PICK.open));
   list.innerHTML = BK_PICK.open ? bkPickListHTML() : '';
+  if (BK_PICK.open) bkPickPlace(box, list);
   bkPickHighlight(box, list);
 }
 
@@ -235,11 +251,30 @@ function bkPickMount(heading) {
   if (kept) bkPickRestore(box, list, kept);
 }
 
+/** the period's two arrows stand beside the period button and say what they step: only the ledger's arrows stand beside the box */
+function bkPickStepper(page) {
+  var period = page.querySelector('.cbl-title [data-cbl-pop="period"]');
+  var fresh = page.querySelectorAll('.cbl-slot [data-lt^="step"]');
+  if (!period || !fresh.length) return;
+  page.querySelectorAll('[data-lp-moved]').forEach(function (old) { old.remove(); });
+  var anchor = period.closest('.cbl-anchor') || period;
+  Array.prototype.slice.call(fresh).reverse().forEach(function (button) {
+    var label = tx(button.getAttribute('data-lt') === 'stepback' ? 'Earlier period' : 'Later period');
+    button.setAttribute('data-lp-moved', '1');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    anchor.after(button);
+  });
+}
+
 /** the Ledgers head is redrawn by the list's own control: each time its title stands without the box, mount it */
 function bkPickWatch() {
   var seen = function () {
-    var heading = document.querySelector('#bk_lt .cbl-title h1');
+    var page = document.getElementById('bk_lt');
+    if (!page) { BK_PICK_BOX = null; return; } /* carried over only while the Ledgers page stands */
+    var heading = page.querySelector('.cbl-title h1');
     if (heading && !heading.querySelector('#lp_q')) bkPickMount(heading);
+    bkPickStepper(page);
   };
   new MutationObserver(seen).observe(document.body, { childList: true, subtree: true });
 }
@@ -255,10 +290,10 @@ function bkPickOtherHTML(line, words) {
 /** the box's own style, only under html.bf-ledgerpick's marks (its elements exist only when the part is on) */
 var BK_PICK_CSS = 'html.bf-ledgerpick #bk_lt .cbl-title{position:relative}html.bf-ledgerpick #bk_lt .cbl-title h1{display:flex;align-items:center;gap:4px;overflow:visible}' +
   '.lp-box{flex:0 1 30ch;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 8px;text-overflow:ellipsis}.lp-step{flex:0 0 auto}.lp-step:disabled{opacity:.35}' +
-  '.lp-list{position:absolute;top:100%;inset-inline-start:8px;width:min(440px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-toast,none);font-size:14px}' +
+  '.lp-list{position:absolute;width:min(440px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-toast,none);font-size:14px}' +
   '.lp-list[hidden]{display:none}#bk_lt #lg_out.lg-tview > .cbl-title > .lp-list:not([hidden]){display:block}#bk_lt #lg_out.lg-tview,#bk_lt #lg_out.lg-tview > .cbl-title{overflow:visible}' +
   '.lp-head{padding:6px 12px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--grey)}.lp-row{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;cursor:pointer;min-height:32px;align-items:center}' +
-  '.lp-row[aria-selected="true"],.lp-row:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}.lp-all{border-top:1px solid var(--line);font-weight:600}.lp-none{padding:10px 12px;color:var(--grey)}.lp-go{color:var(--blue);text-decoration:none}.lp-go:hover{text-decoration:underline}@media print{.lp-go{color:inherit}}';
+  '.lp-row[aria-selected="true"],.lp-row:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}.lp-all{border-top:1px solid var(--line);font-weight:600}.lp-none{padding:10px 12px;color:var(--grey)}.lp-quiet{color:var(--grey);font-size:12px}.lp-go{color:var(--blue);text-decoration:none}.lp-go:hover{text-decoration:underline}@media print{.lp-go{color:inherit}}';
 if (typeof document !== 'undefined' && document.head && bkPickOn() && !document.getElementById('lp_css')) {
   var bkPickStyle = document.createElement('style');
   bkPickStyle.id = 'lp_css';
