@@ -38,7 +38,7 @@ check(/cbCount\(value, row\.noun\)/.test(mis), 'the figure the owner points at s
 /* Home: the To do's rows and the door that is one of them are one count (walk: "5 Do first" beside "4 to do") */
 const home = app('home2.js');
 check(/door\.covered \? 0 : door\.n \|\| 1/.test(home) && /todoCounted = allCards\.some\(/.test(home) && /covered: todoCounted && idOf\(card\) === 'finance'/.test(home), 'a door the To do list already counts is drawn but added once (4 to do + the late-customer door = 4, not 5)');
-const needsBox = {}; vm.createContext(needsBox); vm.runInContext(lift(home, 'needsCount') + ';this.needs = needsCount;', needsBox);
+const needsBox = { window: {} }; vm.createContext(needsBox); vm.runInContext(app('home2-doors.js') + ';this.needs = window.CBHomeDoors.count;', needsBox);   /* REP-88: the count moved to its own file */
 check(needsBox.needs([{ n: 4 }, { n: 1, covered: true }]) === 4 && needsBox.needs([{ n: 4 }, { n: 1 }]) === 5 && needsBox.needs([{ n: 2 }]) === 2, 'needsCount: covered = 0, an own door still counts');
 
 /* the pay pattern needs several payments */
