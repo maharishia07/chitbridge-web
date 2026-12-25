@@ -117,7 +117,9 @@ console.log('books-form-switch: ok');
   assert.strictEqual(F.ovFindBillsPage(), 'payables');
 
   /* LW25-16 · 17: the profit picture and the tax tile, only with the part on */
-  sandbox.CBDraw = { inside: {} };
+  const kit = { CBDraw: { seriesKit: {} } }; /* the real colour rule, from the chart's own file */
+  require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'chart-draw-inside.js'), 'utf8'), kit);
+  sandbox.CBDraw = kit.CBDraw;
   sandbox.bkMoney = (minor) => 'A$' + (minor / 100).toFixed(2);
   const months = [{ key: '2026-11', value: -130000 }, { key: '2026-12', value: 5000, hatch: true }];
   sandbox.bookForm = () => false;

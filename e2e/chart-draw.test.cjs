@@ -198,7 +198,7 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
     const node = () => ({ style: {}, clientWidth: 700, setAttribute() {}, appendChild() {}, addEventListener() {}, querySelector: () => node() });
     const page = {
       document: { getElementById: () => null, createElement: node, head: node() },
-      window: { CBDraw: { seriesMount: (host, points, options) => (Object.assign(seen, { points, options }), { setOptions() {}, setPoints() {} }) } },
+      window: { CBDraw: { inside: D.inside, seriesMount: (host, points, options) => (Object.assign(seen, { points, options }), { setOptions() {}, setPoints() {} }) } },
       tx: (text) => text, esc: (text) => text, bkMountAttribute: () => '', bkQuiet: () => {}, bkToday: () => '2026-12-25',
       bkMoney: (minor) => (minor < 0 ? '-' : '') + plain(minor),
       monthNames: () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec']
@@ -237,6 +237,30 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
     }
   }
   check(on.options.noteOf('2026-12') === 'so far' && on.options.noteOf('2026-07') === '' && /--red-i/.test(on.options.colourOf('2026-07')), 'on: December says so far; a loss has the loss colour');
+}
+
+console.log('one colour rule for a month of profit: the P&L and How we are doing draw the same figures the same way');
+{
+  const page = { CBDraw: D, bookForm: () => true, tx: (text) => text, bkMoney: (minor) => plain(minor), bkToday: () => '2026-12-25', monthNames: () => [] };
+  page.window = { CBDraw: D };
+  vm.createContext(page);
+  vm.runInContext(read('app/cap-books-findings.js'), page);
+  vm.runInContext(read('app/cap-books-plcols.js'), page);
+  const RUNS = { losses: [-5, -7, -9], profits: [5, 7, 9], 'both ways': [5, -7, 9], 'a zero month': [-5, 0, -9], 'all zero': [0, 0, 0] };
+  const keys = ['2026-07', '2026-08', '2026-09'];
+  for (const [name, run] of Object.entries(RUNS)) {
+    const columns = keys.map((key, at) => ({ from: key + '-01', to: key + '-30', profit_minor: run[at] }));
+    const points = keys.map((key, at) => ({ key, value: run[at] }));
+    const drawn = (looks) => keys.map((key) => looks.colourOf(key)).concat(looks.lineColour()).join(' ');
+    page.columns = columns;
+    page.points = points;
+    check(drawn(vm.runInContext("plcLooks({ by: 'month' }, columns, 'AUD')", page)) === drawn(vm.runInContext("ovFindProfit(points, 'AUD', 700)", page)), name + ': the same colours, months and line');
+  }
+  const zero = D.inside.signLooks(keys, (key) => [-5, 0, -9][keys.indexOf(key)]);
+  check(/--blue/.test(zero.colourOf('2026-08')) && /--red-i/.test(zero.lineColour()), 'a month of 0.00 is neutral; the line through it and losses is red');
+  for (const file of ['app/cap-books-plcols.js', 'app/cap-books-findings.js']) {
+    check(read(file).includes('CBDraw.inside.signLooks(') && !/--(green-d|red-i)/.test(read(file)), file + ' takes its colours from the one rule and names none itself');
+  }
 }
 
 console.log('the status words under the months never run into each other (walk 25 Dec: "Check lines" at 63px a month)');

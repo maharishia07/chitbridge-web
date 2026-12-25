@@ -156,7 +156,7 @@
   function monthNote(lines, x, top, opts) {
     var long = Math.max.apply(null, lines.map(function (line) { return line.length; }));
     var at = (isInside(opts) ? Math.max(long * 3, Math.min(x, widthOf(opts) - long * 3.1)) : x).toFixed(1); /* an 'inside' chart keeps the first and last month's words in the box */
-    var body = lines.length > 1 ? lines.map(function (line, row) { return '<tspan x="' + at + '" dy="' + (row ? NOTE_LINE : 0) + '">' + escape(line) + (row < lines.length - 1 ? ' ' : '') + '</tspan>'; }).join('') : escape(lines[0]);
+    var body = lines.length > 1 ? lines.map(function (line, row) { return '<tspan x="' + at + '" dy="' + (row ? NOTE_LINE : 0) + '">' + escape(line) + (row < lines.length - 1 ? '<tspan style="font-size:0"> </tspan>' : '') + '</tspan>'; }).join('') : escape(lines[0]);
     return '<text x="' + at + '" y="' + top + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + noStroke(opts) + '">' + body + '</text>';
   }
   /** the month under its point, the caller's note (a status word) below it */

@@ -78,16 +78,15 @@ function plcTitle(reply, columns) {
   if (side === 'mixed') return tx(quarter ? 'Profit (loss) by quarter' : 'Profit (loss) by month');
   return tx(quarter ? 'Profit by quarter' : 'Profit by month');
 }
-/** green only for a profit, red only for a loss; income, expenses and a run of both are the neutral blue of the bank chart (Athi 25 Dec) */
-const plcColour = (sign) => (sign > 0 ? 'var(--green-d,#1f6b46)' : sign < 0 ? 'var(--red-i,#8E3517)' : 'var(--blue,#2468BD)');
 /** what the chart says and colours per column: a loss or profit is written without its sign, its word in the title (or under each column when both happen); a part month says so */
 function plcLooks(reply, columns, currency) {
   const profit = () => PLCOLS.show === 'profit_minor',
     columnOf = (key) => columns.find((column) => String(column.from).slice(0, 7) === key.slice(0, 7));
+  const look = window.CBDraw.inside.signLooks(columns.map((column) => String(column.from).slice(0, 7)), (key) => (profit() ? columnOf(key).profit_minor : 0));
   return {
+    colourOf: look.colourOf,
+    lineColour: look.lineColour,
     fmt: (minor) => bkMoney(profit() ? Math.abs(Number(minor)) : minor, currency), /* sum-ok: one server figure shown without its sign, the word Loss or Profit beside it says it */
-    colourOf: (key) => plcColour(profit() ? Math.sign(Number(columnOf(key).profit_minor)) : 0), /* sum-ok: the sign of the server's figure picks the colour; the word says it too */
-    lineColour: () => plcColour(profit() ? { loss: -1, profit: 1, mixed: 0 }[plcSide(columns)] : 0),
     noteOf: (key) => {
       const column = columnOf(key),
         side = profit() && plcSide(columns) === 'mixed' ? tx(Number(column.profit_minor) < 0 ? 'Loss' : 'Profit') : '', /* sum-ok: the sign of the server's figure picks the word */
