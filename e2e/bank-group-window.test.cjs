@@ -66,4 +66,12 @@ delete results.h;
 assert.ok(win.bgwDoneHtml(done).indexOf('Nothing of PUMPHOUSE CARD is left under Needs you.') > 0, 'one not in the books (guessed, or with the owner): the books are not claimed');
 assert.strictEqual(win.bgwDoneHtml({ label: 'PUMPHOUSE CARD', items: [items[0]] }), '', 'a held line still waits: not said');
 ok('nothing left is said only when nothing is left');
+/* a line that went to the owner to approve is ok AND held: it is not in the books and is not counted as added */
+global.txn = (one, many, count) => (count === 1 ? one : many).replace('{count}', count);
+items.forEach((item) => { results[item.key] = { ok: true }; });
+results.h = { ok: true, held: true };
+assert.ok(win.bgwDoneHtml(done).indexOf('in the books') < 0 && win.bgwDoneHtml(done).indexOf('Sent to the owner to approve.') > 0);
+assert.strictEqual(win.bgwRanWords(['h'], results), 'Sent to the owner to approve.');
+assert.strictEqual(win.bgwRanWords(['a', 'h'], results), '1 payment added. Sent to the owner to approve.');
+ok('a line waiting for the owner is neither in the books nor added');
 console.log(ran + ' checks passed');

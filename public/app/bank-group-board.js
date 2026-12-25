@@ -425,8 +425,11 @@ async function bgbRun(keys) {
   if (GROUP_BOARD.win) GROUP_BOARD.ran = keys; /* the window says how far the run is */
   const moving = GROUP_BOARD.win ? setInterval(bgwProgressPaint, 250) : 0;
   if (moving) queueMicrotask(bgwStart); /* at the run's first wait: by then it says it is on */
-  await bulkRun(keys);
-  clearInterval(moving);
+  try {
+    await bulkRun(keys);
+  } finally {
+    clearInterval(moving);
+  }
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
   const pickedSince = Object.fromEntries(Object.keys(GROUP_BOARD.sel || {}).filter((picked) => keys.indexOf(picked) < 0).map((picked) => [picked, true])); /* the owner may go on picking while a run adds lines: those picks stay */
   Object.assign(GROUP_BOARD, stay ? { sel: pickedSince, odd: {}, move: 'none', dropped: 0 } : Object.assign({ open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_LIMITS));
