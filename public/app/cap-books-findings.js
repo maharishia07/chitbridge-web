@@ -1,5 +1,5 @@
 /* app/cap-books-findings.js — CB ACCOUNTS · WHAT STANDS OUT (the owner, 25 Dec 2026): one read-only box at the top of How we are doing, four checks the books already make, each a press to the list that holds them.
- * OWNS      OV_FIND_WORDS · ovFindSupplier · ovFindAccount · ovFindBank · ovFindBoxHtml · ovFindingsPaint · ovFindGoDues · ovFindGoBank
+ * OWNS      ovFindProfit · ovFindTaxLabel · OV_FIND_WORDS · ovFindSupplier · ovFindAccount · ovFindBank · ovFindBoxHtml · ovFindingsPaint · ovFindGoDues · ovFindGoBank
  * CALLED BY cap-books-overview.js ovPaint (one line, when this file is there) · accounts.html late group "overview" · tests/books-form-switch.test.cjs
  * FLOW      supplier bills: booksDuesLoad → bkNeedsSum('pay') (the server's counts and overdue total) · bank lines: the bank page's Needs you lines → bgwFlags (the payments window's reader) ('dup', 'high') · press → the Payables list with that
  *           header chip pressed, or the payee's payments window on Suspicious
@@ -123,6 +123,26 @@ function ovFindGoBank(words) {
     ovFindWhen(function () { return document.querySelector('[data-testid="bank-group-show"][data-show="suspicious"]'); }, function (filter) { filter.click(); }, 0);
   }, 0);
 }
+/* ── LW25-16 and LW25-17: two things on the same page, behind the same part (off = as it was) ── */
+/** the profit picture with a loss said: the P&L month chart's own part (columns from the 0 line, every figure on its bar, the word Loss), or null with the part off */
+function ovFindProfit(points, currency, width) {
+  if (typeof bookForm !== 'function' || !bookForm('findings') || !CBDraw.inside || !points.length) return null;
+  var at = function (key) { return points.filter(function (point) { return point.key === key; })[0] || {}; };
+  var lossAt = function (key) { return Number(at(key).value) < 0; }, anyLoss = points.some(function (point) { return lossAt(point.key); }); /* sum-ok: the sign of the server's figure */
+  return {
+    valueLabels: 'inside', width: width,
+    fmt: function (minor) { return bkMoney(Math.abs(Number(minor)), currency); }, /* sum-ok: one server figure shown without its sign, the word Loss beside it says it */
+    colourOf: function (key) { return lossAt(key) ? 'var(--red-i,#8E3517)' : 'var(--green-d,#1f6b46)'; },
+    noteOf: function (key) {
+      var side = lossAt(key) ? tx('Loss') : anyLoss ? tx('Profit') : '';
+      return [side, at(key).hatch ? tx('so far') : ''].filter(Boolean).join(' ');
+    }
+  };
+}
+/** the tax tile's label with its quarter, the return's own name as the server sends it */
+function ovFindTaxLabel(word, taxLine) {
+  return typeof bookForm === 'function' && bookForm('findings') && taxLine.period_label ? word + ' · ' + taxLine.period_label : word;
+}
 /** every press of the box goes through here */
 function ovFindPressed(button) {
   var act = button.getAttribute('data-find'), cut = act.indexOf('|'), where = act.slice(0, cut), what = act.slice(cut + 1); /* sum-ok: a place in a word */
@@ -130,4 +150,4 @@ function ovFindPressed(button) {
   if (where === 'bank') return ovFindGoBank(what);
   location.hash = '#bank';
 }
-if (typeof module !== 'undefined') module.exports = { ovFindBoxHtml, ovFindSupplier, ovFindBank, ovFindingsPaint };
+if (typeof module !== 'undefined') module.exports = { ovFindProfit, ovFindTaxLabel, ovFindBoxHtml, ovFindSupplier, ovFindBank, ovFindingsPaint };

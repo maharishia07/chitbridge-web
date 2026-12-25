@@ -103,6 +103,19 @@ console.log('books-form-switch: ok');
   const held = whole.filter((item) => sandbox.bgwHas(flags, item.key, sandbox.BGW_HOLDS)).length;
   assert.deepStrictEqual(Array.from(rows, (row) => [row.kind, row.count].join(' ')), ['dup 2', 'high 1']);
   assert.strictEqual(rows[0].count + rows[1].count, held, 'box rows and window held lines are equal');
+  /* LW25-16 · 17: the profit picture and the tax tile, only with the part on */
+  sandbox.CBDraw = { inside: {} };
+  sandbox.bkMoney = (minor) => 'A$' + (minor / 100).toFixed(2);
+  const months = [{ key: '2026-11', value: -130000 }, { key: '2026-12', value: 5000, hatch: true }];
+  sandbox.bookForm = () => false;
+  assert.strictEqual(F.ovFindProfit(months, 'AUD', 360), null);
+  assert.strictEqual(F.ovFindTaxLabel('Refund due', { period_label: 'FY27 Q2' }), 'Refund due');
+  sandbox.bookForm = (part) => part === 'findings';
+  const looks = F.ovFindProfit(months, 'AUD', 360);
+  assert.deepStrictEqual([looks.valueLabels, looks.fmt(-130000), looks.noteOf('2026-11'), looks.noteOf('2026-12')], ['inside', 'A$1300.00', 'Loss', 'Profit so far']);
+  assert.ok(/red/.test(looks.colourOf('2026-11')) && /green/.test(looks.colourOf('2026-12')), 'a loss is never green');
+  assert.strictEqual(F.ovFindTaxLabel('Refund due', { period_label: 'FY27 Q2' }), 'Refund due · FY27 Q2');
+  assert.strictEqual(F.ovFindTaxLabel('Refund due', {}), 'Refund due');
   console.log('PASS what stands out: off = untouched, not looked at is said, counts and the one total');
 }
 
