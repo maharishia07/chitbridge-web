@@ -111,7 +111,7 @@
   function lsSet(k, v) {
     try {
       root.localStorage.setItem(k, v);
-    } catch (_) {}
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('avatar: best effort: failing here changes nothing the user sees', failure); }
   }
   function lsDel(k) {
     try {
