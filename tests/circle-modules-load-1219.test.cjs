@@ -58,6 +58,7 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.deepStrictEqual(b.module.exports.bhcRows({ months: ['2026-10', '2026-11'] }, {}), [{ month: '2026-10', state: 's-2026-10', lapsed: true }, { month: '2026-11', state: 's-2026-11', lapsed: false }]);
     assert.strictEqual(b.get('bhcSaysTwice')({ go: 'Add July', words: 'Add July 2026' }), true);
     assert.strictEqual(b.get('bhcSaysTwice')({ go: 'Sign off', words: 'Needs you' }), false);
+    assert.strictEqual(b.get('bhcSaysTwice')({ go: 'Answer 92 lines', words: '92 lines need you', once: true }), true); /* the count is said once, on the button */
   });
   await say('bank-hub-links: the place to return to and the bar that says it', () => {
     const b = load('bank-hub-links', { bkstE: esc }), x = b.module.exports;

@@ -16,6 +16,7 @@ function world() {
   box.window = box;
   box.globalThis = box;
   box.addEventListener = () => {};
+  box.bhnMonthLook = () => ({ tone: '', mark: '' }); /* bank-hub-next.js's one look, not loaded in this world */
   box.history = { state: null, pushState: (s, t, u) => log.push.push(u), replaceState: (s, t, u) => log.replace.push(u), back: () => { log.back = true; } };
   box.location = { hash: '' };
   box.document = { querySelector: (sel) => ({ disabled: false, focus: () => log.focus.push(sel) }), getElementById: () => null };
@@ -130,6 +131,12 @@ const peek = (box, expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, box)
   assert.strictEqual(tabs.split('bht-next"').length - 1, 1, 'one next mark');
   assert.strictEqual(tabs.split('aria-selected="true"').length - 1, 1, 'one tab is on');
   assert.ok(tabs.includes('data-testid="bank-hub-tab-needs"'));
+  const nextWas = box.bhcNextOf;
+  box.bhcNextOf = () => ({ tab: 'needs', once: true });
+  vm.runInContext("BANK_HUB.tab='statements'", box);
+  assert.ok(!box.bhtTabsHtml(account).includes('Needs you ('), 'the title button says the count: the tab does not say it again');
+  box.bhcNextOf = nextWas;
+  vm.runInContext("BANK_HUB.tab='needs'", box);
 
   const rows = box.bhtStatementsHtml(account);
   assert.ok(rows.indexOf('bank-hub-gap-2026-05') > -1 && rows.indexOf('bank-hub-gap-2026-05') < rows.indexOf('bank-hub-file-f1'), 'the newer gap sorts above the older file');
