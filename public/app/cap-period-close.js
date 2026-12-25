@@ -120,29 +120,48 @@ function peFoldedNotes(r) {
 const peBasHeadOn = (r) => !!r && typeof r.total_payable_minor === 'number' && typeof bookForm === 'function' && bookForm('bas'); /* only the return that answers its own total to pay has this head, the fact peReturnToPay reads: no other return sends it */
 /** ACC-571: with PAYG withheld, row 9 (the GST alone) reads as the amount to pay, so with the head on it is left out of a copy of the drawn answer (the list, Copy, Print, CSV and JSON read it). The headline keeps the server's total */
 const peReturnShown = (r) => (peBasHeadOn(r) && r.payg_payable_minor > 0 ? Object.assign({}, r, { boxes: (r.boxes || []).filter((box) => String(box.code) !== '9') }) : r); /* sum-ok: a presence test for PAYG withheld, no figure is worked out */
-/** the page title of the return: with the head on it says where it was prepared ("BAS (prepared here)") */
-const peBasTitle = (r, word) => (peBasHeadOn(r) ? txf('{name} (prepared here)', { name: word }) : word);
-/** the period the head's chip speaks of: none for a period that is running, or handled or declared outside these books, or with the head off */
+/** the page title of the return; with the head on, the one sentence every period shares stands beside it, on its line (the card says only what differs). textContent first: the next page's own title clears it */
+function peBasTitlePaint(node, r, word) {
+  node.textContent = word;
+  if (!peBasHeadOn(r)) return;
+  const say = (cls, words) => Object.assign(document.createElement('span'), { className: 'pe-beside ' + cls, textContent: txf(words, { who: r.authority, portal: r.portal }) });
+  node.append(say('pe-beside-long', 'Prepared here, lodged in the {who} portal ({portal})'), say('pe-beside-short', 'Prepared here, lodged in the {who} portal'));
+}
+/** the period the head's mark speaks of: every period that has something of its own to say (a due day, or that it is outside these books); none with the head off */
 function peBasChipPeriod(r) {
   const period = peBasHeadOn(r) && r.period;
-  if (!period || !period.due) return null;
-  return period.ended === false || period.handled_outside || period.before_books || !peReturnStage(r).lodge ? null : period;
+  return period && (period.due || period.handled_outside || period.before_books) ? period : null;
 }
-/** the head's one chip, from the server's period and stage: its due day, and whether it is closed in these books */
+/** the mark's words, from the server's period and stage: what is particular to this period and nothing else; a running one keeps "So far" (its amount is not final) and its due day */
+function peBasMarkWords(r, period) {
+  if (period.handled_outside) return peOutsideLabel();
+  if (period.before_books) return tx('Before your books');
+  const stage = peReturnStage(r), due = period.due ? bkDate(period.due) : '';
+  if (peBasPartTo(r)) return txf('{stage} · due {day}', { stage: stage.word, day: due });
+  if (!stage.lodge) return stage.word; /* declared lodged: the server's own word */
+  if (period.state === 'year_closed') return txf('Due {day}, closed with the year', { day: due });
+  if (peBasClosed(r)) return txf('Due {day}, closed here', { day: due });
+  return period.ended === false ? txf('Due {day}, not ended', { day: due }) : txf('Due {day}, not closed here', { day: due });
+}
+/** the day a running period's figures reach, '' for one that is not running: the server's stage, else (head on) the period's own part_to, because GET /returns does not send `stage` today (books-box-rows returnReply) */
+const peBasPartTo = (r) => (r.stage && r.stage.code === 'part' && r.stage.to) || (peBasHeadOn(r) && r.period && r.period.ended === false && r.period.part_to) || '';
+const peBasClosed = (r) => !!((r.closed_state && r.closed_state.closed) || r.period.closed);
+/** what this period is called wherever it is written down (print, copy, file): the card's mark with the head on, else the return's stage word */
+const peBasSays = (r) => { const period = peBasChipPeriod(r); return period ? peBasMarkWords(r, period) : peReturnStage(r).word; };
+/** the one mark beside the amount; amber only when the due day has passed and it is not closed here */
 function peBasDueChipHTML(r) {
   const period = peBasChipPeriod(r);
   if (!period) return '';
-  const closed = !!((r.closed_state && r.closed_state.closed) || period.closed);
-  const words = closed ? txf('Due {day}, closed here', { day: bkDate(period.due) }) : txf('Due {day}, not closed here', { day: bkDate(period.due) });
-  return '<span class="pe-due' + (!closed && period.overdue ? ' over' : '') + '" data-testid="pr-due-chip">' + esc(words) + '</span>';
+  const over = period.overdue && period.ended !== false && !period.handled_outside && !period.before_books && !peBasClosed(r) && peReturnStage(r).lodge;
+  return '<span class="pe-due' + (over ? ' over' : '') + '" data-testid="pr-due-chip">' + esc(peBasMarkWords(r, period)) + '</span>';
 }
-/** the picker's chosen period reads by its own name alone when the chip beside the amount says its due day and state */
+/** the picker's chosen period reads by its own name alone when the mark beside the amount says its due day and state */
 const peBasPickBare = (item) => !!PE_RET.r && !!PE_RET.r.period && item.period === PE_RET.r.period.period && !!peBasChipPeriod(PE_RET.r);
 /** may this return be saved as a file: the head on, and a period of these books (never one handled or declared outside them; a running one says "So far" in the file) */
 function peBasCanExport(r) {
   const period = peBasHeadOn(r) && r.period;
   if (!period || period.handled_outside || period.before_books) return false;
-  return (!!r.stage && r.stage.code === 'part') || peReturnStage(r).lodge;
+  return !!peBasPartTo(r) || peReturnStage(r).lodge;
 }
 /** the one Export box beside Copy figures and Print (the trial balance's own pattern): CSV or JSON */
 const peBasExportButtonsHTML = (r) =>
@@ -162,7 +181,7 @@ function peBasFile(answer) {
     return: answer.form,
     ...peBasWhose(),
     status: 'prepared here, not lodged from here',
-    figures: answer.stage && answer.stage.code === 'part' ? peReturnStage(answer).word : '',
+    figures: peBasSays(answer), /* the same words as the card's mark */
     period: answer.period.label || answer.period.period,
     due: answer.period.due || '',
     currency: answer.currency,

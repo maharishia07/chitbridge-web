@@ -46,7 +46,7 @@ const picOf = (page) => page.evaluate(() => {
   const rf = first && first.getBoundingClientRect();
   const tiles = Array.from(document.querySelectorAll('.bp-tile')).map((t) => Number(t.querySelector('b').innerText));
   return { band: document.querySelector('[data-testid="practice-band"]').getAttribute('data-band'), role: svg.getAttribute('role'), title: svg.querySelector('title').textContent, desc: svg.querySelector('desc').textContent,
-    segs, total: Number(pic.getAttribute('data-total')), count: pic.querySelector('[data-testid="practice-pic-count"]').innerText, figures: Array.from(svg.querySelectorAll('text')).map((t) => t.textContent), picBox: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)],
+    segs, total: Number(pic.getAttribute('data-total')), count: pic.querySelector('[data-testid="practice-pic-count"]').innerText, head: (document.querySelector('#bp_practice h2') || {}).innerText || '', figures: Array.from(svg.querySelectorAll('text')).map((t) => t.textContent), picBox: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)],
     tiles, listTop: Math.round(rl.y), firstRowBottom: rf ? Math.round(rf.bottom) : null, vh: innerHeight, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, svgRight: Math.round(svg.getBoundingClientRect().right), vw: innerWidth };
 });
 const listTopWithoutPic = (page) => page.evaluate(() => { const p = document.querySelector('[data-testid="practice-pic"]'); p.style.display = 'none'; const t = Math.round(document.querySelector('[data-testid="practice-list"]').getBoundingClientRect().y); p.style.display = ''; return t; });
@@ -89,7 +89,7 @@ const themeRows = (page, band, client) => page.evaluate(([band, client]) => {
       const want = (b.key === 'pipeline' ? ['books_in', 'complete', 'checked', 'ready', 'lodged'] : ['bank_unexplained', 'to_check', 'months_unlocked']).map((x) => apiN[x]).filter((x) => x > 0);
       ok(tag + ' segments equal the API tile counts', JSON.stringify(p.segs) === JSON.stringify(want), 'segs ' + p.segs + ' api ' + want + ' tiles-on-page ' + p.tiles);
       if (b.key === 'pipeline') ok(tag + ' segments sum to the stage tiles (= clients)', p.segs.reduce((a, c) => a + c, 0) === p.tiles.reduce((a, c) => a + c, 0), p.segs.reduce((a, c) => a + c, 0) + ' vs ' + p.tiles.reduce((a, c) => a + c, 0) + ' of ' + S.data.clients.length + ' clients');
-      ok(tag + ' text equivalent: role img + title + desc + visible count', p.role === 'img' && !!p.title && p.desc.length > 3 && p.count.length > 0, 'desc="' + p.desc + '" count="' + p.count + '" figures=' + p.figures);
+      ok(tag + ' text equivalent: role img + title + desc + visible count', p.role === 'img' && !!p.title && p.desc.length > 3 && (p.count.length > 0 || p.head.indexOf('· ' + p.total + ' ') >= 0), 'desc="' + p.desc + '" count="' + p.count + '" figures=' + p.figures);
       const top0 = await listTopWithoutPic(page);
       ok(tag + ' the picture pushes the list down by 0', p.listTop === top0, 'listTop ' + p.listTop + ' without the picture ' + top0);
       ok(tag + ' no sideways scroll, picture inside the viewport', p.sideways <= 0 && p.svgRight <= p.vw, 'sideways ' + p.sideways + ' svgRight ' + p.svgRight + '/' + p.vw);
