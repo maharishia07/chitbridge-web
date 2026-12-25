@@ -22,9 +22,19 @@
     'html.bf-head #ba_band.bk-headed .ba-reg{font-size:0;border:0;padding:0 4px;cursor:pointer;min-height:28px}html.bf-head #ba_band.bk-headed .ba-reg::after{content:"ⓘ";font-size:15px}' +
     'html.bf-head .bk-facts{position:absolute;inset-inline-end:0;top:100%;z-index:20;background:var(--card,#fffdf8);border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:8px 10px;font-size:13px;max-width:min(420px,90vw)}' +
     'html.bf-head body.bk-head-on #bk_body [data-testid=bs-net]{display:none}' +
+    /* a ledger's name and figure are said in the line: its own title and figures chip go */
+    'html.bf-head body.bk-head-on #bk_body .cbl-title:has([data-testid=lg-sum]) h1,html.bf-head body.bk-head-on #bk_body [data-testid=lg-sum]{display:none}' +
+    /* the profit and loss with dates typed: one row; the date boxes are smaller and the range line, which then says only the currency, goes */
+    '@media (min-width:701px){html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[type=date]){flex-wrap:nowrap!important}' +
+    'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar] input[type=date]{flex:0 0 8.6em;width:8.6em;min-width:0}html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[type=date]) select{flex:0 1 auto;min-width:0}' +
+    'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[type=date]) [data-testid=pl-range]{display:none}}' +
+    /* the date's arrows and the lifted balance sheet bar keep the look they have on the page */
+    'html.bf-head #ba_band.bk-one .bv-slot button{background:var(--surface);color:var(--ink);border:1px solid var(--line-3);border-radius:9px;min-height:30px;height:30px;padding:0 9px}html.bf-head #ba_band.bk-one .bv-slot button:disabled{opacity:.45}' +
+    'html.bf-head #ba_band.bk-one [data-testid=bs-bar]{display:flex;flex-wrap:nowrap;gap:4px;margin:0;align-items:center}html.bf-head #ba_band.bk-one [data-testid=bs-range],html.bf-head #ba_band.bk-one [data-testid=bs-balanced]{display:none}' +
+    'html.bf-head #ba_band.bk-one [data-testid=bs-bar] select{width:auto!important;min-height:30px;height:30px;padding-block:0}' +
     'html.bf-head #ba_band.bk-headed #ba_back{min-height:28px;height:30px;padding:0 9px}' +
     /* the trial balance in one line */
-    '@media (min-width:701px){html.bf-head #ba_band.bk-one{gap:0 8px}html.bf-head #ba_band.bk-one .bk-headline{flex:0 0 auto;gap:0 8px}html.bf-head #ba_band.bk-one .ba-reg{display:none}' +
+    '@media (min-width:701px){html.bf-head #ba_band.bk-one{gap:0 8px;margin-bottom:7px!important}html.bf-head #ba_band.bk-one .bk-headline{flex:0 0 auto;gap:0 8px}html.bf-head #ba_band.bk-one .ba-reg{display:none}' +
     'html.bf-head #ba_band.bk-one .bv-slot{display:flex;flex:1 1 0;min-width:0;align-items:center;justify-content:flex-start}html.bf-head #ba_band.bk-one .tb-line{flex-wrap:nowrap!important;gap:4px!important}' +
     'html.bf-head #ba_band.bk-one .tb-line button{min-height:30px;height:30px;padding:0 9px}html.bf-head #ba_band.bk-one .tb-line select{min-height:30px;height:30px;padding-block:0;flex:0 0 auto;width:auto!important;max-width:none!important}html.bf-head #ba_band.bk-one #tb_asof{min-width:13.5em}' +
     'html.bf-head #ba_band.bk-one #tb_only:disabled{display:none}html.bf-head #ba_band.bk-one:has(#tb_only:not(:disabled)) .tb-line{flex-wrap:wrap!important}' +
@@ -53,7 +63,7 @@
     var debit = textOf(find('tb-dr'));
     var balanced = textOf(chip).indexOf('✓') === 0;
     var figure = balanced ? '✓ ' + debit + ' ' + words('both sides') : textOf(chip) + ': ' + debit + ' Dr, ' + textOf(find('tb-cr')) + ' Cr';
-    return { figure: debit ? figure : '', tone: balanced ? 'ok' : 'bad', oneLine: true };
+    return { figure: debit ? figure : '', tone: balanced ? 'ok' : 'bad', oneLine: true, bar: '[data-testid="tb-line"]' };
   }
   /** the profit and loss: the words and figure of its own bottom row */
   function plHead() {
@@ -61,16 +71,18 @@
     var figure = row ? textOf(row.querySelector('[data-testid="pl-total-profit"]')) : '';
     return { figure: figure ? textOf(row.querySelector('td')) + ' ' + figure : '', period: daysOf('pl-range') };
   }
-  /** the balance sheet: the words of its net assets line */
+  /** the balance sheet: its net assets words as the pill, green while its own chip says it balances; with a day picked from the list its bar joins the line */
   function bsHead() {
     var line = find('bs-net');
-    return { figure: textOf(line && line.querySelector('b')), period: daysOf('bs-range') };
+    var chip = textOf(find('bs-balanced'));
+    var oneLine = !onBody('[data-testid="bs-bar"] input[type="date"]');
+    return { figure: textOf(line && line.querySelector('b')) || chip, tone: chip.indexOf('✓') === 0 ? 'ok' : 'bad', period: daysOf('bs-range'), oneLine: oneLine, bar: '[data-testid="bs-bar"]' };
   }
   /** one ledger: the title, the closing part of the figures chip and the period chip of the SAME head box */
   function ledgerHead(sum) {
     var box = (sum.closest && sum.closest('.cbl-title')) || sum.parentNode;
     var parts = textOf(sum).split(' · ');
-    return { name: textOf(box.querySelector('h1')), figure: parts[parts.length - 1], period: textOf(box.querySelector('[data-testid^="cbl-period-"]')) };
+    return { name: textOf(box.querySelector('h1')), figure: parts[parts.length - 1], period: '' }; /* the period chip stays below: it is the control */
   }
   /** the basis in words, read from the band's own registration facts (app/tax-registration.js): an accountant must see cash or accrual without a press */
   function basisOf(band) {
@@ -109,24 +121,24 @@
   /** a phone keeps its own rows */
   function isWide() { return typeof root.matchMedia !== 'function' || root.matchMedia('(min-width:701px)').matches; }
   function move(node, target) { if (node && target && node.parentNode !== target) target.appendChild(node); }
-  /** the trial balance's date, comparison and lines stand in the band's own slot for the period control; the pane (.bk-scroll) stays where it is */
-  function picksUp(band) {
+  /** the page's own controls stand in the band's slot for the period control; the pane (.bk-scroll) stays where it is */
+  var LIFTED = '[data-testid="tb-line"],[data-testid="bs-bar"]';
+  function picksUp(band, bar) {
     var slot = band.querySelector('.bv-slot');
-    var fresh = onBody('[data-testid="tb-line"]');
+    var fresh = onBody(bar);
     if (!slot || !fresh) return;
-    var stale = slot.querySelector('[data-testid="tb-line"]');
-    if (stale) stale.remove();
+    picksGone(band);
     slot.appendChild(fresh);
   }
   function picksGone(band) {
     var slot = band.querySelector('.bv-slot');
-    var stale = slot && slot.querySelector('[data-testid="tb-line"]');
+    var stale = slot && slot.querySelector(LIFTED);
     if (stale) stale.remove();
   }
   /** the line UNDER the table: the basis in words (a press opens the registration facts), the bank sign-off, Export at the right end */
   function lineUnder(band) {
     var bank = onBody('.bv-bankline'), foot = onBody('.bk-tb-foot');
-    var next = bank || foot;
+    var next = bank || foot || onBody('#bs_chart');
     var under = onBody('[data-testid="bk-head-under"]');
     if (!under) {
       if (!next) return;
@@ -229,13 +241,13 @@
       line.innerHTML = html;
     }
     if (!band.classList.contains('bk-headed')) headed(band, true);
-    if (info.oneLine && isWide()) oneLine(band, code);
+    if (info.oneLine && isWide()) oneLine(band, code, info.bar);
     else makeRoom(line);
   }
-  /** the trial balance as ONE line */
-  function oneLine(band, code) {
+  /** a statement's top as ONE line */
+  function oneLine(band, code, bar) {
     band.classList.add('bk-one');
-    picksUp(band);
+    picksUp(band, bar);
     lineUnder(band);
     headCurrency(code);
   }
