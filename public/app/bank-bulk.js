@@ -172,7 +172,7 @@ function bulkAskFirst(then) {
 function bulkQuestionHtml() {
   const blocker = typeof bankCheckBlocker === 'function' ? bankCheckBlocker() : null;
   if (!blocker) return '';
-  const confirm = typeof bkbReadOnly === 'function' && bkbReadOnly() ? '' : ' <button data-cbsid="BKS014-C43" type="button" class="bks-btn" data-testid="bank-question-confirm" data-code="' + bkstE(blocker.confirm) + '" onclick="bulkConfirm(this.getAttribute(\'data-code\'))">' + bkstE(tx('Confirm')) + '</button>';
+  const confirm = typeof bkbReadOnly === 'function' && bkbReadOnly() ? '' : ' <button data-cbsid="BKS014-B80" type="button" class="bks-btn" data-testid="bank-question-confirm" data-code="' + bkstE(blocker.confirm) + '" onclick="bulkConfirm(this.getAttribute(\'data-code\'))">' + bkstE(tx('Confirm')) + '</button>';
   return '<p class="pe-note" role="status" data-testid="bank-question">' + bkstE(blocker.words) + confirm + '</p>';
 }
 function bulkConfirm(code) {
