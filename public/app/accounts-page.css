@@ -152,14 +152,9 @@ body:has(.bk-scroll,.ov-pics) .main{display:flex;flex-direction:column;overflow:
 body:has(.bk-scroll,.ov-pics) .content{flex:1 1 auto;min-height:0;padding-bottom:8px}
 .content>#bk_body:has(>.bk-scroll){flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
 #bk_body>.bk-scroll{flex:1 1 auto}
-/* LW25-06/07 (Athi 25 Dec, "like a desktop application"): on a desktop width the entries opened under a report line scroll in their own box, and the P&L / Balance sheet closing line stays in the pane.
-   Screen only and above the phone fold: print gives every line, the phone page scrolls as before. Overscroll is left to chain, so the wheel at the box's end moves the report. */
-@media screen and (min-width:701px){
-  .bk-scroll .bk-drill-lines{max-height:clamp(140px,32vh,360px);overflow-y:auto}
-  .bk-scroll:has(.bk-st){scroll-padding-block:30px 36px}
-  .bk-scroll .bk-st tbody tr.bk-tot:last-child td{position:sticky;bottom:0;background-color:var(--surface)}
-  .bk-scroll .bk-st tbody tr.bk-tot.bk-over:last-child td{background-image:linear-gradient(var(--amber-t),var(--amber-t))}
-}
+/* LW25-06/07 (25 Dec): desktop width, screen only (print gives every line, the phone page scrolls as before): opened entries scroll in their own box; the P&L / Balance sheet closing line stays; overscroll chains, so no wheel trap */
+@media screen and (min-width:701px){.bk-scroll .bk-drill-lines{max-height:clamp(140px,32vh,360px);overflow-y:auto}.bk-scroll:has(.bk-st){scroll-padding-block:30px 36px}
+  .bk-scroll .bk-st tbody tr.bk-tot:last-child td{position:sticky;bottom:0;background-color:var(--surface)}.bk-scroll .bk-st tbody tr.bk-tot.bk-over:last-child td{background-image:linear-gradient(var(--amber-t),var(--amber-t))}}
 /* How we are doing: the headline and tiles keep their height, the pictures take the rest and scroll inside - the page itself never does */
 .content>#bk_body:has(.ov-pics){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #bk_body .ov,#bk_body #ov_main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
