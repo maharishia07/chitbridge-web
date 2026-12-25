@@ -174,17 +174,16 @@
   }
 
   var CASH_SIZE = { padTop: 18, padBottom: 32, padX: 6 };
-  /** the line's x/y per point on one scale: the range of the figures (a line need not start at zero, unlike a bar), widened to include zero when a balance goes below it, so a shortfall shows against the zero line */
-  function cashGeometry(points, width, height) {
+  /** the line's x/y per point on the month charts' one axis (app/chart-draw-axis.js): it starts at the round amount below the lowest, with the amounts at the side */
+  function cashGeometry(points, options, width, height) {
     var vals = points.map(function (p) { return figure(p.value); }),
-      known = vals.filter(function (v) { return v !== null; }),
-      high = Math.max.apply(null, known),
-      lowest = Math.min.apply(null, known),
-      span = high - lowest || Math.abs(high) || 1,
-      inner = height - CASH_SIZE.padTop - CASH_SIZE.padBottom;
-    var yAtValue = function (v) { return CASH_SIZE.padTop + ((high - v) / span) * inner; };
-    var xAtIndex = function (i) { return CASH_SIZE.padX + (points.length < 2 ? 0 : (i * (width - 2 * CASH_SIZE.padX)) / (points.length - 1)); };
-    return { vals: vals, xAtIndex: xAtIndex, yAtValue: yAtValue, zero: yAtValue(0), crosses: lowest < 0, showZero: lowest <= 0 && high >= 0 };
+      made = CBDraw.axis.frame(vals, { currency: options.currency, fmt: options.fmt || function () { return ''; } }, false),
+      inner = height - CASH_SIZE.padTop - CASH_SIZE.padBottom,
+      left = made.gutter + CASH_SIZE.padX;
+    var yAtValue = function (v) { return CASH_SIZE.padTop + ((made.high - v) / (made.high - made.low)) * inner; };
+    var xAtIndex = function (i) { return left + (points.length < 2 ? 0 : (i * (width - CASH_SIZE.padX - left)) / (points.length - 1)); };
+    var crosses = vals.some(function (v) { return v !== null && v < 0; });
+    return { vals: vals, made: made, xAtIndex: xAtIndex, yAtValue: yAtValue, crosses: crosses };
   }
   /** one dot, a 2px card-coloured ring so it reads over the line */
   function cashDot(x, y, hollow, tid) {
@@ -192,7 +191,7 @@
   }
   /** a label that stays inside the viewBox: turned to end/start near the edges */
   function cashLabel(x, y, text, width, tid) {
-    var anchor = x > width - 70 ? 'end' : x < 70 ? 'start' : 'middle';
+    var anchor = x > width - 70 ? 'end' : x < 120 ? 'start' : 'middle'; /* 120: clear of the side amounts too */
     return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + anchor + '" data-testid="' + tid + '" style="font:11px var(--mono,monospace);fill:var(--ink,#2a2418)">' + escape(text) + '</text>';
   }
   /** the polyline as an SVG path, broken at a null */
@@ -219,10 +218,6 @@
     if (at > 0 && at < last && geometry.vals[at] !== null) out += cashDot(geometry.xAtIndex(at), geometry.yAtValue(geometry.vals[at]), true, tid + '-lowest') + (options.lowestWords ? cashLabel(geometry.xAtIndex(at), geometry.yAtValue(geometry.vals[at]) + 17, options.lowestWords, width, tid + '-lowest-words') : '');
     return out;
   }
-  /** the zero line, drawn only when the figures reach zero (dashed when the balance goes below it) */
-  function cashAxis(geometry, width) {
-    return !geometry.showZero ? '' : '<line x1="0" x2="' + width + '" y1="' + geometry.zero.toFixed(1) + '" y2="' + geometry.zero.toFixed(1) + '" style="stroke:var(--line-3,#d8ccb0);stroke-width:1' + (geometry.crosses ? ';stroke-dasharray:4 3' : '') + '"/>';
-  }
   /** the first and last day's labels under the line */
   function cashEnds(list, width, height) {
     var last = list.length - 1;
@@ -231,17 +226,17 @@
   }
   /**
    * cashLine(points, opts) → '<svg …>' — points [{ label, value|null }] oldest first (the days ahead); opts { width 640, height 150, id, tid, title, desc, palette, codes,
-   * startWords, endWords (printed at the two ends), lowestAt (the index the SERVER named lowest) + lowestWords }. Fewer than 2 points → ''. The line breaks at a null.
+   * currency (the side amounts'), startWords, endWords (printed at the two ends), lowestAt (the index the SERVER named lowest) + lowestWords }. Fewer than 2 points → ''. The line breaks at a null.
    */
   function cashLine(points, opts) {
     var options = opts || {},
       list = points || [];
-    if (list.length < 2) return '';
+    if (list.length < 2 || !CBDraw.axis || list.every(function (p) { return figure(p.value) === null; })) return ''; /* no scale of its own: without the axis helper there is no chart */
     var width = options.width || 640,
       height = options.height || 150,
-      geometry = cashGeometry(list, width, height),
+      geometry = cashGeometry(list, options, width, height),
       testId = escape(options.tid || 'cd-cash');
-    var inner = cashAxis(geometry, width) + '<path d="' + cashPath(geometry) + '" data-testid="' + testId + '-line" style="fill:none;stroke:var(--rp-actual);stroke-width:2;stroke-linejoin:round"/>' + cashMarks(geometry, options, width, testId) + cashEnds(list, width, height);
+    var inner = CBDraw.axis.grid(geometry.made, geometry.yAtValue, width, false, geometry.crosses) + '<path d="' + cashPath(geometry) + '" data-testid="' + testId + '-line" style="fill:none;stroke:var(--rp-actual);stroke-width:2;stroke-linejoin:round"/>' + cashMarks(geometry, options, width, testId) + cashEnds(list, width, height);
     return accessibleSvg(width, height, { id: options.id || 'cd-cash', tid: options.tid || 'cd-cash', title: options.title, desc: options.desc, palette: options.palette, codes: options.codes }, inner);
   }
 

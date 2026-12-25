@@ -135,6 +135,7 @@ function pcCash(answer) {
   var picture = CBDraw.cashLine(out.points, {
     width: pcWidth(box),
     height: 150,
+    currency: deps.cur,
     id: 'pcc',
     tid: 'pcc',
     title: tx('Cash for the next 30 days'),

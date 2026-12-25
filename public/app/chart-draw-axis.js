@@ -6,7 +6,7 @@
  * OWNER     cb-ux-locale
  * RISK      ui (screen only; picks the ends and steps of a scale, adds no money)
  * CARD      26-reporting-mis-and-bi/charts
- * CALLED BY chart-draw-views.js (line and columns); loaded after it
+ * CALLED BY chart-draw-views.js (line and columns) · engine/chart-draw-rows.js (cashLine, the days ahead); loaded after chart-draw.js on every page that loads either
  * FLOW      a chart's values ──▶ scale ──▶ low, high, ticks
  *
  * The owner, 25 Dec: "also the chart hangs on the middle, there is no x / y bar 0 line?" · "it has to be a chart form with amounts in it" · "we don;t need to start from zero" ·
@@ -84,10 +84,10 @@
     return made;
   }
   /** a thin line across at every step with its amount at the side; zero, where it is on the chart, is the stronger line. These texts are drawn only: no page reads them back */
-  function grid(made, yOf, width, zeroMark) {
+  function grid(made, yOf, width, zeroMark, dashedZero) {
     return made.ticks.map(function (tick, at) {
       var y = yOf(tick).toFixed(1), zero = tick === 0;
-      return '<line x1="' + made.gutter + '" x2="' + width + '" y1="' + y + '" y2="' + y + '" data-axis="' + (zero ? 'zero' : 'step') + '" style="stroke:' + (zero ? 'var(--muted,#6f6450)' : 'var(--line-3,#d8ccb0)') + ';stroke-width:' + (zero ? 1.5 : 0.5) + '"/>' +
+      return '<line x1="' + made.gutter + '" x2="' + width + '" y1="' + y + '" y2="' + y + '" data-axis="' + (zero ? 'zero' : 'step') + '" style="stroke:' + (zero ? 'var(--muted,#6f6450)' : 'var(--line-3,#d8ccb0)') + ';stroke-width:' + (zero ? 1.5 : 0.5) + (zero && dashedZero ? ';stroke-dasharray:4 3' : '') + '"/>' +
         '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + (zero && zeroMark ? '0' : root.CBDraw.seriesKit.escape(made.texts[at])) + '</text>';
     }).join('');
   }
