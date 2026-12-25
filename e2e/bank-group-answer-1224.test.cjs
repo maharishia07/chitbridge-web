@@ -30,9 +30,10 @@ Object.assign(page, {
   CBBankPreview: { stepOneWords: require(pub('app/bank-preview-line.js')).stepOneWords },
   tx: (text) => text, txf: fill, txn: (one, many, count, params) => fill(count === 1 ? one : many, Object.assign({ count }, params)),
   bkMoney: (minor) => 'A$' + (minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }), bkCur: () => 'AUD', bkDate: (day) => day, bkstE: (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
-  bkbCountry: () => 'AU', bankStmtPaint: () => {}, bkshPaint: () => {}, api: async () => ({ takes_drawings: false }), bkQuiet: () => {}
+  bkbCountry: () => 'AU', bankStmtPaint: () => {}, bkshPaint: () => {}, api: async () => ({ takes_drawings: false }), bkQuiet: () => {},
+  CBUiMoney: { input: (field) => '<input data-testid="' + field.tid + '">' }
 });
-['app/bank-groups.js', 'app/bank-bulk.js', 'app/bank-group-board.js'].forEach((name) => vm.runInContext(src(name), page));
+['app/bank-groups.js', 'app/bank-bulk.js', 'app/bank-bulk-filters.js', 'app/bank-group-board.js'].forEach((name) => vm.runInContext(src(name), page));
 
 /* the statement: five payees. The tax an answered line carries is the ENGINE's figure, handed in here per line (136 on 1500), never worked by the board */
 const line = (key, narration, minor, event) => ({ key, state: 'needs_you', event: event || null, tax: null, line: { date: '2026-10-2' + key.slice(-1), narration, debit_minor: minor, credit_minor: 0 } });
@@ -52,7 +53,8 @@ let waiting = lines.map((one) => one.key);
 const ENGINE_TAX = { taxable: (minor) => Math.round(minor / 11) }; /* stands in for the engine's own per-line tax (1500 -> 136); the board must only add these */
 const controller = {
   resolveMany: (keys, answer) => { laid.push({ keys: keys.slice(), answer }); keys.forEach((key) => { const item = byKey.get(key); item.event = { type: 'expense', class: answer.account, tax_kind: answer.tax_kind }; item.ready = true; item.tax = { tax_minor: ENGINE_TAX[answer.tax_kind] ? ENGINE_TAX[answer.tax_kind](item.line.debit_minor) : 0 }; }); },
-  forget: () => {}
+  forget: () => {},
+  checkpoint: () => () => {}
 };
 Object.assign(page, {
   BKSH: { posting: false, ctl: controller }, bgrNeedKeys: () => waiting, bkshGuessItem: (key) => ({ item: byKey.get(key) || null }),

@@ -41,12 +41,12 @@ const bulkPhrase = (text) => {
 const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
 /** the lines the filters show: strictly under the limit, between the dates, and every typed word inside the narration (any part of it, any case: "coles" finds "SHELL COLES EXPRESS") */
 function bulkShown(items) {
-  const limit = bulkLimitMinor(BULK.limit), terms = String(BULK.words || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = String(BULK.words || '').toLowerCase().split(/\s+/).filter(Boolean);
   /* sum-ok: the limit compare is on whole minor units, nothing is added */
-  return items.filter((item) => bulkEligible(item) && bulkAmountIn(item, limit) && bulkTermsIn(item, terms) && bulkDayIn(item));
+  return items.filter((item) => bulkEligible(item) && bulkAmountIn(item, BULK) && bulkTermsIn(item, terms) && bulkDayIn(item));
 }
-/** strictly under the limit and at least the floor (an empty box does not cut) */
-const bulkAmountIn = (item, limit) => { const floor = bulkLimitMinor(BULK.over); return (limit === null || item.line.debit_minor < limit) && (floor === null || item.line.debit_minor >= floor); }; /* sum-ok: compares on whole minor units, nothing is added */
+/** strictly under the limit and at least the floor (an empty box does not cut); `box` holds the typed { over, limit }: the bar's own, or the open group's (bank-group-board.js) */
+const bulkAmountIn = (item, box) => { const limit = bulkLimitMinor(box.limit), floor = bulkLimitMinor(box.over); return (limit === null || item.line.debit_minor < limit) && (floor === null || item.line.debit_minor >= floor); }; /* sum-ok: compares on whole minor units, nothing is added */
 /** every typed word is somewhere inside the narration (any case) */
 const bulkTermsIn = (item, terms) => { const said = String(item.line.narration || '').toLowerCase(); return terms.every((word) => said.includes(word)); };
 /** the line's day is on or after From and on or before To (a box left empty does not cut) */
@@ -288,4 +288,4 @@ function bulkLeftOf(res, keys, unreached) {
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
 const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
-if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkRunItems, bulkSummaryWords, bulkLeftOf, bulkStripWords, BULK_CHUNK, BULK };
+if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkAmountIn, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkRunItems, bulkSummaryWords, bulkLeftOf, bulkStripWords, BULK_CHUNK, BULK };

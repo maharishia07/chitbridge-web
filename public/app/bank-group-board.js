@@ -1,5 +1,5 @@
 /* app/bank-group-board.js — the Needs you lines BY GROUP: one row per payee words (lines, share of the money, total, our guess, Open); one group opens with every line picked for the one answer; the odd ones are unpicked and moved; ONE review line, ONE confirm, ONE post
- * OWNS      GROUP_BOARD (which group is open, the odd lines, where they move, the one answer) · bgbBoardHtml (the board above the Needs you lines) · bgbOpenHtml (the open group) · bgbReviewWords (the review line) · bgbAccept (confirm, then the two sets in one post) · bgbPersonalOk (Personal only for a sole trader or partnership) · bgbFreshAnswer (a group opens with ITS OWN answer: its suggestion or nothing) · bgbAnswer (the tax kind follows the account) · bgbWhyNot (why Accept is off)
+ * OWNS      GROUP_BOARD (which group is open, the odd lines, where they move, the one answer) · bgbBoardHtml (the board above the Needs you lines) · bgbOpenHtml (the open group) · bgbReviewWords (the review line) · bgbAccept (confirm, then the two sets in one post) · bgbPersonalOk (Personal only for a sole trader or partnership) · bgbFreshAnswer (a group opens with ITS OWN answer: its suggestion or nothing) · bgbAnswer (the tax kind follows the account) · bgbWhyNot (why Accept is off) · bgbOrdered (the order shown) · bgbInAmount (the At least / Under limits: a line they hide is never posted) · bgbToolsHtml (sort and the limits, over the list)
  * CALLED BY bank-guess-tabs.js (bghNeedsHtml); tests e2e/bank-group-board.test.cjs
  * FLOW      Needs you items ──▶ bgpGroup (bank-groups.js) ──▶ board rows ──▶ Open: the group's own suggestion in the two boxes (bgpSuggest), lines, odd ones unpicked ──▶ Move N to Personal / another account / later ──▶ controller.resolveMany per set (one projection each) ──▶ review line ──▶ confirmAsk ──▶ bghRunYes (many) ──▶ the one post
  * ⭐ NOTHING IS CALCULATED HERE: every figure is a sum of the lines' own engine amounts and tax (CBMoney); the entries are the engine's (resolveMany); the odd lines teach no rule (controller.forget); a company is never offered Personal.
@@ -9,10 +9,14 @@
  * RISK      money (adds entries; two answers on one group)
  */
 'use strict';
-const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', view: 'payee', account: '', kind: '', kindBy: '', takes: null, takesAsked: false, failed: '' };
+const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', view: 'payee', account: '', kind: '', kindBy: '', takes: null, takesAsked: false, failed: '', sort: 'date', over: '', limit: '', dropped: 0 };
 /** no answer in the two boxes: what a closed board holds, and a group whose lines suggest nothing */
 const BGB_NO_ANSWER = { account: '', kind: '', kindBy: '', guess: null };
+/** no amount limit on the open group: another group, view, tab or statement starts with every line shown (the sort stays: it changes only the order) */
+const BGB_NO_LIMITS = { over: '', limit: '', dropped: 0 };
 /** the open group's key and the count of picked-odd lines, read through the board's own doors (bank-keys.js reads no board state itself) */
+/** lines are being added right now (the sheet's own flag; this file may be loaded and drawn before the sheet is) */
+const bgbPosting = () => typeof BKSH !== 'undefined' && !!bulkSheet().posting;
 const bgbOpenKey = () => GROUP_BOARD.open;
 const bgbOddCount = () => Object.keys(GROUP_BOARD.odd).length;
 const bgbEsc = (text) => bkstE(String(text == null ? '' : text));
@@ -82,7 +86,7 @@ function bgbStatementChanged() {
   const stamp = typeof BANK_PAGE === 'undefined' ? '' : BANK_PAGE.acct + ':' + ((BANK_PAGE.file || {}).hash || '');
   if (GROUP_BOARD.stamp === stamp) return;
   if (GROUP_BOARD.stamp === undefined) { GROUP_BOARD.stamp = stamp; return; } /* the first statement seen: there is nothing of another one to drop */
-  Object.assign(GROUP_BOARD, { stamp, open: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', top: 0 }, BGB_NO_ANSWER);
+  Object.assign(GROUP_BOARD, { stamp, open: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', top: 0 }, BGB_NO_ANSWER, BGB_NO_LIMITS);
   if (typeof bulkForgetLeft === 'function') bulkForgetLeft();
 }
 /** the board: the groups, and how much of the statement they hold (a share of the money, whole percent read from the lines' own totals) */
@@ -91,7 +95,7 @@ function bgbBoardHtml(items, tabName) {
   bgbLoadTakes();
   bgbStatementChanged();
   const shown = tabName === 'guessed' ? 'guessed' : 'needs';
-  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_ANSWER); /* a group of the other tab is not open here */
+  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_ANSWER, BGB_NO_LIMITS); /* a group of the other tab is not open here */
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
   const groups = bgbGroups(shown === 'needs' && typeof bulkRunItems === 'function' ? bulkRunItems(items) : items); /* a run's own lines stay on the board until each is added (bank-bulk.js bulkRunItems) */
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
@@ -116,12 +120,12 @@ function bgbViewHtml() {
 }
 /** another view: the open group and the picked lines belong to the old view, so they close */
 function bgbView(view) {
-  Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
+  Object.assign(GROUP_BOARD, { view: BGP_VIEWS.indexOf(view) >= 0 ? view : 'payee', open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_LIMITS);
   bgbFreshAnswer();
   bankStmtPaint();
 }
 function bgbToggle(key) {
-  Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
+  Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_LIMITS);
   bgbFreshAnswer();
   bankStmtPaint();
 }
@@ -153,15 +157,55 @@ function bgbFollowed(role) {
 /** a line unpicked (odd) or picked back */
 function bgbPick(key, odd) {
   if (odd) GROUP_BOARD.odd[key] = true; else delete GROUP_BOARD.odd[key];
+  GROUP_BOARD.dropped = 0;
   bankStmtPaint();
 }
 function bgbSet(field, value) {
   GROUP_BOARD[field] = value;
   bankStmtPaint();
 }
-/** the open group's lines (all but the odd ones are the group's answer), both sets read from the controller now */
+/** the lines inside the amount limits typed on the open group (the one match, bank-bulk.js bulkAmountIn); an empty box does not cut */
+const bgbInAmount = (items) => items.filter((item) => bulkAmountIn(item, GROUP_BOARD));
+/** the lines in the order shown: by date, or by amount, largest first (equal amounts stay in date order). Order only: the picks, the totals and what Accept posts come from bgbSets */
+function bgbOrdered(items) {
+  const byDate = items.slice().sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
+  return GROUP_BOARD.sort === 'amount' ? byDate.sort((one, two) => two.line.debit_minor - one.line.debit_minor) : byDate; /* sum-ok: ordering by the lines' own amounts, nothing is added */
+}
+/** another order: the list starts from its top again */
+function bgbSortBy(sort) {
+  Object.assign(GROUP_BOARD, { sort: sort === 'amount' ? 'amount' : 'date', top: 0 });
+  bankStmtPaint();
+}
+/** an amount limit changed: a picked line it now hides is unpicked (and said), so a hidden line is never posted */
+function bgbLimit(field, value) {
+  if (bgbPosting()) return; /* lines being added keep their picks: the boxes are off until the run ends */
+  GROUP_BOARD[field === 'over' ? 'over' : 'limit'] = value;
+  const hidden = Object.keys(GROUP_BOARD.sel).filter((key) => !bgbInAmount([bgbItem(key)].filter(Boolean)).length);
+  hidden.forEach((key) => delete GROUP_BOARD.sel[key]);
+  GROUP_BOARD.dropped = hidden.length;
+  bankStmtPaint();
+}
+/** what the limits show, in words: the lines shown of all, their total, the limits, and that hidden lines are not added; a box that is not an amount is named */
+function bgbLimitWords(all, shown) {
+  const limits = bulkAmountWords(GROUP_BOARD), figures = bgbSetFigures(shown);
+  const bad = ['over', 'limit'].filter((field) => String(GROUP_BOARD[field]).trim() && bulkLimitMinor(GROUP_BOARD[field]) === null).map((field) => txf('"{typed}" is not an amount and hides nothing. Type it like 500.00.', { typed: GROUP_BOARD[field] }));
+  const said = limits.length ? [txf('Showing {shown} of {all} lines, {total}: {limits}.', { shown: figures.count, all: all.length, total: bgbAmount(figures.total), limits: limits.join(' · ') }), tx('Hidden lines are not picked or added.')] : [];
+  if (GROUP_BOARD.dropped) said.push(txn('{count} picked line is now hidden and was unpicked.', '{count} picked lines are now hidden and were unpicked.', GROUP_BOARD.dropped, {}));
+  return said.concat(bad).join(' ');
+}
+/** over the list: sort by date or amount, and the At least / Under limits (the bar's own money field and words) */
+function bgbToolsHtml(all, shown) {
+  const press = (sort, words) => '<button data-cbsid="BKS014-C36" type="button" class="seg2-btn" data-testid="bank-group-sort" data-sort="' + sort + '" aria-pressed="' + (GROUP_BOARD.sort === sort) + '" onclick="bgbSortBy(this.dataset.sort)">' + bgbEsc(words) + '</button>';
+  const busy = bgbPosting();
+  const box = (field, code, tid, label) => bulkAmountBoxHtml({ id: 'bgb_' + field, tid, label, text: GROUP_BOARD[field], extra: 'data-cbsid="' + code + '" data-field="' + field + '" onchange="bgbLimit(this.dataset.field,this.value)"' + (busy ? ' disabled' : '') });
+  const said = bgbLimitWords(all, shown);
+  return '<div class="bgb-tools"><div class="bgb-views bgb-sort" role="group" aria-label="' + bgbEsc(tx('Sort by')) + '"><small>' + bgbEsc(tx('Sort by')) + '</small>' + press('date', tx('Date')) + press('amount', tx('Amount, largest first')) + '</div>' +
+    '<div class="bulk-filters">' + box('over', 'BKS014-C37', 'bank-group-over', 'At least') + box('limit', 'BKS014-C38', 'bank-group-under', 'Under') + '</div>' +
+    (said ? '<div class="bulk-chips" role="status" data-testid="bank-group-limits">' + bgbEsc(said) + '</div>' : '') + '</div>';
+}
+/** the open group's lines (all but the odd ones are the group's answer), both sets read from the controller now; a line the amount limits hide is in neither set, so it is never posted */
 function bgbSets(group) {
-  const items = group.items.map((item) => bgbItem(item.key) || item);
+  const items = bgbInAmount(group.items.map((item) => bgbItem(item.key) || item));
   if (typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD)) return { odd: [], rest: items.filter((item) => GROUP_BOARD.sel[item.key]) }; /* the calendar view answers the picked lines only */
   const odd = items.filter((item) => GROUP_BOARD.odd[item.key]), rest = items.filter((item) => !GROUP_BOARD.odd[item.key]);
   return { odd, rest };
@@ -234,18 +278,19 @@ function bgbMoved() {
 }
 /** UNSAVED-LEAVE-2 (as UNS-REAL-3 on a single line): that answer asks before the side menu, Back, reload or a client switch drops it. ONE registration by its key (a repaint replaces it), read only while the window is on screen. While Accept is adding the lines the answer is being sent, not lost: nothing is asked (reload and tab close during a run ask through the runner's own guard). */
 function bgbHoldLeave() {
-  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !(typeof BKSH !== 'undefined' && BKSH.posting) && !!document.querySelector('[data-testid="bank-group-window"]') });
+  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !bgbPosting() && !!document.querySelector('[data-testid="bank-group-window"]') });
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group, chart) {
   bgbHoldLeave();
   const sets = bgbSets(group), review = bgbReviewLine(group, chart);
-  const lines = group.items.map((item) => bgbItem(item.key) || item).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
-  const busy = typeof BKSH !== 'undefined' && BKSH.posting;
+  const whole = group.items.map((item) => bgbItem(item.key) || item), lines = bgbOrdered(bgbInAmount(whole)), tools = { html: bgbToolsHtml(whole, lines), whole };
+  const busy = bgbPosting();
   const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="bgbAccept(this.dataset.group)">' + bgbEsc(tx('Accept')) + '</button>';
-  const why = review.ok ? '' : ' <small class="bd-why" data-testid="bank-group-why">' + bgbEsc(bgbWhyNot(sets, busy)) + '</small>';
-  const actions = bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + why;
-  return '<div class="bgb-open" data-testid="bank-group-window">' + (typeof bgcOpenHtml === 'function' ? bgcOpenHtml(lines, bgbLineHtml, GROUP_BOARD, actions) : lines.map(bgbLineHtml).join('') + actions) + '</div>';
+  const said = !review.ok ? bgbWhyNot(sets, busy) : GROUP_BOARD.nothing && GROUP_BOARD.nothing.picks === bgbPickSign(group) ? GROUP_BOARD.nothing.words : '';
+  const reasonHtml = said ? ' <small class="bd-why" role="status" data-testid="bank-group-why">' + bgbEsc(said) + '</small>' : '';
+  const actions = bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + reasonHtml;
+  return '<div class="bgb-open" data-testid="bank-group-window">' + (typeof bgcOpenHtml === 'function' ? bgcOpenHtml(lines, bgbLineHtml, GROUP_BOARD, actions, tools) : tools.html + lines.map(bgbLineHtml).join('') + actions) + '</div>';
 }
 /** the answer of the odd set: Personal is the drawings kind; another account is the one answer; later posts nothing */
 function bgbOddAnswer() {
@@ -270,18 +315,25 @@ function bgbReviewLine(group, chart, waits) {
 /** both sets answered: the odd set first (Personal or the account; they teach no rule), then the group's answer; each set is projected once; nothing is posted. Returns the keys in the order to post */
 function bgbLay(group) {
   const sets = bgbSets(group), controller = bulkSheet().ctl, oddAnswer = bgbOddAnswer(), oddKeys = oddAnswer ? sets.odd.map((item) => item.key) : [], restKeys = sets.rest.map((item) => item.key);
-  if (oddKeys.length) { controller.resolveMany(oddKeys, oddAnswer); controller.forget(oddKeys); }
-  controller.resolveMany(restKeys, { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind });
+  const part = sets.rest.length + sets.odd.length < group.items.length; /* sum-ok: a count of lines. A part of the group teaches no rule: the lines not picked keep their standing */
+  if (oddKeys.length) { controller.resolveMany(oddKeys, oddAnswer, part); controller.forget(oddKeys); }
+  controller.resolveMany(restKeys, { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind }, part);
   return oddKeys.concat(restKeys);
 }
 /** Accept: the engine composes both sets (as the bulk Check does, nothing posted), the review line then carries each set's own tax and IS the confirm's body; Yes posts both sets in ONE call */
 function bgbAccept(key) {
   const group = bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
   if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
+  const undo = bulkSheet().ctl.checkpoint(), back = () => { undo(); bankStmtPaint(); }; /* nothing posts, or the confirm is not answered Yes: no answer and no taught rule stays */
   const keys = bgbLay(group), waits = bgbStays(keys), waiting = Object.keys(waits).length, words = bgbStayWords(keys, waits);
   const review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart(), waits);
-  if (!review.ok && waiting) return void bkshSay(words, false); /* no picked line will be added: nothing is asked, the reason is said */
-  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>' + (waiting ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(words) + '</p>' : ''), tx('Yes, add them'), () => bgbRun(keys));
+  if (!review.ok && waiting) { GROUP_BOARD.nothing = { words, picks: bgbPickSign(group) }; back(); return void bkshSay(words, false); } /* no picked line will be added: nothing is asked, the reason is said (beside the button too) */
+  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>' + (waiting ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(words) + '</p>' : ''), tx('Yes, add them'), () => bgbRun(keys), false, back);
+}
+/** the picks and the answer a "nothing will be added" sentence belongs to: the sentence goes when either moves */
+function bgbPickSign(group) {
+  const sets = bgbSets(group);
+  return sets.rest.concat(sets.odd).map((item) => item.key).join() + '|' + GROUP_BOARD.account + '|' + GROUP_BOARD.kind;
 }
 /** the laid lines a run will NOT add (the runner's own test, bulkWillPost): the confirm counts and totals only the others */
 function bgbStays(keys) {
@@ -312,8 +364,8 @@ async function bgbRun(keys) {
   await bulkRun(keys);
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
   const pickedSince = Object.fromEntries(Object.keys(GROUP_BOARD.sel || {}).filter((picked) => keys.indexOf(picked) < 0).map((picked) => [picked, true])); /* the owner may go on picking while a run adds lines: those picks stay */
-  Object.assign(GROUP_BOARD, stay ? { sel: pickedSince, odd: {}, move: 'none' } : { open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
+  Object.assign(GROUP_BOARD, stay ? { sel: pickedSince, odd: {}, move: 'none', dropped: 0 } : Object.assign({ open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_LIMITS));
   bgbFreshAnswer();
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, GROUP_BOARD };
+if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, bgbOrdered, bgbSets, bgbLimit, bgbSortBy, bgbToolsHtml, GROUP_BOARD, bgbPick };
