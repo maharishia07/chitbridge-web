@@ -248,6 +248,32 @@ const make = (over) => {
   assert.strictEqual(again.ctl.view().items[1].party.name, 'Origin Energy Pty');
   ok('ACC-518: the answers survive a re-read of the statement (carry, then adopt on the new controller)');
 
+  /* the supplier the engine names only on the payment proposal's event stays with the account the owner picks (verify-1225, 25 Dec: it fell out and a plain expense was posted) */
+  const PARTIES = [{ id: 'sup-9', name: 'Telstra', kind: 'supplier' }, { id: 'cus-9', name: 'Cafe', kind: 'customer' }];
+  const payeeSheet = (party, type) => {
+    const stand = engines({ suggest: [], project: 0 });
+    stand.recon.suggest = (line) => ({ event: { type, party, date: line.date, amount: 1 } });
+    stand.entry = { resolve: (line, answers) => (answers.account ? { ok: true, event: { type: answers.kind === 'transfer' ? 'contra' : 'expense', date: line.date, amount: 1 } } : { ok: true, event: { type: 'expense', date: line.date, amount: 1 } }) };
+    stand.project.project = (lines, proposals) => ({ ok: true, currency: 'AUD', totals: {}, parties_to_create: [], lines: proposals.map((p, i) => ({ i, state: 'needs_you', ready: false, blockers: [], ref: 'bank:' + 'b'.repeat(23) + i + '-1', entry: { lines: [] }, party: null })) });
+    const made = make({ engine: stand, suggestOpts: { parties: PARTIES } });
+    made.ctl.load('ok');
+    return made.ctl;
+  };
+  const answered = (party, type, ...answers) => {
+    const ctl = payeeSheet(party, type), key = ctl.view().items[3].key;
+    answers.forEach((given) => assert.strictEqual(ctl.resolveLine(key, given).ok, true));
+    const item = ctl.view().items[3];
+    return item.party ? item.party.id : null;
+  };
+  const gst = (kind) => ({ account: 'electricity', tax_kind: kind });
+  ['taxable', 'gst_free', 'input_taxed'].forEach((kind) => assert.strictEqual(answered('sup-9', 'payment_made', gst(kind)), 'sup-9', 'the supplier stays for the GST kind ' + kind));
+  assert.strictEqual(answered('sup-9', 'payment_made', gst('taxable'), { account: 'rent', tax_kind: 'taxable' }), 'sup-9', 'and when the account is changed again');
+  assert.strictEqual(answered('sup-9', 'expense', gst('taxable')), 'sup-9', 'an expense proposal that names a listed supplier keeps it too');
+  assert.strictEqual(answered('sup-9', 'payment_made', { kind: 'transfer', account: 'savings' }), null, 'a transfer drops the payee');
+  assert.strictEqual(answered('cus-9', 'payment_made', gst('taxable')), null, 'a customer is never a payee of a cost');
+  assert.strictEqual(answered('not-on-the-list', 'payment_made', gst('taxable')), null, 'a key that is on no list makes no party');
+  ok('a listed supplier named only on the proposal\'s event stays with the picked account: three GST kinds, a second change; transfer, customer and unknown drop');
+
   /* answering a needs-you line: a refusal stays on ITS line until the owner changes that line */
   const g = make({ engine: Object.assign(engines({ suggest: [], project: 0 }), {}) });
   g.ctl.load('ok');

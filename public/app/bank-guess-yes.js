@@ -102,6 +102,7 @@ const bghOwnRule = (item) => item.rule === 'learned' && !!item.learned_id && Str
 function bghYesGroups(groups, after) {
   const keys = [].concat(...groups.map((one) => one.keys)), where = groups.map((one) => one.label).join(', ');
   if (!keys.length || bghSheetOf().posting) return;
+  if (typeof bulkAskFirst === 'function' && bulkAskFirst(() => bghYesGroups(groups, after))) return; /* the open question about the statement first, as the other two Accepts ask it */
   if (keys.every((key) => bghOwnRule(bkshGuessItem(key).item || {}))) return void bghYesRun(keys).then(after); /* the owner's own answer, said back in the line's small print: one press */
   if (typeof confirmAsk !== 'function') return toast(tx('Adding from this list is not ready yet.'));
   confirmAsk(tx('Add these lines as guessed?'), '<p>' + bkbE(txn('Adds {count} line, each as its own entry: {where}.', 'Adds {count} lines, each as its own entry: {where}.', keys.length, { where })) + '</p>', tx('Yes, add them'), () => bghYesRun(keys).then(after));

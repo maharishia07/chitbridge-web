@@ -1,22 +1,19 @@
 /* app/accounts-start.js — CB Accounts: small first-paint helpers split out of accounts.html's inline script (file-size ratchet, batch 1128), code moved verbatim.
- * OWNS      addBankTodo (the bank row of To do) · wordBankUnexplained (the bank-difference row's words) · todoNoneHtml (the empty To do line) · startTodoEarly (the To do read that leaves with the health call) · otherShopTraces · knownLedgerOn
+ * OWNS      bankTodoRows (the server's bank rows of To do) · wordBankUnexplained (the bank-difference row's words) · todoNoneHtml (the empty To do line) · startTodoEarly (the To do read that leaves with the health call) · otherShopTraces · knownLedgerOn
  * CALLED BY accounts.html (script tag, after accounts-shell.js); accTodo and start() in the page's inline script call them when they run, so load order is free
- * FLOW      start() → otherShopTraces / knownLedgerOn → startTodoEarly → ACCOUNTS_PAGE.todoEarly; accTodo → addBankTodo
+ * FLOW      start() → otherShopTraces / knownLedgerOn → startTodoEarly → ACCOUNTS_PAGE.todoEarly; accTodo → bankTodoRows
  * CARD      14-accounting/books-ledger
  * ID        SCR045
  * OWNER     cb-accounting
  * RISK      plain
  */
 'use strict';
-/** addBankTodo(list) → adds the bank row to the To do list once (kept out of accTodo so that stays short) */
-function addBankTodo(list, repaint) {
-  /* the Bank code loads late (cb-late, batch 1128): a To do painted before it ran has no bank row, so the row is added when the group is ready and the list is painted once more (walk-bank-rec B8) */
-  if (typeof bankTodoItem !== 'function' && repaint && window.CBLate && !CBLate.isReady()) {
-    CBLate.ready('bank').then(() => { const had = list.length; addBankTodo(list); if (list.length > had) repaint(); });
-    return;
-  }
-  const bank = typeof bankTodoItem === 'function' && !CBBooksActing.hides('bank') ? bankTodoItem() : null;
-  if (bank && !list.some((x) => x.kind === 'bank')) list.push(bank);
+/** bankTodoRows(list, repaint): the bank rows the SERVER sent (FIN-218: one count for Home, To do and the Bank page). A seat that has no Bank tab is not shown the open-lines row; the Bank code
+ *  loads late (cb-late), and the unexplained row is worded by it, so the list is painted once more when it is ready (walk-bank-rec B8) */
+function bankTodoRows(list, repaint) {
+  const at = typeof CBBooksActing === 'object' && CBBooksActing.hides('bank') ? list.findIndex((row) => row.kind === 'bank_lines') : -1;
+  if (at >= 0) list.splice(at, 1);
+  if (typeof bkMoney !== 'function' && window.CBLate && !CBLate.isReady()) CBLate.ready('bank').then(repaint);
 }
 /** wordBankUnexplained(list) → RW1-04/23/24: the To do's bank-difference row says what the Bank page says, "A$354.32 unexplained" (one wording, one sign; the api row carries minor units + currency, the amount is drawn in the money unit, two currencies each name theirs) */
 function wordBankUnexplained(list) {

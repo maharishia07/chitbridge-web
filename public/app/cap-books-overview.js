@@ -2,12 +2,12 @@
  * CARD 26-reporting-mis-and-bi/mis
  *
  * ⭐ ONE CALCULATION: every figure, change and sentence piece is the server's — GET /api/books/overview (lib/books-mis): sales (SOLD, tax in) · income, expenses, profit (the P&L, tax out) · to collect, to pay (Dues) · cash ahead (the Cash view, 30 days).
- *   This page formats (money bkMoney → CBLocale in the shop's currency; a percent bkPct, basis points) and draws (CBDraw). It adds, rounds and compares NOTHING.
+ *   This page formats (money bkMoney → CBLocale in the shop's currency; a percent bkChangePct, basis points) and draws (CBDraw). It adds, rounds and compares NOTHING.
  * ⭐ ABSENT IS NOT DRAWN: a figure the server did not send (no sales yet, no last year, a seat without costs) has no tile; the page never prints a 0 for an unknown figure, and never says "not available".
  * ⭐ "SO FAR": a running period says so in its own words; the comparison is the same dates last year (a week: the same weekdays of the same week).
  * ⭐ THE PICTURES are the MIS components, one per kind (app/mis-charts.js adapters → CBDraw): sales by month against last year (bars + line) · this week by weekday against the same week last year · profit by month · owed to you / you owe by age (hbars) · cash for 30 days (cashLine). Profit per item stays out (REP-29) and the screen says so.
  * ⭐ NEVER COLOUR ALONE: bars solid, the running month hatched (CBDraw), a table under each picture, a change is a signed percent.
- * Host globals (accounts.html): MC (app/mis-charts.js) · api · EP · esc · tx · txf · bkMoney · bkPct · bkDate · CBDraw · CBLocale.
+ * Host globals (accounts.html): MC (app/mis-charts.js) · api · EP · esc · tx · txf · bkMoney · bkChangePct · bkDate · CBDraw · CBLocale.
  * OWNS      OVERVIEW (this view's state) and the How we are doing view (ovView · ovLoad · ovPaint)
  * CALLED BY public/accounts.html (BK.views.overview)
  * FLOW      #overview → ovView() → ovLoad() → GET /api/books/overview?period= → ovPaint(): headline · tiles · two pictures with their tables
@@ -141,7 +141,7 @@ function ovSalesByPeriod(deps) {
 function ovHeadline(a) {
   var lead = a.income && a.income.minor != null ? { words: 'Income', fig: a.income } : a.sales && a.sales.minor != null ? { words: 'Sales', fig: a.sales } : null;
   if (!lead) return '';
-  var change = lead.fig.change_bp != null ? ' (' + bkPct(lead.fig.change_bp, true) + ' ' + esc(tx('on')) + ' ' + esc(tx(OV_SAME[a.period.word])) + ')' : '';
+  var change = lead.fig.change_bp != null ? ' (' + bkChangePct(lead.fig.change_bp, true, lead.fig.prior_minor) + ' ' + esc(tx('on')) + ' ' + esc(tx(OV_SAME[a.period.word])) + ')' : '';
   return '<p data-cbsid="' + OV_CODES.head + '" data-testid="ov-headline" class="ov-head">' + esc(tx(lead.words)) + ' ' + esc(tx(OV_PERIODS.filter(function (x) { return x[0] === a.period.word; })[0][1]).toLowerCase()) + ': <b>' + esc(ovMoney(lead.fig.minor)) + '</b>' + change + '</p>';
 }
 /** one tile: a label, the figure, its note; a link into the page that holds the figure; absent → nothing */
@@ -153,7 +153,7 @@ function ovTile(tid, label, minor, note, href) {
   );
 }
 function ovChange(fig) {
-  return fig && fig.change_bp != null ? bkPct(fig.change_bp, true) + ' ' + esc(tx('on last year')) : '';
+  return fig && fig.change_bp != null ? bkChangePct(fig.change_bp, true, fig.prior_minor) + ' ' + esc(tx('on last year')) : '';
 }
 /** the cash tile is a wide words tile only when the server sent words and no series for a chart */
 function ovCashWide(cash) {
@@ -287,7 +287,8 @@ function ovMessageTitle(plain, fig, noun) {
   if (!fig || fig.change_bp == null || !same) return plain;
   var bp = Number(fig.change_bp);
   if (bp === 0) return tx(noun) + ' ' + tx('level with') + ' ' + tx(same);
-  return tx(noun) + ' ' + tx(bp > 0 ? 'up' : 'down') + ' ' + CBUiMoney.percentText(Math.abs(bp), false) + ' ' + tx('on') + ' ' + tx(same);
+  var said = CBUiMoney.changePercent(Math.abs(bp), false, fig.prior_minor);
+  return said ? tx(noun) + ' ' + tx(bp > 0 ? 'up' : 'down') + ' ' + said + ' ' + tx('on') + ' ' + tx(same) : plain;
 }
 /** the remembered view, or the default when none or one this page no longer offers */
 function ovChartView(views, base) {

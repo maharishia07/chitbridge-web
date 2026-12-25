@@ -61,7 +61,7 @@ box.CBOnePerson = { who: (s) => (s ? { ent: 'e1' } : null) };
 ['ovView', 'accBills', 'peStockView', 'bankView'].forEach((n) => { box[n] = (body) => { log.called.push(n); return body; }; });
 box.bkDues = (b, side) => log.called.push('dues:' + side);
 box.bkTab = (v, flag) => log.tab.push([v, flag]);
-box.addBankTodo = (list, cb) => { log.addBank = cb; };
+box.bankTodoRows = (list, cb) => { log.addBank = cb; };
 box.wordBankUnexplained = () => {};
 box.todoNoneHtml = (on) => '<none on=' + on + '>';
 box.scrErr = (e, what, retry) => 'ERR ' + what + ' ' + retry;
@@ -196,16 +196,19 @@ const owner = () => run("SESSION.role = 'entity'");
   assert.ok($('content').innerHTML.includes('acc-ask-owner'));
   owner();
 
-  // seat closed, profile, health
+  // stray address, profile, health
+  /* unknown or not allowed: one answer for both (the start page and one line), the entry replaced so Back cannot loop, the query (the firm's client) untouched */
   box.firm = true; box.acting = { store: 's' }; box.location.hash = '#nonsense';
-  assert.strictEqual(box.seatClosed(), true);
-  same([log.failed.slice(-1)[0].status, log.failed.slice(-1)[0].back.href], [403, '/client/s']);
-  box.location.hash = '#daybook';
-  assert.strictEqual(box.seatClosed(), false, 'an open view');
-  box.location.hash = '';
-  assert.strictEqual(box.seatClosed(), false, 'no view asked');
+  const before = { replaced: log.replace.length, pushed: log.push.length };
+  assert.strictEqual(box.strayAddress(), true);
+  same([log.replace.slice(before.replaced), log.push.length - before.pushed, log.toast.slice(-1)[0]], [['#todo'], 0, 'There is no page at that address. This is your start page.']);
+  assert.ok(!/not found|not open|seat/i.test(log.toast.slice(-1)[0]), 'the line never says that such a page exists');
+  for (const open of ['#daybook', '#/bank/1100/2026-03', '#bas', '']) {
+    box.location.hash = open;
+    assert.strictEqual(box.strayAddress(), false, 'left alone: ' + open);
+  }
   box.firm = false; box.acting = null; box.location.hash = '#nonsense';
-  assert.strictEqual(box.seatClosed(), false, 'not a firm seat');
+  assert.strictEqual(box.strayAddress(), true, "the owner's page too");
   box.replies.me = { entity: { ledger_on: true } };
   same(await box.readProfile(), { ledger_on: true });
   box.replies.me = { ledger_on: false };
@@ -311,9 +314,12 @@ const owner = () => run("SESSION.role = 'entity'");
   assert.strictEqual(log.tab.length, tabs + 1);
   box.BK.tab = 'bank';
   box.winHandlers.hashchange();
+  assert.strictEqual(log.tab.length, tabs + 1, 'the same view: nothing');
   box.location.hash = '#nonsense';
+  const said = log.toast.length;
   box.winHandlers.hashchange();
-  assert.strictEqual(log.tab.length, tabs + 1, 'the same view, or an unknown one: nothing');
+  assert.strictEqual(log.toast.length, said + 1, 'an unknown address is said once, and the start page shows');
+  assert.strictEqual(log.replace.slice(-1)[0], '#todo');
   assert.strictEqual(box.hashView(), null);
   box.winHandlers.storage({ key: 'zzz' });
   box.nextStored = { ent: 'e1' };
