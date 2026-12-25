@@ -2729,8 +2729,10 @@ function bkDvDefaultCols(cols) {
 }
 /** a Day book row's second line: its next-step words, and in the lines view its evidence chip (CMP062) */
 function bkDvNextCell(e, currency, ctx) {
-  return bkDvNext(e, currency, ctx.view === 'lines') + (ctx.view === 'lines' && BK.ev ? '<div data-testid="db-ev-' + esc(e.entry_no) + '" style="padding:4px 0">' + BK.ev.chip(e) + '</div>' : '');
+  return bkDvNext(e, currency, ctx.view === 'lines') + (bkDvCreditWay(e) === 'sent' ? '<div class="sub" data-testid="db-credit-why">' + esc(tx('No credit note here: this invoice was sent, not rung up at a counter.')) + '</div>' : '') + (ctx.view === 'lines' && BK.ev ? '<div data-testid="db-ev-' + esc(e.entry_no) + '" style="padding:4px 0">' + BK.ev.chip(e) + '</div>' : '');
 }
+/** THE ONE decision on crediting a sale's chit from the Day book: 'counter' (the till's return sheet takes it) · 'sent' (no door yet: the row says why) · '' (not a live sale with a chit) */
+function bkDvCreditWay(e) { var s = e.source; return !s || s.kind !== 'bill' || !s.chit_id || e.reversed_by || e.reverses_entry_id || e.event_type === 'reversal' ? '' : s.counter ? 'counter' : 'sent'; }
 /** the seat's refusal sentence for a write control ('' = may try): CBBooksActing.seatRefusal, the one answer every greyed write reads */
 function bkSeatWhy() {
   return typeof CBBooksActing !== 'undefined' ? CBBooksActing.seatRefusal() : '';
@@ -2764,11 +2766,9 @@ function bkDvActions() {
     tid: 'db-credit',
     why: bkSeatWhy,
     when: function (entry) {
-      return !!(entry.source && entry.source.kind === 'bill' && entry.source.chit_id && !entry.reversed_by && !entry.reverses_entry_id && entry.event_type !== 'reversal' && window.CBSheet && CBSheet.creditNote);
+      return !!(bkDvCreditWay(entry) === 'counter' && window.CBSheet && CBSheet.creditNote);
     },
-    run: function (entry) {
-      CBSheet.creditNote(entry.source.chit_id);
-    }
+    run: function (entry) { CBSheet.creditNote(entry.source.chit_id); }
   };
   var creditPart = bkDvCreditPartAction();
   return typeof enReverse === 'function'
