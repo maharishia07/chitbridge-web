@@ -141,7 +141,7 @@ function ovSalesByPeriod(deps) {
 function ovHeadline(a) {
   var lead = a.income && a.income.minor != null ? { words: 'Income', fig: a.income } : a.sales && a.sales.minor != null ? { words: 'Sales', fig: a.sales } : null;
   if (!lead) return '';
-  var change = lead.fig.change_bp != null ? ' (' + bkPct(lead.fig.change_bp, true) + ' ' + esc(tx('on')) + ' ' + esc(tx(OV_SAME[a.period.word])) + ')' : '';
+  var change = lead.fig.change_bp != null ? ' (' + bkPct(lead.fig.change_bp, true, lead.fig.prior_minor) + ' ' + esc(tx('on')) + ' ' + esc(tx(OV_SAME[a.period.word])) + ')' : '';
   return '<p data-cbsid="' + OV_CODES.head + '" data-testid="ov-headline" class="ov-head">' + esc(tx(lead.words)) + ' ' + esc(tx(OV_PERIODS.filter(function (x) { return x[0] === a.period.word; })[0][1]).toLowerCase()) + ': <b>' + esc(ovMoney(lead.fig.minor)) + '</b>' + change + '</p>';
 }
 /** one tile: a label, the figure, its note; a link into the page that holds the figure; absent → nothing */
@@ -153,7 +153,7 @@ function ovTile(tid, label, minor, note, href) {
   );
 }
 function ovChange(fig) {
-  return fig && fig.change_bp != null ? bkPct(fig.change_bp, true) + ' ' + esc(tx('on last year')) : '';
+  return fig && fig.change_bp != null ? bkPct(fig.change_bp, true, fig.prior_minor) + ' ' + esc(tx('on last year')) : '';
 }
 /** the cash tile is a wide words tile only when the server sent words and no series for a chart */
 function ovCashWide(cash) {
@@ -287,7 +287,8 @@ function ovMessageTitle(plain, fig, noun) {
   if (!fig || fig.change_bp == null || !same) return plain;
   var bp = Number(fig.change_bp);
   if (bp === 0) return tx(noun) + ' ' + tx('level with') + ' ' + tx(same);
-  return tx(noun) + ' ' + tx(bp > 0 ? 'up' : 'down') + ' ' + CBUiMoney.percentText(Math.abs(bp), false) + ' ' + tx('on') + ' ' + tx(same);
+  var said = CBUiMoney.percentText(Math.abs(bp), false, fig.prior_minor);
+  return said ? tx(noun) + ' ' + tx(bp > 0 ? 'up' : 'down') + ' ' + said + ' ' + tx('on') + ' ' + tx(same) : plain;
 }
 /** the remembered view, or the default when none or one this page no longer offers */
 function ovChartView(views, base) {

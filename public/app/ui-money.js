@@ -284,11 +284,24 @@ var CBUiMoney = (function () {
    * RW1-07: a carried percent (basis points: 1 bp = 0.01%) as text with ONE decimal, rounded in whole numbers, half away from zero: 8485 bp is "84.9%" (a float toFixed read 84.8 because 84.85 is 84.8499... in binary).
    * The ONE rule: the P&L's change and share columns, the overview and the grant view all call it. → "12.5%" · "+25.0%" when `signed` · "0.0%" when it rounds to zero (never "-0.0%").
    */
-  function percentText(bp, signed) {
+  function percentText(bp, signed, was, code) {
     var number = Number(bp),
       tenths = Math.floor((Math.abs(number) + 5) / 10);
+    var outside = percentOutside(bp, was, code);
+    if (outside !== null) return outside;
     if (!isFinite(number) || tenths === 0) return isFinite(number) ? '0.0%' : '';
     return (number < 0 ? '-' : signed ? '+' : '') + Math.floor(tenths / 10) + '.' + (tenths % 10) + '%';
+  }
+  /**
+   * THE ONE RULE for a change percent that says nothing: a base of zero or under one major unit (1.00) has no percent (''), and beyond 999% the figure is words, "over 999%" ("down over 999%"),
+   * never "+9999999999800.0%". `was` is the base in minor units where the caller has it (undefined or null = not known, the base rule is not applied). null = an ordinary percent: draw it.
+   */
+  function percentOutside(bp, was, code) {
+    var number = Number(bp);
+    if (was !== undefined && was !== null && was !== '' && Math.abs(Number(was)) < Math.pow(10, decimals(currency(code)))) return '';
+    if (!isFinite(number) || Math.abs(number) <= 99900) return null;
+    var words = number < 0 ? 'down over 999%' : 'over 999%';
+    return typeof tx === 'function' ? tx(words) : words;
   }
   /** the Amount sort every list shares (CUR-1 D0): by currency first (a row names its own, '' when none), a figure that is not a safe whole number last (a missing amount is never 0), then the difference through CBMoney.diffWhole; nothing is summed or compared across currencies. Moves into the money engine at the next engines adopt (queued). */
   function amountOrder(a, b) {
@@ -311,7 +324,7 @@ var CBUiMoney = (function () {
     return total;
   }
   return {
-    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, minorToMajor: minorToMajor, symbol: symbol, minorText: minorText, groupedText: groupedText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
+    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, percentOutside: percentOutside, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, minorToMajor: minorToMajor, symbol: symbol, minorText: minorText, groupedText: groupedText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
     input: inputHtml, draw: draw
   };
 })();
