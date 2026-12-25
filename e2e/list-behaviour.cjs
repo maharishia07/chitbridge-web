@@ -545,12 +545,7 @@ const dbox = {
   api: async () => ({ my_disputes: mk(30, 'm'), other_disputes: mk(20, 'o') }),
   toast() {}, chitIsSelf: () => false, needTarget: () => [], openAssist() {}, navTo() {},
 };
-dbox.window = dbox; dbox.globalThis = dbox; dbox.self = dbox;
-/* FW24-R21: the product pages load helpers.js before cap-dispute.js; the status filter's word is the REAL statusWord, read in a context of its own so these stubs stay as they are */
-const hbox = { tx: dbox.tx, txf: dbox.txf };
-vm.createContext(hbox);
-vm.runInContext(fs.readFileSync(path.join(WEBDIR, 'app', 'helpers.js'), 'utf8'), hbox, { filename: 'helpers.js' });
-dbox.statusWord = hbox.statusWord;
+dbox.window = dbox; dbox.globalThis = dbox; dbox.self = dbox; dbox.statusWord = vm.runInNewContext(fs.readFileSync(path.join(WEBDIR, 'app', 'helpers.js'), 'utf8') + ';statusWord', { tx: dbox.tx, txf: dbox.txf }); /* FW24-R21: the product pages load helpers.js: its REAL statusWord */
 vm.createContext(dbox);
 vm.runInContext(fs.readFileSync(path.join(WEBDIR, 'app', 'list-legacy.js'), 'utf8'), dbox, { filename: 'list-legacy.js' });
 dbox.lazyWrap = (id, items, fn, empty) => (!items.length ? (empty || '')
