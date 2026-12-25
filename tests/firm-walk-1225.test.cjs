@@ -37,4 +37,13 @@ const list = read('app/books-grant-list.js');
 const empty = (seen) => vm.runInNewContext(list.slice(list.indexOf('  function sinceEmpty() {'), list.indexOf('  /** UX-223:')) + 'sinceEmpty();', { Number, grantKit: { viewState: { seen }, words: (s) => s, neverCheckedWords: (n) => n + ' entries posted since your access began.' } });
 assert.strictEqual(empty({ total: 0, since: { never: true } }).title, 'You have not checked this client yet');
 assert.strictEqual(empty({ total: 0, since: { never: false } }).title, 'Nothing has changed since your last check');
+/* LW25-23: the band is one line: the ABN in the pack's groups, the facts never wrap, an empty period slot takes no room */
+const reg = read('app/tax-registration.js');
+const box2 = { root: { shopReg: () => ({ abn: { check: (n) => (n === '53004931591' ? { ok: true, formatted: '53 004 931 591' } : { ok: false }) } }) } };
+const shown = (n) => vm.runInNewContext(reg.slice(reg.indexOf('  function grouped('), reg.indexOf('  /** the tax number with')) + 'grouped("AU", "' + n + '");', box2);
+assert.strictEqual(shown('53004931591'), '53 004 931 591');
+assert.strictEqual(shown('123'), '123');
+assert.ok(reg.includes('.bv-band .bv-slot:empty{display:none}') && /\.ba-reg\{[^}]*white-space:nowrap/.test(reg) && !/\.ba-reg\{[^}]*white-space:normal/.test(reg));
+/* LW25-26: under 1280 the period line of a statement has a line of its own in the firm's seat */
+assert.ok(/@media \(min-width:701px\) and \(max-width:1279px\)\{[^}]*\.supacts\{flex-wrap:wrap\}/.test(read('app/accounts-page.css')));
 console.log('firm-walk-1225: ok');

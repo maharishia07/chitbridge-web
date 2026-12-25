@@ -81,11 +81,18 @@
     if (basis === 'cash' || basis === 'accrual') return wordOf(basis + ' basis');
     return offersBasis(answer && answer.country && answer.country.code) ? wordOf('basis not known') : '';
   }
+  /** the number as the country's pack writes it (ABN in groups): the pack's own check formats it; a number it cannot read stays as sent */
+  function grouped(code, number) {
+    var pack = typeof root.shopReg === 'function' ? root.shopReg(code) : null,
+      reader = pack && (pack.abn || pack.trn || pack.gstin),
+      verdict = number && reader && typeof reader.check === 'function' ? reader.check(number) : null;
+    return verdict && verdict.ok && verdict.formatted ? verdict.formatted : number;
+  }
   /** the tax number with the pack's own word (GSTIN · ABN · TRN), else the word and "not known" */
   function numberWords(answer) {
     var code = answer && answer.country && answer.country.code,
       word = typeof root.taxIdWord === 'function' ? root.taxIdWord(code) : wordOf('Tax number');
-    return word + ' ' + ((answer.tax && answer.tax.number) || wordOf('not known'));
+    return word + ' ' + (grouped(code, answer.tax && answer.tax.number) || wordOf('not known'));
   }
   /** ACC-449: the client's registration in words for a firm seat, read only: what the server sent, and "not known" for what it did not (never blank, never 0) */
   function bandWords(answer, short) {
@@ -102,6 +109,19 @@
   function placeChip(band, chip) {
     band.insertBefore(chip, band.querySelector('.bv-slot'));
   }
+  /** the facts on the band's one line; when something on the line would be cut, the facts fold to a mark that holds them in its tooltip */
+  function showFacts(band, chip, words) {
+    if (chip.classList) chip.classList.remove('ba-reg-folded');
+    chip.textContent = words;
+    chip.setAttribute('title', words + ' · ' + wordOf('Tax registration, read only: the owner keeps it'));
+    if (!(band.scrollWidth > band.clientWidth || cut(band.querySelector('[data-testid=crumb-client]')))) return;
+    chip.classList.add('ba-reg-folded');
+    chip.textContent = 'ⓘ';
+    chip.setAttribute('aria-label', words);
+  }
+  function cut(node) {
+    return !!node && node.scrollWidth > node.clientWidth;
+  }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
     var band = host && host.querySelector && host.querySelector('#ba_band');
@@ -110,7 +130,7 @@
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
       var style = root.document.createElement('style');
-      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto;max-width:100%}@media (min-width:1280px){.bv-band .ba-reg{flex:0 0 auto;white-space:nowrap}}@media (max-width:700px){.bv-band .ba-reg{order:9;flex:1 1 100%;font-size:12px;line-height:1.2;max-height:2.4em;overflow:hidden}}'; /* FW4-06: the facts WRAP (never cut mid-word with an ellipsis: cash basis is the fact an adviser needs); on a wide screen they stay on the one line; on a phone they share the way-back button's row, so the first data starts no lower (W19) */
+      style.textContent = '.ba-reg{font-size:12.5px;color:var(--grey);white-space:nowrap;flex:none;border-inline-start:1px solid var(--line-3,#d8ccb0);padding-inline-start:8px}.ba-reg.ba-reg-folded{border:0;padding:0;cursor:help}.bv-band .bv-slot:empty{display:none}.bv-band .ba-tools{margin-inline-start:auto}'; /* LW25-23 (Athi 25 Dec): one line, never two; with no room the facts go to the tooltip of a small mark (fitBand), then the client's name in the crumbs shortens */
       root.document.head.appendChild(style);
     }
     var chip = band.querySelector('[data-testid="ba-registration"]');
@@ -122,7 +142,7 @@
       placeChip(band, chip);
     }
     readAnswer().then(function (answer) {
-      chip.textContent = bandWords(answer, onPhone());
+      showFacts(band, chip, bandWords(answer, onPhone()));
     });
   }
   root.CBTaxReg = { read: read, readAnswer: readAnswer, bandWords: bandWords, paintBand: paintBand, creditOf: creditOf, known: known, showsTaxWords: showsTaxWords, reset: reset };
