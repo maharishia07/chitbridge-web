@@ -347,7 +347,8 @@ function facts(){
 
 /* F-49 (21 Nov, Athi): Home shows NO counter pairing row or state; pairing lives in Settings > Counters. */
 
-/* another shop still here (an app tab, its unsent drafts) → the facts wait; one row each, one button each.
+/* another shop still here (an app tab, its unsent drafts) → one row each, one button each, and facts() waits: the ledger's waiting row,
+   the country line and Your work. The cards do not wait; the shell reads them as on any Home.
    going = the row now being signed out: every button rests until the Home is opened again. */
 function closeFirst(r, going){
   var rows = r.others.map(function(o, i){

@@ -29,7 +29,7 @@ const PUB = path.join(ROOT, 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 require('./lib/ready-manifest.cjs');   /* a plain run starts as CI's shard starts it */
-const { laterWord, stopsLoading, rows } = require('./lib/home-alerts.cjs');
+const { laterWord, stopsLoading, rows, ownFigure } = require('./lib/home-alerts.cjs');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, o) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
@@ -61,7 +61,7 @@ function route(S, r) {
     if (S.slowProducts) return new Promise((res) => setTimeout(() => res(J(r, 200, { items })), S.slowProducts));
     return J(r, 200, { items });
   }
-  if (m === 'GET') return J(r, 200, {});
+  if (m === 'GET') return J(r, 200, p === '/api/facts/crm' && shop ? { lines: [shop.items + ' customers'] } : {});   /* each shop its own figure, by the token */
   return J(r, 200, { ok: true });
 }
 
@@ -261,7 +261,7 @@ function route(S, r) {
   if (await t6.locator('[data-testid="close-first-go"]').count()) await t6.click('[data-testid="close-first-go"]');
   const drawn9 = await stopsLoading(t6);
   ok(await fake.evaluate(() => window.__left) === 1, '9 · the A tab was told to leave');
-  ok(drawn9 && /Tally Test/.test(await t6.textContent('[data-testid="shell-shop"]').catch(() => '')) && await rows(t6, 'close-first') === 0, '9 · cleared → the Home of Tally Test is read and no row is left');
+  ok(drawn9 && /Tally Test/.test(await t6.textContent('[data-testid="shell-shop"]').catch(() => '')) && await rows(t6, 'close-first') === 0 && await ownFigure(t6, 7), '9 · cleared → the Home of Tally Test is read, with its own 7 customers, and no row is left');
 
   /* ── 10 · START WITH A CLEAN BROWSER — a fresh context where service workers may register, as in a real one ── */
   {
@@ -424,7 +424,7 @@ function route(S, r) {
     await pi.waitForSelector('[data-testid="gate-notice"]', { timeout: 15000 }).catch(() => {});
     const drawnI = await stopsLoading(pi);
     ok((await pi.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^!/, '') === WORDS + 'Dismiss' && await pi.locator('[data-testid="close-first"]').count() === 0, '11a · the index shows the same words, and no close-first row');
-    ok(drawnI && /Tally Test/.test(await pi.textContent('[data-testid="shell-shop"]').catch(() => '')), '11a · and B\'s own Home is read, not left on "Still loading"');
+    ok(drawnI && /Tally Test/.test(await pi.textContent('[data-testid="shell-shop"]').catch(() => '')) && await ownFigure(pi, 7), '11a · and B\'s own Home is read, with its own 7 customers (no catalogue card: not ready), not left on "Still loading"');
     await laterWord(pi);
     ok(await rows(pi, 'gate-notice') === 1 && await rows(pi, 'later-word') === 1, '11a · a later word does not wipe the unsent-bills line');
     await pi.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-index.png') });
