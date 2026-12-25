@@ -17,8 +17,8 @@ let bgcBoard = {};
 /* the lines now on screen, the state of the shop for its holidays (read once), and what the next paint must scroll to or focus */
 let bgcShown = [], bgcShopState = null, bgcStateAsked = false, bgcJump = '', bgcFocusKey = '', bgcShowDay = '';
 /** the preview switch of this device */
-function bgcSwitchedOn() {
-  return cbStoreRead('cb_bank_calendar', '') === '1';
+function bgcSwitchedOn(board = bgcBoard) {
+  return cbStoreRead('cb_bank_calendar', '') === '1' || (!!board.wantWin && board.wantWin === board.open); /* the payments window needs no switch of its own: it was asked for by its button */
 }
 /** the drawing parts load after the bank's own scripts: not there yet, the board is painted again when they are */
 function bgcDrawReady() {
@@ -86,7 +86,7 @@ function bgcMonthsHtml(items, options) {
 }
 /** the calendar view is on for this board (the board then answers the picked lines only) */
 function bgcPicking(board) {
-  return bgcSwitchedOn() && !!board && board.as === 'calendar' && typeof CBDraw !== 'undefined' && !!CBDraw.calendar;
+  return !!board && bgcSwitchedOn(board) && board.as === 'calendar' && typeof CBDraw !== 'undefined' && !!CBDraw.calendar;
 }
 function bgcSet(field, value) {
   bgcBoard[field] = value;

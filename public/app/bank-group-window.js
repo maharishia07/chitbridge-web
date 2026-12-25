@@ -2,7 +2,7 @@
  * OWNS      the window (open, close, repaint, its keys) · what is shown (All · High value · Suspicious) · bgwCut (flagged lines are added only from Suspicious, picked by hand) · the month tie between calendar and lines
  * CALLED BY bank-group-board.js (bgbBoardHtml, bgbSets, bgbAccept, bgbRun); tests e2e/bank-group-window.test.cjs
  * FLOW      the open group ──▶ flags (bank-groups.js bgpFlags) ──▶ chart (CBDraw.control) + calendar and lines (bgcOpenHtml) ──▶ the board's answer and Accept, inside the window
- * ⭐ THE SWITCH IS OFF: a device sees it only with localStorage cb_bank_window = '1' AND cb_bank_calendar = '1' (opening the page with ?payments_window=1 sets both, =0 clears them). Otherwise the board is as before.
+ * ⭐ NOTHING OPENS BY ITSELF: only the group's "Open payments window" button (bgwOpen). The calendar's own device switch is not needed.
  * ⭐ NOTHING IS CALCULATED OR POSTED HERE: flags, sums and the post are the board's and the engines'.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
@@ -17,14 +17,19 @@ const BGW_HOLDS = ['dup', 'high'];
 let bgwLeading = '', bgwLeadTimer = 0;
 /** the board's own state */
 const bgwBoard = () => GROUP_BOARD;
-/** this device asked for the window, and the drawing parts it needs are here */
-function bgwSwitchedOn() {
-  const asked = typeof bgcSwitchedOn === 'function' && bgcSwitchedOn() && cbStoreRead('cb_bank_window', '') === '1';
-  const draw = typeof CBDraw === 'undefined' ? null : CBDraw;
-  return asked && !!(draw && draw.calendar && draw.control);
+/** the group's button: open it as the payments window */
+function bgwOpen(key) {
+  const board = bgwBoard();
+  if (board.open !== key) bgbToggle(key);
+  board.wantWin = key;
+  bankStmtPaint();
 }
-/** the window stands for a payee group on Needs you */
-const bgwOn = () => bgwSwitchedOn() && bgwBoard().view === 'payee' && bgwBoard().tab === 'needs';
+/** the window was asked for on the open payee group of Needs you, and the drawing parts it needs are here (not yet: they are loaded and the board painted again) */
+function bgwOn() {
+  const board = bgwBoard();
+  if (!board.open || board.wantWin !== board.open || board.view !== 'payee' || board.tab !== 'needs' || !bgcDrawReady()) return false;
+  return !!CBDraw.control;
+}
 /** the open payee's waiting lines, kept as a group even when one or none is left */
 function bgwGroup(key) {
   const items = bgbNeedItems().filter(bulkEligible).filter((item) => bgpWordsOf(item) === key);
@@ -168,7 +173,7 @@ function bgwHtml(group) {
 function bgwFocused(node) {
   const active = document.activeElement;
   if (!active || !node.contains(active)) return '';
-  if (active.id) return '#' + active.id;
+  if (active.id) return '#' + CSS.escape(active.id);
   if (!active.dataset.testid) return '';
   const mark = ['key', 'show', 'sort', 'all'].filter((name) => active.dataset[name] !== undefined).map((name) => '[data-' + name + '="' + CSS.escape(active.dataset[name]) + '"]').join('');
   return '[data-testid="' + active.dataset.testid + '"]' + mark;
@@ -306,15 +311,5 @@ function bgwMonth(month) {
   bgwLeading = '';
   bgwBoard().month = '';
   bgwFollow(node, 'month', month);
-}
-/* the presenter's switch, no console: the page opened with ?payments_window=1 (or =0) */
-if (typeof window !== 'undefined' && window.performance && window.performance.getEntriesByType) {
-  try {
-    const opened = window.performance.getEntriesByType('navigation')[0];
-    const asked = /[?&]payments_window=([01])/.exec((opened && opened.name) || '');
-    if (asked) ['cb_bank_window', 'cb_bank_calendar'].forEach((key) => window.localStorage.setItem(key, asked[1]));
-  } catch (failure) {
-    bkQuiet('bank-window-switch', failure);
-  }
 }
 if (typeof module !== 'undefined') module.exports = { bgwWhere, bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };

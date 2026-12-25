@@ -65,7 +65,8 @@ function bgbRowHtml(group, share, chart) {
   const head = '<b>' + bgbEsc(bgbRowLabel(group, chart, guess)) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', group.count, {})) + ' · ' + bgbEsc(bgbAmount(group.total_minor)) + bgbGuessTag(group, guess) + '</small>';
   const bar = '<span class="bgb-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>';
   const press = group.key ? '<button data-cbsid="BKS014-C18" type="button" class="bks-btn" data-testid="bank-group-open" data-group="' + bgbEsc(group.key) + '" onclick="bgbToggle(this.dataset.group)">' + bgbEsc(open ? tx('Close') : tx('Open')) + '</button>' : '';
-  return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + press + '</div>' + (open && !(typeof bgwOn === 'function' && bgwOn()) ? bgbOpenHtml(group, chart) : '');
+  const inWindow = group.key && GROUP_BOARD.view === 'payee' && GROUP_BOARD.tab === 'needs' && typeof bgwOpen === 'function' ? '<button data-cbsid="BKS014-C18" type="button" class="bks-btn" data-testid="bank-group-window-open" data-group="' + bgbEsc(group.key) + '" onclick="bgwOpen(this.dataset.group)">' + bgbEsc(tx('Open payments window')) + '</button>' : '';
+  return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + inWindow + press + '</div>' + (open && !(typeof bgwOn === 'function' && bgwOn()) ? bgbOpenHtml(group, chart) : '');
 }
 /** a row's name: the group's own label; the Our guess view groups by the proposed ledger, so there it is the ledger's name in the chart's words, never its key */
 const bgbRowLabel = (group, chart, guess) => (GROUP_BOARD.view === 'account' && group.guess ? bgbAccountName(chart, group.guess) || guess || group.label : group.label);
@@ -128,7 +129,7 @@ function bgbView(view) {
   bankStmtPaint();
 }
 function bgbToggle(key) {
-  Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_LIMITS);
+  Object.assign(GROUP_BOARD, { open: GROUP_BOARD.open === key ? '' : key, odd: {}, move: 'none', sel: {}, seen: '', as: 'lines', wantWin: '' }, BGB_NO_LIMITS);
   bgbFreshAnswer();
   bankStmtPaint();
 }
