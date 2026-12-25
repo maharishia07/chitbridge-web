@@ -1,5 +1,5 @@
 /* app/books-head.js — THE ONE LINE at the top of a statement page in a firm seat (the owner, 25 Dec 2026), behind the part 'head' of the books switch (app/books-form.js).
- * OWNS      the line in the acting band (back arrow, page or ledger name, the key figure, the period) · which page is on screen · the press on the ⓘ that opens the registration facts
+ * OWNS      the line in the acting band (back arrow, page name, the key figure, the period) of the trial balance, profit and loss and balance sheet (a ledger and the Day book stay as they were) · which page is on screen · the press on the ⓘ that opens the registration facts
  * CALLED BY accounts.html loads it after cap-books.js; it watches #content and repaints the line after a page paints; tests/books-head-1225.test.cjs
  * FLOW      a page paints into #bk_body ──▶ its own heading, figure cell and period picker are READ ──▶ the same words in the band ──▶ html.bf-head hides the crumbs, the tag and the net assets box
  * ⭐ NOTHING IS WORKED OUT HERE: every word and figure is the text the page already shows. #bk_body is read only (its panes keep their place: a frozen head needs .bk-scroll as its direct child).
@@ -22,8 +22,6 @@
     'html.bf-head #ba_band.bk-headed .ba-reg{font-size:0;border:0;padding:0 4px;cursor:pointer;min-height:28px}html.bf-head #ba_band.bk-headed .ba-reg::after{content:"ⓘ";font-size:15px}' +
     'html.bf-head .bk-facts{position:absolute;inset-inline-end:0;top:100%;z-index:20;background:var(--card,#fffdf8);border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:8px 10px;font-size:13px;max-width:min(420px,90vw)}' +
     'html.bf-head body.bk-head-on #bk_body [data-testid=bs-net]{display:none}' +
-    /* a ledger's name and figure are said in the line: its own title and figures chip go */
-    'html.bf-head body.bk-head-on #bk_body .cbl-title:has([data-testid=lg-sum]) h1,html.bf-head body.bk-head-on #bk_body [data-testid=lg-sum]{display:none}' +
     /* the profit and loss with dates typed: one row; the date boxes are smaller and the range line, which then says only the currency, goes */
     '@media (min-width:701px){html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[type=date]){flex-wrap:nowrap!important}' +
     'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar] input[type=date]{flex:0 0 8.6em;width:8.6em;min-width:0}html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[type=date]) select{flex:0 1 auto;min-width:0}' +
@@ -74,44 +72,12 @@
   /** the balance sheet: its net assets words as the pill, green while its own chip says it balances; with a day picked from the list its bar joins the line */
   function bsHead() {
     var line = find('bs-net');
-    var chip = textOf(find('bs-balanced'));
+    var chip = textOf(find('bs-balanced') || doc.querySelector('#ba_band [data-testid="bs-balanced"]'));
     var oneLine = !onBody('[data-testid="bs-bar"] input[type="date"]');
     return { figure: textOf(line && line.querySelector('b')) || chip, tone: chip.indexOf('✓') === 0 ? 'ok' : 'bad', period: daysOf('bs-range'), oneLine: oneLine, bar: '[data-testid="bs-bar"]' };
   }
-  /** one ledger: the title, the closing part of the figures chip and the period chip of the SAME head box */
-  function ledgerHead(sum) {
-    var box = (sum.closest && sum.closest('.cbl-title')) || sum.parentNode;
-    var parts = textOf(sum).split(' · ');
-    return { name: textOf(box.querySelector('h1')), figure: parts[parts.length - 1], period: '' }; /* the period chip stays below: it is the control */
-  }
-  /** the basis in words, read from the band's own registration facts (app/tax-registration.js): an accountant must see cash or accrual without a press */
-  function basisOf(band) {
-    var chip = band.querySelector('.ba-reg');
-    var said = ((chip && chip.getAttribute('title')) || '').split(' · ');
-    var known = [words('cash basis'), words('accrual basis'), words('basis not known')];
-    return said.filter(function (part) { return known.indexOf(part) >= 0; })[0] || '';
-  }
-  /** the currency code of the client's books, kept in the line so a printed or shared screen carries it */
-  function currencyCode() {
-    return (typeof root.CBBooksActing.current === 'function' && (root.CBBooksActing.current() || {}).currency) || '';
-  }
-  /** the client being worked in */
-  function storeOf() {
-    var seat = typeof root.CBBooksActing.current === 'function' && root.CBBooksActing.current();
-    return (seat && seat.store) || { name: words('the client') };
-  }
-  /** where the line has no room, the key figure gives way (the page still shows it); the basis and the currency stay */
-  function makeRoom(line) {
-    var figure = line.querySelector && line.querySelector('[data-testid="bk-head-fig"]');
-    if (!figure) return;
-    figure.style.display = '';
-    if (line.scrollWidth > line.clientWidth) figure.style.display = 'none';
-  }
-  function span(testId, text, tip) { return '<span data-testid="' + testId + '"' + (tip ? ' title="' + escape(tip) + '"' : '') + '>' + escape(text) + '</span>'; }
   /** what the page on screen says about itself; null = not one of the statement pages */
   function read() {
-    var sum = find('lg-sum');
-    if (sum) return ledgerHead(sum);
     var heading = find('tb-heading');
     if (heading) return tbHead(heading);
     if (find('pl-bar')) return plHead();
@@ -224,14 +190,14 @@
   /** draw, or take away, the line for the page on screen; writes only what changed (the watcher sees its own writes) */
   function paint() {
     var band = doc.getElementById('ba_band');
-    if (!band || !on()) return;
+    if (!band || !on() || !isWide()) return;
     var info = read();
     if (!info || !info.oneLine) { picksGone(band); band.classList.remove('bk-one'); }
     if (!info) {
       if (band.classList.contains('bk-headed')) { var old = lineOf(band); old.textContent = ''; old.removeAttribute('data-said'); headed(band, false); }
       return;
     }
-    var name = info.name || textOf(doc.getElementById('ba_screen'));
+    var name = textOf(doc.getElementById('ba_screen'));
     var code = currencyCode();
     var html = '<b data-testid="bk-head-name">' + escape(name) + '</b>' + '<span data-testid="bk-head-fig"' + (info.tone ? ' class="bk-pill ' + info.tone + '"' : '') + '>' + escape(info.figure) + '</span>' +
       (info.oneLine ? '' : span('bk-head-period', [info.period, code].filter(Boolean).join(' · ')) + span('bk-head-basis', basisOf(band)));
@@ -241,7 +207,7 @@
       line.innerHTML = html;
     }
     if (!band.classList.contains('bk-headed')) headed(band, true);
-    if (info.oneLine && isWide()) oneLine(band, code, info.bar);
+    if (info.oneLine) oneLine(band, code, info.bar);
     else makeRoom(line);
   }
   /** a statement's top as ONE line */
