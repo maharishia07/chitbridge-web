@@ -1,7 +1,8 @@
 // @type: unit
 /**
  * e2e/known-lines-guard.cjs - no undated allowlist: every entry of e2e/known-lines.json has a finding id, an owner and a review_by date not yet past.
- * OWNS      the proof that a walk allowed to stay red on a recorded finding cannot do it silently or for ever, and that run-shard.cjs allows no walk without its lines
+ * OWNS      the proof that a walk allowed to stay red on a recorded finding cannot do it silently or for ever, that run-shard.cjs allows no walk without its lines,
+ *           and that a walk which broke off or ran out of time is never taken for the recorded finding (known-red.cjs)
  * CALLED BY .github/workflows/ci.yml (Offline guards) · by hand: the file's own name under node · e2e/run-shard.cjs reads the same json
  * FLOW      read known-lines.json -> each entry: id in the findings file, owner, review_by a real date today or later, line printed by its walk; then every file on KNOWN in run-shard.cjs has an entry
  * CARD      n/a
@@ -9,6 +10,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path');
+const { knownRed } = require('./known-red.cjs');
 const E2E = __dirname, DOCS = path.join(E2E, '..', 'docs', 'testing');
 const TODAY = process.env.KNOWN_LINES_TODAY || new Date().toISOString().slice(0, 10); // utc-ok: a review date is a calendar day, compared with the runner's own today
 const list = JSON.parse(fs.readFileSync(path.join(E2E, 'known-lines.json'), 'utf8')).entries;
@@ -35,4 +37,14 @@ for (const e of list) {
   const src = fs.existsSync(path.join(E2E, e.file)) ? fs.readFileSync(path.join(E2E, e.file), 'utf8') : '';
   check(src.includes(e.line), name + ': the walk still prints this line');
 }
+/* known-red.cjs, case by case: the recorded line alone is known; anything more than that is red */
+const recorded = ['each thing is said once'], line = 'H1-once · each thing is said once · FAIL (twice)';
+const ran = (stdout, more) => Object.assign({ status: 1, stdout }, more);
+check(knownRed(ran(line), recorded) === true, 'only the recorded line: known');
+check(!knownRed(ran(line, { status: null, signal: 'SIGTERM', error: { code: 'ETIMEDOUT' } }), recorded), 'the recorded line, then the time limit: red');
+check(!knownRed(ran(line, { status: null, signal: 'SIGKILL' }), recorded), 'the recorded line, then a kill: red');
+check(!knownRed(ran(line + '\nwalk home stopped: Error: boom'), recorded), 'the recorded line, then the walk breaks off: red');
+check(!knownRed(ran('H1 · a door · PASS (3)'), recorded), 'exit 1 without a red line: red');
+check(!knownRed(ran(line + '\nH4 · another step · FAIL (x)'), recorded), 'another red line beside it: red');
+check(!knownRed(ran(line), undefined), 'a file with no recorded line: red');
 if (failures) { console.log(failures + ' failed'); process.exitCode = 1; } else console.log('all ' + list.length + ' entries dated and owned');

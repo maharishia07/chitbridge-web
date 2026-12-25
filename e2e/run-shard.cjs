@@ -15,6 +15,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const { silentFailLine } = require('./guard-silent-fail.cjs');
+const { knownRed } = require('./known-red.cjs');
 const E2E = __dirname;
 /* ⭐ QA-153 (2026-11-13): browser walks that are not named walk- or till- but ARE fixture walks (site from this checkout, a stand-in API in the
  * page) went red unseen — no CI job ran them (payments, period-end, shell were stale for weeks). ONE explicit list, here: a file joins by being named,
@@ -119,10 +120,8 @@ for (const [f, k, n] of runs) {
   const silent = r.status === 0 ? silentFailLine(String(r.stdout || '')) : null;
   if (silent) console.log('  ' + f + ' printed a FAIL line but exited 0: ' + silent);
   const ok = r.status === 0 && !r.error && !silent;
-  /* a KNOWN file with a line list may fail ONLY on those lines (its product finding); any other red line is a real failure, so the rest of the file stays guarded */
-  const redLines = String((r.stdout || '') + (r.stderr || '')).split('\n').filter((l) => /\bFAIL(ED)?\b|✗|^\s*XX\s/.test(l));
-  const onlyKnownLines = !!KNOWN_LINES[f] && redLines.every((l) => KNOWN_LINES[f].some((w) => l.includes(w)));
-  if (KNOWN[f] && onlyKnownLines) {
+  /* a KNOWN file may be red ONLY on the lines recorded for it (known-red.cjs: it ended by itself, a red line is there, every red line is a recorded one) */
+  if (KNOWN[f] && (ok || knownRed(r, KNOWN_LINES[f]))) {
     known++;
     console.log((ok ? '  PASS ' : '  KNOWN') + ' ' + f.padEnd(33) + s + '   ' + (ok ? 'now passes — take it off KNOWN in run-shard.cjs' : KNOWN[f]));
     if (!ok) console.log(failLines((r.stdout || '') + (r.stderr || '')));
