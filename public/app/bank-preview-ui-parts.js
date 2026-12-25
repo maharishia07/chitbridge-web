@@ -105,6 +105,7 @@
     }
     function entryNote(item) {
       if (!item.entry) return '';
+      if (item.needs === 'which_account') return '<span class="bd-why bd-entry" data-testid="bd-no-entry">Choose an account to see what goes into the books.</span> '; /* FIN-226: the proposal's own legs (Suppliers) would be refused without an account, so no leg is shown before the answer */
       var moneyIn = !!(item.line && item.line.credit_minor),
         legs = root.CBBankWords.legWords(item.entry.lines, moneyIn, function (leg) { return transferLegName(cfg, leg, item.entry.lines, legName); }).map(function (one) { return one.lead + one.name + ' ' + amountText(one.minor); }).join(' · '); /* FW2-01 (d): in words, the one helper CBBankWords.legWords */
       return '<span class="bd-why bd-entry">' + escapeHtml(legs + '.' + taxWordsOf(item.tax)) + '</span> ';
@@ -274,9 +275,9 @@
         key = escapeHtml(item.key),
         none = '<option value="' + NOT_INCOME_OR_EXPENSE + '">' + (out ? 'Not an expense (tax, loan, drawings, transfer)' : 'Not income (loan, capital, transfer)') + '</option>';
       return (
-        '<span class="bd-party"><b>Or an account:</b> ' + (chart.expense.concat(chart.income).some(function (one) { return one.group; }) ? '<input data-cbsid="BKS017-I04" class="bd-inp" type="search" aria-label="Search your ledgers" placeholder="Search your ledgers" data-act="acctfilter" data-testid="bd-acct-search" data-key="' + key + '"> ' : '') + '<select data-cbsid="BKS017-S05" class="bd-inp" aria-label="Account" data-act="acct" data-key="' + key + '">' +
-        optionsOf(out ? chart.expense : chart.income, function (one) { return one.role; }, function (one) { return one.name; }, (ctx.picks[item.key] || {}).account).replace('</option>', '</option>' + none) + '</select> ' +
-        '<select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + optionsOf(chart.taxKinds, function (one) { return one.id; }, function (one) { return one.name; }, (ctx.picks[item.key] || {}).tax_kind) + '</select> ' +
+        '<span class="bd-party"><b>Or an account:</b> ' + (chart.expense.concat(chart.income).some(function (one) { return one.group; }) ? '<input data-cbsid="BKS017-I04" class="bd-inp" type="search" aria-label="Search your ledgers" placeholder="Search your ledgers" data-act="acctfilter" data-testid="bd-acct-search" data-key="' + key + '"> ' : '') + '<label>Account <select data-cbsid="BKS017-S05" class="bd-inp" aria-label="Account" data-act="acct" data-key="' + key + '">' +
+        optionsOf(out ? chart.expense : chart.income, function (one) { return one.role; }, function (one) { return one.name; }, (ctx.picks[item.key] || {}).account).replace('</option>', '</option>' + none) + '</select></label> ' +
+        '<label>' + escapeHtml(ctx.taxWordOf()) + ' <select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + optionsOf(chart.taxKinds, function (one) { return one.id; }, function (one) { return one.name; }, (ctx.picks[item.key] || {}).tax_kind) + '</select></label> ' +
         '<button data-cbsid="BKS017-B08" type="button" class="bd-btn" data-act="useacct" data-key="' + key + '">Use this account</button></span>'
       );
     }

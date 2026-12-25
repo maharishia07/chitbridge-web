@@ -241,8 +241,8 @@
       var chart = chartOf(), key = escapeHtml(item.key);
       return (
         '<span class="bd-ask">' + CBBankWords.say('whichAccount') + '</span> ' +
-        '<select data-cbsid="BKS017-S05" class="bd-inp" aria-label="Account" data-act="acct" data-key="' + key + '">' + optionsOf(chart.expense, function (one) { return one.role; }, function (one) { return one.name; }) + '</select> ' +
-        '<select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + optionsOf(chart.taxKinds, function (one) { return one.id; }, function (one) { return one.name; }) + '</select> ' +
+        '<label>Account <select data-cbsid="BKS017-S05" class="bd-inp" aria-label="Account" data-act="acct" data-key="' + key + '">' + optionsOf(chart.expense, function (one) { return one.role; }, function (one) { return one.name; }) + '</select></label> ' +
+        '<label>' + escapeHtml(ctx.taxWordOf()) + ' <select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + optionsOf(chart.taxKinds, function (one) { return one.id; }, function (one) { return one.name; }) + '</select></label> ' +
         '<button data-cbsid="BKS017-B08" type="button" class="bd-btn" data-act="useacct" data-key="' + key + '">Use this account</button>'
       );
     }
