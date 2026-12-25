@@ -67,7 +67,7 @@
     return texts;
   }
   var OWN_BY = 4; /* px an amount must be nearer its own point than the next */
-  var LABEL_CHAR = 6, AMOUNT_CHAR = 6.8, AMOUNT_HIGH = 11; /* one mono character of a 10px side label and of an 11px amount */
+  var LABEL_CHAR = 6, AMOUNT_CHAR = 7.1, AMOUNT_HIGH = 11; /* one mono character of a 10px side label and of an 11px amount */
   /** the short money text of the chart's own currency (opts.currency, ui-money.js shortText); a chart that names none writes its own exact text */
   function shortOf(opts) {
     if (!opts.currency || typeof root.CBUiMoney === 'undefined') return function (tick) { return opts.fmt(tick); };
