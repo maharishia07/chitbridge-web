@@ -68,8 +68,8 @@ const KNOWN_LINES = {};
 for (const e of JSON.parse(fs.readFileSync(path.join(E2E, 'known-lines.json'), 'utf8')).entries) (KNOWN_LINES[e.file] = KNOWN_LINES[e.file] || []).push(e.line);
 const KNOWN = {
   'cb-accounts.cjs': 'acc-layout-1221 (21 Dec): fails ONLY on the lines in e2e/known-lines.json (AC-1 the Ledgers head over its budget on a laptop and for a party on a phone, AC-2 the stand-in vs the contract); the phone Menu, the page-two title and the phone open-Ledgers lines now guard. Evidence docs/testing/WX-ACCOUNTS-LAYOUT-2026-12-21.md',
+  'walk-home.cjs': 'red only on the product finding WH-1 in docs/testing/WX-HOME-2026-12-26.md (lines in e2e/known-lines.json, owner cb-reports, review by 15 Jan 2027); any other red line fails the shard',
   'one-person.cjs': 'red only on the product findings OB-1..OB-4 in docs/testing/WX-ONE-BROWSER-2026-12-20.md (lines in e2e/known-lines.json, owner cb-security, review by 15 Jan 2027); any other red line fails the shard',
-  'walk-home.cjs': 'UI9 round: L-Home-390 the kural band overlaps its own lines; L-CRM-957/1366/1568 the header-filter rail overlaps the column heads (UI9-crm itself is green since W1)',
 };
 /**
  * what a red file prints (F3b, 2026-10-13: shard 6 showed only the last 12 lines of walk-finance-cash — all PASS — and the one FAIL, C3, was above the
@@ -121,7 +121,7 @@ for (const [f, k, n] of runs) {
   const ok = r.status === 0 && !r.error && !silent;
   /* a KNOWN file with a line list may fail ONLY on those lines (its product finding); any other red line is a real failure, so the rest of the file stays guarded */
   const redLines = String((r.stdout || '') + (r.stderr || '')).split('\n').filter((l) => /\bFAIL(ED)?\b|✗|^\s*XX\s/.test(l));
-  const onlyKnownLines = !KNOWN_LINES[f] || redLines.every((l) => KNOWN_LINES[f].some((w) => l.includes(w)));
+  const onlyKnownLines = !!KNOWN_LINES[f] && redLines.every((l) => KNOWN_LINES[f].some((w) => l.includes(w)));
   if (KNOWN[f] && onlyKnownLines) {
     known++;
     console.log((ok ? '  PASS ' : '  KNOWN') + ' ' + f.padEnd(33) + s + '   ' + (ok ? 'now passes — take it off KNOWN in run-shard.cjs' : KNOWN[f]));

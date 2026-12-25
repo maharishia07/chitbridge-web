@@ -1,9 +1,9 @@
 // @type: unit
 /**
  * e2e/known-lines-guard.cjs - no undated allowlist: every entry of e2e/known-lines.json has a finding id, an owner and a review_by date not yet past.
- * OWNS      the proof that a walk allowed to stay red on a recorded finding cannot do it silently or for ever
+ * OWNS      the proof that a walk allowed to stay red on a recorded finding cannot do it silently or for ever, and that run-shard.cjs allows no walk without its lines
  * CALLED BY .github/workflows/ci.yml (Offline guards) · by hand: the file's own name under node · e2e/run-shard.cjs reads the same json
- * FLOW      read known-lines.json -> each entry: id in the findings file, owner, review_by a real date today or later, line printed by its walk
+ * FLOW      read known-lines.json -> each entry: id in the findings file, owner, review_by a real date today or later, line printed by its walk; then every file on KNOWN in run-shard.cjs has an entry
  * CARD      n/a
  * NO BROWSER.
  */
@@ -16,6 +16,17 @@ const findings = fs.readdirSync(DOCS).filter((f) => /^WX-.*\.md$/.test(f)).map((
 let failures = 0;
 const check = (ok, words) => { console.log((ok ? '  ok   ' : '  FAIL ') + words); if (!ok) failures++; };
 check(list.length > 0, 'the file holds entries');
+/** the files of run-shard's KNOWN list that have no line here: such a file could fail on ANY line and the run would stay green */
+function withoutLines(runner, entries) {
+  const block = (runner.match(/const KNOWN = \{([\s\S]*?)\n\};/) || [])[1];
+  if (block === undefined) return ['(no KNOWN list found in run-shard.cjs)'];
+  return [...block.matchAll(/^\s*'([^']+)'\s*:/gm)].map((m) => m[1]).filter((file) => !entries.some((e) => e.file === file));
+}
+const made = "const KNOWN = {\n  'made-up.cjs': 'red for some reason',\n};";
+check(withoutLines(made, []).join() === 'made-up.cjs', 'red case: a KNOWN file with no line is refused');
+check(withoutLines(made, [{ file: 'made-up.cjs' }]).length === 0, 'green case: the same file with a line is allowed');
+const bare = withoutLines(fs.readFileSync(path.join(E2E, 'run-shard.cjs'), 'utf8'), list);
+check(!bare.length, 'every file on KNOWN in run-shard.cjs has its lines here' + (bare.length ? ': none for ' + bare.join(', ') : ''));
 for (const e of list) {
   const name = e.file + ' · ' + e.line;
   check(!!e.id && new RegExp('\\|\\s*' + e.id + '\\b').test(findings), name + ': finding id ' + e.id + ' is a row in a docs/testing WX file');

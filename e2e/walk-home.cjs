@@ -30,7 +30,7 @@ W.run('home', async (w) => {
   /* the day as the log found it: 24 in, 0 out, 21 stuck; 1 supplier, 2 customers (self excluded); one posting waiting for the ledger */
   const RAIL = crmApi.railFacts({ suppliers: 1, customers: 2, in: 24, out: 0, stuck: 21 });
   /* the one-page Home draws the work figures of GET /api/work/facts as doors in its "Do first" row: new orders and tasks for you, each only when above zero */
-  const WORK = { truncated: false, counts: { orders_in: 24, orders_out: 0, tasks: 5, done: 7 }, lines: [{ text: '3 new orders', value: 3, tone: 'dn' }], figures: { orders_new: 3, orders_in: 24, orders_out: 0, tasks: 5, tasks_mine: 2, done: 7 } };
+  const WORK = { truncated: false, counts: { orders_in: 24, orders_out: 0, tasks: 5, done: 7 }, lines: [{ text: '3 new orders', value: 3, tone: 'dn' }, { text: '2 tasks for you', value: 2 }], figures: { orders_new: 3, orders_in: 24, orders_out: 0, tasks: 5, tasks_mine: 2, done: 7 } };
   let served = WORK;   /* what /api/work/facts answers now: H2-r serves zeros for one load, then puts WORK back */
   await ctx.route('**/api/**', (r0) => {
     const r = C.wrap(r0);
@@ -63,7 +63,7 @@ W.run('home', async (w) => {
     await moreDoors().click({ timeout: 5000 }); await page.locator(SHEET + ' a[href$="view=' + view + '"]').first().click({ timeout: 5000 });
   };
   const said = (list) => list.map((d) => d.t + ' -> ' + (d.tag === 'A' ? d.href : 'NOT A LINK')).join(' | ') || 'no doors';
-  const workDoors = (list) => list.filter((d) => /\b(new orders|tasks for you)\b/.test(d.t));
+  const workDoors = (list) => list.filter((d) => /\?view=(orders_in|tasks)$/.test(d.href));   /* the doors of the work figures; a card's own door leads to the card's page */
   const isDoor = (d, figure, words, view) => d.tag === 'A' && d.t === figure + ' ' + words + ' ›' && d.href.endsWith('/tasks.html?view=' + view);
   await home();
 
@@ -76,10 +76,16 @@ W.run('home', async (w) => {
   await w.step('H2-r', 'Home -> each work figure is exactly what /api/work/facts said, and a figure of zero is not drawn', async () => {
     const figureOf = (list, words) => workDoors(list).filter((d) => d.t.includes(words)).map((d) => parseInt(d.t, 10)).join();
     const before = await doors(), got = { orders_new: figureOf(before, 'new orders'), tasks_mine: figureOf(before, 'tasks for you') };
-    served = Object.assign({}, WORK, { figures: Object.assign({}, WORK.figures, { orders_new: 0, tasks_mine: 0 }) });
-    await home(); const none = await doors(); served = WORK; await home();
+    /* nothing new and nothing for me: the server then says its one quiet line (lib/work-rows.js), with no tone */
+    served = Object.assign({}, WORK, { lines: [{ text: '24 orders open', value: 24 }], figures: Object.assign({}, WORK.figures, { orders_new: 0, tasks_mine: 0 }) });
+    await home(); const zero = await doors(); served = WORK; await home();
+    const none = zero.filter((d) => /new orders|tasks for you/.test(d.t));
     const exact = got.orders_new === String(WORK.figures.orders_new) && got.tasks_mine === String(WORK.figures.tasks_mine);
-    return { ok: exact && !workDoors(none).length, saw: 'served ' + WORK.figures.orders_new + ' and ' + WORK.figures.tasks_mine + ', drawn ' + got.orders_new + ' and ' + got.tasks_mine + '; served 0 and 0, drawn: ' + said(workDoors(none)) };
+    return { ok: exact && !none.length, saw: 'served ' + WORK.figures.orders_new + ' and ' + WORK.figures.tasks_mine + ', drawn ' + got.orders_new + ' and ' + got.tasks_mine + '; served 0 and 0, drawn: ' + said(none) };
+  });
+  await w.step('H1-once', 'Home -> each thing in Do first is said once', async () => {
+    const list = await doors(), words = list.map((d) => d.t), twice = [...new Set(words.filter((t, i) => words.indexOf(t) !== i))];
+    return { ok: !twice.length, saw: twice.length ? 'twice: ' + twice.join() + ' (' + said(list) + '), and the count says ' + (await txt('[data-testid="ix2-do-count"]')) : said(list) };
   });
   await w.step('H4', 'Home -> every door of Do first is a link with words, not a bare number', async () => {
     const list = await doors();
@@ -194,8 +200,10 @@ W.run('home', async (w) => {
   /* ── LAYOUT (UI1-UI8, 2026-10-09): at four widths, no two header/toolbar controls overlap, and the kural band is in one place ── */
   const probe = () => page.evaluate(() => {
     const vis = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.top < 190 && r.right > 0 && r.left < innerWidth; };
+    /* what a closed fold holds is not drawn, though it still measures: the CRM's view tabs inside "Show: All" (measured 26 Dec: nothing of them on the screen) */
+    const folded = (e) => !!e.closest('details:not([open])') && !e.closest('summary');
     const nm = (e) => (e.getAttribute('data-testid') || e.getAttribute('aria-label') || e.textContent || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 24);
-    const els = [...document.querySelectorAll('button, a[href], input, select, [role="button"], h1, h2, .cbsh-name, [data-testid="shell-shop"]')].filter(vis).filter((e) => !e.closest('#__walkbanner'));
+    const els = [...document.querySelectorAll('button, a[href], input, select, [role="button"], h1, h2, .cbsh-name, [data-testid="shell-shop"]')].filter(vis).filter((e) => !folded(e) && !e.closest('#__walkbanner'));
     const bad = [];
     for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
       const a = els[i], b = els[j]; if (a.contains(b) || b.contains(a)) continue;
