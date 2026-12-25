@@ -13,7 +13,7 @@
 (function (root) {
   var KEY = 'cb_books_form';
   var PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings'];
-  var DEFAULT_PARTS = []; /* what a device that never chose gets */
+  var DEFAULT_PARTS = ['plchart', 'ledgerwin', 'ledgerpick', 'findings']; /* what a device that never chose gets */
   /** the saved text; null = no key, '' = the store is shut. The one safe read answers both alike, so the store is asked through here and remembers that it answered */
   function savedText() {
     var answered = false;

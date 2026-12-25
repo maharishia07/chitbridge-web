@@ -20,7 +20,7 @@ function load(saved) {
 const PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings'];
 const on = (saved) => { const page = load(saved); return PARTS.filter((part) => page.bookForm(part)); };
 
-assert.deepStrictEqual(on(undefined), [], 'missing key: the default');
+assert.deepStrictEqual(on(undefined), ['plchart', 'ledgerwin', 'ledgerpick', 'findings'], 'missing key: the default');
 assert.deepStrictEqual(on(new Error('private mode')), [], 'a blocked store: off');
 assert.deepStrictEqual(on(''), [], 'an empty key: all off');
 assert.deepStrictEqual(on('none'), [], '"none": all off');
