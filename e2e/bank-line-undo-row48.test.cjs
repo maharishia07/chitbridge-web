@@ -25,6 +25,7 @@ const log = { order: [], asked: [], marks: [], reread: 0, toasts: [] };
 let answer = null; /* what the person does at the question: a function that calls done, or null for "not yet" */
 const BANK_PAGE = { rows: [], held: null, get ledgerRaw() { return this.held || (this.held = { lines: shop.entries.map((row) => Object.assign({}, row)) }); } }; /* the page holds the ledger it last read, until it reads again (as the real page does) */
 const sandbox = {
+  bankStoreState: { posted: [{ entry_no: 'MJ/2026-27/000001' }] }, /* the Bank page added that deposit from its line */
   BANK_PAGE, console, tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]), bkSymbol: () => '', bkCur: () => 'AUD',
   toast: (text) => log.toasts.push(text),
   bkbStep: (action) => { log.marks.push(action); return true; }, bankExplain: () => log.order.push('explain'), bankBrs: () => log.order.push('brs'), bankPaint: () => log.order.push('paint'),
@@ -68,5 +69,14 @@ BANK_PAGE.rows.push(line); /* the page's own row of that line: the freed functio
   assert.strictEqual(log.asked.length, 0);
   same(log.marks, [{ act: 'undo', key: 'k-answer-only' }], 'an accept with no entry in the books only loses the accept');
   ok('a line with no entry in the books only loses its accept');
+  /* FIN-239: an entry the line did not make stays: only the match is taken back */
+  shop.entries.push({ entry_id: 'u-9', ref: 'MJ/2026-27/000009', dr_minor: 0, cr_minor: 4200 }); /* 42.00 typed by a person */
+  BANK_PAGE.held = null; log.asked.length = 0; log.marks.length = 0; log.toasts.length = 0;
+  out.undo({ key: 'k-typed', status: 'accepted', books: [{ entry_no: 'MJ/2026-27/000009' }] });
+  assert.strictEqual(log.asked.length, 0, 'no reversal is asked for an entry a person typed');
+  same(log.marks, [{ act: 'undo', key: 'k-typed' }], 'only the accept is taken back');
+  same(log.toasts, ['The entry stays. Only the match is taken back.'], 'and the words say so');
+  assert.ok(!shop.entries.some((row) => row.reverses_entry_id === 'u-9'), 'the typed 42.00 stands');
+  ok('a typed entry matched and accepted: Undo takes the match back, the entry stands');
   console.log(ran + ' checks passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });
