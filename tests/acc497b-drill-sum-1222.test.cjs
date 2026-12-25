@@ -29,6 +29,7 @@ function world(lines, closing, pageCap) {
   assert.ok(w.reads.every((q) => q.limit === 10 && !('order' in q)), 'oldest first, never the cut "limit 10, newest" of before');
   const html = w.ctx.f.bkDrillBody('4000', reply, 'a', 'b', 'pl', 'Profit and loss', null);
   assert.strictEqual((html.match(/data-testid="drill-line-4000-/g) || []).length, 25, 'every entry is drawn');
+  assert.ok(/<div class="bk-drill-lines" role="region" tabindex="0" aria-label="Entries · 4000" data-testid="drill-lines-4000">/.test(html) && html.indexOf('</div></div><div style="margin-top:4px">') > 0, 'LW25-06: the entries stand in a named box of their own, the figure line under it');
   assert.ok(/All 25 entries make this figure · movement in the period A\$2,800\.00 Cr/.test(html), 'the total line carries the figure');
   const drawn = reply.lines.reduce((sum, line) => sum + (line.cr_minor || 0) - (line.dr_minor || 0), 0);
   assert.strictEqual(drawn, 280000, '20 x 150.00 - 5 x 40.00 = 2,800.00: the entries add up to the figure');

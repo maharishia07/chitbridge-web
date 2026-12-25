@@ -16,7 +16,7 @@ of file each thing is; this says what already does the job.
 | 218 | `item` | `bank-band.js` |  |
 | 212 | `answer` | `availability.js` | from March; then nearest. |
 | 187 | `money` | `bill-privacy.js` | the api's line money: |
-| 178 | `list` | `cap-flag.js` |  |
+| 179 | `list` | `cap-flag.js` |  |
 | 178 | `withEntity` | `books-hooks.js` |  |
 | 168 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 167 | `entry` | `books-store.js` |  |
@@ -27,9 +27,9 @@ of file each thing is; this says what already does the job.
 | 147 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 145 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 142 | `pack` | `books-store-packs.js` |  |
-| 139 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 140 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 137 | `again` | `signin-ui.js` |  |
-| 135 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
+| 136 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 133 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 132 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 125 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
@@ -65,7 +65,7 @@ of file each thing is; this says what already does the job.
 | 83 | `view` | `cap-daybook-view.js` | the list's own view for the mode: |
 | 83 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 83 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
-| 81 | `name` | `role-names.js` | the one word for the role |
+| 82 | `name` | `role-names.js` | the one word for the role |
 | 81 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 81 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 79 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
@@ -115,8 +115,8 @@ of file each thing is; this says what already does the job.
 | 55 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
 | 55 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 55 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
+| 54 | `shown` | `country-compare.js` | one side's value for the line: |
 | 53 | `start` | `app.html` |  |
-| 53 | `shown` | `country-compare.js` | one side's value for the line: |
 | 53 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 53 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 52 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
@@ -137,15 +137,15 @@ of file each thing is; this says what already does the job.
 | 47 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 47 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 47 | `work` | `pay-calc-run.js` | the people of a run worked out, door and all: |
+| 46 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
 | 46 | `bkDate` | `cap-books.js` |  |
 | 46 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 46 | `kept` | `cb-lock.js` | a kept value, or null |
+| 46 | `head` | `list-ctl.js` |  |
 | 46 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
 | 46 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
-| 45 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
 | 45 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 45 | `note` | `device-id.js` | note(where, problem) — |
-| 45 | `head` | `list-ctl.js` |  |
 | 45 | `post` | `books-manual.js` | POST /events — |
 | 45 | `group` | `identity.js` | again in a different costume. |
 | 44 | `done` | `attach-ui.js` |  |
