@@ -127,18 +127,36 @@
     }));
   }
 
+  /** what makes a line pressable: the key bkTPress finds it by, and its chit when it has one */
+  function pressable(line) {
+    return ' data-cbsid="BKS014-C36" role="button" tabindex="0" data-key="' + escape(line.entry_id || line.entry_no || line.ref) + '" data-chit="' + escape(line.source_chit_id) + '" onclick="CBLedgerWindow.line(this)" onkeydown="bkTKey(event,this)"';
+  }
+
   /** date · the other account · document number · amount */
   function rowHtml(entry, dup) {
     var line = entry.line, other = (line.other && line.other.name) || line.what || '';
-    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '"><span>' + escape(root.bkDate(line.date)) + '</span><span class="lw-what" title="' + escape(line.what || '') + '">' + escape(other) + '</span>' +
+    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(root.bkDate(line.date)) + '</span><span class="lw-what" title="' + escape(line.what || '') + '">' + escape(other) + '</span>' +
       '<span class="lw-ref">' + escape(line.ref || line.entry_no || '') + '</span><span class="num">' + escape(amount(entry.minor)) + '</span>' + (dup[entry.key] ? '<small class="lw-flag">' + escape(wording('Same day, same amount')) + '</small>' : '') + '</div>';
   }
 
-  /** both sides' totals and the balance, whatever side is shown or hidden by the boxes */
+  /** a line pressed does what it does in the T-account (cap-books-taccount.js bkTPress): a chit opens on the page, so the window shuts first; an entry opens under its line */
+  function linePressed(row) {
+    if (row.dataset.chit) close();
+    root.bkTPress(row);
+  }
+
+  /** a side's total for the whole period: the read's own sum when it carries one, else the lines held */
+  function sideTotal(side) {
+    var carried = view.reply.totals;
+    return carried ? Number(carried[side.field]) : total(linesOf(view.reply, side));
+  }
+
+  /** what was brought forward, both sides' totals and the balance, whatever side is shown or hidden by the boxes */
   function footHtml() {
-    var parts = view.sides.slice().sort(function (one) { return one.key === 'dr' ? -1 : 1; }).map(function (side) { return '<span data-testid="ledger-window-total-' + side.key + '">' + escape(wording(side.words)) + ' <b>' + escape(amount(total(linesOf(view.reply, side)))) + '</b></span>'; });
+    var parts = view.sides.slice().sort(function (one) { return one.key === 'dr' ? -1 : 1; }).map(function (side) { return '<span data-testid="ledger-window-total-' + side.key + '">' + escape(wording(side.words)) + ' <b>' + escape(amount(sideTotal(side))) + '</b></span>'; });
     var cut = view.reply.next ? '<span class="bd-why">' + escape(wording('Only the first entries of the period are read here.')) + '</span>' : '';
-    return '<div class="bgw-foot">' + parts.join('') + cut + '<span class="lw-balance" data-testid="ledger-window-balance">' + escape(wording('Balance')) + ' <b>' + escape(root.bkDrCr(view.reply.closing_minor, view.currency)) + '</b></span></div>';
+    var opened = '<span data-testid="ledger-window-opening">' + escape(wording('Brought forward')) + ' <b>' + escape(root.bkDrCr(view.reply.opening_minor, view.currency)) + '</b></span>';
+    return '<div class="bgw-foot">' + opened + parts.join('') + cut + '<span class="lw-balance" data-testid="ledger-window-balance">' + escape(wording('Balance')) + ' <b>' + escape(root.bkDrCr(view.reply.closing_minor, view.currency)) + '</b></span></div>';
   }
 
   /** the whole window: head, narrowing, chart, calendar beside the lines, foot */
@@ -158,6 +176,7 @@
     var active = node.contains(root.document.activeElement) ? root.document.activeElement.dataset : null;
     var mark = active && active.testid ? '[data-testid="' + active.testid + '"]' + (active.value ? '[data-value="' + active.value + '"]' : '') : '';
     node.innerHTML = bodyHtml();
+    node.querySelector('.bgc-list').__tReply = view.reply; /* bkTLineAt reads the pressed line from here */
     ['.bgc-cal', '.bgc-list'].forEach(function (css, at) { node.querySelector(css).scrollTop = kept[at]; });
     var back = mark && node.querySelector(mark);
     if (back) back.focus({ preventScroll: true });
@@ -214,9 +233,9 @@
   }
 
   /** the page's look for a window (bank-hub.css .bgw), and the ledger's own rows */
-  var ROW_STYLES = '.lw-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,12em) auto;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}' +
+  var ROW_STYLES = '.lw-row{cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,12em) auto;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}' +
     '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
-    '.bgw .lw-balance{margin-inline-start:auto}.bgw .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
+    '.lw-row+.tac-open{font-size:13px}.bgw .lw-balance{margin-inline-start:auto}.bgw .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
 
   /** the one dialog of the window, made on the first press */
   function sheet() {
@@ -234,7 +253,7 @@
     node.setAttribute('data-pop', 'POP224');
     node.setAttribute('aria-label', wording('Entries of one ledger'));
     node.addEventListener('cancel', function (event) { event.preventDefault(); close(); });
-    node.addEventListener('click', function (event) { if (event.target === node) close(); });
+    node.addEventListener('click', function (event) { if (event.target === node || event.target.closest('.tac-open a, .tac-open button')) close(); }); /* a link of an opened entry acts on the page behind */
     root.addEventListener('popstate', close);
     root.document.body.appendChild(node);
     return node;
@@ -267,6 +286,6 @@
     });
   }
 
-  root.CBLedgerWindow = { open: open, press: pressed, typed: boxed, close: close };
+  root.CBLedgerWindow = { open: open, line: linePressed, press: pressed, typed: boxed, close: close };
   if (typeof module !== 'undefined') module.exports = { sidesOf: sidesOf, linesOf: linesOf, openSide: openSide, shownLines: shownLines, set: function (state) { view = state; } };
 })(typeof window !== 'undefined' ? window : globalThis);

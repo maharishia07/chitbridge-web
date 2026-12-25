@@ -54,7 +54,7 @@ const opened = async (read) => {
   global.addEventListener = () => {};
   Object.assign(global, {
     bkDrillReadAll: read, bkErr: () => 'Could not read the ledger', tx: (words) => '«' + words + '»', txf: (words) => '«' + words + '»', txn: (one) => one, esc: (text) => text,
-    bkMoney: (minor) => String(minor), bkDate: (day) => day, bkDrCr: (minor) => String(minor), bgpFlags: () => ({}), CBUiMoney: { input: () => '<input>' }, CBDraw: { control: () => '', calendar: () => '' }
+    bkMoney: (minor) => String(minor), bkDate: (day) => day, bkDrCr: (minor) => Math.abs(minor) + (minor < 0 ? ' Cr' : ' Dr'), bgpFlags: () => ({}), CBUiMoney: { input: () => '<input>' }, CBDraw: { control: () => '', calendar: () => '' }
   });
   await global.CBLedgerWindow.open('1500', '2026-07-01', '2026-12-25', null);
   const html = node.innerHTML;
@@ -68,5 +68,29 @@ const opened = async (read) => {
   ['«Money out» · 3', '«Money in» · 1', '«At least»', '«Under»', '«Balance»', '«Largest first»'].forEach((words) => assert.ok(html.includes(words), words));
   assert.strictEqual(win.linesOf(reply, bank[0]).length, 3);
   ok('the window opens on money out, both counts shown, words through the string layer');
+  /* HAND, the bank ledger in December: brought forward 51,917.24, nothing in, 828.81 out, balance 51,088.43; opening + debit - credit = closing */
+  const december = { currency: 'AUD', account: { name: 'Bank' }, opening_minor: 5191724, closing_minor: 5108843, lines: [{ date: '2026-12-02', dr_minor: 0, cr_minor: 82881, entry_id: 'e1' }] };
+  const month = await opened(() => Promise.resolve(Object.assign({}, december)));
+  ['«Brought forward» <b>5191724 Dr</b>', '«Money in» <b>0</b>', '«Money out» <b>82881</b>', '«Balance»', '<b>5108843 Dr</b>'].forEach((words) => assert.ok(month.includes(words), words));
+  assert.ok(month.indexOf('ledger-window-opening') < month.indexOf('ledger-window-total-dr'), 'brought forward stands before the two sides');
+  assert.strictEqual(5191724 + 0 - 82881, 5108843);
+  ok('the foot carries what was brought forward, and it adds up to the balance');
+  /* a ledger on the credit side: 100.00 Cr brought forward, 30.00 paid off, 50.00 more owed: 120.00 Cr */
+  const owed = await opened(() => Promise.resolve({ currency: 'AUD', account: { name: 'Owed' }, opening_minor: -10000, closing_minor: -12000, lines: [{ date: '2026-12-02', dr_minor: 3000, cr_minor: 0 }, { date: '2026-12-03', dr_minor: 0, cr_minor: 5000 }] }));
+  ['<b>10000 Cr</b>', '<b>3000</b>', '<b>5000</b>', '<b>12000 Cr</b>'].forEach((words) => assert.ok(owed.includes(words), words));
+  assert.strictEqual(-10000 + 3000 - 5000, -12000);
+  ok('the same on the credit side');
+  /* a cut read: the sides' totals are the read's own sums, not the lines held */
+  const cut = await opened(() => Promise.resolve(Object.assign({ next: 'more', totals: { dr_minor: 900000, cr_minor: 700000 } }, december)));
+  assert.ok(cut.includes('<b>900000</b>') && cut.includes('<b>700000</b>'));
+  ok('a cut read shows the sums the read carries');
+  /* a pressed line is the T-account's press; a chit shuts the window first */
+  const pressed = [];
+  global.bkTPress = (row) => pressed.push(row.dataset.chit);
+  global.CBLedgerWindow.line({ dataset: { chit: '' } });
+  global.CBLedgerWindow.line({ dataset: { chit: 'c1' } });
+  assert.deepStrictEqual(pressed, ['', 'c1']);
+  assert.ok(month.includes('data-key="e1"'));
+  ok('a pressed line opens what it opens in the T-account');
   console.log(ran + ' checks passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });

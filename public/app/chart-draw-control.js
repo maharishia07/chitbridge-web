@@ -178,7 +178,8 @@
 
   function slider(view) {
     var options = view.options;
-    var label = view.below ? translated('Show payments under this amount') : translated('Show payments of at least this amount');
+    var names = view.options.plain ? ['Show entries under this amount', 'Show entries of at least this amount'] : ['Show payments under this amount', 'Show payments of at least this amount'];
+    var label = translated(names[view.below ? 0 : 1]);
     var now = view.level === null ? (view.below ? view.scale.most : 0) : view.level;
     return '<svg class="cbctl-plot" width="100%" height="' + HEIGHT + '" tabindex="0" role="slider" aria-orientation="vertical" aria-label="' + escape(label) + '"' + codeOf(options, 'line') +
       ' aria-valuemin="0" aria-valuemax="' + view.scale.most / 100 + '" aria-valuenow="' + now / 100 + '" aria-valuetext="' + escape(wordsOfLevel(view)) + '">' + /* sum-ok: drawing geometry, no figure is made */
