@@ -291,11 +291,13 @@ function bankStmtJustRead() {
   if (input) input.click();
 }
 
+/** where an added statement is kept and who sees it: ONE sentence (cb-compliance owns the words), said in Add a statement BEFORE one is added and under the added list */
+const bkstKeptSentence = () => tx('Kept on our server for the record period; visible to the accountant or auditor you give access.');
 /* ── the files: a CBList the SERVER pages (25 a page, newest first, searched by account, month or file name), then Read and Download ── */
 function bkstFilesHtml() {
   if (!BKST.fileTotal && !BKST.q) return '';
   return (
-    '<details class="bkh-files" data-testid="bank-stmts-filesbox"' + (BKST.filesOpen ? ' open' : '') + ' ontoggle="bkstFilesToggle(this)"><summary>' + bkstE(txf('Bank statements added: {n}', { n: BKST.fileTotal })) + ' · ' + bkstE(bkhFyLabel(BKST.fy)) + '</summary><div id="bks_pager" class="bkh-pager" data-testid="bank-stmts-pager">' + bkstFilesFoot() + '</div><div id="bks_fileslist" class="bkh-fileslist" data-testid="bank-stmts-files"></div><div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></details>'
+    '<details class="bkh-files" data-testid="bank-stmts-filesbox"' + (BKST.filesOpen ? ' open' : '') + ' ontoggle="bkstFilesToggle(this)"><summary>' + bkstE(txf('Bank statements added: {n}', { n: BKST.fileTotal })) + ' · ' + bkstE(bkhFyLabel(BKST.fy)) + '</summary><div id="bks_pager" class="bkh-pager" data-testid="bank-stmts-pager">' + bkstFilesFoot() + '</div><div id="bks_fileslist" class="bkh-fileslist" data-testid="bank-stmts-files"></div><div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(bkstKeptSentence()) + '</div></details>'
   );
 }
 function bkstFilesToggle(node) {
