@@ -1,7 +1,7 @@
 /* app/cap-books-findings.js — CB ACCOUNTS · WHAT STANDS OUT (the owner, 25 Dec 2026): one read-only box at the top of How we are doing, four checks the books already make, each a press to the list that holds them.
  * OWNS      OV_FIND_WORDS · ovFindSupplier · ovFindAccount · ovFindBank · ovFindBoxHtml · ovFindingsPaint · ovFindGoDues · ovFindGoBank
  * CALLED BY cap-books-overview.js ovPaint (one line, when this file is there) · accounts.html late group "overview" · tests/books-form-switch.test.cjs
- * FLOW      supplier bills: booksDuesLoad → bkNeedsSum('pay') (the server's counts and overdue total) · bank lines: the bank page's Needs you lines → bgpFlags ('dup', 'high') · press → the Payables list with that
+ * FLOW      supplier bills: booksDuesLoad → bkNeedsSum('pay') (the server's counts and overdue total) · bank lines: the bank page's Needs you lines → bgwFlags (the payments window's reader) ('dup', 'high') · press → the Payables list with that
  *           header chip pressed, or the payee's payments window on Suspicious
  * ⭐ NOTHING IS WORKED OUT HERE: no new rule, no sum, nothing asked of a new door, nothing stored. A check that could not be made is said as "not looked at here", never as nothing found.
  * CARD      26-reporting-mis-and-bi/charts
@@ -19,7 +19,7 @@ var OV_FIND_WORDS = {
 var OV_FIND_WAIT_MS = 100, OV_FIND_TRIES = 80;
 /** the supplier side of the one Dues read (cap-books-needs.js owns the reasons): counts as the server sent them; looked false when there is no answer */
 function ovFindSupplier() {
-  if (!BK.duesRaw || !BK.duesRaw.needs) return { looked: false, rows: [] };
+  if (!BK.duesRaw || !BK.duesRaw.needs || !(Date.now() - BK.duesAt < 30000)) return { looked: false, rows: [] }; /* never read, or the read just asked for failed: an old answer is not a look */
   var sum = bkNeedsSum('pay'), rows = [];
   if (sum.no_tax_invoice) rows.push({ kind: 'no_tax_invoice', count: sum.no_tax_invoice, total: null });
   if (sum.overdue) rows.push({ kind: 'overdue', count: sum.overdue, total: sum.overdue_minor });
@@ -27,7 +27,7 @@ function ovFindSupplier() {
 }
 /** the account of the statement whose lines this page has read, or null: asked of the bank page's own test, not of the tab that is open (leaving the Bank closes the account) */
 function ovFindAccount() {
-  if (typeof bghPrimed !== 'function' || typeof bgpFlags !== 'function' || typeof bkshStatementAccount !== 'function') return null;
+  if (typeof bghPrimed !== 'function' || typeof bgwFlags !== 'function' || typeof bkshStatementAccount !== 'function') return null;
   var account = bkshStatementAccount();
   return account.code && bghPrimed(account) ? account : null;
 }
@@ -36,9 +36,9 @@ function ovFindBank() {
   var account = ovFindAccount();
   if (!account) return { looked: false, rows: [] };
   var later = bghLater(account), waiting = [].concat.apply([], bghGroups().needs.map(function (one) { return one.items; })).filter(function (item) { return !later.has(item.ref); }); /* the bank page's own Needs you */
-  var lines = waiting.filter(bulkEligible), all = bgcAllLines(lines);
-  var flags = bgpFlags(lines, all.map(bgcDayOf).sort().pop() || '', all);
-  var rows = ['dup', 'high'].map(function (code) {
+  var lines = waiting.filter(bulkEligible);
+  var flags = bgwFlags({ items: lines }); /* the ONE reader of held lines: the payments window's own, over its two rules (BGW_HOLDS) */
+  var rows = BGW_HOLDS.map(function (code) {
     var payees = new Map(), count = 0;
     lines.forEach(function (item) {
       if (!(flags[item.key] || []).some(function (flag) { return flag.code === code; })) return;
@@ -54,24 +54,27 @@ function ovFindBank() {
 function ovFindPress(code, testid, act, words) {
   return '<button type="button" class="bks-btn" data-cbsid="' + code + '" data-testid="' + testid + '" data-find="' + esc(act) + '" onclick="ovFindPressed(this)">' + esc(words) + '</button>';
 }
-/** one finding: the words, how many, the total where the server already has one, and its press(es) */
+/** one finding: the words (a bank one says the payee, or how many payees), how many, the total where the server already has one, and its one press. Several payees: the press opens the Needs you list, which holds all of them */
 function ovFindRowHtml(row, written) {
   var bank = !!row.payees;
   var many = bank ? txn('{count} line', '{count} lines', row.count) : txn('{count} bill', '{count} bills', row.count);
   var total = row.total != null ? ' · <b data-testid="ov-find-total">' + esc(written(row.total)) + '</b>' : '';
-  var presses = bank
-    ? row.payees.map(function (payee) { return ovFindPress('BKS026-B15', 'ov-find-open-' + row.kind, 'bank|' + payee[0], (payee[0] || tx('No words on the line')) + (row.payees.length > 1 ? ' (' + payee[1] + ')' : '')); }).join(' ')
-    : ovFindPress('BKS026-B14', 'ov-find-open-' + row.kind, 'dues|' + row.kind, tx('Show the bills'));
-  return '<li data-testid="ov-find-' + row.kind + '"><span class="ov-find-w">' + esc(tx(OV_FIND_WORDS[row.kind])) + '</span><span class="ov-find-n">' + esc(many) + total + '</span><span class="ov-find-go">' + presses + '</span></li>';
+  var payeeWords = '', press = '';
+  if (bank) {
+    var onlyPayee = row.payees.length === 1 ? row.payees[0][0] : '';
+    payeeWords = row.payees.length > 1 ? txf('{count} payees', { count: row.payees.length }) : onlyPayee;
+    press = ovFindPress('BKS026-B15', 'ov-find-open-' + row.kind, 'bank|' + onlyPayee, tx('Show the payments'));
+  } else press = ovFindPress('BKS026-B14', 'ov-find-open-' + row.kind, 'dues|' + row.kind, tx('Show the bills'));
+  return '<li data-testid="ov-find-' + row.kind + '"><span class="ov-find-w">' + esc(tx(OV_FIND_WORDS[row.kind])) + (payeeWords ? ' <small>· ' + esc(payeeWords) + '</small>' : '') + '</span><span class="ov-find-n">' + esc(many) + total + '</span><span class="ov-find-go">' + press + '</span></li>';
 }
 /** the whole box from the two reads */
 function ovFindBoxHtml(supplier, bank, written) {
   var rows = bank.rows.concat(supplier.rows), notes = '';
   if (!bank.looked) notes += '<p data-testid="ov-find-nobank">' + esc(tx('Bank statement lines: not looked at here')) + ' ' + ovFindPress('BKS026-B16', 'ov-find-bank', 'open-bank', tx('Open the bank')) + '</p>';
   if (!supplier.looked) notes += '<p data-testid="ov-find-nodues">' + esc(tx('Supplier bills: not looked at here (could not be read)')) + '</p>';
-  if (!rows.length && bank.looked && supplier.looked) notes = '<p data-testid="ov-find-none">' + esc(tx('Nothing stands out in the four checks')) + ': ' + esc(Object.keys(OV_FIND_WORDS).map(function (kind) { return tx(OV_FIND_WORDS[kind]).toLowerCase(); }).join(', ')) + '.</p>';
+  if (!rows.length && bank.looked && supplier.looked) return '<p class="hint" data-testid="ov-find-none">' + esc(tx('Nothing stands out')) + '</p>'; /* one quiet line, no box */
   return '<style>.ov-find{border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:8px 12px;margin:0 0 10px;color:var(--ink,#2a2418)}.ov-find h3{margin:0 0 4px;font:600 var(--fs-3,17px) var(--sans,sans-serif)}' +
-    '.ov-find ul{list-style:none;margin:0;padding:0}.ov-find li{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line-3,#d8ccb0)}.ov-find-w{flex:1 1 220px}.ov-find p{margin:6px 0 0;font-size:var(--fs-1,12px);color:var(--muted,#6f6450)}</style>' +
+    '.ov-find ul{list-style:none;margin:0;padding:0}.ov-find li{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line-3,#d8ccb0)}.ov-find-w{flex:1 1 220px}.ov-find-w small{color:var(--muted,#6f6450)}.ov-find p{margin:6px 0 0;font-size:var(--fs-1,12px);color:var(--muted,#6f6450)}</style>' +
     '<h3>' + esc(tx('What stands out')) + '</h3>' + (rows.length ? '<ul>' + rows.map(function (row) { return ovFindRowHtml(row, written); }).join('') + '</ul>' : '') + notes;
 }
 /** called by the overview's paint: the box is put first on the page, then filled when the Dues read is in */
@@ -85,6 +88,7 @@ function ovFindingsPaint(main) {
   return Promise.resolve(booksDuesLoad()).then(function () {
     var currency = (BK.duesRaw && BK.duesRaw.currency) || bkCur();
     box.innerHTML = ovFindBoxHtml(ovFindSupplier(), ovFindBank(), function (minor) { return bkMoney(minor, currency); });
+    if (box.querySelector('[data-testid="ov-find-none"]')) box.className = ''; /* nothing found: no empty box */
   });
 }
 /** wait, a little at a time, for a thing the next screen draws */
