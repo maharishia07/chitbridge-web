@@ -222,7 +222,6 @@
     node = root.document.createElement('dialog');
     node.id = ID;
     node.className = 'bgw';
-    node.setAttribute('data-pop', 'POP221');
     node.setAttribute('aria-label', say('Entries of one ledger'));
     node.addEventListener('cancel', function (event) { event.preventDefault(); close(); });
     node.addEventListener('click', function (event) { if (event.target === node) close(); });
