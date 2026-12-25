@@ -111,7 +111,7 @@
   function lsSet(k, v) {
     try {
       root.localStorage.setItem(k, v);
-    } catch (_) {}
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('avatar: best effort: failing here changes nothing the user sees', failure); }
   }
   function lsDel(k) {
     try {
@@ -649,6 +649,8 @@
     '--muted:var(--grey,#5E594D);--faint:var(--grey-3,#8A8374);--ghost:var(--grey-4,#A8A295);--green:var(--ok,#16693F);--green-d:var(--ok-2,#0D4A2B);--green-t:var(--ok-tint,#E8F4ED);--green-b:var(--ok-3,#A9D3BC);' +
     '--red:var(--disp,#C4562F);--red-t:var(--danger-tint,#FBEAE3);--red-b:var(--disp-2,#E7B9A8);--red-i:var(--disp-2,#8E3517);--amber-t:var(--warn-tint,#FDF3DC);--amber-i:var(--warn-2,#7A5205);' +
     '--blue-t:var(--blue-tint-bg,var(--blue-tint,#E4EEFA));--blue-b:var(--blue-tint-line,#B9D2EF);--blue-i:var(--blue-d,#174A87)}' +
+    /* LW25-24: names the pages read with a fixed light fallback that no theme defined (the BAS link 2.68 to 1 in Slate, the Bank warning boxes 1.1 to 1): a CHOSEN theme now gives each its own token; the untouched default keeps the fallbacks, so it looks as before */
+    ':root[data-themed]{--link:var(--blue-d,#1a5f8a);--amber-bg:var(--warn-tint,#FFF6E0);--red-bg:var(--danger-tint,#FDECEA);--hl:var(--blue-tint,#eef4ff);--hov:var(--gold-soft,#f1f1f1);--sh-mut:var(--grey,#6b7280)}' +
     /* the two preferences every page honours, written once here so no page re-declares them */
     ':root[data-motion="reduce"] *,:root[data-motion="reduce"] *::before,:root[data-motion="reduce"] *::after{animation:none!important;transition:none!important}' +
     ':root[data-stripes="off"]{--zebra:transparent}' +
