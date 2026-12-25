@@ -50,7 +50,7 @@ function bgbSetFigures(items) {
 /** the one review line, in words: each set, its count, its ledger, its total and its tax; "left for later" counts as a set with nothing posted */
 function bgbReviewWords(sets) {
   return sets.map((set) => {
-    const figures = set.figures, what = set.later ? txn('{count} line left for later', '{count} lines left for later', figures.count, {}) : txf('{count} to {where}, {total}', { count: figures.count, where: set.where, total: bgbAmount(figures.total) }) + (set.noTax ? ', ' + tx('no tax claimed') : figures.tax ? ', ' + txf('tax {tax}', { tax: bgbAmount(figures.tax) }) : '');
+    const figures = set.figures, what = set.later ? txn('{count} line left for later', '{count} lines left for later', figures.count, {}) : txf('{count} to {where}, {total}', { count: figures.count, where: set.where, total: bgbAmount(figures.total) }) + (set.noTax ? ', ' + txf('no {name} claimed', { name: bulkTaxName() }) : figures.tax ? ', ' + bulkTaxWords(bgbAmount(figures.tax)) : '');
     return what;
   }).join('; ');
 }
