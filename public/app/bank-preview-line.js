@@ -125,18 +125,21 @@
   var BOOKED_BY_ACCOUNT = ['expense', 'other_income'];
   var NOT_AS_ANSWERED = 'Not added: the entry came out with another account or tax kind than you chose. Choose it again.';
   /** whether the composed event carries the account and tax kind of an expense or income answer (the account by role or code); every other kind of answer passes */
-  function matchesAnswer(items, answers, event) {
+  function matchesAnswer(items, answers, made) {
+    var event = made.event || {};
     var kind = items.filter(function (item) { return item.id === answers.kind; })[0];
     if (!answers.account || (kind && BOOKED_BY_ACCOUNT.indexOf(kind.event) < 0)) return true;
     var chosen = items.filter(function (item) { return BOOKED_BY_ACCOUNT.indexOf(item.event) >= 0; })
       .reduce(function (all, item) { return all.concat(item.accounts); }, [])
       .filter(function (one) { return one.role === answers.account || one.code === answers.account; })[0];
-    if (BOOKED_BY_ACCOUNT.indexOf(event.type) < 0 || event.class !== (chosen ? chosen.role || chosen.code : answers.account)) return false;
-    return !answers.tax_kind || !event.tax_kind || event.tax_kind === answers.tax_kind;
+    if (BOOKED_BY_ACCOUNT.indexOf(event.type) < 0 || (event.class && event.class !== (chosen ? chosen.role || chosen.code : answers.account))) return false;
+    var kindComposed = (made.tax && made.tax.kind) || event.tax_kind; /* the engine carries the kind on the tax answer, not on the event */
+    return !answers.tax_kind || !kindComposed || kindComposed === answers.tax_kind;
   }
   /** FIN-194: what resolve() composed, or the same proposal held with the reason (never ready, nothing taught) when it names another account or tax kind than the person chose */
   function asAnswered(entry, answers, made, suggestOpts) {
-    if (matchesAnswer(entry.whatIsThis(suggestOpts).items, answers, made.event || {})) return made;
+    var list = entry.whatIsThis ? entry.whatIsThis(suggestOpts).items : []; /* a host with no list of answers: the account is compared as it was said */
+    if (matchesAnswer(list, answers, made)) return made;
     return Object.assign({}, made, { needs: 'which_account', taught: null, answer_refused: NOT_AS_ANSWERED });
   }
   /** BANK-PICK-PARTY-1: money in from a named customer who has open bills settles none of them until the owner says which, or says to keep it on account (never silent, never spread by a guess) */

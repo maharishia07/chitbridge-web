@@ -58,12 +58,16 @@ const make = async (learned) => {
   const otherBefore = JSON.stringify(at(other).event || null);
   ctl.resolveLine(one, { account: repairs, tax_kind: 'gst_free' });
   assert.strictEqual(at(one).event.class, repairs, 'the answer names the account');
-  assert.strictEqual(at(one).event.tax_kind, 'gst_free', 'and the tax kind');
+  assert.strictEqual(at(one).tax.kind, 'gst_free', 'and the tax kind');
   assert.ok(!(at(one).tax && at(one).tax.tax_minor), 'no credit is claimed on a GST-free answer');
   assert.strictEqual(ctl.view().taught[one].event.class, repairs, 'what is kept is the answer');
-  let sent = null;
-  await Post.adapter({ api: async (name, call) => { sent = call.body.events; return { results: [] }; }, modeOf: () => 'bank' }).many([at(one)]);
-  assert.deepStrictEqual([sent[0].class, sent[0].tax_kind, sent[0].input_tax_minor || 0], [repairs, 'gst_free', 0], 'the body that is posted: ' + JSON.stringify(sent[0]));
+  const bodyOf = async (item) => {
+    let sent = null;
+    await Post.adapter({ api: async (name, call) => { sent = sent || call; return { results: [] }; }, modeOf: (body) => body }).many([item]);
+    return sent.body.events[0];
+  };
+  const posted = await bodyOf(at(one));
+  assert.deepStrictEqual([posted.class, posted.input_tax_minor || 0], [repairs, 0], 'the body that is posted: ' + JSON.stringify(posted));
   assert.strictEqual(JSON.stringify(at(other).event || null), otherBefore, 'another payee is left as it was');
   assert.strictEqual(at(two).event.class, repairs, 'the other line of the payee is guessed from the newer word');
   assert.ok(!ctl.answered(two), 'and is still only a guess');
@@ -71,9 +75,21 @@ const make = async (learned) => {
 
   ctl = await fresh();
   ctl.resolveMany([one, two], { account: repairs, tax_kind: 'gst_free' }, true);
-  assert.deepStrictEqual([at(one), at(two)].map((item) => [item.event.class, item.event.tax_kind]), [[repairs, 'gst_free'], [repairs, 'gst_free']]);
+  assert.deepStrictEqual([at(one), at(two)].map((item) => [item.event.class, item.tax.kind, item.tax.tax_minor]), [[repairs, 'gst_free', 0], [repairs, 'gst_free', 0]]);
   assert.strictEqual(Object.keys(ctl.view().taught).filter((key) => ctl.view().taught[key]).length, 0, 'a part of a group teaches nothing');
   ok('the group door (resolveMany): every line composes the answer; a part teaches nothing');
+
+  for (const [account_, kind] of [[repairs, 'taxable'], [motor, 'gst_free'], [repairs, 'gst_free']]) {
+    ctl = await fresh();
+    ctl.resolveMany([one, two], { account: account_, tax_kind: kind });
+    assert.deepStrictEqual([at(one), at(two)].map((item) => [item.event.class, item.tax.kind, item.tax.tax_minor > 0]), [[account_, kind, kind === 'taxable'], [account_, kind, kind === 'taxable']], account_ + ' ' + kind);
+  }
+  ok('changed on a guess: the account only, the tax kind only, both');
+
+  ctl = await fresh();
+  const guessed = await bodyOf(at(one));
+  assert.deepStrictEqual([guessed.class, guessed.input_tax_minor > 0], [motor, true], 'a guess left as it is posts unchanged: ' + JSON.stringify(guessed));
+  ok('a guess left as it is posts as it was proposed');
 
   ctl = await fresh();
   const undo = ctl.checkpoint(), before = JSON.stringify(ctl.view().items.map((item) => item.event || null));
@@ -95,6 +111,7 @@ const make = async (learned) => {
   assert.deepStrictEqual([held.needs, held.taught, !!held.answer_refused], ['which_account', null, true], 'another account: held, never ready, nothing taught');
   const otherKind = Line.asAnswered(globalThis.CBBankEntry, { account: motor, tax_kind: 'gst_free' }, made, { country: 'AU' });
   assert.strictEqual(otherKind.needs, 'which_account', 'another tax kind: held');
+  assert.strictEqual(Line.asAnswered(globalThis.CBBankEntry, { account: motor, tax_kind: 'gst_free' }, { event: { type: 'expense', class: motor }, tax: { kind: 'taxable' } }, { country: 'AU' }).needs, 'which_account', 'the kind the tax answer carries');
   assert.strictEqual(Line.asAnswered(globalThis.CBBankEntry, { account: motor, tax_kind: 'taxable' }, made, { country: 'AU' }), made);
   const byCode = list.filter((item) => item.id === 'expense')[0].accounts.filter((one) => (one.role || one.code) === motor)[0];
   if (byCode.code) assert.strictEqual(Line.asAnswered(globalThis.CBBankEntry, { account: byCode.code, tax_kind: 'taxable' }, made, { country: 'AU' }), made, 'the account by its code');
