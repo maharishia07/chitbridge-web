@@ -50,10 +50,15 @@ function bkPickNeighbours(code) {
   return { before: at > 0 ? list[at - 1] : null, after: at >= 0 && at < list.length - 1 ? list[at + 1] : null };
 }
 
+/** where the box is mounted, for the controls' marks (the page's own helper; '' outside the page) */
+function bkPickMark() {
+  return typeof bkMountAttribute === 'function' ? bkMountAttribute('CMP079') : '';
+}
+
 /** one row of the list: number, name, the balance the tree shows */
 function bkPickRowHTML(entry, index) {
   var balance = bkLtBal(entry.code).replace(/ data-testid="[^"]*"/, ''); /* the tree keeps the one bal-<code> */
-  return '<div role="option" id="lp-o-' + index + '" class="lp-row" data-testid="lp-opt-' + esc(entry.code) + '" data-code="' + esc(entry.code) + '" aria-selected="' + (index === BK_PICK.at) + '"><span>' + esc(bkPickName(entry)) + '</span>' + balance + '</div>';
+  return '<div data-cbsid="CMP079-B03"' + bkPickMark() + ' role="option" id="lp-o-' + index + '" class="lp-row" data-testid="lp-opt-' + esc(entry.code) + '" data-code="' + esc(entry.code) + '" aria-selected="' + (index === BK_PICK.at) + '"><span>' + esc(bkPickName(entry)) + '</span>' + balance + '</div>';
 }
 
 /** a headed block of rows */
@@ -76,7 +81,7 @@ function bkPickListHTML() {
   var everyLabel = txf('All {n} ledgers', { n: shown.total }), at = shown.active.length;
   var html = bkPickGroupHTML(tx('Ledgers with activity'), shown.active, 0);
   if (BK_PICK.all) return html + bkPickGroupHTML(everyLabel, bkPickAll(), at);
-  return html + '<div role="option" id="lp-o-' + at + '" class="lp-row lp-all" data-all="1" data-testid="lp-all" aria-selected="' + (at === BK_PICK.at) + '">' + esc(everyLabel) + '</div>';
+  return html + '<div data-cbsid="CMP079-B04"' + bkPickMark() + ' role="option" id="lp-o-' + at + '" class="lp-row lp-all" data-all="1" data-testid="lp-all" aria-selected="' + (at === BK_PICK.at) + '">' + esc(everyLabel) + '</div>';
 }
 
 /** tell the box which row is highlighted */
@@ -158,6 +163,7 @@ function bkPickArrow(testId, glyph, word, entry) {
   var button = document.createElement('button');
   var label = entry ? tx(word) + ': ' + bkPickName(entry) : tx(word);
   button.type = 'button';
+  button.setAttribute('data-cbsid', testId === 'lp-prev' ? 'CMP079-B01' : 'CMP079-B02');
   button.className = 'cbl-tbtn cbl-ico lp-step';
   button.setAttribute('data-testid', testId);
   button.setAttribute('aria-label', label);
@@ -178,6 +184,7 @@ function bkPickBoxHTML(name) {
 function bkPickList() {
   var list = document.createElement('div');
   list.id = 'lp_list';
+  list.setAttribute('data-cbsid', 'CMP079');
   list.className = 'lp-list';
   list.setAttribute('role', 'listbox');
   list.setAttribute('aria-label', tx('Ledgers'));
@@ -207,7 +214,7 @@ function bkPickMount(slot) {
 function bkPickOtherHTML(line, words) {
   var code = line && line.other && line.other.code;
   if (!words || code == null || !bkPickOn() || !bkLtAcct(String(code))) return '';
-  return '<a href="#" role="button" class="tac-go" data-testid="tac-ledger" data-code="' + esc(code) + '" onclick="event.stopPropagation();bkPickLedger(this.dataset.code);return false">' + esc(words) + '</a>';
+  return '<a data-cbsid="SCR013-B03" href="#" role="button" class="lp-go" data-testid="tac-ledger" data-code="' + esc(code) + '" onclick="event.stopPropagation();bkPickLedger(this.dataset.code);return false">' + esc(words) + '</a>';
 }
 
 /** the box's own style, only under html.bf-ledgerpick's marks (its elements exist only when the part is on) */
@@ -216,7 +223,7 @@ var BK_PICK_CSS = 'html.bf-ledgerpick #bk_lt .cbl-title{position:relative}html.b
   '.lp-list{position:absolute;top:100%;inset-inline-start:8px;width:min(440px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-toast,none);font-size:14px}' +
   '.lp-list[hidden]{display:none}#bk_lt #lg_out.lg-tview > .cbl-title > .lp-list:not([hidden]){display:block}#bk_lt #lg_out.lg-tview,#bk_lt #lg_out.lg-tview > .cbl-title{overflow:visible}' +
   '.lp-head{padding:6px 12px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--grey)}.lp-row{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;cursor:pointer;min-height:32px;align-items:center}' +
-  '.lp-row[aria-selected="true"],.lp-row:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}.lp-all{border-top:1px solid var(--line);font-weight:600}.lp-none{padding:10px 12px;color:var(--grey)}';
+  '.lp-row[aria-selected="true"],.lp-row:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}.lp-all{border-top:1px solid var(--line);font-weight:600}.lp-none{padding:10px 12px;color:var(--grey)}.lp-go{color:var(--blue);text-decoration:none}.lp-go:hover{text-decoration:underline}@media print{.lp-go{color:inherit}}';
 if (typeof document !== 'undefined' && document.head && bkPickOn() && !document.getElementById('lp_css')) {
   var bkPickStyle = document.createElement('style');
   bkPickStyle.id = 'lp_css';
