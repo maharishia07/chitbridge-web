@@ -84,6 +84,7 @@ function plcLooks(reply, columns, currency) {
     signs = plcSigns(columns);
   const look = window.CBDraw.inside.signLooks(columns.map((column) => String(column.from).slice(0, 7)), (key) => (profit() ? columnOf(key).profit_minor : 0));
   return {
+    currency,
     colourOf: look.colourOf,
     lineColour: look.lineColour,
     fmt: (minor) => bkMoney(profit() ? Math.abs(Number(minor)) : minor, currency), /* sum-ok: one server figure shown without its sign, the word Loss or Profit beside it says it */
@@ -110,7 +111,7 @@ function plcPlainChart(reply, columns, currency) {
   return {
     points: () => columns.map((column) => ({ key: String(column.from).slice(0, 7) + (reply.by === 'quarter' ? '-q' : ''), label: plcHeading(column, reply.by), value: column[PLCOLS.show], reason: null, title: plcHeading(column, reply.by) })),
     title: () => tx(PLCOLS_SHOWS.filter((item) => item[0] === PLCOLS.show)[0][1]) + ' ' + tx(reply.by === 'quarter' ? 'by quarter' : 'by month'),
-    options: { valueLabels: 'ends', fmt: (minor) => bkMoney(minor, currency) }
+    options: { valueLabels: 'ends', fmt: (minor) => bkMoney(minor, currency), currency }
   };
 }
 /** the book form (LW25-16/27): upright columns first, every figure on its bar, drawn at the box's own width */
