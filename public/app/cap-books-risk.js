@@ -30,7 +30,7 @@ var RK_NO_SCREEN = ['privacy_request'];
 var RK_OPEN = { credit: ['dues', 'Open Dues'], cash: ['overview', 'Open cash'], operations: ['bank', 'Open Bank'], compliance: ['gstclose', 'Open returns'] };
 var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return late', over_limit: 'Over the credit limit' };
 /** the groups that open the popup, and the late filter each asks for */
-var RK_POPUP = { late: 'any', largest: 'any', over_60: 'over_60', '31_60': '31_60', up_to_30: 'up_to_30' };
+var RK_POPUP = { late: 'any', over_60: 'over_60', '31_60': '31_60', up_to_30: 'up_to_30' };
 
 /** an amount as the books write money, nothing for no amount */
 const rkMoney = (minor) => (minor === null || minor === undefined ? '' : bkMoney(minor));
