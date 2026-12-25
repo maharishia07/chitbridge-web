@@ -29,11 +29,7 @@ const PUB = path.join(ROOT, 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 require('./lib/ready-manifest.cjs');   /* a plain run starts as CI's shard starts it */
-/* a later word on the Home, as any read that comes back after the first paint writes one */
-const laterWord = (p) => p.evaluate(() => { if (typeof alert_ === 'function') alert_('later-word', 'warn', '!', 'A later word', '', 'Open', '/books.html'); });
-/* does Do first end its wait? read once it has had ten seconds */
-const stopsLoading = (p) => p.waitForFunction(() => { const df = document.querySelector('[data-testid="ix2-dofirst"]'); return !!df && !!df.textContent.trim() && !/Still loading/.test(df.textContent); }, null, { timeout: 10000 }).then(() => true, () => false);
-const rows = (p, id) => p.locator('[data-slot="alerts"] [data-testid="' + id + '"]').count();
+const { laterWord, stopsLoading, rows } = require('./lib/home-alerts.cjs');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, o) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
@@ -256,16 +252,13 @@ function route(S, r) {
     const c2 = new BroadcastChannel('cb-one-person'); window.__c = c; });
   const t6 = await tab('/');
   await t6.waitForSelector('[data-testid="close-first"]', { timeout: 10000 }).catch(() => {});
-  const seen9 = await t6.evaluate(() => CBOnePerson.traces({ ent: 'ent-B' }).then((r) => JSON.stringify({ clean: r.clean, others: r.others.map((o) => o.name + ':' + o.tabs) }))).catch((e) => 'traces threw ' + e.message);
-  const slot9 = await t6.evaluate(() => (typeof SHELL === 'undefined' ? 'no SHELL' : 'alerts slot ' + (SHELL.slots && SHELL.slots.alerts ? 'there' : 'missing') + ', ready ' + typeof SHELL.ready)).catch((e) => 'probe threw ' + e.message);
-  const gone9 = await fake.evaluate(() => 'left=' + window.__left + ' channel=' + !!window.__c).catch((e) => 'fake gone: ' + e.message);
-  ok(/This browser still holds Alpha Timers: an app tab open\. Close it first\./.test(await t6.textContent('[data-slot="alerts"]')), '9 · the index with A\'s app tab open → the close-first row (it says "' + (await t6.textContent('[data-slot="alerts"]').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160) + '" at ' + await where(t6) + '; traces now: ' + seen9 + '; the A tab: ' + gone9 + '; ' + slot9 + '; page errors: ' + JSON.stringify(threw.slice(-2)) + ')');
+  ok(/This browser still holds Alpha Timers: an app tab open\. Close it first\./.test(await t6.textContent('[data-slot="alerts"]')), '9 · the index with A\'s app tab open → the close-first row (it says "' + (await t6.textContent('[data-slot="alerts"]').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160) + '" at ' + await where(t6) + '; page errors: ' + JSON.stringify(threw.slice(-2)) + ')');
   await laterWord(t6);
   ok(await rows(t6, 'close-first') === 1 && await rows(t6, 'later-word') === 1, '9 · a later word does not wipe the close-first row (' + await rows(t6, 'close-first') + ' row)');
   ok(await stopsLoading(t6), '9 · Do first does not stay on "Still loading" while the row stands');
   ok(await t6.locator('[data-testid="till-paired"]').count() === 0, '9 · Home says nothing about what the counter is paired to (F-49)');
   await t6.screenshot({ path: path.join(__dirname, 'shots', 'one-person-index-close.png') }).catch(() => {});
-  /* the row's absence is already red above (step 9, KNOWN in run-shard.cjs); the click is skipped so steps 10 and 11 still run */
+  /* a missing row is already red above; the click is skipped so steps 10 and 11 still run */
   if (await t6.locator('[data-testid="close-first-go"]').count()) await t6.click('[data-testid="close-first-go"]');
   const drawn9 = await stopsLoading(t6);
   ok(await fake.evaluate(() => window.__left) === 1, '9 · the A tab was told to leave');
