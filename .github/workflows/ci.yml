@@ -1204,6 +1204,7 @@ jobs:
             e2e/bank-part-accept-1225.test.cjs \
             e2e/bank-group-window.test.cjs \
             e2e/books-ledger-window.test.cjs \
+            e2e/books-bas-head.test.cjs \
             e2e/bank-answer-wins-1225.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
