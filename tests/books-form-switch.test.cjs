@@ -119,14 +119,14 @@ console.log('books-form-switch: ok');
   const kit = { CBDraw: { seriesKit: {} } }; /* the real colour rule, from the chart's own file */
   require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'chart-draw-inside.js'), 'utf8'), kit);
   sandbox.CBDraw = kit.CBDraw;
-  sandbox.bkMoney = (minor) => 'A$' + (minor / 100).toFixed(2);
+  sandbox.bkMoney = (minor) => (minor < 0 ? '-' : '') + 'A$' + (Math.abs(minor) / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }); /* the form the shared money helper gives: the minus first, with commas */
   const months = [{ key: '2026-11', value: -130000 }, { key: '2026-12', value: 5000, hatch: true }];
   sandbox.bookForm = () => false;
   assert.strictEqual(F.ovFindProfit(months, 'AUD', 360), null);
   assert.strictEqual(F.ovFindTaxLabel('Refund due', { period_label: 'FY27 Q2' }), 'Refund due');
   sandbox.bookForm = (part) => part === 'findings';
   const looks = F.ovFindProfit(months, 'AUD', 360);
-  assert.deepStrictEqual([looks.valueLabels, looks.fmt(-130000), looks.noteOf('2026-11'), looks.noteOf('2026-12')], ['inside', 'A$1300.00', 'Loss', 'Profit so far']);
+  assert.deepStrictEqual([looks.valueLabels, looks.fmt(-130000), looks.barFmt(-130000), looks.noteOf('2026-11'), looks.noteOf('2026-12')], ['inside', '-A$1,300.00', 'A$1,300.00', 'Loss', 'Profit so far']);
   assert.ok(/red/.test(looks.colourOf('2026-11')) && /green/.test(looks.colourOf('2026-12')), 'a loss is never green');
   assert.strictEqual(F.ovFindTaxLabel('Refund due', { period_label: 'FY27 Q2' }), 'Refund due · FY27 Q2');
   assert.strictEqual(F.ovFindTaxLabel('Refund due', {}), 'Refund due');
