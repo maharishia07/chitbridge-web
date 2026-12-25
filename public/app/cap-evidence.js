@@ -81,9 +81,12 @@
     '.ev-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev-file span{color:var(--grey,#5E594D);font-size:var(--fs-1,12px);}' +
     '.ev-out{font-size:var(--fs-1,12px);min-height:1em}.ev-out[data-tone=error]{color:var(--disp,#8E3517);font-weight:700}' +
     '@media (max-width:700px){.ev{min-height:44px;padding:3px 12px}' +
-    /* (:not(#_) as list-ctl writes its own rules, or these lose to them) phone, Lines view: the 44px chip has a line of its own, and no control in that row is pulled over its neighbours (list-ctl's -6px), so nothing lies on anything; no lone dot beside the chip */
-    '.cbl:not(#_) .cbl-lines .cbl-lflow>span:has(.ev){flex-basis:100%;padding-block:4px}.cbl:not(#_) .cbl-lines .cbl-lflow>span:has(.ev)::after,.cbl:not(#_) .cbl-lines .cbl-lflow>span:has(+ span .ev)::after{content:none}' +
-    '.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev){row-gap:4px}.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev) button,.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev) .cbl-chip{margin-block:0}}';
+    /* (:not(#_) as list-ctl writes its own rules, or these lose to them) phone, Lines view: the chip, the risk count and the star share ONE line under the words (::after breaks it), none of them pulled over
+       its neighbours (list-ctl's -6px), so nothing lies on anything and the card keeps its height; no lone dot beside the chip */
+    '.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev){row-gap:2px}.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev)::after{content:"";order:1;flex-basis:100%;height:0}' +
+    '.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev)>span:has(button){order:2;padding-block:1px}.cbl:not(#_) .cbl-lines .cbl-lflow>span:has(.ev){margin-inline-end:8px}' +
+    '.cbl:not(#_) .cbl-lines .cbl-lflow>span:has(.ev)::after,.cbl:not(#_) .cbl-lines .cbl-lflow>span:has(+ span .ev)::after{content:none}' +
+    '.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev) button,.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev) .cbl-chip{margin-block:0}}';
   var cssDone = false;
   function addCss() {
     if (cssDone || !doc) return;
