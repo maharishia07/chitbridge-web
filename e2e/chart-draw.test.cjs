@@ -280,7 +280,7 @@ console.log('one colour rule for a month of profit: the P&L and How we are doing
   {
     const signed = (minor) => (minor < 0 ? '-' : '') + '$' + Math.abs(minor), kept = page.bkMoney, months = ['2026-07', '2026-08'];
     page.bkMoney = signed;
-    page.columns = months.map((key, at) => ({ from: key + '-01', to: key + '-28', profit_minor: [1930000, -970000][at] }));
+    page.columns = months.map((key, at) => ({ from: key + '-01', to: key + '-31', profit_minor: [1930000, -970000][at] })); /* whole months: a part month writes "Loss part month" */
     page.points = months.map((key, at) => ({ key, label: key, value: [1930000, -970000][at], reason: null }));
     for (const call of ["plcLooks({ by: 'month' }, columns, 'AUD')", "ovFindProfit(points, 'AUD', 700)"]) {
       const looks = Object.assign({ valueLabels: 'inside', width: 700, tid: 't', currency: 'AUD' }, vm.runInContext(call, page));

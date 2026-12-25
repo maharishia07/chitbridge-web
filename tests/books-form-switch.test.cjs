@@ -126,7 +126,7 @@ console.log('books-form-switch: ok');
   assert.strictEqual(F.ovFindTaxLabel('Refund due', { period_label: 'FY27 Q2' }), 'Refund due');
   sandbox.bookForm = (part) => part === 'findings';
   const looks = F.ovFindProfit(months, 'AUD', 360);
-  assert.deepStrictEqual([looks.valueLabels, looks.fmt(-130000), looks.noteOf('2026-11'), looks.noteOf('2026-12')], ['inside', 'A$1300.00', 'Loss', 'Profit so far']);
+  assert.deepStrictEqual([looks.valueLabels, looks.fmt(-130000), looks.barFmt(-130000), looks.noteOf('2026-11'), looks.noteOf('2026-12')], ['inside', 'A$-1300.00', 'A$1300.00', 'Loss', 'Profit so far']);
   assert.ok(/red/.test(looks.colourOf('2026-11')) && /green/.test(looks.colourOf('2026-12')), 'a loss is never green');
   assert.strictEqual(F.ovFindTaxLabel('Refund due', { period_label: 'FY27 Q2' }), 'Refund due · FY27 Q2');
   assert.strictEqual(F.ovFindTaxLabel('Refund due', {}), 'Refund due');
