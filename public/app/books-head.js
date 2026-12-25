@@ -21,7 +21,11 @@
     'html.bf-head #ba_band.bk-headed #ba_back .ba-back-txt{font-size:0}html.bf-head #ba_band.bk-headed #ba_back .ba-arr{font-size:16px;margin:0}' +
     'html.bf-head #ba_band.bk-headed .ba-reg{font-size:0;border:0;padding:0 4px;cursor:pointer;min-height:28px}html.bf-head #ba_band.bk-headed .ba-reg::after{content:"ⓘ";font-size:15px}' +
     'html.bf-head .bk-facts{position:absolute;inset-inline-end:0;top:100%;z-index:20;background:var(--card,#fffdf8);border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:8px 10px;font-size:13px;max-width:min(420px,90vw)}' +
-    'html.bf-head body.bk-head-on #bk_body [data-testid=bs-net]{display:none}';
+    'html.bf-head body.bk-head-on #bk_body [data-testid=bs-net]{display:none}' +
+    /* the trial balance's controls in ONE line: the name, the date and the currency words are said in the line above (the currency as its tooltip) */
+    '@media (min-width:701px){html.bf-head body.bk-head-on #bk_body .supacts:has(>.tb-line),html.bf-head body.bk-head-on #bk_body .supacts>.tb-line{flex-wrap:nowrap!important;min-width:0}' +
+    'html.bf-head body.bk-head-on #bk_body .supacts>.tb-line select{flex:0 1 auto;min-width:0}}' +
+    'html.bf-head body.bk-head-on #bk_body [data-testid=tb-heading],html.bf-head body.bk-head-on #bk_body .supacts>[data-testid=amounts-in]{display:none}';
 
   function words(text) { return typeof root.tx === 'function' ? root.tx(text) : text; }
   /** is the new head on for this device and this seat */
@@ -44,7 +48,8 @@
     var period = textOf(heading);
     return {
       figure: balanced && total ? words('Balances') + ', ' + total + ' ' + words('both sides') : textOf(chip),
-      period: period.indexOf(name) === 0 ? period.slice(name.length).trim() : period
+      period: period.indexOf(name) === 0 ? period.slice(name.length).trim() : period,
+      tip: textOf(find('amounts-in'))
     };
   }
   /** the profit and loss: the words and figure of its own bottom row */
@@ -129,7 +134,7 @@
       return;
     }
     var name = info.name || textOf(doc.getElementById('ba_screen'));
-    var html = '<b data-testid="bk-head-name">' + escape(name) + '</b><span data-testid="bk-head-fig">' + escape(info.figure) + '</span><span data-testid="bk-head-period">' + escape(info.period) + '</span>';
+    var html = '<b data-testid="bk-head-name">' + escape(name) + '</b><span data-testid="bk-head-fig">' + escape(info.figure) + '</span><span data-testid="bk-head-period" title="' + escape(info.tip) + '">' + escape(info.period) + '</span>';
     var line = lineOf(band);
     if (line.getAttribute('data-said') !== html) {
       line.setAttribute('data-said', html);
