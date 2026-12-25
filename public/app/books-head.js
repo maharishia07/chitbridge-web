@@ -67,7 +67,8 @@
   function plHead() {
     var row = find('pl-profit');
     var figure = row ? textOf(row.querySelector('[data-testid="pl-total-profit"]')) : '';
-    return { figure: figure ? textOf(row.querySelector('td')) + ' ' + figure : '', period: daysOf('pl-range') };
+    var word = figure ? textOf(row.querySelector('td')) : '';
+    return { figure: figure ? word + ' ' + figure : '', tone: word === words('Loss') ? 'bad' : 'ok', period: daysOf('pl-range') };
   }
   /** the balance sheet: its net assets words as the pill, green while its own chip says it balances; with a day picked from the list its bar joins the line */
   function bsHead() {
