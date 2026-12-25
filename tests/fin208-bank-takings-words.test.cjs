@@ -32,6 +32,7 @@ function engine() {
   vm.runInContext(fs.readFileSync(__dirname + '/../public/engine/bank-entry.js', 'utf8'), sandbox);
   global.CBBankEntryRated = sandbox.CBBankEntryRated;
   global.CBBankEntryTakings = sandbox.CBBankEntryTakings;
+  global.CBBankEntry = sandbox.CBBankEntry; /* the engine's own entry rules, as the page holds them: without them a settlement stays a transfer (F-1206-CARDSALES-DOOR) */
   return require('../public/engine/bank-recon.js');
 }
 /** the source of one top-level function of a page file */
