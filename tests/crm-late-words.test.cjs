@@ -23,6 +23,6 @@ const P = (o) => Object.assign({ party_id: 'p1', balance_minor: 0, customer: {},
 
 let h = due(P({ balance_minor: -5000, no_terms: true, dues_overdue: false, oldest_due: null }));
 assert(/no terms set/.test(h) && !/late/.test(h), 'no terms: "no terms set", never late (' + h + ')');
-assert(/late since 2026-07-08/.test(due(P({ balance_minor: 5000, dues_overdue: true, oldest_due: '2026-07-08' }))), 'a real due date past still says late since');
+assert(/overdue since 2026-07-08/.test(due(P({ balance_minor: 5000, dues_overdue: true, oldest_due: '2026-07-08' }))), 'a real due date past still says late since');
 assert(from({ party_id: 'p1', dues: { balance_minor: 5, customer_oldest_due: null, customer_no_terms: true }, customer: {} }).no_terms === true, 'the API row maps dues.customer_no_terms once');
 console.log('crm-late-words: all ok');

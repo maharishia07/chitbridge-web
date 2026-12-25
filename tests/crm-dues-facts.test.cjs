@@ -23,19 +23,19 @@ eval(['crmMoneyWord', 'crmNothingDueCell', 'crmDueLate', 'crmOldestDay', 'crmOld
 const row = (dues) => from({ party_id: 'p1', dues: Object.assign({ balance_minor: 0, overdue: false }, dues), customer: {}, supplier: {} });
 
 let h = due(row({ balance_minor: 100000, customer_disputed_minor: 25000 }));
-assert(/Disputed A\$250\.00/.test(h) && /party-due-disputed-p1/.test(h), 'a disputed part is said through the money formatter: ' + h);
-for (const k of [null, undefined, 0]) assert(!/Disputed/.test(due(row({ balance_minor: 100000, customer_disputed_minor: k }))), 'disputed ' + k + ' paints nothing (never 0)');
+assert(/In dispute A\$250\.00/.test(h) && /party-due-disputed-p1/.test(h), 'a disputed part is said through the money formatter: ' + h);
+for (const k of [null, undefined, 0]) assert(!/dispute A\$/i.test(due(row({ balance_minor: 100000, customer_disputed_minor: k }))), 'disputed ' + k + ' paints nothing (never 0)');
 h = due(row({ balance_minor: -5000, supplier_overdue: true, supplier_oldest_due: '2026-09-01' }));
-assert(/late since 2026-09-01/.test(h) && /oldest due 2026-09-01/.test(h), 'a supplier we owe says late since its own oldest due day: ' + h);
+assert(/overdue since 2026-09-01/.test(h) && /oldest due 2026-09-01/.test(h), 'a supplier we owe says late since its own oldest due day: ' + h);
 h = due(row({ balance_minor: -5000, supplier_overdue: true, supplier_oldest_due: null }));
-assert(/late/.test(h) && !/late since/.test(h), 'late with no date says only late: ' + h);
+assert(/overdue/.test(h) && !/overdue since/.test(h), 'late with no date says only late: ' + h);
 assert(/no terms set/.test(due(row({ balance_minor: -5000, supplier_no_terms: true }))), 'a supplier with no terms says so');
-assert(!/late|no terms/.test(due(row({ balance_minor: -5000, supplier_overdue: false, supplier_no_terms: false }))), 'nothing late, nothing said');
+assert(!/late|overdue|no terms/.test(due(row({ balance_minor: -5000, supplier_overdue: false, supplier_no_terms: false }))), 'nothing late, nothing said');
 h = due(row({ balance_minor: 5000, supplier_overdue: true, overdue: false }));
 assert(/You are late paying/.test(h), 'owed to us but late paying our supplier half says so: ' + h);
 h = due(row({ balance_minor: null, cost_hidden: true }));
-assert(/hidden/.test(h) && !/Disputed|late/.test(h), 'a cost-blind row says hidden and nothing else: ' + h);
+assert(/hidden/.test(h) && !/dispute|late|overdue/i.test(h), 'a cost-blind row says hidden and nothing else: ' + h);
 h = due(row({ balance_minor: -5000, supplier_overdue: true, supplier_oldest_due: '2026-09-01', customer_disputed_minor: null }));
-assert(!/Disputed/.test(h) && /late since/.test(h), 'the date and late word stay when the money key is hidden: ' + h);
-assert(/late since/.test(due(row({ balance_minor: 5000, overdue: true, customer_oldest_due: '2026-08-08' }))), 'the customer side is unchanged');
+assert(!/dispute A\$/i.test(h) && /overdue since/.test(h), 'the date and late word stay when the money key is hidden: ' + h);
+assert(/overdue since/.test(due(row({ balance_minor: 5000, overdue: true, customer_oldest_due: '2026-08-08' }))), 'the customer side is unchanged');
 console.log('crm-dues-facts: all ok');
