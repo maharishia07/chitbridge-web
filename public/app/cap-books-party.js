@@ -274,7 +274,7 @@ function cbPickStyle() {
   style.textContent = CB_PICK_CSS;
   document.head.appendChild(style);
 }
-/** the mark of a step arrow: the stop form |‹ ›| when there is nowhere further (books-form part 'bas'); the balance sheet's and profit and loss's arrows use it too */
+/** the mark of a step arrow: the stop form |‹ ›| when there is nowhere further (books-form part 'bas') */
 const cbPickMark = (dir, end) => (end && typeof bookForm === 'function' && bookForm('bas') ? (dir < 0 ? '|‹' : '›|') : dir < 0 ? '‹' : '›');
 /** one arrow button: dir -1 reads "earlier" (the list's first side), +1 "later"; at the end of the list it is the stop mark, pale and disabled */
 const cbPickArrow = (id, dir, reverse, code, order, end) =>
