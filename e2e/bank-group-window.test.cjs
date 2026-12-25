@@ -38,13 +38,6 @@ ok('High value shows the far-above-usual lines and adds none of them');
 board.win = '';
 assert.strictEqual(win.bgwCut(items, group).length, 6);
 ok('without the window nothing is cut');
-/* the question names the account the line will be SENT with (event.class), even when the box was changed and an older kept rule still composes the old one (FIN-194) */
-global.bulkChart = () => ({});
-global.bgbAccountName = (chart, account) => ({ motor: 'Motor vehicle expenses', repairs: 'Repairs and maintenance' })[account] || '';
-assert.strictEqual(win.bgwWhere([{ event: { class: 'motor' } }, { event: { class: 'motor' } }]), 'Motor vehicle expenses');
-assert.strictEqual(win.bgwWhere([{ event: { class: 'motor' } }, { event: { class: 'repairs' } }]), 'Motor vehicle expenses, Repairs and maintenance');
-assert.strictEqual(win.bgwWhere([{ event: null }]), '', 'no class carried: the chosen account is named instead');
-ok('the question names the accounts the composed lines carry');
 /* every redraw of the window is the two panes AT ONCE (25 Dec, a window seen in the Lines form with its list under the Accept row): even when the board says Lines, the bare (window) split is drawn and no Lines | Calendar switch */
 Object.assign(global, { cbStoreRead: () => '', CBDraw: { bars: true, calendar: Object.assign(() => '<table></table>', { holidaysInAll: () => ({}) }) }, CBLocale: { weekInfo: () => null, hasWorkdayOverride: () => false }, bgbCur: () => 'AUD', bgbEsc: String, tx: String, txn: (one) => one, bgbAmount: String, bgbSetFigures: () => ({ count: 0, total: 0 }) });
 const calendar = require(app('bank-group-calendar.js'));

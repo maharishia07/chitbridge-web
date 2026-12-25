@@ -262,11 +262,6 @@ function bgwClose() {
   if (bgbMoved() && typeof CBUnsaved !== 'undefined' && CBUnsaved.leave) return CBUnsaved.leave(out, bgwPaint);
   out();
 }
-/** the account the composed lines carry (event.class is what the post sends), in the chart's words: the question names this, never only what the box shows */
-function bgwWhere(items) {
-  const chart = bulkChart(), carried = [...new Set(items.map((item) => (item.event && item.event.class) || '').filter(Boolean))];
-  return carried.map((account) => bgbAccountName(chart, account) || account).join(', ');
-}
 /** the confirm of a held line says so: what is authorised, line by line, with why it was held */
 function bgwConfirm(group, keys, waits) {
   if (bgwBoard().show !== 'suspicious') return null;
@@ -328,4 +323,4 @@ function bgwMonth(month) {
   bgwBoard().month = '';
   bgwFollow(node, 'month', month);
 }
-if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwWhere, bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };
+if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };

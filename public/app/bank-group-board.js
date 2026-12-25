@@ -346,16 +346,17 @@ function bgbOddPart(sets, name) {
   if (!bgbOddAnswer()) return null;
   return [{ where: GROUP_BOARD.move === 'personal' ? tx('Owner drawings') : name(GROUP_BOARD.account), figures, noTax: GROUP_BOARD.move === 'personal' }];
 }
-/** at the question, the window names the account the composed lines carry: what will be sent ('' anywhere else) */
-function bgbWhereWords(group, rest, waits) {
-  return waits && group.key && GROUP_BOARD.win === group.key ? bgwWhere(rest) : '';
+/** FIN-194: a set as the confirm says it once the engine has composed it: one part per account the lines were composed with, from the same entries that are posted */
+function bgbComposedParts(items, name) {
+  const accounts = [...new Set(items.map((item) => item.event && item.event.class))];
+  return accounts.map((account) => ({ where: name(account || GROUP_BOARD.account), figures: bgbSetFigures(items.filter((item) => (item.event && item.event.class) === account)), noTax: false }));
 }
 /** the review line from the controller as it stands now (nothing is posted): the group's answer, then the odd set's */
 function bgbReviewLine(group, chart, waits) {
   const all = bgbSets(group), posts = (items) => (waits ? items.filter((item) => !waits[item.key]) : items), sets = { rest: posts(all.rest), odd: posts(all.odd) }, name = (role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || role, odd = bgbOddPart(sets, name);
   if (!GROUP_BOARD.account || !GROUP_BOARD.kind || !sets.rest.length || !odd) return { ok: false, words: '' };
-  const where = bgbWhereWords(group, sets.rest, waits) || name(GROUP_BOARD.account);
-  return { ok: true, words: bgbReviewWords([{ where, figures: bgbSetFigures(sets.rest), noTax: false }].concat(odd)) };
+  const rest = waits ? bgbComposedParts(sets.rest, name) : [{ where: name(GROUP_BOARD.account), figures: bgbSetFigures(sets.rest), noTax: false }];
+  return { ok: true, words: bgbReviewWords(rest.concat(odd)) };
 }
 /** both sets answered: the odd set first (Personal or the account; they teach no rule), then the group's answer; each set is projected once; nothing is posted. Returns the keys in the order to post */
 function bgbLay(group) {
