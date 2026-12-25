@@ -125,6 +125,7 @@ const walk = async (w) => {
   /* ── FINANCE › REPORTS ── */
   await go('/finance.html#/reports', '[data-testid="fm-row-open"], [data-testid="cbl-error-fin-reports"]');
   await w.step('R1', 'Reports: one CBList of the server\'s measures × all · received · sent; Stuck = 3 is a door to CRM › Chits › Stuck, Open received opens the In tab, an age is no door; the rule said', async () => {
+    w.screen('SCR029', 'Reports reads 3 stuck, oldest 42 and the 7-day rule');   /* screen log (MNT-43): credited only if this step passes */
     const tab = await txt('[data-testid="fin-nav-reports"]'), rule = await txt('[data-testid="fm-rule"]');
     if (REAL) return { ok: /Reports/.test(tab) && /Stuck = open for more than/.test(rule), saw: tab + ' · "' + rule + '"' };
     const stuck = await txt('[data-testid="fm-overdue-all"]'), stuckHref = await attr('[data-testid="fm-overdue-all"]', 'href'), inHref = await attr('[data-testid="fm-open-received"]', 'href');

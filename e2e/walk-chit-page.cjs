@@ -96,6 +96,7 @@ const walk = async (w) => {
 
   await openPage('ch1');
   await w.step('C1', 'Open page -> crm.html#/chit/ch1: the bill as frozen - number, 4 lines, GST 12% and 18%, the total to the paisa', async () => {
+    w.screen('SCR050', 'the chit sheet reads bill C2/26-27/0002, four lines and the total');   /* screen log (MNT-43): credited only if this step passes */
     const no = await txt('[data-testid="cs-no"]'), tot = digits(await txt('[data-testid="cs-total"]')), lines = await count('[data-testid^="cs-line-"]');
     const g12 = await count('[data-testid="cs-gst-12"]'), g18 = await count('[data-testid="cs-gst-18"]'), ttl = await txt('[data-testid="cs-title"]');
     return { ok: no === 'C2/26-27/0002' && lines === 4 && g12 === 1 && g18 === 1 && tot === f2(EXP.total) && ttl === 'Bill', saw: ttl + ' ' + no + ' · ' + lines + ' lines · total ' + tot + ' (engine ' + f2(EXP.total) + ')' };

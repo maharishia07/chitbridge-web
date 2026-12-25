@@ -6,12 +6,14 @@
 # So: look the mirrors up first (seconds). Reachable: one install with the system packages. Not reachable, or that install
 # fails: the browser alone, from Playwright's own download host, on the libraries the hosted image already carries.
 set -u
+# 25 Dec 2026: the mirrors can resolve and still serve a font at a crawl (8 to 11 minutes, walk (3) of #1509 cancelled twice before it walked). A healthy
+# install takes about a minute, so 180 s is the cap; after it the browser alone is installed, as when they do not resolve.
 mirrors_resolve() {
   for h in archive.ubuntu.com security.ubuntu.com; do getent hosts "$h" >/dev/null 2>&1 || return 1; done
   return 0
 }
 if mirrors_resolve; then
-  timeout 600 sh -c 'sudo apt-get -o Acquire::Retries=2 update -qq && npx playwright install --with-deps chromium' && exit 0
+  timeout 180 sh -c 'sudo apt-get -o Acquire::Retries=2 update -qq && npx playwright install --with-deps chromium' && exit 0
   echo "browser install with system packages failed"
 else
   echo "the Ubuntu mirrors do not resolve on this runner"

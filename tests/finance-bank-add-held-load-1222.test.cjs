@@ -35,6 +35,7 @@ function page(extra) {
   }, extra || {});
   box.window = box; box.globalThis = box;
   vm.createContext(box);
+  vm.runInContext(require('./said-kit.cjs').SAID, box);
   for (const f of ['bank-hub-add.js', 'cap-finance-pay-held.js']) {
     const full = path.join(APP, f);
     vm.runInContext(fs.readFileSync(full, 'utf8'), box, { filename: full });
@@ -165,7 +166,7 @@ function page(extra) {
     const sec = (n) => '[' + n + ']', line = (k, t) => '<L ' + k + ':' + t + '>';
     assert.strictEqual(p.box.fpHeldHTML({ party_id: 'p1', disputed_minor: 0 }, sec, line), '');
     const reading = p.box.fpHeldHTML({ party_id: 'p1', disputed_minor: 500 }, sec, line);
-    assert.strictEqual(reading, '[Held]<div data-testid="fp-held-p1" style="color:var(--grey);font-size:var(--fs-1)">Reading the held bills…</div>');
+    assert.strictEqual(reading, '[In dispute]<div data-testid="fp-held-p1" style="color:var(--grey);font-size:var(--fs-1)">Reading the held bills…</div>');
     assert.strictEqual(p.log.api.length, 1, 'the read started once');
     p.box.PAYABLES_TAB.held.p1 = { bills: [], error: 'Down <b>' };
     has(p.box.fpHeldHTML({ party_id: 'p1', disputed_minor: 500 }, sec, line), '>Down &lt;b&gt;</div>');
@@ -173,7 +174,7 @@ function page(extra) {
     has(p.box.fpHeldHTML({ party_id: 'p1', disputed_minor: 500 }, sec, line), '<div data-testid="fp-held-p1"><div style="color:var(--grey);font-size:var(--fs-1)">Nothing is held</div></div>');
     p.box.PAYABLES_TAB.held.p1 = { bills: [{ against_ref: 'R1', bill_no: 'B-9', open_minor: 12500 }] };
     const full = p.box.fpHeldHTML({ party_id: 'p1', disputed_minor: 500 }, sec, line);
-    has(full, '[Held]<div data-testid="fp-held-p1">ROW(<span data-b="held-bill">B-9</span>|<span class="due give">INR 125.00</span>)<L held:On hold>');
+    has(full, '[In dispute]<div data-testid="fp-held-p1">ROW(<span data-b="held-bill">B-9</span>|<span class="due give">INR 125.00</span>)<L held:On hold>');
     has(full, 'data-testid="fp-release-R1" data-pid="p1" data-ref="R1"');
     has(full, 'Release</button></div></div>');
   });

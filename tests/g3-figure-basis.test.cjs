@@ -15,6 +15,7 @@ ctx.CBDraw = { bars: () => '<svg></svg>', cashLine: () => '<svg></svg>' };
 ctx.bkSoldLabel = () => 'Sold this year so far'; ctx.bkPeriodFrom = (from) => from; ctx.bkPct = (v) => v + '%';
 ctx.api = async () => ({}); ctx.fmViews = () => ''; ctx.CBList = {};
 vm.createContext(ctx);
+vm.runInContext(require('./said-kit.cjs').SAID, ctx);
 vm.runInContext(read('public/app/mis-charts.js'), ctx);
 ctx.MC = ctx.MC || ctx.window.MC;
 const MC = ctx.MC, deps = { tx: ctx.tx, money: (m) => ctx.bkMoney(m), date: ctx.CBLocale.date, cur: 'AUD' };

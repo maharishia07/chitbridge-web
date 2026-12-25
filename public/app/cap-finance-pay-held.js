@@ -34,15 +34,15 @@ function fpHeldHTML(party, sectionHTML, lineHTML) {
     grey = 'color:var(--grey);font-size:var(--fs-1)';
   if (!held) {
     fpHeldRead(party.party_id);
-    return sectionHTML('Held') + '<div data-testid="fp-held-' + pid + '" style="' + grey + '">' + esc(tx('Reading the held bills…')) + '</div>';
+    return sectionHTML(CB_SAID.dispute) + '<div data-testid="fp-held-' + pid + '" style="' + grey + '">' + esc(tx('Reading the held bills…')) + '</div>';
   }
-  if (held.error) return sectionHTML('Held') + '<div data-testid="fp-held-' + pid + '" style="' + grey + '">' + esc(held.error) + '</div>';
+  if (held.error) return sectionHTML(CB_SAID.dispute) + '<div data-testid="fp-held-' + pid + '" style="' + grey + '">' + esc(held.error) + '</div>';
   var rows = held.bills
     .map(function (item) {
       return fpHeldRow(pid, item, lineHTML);
     })
     .join('');
-  return sectionHTML('Held') + '<div data-testid="fp-held-' + pid + '">' + (rows || '<div style="' + grey + '">' + esc(tx('Nothing is held')) + '</div>') + '</div>';
+  return sectionHTML(CB_SAID.dispute) + '<div data-testid="fp-held-' + pid + '">' + (rows || '<div style="' + grey + '">' + esc(tx('Nothing is held')) + '</div>') + '</div>';
 }
 /** one held bill: its number (else its due day), the open figure, the books' word, Release */
 function fpHeldRow(pid, item, lineHTML) {

@@ -49,6 +49,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-books-drill.js` | — | cap-books-drill.js — the entries under a statement figure (ACC-497b, moved out of cap-books.js 22 Dec 2026): a click on a P&L / Balance sheet / Trial |
 | `cap-books-findings.js` | — | CB ACCOUNTS · WHAT STANDS OUT (the owner, 25 Dec 2026): one read-only box at the top of How we are doing, four checks the books already make, each a p |
 | `cap-books-focus.js` | — |  |
+| `cap-books-ledgerpick.js` | — | cap-books-ledgerpick.js — go from one ledger to another without the list: the ledger's title is a box (number or name), ‹ › to the neighbour, and the |
 | `cap-books-lgchart.js` | — | cap-books-lgchart.js — the LEDGERS page's one month-end balance chart (ACC-470, BKS028; mock docs/walks/mocks/journey/05-ledger.html, walk W6-16..18, |
 | `cap-books-lock.js` | — | CB ACCOUNTS: the Month lock tab's rows and buttons (who locked, why a month waits, Lock · Reopen). Split out of cap-books.js (file-size ratchet, 20 No |
 | `cap-books-ltree.js` | — | CB ACCOUNTS: the Ledgers pane's tree handlers (click, keys, drag, fold, width). Split out of cap-books.js, code moved verbatim |

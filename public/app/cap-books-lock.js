@@ -232,7 +232,7 @@ function bkLockRowsPaint() {
     '</th><th class="num">' +
     tx('Entries') +
     '</th><th class="num">' +
-    tx('Profit') +
+    tx('Profit (loss)') +
     '</th><th></th></tr></thead><tbody>' +
     rows +
     '</tbody></table></div>';

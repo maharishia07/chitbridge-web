@@ -15,6 +15,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), os = requi
 const appFile = (f) => path.join(__dirname, '..', 'public', 'app', f);
 const app = (f) => fs.readFileSync(appFile(f), 'utf8');
 const ctx = { console, setTimeout, Promise }; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
+vm.runInContext(require('../tests/said-kit.cjs').SAID, ctx);
 ctx.esc = (x) => String(x); ctx.txf = (text, vars) => String(text).replace(/\{(\w+)\}/g, (m, k) => vars[k]); ctx.tx = (x) => x;
 for (const f of ['page-more.js', 'cap-bank-post.js', 'books-grant-reports.js', 'books-grant-visits.js']) vm.runInContext(app(f), ctx, { filename: f });
 vm.runInContext(app('cap-books-focus.js').split('  helpers(wire);')[0] + '})(globalThis);', ctx, { filename: 'cap-books-focus.js' }); /* the ledger-note helper only: the popup wiring needs a page */

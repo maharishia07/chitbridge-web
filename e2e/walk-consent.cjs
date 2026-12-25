@@ -155,6 +155,7 @@ W.run(REAL ? 'consent-real' : 'consent', async (w) => {
       return { ok: /Privacy requests/.test(b) && (REAL || rows === 1) && late, saw: rows + ' rows · nav late "' + nav + '" · ' + (/Late/.test(b) ? 'a Late chip' : 'no late') };
     });
     await w.step('P2', '+ Log a request → who · asked for · received on → POST → the row appears; the due date is the server’s', async () => {
+      w.screen('SCR020', 'the privacy register lists the logged erase request of Selvi');   /* screen log (MNT-43): credited only if this step passes */
       const before = posts(/POST \/api\/crm\/privacy-requests$/);
       await page.click(T('crm-prv-add')); await page.waitForSelector(T('crm-prv-sheet'), { timeout: 10000 });
       await page.fill(T('crm-prv-who'), 'Selvi · 98400 11111'); await page.selectOption(T('crm-prv-kind'), 'erase');

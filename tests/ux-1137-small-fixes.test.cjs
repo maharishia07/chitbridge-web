@@ -11,7 +11,7 @@ assert(/\.cbl \.cbl-row\.cbl-total:last-child\{position:static\}/.test(css)); ok
 assert(!needs.includes('no_terms) >= Number') && books.includes("reason === 'overdue' && (!row.overdue") && books.includes("item.needs.overdue) > 0")); ok('ACC-412: overdue is the api flag, no web rule');
 // the chip function itself
 const vm = require('vm'), ctx = { window: {}, esc: (x) => x, tx: (x) => x, bkMountAttribute: () => '', escJs: (x) => x, console };
-vm.createContext(ctx); vm.runInContext(needs, ctx);
+vm.createContext(ctx); vm.runInContext(require('./said-kit.cjs').SAID, ctx); vm.runInContext(needs, ctx);
 const chips = (n) => ctx.bkNeedChips({ party_id: 'p', needs: n });
 assert(/data-b="need-overdue"/.test(chips({ bills: 2, no_terms: 1, overdue: 1 }))); assert(!/data-b="need-overdue"/.test(chips({ bills: 2, no_terms: 2, overdue: 0 }))); /* the chip itself, not the word: the no-terms chip's hover rule (AW-17) says "overdue" */ ok('ACC-412: party chips follow the api overdue count');
 console.log('ux-1137-small-fixes: all ok');
