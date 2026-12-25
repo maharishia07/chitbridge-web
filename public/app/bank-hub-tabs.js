@@ -72,11 +72,17 @@ const bhtBankState = () => BKST;
 const bhtAccount = () => (BANK_HUB.acct && bhtBankState().data ? bkhAccountByCode(BANK_HUB.acct) : null);
 /** the mark on the tab the card named as next: a labelled pill AFTER the tab's words (a bare lowercase word glued before them read as an icon name leaking into the label) */
 const bhtNextMark = () => ' <span class="bht-next" data-testid="bank-hub-next-mark" title="' + bkstE(tx('The card on the Bank page says do this next')) + '">' + bkstE(tx('Next')) + '</span>';
+/** a tab's count in brackets, '' where it is not known; the Needs you count is left out when the title row's button says the same number (not while that button reads "Read the lines") */
+function bhtCountWords(account, tab, once, owed) {
+  const known = bghCountOf(account, tab), count = known === '' && tab === 'needs' && owed ? owed : known;
+  const said = tab === 'needs' && once && count === owed && (bghPrimed(account) || !{ guessed: 1, needs: 1, all: 1 }[BANK_HUB.tab]);
+  return count === '' || said ? '' : ' (' + count + ')';
+}
 /** the tabs: the one the card named as next carries the word "next"; counts only where they are known */
 function bhtTabsHtml(account) {
-  const next = bhcNextOf(bhtBankState().data, account).tab, owed = bhcOwed(bhtBankState().data, account);
+  const step = bhcNextOf(bhtBankState().data, account), next = step.tab, owed = bhcOwed(bhtBankState().data, account);
   return '<div class="bht-tabs" role="tablist">' + BHT_TABS.map((one) => {
-    const on = BANK_HUB.tab === one[0], known = bghCountOf(account, one[0]), count = known !== '' ? ' (' + known + ')' : one[0] === 'needs' && owed ? ' (' + owed + ')' : '';
+    const on = BANK_HUB.tab === one[0], count = bhtCountWords(account, one[0], step.once, owed);
     return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="bank-hub-tab-' + one[0] + '" data-tab="' + one[0] + '" onclick="bankHubTab(this.dataset.tab)">' + bkstE(tx(one[1]) + count) + (next === one[0] || (next === 'add' && one[0] === 'statements') ? bhtNextMark() : '') + '</button>';
   }).join('') + '</div>';
 }

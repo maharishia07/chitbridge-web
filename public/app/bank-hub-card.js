@@ -39,8 +39,8 @@ function bhcNextOf(data, account) {
   const server = bhcServerOpen(data, account); /* FW4-04: the server's count when it sends one; the device's own only on an older server */
   return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcOwed(data, account), unread: server ? server.unknown : bhcUnreadMonth(data, account), guessed: server ? 0 : Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, parked: typeof bsuCount === 'function' ? bsuCount(account) : 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, rangeOf: (month) => (typeof bkhOfferName === 'function' ? bkhOfferName(account, month) : ''), say: tx, fill: txf });
 }
-/** the sentence only repeats a button that names the same act (Add July 2026, Sign off November): it stays for a screen reader */
-const bhcSaysTwice = (next) => !!next.go && /^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0];
+/** the sentence only repeats a button that names the same act (Add July 2026, Sign off November, Answer 92 lines): it stays for a screen reader */
+const bhcSaysTwice = (next) => !!next.go && (next.once || (/^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0]));
 /** one card */
 function bhcCardHtml(data, account) {
   const id = bhcE(account.account_id), next = bhcNextOf(data, account), strip = bhnStrip(bhcRows(data, account), tx);
