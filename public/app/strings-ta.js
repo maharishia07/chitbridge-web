@@ -20,7 +20,7 @@
  */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var ta = CBSTR.ta || (CBSTR.ta = {});
+  var target = CBSTR.ta || (CBSTR.ta = {});
   var pack = {
     '↑ accessible / leveling': '↑ அணுகக்கூடிய / சமன்',
     '↑ Your plan · what it entitles you to': '↑ உங்கள் திட்டம் · என்ன கிடைக்கும்',
@@ -466,7 +466,7 @@
     'Skip to content': 'உள்ளடக்கத்திற்குச் செல்',
     'Who can see my books': 'என் கணக்குகளை யார் பார்க்கலாம்'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) ta[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}

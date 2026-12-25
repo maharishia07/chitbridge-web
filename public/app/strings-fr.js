@@ -21,7 +21,7 @@
  */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var fr = CBSTR.fr || (CBSTR.fr = {});
+  var target = CBSTR.fr || (CBSTR.fr = {});
   var pack = {
     '↑ accessible / leveling': '↑ accessible / nivellement',
     '↑ Your plan · what it entitles you to': '↑ Votre forfait · ce qu’il vous donne',
@@ -466,7 +466,7 @@
     'Skip to content': 'Aller au contenu',
     'Who can see my books': 'Qui peut voir mes comptes'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) fr[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}

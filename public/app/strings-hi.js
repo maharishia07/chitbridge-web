@@ -22,7 +22,7 @@
  */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var hi = CBSTR.hi || (CBSTR.hi = {});
+  var target = CBSTR.hi || (CBSTR.hi = {});
   var pack = {
     '↑ accessible / leveling': '↑ सुलभ / समतल',
     '↑ Your plan · what it entitles you to': '↑ आपका प्लान · इससे क्या मिलता है',
@@ -513,7 +513,7 @@
     'This shop': 'यह दुकान',
     'Not signed in yet': 'अभी साइन इन नहीं किया'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) hi[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}

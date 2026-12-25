@@ -4132,7 +4132,7 @@ function bkTbRowHTML(row, reply, compare, currency, asOf, monthCells) {
 }
 /** the trial balance's compare cells: last year's net, the change, and its percent */
 function bkTbCompareCells(row, changed, currency) {
-  return '<td class="num" data-testid="tb-prior">' + (row.prior_net_minor == null ? bkFig(null, currency) : esc(bkDrCr(row.prior_net_minor, currency))) + '</td><td class="num">' + bkChange(changed.change_minor, row.change_over, currency, 'BKS004-P02', changed.side) + '</td><td class="num">' + bkPct(changed.change_bp, true) + '</td>';
+  return '<td class="num" data-testid="tb-prior">' + (row.prior_net_minor == null ? bkFig(null, currency) : esc(bkDrCr(row.prior_net_minor, currency))) + '</td><td class="num">' + bkChange(changed.change_minor, row.change_over, currency, 'BKS004-P02', changed.side) + '</td><td class="num">' + bkChangePct(changed.change_bp, true, row.prior_net_minor, currency) + '</td>';
 }
 /** the day before an ISO day (the year end that precedes a year start) */
 function bkDayBefore(iso) {
@@ -4145,15 +4145,16 @@ var BK_TBLINE = null;
 function bkTbLineLoaded() {
   BK_TBLINE = BK_TBLINE || new Promise(function (done) {
     if (typeof bkTbPicksHTML === 'function') return done();
-    document.head.appendChild(Object.assign(document.createElement('script'), { src: '/app/cap-books-tbline.js', onload: done, onerror: done })); /* a file that did not come leaves the bar without its line, never a blank page */
+    document.head.appendChild(Object.assign(document.createElement('script'), { src: '/app/cap-books-tbline.js', onload: done, onerror: bkTbLineMissing(done) })); /* a file that did not come leaves the bar without its line, never a blank page */
   });
   return BK_TBLINE;
 }
+function bkTbLineMissing(done) { return function () { window.bkStmtFootHTML = function () { return ''; }; done(); }; } /* the file did not come: the statements draw without Print and Export */
 /** the bar over the trial balance: the date, Show, and the chip that says whether debits equal credits */
 function bkTbBarHTML(asOf, ok, shown, currency) {
   return (
     '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px">' + (typeof bkTbPicksHTML === 'function' ? bkTbPicksHTML(asOf) : '') +
-    '<b class="tb-heading" role="heading" aria-level="2" data-testid="tb-heading" style="margin-inline-start:auto">' + esc(txf('Trial balance as at {d}', { d: bkDate(shown || asOf) })) + '</b>' + (currency ? '<span class="sub" data-testid="amounts-in" style="font-size:var(--fs-1);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(bkAmountsIn(currency)) + '</span>' : '') + '<span class="optchip" data-testid="tb-balanced" style="margin-inline-start:auto;' +
+    '<b class="tb-heading" role="heading" aria-level="2" data-testid="tb-heading" style="margin-inline-start:auto">' + esc(txf('Trial balance as at {d}', { d: bkDate(shown || asOf) })) + '</b>' + (currency ? '<span class="sub" data-testid="amounts-in" style="font-size:var(--fs-1);white-space:nowrap">' + esc(bkAmountsIn(currency)) + '</span>' : '') + '<span class="optchip" data-testid="tb-balanced" style="margin-inline-start:auto;' +
     (ok ? 'color:var(--ok-2);border-color:var(--ok-2)' : 'color:var(--warn-2);border-color:var(--warn-2)') +
     '">' +
     (ok ? tx('✓ balances') : tx('⚠ does not balance')) +
@@ -4236,10 +4237,15 @@ function bkOpenLedger(code) {
    a line that opens below. ⭐ THE PAGE ADDS NOTHING: every figure, change and share is the server's (basis points, formatted here only). The period and the dates come from the pack's year. */
 var BK_PL = { preset: 'ytd', step: 0, from: '', to: '', compare: 'year', by: '' };
 var BK_BS = { kind: 'today', step: 0, asOf: '' };
-/** a carried change or share (basis points) as a short percent: "+25.0%" or "12.5%"; "—" when the server had nothing to compare with */
-function bkPct(bp, signed) {
-  if (bp == null) return '<span style="color:var(--grey)">—</span>';
-  return esc(CBUiMoney.percentText(bp, signed)); /* RW1-07: the one rounding rule lives in ui-money.js */
+/** a carried CHANGE between two dates (basis points): "+25.0%"; "—" when there was nothing to compare with. `was` = the base (the limit rule is in ui-money.js) */
+function bkChangePct(bp, signed, was, currency) {
+  return bkPctCell(bp == null ? '' : CBUiMoney.changePercent(bp, signed, was, currency));
+}
+function bkSharePct(bp) { /* a SHARE of income: exact however large */
+  return bkPctCell(bp == null ? '' : CBUiMoney.sharePercent(bp));
+}
+function bkPctCell(said) {
+  return said ? esc(said) : '<span style="color:var(--grey)">—</span>';
 }
 function bkSpan(from, to) {
   return bkPeriodHead(from, to); /* FW3-03: the one period heading (day-book-kind.js) */
@@ -4316,8 +4322,8 @@ function bkPlGroups(lines, currency, compare, from, to) {
       var accts = head.accounts || [];
       var figs = function (x) {
         var cells = [{ v: bkFig(x.amount_minor, currency) }];
-        if (compare) cells.push({ v: bkFig(x.prior_minor, currency), wide: true }, { v: bkChange(x.change_minor, x.change_over, currency), wide: true }, { v: bkPct(x.change_bp, true), wide: true });
-        cells.push({ v: bkPct(x.share_bp), wide: true });
+        if (compare) cells.push({ v: bkFig(x.prior_minor, currency), wide: true }, { v: bkChange(x.change_minor, x.change_over, currency), wide: true }, { v: bkChangePct(x.change_bp, true, x.prior_minor, currency), wide: true });
+        cells.push({ v: bkSharePct(x.share_bp), wide: true });
         return cells;
       };
       return (
@@ -4353,8 +4359,8 @@ function bkPlDates() {
 /** a total line of the P&L (Total income · Total expenses): the figure, then — beside last year — last year · change · %, then its share of income */
 function bkPlTotalRow(cmp, c, total) {
   var cells = [{ v: bkFig(total.minor, c), tid: total.tid }];
-  if (cmp) cells.push({ v: bkFig(total.was, c), wide: true }, { v: bkChange(total.chMinor, total.over, c), wide: true }, { v: bkPct(total.changeBp, true), wide: true });
-  cells.push({ v: bkPct(total.share), wide: true });
+  if (cmp) cells.push({ v: bkFig(total.was, c), wide: true }, { v: bkChange(total.chMinor, total.over, c), wide: true }, { v: bkChangePct(total.changeBp, true, total.was, c), wide: true });
+  cells.push({ v: bkSharePct(total.share), wide: true });
   return bkStRow('bk-tot' + (cmp && total.over ? ' bk-over' : ''), esc(total.label), cells);
 }
 /** ONEP-2: the window the P&L opens at when the address carries one (from=YYYY-MM-DD&to=YYYY-MM-DD, the firm's door), and its compare mode (compare=year|period|none, else the owner's default 'year'). Read ONCE per page; a bad pair (not a date, from after to) is no pick, the owner's default stays. Owner and seat call this same function; it only sets BK_PL in memory and writes nothing */
@@ -4451,8 +4457,8 @@ function bkPlLeadHTML(reply, comparison, currency) {
   var profit = reply.profit_minor; if (typeof profit !== 'number') return ''; /* BOOKS-TAX row 74: no figure = no line, never 'Profit 0.00' */
   var row = [profit].concat(comparison ? comparison.profit_minor : []);
   return bkResultHTML('pl-profit', bkProfitWord(row), bkMoney(bkProfitShown(profit, row), currency), profit < 0,
-    (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
-    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(bkProfitShown(comparison.profit_minor, row), currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
+    (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkSharePct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
+    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(bkProfitShown(comparison.profit_minor, row), currency)) + (comparison.profit_change_bp != null ? ' (' + bkChangePct(comparison.profit_change_bp, true, comparison.profit_minor, currency) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
 /** W-RH1-P2-PL: a firm seat reading a client's books has the Profit/Loss row as the one result (no bar above or below it); the owner keeps the bar */
@@ -4464,8 +4470,8 @@ function bkPlProfitRow(reply, cmp, c) {
   var profit = reply.profit_minor;
   var row = [profit].concat(cmp ? cmp.profit_minor : []);
   var cells = [{ v: bkFig(bkProfitShown(profit, row), c), tid: 'pl-total-profit' }];
-  if (cmp) cells.push({ v: bkFig(bkProfitShown(cmp.profit_minor, row), c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
-  cells.push({ v: bkPct(reply.profit_share_bp), wide: true });
+  if (cmp) cells.push({ v: bkFig(bkProfitShown(cmp.profit_minor, row), c), wide: true }, { v: '', wide: true }, { v: bkChangePct(cmp.profit_change_bp, true, cmp.profit_minor, c), wide: true });
+  cells.push({ v: bkSharePct(reply.profit_share_bp), wide: true });
   return bkResultRowTag(bkStRow('bk-tot', esc(bkProfitWord(row)), cells));
 }
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
@@ -4518,7 +4524,7 @@ function bkPlTableRows(reply, comparison, currency) {
 async function bkPL(body) {
   var query = bkPlQuery();
   try {
-    var reply = await api('booksPL', { query: query });
+    var reply = BK.plLast = await api('booksPL', { query: query }); await bkTbLineLoaded(); /* Print and Export under the table live in the trial balance line's file */
     var currency = reply && reply.currency,
       comparison = reply.compare,
       period = reply.period || {},
@@ -4535,7 +4541,7 @@ async function bkPL(body) {
       lead +
       '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + head + '<tbody>' +
       bkPlTableRows(reply, comparison, currency) +
-      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply)); if (typeof bkPlColsPaint === 'function') bkPlColsPaint(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
+      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply)) + bkStmtFootHTML('pl'); if (typeof bkPlColsPaint === 'function') bkPlColsPaint(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
     if (comparison) bkExplainPaint(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Profit and loss');
@@ -4572,7 +4578,7 @@ function bkBsSide(title, items, heads, currency, total, totalWas, testId, asOf, 
   var cells = function (x) {
     var row = [{ v: bkFig(x.amount_minor, currency) }, { v: bkFig(x.prior_month_minor, currency), wide: true }, { v: bkFig(x.prior_year_minor, currency) }];
     if (!change) return row;
-    return row.concat('change_minor' in x ? [{ v: bkChange(x.change_minor, x.change_over, currency, 'BKS006-P01') }, { v: bkPct(x.change_bp, true) }] : [{ v: '' }, { v: '' }]);
+    return row.concat('change_minor' in x ? [{ v: bkChange(x.change_minor, x.change_over, currency, 'BKS006-P01') }, { v: bkChangePct(x.change_bp, true, x.prior_year_minor, currency) }] : [{ v: '' }, { v: '' }]);
   };
   var out = bkStRow('bk-sec', esc(title), []).replace('</tr>', '<td colspan="' + (change ? 5 : 3) + '"></td></tr>');
   (heads || []).forEach(function (headGroup) {
@@ -4657,7 +4663,7 @@ function bkBsTotalLeRow(reply, was, currency, change) {
 async function bkBS(body) {
   bkBsSeed();
   try {
-    var reply = await api('booksBS', { query: bkBsAsked() });
+    var reply = BK.bsLast = await api('booksBS', { query: bkBsAsked() }); await bkTbLineLoaded(); /* Print and Export under the table live in the trial balance line's file */
     var currency = reply && reply.currency,
       asAt = reply.as_at || {},
       comparison = reply.compare || {},
@@ -4681,7 +4687,7 @@ async function bkBS(body) {
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
       bkBsTotalLeRow(reply, wasOf('total_liab_equity_minor'), currency, change) +
-      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + '<details id="bs_chart" data-testid="bs-chart" style="order:2"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
+      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + bkStmtFootHTML('bs') + '<details id="bs_chart" data-testid="bs-chart" style="order:2"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
     bkBsChart(body, reply);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');
@@ -5426,7 +5432,7 @@ function bkDuesNetParts(reply, side) {
 function bkDuesNetNone(h, paid, owed, net, sup) {
   return !h || !('cadv' in h) || !paid || !owed || !paid.count || typeof net !== 'number' || (sup ? net >= 0 : net <= 0); /* sum-ok: sign only, the server's own heads */
 }
-function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · Customers paid ahead {paid} · after paid ahead: {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
+function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · Customers paid ahead {paid} · net, what customers owe you: {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
 /** They owe you / You owe: one head each, the customers first, with the party count and the net beside it */
 function bkDuesGroup(currency) {
   return {

@@ -27,7 +27,7 @@
  */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var ar = CBSTR.ar || (CBSTR.ar = {});
+  var target = CBSTR.ar || (CBSTR.ar = {});
   var pack = {
     /* ── symbol-led actions and states ──────────────────────────────────────────────────────────────────── */
     '↑ accessible / leveling': '↑ يسهل الوصول إليه / التسوية',
@@ -290,7 +290,7 @@
     'Categorise': 'تصنيف'
   };
 
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) ar[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
 
   /* ⚠️ THE PACK ARRIVES AFTER THE SCREEN IS DRAWN, so it re-renders itself in rather than leaving the caller to
      guess when it landed. */
