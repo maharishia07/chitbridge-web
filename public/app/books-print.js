@@ -14,12 +14,12 @@
   var doc = root.document, SHEET = 'bk_print_sheet', OTHER_SHEETS = ['brs-printing', 'ret-printing', 'cs-open'];
   var facts = { owner: null, words: '' }, balanceSheet = null;
   var STYLE = '#bk_print_sheet{display:none}@media print{' +
-    'html:has(body.bk-printing),body.bk-printing{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important;background:#fff!important;margin:0!important;padding:0!important}' +
-    'body.bk-printing>*{display:none!important}body.bk-printing>#bk_print_sheet{display:block!important;color:#000;font-size:10px}' +
+    'html:has(body.bk-printing),body.bk-printing{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important;background:none!important;margin:0!important;padding:0!important}' +
+    'body.bk-printing>*{display:none!important}body.bk-printing>#bk_print_sheet{display:block!important;color-scheme:light;color:CanvasText;font-size:10px}' +
     '#bk_print_sheet table{width:100%;border-collapse:collapse}#bk_print_sheet thead{display:table-header-group}#bk_print_sheet tr{break-inside:avoid;page-break-inside:avoid}' +
-    '#bk_print_sheet th,#bk_print_sheet td{padding:2px 4px;border-bottom:1px solid #ddd;text-align:left;vertical-align:baseline}#bk_print_sheet .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+    '#bk_print_sheet th,#bk_print_sheet td{padding:2px 4px;border-bottom:1px dotted;text-align:left;vertical-align:baseline}#bk_print_sheet .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}' +
     '#bk_print_sheet th.top{border:0;padding:0 0 1px;font-weight:400}#bk_print_sheet th.top.name{font-size:14px;font-weight:700}#bk_print_sheet th.top.title{font-size:12px;font-weight:700}' +
-    '#bk_print_sheet tr.cols th{border-bottom:1px solid #000;padding-top:6px}#bk_print_sheet tr.strong td{font-weight:700}#bk_print_sheet tr.total td{border-top:1px solid #000}}';
+    '#bk_print_sheet tr.cols th{border-bottom:1px solid;padding-top:6px}#bk_print_sheet tr.strong td{font-weight:700}#bk_print_sheet tr.total td{border-top:1px solid}}';
 
   /** one cell's words as the screen says them: the drill arrow and the change dot are not for paper */
   function cellWords(cell) {
