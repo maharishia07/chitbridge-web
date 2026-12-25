@@ -25,6 +25,14 @@ got = next(base, { mayAdd: false });
 assert.deepStrictEqual([got.tab, got.words], ['statements', 'Waiting for the M 2026-09 statement']);
 ok('a seat that may not add is told it is waiting, with no Add');
 const noGap = base.filter((one) => one.state !== 'missing');
+/* FIN-245: a login that may only look (a firm with read, the shop's Auditor) reads the state of EVERY step and is offered nothing to press */
+for (const extra of [{}, { toAnswer: 5 }, { guessed: 2 }, { parked: 1 }, { unread: true }]) {
+  const may = next(noGap, extra), look = next(noGap, Object.assign({ mayAdd: false }, extra));
+  assert.ok(may.go || may.done, 'owner or a firm with write keeps its button: ' + JSON.stringify(may));
+  assert.strictEqual(look.go, '', 'no button for a login that may only look: ' + JSON.stringify(look));
+  assert.ok(!/^(Sign off|Check the lines|Answer|Add)\b/.test(look.words), 'it reads a state, not an order: ' + look.words);
+}
+ok('a login that may only look is given no button on any step');
 got = next(noGap, { toAnswer: 5 });
 assert.deepStrictEqual([got.tab, got.words, got.once], ['needs', '5 lines need you', true]);
 assert.strictEqual(next(noGap, { toAnswer: 1 }).words, '1 line needs you');
