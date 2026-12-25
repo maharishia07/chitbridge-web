@@ -1,5 +1,7 @@
 /* tests/books-head-1225.test.cjs - the one line at the top of a statement page (part 'head' of the books switch).
  * HAND: no bookForm, the part off or an owner's seat: nothing added. On, firm seat, a trial balance whose total reads A$60,000.00 and whose chip says it balances: one pill "✓ A$60,000.00 both sides".
+ * Unbalanced trial balance: both totals in words. Unbalanced balance sheet: "⚠ does not balance: Net assets A$5,000.00". A loss: "Loss A$8,101.36", red. Net assets that do not agree: amber.
+ * One client: the band at the top names it; where it does not, the line does. A balance sheet on "Today" says the day in its picker, unless the column heads carry dates. No figure, no pill.
  * The page's own box (#bk_body) is read only: its scroll pane stays its direct child.
  * CARD 14-accounting/books */
 'use strict';
@@ -36,7 +38,7 @@ function page() {
     head: node('head'), body: node('body'),
     createElement: (tag) => { const at = node(tag); made.push(at); return at; },
     getElementById: (id) => ({ ba_band: band, ba_screen: screen }[id] || null),
-    querySelector: (sel) => ({ '#bk_body [data-testid="tb-heading"]': heading, '#bk_body [data-testid="tb-dr"]': total }[sel] || null)
+    querySelector: (sel) => ({ '#bk_body [data-testid="tb-heading"]': heading, '#bk_body [data-testid="tb-dr"]': total, '#bk_body [data-testid="tb-balanced"]': chip }[sel] || null)
   };
   return { document, band, body, scroll, changes, made };
 }
@@ -75,4 +77,48 @@ line.innerHTML = '';
 p.document.querySelector = ask;
 head.paint();
 assert.strictEqual(line.innerHTML, said);
+/* what each page says, one case at a time: the page's own cells by test id, the line's words read back */
+const cell = (textContent, extra) => Object.assign({ textContent, classList: { contains: () => false }, getAttribute: () => null, querySelector: () => null }, extra || {});
+function say(cells, more) {
+  const q = page(), own = q.document.querySelector;
+  q.document.querySelector = (sel) => (sel in cells ? cells[sel] : /tb-heading|tb-dr/.test(sel) ? null : own(sel));
+  load(Object.assign({ document: q.document, bookForm: (part) => part === 'head', CBBooksActing: firm }, more || {})).paint();
+  return (q.band.children[0] || {}).innerHTML || '';
+}
+const at = (id) => '#bk_body [data-testid="' + id + '"]';
+const tbCells = (chipText) => ({
+  [at('tb-heading')]: cell('Trial balance as at 25 Dec 2026'), [at('tb-balanced')]: cell(chipText),
+  [at('tb-dr')]: cell('A$990.00'), [at('tb-cr')]: cell('A$900.00')
+});
+let html = say(tbCells('⚠ does not balance'));
+assert.ok(html.includes('class="bk-pill bad">⚠ does not balance: A$990.00 Dr, A$900.00 Cr<'), html);
+html = say({ [at('pl-bar')]: cell(''), [at('pl-profit')]: cell('', { querySelector: (sel) => (sel === 'td' ? cell('Loss') : cell('A$8,101.36')) }), [at('pl-range')]: cell('1 Dec 2026 – 25 Dec 2026') });
+assert.ok(html.includes('class="bk-pill bad">Loss A$8,101.36<'), html);
+
+const sheet = (chipText, style, more) => Object.assign({
+  [at('bs-table')]: cell('', { querySelector: () => cell('This date') }),
+  [at('bs-balanced')]: cell(chipText, { getAttribute: () => style }),
+  [at('bs-net')]: cell('', { querySelector: () => cell('Net assets A$5,000.00') })
+}, more || {});
+html = say(sheet('⚠ does not balance', 'color:var(--warn-2)'));
+assert.ok(html.includes('class="bk-pill bad">⚠ does not balance: Net assets A$5,000.00<'), html);
+html = say(sheet('✓ balances', 'color:var(--warn-2)'));
+assert.ok(html.includes('class="bk-pill warn">Net assets A$5,000.00<'), html);
+const option = cell('Today');
+say(sheet('✓ balances', 'color:var(--ok-2)', { '[data-testid="bs_pick"]': { options: [option], selectedIndex: 0 }, [at('bs-range')]: cell('as at 25 Dec 2026') }));
+assert.strictEqual(option.textContent, 'Today, 25 Dec 2026');
+const dated = cell('Today');
+say(sheet('✓ balances', 'color:var(--ok-2)', {
+  '[data-testid="bs_pick"]': { options: [dated], selectedIndex: 0 }, [at('bs-range')]: cell('as at 25 Dec 2026'),
+  [at('bs-table')]: cell('', { querySelector: () => cell('25 Dec 2026') })
+}));
+assert.strictEqual(dated.textContent, 'Today', 'the column head says the day already');
+
+html = say(tbCells('✓ balances'));
+assert.ok(html.includes('data-testid="bk-head-client">'), 'no badge at the top: the line names the client');
+html = say(Object.assign(tbCells('✓ balances'), { '[data-testid="shell-working"]': cell('Wattle Grove Bakery', { offsetParent: {} }) }));
+assert.ok(!html.includes('bk-head-client'), 'the band at the top names the client');
+assert.ok(html.includes('role="heading" aria-level="2"'));
+html = say({ [at('tb-heading')]: cell('Trial balance'), [at('tb-balanced')]: cell('✓ balances') });
+assert.ok(!html.includes('bk-pill'), 'no figure, no pill: ' + html);
 console.log('books-head-1225: ok');
