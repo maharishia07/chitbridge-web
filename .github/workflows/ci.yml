@@ -1190,6 +1190,7 @@ jobs:
             e2e/bank-group-answer-1224.test.cjs \
             e2e/bank-group-leave.test.cjs \
             e2e/bank-part-accept-1225.test.cjs \
+            e2e/bank-group-window.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \

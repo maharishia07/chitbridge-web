@@ -1,0 +1,283 @@
+/* app/bank-group-window.js — one payee's payments in a WINDOW over the bank page: the control chart, the calendar beside its lines, the one answer (25 Dec 2026). The board (bank-group-board.js) still decides what Accept posts and does the posting.
+ * OWNS      the window (open, close, repaint, its keys) · what is shown (All · High value · Suspicious) · bgwCut (flagged lines are added only from Suspicious, picked by hand) · the month tie between calendar and lines
+ * CALLED BY bank-group-board.js (bgbBoardHtml, bgbSets, bgbAccept, bgbRun); tests e2e/bank-group-window.test.cjs
+ * FLOW      the open group ──▶ flags (bank-groups.js bgpFlags) ──▶ chart (CBDraw.control) + calendar and lines (bgcOpenHtml) ──▶ the board's answer and Accept, inside the window
+ * ⭐ THE SWITCH IS OFF: a device sees it only with localStorage cb_bank_window = '1' AND cb_bank_calendar = '1' (opening the page with ?payments_window=1 sets both, =0 clears them). Otherwise the board is as before.
+ * ⭐ NOTHING IS CALCULATED OR POSTED HERE: flags, sums and the post are the board's and the engines'.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money (which lines can be picked for the one answer)
+ */
+'use strict';
+const BGW_ID = 'bgw_sheet';
+/* the flags that hold a line back from an ordinary Accept: the same amount twice in a day, or far above the payee's usual */
+const BGW_HOLDS = ['dup', 'high'];
+/* which pane is leading the month tie just now, so the other one's scroll does not lead back */
+let bgwLeading = '', bgwLeadTimer = 0;
+/** the board's own state */
+const bgwBoard = () => GROUP_BOARD;
+/** this device asked for the window, and the drawing parts it needs are here */
+function bgwSwitchedOn() {
+  const asked = typeof bgcSwitchedOn === 'function' && bgcSwitchedOn() && cbStoreRead('cb_bank_window', '') === '1';
+  const draw = typeof CBDraw === 'undefined' ? null : CBDraw;
+  return asked && !!(draw && draw.calendar && draw.control);
+}
+/** the window stands for a payee group on Needs you */
+const bgwOn = () => bgwSwitchedOn() && bgwBoard().view === 'payee' && bgwBoard().tab === 'needs';
+/** the open payee's waiting lines, kept as a group even when one or none is left */
+function bgwGroup(key) {
+  const items = bgbNeedItems().filter(bulkEligible).filter((item) => bgpWordsOf(item) === key);
+  const listed = bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
+  return listed || { key, label: key, items, count: items.length, total_minor: bgbSetFigures(items).total, guess: '' };
+}
+const bgwWhole = (group) => group.items.map((item) => bgbItem(item.key) || item);
+/** the flags of the group's lines, read over every money-out line of the statement */
+function bgwFlags(group) {
+  const whole = bgwWhole(group), all = bgcAllLines(whole);
+  return bgpFlags(whole, all.map(bgcDayOf).sort().pop() || '', all);
+}
+const bgwHas = (flags, key, codes) => (flags[key] || []).some((flag) => codes.indexOf(flag.code) >= 0);
+/** the one cut on what can be added: flagged lines only from Suspicious, the others only outside it. Without the window: no cut. Both of bgbSets' branches go through here */
+function bgwCut(items, group) {
+  if (bgwBoard().win !== group.key) return items;
+  const flags = bgwFlags(group), want = bgwBoard().show === 'suspicious';
+  return items.filter((item) => bgwHas(flags, item.key, BGW_HOLDS) === want);
+}
+/** the lines on screen under the chosen filter (the amount limits cut them further) */
+function bgwShown(whole, flags) {
+  const show = bgwBoard().show;
+  if (show === 'all') return whole;
+  return whole.filter((item) => bgwHas(flags, item.key, show === 'high' ? ['high'] : BGW_HOLDS));
+}
+/** what starts ticked: All ticks every line that is not held back; High value and Suspicious tick nothing (a held line is picked by hand) */
+function bgwDefaultPicks(group) {
+  if (bgwBoard().show !== 'all') return {};
+  const flags = bgwFlags(group);
+  return Object.fromEntries(bgbInAmount(bgwWhole(group)).filter((item) => !bgwHas(flags, item.key, BGW_HOLDS)).map((item) => [item.key, true]));
+}
+/** the window has just opened on a group */
+function bgwBegin() {
+  const board = bgwBoard();
+  Object.assign(board, { win: board.open, as: 'calendar', show: 'all', side: 'above', month: '', calTop: 0, top: 0, odd: {}, move: 'none', seen: '', nothing: null, ran: [] });
+  board.sel = bgwDefaultPicks(bgwGroup(board.open));
+}
+/** another filter: the picks, the odd lines and the sentence start again */
+function bgwShow(show) {
+  if (bgbPosting()) return;
+  const board = bgwBoard();
+  Object.assign(board, { show, odd: {}, move: 'none', seen: '', nothing: null, top: 0, calTop: 0, month: '' });
+  board.sel = bgwDefaultPicks(bgwGroup(board.open));
+  bgwPaint();
+}
+/** the line pulled on the chart: the same At least / Under as the boxes, through the board's one setter */
+function bgwLimits(limits) {
+  if (bgbPosting()) return;
+  const asText = (minor) => (minor === null || minor === undefined ? '' : String(CBUiMoney.minorToMajor(minor, bgbCur())));
+  bgbLimitSet('over', asText(limits.atLeast));
+  bgbLimitSet('limit', asText(limits.under));
+  bgwPaint();
+}
+function bgwSide(side) {
+  bgwBoard().side = side;
+  bgwPaint();
+}
+const bgwPoint = (item, flags, shown) => ({ key: item.key, day: bgcDayOf(item), minor: item.line.debit_minor, held: bgwHas(flags, item.key, BGW_HOLDS), shown: shown.has(item.key) });
+/** one dot a payment still waiting; the two lines are read from every payment of this payee, the added ones too */
+function bgwChartHtml(group, flags, lines) {
+  const board = bgwBoard(), shown = new Set(lines.map((item) => item.key)), whole = bgwWhole(group);
+  const basis = bgcAllLines(whole).filter((item) => bgpWordsOf(item) === group.key);
+  const minor = (text) => (String(text).trim() ? bulkLimitMinor(text) : null);
+  return CBDraw.control(whole.map((item) => bgwPoint(item, flags, shown)), {
+    id: 'bank-group', limits: { atLeast: minor(board.over), under: minor(board.limit) }, side: board.side, month: board.month, seen: board.seen,
+    basis: basis.map((item) => bgwPoint(item, flags, shown)), format: bgbAmount, codes: { side: 'BKS014-C37', line: 'BKS014-C37' },
+    onLimits: bgwLimits, onSide: bgwSide, onDay: bgwDay
+  });
+}
+/** a dot pressed: its day is outlined on the calendar and its lines are brought into view */
+function bgwDay(day) {
+  bgcJump = day;
+  bgcSet('seen', day);
+}
+/** All · High value · Suspicious, and the month to go to */
+function bgwFiltersHtml(lines) {
+  const board = bgwBoard(), busy = bgbPosting() ? ' disabled' : '';
+  const press = (show, words) => '<button data-cbsid="BKS014-C36" type="button" class="seg2-btn" data-testid="bank-group-show" data-show="' + show + '" aria-pressed="' + (board.show === show) + '" onclick="bgwShow(this.dataset.show)"' + busy + '>' + bgbEsc(words) + '</button>';
+  const months = [...new Set(lines.map((item) => bgcDayOf(item).slice(0, 7)))].sort();
+  const name = (month) => CBLocale.date(Date.parse(month + '-01T00:00:00Z'), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const pick = '<select data-cbsid="BKS014-C36" data-testid="bank-group-month" aria-label="' + bgbEsc(tx('Month')) + '" onchange="bgwMonth(this.value)"><option value="">' + bgbEsc(tx('Month')) + '</option>' +
+    months.map((month) => bgbOption(month, board.month, name(month))).join('') + '</select>';
+  return '<div class="bgb-views bgw-show" role="group" aria-label="' + bgbEsc(tx('Show')) + '">' + press('all', tx('All')) + press('high', tx('High value')) + press('suspicious', tx('Suspicious')) + pick + '</div>';
+}
+/** while a run adds lines: how far it is; after it: how many it added */
+function bgwProgressHtml() {
+  const keys = bgwBoard().ran || [];
+  if (!keys.length) return '';
+  const results = bulkSheet().ctl.view().results || {}, done = keys.filter((key) => results[key] && results[key].ok).length; /* sum-ok: a count of lines */
+  const words = bgbPosting() ? txf('Adding lines: {done} of {all}.', { done, all: keys.length }) : txn('{count} line added.', '{count} lines added.', done, {});
+  return '<div class="bulk-chips" role="status" data-testid="bank-group-progress">' + bgbEsc(words) + '</div>';
+}
+/** the whole window: head and filters stay, the chart under them, the two panes scroll, the answer stays at the foot */
+function bgwHtml(group) {
+  bgbHoldLeave();
+  const board = bgwBoard(), flags = bgwFlags(group), whole = bgwWhole(group);
+  const lines = bgbOrdered(bgbInAmount(bgwShown(whole, flags))), figures = bgbSetFigures(lines);
+  board.held = Object.fromEntries(whole.filter((item) => (board.show !== 'suspicious' && bgwHas(flags, item.key, BGW_HOLDS))).map((item) => [item.key, true]));
+  board.noAll = board.show === 'suspicious';
+  const title = '<b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', figures.count, {}) + ' · ' + bgbAmount(figures.total)) + '</small>';
+  const close = '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="bank-group-close" onclick="bgwClose()"' + (bgbPosting() ? ' disabled' : '') + '>' + bgbEsc(tx('Close')) + '</button>';
+  const held = board.show === 'high' ? '<small class="bd-why">' + bgbEsc(tx('These lines are held. Add them from Suspicious.')) + '</small>' : '';
+  return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow">' + title + '</span>' + close + '</div>' +
+    '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbToolsHtml(whole, lines) + '</div>' +
+    '<div class="bgw-chart" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
+    '<div class="bgw-mid">' + bgcOpenHtml(lines, bgbLineHtml, board, '', { html: '', whole, bare: true }) + '</div>' +
+    '<div class="bgw-foot">' + bgwProgressHtml() + bgbLeftHtml() + held + bgbActionsHtml(group, bulkChart()) + '</div></div>';
+}
+/** what a repaint must not lose: the control that had the keyboard */
+function bgwFocused(node) {
+  const active = document.activeElement;
+  if (!active || !node.contains(active)) return '';
+  if (active.id) return '#' + active.id;
+  if (!active.dataset.testid) return '';
+  const mark = ['key', 'show', 'sort', 'all'].filter((name) => active.dataset[name] !== undefined).map((name) => '[data-' + name + '="' + CSS.escape(active.dataset[name]) + '"]').join('');
+  return '[data-testid="' + active.dataset.testid + '"]' + mark;
+}
+/** a toast behind a modal window is not seen: the page's toast box rides in the window while it is open */
+function bgwToast(into) {
+  const host = document.getElementById('toast');
+  if (host && host.parentNode !== into) into.appendChild(host);
+}
+/** the window's own dialog: never the page's shared sheet, so a question or another sheet does not replace it */
+function bgwNode() {
+  let node = document.getElementById(BGW_ID);
+  if (!node) {
+    node = document.createElement('dialog');
+    node.id = BGW_ID;
+    node.className = 'bgw';
+    node.setAttribute('aria-label', tx('Payments of one payee'));
+    node.addEventListener('keydown', bgwKeydown);
+    node.addEventListener('cancel', (event) => { event.preventDefault(); bgwClose(); });
+    node.addEventListener('close', () => { if (bgwBoard().win && !node.open) bgwClose(); });
+    node.addEventListener('click', (event) => { if (event.target === node) bgwClose(); });
+    window.addEventListener('popstate', bgwShut);
+    document.body.appendChild(node);
+  }
+  return node;
+}
+/** Escape closes the window, here and nowhere else (a question above it has the keys to itself: it is its own dialog) */
+function bgwKeydown(event) {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  event.stopPropagation();
+  bgwClose();
+}
+/** draw the window for the open group, or take it away */
+function bgwPaint() {
+  const board = bgwBoard();
+  if (!board.open || !bgwOn()) return bgwShut();
+  if (board.win !== board.open) bgwBegin();
+  const node = bgwNode(), focused = bgwFocused(node), foot = node.querySelector('.bgw-foot'), footTop = foot ? foot.scrollTop : 0;
+  node.dataset.show = board.show;
+  const toastBox = document.getElementById('toast');
+  if (toastBox && node.contains(toastBox)) document.body.appendChild(toastBox);
+  node.innerHTML = bgwHtml(bgwGroup(board.open));
+  if (!node.open) node.showModal();
+  bgwToast(node);
+  node.querySelector('.bgw-foot').scrollTop = footTop;
+  const back = focused ? node.querySelector(focused) : null;
+  if (back) back.focus({ preventScroll: true });
+  queueMicrotask(() => bgwTie(node));
+}
+/** the board painted: the window follows it */
+const bgwLater = () => { if (typeof document !== 'undefined' && typeof queueMicrotask === 'function') queueMicrotask(bgwPaint); };
+/** take the window away and give the keyboard back to the group's Open button */
+function bgwShut() {
+  const board = typeof GROUP_BOARD === 'undefined' ? null : bgwBoard();
+  const node = document.getElementById(BGW_ID), key = board && board.win;
+  if (board) Object.assign(board, { win: '', held: null, noAll: false, show: 'all', ran: [] });
+  if (!node || !node.open) return;
+  bgwToast(document.body);
+  node.close();
+  node.innerHTML = '';
+  const opener = [...document.querySelectorAll('[data-testid="bank-group-open"]')].find((one) => one.dataset.group === key);
+  if (opener) opener.focus({ preventScroll: true });
+}
+/** close: not while lines are being added; an answer not yet accepted is asked about first (filters and ticks are not work) */
+function bgwClose() {
+  if (bgbPosting()) return bgwPaint();
+  const out = () => { const open = bgwBoard().open; bgwShut(); if (open) bgbToggle(open); };
+  if (bgbMoved() && typeof CBUnsaved !== 'undefined' && CBUnsaved.leave) return CBUnsaved.leave(out, bgwPaint);
+  out();
+}
+/** the confirm of a held line says so: what is authorised, line by line, with why it was held */
+function bgwConfirm(group, keys, waits) {
+  if (bgwBoard().show !== 'suspicious') return null;
+  const flags = bgwFlags(group);
+  const rows = keys.filter((key) => !waits[key]).map((key) => { const item = bgbItem(key); return '<li>' + bgbEsc(bkDate(item.line.date) + ' ' + bgbAmount(item.line.debit_minor) + ': ' + (flags[key] || []).map(bgcFlagWords).join('; ')) + '</li>'; });
+  return { title: tx('Authorise and add?'), yes: tx('Yes, authorise and add'), extra: '<ul data-testid="bank-group-authorise">' + rows.join('') + '</ul>' };
+}
+/** the words on the button that adds */
+const bgwAcceptWords = (count) => (bgwBoard().show === 'suspicious' ? tx('Authorise and add') : txf('Accept {count}', { count }));
+/** after the question is answered No, the keyboard goes back to the button */
+function bgwFocusAccept() {
+  const button = document.querySelector('#' + BGW_ID + ' [data-testid="bank-group-accept"]');
+  if (button) button.focus({ preventScroll: true });
+}
+/** the month at the top of a pane: of the calendar's month tables, or of the list's rows */
+function bgwMonthAtTop(pane, selector, monthOf) {
+  const edge = pane.getBoundingClientRect().top + 24;
+  const first = [...pane.querySelectorAll(selector)].find((one) => one.getBoundingClientRect().bottom > edge);
+  return first ? monthOf(first) : '';
+}
+/** bring a pane to a month (its first table or its first row) */
+function bgwScrollTo(pane, target) {
+  if (target) pane.scrollTop += target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+}
+/** the chart alone is drawn again (its month box moved) */
+function bgwChartAgain(node) {
+  const board = bgwBoard(), group = bgwGroup(board.open), flags = bgwFlags(group);
+  const host = node.querySelector('.bgw-chart');
+  if (host) host.innerHTML = bgwChartHtml(group, flags, bgbInAmount(bgwShown(bgwWhole(group), flags)));
+}
+/** one pane was scrolled to another month: the other pane and the chart follow. In amount order the list is not in month order, so it stays */
+function bgwFollow(node, from, month) {
+  const board = bgwBoard();
+  if (!month || month === board.month || (bgwLeading && bgwLeading !== from)) return;
+  bgwLeading = from;
+  clearTimeout(bgwLeadTimer);
+  bgwLeadTimer = setTimeout(() => { bgwLeading = ''; }, 300);
+  board.month = month;
+  const calendar = node.querySelector('.bgc-cal'), list = node.querySelector('[data-testid="bank-group-list"]');
+  if (from !== 'calendar') bgwScrollTo(calendar, calendar.querySelector('[data-cbcal-month="' + month + '"]'));
+  if (from !== 'list' && board.sort === 'date') bgwScrollTo(list, list.querySelector('[data-day^="' + month + '"]'));
+  const select = node.querySelector('[data-testid="bank-group-month"]');
+  if (select) select.value = month;
+  bgwChartAgain(node);
+}
+/** tie the two panes of a freshly drawn window */
+function bgwTie(node) {
+  const board = bgwBoard(), calendar = node.querySelector('.bgc-cal'), list = node.querySelector('[data-testid="bank-group-list"]');
+  if (!calendar || !list) return;
+  calendar.scrollTop = board.calTop || 0;
+  calendar.onscroll = () => { board.calTop = calendar.scrollTop; bgwFollow(node, 'calendar', bgwMonthAtTop(calendar, '[data-cbcal-month]', (table) => table.dataset.cbcalMonth)); };
+  list.addEventListener('scroll', () => { if (board.sort === 'date') bgwFollow(node, 'list', bgwMonthAtTop(list, '[data-day]', (row) => row.dataset.day.slice(0, 7))); });
+}
+/** the month box: go there in both panes */
+function bgwMonth(month) {
+  const node = document.getElementById(BGW_ID);
+  if (!node || !month) return;
+  bgwLeading = '';
+  bgwBoard().month = '';
+  bgwFollow(node, 'month', month);
+}
+/* the presenter's switch, no console: the page opened with ?payments_window=1 (or =0) */
+if (typeof window !== 'undefined' && window.performance && window.performance.getEntriesByType) {
+  try {
+    const opened = window.performance.getEntriesByType('navigation')[0];
+    const asked = /[?&]payments_window=([01])/.exec((opened && opened.name) || '');
+    if (asked) ['cb_bank_window', 'cb_bank_calendar'].forEach((key) => window.localStorage.setItem(key, asked[1]));
+  } catch (failure) {
+    bkQuiet('bank-window-switch', failure);
+  }
+}
+if (typeof module !== 'undefined') module.exports = { bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };

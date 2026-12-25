@@ -1,0 +1,35 @@
+'use strict';
+// @type: unit
+/**
+ * bank-group-window.test.cjs - the one cut of the payments window (25 Dec): a line flagged as a possible duplicate or far above usual is added only from Suspicious, picked by hand.
+ * OWNS      the proof, by hand figures, that All never picks or adds a flagged line, Suspicious adds only flagged ones and ticks nothing, and without the window nothing is cut
+ * CALLED BY ci.yml (the unit checks)
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ */
+const path = require('path'), assert = require('assert');
+const app = (name) => path.join(__dirname, '..', 'public', 'app', name);
+const line = (key, date, minor) => ({ key, line: { date, narration: 'PUMPHOUSE CARD PURCHASE', debit_minor: minor } });
+/* HAND FIGURES: 61.60 twice on 11 Aug (a possible duplicate), 418.00 against a middle of 58.30 (far above usual); the other three are 44.00 + 55.00 + 50.00 = 149.00 */
+const items = [line('d1', '2026-08-11', 6160), line('d2', '2026-08-11', 6160), line('a', '2026-08-18', 4400), line('b', '2026-09-02', 5500), line('h', '2026-09-09', 41800), line('c', '2026-09-20', 5000)];
+const board = { win: 'k', show: 'all' }, group = { key: 'k', items };
+Object.assign(global, { GROUP_BOARD: board, bgbItem: (key) => items.filter((item) => item.key === key)[0], bgcAllLines: (lines) => lines, bgcDayOf: (item) => item.line.date, bgbInAmount: (lines) => lines, bkQuiet: () => {} });
+global.bgpFlags = require(app('bank-groups.js')).bgpFlags;
+const win = require(app('bank-group-window.js'));
+const keys = (lines) => lines.map((item) => item.key).join();
+let ran = 0;
+const ok = (name) => console.log('ok  ' + name) || ran++;
+assert.strictEqual(keys(win.bgwCut(items, group)), 'a,b,c');
+assert.strictEqual(Object.keys(win.bgwDefaultPicks(group)).join(), 'a,b,c', 'All starts with the unflagged lines ticked');
+ok('All: the flagged lines are neither ticked nor added');
+board.show = 'suspicious';
+assert.strictEqual(keys(win.bgwCut(items, group)), 'd1,d2,h');
+assert.deepStrictEqual(win.bgwDefaultPicks(group), {}, 'a held line is picked by hand');
+ok('Suspicious: only the flagged lines, nothing ticked');
+board.show = 'high';
+assert.strictEqual(keys(win.bgwShown(items, { h: [{ code: 'high' }], d1: [{ code: 'dup' }] })), 'h');
+assert.strictEqual(keys(win.bgwCut(items, group)), 'a,b,c', 'nothing held is added from High value');
+ok('High value shows the far-above-usual lines and adds none of them');
+board.win = '';
+assert.strictEqual(win.bgwCut(items, group).length, 6);
+ok('without the window nothing is cut');
+console.log(ran + ' checks passed');

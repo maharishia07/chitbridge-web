@@ -95,7 +95,8 @@ function bgcSet(field, value) {
   bankStmtPaint();
 }
 /** a day pressed on the calendar: its lines are picked (all picked already: unpicked), and the list scrolls to them */
-function bgcPickDay(day, rows) {
+function bgcPickDay(day, onDay) {
+  const rows = onDay.filter((item) => !(bgcBoard.held || {})[item.key]); /* a line held as suspicious is not picked by its day */
   const all = rows.length && rows.every((item) => bgcBoard.sel[item.key]);
   rows.forEach((item) => { if (all) delete bgcBoard.sel[item.key]; else bgcBoard.sel[item.key] = true; });
   bgcBoard.seen = '';
@@ -112,7 +113,7 @@ function bgcTick(key, on) {
 }
 /** every line, or none */
 function bgcPickAll(on) {
-  bgcBoard.sel = on ? Object.fromEntries(bgcShown.map((item) => [item.key, true])) : {};
+  bgcBoard.sel = on ? Object.fromEntries(bgcShown.filter((item) => !(bgcBoard.held || {})[item.key]).map((item) => [item.key, true])) : {};
   bgcBoard.dropped = 0;
   bankStmtPaint();
 }
@@ -124,14 +125,14 @@ function bgcSwitchHtml() {
 function bgcRowHtml(item, flags, holidays) {
   const day = bgcDayOf(item), why = typeof bulkLeft === 'function' ? bulkLeft()[item.key] : '';
   const under = (flags || []).map((flag) => '<span class="bgc-flag" data-flag="' + flag.code + '">' + bgbEsc(bgcFlagWords(flag)) + '</span>').join('') + (holidays[day] ? '<span class="bgc-flag bgc-hol">' + bgbEsc(tx('Public holiday')) + '</span>' : '') + (why ? '<span class="bgb-why">' + bgbEsc(why) + '</span>' : '');
-  return bgbRowOfLine(item, { on: !!bgcBoard.sel[item.key], seen: bgcBoard.seen === day, see: true, under });
+  return bgbRowOfLine(item, { held: !!(bgcBoard.held || {})[item.key], on: !!bgcBoard.sel[item.key], seen: bgcBoard.seen === day, see: true, under });
 }
 /** the bar over the list: how many are picked and their total; with picks, the board's answer and Accept */
 function bgcBarHtml(lines, actions) {
   const picked = lines.filter((item) => bgcBoard.sel[item.key]), figures = bgbSetFigures(picked);
   const press = (code, id, on, words) => '<button data-cbsid="' + code + '" type="button" class="bks-btn" data-testid="' + id + '" data-all="' + (on ? '1' : '') + '" onclick="bgcPickAll(this.dataset.all===\'1\')">' + bgbEsc(words) + '</button>';
   const head = picked.length ? txn('{count} line picked', '{count} lines picked', picked.length, {}) + ' · ' + bgbAmount(figures.total) : tx('Press a day or tick lines');
-  return '<div class="bgc-act" data-testid="bank-group-bar"><div class="bgc-head"><b data-testid="bank-group-picked" aria-live="polite">' + bgbEsc(head) + '</b>' + (picked.length < lines.length ? press('BKS014-C35', 'bank-group-all', true, tx('Select all')) : '') + (picked.length ? press('BKS014-C33', 'bank-group-none', false, tx('Clear')) : '') + '</div>' + (picked.length ? actions : '') + '</div>';
+  return '<div class="bgc-act" data-testid="bank-group-bar"><div class="bgc-head"><b data-testid="bank-group-picked" aria-live="polite">' + bgbEsc(head) + '</b>' + (picked.length < lines.length && !bgcBoard.noAll ? press('BKS014-C35', 'bank-group-all', true, tx('Select all')) : '') + (picked.length ? press('BKS014-C33', 'bank-group-none', false, tx('Clear')) : '') + '</div>' + (picked.length ? actions : '') + '</div>';
 }
 /** every money-out line of the statement (the ones already added too), with the group's own, each once */
 function bgcAllLines(lines) {
@@ -166,7 +167,7 @@ function bgcSplitHtml(lines, actions, tools) {
   const rows = lines.map((item) => bgcRowHtml(item, flags[item.key], options.holidays)).join('');
   const note = !bgcStateLists() || bgcState() !== '' ? '' : '<p class="cbcal-note" data-testid="bank-group-nostate">' + bgbEsc(tx('State holidays are not marked: your state is not set.')) + '</p>';
   if (typeof queueMicrotask === 'function' && typeof document !== 'undefined') queueMicrotask(bgcAfterPaint);
-  return '<div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal" data-testid="bank-group-calendar">' + bgcMonthsHtml(lines, options) + CBDraw.calendar(lines, options) + note + '</div>' +
+  return '<div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal" data-testid="bank-group-calendar">' + (tools.bare ? '' : bgcMonthsHtml(lines, options)) + CBDraw.calendar(lines, options) + note + '</div>' +
     '<div class="bgc-side">' + bgcBarHtml(lines, actions) + tools.html + '<div class="bgc-list" role="group" data-testid="bank-group-list" tabindex="0" aria-label="' + bgbEsc(bgcBoard.sort === 'amount' ? tx('Lines, largest amount first') : tx('Lines in date order')) + '" onscroll="bgcBoard.top=this.scrollTop">' + rows + '</div></div></div></div>';
 }
 /** the open group's lines and the board's actions: as before when the switch is off or in the Lines view; in the calendar view, the split */
@@ -177,6 +178,6 @@ function bgcOpenHtml(lines, lineHtml, board, actions, tools) {
   if (!bgcSwitchedOn() || !bgcDrawReady()) return plain();
   if (bgcBoard.as !== 'calendar') return bgcSwitchHtml() + plain();
   bgcShown = lines;
-  return bgcSwitchHtml() + bgcSplitHtml(lines, actions, over);
+  return (over.bare ? '' : bgcSwitchHtml()) + bgcSplitHtml(lines, actions, over);
 }
 if (typeof module !== 'undefined') module.exports = { bgcOpenHtml };
