@@ -194,7 +194,7 @@ function bkstSignedLine() {
 const bkstMissing = (data) => (data ? bkhTally(data, data.accounts).missing : 0);
 /** the one line of a box with no file in the shown year: the older statements kept, or that nothing (or no file) is kept, then the sign-off */
 function bkstEmptyWords(data) {
-  const said = data && data.older ? txf('{n} older statements kept', { n: data.older }) : bkstSignedLine() ? tx('No statement file kept') : tx('Nothing kept yet');
+  const said = data && data.older ? txn('{n} older statement kept', '{n} older statements kept', data.older, { n: data.older }) : bkstSignedLine() ? tx('No statement file kept') : tx('Nothing kept yet');
   return said + bkstSignedLine();
 }
 /** the line said when the read failed: the other panel's refusal first, else this panel's own (the api's code rides on it); '' when nothing failed */
