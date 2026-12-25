@@ -22,20 +22,20 @@
     return door.id === 'tasks' && newOrders > 0 && Number(shownLine(door.lines).value) === newOrders ? 'orders_new' : 'card:' + door.id;
   }
   /** the doors of the work figures: a figure above zero only */
-  function figureDoors(figures, base, say) {
+  function figureDoors(figures, base, wording) {
     var doors = [];
-    if (Number(figures.orders_new) > 0) doors.push({ key: 'orders_new', n: Number(figures.orders_new), t: figures.orders_new + ' ' + say('new orders'), h: base + '?view=orders_in' });
-    if (Number(figures.tasks_mine) > 0) doors.push({ key: 'tasks_mine', n: Number(figures.tasks_mine), t: figures.tasks_mine + ' ' + say('tasks for you'), h: base + '?view=tasks' });
+    if (Number(figures.orders_new) > 0) doors.push({ key: 'orders_new', n: Number(figures.orders_new), t: figures.orders_new + ' ' + wording('new orders'), h: base + '?view=orders_in' });
+    if (Number(figures.tasks_mine) > 0) doors.push({ key: 'tasks_mine', n: Number(figures.tasks_mine), t: figures.tasks_mine + ' ' + wording('tasks for you'), h: base + '?view=tasks' });
     return doors;
   }
   /** every door of the Do-first row, in order: the cards', the work figures', the extra ones; a key already there is not said again */
-  function join(cardDoors, figures, base, say, extra) {
+  function join(cardDoors, figures, base, wording, extra) {
     var given = figures || {}, seen = {};
     var cards = cardDoors.map(function (door) {
       var key = keyOf(door, given);
       return Object.assign({}, door, { key: key, n: door.rows ? door.n : key === 'orders_new' ? Number(given.orders_new) : 1 });
     });
-    return cards.concat(figureDoors(given, base, say), extra || []).filter(function (door) {
+    return cards.concat(figureDoors(given, base, wording), extra || []).filter(function (door) {
       if (seen[door.key]) return false;
       seen[door.key] = true;
       return true;
