@@ -19,9 +19,13 @@ var RISK = { state: 'loading', answer: null, gen: 0, popup: null };
 var RK_PAGE = 50;
 var RK_CASH_DAYS = 30;
 /** what a kind with nothing to read says, never a figure */
-var RK_NO_DATA = { market: 'Nothing here compares what you pay with what you sell for.' };
-/** a kind that was looked at and holds nothing */
-var RK_NONE = { credit: 'No customer is late.' };
+var RK_NO_DATA = { market: 'Not looked at yet: nothing here compares what you pay with what you sell for.' };
+/** a kind that was looked at and holds nothing: it says what was looked at and what is not, never that all is well */
+var RK_NONE = {
+  credit: 'No customer is late.',
+  operations: 'Looked at: cash drawer, bank difference. Nothing to look at today. Stock is not looked at yet.',
+  compliance: 'Looked at: returns due, supplier bills with no tax invoice. Nothing open today. Your own registrations and licences are not looked at yet.'
+};
 /** how a kind groups its people, said under its name (Dues groups bills, this page groups customers) */
 var RK_GROUPED = { credit: 'Customers by their oldest late bill' };
 /** a point whose figure no screen shows is not shown (privacy requests have no screen yet) */
