@@ -58,11 +58,11 @@
     var line = find('bs-net');
     return { figure: textOf(line && line.querySelector('b')), period: daysOf('bs-range') };
   }
-  /** one ledger: its own title, the closing part of its figures chip and its period chip */
+  /** one ledger: the title, the closing part of the figures chip and the period chip of the SAME head box */
   function ledgerHead(sum) {
+    var box = (sum.closest && sum.closest('.cbl-title')) || sum.parentNode;
     var parts = textOf(sum).split(' · ');
-    var period = doc.querySelector('#bk_body [data-testid^="cbl-period-"]');
-    return { name: textOf(doc.querySelector('#bk_body .cbl-title h1')), figure: parts[parts.length - 1], period: textOf(period) };
+    return { name: textOf(box.querySelector('h1')), figure: parts[parts.length - 1], period: textOf(box.querySelector('[data-testid^="cbl-period-"]')) };
   }
   /** what the page on screen says about itself; null = not one of the statement pages */
   function read() {
