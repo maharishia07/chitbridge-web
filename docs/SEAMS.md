@@ -27,7 +27,7 @@ of file each thing is; this says what already does the job.
 | 147 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 145 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 142 | `pack` | `books-store-packs.js` |  |
-| 139 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 140 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 137 | `again` | `signin-ui.js` |  |
 | 136 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 133 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
