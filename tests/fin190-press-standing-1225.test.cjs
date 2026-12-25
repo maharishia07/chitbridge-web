@@ -9,6 +9,8 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 const assert = require('assert'), fs = require('fs'), path = require('path');
+globalThis.window = globalThis; /* the date words the popup says are the page's own: locale, shop-time, helpers, as the pages load them */
+for (const file of ['../engine/locale.js', 'shop-time.js', 'helpers.js']) require('vm').runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', file), 'utf8'), { filename: file });
 const P = require('../public/app/bank-preview.js');
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8');
 
