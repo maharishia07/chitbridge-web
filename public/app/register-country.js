@@ -76,7 +76,7 @@ async function regLoadChoices(form) {
     cblog('warn', 'register: the country list was not loaded — ' + (e && e.message));
     form.verticals = [];
     form.spin = null;
-    form.choicesErr = tx('We could not load the countries. Reload this page to try again.');
+    form.choicesErr = tx('We could not load the countries. Reload this page to try again.') + (e && e.status ? ' ' + e.message : ''); /* the server's own reason when it gave one */
   }
   form.loading = false;
   renderRegister();
