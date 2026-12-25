@@ -2,6 +2,7 @@
  * ui-money.js — THE MONEY FIELD (CMP055-I05, UX-137, M36 · R16 · T16 · CUR-1). Lifted out of cap-books.js (bkMoneyInput and its readers), docs critique UI-MONEY-FIELD-PLAN section 8.
  * OWNS       CBUiMoney.input (the field's HTML: symbol, amount text, the currency kept on the field) · clamp (per keystroke: digits of other scripts become ASCII, NOTHING is deleted) ·
  *            minor (the ONE money reader: typed text -> minor units, or NaN) · refusal (the sentence a refused text earns) · read (an element -> { value, currency } | { value: NaN, error }) ·
+ *            shortText (a short amount for a chart's axis labels ONLY) ·
  *            percentText (RW1-07: a carried percent, basis points, as one-decimal text: the ONE rule of every percent column) · minorText (minor units -> plain decimal text, string arithmetic) · currency / decimals / symbol · the ui.field kind 'money' (plugged into app/ui-field.js).
  * DOES NOT   no money arithmetic, no money rounding (percentText below rounds a carried basis-point percent for the eye only), no operator of its own: the page hands { minor, currency } to CBMoney, which refuses a mismatch or a null currency.
  * MARKS      the decimal mark, grouping and lakh rule come from CBUiField.marks() and the number reader CBUiField.parse, the same ones every number field uses (one source).
@@ -94,6 +95,33 @@ var CBUiMoney = (function () {
       point = plain.indexOf('.') < 0 ? plain.length : plain.indexOf('.'),
       sign = plain.charAt(0) === '-' ? '-' : '';
     return sign + plain.slice(sign.length, point).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + plain.slice(point);
+  }
+  /* the units a short axis label counts in, largest first: an Indian money tag reads lakh and crore */
+  var SHORT_WORLD = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']],
+    SHORT_INDIAN = [[1e7, 'Cr'], [1e5, 'L'], [1e3, 'K']];
+  function shortUnits(code) {
+    var indian = typeof CBLocale !== 'undefined' && CBLocale.moneyTag && CBLocale.moneyTag(code) === 'en-IN';
+    return indian ? SHORT_INDIAN : SHORT_WORLD;
+  }
+  /** the number of a short label and its letter: rounded for the eye, and moved up a unit when rounding reaches it (999,999.99 reads 1M, never 1000K) */
+  function shortParts(size, units, places, plainPlaces) {
+    var at = 0;
+    while (at < units.length && size < units[at][0]) at++;
+    var unit = at < units.length ? units[at] : [1, ''],
+      shown = Number((size / unit[0]).toFixed(unit[1] ? places : plainPlaces)); /* sum-ok: one figure shortened for an axis label, never read back */
+    if (at > 0 && shown * unit[0] >= units[at - 1][0]) return shortParts(units[at - 1][0], units, places, plainPlaces); /* sum-ok: a rounding test on the label itself */
+    return { number: shown, letter: unit[1] };
+  }
+  /** FOR A CHART'S AXIS LABELS ONLY (Athi, 25 Dec: amounts at the side of a chart). Never where a figure is read, copied, exported or printed: the exact amount stands at the point and in the table.
+   * 5000000 AUD -> "A$50K" · 125000000 INR -> "₹12.5L"; places = the most decimals of a shortened number (the axis asks for one more when two labels would read alike). */
+  function shortText(minorUnits, code, places) {
+    if (!code) throw new Error('CBUiMoney.shortText needs the currency code: an amount with none is refused');
+    var major = minorToMajor(minorUnits, code),
+      parts = shortParts(Math.abs(major), shortUnits(code), places === undefined ? 2 : places, decimalsOf(code)),
+      halves = String(parts.number).split('.'),
+      digits = halves[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (halves[1] ? '.' + halves[1] : '');
+    var sign = drawnSign(code) || code;
+    return (major < 0 && parts.number ? '-' : '') + sign + (/[A-Za-z]$/.test(sign) ? ' ' : '') + digits + parts.letter; /* a sign that is letters stands apart from the number: AED 50K */
   }
   /** keep what was typed; only a digit of another script (and the Arabic decimal mark) becomes its ASCII / shop-mark twin, so the box never empties and never changes the number */
   function clamp(el) {
@@ -311,7 +339,7 @@ var CBUiMoney = (function () {
     return total;
   }
   return {
-    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, minorToMajor: minorToMajor, symbol: symbol, minorText: minorText, groupedText: groupedText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
+    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, minorToMajor: minorToMajor, symbol: symbol, minorText: minorText, groupedText: groupedText, shortText: shortText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
     input: inputHtml, draw: draw
   };
 })();
