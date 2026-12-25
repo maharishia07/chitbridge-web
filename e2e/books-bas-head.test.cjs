@@ -19,7 +19,7 @@ assert.strictEqual(css.includes('[data-testid="pr-prepared"]{display:none}'), tr
 console.log('ok  one arrangement for every period; India, VAT and not registered are left alone');
 /* the mark, by the states the server sends */
 const source = app('cap-period-close.js');
-const from = source.indexOf('/** the period the head'), to = source.indexOf('/** may this return be saved as a file');
+const from = source.indexOf('/** the period the head'), to = source.indexOf('/** the one Export box');
 const page = { PE_RET: {}, bkDate: (day) => day, tx: (words) => words, txf: (words, vars) => words.replace(/\{(\w+)\}/g, (all, key) => vars[key]), esc: (text) => text,
   peOutsideLabel: () => 'Handled in your earlier system', peBasHeadOn: () => page.head, head: true,
   PE_RET_STATE: { declared_lodged: 'lodged, as you said' } };
