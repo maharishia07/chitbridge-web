@@ -41,7 +41,7 @@
     'html.bf-head body.bk-head-on #bk_body .bk-under .bk-basis{min-height:30px;border:0;background:none;padding:0;font-size:12.5px;color:var(--grey)}html.bf-head body.bk-head-on #bk_body .bk-under #tb_export{margin-inline-start:auto;order:9;width:auto}}' +
     'html.bf-head .bk-headline .bk-pill{border:1px solid;border-radius:999px;padding:1px 9px;font-size:13px}html.bf-head .bk-headline .bk-pill.ok{color:var(--ok-2);border-color:var(--ok-2)}html.bf-head .bk-headline .bk-pill.warn{color:var(--warn-2);border-color:var(--warn-2)}html.bf-head .bk-headline .bk-pill.bad{color:var(--red-i);border-color:var(--red-i)}' +
     /* the focus button stands level with the one line; the comparison says its words in full */
-    '@media (min-width:701px){html.bf-head body.bk-head-on .fp-btn{margin-top:-7px;min-height:30px}html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar] [data-testid=pl_cmp]{flex:0 0 auto!important}}' +
+    '@media (min-width:701px){html.bf-head body.bk-head-on .fp-btn{margin-top:-7px;min-height:30px}html.bf-head body.bk-head-on:has(#bk_body [data-testid=pl-bar]) .fp-btn{margin-top:4px}html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar] [data-testid=pl_cmp]{flex:0 0 auto!important}}' +
     /* LW25-29: the trial balance's own names sit on the line of their code and amounts */
     'html.bf-head body.bk-head-on #bk_body:has([data-testid=tb-heading]) .bktab td{vertical-align:baseline}';
 
@@ -312,6 +312,11 @@
     lineUnder(band);
     headCurrency(code);
   }
+  /** a window narrowed or widened repaints nothing by itself (ACC-561) */
+  function watchWidth() {
+    var wide = typeof root.matchMedia === 'function' && root.matchMedia('(min-width:701px)');
+    if (wide && wide.addEventListener) wide.addEventListener('change', paint);
+  }
   /** watch the page: nothing at all unless this device has the part on */
   function start() {
     if (!doc || typeof root.bookForm !== 'function' || !root.bookForm('head') || typeof root.MutationObserver !== 'function') return false;
@@ -320,9 +325,8 @@
     style.textContent = headCss;
     doc.head.appendChild(style);
     new root.MutationObserver(paint).observe(doc.body, { childList: true, subtree: true, characterData: true });
+    watchWidth();
     return true;
-    var wide = typeof root.matchMedia === 'function' && root.matchMedia('(min-width:701px)');
-    if (wide && wide.addEventListener) wide.addEventListener('change', paint);
   }
   root.CBBooksHead = { start: start, paint: paint, read: read };
   start();

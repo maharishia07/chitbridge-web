@@ -123,4 +123,19 @@ assert.ok(!html.includes('bk-head-client'), 'the band at the top names the clien
 assert.ok(html.includes('role="heading" aria-level="2"'));
 html = say({ [at('tb-heading')]: cell('Trial balance'), [at('tb-balanced')]: cell('✓ balances') });
 assert.ok(!html.includes('bk-pill'), 'no figure, no pill: ' + html);
+/* ACC-561: start() listens for the window crossing 701 px, and the narrow window gives the page back its own head */
+const small = page(), heard = [];
+let wide = true;
+const smallWin = {
+  document: small.document, bookForm: (part) => part === 'head', CBBooksActing: firm,
+  matchMedia: () => ({ get matches() { return wide; }, addEventListener: (type, run) => heard.push([type, run]) }),
+  MutationObserver: function () { this.observe = () => {}; }
+};
+load(smallWin);
+assert.deepStrictEqual(heard.map((entry) => entry[0]), ['change']);
+heard[0][1]();
+assert.strictEqual(small.band.classList.contains('bk-headed'), true);
+wide = false;
+heard[0][1]();
+assert.strictEqual(small.band.classList.contains('bk-headed'), false);
 console.log('books-head-1225: ok');
