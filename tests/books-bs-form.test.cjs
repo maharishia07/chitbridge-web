@@ -72,15 +72,15 @@ const made = [], removed = () => {};
 const boxEl = { value: 'year' };
 let barInBody = true;
 const node = () => ({ remove: removed, style: {}, insertAdjacentHTML: (where, html) => made.push(html), closest: () => node(), set outerHTML(html) { made.push(html); } });
-const table = { closest: () => node(), className: '', innerHTML: '' };
-const body = { querySelector: (s) => (s === '[data-testid=bs-table]' ? table : s === '[data-testid=bs-compare]' ? (barInBody ? node() : null) : s === '[data-testid=bs-beside]' ? (barInBody ? boxEl : null) : s === '.bsf-cards' ? node() : null) };
+const drawn = { closest: () => node(), className: '', innerHTML: '' };
+const body = { querySelector: (s) => (s === '[data-testid=bs-table]' ? drawn : s === '[data-testid=bs-compare]' ? (barInBody ? node() : null) : s === '[data-testid=bs-beside]' ? (barInBody ? boxEl : null) : s === '.bsf-cards' ? node() : null) };
 ctx.cbBsForm.paint(body, two);
 const boxes = () => made.filter((html) => html.includes('data-testid="bs-beside"')).length;
 assert.strictEqual(boxes(), 1);
 barInBody = false;
 boxEl.onchange.call(boxEl);
 assert.strictEqual(boxes(), 1, 'one box after the change');
-assert.ok(words(table.innerHTML).includes('2025-12-25'), 'the table shows the year-ago day after the change');
+assert.ok(words(drawn.innerHTML).includes('2025-12-25'), 'the table shows the year-ago day after the change');
 /* off: today's page is drawn and nothing is touched */
 ctx = world(false);
 let touched = 0;
