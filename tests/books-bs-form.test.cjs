@@ -4,6 +4,7 @@
  * CARD 14-accounting/books */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8').split('\r\n').join('\n');
 const books = src('app/cap-books.js');
 const block = (name) => { const at = books.indexOf('function ' + name + '('), line = books.slice(at, books.indexOf('\n', at)); assert.ok(at >= 0, name); return /\}\s*(\/\*.*)?$/.test(line) ? line : books.slice(at, books.indexOf('\n}\n', at) + 3); };
@@ -61,5 +62,5 @@ let touched = 0;
 ctx.bkBsChart({ querySelector: () => { touched++; return null; } }, one);
 assert.strictEqual(ctx.mounted, 1);
 assert.strictEqual(touched, 0);
-assert.ok(src('accounts.html').indexOf('/app/books-bs-form.js') > src('accounts.html').indexOf('/app/cap-books.js'), 'loaded after cap-books.js');
+assert.ok(pageText('accounts.html').indexOf('/app/books-bs-form.js') > pageText('accounts.html').indexOf('/app/cap-books.js'), 'loaded after cap-books.js');
 console.log('books-bs-form: ok');
