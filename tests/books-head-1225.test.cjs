@@ -28,7 +28,9 @@ function page() {
   body.children.push(scroll); scroll.parentNode = body;
   const screen = node('ba_screen', { textContent: 'Trial balance' });
   const band = node('ba_band');
-  band.querySelector = (sel) => (sel === '.bk-headline' ? band.children.find((c) => c.className === 'bk-headline') || null : null);
+  const reg = node('ba-reg');
+  reg.setAttribute('title', 'Tax registered · ABN 53 004 085 616 · accrual basis · Tax registration, read only');
+  band.querySelector = (sel) => (sel === '.ba-reg' ? reg : sel === '.bk-headline' ? band.children.find((c) => c.className === 'bk-headline') || null : null);
   const made = [];
   const document = {
     head: node('head'), body: node('body'),
@@ -42,7 +44,7 @@ function load(win) {
   vm.runInNewContext(source, { window: win });
   return win.CBBooksHead;
 }
-const firm = { isFirm: () => true };
+const firm = { isFirm: () => true, current: () => ({ currency: 'AUD' }) };
 
 /* the switch is not there at all, or off, or the seat is the owner's: the page as today */
 for (const extra of [{}, { bookForm: () => false, CBBooksActing: firm }, { bookForm: () => true, CBBooksActing: { isFirm: () => false } }]) {
@@ -59,7 +61,8 @@ const line = p.band.children[0];
 assert.strictEqual(line.className, 'bk-headline');
 assert.ok(line.innerHTML.includes('>Trial balance</b>'));
 assert.ok(line.innerHTML.includes('>Balances, A$60,000.00 both sides<'), line.innerHTML);
-assert.ok(line.innerHTML.includes('>as at 25 Dec 2026<'), line.innerHTML);
+assert.ok(line.innerHTML.includes('>as at 25 Dec 2026 · AUD<'), line.innerHTML);
+assert.ok(line.innerHTML.includes('>accrual basis<'), line.innerHTML);
 assert.strictEqual(p.band.classList.contains('bk-headed'), true);
 assert.strictEqual(p.scroll.parentNode, p.body, 'the scroll pane stays the direct child of #bk_body');
 assert.deepStrictEqual(p.body.children, [p.scroll]);

@@ -15,13 +15,15 @@
   var headCss =
     'html.bf-head #ba_band.bk-headed .ba-crumbs,html.bf-head #ba_band.bk-headed .ba-acting,html.bf-head #ba_band.bk-headed .bv-slot:empty{display:none}' +
     'html.bf-head #ba_band.bk-headed{position:relative}' +
-    'html.bf-head .bk-headline{display:flex;flex:1 1 auto;min-width:0;align-items:baseline;gap:4px 12px;flex-wrap:wrap}' +
+    'html.bf-head .bk-headline{display:flex;flex:1 1 auto;min-width:0;align-items:baseline;gap:0 12px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}' +
     'html.bf-head .bk-headline b{font-size:16px}html.bf-head .bk-headline [data-testid=bk-head-fig]{font-size:14px;font-weight:600;white-space:nowrap}' +
-    'html.bf-head .bk-headline [data-testid=bk-head-period]{font-size:12.5px;color:var(--grey);white-space:nowrap}' +
+    'html.bf-head .bk-headline [data-testid=bk-head-period],html.bf-head .bk-headline [data-testid=bk-head-basis]{font-size:12.5px;color:var(--grey);white-space:nowrap}' +
     'html.bf-head #ba_band.bk-headed #ba_back .ba-back-txt{font-size:0}html.bf-head #ba_band.bk-headed #ba_back .ba-arr{font-size:16px;margin:0}' +
     'html.bf-head #ba_band.bk-headed .ba-reg{font-size:0;border:0;padding:0 4px;cursor:pointer;min-height:28px}html.bf-head #ba_band.bk-headed .ba-reg::after{content:"ⓘ";font-size:15px}' +
     'html.bf-head .bk-facts{position:absolute;inset-inline-end:0;top:100%;z-index:20;background:var(--card,#fffdf8);border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:8px 10px;font-size:13px;max-width:min(420px,90vw)}' +
     'html.bf-head body.bk-head-on #bk_body [data-testid=bs-net]{display:none}' +
+    /* LW25-29: the trial balance's own names sit on the line of their code and amounts */
+    'html.bf-head body.bk-head-on #bk_body:has([data-testid=tb-heading]) .bktab td{vertical-align:baseline}' +
     /* the trial balance's controls in ONE line: the name, the date and the currency words are said in the line above (the currency as its tooltip) */
     '@media (min-width:701px){html.bf-head body.bk-head-on #bk_body .supacts:has(>.tb-line),html.bf-head body.bk-head-on #bk_body .supacts>.tb-line{flex-wrap:nowrap!important;min-width:0}' +
     'html.bf-head body.bk-head-on #bk_body .supacts>.tb-line select{flex:0 1 auto;min-width:0}}' +
@@ -69,6 +71,26 @@
     var parts = textOf(sum).split(' · ');
     return { name: textOf(box.querySelector('h1')), figure: parts[parts.length - 1], period: textOf(box.querySelector('[data-testid^="cbl-period-"]')) };
   }
+  /** the basis in words, read from the band's own registration facts (app/tax-registration.js): an accountant must see cash or accrual without a press */
+  function basisOf(band) {
+    var chip = band.querySelector('.ba-reg');
+    var said = ((chip && chip.getAttribute('title')) || '').split(' · ');
+    var known = [words('cash basis'), words('accrual basis'), words('basis not known')];
+    return said.filter(function (part) { return known.indexOf(part) >= 0; })[0] || '';
+  }
+  /** the currency code of the client's books, kept in the line so a printed or shared screen carries it */
+  function currencyCode() {
+    var store = typeof root.CBBooksActing.current === 'function' && root.CBBooksActing.current();
+    return (store && store.currency) || '';
+  }
+  /** where the line has no room, the key figure gives way (the page still shows it); the basis and the currency stay */
+  function fit(line) {
+    var figure = line.querySelector && line.querySelector('[data-testid="bk-head-fig"]');
+    if (!figure) return;
+    figure.style.display = '';
+    if (line.scrollWidth > line.clientWidth) figure.style.display = 'none';
+  }
+  function span(testId, text, tip) { return '<span data-testid="' + testId + '"' + (tip ? ' title="' + escape(tip) + '"' : '') + '>' + escape(text) + '</span>'; }
   /** what the page on screen says about itself; null = not one of the statement pages */
   function read() {
     var sum = find('lg-sum');
@@ -134,13 +156,15 @@
       return;
     }
     var name = info.name || textOf(doc.getElementById('ba_screen'));
-    var html = '<b data-testid="bk-head-name">' + escape(name) + '</b><span data-testid="bk-head-fig">' + escape(info.figure) + '</span><span data-testid="bk-head-period" title="' + escape(info.tip) + '">' + escape(info.period) + '</span>';
+    var code = currencyCode();
+    var html = '<b data-testid="bk-head-name">' + escape(name) + '</b>' + span('bk-head-fig', info.figure) + span('bk-head-period', [info.period, code].filter(Boolean).join(' · '), info.tip) + span('bk-head-basis', basisOf(band));
     var line = lineOf(band);
     if (line.getAttribute('data-said') !== html) {
       line.setAttribute('data-said', html);
       line.innerHTML = html;
     }
     if (!band.classList.contains('bk-headed')) headed(band, true);
+    fit(line);
   }
   /** watch the page: nothing at all unless this device has the part on */
   function start() {
