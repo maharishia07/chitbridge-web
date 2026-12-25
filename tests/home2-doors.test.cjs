@@ -3,7 +3,8 @@
  * tests/home2-doors.test.cjs - REP-88 (walk-home, 26 Dec 2026): Home's "Do first" said "3 new orders" twice and counted them twice (6 for 3 orders and 2 tasks).
  *
  * OWNS      the rule of public/app/home2-doors.js, worked by hand: a thing is known by what it counts, not by its sentence; each thing is one door, the card's own door wins;
- *           the big digit adds what the doors count. A card's figure that is an AMOUNT (its line carries money) is one thing, whatever its sentence says.
+ *           the big digit adds what the doors count: new orders and tasks with their number, every other card ONE thing (its To do rows when it carries them), whatever number its sentence says:
+ *           "2,400 items with no cost" would drown the rest, and "12 chits stuck" can be the same orders again.
  * CALLED BY ci.yml (offline pins): node tests/home2-doors.test.cjs
  * CARD      26-reporting-mis-and-bi/home-facts
  */
@@ -33,7 +34,13 @@ check(doors.length === 1 && doorsKit.count(doors) === 2, 'no new orders, 2 tasks
 doors = join([lateCard], { orders_new: 3 });
 check(doors.length === 2 && doorsKit.count(doors) === 4, '3 new orders and a late amount of 1,250.00: the amount is one thing, 4 (' + told(doors) + ')');
 doors = join([billsCard], { orders_new: 3 });
-check(doorsKit.count(doors) === 8, '3 new orders and "5 bills late" as a count: 8 (' + told(doors) + ')');
+check(doorsKit.count(doors) === 4, '3 new orders and "5 bills late": the card is one thing, 4 (' + told(doors) + ')');
+const noCostCard = { id: 'catalogue', n: 1, t: '2,400 items with no cost', h: '/catalogue.html', lines: [{ text: '2,400 items with no cost', value: 2400, tone: 'dn' }] };
+const stuckCard = { id: 'reports', n: 1, t: '12 chits stuck', h: '/reports.html', lines: [{ text: '12 chits stuck', value: 12, tone: 'dn' }] };
+doors = join([tasksCard, noCostCard], { orders_new: 3, tasks_mine: 2 });
+check(doors.length === 3 && doorsKit.count(doors) === 6, '3 new orders, 2 tasks and 2,400 items with no cost: 6 (' + told(doors) + ')');
+doors = join([tasksCard, stuckCard], { orders_new: 3 });
+check(doorsKit.count(doors) === 4, '3 new orders and 12 chits stuck: 4, the stuck ones are not counted again by their number (' + told(doors) + ')');
 doors = join([booksCard, Object.assign({ covered: true }, lateCard)], {});
 check(doorsKit.count(doors) === 4 && doors.length === 2, 'the To do count holds the finance row already: two doors, 4 (' + told(doors) + ')');
 doors = join([tasksCard], { orders_new: 3 }, [{ key: 'orders_new', n: 3, t: 'orders again', h: '/x' }, { key: 'risk', n: 1, t: '1 risk to look at', h: '/risk' }]);
