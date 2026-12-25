@@ -1011,7 +1011,6 @@
     'The year stays shut until you say so. ChitBridge keeps your word on each month and posts nothing.': 'நீங்கள் சொல்லும் வரை ஆண்டு மூடியே இருக்கும். ChitBridge ஒவ்வொரு மாதத்திலும் உங்கள் சொல்லை ஏற்கும்; எதையும் பதிவிடாது.',
     'These books': 'இந்தக் கணக்குகள்',
     'This page': 'இந்தப் பக்கம்',
-    'This screen is not open to your seat. Nothing was opened.': 'இந்தத் திரை உங்கள் பொறுப்புக்குத் திறந்தில்லை. எதுவும் திறக்கப்படவில்லை.',
     'Why is it a yes? What did they say, and when?': 'ஏன் ஆம்? அவர்கள் என்ன சொன்னார்கள், எப்போது?',
     'You do not have access to this. Nothing was opened.': 'இதற்கு உங்களுக்கு அணுகல் இல்லை. எதுவும் திறக்கப்படவில்லை.',
     'You owe suppliers': 'நீங்கள் சப்ளையர்களுக்குத் தர வேண்டியது',

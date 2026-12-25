@@ -1014,7 +1014,6 @@
     'The year stays shut until you say so. ChitBridge keeps your word on each month and posts nothing.': 'L’exercice reste clos jusqu’à votre feu vert. ChitBridge retient votre parole pour chaque mois et ne comptabilise rien.',
     'These books': 'Ces livres',
     'This page': 'Cette page',
-    'This screen is not open to your seat. Nothing was opened.': 'Cet écran n’est pas ouvert à votre profil. Rien n’a été ouvert.',
     'Why is it a yes? What did they say, and when?': 'Pourquoi un oui ? Qu’ont-ils dit, et quand ?',
     'You do not have access to this. Nothing was opened.': 'Vous n’y avez pas accès. Rien n’a été ouvert.',
     'You owe suppliers': 'Vous devez aux fournisseurs',

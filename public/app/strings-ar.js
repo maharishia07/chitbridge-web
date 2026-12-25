@@ -1168,7 +1168,6 @@
     'The year stays shut until you say so. ChitBridge keeps your word on each month and posts nothing.': 'تبقى السنة مغلقة حتى تأذن. يلتزم ChitBridge بكلمتك لكل شهر ولا يرحّل أي قيد.',
     'These books': 'هذه الدفاتر',
     'This page': 'هذه الصفحة',
-    'This screen is not open to your seat. Nothing was opened.': 'هذه الشاشة غير متاحة لصلاحيتك. لم يُفتح شيء.',
     'Why is it a yes? What did they say, and when?': 'لماذا موافقة؟ ماذا قالوا، ومتى؟',
     'You do not have access to this. Nothing was opened.': 'ليس لديك صلاحية الوصول إلى هذا. لم يُفتح شيء.',
     'You owe suppliers': 'مستحق عليك للموردين',
