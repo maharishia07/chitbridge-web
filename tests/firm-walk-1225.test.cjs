@@ -40,7 +40,7 @@ assert.strictEqual(empty({ total: 0, since: { never: false } }).title, 'Nothing 
 /* LW25-23: the band is one line: the ABN in the pack's groups, the facts never wrap, an empty period slot takes no room */
 const reg = read('app/tax-registration.js');
 const box2 = { root: { shopReg: () => ({ abn: { check: (n) => (n === '53004931591' ? { ok: true, formatted: '53 004 931 591' } : { ok: false }) } }) } };
-const shown = (n) => vm.runInNewContext(reg.slice(reg.indexOf('  function grouped('), reg.indexOf('  /** the tax number with')) + 'grouped("AU", "' + n + '");', box2);
+const shown = (n) => vm.runInNewContext(reg.slice(reg.indexOf('  function readerOf('), reg.indexOf('  /** the tax number with')) + 'grouped("AU", "' + n + '");', box2);
 assert.strictEqual(shown('53004931591'), '53 004 931 591');
 assert.strictEqual(shown('123'), '123');
 assert.ok(reg.includes('.bv-band .bv-slot:empty{display:none}') && /\.ba-reg\{[^}]*white-space:nowrap/.test(reg) && !/\.ba-reg\{[^}]*white-space:normal/.test(reg));

@@ -81,12 +81,16 @@
     if (basis === 'cash' || basis === 'accrual') return wordOf(basis + ' basis');
     return offersBasis(answer && answer.country && answer.country.code) ? wordOf('basis not known') : '';
   }
-  /** the number as the country's pack writes it (ABN in groups): the pack's own check formats it; a number it cannot read stays as sent */
+  /** the country pack's own reader of its tax number (ABN, TRN, GSTIN), or null */
+  function readerOf(code) {
+    var pack = typeof root.shopReg === 'function' ? root.shopReg(code) : null;
+    return (pack && (pack.abn || pack.trn || pack.gstin)) || null;
+  }
+  /** the number as the country's pack writes it (ABN in groups); a number it cannot read stays as sent */
   function grouped(code, number) {
-    var pack = typeof root.shopReg === 'function' ? root.shopReg(code) : null,
-      reader = pack && (pack.abn || pack.trn || pack.gstin),
-      verdict = number && reader && typeof reader.check === 'function' ? reader.check(number) : null;
-    return verdict && verdict.ok && verdict.formatted ? verdict.formatted : number;
+    var reader = number && readerOf(code),
+      verdict = reader && typeof reader.check === 'function' ? reader.check(number) : null;
+    return verdict && verdict.formatted ? verdict.formatted : number;
   }
   /** the tax number with the pack's own word (GSTIN · ABN · TRN), else the word and "not known" */
   function numberWords(answer) {
@@ -111,16 +115,20 @@
   }
   /** the facts on the band's one line; when something on the line would be cut, the facts fold to a mark that holds them in its tooltip */
   function showFacts(band, chip, words) {
-    if (chip.classList) chip.classList.remove('ba-reg-folded');
+    chip.className = 'ba-reg';
     chip.textContent = words;
     chip.setAttribute('title', words + ' · ' + wordOf('Tax registration, read only: the owner keeps it'));
-    if (!(band.scrollWidth > band.clientWidth || cut(band.querySelector('[data-testid=crumb-client]')))) return;
-    chip.classList.add('ba-reg-folded');
+    if (isCrowded(band)) foldFacts(chip, words);
+  }
+  /** is the line too long: the band overflows, or the client's name in the crumbs is shortened */
+  function isCrowded(band) {
+    var name = band.querySelector('[data-testid=crumb-client]');
+    return band.scrollWidth > band.clientWidth || (!!name && name.scrollWidth > name.clientWidth);
+  }
+  function foldFacts(chip, words) {
+    chip.className = 'ba-reg ba-reg-folded';
     chip.textContent = 'ⓘ';
     chip.setAttribute('aria-label', words);
-  }
-  function cut(node) {
-    return !!node && node.scrollWidth > node.clientWidth;
   }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
