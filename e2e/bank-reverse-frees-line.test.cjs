@@ -22,11 +22,11 @@ const src = app('cap-bank-line-undo.js') + '\n;({ undo: bankUndo, freed: bankEnt
 
 /** the shop's books as the api keeps them */
 const shop = { entries: [
-  { entry_id: 'u-7', ref: 'MJ/2026-27/000007', dr_minor: 0, cr_minor: 3300 },
-  { entry_id: 'u-8', ref: 'MJ/2026-27/000008', dr_minor: 0, cr_minor: 5500 },
+  { entry_id: 'u-7', ref: 'MJ/2026-27/000007', dr_minor: 0, cr_minor: 3300, evidence: { bank_line: { via: 'posted' } } },
+  { entry_id: 'u-8', ref: 'MJ/2026-27/000008', dr_minor: 0, cr_minor: 5500, evidence: { bank_line: { via: 'posted' } } },
   { entry_id: 'u-3', ref: 'PY/2026-27/000003', dr_minor: 0, cr_minor: 44000 }, /* a supplier payment typed in Dues, matched to a statement line */
-  { entry_id: 'u-4', ref: 'RC/2026-27/000004', dr_minor: 22000, cr_minor: 0, event_type: 'payment_received' }, /* a receipt the Bank page posted from its line (POST /payments): in the posted record, undone in Collections */
-  { entry_id: 'u-5', ref: 'SJ/2026-27/000005', dr_minor: 9900, cr_minor: 0, event_type: 'sale', source_chit_id: 'c-5' }, /* a bill raised from a bank line: reversed from the bill */
+  { entry_id: 'u-4', evidence: { bank_line: { via: 'posted' } }, ref: 'RC/2026-27/000004', dr_minor: 22000, cr_minor: 0, event_type: 'payment_received' }, /* a receipt the Bank page posted from its line (POST /payments): posted from a line, undone in Collections */
+  { entry_id: 'u-5', evidence: { bank_line: { via: 'posted' } }, ref: 'SJ/2026-27/000005', dr_minor: 9900, cr_minor: 0, event_type: 'sale', source_chit_id: 'c-5' }, /* a bill raised from a bank line: reversed from the bill */
   { entry_id: 'u-6', ref: 'MJ/2026-27/000006', dr_minor: 0, cr_minor: 7000 } /* ONE entry two statement lines stand for (a card settlement in two parts) */
 ] };
 const outMinor = () => shop.entries.filter((row) => !row.reversed_by && !row.reverses_entry_id && /^u-[378]$/.test(row.entry_id)).reduce((sum, row) => sum + row.cr_minor - row.dr_minor, 0); /* the three money-out entries of the hand figures */

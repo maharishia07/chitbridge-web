@@ -60,4 +60,20 @@ assert.strictEqual(p.BK.lt.sel, null);
 assert.strictEqual(p.wrote.length, 0);
 assert(p.said.length === 1 && /^beforebegin .*bk-lt-unknown.*There is no ledger 9999 in these books\./.test(p.said[0]), p.said[0]);
 console.log('  ok  an unknown code says so over the list');
-console.log('4 passed');
+// 5. a ledger opened from the list is not the address's to close: the phone's Back leaves it
+p = page('#ledgers');
+p.BK.lt.sel = { code: '6100' };
+p.heard.popstate();
+assert.deepStrictEqual(p.shown, []);
+p.history.state = { cbLedger: '6010' }; // the address opened another one earlier: the page's own Back closes this one itself
+p.box.bkLtBackPressed();
+assert.deepStrictEqual([p.backs.length, p.shown.length], [0, 1]);
+console.log('  ok  a ledger opened from the list stays on the phone\'s Back');
+
+// 6. a broken code does not throw: it is a ledger the books do not have
+p = page('#ledgers/%');
+p.box.bkLtAskedByAddress(p.root);
+assert.strictEqual(p.BK.lt.sel, null);
+assert(p.said.length === 1 && p.said[0].includes('There is no ledger % in these books.'), p.said[0]);
+console.log('  ok  #ledgers/% says there is no such ledger');
+console.log('6 passed');
