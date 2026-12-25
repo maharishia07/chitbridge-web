@@ -100,11 +100,11 @@ of file each thing is; this says what already does the job.
 | 60 | `items` | `cap-entry-history.js` | the entry's story, oldest first; undated steps (a reversal the read names without a time) come last, in the or |
 | 60 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 59 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
+| 59 | `status` | `books-backfill.js` | read: |
 | 59 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 59 | `mine` | `crm.js` | `opt.removedOk`: |
 | 58 | `shop` | `page-live.js` |  |
 | 58 | `names` | `shortcuts.js` |  |
-| 58 | `status` | `books-backfill.js` | read: |
 | 58 | `gate` | `country-setup.js` | gate(h, entity): |
 | 57 | `card` | `accounts-page-states.js` | A CLASSIC SCRIPT, NOT A MODULE: |
 | 57 | `order` | `cap-iddocs.js` | the document schemes in display order, cut to the ones this country's catalogue offers (all of them until the  |
