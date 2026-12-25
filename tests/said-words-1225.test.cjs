@@ -27,7 +27,7 @@ const READS = [
   ['cap-books.js', 4, /tx\('Disputed'\)|'In dispute'|'Current'\]|'90\+ days'|this year so far/],
   ['cap-crm-dues.js', 3, /'late since'|'Disputed'/],
   ['cap-crm.js', 1, /with late dues/],
-  ['cap-books-needs.js', 1, /tx\('disputed'\)/],
+  ['cap-books-needs.js', 2, /tx\('disputed'\)|\['disputed', 'Answer'/],
   ['mis-charts.js', 1, /'Not due'|Over 90 days'|1-30 days/],
   ['books-grant-reports.js', 5, /'Current'|'90\+'/],
   ['cap-books-tree.js', 1, /'Balance at \{date\}'/],

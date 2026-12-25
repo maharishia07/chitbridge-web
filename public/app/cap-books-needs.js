@@ -22,7 +22,7 @@ function bkFailedRead(where, failure, words, shape) {
  */
 /* AW-17 (walk 3 Dec: "1 no terms" and "1 overdue" on one bill, the rule unsaid): the third word is the RULE the server used (api lib/books-needs + books-bill-bands, ACC-412), shown on every chip's hover */
 var BK_NEED = {
-  disputed: ['disputed', 'Answer', 'A dispute on this bill is open'],
+  disputed: [CB_SAID.disputeCount, 'Answer', 'A dispute on this bill is open'],
   query: ['open query', 'Answer', 'A question on this entry waits for an answer'],
   held: ['on hold', 'Release', 'Held: not paid or counted until it is released'],
   no_tax_invoice: ['no tax invoice', 'Attach', 'No tax invoice is held for this purchase, so its tax cannot be claimed'],
