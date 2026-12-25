@@ -19,6 +19,7 @@ ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(read('engine/chart-draw.js'), ctx);
 vm.runInContext(read('app/chart-draw-views.js'), ctx);
+vm.runInContext(read('app/chart-draw-table.js'), ctx);
 const D = ctx.CBDraw;
 const fmt = (minor) => '$' + (minor / 100).toFixed(2);
 const points = [
