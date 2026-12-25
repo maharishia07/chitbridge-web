@@ -42,4 +42,14 @@ assert.strictEqual(nothing({ clearing: true }, { now: 0, values: { a: 0, b: null
 assert.strictEqual(nothing({ clearing: true }, { now: 0, values: { a: 500 } }), false, 'one month not zero: the chart is back');
 assert.strictEqual(nothing({ clearing: true }, { now: null, values: {} }), false, 'a figure that could not be read is not zero');
 assert.strictEqual(nothing({}, { now: 0, values: { a: 0 } }), false, 'a bank account at zero is still drawn');
+/* one row for a year: signed months side by side join into one chip; the open ones join only when more than six chips would be left (HAND: Jul-Feb signed = 1 chip, Mar-Jun open = 4) */
+const year = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06'];
+const card = { window: {}, document: { addEventListener() {} }, tx: (s) => s, bhnMonthLook: NEXT.bhnMonthLook };
+vm.createContext(card); vm.runInContext(app('bank-hub-card.js'), card, { filename: 'bank-hub-card.js' });
+const runs = (kinds) => card.bhcRuns({ today: '2027-07-10' }, kinds.map((kind, i) => ({ month: year[i], kind: kind, words: kind }))).map((r) => r.month.slice(5) + '-' + r.to.slice(5)).join(' ');
+const of = (signed, open) => Array(signed).fill('signed').concat(Array(open).fill('statement'));
+assert.strictEqual(runs(of(8, 4)), '07-02 03-03 04-04 05-05 06-06', 'eight signed are one chip, the four open stand alone');
+assert.strictEqual(runs(of(0, 6)), '07-07 08-08 09-09 10-10 11-11 12-12', 'six open months stay six chips');
+assert.strictEqual(runs(of(0, 12)), '07-06', 'twelve open months are one chip, one row');
+assert.strictEqual(runs(['signed', '', 'signed']), '07-07 09-09', 'a month with nothing to say in between breaks the run');
 console.log('bank-month-look-1225: ok');
