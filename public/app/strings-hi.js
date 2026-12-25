@@ -1061,6 +1061,7 @@
     'The year stays shut until you say so. ChitBridge keeps your word on each month and posts nothing.': 'आपके कहने तक साल बंद रहेगा। ChitBridge हर महीने पर आपकी बात मानता है और कुछ पोस्ट नहीं करता।',
     'These books': 'ये बही',
     'This page': 'यह पन्ना',
+    'This screen is not open to your seat. Nothing was opened.': 'यह स्क्रीन आपकी भूमिका के लिए खुली नहीं है। कुछ नहीं खुला।',
     'Why is it a yes? What did they say, and when?': 'यह हाँ क्यों है? उन्होंने क्या कहा, और कब?',
     'You do not have access to this. Nothing was opened.': 'आपको इसका एक्सेस नहीं है। कुछ नहीं खुला।',
     'You owe suppliers': 'आप पर आपूर्तिकर्ताओं का बकाया',
