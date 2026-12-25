@@ -289,8 +289,8 @@ function bkPickOtherHTML(line, words) {
 
 /** the box's own style, only under html.bf-ledgerpick's marks (its elements exist only when the part is on) */
 var BK_PICK_CSS = 'html.bf-ledgerpick #bk_lt .cbl-title{position:relative}html.bf-ledgerpick #bk_lt .cbl-title h1{display:flex;align-items:center;gap:4px;overflow:visible}' +
-  '.lp-box{flex:0 1 30ch;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 8px;text-overflow:ellipsis}.lp-step{flex:0 0 auto}.lp-step:disabled{opacity:.35}' +
-  '.lp-list{position:absolute;width:min(440px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-toast,none);font-size:14px}' +
+  '.lp-box{flex:0 1 30ch;min-width:0;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 8px;text-overflow:ellipsis}.lp-step{flex:0 0 auto}.lp-step:disabled{opacity:.35}' +
+  '.lp-list{position:absolute;width:min(440px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-toast,none);font-size:14px}' +
   '.lp-list[hidden]{display:none}#bk_lt #lg_out.lg-tview > .cbl-title > .lp-list:not([hidden]){display:block}#bk_lt #lg_out.lg-tview,#bk_lt #lg_out.lg-tview > .cbl-title{overflow:visible}' +
   '.lp-head{padding:6px 12px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--grey)}.lp-row{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;cursor:pointer;min-height:32px;align-items:center}' +
   '.lp-row[aria-selected="true"],.lp-row:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}.lp-all{border-top:1px solid var(--line);font-weight:600}.lp-none{padding:10px 12px;color:var(--grey)}.lp-quiet{color:var(--grey);font-size:12px}.lp-go{color:var(--blue);text-decoration:none}.lp-go:hover{text-decoration:underline}@media print{.lp-go{color:inherit}}';
