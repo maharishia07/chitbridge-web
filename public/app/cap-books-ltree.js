@@ -25,8 +25,7 @@ function bkLtClickTree(event, element) {
       bkLtTreePaint(id);
       return true;
     }
-    if (BK_CTRL[code]) bkLtPickCtrl(code);
-    else bkLtPick(code);
+    bkLtPickLedger(code);
     bkLtFocus(id);
     return true;
   }
@@ -224,4 +223,9 @@ function bkLtFoldPaint() {
   if (!el) return;
   el.classList.toggle('folded', bkLtFolded() && !!BK.lt.sel);
   if (BK.lt.api) BK.lt.api.refresh(); /* the title row's ☰ Ledgers appears / goes with the fold */
+}
+/** open a ledger as a press on it in the list does: a control account opens its folder too (also the title's switch box) */
+function bkLtPickLedger(code) {
+  if (BK_CTRL[code]) bkLtPickCtrl(code);
+  else bkLtPick(code);
 }
