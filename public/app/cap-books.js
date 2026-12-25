@@ -277,7 +277,7 @@ function bkCssLedgersTree() {
     '#bk_lt .tn mark{background:var(--amber-t,var(--warn-tint,#FDF3DC));color:inherit;border-radius:3px;box-shadow:0 0 0 1px var(--amber-b,#EFD39A)}',
     '#bk_lt .tn:focus-visible,#bk_lt .lt-btn:focus-visible,#bk_lt .lt-rz:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}',
     /* the opened entry: its journal never scrolls sideways (a long ledger name wraps) and its quiet facts line */
-    '#bk_lt .cbl-nrow > span:first-child{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word}#bk_lt .cbl-next{overflow-x:hidden}#bk_lt .cbl-row[aria-expanded]>.cbl-cell:first-child{white-space:nowrap}#bk_lt .cbl-title h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-width:0}',
+    '#bk_lt .cbl-nrow > span:first-child{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word}#bk_lt .cbl-next{overflow-x:hidden}#bk_lt .cbl-row[aria-expanded]>.cbl-cell:first-child{display:flex;align-items:center;gap:6px;white-space:nowrap}#bk_lt .cbl-row[aria-expanded]>.cbl-cell:first-child .cbl-tw{flex:0 0 auto}#bk_lt .cbl-title h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-width:0}',
     '#bk_lt .lg-facts{display:flex;flex-wrap:wrap;gap:2px 0;color:var(--grey);font-size:var(--fs-1);margin:8px 0 0}',
     '#bk_lt .lg-facts > span:not(:last-child)::after{content:"·";margin:0 7px;opacity:.7}', LG_HEAD_CSS,
     /* phone: the tree is page one, the ledger page two (list → detail → back); no squeezed side panel */
