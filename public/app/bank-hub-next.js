@@ -17,6 +17,13 @@ function bhnKind(row) {
   return row.state === 'missing' ? 'none' : '';
 }
 const BHN_WORDS = { signed: 'Signed', statement: 'Statement', none: 'No statement', check: 'Check' };
+/** the ONE look of a month's state, for the card's chips, the chart and the Months tab: a month over and not signed is due (red, a mark), signed is done (green, a tick), the running month and those to come are neither; the word is always said too */
+function bhnMonthLook(kind, over) {
+  if (kind === 'signed') return { tone: 'done', mark: '\u2713' };
+  if (kind === 'check') return { tone: 'due', mark: '!' };
+  if (over && kind === 'statement') return { tone: 'due', mark: '\u25CB' };
+  return over && kind === 'none' ? { tone: 'due', mark: '\u2013' } : { tone: '', mark: '' };
+}
 /** rows [{ month, state, lapsed }] → [{ month, kind, words }] in month order */
 function bhnStrip(rows, say) {
   const word = say || ((text) => text);
@@ -81,4 +88,4 @@ async function bhnWhere(input) {
   if (accounts.length === 1) return { how: 'only', code: String(accounts[0].code), options: accounts };
   return (await bhnByBooks(input, accounts)) || question;
 }
-if (typeof module !== 'undefined') module.exports = { bhnKind, bhnStrip, bhnNext, bhnWhere, BHN_WORDS };
+if (typeof module !== 'undefined') module.exports = { bhnMonthLook, bhnKind, bhnStrip, bhnNext, bhnWhere, BHN_WORDS };

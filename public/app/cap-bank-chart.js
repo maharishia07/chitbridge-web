@@ -73,19 +73,42 @@ function bkcStateOf(account, month) {
 }
 /** FW2-02: "Sign off" under a kept month, but "Check lines" while this page has not read that month's lines (an unknown count is not nothing to answer) */
 const bkcSignWords = (account, month) => { const kept = typeof bkcServerFiles === 'function' ? bkcServerFiles(account, month) : null; return (kept ? kept.some((file) => file.open_lines === null) : typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account)) ? tx('Check lines') : tx('Sign off'); }; /* FW4-04: never counted on the server = Check lines, never Sign off */
+/**
+ * what waits for a month: own = its own lines (null until this page reads them) · open = 'open' when a kept, unsigned file over the month still has waiting lines, 'unknown' when never counted · many = such a file runs over several months
+ */
+function bkcHeldOf(account, month) {
+  const data = typeof BKST !== 'undefined' ? BKST.data : null;
+  const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+  const read = typeof bankOpenInMonth === 'function' && typeof bghPrimed === 'function' && bghPrimed(account);
+  const open = files.some((file) => file.open_lines > 0) ? 'open' : files.some((file) => file.open_lines === null) ? 'unknown' : '';
+  return { own: read ? bankOpenInMonth(month) : null, open, many: files.some((file) => String(file.period_from || '').slice(0, 7) !== String(file.period_to || '').slice(0, 7)) };
+}
+/** the lines to answer said under a month: its own once read; a file over several months keeps ONE count, which is never put on its last month */
+const bkcOwedIn = (account, month, held) => (held.own !== null ? held.own : held.many ? 0 : bkcToAnswer(account, month));
+/** a month's kind for the one look (bank-hub-next.js bhnMonthLook), from the state the page already knows */
+function bkcKindOf(account, month) {
+  if (bkcLapsed(account, month)) return 'check';
+  const state = bkcStateOf(account, month);
+  return { signed: 'signed', unfiled: 'signed', open: 'statement', missing: 'none' }[state] || '';
+}
 /** the status word under EVERY month that has a state (Athi, 10 Dec P-01: a box says what to do, not only where it is late): "Done" (signed, and it holds) · "Check" (signed, then the books moved or a difference is carried) · "Sign off" (kept, lines to do) · "Add" (no statement, and this seat may add one; else "Missing") · "3 to answer"; a month before the books, not begun, or in progress says nothing */
 function bkcNoteOf(account, month) {
-  const owed = bkcToAnswer(account, month);
+  const held = typeof bkcHeldOf === 'function' ? bkcHeldOf(account, month) : { own: null, open: '', many: false };
+  const owed = bkcOwedIn(account, month, held);
   if (owed) return txf('{n} to answer', { n: owed });
   const state = bkcStateOf(account, month);
   if (bkcLapsed(account, month)) return tx('Check');
   if (state === 'signed' || state === 'unfiled') return tx('Done');
-  if (state === 'open') return bkcSignWords(account, month);
+  if (state === 'open') return held.open === 'open' ? tx('Not signed off') : bkcSignWords(account, month); /* a sign-off is made over the whole file: no month of it is offered while a line of it waits */
   return state === 'missing' ? (bankHomeMayAdd() ? tx('Add') : tx('Missing')) : '';
 }
 /** R7-09: a month signed off and then overtaken by the books, or signed with a difference still unexplained, owes a fresh look, so it wears words like any month owed */
 const bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);
-const bkcColourOf = (account, month) => (bkcToAnswer(account, month) || bkcLapsed(account, month) || bkcStateOf(account, month) === 'missing' ? 'var(--amber,#E0A020)' : bkcStateOf(account, month) === 'open' ? 'var(--blue,#2468BD)' : '');
+const bkcColourOf = (account, month) => {
+  const kind = bkcKindOf(account, month), tone = bhnMonthLook(kind, month < bkcToday().slice(0, 7)).tone;
+  if (tone) return tone === 'due' ? 'var(--red-i,#8E3517)' : 'var(--green,#16693F)';
+  return bkcToAnswer(account, month) ? 'var(--amber,#E0A020)' : kind === 'statement' ? 'var(--blue,#2468BD)' : '';
+};
 /** a month links to its statement when one is kept; no kept statement, no link */
 function bkcHrefOf(account, month) {
   const cell = BKST.data && BKST.data.months.indexOf(month) >= 0 ? bkhCellOf(account, month) : null;
@@ -105,6 +128,8 @@ function bkcHeroSay(hero, text, said) {
   hero.textContent = text;
   hero.classList.toggle('bkc-said', !!said);
 }
+/** a clearing account (card or UPI settlements) with 0.00 today and in every month shown has nothing to draw; a bank account at zero is still drawn, and so is a figure that could not be read */
+const bkcNothingToDraw = (account, figures) => typeof bkhClearingLedger === 'function' && !!bkhClearingLedger(account) && figures.now === 0 && Object.values(figures.values).every((minor) => !minor);
 /** the figure of today, then the months of the shown period, painted into the account's hero and chart */
 async function bkcFill(account, keys, view, token) {
   const today = bkcToday(),
@@ -114,6 +139,8 @@ async function bkcFill(account, keys, view, token) {
     if (token !== BANK_CHART.tokens[account.account_id]) return; /* a newer step answered first */
     if (hero) bkcHeroSay(hero, figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency), figures.now === null);
     const first = bkhBooksStartDay() ? bkhBooksStartDay().slice(0, 7) : null;
+    const slot = document.querySelector('[data-bkc="' + account.account_id + '"]');
+    if (slot) slot.hidden = bkcNothingToDraw(account, figures); /* it comes back by itself when a month is not zero */
     view.setPoints(CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key))));
   } catch (failure) {
     if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, tx('Could not read your books')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */

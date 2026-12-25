@@ -31,20 +31,28 @@ function bhcServerOpen(data, account) {
   return { open: bhcOpenOf(files), unknown: never ? String(never.period_to || '').slice(0, 7) : '' };
 }
 /** FIN-154: THE lines of an account still to answer, for the card and the tabs alike: the server's count when it sends one, the device's own only on an older server */
-const bhcOwed = (data, account) => { const server = bhcServerOpen(data, account); return server ? server.open : bhcToAnswer(data, account); };
+const bhcOwed = (shown, account) => { const data = bhcNowOf(shown), server = bhcServerOpen(data, account); return server ? server.open : bhcToAnswer(data, account); };
 /** the kept files of this account the page holds, or older ones the box says exist */
 const bhcFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */
+/** what waits is a fact of TODAY: while another year is on screen, the next step and the count are read from this year's answer */
+const bhcNowOf = (data) => (typeof BKST !== 'undefined' && BKST.now && BKST.fy !== BKST.cur ? BKST.now : data);
 /** the words and tab of an account's ONE next action */
-function bhcNextOf(data, account) {
+function bhcNextOf(shown, account) {
+  const data = bhcNowOf(shown);
   const server = bhcServerOpen(data, account); /* FW4-04: the server's count when it sends one; the device's own only on an older server */
   return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcOwed(data, account), unread: server ? server.unknown : bhcUnreadMonth(data, account), guessed: server ? 0 : Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, parked: typeof bsuCount === 'function' ? bsuCount(account) : 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, rangeOf: (month) => (typeof bkhOfferName === 'function' ? bkhOfferName(account, month) : ''), say: tx, fill: txf });
 }
 /** the sentence only repeats a button that names the same act (Add July 2026, Sign off November, Answer 92 lines): it stays for a screen reader */
 const bhcSaysTwice = (next) => !!next.go && (next.once || (/^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0]));
+/** one month chip: its mark and colour from the one look, its word for the eye (phone), the title and a screen reader */
+function bhcChipHtml(data, account, chip) {
+  const id = bhcE(account.account_id), look = bhnMonthLook(chip.kind, chip.month < String(data.today || '').slice(0, 7)), words = look.tone === 'due' && chip.kind === 'statement' ? tx('Not signed off') : chip.words;
+  return '<button data-cbsid="BKS014-B91" type="button" class="bhc-chip k-' + chip.kind + (look.tone ? ' t-' + look.tone : '') + '" data-testid="bank-hub-chip-' + id + '-' + chip.month + '" title="' + bhcE(bkhMonthLong(chip.month) + ': ' + words) + '" data-code="' + bhcE(account.code) + '" data-tab="months" data-month="' + bhcE(chip.month) + '" onclick="bankHubOpen(this.dataset.code,this.dataset.tab,this.dataset.month)">' + (look.mark ? '<i class="bhc-mark" aria-hidden="true">' + look.mark + '</i>' : '') + '<b>' + bhcE(bkstMonth(chip.month)) + '</b><small>' + bhcE(words) + '</small></button>';
+}
 /** one card */
 function bhcCardHtml(data, account) {
   const id = bhcE(account.account_id), next = bhcNextOf(data, account), strip = bhnStrip(bhcRows(data, account), tx);
-  const chips = strip.filter((chip) => chip.kind).map((chip) => '<button data-cbsid="BKS014-B91" type="button" class="bhc-chip k-' + chip.kind + '" data-testid="bank-hub-chip-' + id + '-' + chip.month + '" title="' + bhcE(bkhMonthLong(chip.month) + ': ' + chip.words) + '" data-code="' + bhcE(account.code) + '" data-tab="months" data-month="' + bhcE(chip.month) + '" onclick="bankHubOpen(this.dataset.code,this.dataset.tab,this.dataset.month)"><b>' + bhcE(bkstMonth(chip.month)) + '</b><small>' + bhcE(chip.words) + '</small></button>').join('');
+  const chips = strip.filter((chip) => chip.kind).map((chip) => bhcChipHtml(data, account, chip)).join('');
   return '<div class="bhc" data-testid="bank-hub-card-' + id + '"><div class="bhc-head"><b>' + bhcE(bkstAccountName(account)) + '</b>' + bkcHeroHtml({ accounts: [account] }) + '</div>' +
     '<div class="bhc-next"><span' + (bhcSaysTwice(next) ? ' class="sr-only"' : '') + ' data-testid="bank-hub-next-' + id + '">' + bhcE(next.words) + '</span>' + (next.done || !next.go ? '' : '<button data-cbsid="BKS014-B90" type="button" class="bhc-go" data-testid="bank-hub-go-' + id + '" data-code="' + bhcE(account.code) + '" data-tab="' + bhcE(next.tab) + '" data-month="' + bhcE(next.month) + '" onclick="bankHubOpen(this.dataset.code,this.dataset.tab,this.dataset.month)">' + bhcE(next.go) + '</button>') + '</div>' +
     (chips ? '<div class="bhc-strip" data-testid="bank-hub-strip-' + id + '">' + chips + '</div>' : '') + '</div>';

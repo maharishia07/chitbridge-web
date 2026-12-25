@@ -120,6 +120,7 @@ async function bkstReadYear() {
   }
   BKST.auto = false;
   BKST.data = answer;
+  if (BKST.fy === BKST.cur) BKST.now = answer; /* today's answer is kept for what does not follow the year on screen (bank-hub-card.js bhcNowOf) */
   BKST.fileTotal = answer.total;
   BKST.last = answer.files[0] ? String(answer.files[0].period_to || '').slice(0, 7) : '';
   BKST.mode = 'server';

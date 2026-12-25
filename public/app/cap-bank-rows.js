@@ -27,12 +27,20 @@ function bkbLineRow(found) {
   const row = item ? CBBankLines.rowOfItem(item, result, CBBankPreview.standing(item, result)) : { item: null, result: null, standing: '', narration: found.narration || '', date: found.date, out: !found.in, amount_minor: found.amount_minor, kind: '', gst: '', sure: '', look: false, status: found.status === 'suggested' ? 'ready' : 'need' };
   return Object.assign(row, { status: bkbRowStanding(row.status, bkbRowGroup(found)), id: found.id, raw: found });
 }
+/** the standings of a line that still waits: the kept count (open_lines) and each month's own count read this one list */
+const BANK_OPEN_STANDINGS = ['need', 'lock', 'ready', 'waiting', 'opening', 'signed'];
+/** the waiting lines DATED in one month of the statement this page has read; null when the page has not read a statement over that month (not known, never 0) */
+function bankOpenInMonth(month) {
+  const read = BANK_PAGE.counts && BANK_PAGE.parsed;
+  if (!read || month < String(read.from || '').slice(0, 7) || month > String(read.to || '').slice(0, 7)) return null;
+  return BANK_PAGE.rows.map(bkbLineRow).filter((row) => BANK_OPEN_STANDINGS.indexOf(row.status) >= 0 && String(row.date).slice(0, 7) === month).length;
+}
 /** FIN-143/154: THE counts of a statement's lines (Home, the kept count, the sheet, the band, Sign off), tallied from the rows' own standings. toAnswer: "Needs you" (a locked month's line included, as its chip is) · ready · toAdd: both · waiting: held for the owner · opening: before the books start · open: every line not in the books */
 function bankLineCounts() {
   const tally = {}; BANK_PAGE.rows.forEach((found) => { const status = bkbLineRow(found).status; tally[status] = (tally[status] || 0) + 1; });
   const of = (...statuses) => statuses.reduce((sum, status) => sum + (tally[status] || 0), 0); /* sum-ok: a count of lines, not money */
   const held = typeof BKSH !== 'undefined' && !!BKSH.ctl && BKSH.key === bkshKey(), toAnswer = of('need', 'lock'), ready = held ? BKSH.ctl.readyCount(true) : of('ready'), toAdd = of('need', 'lock', 'ready'); /* "ready" is what the press posts (the controller's count), so sentence, button and press agree */
-  return { toAdd, ready, held, toAnswer, waiting: of('waiting'), opening: of('opening'), inBooks: of('in', 'done'), open: of('need', 'lock', 'ready', 'waiting', 'opening', 'signed') };
+  return { toAdd, ready, held, toAnswer, waiting: of('waiting'), opening: of('opening'), inBooks: of('in', 'done'), open: of(...BANK_OPEN_STANDINGS) };
 }
 /** the controller's line keys and each one's standing on this page, for the two places that draw the controller's own lines (beside a line, the Add sheet) */
 function bkbStandingByKey() {

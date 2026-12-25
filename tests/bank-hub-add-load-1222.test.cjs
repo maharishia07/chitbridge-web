@@ -16,6 +16,7 @@ function world() {
   box.window = box;
   box.globalThis = box;
   box.addEventListener = () => {};
+  box.bhnMonthLook = () => ({ tone: '', mark: '' }); /* bank-hub-next.js's one look, not loaded in this world */
   box.history = { state: null, pushState: (s, t, u) => log.push.push(u), replaceState: (s, t, u) => log.replace.push(u), back: () => { log.back = true; } };
   box.location = { hash: '' };
   box.document = { querySelector: (sel) => ({ disabled: false, focus: () => log.focus.push(sel) }), getElementById: () => null };

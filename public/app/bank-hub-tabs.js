@@ -124,13 +124,20 @@ function bhtLinesHtml(account) {
   const file = bhtNewestFile(account);
   return file ? bghTabHtml(account, file, BANK_HUB.tab) : '<div class="pe-note">' + bkstE(tx('No statement yet, so no lines.')) + '</div>';
 }
+/** the mark of a month's look, silent to a screen reader (the word beside it says the state) */
+const bhtMarkHtml = (look) => (look.mark ? '<i class="bhc-mark t-' + look.tone + '" aria-hidden="true">' + look.mark + '</i> ' : '');
+/** the month's Open press; 'Open and sign off' only when no line of its kept file waits */
+function bhtOpenHtml(account, row, kind, cell) {
+  const waits = typeof bkcHeldOf === 'function' && bkcHeldOf(account, row.month).open === 'open';
+  return cell && !cell.missing ? '<button data-cbsid="BKS014-B96" type="button" class="bks-btn" data-testid="bank-hub-month-open-' + row.month + '" data-code="' + bkstE(account.code) + '" data-month="' + row.month + '" onclick="bankHomeOpen(bkhAccountByCode(this.dataset.code),this.dataset.month)">' + bkstE(kind === 'signed' || waits ? tx('Open') : tx('Open and sign off')) + '</button>' : '';
+}
 /** one month of the Months tab: its state in words, Open (the reader, where the sign-off is made with its difference rule) and Re-open (with a reason) */
 function bhtMonthRow(account, row) {
   const kind = bhnKind(row), words = { signed: 'Signed', statement: 'Not signed', none: 'No statement', check: 'Books changed after signing' }[kind];
   if (!words) return '';
   const cell = bkhCellOf(account, row.month), mine = BANK_HUB.month === row.month;
-  const open = cell && !cell.missing ? '<button data-cbsid="BKS014-B96" type="button" class="bks-btn" data-testid="bank-hub-month-open-' + row.month + '" data-code="' + bkstE(account.code) + '" data-month="' + row.month + '" onclick="bankHomeOpen(bkhAccountByCode(this.dataset.code),this.dataset.month)">' + bkstE(kind === 'signed' ? tx('Open') : tx('Open and sign off')) + '</button>' : '';
-  return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow"><b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + (typeof bswHtml === 'function' ? bswHtml(account.code, row.month, bkstE) : '') + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
+  const look = bhnMonthLook(kind, row.month < String(bhtBankState().data.today || '').slice(0, 7)), open = bhtOpenHtml(account, row, kind, cell);
+  return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow">' + bhtMarkHtml(look) + '<b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + (typeof bswHtml === 'function' ? bswHtml(account.code, row.month, bkstE) : '') + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
 }
 /** the press that hands the signed months over as a file, drawn only when the account has a sign-off */
 const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || []).length ? '<button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-recon-download" onclick="bankHubDownloadRecon()">' + bkstE(tx('Download the reconciliation')) + '</button>' : '');
