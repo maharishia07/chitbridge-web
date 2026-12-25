@@ -63,7 +63,9 @@
   /** P1-3: the Checked / Query chip of an entry opened from a ledger line (so also from a Trial balance figure), with its words: the same chip and the same marks as the Day book (ONE mark control, ingested with the ledger's lines); nothing when the seat reads no marks */
   function markLine(control, line) {
     if (!control || !control.state().may || !line.entry_id) return '';
-    return '<div class="nw-acts" data-testid="lg-mark-' + escapeText(String(line._ix)) + '"><span class="sub">' + escapeText(words('Mark checked, or ask a question')) + '</span> ' + control.chip(line.entry_id) + '</div>';
+    var may = control.mayCheck(line.entry_id); /* LW25-10: the words are said only to a seat that may mark; the chip stays where there is a mark (the owner answers through it) */
+    if (!may && !control.row(line.entry_id)) return '';
+    return '<div class="nw-acts" data-testid="lg-mark-' + escapeText(String(line._ix)) + '">' + (may ? '<span class="sub">' + escapeText(words('Mark checked, or ask a question')) + '</span> ' : '') + control.chip(line.entry_id) + '</div>';
   }
   /** P1-3: the entry opened from a ledger line carries its mark chip: the page's own opened-entry painter (bkLgNext, cap-books.js) is asked first and the chip goes above its result; loaded after cap-books.js, once */
   function addMarksToLedgerEntry() {

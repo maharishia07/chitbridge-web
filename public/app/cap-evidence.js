@@ -35,6 +35,9 @@
     source: 'Source document',
     noSource: 'This entry has no source document (an opening balance, a receipt or a hand-keyed journal).',
     noFiles: 'No file is held on this document yet.',
+    ownFiles: 'The files held are on this entry.',
+    billIsDoc: 'The invoice is this document itself.',
+    reversalWhy: 'A reversal needs no receipt of its own. It stands on the entry it reverses.',
     files: 'Files held',
     close: 'Close',
     open: 'Open',
@@ -91,14 +94,30 @@
   }
 
   /** the chip's state from what the server sent: { key, rank, tone, word } (key = the Day book's Evidence filter; rank = its sort, the ones needing action first) */
+  /** LW25-08: THE one reading of where an entry's evidence is, for the chip (stateOf) and for the window (sourceLine): files · bank (the statement line, SRC-1) · bill (the chit IS the document, FW-07) · reversal (booksfix2-1224) · none (a source document with no file) · nodoc */
+  function sourceKind(ev) {
+    if (ev.count > 0) return 'files';
+    if (!ev.doc && ev.bank_line) return 'bank';
+    if (ev.doc && ev.doc_held) return 'bill';
+    if (ev.reversal) return 'reversal';
+    return ev.doc ? 'none' : 'nodoc';
+  }
   function stateOf(ev) {
     if (ev.flag === 'no_tax_invoice') return { key: 'flag', rank: 0, tone: 'warn', word: evidenceText(EVIDENCE_WORDS.flag), sym: '⚠' };
-    if (ev.count > 0) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.evidence) + ' ' + ev.count, sym: 'clip', count: ev.count };
-    if (!ev.doc && ev.bank_line) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.bankLine), sym: '🏦' }; /* SRC-1: the statement line IS the source of an entry posted from it (the api's evidence.bank_line); it is held, never No source / No receipt */
-    if (ev.doc && ev.doc_held) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.docHeld), sym: '📄' }; /* FW-07: the api's evidence.doc_held (lib/chit-document, the rule behind the strip's no-file count) */
-    if (ev.reversal) return { key: 'held', rank: 3, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.reversal), sym: '↩' }; /* booksfix2-1224: the api's evidence.reversal (lib/books-evidence, the rule behind the strip's counts): never "No receipt" or "No file"; with files of the entry it reverses, the count above says them */
-    if (ev.doc) return { key: 'none', rank: 1, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.none), sym: 'clip', count: 0 };
-    return { key: 'nodoc', rank: 2, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.nodoc), sym: 'clip', count: 0 };
+    var kind = sourceKind(ev);
+    if (kind === 'files') return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.evidence) + ' ' + ev.count, sym: 'clip', count: ev.count };
+    if (kind === 'bank') return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.bankLine), sym: '🏦' };
+    if (kind === 'bill') return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.docHeld), sym: '📄' };
+    if (kind === 'reversal') return { key: 'held', rank: 3, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.reversal), sym: '↩' };
+    return { key: kind, rank: kind === 'none' ? 1 : 2, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS[kind]), sym: 'clip', count: 0 };
+  }
+  /** the window's first line: the source document by its number, else what stateOf's own reading says: the bank line in the Day book's words with no row number (W-57), the reversal, the entry's own files, else no source */
+  function sourceLine(ev) {
+    if (ev.doc) return '<div data-testid="ev-source"><b>' + esc(evidenceText(EVIDENCE_WORDS.source)) + '</b>: ' + esc(ev.doc.ref || '') + '</div>';
+    var kind = sourceKind(ev), acting = root.CBBooksActing;
+    var said = ev.bank_line ? (acting && acting.bankLineWords ? acting.bankLineWords(Object.assign({}, ev.bank_line, { line_no: null, place: null }), root.CBLocale && root.CBLocale.date) : evidenceText(EVIDENCE_WORDS.bankLine))
+      : evidenceText(kind === 'reversal' || ev.reversal ? EVIDENCE_WORDS.reversalWhy : kind === 'files' ? EVIDENCE_WORDS.ownFiles : EVIDENCE_WORDS.noSource);
+    return '<div class="ev-sub" data-testid="ev-source">' + esc(said) + '</div>';
   }
   /** "Bank line 31 Oct": the word and the entry's own day (the statement line's date the books took it on); just "Bank line" when the entry carries no day */
   function bankLineWord(entry) {
@@ -225,7 +244,7 @@
     ? '<ul class="ev-list" data-testid="ev-files">' + evidence.files.map(function (f, n) {
         return '<li><button type="button" class="ev-file" data-cbsid="CMP063-B02" data-ev-file="' + n + '" data-testid="ev-file-' + n + '"><b>' + esc(f.name) + '</b><span>' + esc(sizeWords(f.size)) + ' · ' + esc(evidenceText(EVIDENCE_WORDS.open)) + '</span></button></li>';
       }).join('') + '</ul>'
-    : evidence.doc ? '<div class="ev-sub" data-testid="ev-nofiles">' + esc(evidenceText(EVIDENCE_WORDS.noFiles)) + '</div>' : '';
+    : evidence.doc ? '<div class="ev-sub" data-testid="ev-nofiles">' + esc(evidenceText(sourceKind(evidence) === 'bill' ? EVIDENCE_WORDS.billIsDoc : EVIDENCE_WORDS.noFiles)) + '</div>' : '';
     return files;
   }
   /** S1: the exact-copy note (the server found the very same file on another entry of this shop) and, for a seat that may attach, the Attach receipt control */
@@ -238,7 +257,7 @@
   /** the sheet's body: the flag's reason, where the entry's source is, and its files */
   function sheetHTML(evidence, no, canAttach) {
     var flag = evidence.flag === 'no_tax_invoice' ? '<div class="ev-warnbox" role="status" data-testid="ev-flag">' + esc(evidence.flag_why || evidenceText(EVIDENCE_WORDS.flagWhy).replace('{tax}', (typeof packWord === 'function' && packWord('taxName')) || 'Tax')) + (evidence.cite ? '<small>' + esc(evidenceText(EVIDENCE_WORDS.rule)) + ': ' + esc(evidence.cite) + '</small>' : '') + '</div>' : '';
-    var srcLine = evidence.doc ? '<div data-testid="ev-source"><b>' + esc(evidenceText(EVIDENCE_WORDS.source)) + '</b>: ' + esc(evidence.doc.ref || '') + '</div>' : '<div class="ev-sub" data-testid="ev-source">' + esc(evidenceText(EVIDENCE_WORDS.noSource)) + '</div>';
+    var srcLine = sourceLine(evidence);
     var files = filesHTML(evidence);
     return (
       '<div class="ev-in"><div class="ev-hd"><h2 data-testid="ev-title">' + esc(evidenceText(EVIDENCE_WORDS.head).replace('{no}', no)) + '</h2>' +
