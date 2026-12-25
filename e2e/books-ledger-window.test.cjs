@@ -114,6 +114,7 @@ const opened = async (read) => {
   /* the window gives the keyboard back to the button that opened it, hidden or not at that moment */
   const given = [], opener = { isConnected: true, style: { display: 'none' }, focus: () => given.push(opener.style.display) };
   global.bkDrillReadAll = () => new Promise(() => {});
+  global.document.getElementById = () => ({ innerHTML: '', open: true, remove: () => {} }); /* a window already on the page */
   global.CBLedgerWindow.open('1500', '2026-07-01', '2026-12-25', opener);
   global.CBLedgerWindow.close();
   assert.deepStrictEqual(given, ['block']);
