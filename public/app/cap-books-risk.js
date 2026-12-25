@@ -154,6 +154,10 @@ function rkKindHead(kind) {
   return '<div class="rk-kind"><b>' + esc(tx(kind.label)) + '</b>' + (kind.amount_minor ? '<span>' + esc(rkMoney(kind.amount_minor)) + '</span>' : '') +
     (grouped ? '<span class="hint">' + esc(tx(grouped)) + '</span>' : '') + '</div>';
 }
+/** the house mark of a link that leaves this page */
+var RK_ARROW = ' <span aria-hidden="true">↗</span>';
+/** what makes a link open beside this page: a real link, so the middle button and the keyboard work; a shop's own books only (a firm acting for a client never sees this page) */
+const rkNewTab = (href) => 'href="' + esc(href) + '" target="_blank" rel="noopener" title="' + esc(tx('Opens in a new tab')) + '"';
 /** one of the five bands */
 function rkBand(kind) {
   const points = rkBandPoints(kind);
@@ -163,7 +167,7 @@ function rkBand(kind) {
   const lines = (kind.key === 'cash' ? rkCashLines(RISK.cash) : '') + points.map((point) => rkPoint(kind, point)).join('') + (said ? '<li class="hint">' + esc(said) + '</li>' : '');
   return '<section class="card rk-band' + (kind.state === 'not_looked' ? ' rk-off' : '') + '" data-testid="rk-' + esc(kind.key) + '" data-state="' + esc(kind.state) + '">' +
     rkKindHead(kind) + '<ul class="rk-points">' + lines + '</ul>' +
-    (open ? '<button type="button" class="btn" data-rk-go="' + open[0] + '" data-cbsid="BKS031-B01">' + esc(tx(open[1])) + '</button>' : '') + '</section>';
+    (open ? '<a class="btn" data-rk-go="' + open[0] + '" data-cbsid="BKS031-B01" ' + rkNewTab('/accounts.html#' + open[0]) + '>' + esc(tx(open[1])) + RK_ARROW + '</a>' : '') + '</section>';
 }
 /** the five names, shown while the read is away: no figure, never a nought */
 var RK_KINDS = ['Credit', 'Cash', 'Operations', 'Market', 'Compliance'];
@@ -188,7 +192,6 @@ function rkPress(event) {
   const press = event.target.closest('button');
   if (!press) return;
   if (press.hasAttribute('data-rk-retry')) rkLoad();
-  else if (press.dataset.rkGo) show(press.dataset.rkGo);
   else if (press.dataset.rkPop) rkPop(press.dataset.rkPop);
 }
 
@@ -293,7 +296,6 @@ var RK_ACTS = {
   rkClose: () => RISK.popup.dialog.close(),
   rkCsv: () => rkCsv(RISK.popup, rkOrdered(RISK.popup)),
   rkMessage: (id, press) => bkRemind(id, press), /* the reminder is a window on top of ours; with no open bill, ours stays and says why */
-  rkCrm: (id) => window.open('/crm.html#/party/' + encodeURIComponent(id), '_blank', 'noopener'),
   rkBill: (chit) => rkAway(chit)
 };
 /** the popup's presses */
@@ -352,7 +354,7 @@ async function rkNext(popup, row) {
   ]);
   return '<div data-testid="rk-line">' + rkPhone(record) +
     ' <button type="button" class="btn" data-rk-message="' + esc(id) + '" data-testid="rk-message" data-cbsid="BKS031-B07">' + esc(tx('Message')) + '</button>' +
-    ' <button type="button" class="btn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08">' + esc(tx('Open in CRM')) + '</button>' + rkBills(bills) + '</div>';
+    ' <a class="btn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08" ' + rkNewTab('/crm.html#/party/' + encodeURIComponent(id)) + '>' + esc(tx('Open in CRM')) + RK_ARROW + '</a>' + rkBills(bills) + '</div>';
 }
 /** the popup's head from the server's own count and total; a seat without costs is told no figure */
 function rkPopHead(answer) {
