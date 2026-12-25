@@ -43,7 +43,25 @@ setImmediate(() => {
     ok('a refusal is shown in the server\'s words; nothing repaints; the sheet stays', out.textContent === 'Only a JPEG, PNG or PDF can be attached.' && again === 0 && e2.closed === false, out.textContent);
     const twin = sheet({}, entry({ count: 1, files: [{ id: 'f', name: 'r.png', size: 10 }], duplicate: { entry_id: 'e9', entry_no: 'J-0009', note: 'Check: same file as entry J-0009' } }));
     ok('the exact-copy note is the server\'s sentence, for any seat', /data-testid="ev-duplicate"/.test(twin.innerHTML) && /same file as entry J-0009/.test(twin.innerHTML));
-    console.log('\n   ' + pass + ' passed, ' + fail + ' failed');
-    process.exit(fail ? 1 : 0);
+    const stamped = sheet({}, entry({ count: 1, files: [{ id: 'f', name: 'r.png', size: 10, added_by: { name: 'Meera', firm: 'Harbour Accounts' } }] }));
+    ok('a file the firm added says who and which firm', /Added by Meera, Harbour Accounts/.test(stamped.innerHTML));
+    ok('a file with no such word says nothing of who', !/Added by/.test(twin.innerHTML));
+    let sent = null;
+    sandbox.cbAttachChoose = () => Promise.resolve({ name: 'receipt.pdf', type: 'application/pdf' });
+    sandbox.cbAttachAccept = () => true;
+    sandbox.cbAttachB64 = () => Promise.resolve('JVBERg==');
+    sandbox.CBEvidence.upload({ entry_id: 'e1' }, (body) => { sent = body; return Promise.resolve({ id: 'f2' }); }).then((done) => {
+      ok('the one upload sends the entry, the name, the type and the bytes, and hands back the answer', JSON.stringify(sent) === JSON.stringify({ entry_id: 'e1', name: 'receipt.pdf', mime: 'application/pdf', data_base64: 'JVBERg==' }) && done.id === 'f2', JSON.stringify(sent));
+      sent = null;
+      sandbox.cbAttachChoose = () => Promise.resolve(null);
+      return sandbox.CBEvidence.upload({ entry_id: 'e1' }, () => { sent = 1; });
+    }).then((done) => {
+      ok('nothing picked: nothing is sent', done === null && sent === null);
+      const marks = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-grant-marks.js'), 'utf8');
+      ok('the firm view attaches through the same upload, and only for an adviser', /CBEvidence\.upload\(entry/.test(marks) && /member\.role === 'adviser'/.test(marks));
+      ok('network.html loads the picker before the chips', /attach-ui\.js"><\/script><script src="\/app\/cap-evidence\.js/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'network.html'), 'utf8')));
+      console.log('\n   ' + pass + ' passed, ' + fail + ' failed');
+      process.exit(fail ? 1 : 0);
+    });
   });
 });

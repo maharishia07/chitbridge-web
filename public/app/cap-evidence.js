@@ -55,6 +55,7 @@
     boxWord: 'Box',
     claimSee: 'See them',
     attach: 'Attach receipt',
+    addedBy: 'Added by {who}',
     attaching: 'Attaching…',
     attached: 'Receipt attached.',
     attachFailed: 'Could not attach that file. Nothing was changed.',
@@ -242,7 +243,7 @@
   function filesHTML(evidence) {
     var files = (evidence.files || []).length
     ? '<ul class="ev-list" data-testid="ev-files">' + evidence.files.map(function (f, n) {
-        return '<li><button type="button" class="ev-file" data-cbsid="CMP063-B02" data-ev-file="' + n + '" data-testid="ev-file-' + n + '"><b>' + esc(f.name) + '</b><span>' + esc(sizeWords(f.size)) + ' · ' + esc(evidenceText(EVIDENCE_WORDS.open)) + '</span></button></li>';
+        return '<li><button type="button" class="ev-file" data-cbsid="CMP063-B02" data-ev-file="' + n + '" data-testid="ev-file-' + n + '"><b>' + esc(f.name) + '</b><span>' + esc(sizeWords(f.size)) + ' · ' + esc(evidenceText(EVIDENCE_WORDS.open)) + addedBy(f) + '</span></button></li>';
       }).join('') + '</ul>'
     : evidence.doc ? '<div class="ev-sub" data-testid="ev-nofiles">' + esc(evidenceText(sourceKind(evidence) === 'bill' ? EVIDENCE_WORDS.billIsDoc : EVIDENCE_WORDS.noFiles)) + '</div>' : '';
     return files;
@@ -280,6 +281,20 @@
       if (options.opener && options.opener.focus) try { options.opener.focus(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('evidence:focus', failure); /* the row repainted */ }
     });
     return out;
+  }
+  /** THE ONE pick-and-send of a receipt on an entry, for the shop's Day book and the firm's view of it: attach-ui.js picks and checks the file, `send(body)` is the seat's own call. null = nothing picked */
+  function upload(entry, send) {
+    return root.cbAttachChoose().then(function (file) {
+      if (!file || !root.cbAttachAccept(file)) return null;
+      return root.cbAttachB64(file).then(function (data) {
+        return send({ entry_id: entry.entry_id, name: file.name, mime: file.type || 'application/octet-stream', data_base64: data });
+      });
+    });
+  }
+  /** who put a file there, when the server says so (a firm's seat under a grant): ' · Added by <name>, <firm>' */
+  function addedBy(file) {
+    var who = file.added_by && [file.added_by.name, file.added_by.firm].filter(Boolean).join(', ');
+    return who ? ' · ' + esc(evidenceText(EVIDENCE_WORDS.addedBy).replace('{who}', who)) : '';
   }
   /** S1: pick a file and put it on the entry through the page's own door (cfg.attach(entry) → a promise; it refuses in the server's words); then the page repaints (cfg.after) and the sheet closes */
   function attachFile(control, entry, dialog, out) {
@@ -374,5 +389,5 @@
       .replace('{n}', String(u.count));
   }
 
-  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimTie: claimTie, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.nodoc, held: 'File or bank line' } };
+  root.CBEvidence = { use: useEvidence, upload: upload, stateOf: stateOf, claimWarning: claimWarning, claimTie: claimTie, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.nodoc, held: 'File or bank line' } };
 })(typeof window !== 'undefined' ? window : globalThis);

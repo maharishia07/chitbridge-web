@@ -2882,15 +2882,14 @@ function bkEvidenceIngest(list) {
 }
 /** S1 (b887): a receipt on a posted entry: the page's one file picker and size/empty check (attach-ui.js), then POST /api/books/evidence { entry_id } (the books door: an adviser acting for a client sends X-Books-For with the token, so the receipt lands in the CLIENT's books, FW2-03) — the server checks the seat, the type by its bytes and the entry; → the answer, or null when the picker was cancelled */
 function bkAttachToEntry(entry) {
-  return cbAttachChoose().then(function (file) {
-    if (!file || !cbAttachAccept(file)) return null;
-    return cbAttachB64(file).then(function (data) {
-      return fetch(CFG.API_BASE + '/api/books/evidence', { method: 'POST', cache: 'no-store', headers: Object.assign(CBBooksActing.authHeaders(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ entry_id: entry.entry_id, name: file.name, mime: file.type || 'application/octet-stream', data_base64: data }) }).then(function (reply) {
-        return reply.json().catch(function (failure) { return bkQuiet('attach-entry', failure, {}); }).then(function (j) {
-          if (!reply.ok) throw typeof cbRefusalError === 'function' ? cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status);
-          return j;
-        });
-      });
+  return CBEvidence.upload(entry, bkSendReceipt);
+}
+/** the shop Day book's own call for CBEvidence.upload */
+function bkSendReceipt(body) {
+  return fetch(CFG.API_BASE + '/api/books/evidence', { method: 'POST', cache: 'no-store', headers: Object.assign(CBBooksActing.authHeaders(), { 'Content-Type': 'application/json' }), body: JSON.stringify(body) }).then(function (reply) {
+    return reply.json().catch(function (failure) { return bkQuiet('attach-entry', failure, {}); }).then(function (j) {
+      if (!reply.ok) throw typeof cbRefusalError === 'function' ? cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status);
+      return j;
     });
   });
 }

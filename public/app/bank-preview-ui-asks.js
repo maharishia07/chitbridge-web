@@ -107,7 +107,7 @@
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey;
     function receiptBox(item) {
       var choices = cfg.controller().receiptChoices ? cfg.controller().receiptChoices(item.line || {}) : [];
-      if (!choices.length) return '<span class="bd-ask">No receipt of this amount in your books. Ask the party, or add the receipt first and load the statement again.</span>';
+      if (!choices.length) return '<span class="bd-ask">No payment from a customer of this amount in your books. Ask the party, or record the payment first and load the statement again.</span>';
       var picked = cfg.controller().receiptOf(item.key);
       return '<span class="bd-ask">Which receipt did the bank send back?</span> <select data-cbsid="BKS017-S12" class="bd-inp" data-testid="bd-receipt-pick" aria-label="Which receipt" data-act="receiptfield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose a receipt</option>' +
         choices.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.party_name || 'Customer') + ' · ' + (one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.amount_minor, currency: (item.line && item.line.currency) || cfg.currency })) + '</option>'; }).join('') + '</select> ' +
