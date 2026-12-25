@@ -24,7 +24,7 @@
   /** one cell's words as the screen says them: the drill arrow and the change dot are not for paper */
   function cellWords(cell) {
     var copy = cell.cloneNode(true);
-    Array.prototype.forEach.call(copy.querySelectorAll('button,select,input,style,script'), function (node) { node.remove(); });
+    Array.prototype.forEach.call(copy.querySelectorAll('select,input,style,script'), function (node) { node.remove(); });
     Array.prototype.forEach.call(copy.querySelectorAll('.bk-note,div,br,small'), function (node) { node.insertAdjacentText('beforebegin', ' '); });
     return String(copy.textContent || '').replace(/[▸▾●]/g, '').replace(/\s+/g, ' ').trim();
   }
