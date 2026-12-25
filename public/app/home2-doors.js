@@ -45,7 +45,7 @@
   }
   /** the big digit */
   function count(doors) {
-    return doors.reduce(function (sum, door) { return sum + (door.covered ? 0 : door.n || 1); }, 0);
+    return doors.reduce(function (sum, door) { return sum + (door.covered ? 0 : door.n || 1); }, 0); /* sum-ok: a count of the things waiting, never money */
   }
   root.CBHomeDoors = { join: join, count: count };
 })(window);
