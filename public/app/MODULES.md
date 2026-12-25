@@ -182,7 +182,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (262)
+## Shared (263)
 
 | file | loading | what it is |
 |---|---|---|
@@ -275,6 +275,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-grant-visits.js` | — |  |
 | `books-grant-who.js` | — |  |
 | `books-grant-words.js` | — |  |
+| `books-head.js` | — | THE ONE LINE at the top of a statement page in a firm seat (the owner, 25 Dec 2026), behind the part 'head' of the books switch (app/books-form.js) |
 | `books-held-ok.js` | — |  |
 | `books-ledger-window.js` | — | one ledger's entries in a WINDOW over the Ledgers page: the control chart of one side, the calendar beside its lines, both sides' totals at the foot ( |
 | `books-practice-band.js` | — |  |
@@ -466,7 +467,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 196 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 197 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 75 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -513,4 +514,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*424 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*425 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
