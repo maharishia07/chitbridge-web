@@ -316,9 +316,9 @@
   /** what is due and what is owed to the client: a true zero says nothing, a figure the server withheld says so */
   function billLines(health, held, line) {
     return (
-      (health.bills_due_30_minor === 0 ? '' : line('Bills due in 30 days', health.bills_due_30_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.bills_due_30_minor, client.currency)))) +
-      (health.bills_due_30_minor === 0 ? '' : line('Cash for those bills', cashForBillsHTML(health, held))) +
-      (health.receivables_over60_minor === 0 ? '' : line('Customers owe, over 60 days late', health.receivables_over60_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.receivables_over60_minor, client.currency)) + (health.receivables_over60_share_pct == null ? '' : ' (' + practiceKit.escapeHtml(health.receivables_over60_share_pct) + '%)')))
+      (health.bills_due_30_minor === 0 ? '' : line('Bills due in 30 days', health.bills_due_30_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.bills_due_30_minor, client.currency)))) + /* sum-ok: the server answered zero, so there is nothing to say */
+      (health.bills_due_30_minor === 0 ? '' : line('Cash for those bills', cashForBillsHTML(health, held))) + /* sum-ok: the server answered zero, so there is nothing to say */
+      (health.receivables_over60_minor === 0 ? '' : line('Customers owe, over 60 days late', health.receivables_over60_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.receivables_over60_minor, client.currency)) + (health.receivables_over60_share_pct == null ? '' : ' (' + practiceKit.escapeHtml(health.receivables_over60_share_pct) + '%)'))) /* sum-ok: the server answered zero, so there is nothing to say */
     );
   }
   function detailHTML(client, band) {
