@@ -180,6 +180,7 @@ console.log('every value on its bar (the shared period chart, valueLabels inside
   const wordsAt = (mixed.match(/ y="[\d.]+" text-anchor="middle" data-testid="t-value"/g) || []).map((found) => Number(/[\d.]+/.exec(found)[0]));
   check(tall > Number(/viewBox="0 0 320 (\d+)"/.exec(columns)[1]), 'bars both ways: the chart is taller so the words have room');
   check(wordsAt.length === 6 && wordsAt.every((y) => y > 12 && y < 12 + 230), 'every word stays inside the plot, never over the months or the heading');
+  for (const view of ['columns', 'line']) check(/data-testid="cv-zero"[^>]*>0<\/text>/.test(D.series(view, six, loss)) && !D.series(view, six, { fmt: plain, tid: 't' }).includes('cv-zero'), view + ': a small 0 at the zero line, in this form only');
   const host = { ownerDocument: null, innerHTML: '', addEventListener() {} };
   D.seriesMount(host, six, Object.assign({ firstView: 'columns', storage: { getItem: () => null, setItem() {} } }, loss));
   check(host.innerHTML.includes('data-view="columns"'), 'upright columns are the first view until the viewer picks another');
@@ -192,7 +193,7 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
     return { from: month + '01', to: month + [31, 31, 30, 31, 30, 25][at], income_minor: 0, expense_minor: loss, profit_minor: -loss };
   });
   /* mounts the chart with stand-ins and returns what the shared chart was handed */
-  const mounted = (bookForm) => {
+  const mounted = (bookForm, rows) => {
     const seen = {};
     const node = () => ({ style: {}, clientWidth: 700, setAttribute() {}, appendChild() {}, addEventListener() {}, querySelector: () => node() });
     const page = {
@@ -205,7 +206,7 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
     if (bookForm) page.bookForm = bookForm;
     vm.createContext(page);
     vm.runInContext(read('app/cap-books-plcols.js'), page);
-    vm.runInContext('plcChartMount', page)(node(), { by: 'month' }, columns, 'AUD');
+    vm.runInContext('plcChartMount', page)(node(), { by: 'month' }, rows || columns, 'AUD');
     return seen;
   };
   for (const [name, form] of [['the reader is not on the page', null], ['the part is off', (part) => part !== 'plchart']]) {
@@ -219,6 +220,8 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
   check(on.points.map((point) => point.value).join() === LOSSES.map((loss) => -loss).join(), 'on: months in order, the server figures');
   check(on.points.map((point) => on.options.fmt(point.value)).join(' ') === LOSSES.map(plain).join(' '), 'on: every loss written with its symbol and without a minus sign');
   check(on.points.map((point) => (point.hatch ? 1 : 0)).join('') === '000001', 'on: only December is a part month');
+  const both = columns.map((column, at) => Object.assign({}, column, { profit_minor: at ? column.profit_minor : 90000 }));
+  check(mounted((part) => part === 'plchart', both).options.title === 'Profit (loss) by month', 'on: months with both signs are Profit (loss)');
   check(on.options.noteOf('2026-12') === 'so far' && on.options.noteOf('2026-07') === '' && /--red-i/.test(on.options.colourOf('2026-07')), 'on: December says so far; a loss has the loss colour');
 }
 

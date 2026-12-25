@@ -197,7 +197,7 @@
         return monthLabel(point, index * step + step / 2, opts);
       })
       .join('');
-    return frame(zeroLine(range, widthOf(opts)) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts), opts);
+    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts), opts);
   }
   function columnsView(points, asked) {
     var opts = isInside(asked) ? CBDraw.inside.tallerBothWays(points, asked) : asked,
@@ -223,7 +223,7 @@
         return monthLabel(point, index * step + step / 2, opts);
       })
       .join('');
-    return frame(zeroLine(range, widthOf(opts)) + body + labels, chartHeight(points, opts), opts);
+    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + body + labels, chartHeight(points, opts), opts);
   }
   function barsView(points, opts) {
     if (isInside(opts)) return CBDraw.inside.barsView(points, opts);

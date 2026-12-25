@@ -74,7 +74,7 @@ function plcTitle(reply, columns) {
   if (PLCOLS.show === 'expense_minor') return tx(quarter ? 'Expenses by quarter' : 'Expenses by month');
   const side = plcSide(columns);
   if (side === 'loss') return tx(quarter ? 'Loss by quarter' : 'Loss by month');
-  if (side === 'mixed') return tx(quarter ? 'Profit and loss by quarter' : 'Profit and loss by month');
+  if (side === 'mixed') return tx(quarter ? 'Profit (loss) by quarter' : 'Profit (loss) by month');
   return tx(quarter ? 'Profit by quarter' : 'Profit by month');
 }
 /** what the chart says and colours per column: a loss or profit is written without its sign, its word in the title (or under each column when both happen); a part month says so */
