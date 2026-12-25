@@ -236,6 +236,8 @@ function bgbSets(group) {
 }
 const bgbOption = (value, picked, words) => '<option value="' + bgbEsc(value) + '"' + (picked === value ? ' selected' : '') + '>' + bgbEsc(words) + '</option>';
 const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('Choose')) + list.map((one) => bgbOption(valueOf(one), picked, nameOf(one))).join('');
+/** a held line's grey tick says why on a press */
+const bgbHeldPress = (item, row) => (row.held ? ' data-cbsid="BKS014-C19" data-key="' + bgbEsc(item.key) + '" onclick="bgwWhyHeld(this.dataset.key)"' : '');
 /** THE ONE ROW of a group's line, used by the Lines list and by the calendar's list: tick · date · the bank's words · amount in a money column; what is said about it goes under.
  * row = { on, odd, seen, see (the words are a button that outlines the day, and the tick picks the line; else the tick keeps it in the group), under (ready HTML) }. A div, not a label: the page stacks labels */
 function bgbRowOfLine(item, row) {
@@ -246,7 +248,7 @@ function bgbRowOfLine(item, row) {
     ? '<button data-cbsid="BKS014-C34" type="button" class="bgc-what" data-testid="bank-group-see" data-day="' + lineDay + '" onclick="bgcSet(\'seen\',this.dataset.day)">' + said + '</button>'
     : '<label class="bgc-what" for="' + tickId + '">' + said + '</label>'; /* in the Lines view the words and the amount are the tick box's own label */
   return '<div class="bgc-row' + (row.on ? ' on' : '') + (row.odd ? ' bgb-odd' : '') + (row.seen ? ' seen' : '') + '" data-testid="bank-group-row" data-day="' + lineDay + '">' +
-    '<label class="bgc-tick"' + (row.held ? ' data-key="' + bgbEsc(item.key) + '" onclick="bgwWhyHeld(this.dataset.key)"' : '') + '><input id="' + tickId + '" data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (row.on ? ' checked' : '') + (row.held ? ' disabled' : '') + ' aria-label="' + bgbEsc(words) + (row.see ? '" onchange="bgcTick(this.dataset.key,this.checked)"></label>' : '" onchange="bgbPick(this.dataset.key,!this.checked)"></label>') +
+    '<label class="bgc-tick"' + bgbHeldPress(item, row) + '><input id="' + tickId + '" data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (row.on ? ' checked' : '') + (row.held ? ' disabled' : '') + ' aria-label="' + bgbEsc(words) + (row.see ? '" onchange="bgcTick(this.dataset.key,this.checked)"></label>' : '" onchange="bgbPick(this.dataset.key,!this.checked)"></label>') +
     what + '<label class="bgc-amt" for="' + tickId + '">' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</label>' + (row.under ? '<span class="bgc-chips">' + row.under + '</span>' : '') + '</div>';
 }
 /** one line of the Lines view: ticked = the group's answer; unticked = picked as odd (blue edge and a "picked" tag) */
@@ -315,11 +317,13 @@ function bgbAcceptButton(group, sets, ok) {
 }
 /** the button pressed: in the window it first says what is missing (bgwPress), else it asks and adds */
 const bgbAcceptPress = (key) => (GROUP_BOARD.win === key ? bgwPress(key) : bgbAccept(key));
+/** the words beside the button; a view with every line held says it in the window's own place */
+const bgbSaidWhy = (sets, ok, nothing) => (ok ? nothing : GROUP_BOARD.dead ? '' : bgbWhyNot(sets, bgbPosting()));
 /** why nothing can be added, beside the button */
 function bgbNoteHtml(group, sets, ok) {
   const nothing = GROUP_BOARD.nothing && GROUP_BOARD.nothing.picks === bgbPickSign(group) ? GROUP_BOARD.nothing.words : '';
-  const said = ok ? nothing : bgbWhyNot(sets, bgbPosting());
-  if (!said || GROUP_BOARD.dead) return ''; /* a view with every line held says it in the window's own place */
+  const said = bgbSaidWhy(sets, ok, nothing);
+  if (!said) return '';
   const quiet = !ok && GROUP_BOARD.win === group.key && !GROUP_BOARD.asked ? ' data-quiet="1"' : ''; /* in the window the reason is said when the button is pressed */
   return ' <small class="bd-why" role="status"' + quiet + ' data-testid="bank-group-why">' + bgbEsc(said) + '</small>';
 }
@@ -419,9 +423,9 @@ async function bgbRun(keys) {
   BULK.keys = keys;
   BULK.held = false;
   if (GROUP_BOARD.win) GROUP_BOARD.ran = keys; /* the window says how far the run is */
-  const running = bulkRun(keys), moving = GROUP_BOARD.win ? setInterval(bgwProgressPaint, 250) : 0; /* the run says it is on before its first wait */
-  if (moving) bgwStart();
-  await running;
+  const moving = GROUP_BOARD.win ? setInterval(bgwProgressPaint, 250) : 0;
+  if (moving) queueMicrotask(bgwStart); /* at the run's first wait: by then it says it is on */
+  await bulkRun(keys);
   clearInterval(moving);
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
   const pickedSince = Object.fromEntries(Object.keys(GROUP_BOARD.sel || {}).filter((picked) => keys.indexOf(picked) < 0).map((picked) => [picked, true])); /* the owner may go on picking while a run adds lines: those picks stay */

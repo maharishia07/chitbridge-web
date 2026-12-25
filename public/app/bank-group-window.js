@@ -169,6 +169,11 @@ function bgwStart() {
   node.querySelectorAll('button, input, select').forEach((control) => { control.disabled = true; });
   if (!bgwProgressPaint()) foot.insertAdjacentHTML('afterbegin', bgwProgressHtml());
 }
+/** during a run a paint asked for is the bar alone */
+const bgwOnlyBar = () => bgwRunning() && bgwProgressPaint();
+/** where the foot was scrolled to, and back (the finished window has no foot) */
+const bgwFootAt = (node) => { const foot = node.querySelector('.bgw-foot'); return foot ? foot.scrollTop : 0; };
+const bgwFootTo = (node, top) => { const foot = node.querySelector('.bgw-foot'); if (foot) foot.scrollTop = top; };
 /** the words of a view in which nothing can be ticked */
 const bgwHeldWords = (count) => txn('This one is held.', 'These {count} are held.', count, {});
 /** how many lines the view shows when every one of them is held, else 0: then there is nothing to tick here */
@@ -277,18 +282,17 @@ function bgwKeydown(event) {
 function bgwPaint() {
   const board = bgwBoard();
   if (!board.open || !bgwOn()) return bgwShut();
-  if (bgwRunning() && bgwProgressPaint()) return;
+  if (bgwOnlyBar()) return;
   if (board.win !== board.open) bgwBegin();
   board.as = 'calendar'; /* what is posted follows the picks (bgcPicking): the window never paints in any other form */
-  const node = bgwNode(), focused = bgwFocused(node), foot = node.querySelector('.bgw-foot'), footTop = foot ? foot.scrollTop : 0;
+  const node = bgwNode(), focused = bgwFocused(node), footTop = bgwFootAt(node);
   node.dataset.show = board.show;
   const toastBox = document.getElementById('toast');
   if (toastBox && node.contains(toastBox)) document.body.appendChild(toastBox);
   node.innerHTML = bgwHtml(bgwGroup(board.open));
   if (!node.open) node.showModal();
   bgwToast(node);
-  const newFoot = node.querySelector('.bgw-foot'); /* the finished window has none */
-  if (newFoot) newFoot.scrollTop = footTop;
+  bgwFootTo(node, footTop);
   const back = focused ? node.querySelector(focused) : null;
   if (back) back.focus({ preventScroll: true });
   queueMicrotask(() => bgwTie(node));
