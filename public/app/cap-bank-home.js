@@ -373,7 +373,9 @@ function bkstBackToRead() {
   }, 600);
 }
 /** the waiting lines DATED in one month of the statement this page has read; null when the page has not read a statement over that month (not known, never 0) */
-const bankOpenInMonth = (month) => { const read = BANK_PAGE.counts && BANK_PAGE.parsed; return !read || month < String(read.from || '').slice(0, 7) || month > String(read.to || '').slice(0, 7) ? null : bankLineCounts(month).open; };
+const bankOpenInMonth = (month) => { const read = BANK_PAGE.counts && BANK_PAGE.parsed; return !read || month < String(read.from || '').slice(0, 7) || month > String(read.to || '').slice(0, 7) ? null : bankLineCounts(month).toAdd; }; /* the figure said "to answer": the button's own (a line that waits, is before the books or signed is not in it) */
+/** lines of the month still open for a sign-off (waiting ones too), else 0: a month with none to answer and some open is never offered "Sign off" */
+const bankOpenLinesInMonth = (month) => (bankOpenInMonth(month) === null ? 0 : bankLineCounts(month).open);
 /** Back: one step in the browser's history when the lines were entered from the home (the popstate paints the home), else straight to the home */
 function bankHomeBack() {
   if (!(history.state && history.state.bk)) return bankHomeShow();

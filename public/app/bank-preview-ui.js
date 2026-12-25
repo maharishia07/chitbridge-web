@@ -63,10 +63,19 @@
     return '<div class="bd-ans" data-line="' + ctx.escapeHtml(item.key) + '" data-testid="bd-answer">' + ctx.stateTag(ctx.stateKeyOf(item, result)) + ctx.subHtml(item, result, true) + '</div>';
   }
   /** the value of the select a line carries for this action (data-act) and key; '' when it is not on the page */
+  function boxIn(host, action, key) {
+    return Array.prototype.filter.call(host.querySelectorAll('select[data-act="' + action + '"],input[data-act="' + action + '"]'), function (one) { return one.getAttribute('data-key') === key; })[0];
+  }
   function chosenIn(host, action, key) {
-    var found = Array.prototype.filter.call(host.querySelectorAll('select[data-act="' + action + '"],input[data-act="' + action + '"]'), function (one) { return one.getAttribute('data-key') === key; })[0];
+    var found = boxIn(host, action, key);
     return found ? found.value : '';
   }
+  /** step 2 shows a tax-kind box for this line and nothing is chosen in it */
+  function kindMissing(chosenFor, target, key) {
+    return !!target.getAttribute('data-pick') && chosenFor.has('taxkind', key) && !chosenFor('taxkind', key);
+  }
+  /** the one question for a missing tax kind, in the pack's word for the tax: asked before the engine is, so its own sentence is never what a person reads */
+  function kindFirst(taxWordOf) { return 'Choose what kind of ' + taxWordOf() + ' this is first.'; }
   /** a line's words without figures or punctuation, so two lines that say the same thing compare equal */
   function narrationWords(item) {
     return String(item.line.narration || '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim();
@@ -197,7 +206,7 @@
     function useTax(key) {
       var item = cfg.controller().view().items.filter(function (one) { return one.key === key; })[0],
         kind = chosenFor('taxkind1', key);
-      if (!kind) return { ok: false, line: true, why: 'Choose what kind of ' + taxWordOf() + ' this is first.' };
+      if (!kind) return { ok: false, line: true, why: kindFirst(taxWordOf) };
       if (!item || !item.event || !item.event.class) return { ok: false, line: true, why: 'This line has no account to carry the tax on.' };
       return onLine(cfg.controller().resolveLine(key, { account: item.event.class, tax_kind: kind }));
     }
@@ -253,7 +262,7 @@
     return id === 'expense' && taxKind ? { kind: id, account: account || undefined, tax_kind: taxKind } : { kind: id, account: account || undefined };
   }
   /** what the buttons that only change the screen do, by data-act (open a row, fold a group, say it is something else, pick a kind, add an own account) */
-  function screenActions(cfg, chosenFor, says, opened, state) {
+  function screenActions(cfg, chosenFor, says, opened, state, taxWordOf) {
     return {
       open: function (key) { state.shown = state.shown === key ? '' : key; return { ok: true }; } /* one row is open at a time */,
       group: function (key, target) { var name = target.getAttribute('data-g'); state.groups[name] = !state.groups[name]; return { ok: true }; },
@@ -270,6 +279,7 @@
         var id = target.getAttribute('data-kind'),
           account = target.getAttribute('data-acct') || chosenFor('kindacct-' + id, key);
         if (target.getAttribute('data-pick') && !account) { state.flowState(key).tax = chosenFor('taxkind', key); return { ok: false, line: true, why: 'Choose the account in the list under the button.' }; } /* FW3-01 (f): the tax kind already picked is kept for the next paint, never reset */
+        if (kindMissing(chosenFor, target, key)) { state.flowState(key).account = account; return { ok: false, line: true, why: kindFirst(taxWordOf), focus: 'taxkind' }; } /* FIN-228: the account chosen stays chosen, the kind is asked here and not by the engine */
         var said = cfg.controller().resolveLine(key, kindAnswers(id, account, chosenFor('taxkind', key)));
         return said && said.ok === false ? Object.assign({ line: true }, said) : said; /* a refusal is said on the line, in its words */
       },
@@ -296,7 +306,7 @@
   }
   /** what each button does, by its data-act (the answers the controller gives, or { ok, why } when it refuses) */
   function actionsOf(cfg, chosenFor, taxWordOf, says, opened, state) {
-    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers, state.picks), supplierActions(cfg, chosenFor, says), refundActions(cfg, chosenFor, state), screenActions(cfg, chosenFor, says, opened, state));
+    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers, state.picks), supplierActions(cfg, chosenFor, says), refundActions(cfg, chosenFor, state), screenActions(cfg, chosenFor, says, opened, state, taxWordOf));
   }
   /** the owner chose which of their accounts this statement is for */
   function pickAccount(cfg, field) {
@@ -306,10 +316,20 @@
   /** the message of an answer: ON THE LINE with its one step when the controller says so, at the top of the sheet otherwise, cleared when there was none */
   function sayReply(cfg, paintLines, key, said) {
     if (said && said.ok === false && said.line) {
-      paintLines.says[key] = said.why; /* the message stays ON THE LINE with its one step, never at the top of the sheet */
+      if (keptOnLine(cfg, key, said.why)) delete paintLines.says[key];
+      else paintLines.says[key] = said.why; /* the message stays ON THE LINE with its one step, never at the top of the sheet */
       cfg.say('');
     } else if (said && said.ok === false) cfg.say(said.why);
     else cfg.say(said && said.said ? said.said : ''); /* a good answer may say one plain line (how many similar lines it reached) */
+  }
+  /** FIN-228: the controller keeps a refused answer's words on the line itself and the step prints them, so they are not said a second time under it */
+  function keptOnLine(cfg, key, why) {
+    return cfg.controller().view().items.some(function (one) { return one.key === key && one.resolveWhy === why; });
+  }
+  /** the cursor goes to the box the refusal asks for, after the repaint */
+  function focusBox(host, said, key) {
+    if (!said || !said.focus) return;
+    setTimeout(function () { var box = boxIn(host, said.focus, key); if (box && box.focus) box.focus(); }, 0);
   }
   /** the click handler of the host: the button's action, then what to say and what to repaint */
   function clickHandler(cfg, paintLines, ACTIONS) {
@@ -326,6 +346,7 @@
       if (answered) paintLines.state.shown = kept ? key : ''; /* an answer was given: the next line that needs one opens */
       sayReply(cfg, paintLines, key, said);
       cfg.changed(key, answered && !kept && !(said && said.ok === false) ? 'answered' : 'asked');
+      focusBox(cfg.host, said, key);
     };
   }
   /**
@@ -418,6 +439,7 @@
     var paintLines = painter(cfg);
     var host = cfg.host;
     var chosenFor = function (action, key) { return chosenIn(host, action, key); };
+    chosenFor.has = function (action, key) { return !!boxIn(host, action, key); };
     var ACTIONS = actionsOf(cfg, chosenFor, paintLines.taxWordOf, paintLines.says, paintLines.opened, paintLines.state);
     var onClick = clickHandler(cfg, paintLines, ACTIONS);
     /** the press a person would make, made for them */
