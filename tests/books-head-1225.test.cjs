@@ -7,6 +7,8 @@
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-head.js'), 'utf8');
+/* the page loads helpers.js first: the one esc, lifted from it */
+const esc = vm.runInNewContext('(' + /function esc\(v\) \{[\s\S]*?\n\}/.exec(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'helpers.js'), 'utf8'))[0] + ')');
 
 /** the smallest page that can hold the line: every change made to a node is written down */
 function page() {
@@ -43,7 +45,7 @@ function page() {
   return { document, band, body, scroll, changes, made };
 }
 function load(win) {
-  vm.runInNewContext(source, { window: win });
+  vm.runInNewContext(source, { window: win, esc });
   return win.CBBooksHead;
 }
 const firm = { isFirm: () => true, current: () => ({ currency: 'AUD' }) };

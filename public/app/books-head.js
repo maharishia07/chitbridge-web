@@ -23,9 +23,9 @@
     'html.bf-head .bk-facts{position:absolute;inset-inline-end:0;top:100%;z-index:20;background:var(--card,#fffdf8);border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:8px 10px;font-size:13px;max-width:min(420px,90vw)}' +
     'html.bf-head body.bk-head-on #bk_body [data-testid=bs-net]{display:none}' +
     /* the profit and loss with dates typed: one row; the date boxes are smaller and the range line, which then says only the currency, goes */
-    '@media (min-width:701px){html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[type=date]){flex-wrap:nowrap!important}' +
-    'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar] input[type=date]{flex:0 0 8em;width:8em;min-width:0}html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[type=date]) select{flex:0 1 auto;min-width:0}' +
-    'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[type=date]) [data-testid=pl-range]{display:none}}' +
+    '@media (min-width:701px){html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[data-cbdate]){flex-wrap:nowrap!important}' +
+    'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar] input[data-cbdate]{flex:0 0 8em;width:8em;min-width:0}html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[data-cbdate]) select{flex:0 1 auto;min-width:0}' +
+    'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[data-cbdate]) [data-testid=pl-range]{display:none}}' +
     /* the date's arrows and the lifted balance sheet bar keep the look they have on the page */
     'html.bf-head #ba_band.bk-one .bv-slot button{background:var(--surface);color:var(--ink);border:1px solid var(--line-3);border-radius:9px;min-height:30px;height:30px;padding:0 9px}html.bf-head #ba_band.bk-one .bv-slot button:disabled{opacity:.45}' +
     'html.bf-head #ba_band.bk-one [data-testid=bs-bar]{display:flex;flex-wrap:nowrap;gap:4px;margin:0!important;align-items:center}html.bf-head #ba_band.bk-one [data-testid=bs-range],html.bf-head #ba_band.bk-one [data-testid=bs-balanced]{display:none}' +
@@ -86,7 +86,7 @@
     var net = textOf(line && line.querySelector('b'));
     var balanced = textOf(chip).indexOf('✓') === 0;
     var figure = balanced || !chip ? net : [textOf(chip), net].filter(Boolean).join(': ');
-    var oneLine = !onBody('[data-testid="bs-bar"] input[type="date"]');
+    var oneLine = !onBody('[data-testid="bs-bar"] input[data-cbdate]');
     return { figure: figure, tone: sheetTone(chip, balanced), period: daysOf('bs-range'), oneLine: oneLine, bar: '[data-testid="bs-bar"]' };
   }
   /** the picked word ("Today") carries its day, as the trial balance's picker does, unless the column heads already say the date */
@@ -120,7 +120,7 @@
     figure.style.display = '';
     if (line.scrollWidth > line.clientWidth) figure.style.display = 'none';
   }
-  function span(testId, text, tip) { return '<span data-testid="' + testId + '"' + (tip ? ' title="' + escape(tip) + '"' : '') + '>' + escape(text) + '</span>'; }
+  function span(testId, text, tip) { return '<span data-testid="' + testId + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(text) + '</span>'; }
   /** what the page on screen says about itself; null = not one of the statement pages */
   function read() {
     var heading = find('tb-heading');
@@ -221,7 +221,6 @@
       tools.appendChild(back);
     }
   }
-  function escape(text) { return String(text || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /** a press on the line's ⓘ button opens the registration facts under it; a second press closes them */
   function pressFacts(event) {
     var line = event.currentTarget;
@@ -261,14 +260,14 @@
   }
   /** the line's ⓘ, a button, where the page's two rows leave the basis in the line */
   function regHTML(band) {
-    return band.querySelector('.ba-reg') ? '<button type="button" data-cbsid="BKS032-B02" data-testid="bk-head-reg" aria-expanded="false" aria-label="' + escape(words('Tax registration')) + '">ⓘ</button>' : '';
+    return band.querySelector('.ba-reg') ? '<button type="button" data-cbsid="BKS032-B02" data-testid="bk-head-reg" aria-expanded="false" aria-label="' + esc(words('Tax registration')) + '">ⓘ</button>' : '';
   }
   /** the head line's words: the page's name, its figure as a pill (none without a figure), and for a page of two rows the period and basis */
   function headHTML(band, info, code) {
     var pill = info.tone ? ' class="bk-pill ' + info.tone + '"' : '';
-    var figure = info.figure ? '<span data-testid="bk-head-fig"' + pill + '>' + escape(info.figure) + '</span>' : '';
+    var figure = info.figure ? '<span data-testid="bk-head-fig"' + pill + '>' + esc(info.figure) + '</span>' : '';
     var rest = info.oneLine ? '' : span('bk-head-period', [info.period, code].filter(Boolean).join(' · ')) + span('bk-head-basis', basisOf(band)) + regHTML(band);
-    return clientHTML() + '<b role="heading" aria-level="2" data-testid="bk-head-name">' + escape(textOf(doc.getElementById('ba_screen'))) + '</b>' + figure + rest;
+    return clientHTML() + '<b role="heading" aria-level="2" data-testid="bk-head-name">' + esc(textOf(doc.getElementById('ba_screen'))) + '</b>' + figure + rest;
   }
   /** the page says nothing (not a statement, or still loading): the band is as it was */
   function unhead(band) {
