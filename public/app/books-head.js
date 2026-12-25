@@ -77,6 +77,30 @@
     var oneLine = !onBody('[data-testid="bs-bar"] input[type="date"]');
     return { figure: textOf(line && line.querySelector('b')) || chip, tone: chip.indexOf('✓') === 0 ? 'ok' : 'bad', period: daysOf('bs-range'), oneLine: oneLine, bar: '[data-testid="bs-bar"]' };
   }
+  /** the basis in words, read from the band's own registration facts (app/tax-registration.js): an accountant must see cash or accrual without a press */
+  function basisOf(band) {
+    var chip = band.querySelector('.ba-reg');
+    var said = ((chip && chip.getAttribute('title')) || '').split(' · ');
+    var known = [words('cash basis'), words('accrual basis'), words('basis not known')];
+    return said.filter(function (part) { return known.indexOf(part) >= 0; })[0] || '';
+  }
+  /** the currency code of the client's books, kept in the line so a printed or shared screen carries it */
+  function currencyCode() {
+    return (typeof root.CBBooksActing.current === 'function' && (root.CBBooksActing.current() || {}).currency) || '';
+  }
+  /** the client being worked in */
+  function storeOf() {
+    var seat = typeof root.CBBooksActing.current === 'function' && root.CBBooksActing.current();
+    return (seat && seat.store) || { name: words('the client') };
+  }
+  /** where the line has no room, the key figure gives way (the page still shows it); the basis and the currency stay */
+  function makeRoom(line) {
+    var figure = line.querySelector && line.querySelector('[data-testid="bk-head-fig"]');
+    if (!figure) return;
+    figure.style.display = '';
+    if (line.scrollWidth > line.clientWidth) figure.style.display = 'none';
+  }
+  function span(testId, text, tip) { return '<span data-testid="' + testId + '"' + (tip ? ' title="' + escape(tip) + '"' : '') + '>' + escape(text) + '</span>'; }
   /** what the page on screen says about itself; null = not one of the statement pages */
   function read() {
     var heading = find('tb-heading');
