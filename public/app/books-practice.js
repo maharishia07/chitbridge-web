@@ -519,8 +519,7 @@
     settle(); /* a known shop, or a login not known yet: the shop Home */
   }
   /** how many clients the firm has: the server's total (a number at least the rows in hand), else the rows */
-  function clientCount(data) { var rows = data.clients.length, total = data && data.total; return typeof total === 'number' && isFinite(total) && total >= rows ? total : rows; }
-  practiceKit.clientCount = clientCount;
+  function clientCount(data) { var rows = data.clients.length, total = data && data.total; return typeof total === 'number' && isFinite(total) && total >= rows ? total : rows; } practiceKit.clientCount = clientCount;
   function emptyFirm(answer) { return !!answer && !!answer.clients && !answer.clients.length && (meSays === true || (meSays === undefined && hintRaw() === '1')); }
   function newLogin() { var st = practiceKit.practiceState; st.gaveUp = false; st.failedFirm = false; meSays = undefined; if (settleIsDone) newSettle(); markFirm(); if (!holding && hintRaw() !== '0' && !st.retrying) hold(); st.retrying = false; } /* a token not read yet (load, or an in-page sign-in): its own settle, not the last user's firm look, the page-load hold */
   function tick() {
