@@ -92,15 +92,22 @@
     return '<label class="bulk-day">' + escape(wording(label)) + ' ' + root.CBUiMoney.input({ id: 'lw_' + field, tid: 'ledger-window-' + field, text: view.state[field], cur: view.currency, ph: wording(label), extra: 'data-cbsid="BKS014-C37" data-what="' + field + '" onchange="CBLedgerWindow.typed(this)"' }) + '</label>';
   }
 
+  /** choices that stand together, in the look the bank page gives such a row (bank-hub.css .bgb-views), pressed state included */
+  function choices(label, buttons) {
+    return '<span class="bgb-views" role="group" aria-label="' + escape(wording(label)) + '">' + buttons + '</span>';
+  }
+
   /** what the person can narrow the side to, and how many entries and how much that leaves */
   function filtersHtml(all, shown) {
     var state = view.state;
     var sum = amount(total(shown)), count = shown.length === all.length ? root.txn('{count} entry', '{count} entries', all.length, {}) + ' · ' + sum : fill('{shown} of {all} entries · {total}', { shown: shown.length, all: all.length, total: sum });
-    return '<div class="bgw-filters">' + press('BKS014-C36', 'ledger-window-all', 'data-what="only" data-value="all"', state.only === 'all', wording('All')) +
-      press('BKS014-C36', 'ledger-window-twins', 'data-what="only" data-value="twins"', state.only === 'twins', wording('Same day, same amount')) +
+    var only = press('BKS014-C36', 'ledger-window-all', 'data-what="only" data-value="all"', state.only === 'all', wording('All')) +
+      press('BKS014-C36', 'ledger-window-twins', 'data-what="only" data-value="twins"', state.only === 'twins', wording('Same day, same amount'));
+    var largest = press('BKS014-C36', 'ledger-window-largest', 'data-what="sort" data-value="' + (state.sort === 'amount' ? 'date' : 'amount') + '"', state.sort === 'amount', wording('Largest first'));
+    return '<div class="bgw-filters">' + choices('Show', only) +
       '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button>' +
       '<b data-testid="ledger-window-count">' + escape(count) + '</b><span class="bulk-filters">' + boxHtml('over', 'At least') + boxHtml('under', 'Under') + '</span>' +
-      press('BKS014-C36', 'ledger-window-largest', 'data-what="sort" data-value="' + (state.sort === 'amount' ? 'date' : 'amount') + '"', state.sort === 'amount', wording('Largest first')) +
+      choices('Sort by', largest) +
       (state.only === 'twins' ? '<small class="bd-why">' + escape(wording('Same day, same amount and the same words.')) + '</small>' : '') + '</div>';
   }
 

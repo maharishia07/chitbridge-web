@@ -67,6 +67,7 @@ const opened = async (read) => {
   const html = await opened(() => Promise.resolve(Object.assign({ account: { name: 'Bank' }, closing_minor: 1 }, reply)));
   ['«Money out» · 3', '«Money in» · 1', '«At least»', '«Under»', '«Balance»', '«Largest first»'].forEach((words) => assert.ok(html.includes(words), words));
   assert.strictEqual(win.linesOf(reply, bank[0]).length, 3);
+  ['ledger-window-all', 'ledger-window-twins', 'ledger-window-largest'].forEach((id) => assert.ok(new RegExp('class="bgb-views"[^>]*>(<button[^<]*</button>)*<button[^>]*data-testid="' + id + '"').test(html), id));
   ok('the window opens on money out, both counts shown, words through the string layer');
   /* HAND, the bank ledger in December: brought forward 51,917.24, nothing in, 828.81 out, balance 51,088.43; opening + debit - credit = closing */
   const december = { currency: 'AUD', account: { name: 'Bank' }, opening_minor: 5191724, closing_minor: 5108843, lines: [{ date: '2026-12-02', dr_minor: 0, cr_minor: 82881, entry_id: 'e1' }] };
