@@ -9,6 +9,7 @@
  *   R2  Full BAS -> ONE GET with simpler=0 -> G2 G3 G10 G11 join the rows
  *   R3  Copy figures -> the clipboard holds the boxes as one block (code · label · amount), plain digits for the portal
  *   R4  a box's ledger chip -> the Ledgers page opens on 2200 GST collected for the quarter (the ledger read carries from=2026-07-01&to=2026-09-30)
+ *   R4b (ACC-422, the guard owed for ACC-368) every box of the BAS: the Ledgers count = the ledger lines shown + "and n more", and their amounts sum to the box, a minus ledger included
  *   R5  a UAE shop -> VAT return; no stagger yet: the server's sentence, no box; pick stagger 1 -> ONE GET with stagger=1 -> Boxes 1–15, Box 14, To pay, FTA / EmaraTax
  *   R5b (W2-BOOKS) the VAT return closes its period (reverse charge beside the set-off); the RCM netting edge -> the server's sentence, no form
  *   R6  390 px (AU) -> the return paints and nothing scrolls sideways
@@ -34,20 +35,24 @@ const AU_PERIODS = [
   ['2026-Q1', '2026-27 Q1 (Jul–Sep 2026)', '2026-07-01', '2026-09-30', '2026-10-28'], ['2026-Q2', '2026-27 Q2 (Oct–Dec 2026)', '2026-10-01', '2026-12-31', '2027-02-28'],
   ['2027-Q3', '2026-27 Q3 (Jan–Mar 2027)', '2027-01-01', '2027-03-31', '2027-04-28'], ['2027-Q4', '2026-27 Q4 (Apr–Jun 2027)', '2027-04-01', '2027-06-30', '2027-07-28'],
 ].map(([period, label, start, end, due, state]) => Object.assign({ period, label, frequency: 'quarterly', start, end, due, ended: end <= '2026-10-12' }, state ? { state, closed: true } : { state: 'open', closed: false }));   /* PAST-YEARS: every year the books hold, each period with its state (the server's words in codes) */
-/* ACC-357: each box carries its ledgers' own amounts, largest first (the first ledger holds the box here), the count, and "and n more" past ten; G1 stands in for a shop with twelve sales places */
+/* ACC-357: each box carries its ledgers' own amounts, largest first (the first ledger holds the box here), the count, and "and n more" past ten; G1 stands in for a shop with twelve sales places. A ledger that names its own amount_minor keeps it (R4b: the lines then sum to the box) */
 const box = (code, label, amount, tax, roles, accounts, note) => {
-  const many = String(code) === 'G1' ? 12 : accounts.length;
-  return { code: String(code), label, amount_minor: amount, tax_minor: tax, roles, accounts: accounts.map((x, i) => Object.assign({}, x, { amount_minor: amount == null ? null : i === 0 ? amount : 0, tax_minor: tax == null ? null : i === 0 ? tax : 0 })), accounts_n: many, accounts_more_n: Math.max(0, many - 10), accounts_more_amount_minor: null, accounts_more_tax_minor: null, split_ok: true, note: note || null };
+  const many = String(code) === 'G1' ? 12 : accounts.length, own = accounts.some((x) => x.amount_minor != null), more = own && many > accounts.length ? amount - accounts.reduce((t, x) => t + x.amount_minor, 0) : null;
+  return { code: String(code), label, amount_minor: amount, tax_minor: tax, roles, accounts: accounts.map((x, i) => own ? Object.assign({ tax_minor: null }, x) : Object.assign({}, x, { amount_minor: amount == null ? null : i === 0 ? amount : 0, tax_minor: tax == null ? null : i === 0 ? tax : 0 })), accounts_n: many, accounts_more_n: Math.max(0, many - 10), accounts_more_amount_minor: more, accounts_more_tax_minor: null, split_ok: true, note: note || null };
 };
 const A = { sales: { code: '4000', name: 'Sales' }, ret: { code: '4090', name: 'Sales returns and allowances' }, exp: { code: '4010', name: 'Export sales' }, free: { code: '4020', name: 'GST-free sales' },
   gstc: { code: '2200', name: 'GST collected' }, gstp: { code: '2210', name: 'GST paid' }, pur: { code: '5000', name: 'Purchases' }, rent: { code: '6010', name: 'Rent' }, pc: { code: '1060', name: 'Computers' } };
+/* G1's twelve ledgers by hand, largest first: the ten shown add up to 13,250.00 (returns are a minus), the two behind "and 2 more" to 200.00, the box is 13,450.00 */
+const at = (account, amount_minor) => Object.assign({}, account, { amount_minor });
+const place = (n, amount_minor) => ({ code: '400' + n, name: 'Sales place ' + n, amount_minor });
+const G1_TEN = [at(A.sales, 720000), at(A.free, 200000), at(A.exp, 100000), place(1, 100000), place(2, 80000), place(3, 60000), place(4, 40000), place(5, 30000), at(A.ret, -20000), place(6, 15000)];
 function bas(simpler, period) {
   const P = AU_PERIODS.find((p) => p.period === period) || AU_PERIODS[6];
-  const boxes = [box('G1', 'Total sales', 1345000, null, ['sales', 'sales_export', 'sales_gst_free', 'sales_input_taxed', 'sales_returns', 'gst_collected'], [A.sales, A.exp, A.free, A.ret, A.gstc])];
+  const boxes = [box('G1', 'Total sales', 1345000, null, ['sales', 'sales_export', 'sales_gst_free', 'sales_input_taxed', 'sales_returns', 'gst_collected'], G1_TEN)];
   if (!simpler) boxes.push(box('G2', 'Export sales', 100000, null, ['sales_export'], [A.exp]), box('G3', 'Other GST-free sales', 200000, null, ['sales_gst_free'], [A.free]),
     box('G10', 'Capital purchases', 300000, null, ['ppe_computers'], [A.pc], 'GST-exclusive (the ledgers hold all GST paid in one account)'),
     box('G11', 'Non-capital purchases', 500000, null, ['purchases', 'purchase_returns', 'rent'], [A.pur, A.rent], 'GST-exclusive (the ledgers hold all GST paid in one account)'));
-  boxes.push(box('1A', 'GST on sales', 95000, null, ['gst_collected'], [A.gstc]), box('1B', 'GST on purchases', 80000, null, ['gst_paid'], [A.gstp]), box('9', 'Your payment or refund amount', 15000, null, ['gst_collected', 'gst_paid'], [A.gstc, A.gstp]));
+  boxes.push(box('1A', 'GST on sales', 95000, null, ['gst_collected'], [A.gstc]), box('1B', 'GST on purchases', 80000, null, ['gst_paid'], [A.gstp]), box('9', 'Your payment or refund amount', 15000, null, ['gst_collected', 'gst_paid'], [at(A.gstc, 95000), at(A.gstp, -80000)]));
   return { currency: 'AUD', pack: 'AU', form: 'BAS', name: 'Business activity statement', short: 'BAS', authority: 'ATO', portal: 'ATO Online services for business', prepared: 'Prepared, not lodged',
     asked: { frequency: 'quarterly', simpler: !!simpler }, periods: AU_PERIODS, period: P, boxes, payable_minor: 15000, refund_minor: 0, net_minor: 15000,
     notes: [simpler ? 'Simpler BAS: G1, 1A and 1B only (GST turnover under A$10 million)' : 'GST-exclusive (the ledgers hold all GST paid in one account)'], cite: 'ato.gov.au › GST labels on your BAS; Simpler BAS (turnover under A$10 million)' };
@@ -130,6 +135,18 @@ async function stub(ctx, kind, S) {
     return J(r, 404, { error: 'not found' });
   });
 }
+/** a figure as the screen writes it (A$1,234.50, a minus in front or in brackets) → minor units; a dash is none */
+const minorOf = (words) => { const digits = String(words).replace(/[^0-9]/g, ''); return digits ? Number(digits) * (/[-\u2212(]/.test(words) ? -1 : 1) : null; };
+/** open one box of the return and read it as a person does: its count, its amount, each ledger line's figure, and what "and n more" says */
+async function readBox(page, code) {
+  const id = (name) => '[data-testid="pr-' + name + '-' + code + '"]';
+  if (!(await count(page, id('ledgers')))) await page.click(id('box'));
+  await page.waitForSelector(id('ledgers'), { timeout: 8000 });
+  const lines = await page.$$eval(id('ledgers') + ' .cbl-nrow', (rows) => rows.filter((row) => row.querySelector('[data-testid^="pr-open-"]')).map((row) => row.lastElementChild.textContent));
+  const more = (await count(page, id('more'))) ? /and (\d+) more/.exec(await text(page, id('more'))) : null;
+  return { code, says: parseInt(await text(page, id('count')), 10), amount: minorOf(await text(page, id('amt'))), lines: lines.map(minorOf), moreN: more ? Number(more[1]) : 0, moreSum: more ? minorOf(await text(page, id('more-sum'))) : 0 };
+}
+const boxTies = (b) => b.lines.length > 0 && b.says === b.lines.length + b.moreN && b.lines.reduce((sum, minor) => sum + minor, b.moreSum) === b.amount;
 async function open(w, kind, name, tz, vp, hash, theme, role, deny) {
   const ctx = await w.browser.newContext({ viewport: vp || { width: 1280, height: 860 }, locale: 'en', timezoneId: tz, serviceWorkers: 'block' });
   if (theme) await ctx.addInitScript((t) => { try { localStorage.setItem('cb_theme', t); } catch (_) {} }, theme);
@@ -234,6 +251,15 @@ W.run('returns', async (w) => {
     return { ok, saw: 'hash ' + (await AU.page.evaluate(() => location.hash)) + ' · ' + (led[led.length - 1] || 'no ledger read') + ' · pane says ' + (/GST collected/.test(pane) ? 'GST collected' : pane.slice(0, 60)) + (AU.errs.length ? ' · page error ' + AU.errs[0] : '') };
   });
   await AU.ctx.close();
+  const SUM = await open(w, 'AU', 'Bondi Grocer', 'Australia/Sydney');
+  await w.step('R4b', 'ACC-422: G1 1A 1B 9 each opened -> the Ledgers count = the lines shown + "and n more", and the amounts sum to the box (G1: ten lines, a minus among them, and 2 more 200.00 = 13,450.00)', async () => {
+    await SUM.page.waitForSelector('[data-testid="pr-box-G1"]', { timeout: 15000 });
+    const read = [];
+    for (const code of ['G1', '1A', '1B', '9']) read.push(await readBox(SUM.page, code));
+    const shape = read.map((b) => b.lines.length + '+' + b.moreN).join(' ');
+    return { ok: read.every(boxTies) && shape === '10+2 1+0 1+0 2+0' && read[0].amount === 1345000 && SUM.errs.length === 0, saw: read.map((b) => b.code + ' says ' + b.says + ', ' + b.lines.join(' ') + ' + ' + b.moreSum + ' = ' + b.amount).join(' · ') };
+  });
+  await SUM.ctx.close();
 
   /* R5 · the UAE */
   const AE = await open(w, 'AE', 'Deira Stores', 'Asia/Dubai');
