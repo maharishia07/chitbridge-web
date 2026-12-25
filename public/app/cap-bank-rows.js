@@ -29,9 +29,9 @@ function bkbLineRow(found) {
 }
 /** FIN-143/154: THE counts of a statement's lines (Home, the kept count, the sheet, the band, Sign off), tallied from the rows' own standings. toAnswer: "Needs you" (a locked month's line included, as its chip is) · ready · toAdd: both · waiting: held for the owner · opening: before the books start · open: every line not in the books */
 function bankLineCounts() {
-  const tally = {}; let held_ready = 0; BANK_PAGE.rows.forEach((found) => { const row = bkbLineRow(found), status = row.status; tally[status] = (tally[status] || 0) + 1; if ((status === 'waiting' || status === 'opening') && row.item && row.item.ready) held_ready += 1; });
+  const tally = {}; BANK_PAGE.rows.forEach((found) => { const status = bkbLineRow(found).status; tally[status] = (tally[status] || 0) + 1; });
   const of = (...statuses) => statuses.reduce((sum, status) => sum + (tally[status] || 0), 0); /* sum-ok: a count of lines, not money */
-  const held = typeof BKSH !== 'undefined' && !!BKSH.ctl && BKSH.key === bkshKey(), toAnswer = of('need', 'lock'), ready = held ? BKSH.ctl.readyCount(true) : of('ready'), toAdd = of('need', 'lock', 'ready') + held_ready; /* "ready" is what the press posts (the controller's count), so sentence, button and press agree */
+  const held = typeof BKSH !== 'undefined' && !!BKSH.ctl && BKSH.key === bkshKey(), toAnswer = of('need', 'lock'), ready = held ? BKSH.ctl.readyCount(true) : of('ready'), toAdd = of('need', 'lock', 'ready'); /* "ready" is what the press posts (the controller's count), so sentence, button and press agree */
   return { toAdd, ready, held, toAnswer, waiting: of('waiting'), opening: of('opening'), inBooks: of('in', 'done'), open: of('need', 'lock', 'ready', 'waiting', 'opening', 'signed') };
 }
 /** the controller's line keys and each one's standing on this page, for the two places that draw the controller's own lines (beside a line, the Add sheet) */

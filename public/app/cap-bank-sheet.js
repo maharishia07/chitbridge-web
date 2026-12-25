@@ -216,7 +216,7 @@ function bkshStrip() {
   const fig = typeof bankFigures === 'function' ? bankFigures() : null; /* P2-10: currency on every figure of the month page */
   if (!fig || BKSH.ctl.only()) return '';
   const count = bankLineCounts();
-  return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAdd), ready: count.ready, needs: count.toAnswer }) + ' · ' + bkshFigures(fig) + (BANK_PAGE.to ? ' · ' + txf('as at {date}', { date: bkDate(BANK_PAGE.to) }) : '');
+  return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAnswer + count.ready), ready: count.ready, needs: count.toAnswer }) + ' · ' + bkshFigures(fig) + (BANK_PAGE.to ? ' · ' + txf('as at {date}', { date: bkDate(BANK_PAGE.to) }) : '');
 }
 function bkshFigures(fig) { /* one line answered: that line alone, the statement's figures stay on the page */
   return txf('Statement {s} · Books {b} · Difference {d} · Unexplained {u}', {

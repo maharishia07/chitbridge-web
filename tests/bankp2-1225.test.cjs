@@ -61,8 +61,17 @@ assert.deepStrictEqual(chips.map((chip) => chip.label), ['All', 'In your books',
 ok('the chips name every standing, so they add up to All');
 /* a waiting line the controller still holds ready: the Add press posts it, so "ready" says it too; the chips and Sign off do not move */
 items[6].ready = true; sandbox.BKSH.ctl.readyCount = () => 2;
-assert.deepStrictEqual(JSON.parse(JSON.stringify(vm.runInContext('[bankLineCounts(), bkbReadyCount()]', sandbox))), [{ toAdd: 4, ready: 2, held: true, toAnswer: 2, waiting: 1, opening: 1, inBooks: 3, open: 5 }, 2]);
-ok('with a waiting line held ready: the sentence, the button and the press all say 2; to answer stays 2, open stays 5');
+assert.deepStrictEqual(JSON.parse(JSON.stringify(vm.runInContext('[bankLineCounts(), bkbReadyCount()]', sandbox))), [{ toAdd: 3, ready: 2, held: true, toAnswer: 2, waiting: 1, opening: 1, inBooks: 3, open: 5 }, 2]);
+ok('with a waiting line held ready: "ready" and the press say 2; to answer stays 2, open stays 5');
+/* only a waiting line is left, and the controller calls it ready: nothing to add, so no live Add, and the summary says it waits */
+const eight = sandbox.BANK_PAGE.rows;
+sandbox.BANK_PAGE.rows = [eight[0], eight[1], eight[2], eight[6]]; sandbox.BKSH.ctl.readyCount = () => 1;
+assert.deepStrictEqual(JSON.parse(JSON.stringify(vm.runInContext('[bankLineCounts().toAdd, bankLineCounts().waiting, bankLineCounts().open]', sandbox))), [0, 1, 1]);
+assert.ok(/fig && !bankLineCounts\(\)\.toAdd/.test(bank), 'no live Add when nothing is this seat\'s to add');
+assert.ok(/toGo = counts\.toAdd[\s\S]{0,120}waits \? 'Waiting for the owner'/.test(read('cap-bank-opening.js')), 'the summary says it waits');
+assert.ok(/count\.toAnswer \+ count\.ready\), ready: count\.ready, needs: count\.toAnswer/.test(sheet), 'the strip\'s three figures add up');
+sandbox.BANK_PAGE.rows = eight;
+ok('only a waiting line left: to add 0, no live Add, "Waiting for the owner"; the strip\'s total = to answer + ready');
 sandbox.BANK_PAGE.counts = null;
 assert.strictEqual(vm.runInContext('bankStoreOpenLines()', sandbox), 0);
 ok('lines not read: no count is claimed (the sign-off stays shut on its own word)');
