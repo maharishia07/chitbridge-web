@@ -38,6 +38,27 @@ ok('High value shows the far-above-usual lines and adds none of them');
 board.win = '';
 assert.strictEqual(win.bgwCut(items, group).length, 6);
 ok('without the window nothing is cut');
+/* HAND, the month box: September holds b, h and c; h is held. Chosen: only those are shown, ticked (b, c) and addable; August's three are none of them */
+Object.assign(board, { win: 'k', show: 'all', only: '2026-09' });
+assert.strictEqual(keys(win.bgwShown(items, {})), 'b,h,c');
+assert.strictEqual(Object.keys(win.bgwDefaultPicks(group)).join(), 'b,c');
+assert.strictEqual(keys(win.bgwCut(items, group)), 'b,c', 'a line of a month not shown is never added');
+Object.assign(board, { win: '', only: '' });
+ok('one month chosen: only its lines are shown, ticked and added');
+/* HAND, the statement line: October 2026 opens 1,000.00, one 200.00 in and one 50.00 out, closes 1,150.00; September's line is not counted */
+global.bgbMoney = () => require(path.join(__dirname, '..', 'public', 'engine', 'money.js'));
+global.bgbCur = () => 'AUD';
+global.CBDraw = { calendar: { months: (rows, options) => [{ total: options.sum(rows.map(options.value)) }] } };
+const read = { lines: [
+  { date: '2026-09-30', debit_minor: 0, credit_minor: 100000, balance_minor: 100000 },
+  { date: '2026-10-02', debit_minor: 0, credit_minor: 20000, balance_minor: 120000 },
+  { date: '2026-10-30', debit_minor: 5000, credit_minor: 0, balance_minor: 115000 }] };
+assert.deepStrictEqual(win.bgwStatement(read, '2026-10'), { opens: 100000, in: 20000, out: 5000, closes: 115000 });
+assert.strictEqual(win.bgwStatement(read, ''), null, 'all months: no line');
+assert.strictEqual(win.bgwStatement(read, '2026-11'), null);
+assert.strictEqual(win.bgwStatement({ lines: [read.lines[1], Object.assign({}, read.lines[2], { balance_minor: null })] }, '2026-10'), null, 'a line with no printed balance: no line, no guess');
+assert.strictEqual(win.bgwStatement({ lines: [read.lines[1], Object.assign({}, read.lines[2], { balance_minor: 110000 })] }, '2026-10'), null, 'opens + in - out is not closes: no line');
+ok('the statement line: the printed balances of the month, or nothing');
 /* every redraw of the window is the two panes AT ONCE (25 Dec, a window seen in the Lines form with its list under the Accept row): even when the board says Lines, the bare (window) split is drawn and no Lines | Calendar switch */
 Object.assign(global, { cbStoreRead: () => '', CBDraw: { bars: true, calendar: Object.assign(() => '<table></table>', { holidaysInAll: () => ({}) }) }, CBLocale: { weekInfo: () => null, hasWorkdayOverride: () => false }, bgbCur: () => 'AUD', bgbEsc: String, tx: String, txn: (one) => one, bgbAmount: String, bgbSetFigures: () => ({ count: 0, total: 0 }) });
 const calendar = require(app('bank-group-calendar.js'));
