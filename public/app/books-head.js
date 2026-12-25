@@ -33,7 +33,7 @@
     'html.bf-head body.bk-head-on #bk_body .bk-under .bk-basis{min-height:30px;border:0;background:none;padding:0;font-size:12.5px;color:var(--grey)}html.bf-head body.bk-head-on #bk_body .bk-under #tb_export{margin-inline-start:auto}}' +
     'html.bf-head .bk-headline .bk-pill{border:1px solid;border-radius:999px;padding:1px 9px;font-size:13px}html.bf-head .bk-headline .bk-pill.ok{color:var(--ok-2);border-color:var(--ok-2)}html.bf-head .bk-headline .bk-pill.bad{color:var(--red-i);border-color:var(--red-i)}' +
     /* LW25-29: the trial balance's own names sit on the line of their code and amounts */
-    'html.bf-head body.bk-head-on #bk_body:has([data-testid=tb-heading]) .bktab td{vertical-align:baseline}' +
+    'html.bf-head body.bk-head-on #bk_body:has([data-testid=tb-heading]) .bktab td{vertical-align:baseline}';
 
   function words(text) { return typeof root.tx === 'function' ? root.tx(text) : text; }
   /** is the new head on for this device and this seat */
