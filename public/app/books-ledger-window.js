@@ -229,7 +229,9 @@
     var node = root.document.getElementById(ID), opener = view && view.opener;
     view = null;
     if (node) node.remove();
-    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    if (!opener || !opener.isConnected) return;
+    opener.style.display = 'block'; /* focus-pop.js hides its button while the window lies over its corner: a hidden control takes no focus */
+    opener.focus({ preventScroll: true });
   }
 
   /** the page's look for a window (bank-hub.css .bgw), and the ledger's own rows */

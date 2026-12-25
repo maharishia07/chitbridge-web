@@ -111,5 +111,12 @@ const opened = async (read) => {
   dialogs = 2;
   assert.strictEqual(exits.filter((spec) => spec.open()).length, 0, 'a question over the window keeps its own Escape');
   ok('Escape closes the opened entry, then the window, through CBSheetKeys');
+  /* the window gives the keyboard back to the button that opened it, hidden or not at that moment */
+  const given = [], opener = { isConnected: true, style: { display: 'none' }, focus: () => given.push(opener.style.display) };
+  global.bkDrillReadAll = () => new Promise(() => {});
+  global.CBLedgerWindow.open('1500', '2026-07-01', '2026-12-25', opener);
+  global.CBLedgerWindow.close();
+  assert.deepStrictEqual(given, ['block']);
+  ok('focus goes back to the control, shown first');
   console.log(ran + ' checks passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });
