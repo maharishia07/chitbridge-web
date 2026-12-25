@@ -159,6 +159,7 @@ of file each thing is; this says what already does the job.
 | 43 | `step` | `cart.js` |  |
 | 43 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 42 | `side` | `books-grant-reports.js` |  |
+| 42 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 42 | `plan` | `books-missed-years.js` |  |
 | 42 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 42 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
@@ -166,7 +167,6 @@ of file each thing is; this says what already does the job.
 | 42 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 41 | `figures` | `bank-demo.js` |  |
 | 41 | `tabs` | `books-actions-view.js` |  |
-| 41 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 41 | `inline` | `ui.js` | LEVEL 2: |
 | 41 | `payment` | `books-store.js` | const chequesTotal = async (db, e, all, partyId) => (await chequesPage(db, e, all, 1, partyId, 0)).total; |
 | 41 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
