@@ -80,7 +80,7 @@ const paged = async (filtered, readAllFirst) => {
   const list = { o: { readAllFirst, loadAll: { incomplete: () => held.length < all.length, run: async () => { held = all; } } }, s: {} };
   const paint = () => { drawn = held.filter((row) => !filtered || row.hit).length; return true; };
   const steps = ['CblPart', 'Step2', 'Step3', 'Step4', 'Step5', 'Step6', 'Step7', 'Step8', 'Step9', 'CblSentinel'].map((name, at) => (at ? 'const paintList' + (name === 'CblSentinel' ? 'CblSentinel' : name) + ' = () => true;' : 'const paintListCblPart = paint;')).join('');
-  const paintList = new Function('paint', 'isNarrowed', 'needsOn', 'remote', 'safe', '$', 'T', steps + slice('  function loadAllThen(', '  function setQ(') + slice('  function paintList(I) {', '  function paintListCblPart') + 'return paintList;')(
+  const paintList = new Function('paint', 'isNarrowed', 'needsOn', 'remote', 'safe', '$', 'T', steps + slice('  function loadAllThen(', '  function setQ(') + slice('  function paintList(I) {', '  function footHTML(') + 'return paintList;')(
     paint, () => filtered, () => false, () => false, (fn, other) => { try { return fn(); } catch (failure) { return other; } }, () => null, (_, words) => words);
   paintList(list);
   await new Promise((resolve) => setImmediate(resolve));
