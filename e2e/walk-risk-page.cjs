@@ -1,0 +1,162 @@
+'use strict';
+/**
+ * e2e/walk-risk-page.cjs — the Risk & Compliance page on a real box: who sees it, and each tile against the page it comes from.
+ * env: API (the box's api, never production), CODE (the tester code), OWNER (the shop owner's @test.chitbridge e-mail, a shop with late customers, one accountant
+ * seat `acct1` and one counter seat `till1`), WEB (repo root, default this repo). The page is served from this repo with /api proxied to API.
+ * A firm acting for the client is stood in for by the page's own question (CBBooksActing.current); the api's refusal to a firm seat is the api suite's.
+ */
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const API = process.env.API || 'http://127.0.0.1:3991', CODE = process.env.CODE, OWNER = process.env.OWNER;
+if (/railway|vercel/i.test(API)) throw new Error('STOP: production is never a target');
+if (!CODE || !OWNER) throw new Error('CODE and OWNER are needed');
+const ROOT = process.env.WEB || path.join(__dirname, '..'), PUB = path.join(ROOT, 'public');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const TILES = ['credit', 'cash', 'operations', 'market', 'compliance'];
+const ALONE = "Risk & Compliance is for the shop's owner and accountant.";
+let pass = 0, fail = 0;
+const ok = (what, cond, info) => { if (cond) { pass++; console.log('  ok   ' + what); } else { fail++; console.log('  FAIL ' + what + (info === undefined ? '' : ' :: ' + String(info).slice(0, 300))); } };
+
+function call(method, pathname, body, token) {
+  return new Promise((res, rej) => {
+    const data = body ? JSON.stringify(body) : '';
+    const headers = { 'content-type': 'application/json', 'content-length': Buffer.byteLength(data), 'x-device-id': 'walk-risk' };
+    if (token) headers.authorization = 'Bearer ' + token;
+    const sent = http.request(API + pathname, { method, headers }, (got) => {
+      let text = '';
+      got.on('data', (chunk) => (text += chunk));
+      got.on('end', () => { let parsed = {}; try { parsed = JSON.parse(text); } catch (_) { parsed = { raw: text.slice(0, 200) }; } res({ status: got.statusCode, body: parsed }); });
+    });
+    sent.on('error', rej);
+    sent.end(data);
+  });
+}
+function proxy(api, request, response) {
+  const target = new URL(api);
+  const up = http.request({ host: target.hostname, port: target.port, path: request.url, method: request.method, headers: Object.assign({}, request.headers, { host: target.host }) }, (got) => {
+    response.writeHead(got.statusCode, got.headers);
+    got.pipe(response);
+  });
+  up.on('error', (failure) => { response.writeHead(502); response.end(String(failure.message)); });
+  request.pipe(up);
+}
+function serve() {
+  const server = http.createServer((request, response) => {
+    const url = request.url.split('?')[0];
+    if (url === '/config.js') { response.writeHead(200, { 'content-type': 'text/javascript' }); return response.end('window.CB_API = location.origin;'); }
+    if (url.startsWith('/api/') || url === '/health') return proxy(API, request, response);
+    const file = url === '/' ? path.join(ROOT, 'index.html') : path.join(PUB, decodeURIComponent(url).replace(/^[/]+/, ''));
+    if ((url !== '/' && !file.startsWith(PUB)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); return response.end('no'); }
+    response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(response);
+  });
+  return new Promise((res) => server.listen(0, '127.0.0.1', () => res({ server, base: 'http://127.0.0.1:' + server.address().port })));
+}
+
+async function ownerSeat() {
+  await call('POST', '/api/signin/ask', { mode: 'login', email: OWNER });
+  const got = await call('POST', '/api/signin/verify', { mode: 'login', email: OWNER, otp: CODE });
+  if (!got.body.token) throw new Error('owner sign-in ' + got.status);
+  return Object.assign({ role: 'entity' }, got.body);
+}
+async function staffSeat(key) {
+  const got = await call('POST', '/api/actors/login', { username: key + '@' + OWNER.split('@')[0], otp: CODE });
+  if (!got.body.token) throw new Error('staff sign-in ' + key + ' ' + got.status);
+  return Object.assign({ role: 'actor' }, got.body);
+}
+async function open(browser, base, session) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+  await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept)); } catch (_) { /* a blank page has no storage */ } }, session);
+  const page = await context.newPage();
+  await page.goto(base + '/accounts.html#risk');
+  await page.waitForLoadState('networkidle').catch(() => {});
+  return { context, page };
+}
+const byId = (page, id) => page.locator('[data-testid="' + id + '"]').first();
+const seen = (page, id) => byId(page, id).isVisible().catch(() => false);
+const textOf = (page, id) => byId(page, id).innerText().catch(() => '');
+const money = (minor) => (Math.abs(minor) / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* what each tile must show, read from the page it opens */
+async function sources(token) {
+  const read = async (where) => (await call('GET', '/api/books/' + where, null, token)).body;
+  return { dues: await read('dues?finance=1&side=customer&late=any&limit=50'), cash: await read('cashflow?days=30'), returns: await read('returns'), risk: await read('risk') };
+}
+async function tilesAgree(page, from) {
+  const credit = await textOf(page, 'rk-credit'), cash = await textOf(page, 'rk-cash'), compliance = await textOf(page, 'rk-compliance');
+  ok('credit tile shows the late total of Dues ' + money(from.dues.late_total_minor), credit.includes(money(from.dues.late_total_minor)), credit);
+  ok('cash tile shows money in of the cash forecast ' + money(from.cash.in_minor), cash.includes(money(from.cash.in_minor)), cash);
+  ok('cash tile shows money going out of the cash forecast ' + money(from.cash.out_minor), cash.includes(money(from.cash.out_minor)), cash);
+  if (from.cash.shortfall) ok('cash tile shows the shortfall ' + money(from.cash.shortfall.short_minor), cash.includes(money(from.cash.shortfall.short_minor)), cash);
+  const lateReturn = (from.returns.periods || []).some((period) => period.overdue);
+  ok('compliance tile says a return is late exactly when the returns page has one', /Return late/i.test(compliance) === lateReturn, compliance);
+  ok('market tile says it is not looked at', (await byId(page, 'rk-market').getAttribute('data-state')) === 'not_looked');
+}
+async function lateList(page, count) {
+  await page.locator('[data-testid="rk-credit"] [data-rk-pop="any"]').first().click();
+  const rows = page.locator('[data-testid="rk-pop"] tr[data-rk-party]');
+  await rows.first().waitFor({ timeout: 20000 });
+  const head = await page.locator('[data-rk-head]').innerText();
+  ok('late list: the heading counts ' + count + ' customers', head.startsWith(count + ' '), head);
+  const first = await rows.count();
+  if (count > first) {
+    await page.locator('[data-rk-more]').click();
+    await page.waitForFunction((had) => document.querySelectorAll('[data-testid="rk-pop"] tr[data-rk-party]').length > had, first, { timeout: 20000 }).catch(() => {});
+    ok('late list: Show more adds rows', (await rows.count()) > first, await rows.count());
+  }
+  await rows.first().click();
+  ok('late list: a customer opens to its own line', await byId(page, 'rk-line').waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
+  await page.locator('[data-rk-close]').click();
+  ok('late list: it closes', !(await seen(page, 'rk-pop')));
+}
+async function seesThePage(browser, base, who, session) {
+  console.log(who);
+  const { context, page } = await open(browser, base, session);
+  await byId(page, 'rk-summary').waitFor({ timeout: 30000 }).catch(() => {});
+  ok(who + ': the menu has Risk & Compliance', await seen(page, 'acc-nav-risk'));
+  for (const tile of TILES) ok(who + ': tile ' + tile, await seen(page, 'rk-' + tile));
+  const from = await sources(session.token);
+  ok(who + ': the api answers the page', !!from.risk.kinds, JSON.stringify(from.risk).slice(0, 200));
+  await tilesAgree(page, from);
+  if (from.dues.late_count) await lateList(page, from.dues.late_count);
+  await context.close();
+}
+async function counterSeesNone(browser, base, session) {
+  console.log('counter');
+  const { context, page } = await open(browser, base, session);
+  ok('counter: no menu entry', !(await seen(page, 'acc-nav-risk')));
+  for (const tile of TILES) ok('counter: no tile ' + tile, !(await seen(page, 'rk-' + tile)));
+  ok('counter: the typed address is not blank', (await page.locator('body').innerText()).trim().length > 0);
+  await page.goto(base + '/app.html#/app');
+  await page.waitForLoadState('networkidle').catch(() => {});
+  ok('counter: Home offers no Risk & Compliance', !/Risk & Compliance/i.test(await page.locator('body').innerText()));
+  const asked = await call('GET', '/api/books/risk', null, session.token);
+  ok('counter: the api refuses', asked.status === 403, asked.status);
+  await context.close();
+}
+async function actingSeesOneSentence(browser, base, session) {
+  console.log('firm acting for the client (stood in)');
+  const { context, page } = await open(browser, base, session);
+  await byId(page, 'rk-summary').waitFor({ timeout: 30000 }).catch(() => {});
+  await page.evaluate(() => { window.CBBooksActing.current = () => ({ name: 'A client' }); });
+  await page.evaluate(() => { location.hash = '#tb'; });
+  await page.evaluate(() => { location.hash = '#risk'; });
+  await byId(page, 'rk-firm').waitFor({ timeout: 20000 }).catch(() => {});
+  ok('acting: one plain sentence', (await textOf(page, 'rk-firm')).trim() === ALONE, await textOf(page, 'rk-firm'));
+  ok('acting: no menu entry', !(await seen(page, 'acc-nav-risk')));
+  ok('acting: no tile', !(await seen(page, 'rk-credit')));
+  await context.close();
+}
+
+(async () => {
+  const { server, base } = await serve(), browser = await chromium.launch();
+  const owner = await ownerSeat();
+  await seesThePage(browser, base, 'owner', owner);
+  await seesThePage(browser, base, 'accountant', await staffSeat('acct1'));
+  await counterSeesNone(browser, base, await staffSeat('till1'));
+  await actingSeesOneSentence(browser, base, owner);
+  await browser.close();
+  server.close();
+  console.log(pass + ' ok, ' + fail + ' failed');
+  process.exit(fail ? 1 : 0);
+})().catch((failure) => { console.error(failure); process.exit(1); });
