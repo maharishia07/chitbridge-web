@@ -6,7 +6,7 @@
  * OWNER     cb-ux-locale
  * RISK      ui (screen only; picks the ends and steps of a scale, adds no money)
  * CARD      26-reporting-mis-and-bi/charts
- * CALLED BY chart-draw-views.js (line and columns); loaded after it
+ * CALLED BY chart-draw-views.js (line and columns) · engine/chart-draw-rows.js (cashLine, the days ahead); loaded after chart-draw.js on every page that loads either
  * FLOW      a chart's values ──▶ scale ──▶ low, high, ticks
  *
  * The owner, 25 Dec: "also the chart hangs on the middle, there is no x / y bar 0 line?" · "it has to be a chart form with amounts in it" · "we don;t need to start from zero" ·
@@ -70,8 +70,12 @@
   var LABEL_CHAR = 6, AMOUNT_CHAR = 7.1, AMOUNT_HIGH = 11; /* one mono character of a 10px side label and of an 11px amount */
   /** the short money text of the chart's own currency (opts.currency, ui-money.js shortText); a chart that names none writes its own exact text */
   function shortOf(opts) {
-    if (!opts.currency || typeof root.CBUiMoney === 'undefined') return function (tick) { return opts.fmt(tick); };
-    var bare = !!opts.sideWord || opts.fmt(-100) === opts.fmt(100); /* a loss chart writes its amounts without the minus sign (the title says Loss): the side amounts do the same */ /* sum-ok: asks the writer whether it prints a minus sign, adds nothing */
+    var write = opts.fmt || function () { return ''; }; /* no writer and no currency: the lines without amounts */
+    if (!opts.currency || typeof root.CBUiMoney === 'undefined') {
+      if (opts.sideWord) return function (tick) { return write(tick); }; /* a ledger's writer already says Dr or Cr */
+      return function (tick) { var text = write(Math.abs(tick)); return (tick < 0 && text ? '-' : '') + text; }; /* sum-ok: the writer is asked for the figure, the axis puts the minus itself */
+    }
+    var bare = !!opts.sideWord; /* only a ledger's side drops the minus: its word (Dr, Cr) says the side. A loss chart's writer may drop the sign on the columns, the scale keeps it */ /* sum-ok: the side amount without its sign, as the points are written */
     var side = opts.sideWord || function () { return ''; }; /* a ledger says Dr or Cr, where its bars carry no sign */
     return function (tick, places) { return root.CBUiMoney.shortText(bare ? Math.abs(tick) : tick, opts.currency, places) + side(tick); }; /* sum-ok: the side amount without its sign, as the points are written */
   }
@@ -84,11 +88,22 @@
     return made;
   }
   /** a thin line across at every step with its amount at the side; zero, where it is on the chart, is the stronger line. These texts are drawn only: no page reads them back */
-  function grid(made, yOf, width, zeroMark) {
+  var SIDE_GAP = 13; /* px two side amounts of 10px text must stand apart */
+  /** which lines carry their amount: every one, or every k-th where they stand closer than the text is high, counted from zero (from the lowest line where zero is off the axis); never fewer than two */
+  function writtenOn(made, yOf) {
+    var count = made.ticks.length, base = Math.max(made.ticks.indexOf(0), 0);
+    var apart = count > 1 ? Math.abs(yOf(made.ticks[1]) - yOf(made.ticks[0])) : SIDE_GAP;
+    var every = Math.max(1, Math.ceil(SIDE_GAP / apart)); /* sum-ok: pixels between the axis lines, no money */
+    var on = made.ticks.map(function (tick, at) { return (at - base) % every === 0; }); /* sum-ok: which line, by its place; no money */
+    if (count > 1 && on.filter(Boolean).length < 2) on[base * 2 < count - 1 ? count - 1 : 0] = true; /* sum-ok: the end farther from the first amount */
+    return on;
+  }
+  function grid(made, yOf, width, zeroMark, dashedZero) {
+    var written = writtenOn(made, yOf);
     return made.ticks.map(function (tick, at) {
       var y = yOf(tick).toFixed(1), zero = tick === 0;
-      return '<line x1="' + made.gutter + '" x2="' + width + '" y1="' + y + '" y2="' + y + '" data-axis="' + (zero ? 'zero' : 'step') + '" style="stroke:' + (zero ? 'var(--muted,#6f6450)' : 'var(--line-3,#d8ccb0)') + ';stroke-width:' + (zero ? 1.5 : 0.5) + '"/>' +
-        '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + (zero && zeroMark ? '0' : root.CBDraw.seriesKit.escape(made.texts[at])) + '</text>';
+      return '<line x1="' + made.gutter + '" x2="' + width + '" y1="' + y + '" y2="' + y + '" data-axis="' + (zero ? 'zero' : 'step') + '" style="stroke:' + (zero ? 'var(--muted,#6f6450)' : 'var(--line-3,#d8ccb0)') + ';stroke-width:' + (zero ? 1.5 : 0.5) + (zero && dashedZero ? ';stroke-dasharray:4 3' : '') + '"/>' +
+        (!written[at] ? '' : '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + root.CBDraw.kit.escape(made.texts[at]) + '</text>');
     }).join('');
   }
   /** does the straight run from a to b pass through the box */
@@ -152,15 +167,17 @@
     shown.forEach(function (mark, at) { out[mark.key] = amountText(mark.text, spots[at], opts); });
     return out;
   }
+  /** words drawn over lines stand on their own ground, the card's colour around each letter: the one look for it on every chart */
+  var GROUND = 'stroke:var(--card,#fffdf8);stroke-width:3;paint-order:stroke';
   function amountText(text, spot, opts) {
     var kit = root.CBDraw.seriesKit, turn = spot.upright ? ' transform="rotate(-90 ' + spot.x.toFixed(1) + ' ' + spot.y.toFixed(1) + ')"' : '';
     return '<text' + turn + ' x="' + spot.x.toFixed(1) + '" y="' + (spot.y + (spot.upright ? 4 : 0)).toFixed(1) + '" text-anchor="' + (spot.upright ? 'start' : 'middle') + '" data-testid="' + kit.escape(opts.tid + '-value') + /* sum-ok: pixels of the drawing, no money */
-      '" style="font:11px var(--mono,monospace);fill:' + kit.textColour + ';stroke:var(--card,#fffdf8);stroke-width:3;paint-order:stroke">' + kit.escape(text) + '</text>';
+      '" style="font:11px var(--mono,monospace);fill:' + kit.textColour + ';' + GROUND + '">' + kit.escape(text) + '</text>';
   }
   /** the lines across with their amounts; a chart with no figure keeps the one zero line */
   function ground(opts, range) {
     var kit = root.CBDraw.seriesKit;
     return opts.axis ? grid(opts.axis, function (value) { return kit.heightOf(value, range); }, kit.widthOf(opts), opts.valueLabels === 'inside' && opts.view === 'columns') : kit.zeroLine(range, kit.widthOf(opts));
   }
-  if (root.CBDraw) root.CBDraw.axis = { scale: scale, labels: labels, frame: frame, grid: grid, place: place, amounts: amounts, ground: ground };
+  if (root.CBDraw) root.CBDraw.axis = { scale: scale, labels: labels, frame: frame, grid: grid, place: place, amounts: amounts, ground: ground, GROUND: GROUND };
 })(typeof window !== 'undefined' ? window : globalThis);
