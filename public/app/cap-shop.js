@@ -314,7 +314,7 @@ function vaultCardHTML(vault, encrypted) {
   var banner = vaultEncBanner(encrypted);
   var shown = vaultShownSections(only);
   var addOpts = vaultAddOptions(only);
-  if (window.CBUnsaved && !shopCardState.unsaved) shopCardState.unsaved = !!CBUnsaved.form({ dirty: shopHasPending, save: shopFlushPending }); /* W24: leaving with a change still waiting for the autosave asks first; once per mount */
+  if (window.CBUnsaved && !shopCardState.unsaved) shopCardState.unsaved = !!CBUnsaved.form({ dirty: shopHasPending, save: shopFlushPending, flush: shopFlushPending, discard: shopDiscard, words: shopUnsavedWords }); /* W24/UX-270: leaving sends what waits; it asks only for what could not be saved; once per mount */
   return only ? vaultOnlyCardHTML(only, banner, shown, addOpts) : vaultFullCardHTML(banner, shown, addOpts);
 }
 /* One section — its type, an optional label that tells two of the same kind apart, and its rows. */
@@ -803,15 +803,61 @@ function shopPaint() {
 /* ── WALK-REG 2026-10-16 R19: the fields save themselves (the pattern of Print setup, cap-print.js saveSoon): a changed field saves after a short pause,
    saves never overlap (one waits for the one in flight), and "✓ Saved" stands beside the field that was saved. The two Save buttons stay in the page,
    hidden, for the walks and the keyboard-less tests that press them. A person who may not write (an actor) has no Save and no autosave. ── */
-var shopAutosave = { timer: null, saving: false, again: false, dirty: [] };
-/** the leave guard's question: a change waits for the autosave's pause, or its save is on the way */
-function shopHasPending() {
-  return shopAutosave.dirty.length > 0 || shopAutosave.saving || !!shopCardState.typed; /* typed: words in a box that has not lost focus yet (no change event, so nothing is queued) */
+var shopAutosave = { timer: null, saving: null, dirty: [], failed: [] };
+/** the fields refused (or not valid) that still stand on the page */
+function shopFailed() {
+  return shopAutosave.failed.filter(function (el) { return el.isConnected !== false; });
 }
-/** the leave guard's Save: send what waits now, without the pause (a save already on its way finishes by itself) */
-function shopFlushPending() {
+/** the leave guard's question: something is not saved yet, is on its way, or could not be saved */
+function shopHasPending() {
+  return shopAutosave.dirty.length > 0 || !!shopAutosave.saving || !!shopCardState.typed || shopFailed().length > 0; /* typed: words in a box that has not lost focus yet (no change event, so nothing is queued) */
+}
+/** send what is queued, one save at a time; a value the box itself calls invalid is not sent, and it stays "not saved" with what the server refused */
+function shopRun() {
   clearTimeout(shopAutosave.timer);
-  return shopAutosave.saving ? Promise.resolve() : shopSaveNow(shopAutosave.dirty.splice(0));
+  if (shopAutosave.saving) return shopAutosave.saving.then(shopRun);
+  var moved = shopAutosave.dirty.splice(0);
+  if (!moved.length) return Promise.resolve();
+  var valid = function (el) { return !el.checkValidity || el.checkValidity(); };
+  var good = moved.filter(valid);
+  shopAutosave.failed = shopAutosave.failed.concat(moved.filter(function (el) { return !valid(el); }));
+  var done = function (refused) {
+    shopAutosave.saving = null;
+    shopAutosave.failed = shopAutosave.failed.concat(refused || []);
+  };
+  shopAutosave.saving = shopSaveNow(good).then(done, function () { done(good); });
+  return shopAutosave.saving;
+}
+/** leaving: send now, without the pause, the box that still has the focus included */
+function shopFlushPending() {
+  if (shopCardState.typed) shopOnChange({ target: document.activeElement });
+  shopCardState.typed = false;
+  return shopRun();
+}
+/** Discard: only what is not saved goes: the timer stops, the queue empties, the old words come back and the device draft is dropped */
+function shopDiscard() {
+  clearTimeout(shopAutosave.timer);
+  var lost = shopAutosave.dirty.concat(shopFailed());
+  shopAutosave.dirty = [];
+  shopAutosave.failed = [];
+  shopCardState.typed = false;
+  var rows = lost.filter(function (el) { return !SHOP_FIELDS.some(function (pair) { return pair[0] === el.id; }); });
+  lost.forEach(function (el) { if (rows.indexOf(el) < 0) el.value = el.defaultValue; });
+  if (!rows.length) return;
+  UI._vault.sections = JSON.parse(JSON.stringify(UI._vaultBase || []));
+  _vaultPaint();
+  if (window.CBOffline) CBOffline.clearDraft('app.vault');
+}
+/** the label a person reads beside a box */
+function shopFieldName(el) {
+  var row = el.closest && el.closest('[data-testid="vault-field"]');
+  var label = row ? row.querySelector('[data-testid="vault-label"]') : document.querySelector('label[for="' + el.id + '"]');
+  return label ? label.textContent.trim() : tx('Value');
+}
+/** the question names the field that could not be saved; '' leaves the helper's own words */
+function shopUnsavedWords() {
+  var names = shopFailed().map(shopFieldName);
+  return names.length ? names.join(', ') + ' ' + tx(names.length > 1 ? 'are not saved.' : 'is not saved.') : '';
 }
 /** a field changed: a shop field or a vault row is queued for the next autosave; a seat that may not write is ignored */
 function shopOnChange(event) {
@@ -823,26 +869,15 @@ function shopOnChange(event) {
   if (!shopField && !target.closest('#vaulthost')) return;
   var old = target.nextElementSibling;
   if (old && old.getAttribute('data-saved')) old.remove();
-  shopCardState.typed = false; if (shopAutosave.dirty.indexOf(target) < 0) shopAutosave.dirty.push(target); /* typed → queued */
+  shopCardState.typed = false; shopAutosave.failed = shopAutosave.failed.filter(function (el) { return el !== target; }); /* changed again: it gets another try */
+  if (shopAutosave.dirty.indexOf(target) < 0) shopAutosave.dirty.push(target); /* typed → queued */
   shopSaveSoon();
 }
-/** save after a short pause; one save at a time, and a change made while one is on its way saves again after it */
+/** save after a short pause; a change made while a save is on its way saves again after it */
 function shopSaveSoon() {
   clearTimeout(shopAutosave.timer);
   shopAutosave.timer = setTimeout(function () {
-    if (shopAutosave.saving) {
-      shopAutosave.again = true;
-      return;
-    }
-    shopAutosave.saving = true;
-    var moved = shopAutosave.dirty.splice(0);
-    shopSaveNow(moved).then(function () {
-      shopAutosave.saving = false;
-      if (shopAutosave.again || shopAutosave.dirty.length) {
-        shopAutosave.again = false;
-        shopSaveSoon();
-      }
-    });
+    shopRun().then(function () { if (shopAutosave.dirty.length) shopSaveSoon(); });
   }, 500);
 }
 /** "✓ Saved" beside the field that was saved */
@@ -863,16 +898,21 @@ async function saveShopFields(shopEls, profileErr) {
     var pair = SHOP_FIELDS.filter(function (candidate) { return candidate[0] === el.id; })[0], value = val(el.id);
     if (value !== '') body[pair[1]] = value;
   });
-  if (!Object.keys(body).length) return;
+  var emptied = shopEls.filter(function (el) { return val(el.id) === '' && !!el.defaultValue; }); /* an emptied box is not sent: it is still not saved */
+  if (!Object.keys(body).length) return emptied;
   if (profileErr) profileErr.textContent = '';
   try {
     await api('saveProfile', { body: body });
     if (typeof UI !== 'undefined') { UI._me = null; UI._party = undefined; }
-    shopEls.forEach(shopSaid);
+    var saved = shopEls.filter(function (el) { return emptied.indexOf(el) < 0; });
+    saved.forEach(function (el) { el.defaultValue = el.value; }); /* what stands is the saved value: Discard goes back to it */
+    saved.forEach(shopSaid);
     if (typeof CBShell !== 'undefined' && CBShell.headerChanged) CBShell.headerChanged();
   } catch (failure) {
     if (profileErr) profileErr.textContent = CBAction.words(failure, tx('Could not save'));
+    return shopEls; /* refused: handed on, never swallowed */
   }
+  return emptied;
 }
 /** one pass: the shop fields that moved (one PATCH of just those), then the vault if any row moved; each outcome said beside its field */
 async function shopSaveNow(moved) {
@@ -886,8 +926,10 @@ async function shopSaveNow(moved) {
     });
   var profileErr = document.getElementById('pf_err_profile'),
     vaultErr = document.getElementById('vault_err');
-  if (shopEls.length) await saveShopFields(shopEls, profileErr);
-  if (vaultEls.length) await shopSaveVaultRows(vaultEls, vaultErr);
+  var refused = [];
+  if (shopEls.length) refused = (await saveShopFields(shopEls, profileErr)) || [];
+  if (vaultEls.length) refused = refused.concat((await shopSaveVaultRows(vaultEls, vaultErr)) || []);
+  return refused; /* the fields that are still not saved */
 }
 /** the vault half of a pass: one quiet save, then "Saved" beside each row that moved; a refusal is said under the vault card */
 async function shopSaveVaultRows(vaultEls, vaultErr) {
@@ -896,6 +938,7 @@ async function shopSaveVaultRows(vaultEls, vaultErr) {
     if (await vaultSaveQuiet()) vaultEls.forEach(shopSaid);
   } catch (failure) {
     vaultSaveFailed(failure, vaultErr);
+    return vaultEls;
   }
 }
 /** W-04: the empty gstin / address rows of the Business identity show the shop's column (nothing is saved until Save; a typed row is never replaced) */

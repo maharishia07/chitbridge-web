@@ -129,7 +129,7 @@ var CBUnsaved = (function () {
     return dirtyForms().length > 0;
   }
   /** Save or discard: Save runs every form's save() then goes on; the dialog's Cancel button is relabelled Discard */
-  function askSaveOrDiscard(savers, body, goOn, stay) {
+  function askSaveOrDiscard(savers, body, goOn, stay, drop) {
     CBConfirm(
       tx('Unsaved changes'),
       body,
@@ -152,6 +152,7 @@ var CBUnsaved = (function () {
       },
       false,
       function () {
+        drop();
         reset();
         /* the question gives its history entry back on this answer (cbConfirmHoldBack): going on in the same tick would be undone by that step */
         setTimeout(goOn, CONFIRM_SETTLE_MS);
@@ -171,12 +172,13 @@ var CBUnsaved = (function () {
     if (stayButton) stayButton.textContent = tx('Stay');
   }
   /** nothing can save it: Discard or Stay (the dialog's Cancel button reads Stay) */
-  function askDiscardOrStay(body, goOn, stay) {
+  function askDiscardOrStay(body, goOn, stay, drop) {
     CBConfirm(
       tx('Unsaved changes'),
       body,
       tx('Discard'),
       function () {
+        drop();
         reset();
         goOn();
       },
@@ -188,16 +190,30 @@ var CBUnsaved = (function () {
     var stayButton = document.querySelector('#cb_confirm [data-testid="confirm-cancel"]');
     if (stayButton) stayButton.textContent = tx('Stay');
   }
-  /** nothing moved → goOn(); something moved → ask (Save or Discard when a form can save, Discard or Stay when none can) */
+  /** ask about what is still not saved: Save or Discard when a form can save on demand; else Discard or Stay, in the form's own words when it has them (which field) */
+  function askAbout(moved, goOn, stay) {
+    var savers = moved.filter(function (registration) {
+      return typeof registration.save === 'function' && !registration.flush; /* a form that sends by itself has already tried */
+    });
+    var own = moved.map(function (registration) { return registration.words ? registration.words() : ''; }).filter(Boolean)[0];
+    var body = esc(own || tx(savers.length ? 'Save or discard what you typed?' : DISCARD_WORDS));
+    var drop = function () { moved.forEach(function (registration) { if (registration.discard) registration.discard(); }); };
+    if (savers.length) askSaveOrDiscard(savers, body, goOn, stay, drop);
+    else askDiscardOrStay(body, goOn, stay, drop);
+  }
+  /** nothing moved → goOn(); a form that saves by itself (flush) sends what waits first and is not asked about when that worked (UX-270); else ask */
   function leave(goOn, stay) {
     var moved = dirtyForms();
     if (!moved.length) return goOn();
-    var savers = moved.filter(function (registration) {
-      return typeof registration.save === 'function';
-    });
-    var body = esc(tx(savers.length ? 'Save or discard what you typed?' : DISCARD_WORDS));
-    if (savers.length) askSaveOrDiscard(savers, body, goOn, stay);
-    else askDiscardOrStay(body, goOn, stay);
+    var sending = moved.filter(function (registration) { return typeof registration.flush === 'function'; });
+    if (!sending.length) return askAbout(moved, goOn, stay);
+    var sent = function () {
+      var still = dirtyForms();
+      if (still.length) return askAbout(still, goOn, stay);
+      reset();
+      goOn();
+    };
+    Promise.all(sending.map(function (registration) { return Promise.resolve().then(registration.flush); })).then(sent, sent);
   }
   if (typeof window !== 'undefined')
     window.addEventListener('beforeunload', function (event) {
