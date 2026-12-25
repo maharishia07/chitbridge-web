@@ -12,6 +12,8 @@
 
 /** the box's state while it is open: the typed words, whether all ledgers are listed, the highlighted row */
 var BK_PICK = { open: false, words: '', all: false, at: 0 };
+/** the box last mounted: the list's own control rewrites the title when the lines arrive, and the next box takes over from it */
+var BK_PICK_BOX = null;
 
 /** is the part switched on for this device */
 function bkPickOn() {
@@ -30,7 +32,8 @@ function bkPickAll() {
 
 /** a ledger as the box names it: its number and the tree's short name */
 function bkPickName(entry) {
-  return entry.code + ' ' + (entry.short || bkShort(null, entry.name));
+  var name = String(entry.short || bkShort(null, entry.name)); /* the tree's short name may already start with the number */
+  return name.indexOf(entry.code + ' ') === 0 ? name : entry.code + ' ' + name;
 }
 
 /** what the box lists: the matches of the typed words; with none typed the ledgers with activity, then the rest behind "All N ledgers" */
@@ -118,8 +121,34 @@ function bkPickClose(box, list) {
 /** open a ledger the way the list on the left does, and leave the keyboard on the box */
 function bkPickLedger(code) {
   bkPickReset();
+  if (BK_PICK_BOX) { BK_PICK_BOX.value = BK_PICK_BOX.getAttribute('data-name'); BK_PICK_BOX.bkHeld = true; }
   bkLtPickLedger(String(code));
-  setTimeout(function () { var box = document.getElementById('lp_q'); if (box) box.focus(); }, 0);
+  setTimeout(function () { var box = document.getElementById('lp_q'); if (box) { box.focus(); box.select(); } }, 0);
+}
+
+/** what a box taken away by a redraw held: its typed words and its open list; null when the keyboard was not in it */
+function bkPickKept(was) {
+  if (!was || was.isConnected || !was.bkHeld) return null;
+  var typed = was.value === was.getAttribute('data-name') ? '' : was.value;
+  return { typed: typed, words: BK_PICK.words, open: BK_PICK.open, all: BK_PICK.all, at: BK_PICK.at };
+}
+
+/** give the new box the keyboard: with the words typed before, else with the name selected so typing replaces it */
+function bkPickRestore(box, list, kept) {
+  box.focus();
+  if (!kept.typed) box.select();
+  else box.value = kept.typed;
+  BK_PICK = { open: kept.open, words: kept.words, all: kept.all, at: kept.at };
+  bkPickPaint(box, list);
+}
+
+/** the box lost the keyboard: told apart from a box a redraw took away, which keeps what it held for the next one */
+function bkPickLeft(box, list) {
+  setTimeout(function () {
+    if (!box.isConnected || document.activeElement === box) return;
+    box.bkHeld = false;
+    if (BK_PICK.open) bkPickClose(box, list);
+  }, 0);
 }
 
 /** take a row of the list: a ledger opens, "All N ledgers" lists them */
@@ -153,7 +182,8 @@ function bkPickWire(box, list) {
   box.addEventListener('click', function () { BK_PICK.open = true; box.select(); bkPickPaint(box, list); });
   box.addEventListener('input', function () { BK_PICK.open = true; BK_PICK.words = box.value; BK_PICK.at = 0; bkPickPaint(box, list); });
   box.addEventListener('keydown', function (event) { bkPickKey(event, box, list); });
-  box.addEventListener('blur', function () { if (BK_PICK.open) bkPickClose(box, list); });
+  box.addEventListener('focus', function () { box.bkHeld = true; });
+  box.addEventListener('blur', function () { bkPickLeft(box, list); });
   list.addEventListener('mousedown', function (event) { event.preventDefault(); }); /* the box keeps the keyboard, so a press on a row is not lost to blur */
   list.addEventListener('click', function (event) { bkPickTake(box, list, event.target.closest('[role="option"]')); });
 }
@@ -191,7 +221,7 @@ function bkPickMount(heading) {
   if (!bkPickOn() || !selection || selection.party) return;
   var entry = bkLtAcct(selection.code), title = heading.parentNode;
   if (!entry) return;
-  var around = bkPickNeighbours(entry.code);
+  var around = bkPickNeighbours(entry.code), kept = bkPickKept(BK_PICK_BOX);
   heading.innerHTML = bkPickBoxHTML(bkPickName(entry));
   var box = heading.firstChild;
   heading.insertBefore(bkPickArrow('lp-prev', '‹', 'Previous ledger', around.before), box);
@@ -201,6 +231,8 @@ function bkPickMount(heading) {
   var list = title.lastElementChild;
   bkPickReset();
   bkPickWire(box, list);
+  BK_PICK_BOX = box;
+  if (kept) bkPickRestore(box, list, kept);
 }
 
 /** the Ledgers head is redrawn by the list's own control: each time its title stands without the box, mount it */
@@ -222,7 +254,7 @@ function bkPickOtherHTML(line, words) {
 
 /** the box's own style, only under html.bf-ledgerpick's marks (its elements exist only when the part is on) */
 var BK_PICK_CSS = 'html.bf-ledgerpick #bk_lt .cbl-title{position:relative}html.bf-ledgerpick #bk_lt .cbl-title h1{display:flex;align-items:center;gap:4px;overflow:visible}' +
-  '.lp-box{flex:1 1 12ch;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 8px;text-overflow:ellipsis}.lp-step{flex:0 0 auto}.lp-step:disabled{opacity:.35}' +
+  '.lp-box{flex:0 1 30ch;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 8px;text-overflow:ellipsis}.lp-step{flex:0 0 auto}.lp-step:disabled{opacity:.35}' +
   '.lp-list{position:absolute;top:100%;inset-inline-start:8px;width:min(440px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-toast,none);font-size:14px}' +
   '.lp-list[hidden]{display:none}#bk_lt #lg_out.lg-tview > .cbl-title > .lp-list:not([hidden]){display:block}#bk_lt #lg_out.lg-tview,#bk_lt #lg_out.lg-tview > .cbl-title{overflow:visible}' +
   '.lp-head{padding:6px 12px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--grey)}.lp-row{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;cursor:pointer;min-height:32px;align-items:center}' +
