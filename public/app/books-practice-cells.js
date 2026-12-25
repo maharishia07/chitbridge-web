@@ -70,8 +70,12 @@
   function basCell(r) {
     var late = basOverdueWords(r);
     if (late) return '<span style="color:var(--red-i)" data-testid="bas-overdue-' + practiceKit.escapeHtml(r.entity_id) + '">' + practiceKit.escapeHtml(late) + '</span>';
-    if (!r.bas.due_date) return '—';
+    if (!r.bas.due_date) return r.bas.why ? practiceKit.escapeHtml(/^Not registered/.test(r.bas.why) ? practiceKit.translate('Not registered') : r.bas.why) : '—'; /* ACC-588: no date has a reason, in the server's words */
     return practiceKit.escapeHtml(r.bas.form || '') + ' ' + practiceKit.escapeHtml(practiceKit.dayWords(r.bas.due_date)) + (r.bas.due_in_days != null && r.bas.due_in_days <= 30 ? ' <span class="sub">(' + practiceKit.escapeHtml(r.bas.due_in_days) + ' ' + practiceKit.escapeHtml(practiceKit.translate('days')) + ')</span>' : '');
+  }
+  /** the opened client's "Return due": the date as the cell draws it, else the server's whole reason, else "No date" (an older api sends none) */
+  function dueValue(client) {
+    return client.bas.due_date ? basCell(client) : practiceKit.escapeHtml(client.bas.why || practiceKit.translate('No date'));
   }
   /** the queries of a client in words: "2 waiting on client" · "1 on us" (with its age once over 14 days) · "—" */
   function queriesCell(r) {
@@ -206,7 +210,7 @@
       sheetLine(client, 'bank', 'Bank to year end', y.bank_to_end ? practiceKit.escapeHtml(practiceKit.translate('Yes, to')) + ' ' + practiceKit.escapeHtml(shortDay(y.end)) : practiceKit.escapeHtml(practiceKit.translate('Not yet')), 'bank') +
       sheetLine(client, 'checked', 'Entries checked', e ? practiceKit.escapeHtml(e.checked) + ' ' + practiceKit.escapeHtml(practiceKit.translate('of')) + ' ' + practiceKit.escapeHtml(e.of) : '—', 'daybook') +
       sheetLine(client, 'queries', 'Queries', queryInfo.open ? queriesCell(client) : practiceKit.escapeHtml(practiceKit.translate('None')), 'daybook') +
-      sheetLine(client, 'due', 'Return due', client.bas.due_date ? basCell(client) : practiceKit.escapeHtml(practiceKit.translate('No date')), 'periods') + '</div>';
+      sheetLine(client, 'due', 'Return due', dueValue(client), 'periods') + '</div>';
   }
   function whyLine(r) {
     var h = r.health;
