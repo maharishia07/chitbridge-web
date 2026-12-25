@@ -321,5 +321,12 @@ const run = (expr) => vm.runInContext(expr, box);
   same([cell.attrs['data-l'], cell2.attrs['data-l']], ['Name', 'Tax'], 'a wide cell skips the columns it spans');
   $('content').found = [];
   box.observed();
+  /* ACC-556: a menu press moves by replaceState, which no hashchange tells: the bulk run's note goes when the view leaves Bank */
+  const cleared = [];
+  box.bulkSummarySet = (value) => cleared.push(value);
+  box.chromeAddress(['bank', 'Bank']);
+  assert.strictEqual(cleared.length, 0, 'it stays on Bank');
+  box.chromeAddress(['tb', 'Trial balance']);
+  same(cleared, [null], 'it goes on any other view');
   console.log('accounts-page-chrome-views-load-1222: ok');
 })().catch((failure) => { console.error(failure); process.exitCode = 1; });
