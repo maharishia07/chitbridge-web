@@ -103,7 +103,7 @@ function ownPillsHTML() {
           '"' +
           (item ? ' data-testid="pl-own-' + item + '"' : '') +
           ' onclick="setOwn(\'' +
-          item +
+          escJs(item) +
           '\')">' +
           ['Everything', '✓ In my catalogue', 'Not yet'][index] +
           '</button>'
@@ -258,7 +258,7 @@ function shelfPillsHTML() {
           item[0] +
           '"' +
           ' onclick="setShelf(\'' +
-          item[0] +
+          escJs(item[0]) +
           '\')">' +
           item[1] +
           '</button>'

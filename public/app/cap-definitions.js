@@ -854,6 +854,7 @@ function cbDefSubKinds(kind) {
 
 var CBDEF_FORM = null; // { kind, sub, name, note, rules, id, version }
 
+/** open the form for a new definition of this kind, or say which setting leaves nothing to choose */
 function cbDefNew(kind) {
   var subs = cbDefSubKinds(kind);
   /* ⚠️ AN EMPTY PICKER MUST EXPLAIN ITSELF. A `text`/`form` catalogue supports no order models at all, and a
@@ -1089,7 +1090,6 @@ function cbDefProdsLive() {
     });
   return _CBDEF_PRODS_P;
 }
-
 function cbDefPickProductHTML(x, value) {
   if (_CBDEF_PRODS === undefined)
     cbDefProdsLive().then(function () {
@@ -2379,9 +2379,9 @@ function cbDefMineHTML() {
           ? '<button data-cbsid="SCR003-B03" class="cbdef-new" data-testid="cbdef-home-' +
             kind +
             '" onclick="event.stopPropagation();cbDefGoHome(\'' +
-            authorable.home.nav +
+            escJs(authorable.home.nav) +
             "','" +
-            (authorable.home.sec || '') +
+            escJs(authorable.home.sec || '') +
             '\')">' +
             esc(authorable.home.label) +
             '</button>'

@@ -210,7 +210,7 @@ function catsetDefListHTML(kind, singleKey) {
           '" onclick="catsetDefStatus(\'' +
           escJs(definition.id) +
           "','" +
-          (definition.status === 'live' ? 'draft' : 'live') +
+          escJs(definition.status === 'live' ? 'draft' : 'live') +
           '\')">' +
           (definition.status === 'live' ? tx('Back to draft') : tx('Make live')) +
           '</span>' +
@@ -285,7 +285,6 @@ function catsetDefListHTML(kind, singleKey) {
   }
   return orphanNote + '<div class="catset-dlist">' + list.map(row).join('') + live.map(row).join('') + retained.map(row).join('') + '</div>';
 }
-
 function catsetSec() {
   if (!CATSET.sec && typeof UI !== 'undefined' && UI.catsetWant) {
     CATSET.sec = UI.catsetWant;
@@ -526,6 +525,7 @@ async function catsetSelLoad(force) {
     });
   return _catselReq;
 }
+/** tick or untick one choice of a catalogue setup list, then save it; an empty list is refused */
 async function catsetSelToggle(flag, code, on) {
   var list = _CATSEL[flag] || [];
   var next = list.filter(function (x) {

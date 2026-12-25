@@ -95,7 +95,7 @@ function peBad(id, e, fallback) {
   el.innerHTML =
     '<div class="pe-' + (words.calm ? 'calm' : 'bad') + '" data-testid="pe-refused" role="alert"><span>' + (words.calm ? '⏳ ' : '⚠ ') +
     esc(words.text) + '</span>' +
-    (words.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="show(\'' + words.fix.tab + '\')">' + esc(words.fix.label) + '</button>' : '') +
+    (words.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="show(\'' + escJs(words.fix.tab) + '\')">' + esc(words.fix.label) + '</button>' : '') +
     '</div>';
 }
 function peOk(id, html) {

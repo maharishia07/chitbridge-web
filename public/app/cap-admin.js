@@ -55,6 +55,7 @@ var PF_EXPOSURE = [
   ['media', 'Pictures']
 ];
 var PF_EXPOSURE_DEFAULTS = { tax: true, offers: true, stock: true, synonyms: false, hsn: false, description: true, media: true };
+/** the "Shown to customers by default" ticks of the storefront profile, from the shop's policy flags over the defaults */
 function pfExposureDefaultsHTML(e) {
   var current = Object.assign({}, PF_EXPOSURE_DEFAULTS, (e && e.policy_flags && e.policy_flags.storefront_exposure) || {});
   return (
@@ -461,11 +462,11 @@ function misTax() {
     ) +
     taxLeftOutHtml(taxLeftOutOf(taxLedger)) + '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
     '<button data-cbsid="INS001-B03" onclick="misTaxSetMonth(\'' +
-    shifted(-1) +
+    escJs(shifted(-1)) +
     '\')">‹</button><button data-cbsid="INS001-B04" class="on">' +
     esc(m) +
     '</button><button data-cbsid="INS001-B05" onclick="misTaxSetMonth(\'' +
-    shifted(1) +
+    escJs(shifted(1)) +
     '\')">›</button></span>' +
     '<span class="misbar-r" style="font-size:var(--fs-1);color:var(--grey)">' +
     esc((taxLedger.gstin ? 'GSTIN ' + taxNumberShown(taxLedger.country, taxLedger.gstin) : tx('no GSTIN on the profile')) + ' · ' + taxLedger.registration) +
@@ -638,7 +639,6 @@ function _misSpark(series) {
     '" r="4" fill="var(--blue)" stroke="#fff" stroke-width="2"/></svg>'
   );
 }
-
 function misPosition(m) {
   var tot = m.committed + m.forecast;
   var pct = tot ? Math.round((m.committed / tot) * 100) : 0;

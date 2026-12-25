@@ -12,7 +12,7 @@
  * Dropped from the workshop MIS, and why: Position · Flow · Friction · Trust · Plan · Tax bands (browser sums, a second answer), the sparkline,
  *   "✨ Explain" (AI narration over a client sum), the two-pane rail. A statutory tax figure is CB Accounts' GST close, not a report tile.
  * Host globals (finance.html, as cap-finance-cash.js): api · EP (CB_MIS_EP misMetrics) · esc · tx · txn · CBList · CBLocale · ftNav · FIN.
- * OWNS      the Reports tab's state (FM) and the two MIS rules both surfaces share — misWindow (period → since) and misReadAt (the read stamp)
+ * OWNS      the Reports tab's state (MIS_TAB) and the two MIS rules both surfaces share — misWindow (period → since) and misReadAt (the read stamp)
  * RPT2: #/reports/trend hands fmMount/fmLoad to app/cap-mis-trend.js (trMount/trLoad); fmViews links the two views.
  * CALLED BY public/finance.html (script tag) · public/app/cap-finance.js (fmLoad · fmMount) · public/app/cap-mis-trend.js (fmLoad · fmViews · fmMount) · public/app/cap-admin.js (misWindow · misReadAt, at 1112 and 1323;
  *           app.html only loads this file through ensureCap, CAP_WITH admin: shop · settings · mis)
@@ -32,10 +32,10 @@ function misReadAt(readAtMs) {
   return tx('live') + ' · ' + CBLocale.time(readAtMs);
 }
 
-var FM = { gen: 0, period: '30', r: null, state: 'loading', err: null, api: null, asOf: null, dues: null };
+var MIS_TAB = { gen: 0, period: '30', r: null, state: 'loading', err: null, api: null, asOf: null, dues: null };
 
 function fmSetPeriod(p) {
-  FM.period = p;
+  MIS_TAB.period = p;
   fmPaintTop();
   fmLoad();
 }
@@ -124,34 +124,34 @@ var FM_COLS = ['all', 'received', 'sent'];
 /** a failed read: logged, shown as "denied" for a 403 and "error" for anything else, the failure kept for the card */
 function fmLoadFailed(failure) {
   if (typeof cblog === 'function') cblog('error', 'reports: ' + ((failure && failure.message) || failure));
-  FM.state = failure && failure.status === 403 ? 'denied' : 'error';
-  FM.err = failure;
+  MIS_TAB.state = failure && failure.status === 403 ? 'denied' : 'error';
+  MIS_TAB.err = failure;
 }
 /** Loads the figures for the chosen view, keeping only the latest answer. */
 async function fmLoad(quiet) {
   if (pcOn()) return pcLoad(); /* MISCH: #/reports/pictures (app/cap-mis-pictures.js) */
   if (trOn()) return trLoad(quiet); /* RPT2: #/reports/trend is the Trend view (app/cap-mis-trend.js) */
-  var generation = ++FM.gen;
+  var generation = ++MIS_TAB.gen;
   if (!quiet) {
-    FM.state = 'loading';
-    if (FM.api) FM.api.refresh();
+    MIS_TAB.state = 'loading';
+    if (MIS_TAB.api) MIS_TAB.api.refresh();
   }
   try {
-    var read = await Promise.all([api('misMetrics', { query: { since: misWindow(FM.period) } }), fmDuesRead()]);
-    if (generation !== FM.gen) return;
+    var read = await Promise.all([api('misMetrics', { query: { since: misWindow(MIS_TAB.period) } }), fmDuesRead()]);
+    if (generation !== MIS_TAB.gen) return;
     var reply = read[0];
-    FM.dues = read[1];
-    FM.r = reply || null;
-    FM.asOf = Date.now();
-    FM.state = 'ready';
-    FM.err = null;
+    MIS_TAB.dues = read[1];
+    MIS_TAB.r = reply || null;
+    MIS_TAB.asOf = Date.now();
+    MIS_TAB.state = 'ready';
+    MIS_TAB.err = null;
     ftNav();
   } catch (e) {
-    if (generation !== FM.gen) return;
+    if (generation !== MIS_TAB.gen) return;
     fmLoadFailed(e);
   }
   fmPaintTop();
-  if (FM.api) FM.api.refresh();
+  if (MIS_TAB.api) MIS_TAB.api.refresh();
 }
 /** FW2-06: the money this tab used to leave out — the SAME dues read the Pictures cards and the Dues tab paint (booksDues aged_totals, the whole set's, one row asked);
  *  a seat that may not read money (403) or a shop with no books gets no strip, never a failed tab */
@@ -168,8 +168,8 @@ function fmDuesRead() {
 /** FW2-06: the one money line over the counts — what customers owe the shop and what it owes suppliers, as the server's aged_totals carry them (nothing added here;
  *  a supplier's total is signed negative as its rows are, painted as an amount like books-grant-list tieOutLine); a side the server did not send is left out */
 function fmMoneyLine() {
-  var totals = (FM.dues && FM.dues.aged_totals) || {},
-    cur = FM.dues && FM.dues.currency,
+  var totals = (MIS_TAB.dues && MIS_TAB.dues.aged_totals) || {},
+    cur = MIS_TAB.dues && MIS_TAB.dues.currency,
     parts = [];
   if (totals.customer && totals.customer.balance_minor != null) parts.push(tx('Owed to you') + ' ' + bkMoney(totals.customer.balance_minor, cur));
   if (totals.supplier && totals.supplier.balance_minor != null) parts.push(tx('You owe suppliers') + ' ' + bkMoney(Math.abs(Number(totals.supplier.balance_minor)), cur));
@@ -181,8 +181,8 @@ function fmRetry() {
 
 /** The report rows once the figures are ready, else none. */
 function fmRows() {
-  var report = FM.r;
-  if (!report || FM.state !== 'ready') return [];
+  var report = MIS_TAB.r;
+  if (!report || MIS_TAB.state !== 'ready') return [];
   return FM_ROWS.map(function (item) {
     var row = { key: item.key, label: item.label, door: item.door, opens: item.opens, noun: item.noun };
     FM_COLS.forEach(function (c) {
@@ -275,9 +275,9 @@ function fmNext(row) {
 }
 /** The page head with any notices about the figures. */
 function fmHead() {
-  var report = FM.r,
+  var report = MIS_TAB.r,
     notices = [];
-  if (report && FM.state === 'ready') {
+  if (report && MIS_TAB.state === 'ready') {
     notices.push({
       tid: 'fm-rule',
       text:
@@ -298,18 +298,18 @@ function fmPaintTop() {
   var pill = function (periodKey, words) {
     return (
       '<button data-cbsid="FIN008-B02" type="button" class="tab" aria-pressed="' +
-      (FM.period === periodKey ? 'true' : 'false') +
+      (MIS_TAB.period === periodKey ? 'true' : 'false') +
       '" data-testid="fm-period-' +
       periodKey +
       '" onclick="fmSetPeriod(\'' +
-      periodKey +
+      escJs(periodKey) +
       '\')">' +
       esc(words) +
       '</button>'
     );
   };
   var asOf =
-    FM.state === 'ready' && FM.asOf ? '<span class="sub" data-testid="fm-asof" style="margin-inline-start:12px">' + esc(misReadAt(FM.asOf)) + '</span>' : '';
+    MIS_TAB.state === 'ready' && MIS_TAB.asOf ? '<span class="sub" data-testid="fm-asof" style="margin-inline-start:12px">' + esc(misReadAt(MIS_TAB.asOf)) + '</span>' : '';
   el.innerHTML =
     fmViews('measures') +
     '<div class="tabs" role="group" aria-label="' +
@@ -348,8 +348,8 @@ function fmViews(current) {
   );
 }
 function fmDeniedWords() {
-  return FM.state === 'denied'
-    ? { title: (typeof CBRoles !== 'undefined' ? CBRoles.refusal('reports') : ''), sub: (FM.err && FM.err.message) || '' }
+  return MIS_TAB.state === 'denied'
+    ? { title: (typeof CBRoles !== 'undefined' ? CBRoles.refusal('reports') : ''), sub: (MIS_TAB.err && MIS_TAB.err.message) || '' }
     : { title: tx('Could not read the reports.'), sub: tx('Nothing was lost. Try again.') };
 }
 /** Mounts the chosen view: Pictures, Trend or the plain figures. */
@@ -362,7 +362,7 @@ function fmMount(frame) {
   node.className = 'screen flush';
   node.innerHTML = '<div id="fm_top" data-testid="fm-top"></div><div id="fm_list" data-testid="fm-list" style="flex:1 1 auto;min-height:0"></div>';
   fmPaintTop();
-  FM.api = CBList.mount(document.getElementById('fm_list'), {
+  MIS_TAB.api = CBList.mount(document.getElementById('fm_list'), {
     key: 'fin-reports',
     t: tx,
     rows: fmRows,
@@ -378,7 +378,7 @@ function fmMount(frame) {
     fill: false,
     head: fmHead,
     state: function () {
-      return FM.state === 'ready' ? 'ready' : FM.state === 'loading' ? 'loading' : 'error';
+      return MIS_TAB.state === 'ready' ? 'ready' : MIS_TAB.state === 'loading' ? 'loading' : 'error';
     },
     error: fmDeniedWords,
     onRetry: fmRetry,
@@ -388,5 +388,5 @@ function fmMount(frame) {
     },
     next: fmNext
   });
-  if (!frame) fmLoad(!!FM.r);
+  if (!frame) fmLoad(!!MIS_TAB.r);
 }

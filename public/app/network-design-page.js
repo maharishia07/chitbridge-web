@@ -130,7 +130,7 @@ function paintList() {
             '<div data-cbsid="NLB001-C03" role="button" tabindex="0" class="st0' +
             (labState.st && labState.st.id === item.id ? ' on' : '') +
             '" onclick="pick(\'' +
-            item.id +
+            escJs(item.id) +
             '\')">' +
             '<div class="r1"><b>' +
             esc(item.name) +
