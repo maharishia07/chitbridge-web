@@ -1,7 +1,7 @@
 /* app/bank-group-calendar.js — the open bank group as a calendar BESIDE its lines (first use of CBDraw.calendar, SPEC-group-calendar §7). Pressing a day picks that day's lines in the list; the one answer and Accept (the board's) act on the picked lines.
  * OWNS      bgcOpenHtml (Lines | Calendar; calendar left, list right) · the picks (board.sel), the day shown from a row (board.seen), the list's scroll · the flags in words (bank-groups.js bgpFlags finds them)
  * CALLED BY bank-group-board.js (bgbOpenHtml, bgbSets, bgbRun); tests e2e/chart-draw-calendar.test.cjs, e2e/walk-group-calendar.cjs
- * FLOW      the open group's lines ──▶ CBDraw.calendar + one row a line ──▶ press a day: pick its lines and scroll to them · press a row: outline its day ──▶ the board's answer + Accept
+ * FLOW      the open group's lines (in the board's order, inside its amount limits) ──▶ CBDraw.calendar + one row a line ──▶ press a day: pick its lines and scroll to the first of them in the list · press a row: outline its day and bring it into view ──▶ the board's answer + Accept
  * ⭐ THE SWITCH IS OFF: only a device with localStorage cb_bank_calendar = '1' sees the control; without it the group is drawn exactly as before. It posts nothing itself.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
@@ -10,10 +10,12 @@
  */
 'use strict';
 let bgcWaiting = false;
+/* what a day on the calendar must clear to count as seen: the page's sticky top, and a little room at the foot */
+const BGC_TOP_PX = 142, BGC_FOOT_PX = 24;
 /* the board's own state object, handed in by the board when it paints (its view and pressed day are kept there) */
 let bgcBoard = {};
 /* the lines now on screen, the state of the shop for its holidays (read once), and what the next paint must scroll to or focus */
-let bgcShown = [], bgcShopState = null, bgcStateAsked = false, bgcJump = '', bgcFocusKey = '';
+let bgcShown = [], bgcShopState = null, bgcStateAsked = false, bgcJump = '', bgcFocusKey = '', bgcShowDay = '';
 /** the preview switch of this device */
 function bgcSwitchedOn() {
   return cbStoreRead('cb_bank_calendar', '') === '1';
@@ -89,6 +91,7 @@ function bgcPicking(board) {
 function bgcSet(field, value) {
   bgcBoard[field] = value;
   if (field === 'as') Object.assign(bgcBoard, { sel: {}, seen: '' });
+  if (field === 'seen') bgcShowDay = value;
   bankStmtPaint();
 }
 /** a day pressed on the calendar: its lines are picked (all picked already: unpicked), and the list scrolls to them */
@@ -133,8 +136,17 @@ function bgcAllLines(lines) {
   const all = read.filter((item) => item && item.line && item.line.debit_minor > 0).concat(lines); /* sum-ok: a compare, money out only */
   return [...new Map(all.map((item) => [item.key, item])).values()];
 }
-/** after the paint: the list keeps its place; a pressed day is scrolled to; a ticked box keeps the focus */
+/** a day outlined from a row press is brought into view when its month is off screen (under the page's sticky top, or below the window) */
+function bgcRevealDay(day) {
+  const cell = day && document.querySelector('.bgc-cal [data-cbcal-day="' + day + '"]');
+  if (!cell) return;
+  const box = cell.getBoundingClientRect();
+  if (box.top < BGC_TOP_PX || box.bottom > window.innerHeight - BGC_FOOT_PX) cell.scrollIntoView({ block: 'center' });
+}
+/** after the paint: the list keeps its place; a pressed day is scrolled to (the first of its lines in the order shown); a row's day is shown on the calendar; a ticked box keeps the focus */
 function bgcAfterPaint() {
+  bgcRevealDay(bgcShowDay);
+  bgcShowDay = '';
   const list = document.querySelector('[data-testid="bank-group-list"]');
   if (!list) return;
   list.scrollTop = bgcBoard.top || 0;
@@ -145,22 +157,23 @@ function bgcAfterPaint() {
   if (box) box.focus({ preventScroll: true });
   bgcJump = bgcFocusKey = '';
 }
-/** calendar on the left, every line in date order on the right (stacked on a narrow screen) */
-function bgcSplitHtml(lines, actions) {
-  const all = bgcAllLines(lines), flags = bgpFlags(lines, all.map(bgcDayOf).sort().pop() || '', all), options = bgcOptions(lines, flags);
+/** calendar on the left, the lines in the order shown on the right (stacked on a narrow screen); tools = { html: sort and limits over the list, whole: the group's lines before the limits, so the flags read them all } */
+function bgcSplitHtml(lines, actions, tools) {
+  const all = bgcAllLines(tools.whole), flags = bgpFlags(lines, all.map(bgcDayOf).sort().pop() || '', all), options = bgcOptions(lines, flags);
   const rows = lines.map((item) => bgcRowHtml(item, flags[item.key], options.holidays)).join('');
   const note = !bgcStateLists() || bgcState() !== '' ? '' : '<p class="cbcal-note" data-testid="bank-group-nostate">' + bgbEsc(tx('State holidays are not marked: your state is not set.')) + '</p>';
   if (typeof queueMicrotask === 'function' && typeof document !== 'undefined') queueMicrotask(bgcAfterPaint);
   return '<div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal" data-testid="bank-group-calendar">' + bgcMonthsHtml(lines, options) + CBDraw.calendar(lines, options) + note + '</div>' +
-    '<div class="bgc-side">' + bgcBarHtml(lines, actions) + '<div class="bgc-list" role="group" data-testid="bank-group-list" tabindex="0" aria-label="' + bgbEsc(tx('Lines in date order')) + '" onscroll="bgcBoard.top=this.scrollTop">' + rows + '</div></div></div></div>';
+    '<div class="bgc-side">' + bgcBarHtml(lines, actions) + tools.html + '<div class="bgc-list" role="group" data-testid="bank-group-list" tabindex="0" aria-label="' + bgbEsc(bgcBoard.sort === 'amount' ? tx('Lines, largest amount first') : tx('Lines in date order')) + '" onscroll="bgcBoard.top=this.scrollTop">' + rows + '</div></div></div></div>';
 }
 /** the open group's lines and the board's actions: as before when the switch is off or in the Lines view; in the calendar view, the split */
-function bgcOpenHtml(lines, lineHtml, board, actions) {
+function bgcOpenHtml(lines, lineHtml, board, actions, tools) {
   bgcBoard = board || bgcBoard;
-  const plain = () => lines.map(lineHtml).join('') + (actions || '');
+  const over = tools || { html: '', whole: lines };
+  const plain = () => over.html + lines.map(lineHtml).join('') + (actions || '');
   if (!bgcSwitchedOn() || !bgcDrawReady()) return plain();
   if (bgcBoard.as !== 'calendar') return bgcSwitchHtml() + plain();
   bgcShown = lines;
-  return bgcSwitchHtml() + bgcSplitHtml(lines, actions);
+  return bgcSwitchHtml() + bgcSplitHtml(lines, actions, over);
 }
 if (typeof module !== 'undefined') module.exports = { bgcOpenHtml };

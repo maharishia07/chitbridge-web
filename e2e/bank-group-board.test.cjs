@@ -52,6 +52,45 @@ assert.strictEqual(K.bkyActionOf(key('a', { ctrlKey: true }), true), '', 'Ctrl+A
 assert.strictEqual(K.bkyActionOf(key('a', { repeat: true }), true), '', 'a held key does nothing');
 ok('keys: Esc, A and P act on an open group only, never in a box, with a modifier or held down');
 const src = (file) => fs.readFileSync(app(file), 'utf8');
+/* the order shown and the At least / Under limits (25 Dec). HAND FIGURES: k1 3 Jul 500.00 · k2 1 Jul 1,200.00 · k3 2 Jul 500.00 · k4 4 Jul 80.00 · k5 5 Jul 2,000.00 */
+global.CBMoney = require(path.join(__dirname, '..', 'public', 'engine', 'money.js'));
+global.bulkAmountIn = require(app('bank-bulk.js')).bulkAmountIn;
+const four = [['k1', '03', 50000], ['k2', '01', 120000], ['k3', '02', 50000], ['k4', '04', 8000]].map(([key, day, minor]) => ({ key, line: { date: '2026-07-' + day, debit_minor: minor } }));
+const five = four.concat({ key: 'k5', line: { date: '2026-07-05', debit_minor: 200000 } });
+const keys = (items) => items.map((item) => item.key).join();
+let calendar = false;
+Object.assign(global, { bkshGuessItem: (key) => ({ item: four.find((item) => item.key === key) || null }), bankStmtPaint: () => {}, bgcPicking: () => calendar });
+assert.strictEqual(keys(B.bgbOrdered(five)), 'k2,k3,k1,k4,k5');
+B.bgbSortBy('amount');
+assert.strictEqual(keys(B.bgbOrdered(five)), 'k5,k2,k3,k1,k4');
+assert.strictEqual(keys(five), 'k1,k2,k3,k4,k5', 'the group itself is never reordered');
+assert.strictEqual(keys(B.bgbSets({ items: four }).rest), 'k1,k2,k3,k4', 'the order shown is not what is posted');
+ok('sort: by date, or by amount largest first with equal amounts in date order; the posted set is unchanged');
+
+/* calendar view: all four picked, then At least 500.00 hides 80.00 */
+calendar = true;
+Object.assign(B.GROUP_BOARD, { sel: { k1: true, k2: true, k3: true, k4: true }, over: '', limit: '' });
+B.bgbLimit('over', '500.00');
+assert.strictEqual(Object.keys(B.GROUP_BOARD.sel).join(), 'k1,k2,k3', '500.00 is at least 500.00; 80.00 is unpicked');
+assert.strictEqual(B.GROUP_BOARD.dropped, 1);
+B.GROUP_BOARD.sel.k4 = true;
+assert.strictEqual(keys(B.bgbSets({ items: four }).rest), 'k1,k2,k3', 'a hidden line is never posted, picked or not');
+delete B.GROUP_BOARD.sel.k4;
+B.bgbLimit('over', '');
+assert.strictEqual(keys(B.bgbSets({ items: four }).rest), 'k1,k2,k3', 'the limit cleared: the line it unpicked stays unpicked');
+/* the other direction: Under 500.00 keeps 80.00 only */
+B.bgbLimit('limit', '500');
+assert.strictEqual(Object.keys(B.GROUP_BOARD.sel).join() + '|' + B.GROUP_BOARD.dropped, '|3');
+/* Lines view: every shown line is in the answer; a hidden one is in neither set, unticked or not */
+calendar = false;
+Object.assign(B.GROUP_BOARD, { odd: { k2: true }, over: '', limit: '500' });
+assert.strictEqual(keys(B.bgbSets({ items: four }).rest) + '|' + keys(B.bgbSets({ items: four }).odd), 'k4|');
+B.bgbLimit('limit', '');
+assert.strictEqual(keys(B.bgbSets({ items: four }).rest) + '|' + keys(B.bgbSets({ items: four }).odd), 'k1,k3,k4|k2');
+B.bgbLimit('over', '1,000');
+assert.strictEqual(keys(B.bgbSets({ items: four }).rest), 'k1,k3,k4', 'a box that is not a plain amount hides nothing');
+Object.assign(B.GROUP_BOARD, { odd: {}, over: '', limit: '', sel: {}, sort: 'date', dropped: 0 });
+ok('limits: a hidden line is never posted and is unpicked; cleared, everything is shown again');
 assert.ok(/controller\.forget\(/.test(src('bank-group-board.js')) && /forget: function/.test(src('bank-preview.js')), 'the moved lines teach no rule');
 assert.ok(/confirmAsk\(tx\('Add these lines\?'\), '<p data-testid="bank-group-confirm">' \+ bgbEsc\(review\.words\)/.test(src('bank-group-board.js')), 'the review line is the confirm body');
 assert.ok(/await bulkRun\(keys\)/.test(src('bank-group-board.js')) && !/postReady|api\('booksEntry|bkshPostLine/.test(src('bank-group-board.js')), 'one runner, no second post path');
