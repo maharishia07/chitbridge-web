@@ -23,7 +23,7 @@ const NOTE = {
 };
 function page(extra) {
   const nodes = {};
-  const ctx = Object.assign({ console, tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), nodes,
+  const ctx = Object.assign({ console, taxNumberShown: (country, number) => String(number || ''), tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), nodes,
     esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
     document: { getElementById: (id) => nodes[id] || null } }, extra || {});
   vm.createContext(ctx);

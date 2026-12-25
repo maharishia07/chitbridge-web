@@ -22,9 +22,11 @@
    * carried; the bars are geometry only. */
   var COMPARE_SIZE = { row: 14, labelW: 88, textW: 58, gap: 4, cap: 100 };
   /** the change as the server carried it, printed: a sign for a rise or fall, no sign and no colour for zero (a fall that rounds to -0 reads 0.0%) */
-  function changeText(pct) {
+  function changeText(pct, was) {
     var value = figure(pct);
     if (value === null) return '';
+    var outside = root.CBUiMoney ? root.CBUiMoney.percentOutside(Math.round(value * 100), was) : null; /* the one no-percent rule (app/ui-money.js) */
+    if (outside !== null) return outside;
     if (value === 0) return '0.0%';
     return (value > 0 ? '+' : '−') + Math.abs(value).toFixed(1) + '%';
   }
@@ -78,7 +80,7 @@
   }
   /** the change printed at the right with its ▲ / ▼, or what the caller printed in its place; '' when there is neither */
   function compareChangeSvg(row, index, y, barHeight, layout, changePct) {
-    var shown = changeText(row.changePct) || String(row.words || '');
+    var shown = changeText(row.changePct, row.before) || String(row.words || '');
     if (!shown) return '';
     var glyph = changePct === null || changePct === 0 ? '' : changePct > 0 ? '▲' : '▼';
     return (
