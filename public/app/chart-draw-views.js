@@ -321,13 +321,13 @@
 
   var MONTH_ROOM = 40, SIDE_ROOM = 60; /* a narrow page: the least one month and the side amounts take, at the page's own letter size */
   /** while the months scroll sideways the side amounts stay: a copy of them lies over the left edge */
-  function keepSide(body, svg) {
-    var texts = svg.querySelectorAll('[data-axis="amount"]'), doc = body.ownerDocument;
-    var scroller = doc.createElement('div'), side = svg.cloneNode(false), high = svg.getAttribute('viewBox').split(' ')[3], wide = 0;
+  function keepSide(body, drawing) {
+    var texts = drawing.querySelectorAll('[data-axis="amount"]'), doc = body.ownerDocument;
+    var scroller = doc.createElement('div'), side = drawing.cloneNode(false), high = drawing.getAttribute('viewBox').split(' ')[3], wide = 0;
     scroller.style.overflowX = 'auto';
     body.style.position = 'relative';
-    body.insertBefore(scroller, svg);
-    scroller.appendChild(svg);
+    body.insertBefore(scroller, drawing);
+    scroller.appendChild(drawing);
     if (!texts.length) return;
     [].forEach.call(texts, function (text) { wide = Math.max(wide, Number(text.getAttribute('x')) + 4); side.appendChild(text.cloneNode(true)); }); /* sum-ok: pixels of the side amounts, no money */
     side.removeAttribute('data-testid');
@@ -341,11 +341,11 @@
     if (!(room > 0 && room < CHART_WIDTH) || isInside(options) || state.view === 'table') return;
     options.fitWidth = Math.max(room, state.points.length * MONTH_ROOM + SIDE_ROOM); /* sum-ok: the drawing's width in pixels, no money */
     body.innerHTML = series(state.view, state.points, options);
-    var svg = body.querySelector('svg');
-    if (!svg || options.fitWidth <= room) return;
-    svg.style.width = options.fitWidth + 'px';
-    svg.style.maxWidth = 'none';
-    keepSide(body, svg);
+    var drawing = body.querySelector('svg');
+    if (!drawing || options.fitWidth <= room) return;
+    drawing.style.width = options.fitWidth + 'px';
+    drawing.style.maxWidth = 'none';
+    keepSide(body, drawing);
   }
 
   /* ── the type dropdown: a select at every width (Athi 6 Dec), never a segmented switch ── */
