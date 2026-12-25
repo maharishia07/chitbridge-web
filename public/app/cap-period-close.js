@@ -146,17 +146,17 @@ const peBasExportButtonsHTML = (r) =>
     ? peBtn('pr-csv', 'Export CSV', "peBasExport('csv')", undefined, '-') + peBtn('pr-json', 'Export JSON', "peBasExport('json')", undefined, '-')
     : '';
 /** what both files hold, from the answer the page drew (no sum of its own): the period, each label with its amount, and the headline amount. The entries behind a label are not on this page, so none are written */
-function peBasFile(r) {
-  const amount = (minor) => (minor == null ? '' : bkPlainMinor(minor, r.currency));
-  const toPay = peReturnToPay(r);
+function peBasFile(answer) {
+  const amount = (minor) => (minor == null ? '' : bkPlainMinor(minor, answer.currency));
+  const toPay = peReturnToPay(answer);
   return {
-    return: r.form,
+    return: answer.form,
     status: 'prepared, not lodged',
-    figures: r.stage && r.stage.code === 'part' ? peReturnStage(r).word : '',
-    period: r.period.label || r.period.period,
-    due: r.period.due || '',
-    currency: r.currency,
-    labels: (r.boxes || []).map((box) => ({ code: box.code, label: box.label, amount: amount(box.amount_minor), tax: amount(box.tax_minor) })),
+    figures: answer.stage && answer.stage.code === 'part' ? peReturnStage(answer).word : '',
+    period: answer.period.label || answer.period.period,
+    due: answer.period.due || '',
+    currency: answer.currency,
+    labels: (answer.boxes || []).map((box) => ({ code: box.code, label: box.label, amount: amount(box.amount_minor), tax: amount(box.tax_minor) })),
     total: { label: toPay.label, amount: amount(toPay.minor) }
   };
 }
