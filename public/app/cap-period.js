@@ -1115,7 +1115,7 @@ function peReturnOpen(code) {
 function peReturnBlock(returnAnswer) {
   const currency = returnAnswer.currency,
     period = returnAnswer.period || {},
-    lines = [(returnAnswer.name || returnAnswer.form) + ' · ' + (period.label || period.period || '') + (period.due ? ' · ' + tx('due') + ' ' + period.due : '')];
+    lines = [(returnAnswer.name || returnAnswer.form) + ' · ' + (period.label || period.period || '') + (period.due ? ' · ' + tx('due') + ' ' + bkDate(period.due) : '')];
   (returnAnswer.boxes || []).forEach((item) => {
     if (item.amount_minor == null && item.tax_minor == null) return;
     lines.push(

@@ -156,7 +156,7 @@ function peReturnPrintRow(box, hasTax, currency) {
 /** the top of the printed return: the form's name, the authority, the period and its due date, then the basis */
 function peReturnPrintTop(answer) {
   const period = answer.period || {};
-  const due = period.due ? ' · ' + esc(tx('due')) + ' ' + esc(period.due) : '';
+  const due = period.due ? ' · ' + esc(tx('due')) + ' ' + esc(bkDate(period.due)) : '';
   return (
     '<h2 class="pr-print-title">' + esc(answer.name || answer.form) + '</h2>' +
     '<div class="pe-note">' + esc(answer.authority || '') + ' · ' + esc(period.label || period.period || '') + due + '</div>' +
