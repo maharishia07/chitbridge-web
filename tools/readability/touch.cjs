@@ -8,7 +8,7 @@
  *
  * THE RATCHET (the owner, 2 Dec 2026, replaces the 0-only switch): a touched EXISTING file passes at 0 or strictly lower than its base (better); same or worse fails;
  * a NEW file must be at 0.
- * THE FINDING WAIVER (ATHI-DECISIONS 13, 18 Dec 2026): a PR whose BODY names the finding it fixes (walk row FW-/W-/AW-<n>, "FINDINGS row <n>", SEC-<n> or "cb-security finding") may touch an EXISTING
+ * THE FINDING WAIVER (ATHI-DECISIONS 13, 18 Dec 2026): a PR whose BODY names the finding it fixes (walk row FW-/W-/AW-<n>, "FINDINGS row <n>", SEC-<n>, "cb-security finding", or accounting row ACC-<n>: the owner, 25 Dec 2026) may touch an EXISTING
  * file that stays the same (not higher: the ratchet check still fails a rise). Any other touch still needs better or 0. The body is read by ONE regex match (findingNamed), never run, never a label or branch name. The date FAIL_FROM (already past) decides only whether a miss is red; an old --today in a fixture reads warn. api tools/touched-routes.cjs reads the date from here too.
  */
 'use strict';
@@ -41,7 +41,7 @@ function ruleTouch(file, before, after, mode, waived) {
 }
 
 /** the finding ids a PR body names; ONE regex match, no eval, no parse: the body is user-written text (cb-security) */
-const FINDING_RE = /(?:\b(?:FW|AW|W|SEC)-\d{1,5}\b|\bW-RH\d{1,3}-P\d-\w{1,12}\b|\bFW\d{1,3}-[A-Z]?\d{1,3}\b|\bFINDINGS row \d{1,5}\b|\bcb-security finding\b)/;
+const FINDING_RE = /(?:\b(?:FW|AW|W|SEC|ACC)-\d{1,5}\b|\bW-RH\d{1,3}-P\d-\w{1,12}\b|\bFW\d{1,3}-[A-Z]?\d{1,3}\b|\bFINDINGS row \d{1,5}\b|\bcb-security finding\b)/;
 function findingNamed(body) {
   return typeof body === 'string' && FINDING_RE.test(body.slice(0, 200000));
 }
