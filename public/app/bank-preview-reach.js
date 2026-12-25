@@ -87,7 +87,9 @@
     names.forEach(function (name) { kept[name] = Object.assign({}, preview[name]); });
     return function () { names.forEach(function (name) { preview[name] = Object.assign({}, kept[name]); }); };
   }
-  var reachKit = { carryAnswers: carryAnswers, holdAnswers: holdAnswers, adoptAnswers: adoptAnswers, takeAnswerBack: takeAnswerBack, readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
+  /** keep the rule an answer taught, unless the line was answered quietly (a part of a payee) */
+  function teach(preview, ref, rule) { if (rule && !preview.quiet[ref]) preview.taught[ref] = rule; }
+  var reachKit = { carryAnswers: carryAnswers, holdAnswers: holdAnswers, teach: teach, adoptAnswers: adoptAnswers, takeAnswerBack: takeAnswerBack, readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
   root.CBBankPreviewReach = reachKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = reachKit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

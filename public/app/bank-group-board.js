@@ -288,8 +288,8 @@ function bgbOpenHtml(group, chart) {
   const busy = bgbPosting();
   const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="bgbAccept(this.dataset.group)">' + bgbEsc(tx('Accept')) + '</button>';
   const said = !review.ok ? bgbWhyNot(sets, busy) : GROUP_BOARD.nothing && GROUP_BOARD.nothing.picks === bgbPickSign(group) ? GROUP_BOARD.nothing.words : '';
-  const why = said ? ' <small class="bd-why" role="status" data-testid="bank-group-why">' + bgbEsc(said) + '</small>' : '';
-  const actions = bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + why;
+  const reasonHtml = said ? ' <small class="bd-why" role="status" data-testid="bank-group-why">' + bgbEsc(said) + '</small>' : '';
+  const actions = bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + reasonHtml;
   return '<div class="bgb-open" data-testid="bank-group-window">' + (typeof bgcOpenHtml === 'function' ? bgcOpenHtml(lines, bgbLineHtml, GROUP_BOARD, actions, tools) : tools.html + lines.map(bgbLineHtml).join('') + actions) + '</div>';
 }
 /** the answer of the odd set: Personal is the drawings kind; another account is the one answer; later posts nothing */

@@ -94,7 +94,7 @@
       return proposal;
     }
     delete preview.resolveRefusal[ref];
-    if (resolved.taught && !preview.quiet[ref]) preview.taught[ref] = Line.taughtWith(resolved.taught, preview.invoice[ref]);
+    Reach.teach(preview, ref, resolved.taught && Line.taughtWith(resolved.taught, preview.invoice[ref]));
     return holdProposal_(Line.withBillPick(resolved, preview.billPick[ref], opts.currency), opts, preview, ref, line);
   }
   /** the statement as the engine's project() reads it: its currency is what the FILE or the person said (B5-05), its balances and the rows the reader skipped */
@@ -303,8 +303,7 @@
     })[0];
     var read = item ? answersOf(item, key, given) : { why: 'This line is not on the statement.' };
     delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key], delete preview.keep[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
-    delete preview.dupAck[key]; /* a new answer for the line: the second-payment choice was for the old one */
-    delete preview.quiet[key]; /* a single answer teaches as it always did */
+    delete preview.dupAck[key]; delete preview.quiet[key]; /* a new answer: the second-payment choice was for the old one, and a single answer teaches as it always did */
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key]; /* the api asked a question of this line (nothing was posted): the new answer lets it be tried again */
     if (read.answers) {
       delete preview.supplier[key]; /* a new answer (another rate or account) voids the number and the books' split laid for the old one */
@@ -432,8 +431,7 @@
         return editParty(opts, preview, key, edit);
       },
       forget: function (keys) { keys.forEach(function (key) { delete preview.taught[key]; }); }, /* a moved line teaches no rule */
-      resolveMany: function (keys, given, quiet) { var said = keys.map(function (key) { var one = resolveLine(opts, preview, key, given, true); if (quiet) preview.quiet[key] = true; return one; }); projectAgain(opts, preview); projectAgain(opts, preview); return said; }, /* the same answer for many lines, projected twice in all; quiet: the answer teaches no rule (a PART of a payee was picked, the rest keep their standing) */
-      checkpoint: function () { var back = Reach.holdAnswers(preview); return function () { back(); projectAgain(opts, preview); projectAgain(opts, preview); }; }, /* the answers as they stand; the function returned puts them back (a confirm that was not said Yes to) */
+      resolveMany: function (keys, given, quiet) { var said = keys.map(function (key) { var one = resolveLine(opts, preview, key, given, true); preview.quiet[key] = !!quiet; return one; }); projectAgain(opts, preview); projectAgain(opts, preview); return said; }, /* the same answer for many lines, projected twice in all; quiet: the answer teaches no rule (a PART of a payee was picked, the rest keep their standing) */ checkpoint: function () { var back = Reach.holdAnswers(preview); return function () { back(); projectAgain(opts, preview); projectAgain(opts, preview); }; }, /* the answers as they stand; the function returned puts them back (a confirm that was not said Yes to) */
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
       },

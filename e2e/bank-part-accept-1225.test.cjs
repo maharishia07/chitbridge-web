@@ -35,7 +35,7 @@ const make = async () => {
   await ctl.load(text, 'a.csv');
   return ctl;
 };
-const answer = { account: 'fuel', tax_kind: 'taxable' };
+const answer = { account: 'bank_charges', tax_kind: 'gst_free' };
 /** what a person sees of the lines: standing, whether ready, and what is proposed */
 const standing = (ctl, keys) => JSON.stringify(ctl.view().items.filter((item) => !keys || keys.indexOf(item.key) >= 0).map((item) => [item.key, item.state, !!item.ready, item.event || null]));
 const rules = (ctl) => Object.keys(ctl.view().taught || {}).filter((key) => ctl.view().taught[key]).length;
@@ -45,7 +45,8 @@ const rules = (ctl) => Object.keys(ctl.view().taught || {}).filter((key) => ctl.
   const before = standing(ctl), otherBefore = standing(ctl, others);
   const undo = ctl.checkpoint();
   ctl.resolveMany(held, answer);
-  assert.ok(rules(ctl) > 0 && standing(ctl, others) !== otherBefore, 'the fault this guards: a plain answer on ONE line teaches a rule that changes the others');
+  assert.ok(rules(ctl) > 0, 'a plain answer on one line teaches a rule: ' + JSON.stringify(ctl.view().items.map((item) => item.event || null)));
+  assert.notStrictEqual(standing(ctl, others), otherBefore, 'the fault this guards: that rule changes the other lines of the payee: ' + standing(ctl));
   undo();
   assert.strictEqual(standing(ctl), before, 'checkpoint: the answers and what they taught are gone');
   assert.strictEqual(rules(ctl), 0);
