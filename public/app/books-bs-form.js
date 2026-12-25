@@ -162,6 +162,6 @@
   }
   /* the seam: today's page calls bkBsChart(body, reply) once it is drawn; the form draws over it then. No edit to cap-books.js, and with the part off paint() does nothing */
   var chart = root.bkBsChart;
-  if (chart) root.bkBsChart = function (body, reply) { chart(body, reply); paint(body, reply); };
+  if (chart) root.bkBsChart = function (body, reply) { chart(body, reply); paint(body, reply); if (root.CBBooksPrint) root.CBBooksPrint.seen(reply); };
   root.cbBsForm = { paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; } };
 })(typeof window !== 'undefined' ? window : globalThis);

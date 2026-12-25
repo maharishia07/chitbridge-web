@@ -30,7 +30,7 @@
   }
   /** is this cell a figure (right, never broken) */
   function isFigure(cell, words) {
-    return cell.classList.contains('num') || /^[-+−(]?\s?(A\$|NZ\$|US\$|₹|AED\s?|\$)\s?[\d,]+(\.\d+)?/.test(words) || /^[-+−]?[\d.,]+%$/.test(words);
+    return cell.classList.contains('num') || /^[-+−(]?[^\d\s]{0,3}\s?\d[\d,]*\.\d{2,3}\b/.test(words) || /^[-+−]?[\d.,]+%$/.test(words);
   }
   /** one row of the screen's table as a row of paper */
   function paperRow(row, total) {
@@ -91,16 +91,18 @@
     doc.body.appendChild(sheet);
     doc.body.classList.add('bk-printing');
   }
+  /** the balance sheet's reply carries its day and currency: books-bs-form.js, which owns that seam, hands it over */
+  function seen(reply) { balanceSheet = reply; }
   /** the tax number and basis, read while the page is used (a print cannot wait): the registration's one read and one wording (tax-registration.js) */
   function keepFacts() {
     var body = doc.getElementById('bk_body');
-    if (!root.CBTaxReg || !body || !body.querySelector('[data-testid="bs-table"],[data-testid="tb-dr"]')) return;
+    if (!root.CBTaxReg || !body || !business()) return; /* asked while the statement is still loading, so a print in its first second carries them */
     var owner = business();
     if (facts.owner === owner) return;
     facts = { owner: owner, words: '' };
     root.CBTaxReg.readAnswer().then(function (answer) {
       if (facts.owner === owner && answer) facts.words = root.CBTaxReg.bandWords(answer, true);
-      else if (facts.owner === owner) facts.owner = null; /* a failed read is asked again */
+      else if (facts.owner === owner) root.setTimeout(function () { if (facts.owner === owner) facts.owner = null; }, 5000); /* a failed read is asked again, not at every redraw */
     });
   }
   var style = doc.createElement('style');
@@ -108,10 +110,7 @@
   doc.head.appendChild(style);
   root.addEventListener('beforeprint', build);
   root.addEventListener('afterprint', clear);
-  /* the balance sheet's reply carries its day and currency: kept at the seam books-bs-form.js also uses */
-  var chart = root.bkBsChart;
-  if (chart) root.bkBsChart = function (body, reply) { balanceSheet = reply; chart(body, reply); };
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, words: '' }; balanceSheet = null; }); /* one client's facts never print on another's books */
   if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-  root.CBBooksPrint = { build: build, clear: clear };
+  root.CBBooksPrint = { build: build, clear: clear, seen: seen };
 })(typeof window !== 'undefined' ? window : globalThis);

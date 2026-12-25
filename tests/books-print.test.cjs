@@ -56,4 +56,6 @@ assert.ok(!on.byId.bk_print_sheet && !on.marks.has('bk-printing'), 'the sheet is
 const other = world(true, ['ret-printing']);
 other.listeners.beforeprint();
 assert.ok(!other.byId.bk_print_sheet, 'a print with its own sheet is left alone');
+on.ctx.CBBooksPrint.seen({ asOf: '2026-12-25', currency: 'AUD' });
+assert.ok(on.ctx.bkBsChart === undefined, 'the balance sheet seam is not wrapped a second time: one script assigns it');
 console.log('books-print: ok');
