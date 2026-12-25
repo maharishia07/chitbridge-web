@@ -20,7 +20,7 @@
  */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var ta = CBSTR.ta || (CBSTR.ta = {});
+  var tamil = CBSTR.ta || (CBSTR.ta = {});
   var pack = {
     '↑ accessible / leveling': '↑ அணுகக்கூடிய / சமன்',
     '↑ Your plan · what it entitles you to': '↑ உங்கள் திட்டம் · என்ன கிடைக்கும்',
@@ -466,7 +466,7 @@
     'Skip to content': 'உள்ளடக்கத்திற்குச் செல்',
     'Who can see my books': 'என் கணக்குகளை யார் பார்க்கலாம்'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) ta[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) tamil[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -475,7 +475,7 @@
 /** Batch 2 — the remaining keys, so Tamil matches the shared key set exactly. */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var ta = CBSTR.ta || (CBSTR.ta = {});
+  var tamil = CBSTR.ta || (CBSTR.ta = {});
   var pack = {
     'Off — received chits wait in the pool': 'அணைப்பு — வந்த சீட்டுகள் தொகுப்பில் காத்திருக்கும்',
     'Offer': 'சலுகை',
@@ -885,7 +885,7 @@
     'Info': 'தகவல்',
     'More': 'மேலும்'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) ta[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) tamil[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -1053,7 +1053,7 @@
     'Closed — prepared, not lodged': 'மூடப்பட்டது — தயார், தாக்கல் செய்யப்படவில்லை',
     'overdue': 'காலம் கடந்தது',
     'Overdue': 'காலம் கடந்தது',
-    'Return overdue': 'ரிட்டர்ன் காலம் கடந்தது',
+    'Return late': 'ரிட்டர்ன் காலம் கடந்தது',
     'Closed on {day} by {name}': '{day} அன்று {name} மூடினார்',
     'Closed on {day}': '{day} அன்று மூடப்பட்டது',
     'Returns lodged outside ChitBridge, as you said': 'ரிட்டர்ன்கள் ChitBridge க்கு வெளியே தாக்கல் செய்யப்பட்டன, நீங்கள் கூறியபடி',

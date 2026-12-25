@@ -135,17 +135,9 @@
       mountList: mountList, sheet: sheet, closeSheet: closeSheet,
       onEnded: page.o.onEnded,
       onSwitch: function (id, name) { openSeat(id, (page.held[id] && page.held[id].grantor_name) || name); },
-      /** "← Clients" (or "Back to my queue"): to the queue he came from, else the practice Home, else the network list, by address */
+      /** NET-112: one way back, one place: to the queue he came from, else where the crumb "Clients" goes (the practice Home), by address (history.back() stepped one screen back instead) */
       onBack: function () {
-        /* E2 (Fable walk 17 Nov): "← Clients" goes to the practice list BY ADDRESS. history.back() stepped one TAB back (every screen of the books is a history entry), so the address and the screen disagreed and the list was never reached. The list is a new entry; Back from it returns to the client. */
-        if (root.CBQueueBack && root.CBQueueBack.on()) { root.location.assign(root.CBQueueBack.href()); return; } /* TSK004: he came from his queue: back to it, his filter kept */
-        if (page.cameFromHome) { root.location.assign('/'); return; } /* fix1117 F1 (walk 17 Nov): a client opened from the practice Home goes back to that Home (the practice list), never to the network page's old client list (acc17 E2 sent it there) */
-        var closedId = page.opened && page.opened.id;
-        page.opened = null; page.view = ''; page.period = null;
-        record(false);
-        paint();
-        var door = closedId && page.el && page.el.querySelector('[data-open-books="' + closedId + '"]'); /* focus lands on the "Open books" that opened it */
-        if (door) door.focus();
+        root.location.assign(root.CBQueueBack && root.CBQueueBack.on() ? root.CBQueueBack.href() : '/');
       }
     });
   }
