@@ -4,7 +4,8 @@
 .rk-points { list-style: none; margin: 0; padding: 0; }
 .rk-off { border-style: dashed; }
 dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
-.rk-pop .mhd .t { padding-inline-end: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-pop .mhd .t { padding-inline-end: 0; min-width: 0; overflow-wrap: anywhere; } /* the amount is never cut */
+.rk-pop a.cbl-tbtn { display: inline-flex; align-items: center; text-decoration: none; }
 .rk-bills { width: 100%; margin-top: 8px; }
 .rk-bills tr:nth-child(odd) td { background: var(--zebra, rgba(0, 0, 0, .04)); }
 .rk-bills td.num { text-align: right; }

@@ -343,7 +343,7 @@ function rkBills(list) {
 /** the call link, or why there is none */
 function rkPhone(record) {
   if (!record.phone) return '<span class="hint">' + esc(record.failed || tx('No phone number')) + '</span>';
-  return '<a class="btn" href="tel:' + esc(String(record.phone).replace(/\s+/g, '')) + '" data-testid="rk-call" data-cbsid="BKS031-B09">' + esc(tx('Call')) + ' ' + esc(record.phone) + '</a>';
+  return '<a class="cbl-tbtn" href="tel:' + esc(String(record.phone).replace(/\s+/g, '')) + '" data-testid="rk-call" data-cbsid="BKS031-B09">' + esc(tx('Call')) + ' ' + esc(record.phone) + '</a>';
 }
 /** what a row opens to: the party's contact and its open bills, read when it is opened */
 async function rkNext(popup, row) {
@@ -353,8 +353,8 @@ async function rkNext(popup, row) {
     api('booksPartyBills', { params: { id: id }, query: { side: 'customer', tab: 'open', limit: String(RK_PAGE) } }).catch(rkLineFailed)
   ]);
   return '<div data-testid="rk-line">' + rkPhone(record) +
-    ' <button type="button" class="btn" data-rk-message="' + esc(id) + '" data-testid="rk-message" data-cbsid="BKS031-B07">' + esc(tx('Message')) + '</button>' +
-    ' <a class="btn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08" ' + rkNewTab('/crm.html#/party/' + encodeURIComponent(id)) + '>' + esc(tx('Open in CRM')) + RK_ARROW + '</a>' + rkBills(bills) + '</div>';
+    ' <button type="button" class="cbl-tbtn" data-rk-message="' + esc(id) + '" data-testid="rk-message" data-cbsid="BKS031-B07">' + esc(tx('Message')) + '</button>' +
+    ' <a class="cbl-tbtn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08" ' + rkNewTab('/crm.html#/party/' + encodeURIComponent(id)) + '>' + esc(tx('Open in CRM')) + RK_ARROW + '</a>' + rkBills(bills) + '</div>';
 }
 /** the popup's head from the server's own count and total; a seat without costs is told no figure */
 function rkPopHead(answer) {
