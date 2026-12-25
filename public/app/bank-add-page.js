@@ -78,7 +78,7 @@ function bkaFileHtml() {
     '<span class="pe-note">' + bkstE(tx('CSV, OFX or QIF from your bank. Any account: we find which one it is.')) + '</span></label>' +
     '<input data-cbsid="BKS014-I30" class="bka-input" type="file" id="bka_file" data-testid="bank-add-file" aria-label="' + bkstE(tx(CBBankWords.say('fileLabel'))) + '" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankAddChoose((this.files||[])[0])">' +
     '<div class="bka-acts"><label for="bka_file" class="bkp-pri bka-choose">' + bkstE(tx('Choose a file')) + '</label>' +
-    '<span class="pe-note">' + bkstE(tx('Read on this device only. Not sent to our server; this device keeps the latest one.')) + ' <button data-cbsid="BKS014-B45" type="button" class="bks-link" data-testid="bank-add-justread" onclick="bankAddJustRead()">' + bkstE(tx('Just read a file')) + '</button></span></div>' +
+    '<span class="pe-note">' + bkstE(tx('Only want to look? The file stays on this device and is not added to your books.')) + ' <button data-cbsid="BKS014-B45" type="button" class="bks-link" data-testid="bank-add-justread" onclick="bankAddJustRead()">' + bkstE(tx('Just read a file')) + '</button></span></div>' +
     '<span class="pe-note" data-testid="bank-add-kept">' + bkstE(typeof bkstKeptSentence === 'function' ? bkstKeptSentence() : '') + '</span>');
 }
 /** the skeleton of a card while the file is read: three lines of the card's own height */

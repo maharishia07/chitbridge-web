@@ -283,7 +283,7 @@ const OV_CHARTS = {};
 function ovChartBody(chart, view) {
   if (view === chart.base) return chart.bars;
   if (view === 'table') return '';
-  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), Object.assign({ fmt: ovMoney, tid: chart.tid + '-' + view, aria: chart.aria, view: view }, chart.looks));
+  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), Object.assign({ fmt: ovMoney, currency: OVERVIEW.answer && OVERVIEW.answer.currency, tid: chart.tid + '-' + view, aria: chart.aria, view: view }, chart.looks));
 }
 /** P-10: a picture's title says its MESSAGE ("Sales up 12.5% on the same dates last year"), from the api's own change (change_bp, carried); no change carried = the plain title. Nothing is worked out here but the word up / down / level */
 function ovMessageTitle(plain, fig, noun) {
@@ -359,6 +359,7 @@ function ovSalesCards(answer) {
     ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? ovChartSwitch('ov-weekday', days, CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }), tx('Sales by weekday this week')) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(answer.weekdays, deps), 'BKS026-B10')
   );
 }
+/** the profit picture: its title and spoken name say Loss when every month is a loss, and the sentence against last year stays under it */
 function ovProfitCard(answer) {
   if (!answer.profit_by_month) return '';
   var deps = ovDeps(),
@@ -367,7 +368,9 @@ function ovProfitCard(answer) {
     points = kept.points,
     looks = typeof ovFindProfit === 'function' ? ovFindProfit(points, answer.currency, ovWidth()) : null,
     allLoss = !!looks && looks.side === 'loss'; /* months all at a loss: said once in the title, as the P&L says it, and no word under each month */
-  return ovCard('profit', 'BKS026-P03', allLoss ? 'Loss by month' : ovMessageTitle('Profit by month', answer.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month'), false, looks) : '', tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
+  var name = allLoss ? 'Loss by month' : 'Profit by month',
+    said = allLoss ? ovMessageTitle('', answer.profit, 'Profit') : ''; /* all losses: the title says Loss, and the sentence against last year stays, under the picture */
+  return ovCard('profit', 'BKS026-P03', allLoss ? name : ovMessageTitle('Profit by month', answer.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx(name) }), tx(name), false, looks) : '', (said ? said + ' · ' : '') + tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
 }
 /** what customers owe and what we owe, each by age (hbars); a side the server did not send has no card */
 function ovDuesCard(a, side) {

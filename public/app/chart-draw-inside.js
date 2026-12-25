@@ -84,10 +84,6 @@
   function column(point, box, range, opts) {
     return barFill(point, opts, box.at) + columnValue(point, box, range, opts);
   }
-  /** the small 0 at the zero line, at the left edge, clear of the first month's bar and words */
-  function zero(range) {
-    return '<text x="0" y="' + (views.heightOf(0, range) - 3).toFixed(1) + '" data-testid="cv-zero" style="font:10px var(--mono,monospace);fill:' + views.muted + ';stroke:none">0</text>';
-  }
   var ABOVE = 'var(--green-d,#1f6b46)', BELOW = 'var(--red-i,#8E3517)', NEITHER = 'var(--blue,#2468BD)';
   function signColour(sign) {
     return sign > 0 ? ABOVE : sign < 0 ? BELOW : NEITHER;
@@ -110,5 +106,5 @@
       }
     };
   }
-  CBDraw.inside = { zero: zero, column: column, barsView: insideBarsView, tallerBothWays: tallerBothWays, signLooks: signLooks };
+  CBDraw.inside = { column: column, barsView: insideBarsView, tallerBothWays: tallerBothWays, signLooks: signLooks };
 })(typeof window !== 'undefined' ? window : globalThis);
