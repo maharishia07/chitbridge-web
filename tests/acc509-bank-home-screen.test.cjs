@@ -179,7 +179,8 @@ console.log('ok  the count is kept while the statement is open, never while it i
 {
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-statements.js'), 'utf8').replace(/\r\n/g, '\n');
 const at = source.indexOf('async function bkstKeepCount');
-const code = source.slice(at, source.indexOf('\n}\n', at) + 3);
+const cut = (from) => source.slice(from, source.indexOf('\n}\n', from) + 3);
+const code = cut(source.indexOf('function bkstFileRead(')) + cut(at);
 const file = (id, from, to) => ({ id, account_id: 'a1', period_from: from, period_to: to, open_lines: null });
 
 async function written(fileId, to) {
