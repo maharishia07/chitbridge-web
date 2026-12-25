@@ -101,8 +101,8 @@ assert.ok(read('accounts-start.js').includes('/app/cap-daybook-view.js'), 'the p
   vm.runInNewContext(read('cap-daybook-view.js'), { window });
   const what = window.CBDayRows.options(declared, 'AUD').columns.find((column) => column.key === 'desc');
   const drawn = (name) => what.cell({ entry_no: 'MJ/9', what: 'Bank statement 17 Dec 2026: PUMPHOUSE CARD PURCHASE', lines: [], posted_by: { name, firm, role: 'adviser' } });
-  const own = drawn(firm), other = drawn('Pat Lee');
   window.CBBooksActing.isFirm = () => true;
+  const own = drawn(firm), other = drawn('Pat Lee');
   const byOwner = what.cell({ entry_no: 'MJ/10', what: 'Cash sale', lines: [], posted_by: null });
   assert.ok(own.includes('>Your firm</span>') && !own.includes('>' + firm) && !byOwner.includes('db-made-by'), 'in the firm\'s seat its own entry and the owner\'s look different, without the long name');
   assert.ok(own.includes('Made by ' + firm), 'it stays on the hover');

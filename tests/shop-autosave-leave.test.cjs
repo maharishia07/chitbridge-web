@@ -6,7 +6,7 @@ const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app
 /** the two real files in one page: the leave guard and the shop card's autosave, with one address box and a recorded question */
 function page({ refuse = false, valid = true } = {}) {
   const sent = [], asked = [], cancel = { setAttribute() {} };
-  const box = { id: 'pf_addr', value: '1 Old Street', defaultValue: '1 Old Street', checkValidity: () => valid, closest: (selector) => (selector === '#vaulthost' ? null : box) };
+  const box = { id: 'pf_addr', value: '1 Old Street', defaultValue: '1 Old Street', checkValidity: () => valid, closest: () => null };
   const window = {
     tx: (words) => words, esc: (words) => String(words), val: () => box.value, UI: {}, SESSION: {}, setTimeout, clearTimeout, console,
     addEventListener() {}, document: { addEventListener() {}, getElementById: (id) => (id === 'pf_addr' ? box : null), querySelectorAll: () => [], querySelector: (selector) => (/label\[for="pf_addr"\]/.test(selector) ? { textContent: 'Address' } : /cb_confirm \[/.test(selector) ? cancel : null), documentElement: {} },
