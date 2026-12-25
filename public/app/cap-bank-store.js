@@ -151,9 +151,10 @@ const bankStoreLine = () =>
       : tx('Could not reach the shared record. Saved on this device for now.'); /* FIN-118: never the server's raw sentence (it named a route); the words are ours */
 
 /* ── the sign-off: the figures the Statement tab shows, carried, never worked out again ── */
-/** walk A06: how many statement lines still need a decision (the page's own "Needs you" count, BANK_PAGE.counts.needs_you); 0 when the page holds no statement. A month is signed off only when it is 0 (the api refuses above it: 409 BANK_LINES_UNMATCHED) */
+/** walk A06: how many statement lines are not in the books yet (FIN-143: bankLineCounts().open, the same count the page says); 0 when the page holds no statement. A month is signed off only when it is 0 (the api refuses above it: 409 BANK_LINES_UNMATCHED) */
 function bankStoreOpenLines() {
-  return typeof BANK_PAGE !== 'undefined' && BANK_PAGE && BANK_PAGE.counts ? Number(BANK_PAGE.counts.needs_you) || 0 : 0;
+  if (typeof BANK_PAGE === 'undefined' || !BANK_PAGE || !BANK_PAGE.counts) return 0;
+  return typeof bankLineCounts === 'function' ? bankLineCounts().open : Number(BANK_PAGE.counts.needs_you) || 0; /* without the page's rows (a unit test) the engine's own count */
 }
 /** the lines of this statement are not read on this page yet (BANK_PAGE.counts is set when the engine has explained them): 0 "needs you" would then be a guess, and a month could be signed whose lines nobody read (BNK-new-8) */
 const bankStoreLinesUnread = () => typeof BANK_PAGE !== 'undefined' && !!BANK_PAGE && !BANK_PAGE.counts;

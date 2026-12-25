@@ -30,9 +30,9 @@ ok('4 to go, 2 ready: live, "Add 2 lines to your books"', () => {
 });
 ok('1 ready: "Add 1 line to your books"', () => { ready = 1; assert.ok(/Add 1 line to your books/.test(ctx.primary({ nil: false }))); });
 ok('bkbReadyCount reads the controller\'s count when it is there, else the lines to go', () => {
-  const c2 = { bkbCount: () => 4, typeof: undefined, bkshCounts: () => ({ ready: 0 }), BKSH: { ctl: {}, key: 'k' }, bkshKey: () => 'k' };
+  const c2 = { bkbCount: () => 4, BKSH: { ctl: { readyCount: () => 0 }, key: 'k' }, bkshKey: () => 'k' };
   vm.createContext(c2);
-  vm.runInContext(line('bkbReadyCount') + ';this.r=bkbReadyCount;', c2);
+  vm.runInContext(fn('bankLineCounts') + '\n' + line('bkbReadyCount') + ';this.r=bkbReadyCount;', c2);
   assert.strictEqual(c2.r(), 0);
   c2.BKSH.ctl = null;
   assert.strictEqual(c2.r(), 4);

@@ -510,7 +510,7 @@ function bankExplain() {
   BANK_PAGE.rows = rows;
   BANK_PAGE.counts = explained.counts;
   /* the Home count: what needs a person, from the last statement read on this device */
-  if (typeof bkshTodo !== 'function') bkbSave('todo', { n: explained.counts.needs_you, acct: BANK_PAGE.acct, to: BANK_PAGE.to }); /* FW-36: ONE writer of the Home count — the statement screen's own (bkshTodo, "Needs you n"); two definitions made the banner read 1, then 2 */
+  if (typeof bkshTodo !== 'function') bkbSave('todo', { n: bankLineCounts().toAnswer, acct: BANK_PAGE.acct, to: BANK_PAGE.to }); /* FW-36: ONE writer of the Home count — the statement screen's own (bkshTodo, "Needs you n"); two definitions made the banner read 1, then 2 */
 }
 /** the name of the ledger the statement is for, as the chart names it */
 const bkbAcctName = () => ((BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.stmtAcct || BANK_PAGE.acct))[0] || {}).name || '';
@@ -585,9 +585,15 @@ const bkbRowGroup = (item) => {
   return bkbBeforeBooks(item, group) ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === key).length;
-const bkbToAnswer = () => bkbCount('books') - (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : 0); /* sum-ok: a count of lines, not money; a line already answered waits for Add */
+/** FIN-143/154: THE counts of a statement's lines (Home, the kept count, the sheet, the band, Sign off). toAdd: not in the books and this seat's to do · ready: answered, waits for Add · toAnswer: the rest · open: every line not in the books */
+function bankLineCounts() {
+  const held = typeof BKSH !== 'undefined' && !!BKSH.ctl && BKSH.key === bkshKey();
+  const toAdd = bkbCount('books'), ready = held ? BKSH.ctl.readyCount(true) : 0; /* the whole statement, also while one line is answered alone (W-12) */
+  return { toAdd, ready, held, toAnswer: Math.max(0, toAdd - ready), open: toAdd + bkbCount('waiting') + bkbCount('opening') };
+}
+const bkbToAnswer = () => bankLineCounts().toAnswer;
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
-const bkbReadyCount = () => (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : bkbCount('books'));
+const bkbReadyCount = () => { const count = bankLineCounts(); return count.held ? count.ready : count.toAdd; };
 /** a signed period at nil: "Sign off again" lives in More on a phone, where the band has no room for the button (the band shows it from 760 px up) */
 function bankMoreSignAgain() {
   const fig = bankFigures();
