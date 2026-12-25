@@ -420,7 +420,7 @@ async function bgbRun(keys) {
   BULK.held = false;
   if (GROUP_BOARD.win) GROUP_BOARD.ran = keys; /* the window says how far the run is */
   const running = bulkRun(keys), moving = GROUP_BOARD.win ? setInterval(bgwProgressPaint, 250) : 0; /* the run says it is on before its first wait */
-  if (moving) bgwPaint();
+  if (moving) bgwStart();
   await running;
   clearInterval(moving);
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);

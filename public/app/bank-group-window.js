@@ -162,6 +162,13 @@ function bgwProgressPaint() {
   if (node) node.outerHTML = bgwProgressHtml();
   return !!node;
 }
+/** a run starts: the window is left as drawn (drawing it again took a second), its controls are shut off and the bar is put at the foot */
+function bgwStart() {
+  const node = document.getElementById(BGW_ID), foot = node && node.querySelector('.bgw-foot');
+  if (!foot) return;
+  node.querySelectorAll('button, input, select').forEach((control) => { control.disabled = true; });
+  if (!bgwProgressPaint()) foot.insertAdjacentHTML('afterbegin', bgwProgressHtml());
+}
 /** the words of a view in which nothing can be ticked */
 const bgwHeldWords = (count) => txn('This one is held.', 'These {count} are held.', count, {});
 /** how many lines the view shows when every one of them is held, else 0: then there is nothing to tick here */
