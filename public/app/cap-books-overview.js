@@ -354,6 +354,7 @@ function ovSalesCards(answer) {
     ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? ovChartSwitch('ov-weekday', days, CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }), tx('Sales by weekday this week')) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(answer.weekdays, deps), 'BKS026-B10')
   );
 }
+/** the profit picture: its title and spoken name say Loss when every month is a loss, and the sentence against last year stays under it */
 function ovProfitCard(answer) {
   if (!answer.profit_by_month) return '';
   var deps = ovDeps(),
