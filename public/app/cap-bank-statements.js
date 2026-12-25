@@ -389,7 +389,8 @@ const bkstWhyNot = async (res) => (res.status === 403 && (await bkstBlind(res)) 
 async function bkstKeepCount(code, to, open) {
   const data = BKST.data, account = data && data.accounts.filter((one) => String(one.code) === String(code))[0];
   if (!account || typeof bkbMayAct !== 'function' || !bkbMayAct() || !Number.isInteger(open)) return;
-  const file = data.files.filter((one) => one.account_id === account.account_id && String(one.period_to).slice(0, 10) === String(to).slice(0, 10))[0];
+  const own = data.files.filter((one) => one.account_id === account.account_id), ending = own.filter((one) => String(one.period_to).slice(0, 10) === String(to).slice(0, 10));
+  const file = own.filter((one) => BANK_PAGE.fileId && one.id === BANK_PAGE.fileId)[0] || (ending.length === 1 ? ending[0] : null); /* FIN-218: the file read, by its id (a quarter and its last month end the same day); with two such and no id, none is written */
   if (!file || file.open_lines === undefined || file.open_lines === open) return;
   const before = file.open_lines;
   file.open_lines = open; /* the same paint reads it */
