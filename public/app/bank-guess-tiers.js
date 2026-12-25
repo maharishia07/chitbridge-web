@@ -19,6 +19,7 @@ const bgtStandsOpen = (item, result) => !result && item.state === 'proposed' && 
 function bgtTierOf(item, result, sureOf, skip) {
   if (!item) return 'needs';
   if (bgtIsDone(item, result, skip)) return 'done';
+  if (typeof bulkLeftStands === 'function' && bulkLeftStands(item)) return 'needs'; /* a line a run left is a person's to see until it is in the books or answered again: it never reads as guessed */
   if (sureOf && sureOf(item, result)) return 'sure';
   return bgtStandsOpen(item, result) && bgtOnlyTick(item) ? 'likely' : 'needs';
 }
