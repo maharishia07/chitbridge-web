@@ -59,7 +59,7 @@ const load = (files, extra) => {
   const again = lineKit.withRuleInvoice(first, recon, {}, { learned: [{ id: 'r1', tax_invoice: 'held' }] }, undefined);
   assert.strictEqual(first.needs, 'tax_invoice'); assert.strictEqual(again.needs, null); assert.strictEqual(again.asked, 'held'); ok('a rule with the word is read again with it: the line is not asked the tax invoice again');
   const preview = app('bank-preview.js');
-  assert(/preview\.taught\[ref\] = Line\.taughtWith\(resolved\.taught, preview\.invoice\[ref\]\)/.test(preview)); assert.deepStrictEqual(lineKit.taughtWith({ id: 'r' }, 'held'), { id: 'r', tax_invoice: 'held' }); assert.deepStrictEqual(lineKit.taughtWith({ id: 'r' }, undefined), { id: 'r' }); ok('the taught rule is made with the owner\'s word on the invoice');
+  assert(/Reach\.teach\(preview, ref, resolved\.taught && Line\.taughtWith\(resolved\.taught, preview\.invoice\[ref\]\)\)/.test(preview)); assert.deepStrictEqual(lineKit.taughtWith({ id: 'r' }, 'held'), { id: 'r', tax_invoice: 'held' }); assert.deepStrictEqual(lineKit.taughtWith({ id: 'r' }, undefined), { id: 'r' }); ok('the taught rule is made with the owner\'s word on the invoice');
 
   /* (4) the owner's rule beats a longer books phrase */
   const A = require('../public/app/bank-answers.js');

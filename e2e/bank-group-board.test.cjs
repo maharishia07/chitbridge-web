@@ -95,6 +95,7 @@ Object.assign(B.GROUP_BOARD, { odd: {}, over: '', limit: '', sel: {}, sort: 'dat
 ok('limits: a hidden line is never posted and is unpicked; cleared, everything is shown again');
 /* while a run adds lines, a limit changes nothing (those lines keep their picks, nothing says they were unpicked); a later pick clears the sentence */
 global.BKSH = { posting: true };
+global.bulkSheet = () => global.BKSH; /* bank-bulk.js's reader of the sheet (the page loads it) */
 B.GROUP_BOARD.sel = { k1: true, k4: true };
 B.bgbLimit('over', '500.00');
 assert.strictEqual([Object.keys(B.GROUP_BOARD.sel).join(), B.GROUP_BOARD.over, B.GROUP_BOARD.dropped].join('|'), 'k1,k4||0');
@@ -104,6 +105,7 @@ assert.strictEqual(B.GROUP_BOARD.dropped, 1);
 B.bgbPick('k1', false);
 assert.strictEqual(B.GROUP_BOARD.dropped, 0);
 delete global.BKSH;
+delete global.bulkSheet;
 Object.assign(B.GROUP_BOARD, { over: '', limit: '', sel: {} });
 ok('limits during a run are ignored; a pick clears the unpicked sentence');
 assert.ok(/controller\.forget\(/.test(src('bank-group-board.js')) && /forget: function/.test(src('bank-preview.js')), 'the moved lines teach no rule');
@@ -152,7 +154,7 @@ console.log(ran + ' checks passed');
   const mk = (name, minor) => ({ key: name, state: 'open', ready: false, blockers: ['no_entry'], event: { class: 'motor', tax_kind: 'taxable' }, tax: { tax_minor: 0 }, line: { date: '2026-11-03', narration: 'FUEL STOP', debit_minor: minor } });
   let items = [mk('f1', 1500), mk('f2', 1500), mk('f3', 9900)], asked = null; const said = [];
   const lay = (keys) => keys.forEach((one) => { const item = items.filter((each) => each.key === one)[0], waits = item.line.debit_minor > 8250; Object.assign(item, { ready: !waits, needs: waits ? 'tax_invoice' : null, blockers: waits ? ['tax_invoice'] : [], tax: { tax_minor: Math.round(item.line.debit_minor / 11) } }); });
-  Object.assign(global, { bulkWillPost: require(app('bank-bulk.js')).bulkWillPost, bulkNeedItems: () => items, bkshGuessItem: (one) => ({ item: items.filter((each) => each.key === one)[0] }), bulkSheet: () => ({ posting: false, ctl: { resolveMany: lay, forget: () => {} } }), confirmAsk: (title, body, yes, run) => { asked = { body, run }; }, bkshSay: (words) => said.push(words), BULK: {} });
+  Object.assign(global, { bulkWillPost: require(app('bank-bulk.js')).bulkWillPost, bulkNeedItems: () => items, bkshGuessItem: (one) => ({ item: items.filter((each) => each.key === one)[0] }), bulkSheet: () => ({ posting: false, ctl: { checkpoint: () => () => {}, resolveMany: lay, forget: () => {} } }), confirmAsk: (title, body, yes, run) => { asked = { body, run }; }, bkshSay: (words) => said.push(words), BULK: {} });
   const groupKey = require(app('bank-groups.js')).bgpWordsOf({ line: { narration: 'FUEL STOP' } });
   Object.assign(B.GROUP_BOARD, { open: '', tab: 'needs', view: 'payee' }); B.bgbToggle(groupKey); Object.assign(B.GROUP_BOARD, { account: 'motor', kind: 'taxable', odd: {}, move: 'none' });
   B.bgbAccept(groupKey);
@@ -174,7 +176,7 @@ console.log(ran + ' checks passed');
   /* a line the engine holds for ANOTHER reason (the runner's own test, bulkWillPost, leaves it): not counted either, and the words do not call it a tax invoice (critic, 24 Dec) */
   items = [mk('h1', 1500), mk('h2', 1500), mk('h3', 2200)]; asked = null;
   const layOdd = (keys) => { lay(keys); Object.assign(items[2], { ready: true, needs: null, blockers: ['which_bill'] }); };
-  global.bulkSheet = () => ({ posting: false, ctl: { resolveMany: layOdd, forget: () => {} } });
+  global.bulkSheet = () => ({ posting: false, ctl: { checkpoint: () => () => {}, resolveMany: layOdd, forget: () => {} } });
   Object.assign(B.GROUP_BOARD, { open: '', tab: 'needs', view: 'payee' }); B.bgbToggle(groupKey); Object.assign(B.GROUP_BOARD, { account: 'motor', kind: 'taxable', odd: {}, move: 'none' });
   B.bgbAccept(groupKey);
   assert.ok(asked && /2 to Motor, A\$30\.00, tax A\$2\.72\./.test(asked.body) && /confirm-waits">1 line still has a question open and stays here\./.test(asked.body), 'a line with another blocker is not counted and is said to stay: ' + (asked && asked.body));

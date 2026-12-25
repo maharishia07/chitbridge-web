@@ -38,7 +38,7 @@ Object.assign(page, {
 });
 ['app/bank-groups.js', 'app/bank-bulk.js', 'app/bank-bulk-filters.js', 'app/bank-group-board.js'].forEach((name) => vm.runInContext(src(name), page));
 Object.assign(page, { /* after the files: the sheet, the chart and the run are the page's own doors, stood in */
-  BKSH: { posting: false, ctl: { resolveMany: (keys, answer) => keys.forEach((key) => Object.assign(byKey.get(key), { event: { type: 'expense', class: answer.account, tax_kind: answer.tax_kind }, ready: true, tax: { tax_minor: 0 } })), forget: () => {} } },
+  BKSH: { posting: false, ctl: { resolveMany: (keys, answer) => keys.forEach((key) => Object.assign(byKey.get(key), { event: { type: 'expense', class: answer.account, tax_kind: answer.tax_kind }, ready: true, tax: { tax_minor: 0 } })), forget: () => {}, checkpoint: () => () => {} } },
   bgrNeedKeys: () => waiting, bkshGuessItem: (key) => ({ item: byKey.get(key) || null }),
   bulkChart: () => ({ expense: pack.expense_classes, taxKinds: page.CBBankEntry.taxKinds(pack, '2026-12-24').map((one) => ({ id: one.id, name: one.name })) }),
   confirmAsk: (title, body, yesWords, yes) => yes(), bulkRun: async (keys) => { page.BKSH.posting = true; midRun.push(moved()); page.BKSH.posting = false; waiting = waiting.filter((key) => keys.indexOf(key) < 0); } /* the run as the page sees it: posting is on while lines are added, and what a way out would be asked then is noted */
