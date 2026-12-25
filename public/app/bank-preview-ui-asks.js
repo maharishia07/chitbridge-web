@@ -241,8 +241,8 @@
       var chart = chartOf(), key = escapeHtml(item.key);
       return (
         '<span class="bd-ask">' + CBBankWords.say('whichAccount') + '</span> ' +
-        '<select data-cbsid="BKS017-S05" class="bd-inp" aria-label="Account" data-act="acct" data-key="' + key + '">' + optionsOf(chart.expense, function (one) { return one.role; }, function (one) { return one.name; }) + '</select> ' +
-        '<select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + optionsOf(chart.taxKinds, function (one) { return one.id; }, function (one) { return one.name; }) + '</select> ' +
+        '<label>Account <select data-cbsid="BKS017-S05" class="bd-inp" aria-label="Account" data-act="acct" data-key="' + key + '">' + optionsOf(chart.expense, function (one) { return one.role; }, function (one) { return one.name; }) + '</select></label> ' +
+        '<label>' + escapeHtml(ctx.taxWordOf()) + ' <select data-cbsid="BKS017-S06" class="bd-inp" aria-label="' + escapeHtml(ctx.taxWordOf()) + ' kind" data-act="taxkind" data-key="' + key + '">' + optionsOf(chart.taxKinds, function (one) { return one.id; }, function (one) { return one.name; }) + '</select></label> ' +
         '<button data-cbsid="BKS017-B08" type="button" class="bd-btn" data-act="useacct" data-key="' + key + '">Use this account</button>'
       );
     }
@@ -353,7 +353,7 @@
   function flowStepTwo(ctx, item, choice, state) {
     if (choice.id === 'sales_return') return flowRefund(ctx, item, choice, state);
     var key = ctx.escapeHtml(item.key), id = ctx.escapeHtml(choice.id), more = state.more;
-    var options = ctx.optionsOf(choice.accounts, function (entry) { return entry.role || entry.code; }, function (entry) { return entry.name; }).replace('>Choose<', '>Choose the account<');
+    var options = ctx.optionsOf(choice.accounts, function (entry) { return entry.role || entry.code; }, function (entry) { return entry.name; }, state.account).replace('>Choose<', '>Choose the account<');
     var taxes = choice.id === 'expense' ? preview.taxKindField(ctx, item, key, state) : '';
     var own = choice.id === 'transfer' && ctx.cfg.addOwn ? '<button data-cbsid="BKS017-B48" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + more + '">+ add an account</button>' + (more ? '<span class="bd-flow-own">' + ctx.addOwnBox(key) + '</span>' : '') : '';
     return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + flowSteps(ctx, 2) + '<p class="bd-flow-q">' + ctx.escapeHtml(choice.words) + ': which account?</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) +

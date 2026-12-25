@@ -11,7 +11,7 @@ if (M === 'lead') cap = cap.replace("var profit = reply.profit_minor; if (typeof
 if (M === 'row') cap = cap.replace("if (!BK_PL_FOOT_ON || typeof reply.profit_minor !== 'number') return ''; /* row 74: the same, no figure = no row */\n  var profit = reply.profit_minor;", "if (!BK_PL_FOOT_ON) return '';\n  var profit = Number(reply.profit_minor);");
 const NL = '\n';
 const fn = (name) => { const at = cap.indexOf('function ' + name + '('); assert.ok(at >= 0, name); return cap.slice(at, cap.indexOf(NL + '}' + NL, at) + 2); };
-const ctx = { BK_PL_FOOT_ON: true, esc: String, tx: (s) => s, bkMoney: (m) => 'M' + m, bkFig: (m) => 'F' + m, bkPct: (b) => (b == null ? '' : 'P' + b),
+const ctx = { BK_PL_FOOT_ON: true, esc: String, tx: (s) => s, bkMoney: (m) => 'M' + m, bkFig: (m) => 'F' + m, bkChangePct: (b) => (b == null ? '' : 'P' + b), bkSharePct: (b) => (b == null ? '' : 'P' + b),
   bkResultHTML: (id, word, money) => id + '|' + word + '|' + money, bkStRow: (cls, label, cells) => cls + '|' + label + '|' + cells.map((c) => c.v).join(',') };
 vm.createContext(ctx); vm.runInContext(fn('bkProfitWord') + fn('bkProfitShown') + fn('bkPlLeadHTML') + fn('bkPlProfitRow') + fn('bkResultRowTag') + fn('bkResultIsRow'), ctx);
 let n = 0; const ok = (name, f) => { f(); n++; console.log('  ok   ' + name); };

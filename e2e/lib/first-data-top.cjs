@@ -53,6 +53,12 @@ async function firstDataTop(page, o) {
   await page.setViewportSize(WIDE); await page.waitForTimeout(300);
   return { ok: bad.length === 0, saw: bad.length ? bad.join(' · ') + ' || ' + out.join(' · ') : out.join(' · '), all: out, bad };
 }
+/** ACC-586: on the trial balance the balances mark, the title, the way back and the Focus button never cover one another; says each pair that does */
+const headClashes = () => {
+  const parts = Array.from(document.querySelectorAll('[data-testid="tb-balanced"], [data-testid="tb-heading"], [data-testid="ba-back"], .fp-btn')).filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map((e) => ({ name: e.getAttribute('data-testid') || 'focus', box: e.getBoundingClientRect() })).filter((p) => p.box.width > 0);
+  const cut = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+  return parts.flatMap((p, at) => parts.slice(at + 1).filter((q) => q.name !== p.name && cut(p.box, q.box)).map((q) => p.name + ' over ' + q.name));
+};
 /** one measurement on an OWNER statement screen (trial balance, P&L, balance sheet) the door opened: the first visible statement row (a drill row is not one) */
 const measureOwner = () => { const rows = Array.from(document.querySelectorAll('table.bktab tbody tr, table.bk-st tbody tr')).filter((e) => !e.hasAttribute('data-drill') && e.offsetParent !== null && e.getBoundingClientRect().height > 0); return { H: innerHeight, top: rows[0] ? rows[0].getBoundingClientRect().top : null, rows: rows.length, x: document.documentElement.scrollWidth - document.documentElement.clientWidth }; };
 /**
@@ -76,6 +82,7 @@ async function ownerFirstDataTop(page, o) {
       const slack = held[key] ? SLACK_PX / m.H : 0;
       if (frac > ceiling + slack + 1e-9) bad.push(key + ' owner screen: first row at ' + Math.round(m.top) + 'px = ' + (frac * 100).toFixed(1) + '% > ' + (ceiling * 100).toFixed(0) + '%');
       if (m.x > 0) bad.push(key + ' owner screen sideways ' + m.x);
+      if (view === 'tb' && !narrow) (await page.evaluate(headClashes)).forEach((pair) => bad.push(key + ' owner screen: ' + pair));
     }
   }
   await page.setViewportSize(WIDE);

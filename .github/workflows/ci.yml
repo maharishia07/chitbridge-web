@@ -872,6 +872,7 @@ jobs:
           node tests/stranger-walk-1225.test.cjs
           node tests/books-bs-form.test.cjs
           node tests/books-print.test.cjs
+          node tests/change-percent-1225.test.cjs
           node tests/bas-row9-acc571.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs
@@ -1199,6 +1200,7 @@ jobs:
             e2e/payee-memory-1218.test.cjs \
             e2e/bank-hub-next.test.cjs \
             e2e/bank-suspense.test.cjs \
+            tests/bank-suspense-pages.test.cjs \
             e2e/bank-bulk.test.cjs \
             e2e/bank-groups.test.cjs \
             e2e/bank-group-board.test.cjs \

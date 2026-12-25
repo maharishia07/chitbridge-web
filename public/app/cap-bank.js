@@ -20,8 +20,8 @@
  * ⭐ THE MARKS: accept marks, notes and the rules learned (CBBankRecon.step / learn) stay in localStorage as the cache; the shared record (FIN-70, cap-bank-store.js) keeps the marks too and until it is set up says so. Undo takes an accept back and keeps the notes; a note never blocks accepting; a learned rule is only a suggestion, shown with where it came from. The count of lines that need a person rides to Accounts Home (bankTodoItem).
  * OWNS      the Bank view of CB Accounts (Daily › Bank): the statement read on the device (bankView · bankRun · bkbLoad), each line's state (bankRail · bankExplain · bankList),
  *           accept · undo · forget · note · record · ask (cap-bank-rows.js: bankAccept · bankUndo · bankForget · bankNote · bankRecord · bankAsk), the BRS and its CSV (bankBrsPaint · bankBrsCsv ·
- *           bankBrsDownload) and the count of lines that need a person (bankTodoItem)
- * CALLED BY public/accounts.html (script tag; BK.views bank: bankView, and the Home to-do reads bankTodoItem). Nothing else loads it: app.html has no ensureCap name for it (so it is a customer file, not app.html-only)
+ *           bankBrsDownload)
+ * CALLED BY public/accounts.html (script tag; BK.views bank: bankView). Nothing else loads it: app.html has no ensureCap name for it (so it is a customer file, not app.html-only)
  * FLOW      pick a statement file → parsed in the browser (CBBankRecon) → the shop's bank ledger + GET /api/books/bank/rail → lines painted by state → accept · record (enOpen) · ask (bankAsk) → ledger read again
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
@@ -509,8 +509,6 @@ function bankExplain() {
   rows.forEach((item) => { item.waiting = item.i !== undefined && CBBankWaiting.holdsRef((pairing.line_refs || [])[item.i]); }); /* ACC-447b: sent to the owner, nothing posted yet */
   BANK_PAGE.rows = rows;
   BANK_PAGE.counts = explained.counts;
-  /* the Home count: what needs a person, from the last statement read on this device */
-  if (typeof bkshTodo !== 'function') bkbSave('todo', { n: bankLineCounts().toAnswer, acct: BANK_PAGE.acct, to: BANK_PAGE.to }); /* FW-36: ONE writer of the Home count — the statement screen's own (bkshTodo, "Needs you n"); two definitions made the banner read 1, then 2 */
 }
 /** the name of the ledger the statement is for, as the chart names it */
 const bkbAcctName = () => ((BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.stmtAcct || BANK_PAGE.acct))[0] || {}).name || '';
@@ -828,19 +826,6 @@ if (typeof BK !== 'undefined')
       bankRun().catch((failure) => console.warn('the bank view could not repaint after a saved entry', failure));
     }
   };
-/** BR1 · the Accounts Home to-do row for the bank: the count of lines that need a person, from the last statement read ON THIS DEVICE (the statement never
- *  reaches the server, so the server's To-do cannot count it). Drawn by the Home's own todoRow — the same look, the same words. null when nothing waits. */
-function bankTodoItem() {
-  const todoMark = bkbLoad('todo', null),
-    needing = (todoMark && Number(todoMark.n)) || 0;
-  if (!needing) return null;
-  return {
-    kind: 'bank',
-    count: needing,
-    words: txn('bank line needs you — from the last statement read on this device', 'bank lines need you — from the last statement read on this device', needing),
-    action: { screen: 'bank', label: tx('Open Bank') }
-  };
-}
 /** the statement's own rows of the reconciliation, one line each (the engine's labels and figures) */
 function bkbBrsRows(statement) {
   return statement.rows

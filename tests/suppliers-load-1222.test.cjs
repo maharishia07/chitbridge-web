@@ -38,6 +38,7 @@ function page(file, extra) {
     fmtMoney: (n, code) => code + ' ' + n, moneyCode: () => 'INR',
   }, extra || {});
   box.window = box; box.globalThis = box;
+  box.taxNumberShown = require('./support-tax-number.cjs')(() => null);
   vm.createContext(box);
   const full = path.join(APP, file);
   vm.runInContext(fs.readFileSync(full, 'utf8'), box, { filename: full });

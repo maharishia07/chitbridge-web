@@ -97,8 +97,10 @@ function trMoney(minor) {
   return minor === null || minor === undefined ? '—' : bkMoney(minor, TR.answer && TR.answer.currency);
 }
 /** a change the engine gave: arrow + sign + word, never colour alone; null → "—" (never 0%) */
-function trChangeWords(change) {
+function trChangeWords(change, was) {
   if (change === null || change === undefined) return '—';
+  var outside = CBUiMoney.percentOutside(Math.round(change * 100), was);
+  if (outside !== null) return outside ? (change > 0 ? '↑ ' : '↓ ') + outside : '—';
   var amount = CBLocale.number(Math.abs(change), { maximumFractionDigits: 1 });
   return change > 0 ? '↑ +' + amount + '%' : change < 0 ? '↓ −' + amount + '%' : '= 0%';
 }
@@ -136,7 +138,7 @@ function trHeadline() {
   var lastYear = slot.last_year || {};
   var against =
     slot.change_pct !== null
-      ? trChangeWords(slot.change_pct) + ' ' + tx('vs last year')
+      ? trChangeWords(slot.change_pct, lastYear.gross_minor) + ' ' + tx('vs last year')
       : lastYear.gross_minor !== null && lastYear.gross_minor !== undefined
         ? tx('last year was part of a period')
         : tx('no last year to compare yet');
@@ -347,7 +349,7 @@ function trCols() {
       num: true,
       html: true,
       cell: function (row) {
-        return '<span data-testid="tr-change-' + esc(row.key) + '">' + esc(trChangeWords(row.change_pct)) + '</span>';
+        return '<span data-testid="tr-change-' + esc(row.key) + '">' + esc(trChangeWords(row.change_pct, row.last_year && row.last_year.gross_minor)) + '</span>';
       }
     },
     ...trTakingsCols(),

@@ -96,12 +96,12 @@ const only = (prefix, fault) => (p) => (p.indexOf(prefix) === 0 ? fault() : null
         }
         await ctx.close();
       }
-      { // T7: #/returns is said, not swapped
+      { // T7: an address this seat has no page for goes to its start page with one line (never said to exist)
         const { ctx, page } = await L.ctxOf(browser, vp, sess[seat]);
         await go(page, '/accounts.html?acting=' + C + '&role=' + role + '#/returns', 5000);
-        ok((await has(page, 'acc-seat-closed')) && /not open to your seat/.test(await txt(page)), 'T7 ' + tag + ' #/returns says it is not open to this seat');
+        ok(!/returns/.test(await page.evaluate(() => location.hash)) && !/not open to your seat|not found/i.test(await txt(page)), 'T7 ' + tag + ' #/returns lands on the start page, the address replaced');
         await go(page, '/accounts.html?acting=' + C + '&role=' + role + '#/lock', 5000);
-        ok(!(await has(page, 'acc-seat-closed')) && !RAW.test(await txt(page)), 'T7 ' + tag + ' #/lock opens');
+        ok(/^#\/?lock/.test(await page.evaluate(() => location.hash)) && !RAW.test(await txt(page)), 'T7 ' + tag + ' #/lock opens');
         await ctx.close();
       }
     }
