@@ -42,10 +42,14 @@ function bkTSideTotal(range, balances, side, currency) {
 }
 /** one line of a side: date, the other account (the ledger's own Details words) with its entry number and its reversal link, the amount; a press opens the entry */
 function bkTLineHTML(item, index, side, mark) {
-  var line = item.line, number = line.entry_no || line.ref || '',
-    open = line.source_chit_id ? 'openChitSheet(\'' + escJs(line.source_chit_id) + '\')' : 'bkTOpen(this)'; /* ACC-554: every line opens: its chit, else its entry in place, as the Statement shows it */
-  var press = ' style="cursor:pointer" role="button" tabindex="0" data-key="' + esc(line.entry_id || number) + '" onclick="' + open + '" onkeydown="bkTKey(event,this)"';
+  var line = item.line, number = line.entry_no || line.ref || '';
+  var press = ' style="cursor:pointer" role="button" tabindex="0" data-key="' + esc(line.entry_id || number) + '" data-chit="' + esc(line.source_chit_id || '') + '" onclick="bkTPress(this)" onkeydown="bkTKey(event,this)"';
   return '<div class="tac-row' + (mark && mark === line.entry_id ? ' hit' : '') + '"' + press + ' data-no="' + esc(number) + '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + esc(bkDate(line.date)) + '</span><span class="tac-w">' + bkTLineWords(item, number, 'tac-rev-' + side + '-' + index) + '</span><b class="num">' + esc(item.amount) + '</b></div>';
+}
+/** ACC-554: every line opens: its chit, else its entry in place, as the Statement shows it */
+function bkTPress(row) {
+  if (row.dataset.chit) openChitSheet(row.dataset.chit);
+  else bkTOpen(row);
 }
 /** Enter or Space on a line is its press (not on a link inside it); Escape closes the entry opened under it */
 function bkTKey(event, row) {

@@ -2,7 +2,7 @@
 /**
  * e2e/touch-waiver-guard.cjs — THE TOUCH RULE FINDING WAIVER, BOTH WAYS (ATHI-DECISIONS 13, 18 Dec 2026). Offline: a throw-away git repo, no browser, no server.
  *
- * OWNS      the proof that a PR body naming the finding it fixes (FW-/W-/AW-<n>, "FINDINGS row <n>", SEC-<n>, "cb-security finding", ACC-<n> since Athi, 25 Dec 2026, 10:53) lets an EXISTING file stay at its
+ * OWNS      the proof that a PR body naming the finding it fixes (FW-/W-/AW-<n>, "FINDINGS row <n>", SEC-<n>, "cb-security finding", ACC-<n> since the owner, 25 Dec 2026) lets an EXISTING file stay at its
  *           score, and nothing else changes: (a) no finding named + same score FAILS · (b) finding named + same score PASSES · (c) finding named + score rises FAILS ·
  *           (d) a file at 0 PASSES with no body. Also: the body is read by one regex match, a label or branch name is never read, and a body naming nothing is the strict rule.
  * CALLED BY .github/workflows/ci.yml (web check job)

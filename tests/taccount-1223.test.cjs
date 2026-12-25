@@ -25,7 +25,7 @@ assert.ok(/Show the other side/.test(ctx.f.bkTHTML(bank, s, 'AUD', 'tac', null))
 const draw = (code, opening, closing, lines) => { const reply = { account: { code, name: 'L' }, opening_minor: opening, closing_minor: closing, lines, from: 'a', to: 'b' }; return ctx.f.bkTHTML(reply, ctx.f.bkTSplit(reply, 'AUD'), 'AUD', 'tac', null); };
 const row = /<div class="tac-row"[^>]*data-testid="tac-debit-0"[^>]*>/.exec(draw('6080', 0, 5000, [mk(5000, 0)]))[0];
 assert.ok(/onclick="bkTOpen\(this\)"/.test(row) && /tabindex="0"/.test(row) && /onkeydown="bkTKey\(event,this\)"/.test(row), 'a line with no chit opens by press and by keyboard');
-assert.ok(/openChitSheet\('c1'\)/.test(draw('6080', 0, 5000, [mk(5000, 0, { source_chit_id: 'c1' })])), 'a chit line keeps its sheet');
+assert.ok(/data-chit="c1" onclick="bkTPress\(this\)"/.test(draw('6080', 0, 5000, [mk(5000, 0, { source_chit_id: 'c1' })])), 'a chit line keeps its sheet');
 for (const code of ['6080', '2100', '2210']) { const t = draw(code, 0, 0, []); assert.ok(!/money (in|out)/.test(t) && />Debit<\/div>/.test(t) && />Credit<\/div>/.test(t), 'no money words on ' + code); }
 for (const code of ['1400', '1500']) assert.ok(/Debit · money in/.test(draw(code, 0, 0, [])) && /Credit · money out/.test(draw(code, 0, 0, [])), 'money words on ' + code);
 const month = draw('1500', 5200012, 5108843, [mk(0, 91169)]);
