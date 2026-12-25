@@ -109,10 +109,14 @@ function bulkReview() {
   BULK.review = true;
   bankStmtPaint();
 }
+/** the pack's own name for its tax (helpers.js packWord: GST, VAT), plain "tax" when the pack says none: the ONE place the bulk bar, its summary and the group board read it */
+const bulkTaxName = () => (typeof packWord === 'function' && packWord('taxName')) || tx('tax');
+/** a tax figure with its name: "GST A$810.21" */
+const bulkTaxWords = (amount) => txf('{name} {amount}', { name: bulkTaxName(), amount });
 /** one checked line, from the controller as it stands now: its words, its own tax, and why not when it is not ready */
 function bulkReviewRow(item) {
   /* sum-ok: the line's own tax figure is said beside its amount, nothing is added */
-  const amountOf = (minor) => bkMoney(minor, bulkCurrency()), ready = bulkWillPost(item), tax = item.tax && item.tax.tax_minor ? ' · ' + txf('tax {amount}', { amount: amountOf(item.tax.tax_minor) }) : '';
+  const amountOf = (minor) => bkMoney(minor, bulkCurrency()), ready = bulkWillPost(item), tax = item.tax && item.tax.tax_minor ? ' · ' + bulkTaxWords(amountOf(item.tax.tax_minor)) : '';
   /* sum-ok: words joined, the line's own amount and the engine's own tax said side by side, nothing added */
   return '<div class="bulk-row" data-testid="bank-bulk-row" data-ready="' + ready + '"><span class="grow">' + bkstE(bkDate(item.line.date) + ' · ' + String(item.line.narration || '').slice(0, 60)) + '</span><span>' + bkstE(amountOf(item.line.debit_minor) + tax) + '</span><span class="bulk-state">' + bkstE(ready ? tx('Ready') : String(item.why || tx('Needs you'))) + '</span></div>';
 }
@@ -129,7 +133,7 @@ function bulkReviewHtml(keys) {
   const items = keys.map((key) => bkshGuessItem(key).item).filter(Boolean), ready = items.filter(bulkWillPost), asking = items.filter((item) => item.needs === 'tax_invoice');
   const amountOf = (minor) => bkMoney(minor, bulkCurrency()), sums = bulkSums(ready), total = sums.total, taxed = sums.tax;
   const box = asking.length ? '<label class="bulk-held"><input data-cbsid="BKS014-C09" type="checkbox" data-testid="bank-bulk-held"' + (BULK.held ? ' checked disabled' : '') + ' onchange="bulkSet(\'held\',this.checked)"> ' + bkstE(txn('I hold a tax invoice for this line. Without one the tax is not claimed.', 'I hold a tax invoice for each of these {count} lines. Without one the tax is not claimed.', asking.length, {})) + '</label>' : '';
-  return '<div class="bulk-review" data-testid="bank-bulk-review">' + items.map(bulkReviewRow).join('') + box + '<div class="bulk-total" data-testid="bank-bulk-total">' + bkstE(txf('Adds {n} lines, {total}, tax {tax}', { n: ready.length, total: amountOf(total), tax: amountOf(taxed) })) + '</div><button data-cbsid="BKS014-C10" type="button" class="bkp-pri" data-testid="bank-bulk-add"' + (ready.length && !bulkSheet().posting ? '' : ' disabled') + ' onclick="bulkAccept()">' + bkstE(txn('Add {count} line', 'Add {count} lines', ready.length, {})) + '</button></div>';
+  return '<div class="bulk-review" data-testid="bank-bulk-review">' + items.map(bulkReviewRow).join('') + box + '<div class="bulk-total" data-testid="bank-bulk-total">' + bkstE(txf('Adds {n} lines, {total}, {tax}', { n: ready.length, total: amountOf(total), tax: bulkTaxWords(amountOf(taxed)) })) + '</div><button data-cbsid="BKS014-C10" type="button" class="bkp-pri" data-testid="bank-bulk-add"' + (ready.length && !bulkSheet().posting ? '' : ' disabled') + ' onclick="bulkAccept()">' + bkstE(txn('Add {count} line', 'Add {count} lines', ready.length, {})) + '</button></div>';
 }
 /** the bar above the Needs you lines: nothing until two or more money-out lines can be answered together */
 function bulkBarHtml(allItems) {
@@ -202,7 +206,7 @@ function bulkSummaryWords(summary) {
   if (!summary.count) return stays;
   const head = summary.account ? txn('{count} entry added to {account}', '{count} entries added to {account}', summary.count, { account: summary.account }) : txn('{count} entry added', '{count} entries added', summary.count, {});
   const numbers = !summary.first ? '' : summary.first === summary.last ? summary.first : txf('entries {first} … {last}', { first: summary.first, last: summary.last });
-  return [head, amountOf(summary.total), summary.tax > 0 ? txf('tax {tax}', { tax: amountOf(summary.tax) }) : '', numbers, stays].filter(Boolean).join(' · '); /* sum-ok: words joined side by side, no figure made */
+  return [head, amountOf(summary.total), summary.tax > 0 ? bulkTaxWords(amountOf(summary.tax)) : '', numbers, stays].filter(Boolean).join(' · '); /* sum-ok: words joined side by side, no figure made */
 }
 /** the summary stays on the page after a run (the strip's own place), with the way to the Day book; it goes at the next run or when the owner leaves Bank */
 function bulkSummarySet(summary) {
@@ -288,4 +292,4 @@ function bulkLeftOf(res, keys, unreached) {
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
 const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
-if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkAmountIn, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkRunItems, bulkSummaryWords, bulkLeftOf, bulkStripWords, BULK_CHUNK, BULK };
+if (typeof module !== 'undefined') module.exports = { bulkRows, bulkLimitMinor, bulkAmountIn, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkRunItems, bulkSummaryWords, bulkLeftOf, bulkStripWords, bulkTaxName, bulkTaxWords, BULK_CHUNK, BULK };
