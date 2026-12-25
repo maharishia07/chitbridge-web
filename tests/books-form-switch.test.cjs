@@ -59,6 +59,78 @@ console.log('books-form-switch: ok');
   console.log('PASS BAS head: off = today, on = the sentence beside the title + one mark');
 }
 
+/* ── "What stands out" (cap-books-findings.js, part findings): off = nothing added; a check not looked at is never "nothing stands out" ── */
+{
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-findings.js'), 'utf8');
+  const sandbox = { module: { exports: {} }, esc: (text) => String(text), tx: (text) => text, txf: (text, values) => text.replace('{count}', values.count), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n), BK: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox);
+  const F = sandbox.module.exports, money = (minor) => 'A$' + (minor / 100).toFixed(2);
+  const main = { insertBefore: () => assert.fail('off: the page must not be touched') };
+  for (const off of [undefined, () => false]) { sandbox.bookForm = off; F.ovFindingsPaint(main); }
+  const none = { looked: true, rows: [] }, unread = { looked: false, rows: [] };
+  assert.strictEqual(F.ovFindBoxHtml(none, none, money), '<p class="hint" data-testid="ov-find-none">Nothing stands out</p>');
+  const noBank = F.ovFindBoxHtml(none, unread, money);
+  assert.ok(/Bank statement lines: not looked at here/.test(noBank) && !/Nothing stands out/.test(noBank));
+  const noDues = F.ovFindBoxHtml(unread, none, money);
+  assert.ok(/Supplier bills: not looked at here/.test(noDues) && !/Nothing stands out/.test(noDues));
+  const found = F.ovFindBoxHtml({ looked: true, rows: [{ kind: 'overdue', count: 1, total: 110000 }] }, { looked: true, rows: [{ kind: 'dup', count: 2, kept: true, payees: [['PUMPHOUSE CARD', 2]] }] }, money);
+  assert.ok(/· PUMPHOUSE CARD<\/small>/.test(found) && />Show the payments</.test(found) && />Show the bills</.test(found));
+  const two = F.ovFindBoxHtml(none, { looked: true, rows: [{ kind: 'high', count: 2, kept: true, payees: [['A', 1], ['B', 1]] }] }, money);
+  assert.ok(/· 2 payees/.test(two) && /data-find="bank\|"/.test(two), 'several payees: the press opens the list, not one of them');
+  assert.ok(/1 bill · <b[^>]*>A\$1100\.00<\/b>/.test(found) && /2 lines/.test(found) && /data-find="bank\|PUMPHOUSE CARD"/.test(found) && !/Nothing stands out/.test(found));
+  const readOnly = F.ovFindBoxHtml(none, { looked: true, rows: [{ kind: 'dup', count: 2, kept: false, payees: [['A', 2]] }] }, money);
+  assert.ok(/was not kept/.test(readOnly) && !/data-find="bank/.test(readOnly), 'a statement only read here: no press that would land on an empty tab');
+  sandbox.bkNeedsSum = () => ({ no_tax_invoice: 1, overdue: 1, overdue_minor: 110000 });
+  assert.strictEqual(F.ovFindSupplier().looked, false, 'no Dues answer: not looked at');
+  sandbox.BK.duesRaw = { needs: {} };
+  assert.strictEqual(F.ovFindSupplier().looked, false, 'the read just asked for failed: the old answer is not a look');
+  sandbox.BK.duesAt = Date.now();
+  assert.deepStrictEqual(Array.from(F.ovFindSupplier().rows, (row) => [row.kind, row.count, row.total].join(' ')), ['no_tax_invoice 1 ', 'overdue 1 110000']);
+  assert.strictEqual(F.ovFindBank().looked, false, 'no statement lines loaded: not looked at');
+  /* the box and the payments window count held lines through one reader (the window's bgwFlags over the real rules): the lines in the box's rows are the lines the window holds back */
+  const rules = require(path.join(__dirname, '..', 'public', 'app', 'bank-groups.js'));
+  const windowSource = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'bank-group-window.js'), 'utf8');
+  const pick = (name) => new RegExp('^(?:function ' + name + '\\b[\\s\\S]*?^}|const ' + name + ' = .*)$', 'm').exec(windowSource)[0];
+  const line = (key, day, minor) => ({ key, ref: key, line: { debit_minor: minor, date: day, narration: 'PUMPHOUSE CARD' } });
+  const lines = [line('a', '2026-08-11', 6160), line('b', '2026-08-11', 6160), line('c', '2026-10-05', 41800), line('d', '2026-07-02', 6540), line('e', '2026-07-09', 5402), line('f', '2026-07-16', 7299), line('g', '2026-07-23', 5141)];
+  Object.assign(sandbox, { bgpFlags: rules.bgpFlags, bgpWordsOf: (item) => item.line.narration, bgcAllLines: (l) => l, bgcDayOf: (item) => item.line.date, bgbItem: (key) => lines.find((l) => l.key === key),
+    bghPrimed: () => true, bkshStatementAccount: () => ({ code: '1500' }), bghLater: () => new Set(), bghGroups: () => ({ needs: [{ items: lines }] }), bulkEligible: () => true });
+  vm.runInContext(["BGW_HOLDS", "bgwWhole", "bgwFlags", "bgwHas"].map(pick).join('\n').replace(/^const /gm, 'var '), sandbox);
+  const rows = F.ovFindBank().rows, whole = sandbox.bgwWhole({ items: lines }), flags = sandbox.bgwFlags({ items: lines });
+  const held = whole.filter((item) => sandbox.bgwHas(flags, item.key, sandbox.BGW_HOLDS)).length;
+  assert.deepStrictEqual(Array.from(rows, (row) => [row.kind, row.count].join(' ')), ['dup 2', 'high 1']);
+  assert.strictEqual(rows[0].count + rows[1].count, held, 'box rows and window held lines are equal');
+  /* a seat whose menu has no such page: Dues stands in for Payables, and with neither the lines stay plain, no press that leads nowhere */
+  const bill = () => F.ovFindBoxHtml({ looked: true, rows: [{ kind: 'overdue', count: 1, total: 110000 }] }, { looked: false, rows: [] }, money);
+  sandbox.bookForm = () => true;
+  sandbox.MENU_VIEWS = [['daybook'], ['dues'], ['overview']];
+  assert.ok(/data-find="dues\|overdue"/.test(bill()), 'the adviser: the press stands, the list is Dues');
+  assert.strictEqual(F.ovFindBillsPage(), 'dues');
+  sandbox.MENU_VIEWS = [['daybook'], ['overview']];
+  assert.ok(/Overdue supplier bills/.test(bill()) && !/<button/.test(bill()), 'neither list: words only');
+  const unseen = F.ovFindBoxHtml({ looked: false, rows: [] }, { looked: false, rows: [] }, money);
+  assert.ok(/Supplier bills: not looked at here</.test(unseen), 'a seat that may not look is told so, not that a read failed');
+  delete sandbox.MENU_VIEWS;
+  assert.strictEqual(F.ovFindBillsPage(), 'payables');
+
+  /* LW25-16 · 17: the profit picture and the tax tile, only with the part on */
+  sandbox.CBDraw = { inside: {} };
+  sandbox.bkMoney = (minor) => 'A$' + (minor / 100).toFixed(2);
+  const months = [{ key: '2026-11', value: -130000 }, { key: '2026-12', value: 5000, hatch: true }];
+  sandbox.bookForm = () => false;
+  assert.strictEqual(F.ovFindProfit(months, 'AUD', 360), null);
+  assert.strictEqual(F.ovFindTaxLabel('Refund due', { period_label: 'FY27 Q2' }), 'Refund due');
+  sandbox.bookForm = (part) => part === 'findings';
+  const looks = F.ovFindProfit(months, 'AUD', 360);
+  assert.deepStrictEqual([looks.valueLabels, looks.fmt(-130000), looks.noteOf('2026-11'), looks.noteOf('2026-12')], ['inside', 'A$1300.00', 'Loss', 'Profit so far']);
+  assert.ok(/red/.test(looks.colourOf('2026-11')) && /green/.test(looks.colourOf('2026-12')), 'a loss is never green');
+  assert.strictEqual(F.ovFindTaxLabel('Refund due', { period_label: 'FY27 Q2' }), 'Refund due · FY27 Q2');
+  assert.strictEqual(F.ovFindTaxLabel('Refund due', {}), 'Refund due');
+  console.log('PASS what stands out: off = untouched, not looked at is said, counts and the one total');
+}
+
 /* ACC-558 (LW25-21): the exported file holds the page's own labels and amounts, the return's own amount with its parts, says whose it is and "prepared here, not lodged from here", carries no id, and is offered only with the switch on */
 {
   const vm = require('vm'), assert = require('assert'), fs = require('fs'), path = require('path');

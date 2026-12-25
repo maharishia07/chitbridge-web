@@ -110,10 +110,24 @@
     var href = figure(point.value) === null ? null : hookOf(opts, 'hrefOf', point);
     return href ? '<a href="' + escape(href) + '">' + inner + '</a>' : inner;
   }
-  function hasNotes(points, opts) {
-    return points.some(function (point) {
-      return !!hookOf(opts, 'noteOf', point);
-    });
+  /* the status words are 10px mono (6px a character); two months' words keep half a blank between them */
+  var NOTE_CHAR = 6, NOTE_GAP = 3, NOTE_LINE = 12;
+  /** a status word broken at its blanks into lines no wider than its month; one word is never cut */
+  function noteLines(note, room) {
+    return String(note || '').split(' ').reduce(function (lines, word) { /* sum-ok: words gathered into lines, no money */
+      var joined = lines.length ? lines[lines.length - 1] + ' ' + word : word;
+      if (lines.length && joined.length * NOTE_CHAR <= room) lines[lines.length - 1] = joined;
+      else if (word) lines.push(word);
+      return lines;
+    }, []);
+  }
+  /** how one chart's status words are set out: each month's lines, the rows of the tallest, and stagger = one word alone is wider than its month (a narrow box), so every second month stands below */
+  function noteLayout(points, opts) {
+    var room = widthOf(opts) / points.length - NOTE_GAP;
+    var lines = points.map(function (point) { return noteLines(hookOf(opts, 'noteOf', point), room); });
+    var rows = Math.max.apply(null, lines.map(function (own) { return own.length; }).concat(0));
+    var stagger = lines.some(function (own) { return own.some(function (line) { return line.length * NOTE_CHAR > room; }); });
+    return { lines: lines, rows: rows, stagger: stagger, below: rows ? NOTE_LINE * (rows * (stagger ? 2 : 1) - 1) + 14 : 0 };
   }
   /** the touch target of one point: a group the page's delegate reads (data-point), focusable, titled with the caller's words */
   function pointGroup(point, inner, opts) {
@@ -138,17 +152,24 @@
           '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + noStroke(opts) + '">' + escape(text) + '</text>'
       : '';
   }
-  /** the month under its point, and the caller's note (a status word) one line below it */
-  function monthLabel(point, x, opts) {
-    var note = hookOf(opts, 'noteOf', point);
-    var noteX = note && isInside(opts) ? Math.min(x, widthOf(opts) - note.length * 3.1) : x; /* an 'inside' chart keeps the last month's words in the box */
+  /** the status word under a month, on as many lines as its layout says; it stays inside the box at both ends */
+  function monthNote(lines, x, top, opts) {
+    var long = Math.max.apply(null, lines.map(function (line) { return line.length; }));
+    var at = (isInside(opts) ? Math.max(long * 3, Math.min(x, widthOf(opts) - long * 3.1)) : x).toFixed(1); /* an 'inside' chart keeps the first and last month's words in the box */
+    var body = lines.length > 1 ? lines.map(function (line, row) { return '<tspan x="' + at + '" dy="' + (row ? NOTE_LINE : 0) + '">' + escape(line) + (row < lines.length - 1 ? ' ' : '') + '</tspan>'; }).join('') : escape(lines[0]);
+    return '<text x="' + at + '" y="' + top + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + noStroke(opts) + '">' + body + '</text>';
+  }
+  /** the month under its point, the caller's note (a status word) below it */
+  function monthLabel(point, index, step, opts, layout) {
+    var x = index * step + step / 2, lines = layout.lines[index], foot = topOf(opts) + plotOf(opts);
+    var down = layout.stagger && index % 2 ? layout.rows * NOTE_LINE : 0;
     return (
-      '<text x="' + x.toFixed(1) + '" y="' + (topOf(opts) + plotOf(opts) + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + noStroke(opts) + '">' + escape(point.label || '') + '</text>' +
-      (note ? '<text x="' + noteX.toFixed(1) + '" y="' + (topOf(opts) + plotOf(opts) + 29) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + noStroke(opts) + '">' + escape(note) + '</text>' : '')
+      '<text x="' + x.toFixed(1) + '" y="' + (foot + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + noStroke(opts) + '">' + escape(point.label || '') + '</text>' +
+      (lines.length ? monthNote(lines, x, foot + 29 + down, opts) : '')
     );
   }
-  function chartHeight(points, opts) {
-    return topOf(opts) + plotOf(opts) + BOTTOM + (hasNotes(points, opts) ? 14 : 0);
+  function chartHeight(points, opts, layout) {
+    return topOf(opts) + plotOf(opts) + BOTTOM + layout.below;
   }
   function frame(inner, height, opts) {
     return (
@@ -192,12 +213,12 @@
       penDown = true;
       dots += pointGroup(point, dotOf(point, x, y, opts) + upright(textOf(point, opts, true), x, y - 10, opts, null, figure(point.value) < 0 ? { y: y, dx: 10 } : null), opts);
     });
-    var labels = points
+    var layout = noteLayout(points, opts), labels = points
       .map(function (point, index) {
-        return monthLabel(point, index * step + step / 2, opts);
+        return monthLabel(point, index, step, opts, layout);
       })
       .join('');
-    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts), opts);
+    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + (opts.lineColour ? opts.lineColour() : LINE) + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
   }
   function columnsView(points, asked) {
     var opts = isInside(asked) ? CBDraw.inside.tallerBothWays(points, asked) : asked,
@@ -218,12 +239,12 @@
         return pointGroup(point, rect + upright(textOf(point, opts, true), x, (value >= 0 ? top : zero) - 8, opts, null, value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null), opts);
       })
       .join('');
-    var labels = points
+    var layout = noteLayout(points, opts), labels = points
       .map(function (point, index) {
-        return monthLabel(point, index * step + step / 2, opts);
+        return monthLabel(point, index, step, opts, layout);
       })
       .join('');
-    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + body + labels, chartHeight(points, opts), opts);
+    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + body + labels, chartHeight(points, opts, layout), opts);
   }
   function barsView(points, opts) {
     if (isInside(opts)) return CBDraw.inside.barsView(points, opts);
