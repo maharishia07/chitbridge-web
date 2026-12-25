@@ -25,4 +25,18 @@ ctx.bkLgOpenWanted(lines);
 assert.strictEqual(opened.length, 1, 'an entry not on this page opens nothing');
 assert.ok(/escJs\(entry\.entry_id \|\| ''\)[^]*escJs\(entry\.entry_no \|\| ''\)/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-drill.js'), 'utf8')), 'the drill line passes its entry on'); /* the drill body moved to cap-books-drill.js (ACC-497b); same assertion */
 assert.ok(/function bkOpenLedgerIn\(code, from, to, tab, label, entryId, entryNo\)/.test(src), 'the opener takes the entry');
-console.log('acc497-drill-opens-entry ok');
+/* ACC-553 (25 Dec): the finding's own data: Motor vehicle, 152 entries read 100 to a page, the pressed one is MJ/2026-27/000112 */
+(async () => {
+  const all = Array.from({ length: 152 }, (unused, at) => ({ _ix: at, entry_id: 'e' + (at + 1), entry_no: 'MJ/2026-27/' + String(at + 1).padStart(6, '0') }));
+  const shown = [], marked = [], said = [];
+  Object.assign(ctx, { BK_ALL_PAGES: 100, tx: (s) => s, toast: (s) => said.push(s), bkLgMore: async () => { BK.lt.r.lines = all.slice(); BK.lt.r.next = null; } });
+  BK.lt = { sel: { code: '6080' }, api: { mark: (id) => marked.push(id), open: (id, on) => shown.push([id, on]) }, r: { lines: all.slice(0, 100), next: 'p2' }, wantEntry: { id: 'e112', no: 'MJ/2026-27/000112' } };
+  await ctx.bkLgOpenWanted(BK.lt.r.lines);
+  assert.deepStrictEqual(shown, [['111', true]], 'an entry past the first page is read to and opened');
+  assert.deepStrictEqual(marked, ['111'], 'its row is drawn and brought into view (the grid draws 50 at a time)');
+  BK.lt.wantEntry = { id: 'zz', no: '' };
+  await ctx.bkLgOpenWanted(BK.lt.r.lines);
+  assert.strictEqual(shown.length, 1, 'an entry that is nowhere opens nothing');
+  assert.strictEqual(said.length, 1, 'and is said');
+  console.log('acc497-drill-opens-entry ok');
+})().catch((failure) => { console.error(failure); process.exitCode = 1; });
