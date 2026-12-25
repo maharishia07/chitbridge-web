@@ -37,8 +37,9 @@ const declared = {
 const list = load().options(declared, 'AUD');
 const cell = (key, entry) => list.columns.find((column) => column.key === key).cell(entry).replace(/<[^>]*>/g, '');
 
-assert.deepStrictEqual(list.defaultCols, ['date', 'desc', 'dracc', 'cracc', 'amount', 'evidence', 'mark', 'flag'], 'the drawing, and nothing the page had is dropped');
-assert.deepStrictEqual(list.columns.slice(8).map((column) => column.key), ['no', 'kind'], 'the chooser keeps the rest');
+assert.deepStrictEqual(list.defaultCols, ['date', 'desc', 'dracc', 'cracc', 'amount', 'evidence'], 'the drawing: one evidence column');
+assert.deepStrictEqual(list.columns.slice(6).map((column) => column.key), ['no', 'kind'], 'the chooser keeps the rest');
+assert.strictEqual(cell('evidence', fuel), 'evidencemarkflag', 'nothing the page had is dropped: the three chips stand together');
 assert.deepStrictEqual([cell('dracc', fuel), cell('cracc', fuel), cell('amount', fuel)], ['Motor vehicle expenses', 'Business bank account', '72.14']);
 assert.deepStrictEqual([cell('dracc', withGst), cell('cracc', withGst), cell('amount', withGst)], ['Motor vehicle expenses and 1 more', 'Business bank account', '61.60'], 'the main account, never the tax line first');
 assert.deepStrictEqual([cell('dracc', reversal), cell('cracc', reversal), cell('amount', reversal)], ['Business bank account', 'Motor vehicle expenses', '72.14']);

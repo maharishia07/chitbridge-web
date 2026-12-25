@@ -23,14 +23,14 @@
   /** "Motor vehicle expenses and 1 more", as markup, the whole of it on hover */
   function sideHTML(entry, key, testid) {
     var found = side(entry, key), words = found.more ? found.name + ' ' + root.txf('and {n} more', { n: found.more }) : found.name;
-    return '<span data-testid="' + testid + '-' + root.esc(entry.entry_no) + '" title="' + root.esc(words) + '">' + root.esc(words) + '</span>';
+    return '<span class="dbr-acct" data-testid="' + testid + '-' + root.esc(entry.entry_no) + '" title="' + root.esc(words) + '">' + root.esc(words) + '</span>';
   }
   /** the three columns the form adds: both sides by name, then the one amount */
   function columns(currency) {
     var account = function (key, label, field, testid) {
-      return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: 160, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
+      return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: 165, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
     };
-    var amount = { key: 'amount', label: root.tx('Amount'), prio: 1, num: true, keep: true, html: true, w: 100, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : root.CBDayView.plain(total, currency)) + '</span>'; } };
+    var amount = { key: 'amount', label: root.tx('Amount'), prio: 1, num: true, keep: true, html: true, w: 92, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : root.CBDayView.plain(total, currency)) + '</span>'; } };
     return [account('dracc', 'Debit account', 'dr_minor', 'db-dracc'), account('cracc', 'Credit account', 'cr_minor', 'db-cracc'), amount];
   }
   /** the month's heading says how many entries it holds (the server's count); day and week keep their own figures */
@@ -42,13 +42,18 @@
     };
     return Object.assign({}, declared, { default: 'month', fig: fig });
   }
+  /** one column for what stands behind an entry: the evidence chip, then the Mark and Saved chips the page already draws, side by side */
+  function proof(byKey) {
+    var parts = ['evidence', 'mark', 'flag'].filter(function (key) { return byKey[key]; }).map(function (key) { return byKey[key]; });
+    if (!parts.length) return [];
+    return [Object.assign({}, parts[0], { prio: 1, keep: true, w: 128, html: true, cell: function (entry) { return '<span class="dbr-proof">' + parts.map(function (part) { return part.cell(entry); }).join('') + '</span>'; } })];
+  }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
     var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 180, html: true, cell: function (entry) { return '<span class="dbr-what">' + root.CBDayView.headLine(entry) + '</span>'; }, value: function (entry) { return root.CBDayView.reason(entry); } };
     declared.columns.forEach(function (column) { byKey[column.key] = column; });
-    var date = Object.assign({}, byKey.date, { w: 76, keep: true });
-    var marks = ['evidence', 'mark', 'flag'].filter(function (key) { return byKey[key]; }).map(function (key) { return Object.assign({}, byKey[key], { keep: true }, key === 'evidence' ? { w: 130 } : {}); });
-    var shown = [date, what].concat(columns(currency), marks);
+    var date = Object.assign({}, byKey.date, { w: 104, keep: true });
+    var shown = [date, what].concat(columns(currency), proof(byKey));
     var taken = { date: 1, desc: 1, debit: 1, credit: 1, amount: 1, evidence: 1, mark: 1, flag: 1 };
     var total = root.BK && root.BK.dv && root.BK.dv.r ? root.BK.dv.r.total : null;
     var rest = declared.columns.filter(function (column) { return !taken[column.key]; });
