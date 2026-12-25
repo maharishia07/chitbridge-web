@@ -395,6 +395,7 @@ function ovPaint() { /* unsaved-exempt: the two pickers (period, compare with) o
     var answer = OVERVIEW.answer;
     main.innerHTML = ovHeadline(answer) + ovTiles(answer) + ovPictures(answer);
     ovChartWire(main);
+    if (typeof ovFindingsPaint === 'function') ovFindingsPaint(main); /* what stands out, first on the page (cap-books-findings.js, bookForm findings) */
   }
 }
 window.addEventListener('resize', function () {

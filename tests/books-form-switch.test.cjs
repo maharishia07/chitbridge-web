@@ -14,7 +14,7 @@ function load(saved) {
   vm.runInNewContext(source, { window });
   return { bookForm: window.bookForm, classes };
 }
-const PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters'];
+const PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings'];
 const on = (saved) => { const page = load(saved); return PARTS.filter((part) => page.bookForm(part)); };
 
 assert.deepStrictEqual(on(undefined), [], 'missing key: off');
@@ -57,4 +57,30 @@ console.log('books-form-switch: ok');
   assert.deepStrictEqual(Array.from(draw(true, { form: 'GST101', period_choices: [1], period: open.period })), ['BAS', '']);
   assert.deepStrictEqual(Array.from(draw(true, { form: 'F5', short: 'GST return', period: open.period })), ['BAS', '']);
   console.log('PASS BAS head: off = today, on = title + chip');
+}
+
+/* ── "What stands out" (cap-books-findings.js, part findings): off = nothing added; a check not looked at is never "nothing stands out" ── */
+{
+  const vm = require('vm'), fs = require('fs'), path = require('path');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-findings.js'), 'utf8');
+  const sandbox = { module: { exports: {} }, esc: (text) => String(text), tx: (text) => text, txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n), BK: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox);
+  const F = sandbox.module.exports, money = (minor) => 'A$' + (minor / 100).toFixed(2);
+  const main = { insertBefore: () => assert.fail('off: the page must not be touched') };
+  for (const off of [undefined, () => false]) { sandbox.bookForm = off; F.ovFindingsPaint(main); }
+  const none = { looked: true, rows: [] }, unread = { looked: false, rows: [] };
+  assert.ok(/Nothing stands out in the four checks: possible duplicate payment, much higher than usual for that payee, supplier bills with no tax invoice, overdue supplier bills\./.test(F.ovFindBoxHtml(none, none, money)));
+  const noBank = F.ovFindBoxHtml(none, unread, money);
+  assert.ok(/Bank statement lines: not looked at here/.test(noBank) && !/Nothing stands out/.test(noBank));
+  const noDues = F.ovFindBoxHtml(unread, none, money);
+  assert.ok(/Supplier bills: not looked at here/.test(noDues) && !/Nothing stands out/.test(noDues));
+  const found = F.ovFindBoxHtml({ looked: true, rows: [{ kind: 'overdue', count: 1, total: 110000 }] }, { looked: true, rows: [{ kind: 'dup', count: 2, payees: [['PUMPHOUSE CARD', 2]] }] }, money);
+  assert.ok(/1 bill · <b[^>]*>A\$1100\.00<\/b>/.test(found) && /2 lines/.test(found) && /data-find="bank\|PUMPHOUSE CARD"/.test(found) && !/Nothing stands out/.test(found));
+  sandbox.bkNeedsSum = () => ({ no_tax_invoice: 1, overdue: 1, overdue_minor: 110000 });
+  assert.strictEqual(F.ovFindSupplier().looked, false, 'no Dues answer: not looked at');
+  sandbox.BK.duesRaw = { needs: {} };
+  assert.deepStrictEqual(Array.from(F.ovFindSupplier().rows, (row) => [row.kind, row.count, row.total].join(' ')), ['no_tax_invoice 1 ', 'overdue 1 110000']);
+  assert.strictEqual(F.ovFindBank().looked, false, 'no statement lines loaded: not looked at');
+  console.log('PASS what stands out: off = untouched, not looked at is said, counts and the one total');
 }
