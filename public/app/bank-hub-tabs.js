@@ -128,12 +128,12 @@ function bhtLinesHtml(account) {
 const bhtMarkHtml = (look) => (look.mark ? '<i class="bhc-mark t-' + look.tone + '" aria-hidden="true">' + look.mark + '</i> ' : '');
 /** the month's Open press; 'Open and sign off' only when no line of its kept file waits */
 function bhtOpenHtml(account, row, kind, cell) {
-  const waits = typeof bkcHeldOf === 'function' && bkcHeldOf(account, row.month).open === 'open';
-  return cell && !cell.missing ? '<button data-cbsid="BKS014-B96" type="button" class="bks-btn" data-testid="bank-hub-month-open-' + row.month + '" data-code="' + bkstE(account.code) + '" data-month="' + row.month + '" onclick="bankHomeOpen(bkhAccountByCode(this.dataset.code),this.dataset.month)">' + bkstE(kind === 'signed' || waits ? tx('Open') : tx('Open and sign off')) + '</button>' : '';
+  const waits = typeof bkcHeldOf === 'function' && !!bkcHeldOf(account, row.month).open; /* lines wait, or were never counted: nothing to sign yet */
+  return cell && !cell.missing ? '<button data-cbsid="BKS014-B96" type="button" class="bks-btn" data-testid="bank-hub-month-open-' + row.month + '" data-code="' + bkstE(account.code) + '" data-month="' + row.month + '" onclick="bankHomeOpen(bkhAccountByCode(this.dataset.code),this.dataset.month)">' + bkstE(kind === 'signed' || kind === 'kept' || waits ? tx('Open') : tx('Open and sign off')) + '</button>' : '';
 }
 /** one month of the Months tab: its state in words, Open (the reader, where the sign-off is made with its difference rule) and Re-open (with a reason) */
 function bhtMonthRow(account, row) {
-  const kind = bhnKind(row), words = { signed: 'Signed', statement: 'Not signed', none: 'No statement', check: 'Books changed after signing' }[kind];
+  const kind = bhnKind(row), words = { signed: 'Signed', statement: 'Not signed', kept: 'Statement', none: 'No statement', check: 'Books changed after signing' }[kind];
   if (!words) return '';
   const cell = bkhCellOf(account, row.month), mine = BANK_HUB.month === row.month;
   const look = bhnMonthLook(kind, row.month < String(bhtBankState().data.today || '').slice(0, 7)), open = bhtOpenHtml(account, row, kind, cell);

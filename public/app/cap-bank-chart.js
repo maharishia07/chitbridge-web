@@ -86,11 +86,7 @@ function bkcHeldOf(account, month) {
 /** the lines to answer said under a month: its own once read; a file over several months keeps ONE count, which is never put on its last month */
 const bkcOwedIn = (account, month, held) => (held.own !== null ? held.own : held.many ? 0 : bkcToAnswer(account, month));
 /** a month's kind for the one look (bank-hub-next.js bhnMonthLook), from the state the page already knows */
-function bkcKindOf(account, month) {
-  if (bkcLapsed(account, month)) return 'check';
-  const state = bkcStateOf(account, month);
-  return { signed: 'signed', unfiled: 'signed', open: 'statement', missing: 'none' }[state] || '';
-}
+const bkcKindOf = (account, month) => bhnKind({ state: bkcStateOf(account, month), lapsed: bkcLapsed(account, month) }); /* the card's own step from state to kind */
 /** the status word under EVERY month that has a state (Athi, 10 Dec P-01: a box says what to do, not only where it is late): "Done" (signed, and it holds) · "Check" (signed, then the books moved or a difference is carried) · "Sign off" (kept, lines to do) · "Add" (no statement, and this seat may add one; else "Missing") · "3 to answer"; a month before the books, not begun, or in progress says nothing */
 function bkcNoteOf(account, month) {
   const held = typeof bkcHeldOf === 'function' ? bkcHeldOf(account, month) : { own: null, open: '', many: false };
@@ -99,6 +95,7 @@ function bkcNoteOf(account, month) {
   const state = bkcStateOf(account, month);
   if (bkcLapsed(account, month)) return tx('Check');
   if (state === 'signed' || state === 'unfiled') return tx('Done');
+  if (state === 'kept') return tx('Statement'); /* the sign-off record was not read */
   if (state === 'open') return held.open === 'open' ? tx('Not signed off') : bkcSignWords(account, month); /* a sign-off is made over the whole file: no month of it is offered while a line of it waits */
   return state === 'missing' ? (bankHomeMayAdd() ? tx('Add') : tx('Missing')) : '';
 }

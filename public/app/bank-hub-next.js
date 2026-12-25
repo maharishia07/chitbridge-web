@@ -9,14 +9,15 @@
  * RISK      money (reads only: nothing posts from here)
  */
 'use strict';
-/** the strip's word for a month state of bankHomeState: signed (and unfiled) · statement (kept, not signed) · none (no statement, due) · '' (before the books, not begun, not asked: nothing is said) */
+/** the strip's word for a month state of bankHomeState: signed (and unfiled) · statement (kept, not signed) · kept (the sign-off record not read) · none (no statement, due) · '' (before the books, not begun, not asked: nothing is said) */
 function bhnKind(row) {
   if (row.lapsed) return 'check';
   if (row.state === 'signed' || row.state === 'unfiled') return 'signed';
-  if (row.state === 'open' || row.state === 'kept') return 'statement';
+  if (row.state === 'open') return 'statement';
+  if (row.state === 'kept') return 'kept'; /* the sign-off record was not read: nothing is claimed, signed or not */
   return row.state === 'missing' ? 'none' : '';
 }
-const BHN_WORDS = { signed: 'Signed', statement: 'Statement', none: 'No statement', check: 'Check' };
+const BHN_WORDS = { signed: 'Signed', statement: 'Statement', kept: 'Statement', none: 'No statement', check: 'Check' };
 /** the ONE look of a month's state, for the card's chips, the chart and the Months tab: a month over and not signed is due (red, a mark), signed is done (green, a tick), the running month and those to come are neither; the word is always said too */
 function bhnMonthLook(kind, over) {
   if (kind === 'signed') return { tone: 'done', mark: '\u2713' };
@@ -39,7 +40,7 @@ const bhnAnswer = (tab, words, month, go, once) => ({ tab, words, month: month |
 const BHN_RULES = [
   /* FW2-02 (19 Dec): a clearing ledger (card or UPI settlements) takes NO statement: its lines come from the settlements and clear to the bank. It says what it is and asks for nothing (Xero: clearing / undeposited accounts are not bank accounts and take no feed) */
   (input, tools) => (input.clearing ? { tab: 'statements', words: tools.say('Settlements clear to the bank. No statement needed.'), month: '', done: true, go: '' } : null),
-  (input, tools, rows) => (!input.files && !bhnFirst(rows, 'statement') && !bhnFirst(rows, 'signed') ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.say(input.mayAdd ? 'No statement yet' : 'Waiting for its first statement'), (bhnFirst(rows, 'none') || {}).month, input.mayAdd ? tools.say('Add statement') : '') : null),
+  (input, tools, rows) => (!input.files && !bhnFirst(rows, 'statement') && !bhnFirst(rows, 'kept') && !bhnFirst(rows, 'signed') ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.say(input.mayAdd ? 'No statement yet' : 'Waiting for its first statement'), (bhnFirst(rows, 'none') || {}).month, input.mayAdd ? tools.say('Add statement') : '') : null),
   (input, tools, rows) => { const gap = bhnFirst(rows, 'none'); return gap ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.fill(tools.say(input.mayAdd ? 'Add the {month} statement' : 'Waiting for the {month} statement'), { month: tools.name(gap.month) }), gap.month, input.mayAdd ? tools.fill(tools.say('Add {month}'), { month: tools.name(gap.month) }) : '') : null; },
   (input, tools) => (input.guessed > 0 ? bhnAnswer('guessed', tools.fill(tools.say(input.guessed === 1 ? '{n} guess to check' : '{n} guesses to check'), { n: input.guessed }), '', tools.say('Check the guesses')) : null),
   (input, tools) => (input.toAnswer > 0 ? bhnAnswer('needs', tools.fill(tools.say(input.toAnswer === 1 ? '{n} line needs you' : '{n} lines need you'), { n: input.toAnswer }), '', tools.fill(tools.say(input.toAnswer === 1 ? 'Answer {n} line' : 'Answer {n} lines'), { n: input.toAnswer }), true) : null),
@@ -57,7 +58,7 @@ function bhnNext(input) {
   const tools = bhnTools(input), rows = input.rows || [];
   let answer = null;
   BHN_RULES.some((rule) => (answer = rule(input, tools, rows)));
-  return answer || { tab: 'statements', words: tools.say('All up to date'), month: '', done: true };
+  return answer || { tab: 'statements', words: bhnFirst(rows, 'kept') ? '' : tools.say('All up to date'), month: '', done: true };
 }
 /** the file's number against the accounts that hold one: a match { how: 'number', code }, 'other' when every account is numbered and none is it, else null (nothing to compare) */
 function bhnByNumber(input, accounts) {
