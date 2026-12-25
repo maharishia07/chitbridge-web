@@ -12,7 +12,7 @@
 (function (root) {
   if (typeof root.bookForm !== 'function' || !root.bookForm('head') || !root.document) return;
   var doc = root.document, SHEET = 'bk_print_sheet', OTHER_SHEETS = ['brs-printing', 'ret-printing', 'cs-open'];
-  var facts = { who: null, words: '' }, balanceSheet = null;
+  var facts = { owner: null, words: '' }, balanceSheet = null;
   var STYLE = '#bk_print_sheet{display:none}@media print{' +
     'html:has(body.bk-printing),body.bk-printing{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important;background:#fff!important;margin:0!important;padding:0!important}' +
     'body.bk-printing>*{display:none!important}body.bk-printing>#bk_print_sheet{display:block!important;color:#000;font-size:10px}' +
@@ -67,10 +67,10 @@
     var columns = head && head.rows[0] ? head.rows[0].cells.length : 2;
     var top = function (cls, words) { return words ? '<tr><th class="top ' + cls + '" colspan="' + columns + '">' + root.esc(words) + '</th></tr>' : ''; };
     var heads = head && head.rows[0] ? paperRow(head.rows[0], false).replace('<tr class="', '<tr class="cols ') : '';
-    var who = business();
+    var owner = business();
     return (columns > 8 ? '<style>@page{size:A4 landscape;margin:10mm}</style>' : '<style>@page{size:A4 portrait;margin:12mm}</style>') +
-      '<table><thead>' + top('name', who) + top('title', page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
-      top('facts', facts.who === who ? facts.words : '') + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
+      '<table><thead>' + top('name', owner) + top('title', page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
+      top('facts', facts.owner === owner ? facts.words : '') + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
   }
   /** take the sheet away */
   function clear() {
@@ -95,12 +95,12 @@
   function keepFacts() {
     var body = doc.getElementById('bk_body');
     if (!root.CBTaxReg || !body || !body.querySelector('[data-testid="bs-table"],[data-testid="tb-dr"]')) return;
-    var who = business();
-    if (facts.who === who) return;
-    facts = { who: who, words: '' };
+    var owner = business();
+    if (facts.owner === owner) return;
+    facts = { owner: owner, words: '' };
     root.CBTaxReg.readAnswer().then(function (answer) {
-      if (facts.who === who && answer) facts.words = root.CBTaxReg.bandWords(answer, true);
-      else if (facts.who === who) facts.who = null; /* a failed read is asked again */
+      if (facts.owner === owner && answer) facts.words = root.CBTaxReg.bandWords(answer, true);
+      else if (facts.owner === owner) facts.owner = null; /* a failed read is asked again */
     });
   }
   var style = doc.createElement('style');
@@ -111,7 +111,7 @@
   /* the balance sheet's reply carries its day and currency: kept at the seam books-bs-form.js also uses */
   var chart = root.bkBsChart;
   if (chart) root.bkBsChart = function (body, reply) { balanceSheet = reply; chart(body, reply); };
-  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { who: null, words: '' }; balanceSheet = null; }); /* one client's facts never print on another's books */
+  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, words: '' }; balanceSheet = null; }); /* one client's facts never print on another's books */
   if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
   root.CBBooksPrint = { build: build, clear: clear };
 })(typeof window !== 'undefined' ? window : globalThis);
