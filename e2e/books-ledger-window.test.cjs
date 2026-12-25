@@ -48,7 +48,7 @@ assert.strictEqual(/#[0-9a-fA-F]{3,6}\b|rgb\(/.test(source), false);
 ok('the window names no colour of its own, so both themes follow the page');
 /* a read that fails is said in words, and a read that works is drawn with every word through tx */
 const opened = async (read) => {
-  const node = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => null, contains: () => false, remove: () => {} };
+  const node = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {} };
   let made = false;
   global.document = { activeElement: null, getElementById: (id) => (id === 'lw_sheet' && made ? node : null), createElement: () => node, head: { appendChild: () => {} }, body: { appendChild: () => { made = true; } } };
   global.addEventListener = () => {};
