@@ -100,7 +100,7 @@ of file each thing is; this says what already does the job.
 | 61 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 61 | `sentence` | `one-person.js` |  |
 | 61 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
-| 59 | `names` | `shortcuts.js` |  |
+| 60 | `names` | `shortcuts.js` |  |
 | 59 | `status` | `books-backfill.js` | read: |
 | 59 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 59 | `hold` | `orders.js` |  |
