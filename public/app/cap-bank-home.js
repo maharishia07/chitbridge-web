@@ -268,9 +268,12 @@ function bkhStatusHtml(data) {
 const bkhReopenOf = (account) => { const newest = bkhNewestSignOff(account); return newest ? bkhReopenHtml(account, String(newest.period_to).slice(0, 7), bkhE(account.account_id) + '-' + String(newest.period_to).slice(0, 7)) : ''; };
 /** one line per account: its monthly sign-offs "n of m" (named when there is more than one account) */
 function bkhSignedLinesHtml(data) {
+  /* 25 Dec (walk): the month chips and the chart say signed or not; a line stays here only for a warning, with its Re-open */
   const many = data.accounts.length > 1;
-  return data.accounts.map((account) => '<div data-testid="bank-home-signed-' + bkhE(account.account_id) + '">' + (many ? bkhE(bkstAccountName(account)) + ' · ' : '') + bkhE(bkhNotAsked(account) ? tx('No statement asked: a clearing account') : bkhSignedWords(data, account)) + bkhReopenOf(account) + '</div>').join('');
+  return data.accounts.filter((account) => bkhSignedWarns(data, account)).map((account) => '<div data-testid="bank-home-signed-' + bkhE(account.account_id) + '">' + (many ? bkhE(bkstAccountName(account)) + ' · ' : '') + bkhE(bkhSignedWords(data, account)) + bkhReopenOf(account) + '</div>').join('');
 }
+/** does this account's sign-off record carry a warning: a signed month that no longer agrees, a difference carried, two statements over one month */
+const bkhSignedWarns = (data, account) => !bkhNotAsked(account) && !!(bkhHeldCount(data, account).lapsed || bkhUnexplainedMonths(data, account) || bkhCrossedWords(data, account));
 /** one bank account's sign-off words: "Monthly sign-offs: n of m", what no longer holds, the unexplained months, two statements over a month, the shop's no-run phrase */
 function bkhSignedWords(data, account) {
   const t = bkhTally(data, [account]), held = bkhHeldCount(data, account);
@@ -292,6 +295,7 @@ function bankHomeGridHtml() {
 }
 /** NET-102: the way to Accounts > Delegate work from where the bank work is done, so the owner need not know the address */
 function bkhDelegateHtml() {
+  if (window.CBBooksActing && CBBooksActing.isFirm()) return ''; /* a firm seat cannot open Delegate work: no dead link */
   return '<div class="pe-note" data-testid="bank-delegate"><a href="#delegate">' + bkhE(tx('Delegate work: to your accountant, auditor or your own employees')) + '</a></div>';
 }
 /** open the lines of the newest file kept for this account and month (the cell names it); a month with none says so on the home */
@@ -349,10 +353,13 @@ function bankHomeEnter() {
     bkQuiet('bank-home-history', failure);
   }
 }
+/** the step back landed on an address that is not the bank's (bankHomeRoute leaves those alone): the home is shown all the same */
+const bankHomeAfterBack = () => { if (BANK_PAGE.view === 'lines') bankHomeShow(); };
 /** Back: one step in the browser's history when the lines were entered from the home (the popstate paints the home), else straight to the home */
 function bankHomeBack() {
-  if (history.state && history.state.bk) history.back();
-  else bankHomeShow();
+  if (!(history.state && history.state.bk)) return bankHomeShow();
+  window.addEventListener('popstate', bankHomeAfterBack, { once: true }); /* added after bankHomeRoute's own listener, so it runs after it */
+  history.back();
 }
 /** the home over everything: the lines are cleared from the screen, the box is read again (a sign-off just made shows) */
 function bankHomeShow() {
