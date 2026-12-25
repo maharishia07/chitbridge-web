@@ -34,3 +34,27 @@ for (const file of ['accounts.html', 'network.html']) {
   assert.ok(page.indexOf('/app/books-form.js') > page.indexOf('/app/device-id.js') && page.indexOf('/app/device-id.js') >= 0, file + ' loads the switch');
 }
 console.log('books-form-switch: ok');
+
+/* BAS-HEAD (daylink-1225): no switch function at all (app, crm, finance, tasks pages) or the part off = today's page; on = the title and the one chip, and never a word about lodging */
+{
+  const vm = require('vm'), assert = require('assert'), fs = require('fs'), path = require('path');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-close.js'), 'utf8');
+  const draw = (switchOn, answer) => {
+    const sandbox = { txf: (words, vars) => words.replace(/\{(\w+)\}/g, (_, key) => vars[key]), esc: String, bkDate: String, peReturnStage: (r) => ({ lodge: !r.said }), answer };
+    if (switchOn !== undefined) sandbox.bookForm = () => switchOn;
+    vm.createContext(sandbox);
+    vm.runInContext(source, sandbox);
+    return vm.runInContext("[peBasTitle(answer, 'BAS'), peBasDueChipHTML(answer)]", sandbox);
+  };
+  const open = { form: 'BAS', total_payable_minor: 0, period: { due: '2026-10-28', overdue: true } };
+  for (const off of [undefined, false]) assert.deepStrictEqual(Array.from(draw(off, open)), ['BAS', '']);
+  const [title, chip] = draw(true, open);
+  assert.strictEqual(title, 'BAS (prepared here)');
+  assert.ok(/class="pe-due over"/.test(chip) && /Due 2026-10-28, not closed here/.test(chip) && !/lodg/i.test(title + chip));
+  assert.ok(/, closed here</.test(draw(true, { form: 'BAS', total_payable_minor: 100000, period: { due: '2026-10-28', closed: true } })[1]));
+  assert.strictEqual(draw(true, { form: 'BAS', total_payable_minor: 233000, said: true, period: { due: '2026-10-28' } })[1], '');
+  assert.deepStrictEqual(Array.from(draw(true, { form: 'VAT201', period: open.period })), ['BAS', '']);
+  assert.deepStrictEqual(Array.from(draw(true, { form: 'GST101', period_choices: [1], period: open.period })), ['BAS', '']);
+  assert.deepStrictEqual(Array.from(draw(true, { form: 'F5', short: 'GST return', period: open.period })), ['BAS', '']);
+  console.log('PASS BAS head: off = today, on = title + chip');
+}

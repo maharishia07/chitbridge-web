@@ -27,6 +27,14 @@ const reply = { currency: 'AUD', parked: [
 const shaped = S.bsuShape(reply);
 assert.deepStrictEqual([shaped.count, shaped.total_minor, shaped.oldest, shaped.mixed], [2, 44000, '2026-10-03', true]);
 ok('the count and total are over the OPEN items summed (440.00), a cleared one is out, in and out do not cancel');
+/* 25 Dec: a parked line prints the note written on it, never the bank reference the server carries in `line` (bank:<file>-<n>) */
+{
+  Object.assign(global, { bkstE: String, tx: (text) => text, txf: (text) => text, shopDay: String, bkstMonth: String, bkMoney: String });
+  const row = S.bsuRowHtml({ entry_no: 'MJ/1', date: '2026-10-03', side: 'dr', amount_minor: 100, open_minor: 100, days_open: 1, line: 'bank:aa-1', narration: 'Bank statement 3 Oct 2026: UNKNOWN PAYMENT' }, 'AUD');
+  assert.ok(row.includes('UNKNOWN PAYMENT') && !row.includes('bank:aa-1'), row);
+  assert.ok(S.bsuRowHtml({ entry_no: 'MJ/9', date: '2026-10-03', side: 'dr', days_open: 1, line: 'bank:aa-9' }, 'AUD').includes('MJ/9'), 'no note: the entry number');
+  for (const name of ['bkstE', 'tx', 'txf', 'shopDay', 'bkstMonth', 'bkMoney']) delete global[name];
+}
 
 const rows = [{ month: '2026-11', state: 'open', lapsed: false }];
 const next = (parked) => N.bhnNext({ rows, files: 1, toAnswer: 0, parked, mayAdd: true, monthName: String });

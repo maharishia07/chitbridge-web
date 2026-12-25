@@ -90,7 +90,7 @@ ok('entry head: the poster line reads madeByWords and is drawn in the head', /en
 /* 6. W-RH1-P2-PL: in a firm seat the Profit/Loss row IS the result (carries pl-profit, no bar); the owner keeps the bar and the row has no pl-profit */
 const capSrc = src('app/cap-books.js');
 const lift = (name) => { const at = capSrc.indexOf('function ' + name + '('); let depth = 0, end = capSrc.indexOf('{', at); for (let k = end; k < capSrc.length; k++) { if (capSrc[k] === '{') depth++; if (capSrc[k] === '}' && --depth === 0) { end = k + 1; break; } } return capSrc.slice(at, end); };
-const plFns = ['bkResultIsRow', 'bkResultRowTag', 'bkPlLeadFor', 'bkPlProfitRow'].map(lift).join('\n');
+const plFns = ['bkProfitWord', 'bkResultIsRow', 'bkResultRowTag', 'bkPlLeadFor', 'bkPlProfitRow'].map(lift).join('\n');
 const plBox = (firm) => { const b = sandbox({ BK_PL_FOOT_ON: true, BK_PL: { compare: 'none' }, bkFig: (m) => 'F' + m, bkPct: (x) => (x == null ? '' : 'P' + x), bkPlLeadHTML: () => 'BAR', bkStRow: (cls, label, cells) => '<tr class="' + cls + '"><td>' + label + '</td></tr>' }); if (firm !== null) b.CBBooksActing = { isFirm: () => firm }; vm.runInContext(plFns, b); return b; };
 const reply = { profit_minor: -41200, profit_share_bp: -4580 };
 ok('firm seat: the row carries pl-profit and no bar is drawn', /<tr data-testid="pl-profit" class="bk-tot"><td>Loss/.test(plBox(true).bkPlProfitRow(reply, null, 'AUD')) && plBox(true).bkPlLeadFor(reply, null, 'AUD') === '');

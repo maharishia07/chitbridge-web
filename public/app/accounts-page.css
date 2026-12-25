@@ -152,6 +152,9 @@ body:has(.bk-scroll,.ov-pics) .main{display:flex;flex-direction:column;overflow:
 body:has(.bk-scroll,.ov-pics) .content{flex:1 1 auto;min-height:0;padding-bottom:8px}
 .content>#bk_body:has(>.bk-scroll){flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
 #bk_body>.bk-scroll{flex:1 1 auto}
+/* LW25-06/07 (25 Dec): desktop width, screen only (print gives every line, the phone page scrolls as before): opened entries scroll in their own box; the P&L / Balance sheet closing line stays; overscroll chains, so no wheel trap */
+@media screen and (min-width:701px){.bk-scroll .bk-drill-lines{max-height:clamp(140px,32vh,360px);overflow-y:auto}.bk-scroll:has(.bk-st){scroll-padding-block:30px 36px}
+  .bk-scroll .bk-st tbody tr.bk-tot:last-child td{position:sticky;bottom:0;background-color:var(--surface)}.bk-scroll .bk-st tbody tr.bk-tot.bk-over:last-child td{background-image:linear-gradient(var(--amber-t),var(--amber-t))}}
 /* How we are doing: the headline and tiles keep their height, the pictures take the rest and scroll inside - the page itself never does */
 .content>#bk_body:has(.ov-pics){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #bk_body .ov,#bk_body #ov_main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
@@ -479,7 +482,7 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankli
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:30px;max-height:34px;padding-block:0}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-gross]{order:2;padding:4px 0 0}
-@media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:nowrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.25;padding-inline-end:36px}}
+@media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:nowrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.25;padding-inline-end:36px}} @media (min-width:701px) and (max-width:1279px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:wrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 100%}} /* LW25-26: beside the pickers the period line folded into three lines: under 1280 it takes a line of its own */ #bk_body table.bk-tbm td{vertical-align:baseline} /* LW25-29: the trial balance name sits on the line of its code and amount */
 @media (max-width:700px){
   body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts .inp:is([type=date],select){flex:1 1 38%;min-width:0}
   body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(input[type=date]) [data-testid$="-range"]{display:none}
