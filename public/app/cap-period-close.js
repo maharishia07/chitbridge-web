@@ -134,6 +134,8 @@ function peBasDueChipHTML(r) {
   const words = closed ? txf('Due {day}, closed here', { day: bkDate(period.due) }) : txf('Due {day}, not closed here', { day: bkDate(period.due) });
   return '<span class="pe-due' + (!closed && period.overdue ? ' over' : '') + '" data-testid="pr-due-chip">' + esc(words) + '</span>';
 }
+/** the picker's chosen period reads by its own name alone when the chip beside the amount says its due day and state */
+const peBasPickBare = (item) => !!PE_RET.r && !!PE_RET.r.period && item.period === PE_RET.r.period.period && !!peBasChipPeriod(PE_RET.r);
 /** may this return be saved as a file: the head on, and a period of these books (never one handled or declared outside them; a running one says "So far" in the file) */
 function peBasCanExport(r) {
   const period = peBasHeadOn(r) && r.period;

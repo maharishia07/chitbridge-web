@@ -792,7 +792,7 @@ async function peReturnPick(k, pickedValue) {
 }
 /** the words after a period's name in the picker: a period handled in the earlier system (MOVEIN-PAST-YEAR-2) says so and no due/open/overdue; any other says its due day and where it stands */
 function peRetPickTail(item) {
-  if (item.handled_outside) return ' · ' + peOutsideLabel().toLowerCase();
+  if (item.handled_outside) return ' · ' + peOutsideLabel().toLowerCase(); if (typeof peBasPickBare === 'function' && peBasPickBare(item)) return '';
   return ' · ' + tx('due') + ' ' + bkDate(item.due) + (item.ended ? (item.overdue ? ' · ' + tx('overdue') : '') : ' · ' + tx('open')) + peRetStateWord(item.state); /* YE-F-07: an ended, unclosed period past its due day says so */
 }
 /** the Period picker: the latest first, the one to prepare now on top; nothing when the server sent no period */
@@ -1069,7 +1069,7 @@ function peReturnList(returnAnswer) {
   const rows = (returnAnswer.boxes || []).map((item, index) => Object.assign({ i: index }, item));
   const cols = peReturnCols(returnAnswer, hasTaxColumn);
   PE_RET.api = CBList.mount(host, {
-    key: 'return',
+    key: 'return', csv: !(typeof peBasCanExport === 'function' && peBasCanExport(returnAnswer)), /* one way out: Export holds all the list's CSV holds, and more */
     t: tx,
     rows: () => rows,
     id: (box) => String(box.code),

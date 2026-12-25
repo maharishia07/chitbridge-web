@@ -76,6 +76,8 @@ console.log('books-form-switch: ok');
   assert.strictEqual(run('peBasExportButtonsHTML(answer)'), '');
   sandbox.on = true;
   assert.strictEqual(run('peBasExportButtonsHTML(answer)'), '<pr_export>');
+  sandbox.PE_RET = { r: answer };
+  assert.deepStrictEqual([run("peBasPickBare({ period: '2026-Q1' })"), run("peBasPickBare({ period: '2026-Q2' })")], [true, false]);
   assert.strictEqual(run('peBasCsv(peBasFile(answer))'), 'return,BAS\r\nbusiness,Corner Cafe\r\nstatus,"prepared here, not lodged from here"\r\nperiod,Q1\r\ndue,2026-10-28\r\ncurrency,AUD\r\ncode,label,amount,tax\r\n1B,GST on purchases,433.45,\r\n,To pay,2330.00,\r\n,GST,830.00,\r\n,PAYG withheld,1500.00,\r\n');
   assert.ok(!/secret|2210/.test(run('JSON.stringify(peBasFile(answer))')));
   /* HAND: PAYG 1,000.00 to pay with a GST refund of 100.00: both are in the file */
