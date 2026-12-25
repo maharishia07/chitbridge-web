@@ -19,12 +19,12 @@ const NL = String.fromCharCode(10);
 const fn = (name) => { const at = cap.indexOf('function ' + name + '('); assert.ok(at >= 0, name); return cap.slice(at, cap.indexOf(NL + '}' + NL, at) + 2); };
 const ctx = { BK_PL_FOOT_ON: true, esc: String, tx: (s) => s, BK_PL: { compare: 'year' }, bkFig: (m) => 'F' + m, bkPct: (b) => (b == null ? '' : 'P' + b), bkSpan: (a, b) => a + '..' + b,
   bkStRow: (cls, label, cells) => cls + '|' + label + '|' + cells.map((c) => c.v).join(',') };
-vm.createContext(ctx); vm.runInContext(fn('bkProfitWord') + fn('bkPlProfitRow') + fn('bkResultRowTag') + fn('bkResultIsRow') + fn('bkPlNoCompareNote') + fn('bkPlPickedWords') + fn('bkPlRangeHTML'), ctx);
+vm.createContext(ctx); vm.runInContext(fn('bkProfitWord') + fn('bkProfitShown') + fn('bkPlProfitRow') + fn('bkResultRowTag') + fn('bkResultIsRow') + fn('bkPlNoCompareNote') + fn('bkPlPickedWords') + fn('bkPlRangeHTML'), ctx);
 let n = 0; const ok = (name, f) => { f(); n++; console.log('  ok   ' + name); };
 ok('P2-13: the table ends on Profit (Loss when negative), beside last year', () => {
   assert.ok(cap.includes('bkPlSectionTotal(reply, comparison, currency, \'expense\', tx(\'Total expenses\')) +' + NL + '    bkPlProfitRow(reply, comparison, currency)'), 'the row follows Total expenses');
   assert.strictEqual(ctx.bkPlProfitRow({ profit_minor: 600000, profit_share_bp: 6000 }, null, 'AUD'), 'bk-tot|Profit|F600000,P6000');
-  assert.strictEqual(ctx.bkPlProfitRow({ profit_minor: -500, profit_share_bp: null }, { profit_minor: 100, profit_change_bp: -6000 }, 'AUD'), 'bk-tot|Loss|F500,F100,,P-6000,');
+  assert.strictEqual(ctx.bkPlProfitRow({ profit_minor: -500, profit_share_bp: null }, { profit_minor: 100, profit_change_bp: -6000 }, 'AUD'), 'bk-tot|Profit (loss)|F-500,F100,,P-6000,');
 });
 ok('P2-13: custom dates are said once (in the picker); the preset line keeps its days', () => {
   const reply = { from: '2026-07-01', to: '2027-06-30' }, period = { through: '2026-11-29' };

@@ -10,6 +10,7 @@ const ctx = { console, window: { addEventListener() {} }, document: { getElement
 ctx.tx = (s) => s; ctx.esc = (s) => String(s); ctx.bkMoney = (m) => '$' + m; ctx.CBLocale = { date: () => 'X' };
 ctx.CBDraw = { bars: (pts, o) => '<svg data-n="' + pts.length + '" data-hatch="' + pts.filter((p) => p.hatch).length + '" aria-label="' + o.aria + '"></svg>' };
 vm.createContext(ctx);
+vm.runInContext(require('./said-kit.cjs').SAID, ctx);
 vm.runInContext(read('public/app/mis-charts.js'), ctx); // sets root.MC (globalThis in the context)
 ctx.MC = ctx.MC || ctx.window.MC;
 vm.runInContext(read('public/app/tax-registration.js'), ctx); ctx.CBTaxReg = ctx.window.CBTaxReg; /* the ONE reader of 'registered' (G1): overview labels ask it */

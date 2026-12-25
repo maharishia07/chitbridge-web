@@ -13,7 +13,7 @@ const NL = '\n';
 const fn = (name) => { const at = cap.indexOf('function ' + name + '('); assert.ok(at >= 0, name); return cap.slice(at, cap.indexOf(NL + '}' + NL, at) + 2); };
 const ctx = { BK_PL_FOOT_ON: true, esc: String, tx: (s) => s, bkMoney: (m) => 'M' + m, bkFig: (m) => 'F' + m, bkPct: (b) => (b == null ? '' : 'P' + b),
   bkResultHTML: (id, word, money) => id + '|' + word + '|' + money, bkStRow: (cls, label, cells) => cls + '|' + label + '|' + cells.map((c) => c.v).join(',') };
-vm.createContext(ctx); vm.runInContext(fn('bkProfitWord') + fn('bkPlLeadHTML') + fn('bkPlProfitRow') + fn('bkResultRowTag') + fn('bkResultIsRow'), ctx);
+vm.createContext(ctx); vm.runInContext(fn('bkProfitWord') + fn('bkProfitShown') + fn('bkPlLeadHTML') + fn('bkPlProfitRow') + fn('bkResultRowTag') + fn('bkResultIsRow'), ctx);
 let n = 0; const ok = (name, f) => { f(); n++; console.log('  ok   ' + name); };
 ok('a profit and a loss still read as before', () => {
   assert.ok(ctx.bkPlLeadHTML({ profit_minor: 600000 }, null, 'AUD').startsWith('pl-profit|Profit|M600000'));

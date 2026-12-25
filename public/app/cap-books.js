@@ -14,6 +14,7 @@
  * FLOW ensureCap('books') -> BK from GET /health (currency, year) -> each tab paints the server's figures -> money through bkMoney -> fmtMoney (no money stated: the bare amount)
  * CARD 16-finance/cb-finance */
 'use strict';
+var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-kind.js); a page without that file does not throw */
 if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksAccounts: { m: 'GET', p: '/api/books/accounts' },
@@ -398,7 +399,7 @@ function bkSoldLabel(period) {
     week: 'Sold this week so far · {from} – {to}',
     mtd: 'Sold this month so far · {from} – {to}',
     quarter: 'Sold this quarter so far · {from} – {to}',
-    ytd: 'Sold this year so far · {from} – {to}',
+    ytd: 'Sold this year to date · {from} – {to}',
     today: 'Sold today'
   };
   var word = period && period.word,
@@ -1307,7 +1308,7 @@ function payBillRowHtml(item, index) {
     index +
     '"><td class="mono">' +
     esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice')) +
-    (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx('In dispute') + '</span>' : '') +
+    (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx(CB_SAID.dispute) + '</span>' : '') +
     bkBillFlags(item) +
     '</td><td>' +
     esc(bkDate(item.due_date)) +
@@ -4098,7 +4099,7 @@ function bkTbBankOptions(reply, asOf) {
   var shopCurrency = reply && reply.currency;
   return {
     money: function (minor, c) { return bkMoney(minor, c || shopCurrency); }, day: function (iso) { return typeof shopDay === 'function' ? shopDay(iso) : iso; }, tx: tx, txf: typeof txf === 'function' ? txf : tx,
-    codes: { note: 'BKS004-P01', open: 'BKS004-B02', at: 'BKS004-B01', caveat: 'BKS004-P02' }, ids: 'bk_tb_bank_', /* SUSPENSE: the api's caveat.brought_forward reads 'brought forward from <month>' */
+    codes: { note: 'BKS004-P01', open: 'BKS004-B02', at: 'BKS004-B01', caveat: 'BKS004-P02' }, ids: 'bk_tb_bank_', canSign: !bkReadOnlySeat() && !(typeof bkbActRefusal === 'function' ? bkbActRefusal() : typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser() && !CBBooksActing.posts()) /* the Bank page's own right to sign off */, /* SUSPENSE: the api's caveat.brought_forward reads 'brought forward from <month>' */
     onDay: function (day) { BK.tbDay = day; bkTab('tb'); } /* the tab repaints from scratch, so the day rides in BK until bkTB reads it */,
     onOpen: function () {
       var from = (reply && reply.fy_from) || '', query = new URLSearchParams(location.search || '');
@@ -4448,9 +4449,10 @@ function bkExplainPaint(body) {
 /** the P&L's first line: Profit or Loss, its share of income and, beside last year, what it was */
 function bkPlLeadHTML(reply, comparison, currency) {
   var profit = reply.profit_minor; if (typeof profit !== 'number') return ''; /* BOOKS-TAX row 74: no figure = no line, never 'Profit 0.00' */
-  return bkResultHTML('pl-profit', bkProfitWord(profit), bkMoney(Math.abs(profit || 0), currency), profit < 0,
+  var row = [profit].concat(comparison ? comparison.profit_minor : []);
+  return bkResultHTML('pl-profit', bkProfitWord(row), bkMoney(bkProfitShown(profit, row), currency), profit < 0,
     (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
-    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(comparison.profit_minor, currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
+    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(bkProfitShown(comparison.profit_minor, row), currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
 /** W-RH1-P2-PL: a firm seat reading a client's books has the Profit/Loss row as the one result (no bar above or below it); the owner keeps the bar */
@@ -4460,10 +4462,11 @@ function bkResultIsRow() { return typeof CBBooksActing !== 'undefined' && CBBook
 function bkPlProfitRow(reply, cmp, c) {
   if (!BK_PL_FOOT_ON || typeof reply.profit_minor !== 'number') return ''; /* row 74: the same, no figure = no row */
   var profit = reply.profit_minor;
-  var cells = [{ v: bkFig(Math.abs(profit || 0), c), tid: 'pl-total-profit' }];
-  if (cmp) cells.push({ v: bkFig(cmp.profit_minor, c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
+  var row = [profit].concat(cmp ? cmp.profit_minor : []);
+  var cells = [{ v: bkFig(bkProfitShown(profit, row), c), tid: 'pl-total-profit' }];
+  if (cmp) cells.push({ v: bkFig(bkProfitShown(cmp.profit_minor, row), c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
   cells.push({ v: bkPct(reply.profit_share_bp), wide: true });
-  return bkResultRowTag(bkStRow('bk-tot', esc(bkProfitWord(profit)), cells));
+  return bkResultRowTag(bkStRow('bk-tot', esc(bkProfitWord(row)), cells));
 }
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
 function bkPlNoCompareNote(reply) {
@@ -4547,15 +4550,14 @@ function bkBsSeed() {
 function bkBsShownDay(reply) { return bkShownAsAt(reply); }
 /** the ONE day a statement's heading may say (P1-3: the api's shown_as_at, the earlier of the day asked and the shop's today), else the day asked: the Trial balance heading and the Balance sheet read it here */
 function bkShownAsAt(reply) { return (reply && (reply.shown_as_at || reply.asOf)) || ''; }
-/** W20: the year's profit line carries its period: the server's own name (Net profit / Net loss) then fy_from to the heading day; no fy_from, no change */
-function bkProfitWord(minor) {
-  return tx(minor >= 0 ? 'Profit' : 'Loss');
-}
+function bkProfitWord(figures) { var row = [].concat(figures); return tx(!row.some(function (n) { return n < 0; }) ? 'Profit' : row.some(function (n) { return n > 0; }) ? 'Profit (loss)' : 'Loss'); } /* LW25-28: one word for a row of figures. A loss is called a loss: the P&L's bottom lines and columns and the balance sheet's profit line read this. W20: that line carries its period, fy_from to the heading day */
+function bkProfitShown(minor, figures) { return typeof minor !== 'number' || [].concat(figures).some(function (n) { return n > 0; }) ? minor : Math.abs(minor); } /* LW25-28: under the word Loss no figure carries a minus; under Profit (loss) a loss keeps it */
 function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
   if (x.role !== 'profit_to_date' || !reply.fy_from || !to) return x.name;
   var books = bkBooksStart(), from = books && books > reply.fy_from ? books : reply.fy_from; /* the year's profit starts where the P&L's own range starts: the year, or the day the books began when that is later */
-  return (x.amount_minor < 0 ? x.name.replace(/^Profit(?= for )/, bkProfitWord(x.amount_minor)) : x.name) + ' · ' + bkSpan(from, to);
+  var row = [x.amount_minor, x.prior_month_minor, x.prior_year_minor];
+  return (row.some(function (n) { return n < 0; }) ? x.name.replace(/^Profit(?= for )/, bkProfitWord(row)) : x.name) + ' · ' + bkSpan(from, to);
 }
 function bkBsPick(v) {
   BK_BS.kind = v; BK_BS.step = 0;
@@ -4692,13 +4694,7 @@ async function bkBS(body) {
  * the whole answer. A bill with no due date ages from its bill date (follow_up.no_terms_minor says how much; the screen says so).
  * Due today sits in 1–30 days (FIN-72: a collector chases a bill on its due day).
  */
-var BK_FOLLOW = [
-  ['not_due', 'Current'],
-  ['d0_30', '1–30 days'],
-  ['d31_60', '31–60 days'],
-  ['d61_90', '61–90 days'],
-  ['d90_plus', '90+ days']
-];
+var BK_FOLLOW = ['not_due', 'd0_30', 'd31_60', 'd61_90', 'd90_plus'].map(function (key) { return [key, CB_SAID.age[key]]; });
 /** the words of one follow-up code ('' for a code this screen does not know) */
 function bkFollowWord(code) {
   var match = BK_FOLLOW.filter(function (item) {
@@ -5327,7 +5323,7 @@ function bkBillStatus(row, onTab) {
     reasons.forEach(function (reason) {
       if (reason === 'overdue' && (!row.overdue || onTab !== 'needs')) return; /* ACC-412: the api's one overdue flag (billBands.overdue; false for a no-terms bill); else the Days overdue column says it */ /* the Days overdue column already says it */
       if (reason === 'no_terms' && onTab !== 'needs') return; /* the Due date cell says it, with the link that fixes it */
-      var word = { disputed: 'In dispute', query: '? Open query', held: '‖ On hold', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Overdue' }[reason];
+      var word = { disputed: CB_SAID.dispute, query: '? Open query', held: '‖ On hold', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Overdue' }[reason];
       parts.push('<span class="optchip" data-b="why-' + reason + '" ' + warn + '>' + esc(tx(word)) + '</span>');
     });
     if (parts.length > 2) parts.splice(2, parts.length - 2, '<span class="optchip" data-b="why-more" title="' + esc(reasons.map(function (r) { return tx(BK_NEED[r][0]); }).join(' · ')) + '">+' + (parts.length - 2) + '</span>'); /* one why-chip says the main reason; the rest are a count (the full list on hover) */
@@ -5345,7 +5341,7 @@ function bkDuesNotes(party, currency) {
     (follow && Number(follow.no_terms_minor)
       ? '<span data-b="no-due-date">' + esc(txf('{amt} has no due date — aged from the bill date', { amt: bkMoney(Number(follow.no_terms_minor), currency) })) + '</span>'
       : '') +
-    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx('Disputed')) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '') +
+    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx(CB_SAID.dispute)) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '') +
     (Number(party.advance_minor) > 0 ? '<span data-b="advance">' + esc(txf('{amt} paid in advance is not yet used against a bill', { amt: bkMoney(Number(party.advance_minor), currency) })) + '</span>' : '')
   );
 }
@@ -5440,12 +5436,12 @@ function bkDuesGroup(currency) {
       if (bkDuesAdvance(p)) return [tx('Advance paid'), 'adv'];
       if (bkDuesCustomerCredit(p)) return [tx('Customers paid ahead'), 'cadv'];
       var s = bkDuesSide(p);
-      return [tx(s === 'rcv' ? 'To collect' : 'To pay'), s];
+      return [tx(s === 'rcv' ? 'To collect' : CB_SAID.youOwe), s];
     },
     /* the group line: how many parties, and what they owe in all — the server's whole-set head (side_groups); a narrowed list says "n of m parties" and no money */
     fig: function (rows, mode, key) {
       var head = bkDuesServerHead(key);
-      if (head) return rows.length !== head.count ? txf('{n} of {m} parties', { n: rows.length, m: head.count }) : txn('{count} party', '{count} parties', head.count) + ' · ' + bkOwes(head.total_minor, currency);
+      if (head) return rows.length !== head.count ? txf('{n} of {m} parties', { n: rows.length, m: head.count }) : txn('{count} party', '{count} parties', head.count) + ' · ' + bkOwes(head.total_minor, currency) + (key === 'pay' ? bkDuesHeldWords(currency) : '');
       var sum = CBUiMoney.sumMinor(rows.map(function (item) { return item.balance_minor || 0; }), currency); /* each party's own balance in the page's currency; none → no figure (CUR-1 D0) */
       return txn('{count} party', '{count} parties', rows.length) + (sum == null ? '' : ' · ' + bkOwes(sum, currency)); /* an older api sends no side_groups: the page's own sum, as before */
     },
@@ -5514,7 +5510,7 @@ function bkDuesSideFilter(onlySide) {
           all: tx('Both sides'),
           options: [
             { v: 'rcv', label: tx('To collect') },
-            { v: 'pay', label: tx('To pay') }
+            { v: 'pay', label: tx(CB_SAID.youOwe) }
           ],
           match: function (party, filterValue) {
             return filterValue === 'pay' ? bkDuesSide(party) === 'pay' && !bkDuesAdvance(party) : bkDuesSide(party) === 'rcv' || bkDuesAdvance(party);
@@ -5532,6 +5528,7 @@ async function bkDues(body, onlySide) {
   try {
     var reply = await bkDuesPages(function (more) { return api('booksDues', { query: bkDuesAskOf(onlySide, more) }); });
     var currency = reply && reply.currency;
+    await bkDuesHeldRead(reply, onlySide);
     bkDuesStore(reply);
     BK.duesSide = onlySide || null;
     body.innerHTML = bkDuesFrameHTML(onlySide);

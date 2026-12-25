@@ -6,6 +6,15 @@
  */
 /** ONE rule: which day-book group an entry belongs to — the owner Day book (cap-books.js) and the auditor/firm Day book (books-grant-view.js) both read it (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) */
 /* [group, the event_type pattern, the source.kind it also takes] — the first row that fits wins, so the order is the rule */
+/** THE ONE WORD for what many screens say (the owner, 25 Dec: the same thing is said one way): read it, never retype it; tx() at the reader */
+var CB_SAID = {
+  dispute: 'In dispute', disputeCount: 'in dispute', overdue: 'overdue', overdueSince: 'overdue since', ytd: 'This year to date', balanceAsAt: 'Balance as at {date}', youOwe: 'You owe', /* FIN-193: what is owed in all; "To pay" is only what may be paid now */
+  age: { not_due: 'Not due', d0_30: '1–30 days', d31_60: '31–60 days', d61_90: '61–90 days', d90_plus: 'Over 90 days' }
+};
+/** the disputed part beside what is owed in all, the same words on How we are doing and on the Dues head (FIN-193); the amount is already written */
+function cbHeldNote(amount) {
+  return tx('includes') + ' ' + amount + ' ' + tx('held in dispute');
+}
 var DAY_BOOK_KINDS = [
   ['Returns', /return|credit_note|debit_note/, 'credit_note'],
   ['Purchases', /purchase/, null],

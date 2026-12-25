@@ -3,6 +3,7 @@
  * OWNS the offline guard of MC.monthTable (public/app/mis-charts.js).   CARD 26-reporting-mis-and-bi */
 'use strict';
 const assert = require('assert'), path = require('path');
+global.CB_SAID = require('./said-kit.cjs').CB_SAID; /* the pages load day-book-kind.js before mis-charts.js */
 const MC = require(path.join(__dirname, '..', 'public', 'app', 'mis-charts.js'));
 const deps = { tx: (s) => s, money: (m) => 'A$' + (m / 100).toFixed(2), date: (ms) => new Date(ms).toISOString().slice(0, 7), cur: 'AUD' };
 let n = 0;

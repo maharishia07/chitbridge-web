@@ -11,7 +11,7 @@
   /** the words for an account with no sign-off to show (not shared · never · no unbroken run · none by the date); null when it has one */
   function unsignedWords(line, translate) {
     if (line.state === 'not_shared') return translate('Bank agreement is not shared with you');
-    if (line.state === 'never') return translate('No bank sign-off yet');
+    if (line.state === 'never') return translate('not yet signed off against the bank statement.'); /* LW25-30: said after the account's name */
     if (line.state === 'no_run') return translate('Months are signed off, none in an unbroken run from the first bank entry'); /* RW2-03: the api's NO_RUN_WORDS, the Home card says the same */
     if (line.state === 'none_by_date') return translate('No sign-off on or before this date');
     return null;
@@ -114,11 +114,13 @@
   function html(bank, options) {
     var lines = (bank || []).filter(Boolean);
     if (!lines.length) return '';
+    /* LW25-30: a never-signed account is a thing to do for a seat that may sign off; a reading seat is only told (icon and word, never colour alone) */
+    var toDo = function (line) { return line.state === 'never' && !!options.canSign; };
     return '<div class="pe-note bv-bankline" data-cbsid="' + esc(options.codes.note) + '" data-testid="bv-tb-bank">' + lines.map(function (line) {
       var id = esc(options.ids + String(line.account_id)), act = '';
       if (line.state === 'earlier') act = '<button type="button" class="act quiet" id="' + id + '_at" data-cbsid="' + esc(options.codes.at) + '" data-testid="bv-tb-bank-at-' + esc(line.account_id) + '" data-day="' + esc(line.period_to) + '">' + esc(options.txf('See the trial balance at {d}', { d: options.day(line.period_to) })) + '</button>';
-      else if (line.state !== 'not_shared') act = '<button type="button" class="act quiet" id="' + id + '_open" data-cbsid="' + esc(options.codes.open) + '" data-testid="bv-tb-bank-open-' + esc(line.account_id) + '" data-account="' + esc(line.account_id) + '">' + esc(options.tx('Open Bank')) + '</button>';
-      return '<div data-testid="bv-tb-bank-' + esc(line.account_id) + '" data-state="' + esc(line.state) + '">' + '<b>' + esc(line.name || line.code) + '</b> · ' /* NOPR9 R5#16: every line names its bank account, one account or many (before, a single account's caption named none) */ + esc(wordsOf(line, options)) + ' ' + act + caveatHtml(line.suspense_caveat, Object.assign({ esc: typeof esc === 'function' ? esc : undefined, currency: line.currency, code: options.codes.caveat || 'BKS004-P02', testid: 'bv-tb-bank-caveat-' + line.account_id, monthName: monthNameOf }, options)) + '</div>';
+      else if (line.state !== 'not_shared') act = '<button type="button" class="act quiet" id="' + id + '_open" data-cbsid="' + esc(options.codes.open) + '" data-testid="bv-tb-bank-open-' + esc(line.account_id) + '" data-account="' + esc(line.account_id) + '">' + esc(options.tx(toDo(line) ? 'Sign off in Bank' : 'Open Bank')) + '</button>';
+      return '<div data-testid="bv-tb-bank-' + esc(line.account_id) + '" data-state="' + esc(line.state) + '">' + '' + (toDo(line) ? '<span class="pe-warn" data-testid="bv-tb-bank-todo" style="display:inline-flex;padding:0 8px;margin-inline-end:8px">⚑ ' + esc(options.tx('To do')) + '</span>' : '') + '<b>' + esc(line.name || line.code) + '</b>' + (line.state === 'never' ? ': ' : ' · ') /* NOPR9 R5#16: every line names its bank account, one account or many (before, a single account's caption named none) */ + esc(wordsOf(line, options)) + ' ' + act + caveatHtml(line.suspense_caveat, Object.assign({ esc: typeof esc === 'function' ? esc : undefined, currency: line.currency, code: options.codes.caveat || 'BKS004-P02', testid: 'bv-tb-bank-caveat-' + line.account_id, monthName: monthNameOf }, options)) + '</div>';
     }).join('') + '</div>';
   }
   /** wire the buttons of a painted note: onOpen(line) and onDay(day); the lines are looked up by account id from the same `bank` */

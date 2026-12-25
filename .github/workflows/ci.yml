@@ -94,6 +94,8 @@ jobs:
         run: node tests/firm-connect-web.test.cjs --mutants && node tests/person-at-firm-1223.test.cjs
       - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
         run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs && node tests/auditor-path-1223.test.cjs && node tests/taccount-1223.test.cjs && node tests/booksfix2-1224.test.cjs && node tests/daybook-journal-1223.test.cjs
+      - name: The same thing is said one way on the Sunday path (words and dates, 25 Dec)
+        run: node tests/said-words-1225.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
       - name: A saved choice is read through cbStoreRead, never a bare getItem (storage-read ratchet; only goes down)
@@ -867,6 +869,8 @@ jobs:
           node tests/books-form-switch.test.cjs
           node tests/ledger-pick-1225.test.cjs
           node tests/books-bs-form.test.cjs
+          node tests/books-head-1225.test.cjs
+          node tests/onep2-bs-one-path.test.cjs
           node tests/journey-1210-reports.test.cjs
           node tests/onep2-pl-one-path.test.cjs
           node tests/onep2-tb-one-path.test.cjs
