@@ -331,11 +331,11 @@
     BYSHEET[item[1]] = line.code;
   });
   /* the workshop's register (screens.js) is its own file's global: where a page loaded it, these rows join it; this file never creates it */
-  var WS = root.CBSCREENS;
-  if (WS && !WS.byApp) {
-    WS.rows = (WS.rows || []).concat(ROWS);
-    WS.byApp = BYAPP;
-    WS.bySheet = BYSHEET;
+  var workshop = root.CBSCREENS;
+  if (workshop && !workshop.byApp) {
+    workshop.rows = (workshop.rows || []).concat(ROWS);
+    workshop.byApp = BYAPP;
+    workshop.bySheet = BYSHEET;
   }
 
   function sayWords(s) {
