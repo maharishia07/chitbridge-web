@@ -1,4 +1,4 @@
-/* app/books-print.js — THE ONE paper form of a books statement (the owner, 25 Dec 2026), behind the part 'head' of bookForm: trial balance and balance sheet.
+/* app/books-print.js — THE ONE paper form of a books statement (the owner, 25 Dec 2026), behind the part 'head' of bookForm: trial balance, profit and loss and balance sheet.
  * OWNS      the print sheet (business, statement and day, tax number and basis, currency — repeated on every page — then every row of the table on screen, its total once at the end) · when it is built and removed
  * CALLED BY accounts.html loads it after cap-books.js and books-bs-form.js; the browser's beforeprint calls it, so Ctrl+P, the menu's Print and Export → "Print or save as PDF" (window.print) all pass here
  * FLOW      the table on screen ──▶ its own cells' text ──▶ #bk_print_sheet ──▶ print ──▶ removed
@@ -24,7 +24,7 @@
   /** one cell's words as the screen says them: the drill arrow and the change dot are not for paper */
   function cellWords(cell) {
     var copy = cell.cloneNode(true);
-    Array.prototype.forEach.call(copy.querySelectorAll('select,input,style,script'), function (node) { node.remove(); });
+    Array.prototype.forEach.call(copy.querySelectorAll('select,input,style,script,.bk-ex'), function (node) { node.remove(); });
     Array.prototype.forEach.call(copy.querySelectorAll('.bk-note,div,br,small'), function (node) { node.insertAdjacentText('beforebegin', ' '); });
     return String(copy.textContent || '').replace(/[▸▾●]/g, '').replace(/\s+/g, ' ').trim();
   }
@@ -37,6 +37,13 @@
     var strong = total || /(^| )bk-(tot|sub|sec|grp)( |$)/.test(row.className);
     return '<tr class="' + (strong ? 'strong' : '') + (total || /(^| )bk-tot( |$)/.test(row.className) ? ' total' : '') + '">' + cells + '</tr>';
   }
+  /** the profit and loss on screen (its table, its own range), or null */
+  function profitOnScreen(body) {
+    var table = body.querySelector('[data-testid="pl-cols-table"],[data-testid="pl-table"]'), reply = (root.BK || {}).plLast;
+    if (!table || !reply) return null;
+    var period = reply.period || {};
+    return { table: table, name: root.tx('Profit and loss'), when: root.bkSpan(reply.from, period.through || reply.to), currency: reply.currency };
+  }
   /** the statement on screen: its table, its name and its day; null when neither statement is drawn */
   function onScreen() {
     var body = doc.getElementById('bk_body');
@@ -44,6 +51,8 @@
     var table = body.querySelector('[data-testid="bs-table"]');
     var sheetReply = table && root.cbBsForm && root.cbBsForm.lastReply(); /* the balance sheet's day and currency: books-bs-form.js keeps them */
     if (sheetReply) return { table: table, name: root.tx('Balance sheet'), day: root.bkBsShownDay(sheetReply), currency: sheetReply.currency };
+    var profitAndLoss = profitOnScreen(body);
+    if (profitAndLoss) return profitAndLoss;
     var total = body.querySelector('[data-testid="tb-dr"]'), books = root.BK || {}, reply = books.tbLast;
     if (total && reply && total.closest('table')) return { table: total.closest('table'), name: root.tx('Trial balance'), day: root.bkShownAsAt(reply), currency: reply.currency };
     return null;
@@ -71,7 +80,7 @@
     var heads = head && head.rows[0] ? paperRow(head.rows[0], false).replace('<tr class="', '<tr class="cols ') : '';
     var owner = whose();
     return (columns > 8 ? '<style>@page{size:A4 landscape;margin:10mm}</style>' : '<style>@page{size:A4 portrait;margin:12mm}</style>') +
-      '<table><thead>' + top('name', owner.name) + top('title', page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
+      '<table><thead>' + top('name', owner.name) + top('title', page.when ? page.name + ' ' + page.when : page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
       top('facts', owner.facts) + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
   }
   /** take the sheet away */
