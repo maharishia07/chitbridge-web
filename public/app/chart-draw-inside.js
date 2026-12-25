@@ -1,5 +1,5 @@
 /* app/chart-draw-inside.js — CBDraw part: the period chart with EVERY VALUE ON ITS BAR (opts.valueLabels 'inside'), for columns and bars (LW25-16/27, 25 Dec 2026).
- * OWNS      CBDraw.inside: the columns and bars that carry every value on the bar; signLooks, the one profit colour rule of a month chart
+ * OWNS      CBDraw.inside: the columns and bars that carry every value on the bar; signLooks, the one profit rule of a month chart: its colours and its words Loss and Profit
  * ID        CHS008
  * OWNER     cb-ux-locale
  * RISK      ui (screen only; draws the figures the caller hands it, sums nothing)
@@ -92,14 +92,21 @@
   function signColour(sign) {
     return sign > 0 ? ABOVE : sign < 0 ? BELOW : NEITHER;
   }
-  /** the one colour rule of a month chart's profit, for every page that draws it: green only above zero, red only below, blue at zero, with no figure, and for a line that runs both ways (Athi 25 Dec); a picture with no profit sign hands 0 */
+  /** the one rule of a month chart's profit, for every page that draws it (Athi 25 Dec): green only above zero, red only below, blue at zero, with no figure, and for a line that runs both ways; a picture with no profit sign hands 0.
+   * side = 'loss' | 'profit' | 'mixed', said once in the title; a month carries its own word only when both happen */
   function signLooks(keys, figureOf) {
     var signOf = function (key) { return Math.sign(Number(figureOf(key)) || 0); }; /* sum-ok: the sign of the server's figure picks the colour; the word says it too */
+    var side = function () {
+      var signs = keys.map(signOf), above = signs.indexOf(1) >= 0, below = signs.indexOf(-1) >= 0;
+      return below && above ? 'mixed' : below ? 'loss' : 'profit';
+    };
     return {
+      side: side,
+      wordOf: function (key) { return side() !== 'mixed' || !signOf(key) ? '' : signOf(key) < 0 ? 'Loss' : 'Profit'; },
       colourOf: function (key) { return signColour(signOf(key)); },
       lineColour: function () {
-        var signs = keys.map(signOf), above = signs.indexOf(1) >= 0, below = signs.indexOf(-1) >= 0;
-        return signColour(above === below ? 0 : above ? 1 : -1);
+        var above = keys.map(signOf).indexOf(1) >= 0;
+        return signColour(side() === 'mixed' ? 0 : side() === 'loss' ? -1 : above ? 1 : 0);
       }
     };
   }

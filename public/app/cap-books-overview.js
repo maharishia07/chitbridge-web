@@ -360,8 +360,9 @@ function ovProfitCard(answer) {
     all = MC.profitPoints(answer.profit_by_month, deps),
     kept = ovTrim(all, answer.profit_by_month),
     points = kept.points,
-    looks = typeof ovFindProfit === 'function' ? ovFindProfit(points, answer.currency, ovWidth()) : null;
-  return ovCard('profit', 'BKS026-P03', ovMessageTitle('Profit by month', answer.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month'), false, looks) : '', tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
+    looks = typeof ovFindProfit === 'function' ? ovFindProfit(points, answer.currency, ovWidth()) : null,
+    allLoss = !!looks && looks.side === 'loss'; /* months all at a loss: said once in the title, as the P&L says it, and no word under each month */
+  return ovCard('profit', 'BKS026-P03', allLoss ? 'Loss by month' : ovMessageTitle('Profit by month', answer.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month'), false, looks) : '', tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
 }
 /** what customers owe and what we owe, each by age (hbars); a side the server did not send has no card */
 function ovDuesCard(a, side) {
