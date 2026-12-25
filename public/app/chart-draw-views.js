@@ -114,7 +114,7 @@
   var NOTE_CHAR = 6, NOTE_GAP = 3, NOTE_LINE = 12;
   /** a status word broken at its blanks into lines no wider than its month; one word is never cut */
   function noteLines(note, room) {
-    return String(note || '').split(' ').reduce(function (lines, word) {
+    return String(note || '').split(' ').reduce(function (lines, word) { /* sum-ok: words gathered into lines, no money */
       var joined = lines.length ? lines[lines.length - 1] + ' ' + word : word;
       if (lines.length && joined.length * NOTE_CHAR <= room) lines[lines.length - 1] = joined;
       else if (word) lines.push(word);
