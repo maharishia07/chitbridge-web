@@ -2887,9 +2887,9 @@ function bkAttachToEntry(entry) {
 /** the shop Day book's own call for CBEvidence.upload */
 function bkSendReceipt(body) {
   return fetch(CFG.API_BASE + '/api/books/evidence', { method: 'POST', cache: 'no-store', headers: Object.assign(CBBooksActing.authHeaders(), { 'Content-Type': 'application/json' }), body: JSON.stringify(body) }).then(function (reply) {
-    return reply.json().catch(function (failure) { return bkQuiet('attach-entry', failure, {}); }).then(function (j) {
-      if (!reply.ok) throw typeof cbRefusalError === 'function' ? cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status);
-      return j;
+    return reply.json().catch(function (failure) { return bkQuiet('attach-entry', failure, {}); }).then(function (answer) {
+      if (!reply.ok) throw typeof cbRefusalError === 'function' ? cbRefusalError(reply, answer) : new Error(answer.message || 'API ' + reply.status);
+      return answer;
     });
   });
 }
