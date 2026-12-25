@@ -1,5 +1,5 @@
 /* day-book-kind.js — the Day book's group and party line: ONE rule for the owner's Day book and the auditor's.
- * OWNS      cbCount (the ONE count with its noun) · docWordOfSide · docNounOfSide · docNounOfRoles · bkPeriodHead · bkPeriodFrom (the ONE start of a "so far" figure) · cbWholeDays (the ONE age in days) · bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
+ * OWNS      dayBookCountedPart · dayBookIsTaxLine (ACC-525: the one "counted as") · cbCount (the ONE count with its noun) · docWordOfSide · docNounOfSide · docNounOfRoles · bkPeriodHead · bkPeriodFrom (the ONE start of a "so far" figure) · cbWholeDays (the ONE age in days) · bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
  * CALLED BY cap-books.js (the owner Day book) · books-grant-filters.js · books-grant-reports.js (the auditor / firm Day book); loaded by accounts.html, crm.html, finance.html, network.html, tasks.html and app.html, right after helpers.js
  * FLOW      an entry (event_type, source.kind, lines) → dayBookKind → its group; dayBookPartyRef → "Party · document number"
  * CARD      16-finance/cb-accounts
@@ -31,13 +31,22 @@ function dayBookRowParts(entry) {
     line = source.kind === 'day' ? null : dayBookPartyLine(entry);
   return { head: dayBookHeadWord(entry, source), party: (line && line.party_name) || dayBookCounterName(entry, source), ref: source.kind === 'day' ? '' : source.ref || '' };
 }
+/** the line a label falls back to when the counted rule names none (a reversal): the first credit, else the first; no money work, so it is safe where the money helpers are not loaded */
+function dayBookCreditLine(lines) {
+  return lines.filter(function (line) {
+    return line.cr_minor > 0; /* sum-ok: which side the line stands on, no figure is worked out */
+  })[0] || lines[0];
+}
 /** FW3-03: a BANK-STATEMENT row with no party (a line answered to rent or bread) names the LEDGER it counted to instead, the first named line that is not the bank itself; '' for every other row (a sale with no party must not read "Sale · Sales", FW-10) and when the entry names none */
 function dayBookCounterName(entry, source) {
   if (source.kind === 'day' || !/^Bank statement/.test((entry && entry.narration) || '')) return '';
   var named = ((entry && entry.lines) || []).filter(function (line) {
     return (line.name || line.account_name) && line.role !== 'bank'; /* FW3-03: an answer the books remembered (rent) may carry the ledger as account_name only */
-  })[0];
-  return (named && (named.name || named.account_name)) || '';
+  }).map(function (line) {
+    return Object.assign({}, line, { name: line.name || line.account_name });
+  });
+  var line = dayBookCountedLine(entry, named) || dayBookCreditLine(named);
+  return (line && line.name) || '';
 }
 /**
  * FW-11, ONE word for a document by whose it is (cb-ux-locale's register): what the shop issues is an Invoice, what it receives is a Bill; a party that is both reads as a Bill (the CRM's rule, crmDocWord);
@@ -122,12 +131,50 @@ function dayBookKind(entry) {
   return sourceKind === 'bill' ? 'Sales' : 'Other';
 }
 
+/** ONE rule: a tax line of an entry (the GST / VAT ledgers 2200-2212) */
+function dayBookIsTaxLine(line) {
+  return /^22(0\d|1[0-2])$/.test(String(line.code));
+}
+/**
+ * ACC-525, ONE answer to "what is this entry counted as" (the Words sentence, the List line, the small account under the reason, the firm's card and a bank row with no party all read it):
+ * the ledger the money was FOR, never the tax line while another stands. Money out (Purchases, Expenses, Payments) and a sale return read the DEBIT side; money in, a purchase return and a debit note read the CREDIT side.
+ * A reversal keeps the first merged line (right for money out, not for a sale or a receipt: the reversal's line does not say what it reverses; ACC-525 stays open for those). A journal and anything else read the credit side. -> the gist part { name, amt, cr, currency }, or null when the entry has no lines
+ */
+function dayBookCountedPart(entry, taxName) {
+  var lines = (entry && entry.lines) || [],
+    line = dayBookCountedLine(entry, lines),
+    own = line ? lines.filter(function (other) {
+      return dayBookLedgerKey(other) === dayBookLedgerKey(line);
+    }) : lines;
+  return dayBookGist({ lines: own }, taxName)[0] || null;
+}
+/** the line that names the entry, out of the lines offered: the first on the side the money was for that is not tax, else a tax line on that side (a tax payment); null for a reversal or when no line stands there */
+function dayBookCountedLine(entry, lines) {
+  if (!entry || entry.reverses_entry_id || entry.event_type === 'reversal') return null;
+  var debit = dayBookReadsDebit(entry),
+    onSide = lines.filter(function (line) {
+      return (debit ? line.dr_minor : line.cr_minor) > 0; /* sum-ok: which side the line stands on, no figure is worked out */
+    });
+  return onSide.filter(function (line) {
+    return !dayBookIsTaxLine(line);
+  })[0] || onSide[0] || null;
+}
+/** the key a line is merged under: its ledger, with every tax ledger as one */
+function dayBookLedgerKey(line) {
+  return dayBookIsTaxLine(line) ? 'tax' : String(line.code);
+}
+/** true when the entry's money was for a debit-side ledger: money out, and a sale return; a purchase return and a debit note read the credit side */
+function dayBookReadsDebit(entry) {
+  var kind = dayBookKind(entry);
+  if (kind === 'Returns') return !/purchase_return|debit_note/.test(String(entry.event_type || ''));
+  return /^(Purchases|Expenses|Payments)$/.test(kind) || /^(pay_run|loan_repaid|depreciation|write_off)$/.test(String(entry.event_type)); /* accrual is left out: its reversal swaps the sides */
+}
 /** ONE rule: the entry's lines merged by ledger, credit side first (Sales · GST · Debtors); the GST lines 2200-2212 are one tax line named by the caller (the page's own tax word, GST / VAT; 'Tax' when none). The owner's Day book gist (cap-books.js bkDvGist) and the firm's phone card both read it */
 function dayBookGist(entry, taxName) {
   var merged = {},
     order = [];
   ((entry && entry.lines) || []).forEach(function (item) {
-    var gst = /^22(0\d|1[0-2])$/.test(String(item.code)),
+    var gst = dayBookIsTaxLine(item),
       key = gst ? 'tax' : String(item.code);
     if (!merged[key]) {
       merged[key] = { name: gst ? taxName || 'Tax' : item.name, lines: [] };
@@ -166,9 +213,9 @@ function dayBookGistPart(group) {
   };
   return { name: group.name, amt: both('addWhole'), cr: both('diffWhole'), currency: currency || null };
 }
-/** ONE sentence: 'Counted as Sales A$300.00 Cr' - the first merged line, its amount through the caller's money formatter (the owner's bkMoney, the firm's CBBooksActing.figure); '' when the entry has no lines */
+/** ONE sentence: 'Counted as Sales A$300.00 Cr' - the ledger of dayBookCountedPart, its amount through the caller's money formatter (the owner's bkMoney, the firm's CBBooksActing.figure); '' when the entry has no lines */
 function dayBookCountedAs(entry, money, taxName) {
-  var first = dayBookGist(entry, taxName)[0];
+  var first = dayBookCountedPart(entry, taxName);
   if (!first) return '';
   return txf('Counted as {a} {m} {s}', { a: first.name, m: money(first.amt), s: tx(first.cr > 0 ? 'Cr' : 'Dr') });
 }
