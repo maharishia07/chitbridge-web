@@ -246,7 +246,7 @@ function stand() {
   await ctx.close(); S.who = 'owner';
 
   /* ── B8 ── */
-  S.todo = [{ kind: 'bank_lines', count: 2, words: '2 bank lines are still to answer. Open Bank and answer them.', action: { label: 'Open Bank', screen: 'bank' } }]; /* FIN-218: the server's row */
+  S.todo = [{ kind: 'bank_lines', count: 2, words: '2 bank lines are still to answer. Open Bank and answer them.', action: { label: 'Open Bank', screen: 'bank', call: 'GET /api/books/bank/statement-files' }, items: [] }]; /* FIN-218: the server's row. Real items when QA-226 is in (the contract does not list open_lines and uncounted yet) */
   ({ ctx, p } = await open(S, { keep: true, hash: 'todo' }));
   await p.waitForSelector('[data-testid="todo-row-bank_lines"]', { timeout: 10000 }).catch(() => {});
   const home = await p.locator('[data-testid="todo-row-bank_lines"]').count() ? (await p.textContent('[data-testid="todo-row-bank_lines"]')).replace(/\s+/g, ' ').trim() : '';
