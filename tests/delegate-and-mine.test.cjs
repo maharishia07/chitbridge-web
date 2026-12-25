@@ -25,6 +25,7 @@ const pass = (what) => { ok++; console.log('  ok  ' + what); };
   assert.strictEqual(win.CBPracticeKit.mineLine(), '');
   pass('a seat that does not know who it is gets no line');
 }
+let wentBack = 0;
 // 2. the picker (ACC-383): people, the firms that hold a books grant, and the empty state with "Add a person"
 const GIVE_SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-employees-give.js'), 'utf8').replace(/\}\)\(typeof window[^\n]*$/, '})(window);');
 const mountGive = (people, o, may) => {
@@ -36,7 +37,7 @@ const mountGive = (people, o, may) => {
     CBBooksGrantMember: { roleWords: (p) => (p === 'adviser' ? 'Accountant: acts for you' : 'Auditor: reads only') },
     CBEmployees: { inPlace: { E, load: () => Promise.resolve(), byId: (id) => people.filter((p) => p.id === id)[0] || null, accessPanel: () => {}, openAdd: () => added.push('add') } } };
   new Function('window', GIVE_SRC)(win);
-  return win.CBEmployees.mountAccess(host, o).then(() => ({ body: node('emp_give_body').innerHTML, node, added, E }));
+  return win.CBEmployees.mountAccess(host, o).then(() => ({ body: node('emp_give_body').innerHTML, page: host.innerHTML, node, added, E }));
 };
 {
   const person = { id: 'p1', name: 'Priya', state: 'on', access: { label: 'Can view' } };
@@ -50,8 +51,13 @@ const mountGive = (people, o, may) => {
     mountGive([person, off], { token: 't', grants: () => Promise.resolve(given), openAccess: () => {} }, { add: { ok: true } }),
     mountGive([], { token: 't', grants: () => Promise.resolve(given) }, { add: { ok: true } }),
     mountGive([], { token: 't', grants: () => Promise.reject(new Error('x')) }, { add: { ok: false, why: 'Only the owner adds people.' } }),
-    mountGive([person], { token: 't' }, { add: { ok: true } })
-  ]).then(([withBoth, noStaff, failed, noGrants]) => {
+    mountGive([person], { token: 't' }, { add: { ok: true } }),
+    mountGive([person], { token: 't', back: () => { wentBack += 1; } }, { add: { ok: true } })
+  ]).then(([withBoth, noStaff, failed, noGrants, fromBank]) => {
+    assert(/data-testid="emp-give-back"[^>]*>← Bank</.test(fromBank.page) && !/emp-give-back/.test(withBoth.page), fromBank.page);
+    assert.strictEqual(fromBank.node('emp_give_back').onclick(), false);
+    assert.strictEqual(wentBack, 1);
+    pass('a way back to Bank is drawn and runs the host\'s back, only where one is given');
     assert(/Who gets the work\?/.test(withBoth.body) && /Priya/.test(withBoth.body) && !/>Off ·/.test(withBoth.body), withBoth.body);
     assert(/data-cbsid="BKS027-S01"/.test(withBoth.body));
     pass('the picker lists the people who are on, with their register code');
