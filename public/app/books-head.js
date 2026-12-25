@@ -84,7 +84,7 @@
     return (store && store.currency) || '';
   }
   /** where the line has no room, the key figure gives way (the page still shows it); the basis and the currency stay */
-  function fit(line) {
+  function makeRoom(line) {
     var figure = line.querySelector && line.querySelector('[data-testid="bk-head-fig"]');
     if (!figure) return;
     figure.style.display = '';
@@ -164,7 +164,7 @@
       line.innerHTML = html;
     }
     if (!band.classList.contains('bk-headed')) headed(band, true);
-    fit(line);
+    makeRoom(line);
   }
   /** watch the page: nothing at all unless this device has the part on */
   function start() {
