@@ -44,4 +44,34 @@ const calendar = require(app('bank-group-calendar.js'));
 const drawn = calendar.bgcOpenHtml([], () => '', { as: 'lines', open: 'k', wantWin: 'k', sel: {} }, '', { html: '', whole: items, bare: true });
 assert.ok(drawn.indexOf('class="bgc-split"') >= 0 && drawn.indexOf('bank-group-as') < 0, 'two panes, no switch');
 ok('the window is never drawn in the Lines form');
+/* HAND: after the three unflagged lines are added, d1, d2 and h remain and all are held: the view has nothing to tick and says so; with one unflagged line left it does not */
+assert.strictEqual(win.bgwDead([items[0], items[1], items[4]], { d1: true, d2: true, h: true }), 3);
+assert.strictEqual(win.bgwDead([items[0], items[2]], { d1: true }), 0);
+assert.strictEqual(win.bgwDead([], {}), 0);
+ok('a view with every line held is known as one');
+/* the window is redrawn whole only when no run is on: during a run the bar alone moves */
+Object.assign(global, { bgbPosting: () => true });
+Object.assign(board, { win: 'k', ran: ['a'] });
+assert.strictEqual(win.bgwRunning(), true);
+board.ran = [];
+assert.strictEqual(win.bgwRunning(), false);
+ok('a run of the window is known while its lines are being added');
+/* nothing left: said only when no payment of the payee waits */
+Object.assign(global, { bgbEsc: String, tx: (words) => words, txf: (words, v) => words.replace('{name}', v.name) });
+const results = {}, done = { key: 'PUMPHOUSE CARD', label: 'PUMPHOUSE CARD', items: [] };
+Object.assign(global, { bulkSheet: () => ({ ctl: { view: () => ({ results }) } }), bgcAllLines: () => items, bgpWordsOf: () => 'PUMPHOUSE CARD', bgtIsDone: (item, result) => !!(result && result.ok) });
+items.forEach((item) => { results[item.key] = { ok: true }; });
+assert.ok(win.bgwDoneHtml(done).indexOf('All payments of PUMPHOUSE CARD are in the books.') > 0);
+delete results.h;
+assert.ok(win.bgwDoneHtml(done).indexOf('Nothing of PUMPHOUSE CARD is left under Needs you.') > 0, 'one not in the books (guessed, or with the owner): the books are not claimed');
+assert.strictEqual(win.bgwDoneHtml({ label: 'PUMPHOUSE CARD', items: [items[0]] }), '', 'a held line still waits: not said');
+ok('nothing left is said only when nothing is left');
+/* a line that went to the owner to approve is ok AND held: it is not in the books and is not counted as added */
+global.txn = (one, many, count) => (count === 1 ? one : many).replace('{count}', count);
+items.forEach((item) => { results[item.key] = { ok: true }; });
+results.h = { ok: true, held: true };
+assert.ok(win.bgwDoneHtml(done).indexOf('in the books') < 0 && win.bgwDoneHtml(done).indexOf('1 payment sent to the owner to approve.') > 0);
+assert.strictEqual(win.bgwRanWords(['h'], results), '1 payment sent to the owner to approve.');
+assert.strictEqual(win.bgwRanWords(['a', 'h'], results), '1 payment added. 1 payment sent to the owner to approve.');
+ok('a line waiting for the owner is neither in the books nor added');
 console.log(ran + ' checks passed');

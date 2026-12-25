@@ -181,7 +181,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (258)
+## Shared (260)
 
 | file | loading | what it is |
 |---|---|---|
@@ -294,6 +294,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cb-words.js` | eager |  |
 | `chart-draw-calendar.js` | — | CBDraw part: ONE day grid for any dated rows (SPEC-group-calendar, 2026-12-24). The caller says what a row's day, value and words are; this file only |
 | `chart-draw-control.js` | — | CBDraw part: the CONTROL CHART of one payee's payments (payments window, PM shots/walk-1225/SUNDAY-WINDOW.md, 25 Dec 2026). One dot a payment on its d |
+| `chart-draw-inside.js` | — | CBDraw part: the period chart with EVERY VALUE ON ITS BAR (opts.valueLabels 'inside'), for columns and bars (LW25-16/27, 25 Dec 2026) |
+| `chart-draw-table.js` | — | CBDraw part: the period chart's TABLE view, one row per month, mounted with the one list control (moved out of chart-draw-views.js, ACC-460; 25 Dec 20 |
 | `chart-draw-views.js` | — | CBDraw part: ONE period chart with a view switch, and its period control (ACC-460, 2026-12-06) |
 | `chart-sample.js` | — | the REP-36 theme sample page (public/chart-sample.html): the shared chart helper in each of the 16 themes, contrast measured |
 | `chit-doc-head.js` | eager |  |
@@ -461,14 +463,14 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 192 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 194 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 75 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 5 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
 | `cart-design.html` | 5 | the paper drawing of the Compose (author a chit) cart: four steps, mock only, no request leaves the page. |
 | `catalogue.html` | 39 | the Catalogue page: the shop's products as it keeps them (one CBList), their offers and slabs attached with the downstream result shown beside. |
-| `chart-sample.html` | 30 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
+| `chart-sample.html` | 31 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
 | `country-lab.html` | 23 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
@@ -508,4 +510,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*419 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*421 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
