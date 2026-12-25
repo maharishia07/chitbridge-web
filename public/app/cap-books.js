@@ -4149,10 +4149,7 @@ function bkTbLineLoaded() {
   });
   return BK_TBLINE;
 }
-/** the line's file did not come: the statements draw without Print and Export */
-function bkTbLineMissing(done) {
-  return function () { window.bkStmtFootHTML = function () { return ''; }; done(); };
-}
+function bkTbLineMissing(done) { return function () { window.bkStmtFootHTML = function () { return ''; }; done(); }; } /* the file did not come: the statements draw without Print and Export */
 /** the bar over the trial balance: the date, Show, and the chip that says whether debits equal credits */
 function bkTbBarHTML(asOf, ok, shown, currency) {
   return (
@@ -4244,8 +4241,7 @@ var BK_BS = { kind: 'today', step: 0, asOf: '' };
 function bkChangePct(bp, signed, was, currency) {
   return bkPctCell(bp == null ? '' : CBUiMoney.changePercent(bp, signed, was, currency));
 }
-/** a carried SHARE of income (basis points), exact however large */
-function bkSharePct(bp) {
+function bkSharePct(bp) { /* a SHARE of income: exact however large */
   return bkPctCell(bp == null ? '' : CBUiMoney.sharePercent(bp));
 }
 function bkPctCell(said) {
