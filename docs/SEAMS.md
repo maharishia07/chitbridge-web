@@ -36,8 +36,8 @@ of file each thing is; this says what already does the job.
 | 125 | `next` | `dayopen.js` | the next thing to do — |
 | 118 | `read` | `books-grant-asks.js` |  |
 | 113 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
+| 111 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 111 | `count` | `money-check.js` | the count /health reads |
-| 110 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 110 | `host` | `cap-books-where.js` | the report's own body |
 | 110 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 109 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
@@ -47,7 +47,7 @@ of file each thing is; this says what already does the job.
 | 100 | `sentence` | `books-overpay.js` | one head's sentence: |
 | 100 | `items` | `books-store.js` | PERF1: |
 | 100 | `account` | `home-facts.js` | OMITTED: |
-| 97 | `lines` | `cart.js` |  |
+| 98 | `lines` | `cart.js` |  |
 | 95 | `body` | `books-acting.js` | a write's body: |
 | 95 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 95 | `posted` | `books-event-guard.js` | transaction (onSeen for a live entry, onRepost for a reversed bank line), and the look-alike warning was never |
