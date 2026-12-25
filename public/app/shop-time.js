@@ -103,15 +103,17 @@
     var when = moment(ts);
     if (!when) return '';
     try {
-      var out = when[method](tag(), withZone(opts));
+      var out = when[method](tag(), withZone(plainDay(opts)));
       return localeEngine() && localeEngine().ltr ? localeEngine().ltr(out) : out;
     } catch (failure) {
       quiet('a moment could not be written (' + method + ')', failure);
       return '';
     }
   }
-  /** the one short day: 02 Dec 2026 (day 2-digit, month word, year) — what date() writes by default and what a format sample shows (W-31) */
-  var DAY_SHORT = { day: '2-digit', month: 'short', year: 'numeric' };
+  /** THE ONE DAY RULE (25 Dec): beside a month word the day has no leading zero (2 July 2026); an all-figures date keeps its padding */
+  function plainDay(o) { return o && o.day === '2-digit' && (o.month === 'short' || o.month === 'long') ? Object.assign({}, o, { day: 'numeric' }) : o; }
+  /** the one short day: 2 Dec 2026 (day, month word, year) — what date() writes by default and what a format sample shows (W-31) */
+  var DAY_SHORT = { day: 'numeric', month: 'short', year: 'numeric' };
   /** W-27 · THE ONE NAME of a time zone a person reads: the common name for the zones people know by city and state (AU), else the zone's city (Asia/Kolkata → Kolkata). The value kept is always the IANA id. */
   var ZONE_NAMES = {
     'Australia/Sydney': 'Sydney (NSW, ACT)',
@@ -169,6 +171,7 @@
       });
     },
     zoneNames: ZONE_NAMES,
+    plainDay: plainDay,
     zoneName: function (zoneId) {
       return (
         ZONE_NAMES[zoneId] ||

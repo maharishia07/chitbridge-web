@@ -79,7 +79,7 @@ function crmDueLate(party, balance) {
     ? ' <span class="late red" data-testid="party-due-late-' +
         esc(party.party_id) +
         '">· ' +
-        esc(tx(dueDay ? 'late since' : 'late')) +
+        esc(tx(dueDay ? CB_SAID.overdueSince : CB_SAID.overdue)) +
         (dueDay ? ' ' + esc(bkDate(dueDay)) : '') +
         '</span>'
     : crmHasNoTerms(party, weOwe) && balance ? ' <span class="sub" data-testid="party-due-noterms-' + esc(party.party_id) + '">· ' + esc(tx('no terms set')) + '</span>' : '';
@@ -91,7 +91,7 @@ function crmDueFacts(party, balance) {
 /** "Disputed ₹250" - the customer half's disputed part through the one formatter; nothing when the server sent null (cost-blind) or no figure */
 function crmDisputedSaid(party) {
   if (!Number(party.customer_disputed_minor)) return '';
-  return [' <span class="sub" data-testid="party-due-disputed-', esc(party.party_id), '">· ', esc(tx('Disputed')), ' ', esc(bkMoney(party.customer_disputed_minor, CRM.currency)), '</span>'].join('');
+  return [' <span class="sub" data-testid="party-due-disputed-', esc(party.party_id), '">· ', esc(tx(CB_SAID.dispute)), ' ', esc(bkMoney(party.customer_disputed_minor, CRM.currency)), '</span>'].join('');
 }
 /** a party we are owed by whose SUPPLIER half is late: we are the late ones (the server's supplier_overdue, never worked out here) */
 function crmLateUsSaid(party, balance) {

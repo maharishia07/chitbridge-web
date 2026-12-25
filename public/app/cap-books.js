@@ -398,7 +398,7 @@ function bkSoldLabel(period) {
     week: 'Sold this week so far · {from} – {to}',
     mtd: 'Sold this month so far · {from} – {to}',
     quarter: 'Sold this quarter so far · {from} – {to}',
-    ytd: 'Sold this year so far · {from} – {to}',
+    ytd: 'Sold this year to date · {from} – {to}',
     today: 'Sold today'
   };
   var word = period && period.word,
@@ -1307,7 +1307,7 @@ function payBillRowHtml(item, index) {
     index +
     '"><td class="mono">' +
     esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice')) +
-    (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx('In dispute') + '</span>' : '') +
+    (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx(CB_SAID.dispute) + '</span>' : '') +
     bkBillFlags(item) +
     '</td><td>' +
     esc(bkDate(item.due_date)) +
@@ -4692,13 +4692,7 @@ async function bkBS(body) {
  * the whole answer. A bill with no due date ages from its bill date (follow_up.no_terms_minor says how much; the screen says so).
  * Due today sits in 1–30 days (FIN-72: a collector chases a bill on its due day).
  */
-var BK_FOLLOW = [
-  ['not_due', 'Current'],
-  ['d0_30', '1–30 days'],
-  ['d31_60', '31–60 days'],
-  ['d61_90', '61–90 days'],
-  ['d90_plus', '90+ days']
-];
+var BK_FOLLOW = ['not_due', 'd0_30', 'd31_60', 'd61_90', 'd90_plus'].map(function (key) { return [key, CB_SAID.age[key]]; });
 /** the words of one follow-up code ('' for a code this screen does not know) */
 function bkFollowWord(code) {
   var match = BK_FOLLOW.filter(function (item) {
@@ -5327,7 +5321,7 @@ function bkBillStatus(row, onTab) {
     reasons.forEach(function (reason) {
       if (reason === 'overdue' && (!row.overdue || onTab !== 'needs')) return; /* ACC-412: the api's one overdue flag (billBands.overdue; false for a no-terms bill); else the Days overdue column says it */ /* the Days overdue column already says it */
       if (reason === 'no_terms' && onTab !== 'needs') return; /* the Due date cell says it, with the link that fixes it */
-      var word = { disputed: 'In dispute', query: '? Open query', held: '‖ On hold', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Overdue' }[reason];
+      var word = { disputed: CB_SAID.dispute, query: '? Open query', held: '‖ On hold', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Overdue' }[reason];
       parts.push('<span class="optchip" data-b="why-' + reason + '" ' + warn + '>' + esc(tx(word)) + '</span>');
     });
     if (parts.length > 2) parts.splice(2, parts.length - 2, '<span class="optchip" data-b="why-more" title="' + esc(reasons.map(function (r) { return tx(BK_NEED[r][0]); }).join(' · ')) + '">+' + (parts.length - 2) + '</span>'); /* one why-chip says the main reason; the rest are a count (the full list on hover) */
@@ -5345,7 +5339,7 @@ function bkDuesNotes(party, currency) {
     (follow && Number(follow.no_terms_minor)
       ? '<span data-b="no-due-date">' + esc(txf('{amt} has no due date — aged from the bill date', { amt: bkMoney(Number(follow.no_terms_minor), currency) })) + '</span>'
       : '') +
-    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx('Disputed')) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '') +
+    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx(CB_SAID.dispute)) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '') +
     (Number(party.advance_minor) > 0 ? '<span data-b="advance">' + esc(txf('{amt} paid in advance is not yet used against a bill', { amt: bkMoney(Number(party.advance_minor), currency) })) + '</span>' : '')
   );
 }

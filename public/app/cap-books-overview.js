@@ -61,7 +61,7 @@ var OV_PERIODS = [
   ['week', 'This week so far'],
   ['mtd', 'This month so far'],
   ['quarter', 'This quarter so far'],
-  ['ytd', 'This year so far']
+  ['ytd', CB_SAID.ytd]
 ];
 /* UX-137: each control and picture wears its code (register BKS026-..., one row each in the docs SCREENS.json); a tile names its own */
 var OV_CODES = { retry: 'BKS026-B01', sales: 'BKS026-B02', income: 'BKS026-B03', profit: 'BKS026-B04', collect: 'BKS026-B05', pay: 'BKS026-B06', cash: 'BKS026-B07', figSales: 'BKS026-B08', figProfit: 'BKS026-B09', head: 'BKS026-P01', picSales: 'BKS026-P02', picProfit: 'BKS026-P03', pick: 'BKS026-S01', gst: 'BKS026-B06' };
@@ -355,7 +355,7 @@ function ovDuesCard(a, side) {
     title = side === 'customer' ? 'Owed to you, by age' : 'You owe, by age';
   if (!out.rows.some(function (row) { return row.value > 0; })) return '';
   var svg = CBDraw.hbars(out.rows, { width: ovWidth(), id: 'ov' + key, tid: 'ov-' + key + '-hb', title: tx(title), desc: out.rows.map(function (r) { return r.title; }).join(', ') });
-  return ovCard(key, side === 'customer' ? 'BKS026-P05' : 'BKS026-P06', title, svg, tx('Hatched = late'), out.table, side === 'customer' ? 'BKS026-B11' : 'BKS026-B12');
+  return ovCard(key, side === 'customer' ? 'BKS026-P05' : 'BKS026-P06', title, svg, tx('Hatched') + ' = ' + tx(CB_SAID.overdue), out.table, side === 'customer' ? 'BKS026-B11' : 'BKS026-B12');
 }
 /** cash for the next 30 days (the cash view's own series, lowest day and words) */
 function ovCashCard(a) {

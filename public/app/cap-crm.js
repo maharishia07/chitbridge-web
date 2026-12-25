@@ -972,7 +972,7 @@ function crmNotices() {
     });
   if (CRM.ledger && duesOverdue > 0)
     out.push({
-      text: crmPlural(duesOverdue, 'party with late dues', 'parties with late dues') + ' · ' + tx('See dues'),
+      text: crmPlural(duesOverdue, 'party', 'parties') + ' ' + tx(CB_SAID.overdue) + ' · ' + tx('See dues'),
       cls: 'warn',
       tid: 'crm-alert-dues',
       onOpen: function () {

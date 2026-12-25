@@ -273,7 +273,7 @@ function bkLtHeadHTML() {
       );
     };
   return (
-    '<div class="lt-asof" data-testid="lt-asof">' + esc(txf('Balance at {date}', { date: bkDate(figures.asOf) })) + '</div>' +
+    '<div class="lt-asof" data-testid="lt-asof">' + esc(txf(CB_SAID.balanceAsAt, { date: bkDate(figures.asOf) })) + '</div>' +
     (figures.act
       ? '<div class="lt-segs" role="group" aria-label="' + esc(tx('Which ledgers')) + '" data-testid="lt-segs">' +
         segment('act-on', 'With activity', counts.active, on, 'CMP042-B26') +
