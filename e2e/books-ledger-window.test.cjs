@@ -92,5 +92,24 @@ const opened = async (read) => {
   assert.deepStrictEqual(pressed, ['', 'c1']);
   assert.ok(month.includes('data-key="e1"'));
   ok('a pressed line opens what it opens in the T-account');
+  /* Escape goes through the shared way out: an opened entry closes first, then the window; nothing while another dialog lies over it */
+  const exits = [], shut = [];
+  global.CBSheetKeys = { exit: (host, spec) => exits.push(spec) };
+  delete require.cache[require.resolve('../public/app/books-ledger-window.js')];
+  require('../public/app/books-ledger-window.js');
+  await opened(() => Promise.resolve(Object.assign({}, december)));
+  assert.strictEqual(exits.length, 2);
+  let entries = [{ previousElementSibling: 'row' }], dialogs = 1;
+  global.document.querySelectorAll = (selector) => (selector === 'dialog[open]' ? { length: dialogs } : entries);
+  global.document.getElementById = () => ({ remove: () => {} });
+  global.bkTClose = (row) => shut.push(row);
+  const top = exits.filter((spec) => spec.open()).pop();
+  top.close();
+  assert.deepStrictEqual(shut, ['row'], 'the opened entry first');
+  entries = [];
+  assert.strictEqual(exits.filter((spec) => spec.open()).length, 1, 'then the window');
+  dialogs = 2;
+  assert.strictEqual(exits.filter((spec) => spec.open()).length, 0, 'a question over the window keeps its own Escape');
+  ok('Escape closes the opened entry, then the window, through CBSheetKeys');
   console.log(ran + ' checks passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });

@@ -15,12 +15,12 @@
   var CASH_CODE = /^1[45]/;
   var START = { only: 'all', over: '', under: '', side: 'above', sort: 'date', seen: '' };
   /* what is open now: the reply, which side, and what the person narrowed it to */
-  var view = null;
+  var view = null, waysSet = false;
 
   var wording = function (text) { return root.tx(text); };
   var fill = function (text, values) { return root.txf(text, values); };
   var escape = function (text) { return root.esc(String(text === null || text === undefined ? '' : text)); };
-  var money = function () { return root.CBMoney || require('../engine/money.js'); };
+  var moneyUnit = function () { return root.CBMoney || require('../engine/money.js'); };
   var amount = function (minor) { return root.bkMoney(minor, view.currency); };
 
   /** the two sides of a ledger, in the words its kind uses: money out first on a cash or bank ledger, debit first elsewhere */
@@ -55,7 +55,7 @@
   function typed(text) {
     var clean = String(text || '').trim();
     if (!/^\d+(\.\d+)?$/.test(clean)) return null;
-    var minor = money().toMinor(Number(clean), view.currency);
+    var minor = moneyUnit().toMinor(Number(clean), view.currency);
     return minor > 0 ? minor : null; /* sum-ok: a test on a typed limit, nothing is added */
   }
 
@@ -69,7 +69,7 @@
     return state.sort === 'amount' ? kept.slice().sort(function (one, two) { return two.minor - one.minor; }) : kept; /* sum-ok: ordering by amount */
   }
 
-  var total = function (lines) { return money().sumMinor(lines, view.currency, function (entry) { return entry.minor; }); }; /* sum-ok: the server's own line amounts, added once through the money unit */
+  var total = function (lines) { return moneyUnit().sumMinor(lines, view.currency, function (entry) { return entry.minor; }); }; /* sum-ok: the server's own line amounts, added once through the money unit */
 
   /** one press button of a row of choices */
   function press(code, testid, data, on, words) {
@@ -95,7 +95,7 @@
   /** what the person can narrow the side to, and how many entries and how much that leaves */
   function filtersHtml(all, shown) {
     var state = view.state;
-    var count = fill(shown.length === all.length ? '{all} entries · {total}' : '{shown} of {all} entries · {total}', { shown: shown.length, all: all.length, total: amount(total(shown)) });
+    var sum = amount(total(shown)), count = shown.length === all.length ? root.txn('{count} entry', '{count} entries', all.length, {}) + ' · ' + sum : fill('{shown} of {all} entries · {total}', { shown: shown.length, all: all.length, total: sum });
     return '<div class="bgw-filters">' + press('BKS014-C36', 'ledger-window-all', 'data-what="only" data-value="all"', state.only === 'all', wording('All')) +
       press('BKS014-C36', 'ledger-window-twins', 'data-what="only" data-value="twins"', state.only === 'twins', wording('Same day, same amount')) +
       '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button>' +
@@ -121,7 +121,7 @@
     var week = typeof root.bgcWeek === 'function' ? root.bgcWeek() : {};
     return root.CBDraw.calendar(shown, Object.assign(week, {
       id: 'ledger-window', day: function (entry) { return entry.day; }, value: function (entry) { return entry.minor; },
-      sum: function (values) { return money().sumMinor(values, view.currency, function (value) { return value; }); }, /* sum-ok: the server's own amounts, added once through the money unit */
+      sum: function (values) { return moneyUnit().sumMinor(values, view.currency, function (value) { return value; }); }, /* sum-ok: the server's own amounts, added once through the money unit */
       format: amount, short: function (minor) { return root.CBLocale.number(root.CBUiMoney.minorToMajor(minor, view.currency), { maximumFractionDigits: 0 }); },
       count: function (count) { return root.txn('{count} entry', '{count} entries', count, {}); }, words: wording, seen: view.state.seen, selected: view.state.seen ? [view.state.seen] : [], codes: { day: 'BKS014-C32' }, onPick: seeDay
     }));
@@ -237,6 +237,28 @@
     '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
     '.lw-row+.tac-open{font-size:13px}.bgw .lw-balance{margin-inline-start:auto}.bgw .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
 
+  /** the last entry opened under a line, if any */
+  function openedEntry() {
+    var all = root.document.querySelectorAll('#' + ID + ' .tac-open');
+    return all[all.length - 1] || null;
+  }
+
+  /** the window is the top thing on the page: no question or other dialog lies over it */
+  function onTop() {
+    return !!root.document.getElementById(ID) && root.document.querySelectorAll('dialog[open]').length < 2;
+  }
+
+  /** the ways out, set once a page: Escape through the shared helper (sheet-keys.js CBSheetKeys), an opened entry first and then the window; the browser's Back */
+  function waysOut() {
+    if (waysSet) return;
+    waysSet = true;
+    var nowhere = function () { return null; };
+    root.addEventListener('popstate', close);
+    if (!root.CBSheetKeys) return;
+    root.CBSheetKeys.exit(null, { over: true, open: onTop, close: close, opener: nowhere });
+    root.CBSheetKeys.exit(null, { over: true, open: function () { return onTop() && !!openedEntry(); }, close: function () { root.bkTClose(openedEntry().previousElementSibling); }, opener: nowhere });
+  }
+
   /** the one dialog of the window, made on the first press */
   function sheet() {
     var node = root.document.getElementById(ID);
@@ -252,9 +274,9 @@
     node.className = 'bgw';
     node.setAttribute('data-pop', 'POP224');
     node.setAttribute('aria-label', wording('Entries of one ledger'));
-    node.addEventListener('cancel', function (event) { event.preventDefault(); close(); });
+    node.addEventListener('close', close);
     node.addEventListener('click', function (event) { if (event.target === node || event.target.closest('.tac-open a, .tac-open button')) close(); }); /* a link of an opened entry acts on the page behind */
-    root.addEventListener('popstate', close);
+    waysOut();
     root.document.body.appendChild(node);
     return node;
   }
