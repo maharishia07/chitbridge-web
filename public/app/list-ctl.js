@@ -226,8 +226,7 @@
   }
   /* ═════ MOUNT ═════ */
   /** another form of one of a page's lists, given by the file that draws it: asked at each mount of that key, it answers the list to draw (the declared one to leave it as it is) */
-  var FORMS = {};
-  function reform(key, form) { FORMS[key] = form; }
+  var FORMS = {}, reform = function (key, form) { FORMS[key] = form; };
   /** the declared list as it is to be drawn */
   function formed(declared) { return FORMS[declared.key] ? FORMS[declared.key](declared) : declared; }
   function mount(el, o) {
@@ -1018,8 +1017,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   }
   /** how big the whole set is: the server's figure for a remote or a paged list that gives one, else the rows held */
   function wholeCount(list, match) {
-    if (remote(list)) return val(list.o.remote.total);
-    return list.o.total != null ? Number(val(list.o.total)) : itemCount(match.all);
+    return remote(list) ? val(list.o.remote.total) : list.o.total != null ? Number(val(list.o.total)) : itemCount(match.all);
   }
   /* ── ⚑ NEEDS YOU (W15-116 / W15-117) — ONE toggle for every list, FIRST in the toolbar (left of the search), and the stepper that walks what it holds ──
      A page that has something to ask of the person says so with `needs: { count, match(row), rank?(row), onToggle?(on), onNext?(row), unit? }`:
