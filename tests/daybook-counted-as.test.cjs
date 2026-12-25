@@ -27,6 +27,11 @@ ok('sale and debit note: the sales', () => {
   says('sale_invoice', [cr('4000', 'Sales', 30000), cr('2200', 'GST', 3000), dr('1100', 'Debtors', 33000)], 'Counted as Sales A$300.00 Cr');
   says('debit_note', [dr('1100', 'Debtors', 110), cr('4000', 'Sales', 100), cr('2200', 'GST', 10)], 'Counted as Sales A$1.00 Cr');
 });
+ok('a tax payment says the tax, not the bank', () => says('tax_payment', [dr('2200', 'GST', 500), cr('1500', 'Bank', 500)], 'Counted as Tax A$5.00 Dr'));
+ok('a pay run says the wages, not the tax withheld', () => says('pay_run', [dr('6200', 'Wages', 300000), cr('2300', 'PAYG withholding payable', 50000), cr('1500', 'Bank', 250000)], 'Counted as Wages A$3000.00 Dr'));
+ok('a loan repayment says the loan', () => says('loan_repaid', [dr('2500', 'Loan', 40000), dr('6300', 'Interest', 1000), cr('1500', 'Bank', 41000)], 'Counted as Loan A$400.00 Dr'));
+ok('depreciation says the expense', () => says('depreciation', [dr('6400', 'Depreciation', 2500), cr('1690', 'Accumulated depreciation', 2500)], 'Counted as Depreciation A$25.00 Dr'));
+ok('a write-off says the bad debt, not the customers', () => says('write_off', [dr('6500', 'Bad debts', 700), cr('1100', 'Debtors', 700)], 'Counted as Bad debts A$7.00 Dr'));
 ok('a tax-only entry still says the tax; no lines says nothing', () => {
   says('payment_made', [dr('2200', 'GST', 500), cr('1500', 'Bank', 500)], 'Counted as Tax A$5.00 Dr');
   assert.strictEqual(ctx.C({}, money), '');
