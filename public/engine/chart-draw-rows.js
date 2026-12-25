@@ -208,20 +208,30 @@
     });
     return path;
   }
-  /** where a day's amount stands: never on the dashed zero line, whose last dash before the figure reads as a minus. Under the line where there is room, else over it */
-  function clearOfZero(y, geometry) {
+  /** may a day's words stand at this baseline: inside the drawing, off their own dot, off the dashed zero line (its last dash before a figure reads as a minus) */
+  function freeSpot(y, dot, geometry, height) {
     var zero = geometry.crosses ? geometry.yAtValue(0) : null;
-    if (zero === null || zero < y - 10 || zero > y + 3) return y; /* sum-ok: pixels around one line of 11px words */
-    return zero + 12 > geometry.yAtValue(geometry.made.low) + 8 ? zero - 5 : zero + 12; /* sum-ok: pixels, no money */
+    if (y < 9 || y > height - 16) return false; /* sum-ok: pixels of one line of 11px words */
+    if (dot + 5.5 > y - 9 && dot - 5.5 < y + 3) return false; /* sum-ok: pixels, no money; half a pixel to spare for the written rounding */
+    return zero === null || zero < y - 10.5 || zero > y + 3.5; /* sum-ok: pixels, no money */
+  }
+  /** where a day's words stand: the place asked first, else the free one nearest to it, above or below */
+  function wordsAt(dot, first, geometry, height) {
+    var asked = dot + first; /* sum-ok: pixels, no money */
+    for (var away = 0; away <= height; away += 1) {
+      if (freeSpot(asked + away, dot, geometry, height)) return asked + away; /* sum-ok: pixels, no money */
+      if (freeSpot(asked - away, dot, geometry, height)) return asked - away;
+    }
+    return asked;
   }
   /** the two ends and (when the server named one) the lowest day: a dot and its words each */
-  function cashMarks(geometry, options, width, tid) {
+  function cashMarks(geometry, options, width, tid, height) {
     var last = geometry.vals.length - 1,
       at = options.lowestAt,
       out = '';
-    if (geometry.vals[0] !== null) out += cashDot(geometry.xAtIndex(0), geometry.yAtValue(geometry.vals[0]), false, tid + '-start') + (options.startWords ? cashLabel(geometry.xAtIndex(0), clearOfZero(geometry.yAtValue(geometry.vals[0]) + 17, geometry), options.startWords, width, tid + '-start-words') : '');
-    if (geometry.vals[last] !== null) out += cashDot(geometry.xAtIndex(last), geometry.yAtValue(geometry.vals[last]), false, tid + '-end') + (options.endWords ? cashLabel(geometry.xAtIndex(last), clearOfZero(geometry.yAtValue(geometry.vals[last]) - 8, geometry), options.endWords, width, tid + '-end-words') : '');
-    if (at > 0 && at < last && geometry.vals[at] !== null) out += cashDot(geometry.xAtIndex(at), geometry.yAtValue(geometry.vals[at]), true, tid + '-lowest') + (options.lowestWords ? cashLabel(geometry.xAtIndex(at), clearOfZero(geometry.yAtValue(geometry.vals[at]) + 17, geometry), options.lowestWords, width, tid + '-lowest-words') : '');
+    if (geometry.vals[0] !== null) out += cashDot(geometry.xAtIndex(0), geometry.yAtValue(geometry.vals[0]), false, tid + '-start') + (options.startWords ? cashLabel(geometry.xAtIndex(0), wordsAt(geometry.yAtValue(geometry.vals[0]), 17, geometry, height), options.startWords, width, tid + '-start-words') : '');
+    if (geometry.vals[last] !== null) out += cashDot(geometry.xAtIndex(last), geometry.yAtValue(geometry.vals[last]), false, tid + '-end') + (options.endWords ? cashLabel(geometry.xAtIndex(last), wordsAt(geometry.yAtValue(geometry.vals[last]), -8, geometry, height), options.endWords, width, tid + '-end-words') : '');
+    if (at > 0 && at < last && geometry.vals[at] !== null) out += cashDot(geometry.xAtIndex(at), geometry.yAtValue(geometry.vals[at]), true, tid + '-lowest') + (options.lowestWords ? cashLabel(geometry.xAtIndex(at), wordsAt(geometry.yAtValue(geometry.vals[at]), 17, geometry, height), options.lowestWords, width, tid + '-lowest-words') : '');
     return out;
   }
   /** the first and last day's labels under the line */
@@ -246,7 +256,7 @@
       height = options.height || 150,
       geometry = cashGeometry(list, options, width, height),
       testId = escape(options.tid || 'cd-cash');
-    var inner = CBDraw.axis.grid(geometry.made, geometry.yAtValue, width, false, geometry.crosses) + '<path d="' + cashPath(geometry) + '" data-testid="' + testId + '-line" style="fill:none;stroke:var(--rp-actual);stroke-width:2;stroke-linejoin:round"/>' + cashMarks(geometry, options, width, testId) + cashEnds(list, width, height);
+    var inner = CBDraw.axis.grid(geometry.made, geometry.yAtValue, width, false, geometry.crosses) + '<path d="' + cashPath(geometry) + '" data-testid="' + testId + '-line" style="fill:none;stroke:var(--rp-actual);stroke-width:2;stroke-linejoin:round"/>' + cashMarks(geometry, options, width, testId, height) + cashEnds(list, width, height);
     return accessibleSvg(width, height, { id: options.id || 'cd-cash', tid: options.tid || 'cd-cash', title: options.title, desc: options.desc, palette: options.palette, codes: options.codes }, inner);
   }
 
