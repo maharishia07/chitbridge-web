@@ -36,6 +36,7 @@
     TOP = 84, LEVEL_TOP = 30,
     BOTTOM = 22,
     PLOT = 150; /* the top room holds the upright values: a figure with its symbol is about 70px at 11px type; level figures (opts.valueLabels 'ends') need one line, LEVEL_TOP */
+  var INSIDE_TOP = 12; /* opts.valueLabels 'inside' (chart-draw-inside.js): the values sit in the bars, so columns need no label room on top */
 
   /** logs a quiet failure through the page's cbQuiet when it has one (the person sees the default instead) */
   function quiet(words, failure) {
@@ -67,7 +68,14 @@
   }
 
   /* ── geometry shared by the three pictures ── */
-  var topOf = function (opts) { return opts && opts.valueLabels === 'ends' ? LEVEL_TOP : TOP; }; /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
+  var isInside = function (opts) { return !!opts && opts.valueLabels === 'inside'; };
+  /** 'inside' draws at the host's true width (opts.width), so the words keep their size on a phone; every other chart keeps the fixed frame */
+  var widthOf = function (opts) { return (isInside(opts) && opts.width) || CHART_WIDTH; };
+  /** a page's own svg style may stroke every text: an 'inside' chart says no stroke on its words */
+  var noStroke = function (opts) { return isInside(opts) ? ';stroke:none' : ''; };
+  var topOf = function (opts) { if (isInside(opts) && opts.view === 'columns') return INSIDE_TOP; return opts && opts.valueLabels === 'ends' ? LEVEL_TOP : TOP; }; /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
+  /** the plot's height: the fixed one, or the taller one a caller of this render asked for */
+  var plotOf = function (opts) { return (opts && opts.plot) || PLOT; };
   function rangeOf(points, opts) {
     var high = 0,
       lowest = 0;
@@ -78,7 +86,7 @@
         lowest = Math.min(lowest, value);
       }
     });
-    return { high: high, lowest: lowest, span: high - lowest || 1, top: topOf(opts) };
+    return { high: high, lowest: lowest, span: high - lowest || 1, top: topOf(opts), plot: plotOf(opts) };
   }
   function textOf(point, opts, thin) {
     var value = figure(point.value);
@@ -127,38 +135,47 @@
     }
     return text
       ? '<text transform="rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (anchor || 'start') +
-          '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>'
+          '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + noStroke(opts) + '">' + escape(text) + '</text>'
       : '';
   }
   /** the month under its point, and the caller's note (a status word) one line below it */
   function monthLabel(point, x, opts) {
     var note = hookOf(opts, 'noteOf', point);
+    var noteX = note && isInside(opts) ? Math.min(x, widthOf(opts) - note.length * 3.1) : x; /* an 'inside' chart keeps the last month's words in the box */
     return (
-      '<text x="' + x.toFixed(1) + '" y="' + (topOf(opts) + PLOT + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + '">' + escape(point.label || '') + '</text>' +
-      (note ? '<text x="' + x.toFixed(1) + '" y="' + (topOf(opts) + PLOT + 29) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(note) + '</text>' : '')
+      '<text x="' + x.toFixed(1) + '" y="' + (topOf(opts) + plotOf(opts) + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + noStroke(opts) + '">' + escape(point.label || '') + '</text>' +
+      (note ? '<text x="' + noteX.toFixed(1) + '" y="' + (topOf(opts) + plotOf(opts) + 29) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + noStroke(opts) + '">' + escape(note) + '</text>' : '')
     );
   }
   function chartHeight(points, opts) {
-    return topOf(opts) + PLOT + BOTTOM + (hasNotes(points, opts) ? 14 : 0);
+    return topOf(opts) + plotOf(opts) + BOTTOM + (hasNotes(points, opts) ? 14 : 0);
   }
   function frame(inner, height, opts) {
     return (
-      '<svg viewBox="0 0 ' + CHART_WIDTH + ' ' + height + '" role="img" aria-label="' + escape(opts.aria || '') + '" data-testid="' + escape(opts.tid + '-chart') + '" data-view="' + escape(opts.view) +
-      '" style="display:block;width:100%;height:auto;aspect-ratio:' + CHART_WIDTH + '/' + height + ';max-width:760px;overflow:visible;stroke:none;fill:none">' + inner + '</svg>'
+      '<svg viewBox="0 0 ' + widthOf(opts) + ' ' + height + '" role="img" aria-label="' + escape(opts.aria || '') + '" data-testid="' + escape(opts.tid + '-chart') + '" data-view="' + escape(opts.view) +
+      '" style="display:block;width:100%;height:auto;aspect-ratio:' + widthOf(opts) + '/' + height + ';max-width:760px;overflow:visible;stroke:none;fill:none">' + inner + '</svg>'
     );
   }
   function heightOf(value, range) {
-    return range.top + ((range.high - value) / range.span) * PLOT;
+    return range.top + ((range.high - value) / range.span) * range.plot;
   }
-  function zeroLine(range) {
+  function zeroLine(range, width) {
     var y = heightOf(0, range).toFixed(1);
-    return '<line x1="0" x2="' + CHART_WIDTH + '" y1="' + y + '" y2="' + y + '" style="stroke:' + GRID + ';stroke-width:1"/>';
+    return '<line x1="0" x2="' + (width || CHART_WIDTH) + '" y1="' + y + '" y2="' + y + '" style="stroke:' + GRID + ';stroke-width:1"/>';
   }
 
+  /* what chart-draw-inside.js draws with: this file's own geometry, never a second copy */
+  CBDraw.seriesKit = { escape: escape, figure: figure, hookOf: hookOf, colourFor: colourFor, textOf: textOf, rangeOf: rangeOf, heightOf: heightOf, frame: frame, pointGroup: pointGroup, widthOf: widthOf, linked: linked, textColour: TEXT_COLOUR, muted: MUTED };
+
   /* ── the four views ── */
+  /** a point of the line: filled, or open for a part period (opts.valueLabels 'inside') */
+  function dotOf(point, x, y, opts) {
+    var colour = colourFor(point, opts), look = isInside(opts) && point.hatch ? 'fill:var(--card,#fffdf8);stroke:' + colour + ';stroke-width:2' : 'fill:' + colour;
+    return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="' + look + '"/>';
+  }
   function lineView(points, opts) {
     var range = rangeOf(points, opts),
-      step = CHART_WIDTH / points.length,
+      step = widthOf(opts) / points.length,
       path = '',
       penDown = false,
       dots = '';
@@ -173,18 +190,19 @@
       var y = heightOf(value, range);
       path += (penDown ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
       penDown = true;
-      dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + colourFor(point, opts) + '"/>' + upright(textOf(point, opts, true), x, y - 10, opts, null, figure(point.value) < 0 ? { y: y, dx: 10 } : null), opts);
+      dots += pointGroup(point, dotOf(point, x, y, opts) + upright(textOf(point, opts, true), x, y - 10, opts, null, figure(point.value) < 0 ? { y: y, dx: 10 } : null), opts);
     });
     var labels = points
       .map(function (point, index) {
         return monthLabel(point, index * step + step / 2, opts);
       })
       .join('');
-    return frame(zeroLine(range) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts), opts);
+    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts), opts);
   }
-  function columnsView(points, opts) {
-    var range = rangeOf(points, opts),
-      step = CHART_WIDTH / points.length,
+  function columnsView(points, asked) {
+    var opts = isInside(asked) ? CBDraw.inside.tallerBothWays(points, asked) : asked,
+      range = rangeOf(points, opts),
+      step = widthOf(opts) / points.length,
       width = Math.max(4, Math.floor(step * 0.6)),
       zero = heightOf(0, range);
     var body = points
@@ -194,7 +212,9 @@
         if (value === null) return pointGroup(point, '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + (zero - 3).toFixed(1) + '" width="' + width + '" height="3" style="fill:none;stroke:' + GRID + ';stroke-dasharray:2 2"/>', opts);
         var height = Math.max(1, Math.abs(heightOf(value, range) - zero)),
           top = value >= 0 ? zero - height : zero;
-        var rect = '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '" rx="2" style="fill:' + colourFor(point, opts) + '"/>';
+        var at = 'x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '"';
+        if (isInside(opts)) return pointGroup(point, CBDraw.inside.column(point, { x: x, top: top, height: height, at: at }, range, opts), opts);
+        var rect = '<rect ' + at + ' rx="2" style="fill:' + colourFor(point, opts) + '"/>';
         return pointGroup(point, rect + upright(textOf(point, opts, true), x, (value >= 0 ? top : zero) - 8, opts, null, value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null), opts);
       })
       .join('');
@@ -203,9 +223,10 @@
         return monthLabel(point, index * step + step / 2, opts);
       })
       .join('');
-    return frame(zeroLine(range) + body + labels, chartHeight(points, opts), opts);
+    return frame(zeroLine(range, widthOf(opts)) + (isInside(opts) ? CBDraw.inside.zero(range) : '') + body + labels, chartHeight(points, opts), opts);
   }
   function barsView(points, opts) {
+    if (isInside(opts)) return CBDraw.inside.barsView(points, opts);
     var range = rangeOf(points, opts),
       row = 24,
       labelW = 64,
@@ -231,48 +252,6 @@
       .join('');
     return frame(body, points.length * row, opts);
   }
-  /** a blank month says WHY: 'Not yet' (after this month) or 'No books' (before the books start); no reason given is a plain dash */
-  function blankWords(point, opts) {
-    var words = Object.assign({ notYet: 'Not yet', noBooks: 'No books' }, opts.words || {});
-    return point.reason === 'later' ? words.notYet : point.reason === 'before' ? words.noBooks : '';
-  }
-  /** one row of the Table view: the month (a link when the caller gave one), the amount with its symbol, the Change (the caller's text), the note or the reason the month is blank */
-  function tableRowOf(point, opts) {
-    var text = textOf(point, opts);
-    return {
-      key: point.key,
-      state: text ? 'value' : 'blank',
-      month: linked(point, escape(point.label || ''), opts),
-      amount: text,
-      change: text && typeof opts.changeOf === 'function' ? opts.changeOf(point.key) || '' : '',
-      note: (text ? hookOf(opts, 'noteOf', point) : blankWords(point, opts)) || ''
-    };
-  }
-  /** the Table view's columns, for the ONE list control (CBList draws the header, resizing and phone cards: a table is never hand-drawn): Month · Amount · Change (only when the caller gives changeOf) · note */
-  function seriesColumns(opts) {
-    var words = Object.assign({ month: 'Month', amount: 'Amount', change: 'Change', note: 'Note' }, opts.words || {}),
-      columns = [
-        { key: 'month', label: words.month, prio: 1, keep: true, w: 120, html: true, cell: function (row) { return row.month; } },
-        { key: 'amount', label: words.amount, prio: 2, keep: true, num: true, w: 140, cell: function (row) { return row.amount || '–'; } }
-      ];
-    if (typeof opts.changeOf === 'function') columns.push({ key: 'change', label: words.change, prio: 3, num: true, w: 120, cell: function (row) { return row.change || '–'; } });
-    columns.push({ key: 'note', label: words.note, prio: 4, w: 160, cell: function (row) { return row.note || ''; } });
-    return columns;
-  }
-  /** the Table view's rows, one per month of the series */
-  function seriesRows(points, opts) {
-    return (points || []).map(function (point) {
-      return tableRowOf(point, opts);
-    });
-  }
-  /** mounts the Table view with the one list control; false when the page did not load it (the page must load app/list-ctl.js) */
-  function tableMount(body, points, opts) {
-    if (!root.CBList || typeof root.CBList.mount !== 'function') return false;
-    var rows = seriesRows(points, opts);
-    root.CBList.mount(body, { key: opts.tid + '-table', rows: function () { return rows; }, id: function (row) { return row.key; }, columns: seriesColumns(opts), rowTid: function (row) { return opts.tid + '-row-' + row.key; } });
-    return true;
-  }
-
   /**
    * series(view, points, opts) → the svg of Line, Columns or Bars ('' for table: the Table is mounted by seriesMount through CBList). opts { fmt (minor → text WITH the currency symbol: required), tid, aria }.
    * An unknown view is Line. No points → ''.
@@ -324,7 +303,7 @@
   }
   /**
    * seriesMount(host, points, opts) → { setPoints(points), view() } — paints the type dropdown and the chosen view into host, remembers a change under opts.storeKey,
-   * and calls opts.onPoint(point) on a click (or Enter) on a month. opts { fmt, tid, aria, storeKey, storage, words, codes, onPoint, view (a first choice that beats the stored one), title (the heading of the head row), headHtml (the caller's own controls, in the same row), valueLabels 'ends' (level figures on the first, last and highest point only) }.
+   * and calls opts.onPoint(point) on a click (or Enter) on a month. opts { fmt, tid, aria, storeKey, storage, words, codes, onPoint, view (a first choice that beats the stored one), title (the heading of the head row), headHtml (the caller's own controls, in the same row), valueLabels 'ends' (level figures on the first, last and highest point only) or 'inside' (every value on its bar, a point with hatch drawn as a part period, drawn at opts.width), firstView (the view before the viewer picks one) }.
    */
   /** the clicks, the keyboard and the type select of one mounted chart: a point is read from the state, a choice goes to the caller's choose */
   function wireSeries(host, state, options, choose) {
@@ -356,12 +335,12 @@
   }
   function seriesMount(host, list, opts) {
     var options = Object.assign({ tid: 'cv', storeKey: 'cb.chartView' }, opts || {});
-    var state = { points: list || [], view: viewOf(options.view || remembered(options.storeKey, 'line', options.storage)) };
+    var state = { points: list || [], view: viewOf(options.view || remembered(options.storeKey, options.firstView || 'line', options.storage)) };
     addStyle(host.ownerDocument);
     function paint() {
       options.shownKeys = options.valueLabels === 'ends' ? endsOf(state.points) : null;
       host.innerHTML = switchHtml(state.view, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
-      if (state.view === 'table' && state.points.length) tableMount(host.querySelector('.cb-cv-body'), state.points, options);
+      if (state.view === 'table' && state.points.length) CBDraw.tableMount(host.querySelector('.cb-cv-body'), state.points, options); /* chart-draw-table.js */
     }
     function choose(name) {
       state.view = viewOf(name);
