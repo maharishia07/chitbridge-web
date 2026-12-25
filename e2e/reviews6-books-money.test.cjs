@@ -15,7 +15,7 @@ const t = (name, ok, why) => { console.log((ok ? '  ok  ' : '  FAIL') + ' ' + na
 const cx = vm.createContext({
   esc: (s) => String(s), tx: (s) => s,
   bkStRow: (cls, label, cells) => '<tr>' + label + (cells || []).map((c) => '[' + c.v + ']').join('') + '</tr>',
-  bkFig: (m) => String(m), bkChange: () => '', bkPct: () => '', bkDrillLink: (code, name) => name
+  bkFig: (m) => String(m), bkChange: () => '', bkChangePct: () => '', bkSharePct: () => '', bkDrillLink: (code, name) => name
 });
 vm.runInContext(liftFns('public/app/cap-books.js', ['bkBsSide']) + '\nthis.f = { bkBsSide };', cx);
 const html = cx.f.bkBsSide('Assets', [{ code: '1000', name: 'Cash', amount_minor: 5, group: { code: 'cur' } }, { code: '1900', name: 'Odd ledger', amount_minor: 7, group: null }, { code: '1901', name: 'Other', amount_minor: 3, group: { code: 'zzz' } }], [{ code: 'cur', name: 'Current' }], 'inr', 15, null, 't', '2026-11-20', '2026-04-01', false);

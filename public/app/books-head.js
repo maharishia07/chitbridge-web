@@ -177,7 +177,7 @@
     }
     sayBasis(band, under.querySelector('[data-testid="bk-head-basis"]'));
     move(onBody('.bv-bankline'), under);
-    move(onBody('#tb_export'), under);
+    move(onBody('[data-testid="stmt-tools"]'), under);
   }
   /** a press shows the whole registration line in place of the basis words; a second press folds it again */
   function openBasis(button) {

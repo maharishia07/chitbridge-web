@@ -112,7 +112,7 @@ const drill = pl.plcDrillCell(600, { code: '4010' }, { from: '2026-08-01', to: '
 assert(/bkDrillToggle\(this,'4010','2026-08-01','2026-08-31','pl'/.test(drill), 'the drill reads the own first and last day of the column');
 assert(!/bkDrillToggle/.test(pl.plcDrillCell(0, { code: '4010' }, { from: 'a', to: 'b' }, 'AUD')), 'a column with nothing is plain');
 /* 11. P-10: a picture's title states its message from the api's own change; no change carried = the plain title */
-const ov = Object.assign({}, base, { OV_SAME: { ytd: 'the same dates last year' }, OVERVIEW: { answer: { period: { word: 'ytd' } } }, CBUiMoney: { percentText: (bp) => (bp / 100) + '%' } });
+const ov = Object.assign({}, base, { OV_SAME: { ytd: 'the same dates last year' }, OVERVIEW: { answer: { period: { word: 'ytd' } } }, CBUiMoney: { changePercent: (bp) => (bp / 100) + '%' } });
 vm.createContext(ov);
 const ovFrom = ovSrc.indexOf('/** P-10: a picture'), ovTo = ovSrc.indexOf('/** the remembered view');
 vm.runInContext(ovSrc.slice(ovFrom, ovTo), ov);
