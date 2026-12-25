@@ -332,6 +332,12 @@ function peAssetActions() {
 
 /* ═══ SELLING AN ASSET (ACC-620) ═════════════════════════════════════════════════════════════════════════════════
    GET /assets says the tax a sale takes: sale_tax { state: 'collects' | 'none' | 'unsaid' | 'unread', rate }. An API that says nothing gets the form as it was. */
+/** keep the asset list read: the rows, and the server's word on the tax of a sale */
+function peKeepAssets(answer) {
+  const said = answer || {};
+  periodState.assets = said.assets || [];
+  periodState.saleTax = said.sale_tax;
+}
 /** the shop's own word for its tax */
 const peTaxName = () => packWord('taxName');
 /** the server's word on the tax of a sale */

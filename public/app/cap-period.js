@@ -209,7 +209,7 @@ async function peAssetsList() {
     const refusal = peWhy(problem, tx('Could not be read'));
     host.innerHTML = '<div class="' + (refusal.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (refusal.calm ? '⏳ ' : '') + esc(refusal.text) + '</div>'; return;
   }
-  periodState.assets = (assetsAnswer && assetsAnswer.assets) || []; periodState.saleTax = (assetsAnswer && assetsAnswer.sale_tax) || null;
+  peKeepAssets(assetsAnswer);
   const list = (assetsAnswer && assetsAnswer.net_block) || [];
   CBList.reset && CBList.reset('assets');
   CBList.mount(host, {
