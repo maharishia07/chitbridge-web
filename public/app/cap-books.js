@@ -4581,20 +4581,24 @@ function bkBsSide(title, items, heads, currency, total, totalWas, testId, asOf, 
     return row.concat('change_minor' in x ? [{ v: bkChange(x.change_minor, x.change_over, currency, 'BKS006-P01') }, { v: bkChangePct(x.change_bp, true, x.prior_year_minor, currency) }] : [{ v: '' }, { v: '' }]);
   };
   var out = bkStRow('bk-sec', esc(title), []).replace('</tr>', '<td colspan="' + (change ? 5 : 3) + '"></td></tr>');
+  var side = String(testId).replace('bs-total-', ''), form = typeof cbBsForm === 'object' ? cbBsForm : null;
+  var classes = function (x, extra) { return [extra, form ? form.rowClass(x, side) : ''].filter(Boolean).join(' '); };
+  if (form) items = (items || []).filter(function (x) { return !form.nilEverywhere(x); }); /* nil on all three days: no row (totals do not move) */
   (heads || []).forEach(function (headGroup) {
     var mine = (items || []).filter(function (x) { return (x.group ? x.group.code : null) === headGroup.code; });
+    if (form && !mine.length && form.nilEverywhere(headGroup)) return;
     var same = !headGroup.name || String(headGroup.name).toLowerCase() === String(title).toLowerCase() || (mine.length === 1 && String(mine[0].code) === String(headGroup.code)); /* a group named like its section (Equity under Equity), or a head that is one ledger (the GST net payable) is said once: no 'Total GST collected' over a net figure (YE-F-13) */
     if (!same) out += bkStRow('bk-grp', esc(headGroup.name), []).replace('</tr>', '<td colspan="' + (change ? 5 : 3) + '"></td></tr>');
     mine.forEach(function (x) {
       var pair = x.net_of && x.net_of.length === 2 ? x.net_of : null;
       var note = pair ? '<span class="bk-note" data-testid="st-netof" title="' + esc(tx('Net of') + ' ' + pair[0].name + ' ' + pair[0].code + ' ' + tx('less') + ' ' + pair[1].name + ' ' + pair[1].code) + '">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
-      out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), pair) : esc(bkBsLineName(x, reply || {}))) + note + (typeof cbBsForm === 'object' ? cbBsForm.sideNote(x, reply || {}) : '') + '</span>', cells(x));
+      out += bkStRow(classes(x, change && x.change_over ? 'bk-over' : ''), '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), pair) : esc(bkBsLineName(x, reply || {}))) + note + (typeof cbBsForm === 'object' ? cbBsForm.sideNote(x, reply || {}) : '') + '</span>', cells(x));
     });
-    if (!same) out += bkStRow('bk-sub', esc(tx('Total') + ' ' + headGroup.name), cells(headGroup));
+    if (!same) out += bkStRow(classes(headGroup, 'bk-sub'), esc(tx('Total') + ' ' + headGroup.name), cells(headGroup));
   });
   var known = (heads || []).map(function (headGroup) { return headGroup.code; });
   (items || []).filter(function (x) { return known.indexOf(x.group ? x.group.code : null) < 0; }).forEach(function (x) { /* a ledger on no listed head still shows: the lines must foot to the total the server carries (GF-05 M5) */
-    out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet')) : esc(bkBsLineName(x, reply || {}))) + (typeof cbBsForm === 'object' ? cbBsForm.sideNote(x, reply || {}) : '') + '</span>', cells(x));
+    out += bkStRow(classes(x, change && x.change_over ? 'bk-over' : ''), '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet')) : esc(bkBsLineName(x, reply || {}))) + (typeof cbBsForm === 'object' ? cbBsForm.sideNote(x, reply || {}) : '') + '</span>', cells(x));
   });
   return out + bkStRow('bk-tot', esc(tx('Total') + ' ' + title.toLowerCase()), [{ v: bkFig(total, currency), tid: testId }, { v: bkFig(totalWas && totalWas.month, currency), wide: true }, { v: bkFig(totalWas && totalWas.year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : []));
 }
@@ -4678,7 +4682,7 @@ async function bkBS(body) {
     var wasOf = function (side) { return bkBsWas(comparison, side); };
     var lead = bkBsLeadHTML(reply, comparison, currency);
     body.innerHTML =
-      bkStmtCss() + noYear.css +
+      bkStmtCss() + noYear.css + (typeof cbBsForm === 'object' ? cbBsForm.nilStyle : '') +
       bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, noPrev: BK_BS.kind === 'today', offWhy: 'Today has no earlier period: pick another view to go back', canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) + bkBsCompareButton('bar') }) +
       lead + bkBsCompareButton('lead', change) +
