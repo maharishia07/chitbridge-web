@@ -33,10 +33,7 @@ function csuGstinWhy(number, country) {
 }
 /** W-07: the tax number as the PACK writes it (ABN: 98 765 432 122 — the pack check's own `formatted`); a number it cannot read stays as typed */
 function csuTaxIdShown(country, number) {
-  var typed = String(number || '').trim(),
-    taxId = typed ? csuTaxIdPack(country) : null,
-    verdict = taxId && typeof taxId.check === 'function' ? taxId.check(typed) : null;
-  return verdict && verdict.ok && verdict.formatted ? verdict.formatted : typed;
+  return taxNumberShown(country, number);
 }
 /** the country pack's tax-number reader (ABN · TRN · GSTIN), or null */
 function csuTaxIdPack(country) {
