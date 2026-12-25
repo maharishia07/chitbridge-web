@@ -1,0 +1,65 @@
+/* tests/books-bs-form.test.cjs - the Balance sheet's new form (books-bs-form.js): off = today's page untouched; on = real dates as heads, one earlier day, change and % through the money unit, three figures on top.
+ * HAND, case 1 (Harbour-Auto-Parts-2): bank 50,670.43 against 51,884.09 a month ago = -1,213.66 = -2.3%; capital 60,000.00 both; loss 9,329.57 against 8,115.91 = -1,213.66 = -15.0%; owns 50,670.43, owes 0.00, net 50,670.43.
+ * HAND, case 2 (a liability, a year ago beside): bank 5,000.00 against 4,000.00; suppliers 1,100.00 against 0.00 (no %); net 3,900.00 against 4,000.00 = 100.00 less than a year ago.
+ * CARD 14-accounting/books */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8').split('\r\n').join('\n');
+const books = src('app/cap-books.js');
+const block = (name) => { const at = books.indexOf('function ' + name + '('), line = books.slice(at, books.indexOf('\n', at)); assert.ok(at >= 0, name); return /\}\s*(\/\*.*)?$/.test(line) ? line : books.slice(at, books.indexOf('\n}\n', at) + 3); };
+
+function world(on) {
+  const money = (minor) => (minor < 0 ? '-' : '') + 'A$' + (Math.abs(minor) / 100).toFixed(2);
+  const ctx = { tx: (s) => s, esc: String, bkMoney: money, bkDate: (d) => d, bkToday: () => '2026-12-25', bkMountAttribute: () => '', bkDrillLink: (code, name) => code + ' · ' + name, bkBooksStart: () => '', bkSpan: (a, b) => a + ' to ' + b, bookForm: () => on, mounted: 0 };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  ['engine/money.js', 'app/ui-money.js'].forEach((f) => vm.runInContext(src(f), ctx, { filename: f }));
+  vm.runInContext(['bkPct', 'bkFig', 'bkStRow', 'bkShownAsAt', 'bkBsShownDay', 'bkProfitWord', 'bkBsBalanced'].map(block).join('\n') + '\nfunction bkBsChart() { mounted++; }', ctx);
+  vm.runInContext(src('app/books-bs-form.js'), ctx);
+  return ctx;
+}
+const words = (html) => html.replace(/<\/(td|th)>/g, ' | ').replace(/<\/tr>/g, '\n').replace(/<[^>]+>/g, '');
+const line = (code, name, now, month, year, more) => Object.assign({ code, name, amount_minor: now, prior_month_minor: month, prior_year_minor: year, group: null }, more);
+const day = (at, assets, liabilities, equity, net) => ({ as_at: at, total_assets_minor: assets, total_liabilities_minor: liabilities, total_equity_minor: equity, total_liab_equity_minor: liabilities + equity, net_assets_minor: net });
+const profit = (now, month, year) => line(null, 'Profit for the year to date', now, month, year, { role: 'profit_to_date' });
+const one = {
+  balanced: true, currency: 'AUD', asOf: '2026-12-25', shown_as_at: '2026-12-25', fy_from: '2026-07-01', groups: {},
+  assets: [line('1500', 'Business bank account', 5067043, 5188409, null)], liabilities: [], equity: [line('3000', "Owner's capital", 6000000, 6000000, null), profit(-932957, -811591, null)],
+  total_assets_minor: 5067043, total_liabilities_minor: 0, total_equity_minor: 5067043, total_liab_equity_minor: 5067043, net_assets_minor: 5067043,
+  compare: { month: day('2026-11-25', 5188409, 0, 5188409, 5188409), year: { before_books: true } },
+};
+
+let ctx = world(true);
+let table = words(ctx.cbBsForm.tableHTML(one));
+for (const expected of ['Ledger | 2026-12-25 | 2026-11-25 | Change | % |', '1500 · Business bank account | A$50670.43 | A$51884.09 | -A$1213.66 | -2.3% |', "3000 · Owner's capital | A$60000.00 | A$60000.00 | A$0.00 | 0.0% |",
+  'Loss for the year to date | -A$9329.57 | -A$8115.91 | -A$1213.66 | -15.0% |', 'Total equity | A$50670.43 | A$51884.09 | -A$1213.66 | -2.3% |', 'Total liabilities and equity | A$50670.43 | A$51884.09 | -A$1213.66 | -2.3% |', 'Total liabilities | A$0.00 | A$0.00 | A$0.00 |']) assert.ok(table.includes(expected), expected + '\n' + table);
+const cards = words(ctx.cbBsForm.cardsHTML(one));
+for (const expected of ['What the business ownsA$50670.43', 'What it owesA$0.00', 'Net assetsA$50670.43', 'A$1213.66 less than a month ago']) assert.ok(cards.includes(expected), expected + ' in ' + cards);
+
+/* case 2: a liability, and a year ago beside; the change against last year on a ledger line is the server's own */
+const two = {
+  balanced: true, currency: 'AUD', asOf: '2026-12-25', shown_as_at: '2026-12-25', fy_from: '2026-07-01', groups: {},
+  assets: [line('1500', 'Bank', 500000, 450000, 400000, { change_minor: 100000, change_bp: 2500 })], liabilities: [line('2100', 'Suppliers', 110000, 50000, 0, { change_minor: 110000, change_bp: null })], equity: [line('3000', 'Capital', 390000, 400000, 400000, { change_minor: -10000, change_bp: -250 })],
+  total_assets_minor: 500000, total_liabilities_minor: 110000, total_equity_minor: 390000, total_liab_equity_minor: 500000, net_assets_minor: 390000,
+  compare: { month: day('2026-11-25', 450000, 50000, 400000, 400000), year: day('2025-12-25', 400000, 0, 400000, 400000) },
+};
+ctx.cbBsForm.beside('year');
+table = words(ctx.cbBsForm.tableHTML(two));
+for (const expected of ['Ledger | 2026-12-25 | 2025-12-25 | Change | % |', '1500 · Bank | A$5000.00 | A$4000.00 | A$1000.00 | 25.0% |', '2100 · Suppliers | A$1100.00 | A$0.00 | A$1100.00 |', '3000 · Capital | A$3900.00 | A$4000.00 | -A$100.00 | -2.5% |', 'Total liabilities | A$1100.00 | A$0.00 | A$1100.00 |']) assert.ok(table.includes(expected), expected + '\n' + table);
+assert.ok(words(ctx.cbBsForm.cardsHTML(two)).includes('A$100.00 less than a year ago'));
+/* a sheet that does not balance says so beside the three figures; a balanced one does not */
+assert.ok(!ctx.cbBsForm.cardsHTML(two).includes('does not balance'));
+assert.ok(ctx.cbBsForm.cardsHTML(Object.assign({}, two, { balanced: false })).includes('⚠ does not balance'));
+/* no earlier day in the books: one column, no sentence under Net assets */
+const lone = Object.assign({}, one, { compare: { month: { before_books: true }, year: { before_books: true } } });
+ctx.cbBsForm.beside('month');
+assert.ok(words(ctx.cbBsForm.tableHTML(lone)).includes('Ledger | 2026-12-25 | \n'), words(ctx.cbBsForm.tableHTML(lone)));
+assert.ok(!words(ctx.cbBsForm.cardsHTML(lone)).includes('than a'));
+/* off: today's page is drawn and nothing is touched */
+ctx = world(false);
+let touched = 0;
+ctx.bkBsChart({ querySelector: () => { touched++; return null; } }, one);
+assert.strictEqual(ctx.mounted, 1);
+assert.strictEqual(touched, 0);
+assert.ok(src('accounts.html').indexOf('/app/books-bs-form.js') > src('accounts.html').indexOf('/app/cap-books.js'), 'loaded after cap-books.js');
+console.log('books-bs-form: ok');

@@ -14,7 +14,7 @@ function load(saved) {
   vm.runInNewContext(source, { window });
   return { bookForm: window.bookForm, classes };
 }
-const PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters'];
+const PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings'];
 const on = (saved) => { const page = load(saved); return PARTS.filter((part) => page.bookForm(part)); };
 
 assert.deepStrictEqual(on(undefined), [], 'missing key: off');
