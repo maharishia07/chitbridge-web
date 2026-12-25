@@ -159,7 +159,7 @@ function bgwNode() {
     node.addEventListener('cancel', (event) => { event.preventDefault(); bgwClose(); });
     node.addEventListener('close', () => { if (bgwBoard().win && !node.open) bgwClose(); });
     node.addEventListener('click', (event) => { if (event.target === node) bgwClose(); });
-    window.addEventListener('popstate', bgwShut);
+    window.addEventListener('popstate', bgwClose);
     document.body.appendChild(node);
   }
   return node;
@@ -204,6 +204,7 @@ function bgwShut() {
 }
 /** close: not while lines are being added; an answer not yet accepted is asked about first (filters and ticks are not work) */
 function bgwClose() {
+  if (!bgwBoard().win) return;
   if (bgbPosting()) return bgwPaint();
   const out = () => { const open = bgwBoard().open; bgwShut(); if (open) bgbToggle(open); };
   if (bgbMoved() && typeof CBUnsaved !== 'undefined' && CBUnsaved.leave) return CBUnsaved.leave(out, bgwPaint);
