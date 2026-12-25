@@ -2,7 +2,7 @@
  * ID        BKS001
  * OWNER     cb-accounting
  * RISK      money
- * OWNS      seatClosed · readProfile · noteCountryOf · noteHealth · paintFrame · startFailedCard · sessionOf · ledgerProfile · offCardChecked · pageClosed · start() · showFirstTab · hashView · the storage / hashchange listeners · the one-person gate
+ * OWNS      strayAddress · readProfile · noteCountryOf · noteHealth · paintFrame · startFailedCard · sessionOf · ledgerProfile · offCardChecked · start() · showFirstTab · hashView · the storage / hashchange listeners · the one-person gate
  * CALLED BY accounts.html (<script src>, last; the page itself only mounts the kural footer and calls start())
  * FLOW      page loads → start(): session → acting → frame → one-shop check → /me → booksHealth → showFirstTab() or a card from accounts-page-states.js
  * CARD      16-finance/cb-accounts
@@ -10,15 +10,13 @@
  */
 'use strict';
 /* ═══ START ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
-/** T7: a screen the address names that this seat cannot open (#/returns on a client's books) is SAID, never swapped for another tab; true = said */
-function seatClosed() {
-  const asked = hashPageOf(), acting = CBBooksActing.current();
-  if (CBBooksActing.isFirm() && asked && !MENU_VIEWS.some((item) => item[0] === asked)) {
-    card('<div id="seat_closed" data-testid="acc-seat-closed"></div>', true);
-    CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('This screen is not open to your seat. Nothing was opened.'), back: { href: CBBooksActing.clientAddress(acting.store), label: tx('Back to this client') } });
-    return true;
-  }
-  return false;
+/** an address with no page for this seat (unknown, or not for it: the two are never told apart) goes to the seat's start page with one line; the entry is replaced, so Back never returns to it, and the query keeps the firm's client */
+function strayAddress() {
+  const asked = hashPageOf();
+  if (!asked || MENU_VIEWS.some((item) => item[0] === asked)) return false;
+  history.replaceState(null, '', '#' + CBBooksActing.firstTab());
+  toast(tx('There is no page at that address. This is your start page.'));
+  return true;
 }
 /** /me says whether the Ledger is on (ledger_on); a failed read is UNKNOWN, never "off" — start() falls through to the old probe, whose 404 is the only "off" */
 async function readProfile() {
@@ -98,8 +96,6 @@ async function offCardChecked(refusedItems, pressed, refusal) {
   const node = $('switchOn');
   if (pressed && !pending && node) switchOnRun(node); /* the press on To do's Switch on asks the question now: the card it draws is not a second button to find */
 }
-/** the page is closed to this login: its seat is closed or its money is (accounts-start.js moneyClosed: UX-221) */
-function pageClosed() { return seatClosed() || moneyClosed(); }
 /** the Ledger is off: a practice (on its own page) gets its own card (W-RH1-P1-9), every other shop the checked card */
 const profileOffCard = (profile) => (profile.is_practice === true && !CBBooksActing.current() ? practiceOffCard() : offCardChecked());
 /** ACCOUNTS-START-RACE-1: books-acting.js is a plain script above this one, yet a page seen with CBBooksActing present and isFirm missing (a half-loaded or stale copy) died in seatClosed on a skeleton; ready = the object AND its question */
@@ -121,7 +117,8 @@ async function startWhole() {
   MINE = CBOnePerson.who(SESS);
   SESSION = sessionOf(SESS, MINE);
   whoPaint(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, MENU_VIEWS, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
-  if (pageClosed()) return;
+  if (moneyClosed()) return; /* accounts-start.js: the books are not for this login (UX-221) */
+  strayAddress(); /* before paintFrame, which writes the address of the page it paints */
   const generation = ++ACCOUNTS_PAGE.gen;
   paintFrame();
   /* ⭐ ONE BROWSER, ONE SHOP: nothing is read until this browser holds no other shop's fingerprint */
@@ -175,6 +172,7 @@ function hashView() {
   return MENU_VIEWS.some((item) => item[0] === v) ? v : null;
 }
 window.addEventListener('hashchange', () => {
+  if (ON && strayAddress()) return void show(CBBooksActing.firstTab());
   const v = hashView();
   if (v && ON && v !== BK.tab) show(v);
 });

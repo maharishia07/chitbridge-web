@@ -61,6 +61,11 @@
   function business() {
     return String((root.CBBooksActing && root.CBBooksActing.booksName()) || '');
   }
+  /** whose books these are, as the paper says it: the business's name and its tax line ('' until read); the one answer for every printed statement and return */
+  function whose() {
+    var owner = business();
+    return { name: owner, facts: owner && facts.owner === owner && facts.answer ? root.CBTaxReg.bandWords(facts.answer, true) : '' }; /* worded at print time: the number is spaced once the country's pack is in */
+  }
   /** the whole sheet as HTML: the four top lines sit in the head, so every page repeats them */
   function sheetHTML(page) {
     var head = page.table.tHead, body = [], totals = [];
@@ -73,10 +78,10 @@
     var columns = head && head.rows[0] ? head.rows[0].cells.length : 2;
     var top = function (cls, words) { return words ? '<tr><th class="top ' + cls + '" colspan="' + columns + '">' + root.esc(words) + '</th></tr>' : ''; };
     var heads = head && head.rows[0] ? paperRow(head.rows[0], false).replace('<tr class="', '<tr class="cols ') : '';
-    var owner = business();
+    var owner = whose();
     return (columns > 8 ? '<style>@page{size:A4 landscape;margin:10mm}</style>' : '<style>@page{size:A4 portrait;margin:12mm}</style>') +
-      '<table><thead>' + top('name', owner) + top('title', page.when ? page.name + ' ' + page.when : page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
-      top('facts', facts.owner === owner && facts.answer ? root.CBTaxReg.bandWords(facts.answer, true) : '') /* worded at print time: the number is spaced once the country's pack is in */ + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
+      '<table><thead>' + top('name', owner.name) + top('title', page.when ? page.name + ' ' + page.when : page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
+      top('facts', owner.facts) + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
   }
   /** take the sheet away */
   function clear() {
@@ -116,5 +121,5 @@
   root.addEventListener('afterprint', clear);
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, answer: null }; }); /* one client's facts never print on another's books */
   if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-  root.CBBooksPrint = { build: build, clear: clear };
+  root.CBBooksPrint = { build: build, clear: clear, whose: whose };
 })(typeof window !== 'undefined' ? window : globalThis);
