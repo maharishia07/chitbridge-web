@@ -51,8 +51,8 @@
       if (value < 0) under = Math.max(under, end + long + 4 - (drawn.top + drawn.plot)); /* sum-ok: pixels of the drawing, no money */
       else over = Math.max(over, drawn.top - (end - long)); /* sum-ok: pixels of the drawing, no money */
     });
-    taller.under = under;
-    taller.over = over;
+    taller.under = Math.ceil(under); /* whole pixels: the drawing's height stays a whole number */
+    taller.over = Math.ceil(over);
     return taller;
   }
   var ROW_HEIGHT = 26, ROW_LABEL_WIDTH = 64; /* "Sept 2026" in full; the same gutter as the kit's own bars */

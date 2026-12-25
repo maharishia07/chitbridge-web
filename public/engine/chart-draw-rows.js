@@ -212,14 +212,17 @@
   function freeSpot(y, dot, geometry, height) {
     var zero = geometry.crosses ? geometry.yAtValue(0) : null;
     if (y < 9 || y > height - 16) return false; /* sum-ok: pixels of one line of 11px words */
-    if (dot + 5 > y - 9 && dot - 5 < y + 3) return false; /* sum-ok: pixels, no money */
-    return zero === null || zero < y - 10 || zero > y + 3; /* sum-ok: pixels, no money */
+    if (dot + 5.5 > y - 9 && dot - 5.5 < y + 3) return false; /* sum-ok: pixels, no money; half a pixel to spare for the written rounding */
+    return zero === null || zero < y - 10.5 || zero > y + 3.5; /* sum-ok: pixels, no money */
   }
-  /** where a day's words stand: the place asked first, else the nearest free one on the other side of the dot or of the zero line */
+  /** where a day's words stand: the place asked first, else the free one nearest to it, above or below */
   function wordsAt(dot, first, geometry, height) {
-    var zero = geometry.crosses ? geometry.yAtValue(0) : dot;
-    var places = [dot + first, dot + (first < 0 ? 17 : -8), zero - 5, zero + 13, dot + 28, dot - 19]; /* sum-ok: pixels, no money */
-    return places.filter(function (y) { return freeSpot(y, dot, geometry, height); })[0] || dot + first; /* sum-ok: pixels, no money */
+    var asked = dot + first; /* sum-ok: pixels, no money */
+    for (var away = 0; away <= height; away += 1) {
+      if (freeSpot(asked + away, dot, geometry, height)) return asked + away; /* sum-ok: pixels, no money */
+      if (freeSpot(asked - away, dot, geometry, height)) return asked - away;
+    }
+    return asked;
   }
   /** the two ends and (when the server named one) the lowest day: a dot and its words each */
   function cashMarks(geometry, options, width, tid, height) {
