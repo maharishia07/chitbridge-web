@@ -43,24 +43,29 @@ function bhcNextOf(shown, account) {
   return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcOwed(data, account), unread: server ? server.unknown : bhcUnreadMonth(data, account), guessed: server ? 0 : Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, parked: typeof bsuCount === 'function' ? bsuCount(account) : 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, rangeOf: (month) => (typeof bkhOfferName === 'function' ? bkhOfferName(account, month) : ''), say: tx, fill: txf });
 }
 /** the sentence only repeats a button that names the same act (Add July 2026, Sign off November, Answer 92 lines): it stays for a screen reader */
-const bhcSaysTwice = (next) => !!next.go && (next.once || (/^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0]));
+const bhcSaysTwice = (next) => !!next.go && (next.once || next.words.indexOf(next.go) === 0 || (/^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0]));
 /** one month's look for its chip: the tone, the mark and the word */
 function bhcLookOf(data, chip) {
   const look = bhnMonthLook(chip.kind, chip.month < String(data.today || '').slice(0, 7));
   return { month: chip.month, kind: chip.kind, tone: look.tone, mark: look.mark, words: look.tone === 'due' && chip.kind === 'statement' ? tx('Not signed off') : chip.words };
 }
-/** months side by side with the same kind and tone become ONE run: the signed ones always; the open ones only when twelve would not fit one row (more than six chips) */
-function bhcRuns(data, strip) {
-  const crowded = strip.filter((chip) => chip.kind).length > 6, runs = [];
+/** months side by side with the same kind and tone become ONE run: the signed ones, and the open ones too when `open` says so */
+function bhcJoined(data, strip, open) {
+  const runs = [];
   let before = null;
   strip.forEach((chip) => {
     const look = chip.kind ? bhcLookOf(data, chip) : null;
-    const joins = !!(look && before && look.kind === before.kind && look.tone === before.tone && (look.tone === 'done' || (crowded && look.tone === 'due')));
+    const joins = !!(look && before && look.kind === before.kind && look.tone === before.tone && (look.tone === 'done' || (open && look.tone === 'due')));
     if (joins) runs[runs.length - 1].to = look.month;
     else if (look) runs.push(Object.assign({ to: look.month }, look));
     before = look;
   });
   return runs;
+}
+/** one row for a year: signed months are joined; the open ones only when more than six chips would still be left */
+function bhcRuns(data, strip) {
+  const runs = bhcJoined(data, strip, false);
+  return runs.length > 6 ? bhcJoined(data, strip, true) : runs; /* sum-ok: how many chips the row holds, a layout fact, not a figure */
 }
 /** one chip of a month, or of a run of months: its mark and colour from the one look, its word for the eye (phone), the title and a screen reader; a press opens the first month */
 function bhcChipHtml(account, run) {

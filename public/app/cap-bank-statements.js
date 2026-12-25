@@ -6,7 +6,7 @@
  * ⭐ NO SECOND PARSER AND NO MONEY: the period is what CBBankRecon.parse already returned (bankStmtPeriod); Read hands the text to bankTake, which parses, hashes, projects and posts as it always did. A file with no period is refused, never guessed.
  * ⭐ EVERY FILE IS FILED AGAINST AN ACCOUNT AND A PERIOD (the owner, 15 Nov): the account is required; "Oct missing" is a cell of the grid, with a shortcut that picks that account.
  * ⭐ THE WORDS: "Kept on our server for the record period; visible to the accountant or auditor you give access." is the box's own line (cb-compliance owns the final text). The plain picker above keeps its own, still-true device-only sentence.
- * IDS       BKS014-B45 (Just read a file, do not keep it) · BKS014-B41 (Show/Hide the box) · BKS014-I12 (the account label) · BKS014-I13 (the statement file) · BKS014-B42 (Read) · BKS014-B43 (Download) · BKS014-B44 (a missing month: add for it); the account select and Add button are the page's library builders (peSel BKS016-S01, peBtn BKS016-B02).
+ * IDS       BKS014-B41 (Show/Hide the box) · BKS014-I12 (the account label) · BKS014-I13 (the statement file) · BKS014-B42 (Read) · BKS014-B43 (Download) · BKS014-B44 (a missing month: add for it); the account select and Add button are the page's library builders (peSel BKS016-S01, peBtn BKS016-B02).
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 'use strict';
@@ -366,20 +366,7 @@ function bkstFilesMount() {
   const host = bkstEl('bks_fileslist');
   BKST.filesApi = null;
   if (host && window.CBList) BKST.filesApi = CBList.mount(host, bkstFilesOptions());
-  bkstBackToRead();
-}
-/** back on the home after a Read: the list is where it was left, on the button pressed (after the chart above has taken its height) */
-function bkstBackToRead() {
-  const id = BKST.readFrom;
-  if (!id || BANK_PAGE.view !== 'home') return;
-  BKST.readFrom = '';
-  setTimeout(() => {
-    const node = document.querySelector('[data-testid="bank-stmts-read"][data-file="' + id + '"]');
-    if (node) {
-      node.scrollIntoView({ block: 'center' });
-      node.focus({ preventScroll: true });
-    }
-  }, 600);
+  if (typeof bkstBackToRead === 'function') bkstBackToRead(); /* cap-bank-home.js, with the other ways back */
 }
 /** the kept file's bytes through the seat's own headers (the adviser's X-Books-For rides in CBBooksActing), never cached */
 function bkstFetchFile(id, use) {
