@@ -224,6 +224,10 @@
     return (
       '<text x="0" y="' + (height - 4) + '" style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450)">' + escape(list[0].label || '') + '</text><text x="' + width + '" y="' + (height - 4) + '" text-anchor="end" style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450)">' + escape(list[last].label || '') + '</text>')
   }
+  /** two days at least, one figure among them, and the axis helper on the page: the line has no scale of its own, so without it there is no chart */
+  function cashDrawable(list) {
+    return list.length >= 2 && !!CBDraw.axis && list.some(function (p) { return figure(p.value) !== null; });
+  }
   /**
    * cashLine(points, opts) → '<svg …>' — points [{ label, value|null }] oldest first (the days ahead); opts { width 640, height 150, id, tid, title, desc, palette, codes,
    * currency (the side amounts'), startWords, endWords (printed at the two ends), lowestAt (the index the SERVER named lowest) + lowestWords }. Fewer than 2 points → ''. The line breaks at a null.
@@ -231,7 +235,7 @@
   function cashLine(points, opts) {
     var options = opts || {},
       list = points || [];
-    if (list.length < 2 || !CBDraw.axis || list.every(function (p) { return figure(p.value) === null; })) return ''; /* no scale of its own: without the axis helper there is no chart */
+    if (!cashDrawable(list)) return '';
     var width = options.width || 640,
       height = options.height || 150,
       geometry = cashGeometry(list, options, width, height),
