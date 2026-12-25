@@ -162,6 +162,29 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
     const sides = Array.from(svg.matchAll(/data-axis="amount"[^>]*>([^<]*)</g), (found) => found[1]);
     assert(sides.some((text) => / Cr$/.test(text)) && !sides.some((text) => text.includes('-')), sides.join(' · '));
   });
+  expect('a phone: the side amounts laid over are a copy for the eye only, and the box opens on the newest month', () => {
+    const element = (attributes) => ({
+      attributes: Object.assign({}, attributes), style: {}, children: [], scrollWidth: 600, scrollLeft: 0, textContent: '',
+      getAttribute(name) { return this.attributes[name] === undefined ? null : this.attributes[name]; },
+      setAttribute(name, value) { this.attributes[name] = String(value); },
+      removeAttribute(name) { delete this.attributes[name]; },
+      appendChild(child) { this.children.push(child); return child; },
+      insertBefore(child) { this.children.push(child); return child; },
+      addEventListener() {},
+      cloneNode() { return element(this.attributes); }
+    });
+    const texts = [element({ 'data-axis': 'amount', 'data-testid': 'cv-zero', x: '40' }), element({ 'data-axis': 'amount', x: '40' })];
+    const drawing = Object.assign(element({ viewBox: '0 0 520 220', role: 'img', 'aria-label': 'Sales', 'data-testid': 't-chart' }), { querySelectorAll: () => texts });
+    const made = [], doc = { createElement: () => { made.push(element()); return made[made.length - 1]; }, getElementById: () => ({}), head: element() };
+    const body = Object.assign(element(), { clientWidth: 360, ownerDocument: doc, querySelector: () => drawing });
+    const host = Object.assign(element(), { ownerDocument: doc, querySelector: () => body });
+    drawn.CBDraw.seriesMount(host, months(rising), { tid: 't', fmt: money, currency: 'AUD', view: 'columns' });
+    const copy = body.children.find((child) => child.attributes['aria-hidden'] === 'true');
+    assert(copy, 'a copy hidden from a screen reader');
+    assert(!copy.getAttribute('role') && !copy.getAttribute('aria-label') && !copy.getAttribute('data-testid'), JSON.stringify(copy.attributes));
+    assert(copy.children.length === 2 && copy.children.every((one) => !one.getAttribute('data-testid')), 'no test id twice on the page');
+    assert.strictEqual(made[0].scrollLeft, 600);
+  });
   assert.deepStrictEqual(broken, []);
   console.log('chart-axis-1225: phone, Dr/Cr and meeting amounts ok');
 }

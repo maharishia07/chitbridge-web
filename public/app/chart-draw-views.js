@@ -328,9 +328,11 @@
     body.style.position = 'relative';
     body.insertBefore(scroller, drawing);
     scroller.appendChild(drawing);
+    scroller.scrollLeft = scroller.scrollWidth; /* it opens on the newest months */
     if (!texts.length) return;
-    [].forEach.call(texts, function (text) { wide = Math.max(wide, Number(text.getAttribute('x')) + 4); side.appendChild(text.cloneNode(true)); }); /* sum-ok: pixels of the side amounts, no money */
-    side.removeAttribute('data-testid');
+    [].forEach.call(texts, function (text) { wide = Math.max(wide, Number(text.getAttribute('x')) + 4); var copy = text.cloneNode(true); copy.removeAttribute('data-testid'); side.appendChild(copy); }); /* sum-ok: pixels of the side amounts, no money */
+    ['data-testid', 'role', 'aria-label'].forEach(function (name) { side.removeAttribute(name); }); /* one chart to a page and to a screen reader: the copy is only for the eye */
+    side.setAttribute('aria-hidden', 'true');
     side.setAttribute('viewBox', '0 0 ' + wide + ' ' + high);
     side.style.cssText = 'position:absolute;left:0;top:0;width:' + wide + 'px;height:' + high + 'px;background:var(--card,#fffdf8);pointer-events:none';
     body.appendChild(side);
