@@ -225,5 +225,27 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
   check(on.options.noteOf('2026-12') === 'so far' && on.options.noteOf('2026-07') === '' && /--red-i/.test(on.options.colourOf('2026-07')), 'on: December says so far; a loss has the loss colour');
 }
 
+console.log('the status words under the months never run into each other (walk 25 Dec: "Check lines" at 63px a month)');
+{
+  const keys = Array.from({ length: 12 }, (_, at) => '2026-' + String(at + 1).padStart(2, '0'));
+  const WORDS = ['Check lines', '90 to answer', '150 to answer', 'Profit part month', 'Sign off', 'Done'];
+  const boxes = (svg) => [...svg.matchAll(/<text x="([\d.]+)" y="(\d+)"[^>]*data-testid="t-note"[^>]*>(.*?)<\/text>/g)].flatMap(([, x, y, body]) =>
+    (body.includes('<tspan') ? [...body.matchAll(/dy="(\d+)">([^<]*)</g)].reduce((all, [, dy, words]) => all.concat([{ words: words.trim(), y: (all.length ? all[all.length - 1].y : +y) + +dy }]), []) : [{ words: body, y: +y }])
+      .map((line) => ({ words: line.words, y: line.y, left: +x - line.words.length * 3, right: +x + line.words.length * 3 })));
+  const clash = (list) => list.some((one, at) => list.slice(at + 1).some((two) => Math.abs(one.y - two.y) < 10 && one.left < two.right && two.left < one.right));
+  for (const view of ['line', 'columns']) for (const months of [6, 12]) for (const [name, extra, wide] of [['fixed frame', {}, 760], ['inside, 390 wide', { valueLabels: 'inside', width: 330 }, 330]]) {
+    for (const word of WORDS) {
+      const points = keys.slice(0, months).map((key) => ({ key, label: key.slice(5), value: 100, reason: null }));
+      const svg = D.series(view, points, Object.assign({ fmt: plain, tid: 't', noteOf: () => word }, extra));
+      const list = boxes(svg), tall = +/viewBox="0 0 \d+ (\d+)/.exec(svg)[1];
+      const said = list.length >= months && !clash(list) && list.every((box) => box.left >= 0 && box.right <= wide && box.y <= tall);
+      if (!said) check(false, view + ' ' + months + ' months, ' + name + ': "' + word + '" overlaps or leaves the box');
+    }
+  }
+  check(true, 'measured: line and columns, 6 and 12 months, both frames, ' + WORDS.length + ' words');
+  const six = keys.slice(0, 6).map((key) => ({ key, label: key.slice(5), value: 100, reason: null }));
+  check(!D.series('line', six, { fmt: plain, tid: 't', noteOf: () => 'Check lines' }).includes('<tspan'), 'words that fit their month are drawn as before, on one line');
+}
+
 console.log(failures ? failures + ' FAILED' : 'all ok');
 process.exit(failures ? 1 : 0);
