@@ -39,7 +39,7 @@ const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + messag
   /* the How we are doing tiles, both ways, on the walk's own figure (income 12,000.00 through a journal) */
   const src = read('cap-books-overview.js');
   const take = (name) => { const m = new RegExp('(?:async )?function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}\\n').exec(src); if (!m) throw new Error('missing ' + name); return m[0]; };
-  const names = ['ovTaxFree', 'ovNote', 'ovTile', 'ovTiles', 'ovChange', 'ovSplitNote', 'ovHeldNote', 'ovAheadNote', 'ovCashWide', 'ovMoney'];
+  const names = ['ovTaxFree', 'ovNote', 'ovTile', 'ovTiles', 'ovChange', 'ovSplitNote', 'ovAmountSaid', 'ovHeldNote', 'ovAheadNote','ovCashWide', 'ovMoney'];
   const tiles = { OVERVIEW: { reg: null, answer: { currency: 'INR' } }, CBTaxReg: T, esc: (t) => String(t), tx: (t) => t, bkSoldLabel: () => 'Sales', bkSoldLabelFrom: () => 'Sales', bkMoney: (m) => String(m / 100), bkChangePct: () => '', bkSharePct: () => '', OV_CODES: {}, ovChange: null, ovDeps: () => ({}), MC: { basisWords: (kind) => (kind === 'sold' ? 'tax in' : kind === 'income' ? 'tax out' : ''), withBasis: (label, kind) => label + (kind === 'income' ? ', tax out' : '') } }; /* the G3 basis helper, as mis-charts.js words it */
   vm.createContext(tiles);
   vm.runInContext(names.map(take).join('\n'), tiles);

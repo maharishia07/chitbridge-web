@@ -175,11 +175,17 @@ function ovNote() {
 }
 /** drift 8: To pay counts the bills held in dispute (the Payables page does not); the server's held line (one reader) is said under the figure so the two screens reconcile */
 function ovHeldNote(toPay) {
-  return toPay && Number(toPay.held_minor) > 0 ? esc(cbHeldNote(ovMoney(Number(toPay.held_minor)))) : '';
+  const held = ovAmountSaid(toPay, 'held_minor');
+  return held === null ? '' : esc(cbHeldNote(ovMoney(held)));
+}
+/** an amount the api sent for a tile that is worth saying (above zero), else null: an older api sends none */
+function ovAmountSaid(figure, key) {
+  return figure && Number(figure[key]) > 0 ? Number(figure[key]) : null;
 }
 /** ACC-577: what a party paid ahead, under the balance sheet's row name; the figure above never takes it off. An older api sends neither: nothing is said */
 function ovAheadNote(figure) {
-  return figure && Number(figure.ahead_minor) > 0 && figure.ahead_name ? esc(tx(figure.ahead_name) + ' ' + ovMoney(Number(figure.ahead_minor))) : '';
+  const ahead = ovAmountSaid(figure, 'ahead_minor');
+  return ahead !== null && figure.ahead_name ? esc(tx(figure.ahead_name) + ' ' + ovMoney(ahead)) : '';
 }
 /** W-RH1-P1-10: nothing owed and the return's own signed 1A − 1B (the api's net_minor) below zero = a REFUND: the amount as the BAS screen shows it (only its sign dropped), else null */
 function ovRefundMinor(taxLine) {
