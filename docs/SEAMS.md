@@ -19,8 +19,8 @@ of file each thing is; this says what already does the job.
 | 182 | `list` | `cap-flag.js` |  |
 | 178 | `withEntity` | `books-hooks.js` |  |
 | 168 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
+| 167 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 167 | `entry` | `books-store.js` |  |
-| 166 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 162 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 153 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 150 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
@@ -28,7 +28,7 @@ of file each thing is; this says what already does the job.
 | 145 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 144 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 142 | `pack` | `books-store-packs.js` |  |
-| 138 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
+| 139 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 138 | `again` | `signin-ui.js` |  |
 | 135 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 132 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
@@ -125,12 +125,12 @@ of file each thing is; this says what already does the job.
 | 52 | `opts` | `books-grant-filters.js` |  |
 | 52 | `guard` | `amend.js` | would disturb what has gone out. |
 | 50 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
+| 50 | `head` | `list-ctl.js` |  |
 | 50 | `says` | `adopt.js` |  |
 | 50 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 49 | `next` | `cap-stock.js` | the next level: |
 | 49 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 49 | `kept` | `cb-lock.js` | a kept value, or null |
-| 49 | `head` | `list-ctl.js` |  |
 | 49 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 48 | `modal` | `app.html` |  |
 | 48 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
@@ -157,13 +157,13 @@ of file each thing is; this says what already does the job.
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `step` | `cart.js` |  |
 | 43 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
+| 42 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 42 | `plan` | `books-missed-years.js` |  |
 | 42 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 42 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
 | 42 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 42 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 41 | `figures` | `bank-demo.js` |  |
-| 41 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 41 | `side` | `books-grant-reports.js` |  |
 | 41 | `inline` | `ui.js` | LEVEL 2: |
 | 41 | `payment` | `books-store.js` | const chequesTotal = async (db, e, all, partyId) => (await chequesPage(db, e, all, 1, partyId, 0)).total; |
