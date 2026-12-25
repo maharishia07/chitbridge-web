@@ -865,6 +865,7 @@ jobs:
           node tests/firm-walk-1225.test.cjs
           node tests/books-form-switch.test.cjs
           node tests/ledger-pick-1225.test.cjs
+          node tests/books-bs-form.test.cjs
           node tests/journey-1210-reports.test.cjs
           node tests/onep2-pl-one-path.test.cjs
           node tests/onep2-tb-one-path.test.cjs
@@ -1198,6 +1199,7 @@ jobs:
             e2e/bank-group-leave.test.cjs \
             e2e/bank-part-accept-1225.test.cjs \
             e2e/bank-group-window.test.cjs \
+            e2e/books-ledger-window.test.cjs \
             e2e/bank-answer-wins-1225.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
