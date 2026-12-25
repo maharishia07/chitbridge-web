@@ -22,7 +22,7 @@ of file each thing is; this says what already does the job.
 | 167 | `entry` | `books-store.js` |  |
 | 166 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 162 | `problem` | `problem.js` | problem(req, res, spec) — |
-| 151 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
+| 152 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 150 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 147 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 145 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
@@ -50,11 +50,11 @@ of file each thing is; this says what already does the job.
 | 95 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 95 | `register` | `regulation.js` | register(pack) → the pack — |
 | 95 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
+| 94 | `lines` | `cart.js` |  |
 | 94 | `posted` | `books-event-guard.js` | transaction (onSeen for a live entry, onRepost for a reversed bank line), and the look-alike warning was never |
-| 93 | `lines` | `cart.js` |  |
 | 93 | `money` | `cart.js` |  |
 | 93 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
-| 91 | `body` | `books-acting.js` | a write's body: |
+| 92 | `body` | `books-acting.js` | a write's body: |
 | 90 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
 | 89 | `facts` | `bill-steps.js` | MY state_log — |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
@@ -75,9 +75,9 @@ of file each thing is; this says what already does the job.
 | 78 | `shape` | `books-practice.js` | a client's practice row: |
 | 76 | `entity` | `mintuserid.js` | Registration chooses this; we only say whether it is allowed. |
 | 75 | `verdict` | `bill-owed.js` | off the list and waiting to post; with no books the step decides, as before. |
+| 74 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 74 | `view` | `books-payables.js` | group: |
 | 74 | `statement` | `books-practice.js` | SPECBAL G2: |
-| 73 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 73 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 72 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 69 | `shell` | `know-your-business-page.js` | draws the tab strip and the area under it, and puts the keyboard focus back on the tab that had it |
@@ -104,9 +104,9 @@ of file each thing is; this says what already does the job.
 | 59 | `status` | `books-backfill.js` | read: |
 | 59 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 59 | `mine` | `crm.js` | `opt.removedOk`: |
+| 58 | `card` | `accounts-page-states.js` | A CLASSIC SCRIPT, NOT A MODULE: |
 | 58 | `shop` | `page-live.js` |  |
 | 58 | `gate` | `country-setup.js` | gate(h, entity): |
-| 57 | `card` | `accounts-page-states.js` | A CLASSIC SCRIPT, NOT A MODULE: |
 | 57 | `order` | `cap-iddocs.js` | the document schemes in display order, cut to the ones this country's catalogue offers (all of them until the  |
 | 57 | `hold` | `orders.js` |  |
 | 57 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
@@ -130,18 +130,18 @@ of file each thing is; this says what already does the job.
 | 49 | `next` | `cap-stock.js` | the next level: |
 | 49 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 48 | `modal` | `app.html` |  |
+| 48 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
 | 48 | `parts` | `books-ledger-window.js` | the scripts the window draws with: |
 | 48 | `group` | `cart.js` | A heading's control adds ONE of each — |
+| 48 | `kept` | `cb-lock.js` | a kept value, or null |
+| 48 | `head` | `list-ctl.js` |  |
 | 48 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
-| 47 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
+| 47 | `note` | `books-ledger-window.js` | a short state of the window: |
 | 47 | `bkDate` | `cap-books.js` |  |
-| 47 | `kept` | `cb-lock.js` | a kept value, or null |
 | 47 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
-| 47 | `head` | `list-ctl.js` |  |
 | 47 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 47 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 47 | `work` | `pay-calc-run.js` | the people of a run worked out, door and all: |
-| 46 | `note` | `books-ledger-window.js` | a short state of the window: |
 | 46 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 46 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
 | 46 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
@@ -164,11 +164,12 @@ of file each thing is; this says what already does the job.
 | 42 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 41 | `figures` | `bank-demo.js` |  |
 | 41 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
+| 41 | `side` | `books-grant-reports.js` |  |
 | 41 | `inline` | `ui.js` | LEVEL 2: |
 | 41 | `payment` | `books-store.js` | const chequesTotal = async (db, e, all, partyId) => (await chequesPage(db, e, all, 1, partyId, 0)).total; |
 | 41 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 40 | `tabs` | `books-actions-view.js` |  |
-| 40 | `side` | `books-grant-reports.js` |  |
+| 40 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 40 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 40 | `frame` | `cap-settings.js` |  |
 | 40 | `panel` | `sides.js` |  |
@@ -177,13 +178,12 @@ of file each thing is; this says what already does the job.
 | 40 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 39 | `ensureCap` | `app.html` |  |
 | 39 | `value` | `books-doc.js` |  |
-| 39 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 39 | `currency` | `cap-pay-details.js` | the shops currency (the pack of the country); empty when it cannot be told yet |
 | 39 | `later` | `focus-pop.js` | var observer = null, queued = false; |
+| 39 | `table` | `state-pick.js` | the one state table, {} while the page has not loaded it |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 39 | `chart` | `fx-rates.js` |  |
-| 38 | `table` | `state-pick.js` | the one state table, {} while the page has not loaded it |
 | 38 | `dialog` | `ui.js` | ui.dialog({ mount, title · titleText, titleId, titleTestid, subText, subClass, subId, footId, pop, testid, bod |
 | 38 | `summary` | `books-credit-waits.js` | the answer's `credit_waiting`: |
 | 38 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
