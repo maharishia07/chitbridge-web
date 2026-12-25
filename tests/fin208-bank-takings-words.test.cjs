@@ -57,7 +57,7 @@ async function theReadFailsThenWorks() {
 
   Object.assign(page.BKSH, { taxRegistered: true, inputCredit: true });
   page.bkshFollowRegistration();
-  assert.deepStrictEqual([bodyNow().amount, bodyNow().output_tax_minor, bodyNow().tax_rate], [500, 5000, '10'], 'read: 550.00 = 500.00 + 50.00');
+  assert.deepStrictEqual([bodyNow().amount, bodyNow().output_tax_minor, bodyNow().tax_rate], [500, 5000, '10'], 'read: 550.00 = 500.00 + 50.00 (engine said ' + JSON.stringify([page.BKSH.ctl.proposal.event.type, page.BKSH.ctl.proposal.rule, page.BKSH.ctl.proposal.tax]) + ')');
   assert.deepStrictEqual(page.BKSH.ctl.answers, { ticked: true }, 'the answer given by hand is still on its line');
 
   const same = page.BKSH.ctl;
