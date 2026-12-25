@@ -59,14 +59,18 @@ const bgbGroups = (items) => bgpGroup(items.filter(bulkEligible), bgbCur(), GROU
 const bgbItem = (key) => bkshGuessItem(key).item;
 /** the group under a key; with the window open it stays a group when one line or none is left */
 const bgbGroupOf = (key) => (GROUP_BOARD.win === key && key ? bgwGroup(key) : bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0]);
+/** the group's own door to the payments window: payee groups of Needs you */
+function bgbWindowButton(group) {
+  if (!group.key || GROUP_BOARD.view !== 'payee' || GROUP_BOARD.tab !== 'needs' || typeof bgwOpen !== 'function') return '';
+  return '<button data-cbsid="BKS014-C18" type="button" class="bks-btn" data-testid="bank-group-window-open" data-group="' + bgbEsc(group.key) + '" onclick="bgwOpen(this.dataset.group)">' + bgbEsc(tx('Open payments window')) + '</button>';
+}
 /** one row of the board */
 function bgbRowHtml(group, share, chart) {
   const open = GROUP_BOARD.open === group.key && group.key !== '', guess = bgbGuessWords(group, chart);
   const head = '<b>' + bgbEsc(bgbRowLabel(group, chart, guess)) + '</b> <small>' + bgbEsc(txn('{count} line', '{count} lines', group.count, {})) + ' · ' + bgbEsc(bgbAmount(group.total_minor)) + bgbGuessTag(group, guess) + '</small>';
   const bar = '<span class="bgb-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>';
   const press = group.key ? '<button data-cbsid="BKS014-C18" type="button" class="bks-btn" data-testid="bank-group-open" data-group="' + bgbEsc(group.key) + '" onclick="bgbToggle(this.dataset.group)">' + bgbEsc(open ? tx('Close') : tx('Open')) + '</button>' : '';
-  const inWindow = group.key && GROUP_BOARD.view === 'payee' && GROUP_BOARD.tab === 'needs' && typeof bgwOpen === 'function' ? '<button data-cbsid="BKS014-C18" type="button" class="bks-btn" data-testid="bank-group-window-open" data-group="' + bgbEsc(group.key) + '" onclick="bgwOpen(this.dataset.group)">' + bgbEsc(tx('Open payments window')) + '</button>' : '';
-  return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + inWindow + press + '</div>' + (open && !(typeof bgwOn === 'function' && bgwOn()) ? bgbOpenHtml(group, chart) : '');
+  return '<div class="bgb-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '"><span class="grow">' + head + bar + '</span>' + bgbWindowButton(group) + press + '</div>' + (open && !(typeof bgwOn === 'function' && bgwOn()) ? bgbOpenHtml(group, chart) : '');
 }
 /** a row's name: the group's own label; the Our guess view groups by the proposed ledger, so there it is the ledger's name in the chart's words, never its key */
 const bgbRowLabel = (group, chart, guess) => (GROUP_BOARD.view === 'account' && group.guess ? bgbAccountName(chart, group.guess) || guess || group.label : group.label);
@@ -299,14 +303,26 @@ function bgbMoved() {
 function bgbHoldLeave() {
   if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !bgbPosting() && !!document.querySelector('[data-testid="bank-group-window"]') });
 }
+/** the button that adds: off with its reason; in the window it stays pressable, so a press can say why */
+function bgbAcceptButton(group, sets, ok) {
+  const busy = bgbPosting(), inWindow = GROUP_BOARD.win === group.key;
+  let off = '';
+  if (busy || (!ok && !inWindow)) off = ' disabled';
+  else if (!ok) off = ' aria-disabled="true" title="' + bgbEsc(bgbWhyNot(sets, busy)) + '"';
+  return '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + off + ' data-group="' + bgbEsc(group.key) + '" onclick="' + (inWindow ? 'bgwPress' : 'bgbAccept') + '(this.dataset.group)">' + bgbEsc(inWindow ? bgwAcceptWords(sets) : tx('Accept')) + '</button>';
+}
+/** why nothing can be added, beside the button */
+function bgbWhyHtml(group, sets, ok) {
+  const nothing = GROUP_BOARD.nothing && GROUP_BOARD.nothing.picks === bgbPickSign(group) ? GROUP_BOARD.nothing.words : '';
+  const said = ok ? nothing : bgbWhyNot(sets, bgbPosting());
+  if (!said) return '';
+  const quiet = !ok && GROUP_BOARD.win === group.key && !GROUP_BOARD.asked ? ' data-quiet="1"' : ''; /* in the window the reason is said when the button is pressed */
+  return ' <small class="bd-why" role="status"' + quiet + ' data-testid="bank-group-why">' + bgbEsc(said) + '</small>';
+}
 /** where the unticked lines go, the one answer, the review line and the button that adds (with why it is off) */
 function bgbActionsHtml(group, chart) {
-  const sets = bgbSets(group), review = bgbReviewLine(group, chart), busy = bgbPosting();
-  const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : GROUP_BOARD.win === group.key && !busy ? ' aria-disabled="true" title="' + bgbEsc(bgbWhyNot(sets, busy)) + '"' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="' + (GROUP_BOARD.win === group.key ? 'bgwPress' : 'bgbAccept') + '(this.dataset.group)">' + bgbEsc(GROUP_BOARD.win === group.key ? bgwAcceptWords(sets.rest.length) : tx('Accept')) + '</button>';
-  const said = !review.ok ? bgbWhyNot(sets, busy) : GROUP_BOARD.nothing && GROUP_BOARD.nothing.picks === bgbPickSign(group) ? GROUP_BOARD.nothing.words : '';
-  const quiet = !review.ok && GROUP_BOARD.win === group.key && !GROUP_BOARD.asked ? ' data-quiet="1"' : ''; /* in the window the reason is said when the button is pressed */
-  const reasonHtml = said ? ' <small class="bd-why" role="status"' + quiet + ' data-testid="bank-group-why">' + bgbEsc(said) + '</small>' : '';
-  return bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + reasonHtml;
+  const sets = bgbSets(group), review = bgbReviewLine(group, chart);
+  return bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + bgbAcceptButton(group, sets, review.ok) + bgbWhyHtml(group, sets, review.ok);
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group, chart) {
@@ -329,11 +345,15 @@ function bgbOddPart(sets, name) {
   if (!bgbOddAnswer()) return null;
   return [{ where: GROUP_BOARD.move === 'personal' ? tx('Owner drawings') : name(GROUP_BOARD.account), figures, noTax: GROUP_BOARD.move === 'personal' }];
 }
+/** at the question, the window names the account the composed lines carry: what will be sent ('' anywhere else) */
+function bgbWhereWords(group, rest, waits) {
+  return waits && group.key && GROUP_BOARD.win === group.key ? bgwWhere(rest) : '';
+}
 /** the review line from the controller as it stands now (nothing is posted): the group's answer, then the odd set's */
 function bgbReviewLine(group, chart, waits) {
   const all = bgbSets(group), posts = (items) => (waits ? items.filter((item) => !waits[item.key]) : items), sets = { rest: posts(all.rest), odd: posts(all.odd) }, name = (role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || role, odd = bgbOddPart(sets, name);
   if (!GROUP_BOARD.account || !GROUP_BOARD.kind || !sets.rest.length || !odd) return { ok: false, words: '' };
-  const where = (waits && GROUP_BOARD.win === group.key && group.key ? bgwWhere(sets.rest) : '') || name(GROUP_BOARD.account); /* at the question, the window names the account the composed lines carry: what will be sent */
+  const where = bgbWhereWords(group, sets.rest, waits) || name(GROUP_BOARD.account);
   return { ok: true, words: bgbReviewWords([{ where, figures: bgbSetFigures(sets.rest), noTax: false }].concat(odd)) };
 }
 /** both sets answered: the odd set first (Personal or the account; they teach no rule), then the group's answer; each set is projected once; nothing is posted. Returns the keys in the order to post */
@@ -352,9 +372,15 @@ function bgbAccept(key) {
   const keys = bgbLay(group), waits = bgbStays(keys), waiting = Object.keys(waits).length, words = GROUP_BOARD.win === key ? bgwStayWords(keys, waits) : bgbStayWords(keys, waits);
   const review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart(), waits);
   if (!review.ok && waiting) { GROUP_BOARD.nothing = { words, picks: bgbPickSign(group) }; back(); return void bkshSay(words, false); } /* no picked line will be added: nothing is asked, the reason is said (beside the button too) */
-  const held = GROUP_BOARD.win === key ? bgwConfirm(group, keys, waits) : null; /* lines held as suspicious are authorised in their own words */
-  const stop = () => { back(); if (GROUP_BOARD.win === key) setTimeout(bgwFocusAccept); };
-  confirmAsk(held ? held.title : tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>' + (waiting ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(words) + '</p>' : '') + (held ? held.extra : ''), held ? held.yes : tx('Yes, add them'), () => bgbRun(keys), false, stop);
+  bgbAsk(key, { group, keys, waits, words: waiting ? words : '', review: review.words, back });
+}
+/** the one question before posting; the window's lines held as suspicious are authorised in their own words */
+function bgbAsk(key, ask) {
+  const inWindow = GROUP_BOARD.win === key, held = inWindow ? bgwConfirm(ask.group, ask.keys, ask.waits) : null;
+  const own = held || { title: tx('Add these lines?'), yes: tx('Yes, add them'), extra: '' };
+  const stop = () => { ask.back(); if (inWindow) setTimeout(bgwFocusAccept); };
+  const waitsHtml = ask.words ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(ask.words) + '</p>' : '';
+  confirmAsk(own.title, '<p data-testid="bank-group-confirm">' + bgbEsc(ask.review) + '.</p>' + waitsHtml + own.extra, own.yes, () => bgbRun(ask.keys), false, stop);
 }
 /** the picks and the answer a "nothing will be added" sentence belongs to: the sentence goes when either moves */
 function bgbPickSign(group) {

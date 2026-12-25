@@ -26,11 +26,14 @@
   var instances = {};
   var dragging = '', startY = 0, moved = false;
 
-  function say(english) { return typeof root.tx === 'function' ? root.tx(english) : english; }
+  function translated(english) { return typeof root.tx === 'function' ? root.tx(english) : english; }
   function fill(english, values) {
     if (typeof root.txf === 'function') return root.txf(english, values);
     return english.replace(/\{(\w+)\}/g, function (whole, name) { return values[name]; });
   }
+
+  /** a place across the chart, in per cent of its width */
+  function percent(share) { return Math.round(share * 100) / 100 + '%'; } /* sum-ok: drawing geometry, not money */
 
   function median(numbers) {
     var sorted = numbers.slice().sort(function (one, two) { return one - two; }), half = sorted.length >> 1;
@@ -55,26 +58,26 @@
   /** the vertical scale: to scale from just under the smallest payment up to the knee (the limit, or the highest payment inside it); what is higher is squeezed */
   function scaleOf(points, lines) {
     var amounts = points.map(function (point) { return point.minor; });
-    var most = Math.max.apply(null, amounts), least = Math.min.apply(null, amounts);
+    var most = Math.max.apply(null, amounts), least = Math.min.apply(null, amounts); /* sum-ok: drawing geometry, no figure is made */
     var inside = lines.limit === null ? amounts : amounts.filter(function (minor) { return minor <= lines.limit; });
-    var knee = Math.max(lines.limit || 0, inside.length ? Math.max.apply(null, inside) : most);
+    var knee = Math.max(lines.limit || 0, inside.length ? Math.max.apply(null, inside) : most); /* sum-ok: drawing geometry, no figure is made */
     var squeezed = most > knee;
-    return { least: least, most: most, knee: knee, low: Math.floor(least * 0.85), squeezed: squeezed, normal: BASE_Y - TOP_Y - (squeezed ? SQUEEZE_PX : 0) };
+    return { least: least, most: most, knee: knee, low: Math.floor(least * 0.85), squeezed: squeezed, normal: BASE_Y - TOP_Y - (squeezed ? SQUEEZE_PX : 0) }; /* sum-ok: drawing geometry, no figure is made */
   }
 
-  function yOf(minor, scale) {
+  function heightOf(minor, scale) {
     if (minor > scale.knee && scale.squeezed) {
-      return BASE_Y - scale.normal - Math.min(1, Math.log(minor / scale.knee) / Math.log(scale.most / scale.knee)) * SQUEEZE_PX;
+      return BASE_Y - scale.normal - Math.min(1, Math.log(minor / scale.knee) / Math.log(scale.most / scale.knee)) * SQUEEZE_PX; /* sum-ok: drawing geometry, no figure is made */
     }
-    var share = (minor - scale.low) / Math.max(1, scale.knee - scale.low);
-    return BASE_Y - Math.max(0, Math.min(1, share)) * scale.normal;
+    var share = (minor - scale.low) / Math.max(1, scale.knee - scale.low); /* sum-ok: drawing geometry, no figure is made */
+    return BASE_Y - Math.max(0, Math.min(1, share)) * scale.normal; /* sum-ok: drawing geometry, no figure is made */
   }
 
-  /** the amount at a height: the reverse of yOf */
+  /** the amount at a height: the reverse of heightOf */
   function minorAt(y, scale) {
     var up = BASE_Y - y;
-    if (up <= scale.normal || !scale.squeezed) return scale.low + Math.min(1, up / scale.normal) * (scale.knee - scale.low);
-    return scale.knee * Math.exp(Math.min(1, (up - scale.normal) / SQUEEZE_PX) * Math.log(scale.most / scale.knee));
+    if (up <= scale.normal || !scale.squeezed) return scale.low + Math.min(1, up / scale.normal) * (scale.knee - scale.low); /* sum-ok: drawing geometry, no figure is made */
+    return scale.knee * Math.exp(Math.min(1, (up - scale.normal) / SQUEEZE_PX) * Math.log(scale.most / scale.knee)); /* sum-ok: drawing geometry, no figure is made */
   }
 
   var dayStamp = function (day) { return Date.parse(day + 'T00:00:00Z'); };
@@ -84,7 +87,7 @@
   function acrossOf(points) {
     var days = points.map(function (point) { return dayStamp(point.day); });
     var first = Math.min.apply(null, days), span = Math.max.apply(null, days) - first;
-    return function (stamp) { return (span ? 2 + Math.max(0, Math.min(1, (stamp - first) / span)) * 96 : 50).toFixed(2) + '%'; };
+    return function (stamp) { return percent(span ? 2 + Math.max(0, Math.min(1, (stamp - first) / span)) * 96 : 50); };
   }
 
   /** the line the person pulls: which limit, and its level (null = everything) */
@@ -95,7 +98,7 @@
   }
 
   function wordsOfLevel(view) {
-    if (view.level === null) return say('everything');
+    if (view.level === null) return translated('everything');
     return fill(view.below ? 'under {amount}' : 'at least {amount}', { amount: view.options.format(view.level) });
   }
 
@@ -103,44 +106,44 @@
   function markOf(point, view, shift) {
     var kind = point.held ? 'held' : point.shown ? 'in' : 'out';
     var shape = point.held ? '<path d="M0-8L8 0L0 8L-8 0Z"/>' : '<circle r="' + (point.shown ? 4.5 : 3.5) + '"/>';
-    var words = dateText(point.day, { day: 'numeric', month: 'short' }) + ' · ' + view.options.format(point.minor) + (point.held ? ' · ' + say('held as suspicious') : '');
+    var words = dateText(point.day, { day: 'numeric', month: 'short' }) + ' · ' + view.options.format(point.minor) + (point.held ? ' · ' + translated('held as suspicious') : ''); /* sum-ok: drawing geometry, no figure is made */
     var ring = view.options.seen === point.day ? '<circle class="cbctl-seen" r="11"/>' : '';
-    return '<svg x="' + view.across(dayStamp(point.day)) + '" y="' + yOf(point.minor, view.scale).toFixed(1) + '" overflow="visible"><g class="cbctl-mark cbctl-' + kind + (point.held && !point.shown ? ' cbctl-off' : '') +
+    return '<svg x="' + view.across(dayStamp(point.day)) + '" y="' + heightOf(point.minor, view.scale).toFixed(1) + '" overflow="visible"><g class="cbctl-mark cbctl-' + kind + (point.held && !point.shown ? ' cbctl-off' : '') + /* sum-ok: drawing geometry, no figure is made */
       '" data-cbctl-day="' + point.day + '" transform="translate(' + shift + ',0)"><title>' + escape(words) + '</title><circle class="cbctl-hit" r="9"/>' + ring + shape + '</g></svg>';
   }
 
   /** payments of the same day and amount sit side by side, not on top of each other */
   function marks(view) {
     var total = {}, seen = {};
-    var keyOf = function (point) { return point.day + ' ' + point.minor; };
-    view.points.forEach(function (point) { total[keyOf(point)] = (total[keyOf(point)] || 0) + 1; });
+    var keyOf = function (point) { return point.day + ' ' + point.minor; }; /* sum-ok: drawing geometry, no figure is made */
+    view.points.forEach(function (point) { total[keyOf(point)] = (total[keyOf(point)] || 0) + 1; }); /* sum-ok: drawing geometry, no figure is made */
     return view.points.map(function (point) {
       var key = keyOf(point), at = seen[key] || 0;
       seen[key] = at + 1;
-      return markOf(point, view, Math.round((at - (total[key] - 1) / 2) * TWIN_PX * 2));
+      return markOf(point, view, Math.round((at - (total[key] - 1) / 2) * TWIN_PX * 2)); /* sum-ok: drawing geometry, no figure is made */
     }).join('');
   }
 
   /** a level line across the chart */
   function ruleOf(kind, minor, view) {
-    var y = yOf(minor, view.scale).toFixed(1);
+    var y = heightOf(minor, view.scale).toFixed(1);
     return '<line class="cbctl-' + kind + '" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/>';
   }
 
   /** the words of a line at its right end: drawn after the dots, so that no dot covers them */
   function ruleWords(kind, minor, words, view) {
-    var y = +yOf(minor, view.scale).toFixed(1) + (kind === 'usual' ? 13 : -4);
-    return '<text class="cbctl-' + kind + '-words" x="100%" y="' + y + '" text-anchor="end">' + escape(fill(words, { amount: view.options.format(minor) })) + '</text>';
+    var y = +heightOf(minor, view.scale).toFixed(1) + (kind === 'usual' ? 13 : -4); /* sum-ok: drawing geometry, no figure is made */
+    return '<text class="cbctl-' + kind + '-words" x="100%" y="' + y + '" text-anchor="end">' + escape(fill(words, { amount: view.options.format(minor) })) + '</text>'; /* sum-ok: drawing geometry, no figure is made */
   }
 
   function rules(view) {
     var lines = view.lines;
-    return (view.scale.squeezed ? ruleOf('break', view.scale.knee, view) : '') + ruleOf('usual', lines.usual, view) + (lines.limit === null ? '' : ruleOf('limit', lines.limit, view));
+    return (view.scale.squeezed ? ruleOf('break', view.scale.knee, view) : '') + ruleOf('usual', lines.usual, view) + (lines.limit === null ? '' : ruleOf('limit', lines.limit, view)); /* sum-ok: drawing geometry, no figure is made */
   }
 
   function words(view) {
     var lines = view.lines;
-    return ruleWords('usual', lines.usual, 'usual {amount}', view) + (lines.limit === null ? '' : ruleWords('limit', lines.limit, 'limit {amount}', view));
+    return ruleWords('usual', lines.usual, 'usual {amount}', view) + (lines.limit === null ? '' : ruleWords('limit', lines.limit, 'limit {amount}', view)); /* sum-ok: drawing geometry, no figure is made */
   }
 
   /** the month the lists are on, as a box over its days */
@@ -149,7 +152,7 @@
     if (!month) return '';
     var from = dayStamp(month + '-01'), parts = month.split('-'), to = Date.UTC(+parts[0], +parts[1], 0);
     var left = parseFloat(view.across(from)), right = parseFloat(view.across(to));
-    return '<rect class="cbctl-month" x="' + (left - 1).toFixed(2) + '%" y="4" width="' + Math.max(2, right - left + 2).toFixed(2) + '%" height="' + (BASE_Y - 2) + '" rx="6"/>';
+    return '<rect class="cbctl-month" x="' + percent(left - 1) + '" y="4" width="' + percent(Math.max(2, right - left + 2)) + '" height="' + (BASE_Y - 2) + '" rx="6"/>';
   }
 
   function monthNames(view) {
@@ -162,8 +165,8 @@
   /** the pulled line with its grip in the left gutter; parked at the open end while nothing is cut */
   function pullLine(view) {
     var parked = view.below ? TOP_Y - 4 : BASE_Y;
-    var y = view.level === null ? parked : Math.max(TOP_Y - 4, Math.min(BASE_Y, yOf(Math.min(view.level, view.scale.most), view.scale)));
-    var words = view.level === null ? say('pull') : view.options.format(view.level);
+    var y = view.level === null ? parked : Math.max(TOP_Y - 4, Math.min(BASE_Y, heightOf(Math.min(view.level, view.scale.most), view.scale))); /* sum-ok: drawing geometry, no figure is made */
+    var words = view.level === null ? translated('pull') : view.options.format(view.level);
     return '<line class="cbctl-pull" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><rect class="cbctl-grip" x="-72" y="' + (y - 10) + '" width="70" height="20" rx="6"/>' +
       '<text class="cbctl-grip-words" x="-37" y="' + (y + 4) + '" text-anchor="middle">' + escape(words) + '</text>';
   }
@@ -175,21 +178,21 @@
 
   function slider(view) {
     var options = view.options;
-    var label = view.below ? say('Show payments under this amount') : say('Show payments of at least this amount');
+    var label = view.below ? translated('Show payments under this amount') : translated('Show payments of at least this amount');
     var now = view.level === null ? (view.below ? view.scale.most : 0) : view.level;
     return '<svg class="cbctl-plot" width="100%" height="' + HEIGHT + '" tabindex="0" role="slider" aria-orientation="vertical" aria-label="' + escape(label) + '"' + codeOf(options, 'line') +
-      ' aria-valuemin="0" aria-valuemax="' + view.scale.most / 100 + '" aria-valuenow="' + now / 100 + '" aria-valuetext="' + escape(wordsOfLevel(view)) + '">' +
+      ' aria-valuemin="0" aria-valuemax="' + view.scale.most / 100 + '" aria-valuenow="' + now / 100 + '" aria-valuetext="' + escape(wordsOfLevel(view)) + '">' + /* sum-ok: drawing geometry, no figure is made */
       monthBox(view) + rules(view) + marks(view) + monthNames(view) + pullLine(view) + words(view) + '</svg>';
   }
 
   function legend(view) {
-    var keys = '<span><b aria-hidden="true">●</b> ' + escape(say('a payment')) + '</span><span><b aria-hidden="true">◆</b> ' + escape(say('held as suspicious')) + '</span><span><b aria-hidden="true">○</b> ' + escape(say('not in the list')) + '</span>';
-    var squeeze = view.scale.squeezed ? '<span>' + escape(fill('Above {amount} the chart is squeezed, not to scale.', { amount: view.options.format(view.scale.knee) })) + '</span>' : '';
+    var keys = '<span><b aria-hidden="true">●</b> ' + escape(translated('a payment')) + '</span><span><b aria-hidden="true">◆</b> ' + escape(translated('held as suspicious')) + '</span><span><b aria-hidden="true">○</b> ' + escape(translated('not in the list')) + '</span>';
+    var squeeze = view.scale.squeezed ? '<span>' + escape(fill('Above {amount} the chart is squeezed, not to scale.', { amount: view.options.format(view.scale.knee) })) + '</span>' : ''; /* sum-ok: drawing geometry, no figure is made */
     return '<div class="cbctl-legend">' + keys + squeeze + '</div>';
   }
 
   function sideButton(view) {
-    var words = view.below ? say('Keep below the line ▼') : say('Keep above the line ▲');
+    var words = view.below ? translated('Keep below the line ▼') : translated('Keep above the line ▲');
     var code = (view.options.codes || {}).side || '';
     return '<button data-cbsid="' + escape(code) + '" type="button" class="cbctl-side" data-cbctl-side aria-pressed="' + view.below + '">' + escape(words) + '</button>';
   }
@@ -207,12 +210,12 @@
     return '<div class="cbctl" data-cbctl="' + escape(options.id) + '"><div class="cbctl-head">' + sideButton(view) + legend(view) + '</div>' + slider(view) + '</div>';
   }
 
-  var rounded = function (minor, step) { return Math.round(minor / step) * step; };
+  var rounded = function (minor, step) { return Math.round(minor / step) * step; }; /* sum-ok: drawing geometry, no figure is made */
 
   /** a level held in range: null when it would cut nothing (at or below the smallest; under more than the highest) */
   function held(minor, view) {
-    if (view.below) return minor > view.scale.most ? null : Math.max(view.options.step, minor);
-    return minor <= view.scale.least ? null : Math.min(view.scale.most, minor);
+    if (view.below) return minor > view.scale.most ? null : Math.max(view.options.step, minor); /* sum-ok: drawing geometry, no figure is made */
+    return minor <= view.scale.least ? null : Math.min(view.scale.most, minor); /* sum-ok: drawing geometry, no figure is made */
   }
 
   function hostOf(id) {
@@ -238,9 +241,9 @@
     if (key === 'Home') return null;
     if (key === 'End') return view.scale.most;
     if (!steps[key]) return undefined;
-    var open = view.below ? (Math.floor(view.scale.most / step) + 1) * step : Math.floor(view.scale.least / step) * step;
+    var open = view.below ? (Math.floor(view.scale.most / step) + 1) * step : Math.floor(view.scale.least / step) * step; /* sum-ok: drawing geometry, no figure is made */
     var from = view.level === null ? open : view.level;
-    return held(rounded(from + steps[key] * step, step), view);
+    return held(rounded(from + steps[key] * step, step), view); /* sum-ok: drawing geometry, no figure is made */
   }
 
   function pull(event) {
@@ -248,7 +251,7 @@
     if (!host) return;
     var y = event.clientY - host.querySelector('.cbctl-plot').getBoundingClientRect().top;
     var atOpenEnd = view.below ? y <= TOP_Y - 1 : y >= BASE_Y - 1;
-    move(dragging, atOpenEnd ? null : held(rounded(minorAt(Math.max(TOP_Y, Math.min(BASE_Y, y)), view.scale), view.options.step), view));
+    move(dragging, atOpenEnd ? null : held(rounded(minorAt(Math.max(TOP_Y, Math.min(BASE_Y, y)), view.scale), view.options.step), view)); /* sum-ok: drawing geometry, no figure is made */
   }
 
   var idOf = function (event) {
