@@ -67,4 +67,13 @@ assert.strictEqual(p.band.classList.contains('bk-headed'), true);
 assert.strictEqual(p.scroll.parentNode, p.body, 'the scroll pane stays the direct child of #bk_body');
 assert.deepStrictEqual(p.body.children, [p.scroll]);
 assert.ok(!p.changes.some((change) => change.startsWith('bk_body') || change.startsWith('bk-scroll')), p.changes.join(', '));
+/* the page is painting (no heading for a moment), then the same page again: the line says the same words again, never an empty line */
+const said = line.innerHTML, ask = p.document.querySelector;
+p.document.querySelector = () => null;
+head.paint();
+assert.strictEqual(p.band.classList.contains('bk-headed'), false);
+line.innerHTML = '';
+p.document.querySelector = ask;
+head.paint();
+assert.strictEqual(line.innerHTML, said);
 console.log('books-head-1225: ok');
