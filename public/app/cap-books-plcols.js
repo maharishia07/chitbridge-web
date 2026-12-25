@@ -4,6 +4,7 @@
  * RISK      money
  * CARD      14-accounting/statements-tb-pandl-bs-party-statement
  * OWNS      the "By" dropdown (whole period · month by month · quarter by quarter) · the columns table under the P&L · the one chart of those columns (CBDraw.seriesMount: Line · Columns · Bars · Table) · the P&L's all-dash "% of income" hidden and one total line for a one-ledger heading (P-11)
+ *           The chart's BOOK FORM (upright columns, every figure on its bar, Loss/Profit by word) is behind bookForm('plchart'); off = the chart as it was.
  * CALLED BY cap-books.js (bkPlQuery adds `by`, bkPL puts the dropdown and calls bkPlColsPaint); accounts-start.js loads this file with the Focus popups.
  * FLOW      By picked → bkPlQuery sends ?by= → api GET /pl answers columns[] (+ columns_minor on every line) → bkPlColsPaint: a table of the api's own figures, one chart of the picked heading over the columns
  * ⭐ NO SUM HERE: every column figure, line figure and head figure is the api's (lib/books-pl-columns over Books.profitAndLossMonths); the page only lays them out. The chart reads the same columns as the table, through the ONE shared chart (CBDraw.seriesMount), never a second series.
@@ -12,6 +13,7 @@
 const PLCOLS_BYS = [['', 'Whole period'], ['month', 'Month by month'], ['quarter', 'Quarter by quarter']];
 const PLCOLS_SHOWS = [['profit_minor', 'Profit'], ['income_minor', 'Income'], ['expense_minor', 'Expenses']];
 const PLCOLS = { show: 'profit_minor' };
+const PLCOLS_NARROW_PX = 60, PLCOLS_WIDTHS = { least: 300, most: 760 };
 const plcMonthWord = (day) => monthNames('short')[Number(String(day).slice(5, 7)) - 1] + ' ' + String(day).slice(0, 4);
 
 /** the By dropdown, beside Compare */
@@ -49,9 +51,46 @@ function plcTable(reply, columns, currency) {
   const profit = '<tr class="bk-tot"><td>' + esc(tx('Profit')) + '</td>' + columns.map((column) => cell(column.profit_minor)).join('') + cell(reply.profit_minor) + '</tr>';
   return '<div class="bk-scroll"><table class="bk-st" data-testid="pl-cols-table">' + head + '<tbody>' + section('Income', (reply.by_line || {}).income, 'income_minor') + section('Expenses', (reply.by_line || {}).expense, 'expense_minor') + profit + '</tbody></table></div>';
 }
-/** the chart's points: one per column, the api's own figure of the heading shown */
-function plcPoints(reply, columns) {
-  return columns.map((column) => ({ key: String(column.from).slice(0, 7) + (reply.by === 'quarter' ? '-q' : ''), label: plcHeading(column, reply.by), value: column[PLCOLS.show], reason: null, title: plcHeading(column, reply.by) }));
+/** the server cut this column's period short of its month's end (a part month, hatched and said in words) */
+const plcIsPart = (column) => new Date(Date.parse(column.to + 'T00:00:00Z') + 86400000).getUTCDate() !== 1; /* sum-ok: a date test (does the period end on a month's last day), no money */
+/** the chart's points: one per column, the api's own figure of the heading shown; on a narrow box the month is said without its year (the dates above name it) */
+function plcPoints(reply, columns, width) {
+  const narrow = width / columns.length < PLCOLS_NARROW_PX;
+  return columns.map((column) => {
+    const full = plcHeading(column, reply.by),
+      short = reply.by === 'quarter' ? plcMonthWord(column.from).slice(0, 3) + '–' + plcMonthWord(column.to).slice(0, 3) : plcMonthWord(column.from).slice(0, -5);
+    return { key: String(column.from).slice(0, 7) + (reply.by === 'quarter' ? '-q' : ''), label: narrow ? short : full, value: column[PLCOLS.show], reason: null, title: full, hatch: plcIsPart(column) };
+  });
+}
+/** which way the profit columns go: 'loss', 'profit' or 'mixed' (said in words, never by colour alone) */
+function plcSide(columns) {
+  const below = columns.some((column) => Number(column.profit_minor) < 0), /* sum-ok: the sign of the server's own figure picks the word */
+    above = columns.some((column) => Number(column.profit_minor) > 0); /* sum-ok: the sign of the server's own figure picks the word */
+  return below && above ? 'mixed' : below ? 'loss' : 'profit';
+}
+function plcTitle(reply, columns) {
+  const quarter = reply.by === 'quarter';
+  if (PLCOLS.show === 'income_minor') return tx(quarter ? 'Income by quarter' : 'Income by month');
+  if (PLCOLS.show === 'expense_minor') return tx(quarter ? 'Expenses by quarter' : 'Expenses by month');
+  const side = plcSide(columns);
+  if (side === 'loss') return tx(quarter ? 'Loss by quarter' : 'Loss by month');
+  if (side === 'mixed') return tx(quarter ? 'Profit and loss by quarter' : 'Profit and loss by month');
+  return tx(quarter ? 'Profit by quarter' : 'Profit by month');
+}
+/** what the chart says and colours per column: a loss or profit is written without its sign, its word in the title (or under each column when both happen); a part month says so */
+function plcLooks(reply, columns, currency) {
+  const profit = () => PLCOLS.show === 'profit_minor',
+    columnOf = (key) => columns.find((column) => String(column.from).slice(0, 7) === key.slice(0, 7));
+  return {
+    fmt: (minor) => bkMoney(profit() ? Math.abs(Number(minor)) : minor, currency), /* sum-ok: one server figure shown without its sign, the word Loss or Profit beside it says it */
+    colourOf: (key) => (profit() ? (Number(columnOf(key).profit_minor) < 0 ? 'var(--red-i,#8E3517)' : 'var(--green-d,#1f6b46)') : null), /* sum-ok: the sign of the server's figure picks the colour; the word says it too */
+    noteOf: (key) => {
+      const column = columnOf(key),
+        side = profit() && plcSide(columns) === 'mixed' ? tx(Number(column.profit_minor) < 0 ? 'Loss' : 'Profit') : '', /* sum-ok: the sign of the server's figure picks the word */
+        part = plcIsPart(column) ? tx(column.to >= bkToday() ? 'so far' : 'part month') : ''; /* sum-ok: a date test for the words, no money */
+      return [side, part].filter(Boolean).join(' ');
+    }
+  };
 }
 /** J-08: with the columns chart under the table the page scrolls as a whole (the table keeps its own height and the chart its own: never squashed into a strip, never over the rows); the rules are put in once */
 function plcPageStyle() {
@@ -60,6 +99,25 @@ function plcPageStyle() {
   style.id = 'plc-style';
   style.textContent = '#bk_body:has([data-testid=pl-cols-chart]){overflow:auto}#bk_body:has([data-testid=pl-cols-chart])>.bk-scroll{flex:0 0 auto}[data-testid=pl-cols-chart]{flex:0 0 auto;min-width:0}';
   document.head.appendChild(style);
+}
+/** the book form of this chart (every figure on upright columns) stands behind the common switch bookForm('plchart'); key missing = the chart as it was */
+const plcBookForm = () => typeof bookForm === 'function' && !!bookForm('plchart');
+/** the chart as it was: the line first, figures on the first, last and highest point; its heading is the picked head, by month or by quarter */
+function plcPlainChart(reply, columns, currency) {
+  return {
+    points: () => columns.map((column) => ({ key: String(column.from).slice(0, 7) + (reply.by === 'quarter' ? '-q' : ''), label: plcHeading(column, reply.by), value: column[PLCOLS.show], reason: null, title: plcHeading(column, reply.by) })),
+    title: () => tx(PLCOLS_SHOWS.filter((item) => item[0] === PLCOLS.show)[0][1]) + ' ' + tx(reply.by === 'quarter' ? 'by quarter' : 'by month'),
+    options: { valueLabels: 'ends', fmt: (minor) => bkMoney(minor, currency) }
+  };
+}
+/** the book form (LW25-16/27): upright columns first, every figure on its bar, drawn at the box's own width */
+function plcBookChart(reply, columns, currency, mount) {
+  const width = Math.max(PLCOLS_WIDTHS.least, Math.min(PLCOLS_WIDTHS.most, mount.clientWidth || PLCOLS_WIDTHS.most));
+  return {
+    points: () => plcPoints(reply, columns, width),
+    title: () => plcTitle(reply, columns),
+    options: Object.assign({ valueLabels: 'inside', firstView: 'columns', width }, plcLooks(reply, columns, currency))
+  };
 }
 /** the box under the table: Show ▾ (profit · income · expenses) and the one chart (type dropdown inside) */
 function plcChartMount(body, reply, columns, currency) {
@@ -72,19 +130,20 @@ function plcChartMount(body, reply, columns, currency) {
   body.appendChild(slot);
   const showHTML = () => '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp cb-cv-select" id="plc_show" data-testid="pl-cols-show" aria-label="' + esc(tx('Show')) + '">' +
     PLCOLS_SHOWS.map((item) => '<option value="' + item[0] + '"' + (item[0] === PLCOLS.show ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>';
-  /* P-10: the heading names what the chart shows (the picked heading, by month or by quarter); the Show and the type selects sit in ONE row beside it; level figures only on the first, last and highest point */
-  const titleOf = () => tx(PLCOLS_SHOWS.filter((item) => item[0] === PLCOLS.show)[0][1]) + ' ' + tx(reply.by === 'quarter' ? 'by quarter' : 'by month');
+  /* P-10: the heading names what the chart shows; the Show and the type selects sit in ONE row beside it */
   const mount = slot.querySelector('[data-plc-view]'),
-    view = window.CBDraw.seriesMount(mount, plcPoints(reply, columns), {
-    valueLabels: 'ends', title: titleOf(), headHtml: showHTML(),
-    tid: 'pl-cols-chart', storeKey: 'cb.pl.chartView', codes: { view: 'CMP040-S01' }, aria: tx('Profit and loss by period'), fmt: (minor) => bkMoney(minor, currency),
+    chart = (plcBookForm() ? plcBookChart : plcPlainChart)(reply, columns, currency, mount),
+    titleOf = chart.title,
+    view = window.CBDraw.seriesMount(mount, chart.points(), Object.assign({
+    title: titleOf(), headHtml: showHTML(),
+    tid: 'pl-cols-chart', storeKey: 'cb.pl.chartView', codes: { view: 'CMP040-S01' }, aria: tx('Profit and loss by period'),
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Period'), amount: tx('Amount'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }
-  });
+  }, chart.options));
   mount.addEventListener('change', (event) => {
     if (event.target.id !== 'plc_show') return;
     PLCOLS.show = PLCOLS_SHOWS.some((item) => item[0] === event.target.value) ? event.target.value : 'profit_minor';
     view.setOptions({ title: titleOf(), headHtml: showHTML() });
-    view.setPoints(plcPoints(reply, columns));
+    view.setPoints(chart.points());
   });
 }
 /** P-11: the "% of income" column holds only dashes when income is nil: take it out of the plain table (header, rows and the heading rows' span) */
