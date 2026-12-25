@@ -15,6 +15,8 @@ const BGB_NO_ANSWER = { account: '', kind: '', kindBy: '', guess: null };
 /** no amount limit on the open group: another group, view, tab or statement starts with every line shown (the sort stays: it changes only the order) */
 const BGB_NO_LIMITS = { over: '', limit: '', dropped: 0 };
 /** the open group's key and the count of picked-odd lines, read through the board's own doors (bank-keys.js reads no board state itself) */
+/** lines are being added right now (the sheet's own flag; this file may be loaded and drawn before the sheet is) */
+const bgbPosting = () => typeof BKSH !== 'undefined' && !!BKSH.posting;
 const bgbOpenKey = () => GROUP_BOARD.open;
 const bgbOddCount = () => Object.keys(GROUP_BOARD.odd).length;
 const bgbEsc = (text) => bkstE(String(text == null ? '' : text));
@@ -176,7 +178,7 @@ function bgbSortBy(sort) {
 }
 /** an amount limit changed: a picked line it now hides is unpicked (and said), so a hidden line is never posted */
 function bgbLimit(field, value) {
-  if (typeof BKSH !== 'undefined' && BKSH.posting) return; /* lines being added keep their picks: the boxes are off until the run ends */
+  if (bgbPosting()) return; /* lines being added keep their picks: the boxes are off until the run ends */
   GROUP_BOARD[field === 'over' ? 'over' : 'limit'] = value;
   const hidden = Object.keys(GROUP_BOARD.sel).filter((key) => !bgbInAmount([bgbItem(key)].filter(Boolean)).length);
   hidden.forEach((key) => delete GROUP_BOARD.sel[key]);
@@ -194,7 +196,7 @@ function bgbLimitWords(all, shown) {
 /** over the list: sort by date or amount, and the At least / Under limits (the bar's own money field and words) */
 function bgbToolsHtml(all, shown) {
   const press = (sort, words) => '<button data-cbsid="BKS014-C36" type="button" class="seg2-btn" data-testid="bank-group-sort" data-sort="' + sort + '" aria-pressed="' + (GROUP_BOARD.sort === sort) + '" onclick="bgbSortBy(this.dataset.sort)">' + bgbEsc(words) + '</button>';
-  const busy = typeof BKSH !== 'undefined' && BKSH.posting;
+  const busy = bgbPosting();
   const box = (field, code, tid, label) => bulkAmountBoxHtml({ id: 'bgb_' + field, tid, label, text: GROUP_BOARD[field], extra: 'data-cbsid="' + code + '" data-field="' + field + '" onchange="bgbLimit(this.dataset.field,this.value)"' + (busy ? ' disabled' : '') });
   const said = bgbLimitWords(all, shown);
   return '<div class="bgb-tools"><div class="bgb-views bgb-sort" role="group" aria-label="' + bgbEsc(tx('Sort by')) + '"><small>' + bgbEsc(tx('Sort by')) + '</small>' + press('date', tx('Date')) + press('amount', tx('Amount, largest first')) + '</div>' +
@@ -276,14 +278,14 @@ function bgbMoved() {
 }
 /** UNSAVED-LEAVE-2 (as UNS-REAL-3 on a single line): that answer asks before the side menu, Back, reload or a client switch drops it. ONE registration by its key (a repaint replaces it), read only while the window is on screen. While Accept is adding the lines the answer is being sent, not lost: nothing is asked (reload and tab close during a run ask through the runner's own guard). */
 function bgbHoldLeave() {
-  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !(typeof BKSH !== 'undefined' && BKSH.posting) && !!document.querySelector('[data-testid="bank-group-window"]') });
+  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !bgbPosting() && !!document.querySelector('[data-testid="bank-group-window"]') });
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group, chart) {
   bgbHoldLeave();
   const sets = bgbSets(group), review = bgbReviewLine(group, chart);
   const whole = group.items.map((item) => bgbItem(item.key) || item), lines = bgbOrdered(bgbInAmount(whole)), tools = { html: bgbToolsHtml(whole, lines), whole };
-  const busy = typeof BKSH !== 'undefined' && BKSH.posting;
+  const busy = bgbPosting();
   const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="bgbAccept(this.dataset.group)">' + bgbEsc(tx('Accept')) + '</button>';
   const why = review.ok ? '' : ' <small class="bd-why" data-testid="bank-group-why">' + bgbEsc(bgbWhyNot(sets, busy)) + '</small>';
   const actions = bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + why;
