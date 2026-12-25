@@ -468,7 +468,7 @@ function misTax() {
     shifted(1) +
     '\')">›</button></span>' +
     '<span class="misbar-r" style="font-size:var(--fs-1);color:var(--grey)">' +
-    esc((taxLedger.gstin ? 'GSTIN ' + taxLedger.gstin : tx('no GSTIN on the profile')) + ' · ' + taxLedger.registration) +
+    esc((taxLedger.gstin ? 'GSTIN ' + taxNumberShown(taxLedger.country, taxLedger.gstin) : tx('no GSTIN on the profile')) + ' · ' + taxLedger.registration) +
     '</span></div>' +
     head(
       '<div class="mislbl">' +

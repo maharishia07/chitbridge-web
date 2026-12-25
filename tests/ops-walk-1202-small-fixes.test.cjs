@@ -13,7 +13,7 @@ let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch
 
 /* W-07 */
 const abn = { check: (v) => (String(v).replace(/\D/g, '') === '98765432122' ? { ok: true, formatted: '98 765 432 122' } : { ok: false }) };
-const taxEnv = (src) => run(['csuTaxIdShown', 'csuTaxIdPack', 'csuDayShown'], src, { csuPack: () => ({ abn }), CBLocale: { date: (d) => d.split('-').reverse().join('/') } });
+const taxEnv = (src) => run(['csuTaxIdShown', 'csuTaxIdPack', 'csuDayShown'], src, { csuPack: () => ({ abn }), taxNumberShown: require('./support-tax-number.cjs')(() => ({ abn })), CBLocale: { date: (d) => d.split('-').reverse().join('/') } });
 ok('W-07 the ABN is shown spaced by the pack\'s own formatter', () => assert.strictEqual(taxEnv(TAX).csuTaxIdShown('AU', '98765432122'), '98 765 432 122'));
 ok('W-07 a number the pack cannot read stays as typed', () => assert.strictEqual(taxEnv(TAX).csuTaxIdShown('AU', '123'), '123'));
 ok('W-07 the GST day is the locale\'s (01/07/2026), not ISO', () => assert.strictEqual(taxEnv(TAX).csuDayShown('2026-07-01'), '01/07/2026'));
