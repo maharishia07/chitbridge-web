@@ -223,7 +223,7 @@
     var options = grantKit.REPORTS.map(function (r) { return { value: r.k, label: words(r.label) }; });
     options.push({ value: '_overview', label: words('How we are doing') }, { value: '_ledgers', label: words('Ledgers') }, { value: '_tb', label: words('Trial balance') }, { value: '_pl', label: words('Profit and loss') }, { value: '_bs', label: words('Balance sheet') });
     options.push({ value: '_return', label: words(returnWord()) });
-    if (isAdviser()) options.push({ value: grantKit.ACTIONS, label: words('Actions') }, { value: '_prepare', label: words('Prepare a journal') });
+    if (isAdviser()) options.push({ value: grantKit.ACTIONS, label: words('Actions') }, { value: '_prepare', label: root.CBBooksActing.journalWords() });
     if (root.CBBooksActing.roleOpens(grantKit.viewState.o.member.role, 'bank')) options.push({ value: '_bank', label: words('Bank') }); /* R7-13: the firm's adviser has the Bank way too; the one seat rule (CIR-R8-18) decides */
     return '<span class="bv-tabsel" data-testid="bv-tabsel">' + root.ui.select({
       mount: 'NET005-U02', label: 'Books', bare: true, id: 'bv_tabsel', testid: 'bv-tab-select', value: grantKit.viewState.report, options: options,
@@ -261,7 +261,7 @@
   }
   /** the adviser's way to prepare a journal: the owner's books page, opened to act for this store (CBBooksActing.addressOf), where Save prepares (or posts, when the owner's grant says adviser_posts) */
   function prepareButton() {
-    return isAdviser() && !grantKit.viewState.why ? '<button data-cbsid="NET005-B03" type="button" class="act" id="bv_prepare" data-testid="bv-prepare">' + esc(words('Prepare a journal')) + '</button>' : '';
+    return isAdviser() && !grantKit.viewState.why ? '<button data-cbsid="NET005-B03" type="button" class="act quiet" id="bv_prepare" data-testid="bv-prepare">' + esc(root.CBBooksActing.journalWords()) + '</button>' : '';
   }
   function openPrepare() {
     root.location.assign(root.CBBooksActing.addressOf(root.CBBooksActing.current().store, 'journal'));
@@ -273,7 +273,7 @@
     if (isAdviser()) return root.CBBooksActing.banner(grantKit.viewState.o.stores, screenName(), false, ctx);
     return (
       '<div class="bv-band" role="status" data-testid="bv-band">' + root.CBBooksActing.crumbs(screenName(), false) + '<span class="tag bv-ro" data-testid="bv-readonly">' + esc(words('read only')) + '</span>' + ctx + root.CBBooksActing.periodSlot() +
-      '<button data-cbsid="NET005-B01" type="button" class="act quiet" id="bv_back" data-testid="bv-back">← ' + esc(words('Clients')) + '</button></div>'
+      '<button data-cbsid="NET005-B01" type="button" class="act quiet" id="bv_back" data-testid="bv-back">' + root.CBBooksActing.backWords(words('Clients')) + '</button></div>'
     );
   }
   /** the name of the screen on show, for the breadcrumb */

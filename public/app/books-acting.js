@@ -162,6 +162,14 @@
   function posts() {
     return !!context && context.role === 'adviser' && context.posting === 'adviser_posts';
   }
+  /** LW25-15: the one name of the journal act, for the button, the menu, the sheet's tile and its title: it is prepared where the owner must say yes, written where the post is direct */
+  function journalWords() {
+    return words(context && context.role === 'adviser' && context.posting !== 'adviser_posts' ? 'Prepare a journal' : 'Write a journal');
+  }
+  /** LW25-13: every way back reads alike: a quiet button, dark word, the arrow in the accent colour */
+  function backWords(label) {
+    return '<span class="ba-arr" aria-hidden="true">←</span> ' + (typeof root.esc === 'function' ? root.esc(label) : label);
+  }
   /** BB-P1-2: this store's grant is owner_approves: the firm's bank lines are PROPOSED (the server holds them for the owner), never posted; the grant row decides, the page only says it first */
   function proposes() {
     return !!context && context.role === 'adviser' && context.posting === 'owner_approves';
@@ -301,7 +309,7 @@
       : '<b class="bv-ro ba-acting" data-testid="ba-acting" title="' + esc(words('Acting for') + ' ' + context.store.name + (context.currency ? ', ' + context.currency : '')) + '"><span class="ba-sr">' + esc(words('Acting for')) + ' ' + esc(context.store.name) + (context.currency ? ', ' + esc(context.currency) : '') + '</span><span aria-hidden="true">' + esc(roleWord(context.role)) + (context.currency ? ' · ' + esc(context.currency) : '') + '</span></b>';
     return (
       '<div class="bv-band ba-band" id="ba_band" role="status" data-testid="ba-band">' + crumbs(screen, onScreen) + actingTag + (extra || '') + periodSlot() +
-      '<span class="ba-tools">' + switchBox(stores) + '<button data-cbsid="NET006-B01" type="button" class="act quiet" id="ba_back" data-testid="ba-back" title="← ' + esc(backLabel(onScreen)) + '"><span class="ba-back-txt" data-testid="ba-back-txt">← ' + esc(backLabel(onScreen)) + '</span></button></span></div>'
+      '<span class="ba-tools">' + switchBox(stores) + '<button data-cbsid="NET006-B01" type="button" class="act quiet" id="ba_back" data-testid="ba-back" title="← ' + esc(backLabel(onScreen)) + '"><span class="ba-back-txt" data-testid="ba-back-txt">' + backWords(backLabel(onScreen)) + '</span></button></span></div>'
     );
   }
   /** ONE header line for a firm in a client's books (T6, first data by 20% / 30%): who and where, the date, the period and the way back on a single 28 px line; a phone's second line holds the screen pick and the period. Drawn once for both pages (network.html, accounts.html). */
@@ -314,6 +322,7 @@
       '.ba-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
       '.bv-band.bv-band{flex-wrap:nowrap;gap:0 8px;min-height:28px}.bv-band .ba-crumbs{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.bv-band .ba-crumbs,.ba-acting .ba-crumbs{display:flex;align-items:baseline;gap:0 4px}.ba-crumbs>*{flex:none}.ba-crumbs>[data-testid=crumb-client]{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.ba-crumbs #ba_screen{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}' +
       '.bv-band .ba-acting{font-size:13px;white-space:nowrap}.bv-band .bv-ctx{flex:none;flex-wrap:nowrap;white-space:nowrap}.bv-band .bv-slot{flex:1 1 0;min-width:120px}.bv-band .ba-tools{flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;gap:6px}' +
+      '.bv-band .act.quiet,#bd_back,#bd_src_back{background:transparent;border-color:var(--line-3,#d8ccb0);color:var(--ink,#2a2418)}.ba-arr{color:var(--accent-text,var(--accent,#1f5f5b));margin-inline-end:2px}' +
       '@media (min-width:701px){.bv-band .ba-tools{flex-wrap:nowrap;flex:none}.bv-band .ba-tools #ba_back{flex:none}}.bv-band .ba-tools .act{flex:0 1 auto;min-width:0;max-width:min(260px,100%);overflow:hidden;display:inline-flex;align-items:center;justify-content:flex-start}.ba-tools .ba-back-txt{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}.bv-band #ba_switch{max-width:min(170px,100%);min-width:0;min-height:28px}.bv-band .bv-tabsel{display:none}.bv-band .bv-lock{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.bv-marks{min-height:28px}.bv-marks .mk-bar{margin:0}.bv-dues-side{margin:0}.bv-dues-side>h3.sub{margin:8px 0 4px}.bv-dues-nil{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.bv-dues-nil>h3.sub{margin:8px 0 4px}' +
       '@media (max-width:700px){.bv-band.bv-band{flex-wrap:wrap;gap:4px 8px}.bv-band .ba-crumbs{flex:1 1 calc(100% - 210px);order:1}.bv-band .bv-ro,.bv-band .ba-acting{order:2}.bv-band .ba-tools{order:3}' +
@@ -496,5 +505,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, madeByWho: madeByWho, personAtFirm: personAtFirm, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, madeByWho: madeByWho, personAtFirm: personAtFirm, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, journalWords: journalWords, backWords: backWords, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

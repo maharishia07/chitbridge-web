@@ -22,4 +22,19 @@ assert.ok(read('app/books-grant-drill.js').includes("(longEntry(entry) ? '' : ' 
 assert.ok(read('app/books-practice.js').includes('html.bp-firm .cbsh-main[data-tab=home] .cbsh-inner{max-width:none}'), 'a firm\'s Home uses the whole width');
 const practice = read('app/books-practice.js');
 assert.ok(practice.indexOf('practiceKit.bandHTML(practiceKit.practiceState.data) + (practiceKit.addClient') > 0 && read('app/books-practice-mine.js').includes('<p class="bp-addline">'), 'Add a client ends the title line');
+/* LW25-15: one name for the journal act, read by the button, the menu and the sheet */
+const acting = read('app/books-acting.js'), view = read('app/books-grant-view.js');
+const nameFor = (role, posting) => vm.runInNewContext(acting.slice(acting.indexOf('  function journalWords() {'), acting.indexOf('  /** LW25-13:')) + 'journalWords();', { context: role && { role, posting }, words: (s) => s });
+assert.strictEqual(nameFor('adviser', 'owner_approves'), 'Prepare a journal');
+assert.strictEqual(nameFor('adviser', 'adviser_posts'), 'Write a journal');
+assert.strictEqual(nameFor(null), 'Write a journal');
+assert.strictEqual(view.split('CBBooksActing.journalWords()').length, 3, 'the button and the menu option');
+assert.ok(!view.includes("'Prepare a journal'") && read('app/cap-entry.js').includes("e.kind === 'journal' ? enJournalWords()"));
+/* LW25-13 and 14: the ways back read alike; the prepare button is quiet */
+assert.ok(view.includes('class="act quiet" id="bv_prepare"') && view.includes("CBBooksActing.backWords(words('Clients'))") && acting.includes('.bv-band .act.quiet,#bd_back,#bd_src_back{background:transparent'));
+/* LW25-12: a client never marked is never told that nothing changed */
+const list = read('app/books-grant-list.js');
+const empty = (seen) => vm.runInNewContext(list.slice(list.indexOf('  function sinceEmpty() {'), list.indexOf('  /** UX-223:')) + 'sinceEmpty();', { Number, grantKit: { viewState: { seen }, words: (s) => s, neverCheckedWords: (n) => n + ' entries posted since your access began.' } });
+assert.strictEqual(empty({ total: 0, since: { never: true } }).title, 'You have not checked this client yet');
+assert.strictEqual(empty({ total: 0, since: { never: false } }).title, 'Nothing has changed since your last check');
 console.log('firm-walk-1225: ok');
