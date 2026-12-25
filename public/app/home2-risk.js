@@ -12,16 +12,16 @@
   var READ = '/api/books/risk', PAGE = '/accounts.html#risk';
   var held = { token: null, answer: null };
 
-  function say(label) { return typeof root.tx === 'function' ? root.tx(label) : label; }
+  function said(label) { return typeof root.tx === 'function' ? root.tx(label) : label; }
   /** the words with their figures put in, translated where this page can */
   function fill(label, values) {
     if (typeof root.txf === 'function') return root.txf(label, values);
-    return say(label).replace(/\{(\w+)\}/g, function (whole, key) { return key in values ? values[key] : whole; });
+    return said(label).replace(/\{(\w+)\}/g, function (whole, key) { return key in values ? values[key] : whole; });
   }
   /** the money and date writers the line hands to the one set of words: the books' currency is the answer's own */
   function writers(currency) {
     return {
-      tx: say,
+      tx: said,
       txf: fill,
       money: function (minor) { return root.CBLocale.money(minor / Math.pow(10, root.CBMoney.decimals(currency)), currency); }, /* sum-ok: the server's minor units written as the currency's own units for the eye */
       date: function (day) { return root.CBLocale.date(day); }
@@ -32,7 +32,7 @@
     var summary = answer && answer.summary;
     if (!summary || !(summary.next_date || summary.short || summary.below_zero_now)) return '';
     var esc = root.esc, words = root.CBRiskWords.parts(summary, writers(answer.currency));
-    return '<b>' + esc(say('Risk & Compliance')) + '</b><span>' + esc(words.join(' · ')) + '</span><span class="ix-risk-go">' + esc(say('Open')) + ' ›</span>';
+    return '<b>' + esc(said('Risk & Compliance')) + '</b><span>' + esc(words.join(' · ')) + '</span><span class="ix-risk-go">' + esc(said('Open')) + ' ›</span>';
   }
   /** is this a shop's own signed-in Home: a firm's Home, and a firm acting for a client, show no line */
   function ownShop(home) {
