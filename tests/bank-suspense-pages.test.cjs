@@ -68,7 +68,9 @@ const of = (lines) => JSON.stringify([lines, lines * 1000]);
   console.log('ok  a line answered while the pages load: none twice, none lost');
 
   const readers = fs.readdirSync(path.join(__dirname, '..', 'public', 'app')).filter((file) => /\.js$/.test(file) && app(file).includes('booksSuspenseItems'));
-  assert.deepStrictEqual(readers, ['bank-suspense.js'], 'ONE reader of the parked lines: list, strip and card all read it');
+  /* the second name is the ledger's aged list (as at a day): it shows the api's own total over the whole list and pages the rows; it adds nothing */
+  assert.deepStrictEqual(readers, ['bank-suspense.js', 'books-suspense-list.js'], 'the bank screens have ONE reader of the parked lines: list, strip and card all read it');
+  assert.ok(!/sumMinor|\.reduce\([^)]*open_minor/.test(app('books-suspense-list.js')), 'the aged list adds no money of its own');
   assert.ok(/const BANK_RULES_PAGE = 200;/.test(app('cap-bank-rules.js')), 'the rules ask for a page the api gives');
   console.log('ok  one reader; no page asked above 200');
 })().catch((failure) => { console.error(failure); process.exit(1); });
