@@ -1,14 +1,14 @@
 /* bank-recon-page.cjs — CB ACCOUNTS · BANK, RECONCILED ON THE DEVICE, PROVED (DECISIONS: "Bank reconciliation runs on the SHOP'S DEVICE" · app/cap-bank.js).
  * Pattern: todo-home.cjs — Playwright, a stand-in API answering INSIDE the page, a free port for the static server; nothing leaves the machine.
  *
- *  1  a sample CSV (HDFC-shaped) is chosen → parsed IN THE BROWSER → GET /api/books/ledger/1500 for the statement's dates (and nothing else) → matched:
- *     2 matched (by reference), 3 suggested (charge · interest · ATM), 1 bank-only (an unknown NEFT), 1 in the books but not on the statement (a cheque not presented)
+ *  1  a sample CSV (HDFC-shaped) is chosen → parsed IN THE BROWSER → the SUMMARY (ACC-509, 10 Dec 2026: a statement opens on its summary, the list is "All lines"): opens · closes · books · still to explain · lines to answer;
+ *     GET /api/books/ledger/1500 for the statement's own month (RW2-01) → matched: 2 matched (by reference), 3 suggested (charge · interest · ATM), 1 bank-only (an unknown NEFT), 1 in the books but not on the statement (a cheque not presented)
  *  2  ⭐ NO REQUEST CARRIES THE FILE: no url, header or body of any request contains a line, a narration, the file name or its text
- *  3  "Add missing" on the charge opens the ＋ Entry preview with the suggested event already placed (expense · bank_charges · paid from bank · the amount and the date);
- *     Save posts ONE entry through POST /events with client_ref = bank:<file hash>:<line no>; the page fetches the ledger again and the line is now matched
- *  4  the Statement (BRS) ties: books vs bank, every reconciling item named, difference nothing
- *  5  a co-assist reads the lines and is offered no Add; a file that is not a statement is refused in plain words; 390 px: nothing scrolls sideways
- * Screenshots: e2e/shots/bank-{lines,brs}-laptop.png · bank-lines-phone.png · bank-brs-phone.png
+ *  3  "Add missing" on the charge opens the Add sheet on THAT line with the suggested entry placed (bank charges · paid from bank · the amount); "Yes, this is right" then "Add this line to your books" (W-54: one confirm)
+ *     posts ONE entry through POST /events with client_ref = bank:<file fingerprint>-<line no>; the page fetches the ledger again and the line is now in the books
+ *  4  the Statement (BRS): books vs bank, every reconciling item named, the arithmetic leaves nothing unexplained, and with lines still to answer it does NOT say reconciled (R8-01)
+ *  5  a co-assist reads the lines and is offered no Add; a file that is not a statement is not read (plain words, FIN-115 the column question); 390 px: nothing scrolls sideways
+ * Screenshots: e2e/shots/bank-{summary,lines,brs}-laptop.png · bank-{summary,lines,brs}-phone.png
  */
 'use strict';
 const { chromium } = require('@playwright/test');
@@ -89,6 +89,8 @@ const closing = (S) => S.opening + S.lines.reduce((t, l) => t + l.dr_minor - l.c
       if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.accounts.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
       if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer(EVENTS));
       if (p === '/api/books/ledger/1500') { S.ledgerCalls.push(u.search); return J(r, 200, books.ledger('1500', 'Bank', S.lines, { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: S.opening, closing_minor: closing(S) })); }
+      if (p === '/api/books/ledger/debtors') return J(r, 200, books.ledger('debtors', 'Sundry debtors', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 })); /* the Add sheet reads the debtors ledger beside the bank's (the party of a receipt); none here */
+      if (p === '/api/books/periods') return J(r, 200, books.periods([])); /* no month is locked */
       if (p === '/api/books/preview') return J(r, 200, { ok: true, kind: body.event, voucher: { series: 'MJ', type: 'Payment' }, date: body.date, balanced: true, totals: { dr_minor: body.amount_minor, cr_minor: body.amount_minor }, refusals: [], flags: [], credit: null, bill: null, code: null, needs: null, duplicate: null,
         lines: [{ code: '6090', ledger: 'Bank charges', dr_minor: body.amount_minor, cr_minor: 0, type: 'nominal', rule: 'Dr expenses and losses' }, { code: '1500', ledger: 'Bank', dr_minor: 0, cr_minor: body.amount_minor, type: 'real', rule: 'Cr what goes out' }] });
       if (p === '/api/books/events' && m === 'POST') { S.lines.push({ date: body.date, what: body.narration, ref: 'MJ/26-27/0030', source: { how_ref: null }, dr_minor: 0, cr_minor: 2360 }); return J(r, 200, Object.assign({ kind: body.kind || body.event }, books.posted({ entry_no: 'MJ/26-27/0030', entry_id: 'e30' }))); }
@@ -103,7 +105,9 @@ const closing = (S) => S.opening + S.lines.reduce((t, l) => t + l.dr_minor - l.c
     await p.waitForSelector('[data-testid="bank-file"]', { timeout: 15000 });
     return { ctx, p };
   }
-  const load = async (p, csv) => { if (await p.locator('[data-testid="bank-change"]').isVisible() && !(await p.locator('#bk_preset').isVisible())) await p.click('[data-testid="bank-change"]'); /* the form folds once a statement is on screen */ await p.selectOption('#bk_preset', 'hdfc'); await p.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(csv || CSV) }); await p.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-list"].cbl [data-status], [data-testid="bank-refuse"], .pe-bad', { timeout: 10000 }); if (await p.locator('[data-testid="bank-currency"]').isVisible()) { await p.fill('[data-testid="bank-currency"]', 'INR'); await p.click('[data-testid="bank-currency-go"]'); } }; /* B5-05: the file's currency is asked */
+  const load = async (p, csv) => { if (await p.locator('[data-testid="bank-change"]').isVisible() && !(await p.locator('#bk_preset').isVisible())) await p.click('[data-testid="bank-change"]'); /* the form folds once a statement is on screen */ await p.selectOption('#bk_preset', 'hdfc'); await p.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(csv || CSV) }); await p.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary"], [data-testid="bank-list"].cbl [data-status], [data-testid="bank-map"], [data-testid="bank-refuse"], .pe-bad', { timeout: 10000 }); if (await p.locator('[data-testid="bank-currency"]').isVisible()) { await p.fill('[data-testid="bank-currency"]', 'INR'); await p.click('[data-testid="bank-currency-go"]'); } }; /* B5-05: the file's currency is asked */
+  /* ACC-509 (10 Dec, web #1119): a statement opens on its SUMMARY; "All lines" is the door to the list (the same step as bank-monday-ui.cjs seeAll). A seat that lands on the list is served too. */
+  const seeAll = async (p) => { await p.waitForSelector('[data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); if (await p.locator('[data-testid="bank-summary-all"]').count()) await p.click('[data-testid="bank-summary-all"]'); await p.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); };
   const status = (p, s) => p.locator('[data-status="' + s + '"]').count();
   const noSide = async (p) => { await p.waitForTimeout(300); return p.evaluate(() => ({ d: document.documentElement.scrollWidth, m: document.querySelector('.main').scrollWidth <= document.querySelector('.main').clientWidth })); };
 
@@ -113,11 +117,19 @@ const closing = (S) => S.opening + S.lines.reduce((t, l) => t + l.dr_minor - l.c
   ok(/never uploaded/.test(await p.textContent('[data-testid="bank-private"]')), 'the page says, in one line, that the file is never uploaded');
   ok(await p.locator('#bk_acct option').count() === 1 && (await p.textContent('#bk_acct')).trim() === 'Bank', 'the bank accounts come from the chart (the one with role bank and its siblings), not Cash');
   await load(p);
-  await p.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
+  /* the first screen after a load is the summary. HAND FIGURES: opens 1,00,000.00 (the first line closes 1,12,000.00 after 12,000.00 in) · closes 1,09,016.40 (the file's last balance) · books 1,00,000.00 + 12,000.00 - 5,000.00 - 2,500.00 = 1,04,500.00 · still to explain 1,09,016.40 - 1,04,500.00 = 4,516.40 · 4 of the 6 lines to answer */
+  await p.waitForSelector('[data-testid="bank-summary"]', { timeout: 10000 });
+  const sum = async (id) => (await p.textContent('[data-testid="bank-summary-' + id + '"]')).replace(/\s+/g, ' ');
+  const seen = { opens: await sum('opens'), closes: await sum('closes'), books: await sum('books'), explain: await sum('explain'), say: await sum('say') };
+  okRead('BKS014', /1,00,000\.00/.test(seen.opens) && /1,09,016\.40/.test(seen.closes) && /1,04,500\.00/.test(seen.books) && /4,516\.40/.test(seen.explain) && /4 of 6 lines to answer/.test(seen.say), 'a loaded statement opens on its summary: opens 1,00,000.00 · closes 1,09,016.40 · books 1,04,500.00 · still to explain 4,516.40 · 4 of 6 lines to answer (' + JSON.stringify(seen) + ')');
+  ok(/Answer the 4 lines/.test(await p.textContent('[data-testid="bank-summary-answer"]')) && await p.locator('[data-testid="bank-list"]').count() === 0, 'the summary has ONE main button ("Answer the 4 lines") and the list is a press away ("All lines")');
+  await p.screenshot({ path: path.join(SHOTS, 'bank-summary-laptop.png') });
+  await seeAll(p);
   const c = { matched: await status(p, 'matched'), suggested: await status(p, 'suggested'), bankOnly: await status(p, 'bank-only'), missing: await status(p, 'missing') };
   okRead('BKS014', c.matched === 2 && c.suggested === 3 && c.bankOnly === 1 && c.missing === 1, 'matched 2 · suggested 3 · bank-only 1 · not on the statement 1 (' + JSON.stringify(c) + ')');
-  ok(S.ledgerCalls.length === 1 && S.ledgerCalls[0] === '?from=2026-09-01&to=2026-09-25', 'the ledger is read once, for the statement\'s dates only (' + S.ledgerCalls[0] + ')');
-  ok(await p.locator('[data-testid="bank-group-matched"]').count() === 1 && /2/.test(await p.textContent('[data-testid="bank-group-matched"]')) && /4 lines need you/.test(await p.textContent('[data-testid="bank-notice"]')), 'the head says the counts and "4 lines need you"');
+  ok(S.ledgerCalls.length === 1 && S.ledgerCalls[0] === '?from=2026-09-01&to=2026-09-30&limit=100', 'the ledger is read once, for the statement\'s own month and nothing wider (RW2-01: the period\'s book lines, one page of 100) (' + S.ledgerCalls[0] + ')');
+  const tiles = (await p.textContent('[data-testid="bank-finish-tiles"]')).replace(/\s+/g, ' ');
+  okRead('BKS014', /Statement\s*₹1,09,016\.40/.test(tiles) && /Your books\s*₹1,04,500\.00/.test(tiles) && /Difference\s*₹4,516\.40/.test(tiles) && /4 of 6 lines to answer/.test(await p.textContent('[data-testid="bank-finish-togo"]')), 'the head says the three figures (statement 1,09,016.40 · books 1,04,500.00 · difference 4,516.40) and "4 of 6 lines to answer" (' + tiles.slice(0, 160) + ')');
   await p.screenshot({ path: path.join(SHOTS, 'bank-lines-laptop.png') });
 
   /* ── 2 · NO REQUEST CARRIES THE FILE ── */
@@ -130,7 +142,7 @@ const closing = (S) => S.opening + S.lines.reduce((t, l) => t + l.dr_minor - l.c
   await p.click('[data-testid="' + sms.replace('bank-chip-', 'bank-row-') + '"] [data-caret]');
   ok(/Bank charge/.test(await p.textContent('[data-testid="bank-next-' + sms.replace('bank-chip-', '') + '"]')), 'the row opens to what it looks like ("Bank charge") and why');
   await p.click('[data-testid="bank-add"]');
-  /* the Add button opens the ONE sheet (every line against the books), not a lone entry: the charge is a line of it, ready with what it would post */
+  /* the row's Add missing opens the ONE sheet on THIS line (the others stay on the page): the charge with what it would post, held until the owner says Yes */
   await p.waitForSelector('[data-testid="bank-sheet-lines"] .bd-row', { timeout: 10000 });
   const sheetRows = await p.$$eval('[data-testid="bank-sheet-lines"] .bd-row', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ')));
   if (process.env.DEBUG_PE) console.log(sheetRows.join(' // '));
@@ -138,8 +150,8 @@ const closing = (S) => S.opening + S.lines.reduce((t, l) => t + l.dr_minor - l.c
   ok(S.bodies.filter((x) => x.p === '/api/books/events').length === 0, 'the shop confirms: nothing is posted until the sheet is confirmed');
   const charge = p.locator('[data-testid="bank-sheet-lines"] .bd-row', { hasText: /23\.60/ }).first();
   for (const act of ['tick', 'inv', 'gst']) { const b2 = charge.locator('button[data-act=' + act + ']').first(); if (await b2.count()) { await b2.click(); await p.waitForTimeout(300); } }
-  await p.locator('#acc_sheet button', { hasText: /Add \d+ to your books/ }).first().click();
-  await p.locator('[role=dialog] button, dialog[open] button', { hasText: /^(Yes|Add|Confirm)/ }).last().click();
+  ok(/Add this line to your books/.test(await p.textContent('[data-testid="bank-sheet-add"]')) && await p.locator('[data-testid="bank-sheet-add"]:not([disabled])').count() === 1, 'answered ("Yes, this is right"), the sheet\'s one button reads "Add this line to your books"');
+  await p.click('[data-testid="bank-sheet-add"]'); /* W-54: ONE confirm: the line's Yes and this press are the owner's word; no second "Add n entries?" popup */
   await p.waitForFunction(() => !!document.querySelector('#acc_sheet') && /added to your books|Added/i.test(document.querySelector('#acc_sheet').innerText), null, { timeout: 8000 });
   const ev = S.bodies.filter((x) => x.p === '/api/books/events' && x.m === 'POST');
   ok(ev.length === 1 && /^bank:[0-9a-f]{24}-\d+$/.test(ev[0].body.client_ref), 'ONE entry posted through POST /events, client_ref = bank:<fingerprint>-<n> (' + (ev[0] && ev[0].body.client_ref) + ')');
@@ -153,11 +165,11 @@ const closing = (S) => S.opening + S.lines.reduce((t, l) => t + l.dr_minor - l.c
 
   /* ── 4 · THE STATEMENT (BRS) ── */
   await p.click('[data-testid="bank-more"]'); await p.click('[data-testid="bank-tab-brs"]'); await p.waitForSelector('[data-testid="bank-brs-card"]');
-  ok(await p.locator('[data-testid="brs-tied"]').count() === 1 && await p.locator('[data-testid="brs-untied"]').count() === 0, 'the BRS ties: "the books reconcile to the bank"');
+  ok(await p.locator('[data-testid="brs-tied"]').count() === 0 && /3 statement lines still need you: they are not explained/.test(await p.textContent('[data-testid="brs-untied"]')), 'with 3 lines still to answer the sheet does NOT say reconciled: it says "3 statement lines still need you" (R8-01: one reader for unexplained, the open lines)');
   const brs = await p.textContent('[data-testid="bank-brs-card"]'); if (process.env.DEBUG_PE) console.log(brs.slice(0, 700));
   okRead('BKS014', /Balance as per books/.test(brs) && /1,04,476\.40/.test(brs) && /Balance as per bank/.test(brs) && /1,09,016\.40/.test(brs), 'books vs bank: books 1,04,476.40 Dr (the API\'s ledger figure after the new entry) and bank 1,09,016.40 Dr (the statement\'s) :: ' + brs.replace(/ +/g, ' ').replace(/\n/g, ' ').slice(0, 300));
   ok(await p.locator('[data-testid="brs-issued"] .pe-row').count() === 1 && await p.locator('[data-testid="brs-bankcr"] .pe-row').count() === 2 && await p.locator('[data-testid="brs-bankdr"] .pe-row').count() === 1, 'every reconciling item is named: 1 cheque not presented · 2 bank credits not in the books · 1 bank debit');
-  okRead('BKS014', /Unexplained/.test(brs) && /0\.00/.test(brs.slice(brs.indexOf('Unexplained'))), 'the unexplained figure is nothing');
+  okRead('BKS014', /Unexplained/.test(brs) && /0\.00/.test(brs.slice(brs.indexOf('Unexplained'))), 'the sheet\'s own arithmetic leaves nothing unexplained (books 1,04,476.40 + 2,500.00 + 4,040.00 - 2,000.00 = bank 1,09,016.40)');
   await p.screenshot({ path: path.join(SHOTS, 'bank-brs-laptop.png') });
   ok(threw.length === 0, 'no page error' + (threw.length ? ': ' + threw[0] : ''));
   await ctx.close();
@@ -165,18 +177,22 @@ const closing = (S) => S.opening + S.lines.reduce((t, l) => t + l.dr_minor - l.c
   /* ── 5 · A CO-ASSIST · A FILE THAT IS NOT A STATEMENT · PHONE ── */
   {
     const S2 = stand(), c2 = await open(S2, RAVI); await load(c2.p);
-    await c2.p.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
+    await seeAll(c2.p);
     await c2.p.click('[data-testid^="bank-row-"] [data-caret]');
     ok(await status(c2.p, 'suggested') === 3 && await c2.p.locator('[data-testid="bank-add"], [data-testid="bank-dues"]').count() === 0, 'a co-assist reads the lines and is offered no Add missing');
     await c2.ctx.close();
     const S3 = stand(), c3 = await open(S3); await load(c3.p, 'hello\nthis is not a statement');
-    await c3.p.waitForSelector('[data-testid="pe-refused"]', { timeout: 8000 });
-    const why = await c3.p.textContent('[data-testid="pe-refused"]');
-    ok(why.trim().length > 5 && !/undefined|\[object|Error:/.test(why) && S3.ledgerCalls.length === 0, 'a file that is not a statement is refused in plain words, and the ledger is not even read (' + why.trim().slice(0, 70) + ')');
+    /* FIN-115: a file whose columns cannot be told is answered with the column question ("which column is which"), any other refusal with its sentence; either way nothing is read as a statement */
+    const said = c3.p.locator('[data-testid="pe-refused"], [data-testid="bank-map"]').first();
+    await said.waitFor({ timeout: 8000 });
+    const why = await said.textContent();
+    ok(why.trim().length > 5 && !/undefined|\[object|Error:/.test(why) && S3.ledgerCalls.length === 0 && await c3.p.locator('[data-testid="bank-summary"], [data-testid="bank-list"]').count() === 0, 'a file that is not a statement is not read: plain words, no summary and no lines, and the ledger is not even read (' + why.trim().slice(0, 70) + ')');
     await c3.ctx.close();
     const S4 = stand(), c4 = await open(S4, OWNER, { width: 390, height: 844 }); await load(c4.p);
-    await c4.p.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
-    let m = await noSide(c4.p); ok(m.d === 390 && m.m, '390 px: the lines do not scroll sideways (' + m.d + ')');
+    await c4.p.waitForSelector('[data-testid="bank-summary"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
+    let m = await noSide(c4.p); if (await c4.p.locator('[data-testid="bank-summary"]').count()) { ok(m.d === 390 && m.m, '390 px: the summary does not scroll sideways (' + m.d + ')'); await c4.p.screenshot({ path: path.join(SHOTS, 'bank-summary-phone.png') }); }
+    await seeAll(c4.p);
+    m = await noSide(c4.p); ok(m.d === 390 && m.m, '390 px: the lines do not scroll sideways (' + m.d + ')');
     await c4.p.screenshot({ path: path.join(SHOTS, 'bank-lines-phone.png') });
     await c4.p.click('[data-testid="bank-more"]'); await c4.p.click('[data-testid="bank-tab-brs"]'); await c4.p.waitForSelector('[data-testid="bank-brs-card"]');
     m = await noSide(c4.p); ok(m.d === 390 && m.m, '390 px: the statement does not scroll sideways (' + m.d + ')');
