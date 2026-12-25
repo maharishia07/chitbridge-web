@@ -48,7 +48,8 @@ function plcTable(reply, columns, currency) {
         (accounts.length > 1 && lines.length > 1 ? '<tr class="bk-sub"><td>' + esc(tx('Total') + ' ' + line.label) + '</td>' + (line.columns_minor || []).map(cell).join('') + cell(line.amount_minor) + '</tr>' : '');
     }).join('') +
     '<tr class="bk-tot"><td>' + esc(tx(title === 'Income' ? 'Total income' : 'Total expenses')) + '</td>' + columns.map((column) => cell(column[totals])).join('') + cell(reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_minor']) + '</tr>';
-  const profit = '<tr class="bk-tot"><td>' + esc(tx('Profit')) + '</td>' + columns.map((column) => cell(column.profit_minor)).join('') + cell(reply.profit_minor) + '</tr>';
+  const row = columns.map((column) => column.profit_minor).concat(reply.profit_minor);
+  const profit = '<tr class="bk-tot"><td>' + esc(bkProfitWord(row)) + '</td>' + row.map((minor) => cell(bkProfitShown(minor, row))).join('') + '</tr>';
   return '<div class="bk-scroll"><table class="bk-st" data-testid="pl-cols-table">' + head + '<tbody>' + section('Income', (reply.by_line || {}).income, 'income_minor') + section('Expenses', (reply.by_line || {}).expense, 'expense_minor') + profit + '</tbody></table></div>';
 }
 /** the server cut this column's period short of its month's end (a part month, hatched and said in words) */

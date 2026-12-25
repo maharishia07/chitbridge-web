@@ -81,7 +81,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
       ok(tag + 'empty customers side says "Nobody owes ' + name + '"', c === 'Nobody owes ' + name, c);
       ok(tag + 'no Total row on an empty side', !/Total/.test(c));
     } else {
-    ok(tag + 'columns Current · 1–30 · 31–60 · 61–90 · 90+ · Total', vp.width < 500 || ['current', '1–30', '31–60', '61–90', '90+', 'total'].every((x) => c.toLowerCase().includes(x)), c.slice(0, 200));
+    ok(tag + 'columns Not due · 1–30 · 31–60 · 61–90 · Over 90 · Total', vp.width < 500 || ['not due', '1–30', '31–60', '61–90', 'over 90', 'total'].every((x) => c.toLowerCase().includes(x)), c.slice(0, 200));
     if (vp.width < 500) console.log(tag + 'first card: ' + (await page.locator('[data-testid="bv-row-0"]').first().innerHTML().catch(() => '')).replace(/<[^>]+>/g, '|').replace(/[|]+/g, "|").slice(0, 400));
     ok(tag + 'a Total row', /Total/.test(c));
     }

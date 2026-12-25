@@ -14,6 +14,8 @@ const base = { Date, window: {}, esc: String, escJs: String, tx: (v) => v, txf: 
 /* 1. P&L columns */
 const pl = Object.assign({}, base);
 vm.createContext(pl);
+const oneLine = (name) => read('public/app/cap-books.js').split('\n').find((line) => line.startsWith('function ' + name + '('));
+vm.runInContext(oneLine('bkProfitWord') + '\n' + oneLine('bkProfitShown'), pl); /* plcTable says Profit or Loss through the page's one helper */
 vm.runInContext(strip(read('public/app/cap-books-plcols.js')), pl);
 const reply = { by: 'month', currency: 'AUD', total_income_minor: 900, total_expense_minor: 400, profit_minor: 500,
   columns: [{ from: '2026-07-01', to: '2026-07-31', income_minor: 600, expense_minor: 100, profit_minor: 500 }, { from: '2026-08-01', to: '2026-08-31', income_minor: 300, expense_minor: 300, profit_minor: 0 }],

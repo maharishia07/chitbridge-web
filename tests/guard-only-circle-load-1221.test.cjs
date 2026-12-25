@@ -20,6 +20,7 @@ function load(name, extra) {
   const box = { console, esc, tx: (s) => s, txf: (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? v[k] : '')) };
   box.window = box; box.globalThis = box; Object.assign(box, extra || {});
   vm.createContext(box);
+  vm.runInContext(require('./said-kit.cjs').SAID, box);
   vm.runInContext(fs.readFileSync(file, 'utf8'), box, { filename: file });
   box.get = (id) => vm.runInContext(id, box);
   return box;

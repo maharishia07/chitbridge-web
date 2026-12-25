@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const app = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8').split('\r\n').join('\n');
+global.CB_SAID = require('./said-kit.cjs').CB_SAID; /* the pages load day-book-kind.js before mis-charts.js */
 const MC = require(path.join(__dirname, '..', 'public', 'app', 'mis-charts.js'));
 const AU = { 1: 'Jan', 3: 'Mar', 6: 'June', 7: 'July', 9: 'Sept' };
 const deps = { tx: (s) => s, money: (m) => String(m), date: (ms, o) => (o.month === 'long' ? 'Month' : (AU[new Date(ms).getUTCMonth() + 1] || 'Xyz') + ' ' + String(new Date(ms).getUTCFullYear()).slice(2)) };
@@ -18,12 +19,13 @@ ok('the axis ticks: three letters on every short month', () => {
 ok('group keys read with their tax name in capitals', () => {
   const text = app('books-grant-cells.js'), at = text.indexOf('  function groupWords('), ctx = { root: { packWord: () => '' }, grantKit: { words: (s) => s, viewState: {} } }, tw = text.indexOf('  function taxWord(');
   vm.createContext(ctx);
+  vm.runInContext(require('./said-kit.cjs').SAID, ctx);
   vm.runInContext('var root = this.root, grantKit = this.grantKit;' + text.slice(tw, text.indexOf('\n  }\n', tw) + 5) + text.slice(at,text.indexOf('\n  }\n', at) + 5) + ';this.g = groupWords;', ctx);
   assert.strictEqual(ctx.g('gst_and_statutory'), 'GST and statutory');
   assert.strictEqual(ctx.g('trade_debtors'), 'Trade debtors');
 });
 ok('the Month lock column says Profit (FW-05: its cell holds the profit) and the Months list says Profit', () => {
-  assert.ok(/tx\('Profit'\)/.test(app('cap-books-lock.js')) && !/Income before tax/.test(app('cap-books-lock.js')));
+  assert.ok(/tx\('Profit \(loss\)'\)/.test(app('cap-books-lock.js')) && !/Income before tax/.test(app('cap-books-lock.js')));
   assert.ok(/'profit_minor', 'Profit'/.test(app('books-grant-reports.js')) && !/Income before tax/.test(app('books-grant-reports.js')));
 });
 ok('a balance-sheet head that is one ledger is said once', () => assert.ok(/mine\.length === 1 && String\(mine\[0\]\.code\) === String\(headGroup\.code\)/.test(app('cap-books.js'))));
