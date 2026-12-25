@@ -308,11 +308,11 @@
   }
   /** the three columns the form adds: both sides by name, then the one amount */
   function columns(currency) {
-    var account = function (key, label, field, testid) {
+    var accountColumn = function (key, label, field, testid) {
       return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: 200, maxw: 200, minw: 120, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
     };
     var amount = { key: 'amount', label: root.tx('Amount'), prio: 1, num: true, keep: true, html: true, w: 92, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
-    return [account('dracc', 'Debit a/c', 'dr_minor', 'db-dracc'), account('cracc', 'Credit a/c', 'cr_minor', 'db-cracc'), amount];
+    return [accountColumn('dracc', 'Debit a/c', 'dr_minor', 'db-dracc'), accountColumn('cracc', 'Credit a/c', 'cr_minor', 'db-cracc'), amount];
   }
   /** the month's heading says how many entries it holds (the server's count); day and week keep their own figures */
   function group(declared) {
