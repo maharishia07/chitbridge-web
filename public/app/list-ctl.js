@@ -468,6 +468,7 @@
         .slice(0, 3);
       out[column.key] = longest.reduce(function (widest, html) {
         probe.innerHTML = '<div class="cbl-cell' + cellClasses(column, 1) + '" style="display:inline-block;width:auto">' + html + '</div>'; /* the cell's own classes: a figure is set in the mono face and bold of its real cell, not the row's (walk 18 Nov: 480.00 and 12,000.00 cut at 1366) */
+        markFigures(probe); /* LW25-18: the real cell gets .cbl-figure (26 px at its end, not 12) after painting, so the probe must carry it before it is measured */
         return Math.max(widest, Math.ceil(probe.firstChild.getBoundingClientRect().width) + 4);
       }, 0);
     });
