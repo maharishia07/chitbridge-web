@@ -12,7 +12,7 @@
 'use strict';
 (function (root) {
   var doc = root.document;
-  var CSS =
+  var headCss =
     'html.bf-head #ba_band.bk-headed .ba-crumbs,html.bf-head #ba_band.bk-headed .ba-acting,html.bf-head #ba_band.bk-headed .bv-slot:empty{display:none}' +
     'html.bf-head #ba_band.bk-headed{position:relative}' +
     'html.bf-head .bk-headline{display:flex;flex:1 1 auto;min-width:0;align-items:baseline;gap:4px 12px;flex-wrap:wrap}' +
@@ -147,7 +147,7 @@
     if (!doc || typeof root.bookForm !== 'function' || !root.bookForm('head') || typeof root.MutationObserver !== 'function') return false;
     var style = doc.createElement('style');
     style.id = 'bk-head-css';
-    style.textContent = CSS;
+    style.textContent = headCss;
     doc.head.appendChild(style);
     new root.MutationObserver(paint).observe(doc.body, { childList: true, subtree: true, characterData: true });
     return true;
