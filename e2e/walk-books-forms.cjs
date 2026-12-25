@@ -17,7 +17,8 @@ const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');
 const books = require('./lib/books-api.cjs');
 const J = C.json;
-const PARTS = 'head,plchart,ledgerwin,bas,bs,daybook,ledgerpick,findings';
+/* FORM_OFF=<part> switches one form off: every step that proves that form must then be red. A mark that stays green is no mark. */
+const PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'bs', 'daybook', 'ledgerpick', 'findings'].filter((part) => part !== process.env.FORM_OFF).join(',');
 const WIDTHS = [{ width: 1138, height: 640 }, { width: 390, height: 844 }];
 const STORE = 'a0000000-0000-4000-8000-000000000001', GRANT = 'c0000000-0000-4000-8000-000000000001';
 const SHOTS = path.join(__dirname, 'shots');
@@ -37,9 +38,9 @@ const PL = {
 /* the same profit by month, as the API answers ?by=month: 30,000.00 (July) + 49,284.98 (August) = 79,284.98 */
 const column = (from, to, income, expense) => ({ from, to, total_income_minor: income, total_expense_minor: expense, profit_minor: income - expense });
 function byMonth() {
-  const out = JSON.parse(JSON.stringify(PL)); Object.assign(out, { by: 'month', compare: null, columns: [column('2026-07-01', '2026-07-31', 9500000, 6500000), column('2026-08-01', '2026-08-31', 10000000, 5071502)] });
-  out.by_line.income[0].accounts[0].columns_minor = [9500000, 10000000]; out.by_line.income[0].columns_minor = [9500000, 10000000];
-  out.by_line.expense[0].accounts[0].columns_minor = [6500000, 5071502]; out.by_line.expense[0].columns_minor = [6500000, 5071502];
+  const out = JSON.parse(JSON.stringify(PL)); Object.assign(out, { by: 'month', compare: null, columns: [column('2026-07-01', '2026-07-31', 9500000, 6500000), column('2026-08-01', '2026-08-31', 6000000, 4765500), column('2026-09-01', '2026-09-30', 7000000, 3306002)] });
+  out.by_line.income[0].accounts[0].columns_minor = [9500000, 6000000, 7000000]; out.by_line.income[0].columns_minor = [9500000, 6000000, 7000000];
+  out.by_line.expense[0].accounts[0].columns_minor = [6500000, 4765500, 3306002]; out.by_line.expense[0].columns_minor = [6500000, 4765500, 3306002];
   return out;
 }
 const item = (code, name, m, group, gname) => ({ code, name, role: 'x', amount_minor: m, prior_month_minor: m, prior_year_minor: m, group: { code: group, name: gname } });
@@ -80,17 +81,17 @@ function answer(r, seen) {
 
 /* each page: its address, the mark only the new form draws (none named: the class on the page is all the mark there is), the hand figure, and at which width the form is by design off */
 const PAGES = [
-  { id: 'overview', hash: 'overview', ready: '[data-testid="ov-headline"]', form: '[data-testid="ov-findings"]', part: 'findings', figure: 'A$1,180' },
+  { id: 'overview', hash: 'overview', ready: '[data-testid="ov-headline"]', form: '[data-testid="ov-findings"]', part: 'findings', figure: 'A$1,180.00' },
   { id: 'daybook', hash: 'daybook', ready: 'text=Debit a/c', phone: { ready: '[data-testid="db-reason"]' }, form: 'text=Debit a/c', part: 'daybook', figure: '1,234.50' /* the one-row form writes the currency once, over the table */, offAt: 390 },
-  { id: 'ledgers', hash: 'ledgers/1400', ready: '#lt_pane', form: '[data-testid="lp-box"]', part: 'ledgerpick', figure: 'A$1,234.50', phone: { figure: 'All ledgers · 3', form: null } /* a phone shows the list of ledgers, three in this chart, and not the ledger in the address: row PHONE-LEDGER-LINK-1 (P2) */ },
+  { id: 'ledgers', hash: 'ledgers/1400', ready: '#lt_pane', form: '[data-testid="lp-box"]', part: 'ledgerpick', figure: 'A$1,234.50', phone: { figure: 'All ledgers · 3', form: null } /* a phone shows the list of ledgers, three in this chart, and not the ledger in the address: row UX-282 (P2) */ },
   { id: 'tb', hash: 'tb', ready: '[data-testid="tb-open-1400"]', form: null, part: 'head', figure: 'A$140,610.05', head: true },
-  { id: 'pl', hash: 'pl', ready: '[data-testid="pl-table"]', form: '[data-testid="pl-cols-chart"]', part: 'plchart', figure: 'A$79,284.98', head: true, pick: ['#pl_by', 'month'] },
+  { id: 'pl', hash: 'pl', ready: '[data-testid="pl-table"]', form: '[data-testid="pl-cols-chart"]', part: 'plchart', onChart: '12,345' /* the middle month's figure: the old chart writes the first, the last and the highest only */, figure: 'A$79,284.98', head: true, pick: ['#pl_by', 'month'] },
   { id: 'bs', hash: 'bs', ready: '[data-testid="bs-cards"]', form: '[data-testid="bs-cards"]', part: 'bs', figure: 'A$126,600.33', head: true },
   { id: 'bas', hash: 'gstclose', ready: '[data-testid="pr-box-G1"]', form: '.pe-beside', part: 'bas', figure: 'A$110.00' }
 ];
 const look = (page, figure) => page.evaluate((want) => {
   const shown = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none'; };
-  /* KNOWN, row PHONE-CLIENT-CUT-1 (P3): on a phone the acting chip and the crumb cut the client's name; this exclusion goes when that row closes */
+  /* KNOWN, row UX-281 (P3): on a phone the acting chip and the crumb cut the client's name; this exclusion goes when that row closes */
   const cut = [...document.querySelectorAll('body *')].filter((e) => {
     if (e.closest('[data-testid="crumb-client"], [data-testid^="acting-"], header') && window.innerWidth < 500) return false;
     if (!shown(e) || !([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))) return false;
@@ -114,7 +115,9 @@ W.run('books-forms', async (w) => {
       for (const page0 of PAGES) {
         const P = vp.width < 700 ? Object.assign({}, page0, page0.phone) : page0;
         const id = seat + '-' + vp.width + '-' + P.id;
-        await w.step(id, P.id + ' in the new form, ' + seat + ' at ' + vp.width + ': its mark, the hand figure ' + P.figure + ', no text cut, no sideways scroll', async () => {
+        /* what a step proves of the NEW form: the head is the firm's, on a wide screen (books-head.js); a form off by design proves nothing */
+        const proves = P.offAt === vp.width || (!P.form && !(P.head && seat === 'firm' && vp.width >= 700)) ? 'page and figure only, the new form is not proven here' : 'its mark';
+        await w.step(id, P.id + ', ' + seat + ' at ' + vp.width + ': ' + proves + ', the hand figure ' + P.figure + ', no text cut, no sideways scroll', async () => {
           errs.length = 0;
           await page.goto('about:blank');
           await page.goto(w.base + '/accounts.html' + query + '#' + P.hash);
@@ -122,17 +125,18 @@ W.run('books-forms', async (w) => {
           if (P.pick) { await page.selectOption(P.pick[0], P.pick[1]); await page.waitForSelector(P.form, { timeout: 15000 }).catch(() => {}); }
           await page.waitForFunction((want) => (document.body.innerText || '').includes(want), P.figure, { timeout: 8000 }).catch(() => {});
           await page.waitForTimeout(700);
-          const partOn = await page.evaluate((part) => document.documentElement.classList.contains('bf-' + part), P.part);
           const designedOff = P.offAt === vp.width;
-          const mark = !P.form || designedOff || (await page.locator(P.form).count()) > 0;
+          const written = P.onChart ? await page.evaluate(() => [...document.querySelectorAll('[data-testid="pl-cols-chart"] svg text')].map((t) => t.textContent).join(' ')) : '';
+          const mark = !P.form || designedOff || ((await page.locator(P.form).count()) > 0 && (!P.onChart || written.includes(P.onChart)));
           const firmHead = seat !== 'firm' || !P.head || vp.width < 700 || (await page.locator('[data-testid="bk-head"]').count()) > 0;
           const seen = await look(page, P.figure);
           await page.screenshot({ path: path.join(SHOTS, 'books-forms-' + id + '.png') }).catch(() => {});
-          return { ok: partOn && mark && firmHead && seen.figure && seen.sideways <= 1 && !seen.cut.length && !errs.length,
-            saw: 'switch ' + partOn + ' · mark ' + mark + (designedOff ? ' (off by design on a phone)' : '') + ' · firm head ' + firmHead + ' · figure ' + seen.figure + ' · sideways ' + seen.sideways + ' · cut ' + (seen.cut.join(' | ') || 'none') + (errs.length ? ' · error ' + errs[0].slice(0, 120) : '') };
+          return { ok: mark && firmHead && seen.figure && seen.sideways <= 1 && !seen.cut.length && !errs.length,
+            saw: 'mark ' + mark + (designedOff ? ' (off by design on a phone)' : '') + (P.head ? ' · head drawn ' + (await page.locator('[data-testid="bk-head"]').count()) : '') + (P.onChart ? ' · chart writes ' + written.slice(0, 120) : '') + ' · figure ' + seen.figure + ' · sideways ' + seen.sideways + ' · cut ' + (seen.cut.join(' | ') || 'none') + (errs.length ? ' · error ' + errs[0].slice(0, 120) : '') };
         });
       }
       if (vp.width > 700) await w.step(seat + '-' + vp.width + '-ledgerwin', /* the own window is a wide screen's: a phone shows the ledger whole */ 'the ledger box opens the ledger\'s own window, ' + seat + ' at ' + vp.width, async () => {
+        errs.length = 0;
         await page.goto('about:blank');
         await page.goto(w.base + '/accounts.html' + query + '#ledgers/1400');
         await page.waitForSelector('#lt_pane', { state: 'attached', timeout: 30000 });
@@ -141,7 +145,7 @@ W.run('books-forms', async (w) => {
         await page.waitForSelector('[data-testid="ledger-window-title"]', { timeout: 8000 });
         const seen = await look(page, 'A$1,234.50');
         await page.screenshot({ path: path.join(SHOTS, 'books-forms-' + seat + '-' + vp.width + '-ledgerwin.png') }).catch(() => {});
-        return { ok: seen.figure && seen.sideways <= 1 && !seen.cut.length, saw: 'figure ' + seen.figure + ' · sideways ' + seen.sideways + ' · cut ' + (seen.cut.join(' | ') || 'none') };
+        return { ok: seen.figure && seen.sideways <= 1 && !seen.cut.length && !errs.length, saw: 'figure ' + seen.figure + ' · sideways ' + seen.sideways + ' · cut ' + (seen.cut.join(' | ') || 'none') + (errs.length ? ' · error ' + errs[0].slice(0, 120) : '') };
       });
       if (unserved.size) console.log('not served (' + seat + ' ' + vp.width + '): ' + [...unserved].join(' , '));
       await ctx.close();
