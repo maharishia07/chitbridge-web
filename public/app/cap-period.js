@@ -209,7 +209,7 @@ async function peAssetsList() {
     const refusal = peWhy(problem, tx('Could not be read'));
     host.innerHTML = '<div class="' + (refusal.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (refusal.calm ? '⏳ ' : '') + esc(refusal.text) + '</div>'; return;
   }
-  periodState.assets = (assetsAnswer && assetsAnswer.assets) || [];
+  periodState.assets = (assetsAnswer && assetsAnswer.assets) || []; periodState.saleTax = (assetsAnswer && assetsAnswer.sale_tax) || null;
   const list = (assetsAnswer && assetsAnswer.net_block) || [];
   CBList.reset && CBList.reset('assets');
   CBList.mount(host, {
@@ -291,43 +291,6 @@ async function peAssetSave(btn) {
       peAssetsList();
     } catch (e) {
       peBad('pa_fout', e);
-    }
-  });
-}
-/** the sell-asset form for one asset */
-function peSellForm(id) {
-  periodState.ref['sell' + id] = periodState.ref['sell' + id] || bkRef();
-  const asset = (periodState.assets || []).filter((x) => x.asset_id === id)[0] || {};
-  peEl('pa_form').innerHTML =
-    '<div class="pe-card" data-testid="pa-sell-form"><div class="pe-sub">' +
-    esc(asset.name || '') +
-    '</div><div class="pe-form">' +
-    peField('pd_date', 'Sold or scrapped on', peInput('pd_date', peYmd(new Date()), '', 'date')) +
-    peField('pd_get', 'What it fetched (empty if scrapped)', peAmt('pd_get', '', tx('Leave empty if scrapped'))) +
-    peField('pd_into', 'Money came into', peSel('pd_into', peModeList(), 'bank')) +
-    '</div><div class="supacts">' +
-    peBtn('pd-save', 'Save', "peSellSave(this,'" + escJs(id) + "')", undefined, 'POST /assets/:id/dispose') +
-    peBtn('pd-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '', '-') +
-    '</div><div id="pd_out" class="pe-slot"></div></div>';
-  peEl('pa_form').scrollIntoView && peEl('pa_form').scrollIntoView({ block: 'nearest' });
-}
-/** save the sale of one asset */
-async function peSellSave(btn, id) {
-  const body = { date: peVal('pd_date'), into: peVal('pd_into'), client_ref: periodState.ref['sell' + id] };
-  if (peVal('pd_get')) {
-    const minorAmount = bkMoneyMinor(peVal('pd_get'));
-    if (isNaN(minorAmount)) return peBad('pd_out', tx('What it fetched must be an amount.'));
-    body.proceeds_minor = minorAmount;
-  }
-  await bkOnce('pe-sell-' + id, btn, async () => {
-    try {
-      const reply = await api('perAssetSell', { params: { id }, body });
-      periodState.ref['sell' + id] = null;
-      peEl('pa_form').innerHTML = '';
-      peOk('pa_out', esc(txf('Saved · {no}', { no: (reply && reply.entry_no) || '' })));
-      peAssetsList();
-    } catch (e) {
-      peBad('pd_out', e);
     }
   });
 }
