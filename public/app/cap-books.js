@@ -3673,6 +3673,7 @@ function bkLgHeadSlot(el, ownsParty) {
       '</button>';
   if (ownsParty) slotHtml += bkLgPartyButtons();
   el.innerHTML = slotHtml;
+  if (typeof bkPickMount === 'function') bkPickMount(el); /* the ledger switch box in the title (cap-books-ledgerpick.js) */
   if (typeof BK.slotWho === 'function') BK.slotWho(el);
 }
 /** the one-party ledger's slot buttons: the party picker, Statement, and Pay / Receive */

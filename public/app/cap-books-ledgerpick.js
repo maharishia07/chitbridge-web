@@ -1,0 +1,225 @@
+/* cap-books-ledgerpick.js — go from one ledger to another without the list: the ledger's title is a box (number or name), ‹ › to the neighbour, and the T-account's other side opens its ledger (the owner, 25 Dec 2026).
+ * OWNS      bkPickAll (every ledger in the tree's order) · bkPickShown (what the box lists for the typed words) · bkPickMount (the box in the Ledgers title) · bkPickOtherHTML (the T's other side as a link)
+ * CALLED BY cap-books.js bkLgHeadSlot (bkPickMount) · cap-books-taccount.js bkTLineWords (bkPickOtherHTML) · tests/ledger-pick-1225.test.cjs
+ * FLOW      the tree's own answer (BK.lt.model, BK.lt.bal) and its own search (bkLtLedgerHit) ──▶ a combobox (WAI-ARIA) ──▶ bkLtPickLedger, the tree's own way of opening a ledger; no read of its own, the chosen period and view stay
+ * ⭐ Behind bookForm('ledgerpick'): off or missing, the page is as before. A party's statement keeps its own picker.
+ * CARD      14-accounting/books
+ * ID        BKS032
+ * OWNER     cb-accounting
+ * RISK      ui (screen only; posts nothing)
+ */
+'use strict';
+
+/** the box's state while it is open: the typed words, whether all ledgers are listed, the highlighted row */
+var BK_PICK = { open: false, words: '', all: false, at: 0 };
+
+/** is the part switched on for this device */
+function bkPickOn() {
+  return typeof bookForm === 'function' && bookForm('ledgerpick');
+}
+
+/** every ledger of the tree, in the order of the list on the left (a band's control accounts, then its groups) */
+function bkPickAll() {
+  var out = [];
+  (BK.lt.model || []).forEach(function (band) {
+    band.ctrl.forEach(function (entry) { out.push(entry); });
+    band.groups.forEach(function (group) { group.accts.forEach(function (entry) { out.push(entry); }); });
+  });
+  return out;
+}
+
+/** a ledger as the box names it: its number and the tree's short name */
+function bkPickName(entry) {
+  return entry.code + ' ' + (entry.short || bkShort(null, entry.name));
+}
+
+/** what the box lists: the matches of the typed words; with none typed the ledgers with activity, then the rest behind "All N ledgers" */
+function bkPickShown(words) {
+  var all = bkPickAll(), query = String(words || '').trim().toLowerCase();
+  if (query) {
+    var matches = bkLtHit(query);
+    return { total: all.length, found: all.filter(function (entry) { return bkLtLedgerHit(entry, query, matches); }), active: [] };
+  }
+  return { total: all.length, found: null, active: all.filter(function (entry) { return bkLtActive(entry.code); }) };
+}
+
+/** the ledger before and after this one among those with activity (null at an end) */
+function bkPickNeighbours(code) {
+  var list = bkPickShown('').active;
+  var at = list.map(function (entry) { return String(entry.code); }).indexOf(String(code));
+  return { before: at > 0 ? list[at - 1] : null, after: at >= 0 && at < list.length - 1 ? list[at + 1] : null };
+}
+
+/** one row of the list: number, name, the balance the tree shows */
+function bkPickRowHTML(entry, index) {
+  var balance = bkLtBal(entry.code).replace(/ data-testid="[^"]*"/, ''); /* the tree keeps the one bal-<code> */
+  return '<div role="option" id="lp-o-' + index + '" class="lp-row" data-testid="lp-opt-' + esc(entry.code) + '" data-code="' + esc(entry.code) + '" aria-selected="' + (index === BK_PICK.at) + '"><span>' + esc(bkPickName(entry)) + '</span>' + balance + '</div>';
+}
+
+/** a headed block of rows */
+function bkPickGroupHTML(heading, entries, from) {
+  if (!entries.length) return '';
+  var rows = entries.map(function (entry, index) { return bkPickRowHTML(entry, from + index); }).join('');
+  return '<div role="group" aria-label="' + esc(heading) + '"><div class="lp-head" aria-hidden="true">' + esc(heading) + '</div>' + rows + '</div>';
+}
+
+/** the list for typed words: the matches, or the words that found nothing */
+function bkPickFoundHTML(found) {
+  if (found.length) return bkPickGroupHTML(tx('Ledgers'), found, 0);
+  return '<div class="lp-none" data-testid="lp-none">' + esc(txf('No ledger with “{q}”.', { q: BK_PICK.words.trim() })) + '</div>';
+}
+
+/** the list's inside for the current words */
+function bkPickListHTML() {
+  var shown = bkPickShown(BK_PICK.words);
+  if (shown.found) return bkPickFoundHTML(shown.found);
+  var everyLabel = txf('All {n} ledgers', { n: shown.total }), at = shown.active.length;
+  var html = bkPickGroupHTML(tx('Ledgers with activity'), shown.active, 0);
+  if (BK_PICK.all) return html + bkPickGroupHTML(everyLabel, bkPickAll(), at);
+  return html + '<div role="option" id="lp-o-' + at + '" class="lp-row lp-all" data-all="1" data-testid="lp-all" aria-selected="' + (at === BK_PICK.at) + '">' + esc(everyLabel) + '</div>';
+}
+
+/** tell the box which row is highlighted */
+function bkPickHighlight(box, list) {
+  var rows = list.querySelectorAll('[role="option"]');
+  if (BK_PICK.at >= rows.length) BK_PICK.at = Math.max(0, rows.length - 1);
+  var row = rows[BK_PICK.at];
+  if (!row) { box.removeAttribute('aria-activedescendant'); return; }
+  row.setAttribute('aria-selected', 'true');
+  box.setAttribute('aria-activedescendant', row.id);
+  row.scrollIntoView({ block: 'nearest' });
+}
+
+/** draw the list, or take it away */
+function bkPickPaint(box, list) {
+  list.hidden = !BK_PICK.open;
+  box.setAttribute('aria-expanded', String(BK_PICK.open));
+  list.innerHTML = BK_PICK.open ? bkPickListHTML() : '';
+  bkPickHighlight(box, list);
+}
+
+/** nothing typed, nothing open */
+function bkPickReset() {
+  BK_PICK = { open: false, words: '', all: false, at: 0 };
+}
+
+/** close the list and put the open ledger's own name back */
+function bkPickClose(box, list) {
+  bkPickReset();
+  box.value = box.getAttribute('data-name');
+  bkPickPaint(box, list);
+}
+
+/** open a ledger the way the list on the left does, and leave the keyboard on the box */
+function bkPickLedger(code) {
+  bkPickReset();
+  bkLtPickLedger(String(code));
+  setTimeout(function () { var box = document.getElementById('lp_q'); if (box) box.focus(); }, 0);
+}
+
+/** take a row of the list: a ledger opens, "All N ledgers" lists them */
+function bkPickTake(box, list, row) {
+  if (!row) return;
+  if (!row.getAttribute('data-all')) { bkPickLedger(row.getAttribute('data-code')); return; }
+  BK_PICK.all = true;
+  bkPickPaint(box, list);
+}
+
+/** move the highlight; a closed list opens first */
+function bkPickMove(box, list, step) {
+  if (BK_PICK.open) BK_PICK.at = Math.max(0, BK_PICK.at + step);
+  else BK_PICK.open = true;
+  bkPickPaint(box, list);
+}
+
+/** the combobox keys: arrows move, Enter takes the highlighted row (the first match), Escape closes */
+function bkPickKey(event, box, list) {
+  var key = event.key;
+  if (key === 'ArrowDown' || key === 'ArrowUp') bkPickMove(box, list, key === 'ArrowDown' ? 1 : -1);
+  else if (key === 'Enter' && BK_PICK.open) bkPickTake(box, list, list.querySelectorAll('[role="option"]')[BK_PICK.at]);
+  else if (key === 'Escape' && BK_PICK.open) bkPickClose(box, list);
+  else return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+/** the box's own events */
+function bkPickWire(box, list) {
+  box.addEventListener('click', function () { BK_PICK.open = true; box.select(); bkPickPaint(box, list); });
+  box.addEventListener('input', function () { BK_PICK.open = true; BK_PICK.words = box.value; BK_PICK.at = 0; bkPickPaint(box, list); });
+  box.addEventListener('keydown', function (event) { bkPickKey(event, box, list); });
+  box.addEventListener('blur', function () { if (BK_PICK.open) bkPickClose(box, list); });
+  list.addEventListener('mousedown', function (event) { event.preventDefault(); }); /* the box keeps the keyboard, so a press on a row is not lost to blur */
+  list.addEventListener('click', function (event) { bkPickTake(box, list, event.target.closest('[role="option"]')); });
+}
+
+/** ‹ or ›: the neighbour ledger, named for the ear and in the tooltip so it is not taken for the period's arrows */
+function bkPickArrow(testId, glyph, word, entry) {
+  var button = document.createElement('button');
+  var label = entry ? tx(word) + ': ' + bkPickName(entry) : tx(word);
+  button.type = 'button';
+  button.className = 'cbl-tbtn cbl-ico lp-step';
+  button.setAttribute('data-testid', testId);
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.textContent = glyph;
+  button.disabled = !entry;
+  if (entry) button.addEventListener('click', function () { bkPickLedger(entry.code); });
+  return button;
+}
+
+/** the box that holds the open ledger's name */
+function bkPickBoxHTML(name) {
+  return '<input id="lp_q" data-testid="lp-box" class="lp-box" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lp_list" autocomplete="off" spellcheck="false" aria-label="' +
+    esc(tx('Ledger: number or name')) + '" value="' + esc(name) + '" data-name="' + esc(name) + '">';
+}
+
+/** the (hidden) list under the box */
+function bkPickList() {
+  var list = document.createElement('div');
+  list.id = 'lp_list';
+  list.className = 'lp-list';
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', tx('Ledgers'));
+  list.setAttribute('data-testid', 'lp-list');
+  list.hidden = true;
+  return list;
+}
+
+/** put the box in the Ledgers title, where the ledger's name stood */
+function bkPickMount(slot) {
+  var title = slot && slot.closest && slot.closest('.cbl-title'), selection = BK.lt.sel;
+  var heading = title && title.querySelector('h1');
+  if (!heading || !bkPickOn() || !selection || selection.party) return;
+  var entry = bkLtAcct(selection.code);
+  if (!entry || heading.querySelector('#lp_q')) return;
+  var around = bkPickNeighbours(entry.code), list = bkPickList();
+  heading.innerHTML = bkPickBoxHTML(bkPickName(entry));
+  var box = heading.firstChild;
+  heading.insertBefore(bkPickArrow('lp-prev', '‹', 'Previous ledger', around.before), box);
+  heading.appendChild(bkPickArrow('lp-next', '›', 'Next ledger', around.after));
+  title.appendChild(list);
+  bkPickReset();
+  bkPickWire(box, list);
+}
+
+/** the T-account's other side as a press that opens that ledger; '' when the part is off or the line carries no ledger of the list */
+function bkPickOtherHTML(line, words) {
+  var code = line && line.other && line.other.code;
+  if (!words || code == null || !bkPickOn() || !bkLtAcct(String(code))) return '';
+  return '<a href="#" role="button" class="tac-go" data-testid="tac-ledger" data-code="' + esc(code) + '" onclick="event.stopPropagation();bkPickLedger(this.dataset.code);return false">' + esc(words) + '</a>';
+}
+
+/** the box's own style, only under html.bf-ledgerpick's marks (its elements exist only when the part is on) */
+var BK_PICK_CSS = 'html.bf-ledgerpick #bk_lt .cbl-title{position:relative}html.bf-ledgerpick #bk_lt .cbl-title h1{display:flex;align-items:center;gap:4px;overflow:visible}' +
+  '.lp-box{flex:1 1 12ch;min-width:0;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 8px;text-overflow:ellipsis}.lp-step{flex:0 0 auto}.lp-step:disabled{opacity:.35}' +
+  '.lp-list{position:absolute;top:100%;inset-inline-start:8px;width:min(440px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:14px}' +
+  '.lp-list[hidden]{display:none}#bk_lt #lg_out.lg-tview > .cbl-title > .lp-list:not([hidden]){display:block}#bk_lt #lg_out.lg-tview,#bk_lt #lg_out.lg-tview > .cbl-title{overflow:visible}' +
+  '.lp-head{padding:6px 12px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--grey)}.lp-row{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;cursor:pointer;min-height:32px;align-items:center}' +
+  '.lp-row[aria-selected="true"],.lp-row:hover{background:var(--blue-soft,rgba(36,104,189,.14))}.lp-all{border-top:1px solid var(--line);font-weight:600}.lp-none{padding:10px 12px;color:var(--grey)}';
+if (typeof document !== 'undefined' && document.head && bkPickOn() && !document.getElementById('lp_css')) {
+  var bkPickStyle = document.createElement('style');
+  bkPickStyle.id = 'lp_css';
+  bkPickStyle.textContent = BK_PICK_CSS;
+  document.head.appendChild(bkPickStyle);
+}

@@ -185,12 +185,16 @@ function bkLtPartyNodes(entry, list) {
     };
   });
 }
+/** the ONE search rule for a ledger: its number's beginning, or any part of its name (the tree's find box and the title's switch box) */
+function bkLtLedgerHit(entry, query, matches) {
+  return String(entry.code).indexOf(query) === 0 || matches(entry.name, bkShort(entry, entry.name));
+}
 /** a band's control ledgers (always listed, with their parties) that the find box keeps */
 function bkLtCtrlKids(item, query, matches) {
   var kids = [];
   item.ctrl.forEach(function (entry) {
     var all = bkLtParties(entry.code),
-      self = !query || String(entry.code).indexOf(query) === 0 || matches(entry.name, bkShort(entry, entry.name));
+      self = !query || bkLtLedgerHit(entry, query, matches);
     var matched = all.filter(function (element) {
       return matches(element.party_no, element.name, bkShort(element, element.name));
     });
@@ -204,7 +208,7 @@ function bkLtGroupKids(item, query, matches) {
   var kids = [];
   item.groups.forEach(function (group, groupIndex) {
     var list = group.accts.filter(function (entry) {
-      if (query) return String(entry.code).indexOf(query) === 0 || matches(entry.name, bkShort(entry, entry.name)); /* a search finds a hidden ledger too (W15-106) */
+      if (query) return bkLtLedgerHit(entry, query, matches); /* a search finds a hidden ledger too (W15-106) */
       return bkLtShown(entry.code);
     });
     if (!list.length) return;

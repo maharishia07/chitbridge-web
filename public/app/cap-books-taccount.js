@@ -92,7 +92,8 @@ async function bkTOpen(row) {
 /** the words of a line: the other account (the ledger's own Details words), the entry number, the contra offer and the reversal link (the page's one renderer, bkRevLinkHTML) */
 function bkTLineWords(item, number, revId) {
   var line = item.line, reversal = typeof bkRevLinkHTML === 'function' ? bkRevLinkHTML(line, { near: item.near, go: 'bkTGoto', box: revId, chip: true }) : '';
-  return esc(bkLgOtherWords(line) || bkEntryHeadWord(line)) + (number ? ' <small class="mono">' + esc(number) + '</small>' : '') + bkTContraHTML(line) + reversal;
+  var other = bkLgOtherWords(line), press = typeof bkPickOtherHTML === 'function' ? bkPickOtherHTML(line, other) : ''; /* the other side's name opens its ledger (ledgerpick) */
+  return (press || esc(other || bkEntryHeadWord(line))) + (number ? ' <small class="mono">' + esc(number) + '</small>' : '') + bkTContraHTML(line) + reversal;
 }
 /** a line between two bank or cash accounts is a contra: it offers the other side beside it (a split has no single other account, so none is offered) */
 function bkTContraHTML(line) {
