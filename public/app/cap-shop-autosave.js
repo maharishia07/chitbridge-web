@@ -4,7 +4,7 @@
  * CARD      28-platform-and-operations/settings
  * RISK      plain
  * OWNS      the autosave queue (shopAutosave) · shopOnChange · the leave guard's four answers (shopHasPending · shopFlushPending · shopDiscard · shopUnsavedWords) · "✓ Saved" · one pass of saving
- * CALLED BY cap-shop.js (CBShop.mount wires shopOnChange; vaultCardHTML registers the guard), at run time; loaded through CAP_WITH.shop (app.html) and a script tag on settings.html
+ * CALLED BY cap-shop.js (CBShop.mount wires shopOnChange; vaultCardHTML registers the guard), at run time; loaded by a script tag on settings.html (the one page that saves by itself)
  * FLOW      a change → queued → 500 ms → one PATCH and one vault save → "✓ Saved"; refused, emptied or invalid stays "not saved" and leaving asks
  * Host globals: api · UI · val · tx · CBAction · CBShell · CBOffline, and cap-shop.js SHOP_FIELDS · shopCardState · isActorSeat · vaultSaveQuiet · vaultSaveFailed · _vaultPaint.
  */
