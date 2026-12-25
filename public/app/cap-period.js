@@ -769,7 +769,7 @@ function peReturnWord(answer) {
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
   peReturnMenuWord(word);
   const node = document.getElementById('title');
-  if (node && typeof BK !== 'undefined' && BK.tab === 'gstclose') node.textContent = peBasTitle(answer, word);
+  if (node && typeof BK !== 'undefined' && BK.tab === 'gstclose') peBasTitlePaint(node, answer, word);
 }
 /** the picks that change the list of periods itself (monthly or quarterly, the tax-year stagger); every other pick keeps the period the person chose */
 const PE_RET_PERIOD_RESETS = ['frequency', 'stagger'];
@@ -974,7 +974,7 @@ function peReturnClaimMark(r, b) {
 const PE_RET_STATE = { set_off: 'closed', months_locked: 'closed', year_closed: 'closed with the year', declared_lodged: 'lodged, as you said' };
 /** YE-F-06: the ONE stage word of a return — the server's `stage` (declared_lodged · overdue · closed · prepared), else derived from the period's state for an older api: the note under the total and the copied figures say the same thing */
 function peReturnStage(r) {
-  if (r.stage && r.stage.code === 'part') return { word: txf('So far, to {day}', { day: bkDate(r.stage.to) }), lodge: false }; /* P2-4: figures up to today, not a return to lodge */
+  const soFar = typeof peBasPartTo === 'function' ? peBasPartTo(r) : r.stage && r.stage.code === 'part' && r.stage.to; /* the ONE "is it running" read: card mark, print, copy and file ask here */ if (soFar) return { word: txf('So far, to {day}', { day: bkDate(soFar) }), lodge: false }; /* P2-4: figures up to today, not a return to lodge */
   if (r.stage && r.stage.words) return { word: tx(r.stage.words), lodge: r.stage.code !== 'declared_lodged' }; /* the server's one stage word (api: GET /returns stage) */
   const cur = (r.periods || []).find((item) => r.period && item.period === r.period.period);
   if (cur && cur.state === 'declared_lodged') {
@@ -1114,7 +1114,7 @@ function peReturnOpen(code) {
 function peReturnBlock(returnAnswer) {
   const currency = returnAnswer.currency,
     period = returnAnswer.period || {},
-    lines = [(returnAnswer.name || returnAnswer.form) + ' · ' + (period.label || period.period || '') + (period.due ? ' · ' + tx('due') + ' ' + period.due : '')];
+    lines = [(returnAnswer.name || returnAnswer.form) + ' · ' + (period.label || period.period || '') + (period.due ? ' · ' + tx('due') + ' ' + bkDate(period.due) : '')];
   (returnAnswer.boxes || []).forEach((item) => {
     if (item.amount_minor == null && item.tax_minor == null) return;
     lines.push(
@@ -1124,7 +1124,7 @@ function peReturnBlock(returnAnswer) {
     );
   });
   peToPayCopyLines(returnAnswer).forEach((line) => lines.push(line)); /* C01: the same amount and parts the headline shows */
-  lines.push(peReturnStage(returnAnswer).word + ' · ChitBridge');
+  lines.push((typeof peBasSays === 'function' ? peBasSays(returnAnswer) : peReturnStage(returnAnswer).word) + ' · ChitBridge');
   return lines.join('\n');
 }
 /** copy the return text to the clipboard */

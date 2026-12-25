@@ -866,8 +866,10 @@ jobs:
           node tests/daybook-counted-as.test.cjs
           node tests/dispute-state-word.test.cjs
           node tests/firm-walk-1225.test.cjs
+          node tests/books-daybook-rows.test.cjs
           node tests/books-form-switch.test.cjs
           node tests/ledger-pick-1225.test.cjs
+          node tests/stranger-walk-1225.test.cjs
           node tests/books-bs-form.test.cjs
           node tests/bas-row9-acc571.test.cjs
           node tests/books-head-1225.test.cjs
@@ -1206,6 +1208,7 @@ jobs:
             e2e/bank-part-accept-1225.test.cjs \
             e2e/bank-group-window.test.cjs \
             e2e/books-ledger-window.test.cjs \
+            e2e/books-bas-head.test.cjs \
             e2e/bank-answer-wins-1225.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \

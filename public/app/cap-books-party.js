@@ -274,17 +274,27 @@ function cbPickStyle() {
   style.textContent = CB_PICK_CSS;
   document.head.appendChild(style);
 }
-/** one arrow button: dir -1 reads "earlier" (the list's first side), +1 "later" */
-const cbPickArrow = (id, dir, reverse, code, order) =>
-  '<button type="button" data-cbsid="' + code + '" data-testid="' + id + '-' + (dir < 0 ? 'prev' : 'next') + '" style="order:' + order + '" aria-label="' + esc(tx(dir < 0 ? 'Earlier' : 'Later')) +
-  '" data-pick="' + esc(id) + '" data-dir="' + dir + '" data-reverse="' + (reverse ? 'true' : 'false') + '" onclick="cbPickStep(this.dataset.pick, Number(this.dataset.dir), this.dataset.reverse === \'true\')">' + (dir < 0 ? '‹' : '›') + '</button>';
+/** the mark of a step arrow: the stop form |‹ ›| when there is nowhere further (books-form part 'bas') */
+const cbPickMark = (dir, end) => (end && typeof bookForm === 'function' && bookForm('bas') ? (dir < 0 ? '|‹' : '›|') : dir < 0 ? '‹' : '›');
+/** one arrow button: dir -1 reads "earlier" (the list's first side), +1 "later"; at the end of the list it is the stop mark, pale and disabled */
+const cbPickArrow = (id, dir, reverse, code, order, end) =>
+  '<button type="button" data-cbsid="' + code + '" data-testid="' + id + '-' + (dir < 0 ? 'prev' : 'next') + '" style="order:' + order + '" aria-label="' + esc(tx(dir < 0 ? 'Earlier' : 'Later')) + '"' + (end ? ' disabled' : '') +
+  ' data-pick="' + esc(id) + '" data-dir="' + dir + '" data-reverse="' + (reverse ? 'true' : 'false') + '" onclick="cbPickStep(this.dataset.pick, Number(this.dataset.dir), this.dataset.reverse === \'true\')">' + cbPickMark(dir, end) + '</button>';
+/** is there nowhere to go that way, read from the select as it is drawn (books-form part 'bas'; off = the arrows as before) */
+function cbPickAtEnd(selectHtml, dir, reverse) {
+  if (typeof bookForm !== 'function' || !bookForm('bas')) return false;
+  const options = selectHtml.match(/<option\b[^>]*>/g) || [],
+    next = Math.max(0, options.findIndex((option) => / selected\b/.test(option))) + dir * (reverse ? -1 : 1);
+  return next < 0 || next >= options.length;
+}
 /**
  * a select (already built, id given) with ‹ › around it. The select stays FIRST in the markup, so a label around it still hands its click to the select, never to an arrow; CSS order puts ‹ before it.
  * codes { earlier, later } are the register codes of the two arrows; reverse = the list is newest first (the return's periods), so ‹ means the next option.
  */
 function cbPickWrap(selectHtml, id, codes, reverse) {
   cbPickStyle();
-  return '<span class="rp-pick">' + selectHtml + cbPickArrow(id, -1, reverse, codes.earlier, -1) + cbPickArrow(id, 1, reverse, codes.later, 1) + '</span>';
+  const arrow = (dir, code) => cbPickArrow(id, dir, reverse, code, dir, cbPickAtEnd(selectHtml, dir, reverse));
+  return '<span class="rp-pick">' + selectHtml + arrow(-1, codes.earlier) + arrow(1, codes.later) + '</span>';
 }
 /** moves the select by one option and lets the screen's own change handler run; at the end of the list nothing moves */
 function cbPickStep(id, dir, reverse) {
