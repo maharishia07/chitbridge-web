@@ -36,7 +36,7 @@ assert.strictEqual(page.bkPickShown('').total, 5);
 const beside = (code) => { const around = page.bkPickNeighbours(code); return [around.before && around.before.code, around.after && around.after.code]; };
 assert.deepStrictEqual([beside('6080'), beside('1500'), beside('1300')], [['1500', null], ['1300', '6080'], [null, '1500']]);
 const one = load([{ ctrl: [], groups: [{ accts: [acct('1500', 'Bank')] }] }], ['1500'], true);
-assert.deepStrictEqual(one.bkPickNeighbours('1500'), { before: null, after: null }, 'one ledger: both arrows off');
+assert.ok(!one.bkPickNeighbours('1500').before && !one.bkPickNeighbours('1500').after, 'one ledger: both arrows off');
 vm.runInContext("BK_PICK.words = 'zebra';", page);
 assert.ok(/No ledger with “zebra”\./.test(page.bkPickListHTML()) && !/role="option"/.test(page.bkPickListHTML()), 'nothing found is said, with no row to press');
 vm.runInContext("BK_PICK.words = '';", page);

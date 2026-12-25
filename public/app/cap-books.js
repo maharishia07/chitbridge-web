@@ -3657,7 +3657,7 @@ function bkLgDiffNotice(figures, currency) {
   };
 }
 /** the grid's top-bar slot: back, fold and download buttons (the party's statement and Pay / Receive when the ledger is one party's) */
-function bkLgHeadSlot(el, ownsParty) {
+function bkLgHeadSlot(headSlot, ownsParty) {
   var slotHtml = '';
   if (BK.backTo) /* ACC-357: opened from a return's box: Back goes to the return, on the same period */
     slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn" data-lt="backto" data-testid="lt-backto">‹ ' + esc(txf('Back to {form}', { form: BK.backTo.label })) + '</button>';
@@ -3672,9 +3672,9 @@ function bkLgHeadSlot(el, ownsParty) {
       esc(tx('Ledgers')) +
       '</button>';
   if (ownsParty) slotHtml += bkLgPartyButtons();
-  el.innerHTML = slotHtml;
-  if (typeof bkPickMount === 'function') bkPickMount(el); /* the ledger switch box in the title (cap-books-ledgerpick.js) */
-  if (typeof BK.slotWho === 'function') BK.slotWho(el);
+  headSlot.innerHTML = slotHtml;
+  if (typeof bkPickMount === 'function') bkPickMount(headSlot); /* the ledger switch box in the title (cap-books-ledgerpick.js) */
+  if (typeof BK.slotWho === 'function') BK.slotWho(headSlot);
 }
 /** the one-party ledger's slot buttons: the party picker, Statement, and Pay / Receive */
 function bkLgPartyButtons() {

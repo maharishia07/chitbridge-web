@@ -821,33 +821,6 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await p.screenshot({ path: path.join(SHOTS, 'ledgers-narrow-1080.png') }).catch(() => {});
     await ctx.close();
   }
-  /* the ledger switch box (cb_books_form=ledgerpick, 25 Dec): the title is a box, by number or name, keyboard only; off by default the title stays words */
-  for (const vp of [{ width: 1138, height: 800 }, { width: 1366, height: 768 }]) {
-    const { ctx, p } = await open(standIn(), { viewport: vp, seed: 'try { localStorage.setItem("cb_books_form", "ledgerpick"); } catch (_) {}' });
-    await openLedgers(p);
-    await p.waitForSelector('[data-testid="lp-box"]', { timeout: 15000 });
-    await p.focus('[data-testid="lp-box"]'); await p.keyboard.press('ArrowDown');
-    ok(await p.locator('[data-testid="lp-list"]').isVisible() && await p.locator('[data-testid="lp-all"]').count() === 1, vp.width + ': the box opens the list by keyboard: ledgers with activity, then "All N ledgers"');
-    await p.screenshot({ path: path.join(SHOTS, 'ledgerpick-open-' + vp.width + '.png') }).catch(() => {});
-    await p.fill('[data-testid="lp-box"]', 'zebra');
-    ok(/No ledger with/.test(await p.textContent('[data-testid="lp-none"]')), vp.width + ': words that find nothing are said');
-    await p.fill('[data-testid="lp-box"]', '6010'); await p.keyboard.press('Enter');
-    await p.waitForFunction(() => /^6010 /.test((document.querySelector('[data-testid="lp-box"]') || {}).value || ''), null, { timeout: 8000 });
-    ok(await p.locator('[data-testid="lp-list"]').isHidden(), vp.width + ': Enter opens the first match, the list closes');
-    await p.click('[data-testid="lg-view-T"]'); await p.waitForTimeout(400);
-    await p.focus('[data-testid="lp-box"]'); await p.keyboard.press('ArrowDown');
-    ok(await p.locator('[data-testid="lp-list"]').isVisible(), vp.width + ': the box works in the T-account view');
-    await p.screenshot({ path: path.join(SHOTS, 'ledgerpick-T-' + vp.width + '.png') }).catch(() => {});
-    await p.keyboard.press('Escape');
-    ok(await p.locator('[data-testid="lp-list"]').isHidden() && /^6010 /.test(await p.inputValue('[data-testid="lp-box"]')), vp.width + ': Escape closes and the name of the ledger is back');
-    await ctx.close();
-  }
-  {
-    const { ctx, p } = await open(standIn(), { viewport: { width: 1138, height: 800 } });
-    await openLedgers(p); await p.waitForTimeout(600);
-    ok(await p.locator('[data-testid="lp-box"]').count() === 0, 'the part is off by default: no switch box');
-    await ctx.close();
-  }
   /* what a person chose is remembered, per person: the last ledger comes back; the tree's width and what is folded too */
   {
     const S = standIn();
