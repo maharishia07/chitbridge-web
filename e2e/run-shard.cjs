@@ -15,6 +15,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const { silentFailLine } = require('./guard-silent-fail.cjs');
+const { knownRed } = require('./known-red.cjs');
 const E2E = __dirname;
 /* ⭐ QA-153 (2026-11-13): browser walks that are not named walk- or till- but ARE fixture walks (site from this checkout, a stand-in API in the
  * page) went red unseen — no CI job ran them (payments, period-end, shell were stale for weeks). ONE explicit list, here: a file joins by being named,
@@ -68,8 +69,8 @@ const KNOWN_LINES = {};
 for (const e of JSON.parse(fs.readFileSync(path.join(E2E, 'known-lines.json'), 'utf8')).entries) (KNOWN_LINES[e.file] = KNOWN_LINES[e.file] || []).push(e.line);
 const KNOWN = {
   'cb-accounts.cjs': 'acc-layout-1221 (21 Dec): fails ONLY on the lines in e2e/known-lines.json (AC-1 the Ledgers head over its budget on a laptop and for a party on a phone, AC-2 the stand-in vs the contract); the phone Menu, the page-two title and the phone open-Ledgers lines now guard. Evidence docs/testing/WX-ACCOUNTS-LAYOUT-2026-12-21.md',
+  'walk-home.cjs': 'red only on the product finding WH-1 in docs/testing/WX-HOME-2026-12-26.md (lines in e2e/known-lines.json, owner cb-reports, review by 15 Jan 2027); any other red line fails the shard',
   'one-person.cjs': 'red only on the product findings OB-1..OB-4 in docs/testing/WX-ONE-BROWSER-2026-12-20.md (lines in e2e/known-lines.json, owner cb-security, review by 15 Jan 2027); any other red line fails the shard',
-  'walk-home.cjs': 'UI9 round: L-Home-390 the kural band overlaps its own lines; L-CRM-957/1366/1568 the header-filter rail overlaps the column heads (UI9-crm itself is green since W1)',
 };
 /**
  * what a red file prints (F3b, 2026-10-13: shard 6 showed only the last 12 lines of walk-finance-cash — all PASS — and the one FAIL, C3, was above the
@@ -119,10 +120,8 @@ for (const [f, k, n] of runs) {
   const silent = r.status === 0 ? silentFailLine(String(r.stdout || '')) : null;
   if (silent) console.log('  ' + f + ' printed a FAIL line but exited 0: ' + silent);
   const ok = r.status === 0 && !r.error && !silent;
-  /* a KNOWN file with a line list may fail ONLY on those lines (its product finding); any other red line is a real failure, so the rest of the file stays guarded */
-  const redLines = String((r.stdout || '') + (r.stderr || '')).split('\n').filter((l) => /\bFAIL(ED)?\b|✗|^\s*XX\s/.test(l));
-  const onlyKnownLines = !KNOWN_LINES[f] || redLines.every((l) => KNOWN_LINES[f].some((w) => l.includes(w)));
-  if (KNOWN[f] && onlyKnownLines) {
+  /* a KNOWN file may be red ONLY on the lines recorded for it (known-red.cjs: it ended by itself, a red line is there, every red line is a recorded one) */
+  if (KNOWN[f] && (ok || knownRed(r, KNOWN_LINES[f]))) {
     known++;
     console.log((ok ? '  PASS ' : '  KNOWN') + ' ' + f.padEnd(33) + s + '   ' + (ok ? 'now passes — take it off KNOWN in run-shard.cjs' : KNOWN[f]));
     if (!ok) console.log(failLines((r.stdout || '') + (r.stderr || '')));

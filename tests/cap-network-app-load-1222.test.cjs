@@ -110,7 +110,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
     assert.strictEqual(w.hist[w.hist.length - 1][2], '/network.html?open=7&view=daybook&fy=2026');
   });
 
-  await say('the "← Clients" button goes back to the practice Home for a client opened from it; otherwise it closes the client and puts focus back on its Open books', () => {
+  await say('NET-112: the "← Clients" button goes where the crumb "Clients" goes, however the client was opened (one way back, one place)', () => {
     const w = booksWorld({ held: { 7: {} }, seats: { 7: { auditor: {} } }, cameFromHome: true });
     w.doors['7'] = { open: 'auditor' };
     w.api.openSeat('7', 'Beta');
@@ -118,9 +118,8 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
     w.mounts[0].onBack();
     same(w.assigned, ['/']);
     w.page.cameFromHome = false;
-    w.mounts[0].onBack();
-    assert.strictEqual(w.page.opened, null);
-    assert.strictEqual(w.focused, 1);
+    w.mounts[0].onBack(); /* opened with "Open books" in Network: the same place */
+    same(w.assigned, ['/', '/']);
   });
 
   await say('onPop: Back and Forward restore the client and the screen the address names; no client in the address closes the open one', () => {
