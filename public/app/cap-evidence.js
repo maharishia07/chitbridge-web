@@ -56,6 +56,7 @@
     claimSee: 'See them',
     attach: 'Attach receipt',
     addedBy: 'Added by {who}',
+    already: 'This file is already on this entry.',
     attaching: 'Attaching…',
     attached: 'Receipt attached.',
     attachFailed: 'Could not attach that file. Nothing was changed.',
@@ -303,6 +304,7 @@
     return control.cfg.attach(entry).then(
       function (done) {
         if (!done) return; /* cancelled: nothing to say */
+        if (done.already) return void (out.textContent = evidenceText(EVIDENCE_WORDS.already)); /* nothing was added: the sheet stays and says why */
         out.textContent = evidenceText(EVIDENCE_WORDS.attached);
         if (control.cfg.after) control.cfg.after(entry);
         dialog.close();

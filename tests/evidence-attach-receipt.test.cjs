@@ -43,6 +43,12 @@ setImmediate(() => {
     ok('a refusal is shown in the server\'s words; nothing repaints; the sheet stays', out.textContent === 'Only a JPEG, PNG or PDF can be attached.' && again === 0 && e2.closed === false, out.textContent);
     const twin = sheet({}, entry({ count: 1, files: [{ id: 'f', name: 'r.png', size: 10 }], duplicate: { entry_id: 'e9', entry_no: 'J-0009', note: 'Check: same file as entry J-0009' } }));
     ok('the exact-copy note is the server\'s sentence, for any seat', /data-testid="ev-duplicate"/.test(twin.innerHTML) && /same file as entry J-0009/.test(twin.innerHTML));
+    let held = 0;
+    const e3 = sheet({ mayAttach: () => true, attach: () => Promise.resolve({ id: 'f1', already: true }), after: () => { held++; } }, entry());
+    press(e3);
+    setImmediate(() => ok('the same file again: the sheet says it is already there, nothing repaints and it stays', out.textContent === 'This file is already on this entry.' && held === 0 && e3.closed === false, out.textContent));
+    const own = sheet({}, entry({ count: 1, files: [{ id: 'f', name: 'r.png', size: 10, added_by: { name: 'Harbour Accounts', firm: 'Harbour Accounts' } }] }));
+    ok('a firm signing in as itself is named once', /Added by Harbour Accounts(?!, Harbour)/.test(own.innerHTML));
     const stamped = sheet({}, entry({ count: 1, files: [{ id: 'f', name: 'r.png', size: 10, added_by: { name: 'Meera', firm: 'Harbour Accounts' } }] }));
     ok('a file the firm added says who and which firm', /Added by Meera, Harbour Accounts/.test(stamped.innerHTML));
     ok('a file with no such word says nothing of who', !/Added by/.test(twin.innerHTML));
