@@ -135,6 +135,7 @@ W.run(REAL ? 'x-l2c-real' : 'x-l2c', async (w) => {   /* two sets of shots: walk
     });
     /* ── W1-CRM: the call screen = the row's next level: the stage's script (three lines) + Next, above the server's outcomes ── */
     await w.step('L09a', 'The open row is the call screen: "Script · Demo" (L07 moved this lead to Demo) with three lines, "First call", and a Next button above the six outcomes', async () => {
+      w.screen('SCR017', 'the call screen reads the Demo script, three lines and First call');   /* screen log (MNT-43): credited only if this step passes */
       const script = page.locator(T('crm-call-script')).first(); await script.waitFor({ timeout: 5000 }).catch(() => {});
       const head = await txt(T('crm-call-script') + ' .nh'), lines = await count(T('crm-call-script') + ' [data-testid^="crm-call-line-"]'), stage = await script.getAttribute('data-stage').catch(() => '');
       const line1 = await txt(T('crm-call-line-1')), first = await txt(T('crm-call-script') + ' .s'), next = await count(T('crm-call-next'));

@@ -162,6 +162,7 @@ const walk = async (w) => {
     /* ── step 1 · need: Supplies ── */
     await open(page, '/app.html#/app/supplies', T('supply-add'));
     await w.step('D02', 'Supplies (step 1 · need) -> Add a supply "Packing tape" counted -> the row shows it, counted, not bought yet, with Used some', async () => {
+      w.screen('SCR009', 'Supplies lists the added Packing tape as counted and not bought yet');   /* screen log (MNT-43): credited only if this step passes */
       await page.click(T('supply-add')); await page.waitForSelector(T('supply-name'), { timeout: 8000 });
       await page.fill(T('supply-name'), 'Packing tape ' + RUN); await page.fill(T('supply-unit'), 'roll'); await page.check(T('supply-keep'));
       await page.click(T('supply-save')); await page.waitForSelector(T('supply-row'), { timeout: 10000 }).catch(() => {});

@@ -18,6 +18,8 @@ const OUT = process.argv[2] || path.join(__dirname, '..', 'out', 'ui-standard');
 fs.mkdirSync(OUT, { recursive: true });
 let failures = 0;
 const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + message); if (!ok) failures++; };
+const SL = require('./lib/screen-log.cjs').hook('walk-ui-standard');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
+const painted = (code, ok, what) => { check(ok, code + ': ' + what); SL.read(code, what, ok); };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.css': 'text/css', '.json': 'application/json' };
 
 function serve() {
@@ -94,6 +96,25 @@ const noScroll = (page) => page.evaluate(() => {
     const codes = await page.$$eval('[data-testid="gal-code"]', (nodes) => nodes.map((node) => node.textContent));
     for (let n = 1; n <= 10; n++) check(codes.indexOf('CMP' + String(n).padStart(3, '0')) >= 0, 'CMP' + String(n).padStart(3, '0') + ' renders with its code chip');
     check((await page.$$eval('[data-testid="gal-fcode"]', (nodes) => nodes.length)) >= 10, 'every row shows its fcode');
+    /* SCREEN READS (MNT-43): each live component is read in its own row (a row that only lists element codes claims nothing), then each tab's own content */
+    for (const row of await page.$$eval('section[data-testid^="gal-row-CMP"]', (nodes) => nodes.map((n) => ({ code: n.getAttribute('data-testid').slice(8, 14), live: [...n.querySelectorAll('button, input, select, [role="progressbar"], [role="status"]')].filter((x) => x.getBoundingClientRect().height > 0).length })))) {
+      if (row.live) painted(row.code, row.live > 0, 'its row paints ' + row.live + ' live control(s) under its code');
+    }
+    painted('UIS001', (await page.$$('section[data-testid^="gal-row-CMP"]')).length >= 10, 'the Components tab paints a row per component');
+    await goTab(page, 'popups');
+    painted('UIS002', /Post this bill\?/.test(await page.textContent('#panel')) && (await page.$$('[data-testid="gal-open-commit"]')).length === 1, 'the Popups tab offers the commit confirm Post this bill');
+    await goTab(page, 'icons');
+    painted('UIS003', (await page.$$('[data-testid^="gal-icon-CMP"]')).length >= 5, 'the Icons tab draws the glyph of each component');
+    await goTab(page, 'tokens');
+    painted('UIS004', (await page.$$('[data-testid="gal-token"]')).length >= 8, 'the Tokens tab reads a row per custom property');
+    await goTab(page, 'themes');
+    await page.waitForSelector('[data-testid="gal-theme-row"]', { timeout: 15000 }).catch(() => {});
+    painted('UIS005', (await page.$$('[data-testid="gal-theme-row"]')).length === 16, 'the Across themes tab measures 16 theme rows');
+    await goTab(page, 'meets');
+    painted('UIS006', (await page.$$('[data-testid="gal-meets-row"]')).length >= 3, 'the Meets the standard tab lists the rules with their proof');
+    await goTab(page, 'before');
+    painted('UIS007', (await page.$$('section[data-testid^="gal-before-"]')).length >= 3, 'the Before and after tab pairs components');
+    await goTab(page, 'components');
     check(await page.evaluate(() => document.documentElement.lang === 'en'), 'the planted cb_lang=fr is ignored: the page starts in English');
     const states = await page.$$eval('[data-testid="gal-row-CMP001-preference"] button', (nodes) => nodes.map((node) => [node.getAttribute('data-demo'), node.getAttribute('aria-disabled') === 'true' && !node.disabled, node.getAttribute('aria-busy')]));
     check(states.length === 6 && states.some((s) => s[1]) && states.some((s) => s[2] === 'true') && states.filter((s) => s[0]).length === 3, 'six states: default, hover, focus, pressed (static), disabled, busy');

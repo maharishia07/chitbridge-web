@@ -31,6 +31,7 @@ const { measure } = require('./lib/theme-measure.cjs');
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
+const SL = require('./lib/screen-log.cjs').hook('standards-page');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 const J = (r, status, o) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
 
 /* ── the register, read the way a page reads it: the file itself, run with the two helpers it asks its page for ── */
@@ -207,6 +208,7 @@ async function route(S, r) { const q = r.request(), u = new URL(q.url()); S.call
   {
     const { ctx, p } = await open(S);
     ok(/^Standards$/.test((await p.textContent('.cbl-title h1')).trim()), 'the title row says Standards');
+    SL.read('SCR036', 'the title row says Standards over the register', /^Standards$/.test((await p.textContent('.cbl-title h1')).trim()));
     ok(new RegExp('^Last updated ' + CHECKED + '$').test((await p.textContent('[data-testid="std-tab-updated"]')).trim()), 'and "Last updated ' + CHECKED + '" (the newest date in the register, Works with, Compared with and How we build) — once; the counts are in the matrix, not repeated up here');
     ok(new RegExp('^Last updated ' + CHECKED + '$').test((await p.textContent('[data-testid="std-updated"]')).trim()), 'the matrix pane says the same date, from the same data');
     const hl = (await p.textContent('[data-testid="std-headline"]')).replace(/\s+/g, ' ').trim();

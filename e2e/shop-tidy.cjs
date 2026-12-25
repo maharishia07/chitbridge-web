@@ -13,6 +13,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const PIC = '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="375"><rect width="500" height="375" fill="#c9a66b"/></svg>';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const SL = require('./lib/screen-log.cjs').hook('shop-tidy');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 
 (async () => {
   const srv = http.createServer((q, r) => {
@@ -42,6 +43,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
     ok((body.match(/shop sets prices/gi) || []).length === 1, 'footer says "shop sets prices" once (copy budget, 14 Nov)');
     const secs = await page.locator('[data-testid="shop-cat-head"]').allInnerTexts();
     ok(secs.length >= 3 && /tiffin/i.test(secs.join()) && /rice/i.test(secs.join()), 'categories render as headings: ' + secs.map((s) => s.replace(/\s+/g, ' ')).join(' | ').slice(0, 120));
+    SL.read('SCR055', 'the shop catalogue paints the Tiffin and Rice category headings', secs.length >= 3 && /tiffin/i.test(secs.join()) && /rice/i.test(secs.join()));
     await page.locator('[data-testid="shop-cat-btn"]').click().catch(() => {});   /* the categories are an overlay panel — open it */
     const chips = await page.locator('[data-testid="shop-cat-jump"]').count();
     ok(chips >= 3, 'a jump bar with a chip per category (' + chips + ')');
