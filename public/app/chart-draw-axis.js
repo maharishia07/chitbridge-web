@@ -69,10 +69,11 @@
   var OWN_BY = 4; /* px an amount must be nearer its own point than the next */
   var LABEL_CHAR = 6, AMOUNT_CHAR = 7.1, AMOUNT_HIGH = 11; /* one mono character of a 10px side label and of an 11px amount */
   /** the short money text of the chart's own currency (opts.currency, ui-money.js shortText); a chart that names none writes its own exact text */
-  function shortOf(opts) {
+  function shortOf(opts, made) {
     var write = opts.fmt || function () { return ''; }; /* no writer and no currency: the lines without amounts */
     if (!opts.currency || typeof root.CBUiMoney === 'undefined') return function (tick) { return write(tick); };
-    var bare = !!opts.sideWord || (!!opts.fmt && opts.fmt(-100) === opts.fmt(100)); /* a loss chart writes its amounts without the minus sign (the title says Loss): the side amounts do the same */ /* sum-ok: asks the writer whether it prints a minus sign, adds nothing */
+    var mixed = made.high > 0 && made.low < 0; /* profit and loss on one scale: the minus is what tells the two sides apart */
+    var bare = !!opts.sideWord || (!mixed && !!opts.fmt && opts.fmt(-100) === opts.fmt(100)); /* a loss chart writes its amounts without the minus sign (the title says Loss): the side amounts do the same */ /* sum-ok: asks the writer whether it prints a minus sign, adds nothing */
     var side = opts.sideWord || function () { return ''; }; /* a ledger says Dr or Cr, where its bars carry no sign */
     return function (tick, places) { return root.CBUiMoney.shortText(bare ? Math.abs(tick) : tick, opts.currency, places) + side(tick); }; /* sum-ok: the side amount without its sign, as the points are written */
   }
@@ -80,7 +81,7 @@
   function frame(values, opts, fromZero) {
     var made = scale(values, fromZero);
     if (!made) return null;
-    made.texts = labels(made.ticks, shortOf(opts));
+    made.texts = labels(made.ticks, shortOf(opts, made));
     made.gutter = Math.max.apply(null, made.texts.map(function (text) { return text.length; })) * LABEL_CHAR + 8;
     return made;
   }
