@@ -10,9 +10,13 @@ const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app
 function load({ part = true, view = 'A', phone = false } = {}) {
   const window = {
     bookForm: part === null ? undefined : (name) => part && name === 'daybook',
-    CBDayView: { mode: () => view, plain: (minor) => (minor / 100).toFixed(2), headLine: (entry) => entry.what, reason: (entry) => entry.what },
-    CBList: { isPhone: () => phone },
-    BK: { dv: { r: { total: 154 } } },
+    localStorage: { getItem: () => view },
+    CBList: { isPhone: () => phone, reform: (key, form) => { window.forms[key] = form; } },
+    forms: {},
+    bkDec: () => 2,
+    CBLocale: { number: (value) => value.toFixed(2) },
+    CBUiMoney: { minorToMajor: (minor) => minor / 100 },
+    BK: { dv: { r: { total: 154, currency: 'AUD' } } },
     dayBookIsTaxLine: (line) => /^22(0\d|1[0-2])$/.test(String(line.code)),
     dayBookTotal: (entry) => entry.total_minor,
     bkDvGroupEntries: () => 27,
@@ -21,8 +25,8 @@ function load({ part = true, view = 'A', phone = false } = {}) {
     txn: (one, many, count) => (count === 1 ? one : many).replace('{count}', count),
     esc: (text) => String(text),
   };
-  vm.runInNewContext(read('cap-daybook-rows.js'), { window });
-  return window.CBDayRows;
+  vm.runInNewContext(read('cap-daybook-view.js'), { window });
+  return Object.assign(window.CBDayRows, { form: window.forms.daybook });
 }
 const motor = { code: '6300', name: 'Motor vehicle expenses' }, bank = { code: '1500', name: 'Business bank account' }, gst = { code: '2210', name: 'GST paid' };
 const fuel = { entry_no: 'MJ/1', what: 'PUMPHOUSE CARD PURCHASE', total_minor: 7214, lines: [{ ...motor, dr_minor: 7214 }, { ...bank, cr_minor: 7214 }] };
@@ -50,11 +54,13 @@ assert.strictEqual(list.total, 154, '100 shown of 154');
 assert.ok(!list.gist && !list.gistHtml, 'one row: no second line');
 assert.strictEqual(declared.key, 'daybook', 'the declared list is not changed');
 
+assert.strictEqual(load().form(declared).key, 'daybook-rows', 'the list mounted is the one-row one');
+assert.strictEqual(load({ part: false }).form(declared), declared, 'off: the declared list, the same object');
 assert.strictEqual(load().on(), true);
 assert.strictEqual(load({ part: false }).on(), false, 'switch off');
 assert.strictEqual(load({ part: null }).on(), false, 'a page without the switch reader');
 assert.strictEqual(load({ view: 'B' }).on(), false, 'the other views stay');
 assert.strictEqual(load({ phone: true }).on(), false, 'a phone stays');
-assert.ok(read('cap-books.js').includes('CBList.mount(el, window.CBDayRows && CBDayRows.on() ? CBDayRows.options(list, currency) : list)'), 'off mounts the declared list');
-assert.ok(read('accounts-start.js').includes('/app/cap-daybook-rows.js'), 'the page loads it');
+assert.ok(/o = formed\(o\)/.test(read('list-ctl.js')), 'every mount asks for the page\'s form');
+assert.ok(read('accounts-start.js').includes('/app/cap-daybook-view.js'), 'the page loads it');
 console.log('books-daybook-rows: ok');

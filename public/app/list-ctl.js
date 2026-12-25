@@ -225,8 +225,14 @@
     };
   }
   /* ═════ MOUNT ═════ */
+  /** another form of one of a page's lists, given by the file that draws it: asked at each mount of that key, it answers the list to draw (the declared one to leave it as it is) */
+  var FORMS = {};
+  function reform(key, form) { FORMS[key] = form; }
+  /** the declared list as it is to be drawn */
+  function formed(declared) { return FORMS[declared.key] ? FORMS[declared.key](declared) : declared; }
   function mount(el, o) {
     if (!el || !o) return null;
+    o = formed(o);
     injectCss();
     prune();
     var key = String(o.key || el.id || 'list');
@@ -1004,17 +1010,16 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function itemCount(rows) {
     return (rows || []).filter(function (row) { return !(row && row._total); }).length;
   }
-  function countText(I, m) {
-    var shown = itemCount(m.rows);
-    var t = T(I, '{n} shown', { n: shown });
-    if (remote(I)) {
-      var tot = val(I.o.remote.total);
-      if (tot != null && tot !== shown) t += ' ' + T(I, 'of') + ' ' + tot;
-    } else {
-      var whole = I.o.total != null ? Number(val(I.o.total)) : itemCount(m.all); /* a paged list may know the whole set's size (the server's) */
-      if (shown !== whole) t += ' ' + T(I, 'of') + ' ' + whole;
-    }
-    return t;
+  function countText(list, match) {
+    var shown = itemCount(match.rows), whole = wholeCount(list, match);
+    var words = T(list, '{n} shown', { n: shown });
+    if (whole != null && whole !== shown) words += ' ' + T(list, 'of') + ' ' + whole;
+    return words;
+  }
+  /** how big the whole set is: the server's figure for a remote or a paged list that gives one, else the rows held */
+  function wholeCount(list, match) {
+    if (remote(list)) return val(list.o.remote.total);
+    return list.o.total != null ? Number(val(list.o.total)) : itemCount(match.all);
   }
   /* ── ⚑ NEEDS YOU (W15-116 / W15-117) — ONE toggle for every list, FIRST in the toolbar (left of the search), and the stepper that walks what it holds ──
      A page that has something to ask of the person says so with `needs: { count, match(row), rank?(row), onToggle?(on), onNext?(row), unit? }`:
@@ -2736,13 +2741,13 @@ ctx.pin = cols.filter(function (item) {
   }
   function closePop(list, refocus) {
     if (!list.pop) return;
-    var was = list.pop;
+    var closed = list.pop;
     list.pop = null;
     list.pv = null;
     paintTitle(list);
     paintTools(list);
     if (refocus) {
-      var node = list.el.querySelector('[data-cbl-pop="' + was + '"]') || list.el.querySelector('[data-cbl-pop="view"]');
+      var node = list.el.querySelector('[data-cbl-pop="' + closed + '"]') || list.el.querySelector('[data-cbl-pop="view"]');
       if (node) node.focus();
     }
   }
@@ -2993,5 +2998,5 @@ ctx.pin = cols.filter(function (item) {
   root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
 
-  root.CBList = { textHas: textHas, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl };
+  root.CBList = { reform: reform, textHas: textHas, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl };
 })(typeof window !== 'undefined' ? window : this);
