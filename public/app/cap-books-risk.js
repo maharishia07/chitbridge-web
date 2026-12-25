@@ -222,7 +222,7 @@ var RK_ACTS = {
   rkCsv: () => rkCsv(),
   rkMessage: (id, press) => bkRemind(id, press), /* the reminder is a window on top of ours; with no open bill, ours stays and says why */
   rkCrm: (id) => window.open('/crm.html#/party/' + encodeURIComponent(id), '_blank', 'noopener'),
-  rkBill: (chit) => rkOpenBill(chit),
+  rkBill: (chit) => rkAway(chit),
   rkParty: (id) => rkOpenLine(id)
 };
 /** the popup's presses */
@@ -233,7 +233,7 @@ function rkPopPress(event) {
   if (act) RK_ACTS[act](press.dataset[act], press);
 }
 /** a bill opens on top of ours. On a wide screen it opens in a pane beside the page, which would lie under our window: there ours steps aside and comes back, scrolled where it was, when the pane closes */
-function rkOpenBill(chit) {
+function rkAway(chit) {
   if (window.innerWidth <= RK_PANE_OVER) return openChitSheet(chit);
   const popup = RISK.popup, list = popup.dialog.querySelector('.mbody'), scrolled = list.scrollTop;
   popup.away = true;
