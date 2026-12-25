@@ -46,15 +46,16 @@ console.log('books-form-switch: ok');
     vm.runInContext(source, sandbox);
     return vm.runInContext("[peBasTitle(answer, 'BAS'), peBasDueChipHTML(answer)]", sandbox);
   };
-  const open = { form: 'BAS', period: { due: '2026-10-28', overdue: true } };
+  const open = { form: 'BAS', total_payable_minor: 0, period: { due: '2026-10-28', overdue: true } };
   for (const off of [undefined, false]) assert.deepStrictEqual(Array.from(draw(off, open)), ['BAS', '']);
   const [title, chip] = draw(true, open);
   assert.strictEqual(title, 'BAS (prepared here)');
   assert.ok(/class="pe-due over"/.test(chip) && /Due 2026-10-28, not closed here/.test(chip) && !/lodg/i.test(title + chip));
-  assert.ok(/, closed here</.test(draw(true, { form: 'BAS', period: { due: '2026-10-28', closed: true } })[1]));
-  assert.strictEqual(draw(true, { form: 'BAS', said: true, period: { due: '2026-10-28' } })[1], '');
+  assert.ok(/, closed here</.test(draw(true, { form: 'BAS', total_payable_minor: 100000, period: { due: '2026-10-28', closed: true } })[1]));
+  assert.strictEqual(draw(true, { form: 'BAS', total_payable_minor: 233000, said: true, period: { due: '2026-10-28' } })[1], '');
   assert.deepStrictEqual(Array.from(draw(true, { form: 'VAT201', period: open.period })), ['BAS', '']);
   assert.deepStrictEqual(Array.from(draw(true, { form: 'GST101', period_choices: [1], period: open.period })), ['BAS', '']);
+  assert.deepStrictEqual(Array.from(draw(true, { form: 'F5', short: 'GST return', period: open.period })), ['BAS', '']);
   console.log('PASS BAS head: off = today, on = title + chip');
 }
 

@@ -117,7 +117,7 @@ function peFoldedNotes(r) {
   return r.links_waiting ? (r.notes || []).slice(1) : r.notes || [];
 }
 /** is the new head on for this answer: the Australian return, and the 'bas' part of the one switch (books-form.js; a page without it = off) */
-const peBasHeadOn = (r) => !!r && !!r.form && r.form !== 'VAT201' && !r.period_choices && typeof bookForm === 'function' && bookForm('bas'); /* the Australian return is the one with neither the VAT form nor named period choices, as peReturnPickers reads it: no country word here */
+const peBasHeadOn = (r) => !!r && typeof r.total_payable_minor === 'number' && typeof bookForm === 'function' && bookForm('bas'); /* only the return that answers its own total to pay has this head, the fact peReturnToPay reads: no other return sends it */
 /** the page title of the return: with the head on it says where it was prepared ("BAS (prepared here)") */
 const peBasTitle = (r, word) => (peBasHeadOn(r) ? txf('{name} (prepared here)', { name: word }) : word);
 /** the period the head's chip speaks of: none for a period that is running, or handled or declared outside these books, or with the head off */
