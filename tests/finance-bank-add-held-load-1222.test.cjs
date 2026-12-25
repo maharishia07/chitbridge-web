@@ -35,6 +35,7 @@ function page(extra) {
   }, extra || {});
   box.window = box; box.globalThis = box;
   vm.createContext(box);
+  vm.runInContext(require('./said-kit.cjs').SAID, box);
   for (const f of ['bank-hub-add.js', 'cap-finance-pay-held.js']) {
     const full = path.join(APP, f);
     vm.runInContext(fs.readFileSync(full, 'utf8'), box, { filename: full });

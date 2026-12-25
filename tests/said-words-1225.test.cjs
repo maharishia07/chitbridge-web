@@ -88,6 +88,7 @@ ok('BAS Copy figures and Print are not solid: solid is the main action', () => {
   const run = async (disputed, held) => {
     const asked = [];
     const ctx = vm.createContext({ tx: (w) => w, BK: {}, bkMoney: (m) => 'A$' + (m / 100).toFixed(2), api: async (name, o) => { asked.push(o.query); return { payables: { held_minor: held } }; } });
+    ctx.window = ctx;
     vm.runInContext(src('day-book-kind.js'), ctx);
     vm.runInContext(src('cap-books-needs.js'), ctx);
     const reply = { asOf: '2026-12-25', parties: [{ disputed_minor: disputed }, { disputed_minor: 0 }] };

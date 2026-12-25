@@ -23,7 +23,7 @@ function realMoneyUi() {
 }
 function world(raw) {
   const ctx = { CBUiMoney: realMoneyUi(), tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), txn: (one, many, n) => String(n === 1 ? one : many).replace('{count}', n),
-    bkOwes: (minor) => 'owes ' + (minor / 100).toFixed(2), bkDuesSide: (p) => (p.side === 'supplier' ? 'pay' : 'rcv'), bkDuesAdvance: (p) => p.side === 'supplier' && p.balance_minor > 0, BK: { duesRaw: raw } };
+    bkOwes: (minor) => 'owes ' + (minor / 100).toFixed(2), bkDuesSide: (p) => (p.side === 'supplier' ? 'pay' : 'rcv'), bkDuesHeldWords: () => '' /* the held part of the pay side: its own test, said-words-1225 */, bkDuesAdvance: (p) => p.side === 'supplier' && p.balance_minor > 0, BK: { duesRaw: raw } };
   vm.createContext(ctx);
   vm.runInContext(part('bkDuesServerHead') + part('bkDuesGroup'), ctx);
   return vm.runInContext('bkDuesGroup("INR")', ctx);

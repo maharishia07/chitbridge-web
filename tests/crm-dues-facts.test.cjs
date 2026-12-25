@@ -7,6 +7,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const app = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8').replace(/\r\n/g, '\n');
+const { CB_SAID } = require('./said-kit.cjs');
 const src = app('cap-crm.js') + '\n' + app('cap-crm-dues.js');
 const NL = String.fromCharCode(10);
 const fn = (name) => {

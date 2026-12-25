@@ -5,3 +5,4 @@ const fs = require('fs'), path = require('path');
 const text = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8').split('\r\n').join('\n');
 const block = (start, end) => { const at = text.indexOf(start); if (at < 0) throw new Error('said-kit: not found in day-book-kind.js: ' + start); return text.slice(at, text.indexOf(end, at) + end.length); };
 exports.SAID = block('var CB_SAID', '};') + '\n' + block('function cbHeldNote(', '}') + '\n';
+exports.CB_SAID = require('vm').runInNewContext(exports.SAID + 'CB_SAID;'); /* for a strict test that evals the functions in its own scope */

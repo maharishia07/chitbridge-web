@@ -8,6 +8,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-needs.js'), 'utf8');
 const sb = { tx: (s) => s, txn: (a, b, n) => (n === 1 ? a : b).replace('{count}', n), esc: (s) => String(s).replace(/"/g, '&quot;'), escJs: String, bkMountAttribute: () => '', bkMoney: (m) => 'A$' + (m / 100).toFixed(2), window: {} };
 vm.createContext(sb);
+vm.runInContext(require('./said-kit.cjs').SAID, sb);
 vm.runInContext(src, sb);
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };
