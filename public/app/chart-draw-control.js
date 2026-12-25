@@ -330,7 +330,7 @@
     '.cbctl-held{fill:var(--amber,#B4690E)}.cbctl-held.cbctl-off{fill:none;stroke:var(--amber,#B4690E);stroke-width:1.5}.cbctl-mark .cbctl-seen{fill:none;stroke:var(--ink,#1D1B16);stroke-width:2.5}' +
     '.cbctl-usual{stroke:var(--accent,#1f5f5b);stroke-width:1.5}.cbctl-limit{stroke:var(--amber,#B4690E);stroke-width:1.5;stroke-dasharray:3 4}.cbctl-break{stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1;stroke-dasharray:1 6}' +
     '.cbctl-pull{stroke:var(--ink,#1D1B16);stroke-width:2;stroke-dasharray:7 4}.cbctl-grip{fill:var(--ink,#1D1B16)}.cbctl-grip-words{fill:var(--surface,var(--card,#fff));font-size:12px}' +
-    '.cbctl-plot text{font-variant-numeric:tabular-nums}.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{pointer-events:none;fill:var(--ink,#1D1B16);font-size:12px;paint-order:stroke;stroke:var(--surface,var(--card,#fff));stroke-width:3}' +
+    '.cbctl-plot text{font-variant-numeric:tabular-nums}.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{pointer-events:none;fill:var(--ink,#1D1B16);font-size:12px}.cbctl{--words-ground:var(--surface,var(--card,#fff))}' +
     '.cbctl-month{fill:none;stroke:var(--accent,#1f5f5b);stroke-width:1.5;pointer-events:none}';
 
   /** while the line is pulled the page selects no text */
@@ -341,7 +341,7 @@
 
   /** once, when the file loads: the chart's one style tag and its listeners */
   function listen(page) {
-    if (page.createElement && page.head) page.head.appendChild(page.createElement('style')).textContent = STYLESHEET;
+    if (page.createElement && page.head) page.head.appendChild(page.createElement('style')).textContent = STYLESHEET + (root.CBDraw.axis ? '.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{' + root.CBDraw.axis.GROUND + '}' : ''); /* the charts' one ground for words over lines */
     var stop = function () { dragging = ''; };
     page.addEventListener('click', onClick);
     page.addEventListener('keydown', onKey, true);

@@ -183,7 +183,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (266)
+## Shared (267)
 
 | file | loading | what it is |
 |---|---|---|
@@ -341,6 +341,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `focus-pop-frame.js` | — |  |
 | `focus-pop.js` | — |  |
 | `helpers.js` | eager | generic, dependency-free helpers (module 2 of the app split). Classic script, shared global scope. Loaded by /app.html AFTER core.js and BEFORE the ma |
+| `home2-doors.js` | — | home2-doors.js — CBHomeDoors: the doors of Home's "Do first" and the one number over them (its own file: home2.js sits at its file-size ceiling) |
 | `home2-first.js` | — | home2-first.js — CBHome2First: the Start here steps of the one Home (split out of home2.js, which sits at its file-size ceiling) |
 | `home2.js` | — | home2.js — CBHome2: the one-page Home (index.html, UX-127, the owner 18 and 21 Nov 2026). The old long Home is gone: one Home, no switch |
 | `intake-page.js` | — | intake-page.js — THE INTAKE INBOX PAGE'S OWN CODE: the sign-in form, the pending captures, simulate one, structure it, raise a chit or dismiss it |
@@ -486,7 +487,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
 | `employees.html` | 40 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
-| `finance.html` | 82 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
+| `finance.html` | 83 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
 | `intake.html` | 8 | the intake inbox: captured messages waiting to become chits (/api/capture/pending). |
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
 | `know-your-business.html` | 22 | the Know your business page: the shop's registrations, licences and filings as the server knows them. |
@@ -518,4 +519,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*429 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*430 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

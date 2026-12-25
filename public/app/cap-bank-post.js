@@ -117,19 +117,19 @@
     return !!taxRecord && taxRecord.door === 'bill' && taxRecord.supplier_answer === 'gstin' && !!taxRecord.supplier_gstin && !!item.event && item.event.type === 'expense';
   }
   /**
-   * the ONE function that names the door-B body keys (every country reads it; a line that is not a bill-door line gets {}, so AU, AE and NZ bodies are byte-identical): the whole bank figure as amount_minor, the rate the person picked and the supplier's number.
-   * The tax is NOT sent as a figure: the api's expenseBillOf splits it, the same split the Bank sheet showed from the preview.
+   * the ONE function that names the door-B body keys (every country reads it; a line that is not a bill-door line gets {}, so AU, AE and NZ bodies are byte-identical): the whole bank figure as amount_minor, the rate the person picked and the supplier's number. The tax is NOT sent as a figure: the api's expenseBillOf splits it, the same split the Bank sheet showed from the preview.
    */
   function billDoorKeysOf(item) {
     if (!billDoorOf(item)) return {};
     return { amount_minor: item.tax.gross_minor, tax_rate: String(item.tax.rate), supplier_gstin: item.tax.supplier_gstin };
   }
+  /** FIN-208: card takings with no tax on them SAY so (tax_rate "0"); every other line with no tax sends no key */
+  function noTaxKeysOf(event, taxRecord) { return event.type === 'walkin_day' && taxRecord && taxRecord.rate === 0 ? { tax_rate: '0' } : {}; }
   /** the tax the proposal carries, as the keys POST /events takes (the engine's own figures, nothing is worked out here): the input tax of an expense (with the person's word on the tax invoice), the output tax inside an other-income figure, the tax inside a card settlement's fee; {} when the line carries none */
   function taxKeysOf(event, item) {
     var taxRecord = item.tax;
-    if (!taxRecord || !(taxRecord.tax_minor > 0) || taxRecord.door === 'bill') return {}; /* a bill-door line sends no tax figure (billDoorKeysOf) */
-    if (event.type === 'expense' || event.type === SUPPLIER_EXPENSE) {
-      /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
+    if (!taxRecord || !(taxRecord.tax_minor > 0) || taxRecord.door === 'bill') return noTaxKeysOf(event, taxRecord); /* a bill-door line sends no tax figure (billDoorKeysOf) */
+    if (event.type === 'expense' || event.type === SUPPLIER_EXPENSE) { /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
       return Object.assign({ input_tax_minor: taxRecord.tax_minor }, { held: { tax_invoice: 'held' }, not_asked: { tax_invoice: 'not_asked' } }[taxRecord.invoice_answer]); /* FW5-02: a word taken from a remembered rule is 'not_asked': the api posts the credit with no held mark, it waits until the BAS check confirms it */
     }
     if (taxRecord.direction === 'output') return outputTaxKeysOf(event, taxRecord, item);

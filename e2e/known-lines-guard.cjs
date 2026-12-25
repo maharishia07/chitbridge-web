@@ -47,4 +47,5 @@ check(!knownRed(ran(line + '\nwalk home stopped: Error: boom'), recorded), 'the 
 check(!knownRed(ran('H1 · a door · PASS (3)'), recorded), 'exit 1 without a red line: red');
 check(!knownRed(ran(line + '\nH4 · another step · FAIL (x)'), recorded), 'another red line beside it: red');
 check(!knownRed(ran(line), undefined), 'a file with no recorded line: red');
+check(!knownRed(ran('H1-once · each thing is said once · FAIL (it stopped: Timeout 30000ms exceeded.)'), recorded), 'the recorded step stops, its words in the line: red');
 if (failures) { console.log(failures + ' failed'); process.exitCode = 1; } else console.log('all ' + list.length + ' entries dated and owned');
