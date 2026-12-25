@@ -25,6 +25,10 @@ const rkMoney = (minor) => (minor === null || minor === undefined ? '' : bkMoney
 
 function rkView(body) {
   body.innerHTML = '<div data-testid="rk" class="rk" data-cbsid="BKS031-P01"></div>';
+  if (window.CBBooksActing && CBBooksActing.current()) { /* a firm acting for a client: one sentence, nothing read */
+    body.firstChild.innerHTML = '<p class="hint" data-testid="rk-firm">' + esc(tx("Risk & Compliance is for the shop's owner and accountant.")) + '</p>';
+    return;
+  }
   rkLoad();
 }
 /** one read; a newer read wins; a failure is a sentence and a button, never a half page */
