@@ -29,6 +29,20 @@ const quiet = sandbox({ CBBooksActing: { madeByWords: () => '' } });
 vm.runInContext(src('app/cap-entry-history.js'), quiet);
 const bankEntry = quiet.CBEntryHistory.items({ entry_no: 'MJ/5', narration: 'RENT', bank_line: { id: 'b1' }, recorded_at: '2026-12-23T12:31:00Z' }, null);
 ok('a bank-line entry with no posted_by is never blank: it says from the bank statement and maker not recorded', /Added from the bank statement\. Added: RENT/.test(bankEntry[0].what) && bankEntry[0].who === 'maker not recorded', JSON.stringify(bankEntry[0]));
+/* FW25-R15: History names the maker from the server's posted_by, the owner included (the real formatter, not a stand-in) */
+const real = sandbox({ document: { addEventListener() {}, getElementById: () => null, querySelector: () => null } });
+vm.runInContext(src('app/books-acting.js'), real);
+vm.runInContext(src('app/cap-entry-history.js'), real);
+const whoOf = (stamped) => real.CBEntryHistory.items(Object.assign({ entry_no: 'MJ/7', narration: 'RENT', recorded_at: '2026-12-25T05:00:00Z' }, stamped), null)[0].who;
+const byOwner = { posted_by: { name: null, role: 'owner', firm: null } };
+ok('an owner-made entry with no name says Owner, never "not recorded" (FW25-R15)', whoOf(byOwner) === 'Owner', whoOf(byOwner));
+ok('an owner stamp that carries a name shows it with the role', whoOf({ posted_by: { name: 'Asha Rao', role: 'owner', firm: null } }) === 'Asha Rao (owner)');
+ok('a staff-made entry keeps the sentence', whoOf({ posted_by: { name: 'Ravi Kumar', role: 'staff', firm: null } }) === 'Made by Ravi Kumar (staff)');
+ok('no posted_by key, or a null one, still says not recorded', whoOf({}) === 'maker not recorded' && whoOf({ posted_by: null }) === 'Maker not recorded', whoOf({}) + ' | ' + whoOf({ posted_by: null }));
+real.CBBooksActing.enter({ id: 's1', name: 'Client Co' }, 'auditor');
+ok('in a client\'s books the owner is still just Owner', whoOf(byOwner) === 'Owner', whoOf(byOwner));
+ok('the lists stay silent on the owner\'s own entry (ACC-501)', real.CBBooksActing.madeByWords(byOwner) === '');
+
 const drillSource = src('app/books-grant-drill.js');
 ok('the entry sheet fits its lines and hides the list tools on a short entry', /fill: false/.test(drillSource) && /tools: \{ bar: longEntry\(entry\) \}/ .test(drillSource));
 ok('the entry sheet words the marks through the one markLine', /CBEntryHistory\.markLine\(ctx\.mk/.test(drillSource) && !/Mark checked, or ask a question/.test(drillSource));
