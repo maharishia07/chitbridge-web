@@ -22,16 +22,16 @@ of file each thing is; this says what already does the job.
 | 167 | `entry` | `books-store.js` |  |
 | 162 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 162 | `problem` | `problem.js` | problem(req, res, spec) — |
+| 148 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 148 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
-| 147 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 147 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 145 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 142 | `pack` | `books-store-packs.js` |  |
-| 137 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 138 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 136 | `again` | `signin-ui.js` |  |
 | 135 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
+| 133 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 132 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
-| 131 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 125 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 125 | `next` | `dayopen.js` | the next thing to do — |
 | 113 | `read` | `books-grant-asks.js` |  |
@@ -115,9 +115,9 @@ of file each thing is; this says what already does the job.
 | 55 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
 | 55 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 55 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
+| 53 | `start` | `app.html` |  |
 | 53 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 53 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
-| 52 | `start` | `app.html` |  |
 | 52 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 52 | `held` | `books-grant-api.js` |  |
 | 52 | `shown` | `country-compare.js` | one side's value for the line: |
@@ -205,7 +205,7 @@ of file each thing is; this says what already does the job.
 | 35 | `country` | `cap-catalogue.js` | the shop's country, off its own record (the pack the chip's words come from) |
 | 35 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
 | 35 | `check` | `network-app.js` |  |
+| 35 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 35 | `chip` | `screen-id.js` | var S = { app: |
 | 35 | `table` | `state-pick.js` | the one state table, {} while the page has not loaded it |
 | 35 | `people` | `home-facts.js` | the same three words (lib/people.stateOf) — |
-| 35 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
