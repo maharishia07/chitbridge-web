@@ -16,7 +16,7 @@ const BGB_NO_ANSWER = { account: '', kind: '', kindBy: '', guess: null };
 const BGB_NO_LIMITS = { over: '', limit: '', dropped: 0 };
 /** the open group's key and the count of picked-odd lines, read through the board's own doors (bank-keys.js reads no board state itself) */
 /** lines are being added right now (the sheet's own flag; this file may be loaded and drawn before the sheet is) */
-const bgbPosting = () => typeof BKSH !== 'undefined' && !!BKSH.posting;
+const bgbPosting = () => typeof BKSH !== 'undefined' && !!bulkSheet().posting;
 const bgbOpenKey = () => GROUP_BOARD.open;
 const bgbOddCount = () => Object.keys(GROUP_BOARD.odd).length;
 const bgbEsc = (text) => bkstE(String(text == null ? '' : text));

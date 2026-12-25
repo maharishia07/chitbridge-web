@@ -135,7 +135,7 @@ function bgcBarHtml(lines, actions) {
 }
 /** every money-out line of the statement (the ones already added too), with the group's own, each once */
 function bgcAllLines(lines) {
-  const read = typeof BKSH !== 'undefined' && BKSH.ctl ? BKSH.ctl.view().items || [] : [];
+  const read = typeof BKSH !== 'undefined' && bulkSheet().ctl ? bulkSheet().ctl.view().items || [] : [];
   const all = read.filter((item) => item && item.line && item.line.debit_minor > 0).concat(lines); /* sum-ok: a compare, money out only */
   return [...new Map(all.map((item) => [item.key, item])).values()];
 }

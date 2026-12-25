@@ -95,6 +95,7 @@ Object.assign(B.GROUP_BOARD, { odd: {}, over: '', limit: '', sel: {}, sort: 'dat
 ok('limits: a hidden line is never posted and is unpicked; cleared, everything is shown again');
 /* while a run adds lines, a limit changes nothing (those lines keep their picks, nothing says they were unpicked); a later pick clears the sentence */
 global.BKSH = { posting: true };
+global.bulkSheet = () => global.BKSH; /* bank-bulk.js's reader of the sheet (the page loads it) */
 B.GROUP_BOARD.sel = { k1: true, k4: true };
 B.bgbLimit('over', '500.00');
 assert.strictEqual([Object.keys(B.GROUP_BOARD.sel).join(), B.GROUP_BOARD.over, B.GROUP_BOARD.dropped].join('|'), 'k1,k4||0');
@@ -104,6 +105,7 @@ assert.strictEqual(B.GROUP_BOARD.dropped, 1);
 B.bgbPick('k1', false);
 assert.strictEqual(B.GROUP_BOARD.dropped, 0);
 delete global.BKSH;
+delete global.bulkSheet;
 Object.assign(B.GROUP_BOARD, { over: '', limit: '', sel: {} });
 ok('limits during a run are ignored; a pick clears the unpicked sentence');
 assert.ok(/controller\.forget\(/.test(src('bank-group-board.js')) && /forget: function/.test(src('bank-preview.js')), 'the moved lines teach no rule');
