@@ -314,10 +314,10 @@
   }
   /** one column for what stands behind an entry: the evidence chip, then the Mark and Saved chips the page already draws, side by side */
   function proof(byKey) {
-    var parts = ['evidence', 'mark', 'flag'].filter(function (key) { return byKey[key]; }).map(function (key) { return byKey[key]; });
-    if (!parts.length) return [];
-    var width = parts.length > 2 ? 150 : 126; /* three chips stand on one line */
-    return [Object.assign({}, parts[0], { prio: 1, keep: true, w: width, maxw: width, minw: width, html: true, cell: function (entry) { return '<span class="dbr-proof">' + parts.map(function (part) { return part.cell(entry); }).join('') + '</span>'; } })];
+    var chips = ['evidence', 'mark', 'flag'].filter(function (key) { return byKey[key]; }).map(function (key) { return byKey[key]; });
+    if (!chips.length) return [];
+    var width = chips.length > 2 ? 150 : 126; /* three chips stand on one line */
+    return [Object.assign({}, chips[0], { prio: 1, keep: true, w: width, maxw: width, minw: width, html: true, cell: function (entry) { return '<span class="dbr-proof">' + chips.map(function (chip) { return chip.cell(entry); }).join('') + '</span>'; } })];
   }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
