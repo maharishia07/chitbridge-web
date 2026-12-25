@@ -321,7 +321,7 @@ function finCols() {
       prio: 3, keep: true,
       sort: 'oldest',
       w: 150,
-      minw: 120 /* FIN-74: room for a date on one line */,
+      minw: 216 /* FIN-74: room for the date AND its band on one line ("28 Sept 2026 · 61–90 days"); the party name gives way first */,
       html: true,
       cell: function (p) {
         var ag = finAgeTail(p);

@@ -189,6 +189,7 @@ function bkshController() {
     lateOf: bkshLateOf,
     statementCurrency: () => bkshBook().stmtCur || null,
     amountText: bkshAmountText,
+    needsYou: () => (BKSH.key === bkshKey() ? bankLineCounts().toAnswer : null) /* FIN-154: the popup's "still need you" is the page's own count */,
     checkInput: bkshCheckInput, place: CBBankPlace.placeOf /* the place of supply each line is handed: the person's pick, else the shop's own state tagged assumed */,
     postable: CBBankPost.POSTABLE,
     typeOf: CBBankPost.typeOf,
@@ -208,18 +209,14 @@ const bkshEl = (id) => document.getElementById(id);
 /** the sheet's own words under the title: the band's ONE truth (bankFigures, cap-bank.js), so the page and the sheet never say two things; nothing here is worked out */
 /** the counts every place reads: the lines still to add, how many of them are ready, how many wait for an answer (the controller's own items, counted once) */
 function bkshToAddItems(model) {
-  return (model.items || []).filter((item, at) => !(typeof bankBeforeStart === 'function' && bankBeforeStart().at[at]) && item.state !== 'in_books' && !(model.results[item.key] && model.results[item.key].ok)); /* ACC-510: a line before the books start is the opening balance's, never "to add" (no double count after the opening is recorded) */
-}
-function bkshCounts() {
-  const model = BKSH.ctl.view(), toAdd = bkshToAddItems(model).length,
-    ready = BKSH.ctl.readyCount(true); /* the whole statement: a line answered alone in its own dialog never hides the others from the page's count (W-12) */
-  return { toAdd, ready, needs: Math.max(0, toAdd - ready) };
+  const standing = bkbStandingByKey();
+  return (model.items || []).filter((item) => ['need', 'lock', 'ready'].includes(standing[item.key])); /* ACC-510 / ACC-447b: a line before the books start or held for the owner is never "to add" */
 }
 function bkshStrip() {
   const fig = typeof bankFigures === 'function' ? bankFigures() : null; /* P2-10: currency on every figure of the month page */
   if (!fig || BKSH.ctl.only()) return '';
-  const count = bkshCounts();
-  return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAdd), ready: count.ready, needs: count.needs }) + ' · ' + bkshFigures(fig) + (BANK_PAGE.to ? ' · ' + txf('as at {date}', { date: bkDate(BANK_PAGE.to) }) : '');
+  const count = bankLineCounts();
+  return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAnswer + count.ready), ready: count.ready, needs: count.toAnswer }) + ' · ' + bkshFigures(fig) + (BANK_PAGE.to ? ' · ' + txf('as at {date}', { date: bkDate(BANK_PAGE.to) }) : '');
 }
 function bkshFigures(fig) { /* one line answered: that line alone, the statement's figures stay on the page */
   return txf('Statement {s} · Books {b} · Difference {d} · Unexplained {u}', {
@@ -434,8 +431,8 @@ async function bkshPrime() {
 /** the Accounts Home count: the lines still to add that are not ready, from the same controller */
 function bkshTodo() {
   if (!BKSH.ctl) return;
-  const count = bkshCounts();
-  bkbSave('todo', { n: count.needs, acct: bkshBook().acct, to: bkshBook().to }); if (typeof bkstKeepCount === 'function') bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.needs); /* FW4-04: the server keeps the count too; the hub reads it */
+  const count = bankLineCounts();
+  bkbSave('todo', { n: count.toAnswer, acct: bkshBook().acct, to: bkshBook().to }); if (typeof bkstKeepCount === 'function') bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.toAnswer); /* FW4-04: the server keeps the count too; the hub reads it */
 }
 /** the controller's own item for a page row, or null when the sheet's controller is not there for this statement */
 function bkshItemOf(row) {
@@ -489,7 +486,7 @@ async function bankSheetOpen(row) {
       '<button data-cbsid="BKS014-B16" id="bks_add" type="button" class="pri" data-testid="bank-sheet-add" disabled onclick="bkshAdd(this)">' + bkbE(tx('Nothing ready to add')) + '</button>'
   });
   BKSH.ui = CBBankPreviewUI.mount({
-    host: bkshEl('bks_lines'), controller: () => BKSH.ctl, accountName: bkshAccountName, statementName: () => bkshStatementAccount().name || '', only: () => (BKSH.ctl ? BKSH.ctl.only() : ''), currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, statementOwn: bkshStatementOwn, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'), guessAdd: (key) => bkshGuessAdd(key),
+    host: bkshEl('bks_lines'), controller: () => BKSH.ctl, accountName: bkshAccountName, statementName: () => bkshStatementAccount().name || '', only: () => (BKSH.ctl ? BKSH.ctl.only() : ''), standingByKey: bkbStandingByKey, currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, statementOwn: bkshStatementOwn, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'), guessAdd: (key) => bkshGuessAdd(key),
     say: (words) => { bkshSay(words, false); }, changed: () => { bkshPaint(); bkshPageFollows(); }
   });
   if (kept) BKSH.ctl.answer('ledger_read', Date.now()); /* the books may have moved since: project again, keep every answer */

@@ -151,9 +151,9 @@ const bankStoreLine = () =>
       : tx('Could not reach the shared record. Saved on this device for now.'); /* FIN-118: never the server's raw sentence (it named a route); the words are ours */
 
 /* ── the sign-off: the figures the Statement tab shows, carried, never worked out again ── */
-/** walk A06: how many statement lines still need a decision (the page's own "Needs you" count, BANK_PAGE.counts.needs_you); 0 when the page holds no statement. A month is signed off only when it is 0 (the api refuses above it: 409 BANK_LINES_UNMATCHED) */
+/** walk A06: how many statement lines are not in the books yet (FIN-143: bankLineCounts().open, the same count the page says); 0 when the page holds no statement. A month is signed off only when it is 0 (the api refuses above it: 409 BANK_LINES_UNMATCHED) */
 function bankStoreOpenLines() {
-  return typeof BANK_PAGE !== 'undefined' && BANK_PAGE && BANK_PAGE.counts ? Number(BANK_PAGE.counts.needs_you) || 0 : 0;
+  return typeof BANK_PAGE !== 'undefined' && BANK_PAGE && BANK_PAGE.counts ? (typeof bankLineCounts === 'function' ? bankLineCounts().open : Number(BANK_PAGE.counts.needs_you) || 0) : 0; /* no page rows (a unit test): the engine's count */
 }
 /** the lines of this statement are not read on this page yet (BANK_PAGE.counts is set when the engine has explained them): 0 "needs you" would then be a guess, and a month could be signed whose lines nobody read (BNK-new-8) */
 const bankStoreLinesUnread = () => typeof BANK_PAGE !== 'undefined' && !!BANK_PAGE && !BANK_PAGE.counts;
@@ -323,7 +323,7 @@ function bankStoreSignedWords() {
 /** walk AU-R5: a stored sign-off never repeats a claim the live lines contradict. Lines still needing a decision NOW (the page holds them) are said first; a row signed before the count was kept says so. '' when clean. */
 function bankStoreOpenWords(item) {
   const live = bankStoreOpenLines();
-  if (live > 0) return ' · ' + txf(live === 1 ? '{n} statement line still needs you' : '{n} statement lines still need you', { n: live });
+  if (live > 0) return ' · ' + txf(live === 1 ? '{n} statement line is not in your books yet' : '{n} statement lines are not in your books yet', { n: live });
   return item && item.open_lines == null && 'open_lines' in item ? ' · ' + tx('lines still open were not counted') : '';
 }
 /** W4-11: a sign-off record names the two balances it was signed on (as carried, never recomputed): "Bank A$1,000.00 · Books A$645.68 · "; '' for a record that carries neither */

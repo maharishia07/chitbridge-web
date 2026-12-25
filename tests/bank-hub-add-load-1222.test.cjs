@@ -33,7 +33,7 @@ function world() {
   box.bghPrimed = () => false;
   box.bghCountOf = (account, tab) => (tab === 'guessed' ? 5 : '');
   box.bhcNextOf = () => ({ tab: 'needs' });
-  box.bhcToAnswer = () => 3;
+  box.bhcToAnswer = () => 3; box.bhcOwed = () => 3;
   box.bhnKind = (row) => row.kind;
   box.BKST = { data: null, fy: 2026, cur: 2026, mode: 'server', busy: false };
   box.BANK_HOME = { signed: {} };

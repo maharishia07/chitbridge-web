@@ -62,7 +62,7 @@ const bhtAccount = () => (BANK_HUB.acct && bhtBankState().data ? bkhAccountByCod
 const bhtNextMark = () => ' <span class="bht-next" data-testid="bank-hub-next-mark" title="' + bkstE(tx('The card on the Bank page says do this next')) + '">' + bkstE(tx('Next')) + '</span>';
 /** the tabs: the one the card named as next carries the word "next"; counts only where they are known */
 function bhtTabsHtml(account) {
-  const next = bhcNextOf(bhtBankState().data, account).tab, owed = bhcToAnswer(bhtBankState().data, account);
+  const next = bhcNextOf(bhtBankState().data, account).tab, owed = bhcOwed(bhtBankState().data, account);
   return '<div class="bht-tabs" role="tablist">' + BHT_TABS.map((one) => {
     const on = BANK_HUB.tab === one[0], known = bghCountOf(account, one[0]), count = known !== '' ? ' (' + known + ')' : one[0] === 'needs' && owed ? ' (' + owed + ')' : '';
     return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="bank-hub-tab-' + one[0] + '" data-tab="' + one[0] + '" onclick="bankHubTab(this.dataset.tab)">' + bkstE(tx(one[1]) + count) + (next === one[0] || (next === 'add' && one[0] === 'statements') ? bhtNextMark() : '') + '</button>';

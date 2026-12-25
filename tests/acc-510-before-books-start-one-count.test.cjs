@@ -17,6 +17,7 @@ function world(start, status) {
     booksStartOf: () => start, bkToday: () => '2026-12-10', bkDate: () => '10 Dec', bkbGroupOf: () => 'books',
     txn: (one, other, n, v) => (n === 1 ? one : other).replace('{count}', n).replace('{date}', v.date)
   };
+  ctx.bankLineCounts = () => { const of = (key) => ctx.BANK_PAGE.rows.filter((item) => vm.runInContext('bkbRowGroup', ctx)(item) === key).length; return { toAdd: of('books') }; }; /* stand-in for cap-bank-rows.js bankLineCounts over the same classification */
   vm.createContext(ctx);
   vm.runInContext(pick(opening, 'bankBeforeStart') + pick(opening, 'bankBeforeStartWords') + rowGroup + 'const bkbCount = (key) => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === key).length;this.api = { bankBeforeStart, bankBeforeStartWords, bkbCount };', ctx);
   return ctx.api;
