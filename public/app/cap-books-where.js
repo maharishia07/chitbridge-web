@@ -44,7 +44,8 @@ var CBBooksWhere = (function () {
   /** LW25-06: the entries scroll in a box of their own, so its place is kept too: the box of the entry clicked, by its test id */
   function boxOf(link) {
     var box = link && link.closest ? link.closest('.bk-drill-lines') : null;
-    return box ? [box.getAttribute('data-testid'), box.scrollTop] : null;
+    var pane = box && box.closest('.bk-scroll');
+    return box ? [box.getAttribute('data-testid'), box.scrollTop, pane ? pane.scrollTop : 0] : null;
   }
   /** on the way out: keep the opened lines and the scroll places of this report */
   function remember(link) {
@@ -88,6 +89,7 @@ var CBBooksWhere = (function () {
   function scrollBack(spot) {
     var box = spot.box && host().querySelector('[data-testid="' + spot.box[0] + '"]');
     if (box) box.scrollTop = spot.box[1];
+    if (box && box.closest('.bk-scroll')) box.closest('.bk-scroll').scrollTop = spot.box[2]; /* the report's own pane stands UNDER the body, so the chain above never held it */
     scrollChain().forEach(function (node, at) {
       if (!spot.scrolls[at]) return;
       if (node === window) window.scrollTo(0, spot.scrolls[at]); else node.scrollTop = spot.scrolls[at];

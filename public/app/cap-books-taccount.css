@@ -9,6 +9,8 @@
    these are the heights without it. An empty foot row keeps the two Totals on one line; where the sides stack it is not needed. On paper every line HELD prints, with the count line ("200 of 1,000 entries") when later pages are not read yet. */
 .tac-side{display:flex;flex-direction:column;min-width:0}.tac-rows{flex:1 1 auto;max-height:52vh;overflow-y:auto;overscroll-behavior:contain}.tac-rows:focus-visible{outline:2px solid var(--blue,#2468BD);outline-offset:-2px}
 .tac-foot{flex:none;background:var(--surface);border-top:1px solid var(--line)}.tac-foot .tac-row:last-child{border-bottom:0}.tac-count{padding:6px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--grey)}
+/* LW25-07 (25 Dec): the rows' scroll bar takes room, so the foot (c/d, Total, b/d) keeps the same room: amounts, c/d and totals end on one right edge, with or without a bar */
+@media screen{.tac-rows,.tac-foot{scrollbar-gutter:stable}.tac-foot{overflow:hidden}}
 @media (max-width:620px){.tac-sides{grid-template-columns:1fr}.tac-side+.tac-side{border-inline-start:0;border-top:2px solid var(--line)}.tac-rows{max-height:38vh}.tac-blank{display:none}}
 @media print{.tac-go,.bht-tabs{display:none}.tac{border:0}.tac-wrap{display:block}.tac-rows{max-height:none!important;overflow:visible}}
 

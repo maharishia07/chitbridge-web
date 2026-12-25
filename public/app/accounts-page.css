@@ -156,7 +156,7 @@ body:has(.bk-scroll,.ov-pics) .content{flex:1 1 auto;min-height:0;padding-bottom
    Screen only and above the phone fold: print gives every line, the phone page scrolls as before. Overscroll is left to chain, so the wheel at the box's end moves the report. */
 @media screen and (min-width:701px){
   .bk-scroll .bk-drill-lines{max-height:clamp(140px,32vh,360px);overflow-y:auto}
-  .bk-scroll:has(.bk-st){scroll-padding-bottom:36px}
+  .bk-scroll:has(.bk-st){scroll-padding-block:30px 36px}
   .bk-scroll .bk-st tbody tr.bk-tot:last-child td{position:sticky;bottom:0;background-color:var(--surface)}
   .bk-scroll .bk-st tbody tr.bk-tot.bk-over:last-child td{background-image:linear-gradient(var(--amber-t),var(--amber-t))}
 }

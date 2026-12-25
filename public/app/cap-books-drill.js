@@ -41,9 +41,15 @@ async function bkDrillToggle(btn, code, from, to, fromTab, label) {
     var members = bkDrillMembers(btn, code);
     var replies = await Promise.all(members.map(function (member) { return bkDrillReadAll(member.code, from, to).catch(function (failure) { return { failed: bkErr(failure) }; }); /* one member's failed read never blanks the other */ }));
     td.innerHTML = members.map(function (member, position) { return bkDrillBody(member.code, replies[position], from, to, fromTab, label, members.length > 1 ? member : null); }).join('');
+    bkDrillShow(tr);
   } catch (failure) {
     td.innerHTML = '<span class="pe-bad">' + bkErr(failure) + '</span>';
   }
+}
+/** LW25-07: a line opened low in the pane brings its box and figure line into sight (only where the entries have a box of their own: on a phone the page is left where it is) */
+function bkDrillShow(row) {
+  var box = row.querySelector && row.querySelector('.bk-drill-lines');
+  if (box && window.getComputedStyle && window.getComputedStyle(box).maxHeight !== 'none') row.scrollIntoView({ block: 'nearest' });
 }
 /** NOPR9 R5#7a: the ledgers a drill opens: the line's own, or (a netted line) each ledger that makes it up, the server's own net_of pair; one ledger when the line is one */
 function bkDrillMembers(btn, code) {
