@@ -1,7 +1,7 @@
 'use strict';
 /* LVUX (1129), lens-verify LV-16 / LV-17 and two P3s. Each case fails on the parent.
    1 · LV-17 the CRM record's bill count: a party with 150 bills read through a 100-entry timeline says 150 when the server sends `bills`
-   2 · P3 the Do-first digit is the number of THINGS (12 orders + 4 tasks = 16), one function (needsCount) for the digit and the bell
+   2 · P3 the Do-first digit is the number of THINGS (12 orders + 4 tasks = 16), one function (CBHomeDoors.count, home2-doors.js)
    3 · P3 a toast with Undo is not cleared by the 4.5 s timer (WCAG 2.2.1), and has a dismiss
    4 · LV-16 modal(): role=dialog, aria-modal, a name, focus in on open, Tab / Shift-Tab trapped; home2's <dialog> has an aria-labelledby that points at its title
    Run: node tests/lvux-1129.test.cjs */
@@ -23,10 +23,10 @@ assert(/crmBillFacts\(rec\.timeline_all \|\| rec\.timeline_head, rec\.bills, rec
 
 /* 2 */
 const home = read('public/app/home2.js');
-const ctx2 = {}; vm.createContext(ctx2); vm.runInContext(cut(home, 'needsCount') + '\nthis.f = needsCount;', ctx2);
+const ctx2 = { window: {} }; vm.createContext(ctx2); vm.runInContext(read('public/app/home2-doors.js'), ctx2);   /* REP-88: the count moved to its own file */
 const doors = [{ n: 1, t: 'a' }, { n: 12, t: '12 new orders' }, { n: 4, t: '4 tasks for you' }];
-assert.strictEqual(ctx2.f(doors), 17); assert.strictEqual(ctx2.f([{ n: 12 }, { n: 4 }]), 16, '12 orders and 4 tasks are 16, not 2'); ok('Do first counts things (12 + 4 = 16), not doors');
-assert(/data-testid="ix2-do-count">' \+ needsCount\(doors\)/.test(home), 'the digit reads needsCount'); ok('the Do-first digit reads needsCount (the bell is the feed count, FW-39)');
+assert.strictEqual(ctx2.window.CBHomeDoors.count(doors), 17); assert.strictEqual(ctx2.window.CBHomeDoors.count([{ n: 12 }, { n: 4 }]), 16, '12 orders and 4 tasks are 16, not 2'); ok('Do first counts things (12 + 4 = 16), not doors');
+assert(/data-testid="ix2-do-count">' \+ root\.CBHomeDoors\.count\(doors\)/.test(home), 'the digit reads CBHomeDoors.count'); ok('the Do-first digit reads CBHomeDoors.count (the bell is the feed count, FW-39)');
 assert(!/>' \+ doors\.length \+ '<\/b>/.test(home), 'no digit from doors.length'); ok('no door-count digit left');
 
 /* 3 */
