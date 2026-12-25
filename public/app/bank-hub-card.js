@@ -3,7 +3,7 @@
  * CALLED BY cap-bank-statements.js bkstHomeHtml (one call, where bkcHeroHtml was); bank-hub-tabs.js; tests e2e/bank-hub-next.test.cjs (the words), e2e/bank-hub-wiring.test.cjs (the wiring)
  * FLOW      bankStmtPaint → bkstHomeHtml → bankHubCardsHtml (a card per account) → a press → bankHubOpen → the Add box, or bankHubShow (bank-hub-tabs.js)
  * ACC-459 (FROZEN, the owner 6 Dec): ONE figure and ONE chart. Kept: the figure inside the card IS cap-bank-chart.js's own figure block (bkcHeroHtml, filled by the same ledger read: no second balance), the chart below is unchanged. Added: words and a strip, never a grid.
- * ⭐ NO NEW READ, NO NEW SUM: the months' states are bankHomeStateOf (the api's cells and the sign-off log); "N lines need you" appears only when the device counted them for this account (bkcToAnswer), never a stale figure.
+ * ⭐ NO NEW READ, NO NEW SUM: the months' states are bankHomeStateOf (the api's cells and the sign-off log); "N lines need you" appears only for the count the server keeps of the account's files, never one the browser remembers.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
  * OWNER     cb-finance
@@ -13,7 +13,7 @@
 const bhcE = (text) => (typeof bkhE === 'function' ? bkhE(text) : String(text));
 /** an account's months as bhnStrip / bhnNext read them: [{ month, state, lapsed }] */
 const bhcRows = (data, account) => data.months.map((month) => ({ month, state: bankHomeStateOf(data, account, month), lapsed: bankHomeLapsed(data, account, month) }));
-/** the lines the device counted to answer for this account (bkcToAnswer is per month: at most one month holds the count) */
+/** the month by month counts added up (bkcToAnswer: the server's count of the files that end in each month) */
 const bhcToAnswer = (data, account) => data.months.reduce((sum, month) => sum + bkcToAnswer(account, month), 0); /* sum-ok: a count of lines, not money */
 /** FW2-02: the month of the account's NEWEST kept file when this page has not read its lines yet (the controller is not primed for the account), else ''. Older kept months keep today's rule: only the newest file is ever read by the page */
 function bhcUnreadMonth(data, account) {
@@ -21,7 +21,7 @@ function bhcUnreadMonth(data, account) {
   return files.length && !primed ? String(files[0].period_to || '').slice(0, 7) : '';
 }
 /**
- * FW4-04: what the SERVER knows of the account's unsigned kept files: { counted: true, open (lines still to answer, summed), unknown (the month of the first file never counted) } or null when the box sends no open_lines (an older server: the device's own reading stands). Never the browser's last fetch.
+ * FW4-04: what the SERVER knows of the account's unsigned kept files: { counted: true, open (lines still to answer, summed), unknown (the month of the first file never counted) } or null when the box sends no open_lines (an older server: nothing is said). Never the browser's last fetch.
  */
 const bhcOpenOf = (files) => files.reduce((sum, file) => sum + (Number(file.open_lines) || 0), 0); /* sum-ok: a count of lines, not money; the ONE place the server's counts are added */
 function bhcServerOpen(data, account) {
@@ -30,7 +30,7 @@ function bhcServerOpen(data, account) {
   const never = files.filter((file) => file.open_lines === null).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to)))[0];
   return { open: bhcOpenOf(files), unknown: never ? String(never.period_to || '').slice(0, 7) : '' };
 }
-/** FIN-154: THE lines of an account still to answer, for the card and the tabs alike: the server's count when it sends one, the device's own only on an older server */
+/** FIN-154: THE lines of an account still to answer, for the card and the tabs alike: the server's count; an older server sends none and nothing is said */
 const bhcOwed = (shown, account) => { const data = bhcNowOf(shown), server = bhcServerOpen(data, account); return server ? server.open : bhcToAnswer(data, account); };
 /** the kept files of this account the page holds, or older ones the box says exist */
 const bhcFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */
@@ -39,8 +39,10 @@ const bhcNowOf = (data) => { const state = typeof bhtBankState === 'function' ? 
 /** the words and tab of an account's ONE next action */
 function bhcNextOf(shown, account) {
   const data = bhcNowOf(shown);
-  const server = bhcServerOpen(data, account); /* FW4-04: the server's count when it sends one; the device's own only on an older server */
-  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcOwed(data, account), unread: server ? server.unknown : bhcUnreadMonth(data, account), guessed: server ? 0 : Number(typeof bghCountOf === 'function' ? bghCountOf(account, 'guessed') : 0) || 0, parked: typeof bsuCount === 'function' ? bsuCount(account) : 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, rangeOf: (month) => (typeof bkhOfferName === 'function' ? bkhOfferName(account, month) : ''), say: tx, fill: txf });
+  const server = bhcServerOpen(data, account); /* FW4-04: the server's count; null on an older server */
+  /* FIN-217 put the guessed lines into the server's count: once this page has read them the tabs say how many are guesses; before that they are only lines "to answer" */
+  const read = typeof bghPrimed === 'function' && bghPrimed(account), guessed = read && typeof bghCountOf === 'function' ? Number(bghCountOf(account, 'guessed')) || 0 : 0;
+  return bhnNext({ rows: bhcRows(data, account), files: bhcFiles(data, account), toAnswer: bhcOwed(data, account), unread: server ? server.unknown : bhcUnreadMonth(data, account), unsorted: !!server && !read, guessed, parked: typeof bsuCount === 'function' ? bsuCount(account) : 0, mayAdd: bankHomeMayAdd(), clearing: typeof bkhClearingLedger === 'function' && bkhClearingLedger(account), monthName: bkhMonthLong, rangeOf: (month) => (typeof bkhOfferName === 'function' ? bkhOfferName(account, month) : ''), say: tx, fill: txf });
 }
 /** the sentence only repeats a button that names the same act (Add July 2026, Sign off November, Answer 92 lines): it stays for a screen reader */
 const bhcSaysTwice = (next) => !!next.go && (next.once || next.words.indexOf(next.go) === 0 || (/^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0]));
@@ -87,7 +89,8 @@ const bankHubCardsHtml = (data) => data.accounts.map((account) => bhcCardHtml(da
 function bankHubOpen(code, tabName, month) {
   if (tabName === 'suspense') return bsuOpen(); /* FW6-09: parked lines are one list, not a tab */
   if (tabName === 'add') return bankAddOpen(); /* bank-redesign-1218 step 3: its own page */
-  bankHubShow(code, tabName, month);
+  const read = bankHubShow(code, tabName, month);
+  if (tabName === 'needs' && read) read.then(() => bankHubNoNeeds(code));
   if (tabName === 'needs' && typeof bgrOpenFirst === 'function') bgrOpenFirst(); /* the button "Answer n lines" opens the first row in place */
 }
 if (typeof module !== 'undefined') module.exports = { bhcRows };

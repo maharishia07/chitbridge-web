@@ -29,9 +29,19 @@ function bankHubShow(code, tabName, month) {
 function bankHubNoGuess(code) {
   const account = bhtAccount();
   if (!account || BANK_HUB.acct !== String(code) || BANK_HUB.tab !== 'guessed' || bghCountOf(account, 'guessed') !== 0) return;
-  BANK_HUB.tab = 'needs';
+  bhtMoveTo('needs');
+}
+/** the mirror of it: the lines are read, nothing needs an answer and there are guesses to check, so the person is taken on to Guessed */
+function bankHubNoNeeds(code) {
+  const account = bhtAccount();
+  if (!account || BANK_HUB.acct !== String(code) || BANK_HUB.tab !== 'needs' || bghCountOf(account, 'needs') !== 0 || !bghCountOf(account, 'guessed')) return;
+  bhtMoveTo('guessed');
+}
+/** the open account page changes tab in place */
+function bhtMoveTo(tabName) {
+  BANK_HUB.tab = tabName;
   try {
-    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/needs');
+    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + tabName);
   } catch (failure) {
     bkQuiet('bank-hub-history', failure);
   }
