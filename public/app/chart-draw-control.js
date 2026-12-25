@@ -311,6 +311,19 @@
     if (moved) pull(event);
   }
 
+  var STYLESHEET = '.cbctl{color:var(--ink,#1D1B16);font-size:13px}.cbctl-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-bottom:6px}' +
+    '.cbctl-side{min-height:32px;padding:4px 10px;font:inherit;font-weight:600;border:1px solid var(--line-3,#8a8272);border-radius:8px;background:var(--surface,var(--card,#fff));color:inherit;cursor:pointer}' +
+    '.cbctl-legend{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--muted-2,var(--grey,#5E594D));font-size:12px}' +
+    '.cbctl{-webkit-user-select:none;user-select:none}.cbctl-grab{cursor:ns-resize;touch-action:none}.cbctl-pull-hit{fill:none;stroke:transparent;stroke-width:15}.cbctl-grip-hit{fill:transparent}' +
+    '.cbctl-plot{display:block;overflow:visible;cursor:default;margin-left:72px;width:calc(100% - 76px)}' +
+    '.cbctl-side:focus-visible,.cbctl-plot:focus-visible{outline:3px solid var(--amber,#B4690E);outline-offset:2px}' +
+    '.cbctl-mark{cursor:pointer}.cbctl-hit{fill:transparent}.cbctl-in{fill:var(--accent,#1f5f5b)}.cbctl-out{fill:none;stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1.5}.cbctl-out .cbctl-hit,.cbctl-held .cbctl-hit{stroke:none}' +
+    '.cbctl-held{fill:var(--amber,#B4690E)}.cbctl-held.cbctl-off{fill:none;stroke:var(--amber,#B4690E);stroke-width:1.5}.cbctl-mark .cbctl-seen{fill:none;stroke:var(--ink,#1D1B16);stroke-width:2.5}' +
+    '.cbctl-usual{stroke:var(--accent,#1f5f5b);stroke-width:1.5}.cbctl-limit{stroke:var(--amber,#B4690E);stroke-width:1.5;stroke-dasharray:3 4}.cbctl-break{stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1;stroke-dasharray:1 6}' +
+    '.cbctl-pull{stroke:var(--ink,#1D1B16);stroke-width:2;stroke-dasharray:7 4}.cbctl-grip{fill:var(--ink,#1D1B16)}.cbctl-grip-words{fill:var(--surface,var(--card,#fff));font-size:12px}' +
+    '.cbctl-plot text{font-variant-numeric:tabular-nums}.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{pointer-events:none;fill:var(--ink,#1D1B16);font-size:12px;paint-order:stroke;stroke:var(--surface,var(--card,#fff));stroke-width:3}' +
+    '.cbctl-month{fill:none;stroke:var(--accent,#1f5f5b);stroke-width:1.5;pointer-events:none}';
+
   /** while the line is pulled the page selects no text */
   function noSelect(event) {
     var onGrab = event.type === 'mousedown' && event.target.closest && event.target.closest('[data-cbctl-pull]');

@@ -90,6 +90,22 @@ mouse('pointerup', {}, 100); listeners.selectstart({ type: 'selectstart', target
 assert.strictEqual(kept, 1, 'no text is selected while the line is pulled, and only then');
 ok('the line moves only when pulled from its grip or from the line itself');
 
+/* the file as a BROWSER loads it, with a head to write into (25 Dec: the style sheet was once cut out, the file stopped while loading and every test stayed green) */
+const styles = [], browser = { console, Intl, Date, esc: ctx.esc, CBLocale: ctx.CBLocale };
+browser.window = browser;
+browser.document = { addEventListener: () => {}, querySelector: () => null, createElement: () => ({}), head: { appendChild: (node) => { styles.push(node); return node; } } };
+vm.createContext(browser);
+vm.runInContext(read('engine/chart-draw.js'), browser);
+vm.runInContext(read('app/chart-draw-control.js'), browser);
+assert.strictEqual(typeof browser.CBDraw.control, 'function', 'the file loads to its end and gives the chart');
+assert.strictEqual(styles.length, 1, 'one style tag');
+const drawnAll = browser.CBDraw.control(mixed, { format: money, seen: mixed[0].day, month: '2026-07', limits: { atLeast: 1100, under: null } }) + browser.CBDraw.control(twenty, { format: money });
+const classes = Array.from(new Set((drawnAll.match(/class="[^"]+"/g) || []).join(' ').replace(/class=|"/g, '').split(/\s+/).filter((name) => /^cbctl/.test(name))));
+assert.ok(classes.length > 15, 'the chart drew its parts');
+assert.deepStrictEqual(classes.filter((name) => !new RegExp('\\.' + name + '(?![a-z-])').test(styles[0].textContent)), [], 'every class the chart draws is named in its style sheet');
+assert.ok(/\.cbctl-grip-hit\{fill:transparent\}/.test(styles[0].textContent), 'the grab area of the grip paints nothing');
+ok('the file loads in a page, with one style sheet naming every part it draws');
+
 if (process.env.CB_PAY_LINES) {
   const lines = JSON.parse(/\[\[.*\]\]/s.exec(fs.readFileSync(process.env.CB_PAY_LINES, 'utf8'))[0]).map((line, i) => ({ key: 'p' + i, day: line[0], minor: line[1], held: false, shown: true }));
   assert.strictEqual(lines.length, 153);
