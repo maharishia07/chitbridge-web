@@ -94,8 +94,8 @@ function bkcNoteOf(account, month) {
   if (owed) return txf('{n} to answer', { n: owed });
   const state = bkcStateOf(account, month);
   if (bkcLapsed(account, month)) return tx('Check');
-  if (state === 'signed' || state === 'unfiled') return tx('Done');
-  if (state === 'kept') return tx('Statement'); /* the sign-off record was not read */
+  const said = { signed: 'Done', unfiled: 'Done', kept: 'Statement' }[state]; /* kept: the sign-off record was not read, nothing is claimed */
+  if (said) return tx(said);
   if (state === 'open') return held.open === 'open' ? tx('Not signed off') : bkcSignWords(account, month); /* a sign-off is made over the whole file: no month of it is offered while a line of it waits */
   return state === 'missing' ? (bankHomeMayAdd() ? tx('Add') : tx('Missing')) : '';
 }

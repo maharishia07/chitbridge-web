@@ -240,7 +240,7 @@ function bulkSummarySet(summary) {
   if (!summary) return;
   const note = document.createElement('p');
   note.className = 'bulk-strip'; note.setAttribute('data-testid', 'bank-bulk-summary'); note.setAttribute('role', 'status');
-  note.innerHTML = bkstE(bulkSummaryWords(summary)) + (summary.count ? ' · <a href="#daybook" data-testid="bank-bulk-summary-daybook">' + bkstE(tx('See them in the Day book')) + '</a>' : '') + ' <button data-cbsid="CMP005" type="button" class="bks-link" data-testid="bank-bulk-summary-close" aria-label="' + bkstE(tx('Dismiss')) + '" onclick="bulkSummarySet(null)">×</button>';
+  note.innerHTML = bkstE(bulkSummaryWords(summary)) + (summary.count ? ' · <a href="#daybook" data-testid="bank-bulk-summary-daybook">' + bkstE(tx('See them in the Day book')) + '</a>' : '') + ' <button data-cbsid="CMP005" type="button" class="bks-link" data-testid="bank-bulk-summary-close" aria-label="' + bkstE(tx('Dismiss')) + '" title="' + bkstE(tx('Dismiss')) + '" onclick="bulkSummarySet(null)">×</button>';
   document.body.appendChild(note);
 }
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (BULK.summary && !/^#\/?bank/.test(location.hash)) bulkSummarySet(null); });

@@ -93,4 +93,21 @@ const paged = async (filtered, readAllFirst) => {
   console.log('books-daybook-rows: all of the range is read before a filter: ok');
 })().catch((failure) => { console.error(failure); process.exit(1); });
 assert.ok(read('accounts-start.js').includes('/app/cap-daybook-view.js'), 'the page loads it');
+
+/* who entered it, and the bank's own words first (verify's union walk, 25 Dec: the adviser's own firm lay over the Debit column on 50 of 50 rows) */
+{
+  const firm = 'Coolabah Ledger Advisers';
+  const window = { bookForm: () => true, localStorage: { getItem: () => 'A' }, CBList: { isPhone: () => false, reform: () => {} }, BK: { dv: { r: { total: 1 } } }, bkDec: () => 2, tx: (word) => word, esc: (text) => String(text), dayBookSideLines: kind.dayBookSideLines, dayBookRowWords: (entry) => entry.what, bkPostedByText: (entry) => 'Made by ' + entry.posted_by.name, CBBooksActing: { madeByWho: (entry) => entry.posted_by.name, isShopName: (name) => name === firm } };
+  vm.runInNewContext(read('cap-daybook-view.js'), { window });
+  const what = window.CBDayRows.options(declared, 'AUD').columns.find((column) => column.key === 'desc');
+  const drawn = (name) => what.cell({ entry_no: 'MJ/9', what: 'Bank statement 17 Dec 2026: PUMPHOUSE CARD PURCHASE', lines: [], posted_by: { name, firm, role: 'adviser' } });
+  const own = drawn(firm), other = drawn('Pat Lee');
+  assert.ok(!own.includes('db-made-by'), 'the reader\'s own firm is not said on the row');
+  assert.ok(own.includes('Made by ' + firm), 'it stays on the hover');
+  assert.ok(other.includes('db-made-by'), 'another person is named');
+  assert.ok(own.includes('>PUMPHOUSE CARD PURCHASE<'), 'the bank\'s words come first, the date stands in its own column');
+  assert.ok(own.includes('Bank statement 17 Dec 2026: PUMPHOUSE'), 'the whole line stays on the hover');
+  const opened = window.CBDayRows.options(Object.assign({}, declared, { next: () => '<p>lines</p>' }), 'AUD').next({ entry_no: 'MJ/9', what: 'Bank statement 17 Dec 2026: PUMPHOUSE CARD PURCHASE', lines: [] });
+  assert.ok(opened.includes('Bank statement 17 Dec 2026: PUMPHOUSE CARD PURCHASE') && opened.endsWith('<p>lines</p>'), 'the opened row says the whole bank line, then what it said before');
+}
 console.log('books-daybook-rows: ok');
