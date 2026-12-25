@@ -9,7 +9,7 @@ function page({ refuse = false, valid = true } = {}) {
   const box = { id: 'pf_addr', value: '1 Old Street', defaultValue: '1 Old Street', checkValidity: () => valid, closest: (selector) => (selector === '#vaulthost' ? null : box) };
   const window = {
     tx: (words) => words, esc: (words) => String(words), val: () => box.value, UI: {}, SESSION: {}, setTimeout, clearTimeout, console,
-    document: { addEventListener() {}, getElementById: (id) => (id === 'pf_addr' ? box : null), querySelectorAll: () => [], querySelector: (selector) => (/label\[for="pf_addr"\]/.test(selector) ? { textContent: 'Address' } : /cb_confirm \[/.test(selector) ? cancel : null), documentElement: {} },
+    addEventListener() {}, document: { addEventListener() {}, getElementById: (id) => (id === 'pf_addr' ? box : null), querySelectorAll: () => [], querySelector: (selector) => (/label\[for="pf_addr"\]/.test(selector) ? { textContent: 'Address' } : /cb_confirm \[/.test(selector) ? cancel : null), documentElement: {} },
     CBConfirm: (title, body, ok, onOk, danger, onCancel) => asked.push({ body, ok, onOk, onCancel }),
     CBAction: { words: (failure) => failure.message }, CBRoles: { seatGate: () => '' }, CBOffline: { clearDraft() {} },
     api: async (name, options) => { sent.push(options.body); if (refuse) throw new Error('refused by the server'); return {}; }

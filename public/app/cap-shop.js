@@ -814,7 +814,6 @@ function shopHasPending() {
 }
 /** send what is queued, one save at a time; a value the box itself calls invalid is not sent, and it stays "not saved" with what the server refused */
 function shopRun() {
-  clearTimeout(shopAutosave.timer);
   if (shopAutosave.saving) return shopAutosave.saving.then(shopRun);
   var moved = shopAutosave.dirty.splice(0);
   if (!moved.length) return Promise.resolve();
@@ -832,6 +831,7 @@ function shopRun() {
 function shopFlushPending() {
   if (shopCardState.typed) shopOnChange({ target: document.activeElement });
   shopCardState.typed = false;
+  clearTimeout(shopAutosave.timer); /* no pause on the way out */
   return shopRun();
 }
 /** Discard: only what is not saved goes: the timer stops, the queue empties, the old words come back and the device draft is dropped */
