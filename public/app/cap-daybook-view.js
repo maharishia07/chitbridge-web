@@ -287,9 +287,8 @@
   }
   /** the account of one side of an entry: the first that is not tax (else the tax one), and how many more stand on that side */
   function side(entry, key) {
-    var lines = (entry.lines || []).filter(function (line) { return Number(line[key]) > 0; }); /* sum-ok: which side the line stands on, nothing is added */
-    var main = lines.filter(function (line) { return !root.dayBookIsTaxLine(line); })[0] || lines[0];
-    return main ? { name: String(main.name || ''), more: lines.length - 1 } : { name: '', more: 0 };
+    var found = root.dayBookSideLines(entry.lines || [], key); /* day-book-kind.js: the one rule for which account names a side */
+    return found.line ? { name: String(found.line.name || ''), more: found.count - 1 } : { name: '', more: 0 };
   }
   /** "Motor vehicle expenses and 1 more", as markup, the whole of it on hover */
   function sideHTML(entry, key, testid) {

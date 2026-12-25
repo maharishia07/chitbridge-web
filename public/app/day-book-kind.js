@@ -1,5 +1,5 @@
 /* day-book-kind.js — the Day book's group and party line: ONE rule for the owner's Day book and the auditor's.
- * OWNS      dayBookCountedPart · dayBookIsTaxLine (ACC-525: the one "counted as") · cbCount (the ONE count with its noun) · docWordOfSide · docNounOfSide · docNounOfRoles · bkPeriodHead · bkPeriodFrom (the ONE start of a "so far" figure) · cbWholeDays (the ONE age in days) · bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
+ * OWNS      dayBookCountedPart · dayBookSideLines (one side's main account and its line count) · dayBookIsTaxLine (ACC-525: the one "counted as") · cbCount (the ONE count with its noun) · docWordOfSide · docNounOfSide · docNounOfRoles · bkPeriodHead · bkPeriodFrom (the ONE start of a "so far" figure) · cbWholeDays (the ONE age in days) · bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
  * CALLED BY cap-books.js (the owner Day book) · books-grant-filters.js · books-grant-reports.js (the auditor / firm Day book); loaded by accounts.html, crm.html, finance.html, network.html, tasks.html and app.html, right after helpers.js
  * FLOW      an entry (event_type, source.kind, lines) → dayBookKind → its group; dayBookPartyRef → "Party · document number"
  * CARD      16-finance/cb-accounts
@@ -151,13 +151,16 @@ function dayBookCountedPart(entry, taxName) {
 /** the line that names the entry, out of the lines offered: the first on the side the money was for that is not tax, else a tax line on that side (a tax payment); null for a reversal or when no line stands there */
 function dayBookCountedLine(entry, lines) {
   if (!entry || entry.reverses_entry_id || entry.event_type === 'reversal') return null;
-  var debit = dayBookReadsDebit(entry),
-    onSide = lines.filter(function (line) {
-      return (debit ? line.dr_minor : line.cr_minor) > 0; /* sum-ok: which side the line stands on, no figure is worked out */
-    });
-  return onSide.filter(function (line) {
+  return dayBookSideLines(lines, dayBookReadsDebit(entry) ? 'dr_minor' : 'cr_minor').line;
+}
+/** the lines on one side (field: dr_minor or cr_minor): the one that names it (the first that is not tax, else a tax one) and how many stand there */
+function dayBookSideLines(lines, field) {
+  var onSide = lines.filter(function (line) {
+    return line[field] > 0; /* sum-ok: which side the line stands on, no figure is worked out */
+  });
+  return { line: onSide.filter(function (line) {
     return !dayBookIsTaxLine(line);
-  })[0] || onSide[0] || null;
+  })[0] || onSide[0] || null, count: onSide.length };
 }
 /** the key a line is merged under: its ledger, with every tax ledger as one */
 function dayBookLedgerKey(line) {

@@ -6,6 +6,9 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8');
 
+const kind = {};
+vm.runInNewContext(read('day-book-kind.js'), kind); /* the real rule for which account names a side */
+
 /** the module over a fake page: the switch, the view, the screen width */
 function load({ part = true, view = 'A', phone = false } = {}) {
   const window = {
@@ -17,7 +20,7 @@ function load({ part = true, view = 'A', phone = false } = {}) {
     CBLocale: { number: (value) => value.toFixed(2) },
     CBUiMoney: { minorToMajor: (minor) => minor / 100 },
     BK: { dv: { r: { total: 154, currency: 'AUD' } } },
-    dayBookIsTaxLine: (line) => /^22(0\d|1[0-2])$/.test(String(line.code)),
+    dayBookSideLines: kind.dayBookSideLines,
     dayBookTotal: (entry) => entry.total_minor,
     bkDvGroupEntries: () => 27,
     tx: (word) => word,
