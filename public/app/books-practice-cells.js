@@ -301,12 +301,14 @@
   function pairWhenCompared(client) {
     return client.health && client.health.sales_yoy_state === 'ok' ? practiceKit.pairHTML(client) : '';
   }
+  /** the opened row on Year end: the cards, then the year-end sheet when a year has ended (it says the return and the checked count itself) */
+  function yearEndParts(client) {
+    var sheet = client.year_end ? sheetHTML(client) : '';
+    return cardsHTML(client, sheet ? '' : returnCard(client) + checkedCard(client)) + holderWhenItSays(client) + sheet + practiceKit.stripHTML(client) + pairWhenCompared(client) + whyUnmarked(client);
+  }
   function detailHTML(client, band) {
     var open = '<div class="bp-detail" data-testid="practice-detail-' + practiceKit.escapeHtml(client.entity_id) + '">';
-    if (band === 'pipeline') {
-      var sheet = client.year_end ? sheetHTML(client) : '';
-      return open + cardsHTML(client, sheet ? '' : returnCard(client) + checkedCard(client)) + holderWhenItSays(client) + sheet + practiceKit.stripHTML(client) + pairWhenCompared(client) + whyUnmarked(client) + '</div>';
-    }
+    if (band === 'pipeline') return open + yearEndParts(client) + '</div>';
     var health = client.health, held = withheldWord(client) || practiceKit.translate('Not shown');
     var line = function (label, value) { return '<div class="bp-fig"><span class="sub">' + practiceKit.escapeHtml(practiceKit.translate(label)) + '</span><b>' + value + '</b></div>'; };
     var cash = card('cash', practiceKit.escapeHtml(practiceKit.translate('Cash and bank')), figureOrWhy(client, health.cash_minor, practiceKit.escapeHtml(practiceKit.money(health.cash_minor, client.currency)), true), bankStateHTML(client));
