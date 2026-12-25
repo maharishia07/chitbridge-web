@@ -30,6 +30,18 @@ W.run('books-grant', async (w) => {
   const example = (key) => { const hit = C.load().routes.filter((e) => e.key === key)[0]; return hit ? JSON.parse(JSON.stringify(hit.example)) : {}; };   /* the api's own answer shape, then our figures over it */
   const line = (ex, over) => Object.assign({}, ex, over);
 
+  /* FIN-145: two bank accounts, ONE bank line of 1500 parked in Suspense. HAND FIGURES (AUD minor): 1500 Dr 21491.00 + 1510 Dr 5000.00 = 26491.00 = Sales Cr 26416.00 + 2900 Suspense Cr 75.00. The caveat is the api's own
+     shape and sentence (lib/books-suspense.js caveatOf / caveatWords; api tests/books-suspense-guards.test.cjs holds the same A$75.00 case). It sits on 1500 only: 1510 has nothing parked, so the api answers null for it. */
+  const CAVEAT = { items: [{ ref: 'MJ/1', entry_no: 'MJ/1', date: '2026-10-02', amount_minor: 7500, side: 'cr', line: null, days_open: 180 }], count: 1, total_minor: 7500, oldest: '2026-10-02', brought_forward: [{ month: '2026-10', amount_minor: 7500, side: 'cr' }], shop_total_minor: 7500, shop_count: 1,
+    words: 'Includes A$75.00 of unreconciled items in suspense (2900): 1 item, oldest 2026-10-02. Not yet classified; GST/tax treatment not determined; results may change on classification.' };
+  const twoBanks = () => {
+    const ex = example('GET /api/books/trial-balance');
+    const row = (code, name, dr, cr) => line(ex.rows[0], { code, name, group_label: name, dr_minor: dr, cr_minor: cr, net_minor: dr - cr, direction: dr ? 1 : -1, prior_net_minor: null, change_minor: null, change_bp: null, change_over: false });
+    const bank = (code, name, minor, caveat) => ({ account_id: 'acc-' + code, code, name, currency: 'AUD', state: 'reconciled', period_to: ex.asOf, statement_minor: minor, books_signed_minor: minor, unexplained_minor: 0, books_now_minor: minor, moved_minor: 0, signed_at: null, suspense_caveat: caveat });
+    return Object.assign(ex, { currency: 'AUD', rows: [row('1500', 'Main bank', 2149100, 0), row('1510', 'Savings bank', 500000, 0), row('2900', 'Suspense', 0, 7500), row('4000', 'Sales', 0, 2641600)], compare: null, total_dr_minor: 2649100, total_cr_minor: 2649100, balanced: true,
+      bank: [bank('1500', 'Main bank', 2149100, CAVEAT), bank('1510', 'Savings bank', 500000, null)] });
+  };
+
   await ctx.route(base + '/api/**', async (r) => {
     const q = r.request(), u = new URL(q.url()), p = u.pathname, m = q.method(), h = q.headers();
     S.calls.push({ m, p, q: u.search, h });
@@ -51,6 +63,7 @@ W.run('books-grant', async (w) => {
     if (p.indexOf('/api/books/') === 0) {
       if (h['x-books-for'] !== MEMBER) return J(r, 403, { error: 'No access has been given for these books.', message: 'No access has been given for these books.' });
       if (S.refuse && p === S.refuse.path) return J(r, 403, { error: S.refuse.words, message: S.refuse.words, code: 'GRANT_ROUTE_NOT_LISTED' });
+      if (p === '/api/books/trial-balance' && S.twoBanks) return J(r, 200, twoBanks());
       if (p === '/api/books/trial-balance') { const ex = example('GET /api/books/trial-balance'); return J(r, 200, Object.assign(ex, { currency: 'INR', rows: [line(ex.rows[0], { code: '1000', name: 'Cash', group: 'Assets', dr_minor: 123400, cr_minor: 0, net_minor: 123400, prior_net_minor: 20000, change_minor: 103400, change_bp: 51700, change_over: true }), line(ex.rows[0], { code: '4000', name: 'Sales', group: 'Income', dr_minor: 0, cr_minor: 123400, net_minor: -123400, prior_net_minor: -120000, change_minor: -3400, change_bp: -283, change_over: false })] /* leader-compare #2, HAND-COMPUTED (INR minor, rule 10% AND 1,000.00 = 100000): Cash +123400 vs +20000 = +103400, +51700 bp OVER; Sales -123400 vs -120000 = -3400, -283 bp, under the amount */, over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 }, compare: { how: 'year', as_at: '2025-06-30' }, total_dr_minor: 123400, total_cr_minor: 123400, balanced: true, bank: [{ account_id: 'acc-1000', code: '1000', name: 'Cash', currency: 'INR', state: 'reconciled', period_to: ex.asOf || '2026-06-30', statement_minor: 125400, books_signed_minor: 123400, unexplained_minor: 0, books_now_minor: 123400, moved_minor: 0, signed_at: null }] })); }
       if (p === '/api/books/bs') { /* leader-compare #2, HAND-COMPUTED (INR minor, rule 10% AND 1,000.00): Cash 123400 vs 20000 = +103400, +51700 bp OVER; Loan 50000 vs 48000 = +2000, +416 bp under */
         const ex = example('GET /api/books/bs'), one = (row, over) => Object.assign({}, row, over);
@@ -113,6 +126,15 @@ W.run('books-grant', async (w) => {
     const asked = S.calls.slice(since).filter((c) => c.p === '/api/books/trial-balance');
     const bankLine = await txt(T('bv-tb-bank')).catch(() => ''); /* RANK 9: the bank agreement of the day, under the trial balance, with its Open Bank button */
     return { ok: /Signed off to/.test(bankLine) && /Statement/.test(bankLine) && /nothing unexplained/.test(bankLine) && (await has(T('bv-tb-bank-open-acc-1000'))) && /Store One/.test(firmBand) && /read only/.test(firmBand) && /Store One/.test(band) && /read only/.test(band) && /Cash/.test(rows) && /1,234|1234/.test(rows) && asked.length > 0 && asked.every((c) => c.h['x-books-for'] === MEMBER), saw: firmBand.slice(0, 50) + ' → owner seat: ' + band.slice(0, 60) + ' · ' + rows.slice(0, 80) + ' · header sent ' + asked.length + '×' };
+  });
+  await w.step('A2b', 'FIN-145 · two bank accounts, one item in Suspense → the trial balance puts the A$75.00 exception under the account it was parked from, and none under the other', async () => {
+    await openBooks(); S.twoBanks = true;
+    try {
+      await doorPress('tb', T('bv-tb-bank-acc-1510'));
+      const main = await txt(T('bv-tb-bank-acc-1500')), savings = await txt(T('bv-tb-bank-acc-1510')), rows = await txt('table.bk-tbm'), caveats = await page.locator('[data-testid^="bv-tb-bank-caveat-"]').count();
+      const parked = await page.locator(T('bv-tb-bank-acc-1500') + ' ' + T('bv-tb-bank-caveat-acc-1500')).count();
+      return { ok: caveats === 1 && parked === 1 && /Main bank/.test(main) && /Reconciled with exceptions/.test(main) && /Includes A\$75\.00 of unreconciled items in suspense \(2900\): 1 item, oldest 2026-10-02/.test(main) && /75\.00 brought forward from/.test(main) && /Savings bank/.test(savings) && /nothing unexplained/.test(savings) && !/exceptions|suspense|75\.00/i.test(savings) && /Suspense/.test(rows) && /75\.00/.test(rows), saw: caveats + ' caveat · ' + main.slice(0, 260) + ' ‖ ' + savings.slice(0, 160) };
+    } finally { S.twoBanks = false; }
   });
   await w.step('A3', 'the auditor · the view has no write control (every button is Back or a report); the statements are doors, not writes', async () => {
     await openBooks();

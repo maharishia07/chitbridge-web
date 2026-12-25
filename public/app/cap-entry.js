@@ -461,14 +461,14 @@ function enNext() {
   if (EN.step === 4) enPreview();
 }
 /* ── the fields ── */
+/** the choices of one field as [{ v, l }]: the server's own list, its named pick, or the parties; [] for a field that is typed */
 function enOptions(field) {
   /* R106: the server's `pick: 'supplier'` / `'customer'` (books-manual debit_note) is the party list of that side — the one /dues read, as kind party */
   if (field.kind === 'pick' && (field.pick === 'supplier' || field.pick === 'customer')) return enOptions({ kind: 'party', side: field.pick });
-  if (field.kind === 'pick' && field.pick !== 'ledger' && !(field.options && field.options.length))
-    return ((EN.picks || {})[field.pick] || []).map(function (item) {
-      return { v: item.role || item.code, l: item.name };
-    });
-  if (field.options && field.options.length)
+  const sentList = field.options && field.options.length; /* the choices came with the field itself */
+  if (field.kind === 'pick' && field.pick !== 'ledger' && !sentList)
+    return enServerPicks(field.pick);
+  if (sentList)
     return field.options
       .map(function (item) {
         return typeof item === 'object' ? item : { v: item, l: tx((field.key === 'reason' ? EN_REASON : EN_MODE)[item] || item) };
@@ -476,20 +476,19 @@ function enOptions(field) {
       .map(function (item) {
         return { v: item.v != null ? item.v : item.code, l: item.l || item.label || item.name || item.v };
       });
-  if (field.kind === 'party') {
-    /* the one /dues read the whole page shares (cap-books.js booksDuesLoad → BK.dues, party_id → party) */
-    var list = Object.keys(BK.dues || {}).map(function (item) {
-      return BK.dues[item];
+  return field.kind === 'party' ? enPartyOptions(field.side) : [];
+}
+/** the choices the server sent for a named pick, each by its role (else its code) */
+const enServerPicks = (pick) => ((EN.picks || {})[pick] || []).map((item) => ({ v: item.role || item.code, l: item.name }));
+/** the parties of one side (both when none is asked): the one /dues read the whole page shares (cap-books.js booksDuesLoad → BK.dues, party_id → party) */
+function enPartyOptions(side) {
+  return Object.values(BK.dues || {})
+    .filter(function (party) {
+      return !side || party.side === side;
+    })
+    .map(function (party) {
+      return { v: party.party_id, l: bkPartyLabel(party.party_id, party.name) };
     });
-    return list
-      .filter(function (item) {
-        return !field.side || item.side === field.side;
-      })
-      .map(function (item) {
-        return { v: item.party_id, l: bkPartyLabel(item.party_id, item.name) };
-      });
-  }
-  return [];
 }
 /** a ledger the shop added itself (the chart carries no role on it) — the server still refuses one outside Loans and advances, in words */
 function enShopLedger(code) {
@@ -666,16 +665,16 @@ function enDateInputHTML(tid, value) { /* unsaved-blur-ok: books-entry-sheet */
   return '<input data-cbsid="SCR022-I02" data-testid="' + tid + '" type="date" data-cbdate value="' + esc(value) + '" onchange="enSet(\'date\',this.value);enCheckDate()">';
 }
 /** the typed, photo, lines and plain-text fields (the last is the default for any other kind) */
-function enFieldOtherHTML(field, tid, value, on, wrap) {
-  if (field.kind === 'paste' || field.kind === 'day') return enTypedField(field, tid, value, on, wrap);
+function enFieldOtherHTML(field, testid, value, on, wrap) {
+  if (field.kind === 'paste' || field.kind === 'day') return enTypedField(field, testid, value, on, wrap);
   if (field.kind === 'photo') {
     return (
-      wrap('<input data-cbsid="SCR022-I05" data-testid="' + tid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
+      wrap('<input data-cbsid="SCR022-I05" data-testid="' + testid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
       (EN.photo ? '<div class="en-why" data-testid="en-photo-name">📎 ' + esc(EN.photo.name) + '</div>' : '')
     );
   }
   if (field.kind === 'lines') return enLinesField();
-  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + tid + '" value="' + esc(value) + '" oninput="' + on + '">');
+  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + testid + '" value="' + esc(value) + '" oninput="' + on + '">');
 }
 /** a plain select from a list of options with the current value chosen */
 function enSelect(id, opts, chosen, onch) {
@@ -937,10 +936,10 @@ function enSavedTell(saved) {
 }
 /** SHOPBK-B: the screen after a Bookkeeper's Save while the owner OKs entries first: said plainly, with what was sent and its amount (the server's, in its currency); no entry number, because there is none yet */
 function enPaintHeld(body, acts) {
-  var s = EN.saved;
+  var saved = EN.saved;
   body.innerHTML =
     '<h3 data-testid="en-held"><span class="en-ok">✓</span> ' + esc(tx('Sent to the owner for OK')) + '</h3>' +
-    (s.total_minor != null ? '<div data-testid="en-held-total" class="en-chip">' + esc(bkMoney(s.total_minor, s.currency)) + '</div>' : '') +
+    (saved.total_minor != null ? '<div data-testid="en-held-total" class="en-chip">' + esc(bkMoney(saved.total_minor, saved.currency)) + '</div>' : '') +
     '<div class="en-why" style="border:0;margin-top:10px">' + esc(tx('Not in the books until the owner accepts.')) + '</div>';
   acts.innerHTML = '<button data-cbsid="CMP004" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(tx('Done')) + '</button>';
 }
@@ -986,7 +985,7 @@ function enReverseHeld(reply, fromSheet) {
  */
 /** the Reverse question's body: what happens to the entry, and the Reason box (the confirm hands the typed reason to onOk as values.en_reason) */
 function enReverseBody(no) {
-  const note = esc(txf('{no} stays as it is. A new entry that cancels it is added.', { no: no || '' })), label = esc(tx('Reason'));
+  const note = esc(txf('{no} stays as it is. A new entry that cancels it is added, on the same date or, if that month is locked, on the next open day.', { no: no || '' })), label = esc(tx('Reason'));
   return note + '<input data-cbsid="SCR022-I08" class="inp" id="en_reason" data-testid="en-reason" placeholder="' + label + '" aria-label="' + label + '" maxlength="120" style="margin-top:8px">';
 }
 /** the Day book repainted after a reversal (M175): its two rows from the answer; a whole-book read only when it cannot */
@@ -997,10 +996,10 @@ function enDaybookRepaint(id, reply) {
 }
 /** the words after a reversal went through (the API's own, else the new entry's number), the sheet closed, the caller told, the Day book repainted */
 function enReversed(id, reply, why, fromSheet, done) {
-  const entry = reply && (reply.entry_no || reply.no);
-  toast((reply && reply.words) || txf('Reversed — new entry {no}', { no: entry || '' }));
+  toast((reply && reply.words) || txf('Reversed — new entry {no}', { no: (reply && (reply.entry_no || reply.no)) || '' }));
   if (fromSheet) enClose();
   if (typeof done === 'function') done(reply, why);
+  if (typeof bankEntryFreed === 'function') bankEntryFreed(id, reply); /* ONE logic: a reversal pressed anywhere frees its bank line the way the bank row's Undo does (cap-bank-line-undo.js) */
   enDaybookRepaint(id, reply);
 }
 /** the reversal sent with the reason the person typed (once per press: bkOnce) */

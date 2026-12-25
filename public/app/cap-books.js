@@ -811,12 +811,14 @@ function bkStmtReverse(partyId, i) {
 function bkLineChips(line, testId) {
   return bkReversedChip(line, testId) + bkAdviceChip(line, testId) + bkAdviceButton(line, testId);
 }
-/** the "reversed by MJ/… — reason" chip of a reversed line; '' for any other */
+/** the reversal chip of a ledger line: "Reversed by MJ/… — reason" on the reversed line, "Reverses MJ/…" on its reversal, each number a link to the other line (bkRevLinkHTML) */
 function bkReversedChip(line, testId) {
-  if (!(line && line.reversed_by)) return '';
-  return (
-    ' <span class="cbl-chip" data-testid="' + esc(testId) + '-rev">' + esc(tx('reversed by') + ' ' + line.reversed_by + (line.reversed_why ? ' — ' + line.reversed_why : '')) + '</span>'
-  );
+  return line ? bkRevLinkHTML(line, { near: BK.lt.r && BK.lt.r.lines, go: 'bkLgGoto', box: testId + '-rev', chip: true }) : '';
+}
+/** bring the ledger line of an entry number into view (the reversal, or the entry it reverses), or say it is not on the page */
+function bkLgGoto(no) {
+  var line = ((BK.lt.r && BK.lt.r.lines) || []).filter(function (item) { return (item.entry_no || item.ref) === no; })[0], node = line ? document.querySelector('[data-testid="stmt-what-' + line._ix + '"]') : null;
+  if (node) node.scrollIntoView({ block: 'center' }); else toast(tx(BK.lt.r && BK.lt.r.next ? 'That entry is on a later page' : 'Not in these dates'));
 }
 /** the advice-state chip (CBAdvice's words); '' when the line has no advice state or it is none */
 function bkAdviceChip(line, testId) {
@@ -1007,15 +1009,15 @@ function payOpen(kind, partyId, prefill) {
   payOpenFill(kind, dueRow, prefill, offer);
 }
 /** after the first paint: a given prefill, else the dues figure the list already carries (opens FILLED, Bank first, the bills table at once), else the offered amount's bills */
-function payOpenFill(kind, due, pre, offer) {
-  var fill = pre || (offer ? null : payOpenTotal(kind, due));
+function payOpenFill(kind, dueRow, prefill, offer) {
+  var fill = prefill || (offer ? null : payOpenTotal(kind, dueRow));
   if (fill) payPrefill(fill);
   else if (offer) payPreviewSoon(0); /* F4: the amount came filled in: read its bills now */
 }
-/** the open total of a party as the ONE dues read carries it (BK.dues balance_minor — never recomputed): Receive needs it owed to us, Pay owed by us; else null (nothing to prefill) */
-function payOpenTotal(kind, due) {
-  var minor = Number((due && due.balance_minor) || 0);
-  return (kind === 'supplier' ? minor < 0 : minor > 0) ? { amount_minor: Math.abs(minor), mode: 'bank' } : null;
+/** the open total of a party as the ONE dues read carries it (BK.dues balance_minor — never recomputed): Receive needs it owed to us, Pay owed by us; else null (nothing to prefill). payhold-1224: it is the QUESTION the sheet opens with (owed), which the server's first answer may lower (payOpeningAnswered); held = the row itself says part is in dispute, so the box waits for that answer */
+function payOpenTotal(kind, dueRow) {
+  var minor = Number((dueRow && dueRow.balance_minor) || 0);
+  return (kind === 'supplier' ? minor < 0 : minor > 0) ? { amount_minor: Math.abs(minor), mode: 'bank', owed: true, held: kind === 'supplier' && !!Number(dueRow.disputed_minor) } : null;
 }
 /**
  * BR1 · a payment the OTHER PARTY already told us about (their payment advice chit, read by the Bank page): the amount, How (the statement's
@@ -1024,9 +1026,10 @@ function payOpenTotal(kind, due) {
  */
 function payPrefill(offer) {
   PAY_FORM.pre = offer;
+  PAY_FORM.opening = offer.owed ? offer : null;
   payNameAdopt(offer.name);
   var amountBox = document.getElementById('pay_amt');
-  if (amountBox && offer.amount_minor > 0) amountBox.value = bkMinorText(offer.amount_minor);
+  if (amountBox && offer.amount_minor > 0 && !(offer.owed && offer.held)) amountBox.value = bkMinorText(offer.amount_minor);
   var modeBox = document.getElementById('pay_mode');
   if (modeBox && offer.mode) {
     modeBox.value = offer.mode;
@@ -1039,21 +1042,12 @@ function payPrefill(offer) {
 /** the bills the advice names take the amounts it names; the others 0 — only when the advice's bills are among the open ones (else the server's proposal stands) */
 function payPreBills(reply) {
   var bills = (PAY_FORM.pre && PAY_FORM.pre.bills) || [],
-    rows = (reply && reply.proposal) || [];
-  if (
-    !bills.length ||
-    !rows.some(function (item) {
-      return bills.some(function (b) {
-        return b.ref_chit_id === item.against_ref;
-      });
-    })
-  )
-    return;
+    rows = (reply && reply.proposal) || [],
+    billOf = function (item) { return bills.filter(function (bill) { return bill.ref_chit_id === item.against_ref; })[0]; };
+  if (!bills.length || !rows.some(billOf)) return;
   rows.forEach(function (item) {
-    var b = bills.filter(function (x) {
-      return x.ref_chit_id === item.against_ref;
-    })[0];
-    item.apply_minor = b ? Math.min(b.applied_minor != null ? b.applied_minor : item.open_minor, item.open_minor) : 0;
+    var advised = billOf(item);
+    item.apply_minor = advised ? Math.min(advised.applied_minor != null ? advised.applied_minor : item.open_minor, item.open_minor) : 0;
   });
 }
 /** F4: the early-pay step under the Pay outcome — the owner's journal (the server's ready body, one client_ref) and the GST credit note the server greys */
@@ -1138,18 +1132,14 @@ function payDayMissing(node) {
  * chosen). The server asks the same question of the same body (lib/books.js duplicateWarnings: `allocating`), so what this returns
  * is what makes W1 fire or stay silent. Change it here, and only here.
  *   · "Keep it as an advance" on, or a cheque (it settles nothing until it clears) → allocate: 'none'   — no bills meant, no W1
- *   · bills on screen and every one set to 0                                        → allocate: 'none'   — an advance on purpose
+ *   · bills on screen and every one set to 0                                        → allocate: 'none'   — an advance on purpose (not when every bill is held by a dispute: nothing could take money, payAdvanceMeant)
  *   · otherwise                                                                      → allocate: 'oldest_first' (+ the ticked list, once recorded)
  */
 function payIntent(forRecord) {
   if (PAY_FORM.advice || payMode() === 'cheque') return { allocate: 'none' };
   var shown = PAY_FORM.preview && PAY_FORM.preview.proposal && PAY_FORM.preview.proposal.length,
-    rows = forRecord
-      ? payAllocs().filter(function (x) {
-          return x.amount_minor > 0;
-        })
-      : [];
-  if (forRecord && shown && !rows.length) return { allocate: 'none' };
+    rows = forRecord ? payAllocs().filter(function (alloc) { return alloc.amount_minor > 0; }) : [];
+  if (forRecord && shown && payAdvanceMeant(rows)) return { allocate: 'none' };
   var intent = { allocate: 'oldest_first' };
   if (rows.length)
     intent.allocations = rows.map(function (x) {
@@ -1157,8 +1147,13 @@ function payIntent(forRecord) {
     });
   return intent;
 }
+/** every Apply box at 0 means "an advance on purpose", unless every bill on screen is held by a dispute (payhold-1224): then nothing could take money, so the payment is sent as meant for bills and the SERVER asks (W1, the dispute named) */
+function payAdvanceMeant(rows) {
+  return !rows.length && !(PAY_FORM.heldByDispute && PAY_FORM.preview.proposal.every(function (row) { return row.disputed; })); /* heldByDispute is the server's own held answer: null on a Receive sheet, so that side is as before */
+}
 var payTimer = null;
 function payPreviewSoon(ms) {
+  if (ms == null && PAY_FORM) PAY_FORM.opening = null; /* no delay given = the person typed (the Amount box's own call): their amount stands, the opening question is over */
   clearTimeout(payTimer);
   payTimer = setTimeout(payPreview, ms == null ? 300 : ms);
 }
@@ -1179,6 +1174,8 @@ function payTitleFromReply(reply) {
 }
 /** the preview's answer lands: keep it, drop the old acknowledgements, place the advice's bill amounts, clear the why line and paint */
 function payPreviewLanded(reply, amount) {
+  PAY_FORM.heldByDispute = reply.held || null; /* payhold-1224: the part a dispute holds, in the server's own figure and sentence (null: none, an older answer, or a reader who may not see costs) */
+  if (payOpeningAnswered(reply, amount)) return;
   PAY_FORM.preview = reply;
   PAY_FORM.ack = [];
   PAY_FORM.amount = amount;
@@ -1187,6 +1184,43 @@ function payPreviewLanded(reply, amount) {
   var whyLine = document.getElementById('pay_why');
   if (whyLine) whyLine.textContent = '';
   payPaint();
+}
+/**
+ * payhold-1224 · the sheet's FIRST answer decides the amount it opens with: the dues figure, unless the server marks a held bill (a dispute holds a bill from payment). Then the
+ * box takes the server's own apply_minor (what that figure settles on the bills NOT held); nothing is worked out here. true = the box changed, so this answer is not the preview:
+ * a lower amount is read again; nothing payable leaves the bills on screen with no amount and no question yet. */
+function payOpeningAnswered(reply, amount) {
+  var opening = PAY_FORM.opening, box = document.getElementById('pay_amt');
+  PAY_FORM.opening = null;
+  if (!box || !payOpeningIsAsked(opening, amount)) return false;
+  var fill = payOpeningFill(reply, amount);
+  box.value = fill > 0 ? bkMinorText(fill) : '';
+  if (fill === amount) return false;
+  if (fill > 0) payPreview();
+  else payNothingPayable(reply);
+  return true;
+}
+/** is this the answer to the opening question, with the box still as the sheet left it? (the person typed meanwhile: their amount stands) */
+function payOpeningIsAsked(opening, amount) {
+  var shown = bkMoneyRead('pay_amt');
+  return !!opening && amount === opening.amount_minor && !(shown > 0 && shown !== amount); /* sum-ok: identity checks only (same question, same box), no figure is judged */
+}
+/** the server's apply_minor when its answer marks a held bill and says the figure; else the amount asked (nothing held, an older answer, a reader who may not see costs) */
+function payOpeningFill(reply, amount) {
+  var marked = PAY_FORM.kind === 'supplier' && (reply.proposal || []).some(function (row) { return row.disputed; }); /* the owner's line covers a bill WE OWE: a receipt opens as before */
+  return marked && typeof reply.apply_minor === 'number' ? reply.apply_minor : amount;
+}
+/** nothing is payable now: the bills stay on screen (the held one greyed) under the held sentence, with no amount and so no question yet */
+function payNothingPayable(reply) {
+  PAY_FORM.preview = Object.assign({}, reply, { warnings: [], words: '' });
+  PAY_FORM.ack = [];
+  PAY_FORM.amount = 0;
+  payPaint();
+}
+/** the amount the preview is asked about: the box's, or (the box still waiting for the first answer) the dues figure the sheet opened with */
+function payAmountAsked() {
+  var typed = bkMoneyRead('pay_amt'), opening = PAY_FORM.opening;
+  return !(typed > 0) && opening && opening.held ? opening.amount_minor : typed;
 }
 /** the preview call itself: the party, the direction and the amount; the server's answer (the bills, the warnings) comes back whole */
 function payPreviewRead(amount) {
@@ -1198,7 +1232,7 @@ function payPreviewRead(amount) {
 /** the bills table, the line under it and the band all come from ONE read: /payments/preview (no write) */
 async function payPreview() {
   if (!PAY_FORM || PAY_FORM.done) return;
-  var amount = bkMoneyRead('pay_amt');
+  var amount = payAmountAsked();
   if (!(amount > 0)) {
     PAY_FORM.preview = null;
     PAY_FORM.ack = [];
@@ -1237,16 +1271,17 @@ function payPreviewReadEnded(form) {
 /** the acknowledgements sent: each code with the FIGURE the warning showed ({ code, over_minor }) when it carries one, else the bare code (FIN-53: a stale figure is asked again by the server) */
 function payAckList(codes, warnings) {
   return (codes || []).map(function (code) {
-    var shown = (warnings || []).find(function (item) {
-      return item.code === code && item.over_minor != null;
-    });
+    var shown = (warnings || []).find(function (item) { return item.code === code && item.over_minor != null; });
     return shown ? { code: code, over_minor: shown.over_minor } : code;
   });
 }
 function payOpenWarnings() {
-  return ((PAY_FORM.preview && PAY_FORM.preview.warnings) || []).filter(function (item) {
-    return PAY_FORM.ack.indexOf(item.code) < 0;
-  });
+  return ((PAY_FORM.preview && PAY_FORM.preview.warnings) || []).filter(function (item) { return PAY_FORM.ack.indexOf(item.code) < 0; });
+}
+/** the band's own question after a W1/W2: with a part held by a dispute the server's words already say why, so it asks "anyway" (nothing was paid before) */
+function payBandAsk() {
+  if (PAY_FORM.heldByDispute) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} anyway?' : 'Receive {amt} anyway?';
+  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
 }
 /** the band under the bills: the warnings in the server's words and the yes/no that answers them (empty when there is nothing to say) */
 function payBandPaint(band, list) {
@@ -1255,28 +1290,14 @@ function payBandPaint(band, list) {
     /* ⚠️ WX-P2P-11 (2026-10-13, the real stack): the band's yes said "Pay as advance" for EVERY warning — a second genuine payment to the same
        supplier today ("the last bill was settled by PY/… today", the duplicate rule) offered only an advance, though pressing it applies the bills
        on screen exactly as Record would. The words follow the warning: an advance only when nothing is owed / too much is paid. */
-    var asAdvance = list.some(function (item) {
-      return item.code === 'nothing_owed' || item.code === 'excess';
-    });
+    var asAdvance = list.some(function (item) { return item.code === 'nothing_owed' || item.code === 'excess'; });
     band.innerHTML = !list.length
       ? ''
-      : '<div data-testid="pay_band_words">' + list
-          .map(function (item) {
-            return esc(item.words);
-          })
-          .join(' ') + (asAdvance
-          ? ' ' + esc(txf(PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?', { amt: bkMoney(PAY_FORM.amount) }))
+      : '<div data-testid="pay_band_words">' + list.map(function (item) { return esc(item.words); }).join(' ') + (asAdvance
+          ? ' ' + esc(txf(payBandAsk(), { amt: bkMoney(PAY_FORM.amount) }))
           : '') + '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_ack" onclick="payRecord(true)">' + esc(
-          asAdvance
-            ? PAY_FORM.kind === 'supplier'
-              ? tx('Pay as advance')
-              : tx('Receive as advance')
-            : PAY_FORM.kind === 'supplier'
-              ? tx('Pay anyway')
-              : tx('Receive anyway')
-        ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' data-testid="pay_band_cancel" onclick="closeModal()">' +
-        tx('Cancel') +
-        '</button></div>';
+          asAdvance ? (PAY_FORM.kind === 'supplier' ? tx('Pay as advance') : tx('Receive as advance')) : PAY_FORM.kind === 'supplier' ? tx('Pay anyway') : tx('Receive anyway')
+        ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' data-testid="pay_band_cancel" onclick="closeModal()">' + tx('Cancel') + '</button></div>';
   }
 }
 /** one bill of the table: its number (with the dispute chip and flags), due date, open amount and the Apply box */
@@ -1309,18 +1330,8 @@ function payBillRowHtml(item, index) {
 /** the bills table the preview proposes (oldest first, an Apply box per bill) */
 function payBillsHtml(rows) {
   return (
-    '<div style="font-size:var(--fs-1);color:var(--grey)">' +
-    txf('Oldest {doc} first. Edit any amount', { doc: docNounOfSide(PAY_FORM.kind) }) +
-    '</div>' +
-    '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
-    tx(docWordOfSide(PAY_FORM.kind)) +
-    '</th><th>' +
-    tx('Due') +
-    '</th><th class="num">' +
-    tx('Open') +
-    '</th><th class="num">' +
-    tx('Apply') +
-    '</th></tr></thead><tbody>' +
+    '<div style="font-size:var(--fs-1);color:var(--grey)">' + txf('Oldest {doc} first. Edit any amount', { doc: docNounOfSide(PAY_FORM.kind) }) + '</div>' +
+    '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' + tx(docWordOfSide(PAY_FORM.kind)) + '</th><th>' + tx('Due') + '</th><th class="num">' + tx('Open') + '</th><th class="num">' + tx('Apply') + '</th></tr></thead><tbody>' +
     rows.map(payBillRowHtml).join('') +
     '</tbody></table></div>'
   );
@@ -1383,6 +1394,12 @@ function payLeftOf(amount, sums, currency) {
 function payLeftNote(amount) {
   return !(amount > 0) ? tx('Type the amount') : payMode() === 'cheque' ? tx('Counts against bills when the cheque clears') : null;
 }
+/** payhold-1224: a line with the server's own sentence for the part a dispute holds: beside every other line, alone while no amount is typed */
+function payLeftWithHeld(line, amount) {
+  var held = (PAY_FORM.heldByDispute && PAY_FORM.heldByDispute.words) || '';
+  if (!held) return line;
+  return !(amount > 0) || payOpenWarnings().length ? held : [line, held].filter(Boolean).join(' · '); /* a question is up: the band says where the money would go, this line only what is held */
+}
 /** the line under the table — says where the money goes, and follows every edit */
 function payLeftPaint() {
   var box = document.getElementById('pay_left');
@@ -1390,12 +1407,12 @@ function payLeftPaint() {
   var amount = bkMoneyRead('pay_amt'),
     preview = PAY_FORM.preview,
     note = payLeftNote(amount);
-  if (note) return void ((box.textContent = note), (box.style.color = 'var(--grey)'));
+  if (note) return void ((box.textContent = payLeftWithHeld(note, amount)), (box.style.color = 'var(--grey)'));
   var billsCurrency = payBillsCurrency(),
     sums = payAllocSums(payAllocs(), billsCurrency),
     left = payLeftOf(amount, sums, billsCurrency),
     said = left == null || sums.open == null ? '' : payLeftSaid(sums, left); /* no currency of the bills' own, or a figure that is not whole: no sum, the server's words stand (CUR-1 D0) */
-  box.textContent = said || (preview && preview.words) || '';
+  box.textContent = payLeftWithHeld(said || (preview && preview.words) || '', amount);
   box.style.color = said && left < 0 ? 'var(--warn-2)' : 'var(--grey)';
 }
 /** the sentence under the table from the one reading of the list: where the bills' money goes, then what stays as an advance or is too much ('' when it says nothing) */
@@ -1438,11 +1455,7 @@ function paySaySafe(node, text) {
 }
 /** the warning codes a payment acknowledges: the band's own when its button recorded, else the ones already ticked */
 function payAckCodes(viaBand, open) {
-  return viaBand === true
-    ? open.map(function (item) {
-        return item.code;
-      })
-    : PAY_FORM.ack;
+  return viaBand === true ? open.map(function (item) { return item.code; }) : PAY_FORM.ack;
 }
 /** true when there is no open pay form, or it is done, or a question or a write is already up */
 function payFormBusy() {
@@ -1450,9 +1463,7 @@ function payFormBusy() {
 }
 /** the shape refusals said before the round trip (a negative or odd amount, a disputed bill). "More than that bill has open" is the SERVER's to judge (confirmItems refuses it and the payment rolls back; the words land in pay_why), never compared here. The sentence, or null when nothing is refused */
 function payRefusal(allocations, amount, currency) {
-  var bad = allocations.filter(function (x) {
-    return x.amount_minor < 0 || !isFinite(x.amount_minor) || (x.disputed && x.amount_minor > 0);
-  })[0];
+  var bad = allocations.filter(function (alloc) { return alloc.amount_minor < 0 || !isFinite(alloc.amount_minor) || (alloc.disputed && alloc.amount_minor > 0); })[0];
   if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('Type the amount');
   if (payAllocSums(allocations, currency).used > amount) return tx('More applied than paid'); /* a null sum (no currency of the bills' own) is never above a typed amount: the server decides */
   return null;
@@ -1461,19 +1472,9 @@ function payRefusal(allocations, amount, currency) {
 function payHeldBills() {
   var rows = (PAY_FORM.preview && PAY_FORM.preview.proposal) || [];
   return payAllocs()
-    .filter(function (alloc) {
-      return alloc.amount_minor > 0;
-    })
-    .map(function (alloc) {
-      return (
-        rows.filter(function (row) {
-          return row.against_ref === alloc.against_ref;
-        })[0] || null
-      );
-    })
-    .filter(function (row) {
-      return row && row.mark && (row.mark.class === 'hold' || row.mark.kind === 'on_hold');
-    })
+    .filter(function (alloc) { return alloc.amount_minor > 0; })
+    .map(function (alloc) { return rows.filter(function (row) { return row.against_ref === alloc.against_ref; })[0] || null; })
+    .filter(function (row) { return row && row.mark && (row.mark.class === 'hold' || row.mark.kind === 'on_hold'); })
     .map(function (row) {
       return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice'), by: row.mark.by_name || '', note: row.mark.note || '' };
     });
@@ -1999,23 +2000,28 @@ function bkDvFmt(day, o) {
     return String(day).slice(0, 10);
   }
 }
+/** a date's group key by mode: the day, the week's Monday, or the month. No words and no date formatting: the group totals ask it for every day of the range */
+function bkDvKeyOf(date, mode) {
+  var dayKey = String(date || '').slice(0, 10);
+  if (mode === 'month') return dayKey.slice(0, 7);
+  if (mode !== 'week') return dayKey;
+  var dayStart = new Date(dayKey + 'T00:00:00Z');
+  return new Date(dayStart.getTime() - ((dayStart.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
+}
 /** Day = the date · Week = Mon–Sun with the ISO week number · Month = its name */
 function bkDvGroupOf(date, mode) {
   var dayKey = String(date || '').slice(0, 10),
-    dayStart = new Date(dayKey + 'T00:00:00Z');
-  if (mode === 'month') return { key: dayKey.slice(0, 7), label: bkDvFmt(dayKey, { month: 'long', year: 'numeric' }) };
+    key = bkDvKeyOf(date, mode);
+  if (mode === 'month') return { key: key, label: bkDvFmt(dayKey, { month: 'long', year: 'numeric' }) };
   if (mode === 'week') {
-    var monday = new Date(dayStart.getTime() - ((dayStart.getUTCDay() + 6) % 7) * 864e5),
+    var monday = new Date(key + 'T00:00:00Z'),
       thursday = new Date(monday.getTime() + 3 * 864e5),
       sunday = new Date(monday.getTime() + 6 * 864e5);
     var isoWeek = Math.ceil(((thursday - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7),
-      isoDate = function (x) {
-        return x.toISOString().slice(0, 10);
-      },
       dateFormat = { day: '2-digit', month: 'short' };
-    return { key: isoDate(monday), label: txf('Week {n}', { n: isoWeek }) + ' · ' + bkDvFmt(isoDate(monday), dateFormat) + ' – ' + bkDvFmt(isoDate(sunday), dateFormat) };
+    return { key: key, label: txf('Week {n}', { n: isoWeek }) + ' · ' + bkDvFmt(key, dateFormat) + ' – ' + bkDvFmt(sunday.toISOString().slice(0, 10), dateFormat) };
   }
-  return { key: dayKey, label: bkDvFmt(dayKey, { weekday: 'short', day: '2-digit', month: 'short' }) };
+  return { key: key, label: bkDvFmt(dayKey, { weekday: 'short', day: '2-digit', month: 'short' }) };
 }
 /** one CSV cell: a cell that starts like a formula is quoted as text (a plain number, negative too, stays a number), a cell with a comma, quote or line break is wrapped (the one reader: Day book and the bank's BRS) */
 function bkCsvCell(value) {
@@ -2106,24 +2112,39 @@ function bkDvText(entry, currency) {
     )
     .join(' ');
 }
+/** a server per-day map folded into mode's groups ONCE per answer, so a group head reads its total by key (walking every day for every group froze the tab, 25 Dec) */
+function bkDvByGroup(name, mode, fold, start) {
+  var answer = BK.dv.r, memo = answer.group_memo || (answer.group_memo = {}), id = name + ':' + mode;
+  if (!memo[id]) {
+    var byDay = answer[name], groups = (memo[id] = {});
+    Object.keys(byDay).forEach(function (day) {
+      var key = bkDvKeyOf(day, mode);
+      groups[key] = fold(key in groups ? groups[key] : start, byDay[day]);
+    });
+  }
+  return memo[id];
+}
+/** a day's Dr and Cr added to a group's: a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0), the total turns null and stays null */
+function bkDvAddDrCr(total, day, currency) {
+  if (!total) return null;
+  var one = day || {},
+    dr = CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency),
+    cr = CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency);
+  return dr == null || cr == null ? null : { dr: dr, cr: cr };
+}
 /** ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range, so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page. */
 function bkDvGroupDrCr(mode, key, currency) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.drcr_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  var total = { dr: 0, cr: 0 }; /* a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0): the total turns null and stays null */
-  Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; }).forEach(function (day) {
-    var one = byDay[day] || {}, dr = total && CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency), cr = total && CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency);
-    total = dr == null || cr == null ? null : { dr: dr, cr: cr };
-  });
-  return total;
+  var none = { dr: 0, cr: 0 }, groups = bkDvByGroup('drcr_by_day', mode, function (total, day) { return bkDvAddDrCr(total, day, currency); }, none);
+  return key in groups ? groups[key] : none;
 }
 /** ⭐ DRIFT per-day entry count (28 Nov 2026, P2 extra): a group's "n entries" is the SERVER's too — GET /daybook answers `entries_by_day` { day: n } for EVERY day of the range (the days add up to `total`). null = the server sent none (an older api): the head says no count rather than the number of rows loaded. */
 function bkDvGroupEntries(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.entries_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  return Object.keys(byDay).reduce(function (sum, day) {
-    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
-  }, 0);
+  var groups = bkDvByGroup('entries_by_day', mode, function (sum, day) { return sum + Number(day || 0); }, 0);
+  return groups[key] || 0;
 }
 /** the group head's words: how many entries (the server's, per day — bkDvGroupEntries) and Dr and Cr (the server's, per day — bkDvGroupDrCr); no sales, no tenders: the Day book shows none (Athi 10 Dec). (backlog: a server per-day tender reader) (plain text: the unit escapes it) */
 function bkDvGroupSummary(c, drcr, count) {
@@ -2166,7 +2187,7 @@ function bkDvNarrationText(e, source) {
 }
 /** the Day book's Entry cell: the entry number and its reversal chip */
 function bkDvCellNo(e) {
-  return '<span class="mono">' + esc(e.entry_no) + '</span>' + bkDvRevChip(e);
+  return '<span class="mono">' + esc(e.entry_no) + '</span>' + (window.CBDayView ? '' : bkDvRevChip(e)); /* booksfix2-1224: with the View as switch loaded, the link stands in the Description (every view shows it); here it sat in a column the Table does not open */
 }
 /** the Day book's Counter cell: the counter word, then who rang it up as secondary text, never in the Party column */
 function bkDvCellCounter(e) {
@@ -2214,27 +2235,33 @@ function bkDvCols(currency) {
     { key: 'amount', label: tx('Amount'), prio: 2, pin: 'end', sort: 'amount', w: 130, html: true, cell: amount }
   ];
 }
-/** M174: a reversed entry says "Reversed by <its reversal's number>" - a link to that row - and offers no Reverse button (the action's `when`); the reversal says what it undoes */
+/**
+ * M174 + booksfix2-1224 · THE TWO-WAY REVERSAL LINK, one renderer for the Day book (every View as), a ledger line and a T-account line: the reversed entry says "Reversed by <number>" (and why),
+ * its reversal says "Reverses <number>"; each number goes to the other row (`go`, a function name). Both read the ONE link the reverse wrote: reversed_by on the original, reverses_entry_id on the
+ * reversal (its original's number is found among the rows held, `near`; when that row is not held the reversal's own words still name it). Nothing is kept here.
+ */
+function bkRevLinkHTML(e, opt) {
+  var no = bkRevOtherNo(e, opt.near);
+  if (!no) return '';
+  var link = no === '—' ? esc(no) : '<a data-cbsid="CMP044-C03"' + bkMountAttribute('CMP044') + ' href="#" class="mono" data-testid="' + esc(opt.link || opt.box + '-link') + '" onclick="event.stopPropagation();' + escJs(opt.go) + '(\'' + escJs(no) + '\');return false">' + esc(no) + '</a>';
+  var words = esc(tx(BK_REV_WORDS[(e.reversed_by ? 'by' : 'of') + (opt.chip ? 'Chip' : '')])) + ' ' + link + (e.reversed_by && e.reversed_why ? ' — ' + esc(e.reversed_why) : '');
+  return opt.chip ? ' <span class="cbl-chip" data-testid="' + esc(opt.box) + '">' + words + '</span>' : '<div style="font-size:var(--fs-1);color:var(--grey)" data-testid="' + esc(opt.box) + '">' + words + '</div>';
+}
+var BK_REV_WORDS = { by: 'Reversed by', byChip: 'reversed by', of: 'Reverses', ofChip: 'reverses' }; /* a chip sits inside a sentence, so its words are lower case */
+/** the number at the other end of an entry's reversal link: its reversal's (reversed_by), or, for a reversal, its original's found among the rows held; '' for an entry that is neither or whose original is not held */
+function bkRevOtherNo(e, near) {
+  if (e.reversed_by) return e.reversed_by;
+  var original = e.reverses_entry_id ? bkDvEntryById(near || [], e.reverses_entry_id) : null;
+  return (original && (original.entry_no || original.ref)) || '';
+}
+/** the Day book's reversal line of an entry (its row is found by number, bkDvGoto) */
 function bkDvRevChip(e) {
-  if (e.reversed_by)
-    return (
-      '<div style="font-size:var(--fs-1);color:var(--grey)" data-testid="db-rev-' +
-      esc(e.entry_no) +
-      '">' +
-      esc(tx('Reversed by')) +
-      ' <a data-cbsid="CMP044-C03"' + bkMountAttribute('CMP044') + ' href="#" class="mono" data-testid="db-rev-link-' +
-      esc(e.entry_no) +
-      '" onclick="event.stopPropagation();bkDvGoto(\'' +
-      escJs(e.reversed_by) +
-      '\');return false">' +
-      esc(e.reversed_by) +
-      '</a></div>'
-    );
-  return '';
+  return bkRevLinkHTML(e, { near: BK.dv && BK.dv.r && BK.dv.r.entries, go: 'bkDvGoto', box: 'db-rev-' + e.entry_no, link: 'db-rev-link-' + e.entry_no });
 }
 /** bring a row of the Day book into view (its reversal, from the chip) - or say it is outside these dates */
 function bkDvGoto(no) {
-  var node = document.querySelector('#bk_dvlist [data-no="' + String(no).replace(/"/g, '') + '"]');
+  var safe = String(no).replace(/"/g, ''), journal = document.getElementById('bk_dvj'), shown = journal && journal.style.display !== 'none'; /* the Journal view draws its own rows (cap-daybook-view.js): the entry's first row is the one to show */
+  var node = shown ? journal.querySelector('[data-testid="db-jrow-' + safe + '#0"]') : document.querySelector('#bk_dvlist [data-no="' + safe + '"]');
   if (!node) {
     toast(tx('Not in these dates'));
     return;
@@ -2625,7 +2652,7 @@ function bkDvNeeds() {
     extra: function () { return !bkSeatChores().day ? [] : ((BK.dv && BK.dv.r && BK.dv.r.day_close) || []).map(function (item) { return { entry_no: 'close:' + item.counter + ':' + item.day, close: item }; }); }, /* a missed day close is a thing that needs you: Next steps onto it */
     quiet: function () {
       var quiet = BK.dv && BK.dv.r && BK.dv.r.quiet;
-      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file or receipt', '{count} entries have no file or receipt', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
+      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no bill or receipt attached', '{count} entries have no bill or receipt attached', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
     },
     count: function () {
       var asks = BK.dv && BK.dv.r && BK.dv.r.needs;
@@ -4939,7 +4966,7 @@ var BK_PB_TABS = [
 ];
 function bkPbOf(pid, list) {
   BK.pb = BK.pb || {};
-  if (!BK.pb[pid]) BK.pb[pid] = { q: { tab: 'needs', paid: false, why: '', band: '', sort: 'date', dir: 'desc', page: 1 }, ans: null, busy: false, list: list || 'dues' };
+  if (!BK.pb[pid]) BK.pb[pid] = { q: { tab: 'needs', paid: false, why: (list || 'dues') === 'dues' && typeof bkNeedPressed === 'function' ? bkNeedPressed() : '', band: '', sort: 'date', dir: 'desc', page: 1 }, ans: null, busy: false, list: list || 'dues' }; /* a party opened while a reason chip is pressed starts on that reason */
   if (list) BK.pb[pid].list = list;
   return BK.pb[pid];
 }
@@ -4980,15 +5007,15 @@ async function bkPbRead(pid) {
   var listApi = CBList.get(pbState.list);
   if (listApi) listApi.refresh();
 }
-/** a press on the bills of party `pid`: set one part of the question and read again (a new tab, band or sort goes back to page 1) */
-function bkPbSet(pid, patch, keepPage) {
-  var s = bkPbOf(pid);
+/** a press on the bills of party `pid`: set one part of the question and read again (a new tab, band or sort goes back to page 1); `later` = the answer is dropped and the pane reads when it is next drawn (a header chip moves many parties at once) */
+function bkPbSet(pid, patch, keepPage, later) {
+  var pane = bkPbOf(pid);
   Object.keys(patch).forEach(function (key) {
-    s.q[key] = patch[key];
+    pane.q[key] = patch[key];
   });
-  if (!keepPage) s.q.page = 1;
-  s.ans = s.ans && Object.assign({}, s.ans, { stale: true });
-  bkPbRead(pid);
+  if (!keepPage) pane.q.page = 1;
+  pane.ans = later ? null : pane.ans && Object.assign({}, pane.ans, { stale: true });
+  if (!later) bkPbRead(pid);
 }
 function bkPbHost(el) {
   var host = el && el.closest && el.closest('[data-pb]');

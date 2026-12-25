@@ -146,6 +146,8 @@ async function route(S, r) {
     await p.waitForSelector('[data-testid="db-src-JV/2026-27/000001"]', { timeout: 15000 });
     await p.locator('[data-testid="db-src-JV/2026-27/000001"]').evaluate((e) => e.click());
     await sheetUp(p);
+    /* the sheet is up before the thread has painted: wait for the composer (as A does), then count. A sheet that never gets one still fails below */
+    await p.waitForSelector('#chitsheet [data-testid="rt-composer"]', { timeout: 8000 }).catch(() => {});
     ok(await p.locator('#chitsheet [data-testid="cb-attach-btn"]').count() === 1 && await p.locator('#chitsheet [data-testid="rt-composer"]').count() === 1, 'B · the bill\'s sheet on Accounts carries Attach a file + the thread composer');
     await p.fill('#chitsheet [data-testid="msg-body"]', 'Please send the GST copy');
     await p.click('#chitsheet [data-testid="msg-send"]');

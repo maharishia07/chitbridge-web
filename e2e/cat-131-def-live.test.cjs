@@ -24,6 +24,7 @@ const sandbox = {
   console,
   api: () => { asked++; return Promise.resolve({ definitions: [{ kind: 'ordermodel', definition_id: 'om-carton', name: 'Carton of 6', sub: 'pack', rules: shelf.rules }] }); }
 };
+sandbox.apiEveryPage = (key, rowsKey, opts) => sandbox.api(key, opts); /* the whole-list reader: here one call */
 vm.createContext(sandbox);
 vm.runInContext(block + '\n' + liftFns('public/app/core.js', ['cbOrderLive', 'cbOrderDecl']) + '\nthis.cbOrderLive = cbOrderLive; this.cbOrderDecl = cbOrderDecl;', sandbox);
 

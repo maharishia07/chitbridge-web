@@ -490,10 +490,10 @@ Each page is a module of its own (its inline script and header). The count is th
 | `screen-gallery.html` | 3 | the Screen Library: every entry of every screen registry drawn on one page |
 | `settings.html` | 44 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
 | `shell-lab.html` | 13 | the Shell Lab: the shell (app/shell.js · CBShell) on a page, the pass mark e2e/shell.cjs measures; ?harness=1 is the bare gallery. |
-| `shop.html` | 7 | the Storefront: a shop's public front (its items, the cart, the order) — the shop's own name in its brand row, the frame's bar above. |
+| `shop.html` | 8 | the Storefront: a shop's public front (its items, the cart, the order) — the shop's own name in its brand row, the frame's bar above. |
 | `signin-lab.html` | 15 | the Sign-in Lab: the sign-in window on a practice shop, roles and access, and the Roadmap tab (every manifest entry by state, with its fits line). |
 | `standards.html` | 24 | the Standards page: the register (cap-standards.js), Works with (compat.json), Compared with (compare.json), the country matrix — one CBList. |
-| `store.html` | 7 | the network Store page: a network's shops and their catalogues as one storefront (?net=). |
+| `store.html` | 8 | the network Store page: a network's shops and their catalogues as one storefront (?net=). |
 | `storefront-design.html` | 4 | the paper drawing of the Storefront order: four steps (items, delivery, review, who you are), mock only, no request leaves the page. |
 | `supplier-design.html` | 4 | the paper drawing of the Suppliers order: three steps (items, details, review), mock only, no request leaves the page. |
 | `tasks.html` | 66 | the Tasks page: the rail's task list as its own page (the Task table of app.html, one CBList), a row opens the chit. |

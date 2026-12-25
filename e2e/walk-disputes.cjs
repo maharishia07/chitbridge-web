@@ -67,7 +67,7 @@ W.run(REAL ? 'disputes-real' : 'disputes', async (w) => {
       disp('d1', 'c1', { category: 'quality', reason: 'Brake pads arrived cracked, 4 of 10', created_at: iso(2), auto_subject: 'Order SO-7' }),
       disp('d2', 'c2', { category: 'delivery', reason: 'Rice came two days after the promised day', created_at: iso(3), auto_subject: 'Purchase PO-3', raised_by_entity_id: FF, raised_by_display_name: NAME[FF],
         roster: [{ entity_id: FF, display_name: NAME[FF], role: 'raiser' }, { entity_id: ME, display_name: NAME[ME], role: 'party' }] }),
-      disp('d3', 'c3', { category: 'payment', reason: 'Paid twice for the same bill', status: 'resolved', resolution_note: 'Refunded by bank transfer', created_at: iso(1), auto_subject: 'Bill B-11' }),
+      disp('d3', 'c3', { category: 'payment', reason: 'Paid twice for the same bill', status: 'resolved', resolution_note: 'Refunded by bank transfer', created_at: iso(1), auto_subject: 'Bill B-11', purpose: 'invoice', bill_no: 'B-11', bill_total: 88, currency_code: 'AUD' }),
     ];
     for (let i = 0; i < 50; i++) S.disputes.push(disp('f' + i, 'cf' + i, { category: 'quantity', reason: 'Short by ' + (i + 1) + ' cartons', created_at: new Date(Date.UTC(2026, 9, 4, 9, i)).toISOString(), auto_subject: 'Order SO-' + (100 + i),
       raised_by_entity_id: FF, raised_by_display_name: NAME[FF], roster: [{ entity_id: FF, display_name: NAME[FF], role: 'raiser' }, { entity_id: ME, display_name: NAME[ME], role: 'party' }] }));
@@ -191,6 +191,7 @@ W.run(REAL ? 'disputes-real' : 'disputes', async (w) => {
   await w.step('D4', 'Filters -> Where it is: Resolved -> the server is asked status=resolved; the paid-twice one, Resolved; then Side: Against you with Open and resolved -> 51 against', async () => {
     await filter('status', 'resolved');
     const q = lastQ(), n = await rows(), word = await txt('[data-testid="dp-word-d3"]');
+    const named = await txt('[data-testid="dp-row-d3"]'); /* FW24-D06: the bill's number and amount */
     await filter('status', ''); await filter('side', 'against');
     const q2 = lastQ(), cnt = await txt('[data-testid="disputes-count"]');
     await filter('side', ''); await filter('status', 'open');
@@ -203,7 +204,7 @@ W.run(REAL ? 'disputes-real' : 'disputes', async (w) => {
     await page.click('[data-testid="dp-bar"]'); await settle(150);
     const afterOutside = await page.locator('.cbl-pop').count();
     const popOk = open1 === 1 && afterEsc === 0 && reopened === 1 && afterOutside === 0;
-    return { ok: popOk && /status=resolved/.test(q) && n === 1 && word === 'Resolved' && /status=all/.test(q2) && /side=against/.test(q2) && /of 51/.test(cnt), saw: 'asked ' + q + ' -> ' + n + ' "' + word + '" · then ' + q2 + ' -> "' + cnt + '" · popover open/Esc/reopen/outside: ' + [open1, afterEsc, reopened, afterOutside].join('/') };
+    return { ok: popOk && /Bill B-11 · [^0-9]*88/.test(named) && /status=resolved/.test(q) && n === 1 && word === 'Resolved' && /status=all/.test(q2) && /side=against/.test(q2) && /of 51/.test(cnt), saw: 'asked ' + q + ' -> ' + n + ' "' + word + '" · then ' + q2 + ' -> "' + cnt + '" · popover open/Esc/reopen/outside: ' + [open1, afterEsc, reopened, afterOutside].join('/') };
   });
   await w.step('D5', 'Click SO-7 (raised by me) -> the CHIT SHEET opens with its dispute section: Quality · Open · with Kumar Stores · the reason; Resolve open; the room is open with the dispute\'s own message', async () => {
     await openRow('d1');
@@ -224,12 +225,15 @@ W.run(REAL ? 'disputes-real' : 'disputes', async (w) => {
   await R13.rule13(w, 'D7', 'the chit sheet with its dispute section', 'chitsheet');
   await page.setViewportSize({ width: 1366, height: 900 }); await page.evaluate(() => CBAvatar.applyTheme('cream'));
   await w.step('D8', 'Raise from the sheet: ⚑ Raise a dispute -> the form (kind · what happened · which parties); a short reason sends nothing; a reason + Kumar Stores ticked -> POST /chits/c1/disputes { category, reason, participant_entity_ids } -> "Dispute raised."', async () => {
-    await page.click('#dp_raise'); await page.waitForSelector('[data-testid="dp-raise-form"]', { timeout: 5000 });
+    /* FW24-D03: one opener (the action bar's) while it is offered, and none beside the open form */
+    const openers = await page.locator('#dp_raise:visible, #chitsheet [data-testid="cs-act-dispute"]:visible').count();
+    await page.locator('#dp_raise:visible, #chitsheet [data-testid="cs-act-dispute"]:visible').first().click(); await page.waitForSelector('[data-testid="dp-raise-form"]', { timeout: 5000 });
+    const stillOpen = await page.locator('#dp_raise:visible, #chitsheet [data-testid="cs-act-dispute"]:visible').count();
     await page.selectOption('[data-testid="dp-cat"]', 'quantity'); await page.fill('[data-testid="dp-reason"]', 'short'); await page.click('[data-testid="dp-raise-go"]'); await settle(250);
     const asked = await txt('[data-testid="dp-out"]'), before = wrote(/POST \/api\/chits\/c1\/disputes/);
     await page.fill('[data-testid="dp-reason"]', 'Two cartons of pads missing from the box'); await page.check('[data-testid="dp-party-0"]'); await page.click('[data-testid="dp-raise-go"]'); await settle(1000);
     const said = await txt('[data-testid="dp-out"]'), call = S.calls.filter((c) => /POST \/api\/chits\/c1\/disputes/.test(c)).pop() || '', n = await page.locator('[data-testid^="dp-one-"]').count();
-    return { ok: /at least 10/.test(asked) && before === 0 && /"category":"quantity"/.test(call) && /"participant_entity_ids":\["e0000000-0000-4000-8000-000000000002"\]/.test(call) && /Dispute raised\./.test(said) && n === 2,
+    return { ok: openers === 1 && stillOpen === 0 && /at least 10/.test(asked) && before === 0 && /"category":"quantity"/.test(call) && /"participant_entity_ids":\["e0000000-0000-4000-8000-000000000002"\]/.test(call) && /Dispute raised\./.test(said) && n === 2,
       saw: 'short: "' + asked + '" (' + before + ' sent) · ' + call.slice(0, 160) + ' · "' + said + '" · ' + n + ' disputes on the chit' };
   });
   await closeSheet();
@@ -240,14 +244,21 @@ W.run(REAL ? 'disputes-real' : 'disputes', async (w) => {
     await closeSheet();
     return { ok: dis === true && /Only the business that raised/.test(why) && wrote(/resolve/) === before, saw: 'resolve ' + (dis ? 'greyed: "' + why + '"' : 'OPEN') + ' · writes ' + (wrote(/resolve/) - before) };
   });
+  await w.step('D9b', 'FW24-D02: the landing from another app (?view=disputes&chit=) opens the chit with the raise form already open', async () => {
+    await open('disputes&chit=c2'); await page.waitForSelector('[data-testid="dp-raise-form"]', { timeout: 8000 }).catch(() => {});
+    const form = await page.locator('#chitsheet[open] [data-testid="dp-raise-form"]').count(); await closeSheet();
+    return { ok: form === 1, saw: 'raise forms on landing: ' + form };
+  });
   await w.step('D10', 'A view-only login -> Raise and Resolve greyed WITH the rail\'s sentence; nothing is written', async () => {
     S.level = 'viewer'; S.calls = [];
     await open('disputes'); await openRow('f0');
     const r1 = await greyed('dp_raise'), r2 = await greyed('dp_res_f0'), why = await txt('[data-testid="dp_raise-why"]');
     await page.click('#dp_raise', { force: true, timeout: 2000 }).catch(() => {}); await settle(300);
+    await page.click('#chitsheet [data-testid="cs-act-dispute"]', { timeout: 3000 }).catch(() => {}); await settle(300); /* the action bar's press, refused: said in words, no form */
+    const said = await txt('[data-testid="dp-out"]'), forms = await page.locator('[data-testid="dp-raise-form"]').count();
     S.level = 'editor'; await closeSheet();
     const writes = S.calls.filter((c) => /disputes|resolve/.test(c));
-    return { ok: r1 === true && r2 === true && /view-only/.test(why) && writes.length === 0, saw: 'raise ' + (r1 ? 'greyed' : 'OPEN') + ' · resolve ' + (r2 ? 'greyed' : 'OPEN') + ' · "' + why + '" · dispute writes: ' + (writes.join(' | ') || 'none') };
+    return { ok: r1 === true && r2 === true && /view-only/.test(why) && /view-only/.test(said) && forms === 0 && writes.length === 0, saw: 'raise ' + (r1 ? 'greyed' : 'OPEN') + ' · resolve ' + (r2 ? 'greyed' : 'OPEN') + ' · "' + why + '" · dispute writes: ' + (writes.join(' | ') || 'none') };
   });
   await w.step('D11', 'The queue cannot be read -> a sentence in words and Try again, never "nothing here"; Try again reads it', async () => {
     S.queueFails = true; await open('disputes');

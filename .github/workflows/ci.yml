@@ -93,7 +93,7 @@ jobs:
       - name: Firm-connect web 1138 (UX-215/216/220; every mutant must be killed)
         run: node tests/firm-connect-web.test.cjs --mutants && node tests/person-at-firm-1223.test.cjs
       - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
-        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs && node tests/auditor-path-1223.test.cjs && node tests/taccount-1223.test.cjs && node tests/daybook-journal-1223.test.cjs
+        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs && node tests/auditor-path-1223.test.cjs && node tests/taccount-1223.test.cjs && node tests/booksfix2-1224.test.cjs && node tests/daybook-journal-1223.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
       - name: A saved choice is read through cbStoreRead, never a bare getItem (storage-read ratchet; only goes down)
@@ -821,6 +821,7 @@ jobs:
           node tests/daybook-no-day-sales.test.cjs
           node tests/daybook-view-as.test.cjs
           node tests/daybook-css-390.test.cjs
+          node tests/fit-pass-1224.test.cjs
           node tests/todo-nothing-waiting.test.cjs
           node tests/daybook-journal-total.test.cjs
           node tests/aw07-accounts-door.test.cjs
@@ -1026,9 +1027,11 @@ jobs:
             tests/date-typed-day.test.cjs \
             tests/daybook-group-drcr-server.test.cjs \
             tests/daybook-group-entries-server.test.cjs \
+            tests/daybook-group-index-1225.test.cjs \
             tests/drift-15-usage-hidden.test.cjs \
             tests/dues-paging-1204.test.cjs \
             tests/overview-bas-refund-1223.test.cjs \
+            tests/basowed-1224-one-figure.test.cjs \
             tests/engine-bundle-complete.test.cjs \
             tests/ev-bank-line-chip.test.cjs \
             tests/evidence-attach-receipt.test.cjs \
@@ -1120,6 +1123,7 @@ jobs:
             tests/msc-002-parties-check.test.cjs \
             tests/msc-013-crm-late-count.test.cjs \
             tests/msc-019-pay-alloc-one-reading.test.cjs \
+            tests/payhold-1224-pay-sheet.test.cjs \
             tests/money-hand2-1217-web.test.cjs \
             tests/money-std-bank-bills-used.test.cjs \
             tests/money-std-1219a-bank-opening-net.test.cjs \
@@ -1183,6 +1187,7 @@ jobs:
             e2e/bank-group-board.test.cjs \
             e2e/chart-draw-calendar.test.cjs \
             e2e/bank-group-answer-1224.test.cjs \
+            e2e/bank-group-leave.test.cjs \
             e2e/bank-finish-1217.test.cjs \
             e2e/bank-p2s-1217.test.cjs \
             e2e/bank-hub-wiring.test.cjs \
@@ -1190,6 +1195,9 @@ jobs:
             e2e/bank-statement-stamp.test.cjs \
             e2e/bank-hub-undo.test.cjs \
             e2e/bank-line-undo-row48.test.cjs \
+            e2e/bank-reverse-frees-line.test.cjs \
+            e2e/bank-summary-one-count.test.cjs \
+            e2e/needs-chip-narrows-bills.test.cjs \
             e2e/bank-hub-add-find.test.cjs \
             e2e/adviser-bank.test.cjs \
             e2e/bank-refund-sales-return.test.cjs \

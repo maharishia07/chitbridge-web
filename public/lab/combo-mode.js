@@ -228,7 +228,7 @@ function comboExampleFresh() {
     ]
   };
 }
-
+/** start building: an empty draft opens on the example combo, a draft already begun is kept */
 function modLabBuildFresh() {
   MODLAB.building = true;
   MODLAB.savingAs = false;
@@ -412,8 +412,8 @@ async function comboLibLoad(force) {
     COMBO_LIB.loaded = true;
     return [];
   }
-  var response = await apiFetch('GET', API + '/api/combo-templates');
-  if (response.ok && response.body && Array.isArray(response.body.templates)) COMBO_LIB.items = response.body.templates;
+  var templates = await labEveryPage((page) => apiFetch('GET', API + '/api/combo-templates?limit=200&page=' + page), 'templates');
+  if (templates) COMBO_LIB.items = templates;
   COMBO_LIB.loaded = true;
   return COMBO_LIB.items || [];
 }

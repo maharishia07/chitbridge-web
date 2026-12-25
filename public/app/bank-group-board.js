@@ -71,7 +71,7 @@ const bgbEntry = () => (typeof CBBankEntry !== 'undefined' ? CBBankEntry : null)
 /** the answer a group suggests (bank-groups.js bgpSuggest: the pack's charge table and words, the controller's proposal), read, never made here */
 const bgbSuggestOf = (group, chart) => bgpSuggest(group.items, chart, bgbPack(), bgbEntry());
 /** an account in the chart's own words: its name, never its key */
-const bgbAccountName = (chart, role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || '';
+const bgbAccountName = (chart, role) => ((chart.expense.filter((one) => one.role === role || (role && one.code === role))[0]) || {}).name || ''; /* a learned rule proposes the account by its code ("6080"): the same name, never the number */
 /** the guess of a group in words for its row: the suggested account's own name; a proposal the chart does not list is said as plain words (never a raw key); '' when the lines do not agree */
 function bgbGuessWords(group, chart) {
   const suggested = bgbSuggestOf(group, chart);
@@ -93,7 +93,7 @@ function bgbBoardHtml(items, tabName) {
   const shown = tabName === 'guessed' ? 'guessed' : 'needs';
   if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_ANSWER); /* a group of the other tab is not open here */
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
-  const groups = bgbGroups(items);
+  const groups = bgbGroups(shown === 'needs' && typeof bulkRunItems === 'function' ? bulkRunItems(items) : items); /* a run's own lines stay on the board until each is added (bank-bulk.js bulkRunItems) */
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
   const all = bgbMoney().sumMinor(groups, bgbCur(), (group) => group.total_minor); /* sum-ok: the groups' own totals, added once through the money unit */
   const sharePct = (group) => (all > 0 ? Math.max(2, Math.round((group.total_minor * 100) / all)) : 0); /* sum-ok: a bar width, never shown as a figure */
@@ -227,8 +227,18 @@ function bgbWhyNot(sets, busy) {
   if (!GROUP_BOARD.kind) return tx('Now choose the tax kind.');
   return sets.odd.length ? txn('Say where the unticked line goes.', 'Say where the {count} unticked lines go.', sets.odd.length, {}) : '';
 }
+/** the person's own answer on the open group that no Accept has sent yet: an account or a tax kind they chose, a line unticked, or where the unticked ones go. The group's own suggestion is ours, not work. */
+function bgbMoved() {
+  const guessed = (GROUP_BOARD.guess || BGB_NO_ANSWER).account;
+  return !!GROUP_BOARD.open && (GROUP_BOARD.kindBy === 'person' || GROUP_BOARD.account !== guessed || bgbOddCount() > 0 || GROUP_BOARD.move !== 'none');
+}
+/** UNSAVED-LEAVE-2 (as UNS-REAL-3 on a single line): that answer asks before the side menu, Back, reload or a client switch drops it. ONE registration by its key (a repaint replaces it), read only while the window is on screen. While Accept is adding the lines the answer is being sent, not lost: nothing is asked (reload and tab close during a run ask through the runner's own guard). */
+function bgbHoldLeave() {
+  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !(typeof BKSH !== 'undefined' && BKSH.posting) && !!document.querySelector('[data-testid="bank-group-window"]') });
+}
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group, chart) {
+  bgbHoldLeave();
   const sets = bgbSets(group), review = bgbReviewLine(group, chart);
   const lines = group.items.map((item) => bgbItem(item.key) || item).sort((one, two) => String(one.line.date).localeCompare(String(two.line.date)));
   const busy = typeof BKSH !== 'undefined' && BKSH.posting;
@@ -252,8 +262,8 @@ function bgbOddPart(sets, name) {
   return [{ where: GROUP_BOARD.move === 'personal' ? tx('Owner drawings') : name(GROUP_BOARD.account), figures, noTax: GROUP_BOARD.move === 'personal' }];
 }
 /** the review line from the controller as it stands now (nothing is posted): the group's answer, then the odd set's */
-function bgbReviewLine(group, chart) {
-  const sets = bgbSets(group), name = (role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || role, odd = bgbOddPart(sets, name);
+function bgbReviewLine(group, chart, waits) {
+  const all = bgbSets(group), posts = (items) => (waits ? items.filter((item) => !waits[item.key]) : items), sets = { rest: posts(all.rest), odd: posts(all.odd) }, name = (role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || role, odd = bgbOddPart(sets, name);
   if (!GROUP_BOARD.account || !GROUP_BOARD.kind || !sets.rest.length || !odd) return { ok: false, words: '' };
   return { ok: true, words: bgbReviewWords([{ where: name(GROUP_BOARD.account), figures: bgbSetFigures(sets.rest), noTax: false }].concat(odd)) };
 }
@@ -268,8 +278,29 @@ function bgbLay(group) {
 function bgbAccept(key) {
   const group = bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
   if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
-  const keys = bgbLay(group), review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart());
-  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>', tx('Yes, add them'), () => bgbRun(keys));
+  const keys = bgbLay(group), waits = bgbStays(keys), waiting = Object.keys(waits).length, words = bgbStayWords(keys, waits);
+  const review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart(), waits);
+  if (!review.ok && waiting) return void bkshSay(words, false); /* no picked line will be added: nothing is asked, the reason is said */
+  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>' + (waiting ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(words) + '</p>' : ''), tx('Yes, add them'), () => bgbRun(keys));
+}
+/** the laid lines a run will NOT add (the runner's own test, bulkWillPost): the confirm counts and totals only the others */
+function bgbStays(keys) {
+  return Object.fromEntries(keys.filter((key) => !bulkWillPost(bgbItem(key))).map((key) => [key, true]));
+}
+/** why the left lines stay: those the engine holds for a tax invoice (and where the owner says they hold one), then any held for another question */
+function bgbStayWords(keys, stays) {
+  const forInvoice = (key) => (bgbItem(key) || {}).needs === 'tax_invoice', left = keys.filter((key) => stays[key]), invoice = left.filter(forInvoice).length, other = left.filter((key) => !forInvoice(key)).length; /* sum-ok: how many picked lines stay, by reason: a count of lines on this page, no money and no figure the server answers */
+  return [invoice ? bgbInvoiceWords(invoice, bgbBarStays(keys, stays)) : '', other ? txn('{count} line still has a question open and stays here.', '{count} lines still have a question open and stay here.', other, {}) : ''].filter(Boolean).join(' ');
+}
+/** will the bar "Answer many lines at once" still be drawn once these lines are added: only Needs you has it (never the Guessed tab), and only with two or more lines it can answer (bank-bulk.js bulkBarHtml) */
+function bgbBarStays(keys, stays) {
+  if (GROUP_BOARD.tab === 'guessed') return false;
+  return bgbUnique(bulkNeedItems().concat(keys.map(bgbItem)).filter(Boolean)).filter(bulkEligible).filter((item) => stays[item.key] || keys.indexOf(item.key) < 0).length >= 2; /* sum-ok: how many lines the bar could still answer, a count of lines on this page, no money */
+}
+/** what happens to the lines that wait for a tax invoice; where the owner says they hold one is said only when that bar is on the page */
+function bgbInvoiceWords(count, pointer) {
+  if (!pointer) return txn('{count} line needs a tax invoice and stays here.', '{count} lines need a tax invoice and stay here.', count, {});
+  return txn('{count} line needs a tax invoice and stays here. Say you hold it under "Answer many lines at once".', '{count} lines need a tax invoice and stay here. Say you hold them under "Answer many lines at once".', count, {});
 }
 const bgbNeedItems = () => (GROUP_BOARD.tab === 'guessed' ? GROUP_BOARD.guessedKeys.map((key) => bgbItem(key)).filter(Boolean) : bulkNeedItems()); /* the lines of the tab the board is on */
 /** each line once (a laid line may still be listed on Needs you) */
@@ -280,8 +311,9 @@ async function bgbRun(keys) {
   BULK.held = false;
   await bulkRun(keys);
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
-  Object.assign(GROUP_BOARD, stay ? { sel: {}, odd: {}, move: 'none' } : { open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
+  const pickedSince = Object.fromEntries(Object.keys(GROUP_BOARD.sel || {}).filter((picked) => keys.indexOf(picked) < 0).map((picked) => [picked, true])); /* the owner may go on picking while a run adds lines: those picks stay */
+  Object.assign(GROUP_BOARD, stay ? { sel: pickedSince, odd: {}, move: 'none' } : { open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' });
   bgbFreshAnswer();
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, GROUP_BOARD };
+if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, GROUP_BOARD };

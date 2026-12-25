@@ -68,6 +68,7 @@ W.run('tb-row-fit-390', async (w) => {
       mode = kind; await page.setViewportSize(size);
       await page.goto(base + '/accounts.html?acting=' + STORE + '&role=adviser&shows=' + kind + '#/tb');
       await page.waitForSelector('#bk_body table.bk-tbm tbody tr', { timeout: 20000 }).catch(() => null);
+      if (kind === 'none') await page.selectOption('#tb_compare', 'year'); /* FW24-R11: with nothing a year back the page opens plain; the empty columns are drawn when picked */
       await page.waitForTimeout(600);
       const m = await measure(kind);
       const ok = m.cmp === ROWS.length * 3 && m.lab === (label === '1366' ? 'wide' : kind === 'year' ? 'Last year' : 'hidden') && m.rows >= ROWS.length && m.pieces > m.rows && m.clash.length === 0 && m.over === 0 && m.scroll <= 1;

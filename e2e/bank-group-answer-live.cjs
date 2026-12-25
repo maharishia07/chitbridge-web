@@ -6,6 +6,7 @@
  * CALLED BY a SIT box through toolset/in-income-rig/run.sh (not CI: it needs a real api and a seeded shop). Shots 1366x768 into OUT. Never production: lib/live-harbour.cjs refuses it.
  * CARD      16-finance/bank-reconciliation-and-bank-rail */
 'use strict';
+// @type: system
 const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
 const L = require('./lib/live-harbour.cjs');
 if (!process.env.SHOP) { console.log('SKIP: SHOP (a json with token) is not set: this runs on a SIT box'); process.exit(0); }
@@ -122,6 +123,14 @@ const acceptOff = (page) => page.locator('[data-testid="bank-group-accept"]').is
     await page.selectOption('[data-testid="bank-group-kind"]', 'taxable');
     await page.waitForTimeout(400);
     ok((await page.inputValue('[data-testid="bank-group-kind"]')) === 'taxable', 'the person can still change the tax kind');
+    /* R18: an answer chosen and not yet accepted asks before the side menu drops it; Stay keeps the group and its answer (closing the group below drops it, so nothing is asked after) */
+    await page.locator('.nav-btn[data-view]:not(.active):not([aria-disabled="true"])').first().click();
+    const asked = await page.waitForSelector('#cb_confirm', { timeout: 8000 }).then(() => page.evaluate(() => /Unsaved changes/.test(document.querySelector('#cb_confirm').innerText))).catch(() => false);
+    ok(asked, 'leaving by the side menu with an answer chosen asks "Unsaved changes"');
+    await stage(page, '8-c-leave-asked');
+    if (asked) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+    await page.waitForTimeout(500);
+    ok((await page.locator('[data-testid="bank-group-window"]').count()) === 1 && (await page.inputValue('[data-testid="bank-group-kind"]')) === 'taxable', 'Stay keeps the group open with its answer');
     await rowOf(page, 'OFFICE SUPPLY').locator('[data-testid="bank-group-open"]').click();
 
     /* the books: what the SERVER posted for A, read back (mismatch, not recompute) */

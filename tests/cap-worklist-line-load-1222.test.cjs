@@ -30,6 +30,7 @@ function page(replies, extra) {
     registerOffWords: () => '', RAIDA_KINDS: undefined,
   }, extra || {});
   delete box.RAIDA_KINDS;
+  box.apiEveryPage = (key, rowsKey, opts) => box.api(key, opts); /* the whole-list reader (tests/api-every-page.test.cjs holds its paging): here one call */
   box.window = box; box.globalThis = box;
   vm.createContext(box);
   for (const f of ['raida-words.js', 'cap-worklist.js', 'cap-worklist-raida.js']) {

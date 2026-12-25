@@ -20,6 +20,11 @@
     var source = entry.source || {};
     return source.recorded_at || entry.recorded_at || null;
   }
+  /** who made it, never blank. madeByWords is '' for the owner too (ACC-501: lists stay silent), so the timeline then asks madeByWho ("Owner"); "maker not recorded" only when the read carries no stamp (a bank-line entry) */
+  function makerWords(entry) {
+    var acting = root.CBBooksActing || {};
+    return (acting.madeByWords && acting.madeByWords(entry)) || (acting.madeByWho && acting.madeByWho(entry)) || words('maker not recorded');
+  }
   /** the mark's line: who asked or checked and when; the note is quoted */
   function markItem(mark) {
     if (!mark || !mark.at) return null;
@@ -27,7 +32,7 @@
   }
   /** the entry's story, oldest first; undated steps (a reversal the read names without a time) come last, in the order told */
   function items(entry, mark) {
-    var rec = recordedAt(entry), made = (root.CBBooksActing && root.CBBooksActing.madeByWords ? root.CBBooksActing.madeByWords(entry) : '') || words('maker not recorded'); /* never blank: a bank-line entry's read carries no posted_by */
+    var rec = recordedAt(entry), made = makerWords(entry);
     var out = [];
     if (entry.reverses_entry_id) out.push({ at: rec, who: made, what: words('Reverses an earlier entry.') });
     else out.push({ at: rec, who: made, what: (entry.bank_line ? words('Added from the bank statement.') + ' ' : '') + (entry.narration ? words('Added:') + ' ' + entry.narration : words('Added.')) });

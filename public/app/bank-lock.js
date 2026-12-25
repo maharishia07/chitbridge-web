@@ -3,8 +3,8 @@
  *           reopen.may), which is the first OPEN month after it; the band's sentence and its groups ("September 2026 · 3 lines"); 
  *           the late-posted words a re-read shows ("posted 1 Oct 2026 (September locked)"). The note a moved line carries ("<narration> — September locked") is the api's (lib/books-lock-note): ONE wording, every door.
  * CALLED BY public/app/cap-bank-sheet.js (the controller's lockedMonth, the band's lock notice, the feed of posted lines) · public/app/bank-preview.js reads what lockedOf returns · cap-bank-post.js (narration).
- * FLOW      rows (GET /periods) + a line's day → lockedOf(rows, day) → { key, name, label, by, at, may, next } | null → the preview marks the line 'closed' → groupsOf(items) → noticeWords(group) → the band.
- * ⭐ NOTHING IS RE-DERIVED. The lock state, who closed it and whether it may be reopened are the server's rows (status, lock_trail, reopen.may); "the next open month" is the first row after the locked one whose status is open (the api's
+ * FLOW      rows (GET /periods) + a line's day → lockedOf(rows, day) → { key, name, label, said, may, next } | null → the preview marks the line 'closed' → groupsOf(items) → noticeWords(group) → the band.
+ * ⭐ NOTHING IS RE-DERIVED. The lock state, who locked it and whether it may be reopened are the server's rows (status, lock_trail, reopen.may); "the next open month" is the first row after the locked one whose status is open (the api's
  *   own rule, books.postingDateFor, moves the entry to the same day, and its answer — posting_date — is what the page shows after). No money is touched here; the entry keeps the statement line's own date as doc_date.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
@@ -43,28 +43,25 @@
       .sort(function (a, b) { return dayOf(a.start_date) < dayOf(b.start_date) ? -1 : 1; })[0];
     return later ? { date: dayOf(later.start_date), name: monthName(dayOf(later.start_date)), label: monthLabel(dayOf(later.start_date)) } : null;
   }
-  /** who closed the month and when, from the server's own trail (the latest 'locked' row): { by, at } with nulls when it names none */
-  function closedBy(row) {
-    var locks = ((row && row.lock_trail) || []).filter(function (item) { return item.action === 'locked'; }),
-      last = locks[locks.length - 1] || {};
-    return { by: last.by_name || null, at: last.at ? dayOf(last.at) : null };
+  /** who locked the month and on which day, in the Month lock page's own words (lock-words.js: the server's trail, the SHOP's day; '' when nobody is named) */
+  function saidBy(row) {
+    return root.CBLockWords ? root.CBLockWords.whoOf(row, row.status).line : '';
   }
   /**
-   * lockedOf(rows, day) → null when the day's month is open (or unknown), else what the controller keeps on the line: { key 'YYYY-MM', month (same), name, label, hard, by, at, may (the server's reopen.may), fy, period, next, words }.
+   * lockedOf(rows, day) → null when the day's month is open (or unknown), else what the controller keeps on the line: { key 'YYYY-MM', month (same), name, label, hard, said, may (the server's reopen.may), fy, period, next, words }.
    * `words` is what the line itself says; the band says the longer sentence (noticeWords).
    */
   function lockedOf(rows, isoDay) {
     var row = rowOfDay(rows, isoDay);
     if (!isLocked(row)) return null;
-    var closer = closedBy(row),
-      key = dayOf(row.start_date).slice(0, 7);
+    var key = dayOf(row.start_date).slice(0, 7);
     return {
       key: key, month: key, name: monthName(dayOf(row.start_date)), label: monthLabel(dayOf(row.start_date)), hard: row.status === 'hard_locked',
-      by: closer.by, at: closer.at, may: !!(row.reopen && row.reopen.may), fy: row.fiscal_year, period: Number(row.period), next: nextOpen(rows, row),
+      said: saidBy(row), may: !!(row.reopen && row.reopen.may), fy: row.fiscal_year, period: Number(row.period), next: nextOpen(rows, row),
       words: fillText('{month} is locked', { month: monthLabel(dayOf(row.start_date)) })
     };
   }
-  /** the locked months the not-yet-booked lines fall in, oldest first: [{ key, label, name, by, at, may, next, count, moved }]. `moved` = the person chose to post this month's lines in the next open month. */
+  /** the locked months the not-yet-booked lines fall in, oldest first: [{ key, label, name, said, may, next, count, moved }]. `moved` = the person chose to post this month's lines in the next open month. */
   function groupsOf(items, moved) {
     var by = {};
     (items || []).forEach(function (item) {
@@ -75,12 +72,10 @@
     });
     return Object.keys(by).sort().map(function (key) { return by[key]; });
   }
-  /** the band's first sentence for one locked month: "September 2026 is locked (closed by Anna, 3 Oct 2026). New lines can't be added until it's reopened." */
+  /** the band's first sentence for one locked month: "September 2026: Locked by Anna · 3 Oct 2026. New lines can't be added until it's opened again." */
   function noticeWords(group) {
-    /* who and when come from the month's own lock trail; a month whose trail names neither is simply "locked" — nothing is filled in (coordinator, 16 Nov) */
-    var parts = [group.by ? fillText('closed by {who}', { who: group.by }) : '', group.at ? (group.by ? '' : sayText('closed') + ' ') + dayText(group.at) : ''].filter(Boolean),
-      who = parts.length ? ' (' + parts.join(', ') + ')' : '';
-    return fillText('{month} is locked', { month: group.label }) + who + '. ' + sayText("New lines can't be added until it's reopened.");
+    var head = group.said ? group.label + ': ' + group.said : fillText('{month} is locked', { month: group.label }); /* said once; a month whose trail names nobody is simply "locked": nothing is filled in (coordinator, 16 Nov) */
+    return head + '. ' + sayText("New lines can't be added until it's opened again.");
   }
   /** the line the person sees once they chose to post in the next month: "3 lines will post on 1 Oct 2026, noted 'September locked'." */
   function movedWords(group) {
@@ -96,7 +91,7 @@
     if (!posted || !own || posted.slice(0, 7) <= own.slice(0, 7)) return null;
     return fillText('posted {date} ({month} locked)', { date: dayText(posted), month: monthName(own) });
   }
-  var API = { lockedOf: lockedOf, rowOfDay: rowOfDay, nextOpen: nextOpen, closedBy: closedBy, groupsOf: groupsOf, noticeWords: noticeWords, movedWords: movedWords, lateWords: lateWords, dayText: dayText };
+  var API = { lockedOf: lockedOf, rowOfDay: rowOfDay, nextOpen: nextOpen, groupsOf: groupsOf, noticeWords: noticeWords, movedWords: movedWords, lateWords: lateWords, dayText: dayText };
   root.CBBankLock = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

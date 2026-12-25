@@ -19,6 +19,11 @@ ok(/Closed\. Nothing is paid yet/.test(card({ paid_minor: 0 })), 'paid 0: "Close
 ok(/Closed\. What was paid could not be read\./.test(card({ paid_minor: null, still_to_pay_minor: null })) && !/Nothing is paid/.test(card({ paid_minor: null, still_to_pay_minor: null })), 'paid null: says it could not be read, never "Nothing is paid"');
 ok(/Paid AUD 10000 on 2026-11-05/.test(card({ paid_minor: 10000, paid_on: '2026-11-05' })) && !/could not be read|Nothing is paid/.test(card({ paid_minor: 10000, paid_on: '2026-11-05' })), 'paid above 0: "Paid AUD 10000 on 2026-11-05"');
 ok(/AUD 2500 still to pay/.test(card({ paid_minor: 7500, paid_on: '2026-11-05', still_to_pay_minor: 2500 })), 'part paid: the rest is said');
+/* bookwords-1224: the headline above already reads 'Still to pay' with this amount (still_total_minor), so a card with nothing paid does not say it again */
+const unpaid = card({ still_to_pay_minor: 83000, still_total_minor: 83000 });
+ok(!/still to pay/.test(unpaid) && /Nothing is paid yet/.test(unpaid), 'closed, nothing paid: the amount is said once, by the headline');
+ok(/Paid AUD 7500 on 2026-11-05 · AUD 2500 still to pay/.test(card({ paid_minor: 7500, paid_on: '2026-11-05', still_to_pay_minor: 2500, still_total_minor: 2500 })), 'part paid: what was paid and what is left stay on one line');
+ok(/AUD 900 still to pay/.test(card({ still_to_pay_minor: 900 })), 'an older server (no still_total_minor): the headline does not say it, so the card does');
 /* the sweep: the list the person saw is what the confirm sends back; a changed figure repaints the new list with the server's words */
 const html = {}, sent = [];
 const cy = vm.createContext({

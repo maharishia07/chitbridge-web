@@ -747,7 +747,7 @@ async function peReturnLoad(retried) {
     return null;
   } catch (failure) {
     if (peReturnNotFromLedgers(failure)) return null;
-    if (!retried && peReturnForget(failure)) return peReturnLoad(true); /* an unknown remembered period: one more read without it */
+    if (!retried && peReturnForget(failure)) return peReturnForgot(await peReturnLoad(true), failure); /* an unknown period: one more read without it, and the return SAYS the asked period was not read (booksfix2-1224) */
     throw failure;
   }
 }
@@ -885,10 +885,10 @@ function peReturnTotalsHTML(returnAnswer) {
     peBtn('pr-print', 'Print', 'peReturnPrint()', undefined, '-') +
     '</div><div id="pr_out" class="pe-slot"></div>' +
     '<div class="pe-total" data-testid="pr-total" style="justify-content:flex-start"><span>' +
-    esc(returnAnswer.net_minor < 0 ? tx('Refund due') : tx('To pay')) +
+    esc(peReturnToPay(returnAnswer).label) + /* C01: GST + PAYG withheld for a BAS, what is still to pay for a closed period (cap-period-close.js peReturnToPay; server figures only) */
     '</span><span class="mono">' +
-    esc(peMoney(Math.abs(returnAnswer.net_minor || 0), currency)) +
-    '</span>' +
+    esc(peMoney(peReturnToPay(returnAnswer).minor, currency)) +
+    '</span>' + peToPayPartsHTML(returnAnswer) +
     peReturnRisk(returnAnswer) +
     '</div>' +
     peReturnWaitingBand(returnAnswer) + peReturnClaimBand(returnAnswer) +
@@ -924,10 +924,10 @@ function peReturnPaint(returnAnswer) {
   }
   let html = peReturnPickers(returnAnswer);
   if (returnAnswer.needs) {
-    host.innerHTML = html + '<div class="pe-note" data-testid="pr-needs">' + esc(returnAnswer.why || '') + '</div></div>';
+    host.innerHTML = html + peAskedHTML(returnAnswer) + '<div class="pe-note" data-testid="pr-needs">' + esc(returnAnswer.why || '') + '</div></div>';
     return;
   }
-  html += peReturnTotalsHTML(returnAnswer) + peReturnNotesHTML(returnAnswer);
+  html += peAskedHTML(returnAnswer) + peReturnTotalsHTML(returnAnswer) + peReturnNotesHTML(returnAnswer);
   host.innerHTML = '<div id="bk_attn_bas"></div>' + html + peReturnCloseSection(returnAnswer);
   if (typeof CBAttention !== 'undefined' && returnAnswer.period) CBAttention.mount(document.getElementById('bk_attn_bas'), { from: returnAnswer.period.start, to: returnAnswer.period.end }); /* W15-102: the same strip, the return's days */
   peReturnList(returnAnswer);
@@ -938,7 +938,7 @@ function peReturnClaim(r) {
 }
 /** the ONE "See them" chip of the two warning bands under the return (BKS016-B10): it opens the Day book on the named handler */
 const peSeeButton = (testId, handler, label) => '<button data-cbsid="BKS016-B10" type="button" class="optchip" data-testid="' + testId + '" onclick="' + handler + '()">' + esc(label) + '</button>';
-const peReturnWaitingBand = (answer) => (answer.credit_waiting && answer.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txn('Tax invoices not confirmed: {count} purchase, {amount} ' + peWaitingTaxWord() + '. It is claimed in the return that is still open once you hold its tax invoice.', 'Tax invoices not confirmed: {count} purchases, {amount} ' + peWaitingTaxWord() + '. Each is claimed in the return that is still open once you hold its tax invoice.', answer.credit_waiting.count, { amount: peMoney(answer.credit_waiting.tax_minor, answer.credit_waiting.currency || answer.currency) })) + ' ' + peWaitingConfirmButton() + peSeeButton('pr-credit-waiting-see', 'peReturnSeeWaiting', tx('See these purchases')) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
+const peReturnWaitingBand = (answer) => (answer.credit_waiting && answer.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txn('Tax invoices not confirmed, all periods so far: {count} purchase, {amount} ' + peWaitingTaxWord() + '. It is claimed in the return that is still open once you hold its tax invoice.', 'Tax invoices not confirmed, all periods so far: {count} purchases, {amount} ' + peWaitingTaxWord() + '. Each is claimed in the return that is still open once you hold its tax invoice.', answer.credit_waiting.count, { amount: peMoney(answer.credit_waiting.tax_minor, answer.credit_waiting.currency || answer.currency) })) + ' ' + peWaitingConfirmButton() + peSeeButton('pr-credit-waiting-see', 'peReturnSeeWaiting', tx('See these purchases')) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
   const claimed = peReturnClaim(answer); if (!claimed) return '';
@@ -1123,7 +1123,7 @@ function peReturnBlock(returnAnswer) {
         .replace(/\t+$/, '')
     );
   });
-  lines.push((returnAnswer.net_minor < 0 ? tx('Refund due') : tx('To pay')) + '\t' + bkMinorText(Math.abs(returnAnswer.net_minor || 0), currency));
+  peToPayCopyLines(returnAnswer).forEach((line) => lines.push(line)); /* C01: the same amount and parts the headline shows */
   lines.push(peReturnStage(returnAnswer).word + ' · ChitBridge');
   return lines.join('\n');
 }

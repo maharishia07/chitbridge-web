@@ -1,7 +1,7 @@
 /* banklock-live.cjs — l16-banklock (W15-85) · Harbour Plumbing's October statement when October is LOCKED, against a REAL api (a SIT box's throwaway api: bl-setup.sh).
  * Run on the box (bl-e2e.sh in C:/dev/shots/l16-banklock/box): web = this checkout's public/, api = $API (the l16/banklock-api branch), owner = harbour-plumbing-au. Shots: $OUT (1366x768 and 390x844).
  * EXPECTED (hand, before the run): the unlocked page and the locked page show the SAME lines and the SAME Difference; every line the books do not hold shows a padlock (count = the unlocked page's not-in-books count);
- * the band says "October 2026 is locked" before any work; Reopen October lets the lines through; Post in November instead posts them on 1 Nov 2026 with doc_date their own day and the note "October locked";
+ * the band says "October 2026 is locked" before any work; Open October again lets the lines through; Post in November instead posts them on 1 Nov 2026 with doc_date their own day and the note "October locked";
  * the same file read again (this session, then a fresh one) shows those lines in the books and offers none of them; the Difference does not move. */
 'use strict';
 const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
@@ -47,11 +47,11 @@ const count = (list, key) => list.filter((s) => s === key).length;
   let bd = await band(p), st = await states(p);
   const notice = flat(await p.locator('[data-testid="bank-lock-0"]').innerText().catch(() => ''));
   console.log('   notice: ' + notice);
-  ok(/^October 2026 is locked/.test(notice) && /New lines can't be added until it's reopened\./.test(notice), 'the band says October 2026 is locked and what that means, before any press');
-  ok(/closed by .+, \d{1,2} \w{3} 2026/.test(notice) || !/closed/.test(notice), 'who and when are shown only from the month\'s lock trail (' + (notice.match(/\(.*?\)/) || ['none carried'])[0] + ')');
+  ok(/^October 2026( is locked|:)/.test(notice) && /New lines can't be added until it's opened again\./.test(notice), 'the band says October 2026 is locked and what that means, before any press');
+  ok(/(Locked|Closed)( by .+)? · \d{1,2} \w{3} 2026/.test(notice) || !/(Locked|Closed) /.test(notice), 'who and when are said in the Month lock words, only from the month\'s trail (' + notice.slice(0, 80) + ')');
   ok(count(st, 'lock') === unbooked && count(st, 'in') === count(base0.states, 'in'), 'every line the books do not hold shows a padlock (' + count(st, 'lock') + ' of ' + unbooked + '); the lines in the books stay ticked (' + count(st, 'in') + ')');
   ok(diffOf(bd) === diffOf(base0.band), 'the Difference is unchanged by the lock (' + diffOf(bd) + ')');
-  ok(await p.locator('[data-testid="bank-lock-reopen-0"]').count() === 1 && await p.locator('[data-testid="bank-lock-move-0"]').count() === 1, 'two choices: Reopen October and Post in November instead (' + flat(await p.locator('[data-testid="bank-lock-0"] button').allInnerTexts().then((a) => a.join(' | '))) + ')');
+  ok(await p.locator('[data-testid="bank-lock-reopen-0"]').count() === 1 && await p.locator('[data-testid="bank-lock-move-0"]').count() === 1, 'two choices: Open October again and Post in November instead (' + flat(await p.locator('[data-testid="bank-lock-0"] button').allInnerTexts().then((a) => a.join(' | '))) + ')');
   const geo = await p.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth }));
   ok(geo.sw <= geo.iw, 'no sideways scroll at 1366 (' + JSON.stringify(geo) + ')');
   await p.screenshot({ path: path.join(OUT, 'bl-01-locked-band-1366.png') });
@@ -78,7 +78,7 @@ const count = (list, key) => list.filter((s) => s === key).length;
   await p.locator('[data-testid="bank-lock-reopen-go"]').click();
   await p.waitForTimeout(4000);
   st = await states(p);
-  ok(count(st, 'lock') === 0 && !(await p.locator('[data-testid="bank-lock-0"]').count()), 'Reopen October (with its reason): no padlock, no notice: the lines are open to work');
+  ok(count(st, 'lock') === 0 && !(await p.locator('[data-testid="bank-lock-0"]').count()), 'Open October again (with its reason): no padlock, no notice: the lines are open to work');
   const trail = ((await api('GET', '/api/books/periods')).body.periods || []).filter((r) => r.start_date && String(r.start_date).slice(0, 7) === '2026-10')[0] || {};
   ok(trail.status === 'open' && JSON.stringify(trail.lock_trail || []).includes('Statement read late'), 'the server reopened October and kept the reason (' + trail.status + ')');
   await p.screenshot({ path: path.join(OUT, 'bl-04-reopened-1366.png') });

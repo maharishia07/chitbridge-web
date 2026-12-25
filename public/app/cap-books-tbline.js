@@ -16,8 +16,8 @@ function bkTbKind() { return { none: 'none', month: 'month_before', year: 'last_
 function bkTbComparison(reply) { return BK.tbCmp !== 'none' && reply && (reply.compare || bkTbNoCompare()); }
 /** the table's class: the 12 months side by side and the 4 quarters stay a real table that scrolls sideways on a phone */
 function bkTbTableClass(monthly) { return 'bk-tbm' + (monthly && BK.tbCmp !== 'trend' ? ' bk-tbm-series' : ''); }
-/** Month before / Last year picked but the server sent no compare block (no books that far back): an empty column, not a missing one */
-function bkTbNoCompare() { return BK.tbCmp === 'month' || (BK.tbCmp || 'year') === 'year' ? { how: BK.tbCmp === 'month' ? 'month' : 'year', none: true } : null; }
+/** Month before / Last year PICKED but the server sent no compare block (no books that far back): an empty column, not a missing one */
+function bkTbNoCompare() { return BK.tbCmp === 'month' || BK.tbCmp === 'year' ? { how: BK.tbCmp, none: true } : null; }
 /** the compares that draw one column per series entry (the months, the quarters) rather than Last year / Change / % */
 function bkTbMonthly(comparison) { return !!comparison && (comparison.how === 'months' || comparison.how === 'quarters'); }
 /** a control of the line changed: the day, the compare or the show choice goes into the ONE state (BK) BEFORE the tab repaints, because bkTab replaces the box and bkTB would otherwise find no box and fall back to today */
@@ -63,9 +63,10 @@ function bkTbSelect(code, id, label, options, chosen, which, disabledWhy) {
 }
 /** the ONE line over the trial balance (ACC-471, W6-24): ‹ [As at today / end of each month ▾] › · Compare ▾ · Show ▾; it takes no row of its own (the first data row stays within 20% / 30%) */
 function bkTbPicksHTML(asOf) {
-  var comparing = BK.tbCmp || 'year',
+  var comparing = BK.tbCmp || (BK.tbLast && !BK.tbLast.compare ? 'none' : 'year'), /* FW24-R11: nothing a year back and nothing picked: it opens plain, not on three empty columns */
     arrow = function (dir, code, mark, word) { return '<button data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' type="button" class="btn sm" data-testid="tb-step-' + (dir < 0 ? 'earlier' : 'later') + '" aria-label="' + esc(tx(word)) + '" title="' + esc(tx(word)) + '" data-dir="' + dir + '" onclick="bkTbStep(Number(this.dataset.dir))">' + mark + '</button>'; };
   return (
+    '<style>@media (min-width:701px) and (max-width:1279px){#tb_asof.inp{max-width:14em!important}.supacts:has(>.tb-line){flex-wrap:wrap;padding-inline-end:40px}.supacts>.tb-heading,.supacts>[data-testid=tb-balanced]{white-space:nowrap}}</style>' + /* FW24-R10: the day's words whole; on a narrow laptop the bar wraps (at 1366 it must not: W19's first-row ceiling) */
     '<span class="tb-line" data-testid="tb-line" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +

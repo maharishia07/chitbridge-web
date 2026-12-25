@@ -27,7 +27,7 @@ t('EL-20 M1: promo shortcuts ignore typing', has('promo.html', 'if (typingInBox(
 const vm = require('vm');
 const { liftFns } = require('./lib/lift-fn.cjs');
 const ctx = vm.createContext({ Promise, Object, Array, setTimeout, calls: [] });
-vm.runInContext('var _DEFS={},_defsReq={},_defsQueue=[],_defsFlush=null;var api=function(n,o){ctx.calls.push(o.query.kind);return Promise.resolve({definitions:[{kind:o.query.kind.split(",")[0]}]});};var ctx=this;\n' +
+vm.runInContext('var _DEFS={},_defsReq={},_defsQueue=[],_defsFlush=null;var api=function(n,o){ctx.calls.push(o.query.kind);return Promise.resolve({definitions:[{kind:o.query.kind.split(",")[0]}]});};var apiEveryPage=function(n,k,o){return api(n,o);};var ctx=this;\n' +
   liftFns('public/app/core.js', ['cbDefsFlush', 'cbDefsLive']) + '\nthis.f={cbDefsLive};', ctx);
 (async () => {
   const a = ctx.f.cbDefsLive('category');

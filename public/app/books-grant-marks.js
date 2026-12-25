@@ -42,7 +42,7 @@
   function sinceLine(seen) {
     var count = Number(seen.total || 0), shown = ((grantKit.viewState.answer && grantKit.viewState.answer.entries) || []).length;
     /* FABLE-1130-8: ONE reference point, "my last check": the button, the practice tile and this line all say it; with no check made yet the line says so instead of naming a second point (access began) */
-    var words = seen.since && seen.since.never ? count + ' ' + grantKit.words(count === 1 ? 'entry posted. You have not checked this client yet' : 'entries posted. You have not checked this client yet') : count + ' ' + grantKit.words(count === 1 ? 'entry posted since' : 'entries posted since') + ' ' + grantKit.words('your last check on') + ' ' + sinceFrom(seen.since);
+    var words = seen.since && seen.since.never ? count + ' ' + grantKit.words(count === 1 ? 'entry posted. You have not marked this client as checked yet' : 'entries posted. You have not marked this client as checked yet') : count + ' ' + grantKit.words(count === 1 ? 'entry posted since' : 'entries posted since') + ' ' + grantKit.words('your last check on') + ' ' + sinceFrom(seen.since);
     return '<span class="sub" data-testid="bv-since-line">' + esc(words) + '</span>' + sinceAction(count, shown);
   }
   /** where the count starts: the day of the last check; '' when none was made (the line then says so) */
@@ -56,7 +56,7 @@
     return '<button type="button" class="act" id="bv_mark_checked" data-cbsid="' + MARK_CODE + '" data-testid="bv-mark-checked">' + esc(grantKit.words('Mark as checked')) + '</button>';
   }
   /** the tab row carries the since toggle: one line at a laptop, never a row of its own */
-  grantKit.TABROW_CSS = '<style>.bv-tabrow .act{white-space:nowrap}@media (max-width:700px){.bv-tabrow{row-gap:2px}}</style>';
+  grantKit.TABROW_CSS = '<style>.bv-tabrow:has(.bv-since){flex-wrap:wrap}.bv-since>.sub{min-width:0}.bv-tabrow .act{white-space:nowrap}@media (max-width:700px){.bv-tabrow{row-gap:2px}}</style>';
   function setSince(on) {
     grantKit.viewState.since = on;
     grantKit.viewState.seen = null;

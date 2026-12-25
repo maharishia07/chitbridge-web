@@ -8,6 +8,12 @@
    "owner": "cb-finance"
   },
   {
+   "file": "bank-group-answer-live.cjs",
+   "reason": "bankgroup-1224 / #1478: the Bank group board's two boxes against a REAL api (group A accepted, the SERVER posts it, the trial balance is read back; B and C open with their own answer), and the leave question on a chosen answer (R18); seeded by toolset/in-income-rig/seed.cjs; lib/live-harbour.cjs refuses production and a runner has no api",
+   "run": "on a booked box: API=<box host> SHOP=<json with token> OUT=<dir> node e2e/bank-group-answer-live.cjs (seed + run: toolset/in-income-rig/run.sh)",
+   "owner": "cb-finance"
+  },
+  {
    "file": "bank-path-live.cjs",
    "reason": "W-06/W-08/W-10/W-12/W-13 bank sheet path with click and second counts against a REAL api; exits SKIP without SHOP",
    "run": "on a booked box: API=<box host> SHOP=<json with token> CSVDIR=<dir> OUT=<dir> STEP=nov|dec node e2e/bank-path-live.cjs",

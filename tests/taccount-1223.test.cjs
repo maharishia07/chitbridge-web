@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-taccount.js'), 'utf8');
-const ctx = { window: { CBMoney: require('../public/engine/money.js') }, esc: String, escJs: String, tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), bkDate: String, bkMoney: (m) => (m / 100).toFixed(2), BK_CASHBANK: /^1[45]\d\d/, BK: { lt: { sel: { code: '1500' } } }, bkLgOtherWords: (l) => (l.other && l.other.name) || '', bkEntryHeadWord: () => 'Entry' };
+const ctx = { window: { CBMoney: require('../public/engine/money.js') }, esc: String, escJs: String, tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), bkDate: String, bkMoney: (m) => (m / 100).toFixed(2), BK_CASHBANK: /^1[45]\d\d/, BK: { lt: { sel: { code: '1500' } } }, bkLgOtherWords: (l) => (l.other && l.other.name) || '', bkEntryHeadWord: () => 'Entry', txn: (one, other, n) => (n === 1 ? one : other).replace('{count}', n) };
 vm.createContext(ctx); vm.runInContext(src + '\nthis.f = { bkTSplit, bkTHTML };', ctx);
 const mk = (dr, cr, extra) => Object.assign({ date: 'd', dr_minor: dr, cr_minor: cr, entry_no: 'E', entry_id: 'id' + dr + cr }, extra || {});
 const bank = { opening_minor: 800000, closing_minor: 521800, account: { code: '1500', name: 'Bank' }, from: 'a', to: 'b', lines: [mk(99000, 0), mk(0, 11000), mk(0, 132000), mk(0, 1200), mk(0, 33000), mk(0, 200000, { other: { code: '1510', name: 'Savings' } })] };

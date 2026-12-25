@@ -16,23 +16,24 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 let ran = 0;
 const same = (actual, expected, why) => assert.strictEqual(JSON.stringify(actual), JSON.stringify(expected), why); /* the values come from another vm realm: compared as JSON */
 const ok = (name) => console.log('ok  ' + name) || ran++;
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-line-undo.js'), 'utf8') + '\n;({ undo: bankUndo, entries: bankLineEntries })';
+const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-line-undo.js'), 'utf8') + '\n;({ undo: bankUndo, entries: bankLineEntries, freed: bankEntryFreed })';
 
 /** the shop's books as the api keeps them: one deposit, reversible once; the day book lists every entry */
 const shop = { entries: [{ entry_id: 'u-1', ref: 'MJ/2026-27/000001', dr_minor: 500000, cr_minor: 0 }] };
 const booksMinor = () => shop.entries.filter((row) => !row.reversed_by && !row.reverses_entry_id).reduce((sum, row) => sum + row.dr_minor - row.cr_minor, 0);
 const log = { order: [], asked: [], marks: [], reread: 0, toasts: [] };
 let answer = null; /* what the person does at the question: a function that calls done, or null for "not yet" */
-const BANK_PAGE = { get ledgerRaw() { return { lines: shop.entries.map((row) => Object.assign({}, row)) }; } };
+const BANK_PAGE = { rows: [], held: null, get ledgerRaw() { return this.held || (this.held = { lines: shop.entries.map((row) => Object.assign({}, row)) }); } }; /* the page holds the ledger it last read, until it reads again (as the real page does) */
 const sandbox = {
   BANK_PAGE, console, tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]), bkSymbol: () => '', bkCur: () => 'AUD',
   toast: (text) => log.toasts.push(text),
   bkbStep: (action) => { log.marks.push(action); return true; }, bankExplain: () => log.order.push('explain'), bankBrs: () => log.order.push('brs'), bankPaint: () => log.order.push('paint'),
-  bankLedger: async () => { log.reread++; return []; }, peBad: () => undefined,
-  enReverse: (id, no, fromSheet, done) => { log.asked.push([id, no]); answer = async () => { /* the api's reversal: a mirror entry, the original marked reversed */ const original = shop.entries.find((row) => row.entry_id === id); original.reversed_by = 'MJ/2026-27/000002'; shop.entries.push({ entry_id: 'u-2', ref: 'MJ/2026-27/000002', dr_minor: 0, cr_minor: 500000, reverses_entry_id: id }); await done({ entry_no: 'MJ/2026-27/000002' }, 'Added by mistake'); }; }
+  bankLedger: async () => { log.reread++; BANK_PAGE.held = null; return []; }, peBad: () => undefined,
+  enReverse: (id, no, fromSheet, done) => { log.asked.push([id, no]); answer = async () => { /* the api's reversal: a mirror entry, the original marked reversed */ const original = shop.entries.find((row) => row.entry_id === id); original.reversed_by = 'MJ/2026-27/000002'; shop.entries.push({ entry_id: 'u-2', ref: 'MJ/2026-27/000002', dr_minor: 0, cr_minor: 500000, reverses_entry_id: id }); await out.freed(id, { entry_no: 'MJ/2026-27/000002' }); }; } /* bankfix2-1224: the one reverse (cap-entry.js enReversed) tells the Bank page after EVERY reversal; the Undo hands it no callback of its own */
 };
 const out = vm.runInNewContext(src, sandbox);
 const line = { key: 'k-open-deposit', status: 'accepted', books: [{ entry_no: 'MJ/2026-27/000001' }] };
+BANK_PAGE.rows.push(line); /* the page's own row of that line: the freed function finds it by its entry */
 
 (async () => {
   assert.strictEqual(booksMinor(), 500000, 'the walk: added, books 5,000.00');

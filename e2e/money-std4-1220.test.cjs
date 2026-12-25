@@ -26,9 +26,9 @@ const oddCents = () => rnd(900000) * 10 + 1 + rnd(9);
 
 const src = fs.readFileSync(pub('app/cap-books.js'), 'utf8');
 const cut = (name) => { const at = src.indexOf('function ' + name + '('); assert.ok(at >= 0, name); return src.slice(at, src.indexOf('\n}\n', at) + 3); };
-const box = { CBUiMoney: globalThis.CBUiMoney, BK: { dv: { r: {} } }, bkDvGroupOf: (day) => ({ key: day.slice(0, 7) }) };
+const box = { CBUiMoney: globalThis.CBUiMoney, BK: { dv: { r: {} } } };
 vm.createContext(box);
-vm.runInContext(cut('payAllocSums') + cut('bkDvGroupDrCr'), box);
+vm.runInContext(cut('payAllocSums') + cut('bkDvKeyOf') + cut('bkDvByGroup') + cut('bkDvAddDrCr') + cut('bkDvGroupDrCr'), box);
 
 /* the OLD readings, verbatim, as the oracle */
 function oldAllocSums(list, currency) {
@@ -72,12 +72,12 @@ for (const currency of ['AUD', 'JPY', 'KWD', 'INR', undefined]) {
       if (rnd(30) === 0) one.dr_minor = 2.5;
       byDay['2026-11-' + String(d).padStart(2, '0')] = rnd(20) === 0 ? null : one;
     }
-    box.BK.dv.r.drcr_by_day = byDay;
+    box.BK.dv.r = { drcr_by_day: byDay }; /* a new answer: the group totals are kept on the answer */
     assert.strictEqual(JSON.stringify(box.bkDvGroupDrCr('month', '2026-11', currency)), JSON.stringify(oldGroupDrCr(byDay, currency)), JSON.stringify([currency, byDay]));
     cases++;
   }
 }
-box.BK.dv.r.drcr_by_day = null;
+box.BK.dv.r = { drcr_by_day: null };
 assert.strictEqual(box.bkDvGroupDrCr('month', '2026-11', 'AUD'), null);
 ok('bkDvGroupDrCr gives the old Dr and Cr (null stays null) on ' + cases + ' random months, and null when the server sent none');
 

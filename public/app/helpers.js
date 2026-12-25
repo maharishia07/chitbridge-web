@@ -522,13 +522,13 @@ function shopDateTime(ts, opts) {
 function shopZoneInstall() {
   var localeEngine = typeof CBLocale !== 'undefined' ? CBLocale : null;
   if (!localeEngine || typeof localeEngine.timezone !== 'function' || localeEngine.timezone.shopZone) return false;
-  var ownTimezone = localeEngine.timezone;
+  var ownTimezone = localeEngine.timezone, zoneOk = {}; /* a zone is asked of Intl once: every date on every screen reads it (a Day book froze the tab, 25 Dec) */
   localeEngine.timezone = function () {
     var chosen = '';
     try { chosen = localStorage.getItem('cb_tz') || ''; } catch (failure) { chosen = ''; if (typeof cbQuiet === 'function') cbQuiet('locale: the chosen time zone could not be read, the shop zone is used', failure); }
     var shop = typeof window !== 'undefined' && window.CB_SHOP_TZ ? String(window.CB_SHOP_TZ) : '';
     if (!chosen && shop) {
-      try { new Intl.DateTimeFormat('en', { timeZone: shop }); return shop; /* zone-ok: a zone validity check, formats nothing */ } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: the shop time zone is unknown, the device zone is used', failure); }
+      try { zoneOk[shop] = zoneOk[shop] || new Intl.DateTimeFormat('en', { timeZone: shop }); return shop; /* zone-ok: a zone validity check, formats nothing */ } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: the shop time zone is unknown, the device zone is used', failure); }
     }
     return ownTimezone.call(localeEngine);
   };

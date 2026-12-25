@@ -147,7 +147,7 @@ async function c2LoadRoster() {
      way to guess why. Anything this screen needs, this screen fetches. */
   if ((UI.actors || []).length) return;
   try {
-    var reply = await api('actors');
+    var reply = await apiEveryPage('actors', 'actors');
     UI.actors = (reply || []).map(function (x) {
       return typeof mapApiActor === 'function' ? mapApiActor(x) : x;
     });
@@ -283,8 +283,8 @@ function c2Mine(entry, assignMap) {
 
 /* ── THEM · the message ────────────────────────────────────────────────────────────────────────────────────── */
 function c2PaneMsg(d) {
-  var h = d.header || {};
-  var raw = (h.summary_json && h.summary_json.via) || {};
+  var header = d.header || {};
+  var raw = (header.summary_json && header.summary_json.via) || {};
 
   /**
    * ⚠️ THE FIELD IS `raw_excerpt`, NOT `text`. Athi, 2026-08-13: *"Message tab does not have the message, original
@@ -319,8 +319,8 @@ function c2PaneMsg(d) {
    */
   var _asked = typeof askedBy === 'function' ? askedBy(raw) : null;
   var out = c2Head(
-    esc(_asked ? _asked.who : h.sender_entity_display_name || 'Them'),
-    (raw.channel ? esc(String(raw.channel).toUpperCase()) + ' · ' : '') + esc(typeof fmtAt === 'function' ? fmtAt(h.created_at) : '')
+    esc(_asked ? _asked.who : header.sender_entity_display_name || 'Them'),
+    (raw.channel ? esc(String(raw.channel).toUpperCase()) + ' · ' : '') + esc(typeof fmtAt === 'function' ? fmtAt(header.created_at) : '')
   );
 
   /* ⚠️ NOT A VERIFIED PARTY, said on the screen where their words are read. A phone number that messaged a
@@ -359,7 +359,7 @@ function c2PaneMsg(d) {
      * own interpretation is made of the same lines, which is exactly Athi's model: *"we store the customer
      * request but interpret the same according to job item."*
      */
-    var _fromEntity = h.sender_entity_id && (typeof SESSION === 'undefined' || h.sender_entity_id !== SESSION.entity);
+    var _fromEntity = header.sender_entity_id && (typeof SESSION === 'undefined' || header.sender_entity_id !== SESSION.entity);
     if (_fromEntity) {
       var _n = (d.live_set || []).filter(function (e) {
         return !e.removed;
@@ -367,7 +367,7 @@ function c2PaneMsg(d) {
       out +=
         '<div style="font-size:var(--fs-1);font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--grey);margin-bottom:7px">What they asked for</div>' +
         '<div style="font-size:var(--fs-3);line-height:1.9">' +
-        esc(h.sender_entity_display_name || 'They') +
+        esc(header.sender_entity_display_name || 'They') +
         ' sent this as ' +
         _n +
         (_n === 1 ? ' line' : ' lines') +

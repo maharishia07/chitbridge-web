@@ -796,7 +796,7 @@ function bankBandCore() {
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx, BANK_PAGE.stmtCur), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,
-    toGo: bkbToAnswer(), beforeWords: bankBeforeStartWords(), inBooks: bkbCount('matched'), total: parsed.lines.length,
+    toGo: bkbToAnswer(), ready: bkbAwaitingAdd(), beforeWords: bankBeforeStartWords(), inBooks: bkbCount('matched'), total: parsed.lines.length,
     unexplained: figures.unexplained && /[1-9]/.test(figures.unexplained) ? figures.unexplained : '', nil: figures.nil
   });
 }

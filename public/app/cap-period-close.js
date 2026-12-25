@@ -64,8 +64,48 @@ async function peGstSweepConfirm(btn) {
 function peReturnClosedCard(r) {
   const c = r.closed_state, label = r.period && r.period.label ? r.period.label : '';
   const paid = c.paid_minor > 0 ? txf('Paid {amount} on {day}', { amount: peMoney(c.paid_minor, r.currency), day: bkDate(c.paid_on) }) : tx(c.paid_minor === 0 ? 'Closed. Nothing is paid yet' : 'Closed. What was paid could not be read.'); /* sum-ok: a presence test for the sentence; null = the server could not read the payments, never 'nothing paid' */
-  const left = c.still_to_pay_minor > 0 ? txf('{amount} still to pay', { amount: peMoney(c.still_to_pay_minor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
+  const stillMinor = typeof c.still_total_minor === 'number' ? c.still_total_minor : c.still_to_pay_minor; /* basowed-1224: a BAS closed and not paid still owes its PAYG withheld beside its GST (the server's still_total_minor); a return with one figure keeps still_to_pay_minor */
+  const saidAbove = c.still_total_minor > 0 && !(c.paid_minor > 0); /* the headline already reads 'Still to pay' with this amount: nothing paid = not said a second time */ /* sum-ok: a presence test for the sentence, no figure is worked out */
+  const left = stillMinor > 0 && !saidAbove ? txf('{amount} still to pay', { amount: peMoney(stillMinor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
   return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
+}
+/**
+ * C01 (rehearse-1224, the coordinator's decision): what a return's headline says is to pay. A BAS owes its GST AND the PAYG withheld (the server's total_payable_minor), so the headline is that total with its parts named;
+ * a period closed in the books says what is STILL to pay (closed_state.still_total_minor: a close is not a payment); a return with one figure keeps its own net (a refund below zero). Server figures only: nothing is
+ * added here, and box 9 stays 1A − 1B. → { label, minor, parts: [{ word, minor }], refund? }; formOnly (Copy, Print) = always the return's own amount
+ */
+function peReturnToPay(r, formOnly) {
+  const closed = r.closed_state || {};
+  if (!formOnly && closed.still_total_minor > 0) return { label: tx('Still to pay'), minor: closed.still_total_minor, parts: peToPayParts(closed.still_to_pay_minor, closed.still_payg_minor) }; /* sum-ok: a presence test: a period closed AND paid (0) shows the return's own amount again, with 'Paid … on …' on its card; formOnly = Copy and Print, which always carry the return's own amount */
+  const refund = r.net_minor < 0 ? { word: txf('{tax} refund due', { tax: peTaxWord() }), minor: Math.abs(r.net_minor) } : null; /* sum-ok: the sign test and the dropped sign of the server's own net_minor (a refund is said beside the total, never taken off it) */
+  if (typeof r.total_payable_minor === 'number' && (r.total_payable_minor > 0 || !refund)) return { label: tx('To pay'), minor: r.total_payable_minor, parts: peToPayParts(r.payable_minor, r.payg_payable_minor), refund: refund }; /* sum-ok: a presence test (nothing to pay and a refund = the refund headline below, as before) */
+  return { label: r.net_minor < 0 ? tx('Refund due') : tx('To pay'), minor: Math.abs(r.net_minor || 0), parts: [] }; /* sum-ok: as before C01, the return's own net with its sign dropped */
+}
+/** the two parts of a BAS amount, each the server's own figure: the tax (the pack's word) and the PAYG withheld */
+function peToPayParts(taxMinor, withheldMinor) {
+  return [{ word: peTaxWord(), minor: taxMinor }, { word: tx('PAYG withheld'), minor: withheldMinor }].filter((part) => typeof part.minor === 'number');
+}
+/** the parts in words: "GST A$616.00 + PAYG withheld A$1,000.00", a GST refund said after them ('' for a return with one figure) */
+function peToPayWords(r, money, formOnly) {
+  const toPay = peReturnToPay(r, formOnly),
+    refund = toPay.refund ? [toPay.refund.word + ' ' + money(toPay.refund.minor, r.currency)] : [];
+  return [toPay.parts.map((part) => part.word + ' ' + money(part.minor, r.currency)).join(' + ')].concat(refund).filter(Boolean).join(' · ');
+}
+/** the headline's parts under the amount ('' when there are none) */
+function peToPayPartsHTML(r, formOnly) {
+  const words = peToPayWords(r, peMoney, formOnly);
+  return words ? '<span class="pe-note" data-testid="pr-total-parts" style="margin-left:10px">' + esc(words) + '</span>' : '';
+}
+/** the Copy lines of the amount to pay: the headline, then one line per part */
+function peToPayCopyLines(r) {
+  const toPay = peReturnToPay(r, true);
+  return [toPay.label + '\t' + bkMinorText(toPay.minor, r.currency)].concat(toPay.parts.map((part) => part.word + '\t' + bkMinorText(part.minor, r.currency)));
+}
+/** booksfix2-1224: the period asked for is not one of this business's (the server refused it, 422 RETURN_PERIOD_UNKNOWN) and the return was read once more without it: said ABOVE the fold in the server's own sentence, with the period now shown, never a silent switch; '' otherwise */
+function peAskedHTML(r) {
+  if (!r.asked_refused) return '';
+  const label = r.period && (r.period.label || r.period.period);
+  return '<div class="pe-card" role="status" data-testid="pr-asked-refused" data-cb-error-code="' + esc(r.asked_code || '') + '"><b>' + esc(r.asked_refused) + '</b>' + (label ? ' ' + esc(txf('This is {period}.', { period: label })) : '') + '</div>';
 }
 /** PLAN-ONCE-WEB-1: while the last move-in file has not come the return says so ABOVE the fold, in the server's own first note, with the way to the last file (money: the sales read as unpaid). '' when nothing waits */
 function peLinksWaitingHTML(r) {

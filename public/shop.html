@@ -85,7 +85,7 @@
 <script src="engine/offers.js"></script>
 <script src="engine/pricing.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha512-ZDSPMa/JM1D+7kdg2x3BsruQ6T/JpJo3jWDWkCZsP+5yVyp1KfESqLI+7RqB5k24F7p2cV7i2YHh/890y6P6Sw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="app/catalogue-lines.js"></script>
+<script src="app/catalogue-lines.js"></script><script src="/app/page-more.js"></script>
 <!-- THE CUSTOMER HEADER (CUSTOMER-DELINK): mark · name · ⌂ the shop's front. No avatar, no staff session, no staff menu. -->
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the themes (embed ?theme= paints one) -->
 <script src="/app/ui.js"></script>
@@ -1377,11 +1377,11 @@ function shopUpiBlock(res, isCart) {
   );
 }
 function cbFmt(n) {
-  var c = curOf(null);
+  var currency = curOf(null);
   try {
     return typeof CBLocale !== 'undefined'
-      ? c
-        ? CBLocale.money(n, c)
+      ? currency
+        ? CBLocale.money(n, currency)
         : CBLocale.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       : _shopSym() + Number(n).toFixed(2);
   } catch (e) {
@@ -1410,10 +1410,9 @@ function shopAskStock() {
     .then(function (reply) {
       if (!reply || !reply.asked) return;
       setTimeout(function () {
-        fetch(API + '/api/integrations/stock/' + encodeURIComponent(BRIDGE))
-          .then(function (response) {
-            return response.json();
-          })
+        CBPageMore.readAllByPage(function (page) {
+          return fetch(API + '/api/integrations/stock/' + encodeURIComponent(BRIDGE) + '?limit=200&page=' + page).then((response) => response.json());
+        }, 'stock', 'total')
           .then(function (response) {
             var by = {};
             ((response && response.stock) || []).forEach(function (x) {

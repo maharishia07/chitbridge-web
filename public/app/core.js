@@ -630,7 +630,7 @@ function cbDefsFlush() {
     return Promise.resolve({});
   }
   return (
-    api('defList', { query: { kind: kinds.join(','), status: 'live' } })
+    apiEveryPage('defList', 'definitions', { query: { kind: kinds.join(','), status: 'live' } })
       .then(function (reply) {
         var by = {};
         kinds.forEach(function (item) {
@@ -671,7 +671,7 @@ function cbDefsLive(kind, force) {
    * bug that "author a slab, make it live, and the dropdown still says none" belongs to.
    */
   if (force) {
-    _defsReq[kind] = api('defList', { query: { kind: kind, status: 'live' } })
+    _defsReq[kind] = apiEveryPage('defList', 'definitions', { query: { kind: kind, status: 'live' } })
       .then(function (reply) {
         _DEFS[kind] = (reply && reply.definitions) || [];
         _defsReq[kind] = null;
@@ -728,10 +728,10 @@ var _catgReq = null; // in-flight promise, so a form opening twice does not fetc
 async function cbCatgCreate(name) {
   name = String(name || '').trim();
   if (name.length < 2) throw new Error('Give the category a name of at least 2 characters.');
-  var dup = (_CATG || []).filter(function (item) {
+  var sameName = (_CATG || []).filter(function (item) {
     return item.name.toLowerCase() === name.toLowerCase();
   })[0];
-  if (dup) return dup; // ⚠️ Silently reusing the existing one beats minting a second shelf with one name.
+  if (sameName) return sameName; // ⚠️ Silently reusing the existing one beats minting a second shelf with one name.
   var reply = await api('defAdd', { body: { kind: 'category', sub_kind: null, name: name, note: '', rules: {} } });
   var id = reply && (reply.definition_id || (reply.definition && reply.definition.definition_id));
   if (!id) throw new Error('Created, but the server did not return an id.');

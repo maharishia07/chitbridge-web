@@ -91,3 +91,54 @@ console.log(ran + ' checks passed');
   ok('another statement: no open group, no carried answer, no old reasons');
   ok('the answer starts from the group\'s own guess and is never carried from the group before');
 }
+
+/* Accept with lines the engine holds for a tax invoice (calshow-1224, found on a box: 18 of 72 fuel lines over A$82.50 were counted in the confirm, then left without a word):
+ * HAND FIGURES  3 lines 15.00 + 15.00 + 99.00; the 99.00 line waits for a tax invoice. The confirm says 2 to Motor, A$30.00, tax A$2.72 (1.36 a line), and that 1 line stays. All three waiting: nothing is asked. */
+{
+  const mk = (name, minor) => ({ key: name, state: 'open', ready: false, blockers: ['no_entry'], event: { class: 'motor', tax_kind: 'taxable' }, tax: { tax_minor: 0 }, line: { date: '2026-11-03', narration: 'FUEL STOP', debit_minor: minor } });
+  let items = [mk('f1', 1500), mk('f2', 1500), mk('f3', 9900)], asked = null; const said = [];
+  const lay = (keys) => keys.forEach((one) => { const item = items.filter((each) => each.key === one)[0], waits = item.line.debit_minor > 8250; Object.assign(item, { ready: !waits, needs: waits ? 'tax_invoice' : null, blockers: waits ? ['tax_invoice'] : [], tax: { tax_minor: Math.round(item.line.debit_minor / 11) } }); });
+  Object.assign(global, { bulkWillPost: require(app('bank-bulk.js')).bulkWillPost, bulkNeedItems: () => items, bkshGuessItem: (one) => ({ item: items.filter((each) => each.key === one)[0] }), bulkSheet: () => ({ posting: false, ctl: { resolveMany: lay, forget: () => {} } }), confirmAsk: (title, body, yes, run) => { asked = { body, run }; }, bkshSay: (words) => said.push(words), BULK: {} });
+  const groupKey = require(app('bank-groups.js')).bgpWordsOf({ line: { narration: 'FUEL STOP' } });
+  Object.assign(B.GROUP_BOARD, { open: '', tab: 'needs', view: 'payee' }); B.bgbToggle(groupKey); Object.assign(B.GROUP_BOARD, { account: 'motor', kind: 'taxable', odd: {}, move: 'none' });
+  B.bgbAccept(groupKey);
+  assert.ok(asked && /2 to Motor, A\$30\.00, tax A\$2\.72\./.test(asked.body), 'the confirm counts and totals only the lines that are added: ' + (asked && asked.body));
+  assert.ok(/data-testid="bank-group-confirm-waits">1 line needs a tax invoice and stays here\./.test(asked.body), 'the line that waits is said');
+  assert.ok(!/Answer many lines at once/.test(asked.body), 'one line stays: the bar is not drawn for one line, so it is not pointed at: ' + asked.body);
+  ok('Accept: a line held for a tax invoice is not in the confirm\'s count, total or tax, and is said to stay');
+  items = [mk('g1', 9900), mk('g2', 12100)]; asked = null;
+  Object.assign(B.GROUP_BOARD, { open: '', tab: 'needs', view: 'payee' }); B.bgbToggle(groupKey); Object.assign(B.GROUP_BOARD, { account: 'motor', kind: 'taxable', odd: {}, move: 'none' });
+  B.bgbAccept(groupKey);
+  assert.strictEqual(asked, null, 'nothing to add: nothing is asked');
+  assert.ok(/^2 lines need a tax invoice and stay here\./.test(said[said.length - 1]), 'the owner is told why: ' + said[said.length - 1]);
+  assert.ok(/Say you hold them under "Answer many lines at once"\.$/.test(said[said.length - 1]), 'two lines stay on Needs you: the bar is there and is pointed at');
+  B.GROUP_BOARD.tab = 'guessed'; B.GROUP_BOARD.guessedKeys = ['g1', 'g2']; B.bgbAccept(groupKey);
+  assert.strictEqual(said[said.length - 1], '2 lines need a tax invoice and stay here.', 'the Guessed tab has no such bar: no pointer (calshow2-1224): ' + said[said.length - 1]);
+  Object.assign(B.GROUP_BOARD, { tab: 'needs', guessedKeys: [] });
+  assert.strictEqual(B.bgbGuessWords({ items: [], guess: '6080' }, { expense: [{ role: 'motor', code: '6080', name: 'Motor vehicle expenses' }], taxKinds: [] }), 'Motor vehicle expenses', 'a guess given as an account code is said by the account\'s name, never "guess 6080"');
+  ok('Accept: every picked line waits for a tax invoice: no confirm, the reason is said; the bar is named only where it is drawn; a code guess is said by name');
+  /* a line the engine holds for ANOTHER reason (the runner's own test, bulkWillPost, leaves it): not counted either, and the words do not call it a tax invoice (critic, 24 Dec) */
+  items = [mk('h1', 1500), mk('h2', 1500), mk('h3', 2200)]; asked = null;
+  const layOdd = (keys) => { lay(keys); Object.assign(items[2], { ready: true, needs: null, blockers: ['which_bill'] }); };
+  global.bulkSheet = () => ({ posting: false, ctl: { resolveMany: layOdd, forget: () => {} } });
+  Object.assign(B.GROUP_BOARD, { open: '', tab: 'needs', view: 'payee' }); B.bgbToggle(groupKey); Object.assign(B.GROUP_BOARD, { account: 'motor', kind: 'taxable', odd: {}, move: 'none' });
+  B.bgbAccept(groupKey);
+  assert.ok(asked && /2 to Motor, A\$30\.00, tax A\$2\.72\./.test(asked.body) && /confirm-waits">1 line still has a question open and stays here\./.test(asked.body), 'a line with another blocker is not counted and is said to stay: ' + (asked && asked.body));
+  assert.ok(/bgbStays[\s\S]{0,200}bulkWillPost/.test(fs.readFileSync(app('bank-group-board.js'), 'utf8')) && (fs.readFileSync(app('bank-bulk.js'), 'utf8').match(/bulkWillPost\(/g) || []).length >= 2, 'ONE will-post test: the confirm, the checked picture and the runner');
+  ok('Accept: the confirm counts by the runner\'s own test; a line held for another question stays and is said');
+  /* what a run left is DRAWN with its reasons (calshow2-1224): the board's own block, the same words counted once */
+  global.bulkLeft = () => ({ h2: 'Needs a tax invoice: say you hold it, or answer this line on its own.', h3: 'The period is locked.' });
+  const drawn = B.bgbBoardHtml(items, 'needs');
+  assert.ok(/data-testid="bank-group-left"/.test(drawn) && /1 line: Needs a tax invoice: say you hold it, or answer this line on its own\./.test(drawn) && /1 line: The period is locked\./.test(drawn), 'the left lines are on the board with their reasons: ' + drawn.slice(0, 400));
+  delete global.bulkLeft;
+  ok('after a run the lines left are drawn on the board, each reason in words');
+  /* picks made while a run adds lines are kept; the run's own lines are unpicked */
+  (async () => {
+    Object.assign(global, { bgcPicking: () => true, bulkRun: async () => { B.GROUP_BOARD.sel.later = true; } });
+    B.GROUP_BOARD.sel = { g1: true, g2: true };
+    await B.bgbRun(['g1', 'g2']);
+    assert.deepStrictEqual(B.GROUP_BOARD.sel, { later: true });
+    delete global.bgcPicking;
+    ok('a pick made while a run was adding lines is kept; the lines of the run are unpicked');
+  })().catch((failure) => { console.error(failure); process.exit(1); });
+}

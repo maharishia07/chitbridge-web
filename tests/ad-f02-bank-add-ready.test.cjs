@@ -12,10 +12,10 @@ let ready = 0;
 const ctx = {
   tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
   bkbE: (s) => s, BANK_PAGE: { text: 'csv' }, bkbReadOnly: () => false, bkbMayAct: () => true, bkbSeatNoPrimary: () => '', bankOpeningFacts: () => null, bankSheetOpen: () => {},
-  bkbCount: () => 4, bkbReadyCount: () => ready, bankStoreGreySign: () => ''
+  bkbCount: () => 4, bkbReadyCount: () => ready, bankStoreGreySign: () => '', bkbToAnswer: () => 0
 };
 vm.createContext(ctx);
-vm.runInContext(fn('bankPrimaryHtml') + fn('bankPrimaryGreyed') + fn('bankAddButton') + fn('bankCanOpenSheet') + fn('bankSeatRefusal') + fn('bankCheckBlocker') + fn('bankAddBlocker') + fn('bankAddReadyHtml') + ';this.primary=bankPrimaryHtml;', ctx);
+vm.runInContext(fn('bankPrimaryHtml') + fn('bankPrimaryGreyed') + fn('bankAddButton') + fn('bankCanOpenSheet') + fn('bankSeatRefusal') + fn('bankCheckBlocker') + fn('bankAddBlocker') + fn('bankAnswerButton') + fn('bankAnswerNextHtml') + fn('bankAddReadyHtml') + ';this.primary=bankPrimaryHtml;', ctx);
 let pass = 0;
 const ok = (name, f) => { f(); pass++; console.log('  ok   ' + name); };
 ok('4 to go, 0 ready: greyed, with the sentence, no "Add 4"', () => {
@@ -36,5 +36,21 @@ ok('bkbReadyCount reads the controller\'s count when it is there, else the lines
   assert.strictEqual(c2.r(), 0);
   c2.BKSH.ctl = null;
   assert.strictEqual(c2.r(), 4);
+});
+/* FIN-155 (walk BB-P2-2): no line ready and lines need an answer: the one primary is "Answer the N lines" (the summary's own press), never a greyed Add; a seat that may not post, or a held Add, keeps the greyed one */
+Object.assign(ctx, { bkbToAnswer: () => 2, bkbSeatNoPost: () => '', bankTraverseKeys: () => ['a', 'b'] });
+vm.runInContext(fn('bankSummaryNextWords'), ctx);
+ok('0 ready, 2 need an answer: the primary is "Answer the 2 lines"', () => {
+  ready = 0;
+  const html = ctx.primary({ nil: false });
+  assert.ok(/Answer the 2 lines/.test(html) && /onclick="bankTraverseAnswer\(\)"/.test(html) && /class="pri bk-primary"/.test(html) && !/disabled|No line is ready/.test(html), html);
+});
+ok('a seat that may not post, and a held Add, keep the greyed button', () => {
+  ready = 0;
+  ctx.bkbSeatNoPost = () => 'no';
+  assert.ok(/No line is ready to add yet/.test(ctx.primary({ nil: false })));
+  ctx.bkbSeatNoPost = () => '';
+  ctx.bankOpeningFacts = () => ({ offer: { figure: 'A$1.00', start: '1 Dec' } });
+  assert.ok(!/Answer the/.test(ctx.primary({ nil: false })));
 });
 console.log('\n' + pass + ' passed');
