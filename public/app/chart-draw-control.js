@@ -250,7 +250,7 @@
     if (!host) return;
     var y = event.clientY - host.querySelector('.cbctl-plot').getBoundingClientRect().top;
     var atOpenEnd = view.below ? y <= TOP_Y - 1 : y >= BASE_Y - 1;
-    if (move(dragging, atOpenEnd ? null : held(rounded(minorAt(Math.max(TOP_Y, Math.min(BASE_Y, y)), view.scale), view.options.step), view))) focusOn(dragging, '.cbctl-plot'); /* the caller drew the chart again: the keyboard stays on it */ /* sum-ok: drawing geometry, no figure is made */
+    if (move(dragging, atOpenEnd ? null : held(rounded(minorAt(Math.max(TOP_Y, Math.min(BASE_Y, y)), view.scale), view.options.step), view))) keyboardTo(dragging); /* the caller drew the chart again */ /* sum-ok: drawing geometry, no figure is made */
   }
 
   var idOf = function (event) {
@@ -293,6 +293,12 @@
     if (move(id, level)) focusOn(id, '.cbctl-plot');
   }
 
+  /** the keyboard on the chart for a mouse pull: no ring round the whole plot, the arrows work from where the mouse left it */
+  function keyboardTo(id) {
+    var host = hostOf(id);
+    if (host) host.querySelector('.cbctl-plot').focus({ preventScroll: true, focusVisible: false });
+  }
+
   /** a drag starts only on the grip or the pulled line, and moves nothing until the pointer really moves; a press anywhere else is not the chart's to move */
   function onDown(event) {
     var id = idOf(event);
@@ -300,8 +306,7 @@
     if (!id || !event.target.closest('[data-cbctl-pull]')) return;
     dragging = id;
     startY = event.clientY;
-    var host = hostOf(id);
-    if (host) host.querySelector('.cbctl-plot').focus({ preventScroll: true }); /* the mouse press is held back below, so the keyboard is given here */
+    keyboardTo(id); /* the mouse press is held back below, so the keyboard is given here */
   }
 
   function onMove(event) {
