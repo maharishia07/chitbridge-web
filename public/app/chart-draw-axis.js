@@ -51,7 +51,7 @@
   }
   /** values = the chart's figures in minor units (null = a month with none); fromZero = columns or bars */
   function scale(values, fromZero) {
-    var kept = (values || []).filter(function (value) { return value !== null && value !== undefined && isFinite(value); }).map(Number);
+    var kept = (values || []).filter(function (value) { return value !== null && value !== undefined && isFinite(value); }).map(Number); /* sum-ok: which months have a figure; adds no money */
     if (!kept.length) return null;
     var lowest = Math.min.apply(null, kept), highest = Math.max.apply(null, kept);
     if (fromZero) return fromZeroScale(lowest, highest);
@@ -103,10 +103,10 @@
   }
   /** the places tried for one amount, nearest first: level above and below, further out, level beside the point, then upright */
   function candidates(mark, box) {
-    var wide = mark.text.length * AMOUNT_CHAR, held = function (x) { return Math.max(box.left + wide / 2, Math.min(x, box.right - wide / 2)); };
+    var wide = mark.text.length * AMOUNT_CHAR, held = function (x) { return Math.max(box.left + wide / 2, Math.min(x, box.right - wide / 2)); }; /* sum-ok: pixels of an amounts box on the drawing, no money */
     var levelAt = function (dx, dy) {
       var x = held(mark.x + dx), y = mark.y + dy;
-      return { x: x, y: y, upright: false, left: x - wide / 2, right: x + wide / 2, top: y - AMOUNT_HIGH + 2, bottom: y + 2 };
+      return { x: x, y: y, upright: false, left: x - wide / 2, right: x + wide / 2, top: y - AMOUNT_HIGH + 2, bottom: y + 2 }; /* sum-ok: pixels of an amounts box on the drawing, no money */
     };
     var aside = wide / 2 + 8;
     var lean = wide / 2 - 6; /* starting or ending just past the point: the clear side of a sloping line */
@@ -115,7 +115,7 @@
     [-37, 45].forEach(function (dy) { level.push(levelAt(0, dy)); });
     var standing = [-10, 10].map(function (dy) {
       var end = mark.y + dy, top = dy < 0 ? end - wide : end;
-      return { x: mark.x, y: dy < 0 ? end : end + wide, upright: true, left: mark.x - AMOUNT_HIGH / 2, right: mark.x + AMOUNT_HIGH / 2, top: top, bottom: top + wide };
+      return { x: mark.x, y: dy < 0 ? end : end + wide, upright: true, left: mark.x - AMOUNT_HIGH / 2, right: mark.x + AMOUNT_HIGH / 2, top: top, bottom: top + wide }; /* sum-ok: pixels of an amounts box on the drawing, no money */
     });
     return level.concat(standing);
   }
@@ -145,7 +145,7 @@
     var kit = root.CBDraw.seriesKit, shown = [], out = {};
     points.forEach(function (point, index) {
       var value = kit.figure(point.value), text = kit.textOf(point, opts, true);
-      if (value !== null && text) shown.push({ key: point.key, x: middleX(index), y: kit.heightOf(value, range), text: text });
+      if (value !== null && text) shown.push({ key: point.key, x: middleX(index), y: kit.heightOf(value, range), text: text }); /* sum-ok: which points get an amount; adds no money */
     });
     var spots = place(shown, { left: (opts.axis && opts.axis.gutter) || 0, right: kit.widthOf(opts), top: 0, bottom: range.top + range.plot, zero: range.lowest <= 0 && range.high >= 0 ? kit.heightOf(0, range) : null });
     shown.forEach(function (mark, at) { out[mark.key] = amountText(mark.text, spots[at], opts); });
@@ -153,7 +153,7 @@
   }
   function amountText(text, spot, opts) {
     var kit = root.CBDraw.seriesKit, turn = spot.upright ? ' transform="rotate(-90 ' + spot.x.toFixed(1) + ' ' + spot.y.toFixed(1) + ')"' : '';
-    return '<text' + turn + ' x="' + spot.x.toFixed(1) + '" y="' + (spot.y + (spot.upright ? 4 : 0)).toFixed(1) + '" text-anchor="' + (spot.upright ? 'start' : 'middle') + '" data-testid="' + kit.escape(opts.tid + '-value') +
+    return '<text' + turn + ' x="' + spot.x.toFixed(1) + '" y="' + (spot.y + (spot.upright ? 4 : 0)).toFixed(1) + '" text-anchor="' + (spot.upright ? 'start' : 'middle') + '" data-testid="' + kit.escape(opts.tid + '-value') + /* sum-ok: pixels of the drawing, no money */
       '" style="font:11px var(--mono,monospace);fill:' + kit.textColour + ';stroke:var(--card,#fffdf8);stroke-width:3;paint-order:stroke">' + kit.escape(text) + '</text>';
   }
   /** the lines across with their amounts; a chart with no figure keeps the one zero line */
