@@ -110,6 +110,16 @@ assert.ok(ctx.cbBsForm.sideNote(both.assets[0], both).includes('Overdrawn a mont
 const yearOnly = crossed(0, 20000);
 assert.ok(ctx.cbBsForm.sideNote(yearOnly.assets[0], yearOnly).includes('Overdrawn a year ago, see liabilities'));
 ctx.cbBsForm.beside('month');
+/* as the server sends it: the overdrawn row's role is bank_od (a second bank has none until it is overdrawn). Today in credit, overdrawn a month ago; and the other way round */
+const od = { role: 'bank_od' };
+const cafe = Object.assign({}, one, {
+  assets: [line('1500', 'Business bank account', 50000, 0, null, { role: 'bank' }), line('1501', 'Savings account', 0, 17600, null)],
+  liabilities: [line('1501', 'Savings account (overdrawn)', 20000, 0, null, od), line('1500', 'Business bank account (overdrawn)', 0, 148100, null, od)],
+});
+const notes = (side, at) => ctx.cbBsForm.sideNote(cafe[side][at], cafe);
+assert.ok(notes('assets', 0).includes('Overdrawn a month ago, see liabilities'), notes('assets', 0));
+assert.ok(notes('liabilities', 0).includes('In credit a month ago, see assets'), notes('liabilities', 0));
+assert.ok(notes('assets', 1).includes('Now under Liabilities') && notes('liabilities', 1).includes('Now under Assets'), notes('assets', 1) + notes('liabilities', 1));
 /* a row nil today and nil in the column shown is left out, although the other earlier day holds a figure; totals are the server's and do not move */
 const gone = Object.assign({}, two, { assets: two.assets.concat(line('1100', 'Old float', 0, 0, 10000)) });
 assert.ok(!ctx.cbBsForm.tableHTML(gone).includes('Old float'), 'month beside: nil on both columns');

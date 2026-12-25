@@ -44,7 +44,8 @@
   /** this row holds a figure today and the ledger stood on the other side on these days */
   function stoodThere(line, held, days) {
     var owed = held.side === 'liabilities', when = whenWords(days);
-    if (line.role !== 'bank') return 'Under ' + held.side + ' ' + when;
+    /* a bank's row is named by its role on either side: bank, or bank_od where it is overdrawn; a second bank has no role until it is */
+    if (![line.role, held.row.role].some(function (role) { return role === 'bank' || role === 'bank_od'; })) return 'Under ' + held.side + ' ' + when;
     return owed ? 'Overdrawn ' + when + ', see liabilities' : 'In credit ' + when + ', see assets';
   }
   /** this row is nil today because the ledger stands on the other side now (its opened entries end with that balance) */
