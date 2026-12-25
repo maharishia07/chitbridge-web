@@ -22,8 +22,8 @@
     return now == null || was == null ? null : root.CBMoney.diffMinor(now, was, currency);
   }
   /** for a group's subtotal, which the server sends no change for: basis points of |was| (books-report-period changeOf); null from nil, and across nil (a profit that became a loss) */
-  function changeBp(minor, was, currency) {
-    if (minor == null || !Number(was) || Math.sign(Number(was) + Number(minor)) * Math.sign(Number(was)) < 0) return null;
+  function changeBp(minor, now, was, currency) {
+    if (minor == null || !Number(was) || Math.sign(now) * Math.sign(was) < 0) return null;
     return root.CBMoney.timesMoney({ amount_minor: minor, currency: currency }, 10000 / Math.abs(Number(was))).amount_minor;
   }
   /** the server's change and percent beside the chosen day, or null (an older answer carries only last year's) */
@@ -73,14 +73,25 @@
   function rowClass(line, side) {
     return ['bk-side-' + side, line.amount_minor ? '' : 'bk-nil-now', line.prior_month_minor ? '' : 'bk-nil-month', line.prior_year_minor ? '' : 'bk-nil-year'].filter(Boolean).join(' ');
   }
-  var NIL_STYLE = '<style>.bk-st.bk-cmp-off tr.bk-nil-now{display:none}@media(max-width:620px){.bk-st:not(.bk-cmp-on) tr.bk-nil-now.bk-nil-year{display:none}}</style>';
+  /** today's page: a side's ledgers and heads without what is nil on all three days, and each row's classes (totals do not move) */
+  function dayRows(items, heads, testId) {
+    var side = String(testId).replace('bs-total-', '');
+    var shown = (items || []).filter(function (line) { return !nilEverywhere(line); });
+    var listed = (heads || []).filter(function (head) {
+      return !nilEverywhere(head) || shown.some(function (line) { return (line.group ? line.group.code : null) === head.code; });
+    });
+    return { items: shown, heads: listed, cls: function (line, change, extra) { return [change && line.change_over ? 'bk-over' : '', extra || '', rowClass(line, side)].join(' ').trim(); } };
+  }
+  var NIL_STYLE = '.bk-st.bk-cmp-off tr.bk-nil-now{display:none}@media(max-width:620px){.bk-st:not(.bk-cmp-on) tr.bk-nil-now.bk-nil-year{display:none}}';
+  /* today's page redraws its own body: the rule that hides its nil rows stands in the head, put there once */
+  if (root.document && root.document.head) root.document.head.insertAdjacentHTML('beforeend', '<style data-testid="bs-nil-style">' + NIL_STYLE + '</style>');
   /** one row's four figure cells: this day, the earlier day, change, % (the server's change and percent where it sends them: a ledger or a total) */
   function figureCells(now, was, served, currency, testId) {
     var first = { v: root.bkFig(now, currency), tid: testId };
     if (was === undefined) return [first];
     var mine = servedChange(served);
     var minor = mine ? mine.minor : changeMinor(now, was, currency);
-    var bp = mine ? mine.bp : changeBp(minor, was, currency);
+    var bp = mine ? mine.bp : changeBp(minor, now, was, currency);
     return [first, { v: root.bkFig(was, currency) }, { v: root.bkFig(minor, currency), wide: true }, { v: root.bkChangePct(bp, undefined, was, currency), wide: true }];
   }
   /** a ledger's figure on the earlier day beside (undefined: no earlier column) */
@@ -219,7 +230,7 @@
   if (chart) root.bkBsChart = function (body, reply) { drawn = reply; chart(body, reply); paint(body, reply); };
   /* the reply of the last draw, part bs on or off, for whoever needs its day and currency (the paper form). One client's reply is never handed to another's books */
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { drawn = null; });
-  root.cbBsForm = { nilEverywhere: nilEverywhere, rowClass: rowClass, nilStyle: NIL_STYLE, paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, lastReply: function () { return drawn; },
+  root.cbBsForm = { dayRows: dayRows, nilEverywhere: nilEverywhere, rowClass: rowClass, paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, lastReply: function () { return drawn; },
     /* the old form (cap-books bkBsSide) shows both earlier columns and says the same words as this one */
     sideNote: function (line, reply) { return sideNote(line, reply, ['month', 'year']); } };
 })(typeof window !== 'undefined' ? window : globalThis);
