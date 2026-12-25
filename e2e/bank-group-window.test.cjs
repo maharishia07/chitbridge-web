@@ -39,4 +39,10 @@ assert.strictEqual(win.bgwWhere([{ event: { class: 'motor' } }, { event: { class
 assert.strictEqual(win.bgwWhere([{ event: { class: 'motor' } }, { event: { class: 'repairs' } }]), 'Motor vehicle expenses, Repairs and maintenance');
 assert.strictEqual(win.bgwWhere([{ event: null }]), '', 'no class carried: the chosen account is named instead');
 ok('the question names the accounts the composed lines carry');
+/* every redraw of the window is the two panes AT ONCE (25 Dec, a window seen in the Lines form with its list under the Accept row): even when the board says Lines, the bare (window) split is drawn and no Lines | Calendar switch */
+Object.assign(global, { cbStoreRead: () => '', CBDraw: { bars: true, calendar: Object.assign(() => '<table></table>', { holidaysInAll: () => ({}) }) }, CBLocale: { weekInfo: () => null, hasWorkdayOverride: () => false }, bgbCur: () => 'AUD', bgbEsc: String, tx: String, txn: (one) => one, bgbAmount: String, bgbSetFigures: () => ({ count: 0, total: 0 }) });
+const calendar = require(app('bank-group-calendar.js'));
+const drawn = calendar.bgcOpenHtml([], () => '', { as: 'lines', open: 'k', wantWin: 'k', sel: {} }, '', { html: '', whole: items, bare: true });
+assert.ok(drawn.indexOf('class="bgc-split"') >= 0 && drawn.indexOf('bank-group-as') < 0, 'two panes, no switch');
+ok('the window is never drawn in the Lines form');
 console.log(ran + ' checks passed');

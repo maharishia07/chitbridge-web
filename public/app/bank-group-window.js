@@ -212,6 +212,7 @@ function bgwPaint() {
   const board = bgwBoard();
   if (!board.open || !bgwOn()) return bgwShut();
   if (board.win !== board.open) bgwBegin();
+  board.as = 'calendar'; /* what is posted follows the picks (bgcPicking): the window never paints in any other form */
   const node = bgwNode(), focused = bgwFocused(node), foot = node.querySelector('.bgw-foot'), footTop = foot ? foot.scrollTop : 0;
   node.dataset.show = board.show;
   const toastBox = document.getElementById('toast');

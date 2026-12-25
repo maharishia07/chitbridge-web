@@ -176,7 +176,7 @@ function bgcOpenHtml(lines, lineHtml, board, actions, tools) {
   const over = tools || { html: '', whole: lines };
   const plain = () => over.html + lines.map(lineHtml).join('') + (actions || '');
   if (!bgcSwitchedOn() || !bgcDrawReady()) return plain();
-  if (bgcBoard.as !== 'calendar') return bgcSwitchHtml() + plain();
+  if (bgcBoard.as !== 'calendar' && !over.bare) return bgcSwitchHtml() + plain(); /* the window (bare) is always the two panes, never the Lines form */
   bgcShown = lines;
   return (over.bare ? '' : bgcSwitchHtml()) + bgcSplitHtml(lines, actions, over);
 }

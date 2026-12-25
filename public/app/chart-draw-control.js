@@ -206,7 +206,6 @@
     view.scale = scaleOf(points, lines);
     view.across = acrossOf(view.points);
     instances[options.id] = view;
-    injectCss();
     return '<div class="cbctl" data-cbctl="' + escape(options.id) + '"><div class="cbctl-head">' + sideButton(view) + legend(view) + '</div>' + slider(view) + '</div>';
   }
 
@@ -314,17 +313,9 @@
     '.cbctl-plot text{font-variant-numeric:tabular-nums}.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{pointer-events:none;fill:var(--ink,#1D1B16);font-size:12px;paint-order:stroke;stroke:var(--surface,var(--card,#fff));stroke-width:3}' +
     '.cbctl-month{fill:none;stroke:var(--accent,#1f5f5b);stroke-width:1.5;pointer-events:none}';
 
-  /** the one style tag, written on the first draw (the calendar's precedent) */
-  function injectCss() {
-    var page = root.document;
-    if (!page || !page.getElementById || page.getElementById('cbctl_css')) return;
-    var tag = page.createElement('style');
-    tag.id = 'cbctl_css';
-    tag.textContent = STYLESHEET;
-    page.head.appendChild(tag);
-  }
-
+  /** once, when the file loads: the chart's one style tag and its listeners */
   function listen(page) {
+    if (page.createElement && page.head) page.head.appendChild(page.createElement('style')).textContent = STYLESHEET;
     var stop = function () { dragging = ''; };
     page.addEventListener('click', onClick);
     page.addEventListener('keydown', onKey, true);
