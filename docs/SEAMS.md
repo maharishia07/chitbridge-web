@@ -118,10 +118,10 @@ of file each thing is; this says what already does the job.
 | 55 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 54 | `start` | `app.html` |  |
 | 54 | `held` | `books-grant-api.js` |  |
+| 53 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 53 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 53 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 52 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
-| 52 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 52 | `opts` | `books-grant-filters.js` |  |
 | 52 | `guard` | `amend.js` | would disturb what has gone out. |
 | 51 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
