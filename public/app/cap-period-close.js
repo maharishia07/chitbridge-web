@@ -118,24 +118,39 @@ function peFoldedNotes(r) {
 }
 /** is the new head on for this answer: the Australian return, and the 'bas' part of the one switch (books-form.js; a page without it = off) */
 const peBasHeadOn = (r) => !!r && typeof r.total_payable_minor === 'number' && typeof bookForm === 'function' && bookForm('bas'); /* only the return that answers its own total to pay has this head, the fact peReturnToPay reads: no other return sends it */
-/** the page title of the return: with the head on it says where it was prepared ("BAS (prepared here)") */
-const peBasTitle = (r, word) => (peBasHeadOn(r) ? txf('{name} (prepared here)', { name: word }) : word);
-/** the period the head's chip speaks of: none for a period that is running, or handled or declared outside these books, or with the head off */
+/** the page title of the return; with the head on, the one sentence every period shares stands beside it, on its line (the card says only what differs). textContent first: the next page's own title clears it */
+function peBasTitlePaint(node, r, word) {
+  node.textContent = word;
+  if (!peBasHeadOn(r)) return;
+  const say = (cls, words) => Object.assign(document.createElement('span'), { className: 'pe-beside ' + cls, textContent: txf(words, { who: r.authority, portal: r.portal }) });
+  node.append(say('pe-beside-long', 'Prepared here. Lodge it in the {who} portal ({portal})'), say('pe-beside-short', 'Prepared here. Lodge it in the {who} portal'));
+}
+/** the period the head's mark speaks of: every period that has something of its own to say (a due day, or that it is outside these books); none with the head off */
 function peBasChipPeriod(r) {
   const period = peBasHeadOn(r) && r.period;
-  if (!period || !period.due) return null;
-  return period.ended === false || period.handled_outside || period.before_books || !peReturnStage(r).lodge ? null : period;
+  return period && (period.due || period.handled_outside || period.before_books) ? period : null;
 }
-/** the head's one chip, from the server's period and stage: its due day, and whether it is closed in these books */
+/** the mark's words, from the server's period and stage: what is particular to this period and nothing else; a running one keeps "So far" (its amount is not final) and its due day */
+function peBasMarkWords(r, period) {
+  if (period.handled_outside) return peOutsideLabel();
+  if (period.before_books) return tx('Before your books');
+  const stage = peReturnStage(r), due = period.due ? bkDate(period.due) : '';
+  if (r.stage && r.stage.code === 'part') return txf('{stage} · due {day}', { stage: stage.word, day: due });
+  if (!stage.lodge) return stage.word; /* declared lodged: the server's own word */
+  if (period.state === 'year_closed') return txf('Due {day}, closed with the year', { day: due });
+  if (peBasClosed(r)) return txf('Due {day}, closed here', { day: due });
+  return period.ended === false ? txf('Due {day}, not ended', { day: due }) : txf('Due {day}, not closed here', { day: due });
+}
+const peBasClosed = (r) => !!((r.closed_state && r.closed_state.closed) || r.period.closed);
+/** the one mark beside the amount; amber only when the due day has passed and it is not closed here */
 function peBasDueChipHTML(r) {
   const period = peBasChipPeriod(r);
   if (!period) return '';
-  const closed = !!((r.closed_state && r.closed_state.closed) || period.closed);
-  const words = closed ? txf('Due {day}, closed here', { day: bkDate(period.due) }) : txf('Due {day}, not closed here', { day: bkDate(period.due) });
-  return '<span class="pe-due' + (!closed && period.overdue ? ' over' : '') + '" data-testid="pr-due-chip">' + esc(words) + '</span>';
+  const over = period.overdue && period.ended !== false && !period.handled_outside && !period.before_books && !peBasClosed(r) && peReturnStage(r).lodge;
+  return '<span class="pe-due' + (over ? ' over' : '') + '" data-testid="pr-due-chip">' + esc(peBasMarkWords(r, period)) + '</span>';
 }
-/** the picker's chosen period reads by its own name alone with the head on: its due day is said by the chip beside the amount, and the longer words were cut in the box (w-n11) */
-const peBasPickBare = (item) => !!PE_RET.r && !!PE_RET.r.period && item.period === PE_RET.r.period.period && peBasHeadOn(PE_RET.r);
+/** the picker's chosen period reads by its own name alone when the mark beside the amount says its due day and state */
+const peBasPickBare = (item) => !!PE_RET.r && !!PE_RET.r.period && item.period === PE_RET.r.period.period && !!peBasChipPeriod(PE_RET.r);
 /** may this return be saved as a file: the head on, and a period of these books (never one handled or declared outside them; a running one says "So far" in the file) */
 function peBasCanExport(r) {
   const period = peBasHeadOn(r) && r.period;

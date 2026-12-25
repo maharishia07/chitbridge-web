@@ -35,29 +35,28 @@ for (const file of ['accounts.html', 'network.html']) {
 }
 console.log('books-form-switch: ok');
 
-/* BAS-HEAD (daylink-1225): no switch function at all (app, crm, finance, tasks pages) or the part off = today's page; on = the title and the one chip, and never a word about lodging */
+/* BAS-HEAD: no switch function at all (app, crm, finance, tasks pages) or the part off = today's page; on = the shared sentence beside the title and the one mark in the card */
 {
   const vm = require('vm'), assert = require('assert'), fs = require('fs'), path = require('path');
   const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-close.js'), 'utf8');
   const draw = (switchOn, answer) => {
-    const sandbox = { txf: (words, vars) => words.replace(/\{(\w+)\}/g, (_, key) => vars[key]), esc: String, bkDate: String, peReturnStage: (r) => ({ lodge: !r.said }), answer };
+    const sandbox = { txf: (words, vars) => words.replace(/\{(\w+)\}/g, (_, key) => vars[key]), tx: (words) => words, esc: String, bkDate: String, peReturnStage: (r) => ({ word: r.said ? 'Lodged, as you said' : 'Prepared, not lodged', lodge: !r.said }), answer,
+      document: { createElement: () => ({}) } };
     if (switchOn !== undefined) sandbox.bookForm = () => switchOn;
     vm.createContext(sandbox);
     vm.runInContext(source, sandbox);
-    return vm.runInContext("[peBasTitle(answer, 'BAS'), peBasDueChipHTML(answer)]", sandbox);
+    return vm.runInContext("(() => { const node = { textContent: '', beside: [], append: (...said) => node.beside.push(...said) }; peBasTitlePaint(node, answer, 'BAS'); return [node.textContent, node.beside.map((n) => n.textContent).join(' | '), peBasDueChipHTML(answer)]; })()", sandbox);
   };
-  const open = { form: 'BAS', total_payable_minor: 0, period: { due: '2026-10-28', overdue: true } };
-  for (const off of [undefined, false]) assert.deepStrictEqual(Array.from(draw(off, open)), ['BAS', '']);
-  const [title, chip] = draw(true, open);
-  assert.strictEqual(title, 'BAS (prepared here)');
-  assert.ok(/class="pe-due over"/.test(chip) && /Due 2026-10-28, not closed here/.test(chip) && !/lodg/i.test(title + chip));
-  assert.ok(/, closed here</.test(draw(true, { form: 'BAS', total_payable_minor: 100000, period: { due: '2026-10-28', closed: true } })[1]));
-  assert.strictEqual(draw(true, { form: 'BAS', total_payable_minor: 233000, said: true, period: { due: '2026-10-28' } })[1], '');
-  assert.strictEqual(draw(true, { form: 'BAS', total_payable_minor: 0, period: { due: '2027-02-28', ended: false } })[1], ''); /* a running quarter: as today but for the title */
-  assert.deepStrictEqual(Array.from(draw(true, { form: 'VAT201', period: open.period })), ['BAS', '']);
-  assert.deepStrictEqual(Array.from(draw(true, { form: 'GST101', period_choices: [1], period: open.period })), ['BAS', '']);
-  assert.deepStrictEqual(Array.from(draw(true, { form: 'F5', short: 'GST return', period: open.period })), ['BAS', '']);
-  console.log('PASS BAS head: off = today, on = title + chip');
+  const open = { form: 'BAS', total_payable_minor: 0, authority: 'ATO', portal: 'ATO Online services for business', period: { due: '2026-10-28', overdue: true } };
+  for (const off of [undefined, false]) assert.deepStrictEqual(Array.from(draw(off, open)), ['BAS', '', '']);
+  const [title, beside, chip] = draw(true, open);
+  assert.strictEqual(title, 'BAS');
+  assert.strictEqual(beside, 'Prepared here. Lodge it in the ATO portal (ATO Online services for business) | Prepared here. Lodge it in the ATO portal');
+  assert.ok(/class="pe-due over"/.test(chip) && /Due 2026-10-28, not closed here/.test(chip));
+  assert.ok(/, closed here</.test(draw(true, { form: 'BAS', total_payable_minor: 100000, period: { due: '2026-10-28', closed: true } })[2]));
+  assert.ok(/>Lodged, as you said</.test(draw(true, { form: 'BAS', total_payable_minor: 233000, said: true, period: { due: '2026-10-28' } })[2]));
+  for (const form of [{ form: 'VAT201' }, { form: 'GST101', period_choices: [1] }, { form: 'F5', short: 'GST return' }]) assert.deepStrictEqual(Array.from(draw(true, Object.assign({ period: open.period }, form))), ['BAS', '', '']);
+  console.log('PASS BAS head: off = today, on = the sentence beside the title + one mark');
 }
 
 /* ACC-558 (LW25-21): the exported file holds the page's own labels and amounts, the return's own amount with its parts, says whose it is and "prepared here, not lodged from here", carries no id, and is offered only with the switch on */

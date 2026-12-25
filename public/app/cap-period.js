@@ -769,7 +769,7 @@ function peReturnWord(answer) {
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
   peReturnMenuWord(word);
   const node = document.getElementById('title');
-  if (node && typeof BK !== 'undefined' && BK.tab === 'gstclose') node.textContent = peBasTitle(answer, word);
+  if (node && typeof BK !== 'undefined' && BK.tab === 'gstclose') peBasTitlePaint(node, answer, word);
 }
 /** the picks that change the list of periods itself (monthly or quarterly, the tax-year stagger); every other pick keeps the period the person chose */
 const PE_RET_PERIOD_RESETS = ['frequency', 'stagger'];
