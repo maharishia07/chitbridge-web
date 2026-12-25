@@ -49,7 +49,7 @@ ok('the entry sheet words the marks through the one markLine', /CBEntryHistory\.
 ok('the Focus button never covers a control (the way back)', /!coversControl\(left \+ 16, top \+ 16\)/.test(src('app/focus-pop.js')));
 
 /* P1-3: an entry opened from a ledger line (so from a Trial balance figure) carries the mark chip with words */
-const withMarks = sandbox({ CBBooksActing: { madeByWords: () => '' }, BK: { mk: { state: () => ({ may: true }), chip: (id) => '<span class="mk" data-id="' + id + '"></span>' } }, bkLgNext: (line) => '<div>JOURNAL ' + line.entry_id + '</div>' });
+const withMarks = sandbox({ CBBooksActing: { madeByWords: () => '' }, BK: { mk: { state: () => ({ may: true }), mayCheck: () => true, row: () => null, chip: (id) => '<span class="mk" data-id="' + id + '"></span>' } }, bkLgNext: (line) => '<div>JOURNAL ' + line.entry_id + '</div>' });
 vm.runInContext(src('app/cap-entry-history.js'), withMarks);
 const opened = withMarks.bkLgNext({ entry_id: 'e1', _ix: 0 }, 'AUD');
 ok('the ledger-opened entry is the page painter\'s result with the mark chip and its words above it', /^<div class="nw-acts"[^>]*><span class="sub">Mark checked, or ask a question<\/span> <span class="mk" data-id="e1">/.test(opened) && /JOURNAL e1/.test(opened), opened);

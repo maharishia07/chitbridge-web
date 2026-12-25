@@ -180,7 +180,7 @@
   }
   function listOf(answer) {
     var l = answer && (answer.marks || answer.rows || answer.items || (Array.isArray(answer) ? answer : []));
-    if (l && !Array.isArray(l)) l = Object.keys(l).map(function (id) { return Object.assign({ subject_id: id }, l[id]); });
+    if (l && !Array.isArray(l)) l = Object.keys(l).filter(function (id) { return l[id]; }).map(function (id) { return Object.assign({ subject_id: id }, l[id]); }); /* LW25-11: the api answers { id: null } for an unmarked entry: that is no mark */
     return l || [];
   }
   function idOf(row) {
@@ -194,9 +194,9 @@
       return Promise.all(parts.map(function (part) {
         return askMark(state, 'marksRead', { query: { adopter: state.cfg.adopter, ids: part.join(',') } }).then(function (a) {
           state.failed = false;
-          listOf(a).forEach(function (row) { state.rows[idOf(row)] = row; });
+          var found = Object.fromEntries(listOf(a).map(function (row) { return [idOf(row), row]; }));
           if (a && a.actions) { state.may = a.actions; state.on = true; }
-          part.forEach(function (id) { if (!state.rows[id]) state.rows[id] = null; }); /* null: read, and no mark */
+          part.forEach(function (id) { state.rows[id] = found[id] || null; }); /* each id asked takes the answer's mark, else null: read, and no mark (one taken off elsewhere goes) */
         });
       })).then(function () { paint(root.document); }, function () { state.failed = true; paint(root.document); });
   }

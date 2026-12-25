@@ -121,6 +121,43 @@
   function taughtWith(rule, word) {
     return word ? Object.assign({}, rule, { tax_invoice: word }) : rule;
   }
+  /** the event types an expense or income answer composes: the only ones whose account and tax kind the answer itself names */
+  var BOOKED_BY_ACCOUNT = ['expense', 'other_income'];
+  var NOT_AS_ANSWERED = 'Not added: the entry came out with another account or tax kind than you chose. Choose it again.';
+  /** the chart's own name (role, else code) of the account an answer said by role or code; what was said when the list does not hold it */
+  function namedAccount(items, said) {
+    var chosen = items.filter(function (item) { return BOOKED_BY_ACCOUNT.indexOf(item.event) >= 0; })
+      .flatMap(function (item) { return item.accounts; })
+      .filter(function (one) { return one.role === said || one.code === said; })[0];
+    return chosen ? chosen.role || chosen.code : said;
+  }
+  /** whether an answer names its own account and tax kind: an account on an expense or income answer (a transfer, loan, drawings, tax payment, party or card answer does not) */
+  function namesBooking(items, answers) {
+    var kind = items.filter(function (item) { return item.id === answers.kind; })[0];
+    return !!answers.account && !(kind && BOOKED_BY_ACCOUNT.indexOf(kind.event) < 0);
+  }
+  /** whether the composed line carries the tax kind the person said (the engine carries it on the tax answer, not on the event) */
+  function sameTaxKind(said, made) {
+    var composed = (made.tax && made.tax.kind) || (made.event && made.event.tax_kind);
+    return !said || !composed || composed === said;
+  }
+  /** whether the composed line carries the account and tax kind of the answer (the account by role or code) */
+  function matchesAnswer(items, answers, made) {
+    if (!namesBooking(items, answers)) return true;
+    var event = made.event || {};
+    if (BOOKED_BY_ACCOUNT.indexOf(event.type) < 0 || (event.class && event.class !== namedAccount(items, answers.account))) return false;
+    return sameTaxKind(answers.tax_kind, made);
+  }
+  /** the refusal words a line shows: the engine's refusal of the answer, else why what it composed is not what was chosen */
+  function refusedWhy(preview, ref, proposal) {
+    return preview.resolveRefusal[ref] || (proposal && proposal.answer_refused) || null;
+  }
+  /** FIN-194: what resolve() composed, or the same proposal held with the reason (never ready, nothing taught) when it names another account or tax kind than the person chose */
+  function asAnswered(entry, answers, made, suggestOpts) {
+    var list = entry.whatIsThis ? entry.whatIsThis(suggestOpts).items : []; /* a host with no list of answers: the account is compared as it was said */
+    if (matchesAnswer(list, answers, made)) return made;
+    return Object.assign({}, made, { needs: 'which_account', taught: null, answer_refused: NOT_AS_ANSWERED });
+  }
   /** BANK-PICK-PARTY-1: money in from a named customer who has open bills settles none of them until the owner says which, or says to keep it on account (never silent, never spread by a guess) */
   function invoiceHold(proposal, type, preview, ref) {
     var asking = type === 'payment_received' && proposal.open_bills && proposal.open_bills.length && !(proposal.against && proposal.against.length);
@@ -370,6 +407,8 @@
     withBillPick: withBillPick,
     withRuleInvoice: withRuleInvoice,
     taughtWith: taughtWith,
+    asAnswered: asAnswered,
+    refusedWhy: refusedWhy,
     invoiceHold: invoiceHold,
     plainWhy: plainWhy,
     oldestDueFirst: oldestDueFirst,
