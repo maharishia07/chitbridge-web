@@ -87,8 +87,8 @@ of file each thing is; this says what already does the job.
 | 68 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 67 | `state` | `bank-waiting.js` |  |
 | 65 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
+| 64 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
 | 64 | `rate` | `convert.js` | A rate, with its evidence. |
-| 63 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
 | 63 | `items` | `cap-entry-history.js` | the entry's story, oldest first; undated steps (a reversal the read names without a time) come last, in the or |
 | 63 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 63 | `rules` | `docnumber.js` | the rule set for a country — |
@@ -150,11 +150,11 @@ of file each thing is; this says what already does the job.
 | 45 | `post` | `books-manual.js` | POST /events — |
 | 45 | `group` | `identity.js` | again in a different costume. |
 | 44 | `done` | `attach-ui.js` |  |
+| 44 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 44 | `more` | `lab-kit.js` | idKey: |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `account` | `cap-settings.js` |  |
 | 43 | `step` | `cart.js` |  |
-| 43 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 43 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 42 | `control` | `chart-draw-control.js` | CBDraw.control(points, opts) → HTML string ('' when there is no payment) |
 | 42 | `plan` | `books-missed-years.js` |  |
