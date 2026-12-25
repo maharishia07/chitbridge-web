@@ -287,8 +287,7 @@ async function accTodo(body) {
     const read = await todoRowsRead();
     if (generation !== ACCOUNTS_PAGE.gen) return;
     const list = todoRowsOf(read.reply);
-    /* BR1: the bank lines that need a person — counted on THIS device (the statement never reaches the server), drawn by the same row */
-    addBankTodo(list, () => { if (generation === ACCOUNTS_PAGE.gen && body.isConnected) { wordBankUnexplained(list); paintTodoList(body, list); } });
+    bankTodoRows(list, () => { if (generation === ACCOUNTS_PAGE.gen && body.isConnected) { wordBankUnexplained(list); paintTodoList(body, list); } });
     wordBankUnexplained(list);
     paintTodoList(body, list);
   } catch (e) {

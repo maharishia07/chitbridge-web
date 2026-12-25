@@ -55,6 +55,9 @@ it('closed AND paid (after the Q1 payment, still 0): the headline is the amount 
   const paid = Object.assign({}, returnQ1, { closed_state: { closed: true, paid_minor: 83000, paid_on: '2026-12-25', still_to_pay_minor: 0, still_payg_minor: 0, still_total_minor: 0 } });
   assert.strictEqual(sandbox.peReturnToPay(paid).label + ' ' + money(sandbox.peReturnToPay(paid).minor), 'To pay A$830.00');
   assert.deepStrictEqual(Array.from(sandbox.peToPayCopyLines(returnQ1)), ['To pay\t830.00', 'GST\t830.00', 'PAYG withheld\t0.00']);
+  /* a GST refund beside PAYG (HAND: 1A 26.50 - 1B 40.00 = 13.50 back; PAYG 520.00 to pay): Copy names the refund, as Print and both files do */
+  const refundBeside = Object.assign({}, returnQ1, { closed_state: null, net_minor: -1350, payable_minor: 0, payg_payable_minor: 52000, total_payable_minor: 52000 });
+  assert.deepStrictEqual(Array.from(sandbox.peToPayCopyLines(refundBeside)), ['To pay\t520.00', 'GST\t0.00', 'PAYG withheld\t520.00', 'GST refund due\t13.50']);
 });
 it('ONE figure per quarter on the three screens: Dashboard part = BAS headline = To do item (Q1 830.00), Dashboard part = BAS headline (Q2 1,616.00)', () => {
   const dashboardQ1 = taxLine.earlier.returns[0].payable_minor, dashboardQ2 = taxLine.payable_minor;

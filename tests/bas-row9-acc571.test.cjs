@@ -12,7 +12,7 @@ const load = (switchOn) => {
   if (switchOn !== undefined) sandbox.bookForm = () => switchOn;
   vm.createContext(sandbox);
   vm.runInContext(read('cap-period-close.js'), sandbox);
-  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnBlock']) + liftFns('public/app/cap-period-year.js', ['peReturnPrintRow', 'peReturnPrintTop', 'peReturnPrintHtml']), sandbox);
+  vm.runInContext(liftFns('public/app/cap-period.js', ['peReturnBlock']) + liftFns('public/app/cap-period-year.js', ['peReturnWhoHtml', 'peReturnSumRow', 'peReturnPrintRow', 'peReturnPrintTop', 'peReturnPrintHtml']), sandbox);
   Object.assign(sandbox, { peMoney: money, peTaxWord: () => 'GST', peReturnStage: () => ({ lodge: true, word: 'Prepared' }), peReturnBasisHtml: () => '' });
   return (code, answer) => vm.runInContext(code, Object.assign(sandbox, { answer }));
 };
