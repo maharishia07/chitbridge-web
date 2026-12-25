@@ -60,7 +60,7 @@ function setup(extra) {
   mounted = UI.mount({ ...(extra || {}), lineActions: () => LINE_ACTIONS, lineAct: (key, id) => acted.push([key, id]), host, controller: () => controller, currency: 'AUD', country: 'AU', amountText: (m) => 'A$' + (m.amount_minor !== undefined ? m.amount_minor : m) / 100, say: () => {}, changed: () => mounted.paint(model()) });
   const press = (act, key, data) => handlers.click({ target: { closest: () => ({ getAttribute: (n) => (n === 'data-act' ? act : n === 'data-key' ? key : (data || {})[n] || null) }) } });
   mounted.paint(model());
-  return { told, press, fields, host, mounted, item, acted };
+  return { told, press, fields, host, mounted, item, acted, controller };
 }
 const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).length;
 
@@ -177,4 +177,37 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   assert.deepStrictEqual(missing, [], 'every engine answer has a meaning in MEANS of bank-preview-ui-asks.js');
   ok('every answer the engine lists has a meaning line (' + ids.length + ')');
 }
+/* FIN-228 (25 Dec): a cost with an account and no GST kind: the question is asked here, the account stays, the engine is not asked, the words stand once */
+{
+  globalThis.CBRegulation = { resolve: () => ({ expense_classes: [{ role: 'electricity', name: 'Electricity' }], income_classes: [] }) };
+  const entry = globalThis.CBBankEntry, items = entry.whatIsThis().items;
+  globalThis.CBBankEntry = { whatIsThis: () => ({ items: items.map((one) => (one.id === 'expense' ? Object.assign({}, one, { accounts: [{ role: 'electricity', name: 'Electricity' }] }) : one)) }), taxKinds: () => [{ id: 'taxable', name: 'Taxable supply' }] };
+  const t = setup();
+  t.item.line = { narration: 'BRIGHTSPARK', debit_minor: 33000, credit_minor: 0, date: '2026-08-11' };
+  delete t.item.what;
+  t.press('flowpick', 'r1', { 'data-kind': 'expense' });
+  t.fields['kindacct-expense|r1'] = 'electricity';
+  t.fields['taxkind|r1'] = '';
+  t.press('kind', 'r1', { 'data-kind': 'expense', 'data-pick': '1' });
+  assert.deepStrictEqual(t.told, [], 'the engine is not asked without the kind');
+  assert.ok(/<option value="electricity" selected>/.test(t.host.innerHTML), 'the account chosen stays chosen');
+  assert.strictEqual((t.host.innerHTML.match(/Choose what kind of tax this is first\./g) || []).length, 1, 'the question is said once, in plain words');
+  t.fields['taxkind|r1'] = 'taxable';
+  t.press('kind', 'r1', { 'data-kind': 'expense', 'data-pick': '1' });
+  assert.deepStrictEqual(t.told, [['resolve', 'r1', { kind: 'expense', account: 'electricity', tax_kind: 'taxable' }]]);
+  /* any refusal the controller keeps on the line is printed by the step, so it is not said a second time under it (the refund step is built the same way) */
+  const r = setup();
+  r.item.line = t.item.line;
+  delete r.item.what;
+  r.controller.resolveLine = () => { r.item.resolveWhy = 'The books say no.'; return { ok: false, why: 'The books say no.' }; };
+  r.press('flowpick', 'r1', { 'data-kind': 'expense' });
+  r.fields['kindacct-expense|r1'] = 'electricity';
+  r.fields['taxkind|r1'] = 'taxable';
+  r.press('kind', 'r1', { 'data-kind': 'expense', 'data-pick': '1' });
+  assert.strictEqual((r.host.innerHTML.match(/The books say no\./g) || []).length, 1, 'a refusal is said once');
+  globalThis.CBBankEntry = entry;
+  delete globalThis.CBRegulation;
+  ok('FIN-228: the account stays when the GST kind is missing, one plain sentence, the engine not asked');
+}
+
 console.log(ran + ' passed');
