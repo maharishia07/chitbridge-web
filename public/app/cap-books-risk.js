@@ -16,7 +16,7 @@
 if (typeof EP !== 'undefined') Object.assign(EP, { booksRisk: { m: 'GET', p: '/api/books/risk', ok: 'y' } /* the owner and the accountant */, booksCashflow: { m: 'GET', p: '/api/books/cashflow' } });
 
 var RISK = { state: 'loading', answer: null, gen: 0, popup: null };
-var RK_PAGE = 50;
+var RK_PAGE = 50; /* the bills of one opened row */
 var RK_CASH_DAYS = 30;
 /** what a kind with nothing to read says, never a figure */
 var RK_NO_DATA = { market: 'Not looked at yet: nothing here compares what you pay with what you sell for.' };
@@ -70,8 +70,7 @@ async function rkLoad() {
   Object.assign(RISK, { state: 'loading', refused: false });
   rkPaint();
   try {
-    const answer = await api('booksRisk');
-    const cash = await rkReadCash();
+    const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash()]);
     if (generation !== RISK.gen) return;
     Object.assign(RISK, { answer: answer, cash: cash, state: 'ready' });
   } catch (error) {
@@ -99,13 +98,20 @@ function rkStateWords(kind, points) {
 }
 /** when a point falls: a return says the day it was due, anything else its day */
 const rkWhen = (point) => (point.rule === 'return_overdue' && point.date ? txf('was due {date}', { date: bkDate(point.date) }) : point.date ? bkDate(point.date) : '');
+/** the groups that count customers: their number says what it counts, so 30 is not read as days */
+var RK_OF_CUSTOMERS = ['over_60', '31_60', 'up_to_30', 'over_limit'];
+/** how many a group counts */
+function rkCount(point) {
+  if (!point.count) return '';
+  return RK_OF_CUSTOMERS.includes(point.rule) ? txn('{count} customer', '{count} customers', point.count) : String(point.count);
+}
 /** the facts beside a point, in the order they are read; a supplier we pay late says so beside the name */
 function rkDetail(point) {
   const facts = [
     point.rule === 'supplier_late' && point.who ? tx(RK_RULES.supplier_late) : '',
     point.form ? point.form + ' ' + point.label : '',
     rkWhen(point),
-    point.count ? String(point.count) : '',
+    rkCount(point),
     rkMoney(point.amount_minor)
   ];
   return facts.filter(Boolean).join(' · ');
@@ -120,6 +126,11 @@ function rkPoint(kind, point) {
 }
 /** one line of the cash band */
 const rkCashLine = (words, value) => '<li><b>' + esc(words) + '</b> <span class="hint">' + esc(value) + '</span></li>';
+/** the lowest day or the shortfall, in the Overview's own words (mis-charts cashWords: cents, translated) */
+function rkCashSentence(cash) {
+  const words = misCharts.cashWords(cash, { tx: tx, money: bkMoney, date: CBLocale.date, cur: cash.currency });
+  return words ? '<li>' + esc(words) + '</li>' : '';
+}
 /** the cash band's own lines: GET /cashflow as it answers it (nothing added or worked out here) */
 function rkCashLines(cash) {
   if (!cash) return '<li class="hint">' + esc(tx('The cash figures could not be read')) + '</li>';
@@ -127,7 +138,7 @@ function rkCashLines(cash) {
   return rkCashLine(tx('Today'), rkMoney(cash.opening_minor)) +
     rkCashLine(tx('Coming in'), rkMoney(cash.in_minor) + ' · ' + txf('next {n} days', { n: cash.days })) +
     rkCashLine(tx('Going out'), rkMoney(cash.out_minor) + ' · ' + txf('next {n} days', { n: cash.days })) +
-    (cash.words ? '<li>' + esc(cash.words) + '</li>' : '') +
+    rkCashSentence(cash) +
     (left ? '<li class="hint">' + esc(left) + '</li>' : '');
 }
 /** the points of a band: the named items, else the groups; over the credit limit is no named item, so it stands beside the names; the cash shortfall is already a cash line */
@@ -146,7 +157,8 @@ function rkKindHead(kind) {
 /** one of the five bands */
 function rkBand(kind) {
   const points = rkBandPoints(kind);
-  const said = rkStateWords(kind, points);
+  const cashSays = kind.key === 'cash' && kind.state === 'looked' && !!RISK.cash; /* the cash lines already say something: no "Nothing open" under them */
+  const said = cashSays && !points.length ? '' : rkStateWords(kind, points);
   const open = RK_OPEN[kind.key];
   const lines = (kind.key === 'cash' ? rkCashLines(RISK.cash) : '') + points.map((point) => rkPoint(kind, point)).join('') + (said ? '<li class="hint">' + esc(said) + '</li>' : '');
   return '<section class="card rk-band' + (kind.state === 'not_looked' ? ' rk-off' : '') + '" data-testid="rk-' + esc(kind.key) + '" data-state="' + esc(kind.state) + '">' +
@@ -180,20 +192,71 @@ function rkPress(event) {
   else if (press.dataset.rkPop) rkPop(press.dataset.rkPop);
 }
 
-/* ── the popup: the Dues list's own answer with the late filter; its head is the server's, over everything that matched. A line opens to the
-   phone, a message, the CRM record and the party's bills; a bill opens on its own sheet (chit-sheet), and the window comes back where it was. ── */
+/* ── the popup: the house list (CBList) over the Dues list's own answer with the late filter; its head is the server's, over everything that
+   matched. A row opens to the phone, a message, the CRM record and the party's bills; a bill opens on its own sheet (chit-sheet). The server does
+   the search and the late band; it has no order by late money, so every matched customer is read and the order chosen is put on the whole list. ── */
+/** the late bands as the Dues list's own ?late= names them */
+var RK_BANDS = [['over_60', 'Over 60 days late'], ['31_60', '31 to 60 days late'], ['up_to_30', 'Up to 30 days late']];
+/** a row's late money on the customer side, as the server gave it */
+const rkLateOf = (row) => (row.needs && row.needs.overdue_minor) || 0;
 /** the popup's fixed frame: the house sheet's head, body and foot */
 function rkPopFrame() {
-  const close = esc(tx('Close')), search = esc(tx('Search customer'));
+  const close = esc(tx('Close'));
   return '<div class="mhd"><span class="t" data-rk-head></span><button type="button" class="mx" data-rk-close data-cbsid="BKS031-B03" aria-label="' + close + '" title="' + close + '">✕</button></div>' +
-    '<div class="mbody"><input class="inp" type="search" aria-label="' + search + '" placeholder="' + search + '" data-cbsid="BKS031-I01">' +
-    rkHint(tx('Each customer is counted once, by the oldest late bill.')) + '<div data-rk-rows></div></div>' +
-    '<div class="mfoot"><button type="button" data-rk-more data-cbsid="BKS031-B05" hidden>' + esc(tx('Show more')) + '</button>' +
-    '<button type="button" data-rk-csv data-cbsid="BKS031-B06">' + esc(tx('Download')) + '</button></div>';
+    '<div class="mbody">' + rkHint(tx('Each customer is counted once, by the oldest late bill.')) + '<div data-rk-list></div></div>' +
+    '<div class="mfoot"><button type="button" data-rk-csv data-cbsid="BKS031-B06">' + esc(tx('Download')) + '</button></div>';
 }
 /** the page's one notice stands inside our window while it is open: outside it, a modal window hides it */
 function rkNoticeIn(node) {
   if (typeof toastHost === 'function') node.appendChild(toastHost(false));
+}
+/** the list's columns */
+function rkCols() {
+  return [
+    { key: 'name', label: tx('Customer'), prio: 1, sort: 'name', w: 280, html: true, cell: (row) => esc(row.name || '') },
+    { key: 'oldest', label: tx('Oldest bill due'), prio: 2, sort: 'oldest', w: 150, cell: (row) => (row.oldest_due ? bkDate(row.oldest_due) : '') },
+    { key: 'late', label: tx('Late'), prio: 1, sort: 'late', w: 160, num: true, keep: true, cell: (row) => rkMoney(rkLateOf(row)) }
+  ];
+}
+/** the orders offered; the first press on "Late" already shows the biggest first */
+function rkSorts() {
+  const biggest = bkSortBy(rkLateOf, true);
+  return [
+    { key: 'late', label: tx('Late'), cmp: (left, right) => biggest(right, left) },
+    { key: 'name', label: tx('Customer'), cmp: bkSortBy((row) => row.name || '') },
+    { key: 'oldest', label: tx('Oldest bill due'), cmp: bkSortBy((row) => row.oldest_due || '9999') }
+  ];
+}
+/** the matched rows in the order chosen */
+function rkOrdered(popup) {
+  const chosen = rkSorts().find((one) => one.key === popup.sort.key) || rkSorts()[0];
+  const rows = popup.rows.slice().sort(chosen.cmp);
+  return popup.sort.dir === -1 ? rows.reverse() : rows;
+}
+/** what CBList is given */
+function rkListOptions(popup) {
+  return {
+    key: 'rk-late',
+    t: tx,
+    store: { get: () => null, set: () => {} } /* the order starts at biggest first each time */,
+    fill: false /* the sheet's body scrolls, not the window */,
+    sortDefault: { key: 'late', dir: 1 },
+    preset: { filt: popup.band === 'any' ? {} : { band: popup.band } },
+    rows: [],
+    state: () => popup.state,
+    error: () => ({ title: popup.failed }),
+    onRetry: () => rkPopLoad(),
+    id: (row) => row.party_id,
+    rowTid: (row) => 'rk-party-' + row.party_id,
+    columns: rkCols(),
+    sorts: rkSorts(),
+    search: (row) => row.name || '',
+    filters: [{ key: 'band', label: tx('How late'), all: tx('Any'), options: RK_BANDS.map((band) => ({ v: band[0], label: tx(band[1]) })) }],
+    remote: { filters: true, total: () => popup.total, onQuery: rkQueried },
+    next: (row) => rkNext(popup, row),
+    csv: (rows) => rkCsv(popup, rows),
+    empty: { title: tx('No customer is late.') }
+  };
 }
 /** open the late list of one band */
 function rkPop(band) {
@@ -204,71 +267,65 @@ function rkPop(band) {
   dialog.className = 'sheet rk-pop';
   dialog.innerHTML = rkPopFrame();
   document.body.appendChild(dialog);
-  RISK.popup = { dialog: dialog, band: band, q: '', next: null, rows: [], open: null, party: {}, bills: {}, gen: 0, away: false };
+  const popup = (RISK.popup = { dialog: dialog, band: band, q: '', sort: { key: 'late', dir: 1 }, rows: [], total: 0, state: 'loading', failed: '', gen: 0, away: false, list: null });
   dialog.addEventListener('close', () => {
     rkNoticeIn(document.body);
-    if (!RISK.popup.away) dialog.remove();
+    if (!popup.away) dialog.remove();
   });
-  dialog.querySelector('input').oninput = (event) => { RISK.popup.q = event.target.value.trim(); rkPopLoad(false); };
   dialog.onclick = rkPopPress;
+  dialog.onkeydown = (event) => { if (event.key === 'Enter' && event.target.matches('tr[data-rk-bill]')) event.target.click(); };
   dialog.showModal();
   rkNoticeIn(dialog);
-  rkPopLoad(false);
+  CBList.reset('rk-late');
+  popup.list = CBList.mount(dialog.querySelector('[data-rk-list]'), rkListOptions(popup));
+  rkPopLoad();
+}
+/** a press in the list's search, filter or order: the search and the band are asked of the server again, an order alone is not */
+function rkQueried(query) {
+  const popup = RISK.popup, band = [].concat(query.filt.band || [])[0] || 'any';
+  if (query.sort) popup.sort = query.sort;
+  if (query.q === popup.q && band === popup.band) return popup.list.refresh(rkOrdered(popup));
+  Object.assign(popup, { q: query.q, band: band });
+  rkPopLoad();
 }
 /** what each press inside the popup does, by the attribute the pressed thing carries */
 var RK_ACTS = {
   rkClose: () => RISK.popup.dialog.close(),
-  rkMore: () => rkPopLoad(true),
-  rkCsv: () => rkCsv(),
+  rkCsv: () => rkCsv(RISK.popup, rkOrdered(RISK.popup)),
   rkMessage: (id, press) => bkRemind(id, press), /* the reminder is a window on top of ours; with no open bill, ours stays and says why */
   rkCrm: (id) => window.open('/crm.html#/party/' + encodeURIComponent(id), '_blank', 'noopener'),
-  rkBill: (chit) => rkAway(chit),
-  rkParty: (id) => rkOpenLine(id)
+  rkBill: (chit) => rkAway(chit)
 };
 /** the popup's presses */
 function rkPopPress(event) {
-  const press = event.target.closest('button, a, tr[data-rk-party], tr[data-rk-bill]');
+  const press = event.target.closest('button, a, tr[data-rk-bill]');
   if (!press) return;
   const act = Object.keys(press.dataset).find((name) => RK_ACTS[name]);
   if (act) RK_ACTS[act](press.dataset[act], press);
 }
-/** a bill opens on top of ours. On a wide screen it opens in a pane beside the page, which would lie under our window: there ours steps aside and comes back, scrolled where it was, when the pane closes */
+/** a bill opens on top of ours. On a wide screen it opens in a pane beside the page, which would lie under our window: there ours steps aside and comes back, scrolled where it was, when the bill's own sheet closes */
 function rkAway(chit) {
   if (window.innerWidth <= RK_PANE_OVER) return openChitSheet(chit);
-  const popup = RISK.popup, list = popup.dialog.querySelector('.mbody'), scrolled = list.scrollTop;
+  const popup = RISK.popup, body = popup.dialog.querySelector('.mbody'), scrolled = body.scrollTop;
   popup.away = true;
   popup.dialog.close();
   const comeBack = (event) => {
-    if (event.target === popup.dialog || !popup.away) return;
+    if (event.target.id !== 'chitsheet' || !popup.away) return; /* a question closed inside the pane is not the bill closing */
     document.removeEventListener('close', comeBack, true);
     popup.away = false;
     popup.dialog.showModal();
     rkNoticeIn(popup.dialog);
-    list.scrollTop = scrolled;
+    body.scrollTop = scrolled;
   };
   document.addEventListener('close', comeBack, true);
   openChitSheet(chit);
 }
-/** a failed read of an opened line, as the words to show in its place */
+/** a failed read of an opened row, as the words to show in its place */
 function rkLineFailed(error) {
   console.warn('risk popup: line not read', error);
   return { failed: cbRefusalSaid(error, tx('Could not be read')) };
 }
-/** one line opens: the party's contact and its open bills, each read once */
-async function rkOpenLine(id) {
-  const popup = RISK.popup;
-  popup.open = popup.open === id ? null : id;
-  rkPopPaint();
-  if (!popup.open || popup.party[id]) return;
-  const answers = await Promise.all([
-    api('crmParty', { params: { id: id } }).catch(rkLineFailed),
-    api('booksPartyBills', { params: { id: id }, query: { side: 'customer', tab: 'open', limit: String(RK_PAGE) } }).catch(rkLineFailed)
-  ]);
-  popup.party[id] = answers[0];
-  popup.bills[id] = answers[1];
-  rkPopPaint();
-}
-/** one bill of an opened line; a bill typed in Accounts has no items to open */
+/** one bill of an opened row; a bill typed in Accounts has no items to open */
 function rkBill(bill) {
   const kept = bill.chit_id ? ' data-rk-bill="' + esc(bill.chit_id) + '" tabindex="0"' : '';
   const due = bill.due_date ? txf('due {date}', { date: bkDate(bill.due_date) }) : '';
@@ -276,77 +333,64 @@ function rkBill(bill) {
   const row = '<tr' + kept + '><td>' + esc(bill.bill_no || (bill.date ? bkDate(bill.date) : '')) + '</td><td class="hint">' + esc(due) + '</td><td class="hint">' + esc(lateBy) + '</td><td class="num">' + esc(rkMoney(bill.owed_minor)) + '</td></tr>';
   return bill.chit_id ? row : row + '<tr><td colspan="4" class="hint">' + esc(tx('Typed in Accounts: its items were not kept.')) + '</td></tr>';
 }
-/** the bills of an opened line, or why they are not shown */
+/** the bills of an opened row, or why they are not shown */
 function rkBills(list) {
   if (list.failed) return rkHint(list.failed);
-  return '<table class="tbl"><tbody>' + (list.bills || []).map(rkBill).join('') + '</tbody></table>';
+  return '<table class="tbl rk-bills"><tbody>' + (list.bills || []).map(rkBill).join('') + '</tbody></table>';
 }
 /** the call link, or why there is none */
 function rkPhone(record) {
   if (!record.phone) return '<span class="hint">' + esc(record.failed || tx('No phone number')) + '</span>';
   return '<a class="btn" href="tel:' + esc(String(record.phone).replace(/\s+/g, '')) + '" data-testid="rk-call" data-cbsid="BKS031-B09">' + esc(tx('Call')) + ' ' + esc(record.phone) + '</a>';
 }
-/** the opened part under a customer */
-function rkLine(row) {
-  const popup = RISK.popup, id = String(row.party_id), record = popup.party[id];
-  if (!record) return '<tr><td colspan="2" class="hint">' + esc(tx('Reading…')) + '</td></tr>';
-  return '<tr data-testid="rk-line"><td colspan="2">' + rkPhone(record) +
+/** what a row opens to: the party's contact and its open bills, read when it is opened */
+async function rkNext(popup, row) {
+  const id = String(row.party_id);
+  const [record, bills] = await Promise.all([
+    api('crmParty', { params: { id: id } }).catch(rkLineFailed),
+    api('booksPartyBills', { params: { id: id }, query: { side: 'customer', tab: 'open', limit: String(RK_PAGE) } }).catch(rkLineFailed)
+  ]);
+  return '<div data-testid="rk-line">' + rkPhone(record) +
     ' <button type="button" class="btn" data-rk-message="' + esc(id) + '" data-testid="rk-message" data-cbsid="BKS031-B07">' + esc(tx('Message')) + '</button>' +
-    ' <button type="button" class="btn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08">' + esc(tx('Open in CRM')) + '</button>' + rkBills(popup.bills[id]) + '</td></tr>';
+    ' <button type="button" class="btn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08">' + esc(tx('Open in CRM')) + '</button>' + rkBills(bills) + '</div>';
 }
-/** one customer of the list, with what is late on the customer side */
-function rkRow(row) {
-  const opened = RISK.popup.open === String(row.party_id);
-  return '<tr data-rk-party="' + esc(row.party_id) + '" tabindex="0"><td>' + esc(row.name || '') + '</td><td class="num">' + esc(rkMoney(row.needs && row.needs.overdue_minor)) + '</td></tr>' + (opened ? rkLine(row) : '');
-}
-/** paint the list rows */
-function rkPopPaint() {
-  const popup = RISK.popup;
-  const none = popup.rows.length ? '' : rkHint(tx('No customer matches'));
-  popup.dialog.querySelector('[data-rk-rows]').innerHTML = '<table class="tbl"><tbody>' + popup.rows.map(rkRow).join('') + '</tbody></table>' + none;
-}
-/** the question the list asks the Dues door */
-const rkQuery = (popup, limit, after) => Object.assign({ finance: '1', side: 'customer', late: popup.band, limit: String(limit) }, popup.q ? { q: popup.q } : {}, after ? { after: after } : {});
 /** the popup's head from the server's own count and total; a seat without costs is told no figure */
-const rkPopHead = (answer) => (answer.late_count === null ? tx('Late money') : txf('{n} customers · {amount} late', { n: answer.late_count, amount: rkMoney(answer.late_total_minor) }));
-/** one server page; `more` asks the next one and keeps what is shown */
-async function rkPopLoad(more) {
-  const popup = RISK.popup, generation = ++popup.gen;
-  try {
-    const answer = await api('booksDues', { query: rkQuery(popup, RK_PAGE, more && popup.next) });
-    if (generation !== popup.gen) return;
-    popup.rows = (more ? popup.rows : []).concat(answer.parties);
-    popup.next = answer.next;
-    popup.dialog.querySelector('[data-rk-head]').textContent = rkPopHead(answer);
-    popup.dialog.querySelector('[data-rk-more]').hidden = !answer.more;
-    rkPopPaint();
-  } catch (error) {
-    if (generation !== popup.gen) return;
-    console.warn('risk popup: not read', error);
-    toast(cbRefusalSaid(error, tx('Could not be read')));
-  }
+function rkPopHead(answer) {
+  if (answer.late_count === null) return tx('Late money');
+  return txn('{count} customer', '{count} customers', answer.late_count) + ' · ' + txf('{amount} late', { amount: rkMoney(answer.late_total_minor) });
 }
-/** every customer the list matches, page after page */
+/** every customer the server matches, page after page */
 async function rkEveryone(popup) {
-  let rows = [], after = null;
+  let rows = [], after = null, head = null;
   do {
-    const answer = await api('booksDues', { query: rkQuery(popup, 200, after) });
+    const query = Object.assign({ finance: '1', side: 'customer', late: popup.band, limit: '200' }, popup.q ? { q: popup.q } : {}, after ? { after: after } : {});
+    const answer = await api('booksDues', { query: query });
+    head = head || answer;
     rows = rows.concat(answer.parties);
     after = answer.more ? answer.next : null;
   } while (after);
-  return rows;
+  return { head: head, rows: rows };
+}
+/** read what the search and the band ask for; the newer read wins */
+async function rkPopLoad() {
+  const popup = RISK.popup, generation = ++popup.gen;
+  try {
+    const found = await rkEveryone(popup);
+    if (generation !== popup.gen) return;
+    Object.assign(popup, { rows: found.rows, total: found.rows.length, state: null });
+    popup.dialog.querySelector('[data-rk-head]').textContent = rkPopHead(found.head);
+  } catch (error) {
+    if (generation !== popup.gen) return;
+    console.warn('risk popup: not read', error);
+    Object.assign(popup, { state: 'error', failed: cbRefusalSaid(error, tx('Could not be read')) });
+  }
+  popup.list.refresh(rkOrdered(popup));
 }
 /** one line of the file, through the books' one CSV cell */
 const rkCsvLine = (cells) => cells.map(bkCsvCell).join(',') + '\r\n';
-/** everyone matched, not only the page shown, as a file */
-async function rkCsv() {
-  try {
-    const rows = await rkEveryone(RISK.popup);
-    const lines = rows.map((row) => rkCsvLine([row.name || '', rkMoney(row.needs && row.needs.overdue_minor)]));
-    bkSaveCsv('late-customers.csv', rkCsvLine([tx('Customer'), tx('Late')]) + lines.join(''));
-  } catch (error) {
-    console.warn('risk: download not made', error);
-    toast(cbRefusalSaid(error, tx('Could not be read')));
-  }
+/** what the list holds, as a file; the amounts as the books write plain figures */
+function rkCsv(popup, rows) {
+  const lines = rows.map((row) => rkCsvLine([row.name || '', bkMinorText(rkLateOf(row), RISK.answer.currency)]));
+  bkSaveCsv('late-customers.csv', rkCsvLine([tx('Customer'), tx('Late')]) + lines.join(''));
 }
 if (typeof module !== 'undefined') module.exports = { rkSummary, rkBand };

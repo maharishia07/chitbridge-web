@@ -94,16 +94,11 @@ async function tilesAgree(page, from) {
 }
 async function lateList(page, count) {
   await page.locator('[data-testid="rk-credit"] [data-rk-pop="any"]').first().click();
-  const rows = page.locator('[data-testid="rk-pop"] tr[data-rk-party]');
+  const rows = page.locator('[data-testid="rk-pop"] [data-testid^="rk-party-"]');
   await rows.first().waitFor({ timeout: 20000 });
   const head = await page.locator('[data-rk-head]').innerText();
   ok('late list: the heading counts ' + count + ' customers', head.startsWith(count + ' '), head);
-  const first = await rows.count();
-  if (count > first) {
-    await page.locator('[data-rk-more]').click();
-    await page.waitForFunction((had) => document.querySelectorAll('[data-testid="rk-pop"] tr[data-rk-party]').length > had, first, { timeout: 20000 }).catch(() => {});
-    ok('late list: Show more adds rows', (await rows.count()) > first, await rows.count());
-  }
+  ok('late list: every late customer is a row', (await rows.count()) === count, await rows.count());
   await rows.first().click();
   ok('late list: a customer opens to its own line', await byId(page, 'rk-line').waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
   await page.locator('[data-rk-close]').click();

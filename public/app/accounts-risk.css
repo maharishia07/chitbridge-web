@@ -5,5 +5,8 @@
 .rk-off { border-style: dashed; }
 dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 .rk-pop .mhd .t { padding-inline-end: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rk-pop tr[data-rk-party], .rk-pop tr[data-rk-bill] { cursor: pointer; }
+.rk-bills { width: 100%; margin-top: 8px; }
+.rk-bills tr:nth-child(odd) td { background: var(--zebra, rgba(0, 0, 0, .04)); }
+.rk-bills td.num { text-align: right; }
+.rk-bills tr[data-rk-bill] { cursor: pointer; }
 @media (max-width: 600px) { .rk-band { grid-template-columns: minmax(0, 1fr); } }

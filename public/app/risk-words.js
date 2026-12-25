@@ -12,8 +12,8 @@
   /** the server's summary as phrases; a part it could not give is left out, and nothing says "not short" */
   function parts(summary, say) {
     var words = [];
-    if (summary.below_zero_now) words.push(say.tx('cash below zero today'));
-    else if (summary.short) words.push(say.txf('cash short {amount} on {date}', { amount: say.money(summary.short.minor), date: say.date(summary.short.date) }));
+    if (summary.below_zero_now) words.push(say.tx('Cash below zero today'));
+    else if (summary.short) words.push(say.txf('Cash short {amount} on {date}', { amount: say.money(summary.short.minor), date: say.date(summary.short.date) }));
     words.push(say.tx('wages and super not counted'));
     return words;
   }
