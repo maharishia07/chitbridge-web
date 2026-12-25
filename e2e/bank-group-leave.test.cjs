@@ -33,9 +33,10 @@ Object.assign(page, {
   CBBankPreview: { stepOneWords: require(pub('app/bank-preview-line.js')).stepOneWords },
   tx: (text) => text, txf: fill, txn: (one, many, count, params) => fill(count === 1 ? one : many, Object.assign({ count }, params)),
   bkMoney: (minor) => 'A$' + (minor / 100).toFixed(2), bkCur: () => 'AUD', bkDate: (day) => day, bkstE: (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
-  bkbCountry: () => 'AU', bankStmtPaint: () => {}, bkshPaint: () => {}, api: async () => ({ takes_drawings: false }), bkQuiet: () => {}
+  bkbCountry: () => 'AU', bankStmtPaint: () => {}, bkshPaint: () => {}, api: async () => ({ takes_drawings: false }), bkQuiet: () => {},
+  CBUiMoney: { input: (field) => '<input data-testid="' + field.tid + '">' }
 });
-['app/bank-groups.js', 'app/bank-bulk.js', 'app/bank-group-board.js'].forEach((name) => vm.runInContext(src(name), page));
+['app/bank-groups.js', 'app/bank-bulk.js', 'app/bank-bulk-filters.js', 'app/bank-group-board.js'].forEach((name) => vm.runInContext(src(name), page));
 Object.assign(page, { /* after the files: the sheet, the chart and the run are the page's own doors, stood in */
   BKSH: { posting: false, ctl: { resolveMany: (keys, answer) => keys.forEach((key) => Object.assign(byKey.get(key), { event: { type: 'expense', class: answer.account, tax_kind: answer.tax_kind }, ready: true, tax: { tax_minor: 0 } })), forget: () => {} } },
   bgrNeedKeys: () => waiting, bkshGuessItem: (key) => ({ item: byKey.get(key) || null }),

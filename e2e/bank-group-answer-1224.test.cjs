@@ -30,9 +30,10 @@ Object.assign(page, {
   CBBankPreview: { stepOneWords: require(pub('app/bank-preview-line.js')).stepOneWords },
   tx: (text) => text, txf: fill, txn: (one, many, count, params) => fill(count === 1 ? one : many, Object.assign({ count }, params)),
   bkMoney: (minor) => 'A$' + (minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }), bkCur: () => 'AUD', bkDate: (day) => day, bkstE: (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
-  bkbCountry: () => 'AU', bankStmtPaint: () => {}, bkshPaint: () => {}, api: async () => ({ takes_drawings: false }), bkQuiet: () => {}
+  bkbCountry: () => 'AU', bankStmtPaint: () => {}, bkshPaint: () => {}, api: async () => ({ takes_drawings: false }), bkQuiet: () => {},
+  CBUiMoney: { input: (field) => '<input data-testid="' + field.tid + '">' }
 });
-['app/bank-groups.js', 'app/bank-bulk.js', 'app/bank-group-board.js'].forEach((name) => vm.runInContext(src(name), page));
+['app/bank-groups.js', 'app/bank-bulk.js', 'app/bank-bulk-filters.js', 'app/bank-group-board.js'].forEach((name) => vm.runInContext(src(name), page));
 
 /* the statement: five payees. The tax an answered line carries is the ENGINE's figure, handed in here per line (136 on 1500), never worked by the board */
 const line = (key, narration, minor, event) => ({ key, state: 'needs_you', event: event || null, tax: null, line: { date: '2026-10-2' + key.slice(-1), narration, debit_minor: minor, credit_minor: 0 } });
