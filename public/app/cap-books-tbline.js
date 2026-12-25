@@ -152,7 +152,7 @@ function bkTbFoot(reply, comparison, currency) {
 /** THE ONE pair under a statement (trial balance, profit and loss, balance sheet: same place, same words): Print, and the Export dropdown beside it; a pick runs bkTbExport and the box goes back to its title */
 function bkStmtToolsHTML(kind) {
   return '<span class="bk-tools" data-testid="stmt-tools" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">' +
-    '<button type="button" data-cbsid="CMP041-B01" class="btn sm" data-testid="' + kind + '-print" onclick="window.print()">' + esc(tx('Print')) + '</button>' +
+    '<button type="button" data-cbsid="CMP041-S01" class="btn sm" data-testid="' + kind + '-print" onclick="window.print()">' + esc(tx('Print')) + '</button>' +
     '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp sm" style="max-width:9em" id="' + kind + '_export" data-testid="' + kind + '-export" data-kind="' + kind + '" aria-label="' + esc(tx('Export')) + '" onchange="bkTbExport(this)">' +
     '<option value="">' + esc(tx('Export')) + '</option><option value="csv">' + esc(tx('CSV file (Excel opens it)')) + '</option><option value="pdf">' + esc(tx('Print or save as PDF')) + '</option></select></span>';
 }
