@@ -22,14 +22,14 @@ of file each thing is; this says what already does the job.
 | 169 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 168 | `entry` | `books-store.js` |  |
 | 162 | `problem` | `problem.js` | problem(req, res, spec) — |
-| 154 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
+| 155 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 151 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 148 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 147 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 145 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 143 | `pack` | `books-store-packs.js` |  |
 | 139 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
-| 138 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
+| 139 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 138 | `again` | `signin-ui.js` |  |
 | 132 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 125 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
@@ -119,20 +119,20 @@ of file each thing is; this says what already does the job.
 | 55 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 54 | `start` | `app.html` |  |
 | 53 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
+| 53 | `head` | `list-ctl.js` |  |
 | 53 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 53 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 52 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 52 | `opts` | `books-grant-filters.js` |  |
-| 52 | `head` | `list-ctl.js` |  |
 | 52 | `guard` | `amend.js` | would disturb what has gone out. |
 | 51 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 51 | `next` | `cap-stock.js` | the next level: |
 | 50 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
+| 50 | `parts` | `books-ledger-window.js` | the scripts the window draws with: |
 | 50 | `group` | `cap-daybook-view.js` | the month's heading says how many entries it holds (the server's count); day and week keep their own figures |
 | 50 | `kept` | `cb-lock.js` | a kept value, or null |
 | 50 | `says` | `adopt.js` |  |
 | 50 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
-| 49 | `parts` | `books-ledger-window.js` | the scripts the window draws with: |
 | 49 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 48 | `modal` | `app.html` |  |
 | 48 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
