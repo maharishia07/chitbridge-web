@@ -103,7 +103,7 @@ const drawnAll = browser.CBDraw.control(mixed, { format: money, seen: mixed[0].d
 const classes = Array.from(new Set((drawnAll.match(/class="[^"]+"/g) || []).join(' ').replace(/class=|"/g, '').split(/\s+/).filter((name) => /^cbctl/.test(name))));
 assert.ok(classes.length > 15, 'the chart drew its parts');
 assert.deepStrictEqual(classes.filter((name) => !new RegExp('\\.' + name + '(?![a-z-])').test(styles[0].textContent)), [], 'every class the chart draws is named in its style sheet');
-assert.ok(/\.cbctl-grip-hit\{fill:transparent\}/.test(styles[0].textContent), 'the grab area of the grip paints nothing');
+assert.ok(/\.cbctl-grip-hit\{fill:transparent;stroke:none\}/.test(styles[0].textContent), 'the grab area of the grip paints nothing');
 ok('the file loads in a page, with one style sheet naming every part it draws');
 
 if (process.env.CB_PAY_LINES) {

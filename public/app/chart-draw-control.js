@@ -250,7 +250,7 @@
     if (!host) return;
     var y = event.clientY - host.querySelector('.cbctl-plot').getBoundingClientRect().top;
     var atOpenEnd = view.below ? y <= TOP_Y - 1 : y >= BASE_Y - 1;
-    move(dragging, atOpenEnd ? null : held(rounded(minorAt(Math.max(TOP_Y, Math.min(BASE_Y, y)), view.scale), view.options.step), view)); /* sum-ok: drawing geometry, no figure is made */
+    if (move(dragging, atOpenEnd ? null : held(rounded(minorAt(Math.max(TOP_Y, Math.min(BASE_Y, y)), view.scale), view.options.step), view))) focusOn(dragging, '.cbctl-plot'); /* the caller drew the chart again: the keyboard stays on it */ /* sum-ok: drawing geometry, no figure is made */
   }
 
   var idOf = function (event) {
@@ -314,7 +314,7 @@
   var STYLESHEET = '.cbctl{color:var(--ink,#1D1B16);font-size:13px}.cbctl-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-bottom:6px}' +
     '.cbctl-side{min-height:32px;padding:4px 10px;font:inherit;font-weight:600;border:1px solid var(--line-3,#8a8272);border-radius:8px;background:var(--surface,var(--card,#fff));color:inherit;cursor:pointer}' +
     '.cbctl-legend{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--muted-2,var(--grey,#5E594D));font-size:12px}' +
-    '.cbctl{-webkit-user-select:none;user-select:none}.cbctl-grab{cursor:ns-resize;touch-action:none}.cbctl-pull-hit{fill:none;stroke:transparent;stroke-width:15}.cbctl-grip-hit{fill:transparent}' +
+    '.cbctl{-webkit-user-select:none;user-select:none}.cbctl-grab{cursor:ns-resize;touch-action:none}.cbctl-pull-hit{fill:none;stroke:transparent;stroke-width:15}.cbctl-grip-hit{fill:transparent;stroke:none}' +
     '.cbctl-plot{display:block;overflow:visible;cursor:default;margin-left:72px;width:calc(100% - 76px)}' +
     '.cbctl-side:focus-visible,.cbctl-plot:focus-visible{outline:3px solid var(--amber,#B4690E);outline-offset:2px}' +
     '.cbctl-mark{cursor:pointer}.cbctl-hit{fill:transparent}.cbctl-in{fill:var(--accent,#1f5f5b)}.cbctl-out{fill:none;stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1.5}.cbctl-out .cbctl-hit,.cbctl-held .cbctl-hit{stroke:none}' +
