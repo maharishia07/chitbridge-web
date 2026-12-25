@@ -137,6 +137,11 @@
     stack.push({ wrap: wrap, el: box, home: home, opener: opener });
     wrap.querySelector('.fp-head [data-cbsid="CMP069-B02"]').focus();
   }
+  /** a page part may put its own window behind the Focus button of the boxes it names, with its own spoken name; run(button) returns false to leave the box to the popup */
+  var owners = [];
+  function takeOver(selector, name, run) {
+    owners.push({ sel: selector, name: name, run: run });
+  }
   /** one small Focus button per marked box, floating over the box's top corner: it is no child of the box and takes no row, so the data starts where it did */
   var buttons = [];
   function bar(box) {
@@ -146,9 +151,10 @@
     button.className = 'fp-btn';
     button.setAttribute('data-cbsid', 'CMP069-B01');
     button.textContent = '⤢';
-    button.title = translated('Focus') + ': ' + translated('Open this box large');
+    var owner = owners.filter(function (one) { return box.matches(one.sel); })[0];
+    button.title = translated('Focus') + ': ' + translated(owner ? owner.name : 'Open this box large');
     button.setAttribute('aria-label', button.title);
-    button.onclick = function () { open(box, button); };
+    button.onclick = function () { if (!owner || owner.run(button) === false) open(box, button); };
     doc.body.appendChild(button);
     buttons.push({ box: box, button: button });
   }
@@ -222,5 +228,5 @@
     root.CBSheetKeys.exit(doc.body, { over: true, open: function () { return stack.length > 0; }, close: close, opener: function () { return lastOpener; } });
   else
     doc.addEventListener('keydown', function (event) { if (event.key === 'Escape' && stack.length && !event.defaultPrevented) { event.preventDefault(); close(); } });
-  root.CBFocusPop = { mark: mark, open: open, item: item, close: close, depth: function () { return stack.length; } };
+  root.CBFocusPop = { mark: mark, takeOver: takeOver, open: open, item: item, close: close, depth: function () { return stack.length; } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -53,8 +53,48 @@ console.log('books-form-switch: ok');
   assert.ok(/class="pe-due over"/.test(chip) && /Due 2026-10-28, not closed here/.test(chip) && !/lodg/i.test(title + chip));
   assert.ok(/, closed here</.test(draw(true, { form: 'BAS', total_payable_minor: 100000, period: { due: '2026-10-28', closed: true } })[1]));
   assert.strictEqual(draw(true, { form: 'BAS', total_payable_minor: 233000, said: true, period: { due: '2026-10-28' } })[1], '');
+  assert.strictEqual(draw(true, { form: 'BAS', total_payable_minor: 0, period: { due: '2027-02-28', ended: false } })[1], ''); /* a running quarter: as today but for the title */
   assert.deepStrictEqual(Array.from(draw(true, { form: 'VAT201', period: open.period })), ['BAS', '']);
   assert.deepStrictEqual(Array.from(draw(true, { form: 'GST101', period_choices: [1], period: open.period })), ['BAS', '']);
   assert.deepStrictEqual(Array.from(draw(true, { form: 'F5', short: 'GST return', period: open.period })), ['BAS', '']);
   console.log('PASS BAS head: off = today, on = title + chip');
+}
+
+/* ACC-558 (LW25-21): the exported file holds the page's own labels and amounts, the return's own amount with its parts, says whose it is and "prepared here, not lodged from here", carries no id, and is offered only with the switch on */
+{
+  const vm = require('vm'), assert = require('assert'), fs = require('fs'), path = require('path');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-close.js'), 'utf8');
+  const words = (text, vars) => text.replace(/\{(\w+)\}/g, (_, key) => vars[key]);
+  const sandbox = { tx: (text) => text, txf: words, esc: String, peTaxWord: () => 'GST', bkPlainMinor: (minor) => (minor / 100).toFixed(2), bkCsvCell: (v) => (String(v).includes(',') ? '"' + v + '"' : String(v)), peSel: (id) => '<' + id + '>', peReturnStage: (r) => ({ lodge: !r.said, word: 'So far' }), window: {}, on: false };
+  sandbox.bookForm = () => sandbox.on;
+  /* whose books, from the real helper (books-acting.js): the export itself reads no session */
+  const seat = { SESSION: { role: 'entity', name: 'Corner Cafe' }, tx: (text) => text };
+  seat.window = seat;
+  vm.createContext(seat);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-acting.js'), 'utf8'), seat);
+  sandbox.window.CBBooksActing = seat.CBBooksActing;
+  seat.SESSION = { role: 'staff', name: 'Sam', entity: 'Corner Cafe Pty' };
+  assert.strictEqual(seat.CBBooksActing.booksName(), 'Corner Cafe Pty');
+  seat.SESSION = { role: 'staff', name: 'Sam' };
+  assert.strictEqual(seat.CBBooksActing.booksName(), ''); /* a staff name is never the shop's */
+  seat.SESSION = { role: 'entity', name: 'Corner Cafe' };
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox);
+  const run = (code) => vm.runInContext(code, sandbox);
+  /* HAND: the cafe's Jul-Sep owes GST 830.00 + PAYG 1,500.00 = 2,330.00; closed and 1,000.00 paid, the file still says 2,330.00 */
+  const answer = { form: 'BAS', currency: 'AUD', net_minor: 83000, payable_minor: 83000, payg_payable_minor: 150000, total_payable_minor: 233000, closed_state: { closed: true, paid_minor: 100000, still_total_minor: 133000 }, period: { period: '2026-Q1', label: 'Q1', due: '2026-10-28', chit_id: 'secret-1' }, boxes: [{ code: '1B', label: 'GST on purchases', amount_minor: 43345, accounts: [{ code: '2210', account_id: 'secret-2' }] }] };
+  sandbox.answer = answer;
+  assert.strictEqual(run('peBasExportButtonsHTML(answer)'), '');
+  sandbox.on = true;
+  assert.strictEqual(run('peBasExportButtonsHTML(answer)'), '<pr_export>');
+  sandbox.PE_RET = { r: answer };
+  assert.deepStrictEqual([run("peBasPickBare({ period: '2026-Q1' })"), run("peBasPickBare({ period: '2026-Q2' })")], [true, false]);
+  assert.strictEqual(run('peBasCsv(peBasFile(answer))'), 'return,BAS\r\nbusiness,Corner Cafe\r\nstatus,"prepared here, not lodged from here"\r\nperiod,Q1\r\ndue,2026-10-28\r\ncurrency,AUD\r\ncode,label,amount,tax\r\n1B,GST on purchases,433.45,\r\n,To pay,2330.00,\r\n,GST,830.00,\r\n,PAYG withheld,1500.00,\r\n');
+  assert.ok(!/secret|2210/.test(run('JSON.stringify(peBasFile(answer))')));
+  /* HAND: PAYG 1,000.00 to pay with a GST refund of 100.00: both are in the file */
+  sandbox.answer = { ...answer, net_minor: -10000, payable_minor: 0, payg_payable_minor: 100000, total_payable_minor: 100000, closed_state: null };
+  assert.ok(/,PAYG withheld,1000\.00,\r\n,GST refund due,100\.00,\r\n$/.test(run('peBasCsv(peBasFile(answer))')));
+  sandbox.answer = { ...answer, said: true };
+  assert.strictEqual(run('peBasExportButtonsHTML(answer)'), '');
+  console.log('PASS BAS export: the page figures, the return\'s own amount and parts, whose it is, no id, only with the switch');
 }
