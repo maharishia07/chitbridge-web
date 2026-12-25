@@ -306,6 +306,14 @@
     var sheet = client.year_end ? sheetHTML(client) : '';
     return cardsHTML(client, sheet ? '' : returnCard(client) + checkedCard(client)) + holderWhenItSays(client) + sheet + practiceKit.stripHTML(client) + pairWhenCompared(client) + whyUnmarked(client);
   }
+  /** what is due and what is owed to the client: a true zero says nothing, a figure the server withheld says so */
+  function billLines(health, held, line) {
+    return (
+      (health.bills_due_30_minor === 0 ? '' : line('Bills due in 30 days', health.bills_due_30_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.bills_due_30_minor, client.currency)))) +
+      (health.bills_due_30_minor === 0 ? '' : line('Cash for those bills', cashForBillsHTML(health, held))) +
+      (health.receivables_over60_minor === 0 ? '' : line('Customers owe, over 60 days late', health.receivables_over60_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.receivables_over60_minor, client.currency)) + (health.receivables_over60_share_pct == null ? '' : ' (' + practiceKit.escapeHtml(health.receivables_over60_share_pct) + '%)')))
+    );
+  }
   function detailHTML(client, band) {
     var open = '<div class="bp-detail" data-testid="practice-detail-' + practiceKit.escapeHtml(client.entity_id) + '">';
     if (band === 'pipeline') return open + yearEndParts(client) + '</div>';
@@ -315,9 +323,7 @@
     return (
       open + cardsHTML(client, returnCard(client) + checkedCard(client) + cash) + holderWhenItSays(client) + practiceKit.stripHTML(client) + pairWhenCompared(client) +
       (health.sales_trend_pct == null ? '' : line('Sales vs 3-month average', practiceKit.escapeHtml(trend(client)))) +
-      (health.bills_due_30_minor === 0 ? '' : line('Bills due in 30 days', health.bills_due_30_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.bills_due_30_minor, client.currency)))) +
-      (health.bills_due_30_minor === 0 ? '' : line('Cash for those bills', cashForBillsHTML(health, held))) +
-      (health.receivables_over60_minor === 0 ? '' : line('Customers owe, over 60 days late', health.receivables_over60_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.receivables_over60_minor, client.currency)) + (health.receivables_over60_share_pct == null ? '' : ' (' + practiceKit.escapeHtml(health.receivables_over60_share_pct) + '%)'))) +
+      billLines(health, held, line) +
       (client.months_unlocked ? line('Months not locked', practiceKit.escapeHtml(client.months_unlocked)) : '') +
       line('Access ends', practiceKit.escapeHtml(practiceKit.dayWords(client.grant.expires_at)) + readOnlyChip(client, 'NET001-B10', 'practice-readonly-card')) +
       whyUnmarked(client) +
