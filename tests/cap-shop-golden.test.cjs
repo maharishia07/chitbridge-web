@@ -14,7 +14,7 @@ const path = require('path');
 const vm = require('vm');
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'cap-shop-golden.json');
-const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-shop.js'), 'utf8');
+const SOURCE = ['cap-shop.js', 'cap-shop-autosave.js'].map((name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8')).join('\n');
 const plain = (value) => JSON.parse(JSON.stringify(value === undefined ? null : value));
 
 /** a stand-in element that records what is set on it */

@@ -18,6 +18,7 @@ function page({ refuse = false, valid = true } = {}) {
   vm.createContext(window);
   vm.runInContext(read('accounts-shell-unsaved.js'), window);
   vm.runInContext(read('cap-shop.js'), window);
+  vm.runInContext(read('cap-shop-autosave.js'), window);
   vm.runInContext('window.CBUnsaved = CBUnsaved; CBUnsaved.form({ dirty: shopHasPending, save: shopFlushPending, flush: typeof shopRun === "function" ? shopFlushPending : undefined, discard: typeof shopDiscard === "function" ? shopDiscard : undefined, words: typeof shopUnsavedWords === "function" ? shopUnsavedWords : undefined })', window);
   const type = (text) => { box.value = text; window.shopOnChange({ target: box }); };
   let left = 0;
