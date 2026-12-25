@@ -34,8 +34,12 @@
   }
   /** the reason for an entry, big: its word with the party and the document number (the one row label, day-book-kind dayBookRowWords), else the party, else the account it is counted as */
   function reason(entry) {
-    var parts = root.bkDvGist(entry);
-    return root.dayBookRowWords(entry) || root.bkDvParty(entry) || (parts[0] || {}).name || '';
+    return root.dayBookRowWords(entry) || root.bkDvParty(entry) || countedName(entry);
+  }
+  /** the name of the ledger the entry is counted as (day-book-kind.js dayBookCountedPart, the one answer); '' for an entry with no lines */
+  function countedName(entry) {
+    var part = root.dayBookCountedPart(entry, typeof root.packWord === 'function' ? root.packWord('taxName') : '');
+    return part ? part.name : '';
   }
   /** escaped text with every entry number (series / year / serial) held on one line (a reversal's reason broke "MJ/2026-/27/000004" at its hyphen); a bank's UPI or NEFT string is not one and wraps */
   function keepNumbers(text) {
@@ -49,7 +53,7 @@
   }
   /** the classification, small, under the big reason: the account the entry is counted as (P-08: "the reason is the big text and the classification small beside it") */
   function classLine(entry) {
-    var first = (root.bkDvGist(entry)[0] || {}).name;
+    var first = countedName(entry);
     var number = entry && entry.entry_no ? String(entry.entry_no) : ''; /* walk P2 row 35: a row that reads only "Sale" says WHICH sale: its entry number rides with the account */
     var words = first && number ? first + ' · ' + number : first || number;
     return words ? '<small class="dbv-cls" data-testid="db-class" style="color:var(--grey)">' + keepNumbers(words) + '</small>' : '';
@@ -104,7 +108,7 @@
   function gist(entry, currency, base) {
     var chosen = mode(), parts = root.bkDvGist(entry);
     if (chosen === 'D' || chosen === 'A' || !parts.length) return base(entry, currency); /* A draws through html() (the row template); its text stays today's line */
-    if (chosen === 'C') return parts[0].name;
+    if (chosen === 'C') return countedName(entry);
     if (chosen === 'B') return root.dayBookCountedAs(entry, function (minor) { return root.bkMoney(minor, currency); }, typeof root.packWord === 'function' ? root.packWord('taxName') : '');
     return parts.map(function (item) { return item.name; }).join(' · ');
   }
@@ -112,9 +116,9 @@
   function html(entry, currency, base) {
     var chosen = mode();
     if (chosen === 'D') return root.esc(gist(entry, currency, base)) + revLine(entry) + askLine(entry);
-    var parts = root.bkDvGist(entry), what = reason(entry), small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
+    var what = reason(entry), small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
     if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + revLine(entry) + askLine(entry);
-    return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : '')) + revLine(entry) + askLine(entry);
+    return '<b data-testid="db-reason" class="cbl-clamp2">' + keepNumbers(what) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', countedName(entry))) + revLine(entry) + askLine(entry);
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {
