@@ -34,7 +34,7 @@ function dayBookRowParts(entry) {
 /** the line a label falls back to when the counted rule names none (a reversal): the first credit, else the first; no money work, so it is safe where the money helpers are not loaded */
 function dayBookCreditLine(lines) {
   return lines.filter(function (line) {
-    return line.cr_minor > 0;
+    return line.cr_minor > 0; /* sum-ok: which side the line stands on, no figure is worked out */
   })[0] || lines[0];
 }
 /** FW3-03: a BANK-STATEMENT row with no party (a line answered to rent or bread) names the LEDGER it counted to instead, the first named line that is not the bank itself; '' for every other row (a sale with no party must not read "Sale · Sales", FW-10) and when the entry names none */
@@ -153,7 +153,7 @@ function dayBookCountedLine(entry, lines) {
   if (!entry || entry.reverses_entry_id || entry.event_type === 'reversal') return null;
   var debit = dayBookReadsDebit(entry),
     onSide = lines.filter(function (line) {
-      return (debit ? line.dr_minor : line.cr_minor) > 0;
+      return (debit ? line.dr_minor : line.cr_minor) > 0; /* sum-ok: which side the line stands on, no figure is worked out */
     });
   return onSide.filter(function (line) {
     return !dayBookIsTaxLine(line);
