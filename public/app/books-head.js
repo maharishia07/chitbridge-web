@@ -22,12 +22,18 @@
     'html.bf-head #ba_band.bk-headed .ba-reg{font-size:0;border:0;padding:0 4px;cursor:pointer;min-height:28px}html.bf-head #ba_band.bk-headed .ba-reg::after{content:"ⓘ";font-size:15px}' +
     'html.bf-head .bk-facts{position:absolute;inset-inline-end:0;top:100%;z-index:20;background:var(--card,#fffdf8);border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:8px 10px;font-size:13px;max-width:min(420px,90vw)}' +
     'html.bf-head body.bk-head-on #bk_body [data-testid=bs-net]{display:none}' +
+    'html.bf-head #ba_band.bk-headed #ba_back{min-height:28px;height:30px;padding:0 9px}' +
+    /* the trial balance in one line */
+    '@media (min-width:701px){html.bf-head #ba_band.bk-one{gap:0 8px}html.bf-head #ba_band.bk-one .bk-headline{flex:0 0 auto;gap:0 8px}html.bf-head #ba_band.bk-one .ba-reg{display:none}' +
+    'html.bf-head #ba_band.bk-one .bv-slot{display:flex;flex:1 1 0;min-width:0;align-items:center;justify-content:flex-start}html.bf-head #ba_band.bk-one .tb-line{flex-wrap:nowrap!important;gap:4px!important}' +
+    'html.bf-head #ba_band.bk-one .tb-line button{min-height:30px;height:30px;padding:0 9px}html.bf-head #ba_band.bk-one .tb-line select{min-height:30px;height:30px;padding-block:0;flex:0 1 auto}html.bf-head #ba_band.bk-one #tb_asof{flex:0 0 auto;min-width:13.5em;max-width:none!important}' +
+    'html.bf-head #ba_band.bk-one #tb_only:disabled{display:none}html.bf-head #ba_band.bk-one:has(#tb_only:not(:disabled)) .tb-line{flex-wrap:wrap!important}' +
+    'html.bf-head body.bk-head-on #bk_body .supacts:has([data-testid=tb-heading]){display:none}' +
+    'html.bf-head body.bk-head-on #bk_body .bk-under{order:2;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:6px}html.bf-head body.bk-head-on #bk_body .bk-under .bv-bankline{margin:0}' +
+    'html.bf-head body.bk-head-on #bk_body .bk-under .bk-basis{min-height:30px;border:0;background:none;padding:0;font-size:12.5px;color:var(--grey)}html.bf-head body.bk-head-on #bk_body .bk-under #tb_export{margin-inline-start:auto}}' +
+    'html.bf-head .bk-headline .bk-pill{border:1px solid;border-radius:999px;padding:1px 9px;font-size:13px}html.bf-head .bk-headline .bk-pill.ok{color:var(--ok-2);border-color:var(--ok-2)}html.bf-head .bk-headline .bk-pill.bad{color:var(--red-i);border-color:var(--red-i)}' +
     /* LW25-29: the trial balance's own names sit on the line of their code and amounts */
     'html.bf-head body.bk-head-on #bk_body:has([data-testid=tb-heading]) .bktab td{vertical-align:baseline}' +
-    /* the trial balance's controls in ONE line: the name, the date and the currency words are said in the line above (the currency as its tooltip) */
-    '@media (min-width:701px){html.bf-head body.bk-head-on #bk_body .supacts:has(>.tb-line),html.bf-head body.bk-head-on #bk_body .supacts>.tb-line{flex-wrap:nowrap!important;min-width:0}' +
-    'html.bf-head body.bk-head-on #bk_body .supacts>.tb-line select{flex:0 1 auto;min-width:0}html.bf-head body.bk-head-on #bk_body .supacts>.tb-line #tb_asof{flex:0 0 auto;min-width:14em;max-width:none!important}}' +
-    'html.bf-head body.bk-head-on #bk_body [data-testid=tb-heading],html.bf-head body.bk-head-on #bk_body .supacts>[data-testid=amounts-in]{display:none}';
 
   function words(text) { return typeof root.tx === 'function' ? root.tx(text) : text; }
   /** is the new head on for this device and this seat */
@@ -41,18 +47,13 @@
     var parts = textOf(find(testId)).split(' · ');
     return parts.filter(function (part) { return /\d/.test(part) && part.indexOf(words('against')) !== 0; })[0] || '';
   }
-  /** the trial balance: its debit total while its own chip says it balances, else the chip's words */
+  /** the trial balance: ONE pill with its own debit total while its chip says it balances, else both totals in words; the date box says the day, the column heads the currency */
   function tbHead(heading) {
     var chip = heading.parentNode.querySelector('.tag, span:last-child');
-    var total = textOf(find('tb-dr'));
+    var debit = textOf(find('tb-dr'));
     var balanced = textOf(chip).indexOf('✓') === 0;
-    var name = words('Trial balance');
-    var period = textOf(heading);
-    return {
-      figure: balanced && total ? words('Balances') + ', ' + total + ' ' + words('both sides') : textOf(chip),
-      period: period.indexOf(name) === 0 ? period.slice(name.length).trim() : period,
-      tip: textOf(find('amounts-in'))
-    };
+    var figure = balanced ? '✓ ' + debit + ' ' + words('both sides') : textOf(chip) + ': ' + debit + ' Dr, ' + textOf(find('tb-cr')) + ' Cr';
+    return { figure: debit ? figure : '', tone: balanced ? 'ok' : 'bad', oneLine: true };
   }
   /** the profit and loss: the words and figure of its own bottom row */
   function plHead() {
@@ -80,8 +81,12 @@
   }
   /** the currency code of the client's books, kept in the line so a printed or shared screen carries it */
   function currencyCode() {
-    var store = typeof root.CBBooksActing.current === 'function' && root.CBBooksActing.current();
-    return (store && store.currency) || '';
+    return (typeof root.CBBooksActing.current === 'function' && (root.CBBooksActing.current() || {}).currency) || '';
+  }
+  /** the client being worked in */
+  function storeOf() {
+    var seat = typeof root.CBBooksActing.current === 'function' && root.CBBooksActing.current();
+    return (seat && seat.store) || { name: words('the client') };
   }
   /** where the line has no room, the key figure gives way (the page still shows it); the basis and the currency stay */
   function makeRoom(line) {
@@ -100,6 +105,64 @@
     if (find('pl-bar')) return plHead();
     return find('bs-table') ? bsHead() : null;
   }
+  function onBody(selector) { return doc.querySelector('#bk_body ' + selector); }
+  /** a phone keeps its own rows */
+  function isWide() { return typeof root.matchMedia !== 'function' || root.matchMedia('(min-width:701px)').matches; }
+  function move(node, target) { if (node && target && node.parentNode !== target) target.appendChild(node); }
+  /** the trial balance's date, comparison and lines stand in the band's own slot for the period control; the pane (.bk-scroll) stays where it is */
+  function picksUp(band) {
+    var slot = band.querySelector('.bv-slot');
+    var fresh = onBody('[data-testid="tb-line"]');
+    if (!slot || !fresh) return;
+    var stale = slot.querySelector('[data-testid="tb-line"]');
+    if (stale) stale.remove();
+    slot.appendChild(fresh);
+  }
+  function picksGone(band) {
+    var slot = band.querySelector('.bv-slot');
+    var stale = slot && slot.querySelector('[data-testid="tb-line"]');
+    if (stale) stale.remove();
+  }
+  /** the line UNDER the table: the basis in words (a press opens the registration facts), the bank sign-off, Export at the right end */
+  function lineUnder(band) {
+    var bank = onBody('.bv-bankline'), foot = onBody('.bk-tb-foot');
+    var next = bank || foot;
+    var under = onBody('[data-testid="bk-head-under"]');
+    if (!under) {
+      if (!next) return;
+      under = doc.createElement('div');
+      under.className = 'bk-under';
+      under.setAttribute('data-testid', 'bk-head-under');
+      var basis = doc.createElement('button');
+      basis.setAttribute('type', 'button');
+      basis.className = 'bk-basis';
+      basis.setAttribute('data-testid', 'bk-head-basis');
+      basis.addEventListener('click', function () { basis.textContent = basis.getAttribute(basis.textContent === basis.getAttribute('data-short') ? 'data-full' : 'data-short'); });
+      under.appendChild(basis);
+      next.parentNode.insertBefore(under, next);
+    }
+    sayBasis(band, under.querySelector('[data-testid="bk-head-basis"]'));
+    move(onBody('.bv-bankline'), under);
+    move(onBody('#tb_export'), under);
+  }
+  /** the basis words on the button; its press shows the whole registration line in their place */
+  function sayBasis(band, button) {
+    var chip = band.querySelector('.ba-reg');
+    var full = ((chip && chip.getAttribute('title')) || '').split(' · ').slice(0, -1).join(' · ');
+    var said = basisOf(band);
+    var short = said ? said + ' ⓘ' : 'ⓘ';
+    if (!button || button.getAttribute('data-full') === full && button.getAttribute('data-short') === short) return;
+    button.setAttribute('data-short', short);
+    button.setAttribute('data-full', full || short);
+    button.textContent = short;
+  }
+  /** the currency in the money columns' heads, once */
+  function headCurrency(code) {
+    var cells = code ? doc.querySelectorAll && doc.querySelectorAll('#bk_body table th.num') : null;
+    Array.prototype.slice.call(cells || [], 0, 2).forEach(function (cell) {
+      if (cell.textContent.indexOf('(' + code + ')') < 0) cell.textContent = cell.textContent.trim() + ' (' + code + ')';
+    });
+  }
   /** the way back: the arrow first in the line while headed, at its own place otherwise */
   function placeBack(line, headed) {
     var back = line.querySelector('#ba_back');
@@ -108,7 +171,7 @@
     if (headed && line.firstChild !== back) {
       back.setAttribute('data-was-title', back.getAttribute('title') || '');
       back.setAttribute('title', words('Back to the client'));
-      back.setAttribute('aria-label', words('Back to the client'));
+      back.setAttribute('aria-label', words('Back to') + ' ' + storeOf().name);
       line.insertBefore(back, line.firstChild);
     } else if (!headed && tools && line.firstChild === back) {
       back.setAttribute('title', back.getAttribute('data-was-title') || '');
@@ -151,20 +214,30 @@
     var band = doc.getElementById('ba_band');
     if (!band || !on()) return;
     var info = read();
+    if (!info || !info.oneLine) { picksGone(band); band.classList.remove('bk-one'); }
     if (!info) {
       if (band.classList.contains('bk-headed')) { var old = lineOf(band); old.textContent = ''; old.removeAttribute('data-said'); headed(band, false); }
       return;
     }
     var name = info.name || textOf(doc.getElementById('ba_screen'));
     var code = currencyCode();
-    var html = '<b data-testid="bk-head-name">' + escape(name) + '</b>' + span('bk-head-fig', info.figure) + span('bk-head-period', [info.period, code].filter(Boolean).join(' · '), info.tip) + span('bk-head-basis', basisOf(band));
+    var html = '<b data-testid="bk-head-name">' + escape(name) + '</b>' + '<span data-testid="bk-head-fig"' + (info.tone ? ' class="bk-pill ' + info.tone + '"' : '') + '>' + escape(info.figure) + '</span>' +
+      (info.oneLine ? '' : span('bk-head-period', [info.period, code].filter(Boolean).join(' · ')) + span('bk-head-basis', basisOf(band)));
     var line = lineOf(band);
     if (line.getAttribute('data-said') !== html) {
       line.setAttribute('data-said', html);
       line.innerHTML = html;
     }
     if (!band.classList.contains('bk-headed')) headed(band, true);
-    makeRoom(line);
+    if (info.oneLine && isWide()) oneLine(band, code);
+    else makeRoom(line);
+  }
+  /** the trial balance as ONE line */
+  function oneLine(band, code) {
+    band.classList.add('bk-one');
+    picksUp(band);
+    lineUnder(band);
+    headCurrency(code);
   }
   /** watch the page: nothing at all unless this device has the part on */
   function start() {

@@ -1,5 +1,5 @@
 /* tests/books-head-1225.test.cjs - the one line at the top of a statement page (part 'head' of the books switch).
- * HAND: no bookForm, the part off or an owner's seat: nothing added. On, firm seat, a trial balance whose total reads A$60,000.00 and whose chip says it balances: "Balances, A$60,000.00 both sides".
+ * HAND: no bookForm, the part off or an owner's seat: nothing added. On, firm seat, a trial balance whose total reads A$60,000.00 and whose chip says it balances: one pill "✓ A$60,000.00 both sides".
  * The page's own box (#bk_body) is read only: its scroll pane stays its direct child.
  * CARD 14-accounting/books */
 'use strict';
@@ -60,9 +60,8 @@ head.paint();
 const line = p.band.children[0];
 assert.strictEqual(line.className, 'bk-headline');
 assert.ok(line.innerHTML.includes('>Trial balance</b>'));
-assert.ok(line.innerHTML.includes('>Balances, A$60,000.00 both sides<'), line.innerHTML);
-assert.ok(line.innerHTML.includes('>as at 25 Dec 2026 · AUD<'), line.innerHTML);
-assert.ok(line.innerHTML.includes('>accrual basis<'), line.innerHTML);
+assert.ok(line.innerHTML.includes('class="bk-pill ok">✓ A$60,000.00 both sides<'), line.innerHTML);
+assert.ok(!line.innerHTML.includes('25 Dec 2026'), 'the date box says the day, not the line');
 assert.strictEqual(p.band.classList.contains('bk-headed'), true);
 assert.strictEqual(p.scroll.parentNode, p.body, 'the scroll pane stays the direct child of #bk_body');
 assert.deepStrictEqual(p.body.children, [p.scroll]);
