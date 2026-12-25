@@ -51,7 +51,7 @@ console.log('books-form-switch: ok');
   for (const off of [undefined, false]) assert.deepStrictEqual(Array.from(draw(off, open)), ['BAS', '', '']);
   const [title, beside, chip] = draw(true, open);
   assert.strictEqual(title, 'BAS');
-  assert.strictEqual(beside, 'Prepared here. Lodge it in the ATO portal (ATO Online services for business) | Prepared here. Lodge it in the ATO portal');
+  assert.strictEqual(beside, 'Prepared here, lodged in the ATO portal (ATO Online services for business) | Prepared here, lodged in the ATO portal');
   assert.ok(/class="pe-due over"/.test(chip) && /Due 2026-10-28, not closed here/.test(chip));
   assert.ok(/, closed here</.test(draw(true, { form: 'BAS', total_payable_minor: 100000, period: { due: '2026-10-28', closed: true } })[2]));
   assert.ok(/>Lodged, as you said</.test(draw(true, { form: 'BAS', total_payable_minor: 233000, said: true, period: { due: '2026-10-28' } })[2]));

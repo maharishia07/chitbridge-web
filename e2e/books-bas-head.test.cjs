@@ -22,8 +22,10 @@ const source = app('cap-period-close.js');
 const from = source.indexOf('/** the period the head'), to = source.indexOf('/** may this return be saved as a file');
 const page = { PE_RET: {}, bkDate: (day) => day, tx: (words) => words, txf: (words, vars) => words.replace(/\{(\w+)\}/g, (all, key) => vars[key]), esc: (text) => text,
   peOutsideLabel: () => 'Handled in your earlier system', peBasHeadOn: () => page.head, head: true,
-  peReturnStage: (r) => (r.stage.code === 'part' ? { word: 'So far, to ' + r.stage.to, lodge: false } : { word: r.stage.words, lodge: r.stage.code !== 'declared_lodged' }) };
-vm.runInNewContext(source.slice(from, to).replace(/^const /gm, 'var '), page);
+  PE_RET_STATE: { declared_lodged: 'lodged, as you said' } };
+/* the page's own stage reader, so the card mark, the print, the copy and the file are proved on ONE answer to "is it running" */
+const stageReader = app('cap-period.js').match(/^function peReturnStage\(r\) \{[\s\S]*?^\}/m)[0];
+vm.runInNewContext(source.slice(from, to).replace(/^const /gm, 'var ') + '\n' + stageReader, page);
 const mark = (period, stage, more) => {
   const html = page.peBasDueChipHTML(Object.assign({ period: Object.assign({ period: 'q', due: '28', ended: true }, period), stage: stage || { code: 'prepared', words: 'Prepared, not lodged' } }, more));
   return (html.includes(' over') ? 'AMBER ' : '') + html.replace(/<[^>]*>/g, '');
@@ -41,4 +43,12 @@ assert.strictEqual(mark({ handled_outside: true, overdue: true }), 'Handled in y
 assert.strictEqual(mark({ before_books: true, overdue: true }), 'Before your books');
 page.head = false;
 assert.strictEqual(mark({}), '', 'head off: no mark');
+/* the server sends no stage for a running quarter: print and copy (peReturnStage) say what the mark says */
+page.head = true;
+const running = { prepared: 'Prepared, not lodged', period: { period: 'q', due: '28', ended: false, part_to: '27' } };
+assert.strictEqual(page.peReturnStage(running).word, 'So far, to 27');
+assert.strictEqual(page.peReturnStage(running).lodge, false, 'never "lodge it" on a part figure');
+assert.strictEqual(page.peBasCanExport(running), true);
+page.head = false;
+assert.strictEqual(page.peReturnStage(running).word, 'Prepared, not lodged', 'part bas off: as before');
 console.log('ok  every stage keeps its own word, amber only when the due day has passed and it is not closed here');

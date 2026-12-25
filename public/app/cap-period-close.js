@@ -123,7 +123,7 @@ function peBasTitlePaint(node, r, word) {
   node.textContent = word;
   if (!peBasHeadOn(r)) return;
   const say = (cls, words) => Object.assign(document.createElement('span'), { className: 'pe-beside ' + cls, textContent: txf(words, { who: r.authority, portal: r.portal }) });
-  node.append(say('pe-beside-long', 'Prepared here. Lodge it in the {who} portal ({portal})'), say('pe-beside-short', 'Prepared here. Lodge it in the {who} portal'));
+  node.append(say('pe-beside-long', 'Prepared here, lodged in the {who} portal ({portal})'), say('pe-beside-short', 'Prepared here, lodged in the {who} portal'));
 }
 /** the period the head's mark speaks of: every period that has something of its own to say (a due day, or that it is outside these books); none with the head off */
 function peBasChipPeriod(r) {
@@ -135,13 +135,14 @@ function peBasMarkWords(r, period) {
   if (period.handled_outside) return peOutsideLabel();
   if (period.before_books) return tx('Before your books');
   const stage = peReturnStage(r), due = period.due ? bkDate(period.due) : '';
-  const soFar = (r.stage && r.stage.code === 'part' && r.stage.to) || (period.ended === false && period.part_to); /* GET /returns sends period.part_to; its allow-list drops `stage` today (books-box-rows returnReply) */
-  if (soFar) return txf('So far, to {to} · due {day}', { to: bkDate(soFar), day: due });
+  if (peBasPartTo(r)) return txf('{stage} · due {day}', { stage: stage.word, day: due });
   if (!stage.lodge) return stage.word; /* declared lodged: the server's own word */
   if (period.state === 'year_closed') return txf('Due {day}, closed with the year', { day: due });
   if (peBasClosed(r)) return txf('Due {day}, closed here', { day: due });
   return period.ended === false ? txf('Due {day}, not ended', { day: due }) : txf('Due {day}, not closed here', { day: due });
 }
+/** the day a running period's figures reach, '' for one that is not running: the server's stage, else (head on) the period's own part_to, because GET /returns does not send `stage` today (books-box-rows returnReply) */
+const peBasPartTo = (r) => (r.stage && r.stage.code === 'part' && r.stage.to) || (peBasHeadOn(r) && r.period && r.period.ended === false && r.period.part_to) || '';
 const peBasClosed = (r) => !!((r.closed_state && r.closed_state.closed) || r.period.closed);
 /** the one mark beside the amount; amber only when the due day has passed and it is not closed here */
 function peBasDueChipHTML(r) {
@@ -156,7 +157,7 @@ const peBasPickBare = (item) => !!PE_RET.r && !!PE_RET.r.period && item.period =
 function peBasCanExport(r) {
   const period = peBasHeadOn(r) && r.period;
   if (!period || period.handled_outside || period.before_books) return false;
-  return (!!r.stage && r.stage.code === 'part') || peReturnStage(r).lodge;
+  return !!peBasPartTo(r) || peReturnStage(r).lodge;
 }
 /** the one Export box beside Copy figures and Print (the trial balance's own pattern): CSV or JSON */
 const peBasExportButtonsHTML = (r) =>
@@ -176,7 +177,7 @@ function peBasFile(answer) {
     return: answer.form,
     ...peBasWhose(),
     status: 'prepared here, not lodged from here',
-    figures: answer.stage && answer.stage.code === 'part' ? peReturnStage(answer).word : '',
+    figures: peBasPartTo(answer) ? peReturnStage(answer).word : '',
     period: answer.period.label || answer.period.period,
     due: answer.period.due || '',
     currency: answer.currency,
