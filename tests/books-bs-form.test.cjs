@@ -55,7 +55,32 @@ assert.ok(ctx.cbBsForm.cardsHTML(Object.assign({}, two, { balanced: false })).in
 const lone = Object.assign({}, one, { compare: { month: { before_books: true }, year: { before_books: true } } });
 ctx.cbBsForm.beside('month');
 assert.ok(words(ctx.cbBsForm.tableHTML(lone)).includes('Ledger | 2026-12-25 | \n'), words(ctx.cbBsForm.tableHTML(lone)));
-assert.ok(!words(ctx.cbBsForm.cardsHTML(lone)).includes('than a'));
+assert.ok(words(ctx.cbBsForm.cardsHTML(lone)).includes('a month ago: before your books'), words(ctx.cbBsForm.cardsHTML(lone)));
+ctx.cbBsForm.beside('year');
+assert.ok(words(ctx.cbBsForm.cardsHTML(lone)).includes('a year ago: before your books'));
+assert.ok(words(ctx.cbBsForm.cardsHTML(Object.assign({}, one, { compare: {} }))).includes('a year ago: could not be read'), 'the server sent nothing for that day');
+ctx.cbBsForm.beside('month');
+/* a sheet that balances whose net assets disagree with equity says that, not that it does not balance */
+const off = words(ctx.cbBsForm.cardsHTML(Object.assign({}, one, { net_assets_ok: false })));
+assert.ok(off.includes('Net assets do not agree with equity') && !off.includes('does not balance'), off);
+/* each group keeps its total, on both days: two ledgers under Current assets, 3,000.00 + 2,000.00 against 2,500.00 + 2,000.00 */
+const head = { code: 'CA', name: 'Current assets', amount_minor: 500000, prior_month_minor: 450000, prior_year_minor: null };
+const grouped = Object.assign({}, one, { groups: { assets: [head] }, assets: [line('1500', 'Bank', 300000, 250000, null, { group: { code: 'CA' } }), line('1100', 'Debtors', 200000, 200000, null, { group: { code: 'CA' } })] });
+assert.ok(words(ctx.cbBsForm.tableHTML(grouped)).includes('Total Current assets | A$5000.00 | A$4500.00 | A$500.00 | 11.1% |'), words(ctx.cbBsForm.tableHTML(grouped)));
+/* the common head lifts the bar out of the body: changing the choice then must not make a second box */
+const made = [], removed = () => {};
+const boxEl = { value: 'year' };
+let barInBody = true;
+const node = () => ({ remove: removed, style: {}, insertAdjacentHTML: (where, html) => made.push(html), closest: () => node(), set outerHTML(html) { made.push(html); } });
+const table = { closest: () => node(), className: '', innerHTML: '' };
+const body = { querySelector: (s) => (s === '[data-testid=bs-table]' ? table : s === '[data-testid=bs-compare]' ? (barInBody ? node() : null) : s === '[data-testid=bs-beside]' ? (barInBody ? boxEl : null) : s === '.bsf-cards' ? node() : null) };
+ctx.cbBsForm.paint(body, two);
+const boxes = () => made.filter((html) => html.includes('data-testid="bs-beside"')).length;
+assert.strictEqual(boxes(), 1);
+barInBody = false;
+boxEl.onchange.call(boxEl);
+assert.strictEqual(boxes(), 1, 'one box after the change');
+assert.ok(words(table.innerHTML).includes('2025-12-25'), 'the table shows the year-ago day after the change');
 /* off: today's page is drawn and nothing is touched */
 ctx = world(false);
 let touched = 0;
