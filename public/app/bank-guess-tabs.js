@@ -136,7 +136,8 @@ function bghAllHtml(groups) {
 function bghTabHtml(account, file, tabName) {
   if (!bghPrimed(account)) return '<div class="pe-note" data-testid="bank-hub-lines-say">' + bkstE(tx('Read the lines to see them here.')) + '</div>';
   const groups = bghGroups();
-  return tabName === 'guessed' ? bghGuessedHtml(groups) : tabName === 'needs' ? bghNeedsHtml(account, groups) : bghAllHtml(groups);
+  const question = typeof bulkQuestionHtml === 'function' ? bulkQuestionHtml() : '';
+  return question + (tabName === 'guessed' ? bghGuessedHtml(groups) : tabName === 'needs' ? bghNeedsHtml(account, groups) : bghAllHtml(groups));
 }
 /** the reader paints its lines in more than one step (the books' side arrives after the file); come back to the account page only once the lines are ready and have had a moment to finish painting, else a late paint takes the page over again */
 async function bghReadSettled(account) {

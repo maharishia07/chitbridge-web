@@ -49,8 +49,8 @@ vm.runInContext(code + '\n;out = { counts: bankLineCounts(), band: bkbToAnswer()
 const out = JSON.parse(JSON.stringify(sandbox.out));
 assert.deepStrictEqual(out.counts, { toAdd: 3, ready: 1, held: true, toAnswer: 2, waiting: 1, opening: 1, inBooks: 3, open: 5 });
 ok('8 lines by hand: to answer 2, ready 1, waiting 1, before the books 1, not in the books 5');
-assert.deepStrictEqual([out.band, kept.todo.n, kept.server, out.add, out.gate], [2, 2, 2, 1, 5]);
-ok('the band, Home and the kept count say 2; Add says 1; Sign off counts 5');
+assert.deepStrictEqual([out.band, kept.todo.n, kept.server, out.add, out.gate], [2, 3, 3, 1, 5]);
+ok('the band says 2 need an answer; Home and the kept count say 3, the guessed line with no entry too (FIN-217); Add says 1; Sign off counts 5');
 assert.deepStrictEqual(out.chips, ['in', 'in', 'in', 'need', 'need', 'ready', 'waiting', 'opening']);
 ok('the rows under "Needs you" are the 2 the count says; the waiting line and the before-the-books line say their own name');
 assert.deepStrictEqual(out.walk, ['k3', 'k4', 'k5']);
