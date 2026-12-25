@@ -41,7 +41,7 @@ function mountBoard(on) {
   window.bkshPostLine = async (keys) => { window.__posted.push(...keys); };
   window.bkshAfterPost = async () => {};
   window.bkshSay = () => {};
-  BKSH.ctl = { resolveMany() {}, forget() {}, view: () => ({ results: Object.fromEntries(window.__posted.map((key) => [key, { ok: true }])) }) };
+  BKSH.ctl = { resolveMany() {}, forget() {}, checkpoint: () => () => {}, view: () => ({ results: Object.fromEntries(window.__posted.map((key) => [key, { ok: true }])) }) };
   const host = document.createElement('div');
   host.id = 'cal_host';
   host.style.cssText = 'padding:12px;max-width:1100px;box-sizing:border-box';

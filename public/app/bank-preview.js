@@ -94,7 +94,7 @@
       return proposal;
     }
     delete preview.resolveRefusal[ref];
-    if (resolved.taught) preview.taught[ref] = Line.taughtWith(resolved.taught, preview.invoice[ref]);
+    if (resolved.taught && !preview.quiet[ref]) preview.taught[ref] = Line.taughtWith(resolved.taught, preview.invoice[ref]);
     return holdProposal_(Line.withBillPick(resolved, preview.billPick[ref], opts.currency), opts, preview, ref, line);
   }
   /** the statement as the engine's project() reads it: its currency is what the FILE or the person said (B5-05), its balances and the rows the reader skipped */
@@ -255,7 +255,7 @@
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
-    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, place: {}, confirmed: [], chosenAccount: null, check: null });
+    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, quiet: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, place: {}, confirmed: [], chosenAccount: null, check: null });
     var read = readText(opts, text);
     if (!read.refusal) {
       Object.assign(preview, { parsed: read.parsed, name: name || '' });
@@ -304,6 +304,7 @@
     var read = item ? answersOf(item, key, given) : { why: 'This line is not on the statement.' };
     delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key], delete preview.keep[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
     delete preview.dupAck[key]; /* a new answer for the line: the second-payment choice was for the old one */
+    delete preview.quiet[key]; /* a single answer teaches as it always did */
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key]; /* the api asked a question of this line (nothing was posted): the new answer lets it be tried again */
     if (read.answers) {
       delete preview.supplier[key]; /* a new answer (another rate or account) voids the number and the books' split laid for the old one */
@@ -413,7 +414,7 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
+    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, quiet: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
     return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), Post.dupMethods(opts, preview, projectAgain), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);
@@ -431,7 +432,8 @@
         return editParty(opts, preview, key, edit);
       },
       forget: function (keys) { keys.forEach(function (key) { delete preview.taught[key]; }); }, /* a moved line teaches no rule */
-      resolveMany: function (keys, given) { var said = keys.map(function (key) { return resolveLine(opts, preview, key, given, true); }); projectAgain(opts, preview); projectAgain(opts, preview); return said; }, /* the same answer for many lines, projected twice in all */
+      resolveMany: function (keys, given, quiet) { var said = keys.map(function (key) { var one = resolveLine(opts, preview, key, given, true); if (quiet) preview.quiet[key] = true; return one; }); projectAgain(opts, preview); projectAgain(opts, preview); return said; }, /* the same answer for many lines, projected twice in all; quiet: the answer teaches no rule (a PART of a payee was picked, the rest keep their standing) */
+      checkpoint: function () { var back = Reach.holdAnswers(preview); return function () { back(); projectAgain(opts, preview); projectAgain(opts, preview); }; }, /* the answers as they stand; the function returned puts them back (a confirm that was not said Yes to) */
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
       },

@@ -287,7 +287,8 @@ function bgbOpenHtml(group, chart) {
   const whole = group.items.map((item) => bgbItem(item.key) || item), lines = bgbOrdered(bgbInAmount(whole)), tools = { html: bgbToolsHtml(whole, lines), whole };
   const busy = bgbPosting();
   const accept = '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (review.ok && !busy ? '' : ' disabled') + ' data-group="' + bgbEsc(group.key) + '" onclick="bgbAccept(this.dataset.group)">' + bgbEsc(tx('Accept')) + '</button>';
-  const why = review.ok ? '' : ' <small class="bd-why" data-testid="bank-group-why">' + bgbEsc(bgbWhyNot(sets, busy)) + '</small>';
+  const said = !review.ok ? bgbWhyNot(sets, busy) : GROUP_BOARD.nothing && GROUP_BOARD.nothing.picks === bgbPickSign(group) ? GROUP_BOARD.nothing.words : '';
+  const why = said ? ' <small class="bd-why" role="status" data-testid="bank-group-why">' + bgbEsc(said) + '</small>' : '';
   const actions = bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + accept + why;
   return '<div class="bgb-open" data-testid="bank-group-window">' + (typeof bgcOpenHtml === 'function' ? bgcOpenHtml(lines, bgbLineHtml, GROUP_BOARD, actions, tools) : tools.html + lines.map(bgbLineHtml).join('') + actions) + '</div>';
 }
@@ -314,18 +315,25 @@ function bgbReviewLine(group, chart, waits) {
 /** both sets answered: the odd set first (Personal or the account; they teach no rule), then the group's answer; each set is projected once; nothing is posted. Returns the keys in the order to post */
 function bgbLay(group) {
   const sets = bgbSets(group), controller = bulkSheet().ctl, oddAnswer = bgbOddAnswer(), oddKeys = oddAnswer ? sets.odd.map((item) => item.key) : [], restKeys = sets.rest.map((item) => item.key);
-  if (oddKeys.length) { controller.resolveMany(oddKeys, oddAnswer); controller.forget(oddKeys); }
-  controller.resolveMany(restKeys, { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind });
+  const part = sets.rest.length + sets.odd.length < group.items.length; /* sum-ok: a count of lines. A part of the group teaches no rule: the lines not picked keep their standing */
+  if (oddKeys.length) { controller.resolveMany(oddKeys, oddAnswer, part); controller.forget(oddKeys); }
+  controller.resolveMany(restKeys, { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind }, part);
   return oddKeys.concat(restKeys);
 }
 /** Accept: the engine composes both sets (as the bulk Check does, nothing posted), the review line then carries each set's own tax and IS the confirm's body; Yes posts both sets in ONE call */
 function bgbAccept(key) {
   const group = bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
   if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
+  const undo = bulkSheet().ctl.checkpoint(), back = () => { undo(); bankStmtPaint(); }; /* nothing posts, or the confirm is not answered Yes: no answer and no taught rule stays */
   const keys = bgbLay(group), waits = bgbStays(keys), waiting = Object.keys(waits).length, words = bgbStayWords(keys, waits);
   const review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart(), waits);
-  if (!review.ok && waiting) return void bkshSay(words, false); /* no picked line will be added: nothing is asked, the reason is said */
-  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>' + (waiting ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(words) + '</p>' : ''), tx('Yes, add them'), () => bgbRun(keys));
+  if (!review.ok && waiting) { GROUP_BOARD.nothing = { words, picks: bgbPickSign(group) }; back(); return void bkshSay(words, false); } /* no picked line will be added: nothing is asked, the reason is said (beside the button too) */
+  confirmAsk(tx('Add these lines?'), '<p data-testid="bank-group-confirm">' + bgbEsc(review.words) + '.</p>' + (waiting ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(words) + '</p>' : ''), tx('Yes, add them'), () => bgbRun(keys), false, back);
+}
+/** the picks and the answer a "nothing will be added" sentence belongs to: the sentence goes when either moves */
+function bgbPickSign(group) {
+  const sets = bgbSets(group);
+  return sets.rest.concat(sets.odd).map((item) => item.key).join() + '|' + GROUP_BOARD.account + '|' + GROUP_BOARD.kind;
 }
 /** the laid lines a run will NOT add (the runner's own test, bulkWillPost): the confirm counts and totals only the others */
 function bgbStays(keys) {

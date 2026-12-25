@@ -71,7 +71,7 @@
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key];
   }
   /** ACC-518: the per-line answer maps (the person's own words about a line, keyed by the line's ref: fingerprint + occurrence, so a ref survives other lines being left out); the statement-wide answers are read again, never carried */
-  var LINE_ANSWERS = ['partyEdits', 'resolved', 'taught', 'ticks', 'invoice', 'feeTax', 'interest', 'loan', 'receipt', 'pairs', 'notMatch', 'billPick', 'keep', 'paidSales', 'notBill', 'moved', 'supplier', 'heads'];
+  var LINE_ANSWERS = ['partyEdits', 'resolved', 'taught', 'ticks', 'invoice', 'feeTax', 'interest', 'loan', 'receipt', 'pairs', 'notMatch', 'billPick', 'keep', 'paidSales', 'notBill', 'moved', 'supplier', 'heads', 'quiet'];
   function carryAnswers(preview) {
     var kept = {};
     LINE_ANSWERS.forEach(function (name) { kept[name] = Object.assign({}, preview[name]); });
@@ -81,7 +81,13 @@
   function adoptAnswers(preview, kept) {
     if (kept) LINE_ANSWERS.forEach(function (name) { preview[name] = Object.assign({}, kept[name], preview[name]); });
   }
-  var reachKit = { carryAnswers: carryAnswers, adoptAnswers: adoptAnswers, takeAnswerBack: takeAnswerBack, readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
+  /** the answers as they stand now; the function returned puts exactly these back, so an answer laid after this call (and the rule it taught) is gone; the caller projects again */
+  function holdAnswers(preview) {
+    var names = LINE_ANSWERS.concat('resolveRefusal', 'dupAck', 'results'), kept = {};
+    names.forEach(function (name) { kept[name] = Object.assign({}, preview[name]); });
+    return function () { names.forEach(function (name) { preview[name] = Object.assign({}, kept[name]); }); };
+  }
+  var reachKit = { carryAnswers: carryAnswers, holdAnswers: holdAnswers, adoptAnswers: adoptAnswers, takeAnswerBack: takeAnswerBack, readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
   root.CBBankPreviewReach = reachKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = reachKit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

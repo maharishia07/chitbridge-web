@@ -53,7 +53,8 @@ let waiting = lines.map((one) => one.key);
 const ENGINE_TAX = { taxable: (minor) => Math.round(minor / 11) }; /* stands in for the engine's own per-line tax (1500 -> 136); the board must only add these */
 const controller = {
   resolveMany: (keys, answer) => { laid.push({ keys: keys.slice(), answer }); keys.forEach((key) => { const item = byKey.get(key); item.event = { type: 'expense', class: answer.account, tax_kind: answer.tax_kind }; item.ready = true; item.tax = { tax_minor: ENGINE_TAX[answer.tax_kind] ? ENGINE_TAX[answer.tax_kind](item.line.debit_minor) : 0 }; }); },
-  forget: () => {}
+  forget: () => {},
+  checkpoint: () => () => {}
 };
 Object.assign(page, {
   BKSH: { posting: false, ctl: controller }, bgrNeedKeys: () => waiting, bkshGuessItem: (key) => ({ item: byKey.get(key) || null }),
