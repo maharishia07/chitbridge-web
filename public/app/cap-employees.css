@@ -8,8 +8,71 @@
 .emp-opt{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:start}.emp-opt>input{grid-row:1 / span 2;margin:3px 0 0}.emp-opt>.sub{grid-column:2}.emp-opt:has(>input:checked){border-color:var(--green,#16693F);background:var(--green-t,#EAF3EC)}.emp-panel>#emp_access_go{position:sticky;bottom:8px;align-self:flex-start}
 .paysum-out{min-height:20px;margin:6px 0}
 .paysum-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-.paysum-t th,.paysum-t td{padding:6px 6px;text-align:start;border-bottom:1px solid var(--line,#e2dccb)}
-.paysum-t th{font-weight:600;color:var(--muted,#6b6455);font-size:12px}
-.paysum-t .r{text-align:end;white-space:nowrap}
-.paysum-t .quiet{color:var(--muted,#6b6455)}
-.paysum-t tfoot td{font-weight:700;border-top:2px solid var(--line,#e2dccb);border-bottom:0}
+.paysum-t th,.paysum-t td{padding:8px 6px;text-align:start;border-bottom:1px solid var(--line,#e2dccb);white-space:nowrap}
+.paysum-t th{font-weight:600;color:var(--grey,var(--muted,#5c5240));font-size:12px}
+.paysum-t .r{text-align:end}
+.paysum-t .quiet{color:var(--grey,var(--muted,#5c5240))}
+.paysum-t tfoot td{font-weight:700;border-top:2px solid var(--ink,#2a2418);border-bottom:0;background:var(--sub,var(--hover,#f3ead7))}
+.paysum-note{margin:8px 0 0}
+
+/* payui-1224: the pay sheets (wider), the pay run grid, the step buttons and the pay calendar */
+dialog.sheet.wide{width:min(720px,96vw)}
+.emp-steps{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;flex-basis:100%}
+.emp-steps:empty{display:none}
+.emp-steps>.emp-add{display:flex;align-items:center;gap:8px}
+.emp-steps>.emp-add[data-step]::before{content:attr(data-step);display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-3,#d8ccb0);font-size:12px;font-weight:700;color:var(--ink,#2a2418)}
+.emp-steps>.emp-aside{margin-inline-start:auto}
+.emp-steps>.emp-add:only-child::before{display:none}
+.pr-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.pr-days label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:13px;color:var(--grey,var(--muted,#5c5240))}
+.pr-headrow,.pr-row,.pr-total{display:grid;grid-template-columns:minmax(0,1fr) 110px;column-gap:12px;align-items:center}
+.pr-headrow{font-size:12px;font-weight:600;color:var(--grey,var(--muted,#5c5240));border-bottom:1px solid var(--line,#e2dccb);padding-bottom:4px}
+.pr-list{list-style:none;margin:0;padding:0}
+.pr-row{padding:8px 0;border-bottom:1px solid var(--line,#e2dccb)}
+.pr-row .inp.pr-hours,.pr-headrow .pr-hours{text-align:end;font-variant-numeric:tabular-nums}
+.pr-result,.pr-total .pr-figs{grid-column:1 / -1}
+.pr-result:empty{display:none}
+.pr-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px;font-variant-numeric:tabular-nums;text-align:end}
+.pr-figs span{display:flex;flex-direction:column}
+.pr-figs i{font-style:normal;font-size:11px;color:var(--grey,var(--muted,#5c5240))}
+.pr-figs b{font-weight:500;font-size:14px}
+.pr-note{display:block;margin-top:4px;text-align:end}
+.pr-total{padding:8px 0;border-top:2px solid var(--ink,#2a2418)}
+.pr-total .pr-figs b{font-weight:700}
+.pr-totals{margin-top:4px}
+.pr-foot{position:sticky;bottom:-20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px -20px -20px;padding:8px 20px 14px;background:var(--card,var(--surface,#fffdf8));border-top:1px solid var(--line,#e2dccb)}
+.pr-foot .emp-out{flex-basis:100%;min-height:0;margin:0}
+.pr-foot .emp-out:empty{display:none}
+.pr-foot .emp-act{padding:0}
+.pc-nav{display:flex;gap:8px;align-items:center;margin:8px 0}
+.pc-day{margin-top:14px;border-top:1px solid var(--line,#e2dccb);padding-top:10px}
+.pc-day h3{margin:0 0 4px;font-size:16px}
+.pc-list{margin:8px 0 0;padding:0;list-style:none}
+.pc-list li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line,#e2dccb)}
+.pc-warn{font-weight:600;color:var(--red-i,#8E3517)}
+.cbcal .cbcal-box.cbcal-tone-pay{background:color-mix(in srgb,var(--accent,#1f5f5b) 24%,var(--card,#fff));box-shadow:inset 0 -4px 0 var(--accent,#1f5f5b)}
+.cbcal .cbcal-box.cbcal-tone-due{background:color-mix(in srgb,var(--amber,#B4690E) 20%,var(--card,#fff));box-shadow:inset 0 -2px 0 var(--amber,#B4690E)}
+.cbcal .cbcal-box.cbcal-tone-warn{background:var(--card,#fff);border:2px dashed var(--red-i,#8E3517)}
+
+/* room enough: name, hours and the four figures on one line each, so the whole run and its total are seen together */
+@media (min-width:640px){
+  .pr-headrow,.pr-row,.pr-total{grid-template-columns:130px 80px minmax(0,1fr)}
+  .pr-headrow .pr-hours{text-align:end}
+  .pr-row>.pr-result,.pr-total>.pr-figs{grid-column:3;grid-row:1}
+  .pr-figs{margin-top:0}
+}
+
+@media (max-width:520px){
+  .pr-days{grid-template-columns:minmax(0,1fr)}
+  .pr-figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .paysum-t thead{display:none}
+  .paysum-t,.paysum-t tbody,.paysum-t tfoot,.paysum-t tr,.paysum-t td{display:block}
+  .paysum-t tr{padding:8px 0;border-bottom:1px solid var(--line,#e2dccb)}
+  .paysum-t td{border:0;padding:2px 6px;background:none}
+  .paysum-t td:first-child{font-weight:700;white-space:normal}
+  .paysum-t td.r{display:flex;justify-content:space-between;gap:12px}
+  .paysum-t td.r::before{content:attr(data-label);color:var(--grey,var(--muted,#5c5240));font-weight:400}
+  .paysum-t td.r:empty{display:none}
+  .paysum-t tfoot tr{border-top:2px solid var(--ink,#2a2418);background:var(--sub,var(--hover,#f3ead7))}
+  .paysum-t tfoot td{border:0;background:none}
+}

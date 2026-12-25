@@ -39,22 +39,30 @@
     return (host().E.people || []).filter(function (one) { return one.state !== 'off'; }).slice(0, MAX_LINES);
   }
 
-  /* ── the sheet ── */
+  /* ── the sheet: the three days in one row, one line per person (name · hours), the worked figures under it, the actions held in view ── */
   function rowHtml(person, at) {
     var key = String(at);
-    return '<li class="emp-act" data-testid="payrun-row-' + key + '"><b>' + safe(person.name) + '</b> ' +
-      '<input data-cbsid="EMP001-I20" class="inp" id="pr_h_' + key + '" inputmode="decimal" placeholder="' + safe(spoken('Hours')) + '" style="max-width:90px" aria-label="' + safe(spoken('Hours')) + '" data-testid="payrun-hours-' + key + '"> ' +
-      '<span class="sub" id="pr_r_' + key + '" data-testid="payrun-result-' + key + '"></span></li>';
+    return '<li class="pr-row" data-testid="payrun-row-' + key + '"><b class="pr-name">' + safe(person.name) + '</b> ' +
+      '<input data-cbsid="EMP001-I20" class="inp pr-hours" id="pr_h_' + key + '" inputmode="decimal" aria-label="' + safe(spoken('Hours') + ' ' + person.name) + '" data-testid="payrun-hours-' + key + '"> ' +
+      '<div class="pr-result" id="pr_r_' + key + '" data-testid="payrun-result-' + key + '"></div></li>';
+  }
+  function dayBox(code, id, testid, words) {
+    return '<label>' + safe(spoken(words)) + ' <input data-cbsid="' + code + '" class="inp" type="date" data-cbdate id="' + id + '" data-testid="' + testid + '"></label>';
+  }
+  function daysHtml() {
+    return '<div class="pr-days">' + dayBox('EMP001-I19', 'pr_date', 'payrun-date', 'Pay day') + dayBox('EMP001-I21', 'pr_from', 'payrun-from', 'Pay period from') + dayBox('EMP001-I22', 'pr_to', 'payrun-to', 'to') + '</div>';
+  }
+  function footHtml() {
+    var post = host().actRow('pr_post', '\u2713', spoken('Post this run'), { ok: true }, EMPTY, 'EMP001-B25');
+    return '<div class="pr-foot"><div id="pr_out" class="emp-out" role="status" data-testid="payrun-out"></div>' +
+      '<button data-cbsid="EMP001-B24" type="button" class="act" id="pr_work" data-testid="payrun-work">' + safe(spoken('Work out')) + '</button> ' + post + ' ' +
+      '<button data-cbsid="EMP001-B26" type="button" class="act quiet" id="pr_close" data-testid="payrun-close">' + safe(spoken('Close')) + '</button></div>';
   }
   function sheetHtml(list) {
-    var post = host().actRow('pr_post', '\u2713', spoken('Post this run'), { ok: true }, EMPTY, 'EMP001-B25');
-    return '<h2>' + safe(spoken('Pay run')) + '</h2><p class="sub">' + safe(spoken('Pick the pay day. Type hours for hourly pay.')) + '</p>' +
-      '<p><label class="sub">' + safe(spoken('Pay day')) + ' <input data-cbsid="EMP001-I19" class="inp" type="date" data-cbdate id="pr_date" data-testid="payrun-date"></label></p>' +
-      '<p class="sub"><label>' + safe(spoken('Pay period from')) + ' <input data-cbsid="EMP001-I21" class="inp" type="date" data-cbdate id="pr_from" data-testid="payrun-from"></label> <label>' + safe(spoken('to')) + ' <input data-cbsid="EMP001-I22" class="inp" type="date" data-cbdate id="pr_to" data-testid="payrun-to"></label></p>' +
-      '<ul class="sx-count" style="list-style:none;padding:0" data-testid="payrun-list">' + list.map(rowHtml).join(EMPTY) + '</ul>' +
-      '<div id="pr_totals" class="sub" role="status" data-testid="payrun-totals"></div><div id="pr_out" class="emp-out" role="status" data-testid="payrun-out"></div>' +
-      '<p><button data-cbsid="EMP001-B24" type="button" class="act" id="pr_work" data-testid="payrun-work">' + safe(spoken('Work out')) + '</button> ' + post + ' ' +
-      '<button data-cbsid="EMP001-B26" type="button" class="act quiet" id="pr_close" data-testid="payrun-close">' + safe(spoken('Close')) + '</button></p>';
+    return '<h2>' + safe(spoken('Pay run')) + '</h2><p class="sub">' + safe(spoken('Pick the pay day. Type hours for hourly pay.')) + '</p>' + daysHtml() +
+      '<div class="pr-headrow" aria-hidden="true"><span>' + safe(spoken('Name')) + '</span><span class="pr-hours">' + safe(spoken('Hours')) + '</span></div>' +
+      '<ul class="pr-list" data-testid="payrun-list">' + list.map(rowHtml).join(EMPTY) + '</ul>' +
+      '<div id="pr_totals" class="pr-totals" role="status" data-testid="payrun-totals"></div>' + footHtml();
   }
   /** the request body: the pay day, and for each person their id and the hours when typed */
   function bodyOf(list) {
@@ -78,10 +86,14 @@
   }
 
   /* ── what came back: painted as sent ── */
+  var FIGURES = [['Gross', 'gross_minor'], ['Tax withheld', 'withheld_minor'], ['Super', 'super_minor'], ['Take home', 'net_minor']];
+  /** the four figures of a line or a total, each under its name, in columns that line up from row to row */
+  function figuresHtml(one, cur) {
+    return '<span class="pr-figs">' + FIGURES.map(function (pair) { return '<span><i>' + safe(spoken(pair[0])) + '</i> <b>' + safe(figureOf(one[pair[1]], cur)) + '</b></span>'; }).join(' ') + '</span>';
+  }
   function lineHtml(line, cur) {
     if (line.refused) return refusedHtml(line.refused);
-    return safe(spoken('Gross')) + ' ' + safe(figureOf(line.gross_minor, cur)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(figureOf(line.withheld_minor, cur)) +
-      ' · ' + safe(spoken('Super')) + ' ' + safe(figureOf(line.super_minor, cur)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(figureOf(line.net_minor, cur)) + varianceHtml(line, cur);
+    return figuresHtml(line, cur) + varianceHtml(line, cur);
   }
   /** a plus sign for a rise (the server's own minus sign is already in a drop) */
   function signOf(minor) {
@@ -89,9 +101,9 @@
   }
   /** the server's variance against the person's last posted line, painted as sent: the change with its sign, and the day it is against; a first run says so in words */
   function varianceHtml(line, cur) {
-    if (!line.last) return '<br><span class="sub" data-testid="payrun-first">' + safe(spoken('First run for this person.')) + '</span>';
+    if (!line.last) return '<span class="sub pr-note" data-testid="payrun-first">' + safe(spoken('First run for this person.')) + '</span>';
     var change = line.change ? ' ' + signOf(line.change.gross_minor) + safe(figureOf(line.change.gross_minor, cur)) : EMPTY;
-    return '<br><span class="sub" data-testid="payrun-variance">' + safe(spoken('Last run')) + ' ' + safe(line.last.pay_date) + ': ' + safe(spoken('Gross')) + ' ' + safe(figureOf(line.last.gross_minor, cur)) + (change ? ' · ' + safe(spoken('Change')) + change : EMPTY) + '</span>';
+    return '<span class="sub pr-note" data-testid="payrun-variance">' + safe(spoken('Last run')) + ' ' + safe(line.last.pay_date) + ': ' + safe(spoken('Gross')) + ' ' + safe(figureOf(line.last.gross_minor, cur)) + (change ? ' · ' + safe(spoken('Change')) + change : EMPTY) + '</span>';
   }
   /** a refused line: the servers sentence and its code, stamped for the error register */
   function refusedHtml(refused) {
@@ -100,9 +112,15 @@
   function totalsHtml(totals) {
     if (!totals || !totals.by_currency || !totals.by_currency.length) return safe(spoken('Totals show when every line is worked out.'));
     return totals.by_currency.map(function (row) {
-      return safe(spoken('Total')) + ' ' + safe(row.currency) + ': ' + safe(spoken('Gross')) + ' ' + safe(figureOf(row.gross_minor, row.currency)) + ' · ' + safe(spoken('Tax withheld')) + ' ' + safe(figureOf(row.withheld_minor, row.currency)) +
-        ' · ' + safe(spoken('Super')) + ' ' + safe(figureOf(row.super_minor, row.currency)) + ' · ' + safe(spoken('Take home')) + ' ' + safe(figureOf(row.net_minor, row.currency));
-    }).join('<br>');
+      return '<div class="pr-total"><b class="pr-name">' + safe(spoken('Total')) + ' ' + safe(row.currency) + '</b>' + figuresHtml(row, row.currency) + '</div>';
+    }).join(EMPTY);
+  }
+  /** once the run is worked out, Post is the main action and Work out steps back */
+  function lead(worked) {
+    [['pr_post', worked], ['pr_work', !worked]].forEach(function (pair) {
+      var button = el(pair[0]);
+      if (button && button.classList) button.classList.toggle('quiet', !pair[1]);
+    });
   }
   function paint(list, answer) {
     var cur = (answer.totals && answer.totals.by_currency && answer.totals.by_currency[0] && answer.totals.by_currency[0].currency) || state.cur;
@@ -112,6 +130,7 @@
     });
     el('pr_totals').innerHTML = totalsHtml(answer.totals);
     state.basis = answer.basis || EMPTY;
+    lead(!!state.basis);
   }
   function work(button, list) {
     el('pr_out').textContent = EMPTY;
@@ -140,24 +159,38 @@
       outcome: function (answer) { el('pr_out').textContent = postedWords(answer); }
     });
   }
+  /** the pay sheets are wider than a person's sheet: room for the figures side by side (the next sheet() puts it back) */
+  function wide() {
+    var node = el('emp_sheet');
+    if (node && node.classList) node.classList.add('wide');
+  }
   function open() {
     var list = people();
     state.cur = root.CBPayDetails.rateCurrency({});
+    state.basis = EMPTY;
     host().sheet(sheetHtml(list));
+    wide();
     el('pr_work').onclick = function () { work(el('pr_work'), list); };
     el('pr_post').onclick = function () { post(el('pr_post'), list); };
     el('pr_close').onclick = function () { host().closeSheet(); };
   }
 
-  /* ── the button: present only while the shops payroll_suite switch is on ── */
+  /* ── the buttons: present only while the shops payroll_suite switch is on; each carries its written step number (Pay items is step 1: cap-pay-details.js) ── */
+  /** with the suite on, the line saying pay is not done here is no longer true: take it off */
+  function dropNotDone() {
+    var line = root.document && root.document.querySelector && root.document.querySelector('[data-testid="emp-payroll"]');
+    if (line) line.remove();
+  }
   function bar(node) {
     host().call('GET', '/api/entities/policy').then(function (answer) {
       if (!node || el('emp_payrun') || !answer || !answer.flags || answer.flags.payroll_suite !== 'on') return;
-      node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + host().actRow('emp_payrun', '\uD83D\uDCB5', spoken('Pay run'), { ok: true }, EMPTY, 'EMP001-B23') + '</span>');
+      dropNotDone();
+      node.insertAdjacentHTML('beforeend', '<span class="emp-add" data-step="2">' + host().actRow('emp_payrun', '\uD83D\uDCB5', spoken('Pay run'), { ok: true }, EMPTY, 'EMP001-B23') + '</span>');
       if (el('emp_payrun')) el('emp_payrun').onclick = open;
-      if (root.CBPaySummary) { node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + root.CBPaySummary.button() + '</span>'); root.CBPaySummary.wire(); } /* S07: the Payroll summary, beside Pay run, under the same switch */
+      if (root.CBPaySummary) { node.insertAdjacentHTML('beforeend', '<span class="emp-add" data-step="3">' + root.CBPaySummary.button() + '</span>'); root.CBPaySummary.wire(); } /* S07: the Payroll summary, beside Pay run, under the same switch */
+      if (root.CBPayCalendar) { node.insertAdjacentHTML('beforeend', '<span class="emp-add emp-aside">' + root.CBPayCalendar.button() + '</span>'); root.CBPayCalendar.wire(); } /* payui-1224: the pay calendar, a view beside the three steps */
     }, function () { /* no policy answer: no button; the pay screens stay as they were */ });
   }
 
-  root.CBPayRun = { bar: bar, open: open, lineHtml: lineHtml, totalsHtml: totalsHtml, postedWords: postedWords, figureOf: figureOf };
+  root.CBPayRun = { bar: bar, open: open, wide: wide, lineHtml: lineHtml, totalsHtml: totalsHtml, postedWords: postedWords, figureOf: figureOf };
 })(typeof window !== 'undefined' ? window : globalThis);

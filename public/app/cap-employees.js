@@ -379,10 +379,13 @@
       '<span class="emp-add">' +
       actRow('emp_add', '＋', T('Add a person'), add, '', 'EMP001-B02') +
       '</span>' +
+      /* payui-1224: the pay buttons sit together, in the order they are used */
+      '<div class="emp-steps" id="emp_steps" data-testid="emp-steps"></div>' +
       /* CX6 (E1): payroll is SAID, not silent — the server's one line, shown while the shop's country pack lists payroll as out of scope */
       (E.payroll && E.payroll.said ? '<div class="sub" data-testid="emp-payroll" style="flex-basis:100%">' + esc(E.payroll.said) + '</div>' : '');
-    if (root.CBPayDetails) root.CBPayDetails.bar(node); /* PPL-53: the Pay items button */
-    if (root.CBPayRun) root.CBPayRun.bar(node); /* S04: the Pay run button, only while the shop's payroll_suite switch is on */
+    var steps = $('emp_steps') || node;
+    if (root.CBPayDetails) root.CBPayDetails.bar(steps); /* PPL-53: the Pay items button */
+    if (root.CBPayRun) root.CBPayRun.bar(steps); /* S04: the Pay run button, only while the shop's payroll_suite switch is on */
     var btn = $('emp_add');
     if (btn && add.ok !== false)
       btn.onclick = function () {
@@ -393,6 +396,7 @@
   /* ── the person sheet: four actions (Add is the list's) ── */
   function sheet(html) {
     var node = $('emp_sheet');
+    if (node.classList) node.classList.remove('wide'); /* a pay sheet asks for the width itself */
     node.innerHTML = '<button data-cbsid="EMP001-B03" type="button" class="mx" id="emp_x" aria-label="' + esc(T('Close')) + '" title="' + esc(T('Close')) + '">✕</button>' + html;
     if (!node.open) {
       try {
@@ -658,6 +662,7 @@
       '<button data-cbsid="EMP001-B10" type="button" class="act" id="emp_email_go" data-testid="emp-email-go">' +
       esc(T('Save')) +
       '</button></div>';
+    /* save the typed email once; the server's answer is what the sheet then shows */
     $('emp_email_go').onclick = function () {
       var node = $('emp_email_in').value.trim();
       root.CBAction.run(

@@ -133,7 +133,8 @@
   function sayDay(day, view) {
     var rows = view.data.days[day];
     var head = dateWords(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ': ';
-    var body = rows ? view.options.format(view.data.totals[day]) + ', ' + view.options.count(rows.length) : view.options.words('nothing');
+    var mark = rows && view.options.mark ? view.options.mark(day, rows) : null;
+    var body = mark ? mark.words : rows ? view.options.format(view.data.totals[day]) + ', ' + view.options.count(rows.length) : view.options.words('nothing');
     return head + body + marksOf(day, view.options).map(function (mark) { return ', ' + mark.words; }).join('');
   }
 
@@ -142,10 +143,22 @@
     return [].concat(options.selected || []);
   };
 
+  /** what a day's square shows: its shade and short figure by size, or (opts.mark) the caller's own tone and word for that day */
+  function faceOf(day, view) {
+    var rows = view.data.days[day];
+    if (!rows) return { shade: 'cbcal-none', short: '' };
+    if (view.options.mark) {
+      var mark = view.options.mark(day, rows);
+      return { shade: 'cbcal-tone-' + mark.tone, short: String(mark.text || '') };
+    }
+    var total = view.data.totals[day];
+    return { shade: 'cbcal-l' + levelOf(total, view.bounds), short: view.options.short ? String(view.options.short(total)) : '' };
+  }
+
   function dayCell(day, view) {
-    var has = !!view.data.days[day],
-      classes = ['cbcal-box', has ? 'cbcal-l' + levelOf(view.data.totals[day], view.bounds) : 'cbcal-none'].concat(marksOf(day, view.options).map(function (mark) { return 'cbcal-' + mark.kind; }), day === view.options.seen ? ['cbcal-seen'] : []);
-    var short = has && view.options.short ? String(view.options.short(view.data.totals[day])) : '';
+    var face = faceOf(day, view),
+      classes = ['cbcal-box', face.shade].concat(marksOf(day, view.options).map(function (mark) { return 'cbcal-' + mark.kind; }), day === view.options.seen ? ['cbcal-seen'] : []);
+    var short = face.short;
     var code = view.options.codes.day ? ' data-cbsid="' + escape(view.options.codes.day) + '"' : '';
     return (
       '<td role="gridcell" data-cbcal-day="' + day + '"' + code + ' tabindex="' + (day === view.tabDay ? 0 : -1) + '" aria-selected="' + (picks(view.options).indexOf(day) >= 0) + '" aria-label="' + escape(sayDay(day, view)) + '">' +
@@ -174,13 +187,14 @@
     var facts = monthFacts(month, view.data, view.options);
     var many = view.options.multi ? ' aria-multiselectable="true"' : '';
     return (
-      '<table role="grid"' + many + ' data-cbcal-month="' + month + '"><caption><b>' + escape(facts.title) + '</b> <span>' + escape(view.options.format(facts.total) + ' · ' + view.options.count(facts.count)) + '</span></caption>' +
+      '<table role="grid"' + many + ' data-cbcal-month="' + month + '"><caption><b>' + escape(facts.title) + '</b> <span>' + escape(view.options.caption ? view.options.caption(month, facts) : view.options.format(facts.total) + ' · ' + view.options.count(facts.count)) + '</span></caption>' +
       headRow(view.options.weekStart) + '<tbody>' + weeks.join('') + '</tbody></table>'
     );
   }
 
   /** the legend says the real bounds of the shades, then the marks that are on screen */
   function legend(view) {
+    if (view.options.legend !== undefined) return view.options.legend; /* a caller with its own tones writes its own key */
     var bounds = view.bounds,
       words = view.options.words,
       money = function (value) { return view.options.format(value); };
