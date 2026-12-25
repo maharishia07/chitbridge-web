@@ -72,7 +72,7 @@ const opened = async (read) => {
   /* Athi 25 Dec 15:10: the two sides stand beside the account name, Close alone after them; how many and how much heads the list, not the filter row */
   const at = (id) => html.indexOf('data-testid="' + id + '"');
   assert.ok(at('ledger-window-title') < at('ledger-window-side') && at('ledger-window-side') < at('ledger-window-close') && !html.includes('class="grow"'));
-  assert.ok(html.includes('<div class="bgc-side"><b class="lw-count" data-testid="ledger-window-count">'), 'the count heads the list');
+  assert.ok(html.includes('<div class="bgc-side"><div class="lw-head"><b data-testid="ledger-window-count">'), 'the count heads the list');
   assert.ok(at('ledger-window-count') > at('ledger-window-chart') && html.split('ledger-window-count').length === 2, 'and is said once');
   ok('the two sides beside the name, the count over the list');
   /* HAND, the bank ledger in December: brought forward 51,917.24, nothing in, 828.81 out, balance 51,088.43; opening + debit - credit = closing */

@@ -100,7 +100,7 @@
   /** the heading of the entry list: how many entries are listed and how much they add up to */
   function countHtml(all, shown) {
     var sum = amount(total(shown)), count = shown.length === all.length ? root.txn('{count} entry', '{count} entries', all.length, {}) + ' · ' + sum : fill('{shown} of {all} entries · {total}', { shown: shown.length, all: all.length, total: sum });
-    return '<b class="lw-count" data-testid="ledger-window-count">' + escape(count) + '</b>';
+    return '<div class="lw-head"><b data-testid="ledger-window-count">' + escape(count) + '</b>' + (view.state.only === 'twins' ? ' <small class="bd-why">' + escape(wording('Same day, same amount and the same words.')) + '</small>' : '') + '</div>';
   }
 
   /** what the person can narrow the side to */
@@ -112,8 +112,7 @@
     return '<div class="bgw-filters">' + choices('Show', only) +
       '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button>' +
       '<span class="bulk-filters">' + boxHtml('over', 'At least') + boxHtml('under', 'Under') + '</span>' +
-      choices('Sort by', largest) +
-      (state.only === 'twins' ? '<small class="bd-why">' + escape(wording('Same day, same amount and the same words.')) + '</small>' : '') + '</div>';
+      choices('Sort by', largest) + '</div>';
   }
 
   /** one dot an entry of this side; the usual and limit lines are read from every entry of the side (no limit under 20) */
@@ -249,7 +248,7 @@
   /** the page's look for a window (bank-hub.css .bgw), and the ledger's own rows */
   var ROW_STYLES = '.lw-row{cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,12em) auto;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}' +
     '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
-    '.bgw .lw-close{margin-inline-start:auto}.bgw .bgc-side .lw-count{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}' +
+    '.bgw .lw-close{margin-inline-start:auto}.bgw .bgc-side .lw-head{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}' +
     '.bgw .seg2-btn,.bgw .bgw-filters .mi{min-height:32px;font-size:14px}.bgw .bgw-filters .mi{gap:4px;padding:0 10px;border-radius:999px}.bgw .bgw-filters .mi input.mi-in{width:6.5em;padding:4px 0;font-size:14px}' +
     '.lw-row+.tac-open{font-size:13px}.bgw .lw-balance{margin-inline-start:auto}.bgw .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
 
