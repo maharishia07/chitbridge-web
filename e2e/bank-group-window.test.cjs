@@ -51,6 +51,7 @@ Object.assign(global, { bgpWordsOf: () => 'k', bgbAmount: String, CBDraw: { cont
 const chart = win.bgwChartHtml(group, {}, win.bgwShown(items, {}));
 assert.strictEqual(keys(chart.points), 'b,h,c', 'no dot of a month not chosen');
 assert.strictEqual(chart.options.basis.length, 6);
+assert.strictEqual(chart.options.month, '', 'no box round a chart that is one month already');
 assert.strictEqual(keys(win.bgwMonthLines(items)), 'b,h,c', 'the one month cut, also the "of N" of the limits line');
 Object.assign(board, { only: '' });
 assert.strictEqual(keys(win.bgwChartHtml(group, {}, items).points), 'd1,d2,a,b,h,c', 'All months: every payment again');

@@ -137,7 +137,7 @@ function bgwChartHtml(group, flags, lines) {
   const basis = bgcAllLines(whole).filter((item) => bgpWordsOf(item) === group.key);
   const minor = (text) => (String(text).trim() ? bulkLimitMinor(text) : null);
   return CBDraw.control(bgwMonthLines(whole).map((item) => bgwPoint(item, flags, shown)), {
-    id: 'bank-group', limits: { atLeast: minor(board.over), under: minor(board.limit) }, side: board.side, month: board.month, seen: board.seen,
+    id: 'bank-group', limits: { atLeast: minor(board.over), under: minor(board.limit) }, side: board.side, month: board.only ? '' : board.month, seen: board.seen,
     basis: basis.map((item) => bgwPoint(item, flags, shown)), format: bgbAmount, codes: { side: 'BKS014-C37', line: 'BKS014-C37' },
     onLimits: bgwLimits, onSide: bgwSide, onDay: bgwDay
   });
