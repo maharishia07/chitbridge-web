@@ -296,7 +296,7 @@ function bankHomeGridHtml() {
 /** NET-102: the way to Accounts > Delegate work from where the bank work is done, so the owner need not know the address */
 function bkhDelegateHtml() {
   if (window.CBBooksActing && CBBooksActing.isFirm()) return ''; /* a firm seat cannot open Delegate work: no dead link */
-  return '<div class="pe-note" data-testid="bank-delegate"><a href="#delegate">' + bkhE(tx('Delegate work: to your accountant, auditor or your own employees')) + '</a></div>';
+  return '<div class="pe-note" data-testid="bank-delegate"><a href="#delegate">' + bkhE(tx('Delegate work: let your accountant, auditor or staff do this work for you')) + '</a></div>';
 }
 /** open the lines of the newest file kept for this account and month (the cell names it); a month with none says so on the home */
 function bankHomeOpen(account, month) {

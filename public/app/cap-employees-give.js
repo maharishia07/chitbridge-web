@@ -80,9 +80,14 @@
     state.firmsFailed = false;
     return Promise.all([inPlace.load(), grants]).then(function (done) { state.firms = done[1]; });
   }
+  /** "← Bank": drawn only where the host says how to get back; outside the body, so it stays while loading and on a failed read */
+  function backHtml() {
+    return state.o.back ? '<nav class="bkh-trail"><button type="button" class="act quiet bkh-back" id="emp_give_back" data-testid="emp-give-back">← ' + root.esc(words('Bank')) + '</button></nav>' : '';
+  }
   function open() {
-    state.el.innerHTML = '<dialog class="sheet" id="emp_sheet" data-pop="POP129" data-testid="emp-sheet"></dialog><div id="emp_give_body"><div class="loadwrap"><span class="spin"></span> ' + root.esc(words('Loading')) + '</div></div>';
+    state.el.innerHTML = backHtml() + '<dialog class="sheet" id="emp_sheet" data-pop="POP129" data-testid="emp-sheet"></dialog><div id="emp_give_body"><div class="loadwrap"><span class="spin"></span> ' + root.esc(words('Loading')) + '</div></div>';
     state.body = el('emp_give_body');
+    if (state.o.back) el('emp_give_back').onclick = state.o.back;
     return readAll().then(
       function () { paint(''); },
       function (e) {
