@@ -128,7 +128,7 @@ function rkPoint(kind, point) {
 const rkCashLine = (words, value) => '<li><b>' + esc(words) + '</b> <span class="hint">' + esc(value) + '</span></li>';
 /** the lowest day or the shortfall, in the Overview's own words (mis-charts cashWords: cents, translated) */
 function rkCashSentence(cash) {
-  const words = misCharts.cashWords(cash, { tx: tx, money: bkMoney, date: CBLocale.date, cur: cash.currency });
+  const words = MC.cashWords(cash,{ tx: tx, money: bkMoney, date: CBLocale.date, cur: cash.currency });
   return words ? '<li>' + esc(words) + '</li>' : '';
 }
 /** the cash band's own lines: GET /cashflow as it answers it (nothing added or worked out here) */
