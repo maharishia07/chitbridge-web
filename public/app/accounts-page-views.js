@@ -20,12 +20,16 @@ let FRESH_LEDGER = false; /* W-10: set by a successful Switch on — the next st
 function inClientBooks(view) {
   return !!(chromeSeen && window.CBBooksActing && CBBooksActing.isFirm() && hashPageOf() !== view[0]);
 }
+/** true once the Bank page's own deep address has been used, so the menu's page name may replace it; a ledger's address (#ledgers/<code>) is left for the Ledgers view to read (UX-282) */
+function deepAddressSpent() {
+  return typeof BKH !== 'undefined' && BKH.deepDone && !/^#\/?ledgers\//.test(location.hash);
+}
 /** the address follows the view, and the acting band names the screen (a failure here never stops the paint) */
 function chromeAddress(viewRow) {
   if (viewRow[0] !== 'bank' && typeof bulkSummarySet === 'function') bulkSummarySet(null); /* ACC-556: a menu press moves by replaceState, which no hashchange tells: the bulk run's note goes with the Bank page */
   try {
     /* the page's own deep address (#bank/<account>/<month>) stays through the first paint, so a reload or a bookmark reopens it (cap-bank-home bankHomeDeepOnce); a press on the menu after that names the page alone */
-    if (hashPageOf() !== viewRow[0] || (typeof BKH !== 'undefined' && BKH.deepDone && !/^#\/?ledgers\//.test(location.hash))) {
+    if (hashPageOf() !== viewRow[0] || deepAddressSpent()) {
       /* l16 R4-2b: inside a client's books each screen is a real history entry (Back steps through the screens, never out to the network); the first paint and the shop owner's own pages replace as before */
       history[inClientBooks(viewRow) ? 'pushState' : 'replaceState'](null, '', '#' + viewRow[0]);
     }
