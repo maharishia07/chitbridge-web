@@ -1009,7 +1009,10 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     if (remote(I)) {
       var tot = val(I.o.remote.total);
       if (tot != null && tot !== shown) t += ' ' + T(I, 'of') + ' ' + tot;
-    } else if (shown !== itemCount(m.all)) t += ' ' + T(I, 'of') + ' ' + itemCount(m.all);
+    } else {
+      var whole = I.o.total != null ? Number(val(I.o.total)) : itemCount(m.all); /* a paged list may know the whole set's size (the server's) */
+      if (shown !== whole) t += ' ' + T(I, 'of') + ' ' + whole;
+    }
     return t;
   }
   /* ── ⚑ NEEDS YOU (W15-116 / W15-117) — ONE toggle for every list, FIRST in the toolbar (left of the search), and the stepper that walks what it holds ──

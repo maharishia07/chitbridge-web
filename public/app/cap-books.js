@@ -2816,7 +2816,7 @@ function bkDvMount(el) {
     cols = dayLib ? dayLib.tableCols(bkDvColumns(currency), currency) : bkDvColumns(currency),
     preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
   BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
-  return CBList.mount(el, {
+  var list = {
     key: 'daybook',
     preset: preset || undefined,
     /* W15-116 / W15-117: ⚑ Needs you — the server's count over the range (/attention: no tax invoice, or an open query); the row's own flag and mark say which; Next › opens the next entry's evidence or query */
@@ -2846,7 +2846,8 @@ function bkDvMount(el) {
     actions: bkDvActions(),
     tids: { expand: 'db-expand-all', collapse: 'db-collapse-all', csv: 'db-csv', count: 'db-count' },
     empty: { title: tx('Nothing in these dates') }
-  });
+  };
+  return CBList.mount(el, window.CBDayRows && CBDayRows.on() ? CBDayRows.options(list, currency) : list); /* one row an entry, behind the books switch (cap-daybook-rows.js) */
 }
 /** ACC-358 (cap-mark.js): the auditor's marks arrive on each Day book entry; the owner sees the chip and may reply to a Query, never set one (the server's `mark_actions` says so) */
 function bkMarksIngest(r, list) {

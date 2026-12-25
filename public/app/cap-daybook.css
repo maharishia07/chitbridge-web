@@ -83,3 +83,5 @@
 #bk_dvlist :is(.cbl-row, .cbl-lrec):has(.dbv-ask) .mk-w { display: none; }
 #bk_dvlist .mk { max-width: 100%; min-width: 0; }
 #bk_dvlist .mk-w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* the one-row Table (cap-daybook-rows.js): what, on one line, cut with the whole of it on hover */
+#bk_dvlist .dbr-what .dbv-d { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }

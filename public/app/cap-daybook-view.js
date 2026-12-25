@@ -24,7 +24,7 @@
   /** the list's own view for the mode: the Table is CBList's grid, the others read as lines under the gist row */
   function view() { return mode() === 'A' ? 'grid' : 'lines'; }
   function setMode(value) {
-    try { root.localStorage.setItem(KEY, value); root.localStorage.removeItem('cblist.daybook'); } catch (failure) { root.console.warn('day book view: the choice could not be saved', failure); }
+    try { root.localStorage.setItem(KEY, value); root.localStorage.removeItem('cblist.daybook'); root.localStorage.removeItem('cblist.daybook-rows'); } catch (failure) { root.console.warn('day book view: the choice could not be saved', failure); }
     if (root.bkTab) root.bkTab('daybook', true);
   }
   /** an amount without its currency symbol: the header says the one symbol, the figures are tabular and right-aligned */
@@ -278,5 +278,5 @@
     root.bkDvSetMode = setMode;
     journal();
   }
-  root.CBDayView = { journalRows: journalRows, mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { headLine: headLine, journalRows: journalRows, mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);

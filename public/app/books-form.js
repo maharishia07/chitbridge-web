@@ -11,7 +11,7 @@
 'use strict';
 (function (root) {
   var KEY = 'cb_books_form';
-  var PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters'];
+  var PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'daybook'];
   /** the parts this device has switched on: the known words of the saved list */
   function partsOn() {
     if (typeof root.cbStoreRead !== 'function') return [];
