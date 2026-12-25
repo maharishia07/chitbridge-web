@@ -35,29 +35,28 @@ for (const file of ['accounts.html', 'network.html']) {
 }
 console.log('books-form-switch: ok');
 
-/* BAS-HEAD (daylink-1225): no switch function at all (app, crm, finance, tasks pages) or the part off = today's page; on = the title and the one chip, and never a word about lodging */
+/* BAS-HEAD: no switch function at all (app, crm, finance, tasks pages) or the part off = today's page; on = the shared sentence beside the title and the one mark in the card */
 {
   const vm = require('vm'), assert = require('assert'), fs = require('fs'), path = require('path');
   const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-close.js'), 'utf8');
   const draw = (switchOn, answer) => {
-    const sandbox = { txf: (words, vars) => words.replace(/\{(\w+)\}/g, (_, key) => vars[key]), esc: String, bkDate: String, peReturnStage: (r) => ({ lodge: !r.said }), answer };
+    const sandbox = { txf: (words, vars) => words.replace(/\{(\w+)\}/g, (_, key) => vars[key]), tx: (words) => words, esc: String, bkDate: String, peReturnStage: (r) => ({ word: r.said ? 'Lodged, as you said' : 'Prepared, not lodged', lodge: !r.said }), answer,
+      document: { createElement: () => ({}) } };
     if (switchOn !== undefined) sandbox.bookForm = () => switchOn;
     vm.createContext(sandbox);
     vm.runInContext(source, sandbox);
-    return vm.runInContext("[peBasTitle(answer, 'BAS'), peBasDueChipHTML(answer)]", sandbox);
+    return vm.runInContext("(() => { const node = { textContent: '', beside: [], append: (...said) => node.beside.push(...said) }; peBasTitlePaint(node, answer, 'BAS'); return [node.textContent, node.beside.map((n) => n.textContent).join(' | '), peBasDueChipHTML(answer)]; })()", sandbox);
   };
-  const open = { form: 'BAS', total_payable_minor: 0, period: { due: '2026-10-28', overdue: true } };
-  for (const off of [undefined, false]) assert.deepStrictEqual(Array.from(draw(off, open)), ['BAS', '']);
-  const [title, chip] = draw(true, open);
-  assert.strictEqual(title, 'BAS (prepared here)');
-  assert.ok(/class="pe-due over"/.test(chip) && /Due 2026-10-28, not closed here/.test(chip) && !/lodg/i.test(title + chip));
-  assert.ok(/, closed here</.test(draw(true, { form: 'BAS', total_payable_minor: 100000, period: { due: '2026-10-28', closed: true } })[1]));
-  assert.strictEqual(draw(true, { form: 'BAS', total_payable_minor: 233000, said: true, period: { due: '2026-10-28' } })[1], '');
-  assert.strictEqual(draw(true, { form: 'BAS', total_payable_minor: 0, period: { due: '2027-02-28', ended: false } })[1], ''); /* a running quarter: as today but for the title */
-  assert.deepStrictEqual(Array.from(draw(true, { form: 'VAT201', period: open.period })), ['BAS', '']);
-  assert.deepStrictEqual(Array.from(draw(true, { form: 'GST101', period_choices: [1], period: open.period })), ['BAS', '']);
-  assert.deepStrictEqual(Array.from(draw(true, { form: 'F5', short: 'GST return', period: open.period })), ['BAS', '']);
-  console.log('PASS BAS head: off = today, on = title + chip');
+  const open = { form: 'BAS', total_payable_minor: 0, authority: 'ATO', portal: 'ATO Online services for business', period: { due: '2026-10-28', overdue: true } };
+  for (const off of [undefined, false]) assert.deepStrictEqual(Array.from(draw(off, open)), ['BAS', '', '']);
+  const [title, beside, chip] = draw(true, open);
+  assert.strictEqual(title, 'BAS');
+  assert.strictEqual(beside, 'Prepared here, lodged in the ATO portal (ATO Online services for business) | Prepared here, lodged in the ATO portal');
+  assert.ok(/class="pe-due over"/.test(chip) && /Due 2026-10-28, not closed here/.test(chip));
+  assert.ok(/, closed here</.test(draw(true, { form: 'BAS', total_payable_minor: 100000, period: { due: '2026-10-28', closed: true } })[2]));
+  assert.ok(/>Lodged, as you said</.test(draw(true, { form: 'BAS', total_payable_minor: 233000, said: true, period: { due: '2026-10-28' } })[2]));
+  for (const form of [{ form: 'VAT201' }, { form: 'GST101', period_choices: [1] }, { form: 'F5', short: 'GST return' }]) assert.deepStrictEqual(Array.from(draw(true, Object.assign({ period: open.period }, form))), ['BAS', '', '']);
+  console.log('PASS BAS head: off = today, on = the sentence beside the title + one mark');
 }
 
 /* ── "What stands out" (cap-books-findings.js, part findings): off = nothing added; a check not looked at is never "nothing stands out" ── */
@@ -117,7 +116,9 @@ console.log('books-form-switch: ok');
   assert.strictEqual(F.ovFindBillsPage(), 'payables');
 
   /* LW25-16 · 17: the profit picture and the tax tile, only with the part on */
-  sandbox.CBDraw = { inside: {} };
+  const kit = { CBDraw: { seriesKit: {} } }; /* the real colour rule, from the chart's own file */
+  require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'chart-draw-inside.js'), 'utf8'), kit);
+  sandbox.CBDraw = kit.CBDraw;
   sandbox.bkMoney = (minor) => 'A$' + (minor / 100).toFixed(2);
   const months = [{ key: '2026-11', value: -130000 }, { key: '2026-12', value: 5000, hatch: true }];
   sandbox.bookForm = () => false;
@@ -137,7 +138,7 @@ console.log('books-form-switch: ok');
   const vm = require('vm'), assert = require('assert'), fs = require('fs'), path = require('path');
   const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-close.js'), 'utf8');
   const words = (text, vars) => text.replace(/\{(\w+)\}/g, (_, key) => vars[key]);
-  const sandbox = { tx: (text) => text, txf: words, esc: String, peTaxWord: () => 'GST', bkPlainMinor: (minor) => (minor / 100).toFixed(2), bkCsvCell: (v) => (String(v).includes(',') ? '"' + v + '"' : String(v)), peSel: (id) => '<' + id + '>', peReturnStage: (r) => ({ lodge: !r.said, word: 'So far' }), window: {}, on: false };
+  const sandbox = { tx: (text) => text, txf: words, esc: String, bkDate: String, peTaxWord: () => 'GST', bkPlainMinor: (minor) => (minor / 100).toFixed(2), bkCsvCell: (v) => (String(v).includes(',') ? '"' + v + '"' : String(v)), peSel: (id) => '<' + id + '>', peReturnStage: (r) => ({ lodge: !r.said, word: 'So far' }), window: {}, on: false };
   sandbox.bookForm = () => sandbox.on;
   /* whose books, from the real helper (books-acting.js): the export itself reads no session */
   const seat = { SESSION: { role: 'entity', name: 'Corner Cafe' }, tx: (text) => text };
@@ -161,7 +162,7 @@ console.log('books-form-switch: ok');
   assert.strictEqual(run('peBasExportButtonsHTML(answer)'), '<pr_export>');
   sandbox.PE_RET = { r: answer };
   assert.deepStrictEqual([run("peBasPickBare({ period: '2026-Q1' })"), run("peBasPickBare({ period: '2026-Q2' })")], [true, false]);
-  assert.strictEqual(run('peBasCsv(peBasFile(answer))'), 'return,BAS\r\nbusiness,Corner Cafe\r\nstatus,"prepared here, not lodged from here"\r\nperiod,Q1\r\ndue,2026-10-28\r\ncurrency,AUD\r\ncode,label,amount,tax\r\n1B,GST on purchases,433.45,\r\n,To pay,2330.00,\r\n,GST,830.00,\r\n,PAYG withheld,1500.00,\r\n');
+  assert.strictEqual(run('peBasCsv(peBasFile(answer))'), 'return,BAS\r\nbusiness,Corner Cafe\r\nstatus,"prepared here, not lodged from here"\r\nfigures,"Due 2026-10-28, closed here"\r\nperiod,Q1\r\ndue,2026-10-28\r\ncurrency,AUD\r\ncode,label,amount,tax\r\n1B,GST on purchases,433.45,\r\n,To pay,2330.00,\r\n,GST,830.00,\r\n,PAYG withheld,1500.00,\r\n');
   assert.ok(!/secret|2210/.test(run('JSON.stringify(peBasFile(answer))')));
   /* HAND: PAYG 1,000.00 to pay with a GST refund of 100.00: both are in the file */
   sandbox.answer = { ...answer, net_minor: -10000, payable_minor: 0, payg_payable_minor: 100000, total_payable_minor: 100000, closed_state: null };

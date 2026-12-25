@@ -1,12 +1,21 @@
-/* BAS-HEAD (books-form part 'bas'): one head box - the amount with its due chip, then one row of the pickers with Copy figures and Print. Off = none of this applies. */
+/* BAS-HEAD (books-form part 'bas'): one head box, ONE arrangement for every quarter and month - the amount with its parts (and due chip) and the ways out, then the pickers, then the one sentence. Only the Australian
+   return is meant: it alone has the Labels pick (#pr_s) beside its own total (pr-total). Off, not registered, VAT and India = none of this applies. */
 html.bf-bas #bk_body .pe-due{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid currentColor;align-self:center}
 html.bf-bas #bk_body .pe-due.over{color:var(--warn-2,#b45309)}
-html.bf-bas #bk_body [data-testid="pr-card"]:has([data-testid="pr-due-chip"]) [data-testid="pr-prepared"]{display:none}
-html.bf-bas #bk_body [data-testid="pr-card"]:has([data-testid="pr-due-chip"]) .pe-total{justify-content:flex-start;align-items:center;order:-1;flex:1 1 100%}
+html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s) .pe-total{justify-content:flex-start;align-items:center;order:-1;flex:1 1 100%}
+/* the sentence every period shares stands beside the title (cap-period-close.js peBasTitlePaint), never in the card */
+html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) [data-testid="pr-prepared"]{display:none}
+html.bf-bas #title .pe-beside{font:400 13px/1.3 var(--sans,system-ui);color:var(--muted-2);margin-inline-start:12px;white-space:nowrap}
+html.bf-bas #title .pe-beside-short{display:none}
+@media (max-width:999px){html.bf-bas #title .pe-beside-long{display:none}html.bf-bas #title .pe-beside-short{display:inline}}
+@media (max-width:420px){html.bf-bas #title .pe-beside{font-size:11.5px;margin-inline-start:8px}}
 @media (min-width:900px){
-  /* the amount, its chip and the ways out on the first row; the pickers have the whole second row, so the quarter and the labels read in full */
-  html.bf-bas #bk_body [data-testid="pr-card"]:has([data-testid="pr-due-chip"]) .pe-total{grid-column:1/3;grid-row:1}
-  html.bf-bas #bk_body [data-testid="pr-card"]:has([data-testid="pr-due-chip"]) .supacts{grid-column:3;grid-row:1}
-  html.bf-bas #bk_body [data-testid="pr-card"]:has([data-testid="pr-due-chip"]) .pe-form{grid-column:1/-1;grid-row:2;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr))}
-  html.bf-bas #bk_body [data-testid="pr-card"]:has([data-testid="pr-due-chip"]) .pe-form .pe-f>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) .pe-total{grid-column:1/3;grid-row:1;align-self:start;align-content:flex-start;min-height:52px;padding-top:0;gap:2px 8px}
+  /* two fixed lines: the amount with its mark, then its parts - the same height whether a period has parts or a long mark, so nothing jumps */
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s) [data-testid="pr-total-parts"]{order:1;flex:1 1 100%;margin:0!important;padding:0;font-size:13px;line-height:20px}
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s) .pe-due{padding:2px 8px;font-size:12.5px}
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) .supacts{grid-column:3;grid-row:1}
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) .pe-form{grid-column:1/-1;grid-row:2;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr))}
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) .pe-form .pe-f>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s) [data-testid="pr-tax-basis"]{grid-column:1/-1;padding:0}
 }
