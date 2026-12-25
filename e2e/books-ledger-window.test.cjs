@@ -69,6 +69,12 @@ const opened = async (read) => {
   assert.strictEqual(win.linesOf(reply, bank[0]).length, 3);
   ['ledger-window-all', 'ledger-window-twins', 'ledger-window-largest'].forEach((id) => assert.ok(new RegExp('class="bgb-views"[^>]*>(<button[^<]*</button>)*<button[^>]*data-testid="' + id + '"').test(html), id));
   ok('the window opens on money out, both counts shown, words through the string layer');
+  /* Athi 25 Dec 15:10: the two sides stand beside the account name, Close alone after them; how many and how much heads the list, not the filter row */
+  const at = (id) => html.indexOf('data-testid="' + id + '"');
+  assert.ok(at('ledger-window-title') < at('ledger-window-side') && at('ledger-window-side') < at('ledger-window-close') && !html.includes('class="grow"'));
+  assert.ok(html.includes('<div class="bgc-side"><b class="lw-count" data-testid="ledger-window-count">'), 'the count heads the list');
+  assert.ok(at('ledger-window-count') > at('ledger-window-chart') && html.split('ledger-window-count').length === 2, 'and is said once');
+  ok('the two sides beside the name, the count over the list');
   /* HAND, the bank ledger in December: brought forward 51,917.24, nothing in, 828.81 out, balance 51,088.43; opening + debit - credit = closing */
   const december = { currency: 'AUD', account: { name: 'Bank' }, opening_minor: 5191724, closing_minor: 5108843, lines: [{ date: '2026-12-02', dr_minor: 0, cr_minor: 82881, entry_id: 'e1' }] };
   const month = await opened(() => Promise.resolve(Object.assign({}, december)));
