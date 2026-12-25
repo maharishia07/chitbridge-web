@@ -11,12 +11,12 @@
  * Remind is bkRemind, one after another), the denied card (the server said "owner only" — the sentence, greyed).
  * ⚠️ Never error.message on a screen: a failure says what happened and offers Try again.
  */
-var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-kind.js); a page without that file does not throw */
 /* OWNS CB Finance, Collections: who owes the shop, how old, the limit, Remind, Receive
  * CALLED BY finance.html (after cap-books.js, list-ctl.js, rail-thread.js)
  * FLOW GET dues -> FIN.cur from the reply, else the books money -> CBList rows -> bkMoney / bkOwes
  * CARD 16-finance/cb-finance */
 'use strict';
+var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-kind.js); a page without that file does not throw */
 
 var FIN = { groups: null, gen: 0, rows: [], cur: null, state: 'loading', err: null, api: null, queue: null, back: null, unbilled: null, fu: null };
 /* WALK2 W36 (FIN-2): the open orders no bill names yet — GET /api/work/facts?unbilled=1 (lib/work-rows unbilledOf, open-orders' ONE billed test).
