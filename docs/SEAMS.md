@@ -47,7 +47,7 @@ of file each thing is; this says what already does the job.
 | 100 | `sentence` | `books-overpay.js` | one head's sentence: |
 | 100 | `items` | `books-store.js` | PERF1: |
 | 100 | `account` | `home-facts.js` | OMITTED: |
-| 95 | `lines` | `cart.js` |  |
+| 96 | `lines` | `cart.js` |  |
 | 95 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 95 | `register` | `regulation.js` | register(pack) → the pack — |
 | 95 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
@@ -88,10 +88,10 @@ of file each thing is; this says what already does the job.
 | 68 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 65 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
 | 64 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
+| 64 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 64 | `rate` | `convert.js` | A rate, with its evidence. |
 | 63 | `items` | `cap-entry-history.js` | the entry's story, oldest first; undated steps (a reversal the read names without a time) come last, in the or |
 | 63 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
-| 63 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 63 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 63 | `rules` | `docnumber.js` | the rule set for a country — |
 | 62 | `closeModal` | `app.html` |  |
@@ -105,11 +105,11 @@ of file each thing is; this says what already does the job.
 | 59 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 59 | `mine` | `crm.js` | `opt.removedOk`: |
 | 58 | `card` | `accounts-page-states.js` | A CLASSIC SCRIPT, NOT A MODULE: |
+| 58 | `shown` | `country-compare.js` | one side's value for the line: |
 | 58 | `shop` | `page-live.js` |  |
 | 58 | `gate` | `country-setup.js` | gate(h, entity): |
 | 57 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 57 | `order` | `cap-iddocs.js` | the document schemes in display order, cut to the ones this country's catalogue offers (all of them until the  |
-| 57 | `shown` | `country-compare.js` | one side's value for the line: |
 | 57 | `hold` | `orders.js` |  |
 | 57 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
 | 56 | `column` | `books-source-gen.js` | the extra insert column of a re-post (generation above 0 only); pushes its value → { columns, marks } |
@@ -126,13 +126,13 @@ of file each thing is; this says what already does the job.
 | 52 | `guard` | `amend.js` | would disturb what has gone out. |
 | 51 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 51 | `head` | `list-ctl.js` |  |
+| 50 | `group` | `cap-daybook-view.js` | the month's heading says how many entries it holds (the server's count); day and week keep their own figures |
 | 50 | `next` | `cap-stock.js` | the next level: |
 | 50 | `kept` | `cb-lock.js` | a kept value, or null |
 | 50 | `says` | `adopt.js` |  |
 | 50 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 49 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
 | 49 | `parts` | `books-ledger-window.js` | the scripts the window draws with: |
-| 49 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 49 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 48 | `modal` | `app.html` |  |
 | 48 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
@@ -158,6 +158,7 @@ of file each thing is; this says what already does the job.
 | 43 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 43 | `step` | `cart.js` |  |
 | 43 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
+| 42 | `side` | `books-grant-reports.js` |  |
 | 42 | `plan` | `books-missed-years.js` |  |
 | 42 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 42 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
@@ -165,7 +166,6 @@ of file each thing is; this says what already does the job.
 | 42 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 41 | `figures` | `bank-demo.js` |  |
 | 41 | `tabs` | `books-actions-view.js` |  |
-| 41 | `side` | `books-grant-reports.js` |  |
 | 41 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 41 | `inline` | `ui.js` | LEVEL 2: |
 | 41 | `payment` | `books-store.js` | const chequesTotal = async (db, e, all, partyId) => (await chequesPage(db, e, all, 1, partyId, 0)).total; |
@@ -185,6 +185,7 @@ of file each thing is; this says what already does the job.
 | 39 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 39 | `chart` | `fx-rates.js` |  |
 | 38 | `pick` | `assign-bar.js` | open the person popover (ui.dialog, the library popup) → done({ id·null, note }) on a press; nothing when it i |
+| 38 | `chip` | `screen-id.js` | var S = { app: |
 | 38 | `dialog` | `ui.js` | ui.dialog({ mount, title · titleText, titleId, titleTestid, subText, subClass, subId, footId, pop, testid, bod |
 | 38 | `summary` | `books-credit-waits.js` | the answer's `credit_waiting`: |
 | 38 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
@@ -197,15 +198,14 @@ of file each thing is; this says what already does the job.
 | 37 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
 | 37 | `shows` | `edition.js` |  |
 | 37 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
-| 37 | `chip` | `screen-id.js` | var S = { app: |
 | 37 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
 | 37 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
 | 37 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 36 | `typed` | `books-ledger-window.js` | the typed amount in minor units; null when the box is empty or is not an amount |
+| 36 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 36 | `governance` | `home-facts.js` | governance — |
 | 36 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
 | 36 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 36 | `heads` | `tax-lines.js` | The heads, summed. |
 | 35 | `show` | `accounts-page-views.js` |  |
 | 35 | `country` | `cap-catalogue.js` | the shop's country, off its own record (the pack the chip's words come from) |
-| 35 | `check` | `network-app.js` |  |
