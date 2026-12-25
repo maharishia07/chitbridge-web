@@ -90,6 +90,7 @@ W.run('shop-confirm-sheets', async (w) => {
     return { ok: fwd.every(Boolean) && back.every(Boolean), saw: 'Tab inside ' + fwd.filter(Boolean).length + '/10 · Shift+Tab inside ' + back.filter(Boolean).length + '/10' };
   });
   await w.step('P1', 'Place order (Enter) asks first: shop, lines, total, contact; nothing is posted yet', async () => {
+    w.screen('SCR037', 'the confirm sheet reads the cart line Basmati rice 5 kg and total 640');   /* screen log (MNT-43): credited only if this step passes */
     await page.locator('[data-testid="shop-cart-submit"]').focus();
     await page.keyboard.press('Enter');
     await page.waitForTimeout(400);
