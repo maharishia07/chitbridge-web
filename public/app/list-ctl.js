@@ -188,7 +188,7 @@
       /** the list's state, read back: what a page may ask without reaching into the instance */
       state: function () {
         return {
-          cols: inst.s.cols.slice(),
+          cols: (inst.s.cols || defaultCols(inst)).slice(), /* s.cols stays null until the person picks columns (CRM Groups: a named group drew a blank name) */
           widths: JSON.parse(JSON.stringify(inst.s.widths)),
           view: inst.s.view,
           group: inst.s.group,
@@ -2252,9 +2252,17 @@ ctx.limit = inst.limit;
       '</div>'
     );
   }
+  /** a cell that throws still draws blank, but never silently: one console warning per column of a mount */
+  function cellWarn(I, c, err) {
+    var said = I.cellsSaid || (I.cellsSaid = {});
+    if (said[c.key]) return;
+    said[c.key] = 1;
+    console.warn('list ' + I.key + ': column ' + c.key + ' failed to draw', err);
+  }
   function cellOf(I, c, row) {
     var v = safe(function () {
-      return c.cell ? c.cell(row) : row[c.key];
+      try { return c.cell ? c.cell(row) : row[c.key]; }
+      catch (err) { cellWarn(I, c, err); throw err; }
     }, '');
     if (v == null) v = '';
     return c.html ? String(v) : esc(v);
