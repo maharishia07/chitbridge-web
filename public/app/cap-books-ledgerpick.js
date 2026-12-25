@@ -176,21 +176,13 @@ function bkPickArrow(testId, glyph, word, entry) {
 
 /** the box that holds the open ledger's name */
 function bkPickBoxHTML(name) {
-  return '<input id="lp_q" data-testid="lp-box" class="lp-box" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lp_list" autocomplete="off" spellcheck="false" aria-label="' +
+  return '<input data-cbsid="CMP079-B05"' + bkPickMark() + ' id="lp_q" data-testid="lp-box" class="lp-box" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lp_list" autocomplete="off" spellcheck="false" aria-label="' +
     esc(tx('Ledger: number or name')) + '" value="' + esc(name) + '" data-name="' + esc(name) + '">';
 }
 
 /** the (hidden) list under the box */
-function bkPickList() {
-  var list = document.createElement('div');
-  list.id = 'lp_list';
-  list.setAttribute('data-cbsid', 'CMP079');
-  list.className = 'lp-list';
-  list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', tx('Ledgers'));
-  list.setAttribute('data-testid', 'lp-list');
-  list.hidden = true;
-  return list;
+function bkPickListBoxHTML() {
+  return '<div data-cbsid="CMP079"' + bkPickMark() + ' id="lp_list" class="lp-list" role="listbox" aria-label="' + esc(tx('Ledgers')) + '" data-testid="lp-list" hidden></div>';
 }
 
 /** put the box in the Ledgers title, where the ledger's name stood */
@@ -200,12 +192,13 @@ function bkPickMount(slot) {
   if (!heading || !bkPickOn() || !selection || selection.party) return;
   var entry = bkLtAcct(selection.code);
   if (!entry || heading.querySelector('#lp_q')) return;
-  var around = bkPickNeighbours(entry.code), list = bkPickList();
+  var around = bkPickNeighbours(entry.code);
   heading.innerHTML = bkPickBoxHTML(bkPickName(entry));
   var box = heading.firstChild;
   heading.insertBefore(bkPickArrow('lp-prev', '‹', 'Previous ledger', around.before), box);
   heading.appendChild(bkPickArrow('lp-next', '›', 'Next ledger', around.after));
-  title.appendChild(list);
+  title.insertAdjacentHTML('beforeend', bkPickListBoxHTML());
+  var list = title.lastElementChild;
   bkPickReset();
   bkPickWire(box, list);
 }
