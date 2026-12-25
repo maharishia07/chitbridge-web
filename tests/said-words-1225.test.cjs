@@ -29,6 +29,19 @@ ok('LW25-30: never signed off is a thing to do only for a seat that may sign off
   assert.ok(!reader.includes('To do') && reader.includes('Business bank account: not yet signed off against the bank statement.') && reader.includes('Open Bank') && !reader.includes('Sign off in Bank'), reader);
 });
 
+ok('LW25-28: a row of profit figures has one word and one sign rule', () => {
+  const ctx = vm.createContext({ tx: (w) => w });
+  const books = src('cap-books.js'), line = (name) => books.slice(books.indexOf('function ' + name), books.indexOf('\n', books.indexOf('function ' + name)));
+  vm.runInContext(line('bkProfitWord(') + '\n' + line('bkProfitShown('), ctx);
+  const say = (row) => [ctx.bkProfitWord(row), ...row.map((n) => ctx.bkProfitShown(n, row))].join(' | ');
+  assert.strictEqual(say([-500, -20]), 'Loss | 500 | 20');
+  assert.strictEqual(say([-810136, 0]), 'Loss | 810136 | 0');
+  assert.strictEqual(say([300, -20]), 'Profit (loss) | 300 | -20');
+  assert.strictEqual(say([-810136, 450000]), 'Profit (loss) | -810136 | 450000');
+  assert.strictEqual(say([0, 0]), 'Profit | 0 | 0');
+  assert.strictEqual(ctx.bkProfitWord(-1), 'Loss');
+});
+
 /* [file, how many times it must read CB_SAID at least, what it must never type again] */
 const READS = [
   ['cap-finance-pay.js', 1, /tx\('Held'\)/],

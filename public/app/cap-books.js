@@ -4448,9 +4448,10 @@ function bkExplainPaint(body) {
 /** the P&L's first line: Profit or Loss, its share of income and, beside last year, what it was */
 function bkPlLeadHTML(reply, comparison, currency) {
   var profit = reply.profit_minor; if (typeof profit !== 'number') return ''; /* BOOKS-TAX row 74: no figure = no line, never 'Profit 0.00' */
-  return bkResultHTML('pl-profit', bkProfitWord(profit), bkMoney(Math.abs(profit || 0), currency), profit < 0,
+  var row = [profit].concat(comparison ? comparison.profit_minor : []);
+  return bkResultHTML('pl-profit', bkProfitWord(row), bkMoney(bkProfitShown(profit, row), currency), profit < 0,
     (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
-    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(comparison.profit_minor, currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
+    (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(bkProfitShown(comparison.profit_minor, row), currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
 /** W-RH1-P2-PL: a firm seat reading a client's books has the Profit/Loss row as the one result (no bar above or below it); the owner keeps the bar */
@@ -4460,10 +4461,11 @@ function bkResultIsRow() { return typeof CBBooksActing !== 'undefined' && CBBook
 function bkPlProfitRow(reply, cmp, c) {
   if (!BK_PL_FOOT_ON || typeof reply.profit_minor !== 'number') return ''; /* row 74: the same, no figure = no row */
   var profit = reply.profit_minor;
-  var cells = [{ v: bkFig(Math.abs(profit || 0), c), tid: 'pl-total-profit' }];
-  if (cmp) cells.push({ v: bkFig(cmp.profit_minor, c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
+  var row = [profit].concat(cmp ? cmp.profit_minor : []);
+  var cells = [{ v: bkFig(bkProfitShown(profit, row), c), tid: 'pl-total-profit' }];
+  if (cmp) cells.push({ v: bkFig(bkProfitShown(cmp.profit_minor, row), c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
   cells.push({ v: bkPct(reply.profit_share_bp), wide: true });
-  return bkResultRowTag(bkStRow('bk-tot', esc(bkProfitWord(profit)), cells));
+  return bkResultRowTag(bkStRow('bk-tot', esc(bkProfitWord(row)), cells));
 }
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
 function bkPlNoCompareNote(reply) {
@@ -4547,15 +4549,14 @@ function bkBsSeed() {
 function bkBsShownDay(reply) { return bkShownAsAt(reply); }
 /** the ONE day a statement's heading may say (P1-3: the api's shown_as_at, the earlier of the day asked and the shop's today), else the day asked: the Trial balance heading and the Balance sheet read it here */
 function bkShownAsAt(reply) { return (reply && (reply.shown_as_at || reply.asOf)) || ''; }
-/** W20: the year's profit line carries its period: the server's own name (Net profit / Net loss) then fy_from to the heading day; no fy_from, no change */
-function bkProfitWord(minor) {
-  return tx(minor >= 0 ? 'Profit' : 'Loss');
-}
+function bkProfitWord(figures) { var row = [].concat(figures); return tx(!row.some(function (n) { return n < 0; }) ? 'Profit' : row.some(function (n) { return n > 0; }) ? 'Profit (loss)' : 'Loss'); } /* LW25-28: one word for a row of figures. A loss is called a loss: the P&L's bottom lines and columns and the balance sheet's profit line read this. W20: that line carries its period, fy_from to the heading day */
+function bkProfitShown(minor, figures) { return typeof minor !== 'number' || [].concat(figures).some(function (n) { return n > 0; }) ? minor : Math.abs(minor); } /* LW25-28: under the word Loss no figure carries a minus; under Profit (loss) a loss keeps it */
 function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
   if (x.role !== 'profit_to_date' || !reply.fy_from || !to) return x.name;
   var books = bkBooksStart(), from = books && books > reply.fy_from ? books : reply.fy_from; /* the year's profit starts where the P&L's own range starts: the year, or the day the books began when that is later */
-  return (x.amount_minor < 0 ? x.name.replace(/^Profit(?= for )/, bkProfitWord(x.amount_minor)) : x.name) + ' · ' + bkSpan(from, to);
+  var row = [x.amount_minor, x.prior_month_minor, x.prior_year_minor];
+  return (row.some(function (n) { return n < 0; }) ? x.name.replace(/^Profit(?= for )/, bkProfitWord(row)) : x.name) + ' · ' + bkSpan(from, to);
 }
 function bkBsPick(v) {
   BK_BS.kind = v; BK_BS.step = 0;
