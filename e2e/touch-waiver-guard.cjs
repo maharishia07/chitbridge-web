@@ -2,7 +2,7 @@
 /**
  * e2e/touch-waiver-guard.cjs — THE TOUCH RULE FINDING WAIVER, BOTH WAYS (ATHI-DECISIONS 13, 18 Dec 2026). Offline: a throw-away git repo, no browser, no server.
  *
- * OWNS      the proof that a PR body naming the finding it fixes (FW-/W-/AW-<n>, "FINDINGS row <n>", SEC-<n>, "cb-security finding") lets an EXISTING file stay at its
+ * OWNS      the proof that a PR body naming the finding it fixes (FW-/W-/AW-<n>, "FINDINGS row <n>", SEC-<n>, "cb-security finding", ACC-<n> since the owner, 25 Dec 2026) lets an EXISTING file stay at its
  *           score, and nothing else changes: (a) no finding named + same score FAILS · (b) finding named + same score PASSES · (c) finding named + score rises FAILS ·
  *           (d) a file at 0 PASSES with no body. Also: the body is read by one regex match, a label or branch name is never read, and a body naming nothing is the strict rule.
  * CALLED BY .github/workflows/ci.yml (web check job)
@@ -80,8 +80,8 @@ console.log('\n(d) a file at 0 passes with no body');
 ok(failOf(none, 'touch', 'zero.js').length === 0 && failOf(none, 'ratchet', 'zero.js').length === 0 && failOf(noBody, 'touch', 'zero.js').length === 0, 'zero.js: no touch or ratchet failure');
 
 console.log('\n(e) how the body is read: one regex match, the named forms only');
-const yes = ['W-RH1-P1-2', 'W-RH1-P2-LAND', 'FW6-19', 'FW24-R15', 'FW-11', 'W-3', 'AW-120', 'SEC-7', 'FINDINGS row 14', 'the cb-security finding on the keys route'];
-const no = ['W-RH-P1', 'W-RH1-P1-', 'FW6-', 'FW24-R', 'FW24-RR15', 'FW24-r15', 'qzx7-R15 kplm', 'XFW6-19x', '', 'no finding', 'FW-', 'FW-x', 'XFW-11', 'SEC-', 'FINDINGS row', 'finding 12', 'fw-11', '$(rm -rf /) `id` ${process.exit(1)}'];
+const yes = ['W-RH1-P1-2', 'W-RH1-P2-LAND', 'FW6-19', 'FW24-R15', 'FW-11', 'W-3', 'AW-120', 'SEC-7', 'FINDINGS row 14', 'the cb-security finding on the keys route', 'ACC-553'];
+const no = ['ACC', 'ACC-', 'ACC-x', 'ACC 553', 'acc-553', 'XACC-553', 'XYZ-553', 'QA-553', 'W-RH-P1', 'W-RH1-P1-', 'FW6-', 'FW24-R', 'FW24-RR15', 'FW24-r15', 'qzx7-R15 kplm', 'XFW6-19x', '', 'no finding', 'FW-', 'FW-x', 'XFW-11', 'SEC-', 'FINDINGS row', 'finding 12', 'fw-11', '$(rm -rf /) `id` ${process.exit(1)}'];
 ok(yes.every((text) => touchRule.findingNamed(text)), 'each named form is recognised: ' + yes.join(' | '));
 ok(no.every((text) => !touchRule.findingNamed(text)), 'junk, partial ids and shell text are not: ' + no.length + ' strings');
 ok(!touchRule.findingNamed(null) && !touchRule.findingNamed(undefined) && !touchRule.findingNamed(42), 'a missing or non-text body names nothing');

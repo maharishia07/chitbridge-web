@@ -8,8 +8,8 @@
  * and is shown through CBMoney.decimals + CBLocale.money, never rounded here.
  * ⭐ The two panels Athi named are the way in for parties (Customers / Suppliers): partyBooksHTML and
  * partyDueChipHTML are called from app.html's own row and detail painters, only once this file has loaded.
- */
-/* OWNS the Ledger screens (parties, statements, day book, reports, month lock, packs) and the books money helpers bkMoney / bkCur / bkYearStart
+ *
+ * OWNS the Ledger screens (parties, statements, day book, reports, month lock, packs) and the books money helpers bkMoney / bkCur / bkYearStart
  * CALLED BY accounts.html, app.html, crm.html, finance.html, tasks.html (ensureCap('books') or a script tag); cap-finance*.js and cap-crm*.js use its bkMoney
  * FLOW ensureCap('books') -> BK from GET /health (currency, year) -> each tab paints the server's figures -> money through bkMoney -> fmtMoney (no money stated: the bare amount)
  * CARD 16-finance/cb-finance */
@@ -3323,15 +3323,11 @@ async function bkLtLoad() {
     if (BK.lt.api) BK.lt.api.refresh();
   }
 }
-/** ACC-497: the entry a P&L / balance sheet drill line named is opened in the ledger it landed on (its journal and source show in place); said once, kept no longer */
+/** ACC-497: the entry a P&L / balance sheet / trial balance drill line named is opened in the ledger it landed on; said once, kept no longer (bkLgOpenEntry, cap-books-taccount.js) */
 function bkLgOpenWanted(lines) {
   var want = BK.lt.wantEntry;
   BK.lt.wantEntry = null;
-  if (!want || !BK.lt.api) return;
-  var hit = lines.filter(function (item) {
-    return (want.id && item.entry_id === want.id) || (want.no && item.entry_no === want.no);
-  })[0];
-  if (hit) BK.lt.api.open(String(hit._ix), true);
+  if (want && BK.lt.api && typeof bkLgOpenEntry === 'function') return bkLgOpenEntry(want, lines);
 }
 /* ── the list: a CBList declaration for the chosen ledger ── */
 var BK_NO_PARTY = 'No party';
@@ -3503,6 +3499,7 @@ function bkLgPeriodChanged() {
   BK.lt.noParty = false;
   if (BK.lt.api) BK.lt.api.refresh();
   bkLtLoad();
+  if (typeof bkTApply === 'function') bkTApply(); /* the T is read for the same period */
   bkLtBalReload();
 }
 /** ‹ Earlier · Later › for the Ledgers' period: the Day book's own step (bkDbStep: a day, a month, a financial year, or the same span), never past today */

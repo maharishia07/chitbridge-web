@@ -35,3 +35,7 @@
 #bk_lt .lt-tree .tn .tw{flex:0 0 16px}
 #bk_lt .lt-tree .tn .nm{flex:1 1 10ch;min-width:auto;max-width:calc(100% - 22px);overflow-wrap:break-word}
 #bk_lt .lt-tree .tn .am{flex:0 0 auto;min-width:min(var(--am-w,12ch),16ch);margin-inline-start:auto;white-space:nowrap}
+/* the T keeps the Statement's head row (period, Opening · Closing) above it: the same controls, the grid's rows and tools hidden */
+#bk_lt #lg_out.lg-tview,#lg_out.lg-tview{display:block!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;overflow:visible!important}
+#lg_out.lg-tview > :not(.cbl-title){display:none!important}
+.tac-open{padding:6px 12px 10px;border-bottom:1px solid var(--line);font-size:12px}
