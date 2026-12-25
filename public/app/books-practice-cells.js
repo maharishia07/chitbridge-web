@@ -275,6 +275,7 @@
   }
   /** the two places the firm goes from here: the client's books, and the return when one is named */
   function openActions(client) {
+    if (!root.CBBooksActing) return ''; /* the addresses are that file's; without it there is nowhere to send the firm */
     var say = practiceKit.escapeHtml, tell = practiceKit.translate, bas = client.bas || {};
     var link = function (key, href, label) { return '<a class="btn2 sm" data-cbsid="HOM001-P16" data-testid="practice-open-' + key + '-' + say(client.entity_id) + '" href="' + say(href) + '">' + say(tell(label)) + '</a>'; };
     return '<div class="bp-acts">' + link('books', landAddress(client.entity_id), 'Open the books') +
