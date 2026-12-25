@@ -20,7 +20,7 @@
  */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var ta = CBSTR.ta || (CBSTR.ta = {});
+  var tamil = CBSTR.ta || (CBSTR.ta = {});
   var pack = {
     '↑ accessible / leveling': '↑ அணுகக்கூடிய / சமன்',
     '↑ Your plan · what it entitles you to': '↑ உங்கள் திட்டம் · என்ன கிடைக்கும்',
@@ -466,7 +466,7 @@
     'Skip to content': 'உள்ளடக்கத்திற்குச் செல்',
     'Who can see my books': 'என் கணக்குகளை யார் பார்க்கலாம்'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) ta[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) tamil[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}
@@ -475,7 +475,7 @@
 /** Batch 2 — the remaining keys, so Tamil matches the shared key set exactly. */
 (function () {
   if (typeof CBSTR === 'undefined') return;
-  var ta = CBSTR.ta || (CBSTR.ta = {});
+  var tamil = CBSTR.ta || (CBSTR.ta = {});
   var pack = {
     'Off — received chits wait in the pool': 'அணைப்பு — வந்த சீட்டுகள் தொகுப்பில் காத்திருக்கும்',
     'Offer': 'சலுகை',
@@ -885,7 +885,7 @@
     'Info': 'தகவல்',
     'More': 'மேலும்'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) ta[k] = pack[k];
+  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) tamil[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (_) {}

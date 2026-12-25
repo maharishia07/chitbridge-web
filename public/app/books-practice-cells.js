@@ -250,7 +250,7 @@
     var reasons = (health.status === 'help' || health.status === 'watch') && health.reasons && health.reasons.length ? ' <span class="bp-mark" role="img" aria-label="' + say(health.reasons.join(' · ')) + '" title="' + say(health.reasons.join(' · ')) + '">&#9888;</span>' : '';
     if (minor == null) return withheldWord(client) ? card('profit', say(tell('Profit this quarter')), say(withheldWord(client)) + reasons, '') : '';
     var margin = health.gross_margin_pct == null ? '' : say(tell('Margin this quarter')) + ' ' + say(health.gross_margin_pct) + '%';
-    return card('profit', say(tell(minor < 0 ? 'Loss this quarter' : 'Profit this quarter')), say(practiceKit.money(Math.abs(minor), client.currency)) + reasons, margin, minor < 0);
+    return card('profit', say(tell(minor < 0 ? 'Loss this quarter' : 'Profit this quarter')), say(practiceKit.money(Math.abs(minor), client.currency)) + reasons, margin, minor < 0); /* sum-ok: the sign is said by the title "Loss", the figure is the server's */
   }
   /** sales this year to date; last year only when the server compared the two */
   function salesCard(client) {
@@ -263,7 +263,7 @@
   function lateCard(bas, late) {
     var say = practiceKit.escapeHtml, tell = practiceKit.translate, form = late.form || bas.form || '';
     var days = late.days_late == null ? '' : say(late.days_late) + ' ' + say(tell('days late'));
-    var period = late.label ? say(late.label) + (late.n > 1 ? ' (+' + say(late.n - 1) + ')' : '') : '';
+    var period = late.label ? say(late.label) + (late.n > 1 ? ' (+' + say(late.n - 1) + ')' : '') : ''; /* sum-ok: how many more late returns than the one named */
     return card('return', say(tell('Return late')), say(practiceKit.dayWords(late.due)), [say(form), days, period].filter(Boolean).join(' · '), true);
   }
   /** the return: the oldest late one in amber, else the next one due */
