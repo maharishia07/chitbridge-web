@@ -24,6 +24,7 @@ W.run('chart-sample', async (w) => {
 
   await open(1366);
   await w.step('S1', 'chart sample at 1366: 16 themes, each with the five kinds, each svg named and described', async () => {
+    w.screen('CHS001', '16 themes each draw the five chart kinds, each svg named and described');   /* screen log (MNT-43): credited only if this step passes */
     const r = await page.evaluate(() => ({
       panels: document.querySelectorAll('[data-testid^="cs-panel-"]').length,
       svgs: [...document.querySelectorAll('.panel svg')].length,

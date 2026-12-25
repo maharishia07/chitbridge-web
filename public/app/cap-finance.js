@@ -16,6 +16,7 @@
  * FLOW GET dues -> FIN.cur from the reply, else the books money -> CBList rows -> bkMoney / bkOwes
  * CARD 16-finance/cb-finance */
 'use strict';
+var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-kind.js); a page without that file does not throw */
 
 var FIN = { groups: null, gen: 0, rows: [], cur: null, state: 'loading', err: null, api: null, queue: null, back: null, unbilled: null, fu: null };
 /* WALK2 W36 (FIN-2): the open orders no bill names yet — GET /api/work/facts?unbilled=1 (lib/work-rows unbilledOf, open-orders' ONE billed test).
@@ -48,7 +49,7 @@ function finGroupFig(rows) {
 }
 /** FIN-15: the server's disputed figure said beside the amount ("In dispute ₹170"), '' when none */
 function finDisputeHTML(party) {
-  return Number(party.disputed_minor) > 0 ? '<div data-b="disputed" style="font-size:var(--fs-1);color:var(--warn-2)">' + esc(tx('In dispute')) + ' ' + esc(bkMoney(Number(party.disputed_minor), FIN.cur)) + '</div>' : '';
+  return Number(party.disputed_minor) > 0 ? '<div data-b="disputed" style="font-size:var(--fs-1);color:var(--warn-2)">' + esc(tx(CB_SAID.dispute)) + ' ' + esc(bkMoney(Number(party.disputed_minor), FIN.cur)) + '</div>' : '';
 }
 /** the unbilled orders in words: "1 order unpaid, not yet billed ₹420" (no figure when the orders are in two currencies — the server says null) — '' when none */
 function finUnbilledWords(unbilled) {

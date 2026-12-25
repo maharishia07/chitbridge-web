@@ -112,7 +112,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
     {
       const { ctx, p } = await open('owner', '#/tb', '[data-testid="tb-balanced"]', { width, tb: [LINE.never, LINE.none_by_date, LINE.not_shared] });
       const t = await line(p);
-      ok(/No bank sign-off yet/.test(t) && /No sign-off on or before this date/.test(t) && /not shared with you/.test(t), width + ' · P9.4 / P9.4b / not shared, each in words: ' + t);
+      ok(/not yet signed off against the bank statement\./.test(t) && /No sign-off on or before this date/.test(t) && /not shared with you/.test(t), width + ' · P9.4 / P9.4b / not shared, each in words: ' + t);
       await ctx.close();
     }
     {

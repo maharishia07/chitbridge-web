@@ -10,6 +10,7 @@ const FIXED = new Date('2026-11-27T05:00:00Z');
 class FakeDate extends Date { constructor(...a) { super(...(a.length ? a : [FIXED])); } static now() { return FIXED.getTime(); } }
 const root = { Date: FakeDate, String, Number, Array, Object, JSON, Math, console };
 root.window = root; vm.createContext(root);
+vm.runInContext(require('./said-kit.cjs').SAID, root);
 root.CBBooksGrantKit = { viewState: { day: '', period: null }, words: (w) => w, afterYearEnd: () => false };
 root.esc = (x) => String(x); root.shopDay = (x) => x;
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public/app/books-grant-reports.js'), 'utf8'), root);

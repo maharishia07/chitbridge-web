@@ -26,6 +26,7 @@ const cx = vm.createContext({
 });
 let ALLOCS = [];
 const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public/app/day-book-kind.js'), 'utf8'); /* FW-11: the word by side is the one helper */
+vm.runInContext(require('../tests/said-kit.cjs').SAID, cx);
 vm.runInContext(kindSrc.slice(kindSrc.indexOf('function docWordOfSide('), kindSrc.indexOf('\n}\n', kindSrc.indexOf('function docWordOfSide(')) + 3), cx);
 cx.BK = { dues: {}, stmt: {}, owed: {}, mk: null };
 const BK = cx.BK;
@@ -37,7 +38,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) bad
 const FU = (o) => Object.assign({ not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok' }, o);
 
 /* W15-94 · the five words, one list */
-ok(JSON.stringify(f.BK_FOLLOW.map((x) => x[1])) === JSON.stringify(['Current', '1–30 days', '31–60 days', '61–90 days', '90+ days']), 'the five ageing words: Current · 1–30 · 31–60 · 61–90 · 90+');
+ok(JSON.stringify(f.BK_FOLLOW.map((x) => x[1])) === JSON.stringify(['Not due', '1–30 days', '31–60 days', '61–90 days', 'Over 90 days']), 'the five ageing words: Not due · 1–30 · 31–60 · 61–90 · Over 90');
 ok(f.bkFollowWord('lt_1m') === '', 'a pack month bucket is no word of this screen (there is no "Other")');
 
 /* Northside: 135,300 owed; 6,600 not due, the rest 31–60 late (the walk's AU numbers) */
@@ -47,7 +48,7 @@ BK.dues = { n: north };
 const next = f.bkDuesNext(north, 'AUD', 'dues');
 ok(!/data-b="d31_60"/.test(next) && /Reading the bills/.test(next), 'the next level has ONE ageing, the bands of the bills panel (GET /party/:id/bills): no second list of age rows here');
 ok(!/Other/.test(next) && !/data-b="other"/.test(next), 'no "Other" row, whatever the pack sends');
-ok(f.bkDuesAge({ follow_up: FU({ not_due: 5 }) }) === 'Current' && f.bkDuesAge({ follow_up: FU({}) }) === '' && f.bkDuesAge({}) === '', 'all not yet due = Current; nothing owed or no answer = no word');
+ok(f.bkDuesAge({ follow_up: FU({ not_due: 5 }) }) === 'Not due' && f.bkDuesAge({ follow_up: FU({}) }) === '' && f.bkDuesAge({}) === '', 'all not yet due = Not due; nothing owed or no answer = no word');
 
 /* no due date: the screen says so */
 const nodue = Object.assign({}, north, { follow_up: FU({ d61_90: 100000, worst: 'd61_90', no_terms_minor: 100000, terms: 'not_set' }) });
@@ -57,7 +58,7 @@ ok(/M100000 has no due date — aged from the bill date/.test(f.bkDuesNext(nodue
 const advHeld = { party_id: 'h', side: 'customer', balance_minor: 60000, advance_minor: 40000, disputed_minor: 100000, oldest_due: '2026-10-31', follow_up: FU({ d31_60: 100000, worst: 'd31_60' }) };
 BK.dues.h = advHeld;
 const heldNext = f.bkDuesNext(advHeld, 'AUD', 'dues');
-ok(/data-b="advance">M40000 paid in advance is not yet used against a bill/.test(heldNext) && /data-b="disputed">Disputed <b>M100000</.test(heldNext), 'FIN-15b: advance 400.00 + disputed 1,000.00: the strip says both, from the row');
+ok(/data-b="advance">M40000 paid in advance is not yet used against a bill/.test(heldNext) && /data-b="disputed">In dispute <b>M100000</.test(heldNext), 'FIN-15b: advance 400.00 + disputed 1,000.00: the strip says both, from the row');
 ok(!/data-b="advance"/.test(f.bkDuesNext(Object.assign({}, advHeld, { advance_minor: 0 }), 'AUD', 'dues')) && !/data-b="advance"/.test(f.bkDuesNext(Object.assign({}, advHeld, { advance_minor: null }), 'AUD', 'dues')), 'FIN-15b: no advance (0 or null, a cost-blind seat) says nothing');
 
 /* Payables: the same five, from the supplier row */

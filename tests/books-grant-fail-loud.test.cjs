@@ -29,6 +29,7 @@ function world(markupThere, role, view, acting) {
   };
   root.window = root; root.globalThis = root;
   const context = vm.createContext(root);
+  vm.runInContext(require('./said-kit.cjs').SAID, context);
   PARTS.forEach((f) => vm.runInContext(view && f.endsWith('books-grant-view.js') ? view : read(f), context, { filename: path.join(__dirname, '..', f) /* the REAL path: the run recorder credits only a path under the repo */ }));
   const answer = { rows: [], entries: [], periods: [], currency: 'AUD' };
   const options = { member: { id: 'c1', name: 'Client', role, posting: '' }, stores: [], call: () => Promise.resolve(answer), mountList() {}, sheet() {}, closeSheet() {}, onBack() {}, onSwitch() {}, onEnded() {}, view: 'daybook' };

@@ -11,6 +11,7 @@ const ROOT = path.join(__dirname, '..', 'public');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 let bad = 0;
 const say = (label, ok, detail) => { console.log('  ' + String(label).padEnd(40) + '· ' + detail + '  ' + (ok ? 'OK' : (bad++, 'FAILED'))); };
+const SL = require('./lib/screen-log.cjs').hook('lab-kit-promise');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 
 /* the acts and what each must say: title, button, for whom, from when (written here, not read back from the kit) */
 const ACTS = [
@@ -54,6 +55,7 @@ const squash = (s) => String(s).replace(/\s+/g, ' ').trim();
     say(act.label + ': text before saving = popup', same, same ? 'identical' : 'popup "' + squash(seen.popup.text) + '" vs "' + squash(seen.shown.text) + '"');
     const says = [seen.popup.title === act.title, seen.popup.ok === act.ok, /Spend and save/.test(seen.popup.text), /every bill of/.test(seen.popup.on), squash(seen.popup.text).includes('For: ' + act.who), squash(seen.popup.text).includes('From: ' + act.from)];
     say(act.label + ': title, button, what, on what, whom, when', says.every(Boolean), says.join(','));
+    SL.read('SCR042', 'the confirm sheet painted by the lab kit reads the act title and button', says.every(Boolean));
   }
 
   /* v2: the right-hand pane (an open saved offer) says exactly what the popup of its next step says */

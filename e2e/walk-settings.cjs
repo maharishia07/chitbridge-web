@@ -54,6 +54,7 @@ const walk = async (w) => {
 
   await shop();
   await w.step('T1', 'CB Settings -> Your shop: the GSTIN and address the bill prints, and the business identity with its state and PIN', async () => {
+    w.screen('SCR035', 'Your shop shows the GSTIN, address, state and PIN of the business');   /* screen log (MNT-43): credited only if this step passes */
     const card = await page.$eval('[data-testid="shop-card"]', (n) => [...n.querySelectorAll('input,textarea')].map((i) => i.value).concat([...n.querySelectorAll('[data-testid="pf-tax-id"]')].map((i) => i.textContent)).join(' | ')) /* ABN-HOME 16 Dec: the tax number is shown read-only, typed at Country setup */.catch(() => '');
     const idv = await page.$eval('[data-testid="vault-only-identity"]', (n) => [...n.querySelectorAll('input,textarea,select')].map((i) => i.value).join(' | ')).catch(() => '');
     return { ok: /33AABCK1234F1Z6/.test(card) && /Bazaar/.test(card) && /Tamil Nadu/.test(idv) && /625001/.test(idv), saw: 'shop: ' + card.slice(0, 70) + ' · identity: ' + idv.slice(0, 70) };

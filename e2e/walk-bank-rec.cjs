@@ -35,6 +35,7 @@ const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs'),
 const J = C.json;
 let pass = 0, fail = 0;
 const ok = (id, c, m) => { if (c) { pass++; console.log(id + ' · PASS · ' + m); } else { fail++; console.log(id + ' · FAIL · ' + m); } };
+const SL = require('./lib/screen-log.cjs').hook('walk-bank-rec');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 const tok = (c) => { const e = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return e({ alg: 'none' }) + '.' + e(Object.assign({ exp: Math.floor(TD.nowMs() / 1000) + 3600 }, c)) + '.x'; };
 const OWNER = { token: tok({ identity_id: 'ent-M', identity_type: 'entity' }), role: 'entity', name: 'Mayur', entity: 'Mayur Bhavan', entityId: 'ent-M' };
 const VIEWER = { token: tok({ identity_id: 'act-9', identity_type: 'actor', parent_entity_id: 'ent-M', parent_entity_name: 'Mayur Bhavan', display_name: 'Auditor', access_level: 'viewer' }), role: 'actor', name: 'Auditor', entity: 'Mayur Bhavan', entityId: 'ent-M' };
@@ -146,6 +147,7 @@ function stand() {
   /* ── B1 ── */
   const c = {}; for (const k of ['settled', 'told', 'matched', 'suggested', 'bank-only']) c[k] = await st(p, k);
   ok('B1', c.settled === 1 && c.told === 2 && c.matched === 1 && c.suggested === 1 && c['bank-only'] === 1, 'settled 1 · told 2 · matched 1 · suggested 1 · needs you 1 ' + JSON.stringify(c));
+  SL.read('SCR012', 'the bank lines count settled 1, told 2, matched 1, suggested 1, bank-only 1', c.settled === 1 && c.told === 2 && c.matched === 1 && c.suggested === 1 && c['bank-only'] === 1);
   ok('B1', (await statusOf(p, 0)) === 'settled' && (await statusOf(p, 1)) === 'told' && (await statusOf(p, 2)) === 'told' && (await statusOf(p, 3)) === 'matched', 'Ravi settled · Kumar told (ref) · the cash deposit told by two advices · my cheque matched');
   ok('B1', (await p.locator('[data-testid="bank-notice"]').count()) === 0, 'one count: the head carries no second "lines need you" number (the chips and the band count them)');
   await p.screenshot({ path: path.join(SHOTS, 'walk-bank-rec-lines.png') });

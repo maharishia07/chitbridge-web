@@ -185,12 +185,16 @@ function bkLtPartyNodes(entry, list) {
     };
   });
 }
+/** the ONE search rule for a ledger: its number's beginning, or any part of its name (the tree's find box and the title's switch box) */
+function bkLtLedgerHit(entry, query, matches) {
+  return String(entry.code).indexOf(query) === 0 || matches(entry.name, bkShort(entry, entry.name));
+}
 /** a band's control ledgers (always listed, with their parties) that the find box keeps */
 function bkLtCtrlKids(item, query, matches) {
   var kids = [];
   item.ctrl.forEach(function (entry) {
     var all = bkLtParties(entry.code),
-      self = !query || String(entry.code).indexOf(query) === 0 || matches(entry.name, bkShort(entry, entry.name));
+      self = !query || bkLtLedgerHit(entry, query, matches);
     var matched = all.filter(function (element) {
       return matches(element.party_no, element.name, bkShort(element, element.name));
     });
@@ -204,7 +208,7 @@ function bkLtGroupKids(item, query, matches) {
   var kids = [];
   item.groups.forEach(function (group, groupIndex) {
     var list = group.accts.filter(function (entry) {
-      if (query) return String(entry.code).indexOf(query) === 0 || matches(entry.name, bkShort(entry, entry.name)); /* a search finds a hidden ledger too (W15-106) */
+      if (query) return bkLtLedgerHit(entry, query, matches); /* a search finds a hidden ledger too (W15-106) */
       return bkLtShown(entry.code);
     });
     if (!list.length) return;
@@ -237,12 +241,15 @@ function bkLtNodes() {
 function bkLtShown(code) {
   return BK.lt.all || bkLtActive(code);
 }
-/** the ONE 'with activity' rule (the tree and its count both ask it): moved in the period, or the open ledger; with no opening read every ledger counts */
+/** did the ledger move in the period shown; with no opening read every ledger counts */
+function bkLtMoved(code) {
+  var balances = BK.lt.bal;
+  return !balances || !balances.act || !!balances.act[String(code)];
+}
+/** the ONE 'with activity' rule (the tree and its count both ask it): moved in the period, or the open ledger */
 function bkLtActive(code) {
-  var b = BK.lt.bal,
-    sel = BK.lt.sel;
-  if (!b || !b.act) return true;
-  return !!b.act[String(code)] || !!(sel && !sel.party && sel.code === String(code));
+  var sel = BK.lt.sel;
+  return bkLtMoved(code) || !!(sel && !sel.party && sel.code === String(code));
 }
 /** the two counts of the switch: NOPR9 R5#17 one count, read from the SAME ledgers bkLtNodes lists: the control accounts (always listed, with their parties) count as ledgers, and 'with activity' asks bkLtShown, the rule the tree itself uses (so the open ledger counts too; before, '14' stood over 16 listed) */
 function bkLtCounts() {
@@ -273,7 +280,7 @@ function bkLtHeadHTML() {
       );
     };
   return (
-    '<div class="lt-asof" data-testid="lt-asof">' + esc(txf('Balance at {date}', { date: bkDate(figures.asOf) })) + '</div>' +
+    '<div class="lt-asof" data-testid="lt-asof">' + esc(txf(CB_SAID.balanceAsAt, { date: bkDate(figures.asOf) })) + '</div>' +
     (figures.act
       ? '<div class="lt-segs" role="group" aria-label="' + esc(tx('Which ledgers')) + '" data-testid="lt-segs">' +
         segment('act-on', 'With activity', counts.active, on, 'CMP042-B26') +
