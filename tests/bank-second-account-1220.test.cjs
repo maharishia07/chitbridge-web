@@ -76,9 +76,19 @@ let ran = 0; const ok = (c, m) => { assert(c, m); ran++; console.log('  ok  ' + 
     ok(added.ok === true && calls.length === 1, name + ': on the role-bank account it still posts (' + calls[0] + ')');
   }
   book.acct = '1540'; calls.length = 0;
-  const supplierExpense = { event: Object.assign({ type: 'bank_expense_supplier', class: 'rent', paid_from: 'bank', supplier: PARTY.id, amount: 10 }, base), line, party: PARTY };
-  const refusedSupplier = await post(itemOf('bank_expense_supplier', supplierExpense));
-  ok(refusedSupplier.ok === false && refusedSupplier.code === 'BANK_ACCOUNT_NO_ROLE' && calls.length === 0, 'a supplier expense of the bank ledger the owner added stays refused (the engine rule posts by mode: named open)');
+  /* FIN-128 (25 Dec): a cost to a listed supplier is a cost like any other: it names the statement's own ledger by code (api books-bank-tax bankExpenseSupplier; proven by the api's bank-second-account.realstack step 8) */
+  const SUPPLIER = Object.assign({}, PARTY, { name: 'Bright', kind: 'supplier' });
+  const supplierCost = (party) => ({ event: Object.assign({ type: 'expense', class: 'rent', paid_from: 'bank', amount: 10 }, base), line, party });
+  bodies.length = 0;
+  const onSecond = await post(itemOf('supplier_cost', supplierCost(SUPPLIER)));
+  ok(onSecond.ok === true && calls.length === 1 && bodies[0].kind === 'bank_expense_supplier' && bodies[0].paid_from === '1540' && bodies[0].supplier === SUPPLIER.id, 'a supplier expense of the bank ledger the owner added posts, on that ledger by its code');
+  calls.length = 0;
+  const forCustomer = await post(itemOf('customer_cost', supplierCost(PARTY)));
+  ok(forCustomer.ok === false && forCustomer.code === 'BANK_ACCOUNT_NO_ROLE' && calls.length === 0, 'a cost naming a customer stays refused');
+  book.acct = '1560';
+  const noGroupSupplier = await post(itemOf('supplier_cost', supplierCost(SUPPLIER)));
+  ok(noGroupSupplier.ok === false && noGroupSupplier.code === 'BANK_ACCOUNT_NO_ROLE' && calls.length === 0, 'and on a ledger in no cash or bank group it is still refused');
+  book.acct = '1540';
   ok(cx.bkbModeOf(book.accts, '1540') === null && cx.bkbModeOf(book.accts, '1540', 'payment').account === '1540' && cx.bkbModeOf(book.accts, '1500', 'payment').account === undefined && cx.bkbModeOf(book.accts, '1510', 'payment').mode === 'cash' && cx.bkbModeOf(book.accts, '9999', 'payment') === null, 'bkbModeOf: the plain answer is unchanged; as payment it names a roleless bank ledger by its code, a role ledger by its mode, an unlisted one not at all');
   calls.length = 0;
   ok((await post(itemOf('transfer', transfer))).ok === true && calls.length === 1, 'a transfer on the account with no role still posts');

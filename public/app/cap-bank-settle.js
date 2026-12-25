@@ -29,10 +29,14 @@ function bkbNoRoleToast() {
   refusalFacts(new Error(words), { code: BKB_NO_ROLE }); /* the one place a refusal's code is kept for the toast (core.js) */
   toast(words);
 }
+/** a cost paid to a supplier (the event is an expense, or the api's bank_expense_supplier kind); a party who is a customer is not one */
+function bkbCostToSupplier(item, kind) {
+  return ['expense', 'bank_expense_supplier'].includes(kind) && (item.party || {}).kind !== 'customer';
+}
 /** the post adapter, refusing every kind but a transfer for an account with no cash or bank role before any door is called; its batch door skips such a line so it comes here one by one */
 function bkshGuardPost(post) {
   const own = () => bkshBook().stmtAcct || bkshBook().acct, kind = (item) => CBBankPost.typeOf(item.event);
-  const named = (item) => !!(item.party || (item.event || {}).party), onLedger = (item) => bkbModeOf(bkshBook().accts, own(), 'payment') && (BKB_PAYMENT_KINDS.includes(kind(item)) || (BKB_LEDGER_KINDS.includes(kind(item)) && !named(item))); /* a cost paid to a NAMED supplier is the bank_expense_supplier kind, which is not widened: still refused */
+  const named = (item) => !!(item.party || (item.event || {}).party), onLedger = (item) => bkbModeOf(bkshBook().accts, own(), 'payment') && (BKB_PAYMENT_KINDS.includes(kind(item)) || bkbCostToSupplier(item, kind(item)) || (BKB_LEDGER_KINDS.includes(kind(item)) && !named(item))); /* a cost to a named supplier names its ledger by code like any cost (api books-bank-tax bankExpenseSupplier, ruling 30 Nov) */
   const refused = (item) => bkbRoleless(bkshBook().accts, own()) && !BKB_NO_ROLE_PASSES.includes(kind(item)) && !onLedger(item);
   const guarded = async (item) => (refused(item) ? bkbNoRoleRefusal() : post(item));
   return Object.assign(guarded, post, { batchable: (item) => !refused(item) && post.batchable(item) });
