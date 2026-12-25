@@ -28,6 +28,12 @@ const ROOT = path.join(__dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
+require('./lib/ready-manifest.cjs');   /* a plain run starts as CI's shard starts it */
+/* a later word on the Home, as any read that comes back after the first paint writes one */
+const laterWord = (p) => p.evaluate(() => { if (typeof alert_ === 'function') alert_('later-word', 'warn', '!', 'A later word', '', 'Open', '/books.html'); });
+/* does Do first end its wait? read once it has had ten seconds */
+const stopsLoading = (p) => p.waitForFunction(() => { const df = document.querySelector('[data-testid="ix2-dofirst"]'); return !!df && !!df.textContent.trim() && !/Still loading/.test(df.textContent); }, null, { timeout: 10000 }).then(() => true, () => false);
+const rows = (p, id) => p.locator('[data-slot="alerts"] [data-testid="' + id + '"]').count();
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, o) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
@@ -176,6 +182,7 @@ function route(S, r) {
   await t3.waitForTimeout(800);
   const pt = await t3.innerText('body'); ok(await t3.locator('[data-testid="till-paired"]').count() === 0 && !/paired to|Pair here/.test(pt), '4 · paired to ANOTHER shop (device A, signed in to B) → Home has no pairing text at all (F-49)');
   ok(await t3.getAttribute('[data-testid="shell-card-till"]', 'href') === '/till.html', '4 · the Counter door is the plain till address: it opens for the signed-in shop');
+  ok(await rows(t3, 'close-first') === 0 && await rows(t3, 'gate-notice') === 0, '4 · no other shop on this browser → neither row');
   await t3.screenshot({ path: path.join(__dirname, 'shots', 'one-person-index-amber.png') }).catch(() => {});
   await t2.evaluate(() => ['cb_till_shop@abc1', 'cb_till_shopname@abc1', 'cb_till_key', 'cb_till_lastslot'].forEach((k) => localStorage.removeItem(k)));
   await t3.waitForFunction(() => !document.querySelector('[data-testid="till-paired"]'), null, { timeout: 5000 }).catch(() => {});
@@ -253,14 +260,16 @@ function route(S, r) {
   const slot9 = await t6.evaluate(() => (typeof SHELL === 'undefined' ? 'no SHELL' : 'alerts slot ' + (SHELL.slots && SHELL.slots.alerts ? 'there' : 'missing') + ', ready ' + typeof SHELL.ready)).catch((e) => 'probe threw ' + e.message);
   const gone9 = await fake.evaluate(() => 'left=' + window.__left + ' channel=' + !!window.__c).catch((e) => 'fake gone: ' + e.message);
   ok(/This browser still holds Alpha Timers: an app tab open\. Close it first\./.test(await t6.textContent('[data-slot="alerts"]')), '9 · the index with A\'s app tab open → the close-first row (it says "' + (await t6.textContent('[data-slot="alerts"]').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160) + '" at ' + await where(t6) + '; traces now: ' + seen9 + '; the A tab: ' + gone9 + '; ' + slot9 + '; page errors: ' + JSON.stringify(threw.slice(-2)) + ')');
-  ok(await t6.locator('#f_cat .f').count() === 0, '9 · and no facts while it is there');
+  await laterWord(t6);
+  ok(await rows(t6, 'close-first') === 1 && await rows(t6, 'later-word') === 1, '9 · a later word does not wipe the close-first row (' + await rows(t6, 'close-first') + ' row)');
+  ok(await stopsLoading(t6), '9 · Do first does not stay on "Still loading" while the row stands');
   ok(await t6.locator('[data-testid="till-paired"]').count() === 0, '9 · Home says nothing about what the counter is paired to (F-49)');
   await t6.screenshot({ path: path.join(__dirname, 'shots', 'one-person-index-close.png') }).catch(() => {});
   /* the row's absence is already red above (step 9, KNOWN in run-shard.cjs); the click is skipped so steps 10 and 11 still run */
   if (await t6.locator('[data-testid="close-first-go"]').count()) await t6.click('[data-testid="close-first-go"]');
-  await t6.waitForFunction(() => /7/.test((document.getElementById('f_cat') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  const drawn9 = await stopsLoading(t6);
   ok(await fake.evaluate(() => window.__left) === 1, '9 · the A tab was told to leave');
-  ok(/\b7\b/.test(await t6.textContent('#f_cat', { timeout: 2000 }).catch(() => '')) && await t6.locator('[data-testid="close-first"]').count() === 0, '9 · cleared → the index shows Tally Test\'s facts');
+  ok(drawn9 && /Tally Test/.test(await t6.textContent('[data-testid="shell-shop"]').catch(() => '')) && await rows(t6, 'close-first') === 0, '9 · cleared → the Home of Tally Test is read and no row is left');
 
   /* ── 10 · START WITH A CLEAN BROWSER — a fresh context where service workers may register, as in a real one ── */
   {
@@ -415,15 +424,18 @@ function route(S, r) {
     ok(await dumpA(pa) === before, '11a · A\'s database, queue rows, fallback row, cb_till_key and @' + SFX + ' keys are byte-identical before and after (' + before.length + ' bytes)');
     ok(await ls(pa, 'cb_till_key') === 'KEY-A' && await ls(pa, 'cb_till_lastslot') === SLOT, '11a · the counter key and slot are still A\'s');
     await pa.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-signin.png') });
-    /* a notice that is not there is already red above (OB-2 in e2e/known-lines.json); the click is skipped so the rest of step 11 runs */
+    /* a notice that is not there is already red above; the click is skipped so the rest of step 11 runs */
     if (await pa.locator('[data-testid="gate-notice-x"]').count()) await pa.click('[data-testid="gate-notice-x"]');
-    ok(await pa.locator('[data-testid="gate-notice"]').count() === 0, '11a · the notice is dismissible');
+    await laterWord(pa);
+    ok(await pa.locator('[data-testid="gate-notice"]').count() === 0, '11a · the notice is dismissible, and a later word does not bring it back');
     /* the index page: the same words, no button needed, the facts still show */
     const pi = await tabOf(ca, '/');
     await pi.waitForSelector('[data-testid="gate-notice"]', { timeout: 15000 }).catch(() => {});
-    await pi.waitForFunction(() => /7/.test((document.getElementById('f_cat') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+    const drawnI = await stopsLoading(pi);
     ok((await pi.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^!/, '') === WORDS + 'Dismiss' && await pi.locator('[data-testid="close-first"]').count() === 0, '11a · the index shows the same words, and no close-first row');
-    ok(/\b7\b/.test(await pi.textContent('#f_cat', { timeout: 2000 }).catch(() => '')), '11a · and B\'s own figures (7 products)');
+    ok(drawnI && /Tally Test/.test(await pi.textContent('[data-testid="shell-shop"]').catch(() => '')), '11a · and B\'s own Home is read, not left on "Still loading"');
+    await laterWord(pi);
+    ok(await rows(pi, 'gate-notice') === 1 && await rows(pi, 'later-word') === 1, '11a · a later word does not wipe the unsent-bills line');
     await pi.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-index.png') });
 
     /* ── (e) the kept bills are still sendable: the counter opens against a stand-in, with A's key ── */
