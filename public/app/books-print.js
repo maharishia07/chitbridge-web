@@ -69,10 +69,10 @@
     var columns = head && head.rows[0] ? head.rows[0].cells.length : 2;
     var top = function (cls, words) { return words ? '<tr><th class="top ' + cls + '" colspan="' + columns + '">' + root.esc(words) + '</th></tr>' : ''; };
     var heads = head && head.rows[0] ? paperRow(head.rows[0], false).replace('<tr class="', '<tr class="cols ') : '';
-    var who = whose();
+    var owner = whose();
     return (columns > 8 ? '<style>@page{size:A4 landscape;margin:10mm}</style>' : '<style>@page{size:A4 portrait;margin:12mm}</style>') +
-      '<table><thead>' + top('name', who.name) + top('title', page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
-      top('facts', who.facts) + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
+      '<table><thead>' + top('name', owner.name) + top('title', page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
+      top('facts', owner.facts) + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
   }
   /** take the sheet away */
   function clear() {

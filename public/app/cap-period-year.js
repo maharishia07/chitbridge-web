@@ -155,9 +155,9 @@ function peReturnPrintRow(box, hasTax, currency) {
 }
 /** the business and its tax number over a printed return, from the statements' own print head (books-print.js) */
 function peReturnWhoHtml() {
-  const who = typeof CBBooksPrint !== 'undefined' ? CBBooksPrint.whose() : null;
-  if (!who || !who.name) return '';
-  return '<div class="pr-print-who" data-testid="pr-print-who"><b>' + esc(who.name) + '</b>' + (who.facts ? '<div class="pe-note">' + esc(who.facts) + '</div>' : '') + '</div>';
+  const owner = typeof CBBooksPrint !== 'undefined' ? CBBooksPrint.whose() : null;
+  if (!owner || !owner.name) return '';
+  return '<div class="pr-print-who" data-testid="pr-print-who"><b>' + esc(owner.name) + '</b>' + (owner.facts ? '<div class="pe-note">' + esc(owner.facts) + '</div>' : '') + '</div>';
 }
 /** the top of the printed return: the form's name, the authority, the period and its due date, then the basis */
 function peReturnPrintTop(answer) {

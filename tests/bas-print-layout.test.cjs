@@ -10,7 +10,7 @@ const grab = (name) => { const m = new RegExp('(?:async )?function ' + name + '\
 const ctx = { Object, String, Array, PE_RET: { r: null }, tx: (s) => s, bkDate: String, esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   peMoney: (m, c) => c + ' ' + (m / 100).toFixed(2), peTaxWord: () => 'GST', peReturnStage: (r) => ({ word: r.prepared, lodge: true }) };
 vm.createContext(ctx);
-['peReturnBasisHtml', 'peReturnPrintRow', 'peReturnPrintTop', 'peReturnPrintHtml'].forEach((name) => vm.runInContext(grab(name), ctx));
+['peReturnBasisHtml', 'peReturnWhoHtml', 'peReturnSumRow', 'peReturnPrintRow', 'peReturnPrintTop', 'peReturnPrintHtml'].forEach((name) => vm.runInContext(grab(name), ctx));
 vm.runInContext(require('../e2e/lib/lift-fn.cjs').liftFns('public/app/cap-period-close.js', ['peReturnToPay', 'peToPayParts', 'peToPayWords', 'peToPayPartsHTML']), ctx); /* basowed-1224 C01: the print's amount to pay is the headline's own reader */
 ctx.txf = (text, values) => text.replace(/\{(\w+)\}/g, (match, key) => values[key]);
 const r = { currency: 'AUD', form: 'BAS', name: 'Business activity statement', authority: 'ATO', prepared: 'Prepared, not lodged', tax_basis: 'cash', period: { label: '2026-27 Q1', due: '2026-10-28' },
