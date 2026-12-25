@@ -100,15 +100,19 @@ function ovFindGoDues(kind) {
     if (chip.getAttribute('aria-pressed') !== 'true') chip.click();
   }, 0);
 }
-/** the bank account's Needs you, this payee's payments window, its Suspicious filter (the window's own control) */
+/** the Bank page, its account on Needs you (the card's own door), this payee's payments window, its Suspicious filter (the window's own control) */
 function ovFindGoBank(words) {
   var account = ovFindAccount();
-  location.hash = '#bank/acct/' + encodeURIComponent(account.code) + '/needs';
-  if (!words) return;
-  ovFindWhen(function () { return document.querySelector('[data-testid="bank-groups"]'); }, function () {
-    if (GROUP_BOARD.view !== 'payee') bgbView('payee');
-    bgwOpen(words);
-    ovFindWhen(function () { return document.querySelector('[data-testid="bank-group-show"][data-show="suspicious"]'); }, function (filter) { filter.click(); }, 0);
+  if (!account) return;
+  location.hash = '#bank';
+  ovFindWhen(function () { return typeof bankHubOpen === 'function' && bkhAccountByCode(account.code); }, function () {
+    bankHubOpen(account.code, 'needs', '');
+    if (!words) return;
+    ovFindWhen(function () { return document.querySelector('[data-testid="bank-groups"]'); }, function () {
+      if (GROUP_BOARD.view !== 'payee') bgbView('payee');
+      bgwOpen(words);
+      ovFindWhen(function () { return document.querySelector('[data-testid="bank-group-show"][data-show="suspicious"]'); }, function (filter) { filter.click(); }, 0);
+    }, 0);
   }, 0);
 }
 /** every press of the box goes through here */
