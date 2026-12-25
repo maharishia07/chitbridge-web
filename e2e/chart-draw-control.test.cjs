@@ -74,6 +74,22 @@ listeners.click(on({ '[data-cbctl-day]': { getAttribute: () => '2026-07-08' } })
 same(days, ['2026-07-08']);
 ok('arrows and pages move the line, the side button carries the amount over, a dot gives its day');
 
+/* the mouse (25 Dec, a press anywhere moved the line): a drag starts only on the grip or the pulled line, and moves nothing before the pointer moves */
+ctx.document.querySelector = () => ({ querySelector: () => ({ getBoundingClientRect: () => ({ top: 0 }), focus() {} }) });
+state = { limits: { atLeast: null, under: null }, side: 'above' };
+draw();
+const mouse = (type, hit, y) => listeners[type](Object.assign(on(hit), { type, clientY: y, buttons: 1 }));
+mouse('pointerdown', { '.cbctl-plot': {} }, 60); mouse('pointermove', {}, 100); mouse('pointerup', {}, 100);
+same(state.limits, { atLeast: null, under: null }, 'a press on the empty chart moves nothing');
+mouse('pointerdown', { '.cbctl-plot': {}, '[data-cbctl-pull]': {} }, 160); mouse('pointerup', {}, 160);
+same(state.limits, { atLeast: null, under: null }, 'a press on the grip without movement moves nothing');
+mouse('pointerdown', { '.cbctl-plot': {}, '[data-cbctl-pull]': {} }, 160); mouse('pointermove', {}, 100);
+assert.ok(state.limits.atLeast > 1000, 'pulled up from the grip the level moves');
+let kept = 0; listeners.selectstart({ type: 'selectstart', target: {}, preventDefault: () => kept++ });
+mouse('pointerup', {}, 100); listeners.selectstart({ type: 'selectstart', target: {}, preventDefault: () => kept++ });
+assert.strictEqual(kept, 1, 'no text is selected while the line is pulled, and only then');
+ok('the line moves only when pulled from its grip or from the line itself');
+
 if (process.env.CB_PAY_LINES) {
   const lines = JSON.parse(/\[\[.*\]\]/s.exec(fs.readFileSync(process.env.CB_PAY_LINES, 'utf8'))[0]).map((line, i) => ({ key: 'p' + i, day: line[0], minor: line[1], held: false, shown: true }));
   assert.strictEqual(lines.length, 153);

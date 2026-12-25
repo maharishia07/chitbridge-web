@@ -167,8 +167,8 @@
     var parked = view.below ? TOP_Y - 4 : BASE_Y;
     var y = view.level === null ? parked : Math.max(TOP_Y - 4, Math.min(BASE_Y, heightOf(Math.min(view.level, view.scale.most), view.scale))); /* sum-ok: drawing geometry, no figure is made */
     var words = view.level === null ? translated('pull') : view.options.format(view.level);
-    return '<line class="cbctl-pull" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><rect class="cbctl-grip" x="-72" y="' + (y - 10) + '" width="70" height="20" rx="6"/>' +
-      '<text class="cbctl-grip-words" x="-37" y="' + (y + 4) + '" text-anchor="middle">' + escape(words) + '</text>';
+    return '<line class="cbctl-pull" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><g class="cbctl-grab" data-cbctl-pull><line class="cbctl-pull-hit" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><rect class="cbctl-grip-hit" x="-74" y="' + (y - 16) + '" width="74" height="32"/><rect class="cbctl-grip" x="-72" y="' + (y - 10) + '" width="70" height="20" rx="6"/>' +
+      '<text class="cbctl-grip-words" x="-37" y="' + (y + 4) + '" text-anchor="middle">' + escape(words) + '</text></g>';
   }
 
   var codeOf = function (options, part) {
@@ -268,10 +268,18 @@
     focusOn(id, '[data-cbctl-side]');
   }
 
+  /** the dot lying under the grab areas at the pointer (they are drawn over the dots), or null */
+  function dotUnder(event) {
+    var page = root.document;
+    if (!event.target.closest('[data-cbctl-pull]') || !page.elementsFromPoint) return null;
+    var found = page.elementsFromPoint(event.clientX, event.clientY).map(function (node) { return node.closest ? node.closest('[data-cbctl-day]') : null; });
+    return found.filter(Boolean)[0] || null;
+  }
+
   function onClick(event) {
     var id = idOf(event), view = instances[id];
     if (!view) return;
-    var mark = event.target.closest('[data-cbctl-day]');
+    var mark = event.target.closest('[data-cbctl-day]') || dotUnder(event);
     if (event.target.closest('[data-cbctl-side]')) swap(id);
     else if (mark && !moved && view.options.onDay) view.options.onDay(mark.getAttribute('data-cbctl-day'));
   }
@@ -285,33 +293,29 @@
     if (move(id, level)) focusOn(id, '.cbctl-plot');
   }
 
-  /** a drag starts anywhere on the plot; on a dot it waits for a real movement, so that a press on a dot still shows its day */
+  /** a drag starts only on the grip or the pulled line, and moves nothing until the pointer really moves; a press anywhere else is not the chart's to move */
   function onDown(event) {
     var id = idOf(event);
-    if (!id || !event.target.closest('.cbctl-plot')) return;
+    moved = false;
+    if (!id || !event.target.closest('[data-cbctl-pull]')) return;
     dragging = id;
     startY = event.clientY;
-    moved = false;
-    if (!event.target.closest('[data-cbctl-day]')) pull(event);
+    var host = hostOf(id);
+    if (host) host.querySelector('.cbctl-plot').focus({ preventScroll: true }); /* the mouse press is held back below, so the keyboard is given here */
   }
 
   function onMove(event) {
     if (!dragging) return;
+    if (event.buttons === 0) { dragging = ''; return; } /* let go outside the page */
     moved = moved || Math.abs(event.clientY - startY) > DRAG_SLOP_PX;
     if (moved) pull(event);
   }
 
-  var STYLESHEET = '.cbctl{color:var(--ink,#1D1B16);font-size:13px}.cbctl-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-bottom:6px}' +
-    '.cbctl-side{min-height:32px;padding:4px 10px;font:inherit;font-weight:600;border:1px solid var(--line-3,#8a8272);border-radius:8px;background:var(--surface,var(--card,#fff));color:inherit;cursor:pointer}' +
-    '.cbctl-legend{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--muted-2,var(--grey,#5E594D));font-size:12px}' +
-    '.cbctl-plot{display:block;overflow:visible;touch-action:none;cursor:ns-resize;margin-left:72px;width:calc(100% - 76px)}' +
-    '.cbctl-side:focus-visible,.cbctl-plot:focus-visible{outline:3px solid var(--amber,#B4690E);outline-offset:2px}' +
-    '.cbctl-mark{cursor:pointer}.cbctl-hit{fill:transparent}.cbctl-in{fill:var(--accent,#1f5f5b)}.cbctl-out{fill:none;stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1.5}.cbctl-out .cbctl-hit,.cbctl-held .cbctl-hit{stroke:none}' +
-    '.cbctl-held{fill:var(--amber,#B4690E)}.cbctl-held.cbctl-off{fill:none;stroke:var(--amber,#B4690E);stroke-width:1.5}.cbctl-mark .cbctl-seen{fill:none;stroke:var(--ink,#1D1B16);stroke-width:2.5}' +
-    '.cbctl-usual{stroke:var(--accent,#1f5f5b);stroke-width:1.5}.cbctl-limit{stroke:var(--amber,#B4690E);stroke-width:1.5;stroke-dasharray:3 4}.cbctl-break{stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1;stroke-dasharray:1 6}' +
-    '.cbctl-pull{stroke:var(--ink,#1D1B16);stroke-width:2;stroke-dasharray:7 4}.cbctl-grip{fill:var(--ink,#1D1B16)}.cbctl-grip-words{fill:var(--surface,var(--card,#fff));font-size:12px}' +
-    '.cbctl-plot text{font-variant-numeric:tabular-nums}.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{pointer-events:none;fill:var(--ink,#1D1B16);font-size:12px;paint-order:stroke;stroke:var(--surface,var(--card,#fff));stroke-width:3}' +
-    '.cbctl-month{fill:none;stroke:var(--accent,#1f5f5b);stroke-width:1.5;pointer-events:none}';
+  /** while the line is pulled the page selects no text */
+  function noSelect(event) {
+    var onGrab = event.type === 'mousedown' && event.target.closest && event.target.closest('[data-cbctl-pull]');
+    if (dragging || onGrab) event.preventDefault();
+  }
 
   /** once, when the file loads: the chart's one style tag and its listeners */
   function listen(page) {
@@ -321,6 +325,8 @@
     page.addEventListener('keydown', onKey, true);
     page.addEventListener('pointerdown', onDown);
     page.addEventListener('pointermove', onMove);
+    page.addEventListener('mousedown', noSelect);
+    page.addEventListener('selectstart', noSelect);
     page.addEventListener('pointerup', stop);
     page.addEventListener('pointercancel', stop);
   }
