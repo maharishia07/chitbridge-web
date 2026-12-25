@@ -57,6 +57,7 @@ const BHN_RULES = [
  * → { tab: 'add' | 'guessed' | 'needs' | 'months' | 'statements', words, month, done }. `tab` is where the card sends the person.
  */
 function bhnNext(input) {
+  if (input.seatNo) input = Object.assign({}, input, { mayAdd: false }); /* the server refuses this seat: it only looks */
   const tools = bhnTools(input), rows = input.rows || [];
   let answer = null;
   BHN_RULES.some((rule) => (answer = rule(input, tools, rows)));

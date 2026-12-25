@@ -32,6 +32,7 @@ for (const extra of [{}, { toAnswer: 5 }, { guessed: 2 }, { parked: 1 }, { unrea
   assert.strictEqual(look.go, '', 'no button for a login that may only look: ' + JSON.stringify(look));
   assert.ok(!/^(Sign off|Check the lines|Answer|Add)\b/.test(look.words), 'it reads a state, not an order: ' + look.words);
 }
+assert.strictEqual(next(noGap, { seatNo: 'Only the owner or the shop bookkeeper can do this.' }).go, '', 'a seat the server refuses gets no button either');
 ok('a login that may only look is given no button on any step');
 got = next(noGap, { toAnswer: 5 });
 assert.deepStrictEqual([got.tab, got.words, got.once], ['needs', '5 lines need you', true]);
