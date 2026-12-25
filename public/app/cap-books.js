@@ -14,6 +14,7 @@
  * FLOW ensureCap('books') -> BK from GET /health (currency, year) -> each tab paints the server's figures -> money through bkMoney -> fmtMoney (no money stated: the bare amount)
  * CARD 16-finance/cb-finance */
 'use strict';
+var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-kind.js); a page without that file does not throw */
 if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksAccounts: { m: 'GET', p: '/api/books/accounts' },

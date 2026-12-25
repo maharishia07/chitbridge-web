@@ -11,6 +11,7 @@
  * Remind is bkRemind, one after another), the denied card (the server said "owner only" — the sentence, greyed).
  * ⚠️ Never error.message on a screen: a failure says what happened and offers Try again.
  */
+var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-kind.js); a page without that file does not throw */
 /* OWNS CB Finance, Collections: who owes the shop, how old, the limit, Remind, Receive
  * CALLED BY finance.html (after cap-books.js, list-ctl.js, rail-thread.js)
  * FLOW GET dues -> FIN.cur from the reply, else the books money -> CBList rows -> bkMoney / bkOwes

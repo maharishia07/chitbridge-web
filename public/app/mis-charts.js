@@ -15,6 +15,7 @@
  * CALLED BY app/cap-books-overview.js (How we are doing: monthPoints · profitPoints · weekdayPoints · duesRows · cashPoints) · app/cap-mis-pictures.js (the Pictures view) · app/cap-mis-trend.js (trKeyWords · trPoints) · e2e/mis-charts.test.cjs
  * FLOW      R2R · reports — server answer in → points/rows + table out → CBDraw → svg
  */
+var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-kind.js); a page without that file does not throw */
 (function (root) {
   'use strict';
   var DUE_KEYS = ['not_due', 'd0_30', 'd31_60', 'd61_90', 'd90_plus'].map(function (key, at) { return [key, CB_SAID.age[key], at > 0]; }); /* [key, the one word, is it late] */

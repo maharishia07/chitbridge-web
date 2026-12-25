@@ -8,6 +8,7 @@
  *
  * Decides nothing and adds nothing up: totals are the server's own. Loaded before books-grant-view.js (network.html).
  */
+var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-kind.js); a page without that file does not throw */
 (function (root) {
   'use strict';
   var grantKit = (root.CBBooksGrantKit = root.CBBooksGrantKit || {});
