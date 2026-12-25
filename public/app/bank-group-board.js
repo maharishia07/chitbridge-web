@@ -246,7 +246,7 @@ function bgbRowOfLine(item, row) {
     ? '<button data-cbsid="BKS014-C34" type="button" class="bgc-what" data-testid="bank-group-see" data-day="' + lineDay + '" onclick="bgcSet(\'seen\',this.dataset.day)">' + said + '</button>'
     : '<label class="bgc-what" for="' + tickId + '">' + said + '</label>'; /* in the Lines view the words and the amount are the tick box's own label */
   return '<div class="bgc-row' + (row.on ? ' on' : '') + (row.odd ? ' bgb-odd' : '') + (row.seen ? ' seen' : '') + '" data-testid="bank-group-row" data-day="' + lineDay + '">' +
-    '<label class="bgc-tick"><input id="' + tickId + '" data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (row.on ? ' checked' : '') + (row.held ? ' disabled' : '') + ' aria-label="' + bgbEsc(words) + (row.see ? '" onchange="bgcTick(this.dataset.key,this.checked)"></label>' : '" onchange="bgbPick(this.dataset.key,!this.checked)"></label>') +
+    '<label class="bgc-tick"' + (row.held ? ' data-key="' + bgbEsc(item.key) + '" onclick="bgwWhyHeld(this.dataset.key)"' : '') + '><input id="' + tickId + '" data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(item.key) + '"' + (row.on ? ' checked' : '') + (row.held ? ' disabled' : '') + ' aria-label="' + bgbEsc(words) + (row.see ? '" onchange="bgcTick(this.dataset.key,this.checked)"></label>' : '" onchange="bgbPick(this.dataset.key,!this.checked)"></label>') +
     what + '<label class="bgc-amt" for="' + tickId + '">' + bgbEsc(bgbAmount(item.line.debit_minor)) + '</label>' + (row.under ? '<span class="bgc-chips">' + row.under + '</span>' : '') + '</div>';
 }
 /** one line of the Lines view: ticked = the group's answer; unticked = picked as odd (blue edge and a "picked" tag) */
@@ -290,6 +290,7 @@ function bgbKindHint(chart) {
 /** why Accept is off, in one line: the first thing still missing ('' when Accept is on, or while a run is adding lines) */
 function bgbWhyNot(sets, busy) {
   if (busy) return '';
+  if (GROUP_BOARD.dead) return bgwHeldWords(GROUP_BOARD.dead);
   if (!sets.rest.length) return tx('Tick at least one line for this answer.');
   if (!GROUP_BOARD.account) return tx('Choose the account first.');
   if (!GROUP_BOARD.kind) return tx('Now choose the tax kind.');
@@ -316,14 +317,18 @@ function bgbAcceptButton(group, sets, ok) {
 function bgbNoteHtml(group, sets, ok) {
   const nothing = GROUP_BOARD.nothing && GROUP_BOARD.nothing.picks === bgbPickSign(group) ? GROUP_BOARD.nothing.words : '';
   const said = ok ? nothing : bgbWhyNot(sets, bgbPosting());
-  if (!said) return '';
+  if (!said || GROUP_BOARD.dead) return ''; /* a view with every line held says it in the window's own place */
   const quiet = !ok && GROUP_BOARD.win === group.key && !GROUP_BOARD.asked ? ' data-quiet="1"' : ''; /* in the window the reason is said when the button is pressed */
   return ' <small class="bd-why" role="status"' + quiet + ' data-testid="bank-group-why">' + bgbEsc(said) + '</small>';
 }
+/** why the group's lines are added whole, the sheet's own sentence ('' when the tax is claimed, or the shop said it is not registered) */
+const bgbCreditWords = () => (typeof bkshCreditWords === 'function' && bulkSheet().taxRegistered !== false ? bkshCreditWords(bulkSheet().taxRegistered) : '');
+/** that sentence as a line of its own, under the class given */
+const bgbCreditHtml = (tid) => (bgbCreditWords() ? '<p class="bd-why" data-testid="' + tid + '">' + bgbEsc(bgbCreditWords()) + '</p>' : '');
 /** where the unticked lines go, the one answer, the review line and the button that adds (with why it is off) */
 function bgbActionsHtml(group, chart) {
   const sets = bgbSets(group), review = bgbReviewLine(group, chart);
-  return bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + bgbAcceptButton(group, sets, review.ok) + bgbNoteHtml(group, sets, review.ok);
+  return bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + bgbAcceptButton(group, sets, review.ok) + bgbNoteHtml(group, sets, review.ok) + bgbCreditHtml('bank-group-credit');
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group, chart) {
@@ -382,7 +387,7 @@ function bgbAsk(key, ask) {
   const own = held || { title: tx('Add these lines?'), yes: tx('Yes, add them'), extra: '' };
   const stop = () => { ask.back(); if (inWindow) setTimeout(bgwFocusAccept); };
   const waitsHtml = ask.words ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(ask.words) + '</p>' : '';
-  confirmAsk(own.title, '<p data-testid="bank-group-confirm">' + bgbEsc(ask.review) + '.</p>' + waitsHtml + own.extra, own.yes, () => bgbRun(ask.keys), false, stop);
+  confirmAsk(own.title, '<p data-testid="bank-group-confirm">' + bgbEsc(ask.review) + '.</p>' + waitsHtml + bgbCreditHtml('bank-group-confirm-credit') + own.extra, own.yes, () => bgbRun(ask.keys), false, stop);
 }
 /** the picks and the answer a "nothing will be added" sentence belongs to: the sentence goes when either moves */
 function bgbPickSign(group) {
@@ -416,11 +421,14 @@ async function bgbRun(keys) {
   BULK.keys = keys;
   BULK.held = false;
   if (GROUP_BOARD.win) GROUP_BOARD.ran = keys; /* the window says how far the run is */
-  await bulkRun(keys);
+  const running = bulkRun(keys), moving = GROUP_BOARD.win ? setInterval(bgwProgressPaint, 250) : 0; /* the run says it is on before its first wait */
+  if (moving) bgwPaint();
+  await running;
+  clearInterval(moving);
   const stay = typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD);
   const pickedSince = Object.fromEntries(Object.keys(GROUP_BOARD.sel || {}).filter((picked) => keys.indexOf(picked) < 0).map((picked) => [picked, true])); /* the owner may go on picking while a run adds lines: those picks stay */
   Object.assign(GROUP_BOARD, stay ? { sel: pickedSince, odd: {}, move: 'none', dropped: 0 } : Object.assign({ open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_LIMITS));
   bgbFreshAnswer();
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, bgbOrdered, bgbSets, bgbLimit, bgbSortBy, bgbToolsHtml, bgbAcceptButton, GROUP_BOARD, bgbPick };
+if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, bgbOrdered, bgbSets, bgbLimit, bgbSortBy, bgbToolsHtml, bgbAcceptButton, bgbCreditHtml, GROUP_BOARD, bgbPick };

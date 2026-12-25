@@ -44,4 +44,16 @@ const calendar = require(app('bank-group-calendar.js'));
 const drawn = calendar.bgcOpenHtml([], () => '', { as: 'lines', open: 'k', wantWin: 'k', sel: {} }, '', { html: '', whole: items, bare: true });
 assert.ok(drawn.indexOf('class="bgc-split"') >= 0 && drawn.indexOf('bank-group-as') < 0, 'two panes, no switch');
 ok('the window is never drawn in the Lines form');
+/* HAND: after the three unflagged lines are added, d1, d2 and h remain and all are held: the view has nothing to tick and says so; with one unflagged line left it does not */
+assert.strictEqual(win.bgwDead([items[0], items[1], items[4]], { d1: true, d2: true, h: true }), 3);
+assert.strictEqual(win.bgwDead([items[0], items[2]], { d1: true }), 0);
+assert.strictEqual(win.bgwDead([], {}), 0);
+ok('a view with every line held is known as one');
+/* the window is redrawn whole only when no run is on: during a run the bar alone moves */
+Object.assign(global, { bgbPosting: () => true });
+Object.assign(board, { win: 'k', ran: ['a'] });
+assert.strictEqual(win.bgwRunning(), true);
+board.ran = [];
+assert.strictEqual(win.bgwRunning(), false);
+ok('a run of the window is known while its lines are being added');
 console.log(ran + ' checks passed');

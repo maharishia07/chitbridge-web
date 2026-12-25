@@ -184,6 +184,7 @@ async function bulkProgress(done, total) {
 }
 /** the board drawn again after a part of a run, so its lines leave as they are added; never while the owner is in a box of the page (a redraw would close the list they have open) */
 function bulkRunPaint() {
+  if (typeof bgwRunning === 'function' && bgwRunning()) return void bgwProgressPaint(); /* the payments window moves its own bar: the page behind it is drawn when the run ends */
   const busy = document.activeElement && /^(SELECT|INPUT|TEXTAREA)$/.test(document.activeElement.tagName || '');
   try { if (!busy && typeof bankStmtPaint === 'function') bankStmtPaint(); } catch (failure) { bkQuiet('bank-bulk-paint', failure); } /* a drawing fault never stops the run: the lines still to send are sent */
 }

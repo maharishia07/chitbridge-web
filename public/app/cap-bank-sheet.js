@@ -399,11 +399,17 @@ function bkshReady() {
   const scripts = [typeof CBBankPreview, typeof CBBankPreviewUI, typeof CBBankPost];
   return !!bkshBook().text && !!bkshEngine() && scripts.every((kind) => kind !== 'undefined');
 }
+/** why a charge is added whole, with no tax credit ('' when the server says the shop may claim it): the ONE home of these sentences, said on the line's sheet, beside Accept on a group and in its question */
+function bkshCreditWords(registration) {
+  if (registration === null) return txf('The shop has not said whether it is registered for {tax}, so each charge is added whole with no {tax} credit. Answer it in Country setup to claim the {tax} on a charge.', { tax: packWord('taxName') });
+  if (BKSH.inputCredit === true) return '';
+  return BKSH.inputCredit === false ? txf('The shop may not claim {tax} credit (the server says so), so each charge is added whole.', { tax: packWord('taxName') }) : txf('Whether the shop may claim {tax} credit is not known, so each charge is added whole with no credit.', { tax: packWord('taxName') });
+}
 /** the sheet's first words under the title: the engine's refusal, or that registration could not be read, or (FIN-116) that the shop never said whether it is registered: each charge is then added whole, no tax credit, until Country setup answers it */
 function bkshFirstWords(said, registration) {
   if (!said.ok) return said.why;
-  if (registration === null) return txf('The shop has not said whether it is registered for {tax}, so each charge is added whole with no {tax} credit. Answer it in Country setup to claim the {tax} on a charge.', { tax: packWord('taxName') });
-  const unread = registration === 'unread'; if (!unread && BKSH.inputCredit !== true) return BKSH.inputCredit === false ? txf('The shop may not claim {tax} credit (the server says so), so each charge is added whole.', { tax: packWord('taxName') }) : txf('Whether the shop may claim {tax} credit is not known, so each charge is added whole with no credit.', { tax: packWord('taxName') });
+  const unread = registration === 'unread', credit = unread ? '' : bkshCreditWords(registration);
+  if (credit) return credit;
   const first = unread ? BKSH.regSaid || txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') }) : ''; return first || BKSH.answersSaid || ''; /* a failed read of the books' answers: a quiet line */
 }
 /** the controller's key of one bank row (its client_ref, one to one by occurrence), '' when the row is not on this statement */
