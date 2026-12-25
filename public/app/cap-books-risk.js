@@ -189,6 +189,7 @@ function rkPop(band) {
   const dialog = document.createElement('dialog');
   dialog.setAttribute('data-testid', 'rk-pop');
   dialog.setAttribute('data-cbsid', 'BKS031-P02');
+  dialog.setAttribute('data-pop', 'POP225');
   dialog.className = 'rk-pop';
   dialog.innerHTML = rkPopFrame();
   document.body.appendChild(dialog);
