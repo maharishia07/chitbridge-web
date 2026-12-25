@@ -373,11 +373,12 @@ function bgbLay(group) {
   controller.resolveMany(restKeys, { account: GROUP_BOARD.account, tax_kind: GROUP_BOARD.kind }, part);
   return oddKeys.concat(restKeys);
 }
+/** may Accept go on: a group, no run on, the line ready to be reviewed, and no open question about the statement (asked first, then Accept again) */
+const bgbMayAsk = (key, group) => !!group && !bulkSheet().posting && typeof confirmAsk === 'function' && bgbReviewLine(group, bulkChart()).ok && !(typeof bulkAskFirst === 'function' && bulkAskFirst(() => bgbAccept(key)));
 /** Accept: the engine composes both sets (as the bulk Check does, nothing posted), the review line then carries each set's own tax and IS the confirm's body; Yes posts both sets in ONE call */
 function bgbAccept(key) {
   const group = bgbGroupOf(key);
-  if (!group || bulkSheet().posting || typeof confirmAsk !== 'function' || !bgbReviewLine(group, bulkChart()).ok) return;
-  if (typeof bulkAskFirst === 'function' && bulkAskFirst(() => bgbAccept(key))) return;
+  if (!bgbMayAsk(key, group)) return;
   const undo = bulkSheet().ctl.checkpoint(), back = () => { undo(); bankStmtPaint(); }; /* nothing posts, or the confirm is not answered Yes: no answer and no taught rule stays */
   const keys = bgbLay(group), waits = bgbStays(keys), waiting = Object.keys(waits).length, words = GROUP_BOARD.win === key ? bgwStayWords(keys, waits) : bgbStayWords(keys, waits);
   const review = bgbReviewLine(bgbGroups(bgbUnique(bgbNeedItems().concat(keys.map(bgbItem)))).filter((one) => one.key === key)[0] || group, bulkChart(), waits);
