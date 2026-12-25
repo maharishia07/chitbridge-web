@@ -205,6 +205,11 @@ function ovOwedParts(taxLine) {
   if (Number(taxLine.payable_minor) > 0) parts.push(ovOwedPart(taxLine.period_label || tx('This period'), taxLine.payable_minor, taxLine.due_date, false)); /* sum-ok: a presence test */
   return parts.join('<br>');
 }
+/** the tax tile's label; cap-books-findings.js names the quarter on it when its part is on */
+function ovTaxLabel(word, refund, taxLine) {
+  var plain = refund == null ? word : 'Refund due';
+  return typeof ovFindTaxLabel === 'function' ? ovFindTaxLabel(plain, taxLine) : plain;
+}
 /** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 function ovTiles(answer) {
   /* W6-31: the tax owed is the return's OWN figure, carried by the api (cash.gst, from the cash view's one return reader); this page adds and works out nothing. The word is the pack's (GST · BAS · VAT), the date the return's due date; nothing when the api sent none */
@@ -215,7 +220,7 @@ function ovTiles(answer) {
       note = taxLine.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(taxLine.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : taxLine.why ? esc(taxLine.why) : '',
       refund = ovRefundMinor(taxLine);
     if (ovOwesEarlier(taxLine)) return ovTile('gst', word, taxLine.owed_total_minor, ovOwedParts(taxLine), '#returns'); /* basowed-1224: a return of an earlier period is still owed (closed is not paid): the ledger's own total, each part named */
-    return ovTile('gst', refund == null ? word : 'Refund due', refund == null ? taxLine.payable_minor : refund, ovNote(note, ovTaxLineNote(taxLine)), '#returns');
+    return ovTile('gst', ovTaxLabel(word, refund, taxLine), refund == null ? taxLine.payable_minor : refund, ovNote(note, ovTaxLineNote(taxLine)), '#returns');
   };
   var salesFig = answer.sales || {},
     cash = answer.cash;
@@ -274,7 +279,7 @@ const OV_CHARTS = {};
 function ovChartBody(chart, view) {
   if (view === chart.base) return chart.bars;
   if (view === 'table') return '';
-  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), { fmt: ovMoney, tid: chart.tid + '-' + view, aria: chart.aria });
+  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), Object.assign({ fmt: ovMoney, tid: chart.tid + '-' + view, aria: chart.aria, view: view }, chart.looks));
 }
 /** P-10: a picture's title says its MESSAGE ("Sales up 12.5% on the same dates last year"), from the api's own change (change_bp, carried); no change carried = the plain title. Nothing is worked out here but the word up / down / level */
 function ovMessageTitle(plain, fig, noun) {
@@ -289,11 +294,21 @@ function ovChartView(views, base) {
   var view = CBDraw.remembered ? CBDraw.remembered(OV_VIEW_KEY, base) : base;
   return views.some(function (item) { return item[0] === view; }) ? view : base;
 }
+/** the views a picture offers: the cash one has no last year; one drawn with the shared figures-on-bars looks starts on its Columns */
+function ovViewsFor(cash, looks) {
+  if (looks) return [OV_VIEWS[2], OV_VIEWS[1], OV_VIEWS[3], OV_VIEWS[4]];
+  return cash ? OV_CASH_VIEWS : OV_VIEWS;
+}
+/** the first view's drawing: the card's own bars, or with looks the shared drawer's columns from the 0 line */
+function ovFirstBody(chart) {
+  return chart.looks ? ovChartBody(Object.assign({}, chart, { base: '' }), chart.base) : chart.bars;
+}
 /** the Chart ▾ dropdown over a picture: html for the card, the points kept for the change handler */
-function ovChartSwitch(tid, points, barsHtml, aria, cash) {
+function ovChartSwitch(tid, points, barsHtml, aria, cash, looks) {
   if (!barsHtml) return '';
-  var views = cash ? OV_CASH_VIEWS : OV_VIEWS, base = views[0][0], view = ovChartView(views, base);
-  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria, base: base };
+  var views = ovViewsFor(cash, looks), base = views[0][0], view = ovChartView(views, base);
+  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria, base: base, looks: looks };
+  OV_CHARTS[tid].bars = ovFirstBody(OV_CHARTS[tid]);
   return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
     views.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
     '</select></label><div data-ov-body>' + ovChartBody(OV_CHARTS[tid], view) + '</div></div>';
@@ -344,8 +359,9 @@ function ovProfitCard(answer) {
   var deps = ovDeps(),
     all = MC.profitPoints(answer.profit_by_month, deps),
     kept = ovTrim(all, answer.profit_by_month),
-    points = kept.points;
-  return ovCard('profit', 'BKS026-P03', ovMessageTitle('Profit by month', answer.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month')) : '', tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
+    points = kept.points,
+    looks = typeof ovFindProfit === 'function' ? ovFindProfit(points, answer.currency, ovWidth()) : null;
+  return ovCard('profit', 'BKS026-P03', ovMessageTitle('Profit by month', answer.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month'), false, looks) : '', tx('Hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'profit_minor', deps, false), 'BKS026-B09');
 }
 /** what customers owe and what we owe, each by age (hbars); a side the server did not send has no card */
 function ovDuesCard(a, side) {
@@ -395,6 +411,7 @@ function ovPaint() { /* unsaved-exempt: the two pickers (period, compare with) o
     var answer = OVERVIEW.answer;
     main.innerHTML = ovHeadline(answer) + ovTiles(answer) + ovPictures(answer);
     ovChartWire(main);
+    if (typeof ovFindingsPaint === 'function') ovFindingsPaint(main); /* what stands out, first on the page (cap-books-findings.js, bookForm findings) */
   }
 }
 window.addEventListener('resize', function () {
