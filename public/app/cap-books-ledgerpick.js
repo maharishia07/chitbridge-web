@@ -139,7 +139,7 @@ function bkPickLedger(code) {
   bkPickReset();
   if (BK_PICK_BOX) { BK_PICK_BOX.value = BK_PICK_BOX.getAttribute('data-name'); BK_PICK_BOX.bkHeld = true; }
   bkLtPickLedger(String(code));
-  setTimeout(function () { var box = document.getElementById('lp_q'); if (box) { box.focus(); box.select(); } }, 0);
+  setTimeout(function () { var box = document.getElementById('lp_q'); if (!box) return; box.focus(); if (box.value === box.getAttribute('data-name')) box.select(); }, 0); /* letters already typed are not selected away */
 }
 
 /** what a box taken away by a redraw held: its typed words and its open list; null when the keyboard was not in it */
