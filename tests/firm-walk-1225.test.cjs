@@ -4,7 +4,8 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const { pageText } = require('../e2e/lib/page-text.cjs');
-const read = (file) => (file === 'network.html' ? pageText('public/network.html') : fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8')).replace(/\r\n/g, '\n');
+const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8').replace(/\r\n/g, '\n');
+const networkPage = pageText('public/network.html');
 const books = read('app/cap-books.js');
 const block = (name) => books.slice(books.indexOf('function ' + name + '('), books.indexOf('\n}\n', books.indexOf('function ' + name + '(')) + 3);
 const box = { tx: (s) => s, bkBsShownDay: () => '2026-12-25', bkBooksStart: () => '', bkSpan: (a, b) => a + ' to ' + b };
@@ -17,7 +18,7 @@ assert.strictEqual(box.bkProfitWord(-810136), 'Loss');
 assert.ok(!/tx\(profit >= 0 \? 'Profit' : 'Loss'\)/.test(books), 'both P&L bottom lines read the one word');
 /* LW25-01: the client list's own rule keeps the caret on the name's line; no other list's cell is laid out differently */
 assert.ok(read('app/books-practice.js').includes('#bp_list .cbl-row[aria-expanded]>.cbl-cell:has(>.bp-nm){display:flex;align-items:center;gap:6px}'));
-assert.ok(read('app/books-grant-drill.js').includes("(longEntry(entry) ? '' : ' bd-fit')") && read('network.html').includes('.bd-list.bd-fit{height:auto;min-height:0;flex:none}'), 'a short entry takes its lines\' height');
+assert.ok(read('app/books-grant-drill.js').includes("(longEntry(entry) ? '' : ' bd-fit')") && networkPage.includes('.bd-list.bd-fit{height:auto;min-height:0;flex:none}'), 'a short entry takes its lines\' height');
 assert.ok(read('app/books-practice.js').includes('html.bp-firm .cbsh-main[data-tab=home] .cbsh-inner{max-width:none}'), 'a firm\'s Home uses the whole width');
 const practice = read('app/books-practice.js');
 assert.ok(practice.indexOf('practiceKit.bandHTML(practiceKit.practiceState.data) + (practiceKit.addClient') > 0 && read('app/books-practice-mine.js').includes('<p class="bp-addline">'), 'Add a client ends the title line');
