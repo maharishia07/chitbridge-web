@@ -119,6 +119,7 @@ W.run('compare', async (w) => {
       saw: 'greyed "' + greyed + '" · "' + read + '" · ' + sent.keep.length + ' keep call · different ' + n[0] + ' · not mapped ' + n[1] + ' · same ' + n[2] + ' · first ' + first.join(',') };
   });
   await w.step('C3', 'The Sales line -> different, both figures, WHY names the rail bill they keyed later; its next level lists our entry and the chit', async () => {
+    w.screen('SCR014', 'the Sales line reads Different with both figures and the bill keyed later');   /* screen log (MNT-43): credited only if this step passes */
     await page.fill('[data-testid="cmp-rows"] input[type="search"]', 'Sales');
     const row = page.locator('[data-testid="cmp-row-tb-3"]'); await row.waitFor({ timeout: 5000 });
     const t = (await row.innerText()).replace(/\s+/g, ' ');

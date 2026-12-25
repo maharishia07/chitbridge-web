@@ -144,6 +144,7 @@ W.run('crm-lead-import', async (w) => {
       saw: a + ' · ' + m + ' · ' + s + ' · download=' + !!dl + ' · skipped rows=' + rows + ' · writes=' + real.length };
   });
   await w.step('I7', 'Done -> the Leads list was read again after the import and shows the new and the merged leads', async () => {
+    w.screen('SCR019', 'the Leads list shows the imported and the merged leads');   /* screen log (MNT-43): credited only if this step passes */
     await page.click(T('crm-import-done')); await page.waitForTimeout(600);
     const names = await page.$$eval(T('crm-leads') + ' [data-testid^="crm-lead-P-"]', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
     const has = (n) => names.some((t) => t.indexOf(n) >= 0);
