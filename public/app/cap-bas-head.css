@@ -10,7 +10,10 @@ html.bf-bas #title .pe-beside-short{display:none}
 @media (max-width:999px){html.bf-bas #title .pe-beside-long{display:none}html.bf-bas #title .pe-beside-short{display:inline}}
 @media (max-width:420px){html.bf-bas #title .pe-beside{font-size:11.5px;margin-inline-start:8px}}
 @media (min-width:900px){
-  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) .pe-total{grid-column:1/3;grid-row:1;min-height:44px;padding-top:0}
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) .pe-total{grid-column:1/3;grid-row:1;align-self:start;align-content:flex-start;min-height:52px;padding-top:0;gap:2px 8px}
+  /* two fixed lines: the amount with its mark, then its parts - the same height whether a period has parts or a long mark, so nothing jumps */
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s) [data-testid="pr-total-parts"]{order:1;flex:1 1 100%;margin:0!important;padding:0;font-size:13px;line-height:20px}
+  html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s) .pe-due{padding:2px 8px;font-size:12.5px}
   html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) .supacts{grid-column:3;grid-row:1}
   html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) .pe-form{grid-column:1/-1;grid-row:2;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr))}
   html.bf-bas #bk_body [data-testid="pr-card"]:has(#pr_s):has([data-testid="pr-total"]) .pe-form .pe-f>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
