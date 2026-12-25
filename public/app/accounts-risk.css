@@ -1,0 +1,11 @@
+/* app/accounts-risk.css - the Risk & Compliance view and its late list (cap-books-risk.js); its own file so accounts-page.css does not grow */
+.rk-band { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-bottom: 8px; }
+.rk-kind { display: flex; flex-direction: column; }
+.rk-points { list-style: none; margin: 0; padding: 0; }
+.rk-off { border-style: dashed; }
+dialog.rk-pop { width: min(820px, calc(100vw - 16px)); max-height: calc(100vh - 32px); }
+.rk-pop-head { padding-right: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-pop-x { position: absolute; right: 6px; top: 6px; }
+.rk-pop-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.rk-pop tr[data-rk-party], .rk-pop tr[data-rk-bill] { cursor: pointer; }
+@media (max-width: 600px) { .rk-band { grid-template-columns: minmax(0, 1fr); } }

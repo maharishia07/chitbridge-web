@@ -498,13 +498,3 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-st tbody t
 @media (max-width:700px){.titlebar .title-act{inset-inline-end:16px}}body:has(#bk_body .pe-bank):not(.bk-on) .titlebar{min-height:56px}
 
 /* Risk & Compliance (app/cap-books-risk.js): five bands, one per kind: name and figure, its points, one button */
-.rk-band { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-bottom: 8px; }
-.rk-kind { display: flex; flex-direction: column; }
-.rk-points { list-style: none; margin: 0; padding: 0; }
-.rk-off { border-style: dashed; }
-dialog.rk-pop { width: min(820px, calc(100vw - 16px)); max-height: calc(100vh - 32px); }
-.rk-pop-head { padding-right: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rk-pop-x { position: absolute; right: 6px; top: 6px; }
-.rk-pop-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.rk-pop tr[data-rk-party], .rk-pop tr[data-rk-bill] { cursor: pointer; }
-@media (max-width: 600px) { .rk-band { grid-template-columns: minmax(0, 1fr); } }
