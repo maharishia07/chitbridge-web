@@ -72,7 +72,7 @@ console.log('chart-axis-1225: ok');
   const app = path.join(__dirname, '..', 'public', 'app');
   const views = fs.readFileSync(path.join(app, 'chart-draw-views.js'), 'utf8');
   assert(/options\.axis = CBDraw\.axis\.frame\(/.test(views) && (views.match(/CBDraw\.axis\.ground\(/g) || []).length === 2, 'the line and the columns are drawn on the axis (chart-draw-axis.js)');
-  const callers = fs.readdirSync(app).filter((name) => name !== 'chart-sample.js' && /CBDraw\.series(Mount)?\(/.test(fs.readFileSync(path.join(app, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')) && !/^chart-draw-/.test(name));
+  const callers = fs.readdirSync(app).filter((name) => name.endsWith('.js') && name !== 'chart-sample.js' &&/CBDraw\.series(Mount)?\(/.test(fs.readFileSync(path.join(app, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')) && !/^chart-draw-/.test(name));
   assert(callers.length >= 5, 'the month charts are found: ' + callers.join(' '));
   callers.forEach((name) => assert(/\bcurrency\b[,:]? ?/.test(fs.readFileSync(path.join(app, name), 'utf8')) && /(fmt: .*currency|currency: |\bcurrency,)/.test(fs.readFileSync(path.join(app, name), 'utf8')), name + ' draws a month chart and names no currency for its axis'));
 }
