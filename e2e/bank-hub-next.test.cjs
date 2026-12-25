@@ -28,6 +28,8 @@ const noGap = base.filter((one) => one.state !== 'missing');
 got = next(noGap, { toAnswer: 5 });
 assert.deepStrictEqual([got.tab, got.words], ['needs', '5 lines need you']);
 assert.strictEqual(next(noGap, { toAnswer: 1 }).words, '1 line needs you');
+/* lines not read yet: the server's count holds guesses and questions together, so neither is claimed */
+assert.deepStrictEqual([next(noGap, { toAnswer: 93, unsorted: true }).words, next(noGap, { toAnswer: 1, unsorted: true }).words, next(noGap, { toAnswer: 93, unsorted: true }).tab], ['93 lines to answer', '1 line to answer', 'needs']);
 ok('counted lines come before a sign-off, said in the singular for one');
 got = next([row('2026-07', 'signed', true), row('2026-10', 'open')]);
 assert.deepStrictEqual([got.tab, got.month], ['months', '2026-07']);
