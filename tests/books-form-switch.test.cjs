@@ -64,7 +64,7 @@ console.log('books-form-switch: ok');
   const vm = require('vm'), assert = require('assert'), fs = require('fs'), path = require('path');
   const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-close.js'), 'utf8');
   const words = (text, vars) => text.replace(/\{(\w+)\}/g, (_, key) => vars[key]);
-  const sandbox = { tx: (text) => text, txf: words, esc: String, peTaxWord: () => 'GST', bkPlainMinor: (minor) => (minor / 100).toFixed(2), bkCsvCell: (v) => (String(v).includes(',') ? '"' + v + '"' : String(v)), peSel: (id) => '<' + id + '>', peReturnStage: (r) => ({ lodge: !r.said, word: 'So far' }), window: {}, on: false };
+  const sandbox = { tx: (text) => text, txf: words, esc: String, bkDate: String, peTaxWord: () => 'GST', bkPlainMinor: (minor) => (minor / 100).toFixed(2), bkCsvCell: (v) => (String(v).includes(',') ? '"' + v + '"' : String(v)), peSel: (id) => '<' + id + '>', peReturnStage: (r) => ({ lodge: !r.said, word: 'So far' }), window: {}, on: false };
   sandbox.bookForm = () => sandbox.on;
   /* whose books, from the real helper (books-acting.js): the export itself reads no session */
   const seat = { SESSION: { role: 'entity', name: 'Corner Cafe' }, tx: (text) => text };
@@ -88,7 +88,7 @@ console.log('books-form-switch: ok');
   assert.strictEqual(run('peBasExportButtonsHTML(answer)'), '<pr_export>');
   sandbox.PE_RET = { r: answer };
   assert.deepStrictEqual([run("peBasPickBare({ period: '2026-Q1' })"), run("peBasPickBare({ period: '2026-Q2' })")], [true, false]);
-  assert.strictEqual(run('peBasCsv(peBasFile(answer))'), 'return,BAS\r\nbusiness,Corner Cafe\r\nstatus,"prepared here, not lodged from here"\r\nperiod,Q1\r\ndue,2026-10-28\r\ncurrency,AUD\r\ncode,label,amount,tax\r\n1B,GST on purchases,433.45,\r\n,To pay,2330.00,\r\n,GST,830.00,\r\n,PAYG withheld,1500.00,\r\n');
+  assert.strictEqual(run('peBasCsv(peBasFile(answer))'), 'return,BAS\r\nbusiness,Corner Cafe\r\nstatus,"prepared here, not lodged from here"\r\nfigures,"Due 2026-10-28, closed here"\r\nperiod,Q1\r\ndue,2026-10-28\r\ncurrency,AUD\r\ncode,label,amount,tax\r\n1B,GST on purchases,433.45,\r\n,To pay,2330.00,\r\n,GST,830.00,\r\n,PAYG withheld,1500.00,\r\n');
   assert.ok(!/secret|2210/.test(run('JSON.stringify(peBasFile(answer))')));
   /* HAND: PAYG 1,000.00 to pay with a GST refund of 100.00: both are in the file */
   sandbox.answer = { ...answer, net_minor: -10000, payable_minor: 0, payg_payable_minor: 100000, total_payable_minor: 100000, closed_state: null };

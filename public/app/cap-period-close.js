@@ -146,6 +146,8 @@ function peBasMarkWords(r, period) {
 /** the day a running period's figures reach, '' for one that is not running: the server's stage, else (head on) the period's own part_to, because GET /returns does not send `stage` today (books-box-rows returnReply) */
 const peBasPartTo = (r) => (r.stage && r.stage.code === 'part' && r.stage.to) || (peBasHeadOn(r) && r.period && r.period.ended === false && r.period.part_to) || '';
 const peBasClosed = (r) => !!((r.closed_state && r.closed_state.closed) || r.period.closed);
+/** what this period is called wherever it is written down (print, copy, file): the card's mark with the head on, else the return's stage word */
+const peBasSays = (r) => { const period = peBasChipPeriod(r); return period ? peBasMarkWords(r, period) : peReturnStage(r).word; };
 /** the one mark beside the amount; amber only when the due day has passed and it is not closed here */
 function peBasDueChipHTML(r) {
   const period = peBasChipPeriod(r);
@@ -179,7 +181,7 @@ function peBasFile(answer) {
     return: answer.form,
     ...peBasWhose(),
     status: 'prepared here, not lodged from here',
-    figures: peBasPartTo(answer) ? peReturnStage(answer).word : '',
+    figures: peBasSays(answer), /* the same words as the card's mark */
     period: answer.period.label || answer.period.period,
     due: answer.period.due || '',
     currency: answer.currency,

@@ -173,7 +173,7 @@ function peReturnPrintHtml(answer) {
     '<table class="pr-print-table" data-testid="pr-print-boxes"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="pe-total" data-testid="pr-print-total"><span>' + esc(peReturnToPay(answer, true).label) + '</span><span class="mono">' + esc(peMoney(peReturnToPay(answer, true).minor, answer.currency)) + '</span>' + peToPayPartsHTML(answer, true) + '</div>' + /* C01: the headline's own amount and parts */
     (answer.notes || []).map((item) => '<div class="pe-note">' + esc(item) + '</div>').join('') +
-    '<div class="pe-note" data-testid="pr-print-prepared"><b>' + esc(peReturnStage(answer).word) + '</b> · ChitBridge</div>'
+    '<div class="pe-note" data-testid="pr-print-prepared"><b>' + esc(typeof peBasSays === 'function' ? peBasSays(answer) : peReturnStage(answer).word) + '</b> · ChitBridge</div>'
   );
 }
 /** Print: the browser's own print sheet with the return alone (the print stylesheet hides the rest, as the bank statement's does); PDF is its "Save as PDF" */

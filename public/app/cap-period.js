@@ -1125,7 +1125,7 @@ function peReturnBlock(returnAnswer) {
     );
   });
   peToPayCopyLines(returnAnswer).forEach((line) => lines.push(line)); /* C01: the same amount and parts the headline shows */
-  lines.push(peReturnStage(returnAnswer).word + ' · ChitBridge');
+  lines.push((typeof peBasSays === 'function' ? peBasSays(returnAnswer) : peReturnStage(returnAnswer).word) + ' · ChitBridge');
   return lines.join('\n');
 }
 /** copy the return text to the clipboard */

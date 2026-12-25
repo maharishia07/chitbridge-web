@@ -49,6 +49,9 @@ const running = { prepared: 'Prepared, not lodged', period: { period: 'q', due: 
 assert.strictEqual(page.peReturnStage(running).word, 'So far, to 27');
 assert.strictEqual(page.peReturnStage(running).lodge, false, 'never "lodge it" on a part figure');
 assert.strictEqual(page.peBasCanExport(running), true);
+/* print, copy and the file write the mark's own words */
+assert.strictEqual(page.peBasSays(running), 'So far, to 27 · due 28');
+assert.strictEqual(page.peBasSays({ prepared: 'p', closed_state: { closed: true }, stage: { code: 'closed', words: 'Closed' }, period: { period: 'q', due: '28', ended: true } }), 'Due 28, closed here');
 page.head = false;
 assert.strictEqual(page.peReturnStage(running).word, 'Prepared, not lodged', 'part bas off: as before');
 console.log('ok  every stage keeps its own word, amber only when the due day has passed and it is not closed here');
