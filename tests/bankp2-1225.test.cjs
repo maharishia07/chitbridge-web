@@ -75,6 +75,7 @@ assert.deepStrictEqual(readers(/\.status === '(need|ready|waiting|opening)'[^;\n
 assert.deepStrictEqual(readers(/(function bankLineCounts|function bkbLineRow\b)/), ['cap-bank-rows.js']);
 assert.ok(/needsYou: \(\) =>/.test(sheet) && /standingByKey: bkbStandingByKey/.test(sheet), 'the popup and the sheet are handed the page\'s standing');
 assert.ok(/bkbStandingByKey\(\)/.test(read('bank-line-beside.js')), 'so is the list beside a line');
+assert.deepStrictEqual(readers(/\bbhcToAnswer\(data|\bbhcToAnswer\(bht/), ['bank-hub-card.js'], 'the card and the tabs read one count (bhcOwed)');
 ok('guard: no second reader of a line\'s state or count');
 
 assert.ok(/minw: 216 \/\* FIN-74/.test(read('cap-finance.js')), 'the Age column keeps date and band on one line');
