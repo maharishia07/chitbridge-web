@@ -43,8 +43,47 @@ function bkTSideTotal(range, balances, side, currency) {
 /** one line of a side: date, the other account (the ledger's own Details words) with its entry number and its reversal link, the amount; a press opens the entry */
 function bkTLineHTML(item, index, side, mark) {
   var line = item.line, number = line.entry_no || line.ref || '',
-    press = line.source_chit_id ? ' style="cursor:pointer" onclick="openChitSheet(\'' + escJs(line.source_chit_id) + '\')"' : '';
+    open = line.source_chit_id ? 'openChitSheet(\'' + escJs(line.source_chit_id) + '\')' : 'bkTOpen(this)'; /* ACC-554: every line opens: its chit, else its entry in place, as the Statement shows it */
+  var press = ' style="cursor:pointer" role="button" tabindex="0" data-key="' + esc(line.entry_id || number) + '" onclick="' + open + '" onkeydown="bkTKey(event,this)"';
   return '<div class="tac-row' + (mark && mark === line.entry_id ? ' hit' : '') + '"' + press + ' data-no="' + esc(number) + '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + esc(bkDate(line.date)) + '</span><span class="tac-w">' + bkTLineWords(item, number, 'tac-rev-' + side + '-' + index) + '</span><b class="num">' + esc(item.amount) + '</b></div>';
+}
+/** Enter or Space on a line is its press (not on a link inside it); Escape closes the entry opened under it */
+function bkTKey(event, row) {
+  if (event.key === 'Escape') { bkTClose(row); return; }
+  if (event.target !== row || (event.key !== 'Enter' && event.key !== ' ')) return;
+  event.preventDefault();
+  row.click();
+}
+/** close the entry opened under a line; false when none is open there */
+function bkTClose(row) {
+  var shown = row.nextElementSibling;
+  if (!shown || !shown.classList.contains('tac-open')) return false;
+  shown.remove();
+  row.setAttribute('aria-expanded', 'false');
+  return true;
+}
+/** the T's own host of a row (it holds the ledger read drawn there) and that row's line */
+function bkTLineAt(row) {
+  var host = row.parentNode;
+  while (host && !host.__tReply) host = host.parentNode;
+  var reply = (host && host.__tReply) || { lines: [] }, key = row.getAttribute('data-key');
+  var line = reply.lines.filter(function (one) { return (one.entry_id || one.entry_no || one.ref) === key; })[0];
+  return line && { line: line, currency: reply.currency };
+}
+/** ACC-554: a line with no chit opens its entry under itself (the Statement's own journal read and renderer, bkLgJournal / bkLgNext); a second press closes it; the line's own links go where they say */
+async function bkTOpen(row) {
+  var at = window.event;
+  if (at && at.target && at.target.closest && at.target.closest('a')) return;
+  var found = !bkTClose(row) && bkTLineAt(row);
+  if (!found) return;
+  var box = row.parentNode.insertBefore(document.createElement('div'), row.nextSibling);
+  box.className = 'tac-open';
+  box.setAttribute('data-testid', 'tac-open');
+  box.textContent = tx('Reading the entries…');
+  row.setAttribute('aria-expanded', 'true');
+  found.line._ix = row.getAttribute('data-testid');
+  await bkLgJournal(found.line);
+  box.innerHTML = bkLgNext(found.line, found.currency);
 }
 /** the words of a line: the other account (the ledger's own Details words), the entry number, the contra offer and the reversal link (the page's one renderer, bkRevLinkHTML) */
 function bkTLineWords(item, number, revId) {
@@ -64,7 +103,7 @@ function bkTCarryHTML(testId, day, words, amount, carry) {
 /** the rows of one side that scroll: the balance brought down first, then every line held */
 function bkTRowsHTML(reply, split, side, currency, mark) {
   var show = function (minor) { return bkMoney(minor, currency); }, near = reply.lines || [];
-  var head = split.opening.side === side && split.opening.minor ? bkTCarryHTML('tac-bd-' + side, reply.from, 'Balance b/d', show(split.opening.minor), false) : '';
+  var head = split.opening.side === side && split.opening.minor ? bkTCarryHTML('tac-bd-' + side, reply.from, 'Balance b/d (opening balance)', show(split.opening.minor), false) : '';
   return head + split[side].map(function (item, index) { return bkTLineHTML({ line: item.line, amount: show(item.minor), near: near }, index, side, mark); }).join('');
 }
 /** an empty row of the foot: it keeps the two Totals on one line when only the other side carries c/d or b/d (hidden where the sides stack) */
@@ -72,8 +111,8 @@ var BK_T_BLANK = '<div class="tac-row tac-blank" aria-hidden="true">&nbsp;</div>
 /** the frozen foot of one side, never scrolled: c/d (on the lighter side), the Total under its rule, the balance brought down under the double rule */
 function bkTFootHTML(reply, split, side, currency) {
   var show = function (minor) { return bkMoney(minor, currency); }, any = split.carriedDown.minor > 0;
-  var carried = split.carriedDown.side === side && any ? bkTCarryHTML('tac-cd-' + side, reply.to, 'Balance c/d', show(split.carriedDown.minor), true) : any ? BK_T_BLANK : '';
-  var under = split.closing.side === side && any ? bkTCarryHTML('tac-bd2-' + side, reply.to, 'Balance b/d', show(split.closing.minor), false) : any ? BK_T_BLANK : '';
+  var carried = split.carriedDown.side === side && any ? bkTCarryHTML('tac-cd-' + side, reply.to, 'Balance c/d (closing balance)', show(split.carriedDown.minor), true) : any ? BK_T_BLANK : '';
+  var under = split.closing.side === side && any ? bkTCarryHTML('tac-bd2-' + side, reply.to, 'Balance b/d (next period’s opening)', show(split.closing.minor), false) : any ? BK_T_BLANK : '';
   return '<div class="tac-foot" data-testid="tac-foot-' + side + '">' + carried + '<div class="tac-tot" data-testid="tac-total-' + side + '"><span>' + esc(tx('Total')) + '</span><b class="num">' + esc(show(split.totals[side])) + '</b></div>' + under + '</div>';
 }
 /** the words under the T when its figures do not agree: the two sides, or (every page read) the lines held against the read's own sums; '' when all agree */
@@ -95,8 +134,8 @@ function bkTHTML(reply, split, currency, testId, mark) {
   var side = function (name, word) {
     return '<div class="tac-side"><div class="tac-cap">' + esc(tx(word)) + '</div><div class="tac-rows" tabindex="0" role="group" aria-label="' + esc(tx(word)) + '" data-side="' + name + '" data-testid="tac-rows-' + name + '">' + bkTRowsHTML(reply, split, name, currency, mark) + '</div>' + bkTFootHTML(reply, split, name, currency) + '</div>';
   };
-  var account = reply.account || {};
-  return '<div class="tac" data-testid="' + testId + '"><div class="tac-head"><span>' + esc(tx('Dr')) + '</span><b>' + esc((account.code || '') + ' ' + (account.name || '')) + '</b><span>' + esc(tx('Cr')) + '</span></div><div class="tac-sides">' + side('debit', 'Debit · money in') + side('credit', 'Credit · money out') + '</div>' +
+  var account = reply.account || {}, moneyLedger = BK_CASHBANK.test(String(account.code || '')); /* ACC-555: "money in / money out" is true of a cash or bank ledger only */
+  return '<div class="tac" data-testid="' + testId + '"><div class="tac-head"><span>' + esc(tx('Dr')) + '</span><b>' + esc((account.code || '') + ' ' + (account.name || '')) + '</b><span>' + esc(tx('Cr')) + '</span></div><div class="tac-sides">' + side('debit', moneyLedger ? 'Debit · money in' : 'Debit') + side('credit', moneyLedger ? 'Credit · money out' : 'Credit') + '</div>' +
     '<div class="tac-count" role="status" data-testid="tac-count">' + bkTCountHTML(reply, split) + '</div><div class="tac-notes">' + bkTNotesHTML(split, currency) + '</div></div>';
 }
 /** one page of the ledger for the T's pager: the lines (each keyed by its page and place), whether more follow and the cursor; the first answer keeps the account, the opening, the closing and the range's sums */
@@ -150,10 +189,41 @@ function bkTMore(state) {
     return added.length && bkTShort(state) ? bkTMore(state) : null;
   });
 }
+/* ── reading on until an entry is held, and opening it: the drill's entry in the Statement (ACC-497 / ACC-553) and the T's marked line ── */
+/** the one "read on until it is held": a page at a time while there is one, at most BK_ALL_PAGES pages; says whether it is held */
+async function bkReadUntilHeld(held, hasMore, more) {
+  for (var pages = 1; !held() && hasMore() && pages < BK_ALL_PAGES; pages++) await more();
+  return held();
+}
+/** open the ledger's line of the wanted entry ({ id, no }); past the lines held, read on; an entry that is nowhere in it is said, never silence */
+function bkLgOpenEntry(want, lines) {
+  var find = function (list) {
+    return list.filter(function (item) { return (want.id && item.entry_id === want.id) || (want.no && item.entry_no === want.no); })[0];
+  };
+  var hit = find(lines);
+  return hit ? bkLgOpenHit(hit) : bkLgSeekWanted(find);
+}
+/** open the found row; on the T-account view mark its line there (the T reads on to it itself) */
+function bkLgOpenHit(hit) {
+  if (BK.lt.api.mark) BK.lt.api.mark(String(hit._ix)); /* the grid draws 50 rows at a time: mark() draws up to this one and brings it into view */
+  BK.lt.api.open(String(hit._ix), true);
+  if (bkTView() === 'T' && !BK.lt.sel.party) bkTPaint(document.getElementById('lg_t1'), BK.lt.sel.code, hit.entry_id);
+}
+/** ACC-553: the wanted entry is past the first page: read the ledger on (bkLgMore) until it is held */
+async function bkLgSeekWanted(find) {
+  var answer = BK.lt.r, cursor = null, hit;
+  await bkReadUntilHeld(
+    function () { return !!(hit = find((answer && answer.lines) || [])); },
+    function () { return !!answer && BK.lt.r === answer && !!answer.next && answer.next !== cursor; }, /* a failed page leaves the cursor where it was: stop, never spin */
+    function () { cursor = answer.next; return bkLgMore(); });
+  if (BK.lt.r !== answer) return;
+  if (hit) return bkLgOpenHit(hit);
+  if (typeof toast === 'function') toast(tx('That entry is not found in this ledger for these dates.'));
+}
 /** the marked entry (a contra shown from the other account) may sit on a later page: read on until it is held, at most BK_ALL_PAGES pages */
 async function bkTSeek(state) {
   var held = function () { return state.pager.rows().some(function (line) { return line.entry_id === state.mark; }); };
-  for (var pages = 1; !held() && state.pager.hasMore() && !state.pager.failed() && pages < BK_ALL_PAGES; pages++) await state.pager.more();
+  await bkReadUntilHeld(held, function () { return state.pager.hasMore() && !state.pager.failed(); }, function () { return state.pager.more(); });
 }
 /** read the first page of the ledger for the period and draw the T in the host (the frozen totals are whole at once); more pages follow the reader; a failed read says so in words */
 async function bkTPaint(host, code, mark, testId) {
@@ -217,10 +287,10 @@ function bkTApply() {
   var grid = document.getElementById('lg_out'), pager = document.getElementById('lg_pager'), host = document.getElementById('lg_t'), selection = BK.lt.sel;
   if (!host || !selection || selection.party) return;
   var tview = bkTView() === 'T';
-  if (grid) grid.style.display = tview ? 'none' : ''; /* not the hidden attribute: the list's own display rule would win over it */
+  if (grid) { grid.style.display = ''; grid.classList.toggle('lg-tview', tview); } /* the T keeps the Statement's own head (period, Opening · Closing, ‹ ›); the rest of the grid is hidden by the stylesheet */
   if (pager) pager.style.display = tview ? 'none' : '';
   host.hidden = !tview;
   if (!tview) return;
-  document.getElementById('lg_t0').innerHTML = '<b class="tac-title">' + esc(bkLtTitle()) + '</b>'; /* the T's own title row: the grid's head is hidden with the grid */
+  document.getElementById('lg_t0').innerHTML = ''; /* the title is the grid head's, kept above the T */
   bkTPaint(document.getElementById('lg_t1'), selection.code);
 }

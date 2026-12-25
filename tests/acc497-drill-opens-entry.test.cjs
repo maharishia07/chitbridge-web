@@ -10,9 +10,9 @@ const end = src.indexOf('/* ── the list: a CBList declaration', start);
 assert.ok(start > 0 && end > start, 'bkLgOpenWanted is in cap-books.js');
 const opened = [];
 const BK = { lt: { api: { open: (id, on) => opened.push([id, on]) }, wantEntry: null } };
-const ctx = { BK };
+const ctx = { BK, cbStoreRead: () => 'S' };
 vm.createContext(ctx);
-vm.runInContext(src.slice(start, end), ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-taccount.js'), 'utf8') + '\n' + src.slice(start, end), ctx); /* the opener it calls (bkLgOpenEntry) lives there */
 const lines = [{ _ix: 0, entry_id: 'e1', entry_no: 'JE-1' }, { _ix: 1, entry_id: 'e2', entry_no: 'JE-2' }];
 BK.lt.wantEntry = { id: 'e2', no: 'JE-2' };
 ctx.bkLgOpenWanted(lines);
