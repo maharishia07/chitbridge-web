@@ -1922,14 +1922,14 @@ ctx.tpl = template(inst, ctx.cols);
       inst.io = null;
     }
     inst.el.classList.toggle('tbllines', ctx.s.view === 'lines');
-    ctx.state = typeof ctx.o.state === 'function' ? ctx.o.state() : ctx.o.state;
+    ctx.state = inst.reading ? 'loading' : typeof ctx.o.state === 'function' ? ctx.o.state() : ctx.o.state;
     ctx.hdr = headerHTML(inst, ctx.cols, ctx.tpl, ctx.state === 'loading');
   }
   /** paintList, step 3 of 10 (part 3, lines 2057-2081 of the one function): true when it handled the call and nothing else should run */
   function paintListStep3(inst, ctx) {
     if (ctx.state === 'loading') {
       ctx.box.innerHTML =
-        '<div class="cbl-grid cbl-fit" role="grid" aria-busy="true">' + (ctx.s.view === 'grid' ? ctx.hdr : '') + '</div>' + new Array(7).join('<div class="cbl-skel"></div>');
+        '<div class="cbl-grid cbl-fit" role="grid" aria-busy="true">' + (ctx.s.view === 'grid' ? ctx.hdr : '') + '</div>' + (inst.reading ? '<div class="cbl-state" role="status" data-testid="cbl-reading">' + esc(T(inst, 'Loading all…')) + '</div>' : '') + new Array(7).join('<div class="cbl-skel"></div>');
       setHdrH(inst, ctx.box);
       return true;
     }
@@ -2145,7 +2145,7 @@ ctx.limit = inst.limit;
   /* the rows area: header (sticky) + rows, or one of the four states */
   function paintList(I) {
   /* readAllFirst: a filter or a sort reads the rest first, as a search does, so a count against the whole has looked at the whole */
-  if (I.o.readAllFirst && (isNarrowed(I) || needsOn(I) || (I.s.sort && !(I.s.sort.key === 'date' && I.s.sort.dir < 0))) && loadAllThen(I, function () { paintList(I); })) return;
+  I.reading = !!I.o.readAllFirst && !!(isNarrowed(I) || needsOn(I) || (I.s.sort && !(I.s.sort.key === 'date' && I.s.sort.dir < 0))) && loadAllThen(I, function () { paintList(I); }); /* true: the list shows its loading state */
   var ctx = {},
     steps = [paintListCblPart, paintListStep2, paintListStep3, paintListStep4, paintListStep5, paintListStep6, paintListStep7, paintListStep8, paintListStep9, paintListCblSentinel];
   for (var at = 0; at < steps.length; at++) {
