@@ -167,15 +167,17 @@
     shown.forEach(function (mark, at) { out[mark.key] = amountText(mark.text, spots[at], opts); });
     return out;
   }
+  /** words drawn over lines stand on their own ground, the card's colour around each letter: the one look for it on every chart */
+  var GROUND = 'stroke:var(--card,#fffdf8);stroke-width:3;paint-order:stroke';
   function amountText(text, spot, opts) {
     var kit = root.CBDraw.seriesKit, turn = spot.upright ? ' transform="rotate(-90 ' + spot.x.toFixed(1) + ' ' + spot.y.toFixed(1) + ')"' : '';
     return '<text' + turn + ' x="' + spot.x.toFixed(1) + '" y="' + (spot.y + (spot.upright ? 4 : 0)).toFixed(1) + '" text-anchor="' + (spot.upright ? 'start' : 'middle') + '" data-testid="' + kit.escape(opts.tid + '-value') + /* sum-ok: pixels of the drawing, no money */
-      '" style="font:11px var(--mono,monospace);fill:' + kit.textColour + ';stroke:var(--card,#fffdf8);stroke-width:3;paint-order:stroke">' + kit.escape(text) + '</text>';
+      '" style="font:11px var(--mono,monospace);fill:' + kit.textColour + ';' + GROUND + '">' + kit.escape(text) + '</text>';
   }
   /** the lines across with their amounts; a chart with no figure keeps the one zero line */
   function ground(opts, range) {
     var kit = root.CBDraw.seriesKit;
     return opts.axis ? grid(opts.axis, function (value) { return kit.heightOf(value, range); }, kit.widthOf(opts), opts.valueLabels === 'inside' && opts.view === 'columns') : kit.zeroLine(range, kit.widthOf(opts));
   }
-  if (root.CBDraw) root.CBDraw.axis = { scale: scale, labels: labels, frame: frame, grid: grid, place: place, amounts: amounts, ground: ground };
+  if (root.CBDraw) root.CBDraw.axis = { scale: scale, labels: labels, frame: frame, grid: grid, place: place, amounts: amounts, ground: ground, GROUND: GROUND };
 })(typeof window !== 'undefined' ? window : globalThis);

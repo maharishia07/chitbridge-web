@@ -192,7 +192,7 @@
   /** a label that stays inside the viewBox: turned to end/start near the edges */
   function cashLabel(x, y, text, width, tid) {
     var anchor = x > width - 70 ? 'end' : x < 120 ? 'start' : 'middle'; /* 120: clear of the side amounts too */
-    return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + anchor + '" data-testid="' + tid + '" style="font:11px var(--mono,monospace);fill:var(--ink,#2a2418)">' + escape(text) + '</text>';
+    return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + anchor + '" data-testid="' + tid + '" style="font:11px var(--mono,monospace);fill:var(--ink,#2a2418);' + CBDraw.axis.GROUND + '">' + escape(text) + '</text>';
   }
   /** the polyline as an SVG path, broken at a null */
   function cashPath(geometry) {
@@ -208,14 +208,20 @@
     });
     return path;
   }
+  /** where a day's amount stands: never on the dashed zero line, whose last dash before the figure reads as a minus. Under the line where there is room, else over it */
+  function clearOfZero(y, geometry) {
+    var zero = geometry.crosses ? geometry.yAtValue(0) : null;
+    if (zero === null || zero < y - 10 || zero > y + 3) return y; /* sum-ok: pixels around one line of 11px words */
+    return zero + 12 > geometry.yAtValue(geometry.made.low) + 8 ? zero - 5 : zero + 12; /* sum-ok: pixels, no money */
+  }
   /** the two ends and (when the server named one) the lowest day: a dot and its words each */
   function cashMarks(geometry, options, width, tid) {
     var last = geometry.vals.length - 1,
       at = options.lowestAt,
       out = '';
-    if (geometry.vals[0] !== null) out += cashDot(geometry.xAtIndex(0), geometry.yAtValue(geometry.vals[0]), false, tid + '-start') + (options.startWords ? cashLabel(geometry.xAtIndex(0), geometry.yAtValue(geometry.vals[0]) + 17, options.startWords, width, tid + '-start-words') : '');
-    if (geometry.vals[last] !== null) out += cashDot(geometry.xAtIndex(last), geometry.yAtValue(geometry.vals[last]), false, tid + '-end') + (options.endWords ? cashLabel(geometry.xAtIndex(last), geometry.yAtValue(geometry.vals[last]) - 8, options.endWords, width, tid + '-end-words') : '');
-    if (at > 0 && at < last && geometry.vals[at] !== null) out += cashDot(geometry.xAtIndex(at), geometry.yAtValue(geometry.vals[at]), true, tid + '-lowest') + (options.lowestWords ? cashLabel(geometry.xAtIndex(at), geometry.yAtValue(geometry.vals[at]) + 17, options.lowestWords, width, tid + '-lowest-words') : '');
+    if (geometry.vals[0] !== null) out += cashDot(geometry.xAtIndex(0), geometry.yAtValue(geometry.vals[0]), false, tid + '-start') + (options.startWords ? cashLabel(geometry.xAtIndex(0), clearOfZero(geometry.yAtValue(geometry.vals[0]) + 17, geometry), options.startWords, width, tid + '-start-words') : '');
+    if (geometry.vals[last] !== null) out += cashDot(geometry.xAtIndex(last), geometry.yAtValue(geometry.vals[last]), false, tid + '-end') + (options.endWords ? cashLabel(geometry.xAtIndex(last), clearOfZero(geometry.yAtValue(geometry.vals[last]) - 8, geometry), options.endWords, width, tid + '-end-words') : '');
+    if (at > 0 && at < last && geometry.vals[at] !== null) out += cashDot(geometry.xAtIndex(at), geometry.yAtValue(geometry.vals[at]), true, tid + '-lowest') + (options.lowestWords ? cashLabel(geometry.xAtIndex(at), clearOfZero(geometry.yAtValue(geometry.vals[at]) + 17, geometry), options.lowestWords, width, tid + '-lowest-words') : '');
     return out;
   }
   /** the first and last day's labels under the line */

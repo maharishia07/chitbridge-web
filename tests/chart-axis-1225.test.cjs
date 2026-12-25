@@ -261,6 +261,21 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
       if (/data-axis="zero"/.test(svg)) assert(sides(svg).includes('s0'), height + ' high: zero keeps its amount');
     });
   }
+  /* a day's amount stands on its own ground: a dashed zero line running into it reads as a minus */
+  assert(/data-testid="[^"]*-start"[^>]*paint-order:stroke/.test(box.CBDraw.cashLine([{ label: 'a', value: 2000000 }, { label: 'b', value: -2000000 }], { currency: 'AUD', height: 84, startWords: 'A$20,000.00' })), 'the amounts at the days of the cash line have a ground');
+  /* and never on the dashed zero line, its last dash before the figure reads as a minus */
+  for (const height of [84, 150]) {
+    for (const run of [[2000000, -1000000, 500000, -2000000], [-2000000, 2000000, -500000, 1000000], [100000, -2000000, 2000000, -100000]]) {
+      const svg = box.CBDraw.cashLine(run.map((value) => ({ label: 'd', value })), { currency: 'AUD', height, startWords: 'first', endWords: 'last', lowestAt: run.indexOf(Math.min(...run)), lowestWords: 'low' });
+      const zero = Number(/y1="([\d.]+)"[^>]*data-axis="zero"/.exec(svg)[1]);
+      for (const found of svg.matchAll(/<text x="[^"]*" y="([\d.]+)"[^>]*data-testid="[^"]*-words"/g)) assert(zero < Number(found[1]) - 10 || zero > Number(found[1]) + 3, height + ' high: a day amount stands on the zero line');
+    }
+  }
+  /* one ground for words over lines: the four charts take it from the axis, none writes its own */
+  ['app/chart-draw-axis.js', 'app/chart-draw-inside.js', 'engine/chart-draw-rows.js', 'app/cap-finance-cash.js'].forEach((file) => {
+    const source = read(file);
+    assert(/\bGROUND\b/.test(source) && source.split('paint-order:stroke').length === (file === 'app/chart-draw-axis.js' ? 2 : 1), file + ': the words stand on the one ground');
+  });
   /* by hand, one set of figures for each caller (minor units): lowest, highest → start, end, step */
   [
     ['Finance Cash, running balance', [550000, -2450000], -3000000, 1000000, 1000000],

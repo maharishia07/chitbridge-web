@@ -27,7 +27,7 @@
   /** the words on a bar: light on a solid bar; ink with a halo on a hatched one or beside a bar too short to hold them */
   function barWords(text, at, inBar, point, opts) {
     var solid = inBar && !point.hatch;
-    var look = solid ? 'fill:var(--card,#fffdf8);stroke:none' : 'fill:' + views.textColour + ';stroke:var(--card,#fffdf8);stroke-width:3;paint-order:stroke';
+    var look = solid ? 'fill:var(--card,#fffdf8);stroke:none' : 'fill:' + views.textColour + ';' + root.CBDraw.axis.GROUND;
     return '<text ' + at + ' data-testid="' + views.escape(opts.tid + '-value') + '" data-at="' + (inBar ? 'inside' : 'beside') + '" style="font:600 11px var(--mono,monospace);' + look + '">' + views.escape(text) + '</text>';
   }
   /** where a word that does not fit its column goes: across the zero line when that side has the room, else past the bar's own end */

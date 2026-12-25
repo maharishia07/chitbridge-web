@@ -255,7 +255,7 @@ function fcLowLabel(lowIndex, lowValue, frame) {
   var lowY = lowValue < 0 ? Math.min(frame.chartHeight - frame.bottom - 2, frame.y(lowValue) + 11) : Math.max(10, frame.y(lowValue) - 4);
   return (
     '<text x="' + lowX.toFixed(1) + '" y="' + lowY.toFixed(1) + '" text-anchor="' + (lowX > frame.chartWidth * 0.8 ? 'end' : lowX < frame.chartWidth * 0.2 ? 'start' : 'middle') +
-    '" data-testid="fc-low-label" style="font:600 11px var(--mono,monospace);fill:var(--ink,#2a2418)">' + esc(fcBal(lowValue, frame.currency)) + '</text>'
+    '" data-testid="fc-low-label" style="font:600 11px var(--mono,monospace);fill:var(--ink,#2a2418);' + CBDraw.axis.GROUND + '">' + esc(fcBal(lowValue, frame.currency)) + '</text>'
   );
 }
 
