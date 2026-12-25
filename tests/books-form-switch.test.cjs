@@ -1,5 +1,5 @@
 /* tests/books-form-switch.test.cjs - the one switch of the books pages' new form: no key = the default; empty, "none", unknown part and broken text are all OFF.
- * HAND: saved "head, plchart,nonsense" on: head and plchart, nothing else; blocked store: nothing.
+ * HAND: saved "head, plchart,nonsense" on: head and plchart, nothing else; blocked store: the default.
  * CARD 14-accounting/books */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
@@ -21,7 +21,7 @@ const PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'bs', 'daybook'
 const on = (saved) => { const page = load(saved); return PARTS.filter((part) => page.bookForm(part)); };
 
 assert.deepStrictEqual(on(undefined), [], 'missing key: the default');
-assert.deepStrictEqual(on(new Error('private mode')), [], 'a blocked store: off');
+assert.deepStrictEqual(on(new Error('private mode')), on(undefined), 'a blocked store: the default, as for no key');
 assert.deepStrictEqual(on(''), [], 'an empty key: all off');
 assert.deepStrictEqual(on('none'), [], '"none": all off');
 assert.deepStrictEqual(on('findings'), ['findings'], 'one part: exactly it');
