@@ -526,6 +526,7 @@ async function catsetSelLoad(force) {
     });
   return _catselReq;
 }
+/** tick or untick one choice of a catalogue setup list, then save it; an empty list is refused */
 async function catsetSelToggle(flag, code, on) {
   var list = _CATSEL[flag] || [];
   var next = list.filter(function (x) {

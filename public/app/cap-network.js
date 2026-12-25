@@ -184,6 +184,7 @@ function _netSetDirty(on) {
     else localStorage.removeItem(_netDirtyKey());
   } catch (e) { /* storage blocked or full: the page works without it */ }
 }
+/** a copy of the network design without what only this screen is showing, for saving */
 function _netStripView(network) {
   try {
     var parsed = JSON.parse(JSON.stringify(network));

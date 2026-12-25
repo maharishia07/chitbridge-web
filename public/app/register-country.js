@@ -18,6 +18,11 @@ function regCountryWhy(form) {
   if (form.choicesErr || !form.spin) return tx('The countries are not loaded yet. Try again in a moment.');
   return form.country ? '' : tx('Pick your country first.');
 }
+/** the list did not load: no countries, and the words for it with the server's own reason when it gave one */
+function regNoCountries(form, failure) {
+  form.spin = null;
+  form.choicesErr = tx('We could not load the countries. Reload this page to try again.') + (failure && failure.status ? ' ' + failure.message : '');
+}
 /** W-02: the one line under the country select — what the pack sets, from the server's row (countries[]): "Australia pack · AUD · FY July–June · GST (ABN)"; '' for no country or a row that says none of it */
 function regPackLine(form) {
   const pk = form.country ? regPackOf(form.country) : null;
@@ -75,8 +80,7 @@ async function regLoadChoices(form) {
   } catch (e) {
     cblog('warn', 'register: the country list was not loaded — ' + (e && e.message));
     form.verticals = [];
-    form.spin = null;
-    form.choicesErr = tx('We could not load the countries. Reload this page to try again.') + (e && e.status ? ' ' + e.message : ''); /* the server's own reason when it gave one */
+    regNoCountries(form, e);
   }
   form.loading = false;
   renderRegister();

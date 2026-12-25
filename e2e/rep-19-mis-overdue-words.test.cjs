@@ -7,7 +7,7 @@
  *           (3) the row's next-level words "Open for longer than your stuck rule allows. Your own notes to yourself are never stuck."
  *           Engines tests/receivables.test.js covers the OVERDUE engine; this covers the MIS WORDS (the open item of REP-19).
  * CALLED BY .github/workflows/ci.yml (Offline guards). No browser, no network.
- * FLOW      server answer (stand-in) → FM.r → fmHead / fmRows / fmNext → the words
+ * FLOW      server answer (stand-in) → MIS_TAB.r → fmHead / fmRows / fmNext → the words
  *   node e2e/rep-19-mis-overdue-words.test.cjs
  */
 'use strict';
@@ -21,21 +21,21 @@ const sb = loadScript('public/app/cap-mis.js', {
   esc: (s) => String(s), api: async () => ({}), trOn: () => false, trLoad() {}, ftNav() {}, CBList: {}, CBLocale: {}, FIN: {}, EP: {}
 });
 const answer = (days) => ({ overdue_days: days, all: { count: 10, open: 6, overdue: 3 }, received: { overdue: 1 }, sent: { overdue: 2 } });
-sb.FM.state = 'ready';
+sb.MIS_TAB.state = 'ready';
 
 /* hand-computed: threshold 14 → "14 days" (plural), threshold 1 → "1 day" (singular) */
-sb.FM.r = answer(14);
+sb.MIS_TAB.r = answer(14);
 let head = sb.fmHead();
 let rule = head.notices.find((n) => n.tid === 'fm-rule');
 ok('the threshold is named: "Stuck = open for more than 14 days. Change it under Settings › Policy."', !!rule && rule.text === 'Stuck = open for more than 14 days. Change it under Settings › Policy.', rule && rule.text);
-sb.FM.r = answer(1);
+sb.MIS_TAB.r = answer(1);
 rule = sb.fmHead().notices.find((n) => n.tid === 'fm-rule');
 ok('a one-day threshold reads "1 day", not "1 days"', !!rule && rule.text === 'Stuck = open for more than 1 day. Change it under Settings › Policy.', rule && rule.text);
-sb.FM.state = 'loading';
+sb.MIS_TAB.state = 'loading';
 ok('while loading there is no rule line (no threshold is invented before the server answers)', !sb.fmHead().notices.some((n) => n.tid === 'fm-rule'));
-sb.FM.state = 'ready';
+sb.MIS_TAB.state = 'ready';
 
-sb.FM.r = answer(14);
+sb.MIS_TAB.r = answer(14);
 const rows = sb.fmRows();
 const stuck = rows.find((r) => r.key === 'overdue');
 ok('the Stuck row exists, labelled "Stuck"', !!stuck && stuck.label === 'Stuck', JSON.stringify(stuck));
@@ -43,7 +43,7 @@ ok('it carries the server\'s figures untouched: all 3, received 1, sent 2 (no br
 ok('a figure is a door into CRM › Chits › Stuck', !!stuck && stuck.opens === 'CRM › Chits › Stuck' && stuck.door && stuck.door.all === '/crm.html#/chits?tab=stuck', JSON.stringify(stuck && stuck.door));
 const next = sb.fmNext(stuck);
 ok('its next-level words say what Stuck means and that your own notes are never stuck', next.includes('Open for longer than your stuck rule allows. Your own notes to yourself are never stuck.'), next);
-sb.FM.r = { overdue_days: 14, all: { count: 10 } };
+sb.MIS_TAB.r = { overdue_days: 14, all: { count: 10 } };
 ok('an absent figure is a dash (null), never a 0 the server did not send', sb.fmRows().find((r) => r.key === 'overdue').all === null);
 
 console.log('\n' + pass + ' ok, ' + fail + ' failed');

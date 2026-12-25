@@ -55,6 +55,7 @@ var PF_EXPOSURE = [
   ['media', 'Pictures']
 ];
 var PF_EXPOSURE_DEFAULTS = { tax: true, offers: true, stock: true, synonyms: false, hsn: false, description: true, media: true };
+/** the "Shown to customers by default" ticks of the storefront profile, from the shop's policy flags over the defaults */
 function pfExposureDefaultsHTML(e) {
   var current = Object.assign({}, PF_EXPOSURE_DEFAULTS, (e && e.policy_flags && e.policy_flags.storefront_exposure) || {});
   return (

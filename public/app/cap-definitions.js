@@ -854,6 +854,7 @@ function cbDefSubKinds(kind) {
 
 var CBDEF_FORM = null; // { kind, sub, name, note, rules, id, version }
 
+/** open the form for a new definition of this kind, or say which setting leaves nothing to choose */
 function cbDefNew(kind) {
   var subs = cbDefSubKinds(kind);
   /* ⚠️ AN EMPTY PICKER MUST EXPLAIN ITSELF. A `text`/`form` catalogue supports no order models at all, and a

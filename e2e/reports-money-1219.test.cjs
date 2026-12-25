@@ -22,7 +22,7 @@ ok(!!fn, 'fmMoneyLine exists');
 ok(!/reduce\(|\+=/.test(fn), 'no sum is made here: the server\'s balance_minor only');
 if (fn) {
   const run = (dues) => {
-    const ctx = { FM: { dues }, tx: (w) => w, bkMoney: (m, c) => c + ' ' + (m / 100).toFixed(2), Math, Number };
+    const ctx = { MIS_TAB: { dues }, tx: (w) => w, bkMoney: (m, c) => c + ' ' + (m / 100).toFixed(2), Math, Number };
     vm.createContext(ctx);
     vm.runInContext(fn + '\nthis.out = fmMoneyLine();', ctx);
     return ctx.out;
