@@ -82,3 +82,48 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   const made = page.CBDraw.axis.frame([6000000, 6000000, 6000000, 6000000, 6000000, 6000000], { currency: 'AUD', fmt: (minor) => String(minor) }, false);
   assert(made && made.ticks.length === 3 && made.gutter > 20, 'equal balances keep their side amounts');
 }
+
+/* three repairs before the pull request lands (25 Dec): all months at zero, a ledger's Dr and Cr at the side, level amounts clear of the side amounts */
+{
+  const drawn = { console, esc: (text) => String(text), CBUiMoney: { shortText: short } };
+  drawn.window = drawn;
+  vm.createContext(drawn);
+  ['engine/chart-draw.js', 'app/chart-draw-views.js', 'app/chart-draw-axis.js'].forEach((file) => vm.runInContext(read(file), drawn));
+  const money = (minor) => 'A$' + (minor / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 });
+  const months = (values) => values.map((value, i) => ({ key: '2026-' + String(i + 1).padStart(2, '0'), label: 'M' + (i + 1), value, title: 'M' + (i + 1) }));
+  const draw = (values, more) => drawn.CBDraw.series('columns', months(values), Object.assign({ fmt: money, currency: 'AUD', tid: 't' }, more));
+  const height = (svg) => Number(/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(svg)[1]);
+  const sides = (svg) => Array.from(svg.matchAll(/<text[^>]*data-axis="amount"[^>]*>([^<]*)<\/text>/g), (found) => found[1].replace(/\s/g, ' '));
+  const broken = [];
+  const expect = (name, run) => { try { run(); console.log('  ok   ' + name); } catch (error) { broken.push(name); console.log('  RED  ' + name + ': ' + error.message.split('\n')[0]); } };
+
+  expect('six months at 0.00 in columns draw a chart of ordinary height', () => {
+    const zero = height(draw([0, 0, 0, 0, 0, 0])), usual = height(draw([100, 200, 300, 400, 500, 600]));
+    assert(zero <= usual * 1.5, 'viewBox height ' + zero + ' against ' + usual);
+  });
+  /* the ledger's own words, as cap-books-lgchart.js hands them */
+  const ledger = { fmt: (minor) => money(Math.abs(minor)), sideWord: (minor) => (minor ? (minor > 0 ? ' Dr' : ' Cr') : '') };
+  expect('a credit ledger says Cr at the side', () => {
+    const texts = sides(draw([-5000000, -5200000, -5400000, -5600000, -5800000, -6000000], ledger)).filter((text) => text !== 'A$0');
+    assert(texts.length && texts.every((text) => / Cr$/.test(text)), texts.join(' · '));
+  });
+  expect('a ledger that crosses zero says which side each end is', () => {
+    const texts = sides(draw([-2000000, -1000000, 0, 1000000, 2000000], ledger));
+    assert(texts.includes('A$20K Cr') && texts.includes('A$20K Dr'), texts.join(' · '));
+  });
+  expect('the ledger chart hands the side word', () => assert(/sideWord: \(minor\) => bkDrCr\(/.test(read('app/cap-books-lgchart.js'))));
+  /* 11px mono is about 6.8px a character */
+  const clear = (first) => {
+    const svg = draw([first, 5121163, 5212332, 5368090, 5535549, 5684117, 5833817, 5121163, 5212332, 5368090, 5535549, 5684117], { valueLabels: 'ends' });
+    const gutter = Number(/<line x1="([\d.]+)"[^>]*data-axis=/.exec(svg)[1]);
+    Array.from(svg.matchAll(/<text x="([-\d.]+)" y="[-\d.]+" text-anchor="(\w+)" data-testid="t-value"[^>]*>([^<]*)<\/text>/g)).forEach((found, i) => {
+      const wide = found[3].length * 6.8, left = Number(found[1]) - (found[2] === 'end' ? wide : found[2] === 'middle' ? wide / 2 : 0);
+      assert(left >= gutter - 0.5, 'amount ' + (i + 1) + ' starts at ' + left.toFixed(1) + ', the side amounts end at ' + gutter);
+    });
+    assert(svg.includes('t-value'), 'level amounts are drawn');
+  };
+  expect('the first month\'s level amount stays clear of the side amounts', () => clear(5833817));
+  expect('a first month below zero stays clear of them too', () => clear(-5833817));
+  assert.deepStrictEqual(broken, []);
+  console.log('chart-axis-1225: the three repairs ok');
+}

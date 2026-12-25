@@ -72,7 +72,8 @@
   function shortOf(opts) {
     if (!opts.currency || typeof root.CBUiMoney === 'undefined') return function (tick) { return opts.fmt(tick); };
     var bare = opts.fmt(-100) === opts.fmt(100); /* a loss chart writes its amounts without the minus sign (the title says Loss): the side amounts do the same */ /* sum-ok: asks the writer whether it prints a minus sign, adds nothing */
-    return function (tick, places) { return root.CBUiMoney.shortText(bare ? Math.abs(tick) : tick, opts.currency, places); }; /* sum-ok: the side amount without its sign, as the points are written */
+    var side = opts.sideWord || function () { return ''; }; /* a ledger says Dr or Cr, where its bars carry no sign */
+    return function (tick, places) { return root.CBUiMoney.shortText(bare ? Math.abs(tick) : tick, opts.currency, places) + side(tick); }; /* sum-ok: the side amount without its sign, as the points are written */
   }
   /** a chart's axis: its scale, the short text of each line and the room they need at the left; null when the chart has no figure */
   function frame(values, opts, fromZero) {

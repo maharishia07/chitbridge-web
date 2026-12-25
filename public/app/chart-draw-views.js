@@ -139,14 +139,18 @@
     );
   }
   /** where a level figure stands: centred on its point, or held at the frame's edge when its width would cross it (a max-data shop's A$1,234,567.89 on the first month is never cut off; 11px mono is about 6.8px a character) */
-  function levelAnchor(text, x) {
-    var half = text.length * 3.4; return x - half < 0 ? { x: 0, anchor: 'start' } : x + half > CHART_WIDTH ? { x: CHART_WIDTH, anchor: 'end' } : { x: x, anchor: 'middle' };
+  function levelAnchor(text, x, left) {
+    var half = text.length * 3.4; return x - half < left ? { x: left, anchor: 'start' } : x + half > CHART_WIDTH ? { x: CHART_WIDTH, anchor: 'end' } : { x: x, anchor: 'middle' };
+  }
+  /** a figure beside its bar or point: to the left of it, or to the right where the left would run into the side amounts */
+  function besideAnchor(text, x, dx, left) {
+    return x - dx - text.length * 6.8 < left ? { x: x + dx, anchor: 'start' } : { x: x - dx, anchor: 'end' };
   }
   /** the value, upright-rotated, standing on (x, y) and reading upwards */
   function upright(text, x, y, opts, anchor, aside) {
     if (text && opts.valueLabels === 'ends') {
       /* level figures (opts.valueLabels 'ends'): above the point; a figure BELOW the zero line stands beside its point (aside { y, dx }), to the left, so it never sits on the dot or the month words */
-      var beside = !!aside, edge = beside ? { x: x - aside.dx, anchor: 'end' } : levelAnchor(text, x);
+      var beside = !!aside, edge = beside ? besideAnchor(text, x, aside.dx, leftOf(opts)) : levelAnchor(text, x, leftOf(opts));
       return '<text x="' + edge.x.toFixed(1) + '" y="' + ((beside ? aside.y : y) + 4).toFixed(1) + '" text-anchor="' + edge.anchor + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>';
     }
     return text
@@ -278,6 +282,7 @@
   }
   /** the scale rounds up past the highest column, so the plot grows by the same share and no column gets shorter than its words */
   function keepBars(list, options) {
+    if (!list.some(function (point) { return figure(point.value); })) return; /* every month blank or zero: nothing to keep tall */
     var own = rangeOf(list, Object.assign({}, options, { axis: null })).span;
     options.plot = Math.round(plotOf(options) * Math.max(1, (options.axis.high - options.axis.low) / own)); /* sum-ok: the plot's height on screen, no money figure */
   }
