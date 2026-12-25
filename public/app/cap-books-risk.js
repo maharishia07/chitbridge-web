@@ -32,7 +32,12 @@ var RK_GROUPED = { credit: 'Customers by their oldest late bill' };
 var RK_NO_SCREEN = ['privacy_request'];
 /** where a kind's one button goes (the screen that owns its figures) */
 var RK_OPEN = { credit: ['dues', 'Open Dues'], cash: ['overview', 'Open cash'], operations: ['bank', 'Open Bank'], compliance: ['gstclose', 'Open returns'] };
-var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return late', over_limit: 'Over the credit limit' };
+var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return not closed in the books', over_limit: 'Over the credit limit' };
+/** a group's own words where the server's say less than the To do does */
+var RK_GROUP_WORDS = { return_overdue: 'Returns not closed in the books' };
+/** above this width a bill opens beside the page, in a pane that is not a window on top (chit-sheet's own place rule) */
+var RK_PANE_OVER = 1100;
+var RK_COST_BLIND = 'Your access does not include costs and margins, so this report is hidden.';
 /** the groups that open the popup, and the late filter each asks for */
 var RK_POPUP = { late: 'any', over_60: 'over_60', '31_60': '31_60', up_to_30: 'up_to_30' };
 
@@ -73,11 +78,16 @@ async function rkLoad() {
     if (generation !== RISK.gen) return;
     console.warn('risk: not read', error);
     RISK.refused = error.status === 403; /* a refusal is the server's own sentence and the way home; anything else may be tried again */
-    RISK.state = cbRefusalSaid(error, RISK.refused && error.message ? error.message : tx('Could not be read'));
+    RISK.state = cbRefusalSaid(error, rkRefusedWords(error));
   }
   rkPaint();
 }
-/** the heading line: next date and cash. No count of late things here: it would open no list of its own, so nobody could check it */
+/** a refusal in the server's own words; a seat without costs is told what every report tells it */
+function rkRefusedWords(error) {
+  if (error.data && error.data.code === 'COST_BLIND') return tx(RK_COST_BLIND);
+  return RISK.refused && error.message ? error.message : tx('Could not be read');
+}
+/** the heading line: cash. No count of late things here: it would open no list of its own, so nobody could check it */
 function rkSummary(summary) {
   return CBRiskWords.parts(summary, { tx, txf, money: rkMoney, date: bkDate }).join(' · '); /* app/risk-words.js: the one set of words, Home's line reads it too */
 }
@@ -87,12 +97,14 @@ function rkStateWords(kind, points) {
   if (kind.state === 'not_looked') return tx(RK_NO_DATA[kind.key] || 'Not looked at');
   return points.length ? '' : tx(RK_NONE[kind.key] || 'Nothing open');
 }
-/** the facts beside a point, in the order they are read */
+/** when a point falls: a return says the day it was due, anything else its day */
+const rkWhen = (point) => (point.rule === 'return_overdue' && point.date ? txf('was due {date}', { date: bkDate(point.date) }) : point.date ? bkDate(point.date) : '');
+/** the facts beside a point, in the order they are read; a supplier we pay late says so beside the name */
 function rkDetail(point) {
   const facts = [
+    point.rule === 'supplier_late' && point.who ? tx(RK_RULES.supplier_late) : '',
     point.form ? point.form + ' ' + point.label : '',
-    point.days_late ? txf('{n} days late', { n: point.days_late }) : '',
-    point.date ? bkDate(point.date) : '',
+    rkWhen(point),
     point.count ? String(point.count) : '',
     rkMoney(point.amount_minor)
   ];
@@ -108,25 +120,21 @@ function rkPoint(kind, point) {
 }
 /** one line of the cash band */
 const rkCashLine = (words, value) => '<li><b>' + esc(words) + '</b> <span class="hint">' + esc(value) + '</span></li>';
-/** the first day below zero, or that there is none inside the days asked */
-function rkShortWords(cash) {
-  const short = cash.shortfall;
-  return short ? bkDate(short.date) + ' · ' + rkMoney(short.short_minor) : txf('none in {n} days', { n: cash.days });
-}
 /** the cash band's own lines: GET /cashflow as it answers it (nothing added or worked out here) */
 function rkCashLines(cash) {
   if (!cash) return '<li class="hint">' + esc(tx('The cash figures could not be read')) + '</li>';
   const left = cash.uncounted && cash.uncounted.words;
   return rkCashLine(tx('Today'), rkMoney(cash.opening_minor)) +
-    rkCashLine(txf('Coming in by due date, {n} days', { n: cash.days }), rkMoney(cash.in_minor)) +
-    rkCashLine(txf('Going out by due date, {n} days', { n: cash.days }), rkMoney(cash.out_minor)) +
-    rkCashLine(tx('First day below zero'), rkShortWords(cash)) +
+    rkCashLine(tx('Coming in'), rkMoney(cash.in_minor) + ' · ' + txf('next {n} days', { n: cash.days })) +
+    rkCashLine(tx('Going out'), rkMoney(cash.out_minor) + ' · ' + txf('next {n} days', { n: cash.days })) +
+    (cash.words ? '<li>' + esc(cash.words) + '</li>' : '') +
     (left ? '<li class="hint">' + esc(left) + '</li>' : '');
 }
-/** the points of a band: the named items, else the groups; the cash shortfall is already a cash line */
+/** the points of a band: the named items, else the groups; over the credit limit is no named item, so it stands beside the names; the cash shortfall is already a cash line */
 function rkBandPoints(kind) {
   const items = kind.items.filter(rkShown);
-  const points = items.length ? items : kind.groups.filter(rkShown).map((group) => Object.assign({}, group, { words: tx(group.words) }));
+  const groups = kind.groups.filter(rkShown).map((group) => Object.assign({}, group, { words: tx(RK_GROUP_WORDS[group.rule] || group.words) }));
+  const points = items.length ? items.concat(groups.filter((group) => group.rule === 'over_limit')) : groups;
   return kind.key === 'cash' ? points.filter((point) => point.rule !== 'short') : points;
 }
 /** the name column: the kind, how it groups, and its amount */
@@ -174,15 +182,18 @@ function rkPress(event) {
 
 /* ── the popup: the Dues list's own answer with the late filter; its head is the server's, over everything that matched. A line opens to the
    phone, a message, the CRM record and the party's bills; a bill opens on its own sheet (chit-sheet), and the window comes back where it was. ── */
-/** the popup's fixed frame */
+/** the popup's fixed frame: the house sheet's head, body and foot */
 function rkPopFrame() {
   const close = esc(tx('Close')), search = esc(tx('Search customer'));
-  return '<div class="rk-pop-head"><b data-rk-head></b></div>' +
-    '<button type="button" class="mx rk-pop-x" data-rk-close data-cbsid="BKS031-B03" aria-label="' + close + '" title="' + close + '">✕</button>' +
-    '<div class="rk-pop-tools"><input class="inp" type="search" aria-label="' + search + '" placeholder="' + search + '" data-cbsid="BKS031-I01">' +
-    '<button type="button" class="btn" data-rk-csv data-cbsid="BKS031-B06">' + esc(tx('Download')) + '</button></div>' +
-    rkHint(tx('Each customer is counted once, by the oldest late bill.')) + '<div data-rk-rows></div>' +
-    '<div><button type="button" class="btn" data-rk-more data-cbsid="BKS031-B05" hidden>' + esc(tx('Show more')) + '</button></div>';
+  return '<div class="mhd"><span class="t" data-rk-head></span><button type="button" class="mx" data-rk-close data-cbsid="BKS031-B03" aria-label="' + close + '" title="' + close + '">✕</button></div>' +
+    '<div class="mbody"><input class="inp" type="search" aria-label="' + search + '" placeholder="' + search + '" data-cbsid="BKS031-I01">' +
+    rkHint(tx('Each customer is counted once, by the oldest late bill.')) + '<div data-rk-rows></div></div>' +
+    '<div class="mfoot"><button type="button" data-rk-more data-cbsid="BKS031-B05" hidden>' + esc(tx('Show more')) + '</button>' +
+    '<button type="button" data-rk-csv data-cbsid="BKS031-B06">' + esc(tx('Download')) + '</button></div>';
+}
+/** the page's one notice stands inside our window while it is open: outside it, a modal window hides it */
+function rkNoticeIn(node) {
+  if (typeof toastHost === 'function') node.appendChild(toastHost(false));
 }
 /** open the late list of one band */
 function rkPop(band) {
@@ -190,14 +201,18 @@ function rkPop(band) {
   dialog.setAttribute('data-testid', 'rk-pop');
   dialog.setAttribute('data-cbsid', 'BKS031-P02');
   dialog.setAttribute('data-pop', 'POP225');
-  dialog.className = 'rk-pop';
+  dialog.className = 'sheet rk-pop';
   dialog.innerHTML = rkPopFrame();
   document.body.appendChild(dialog);
   RISK.popup = { dialog: dialog, band: band, q: '', next: null, rows: [], open: null, party: {}, bills: {}, gen: 0, away: false };
-  dialog.addEventListener('close', () => { if (!RISK.popup.away) dialog.remove(); });
+  dialog.addEventListener('close', () => {
+    rkNoticeIn(document.body);
+    if (!RISK.popup.away) dialog.remove();
+  });
   dialog.querySelector('input').oninput = (event) => { RISK.popup.q = event.target.value.trim(); rkPopLoad(false); };
   dialog.onclick = rkPopPress;
   dialog.showModal();
+  rkNoticeIn(dialog);
   rkPopLoad(false);
 }
 /** what each press inside the popup does, by the attribute the pressed thing carries */
@@ -205,9 +220,9 @@ var RK_ACTS = {
   rkClose: () => RISK.popup.dialog.close(),
   rkMore: () => rkPopLoad(true),
   rkCsv: () => rkCsv(),
-  rkMessage: (id, press) => rkAway(() => bkRemind(id, press)),
+  rkMessage: (id, press) => bkRemind(id, press), /* the reminder is a window on top of ours; with no open bill, ours stays and says why */
   rkCrm: (id) => window.open('/crm.html#/party/' + encodeURIComponent(id), '_blank', 'noopener'),
-  rkBill: (chit) => rkAway(() => openChitSheet(chit)),
+  rkBill: (chit) => rkOpenBill(chit),
   rkParty: (id) => rkOpenLine(id)
 };
 /** the popup's presses */
@@ -217,9 +232,10 @@ function rkPopPress(event) {
   const act = Object.keys(press.dataset).find((name) => RK_ACTS[name]);
   if (act) RK_ACTS[act](press.dataset[act], press);
 }
-/** another window (a bill, a reminder) opens: ours steps aside and comes back, scrolled where it was, when that one closes */
-function rkAway(openOther) {
-  const popup = RISK.popup, scrolled = popup.dialog.scrollTop;
+/** a bill opens on top of ours. On a wide screen it opens in a pane beside the page, which would lie under our window: there ours steps aside and comes back, scrolled where it was, when the pane closes */
+function rkOpenBill(chit) {
+  if (window.innerWidth <= RK_PANE_OVER) return openChitSheet(chit);
+  const popup = RISK.popup, list = popup.dialog.querySelector('.mbody'), scrolled = list.scrollTop;
   popup.away = true;
   popup.dialog.close();
   const comeBack = (event) => {
@@ -227,10 +243,11 @@ function rkAway(openOther) {
     document.removeEventListener('close', comeBack, true);
     popup.away = false;
     popup.dialog.showModal();
-    popup.dialog.scrollTop = scrolled;
+    rkNoticeIn(popup.dialog);
+    list.scrollTop = scrolled;
   };
   document.addEventListener('close', comeBack, true);
-  openOther();
+  openChitSheet(chit);
 }
 /** a failed read of an opened line, as the words to show in its place */
 function rkLineFailed(error) {
@@ -332,5 +349,4 @@ async function rkCsv() {
     toast(cbRefusalSaid(error, tx('Could not be read')));
   }
 }
-if (typeof BK !== 'undefined') BK.views.risk = rkView;
 if (typeof module !== 'undefined') module.exports = { rkSummary, rkBand };

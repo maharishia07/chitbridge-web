@@ -1,9 +1,9 @@
-/* app/home2-risk.js — CBHome2Risk: the one line under Do first that leads to Risk & Compliance, drawn when the server names a next date or cash short (split out: home2.js sits at its file-size ceiling).
+/* app/home2-risk.js — CBHome2Risk: the one line under Do first that leads to Risk & Compliance, drawn when the server names cash short or cash below zero (split out: home2.js sits at its file-size ceiling).
  * ID        LIB012
  * OWNER     cb-ux-locale with cb-compliance
  * OWNS      the Risk & Compliance line of Home; its figures are GET /api/books/risk as answered (nothing added or worked out here)
  * CALLED BY home2-first.js (learn, at every repaint of Do first); loaded before it by index.html with risk-words.js
- * FLOW      home.shell.facts('/api/books/risk') once per login → next date, cash short or cash below zero → one link to /accounts.html#risk
+ * FLOW      home.shell.facts('/api/books/risk') once per login → cash short or cash below zero → one link to /accounts.html#risk
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      plain
  */
@@ -27,10 +27,10 @@
       date: function (day) { return root.CBLocale.date(day); }
     };
   }
-  /** the line's HTML; '' when the server names no next date, no cash short and no cash below zero */
+  /** the line's HTML; '' when the server names no cash short and no cash below zero */
   function lineHTML(answer) {
     var summary = answer && answer.summary;
-    if (!summary || !(summary.next_date || summary.short || summary.below_zero_now)) return '';
+    if (!summary || !(summary.short || summary.below_zero_now)) return '';
     var esc = root.esc, words = root.CBRiskWords.parts(summary, writers(answer.currency));
     return '<b>' + esc(said('Risk & Compliance')) + '</b><span>' + esc(words.join(' · ')) + '</span><span class="ix-risk-go">' + esc(said('Open')) + ' ›</span>';
   }
