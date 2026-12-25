@@ -227,11 +227,11 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   const fromTo = ['s-3000000', 's-2000000', 's-1000000', 's0', 's1000000'];
   assert.deepStrictEqual(sides(box.CBDraw.bars(points, { currency: 'AUD' })), fromTo, 'columns: a loss keeps its minus at the side');
   assert.deepStrictEqual(sides(box.CBDraw.cashLine(days, { currency: 'AUD' })), fromTo, 'the cash line: a balance below zero keeps its minus at the side');
-  /* a writer that drops the sign (a loss chart): all losses keep no minus, profit and loss together keep it */
+  /* a writer that drops the sign (a loss chart) does not take the minus off the scale: profit 4,000 and loss -6,000 read -s below zero */
   const bare = (minor) => 'x' + Math.abs(minor);
   const sided = (values) => Array.from(box.CBDraw.axis.frame(values, { currency: 'AUD', fmt: bare }, true).texts);
-  assert(sided([-200000, -100000]).every((text) => !text.includes('-')), 'all losses: no minus, the title says Loss');
-  assert(sided([-200000, 100000]).some((text) => text.startsWith('s-')), 'profit and loss together: the loss side reads with its minus');
+  assert(sided([400000, -600000]).some((text) => text === 's-600000'), 'profit and loss on one chart: ' + sided([400000, -600000]).join(' '));
+  assert(sided([-200000, -100000]).some((text) => text.startsWith('s-')), 'all losses: the scale below zero keeps its minus');
   /* by hand, one set of figures for each caller (minor units): lowest, highest → start, end, step */
   [
     ['Finance Cash, running balance', [550000, -2450000], -3000000, 1000000, 1000000],
