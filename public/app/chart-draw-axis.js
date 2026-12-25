@@ -88,7 +88,7 @@
     return made.ticks.map(function (tick, at) {
       var y = yOf(tick).toFixed(1), zero = tick === 0;
       return '<line x1="' + made.gutter + '" x2="' + width + '" y1="' + y + '" y2="' + y + '" data-axis="' + (zero ? 'zero' : 'step') + '" style="stroke:' + (zero ? 'var(--muted,#6f6450)' : 'var(--line-3,#d8ccb0)') + ';stroke-width:' + (zero ? 1.5 : 0.5) + (zero && dashedZero ? ';stroke-dasharray:4 3' : '') + '"/>' +
-        '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + (zero && zeroMark ? '0' : root.CBDraw.seriesKit.escape(made.texts[at])) + '</text>';
+        '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + (zero && zeroMark ? '0' : root.CBDraw.kit.escape(made.texts[at])) + '</text>';
     }).join('');
   }
   /** does the straight run from a to b pass through the box */

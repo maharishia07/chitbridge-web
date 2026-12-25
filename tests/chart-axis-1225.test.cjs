@@ -188,3 +188,23 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   assert.deepStrictEqual(broken, []);
   console.log('chart-axis-1225: phone, Dr/Cr and meeting amounts ok');
 }
+
+// REP-87: the days-ahead cash line takes this axis, it brings no scale of its own
+{
+  const box = { console };
+  box.window = box;
+  box.globalThis = box;
+  box.esc = (text) => String(text);
+  vm.createContext(box);
+  ['engine/chart-draw.js', 'engine/chart-draw-rows.js', 'app/chart-draw-axis.js'].forEach((file) => vm.runInContext(read(file), box));
+  const balances = [5830000, 5620000, 6110000];
+  const short = (minor) => 'k' + minor / 100000;
+  const svg = box.CBDraw.cashLine(balances.map((value, at) => ({ label: 'day ' + at, value })), { fmt: short, tid: 'c' });
+  const sides = Array.from(svg.matchAll(/data-axis="amount"[^>]*>([^<]*)</g), (found) => found[1]);
+  assert.deepStrictEqual(sides, Array.from(box.CBDraw.axis.scale(balances, false).ticks, short), 'the side amounts are the axis helper\'s, from the round amount below the lowest');
+  const geometry = /function cashGeometry[\s\S]*?\n  }\n/.exec(read('engine/chart-draw-rows.js'))[0];
+  assert(/CBDraw\.axis\.frame/.test(geometry) && !/Math\.(max|min)/.test(geometry), 'the cash line brings its own scale');
+  const pages = ['../index.html'].concat(fs.readdirSync(path.join(__dirname, '..', 'public')).filter((file) => file.endsWith('.html')));
+  pages.filter((file) => read(file).includes('/engine/chart-draw-rows.js"')).forEach((file) => assert(read(file).includes('/app/chart-draw-axis.js"'), file + ' draws the cash line without the axis'));
+  console.log('chart-axis-1225: the cash line stands on the one axis');
+}
