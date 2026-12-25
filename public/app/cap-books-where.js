@@ -41,10 +41,16 @@ var CBBooksWhere = (function () {
   function topOf(node) { return node === window ? window.pageYOffset || document.documentElement.scrollTop || 0 : node.scrollTop; }
   /** the report the person is on (cap-books.js's BK.tab), '' when the page has none */
   function currentTab() { return typeof BK !== 'undefined' && BK.tab ? String(BK.tab) : ''; }
+  /** LW25-06: the entries scroll in a box of their own, so its place is kept too: the box of the entry clicked, by its test id */
+  function boxOf(link) {
+    var box = link && link.closest ? link.closest('.bk-drill-lines') : null;
+    var pane = box && box.closest('.bk-scroll');
+    return box ? [box.getAttribute('data-testid'), box.scrollTop, pane ? pane.scrollTop : 0] : null;
+  }
   /** on the way out: keep the opened lines and the scroll places of this report */
-  function remember() {
+  function remember(link) {
     var lines = Array.prototype.map.call(host().querySelectorAll('tr[data-drill]'), placeOf).filter(Boolean);
-    saved = { tab: currentTab(), lines: lines, scrolls: scrollChain().map(topOf) };
+    saved = { tab: currentTab(), lines: lines, scrolls: scrollChain().map(topOf), box: boxOf(link) };
   }
   /** on the way back: wait for the report to paint, open the same lines one after another (each reads its entries), then scroll back; once */
   function restore() {
@@ -81,6 +87,9 @@ var CBBooksWhere = (function () {
   }
   /** put every scroll place back */
   function scrollBack(spot) {
+    var box = spot.box && host().querySelector('[data-testid="' + spot.box[0] + '"]');
+    if (box) box.scrollTop = spot.box[1];
+    if (box && box.closest('.bk-scroll')) box.closest('.bk-scroll').scrollTop = spot.box[2]; /* the report's own pane stands UNDER the body, so the chain above never held it */
     scrollChain().forEach(function (node, at) {
       if (!spot.scrolls[at]) return;
       if (node === window) window.scrollTo(0, spot.scrolls[at]); else node.scrollTop = spot.scrolls[at];
@@ -90,7 +99,7 @@ var CBBooksWhere = (function () {
   function watchTheWayOut() {
     document.addEventListener('click', function (event) {
       var link = event.target && event.target.closest ? event.target.closest('.bk-dl') : null;
-      if (link && /^drill-(line|all)-/.test(link.getAttribute('data-testid') || '')) remember();
+      if (link && /^drill-(line|all)-/.test(link.getAttribute('data-testid') || '')) remember(link);
     }, true);
   }
   if (typeof document !== 'undefined' && document.addEventListener) watchTheWayOut();

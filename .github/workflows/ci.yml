@@ -862,6 +862,7 @@ jobs:
           node tests/firm-parity-1211.test.cjs
           node tests/daybook-counted-as.test.cjs
           node tests/dispute-state-word.test.cjs
+          node tests/firm-walk-1225.test.cjs
           node tests/books-form-switch.test.cjs
           node tests/journey-1210-reports.test.cjs
           node tests/onep2-pl-one-path.test.cjs
