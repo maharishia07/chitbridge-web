@@ -61,6 +61,17 @@ t('a status is a word beside its colour (contrast): the cell prints the server\'
   const cell = T.statusCell(row({ health: { status: 'watch', words: 'Watch <b>cash</b>', reasons: [], withheld: { costs: null, currencies: null } } }));
   assert.ok(/Watch/.test(cell) && !/<b>cash<\/b>/.test(cell), cell);
 });
+t('a status says it is about money, in the heading and in the cell; a new shop keeps its own words', () => {
+  T.use(answer([]));
+  assert.strictEqual(T.healthGroup(row({ health: { status: 'good' } }))[0], 'Money: Doing well');
+  assert.strictEqual(T.healthGroup(row({ health: { status: 'none' } }))[0], 'Not enough books yet');
+  assert.ok(T.statusCell(row({ health: { status: 'watch', words: 'Watch', reasons: [], withheld: {} } })).includes('>Money: Watch<'));
+});
+t('the heading count is silent when it is every client the title counts, said when it is some', () => {
+  T.use({ clients: [row(), row({ entity_id: 'c2' })] });
+  assert.strictEqual(T.healthFig([row(), row()]), '');
+  assert.strictEqual(T.healthFig([row()]), '1 client');
+});
 t('every word goes through the string layer T(: the marking tx shows on the cells and the band', () => {
   M.use(answer([{ key: 'ready', n: 8 }]));
   assert.ok(/«month not locked»|«months not locked»/.test(M.yendCell(row({ stage: 'books_in', stage_blocker: 'months', year_end: { fy: '2025-26', of: 12, locked: 11, bank_to_end: true, end: '2026-06-30' } }))));
