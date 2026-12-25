@@ -207,7 +207,7 @@
     ]);
   }
   function filters() {
-    var filterOf = function (key, label, options, match) { return { key: key, label: translate(label), all: translate('All'), options: options.map(function (o) { return { v: o[0], label: key === 'status' ? moneyWords(o[0], o[1]) : translate(o[1]) }; }), match: match }; };
+    var filterOf = function (key, label, options, match) { return { key: key, label: translate(label), all: translate('All'), options: options.map(function (o) { return { v: o[0], label: key === 'status' ? practiceKit.moneyWords(o[0], o[1]) : translate(o[1]) }; }), match: match }; };
     return [
       filterOf('status', 'Status', [['good', 'Doing well'], ['watch', 'Watch'], ['help', 'Needs help'], ['none', 'Not enough books yet']], function (r, v) { return r.health.status === v; }),
       filterOf('stage', 'Year end', ['books_in', 'complete', 'checked', 'ready', 'lodged'].map(function (k) { return [k, practiceKit.stageWord(k)]; }), function (r, v) { return r.stage === v; }),
@@ -241,11 +241,8 @@
   /** the group a client stands under: its health status, the heading's words, the key the order and the fold read */
   function healthGroup(r) {
     var status = r.health && r.health.status;
-    return status ? [moneyWords(status, HEALTH_HEADS[status] || status), status] : null;
+    return status ? [practiceKit.moneyWords(status, HEALTH_HEADS[status] || status), status] : null;
   }
-  /** the one way a status is said on the firm's pages: it is about the client's money, so it says so; "Not enough books yet" stays as it is */
-  function moneyWords(status, word) { return status === 'none' ? translate(word) : translate('Money: {status}').replace('{status}', translate(word)); }
-  practiceKit.moneyWords = moneyWords;
   /** the heading's count: how many clients stand under it; nothing when that is every client, which the title has already said */
   function healthFig(rows) { return rows.length >= clientCount(practiceKit.practiceState.data) ? '' : rows.length + ' ' + translate(rows.length === 1 ? 'client' : 'clients'); }
   /** the list unit is loaded when the practice has answered (Home carries no list otherwise) */

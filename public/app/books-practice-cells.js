@@ -31,6 +31,9 @@
   practiceKit.bankCell = bankCell;
   practiceKit.changedCell = changedCell;
   practiceKit.readOnlyChip = readOnlyChip;
+  /** the one way a status is said on the firm's pages: it is about the client's money, so it says so; "Not enough books yet" stays as it is */
+  function moneyWords(status, word) { return status === 'none' ? practiceKit.translate(word) : practiceKit.translate('Money: {status}').replace('{status}', practiceKit.translate(word)); }
+  practiceKit.moneyWords = moneyWords;
   function statusCell(r) {
     /* XC-1119: a client whose country has no pack: the server's one sentence, never "Not enough books yet" (that reads like a new empty shop) */
     if (r.pack_missing) return '<span class="tag warn" data-testid="practice-status-' + practiceKit.escapeHtml(r.entity_id) + '">' + practiceKit.escapeHtml(r.pack_missing) + '</span>';
