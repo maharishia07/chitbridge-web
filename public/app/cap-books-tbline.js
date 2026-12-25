@@ -57,7 +57,7 @@ function bkTbDayWords(day) {
 /** a small select of the line: its code, its words, what it calls on change */
 function bkTbSelect(code, id, label, options, chosen, which, disabledWhy) {
   return (
-    '<select data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' class="inp sm" style="max-width:' + (id === 'tb_asof' ? '13.5em' : '11em') + ';min-width:5.5em" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + esc(label) + '"' + (disabledWhy ? ' disabled title="' + esc(disabledWhy) + '"' : '') + ' data-which="' + which + '" onchange="bkTbSet(this.dataset.which, this.value)">' +
+    '<select data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' class="inp sm" style="max-width:11em;min-width:5.5em" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + esc(label) + '"' + (disabledWhy ? ' disabled title="' + esc(disabledWhy) + '"' : '') + ' data-which="' + which + '" onchange="bkTbSet(this.dataset.which, this.value)">' +
     options.map(function (item) { return '<option value="' + esc(item[0]) + '"' + (String(item[0]) === String(chosen) ? ' selected' : '') + '>' + esc(item[1]) + '</option>'; }).join('') + '</select>'
   );
 }
@@ -66,7 +66,7 @@ function bkTbPicksHTML(asOf) {
   var comparing = BK.tbCmp || (BK.tbLast && !BK.tbLast.compare ? 'none' : 'year'), /* FW24-R11: nothing a year back and nothing picked: it opens plain, not on three empty columns */
     arrow = function (dir, code, mark, word) { return '<button data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' type="button" class="btn sm" data-testid="tb-step-' + (dir < 0 ? 'earlier' : 'later') + '" aria-label="' + esc(tx(word)) + '" title="' + esc(tx(word)) + '" data-dir="' + dir + '" onclick="bkTbStep(Number(this.dataset.dir))">' + mark + '</button>'; };
   return (
-    '<style>@media (min-width:701px) and (max-width:1279px){#tb_asof.inp{max-width:14em!important}.supacts:has(>.tb-line){flex-wrap:wrap;padding-inline-end:40px}.supacts>.tb-heading,.supacts>[data-testid=tb-balanced]{white-space:nowrap}}</style>' + /* FW24-R10: the day's words whole; on a narrow laptop the bar wraps (at 1366 it must not: W19's first-row ceiling) */
+    '<style>@media (min-width:701px){#tb_asof.inp{max-width:14em!important}}@media (min-width:701px) and (max-width:1279px){.supacts:has(>.tb-line){flex-wrap:wrap;padding-inline-end:40px}.supacts>.tb-heading,.supacts>[data-testid=tb-balanced]{white-space:nowrap}}</style>' + /* FW24-R10: the day's words whole; on a narrow laptop the bar wraps (at 1366 it must not: W19's first-row ceiling) */
     '<span class="tb-line" data-testid="tb-line" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
