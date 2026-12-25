@@ -199,6 +199,7 @@ const run = async (spec) => {
   /* an open question about the statement is asked before "Add these lines?", with the check's own words and its Confirm */
   {
     const had = { bankCheckBlocker: global.bankCheckBlocker, bankConfirmCheck: global.bankConfirmCheck, confirmAsk: global.confirmAsk }, asked = [], done = [];
+    global.bkstE = (value) => String(value);
     Object.assign(global, { bankCheckBlocker: () => null, bankConfirmCheck: (code) => done.push(code), confirmAsk: (title, body, yes, go) => asked.push({ title, body, yes, go }) });
     assert.strictEqual(B.bulkAskFirst(() => done.push('then')), false);
     global.bankCheckBlocker = () => ({ words: 'A line is dated before the books start.', confirm: 'before_books' });
@@ -206,7 +207,7 @@ const run = async (spec) => {
     assert.deepStrictEqual([asked.length, asked[0].yes, /dated before the books start/.test(asked[0].body), done], [1, 'Confirm', true, []], 'nothing moves before Confirm');
     asked[0].go();
     assert.deepStrictEqual(done, ['before_books', 'then']);
-    global.bkstE = global.bkstE || ((value) => String(value));
+    global.bkstE = (value) => String(value);
     assert.ok(/data-testid="bank-question">A line is dated before the books start\./.test(B.bulkQuestionHtml()) && /bank-question-confirm/.test(B.bulkQuestionHtml()), 'the question stands where Accept is, with its Confirm');
     global.bankCheckBlocker = () => null;
     assert.strictEqual(B.bulkQuestionHtml(), '');
