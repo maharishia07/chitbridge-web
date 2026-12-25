@@ -45,6 +45,18 @@ assert.strictEqual(Object.keys(win.bgwDefaultPicks(group)).join(), 'b,c');
 assert.strictEqual(keys(win.bgwCut(items, group)), 'b,c', 'a line of a month not shown is never added');
 Object.assign(board, { win: '', only: '' });
 ok('one month chosen: only its lines are shown, ticked and added');
+/* HAND, the chart over the panes: September chosen draws the three September dots and no August one; the two usual levels are still read from all six payments */
+Object.assign(board, { win: 'k', show: 'all', only: '2026-09', over: '', limit: '' });
+Object.assign(global, { bgpWordsOf: () => 'k', bgbAmount: String, CBDraw: { control: (points, options) => ({ points, options }) } });
+const chart = win.bgwChartHtml(group, {}, win.bgwShown(items, {}));
+assert.strictEqual(keys(chart.points), 'b,h,c', 'no dot of a month not chosen');
+assert.strictEqual(chart.options.basis.length, 6);
+assert.strictEqual(keys(win.bgwMonthLines(items)), 'b,h,c', 'the one month cut, also the "of N" of the limits line');
+Object.assign(board, { only: '' });
+assert.strictEqual(keys(win.bgwChartHtml(group, {}, items).points), 'd1,d2,a,b,h,c', 'All months: every payment again');
+Object.assign(board, { win: '' });
+delete global.bgbAmount;
+ok('the chart and the counts hold the chosen month only');
 /* HAND, the statement line: October 2026 opens 1,000.00, one 200.00 in and one 50.00 out, closes 1,150.00; September's line is not counted */
 global.bgbMoney = () => require(path.join(__dirname, '..', 'public', 'engine', 'money.js'));
 global.bgbCur = () => 'AUD';
