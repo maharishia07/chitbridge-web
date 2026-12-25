@@ -154,13 +154,73 @@ function bgwFiltersHtml(lines) {
   const show = '<div class="bgb-views" role="group" aria-label="' + bgbEsc(tx('Show')) + '">' + press('all', tx('All')) + press('high', tx('High value')) + press('suspicious', tx('Suspicious')) + '</div>';
   return show + side + bgbBoxesHtml() + pick;
 }
+/** while lines are being added to the open window only the bar moves: a whole redraw for each part of the run is what held the page (Athi, 25 Dec) */
+const bgwRunning = () => !!(bgwBoard().win && bgbPosting() && (bgwBoard().ran || []).length);
+/** the bar and its words drawn again where they stand; false when the window has none yet */
+function bgwProgressPaint() {
+  const node = document.querySelector('#' + BGW_ID + ' [data-testid="bank-group-progress"]');
+  if (node) node.outerHTML = bgwProgressHtml();
+  return !!node;
+}
+/** a run starts: the window is left as drawn (drawing it again took a second), its controls are shut off and the bar is put at the foot */
+function bgwStart() {
+  const node = document.getElementById(BGW_ID), foot = node && node.querySelector('.bgw-foot');
+  if (!foot) return;
+  node.querySelectorAll('button, input, select').forEach((control) => { control.disabled = true; });
+  if (!bgwProgressPaint()) foot.insertAdjacentHTML('afterbegin', bgwProgressHtml());
+}
+/** during a run a paint asked for is the bar alone */
+const bgwOnlyBar = () => bgwRunning() && bgwProgressPaint();
+/** where the foot was scrolled to, and back (the finished window has no foot) */
+const bgwFootAt = (node) => { const foot = node.querySelector('.bgw-foot'); return foot ? foot.scrollTop : 0; };
+const bgwFootTo = (node, top) => { const foot = node.querySelector('.bgw-foot'); if (foot) foot.scrollTop = top; };
+/** the words of a view in which nothing can be ticked */
+const bgwHeldWords = (count) => txn('This one is held.', 'These {count} are held.', count, {});
+/** how many lines the view shows when every one of them is held, else 0: then there is nothing to tick here */
+function bgwDead(lines, held) {
+  return lines.length && lines.every((item) => held[item.key]) ? lines.length : 0;
+}
+/** a view with nothing to tick says so, with the way on */
+function bgwDeadHtml() {
+  const count = bgwBoard().dead;
+  if (!count) return '';
+  return '<div class="bgw-held" role="status" data-testid="bank-group-held">' + bgbEsc(bgwHeldWords(count)) + ' <button data-cbsid="BKS014-C36" type="button" class="bks-btn" data-testid="bank-group-held-see" data-show="suspicious" onclick="bgwShow(this.dataset.show)">' + bgbEsc(tx('Look at them and authorise')) + '</button></div>';
+}
+/** how many only went to the owner, in words */
+const bgwSentWords = (count) => txn('{count} payment sent to the owner to approve.', '{count} payments sent to the owner to approve.', count, {});
+/** "in the books" is said only when every payment of this payee on the statement is: one may wait elsewhere (guessed, sent to the owner) */
+function bgwDoneWords(group) {
+  const results = bulkSheet().ctl.view().results || {}, mine = bgcAllLines([]).filter((item) => bgpWordsOf(item) === group.key);
+  if (mine.length && mine.every((item) => bgwInBooks(item, results[item.key]))) return txf('All payments of {name} are in the books.', { name: group.label });
+  const sent = mine.filter((item) => results[item.key] && results[item.key].held).length; /* sum-ok: a count of lines */
+  return [txf('Nothing of {name} is left under Needs you.', { name: group.label }), sent ? bgwSentWords(sent) : ''].filter(Boolean).join(' ');
+}
+/** no payment of this payee waits here: said in the middle, with the one way back */
+function bgwDoneHtml(group) {
+  if (group.items.length) return '';
+  return '<div class="bgw-done" role="status" data-testid="bank-group-done"><b>' + bgbEsc(bgwDoneWords(group)) + '</b><button data-cbsid="CMP005" type="button" class="bkp-pri" data-testid="bank-group-back" onclick="bgwClose()">' + bgbEsc(tx('Back to Bank')) + '</button></div>';
+}
+/** a grey tick pressed: why this line is held, and where it is added */
+function bgwWhyHeld(key) {
+  const flags = bgwFlags(bgwGroup(bgwBoard().open)), why = (flags[key] || []).filter((flag) => BGW_HOLDS.indexOf(flag.code) >= 0).map(bgcFlagWords).join('; ');
+  toast(txf('Held: {why}. Add it from Suspicious.', { why }));
+}
+/** in the books: never a line that only went to the owner to approve (its result is ok and held) */
+const bgwInBooks = (item, result) => !(result && result.held) && bgtIsDone(item, result);
+/** what a finished run did: how many it added, and whether some went to the owner instead */
+function bgwRanWords(keys, results) {
+  const done = keys.filter((key) => results[key] && results[key].ok && !results[key].held).length, sent = keys.filter((key) => results[key] && results[key].held).length; /* sum-ok: a count of lines */
+  const added = done || !sent ? txn('{count} payment added.', '{count} payments added.', done, {}) : '';
+  return [added, sent ? bgwSentWords(sent) : ''].filter(Boolean).join(' ');
+}
 /** while a run adds lines: how far it is; after it: how many it added */
 function bgwProgressHtml() {
   const keys = bgwBoard().ran || [];
   if (!keys.length) return '';
   const results = bulkSheet().ctl.view().results || {}, done = keys.filter((key) => results[key] && results[key].ok).length; /* sum-ok: a count of lines */
-  const words = bgbPosting() ? txf('Adding payments: {done} of {all}.', { done, all: keys.length }) : txn('{count} payment added.', '{count} payments added.', done, {});
-  return '<div class="bulk-chips" role="status" data-testid="bank-group-progress">' + bgbEsc(words) + '</div>';
+  const words = bgbPosting() ? txf('Adding {done} of {total}…', { done, total: keys.length }) : bgwRanWords(keys, results);
+  const bar = bgbPosting() && typeof ui !== 'undefined' ? ui.progress.bar({ label: words, now: done, max: keys.length }) : '';
+  return '<div class="bulk-chips bgw-progress" role="status" data-testid="bank-group-progress">' + bgbEsc(words) + bar + '</div>';
 }
 /** the left of the bottom row: what the button would add, and how many are held back */
 function bgwSummaryHtml(group, flags) {
@@ -168,21 +228,28 @@ function bgwSummaryHtml(group, flags) {
   const words = [txf('{count} to accept', { count: figures.count }), bgbAmount(figures.total), txf('{count} held as suspicious', { count: held })];
   return '<b class="bgw-sum" data-testid="bank-group-summary" aria-live="polite">' + bgbEsc(words.join(' · ')) + '</b>';
 }
+/** the finished window: its name, Close, the sentence; no chart, no calendar, no answer row */
+function bgwDoneBox(group, done) {
+  const close = '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="bank-group-close" onclick="bgwClose()">' + bgbEsc(tx('Close')) + '</button>';
+  return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow"><b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b></span>' + close + '</div>' + done + '</div>';
+}
 /** the whole window: head and filters stay, the chart under them, the two panes scroll, the answer stays at the foot */
 function bgwHtml(group) {
   bgbHoldLeave();
   const board = bgwBoard(), flags = bgwFlags(group), whole = bgwWhole(group);
+  const done = bgwDoneHtml(group);
+  if (done) return bgwDoneBox(group, done);
   const lines = bgbOrdered(bgbInAmount(bgwShown(whole, flags))), figures = bgbSetFigures(lines);
   board.held = Object.fromEntries(whole.filter((item) => (board.show !== 'suspicious' && bgwHas(flags, item.key, BGW_HOLDS))).map((item) => [item.key, true]));
   board.noAll = board.show === 'suspicious';
+  board.dead = bgwDead(lines, board.held);
   const title = '<b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b> <small>' + bgbEsc(txn('{count} payment', '{count} payments', figures.count, {}) + ' · ' + bgbAmount(figures.total)) + '</small>';
   const close = '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="bank-group-close" onclick="bgwClose()"' + (bgbPosting() ? ' disabled' : '') + '>' + bgbEsc(tx('Close')) + '</button>';
-  const held = board.show === 'high' ? '<small class="bd-why">' + bgbEsc(tx('These lines are held. Add them from Suspicious.')) + '</small>' : '';
   return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow">' + title + '</span>' + close + '</div>' +
     '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(whole, lines) + '</div>' +
     '<div class="bgw-chart" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
     '<div class="bgw-mid">' + bgcOpenHtml(lines, bgbLineHtml, board, '', { html: bgbSortHtml(), whole, bare: true }) + '</div>' +
-    '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + held + bgwProgressHtml() + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
+    '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + bgwDeadHtml() + bgwProgressHtml() + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
 }
 /** what a repaint must not lose: the control that had the keyboard */
 function bgwFocused(node) {
@@ -226,16 +293,17 @@ function bgwKeydown(event) {
 function bgwPaint() {
   const board = bgwBoard();
   if (!board.open || !bgwOn()) return bgwShut();
+  if (bgwOnlyBar()) return;
   if (board.win !== board.open) bgwBegin();
   board.as = 'calendar'; /* what is posted follows the picks (bgcPicking): the window never paints in any other form */
-  const node = bgwNode(), focused = bgwFocused(node), foot = node.querySelector('.bgw-foot'), footTop = foot ? foot.scrollTop : 0;
+  const node = bgwNode(), focused = bgwFocused(node), footTop = bgwFootAt(node);
   node.dataset.show = board.show;
   const toastBox = document.getElementById('toast');
   if (toastBox && node.contains(toastBox)) document.body.appendChild(toastBox);
   node.innerHTML = bgwHtml(bgwGroup(board.open));
   if (!node.open) node.showModal();
   bgwToast(node);
-  node.querySelector('.bgw-foot').scrollTop = footTop;
+  bgwFootTo(node, footTop);
   const back = focused ? node.querySelector(focused) : null;
   if (back) back.focus({ preventScroll: true });
   queueMicrotask(() => bgwTie(node));
@@ -246,7 +314,7 @@ const bgwLater = () => { if (typeof document !== 'undefined' && typeof queueMicr
 function bgwShut() {
   const board = typeof GROUP_BOARD === 'undefined' ? null : bgwBoard();
   const node = document.getElementById(BGW_ID), key = board && board.win;
-  if (board) Object.assign(board, { win: '', held: null, noAll: false, show: 'all', ran: [] });
+  if (board) Object.assign(board, { win: '', held: null, dead: 0, noAll: false, show: 'all', ran: [] });
   if (!node || !node.open) return;
   bgwToast(document.body);
   node.close();
@@ -323,4 +391,4 @@ function bgwMonth(month) {
   bgwBoard().month = '';
   bgwFollow(node, 'month', month);
 }
-if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };
+if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwRanWords, bgwDoneHtml, bgwDead, bgwRunning, bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };

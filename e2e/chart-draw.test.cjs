@@ -154,5 +154,76 @@ console.log('compare (REP-66b): the nine hand-computed rows, geometry from the c
   check(!/data-cbsid/.test(D.statusBar([{ kind: 'good', value: 3 }], { id: 'n', tid: 'n' })) && !/data-cbsid/.test(D.compare([{ label: 'A', now: 8, before: 10, changePct: -20 }], { id: 'n', tid: 'n' })), 'no codes passed: no data-cbsid');
 }
 
+/* LW25-16/27: the P&L's month-by-month book form. HAND FIGURES the walk shop's motor vehicle losses Jul to Dec 2026:
+   1,510.73 · 1,472.91 · 1,350.62 · 1,522.33 · 1,415.96 · 828.81 = 8,101.36; December ends on the 25th. */
+const LOSSES = [151073, 147291, 135062, 152233, 141596, 82881];
+const plain = (minor) => 'A$' + (Math.abs(minor) / 100).toFixed(2);
+vm.runInContext(read('app/chart-draw-views.js'), ctx, { filename: 'app/chart-draw-views.js' });
+vm.runInContext(read('app/chart-draw-inside.js'), ctx, { filename: 'app/chart-draw-inside.js' });
+
+console.log('every value on its bar (the shared period chart, valueLabels inside)');
+{
+  const six = LOSSES.map((minor, at) => ({ key: '2026-' + String(at + 7).padStart(2, '0'), label: 'M' + at, value: -minor, hatch: at === 5 }));
+  const loss = { valueLabels: 'inside', width: 320, fmt: plain, tid: 't' };
+  const columns = D.series('columns', six, loss);
+  check(columns.includes('viewBox="0 0 320 '), 'drawn at the width of its box, so the words keep their size on a phone');
+  for (const want of LOSSES.map(plain)) check(columns.includes('>' + want + '</text>'), 'columns write ' + want + ' on its bar');
+  check((columns.match(/data-at="inside"/g) || []).length === 6 && !columns.includes('A$-'), 'all six stand inside their bars, without a minus sign');
+  check((columns.match(/data-state="partial"/g) || []).length === 1, 'only the part month is hatched');
+  check((columns.match(/data-ground="words"/g) || []).length === 1, 'the figure on the hatched bar stands on a plain ground');
+  const bars = D.series('bars', six, loss);
+  check(bars.includes('<rect x="64.0"') && (bars.match(/data-testid="t-value"/g) || []).length === 6, 'with losses only, the bars grow from the left of the month names (64 wide, so "Sept 2026" is whole) and each carries its value');
+  check(D.series('columns', six, { fmt: plain, tid: 't' }).includes('viewBox="0 0 640 '), 'a chart that did not ask is drawn as before');
+  const both = [-151073, 90000, -2500, 152233, 141596, -82881].map((value, at) => ({ key: '2026-' + String(at + 7).padStart(2, '0'), label: 'M' + at, value }));
+  const mixed = D.series('columns', both, { valueLabels: 'inside', width: 760, fmt: plain, tid: 't' });
+  const tall = Number(/viewBox="0 0 760 (\d+)"/.exec(mixed)[1]);
+  const wordsAt = (mixed.match(/ y="[\d.]+" text-anchor="middle" data-testid="t-value"/g) || []).map((found) => Number(/[\d.]+/.exec(found)[0]));
+  check(tall > Number(/viewBox="0 0 320 (\d+)"/.exec(columns)[1]), 'bars both ways: the chart is taller so the words have room');
+  check(wordsAt.length === 6 && wordsAt.every((y) => y > 12 && y < 12 + 230), 'every word stays inside the plot, never over the months or the heading');
+  for (const view of ['columns', 'line']) check(/data-testid="cv-zero"[^>]*>0<\/text>/.test(D.series(view, six, loss)) && !D.series(view, six, { fmt: plain, tid: 't' }).includes('cv-zero'), view + ': a small 0 at the zero line, in this form only');
+  const host = { ownerDocument: null, innerHTML: '', addEventListener() {} };
+  D.seriesMount(host, six, Object.assign({ firstView: 'columns', storage: { getItem: () => null, setItem() {} } }, loss));
+  check(host.innerHTML.includes('data-view="columns"'), 'upright columns are the first view until the viewer picks another');
+}
+
+console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/app/cap-books-plcols.js)");
+{
+  const columns = LOSSES.map((loss, at) => {
+    const month = '2026-' + String(at + 7).padStart(2, '0') + '-';
+    return { from: month + '01', to: month + [31, 31, 30, 31, 30, 25][at], income_minor: 0, expense_minor: loss, profit_minor: -loss };
+  });
+  /* mounts the chart with stand-ins and returns what the shared chart was handed */
+  const mounted = (bookForm, rows) => {
+    const seen = {};
+    const node = () => ({ style: {}, clientWidth: 700, setAttribute() {}, appendChild() {}, addEventListener() {}, querySelector: () => node() });
+    const page = {
+      document: { getElementById: () => null, createElement: node, head: node() },
+      window: { CBDraw: { seriesMount: (host, points, options) => (Object.assign(seen, { points, options }), { setOptions() {}, setPoints() {} }) } },
+      tx: (text) => text, esc: (text) => text, bkMountAttribute: () => '', bkQuiet: () => {}, bkToday: () => '2026-12-25',
+      bkMoney: (minor) => (minor < 0 ? '-' : '') + plain(minor),
+      monthNames: () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec']
+    };
+    if (bookForm) page.bookForm = bookForm;
+    vm.createContext(page);
+    vm.runInContext(read('app/cap-books-plcols.js'), page);
+    vm.runInContext('plcChartMount', page)(node(), { by: 'month' }, rows || columns, 'AUD');
+    return seen;
+  };
+  for (const [name, form] of [['the reader is not on the page', null], ['the part is off', (part) => part !== 'plchart']]) {
+    const off = mounted(form);
+    check(off.options.valueLabels === 'ends' && off.options.title === 'Profit by month' && off.options.fmt(-151073) === '-A$1510.73', name + ': the heading, labels and signed money as before');
+    check(['firstView', 'width', 'colourOf', 'noteOf'].every((key) => !(key in off.options)), name + ': nothing of the book form is handed on');
+    check(JSON.stringify(off.points[0]) === JSON.stringify({ key: '2026-07', label: 'Jul 2026', value: -151073, reason: null, title: 'Jul 2026' }), name + ': the same points');
+  }
+  const on = mounted((part) => part === 'plchart');
+  check(on.options.valueLabels === 'inside' && on.options.firstView === 'columns' && on.options.width === 700 && on.options.title === 'Loss by month', 'on: upright columns under the word Loss');
+  check(on.points.map((point) => point.value).join() === LOSSES.map((loss) => -loss).join(), 'on: months in order, the server figures');
+  check(on.points.map((point) => on.options.fmt(point.value)).join(' ') === LOSSES.map(plain).join(' '), 'on: every loss written with its symbol and without a minus sign');
+  check(on.points.map((point) => (point.hatch ? 1 : 0)).join('') === '000001', 'on: only December is a part month');
+  const both = columns.map((column, at) => Object.assign({}, column, { profit_minor: at ? column.profit_minor : 90000 }));
+  check(mounted((part) => part === 'plchart', both).options.title === 'Profit (loss) by month', 'on: months with both signs are Profit (loss)');
+  check(on.options.noteOf('2026-12') === 'so far' && on.options.noteOf('2026-07') === '' && /--red-i/.test(on.options.colourOf('2026-07')), 'on: December says so far; a loss has the loss colour');
+}
+
 console.log(failures ? failures + ' FAILED' : 'all ok');
 process.exit(failures ? 1 : 0);
