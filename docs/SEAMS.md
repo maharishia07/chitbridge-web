@@ -63,13 +63,13 @@ of file each thing is; this says what already does the job.
 | 87 | `table` | `convert.js` | over a stale one should get the fresher answer without having to remove anything. |
 | 85 | `view` | `cap-daybook-view.js` | the list's own view for the mode: |
 | 85 | `name` | `role-names.js` | the one word for the role |
+| 84 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 84 | `record` | `access-events.js` | write one access-event row for a change (before/after per field), inside a savepoint when the caller hands in  |
 | 83 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 83 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
-| 82 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 82 | `sheet` | `books-ledger-window.js` | the one dialog of the window, made on the first press |
-| 81 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 81 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
+| 80 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 79 | `note` | `dbwatch.js` |  |
 | 78 | `write` | `bank-rules.js` | write: |
 | 78 | `shape` | `books-practice.js` | a client's practice row: |
@@ -150,11 +150,11 @@ of file each thing is; this says what already does the job.
 | 45 | `account` | `cap-settings.js` |  |
 | 45 | `post` | `books-manual.js` | POST /events — |
 | 45 | `group` | `identity.js` | again in a different costume. |
+| 45 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 44 | `done` | `attach-ui.js` |  |
 | 44 | `control` | `chart-draw-control.js` | CBDraw.control(points, opts) → HTML string ('' when there is no payment) |
 | 44 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 44 | `more` | `lab-kit.js` | idKey: |
-| 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 43 | `side` | `books-grant-reports.js` |  |
 | 43 | `step` | `cart.js` |  |
