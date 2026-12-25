@@ -135,6 +135,7 @@ of file each thing is; this says what already does the job.
 | 49 | `parts` | `books-ledger-window.js` | the scripts the window draws with: |
 | 49 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 48 | `modal` | `app.html` |  |
+| 48 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
 | 48 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 47 | `note` | `books-ledger-window.js` | a short state of the window: |
 | 47 | `bkDate` | `cap-books.js` |  |
@@ -143,7 +144,6 @@ of file each thing is; this says what already does the job.
 | 47 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 47 | `work` | `pay-calc-run.js` | the people of a run worked out, door and all: |
 | 46 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
-| 46 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
 | 46 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
 | 46 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 45 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
@@ -156,9 +156,9 @@ of file each thing is; this says what already does the job.
 | 44 | `more` | `lab-kit.js` | idKey: |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
+| 43 | `side` | `books-grant-reports.js` |  |
 | 43 | `step` | `cart.js` |  |
 | 43 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
-| 42 | `side` | `books-grant-reports.js` |  |
 | 42 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 42 | `plan` | `books-missed-years.js` |  |
 | 42 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |

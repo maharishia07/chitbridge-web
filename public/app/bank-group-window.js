@@ -193,6 +193,8 @@ function bgwDoneWords(group) {
   const results = bulkSheet().ctl.view().results || {}, mine = bgcAllLines([]).filter((item) => bgpWordsOf(item) === group.key);
   if (mine.length && mine.every((item) => bgwInBooks(item, results[item.key]))) return txf('All payments of {name} are in the books.', { name: group.label });
   const sent = mine.filter((item) => results[item.key] && results[item.key].held).length; /* sum-ok: a count of lines */
+  const left = typeof bulkLeft === 'function' ? mine.filter((item) => bulkLeft()[item.key] && !bgwInBooks(item, results[item.key])).length : 0; /* sum-ok: a count of lines */
+  if (left) return txn('{count} payment is left for you.', '{count} payments are left for you.', left, {}); /* never "nothing is left" after a run that left lines */
   return [txf('Nothing of {name} is left under Needs you.', { name: group.label }), sent ? bgwSentWords(sent) : ''].filter(Boolean).join(' ');
 }
 /** no payment of this payee waits here: said in the middle, with the one way back */
@@ -231,7 +233,7 @@ function bgwSummaryHtml(group, flags) {
 /** the finished window: its name, Close, the sentence; no chart, no calendar, no answer row */
 function bgwDoneBox(group, done) {
   const close = '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="bank-group-close" onclick="bgwClose()">' + bgbEsc(tx('Close')) + '</button>';
-  return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow"><b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b></span>' + close + '</div>' + done + '</div>';
+  return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow"><b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b></span>' + close + '</div>' + done + (typeof bgbLeftHtml === 'function' ? bgbLeftHtml() : '') + '</div>';
 }
 /** the whole window: head and filters stay, the chart under them, the two panes scroll, the answer stays at the foot */
 function bgwHtml(group) {
@@ -249,7 +251,7 @@ function bgwHtml(group) {
     '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(whole, lines) + '</div>' +
     '<div class="bgw-chart" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
     '<div class="bgw-mid">' + bgcOpenHtml(lines, bgbLineHtml, board, '', { html: bgbSortHtml(), whole, bare: true }) + '</div>' +
-    '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + bgwDeadHtml() + bgwProgressHtml() + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
+    '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + bgwDeadHtml() + bgwProgressHtml() + (typeof bulkQuestionHtml === 'function' ? bulkQuestionHtml() : '') + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
 }
 /** what a repaint must not lose: the control that had the keyboard */
 function bgwFocused(node) {

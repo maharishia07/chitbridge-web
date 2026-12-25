@@ -17,6 +17,13 @@ function bhnKind(row) {
   return row.state === 'missing' ? 'none' : '';
 }
 const BHN_WORDS = { signed: 'Signed', statement: 'Statement', none: 'No statement', check: 'Check' };
+/** the ONE look of a month's state, for the card's chips, the chart and the Months tab: a month over and not signed is due (red, a mark), signed is done (green, a tick), the running month and those to come are neither; the word is always said too */
+function bhnMonthLook(kind, over) {
+  if (kind === 'signed') return { tone: 'done', mark: '\u2713' };
+  if (kind === 'check') return { tone: 'due', mark: '!' };
+  if (over && kind === 'statement') return { tone: 'due', mark: '\u25CB' };
+  return over && kind === 'none' ? { tone: 'due', mark: '\u2013' } : { tone: '', mark: '' };
+}
 /** rows [{ month, state, lapsed }] → [{ month, kind, words }] in month order */
 function bhnStrip(rows, say) {
   const word = say || ((text) => text);
@@ -27,7 +34,7 @@ const bhnFirst = (rows, kind) => rows.filter((row) => bhnKind(row) === kind)[0];
 /** the page's words for one sentence: { say, fill, name } with plain defaults, so the same rules run in a test */
 const bhnTools = (input) => ({ say: input.say || ((text) => text), fill: input.fill || ((text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key])), name: (month) => (input.rangeOf && input.rangeOf(month)) || (input.monthName || String)(month) });
 /** one answer of the next action */
-const bhnAnswer = (tab, words, month, go) => ({ tab, words, month: month || '', done: false, go: go || '' });
+const bhnAnswer = (tab, words, month, go, once) => ({ tab, words, month: month || '', done: false, go: go || '', once: !!once }); /* once: the button says all the sentence says, its count too */
 /** the rules in THE ONE ORDER; each answers or says nothing (null) and the next is tried */
 const BHN_RULES = [
   /* FW2-02 (19 Dec): a clearing ledger (card or UPI settlements) takes NO statement: its lines come from the settlements and clear to the bank. It says what it is and asks for nothing (Xero: clearing / undeposited accounts are not bank accounts and take no feed) */
@@ -35,7 +42,7 @@ const BHN_RULES = [
   (input, tools, rows) => (!input.files && !bhnFirst(rows, 'statement') && !bhnFirst(rows, 'signed') ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.say(input.mayAdd ? 'No statement yet' : 'Waiting for its first statement'), (bhnFirst(rows, 'none') || {}).month, input.mayAdd ? tools.say('Add statement') : '') : null),
   (input, tools, rows) => { const gap = bhnFirst(rows, 'none'); return gap ? bhnAnswer(input.mayAdd ? 'add' : 'statements', tools.fill(tools.say(input.mayAdd ? 'Add the {month} statement' : 'Waiting for the {month} statement'), { month: tools.name(gap.month) }), gap.month, input.mayAdd ? tools.fill(tools.say('Add {month}'), { month: tools.name(gap.month) }) : '') : null; },
   (input, tools) => (input.guessed > 0 ? bhnAnswer('guessed', tools.fill(tools.say(input.guessed === 1 ? '{n} guess to check' : '{n} guesses to check'), { n: input.guessed }), '', tools.say('Check the guesses')) : null),
-  (input, tools) => (input.toAnswer > 0 ? bhnAnswer('needs', tools.fill(tools.say(input.toAnswer === 1 ? '{n} line needs you' : '{n} lines need you'), { n: input.toAnswer }), '', tools.fill(tools.say(input.toAnswer === 1 ? 'Answer {n} line' : 'Answer {n} lines'), { n: input.toAnswer })) : null),
+  (input, tools) => (input.toAnswer > 0 ? bhnAnswer('needs', tools.fill(tools.say(input.toAnswer === 1 ? '{n} line needs you' : '{n} lines need you'), { n: input.toAnswer }), '', tools.fill(tools.say(input.toAnswer === 1 ? 'Answer {n} line' : 'Answer {n} lines'), { n: input.toAnswer }), true) : null),
   (input, tools) => (input.parked > 0 ? bhnAnswer('suspense', tools.fill(tools.say(input.parked === 1 ? '{n} line is parked: say what it is' : '{n} lines are parked: say what they are'), { n: input.parked }), '', tools.say('Say what it is')) : null), /* FW6-09/10: a parked line blocks the sign-off, so it is asked before Sign off */
   (input, tools, rows) => { const lapsed = bhnFirst(rows, 'check'); return lapsed ? bhnAnswer('months', tools.fill(tools.say('Check {month}: the books changed after it was signed'), { month: tools.name(lapsed.month) }), lapsed.month, tools.fill(tools.say('Check {month}'), { month: tools.name(lapsed.month) })) : null; },
   (input, tools, rows) => { const kept = bhnFirst(rows, 'statement'); return kept && input.unread ? bhnAnswer('needs', tools.fill(tools.say('Check the lines of {month} first'), { month: tools.name(kept.month) }), kept.month, tools.say('Check the lines')) : null; }, /* FW2-02: lines this page has not read are not "nothing to answer": never Sign off before they are counted */
@@ -81,4 +88,4 @@ async function bhnWhere(input) {
   if (accounts.length === 1) return { how: 'only', code: String(accounts[0].code), options: accounts };
   return (await bhnByBooks(input, accounts)) || question;
 }
-if (typeof module !== 'undefined') module.exports = { bhnKind, bhnStrip, bhnNext, bhnWhere, BHN_WORDS };
+if (typeof module !== 'undefined') module.exports = { bhnMonthLook, bhnKind, bhnStrip, bhnNext, bhnWhere, BHN_WORDS };
