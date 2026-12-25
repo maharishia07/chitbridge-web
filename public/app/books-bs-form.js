@@ -26,13 +26,29 @@
     if (minor == null || !Number(was)) return null;
     return root.CBMoney.timesMoney({ amount_minor: minor, currency: currency }, 10000 / Math.abs(Number(was))).amount_minor;
   }
-  /** one row's four figure cells: this day, the earlier day, change, % (a ledger line carries the server's change against last year) */
+  /** the server's change and percent beside the chosen day, or null (an older answer carries only last year's) */
+  function servedChange(served) {
+    var head = form.beside === 'year' ? '' : 'month_';
+    return served && served[head + 'change_minor'] != null ? { minor: served[head + 'change_minor'], bp: served[head + 'change_bp'] } : null;
+  }
+  /** the words for a ledger that stands on two sides of the sheet (ACC-562): the same name on both, and each row says where the other stands; '' for every other ledger */
+  function sideNote(line, reply, period) {
+    var held = ['assets', 'liabilities', 'equity'].filter(function (side) { return (reply[side] || []).indexOf(line) < 0; })
+      .map(function (side) { var twin = (reply[side] || []).filter(function (other) { return line.code && other.code === line.code; })[0]; return twin ? { side: side, row: twin } : null; }).filter(Boolean)[0];
+    if (!held) return '';
+    var key = 'prior_' + period + '_minor', ago = period === 'year' ? 'a year ago' : 'a month ago', said = '';
+    var owed = held.side === 'liabilities', bank = line.role === 'bank';
+    if (line.amount_minor && held.row[key]) said = bank ? (owed ? 'Overdrawn ' + ago + ', see liabilities' : 'In credit ' + ago + ', see assets') : 'Under ' + held.side + ' ' + ago;
+    else if (!line.amount_minor && held.row.amount_minor) said = bank ? (owed ? 'Overdrawn today, see liabilities' : 'In credit today, see assets') : 'Under ' + held.side + ' today';
+    return said ? '<span class="bk-note" data-testid="st-otherside">' + root.esc(root.tx(said)) + '</span>' : '';
+  }
+  /** one row's four figure cells: this day, the earlier day, change, % (the server's change and percent where it sends them: a ledger or a total) */
   function figureCells(now, was, served, currency, testId) {
     var first = { v: root.bkFig(now, currency), tid: testId };
     if (was === undefined) return [first];
-    var mine = form.beside === 'year' && served && served.change_minor != null;
-    var minor = mine ? served.change_minor : changeMinor(now, was, currency);
-    var bp = mine ? served.change_bp : changeBp(minor, was, currency);
+    var mine = servedChange(served);
+    var minor = mine ? mine.minor : changeMinor(now, was, currency);
+    var bp = mine ? mine.bp : changeBp(minor, was, currency);
     return [first, { v: root.bkFig(was, currency) }, { v: root.bkFig(minor, currency), wide: true }, { v: root.bkPct(bp), wide: true }];
   }
   /** a ledger's figure on the earlier day beside (undefined: no earlier column) */
@@ -53,14 +69,16 @@
     var tx = root.tx, esc = root.esc;
     var pair = line.net_of && line.net_of.length === 2 ? line.net_of : null;
     var note = pair ? '<span class="bk-note" data-testid="st-netof">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
+    note += sideNote(line, reply, form.beside);
     var label = line.code ? root.bkDrillLink(line.code, line.name, 'bs', reply.fy_from, reply.asOf, 'bs', tx('Balance sheet'), pair) : esc(nameOf(line, reply));
     return root.bkStRow('', '<span class="bk-ind">' + label + note + '</span>', figureCells(line.amount_minor, wasOfLine(reply, line), line, currency));
   }
   /** a total row: the server's total on each day */
   function totalRow(label, reply, side, currency, testId) {
     var earlier = earlierDay(reply);
-    var was = earlier ? earlier['total_' + side + '_minor'] : undefined;
-    return root.bkStRow('bk-tot', root.esc(label), figureCells(reply['total_' + side + '_minor'], was, null, currency, testId));
+    var was = earlier ? earlier['total_' + side + '_minor'] : undefined, moved = earlier && earlier['total_' + side + '_change_minor'];
+    var served = moved == null ? null : { change_minor: moved, change_bp: earlier['total_' + side + '_change_bp'], month_change_minor: moved, month_change_bp: earlier['total_' + side + '_change_bp'] };
+    return root.bkStRow('bk-tot', root.esc(label), figureCells(reply['total_' + side + '_minor'], was, served, currency, testId));
   }
   /** a group's own total as the server carries it, on both days (today's subtotals stay) */
   function headTotalRow(head, reply, currency) {
@@ -165,5 +183,7 @@
   if (chart) root.bkBsChart = function (body, reply) { drawn = reply; chart(body, reply); paint(body, reply); };
   /* the reply of the last draw, part bs on or off, for whoever needs its day and currency (the paper form). One client's reply is never handed to another's books */
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { drawn = null; });
-  root.cbBsForm = { paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, lastReply: function () { return drawn; } };
+  root.cbBsForm = { paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, lastReply: function () { return drawn; },
+    /* the old form (cap-books bkBsSide) says the same words as this one, for the nearest earlier day that needs them */
+    sideNote: function (line, reply) { return sideNote(line, reply, 'month') || sideNote(line, reply, 'year'); } };
 })(typeof window !== 'undefined' ? window : globalThis);

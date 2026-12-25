@@ -88,4 +88,15 @@ ctx.bkBsChart({ querySelector: () => { touched++; return null; } }, one);
 assert.strictEqual(ctx.mounted, 1);
 assert.strictEqual(touched, 0);
 assert.ok(pageText('accounts.html').indexOf('/app/books-bs-form.js') > pageText('accounts.html').indexOf('/app/cap-books.js'), 'loaded after cap-books.js');
+/* ACC-562/563: the bank was 200.00 overdrawn a month ago and holds 500.00 today; a float of 100.00 is truly nil. Two rows with one name, each says where the other stands, no percent on either; the float keeps its -100% */
+const served = (minor, bp) => ({ month_change_minor: minor, month_change_bp: bp });
+const sides = Object.assign({}, one, {
+  assets: [line('1000', 'Business bank account', 50000, 0, null, Object.assign({ role: 'bank' }, served(50000, null))), line('1100', 'Cash float', 0, 10000, null, served(-10000, -10000))],
+  liabilities: [line('1000', 'Business bank account', 0, 20000, null, Object.assign({ role: 'bank' }, served(-20000, null)))],
+});
+ctx.cbBsForm.beside('month');
+const sided = words(ctx.cbBsForm.tableHTML(sides));
+assert.ok(sided.includes('Business bank accountOverdrawn a month ago, see liabilities | A$500.00 | A$0.00 | A$500.00 | — |'), sided);
+assert.ok(sided.includes('Business bank accountIn credit today, see assets | A$0.00 | A$200.00 | -A$200.00 | — |'), sided);
+assert.ok(/Cash float \| A\$0\.00 \| A\$100\.00 \| -A\$100\.00 \| -100\.0% \|/.test(sided), sided);
 console.log('books-bs-form: ok');
