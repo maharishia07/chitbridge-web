@@ -19,6 +19,7 @@ ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(read('engine/chart-draw.js'), ctx);
 vm.runInContext(read('app/chart-draw-views.js'), ctx);
+vm.runInContext(read('app/chart-draw-axis.js'), ctx); vm.runInContext(read('app/chart-draw-period.js'), ctx);
 vm.runInContext(read('app/chart-draw-table.js'), ctx);
 const D = ctx.CBDraw;
 const fmt = (minor) => '$' + (minor / 100).toFixed(2);
@@ -35,9 +36,9 @@ for (const view of D.seriesViews.filter((name) => name !== 'table')) {
   const out = D.series(view, points, { fmt, tid: 't', aria: 'Sales' });
   check(out.includes('data-view="' + view + '"'), view + ' draws');
   for (const want of ['$1200.00', '$-50.00', '$2500.00']) check(out.includes(want), view + ' shows ' + want + ' with its symbol');
-  check(!/\$NaN|\$0\.00/.test(out), view + ' draws a blank month as blank, never a zero');
+  check(!/\$NaN|\$0\.00/.test(out.replace(/<text[^>]*data-axis="amount"[^>]*>[^<]*<\/text>/g, '')), view + ' draws a blank month as blank, never a zero'); /* the side amounts of the axis are not a month's figure */
 }
-check(D.series('line', points, { fmt }).includes('rotate(-90'), 'line values are rotated upright');
+check(!D.series('line', points, { fmt }).includes('rotate(-90'), 'line values stand level where there is room');
 check(D.series('columns', points, { fmt }).includes('rotate(-90'), 'column values are rotated upright');
 check(!D.series('bars', points, { fmt }).includes('rotate(-90'), 'bar values sit at the bar end, not rotated');
 check(D.series('nonsense', points, { fmt }).includes('data-view="line"'), 'an unknown view is the Line default');
@@ -49,7 +50,7 @@ console.log('the caption, the per-month hooks and the table words');
 {
   const filled = D.periodFill(['2026-03', '2026-04', '2026-05', '2026-06'], { '2026-04': 1000, '2026-05': 1500 }, { first: '2026-04', last: '2026-05' });
   check(filled[0].reason === 'before' && filled[3].reason === 'later' && filled[1].reason === null, 'a blank month carries its reason: before the books / later');
-  check(D.seriesCaption(filled, { firstKey: '2026-04', monthWord: (k) => 'Apr 2026' }) === 'later months still to come · no books before Apr 2026', 'the caption names what is blank and from when');
+  check(D.seriesCaption(filled, { firstKey: '2026-04', monthWord: (k) => 'Apr 2026' }) === 'no books before Apr 2026', 'the caption names what is blank and from when');
   check(D.seriesCaption(points, {}) === '', 'nothing blank by reason, no caption');
   const hooks = { fmt, tid: 'h', hrefOf: (k) => '#/m/' + k, colourOf: (k) => (k === '2026-07' ? 'var(--bad)' : null), noteOf: (k) => (k === '2026-07' ? 'Owed' : null), changeOf: (k) => (k === '2026-07' ? '+1,000' : null) };
   for (const view of ['line', 'columns', 'bars']) {

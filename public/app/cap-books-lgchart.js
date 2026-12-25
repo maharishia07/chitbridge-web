@@ -122,7 +122,8 @@ function lgcMountView(slot, shown) {
     storeKey: 'cb.books.ledgerChartView',
     codes: { view: 'BKS028-S02' },
     aria: tx('Month-end balance of this ledger'),
-    fmt: (minor) => bkMoney(Math.abs(minor), shown.currency),
+    fmt: (minor) => bkDrCr(minor, shown.currency), currency: shown.currency, /* Dr or Cr on the month too, as at the side */
+    sideWord: (minor) => bkDrCr(minor, shown.currency).slice(bkMoney(Math.abs(minor), shown.currency).length), /* the side amounts say Dr or Cr in the ledger's own words */
     onPoint: lgcPickMonth,
     firstKey: lgcFirstKey(),
     monthWord: lgcMonthWord,

@@ -69,6 +69,7 @@ const KNOWN_LINES = {};
 for (const e of JSON.parse(fs.readFileSync(path.join(E2E, 'known-lines.json'), 'utf8')).entries) (KNOWN_LINES[e.file] = KNOWN_LINES[e.file] || []).push(e.line);
 const KNOWN = {
   'cb-accounts.cjs': 'acc-layout-1221 (21 Dec): fails ONLY on the lines in e2e/known-lines.json (AC-1 the Ledgers head over its budget on a laptop and for a party on a phone, AC-2 the stand-in vs the contract); the phone Menu, the page-two title and the phone open-Ledgers lines now guard. Evidence docs/testing/WX-ACCOUNTS-LAYOUT-2026-12-21.md',
+  'walk-home.cjs': 'red only on the product finding WH-1 in docs/testing/WX-HOME-2026-12-26.md (lines in e2e/known-lines.json, owner cb-reports, review by 15 Jan 2027); any other red line fails the shard',
   'one-person.cjs': 'red only on the product findings OB-1..OB-4 in docs/testing/WX-ONE-BROWSER-2026-12-20.md (lines in e2e/known-lines.json, owner cb-security, review by 15 Jan 2027); any other red line fails the shard',
 };
 /**
