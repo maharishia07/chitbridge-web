@@ -10,7 +10,7 @@ const TD = require('./today.cjs');
 const ENGINES = { posting: 'injected', packs: 'injected', receivables: 'injected', ledger: 'injected', bookpack: 'injected', period: 'injected' };
 
 /** GET /api/books/health */
-/* only the API's keys: a harness's own bookkeeping on the row (stuck, last_posted_day …) stays in the harness, it is not part of the answer */
+/* only the API's keys: a harness's own bookkeeping on the row (stuck …) stays in the harness, it is not part of the answer; last_posted_day is part of it (api bcf8ce61c) */
 const only = (defaults, o) => { const out = Object.assign({}, defaults); Object.keys(o || {}).forEach((k) => { if (k in defaults) out[k] = o[k]; }); return out; };
 /* year (WX-R2R) + country (CX2) — ONE /health shape (INT5b): the shop's financial year as the server defaults its reads, and the CS1 status the
    books gate read — an Indian shop on an April year unless the harness says otherwise */
@@ -20,7 +20,7 @@ const csStatus = (code, name) => ({ books: true, code: null, why: null, required
 const healthCounts = (rows) => rows.reduce((a, w) => { const k = w && ['accept', 'add_supplier', 'record'].indexOf(w.todo) >= 0 ? w.todo : 'record'; a.todo[k]++; a.total++; return a; },
   { total: 0, page: 1, limit: 50, todo: { accept: 0, add_supplier: 0, record: 0 } });
 const health = (o) => { const h = only({ enabled: true, currency: 'INR', country: csStatus('IN', 'India'), walkin_grain: 'day', last_check: null, engines: ENGINES, year: { fiscal_year: '2026-27', from: '2026-04-01', start_month: 4 }, waiting: [],
-  total: 0, page: 1, limit: 50, todo: { accept: 0, add_supplier: 0, record: 0 } }, o); const c = healthCounts(h.waiting || []);
+  total: 0, page: 1, limit: 50, todo: { accept: 0, add_supplier: 0, record: 0 }, last_posted_day: null }, o); const c = healthCounts(h.waiting || []);
   if (!(o && 'total' in o)) h.total = c.total; if (!(o && 'todo' in o)) h.todo = c.todo; return h; };
 /** GET /api/books/party/:id/statement */
 /* M29: every line also names its entry (entry_id · entry_no · event_type), its reversal (reverses_entry_id · reversed_by · reversed_why) and, on a payment line, payment_id · unapplied_minor · advice — null = not a payment / not reversed */
