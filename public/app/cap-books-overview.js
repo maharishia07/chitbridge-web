@@ -386,7 +386,7 @@ function ovCashCard(a) {
   var flat = out.points.length > 1 && out.points.every(function (point) { return point.value === out.points[0].value; }), /* the same figure on every day: nothing falls due in or out */
     svg = flat
       ? '<p class="ov-n" data-testid="ov-cash-flat">' + esc(txf('Nothing is expected in or out in the next 30 days, so your cash stays at {amount}.', { amount: out.startWords })) + '</p>'
-      : ovChartSwitch('ov-cash', out.points, CBDraw.cashLine(out.points, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovcash', tid: 'ov-cashline-svg', title: tx('Cash for the next 30 days'), desc: MC.cashWords(a.cash, deps), startWords: out.startWords, endWords: out.endWords, lowestAt: out.lowestAt, lowestWords: out.lowestWords }), tx('Cash for the next 30 days'), true);
+      : ovChartSwitch('ov-cash', out.points, CBDraw.cashLine(out.points, { width: ovWidth(), height: 140 /* the cash line keeps the phone card's height at every width: 84px left it 34px of drawing */, currency: deps.cur, id: 'ovcash', tid: 'ov-cashline-svg', title: tx('Cash for the next 30 days'), desc: MC.cashWords(a.cash, deps), startWords: out.startWords, endWords: out.endWords, lowestAt: out.lowestAt, lowestWords: out.lowestWords }), tx('Cash for the next 30 days'), true);
   return ovCard('cashline', 'BKS026-P07', 'Cash, next 30 days', svg, MC.cashNote(a.cash, a.as_at, deps), out.table, 'BKS026-B13'); /* G3 NW-16 + INT-03: the day it is read at and the card money on the way that the forecast leaves out */
 }
 /** profit PER ITEM is not drawn: it needs what each item cost (REP-29); the screen says so, never an empty chart */

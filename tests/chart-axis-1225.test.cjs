@@ -246,8 +246,7 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   /* the callers: a writer that drops the sign stands only beside a side word or amounts that say their side in the bar; the axis never asks a writer about the sign */
   fs.readdirSync(path.join(__dirname, '..', 'public', 'app')).filter((file) => file.endsWith('.js')).forEach((file) => {
     const source = read('app/' + file);
-    assert(!/\bfmt: [^\n]*Math\.abs/.test(source), file + ': the one writer of a chart keeps the sign');
-    if (/barFmt[:(]/.test(source) && !file.startsWith('chart-draw')) assert(/valueLabels: 'inside'/.test(source), file + ': a writer without the sign is only for amounts that stand with their bar');
+    assert(!/\bfmt: [^\n]*Math\.abs/.test(source) && !/barFmt/.test(source), file + ': one writer for a chart, and it keeps the sign');
   });
   assert(!/fmt\(-/.test(read('app/chart-draw-axis.js')), 'the side asks the writer about the sign');
   /* a low card: the lines stay, the amounts thin out so no two touch; zero keeps its own */
@@ -263,16 +262,20 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   }
   /* a day's amount stands on its own ground: a dashed zero line running into it reads as a minus */
   assert(/data-testid="[^"]*-start-words"[^>]*paint-order:stroke/.test(box.CBDraw.cashLine([{ label: 'a', value: 2000000 }, { label: 'b', value: -2000000 }], { currency: 'AUD', height: 84, startWords: 'A$20,000.00' })), 'the amounts at the days of the cash line have a ground');
-  /* and never on the dashed zero line, its last dash before the figure reads as a minus */
-  for (const height of [84, 150]) {
-    for (const run of [[2000000, -1000000, 500000, -2000000], [-2000000, 2000000, -500000, 1000000], [100000, -2000000, 2000000, -100000]]) {
-      const svg = box.CBDraw.cashLine(run.map((value) => ({ label: 'd', value })), { currency: 'AUD', height, startWords: 'first', endWords: 'last', lowestAt: run.indexOf(Math.min(...run)), lowestWords: 'low' });
+  /* and never on the dashed zero line (its last dash reads as a minus), nor on their own dot */
+  for (const height of [84, 140, 150]) {
+    for (const run of [[2000000, -1000000, 500000, -2000000], [-2000000, 2000000, -500000, 1000000], [100000, -2000000, 2000000, -100000], [2000000, 1500000, 400000, -1000000]]) {
+      const svg = box.CBDraw.cashLine(run.map((value) => ({ label: 'd', value })), { currency: 'AUD', height, tid: 't', startWords: 'first', endWords: 'last', lowestAt: run.indexOf(Math.min(...run)), lowestWords: 'low' });
       const zero = Number(/y1="([\d.]+)"[^>]*data-axis="zero"/.exec(svg)[1]);
-      for (const found of svg.matchAll(/<text x="[^"]*" y="([\d.]+)"[^>]*data-testid="[^"]*-words"/g)) assert(zero < Number(found[1]) - 10 || zero > Number(found[1]) + 3, height + ' high: a day amount stands on the zero line');
+      for (const found of svg.matchAll(/<text x="[^"]*" y="([\d.]+)"[^>]*data-testid="t-(start|end|lowest)-words"/g)) {
+        const y = Number(found[1]), dot = Number(new RegExp('cy="([\\d.]+)" r="4" data-testid="t-' + found[2] + '"').exec(svg)[1]);
+        assert(zero < y - 10 || zero > y + 3, height + ' high, ' + run.join(' ') + ': the ' + found[2] + ' words stand on the zero line');
+        assert(dot + 5 <= y - 9 || dot - 5 >= y + 3, height + ' high, ' + run.join(' ') + ': the ' + found[2] + ' words cover their dot');
+      }
     }
   }
   /* one ground for words over lines: the four charts take it from the axis, none writes its own */
-  ['app/chart-draw-axis.js', 'app/chart-draw-inside.js', 'engine/chart-draw-rows.js', 'app/cap-finance-cash.js'].forEach((file) => {
+  ['app/chart-draw-axis.js', 'app/chart-draw-inside.js', 'engine/chart-draw-rows.js', 'app/cap-finance-cash.js', 'app/chart-draw-control.js'].forEach((file) => {
     const source = read(file);
     assert(/\bGROUND\b/.test(source) && source.split('paint-order:stroke').length === (file === 'app/chart-draw-axis.js' ? 2 : 1), file + ': the words stand on the one ground');
   });

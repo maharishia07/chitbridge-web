@@ -145,7 +145,6 @@ function ovFindProfit(points, currency, width) {
   return {
     valueLabels: 'inside', width: width, colourOf: look.colourOf, lineColour: look.lineColour, side: look.side(),
     fmt: function (minor) { return bkMoney(minor, currency); },
-    barFmt: function (minor) { return bkMoney(Math.abs(Number(minor)), currency); }, /* sum-ok: one server figure shown without its sign on its bar, the word Loss beside it says it */
     noteOf: function (key) {
       var side = look.wordOf(key) ? tx(look.wordOf(key)) : '';
       return [side, at(key).hatch ? tx('so far') : ''].filter(Boolean).join(' ');

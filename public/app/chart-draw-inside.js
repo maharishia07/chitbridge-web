@@ -30,27 +30,30 @@
     var look = solid ? 'fill:var(--card,#fffdf8);stroke:none' : 'fill:' + views.textColour + ';' + root.CBDraw.axis.GROUND;
     return '<text ' + at + ' data-testid="' + views.escape(opts.tid + '-value') + '" data-at="' + (inBar ? 'inside' : 'beside') + '" style="font:600 11px var(--mono,monospace);' + look + '">' + views.escape(text) + '</text>';
   }
-  /** where a word that does not fit its column goes: across the zero line when that side has the room, else past the bar's own end */
-  function besideY(down, box, long, range) {
-    var zero = views.heightOf(0, range), across = down ? zero - range.top : range.top + range.plot - zero;
-    if (across >= long) return down ? zero - long / 2 : zero + long / 2;
-    return down ? box.top + box.height + long / 2 : box.top - long / 2;
-  }
-  /** the words of an amount that stands with its bar: the page's barFmt where it has one (a loss chart drops the sign there, its word says it), else its one writer */
-  function barText(point, opts) {
-    var value = views.figure(point.value);
-    return value === null ? '' : (opts.barFmt || opts.fmt)(value);
-  }
-  /** an upright value inside its column, or beside it when the column is too short */
-  function columnValue(point, box, range, opts) {
-    var text = barText(point, opts), long = text.length * CHAR_PX + 8, inBar = box.height >= long;
-    var y = inBar ? box.top + box.height / 2 : besideY(views.figure(point.value) < 0, box, long, range);
+  /** how long an upright amount is, in pixels */
+  function longOf(point, opts) { return views.textOf(point, opts).length * CHAR_PX + 8; }
+  /** an upright value inside its column, or past the column's own end when it is too short: always on the column's side of the zero line, so a loss is never read beside the profits */
+  function columnValue(point, box, opts) {
+    var text = views.textOf(point, opts), long = longOf(point, opts), inBar = box.height >= long, down = views.figure(point.value) < 0;
+    var y = inBar ? box.top + box.height / 2 : down ? box.top + box.height + long / 2 : box.top - long / 2;
     return (inBar ? ground(point, box.x - 8, y - long / 2, 16, long) : '') + barWords(text, 'transform="rotate(-90 ' + box.x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + box.x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle"', inBar, point, opts);
   }
-  /** an 'inside' chart with bars both ways is taller, so a bar each way can hold its words */
+  /** the room an 'inside' chart needs: bars both ways take a taller plot; an amount past the end of a short column takes room under the plot (a loss) or over it (a gain) */
   function tallerBothWays(points, opts) {
     var range = views.rangeOf(points, opts);
-    return range.high > 0 && range.lowest < 0 ? Object.assign({}, opts, { plot: BOTH_WAYS_PLOT }) : opts;
+    var taller = range.high > 0 && range.lowest < 0 ? Object.assign({}, opts, { plot: BOTH_WAYS_PLOT }) : Object.assign({}, opts);
+    var drawn = views.rangeOf(points, taller), zero = views.heightOf(0, drawn), under = 0, over = 0;
+    points.forEach(function (point) {
+      var value = views.figure(point.value);
+      if (value === null) return;
+      var end = views.heightOf(value, drawn), long = longOf(point, taller);
+      if (Math.abs(end - zero) >= long) return;
+      if (value < 0) under = Math.max(under, end + long + 4 - (drawn.top + drawn.plot)); /* sum-ok: pixels of the drawing, no money */
+      else over = Math.max(over, drawn.top - (end - long)); /* sum-ok: pixels of the drawing, no money */
+    });
+    taller.under = under;
+    taller.over = over;
+    return taller;
   }
   var ROW_HEIGHT = 26, ROW_LABEL_WIDTH = 64; /* "Sept 2026" in full; the same gutter as the kit's own bars */
   /** one row of the 'inside' bars: the month, the bar from the zero edge, the value at its end */
@@ -70,7 +73,7 @@
   }
   /** the value of a row: at the end of its bar, or beside a bar too short to hold it */
   function rowWords(point, bar, opts) {
-    var note = views.hookOf(opts, 'noteOf', point), text = barText(point, opts) + (note ? ' · ' + note : '');
+    var note = views.hookOf(opts, 'noteOf', point), text = views.textOf(point, opts) + (note ? ' · ' + note : '');
     var inBar = bar.length >= text.length * CHAR_PX + 12;
     var within = { x: bar.back ? bar.zero - bar.length + 6 : bar.zero + bar.length - 6, anchor: bar.back ? 'start' : 'end' };
     var spot = inBar ? within : rowPast(bar, text.length * CHAR_PX, opts);
@@ -86,8 +89,8 @@
     return views.frame(body, points.length * ROW_HEIGHT, opts);
   }
   /** one column: its bar and its value */
-  function column(point, box, range, opts) {
-    return barFill(point, opts, box.at) + columnValue(point, box, range, opts);
+  function column(point, box, opts) {
+    return barFill(point, opts, box.at) + columnValue(point, box, opts);
   }
   var ABOVE = 'var(--green-d,#1f6b46)', BELOW = 'var(--red-i,#8E3517)', NEITHER = 'var(--blue,#2468BD)';
   function signColour(sign) {
