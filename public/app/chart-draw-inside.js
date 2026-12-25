@@ -47,7 +47,7 @@
     var range = views.rangeOf(points, opts);
     return range.high > 0 && range.lowest < 0 ? Object.assign({}, opts, { plot: BOTH_WAYS_PLOT }) : opts;
   }
-  var ROW_HEIGHT = 26, ROW_LABEL_WIDTH = 44;
+  var ROW_HEIGHT = 26, ROW_LABEL_WIDTH = 64; /* "Sept 2026" in full; the same gutter as the kit's own bars */
   /** one row of the 'inside' bars: the month, the bar from the zero edge, the value at its end */
   function insideBarRow(point, index, scale, opts) {
     var value = views.figure(point.value), y = index * ROW_HEIGHT,
@@ -57,11 +57,11 @@
     var rect = 'x="' + (back ? scale.zero - length : scale.zero).toFixed(1) + '" y="' + (y + 3) + '" width="' + length.toFixed(1) + '" height="18"';
     return views.pointGroup(point, label + barFill(point, opts, rect) + rowWords(point, { y: y, zero: scale.zero, length: length, back: back }, opts), opts);
   }
-  /** where the words of a short bar start: past its end; a gain whose words would leave the box says them left of the zero line */
+  /** where the words of a short bar start: past its end; words that would leave the box end at its edge (a loss) or left of the zero line (a gain) */
   function rowPast(bar, wide, opts) {
-    if (bar.back) return { x: bar.zero + 6, anchor: 'start' };
-    var x = bar.zero + bar.length + 6;
-    return x + wide > views.widthOf(opts) ? { x: bar.zero - 6, anchor: 'end' } : { x: x, anchor: 'start' };
+    var x = bar.zero + (bar.back ? 0 : bar.length) + 6, width = views.widthOf(opts);
+    if (x + wide <= width) return { x: x, anchor: 'start' };
+    return { x: bar.back ? width - 1 : bar.zero - 6, anchor: 'end' };
   }
   /** the value of a row: at the end of its bar, or beside a bar too short to hold it */
   function rowWords(point, bar, opts) {

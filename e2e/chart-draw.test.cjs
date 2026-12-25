@@ -172,7 +172,7 @@ console.log('every value on its bar (the shared period chart, valueLabels inside
   check((columns.match(/data-state="partial"/g) || []).length === 1, 'only the part month is hatched');
   check((columns.match(/data-ground="words"/g) || []).length === 1, 'the figure on the hatched bar stands on a plain ground');
   const bars = D.series('bars', six, loss);
-  check(bars.includes('<rect x="44.0"') && (bars.match(/data-testid="t-value"/g) || []).length === 6, 'with losses only, the bars grow from the left and each carries its value');
+  check(bars.includes('<rect x="64.0"') && (bars.match(/data-testid="t-value"/g) || []).length === 6, 'with losses only, the bars grow from the left of the month names (64 wide, so "Sept 2026" is whole) and each carries its value');
   check(D.series('columns', six, { fmt: plain, tid: 't' }).includes('viewBox="0 0 640 '), 'a chart that did not ask is drawn as before');
   const both = [-151073, 90000, -2500, 152233, 141596, -82881].map((value, at) => ({ key: '2026-' + String(at + 7).padStart(2, '0'), label: 'M' + at, value }));
   const mixed = D.series('columns', both, { valueLabels: 'inside', width: 760, fmt: plain, tid: 't' });
