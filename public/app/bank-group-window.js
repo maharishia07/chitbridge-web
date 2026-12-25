@@ -81,7 +81,7 @@ function bgwMoveLine(over, under) {
   const board = bgwBoard(), ticked = Object.keys(board.sel);
   bgbLimitSet('over', over);
   bgbLimitSet('limit', under);
-  board.dropped = ticked.filter((key) => !bgbInAmount([bgbItem(key)].filter(Boolean)).length).length;
+  board.dropped = ticked.filter((key) => !bgbInAmount([bgbItem(key)].filter(Boolean)).length).length; /* sum-ok: a count of ticks the move hid */
   bgwRetick();
 }
 /** another filter: the picks, the odd lines and the sentence start again */

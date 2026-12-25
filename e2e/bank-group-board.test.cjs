@@ -127,7 +127,7 @@ assert.strictEqual(B.bgbNoPersonalWords(false), "A company can't take drawings: 
 ok('Personal not offered says why: no business type set names the way out, a company says ask the client');
 /* the drawn button of the window says HOW MANY lines it adds (25 Dec: it once read "Accept [object Object]" with every test green). HAND FIGURE: three unticked-free lines */
 B.GROUP_BOARD.win = 'k';
-global.bgwAcceptWords = (count) => 'Accept ' + count;
+Object.assign(global, { bgwAcceptWords: (count) => 'Accept ' + count, bkstE: String, bulkSheet: () => ({ posting: false }) });
 assert.ok(B.bgbAcceptButton({ key: 'k' }, { odd: [], rest: [1, 2, 3] }, true).indexOf('>Accept 3</button>') > 0);
 B.GROUP_BOARD.win = '';
 ok('the window button reads Accept 3 for three lines');
