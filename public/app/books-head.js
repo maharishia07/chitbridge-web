@@ -212,25 +212,36 @@
     doc.body.classList.toggle('bk-head-on', yes);
     placeBack(band, yes);
   }
+  /** the head line's words: the page's name, its figure as a pill, and for a page of two rows the period and basis */
+  function headHTML(band, info, code) {
+    var pill = info.tone ? ' class="bk-pill ' + info.tone + '"' : '';
+    var rest = info.oneLine ? '' : span('bk-head-period', [info.period, code].filter(Boolean).join(' · ')) + span('bk-head-basis', basisOf(band));
+    return '<b data-testid="bk-head-name">' + escape(textOf(doc.getElementById('ba_screen'))) + '</b><span data-testid="bk-head-fig"' + pill + '>' + escape(info.figure) + '</span>' + rest;
+  }
+  /** the page says nothing (not a statement, or still loading): the band is as it was */
+  function unhead(band) {
+    if (!band.classList.contains('bk-headed')) return;
+    var old = lineOf(band);
+    old.textContent = '';
+    old.removeAttribute('data-said');
+    headed(band, false);
+  }
+  /** the line is written again only when its words change */
+  function writeLine(line, html) {
+    if (line.getAttribute('data-said') === html) return;
+    line.setAttribute('data-said', html);
+    line.innerHTML = html;
+  }
   /** draw, or take away, the line for the page on screen; writes only what changed (the watcher sees its own writes) */
   function paint() {
     var band = doc.getElementById('ba_band');
     if (!band || !on() || !isWide()) return;
     var info = read();
     if (!info || !info.oneLine) { picksGone(band); band.classList.remove('bk-one'); }
-    if (!info) {
-      if (band.classList.contains('bk-headed')) { var old = lineOf(band); old.textContent = ''; old.removeAttribute('data-said'); headed(band, false); }
-      return;
-    }
-    var name = textOf(doc.getElementById('ba_screen'));
+    if (!info) return unhead(band);
     var code = currencyCode();
-    var html = '<b data-testid="bk-head-name">' + escape(name) + '</b>' + '<span data-testid="bk-head-fig"' + (info.tone ? ' class="bk-pill ' + info.tone + '"' : '') + '>' + escape(info.figure) + '</span>' +
-      (info.oneLine ? '' : span('bk-head-period', [info.period, code].filter(Boolean).join(' · ')) + span('bk-head-basis', basisOf(band)));
     var line = lineOf(band);
-    if (line.getAttribute('data-said') !== html) {
-      line.setAttribute('data-said', html);
-      line.innerHTML = html;
-    }
+    writeLine(line, headHTML(band, info, code));
     if (!band.classList.contains('bk-headed')) headed(band, true);
     if (info.oneLine) oneLine(band, code, info.bar);
     else makeRoom(line);
