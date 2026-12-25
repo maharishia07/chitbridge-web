@@ -769,7 +769,7 @@ function peReturnWord(answer) {
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
   peReturnMenuWord(word);
   const node = document.getElementById('title');
-  if (node && typeof BK !== 'undefined' && BK.tab === 'gstclose') node.textContent = word;
+  if (node && typeof BK !== 'undefined' && BK.tab === 'gstclose') node.textContent = peBasTitle(answer, word);
 }
 /** the picks that change the list of periods itself (monthly or quarterly, the tax-year stagger); every other pick keeps the period the person chose */
 const PE_RET_PERIOD_RESETS = ['frequency', 'stagger'];
@@ -888,7 +888,7 @@ function peReturnTotalsHTML(returnAnswer) {
     esc(peReturnToPay(returnAnswer).label) + /* C01: GST + PAYG withheld for a BAS, what is still to pay for a closed period (cap-period-close.js peReturnToPay; server figures only) */
     '</span><span class="mono">' +
     esc(peMoney(peReturnToPay(returnAnswer).minor, currency)) +
-    '</span>' + peToPayPartsHTML(returnAnswer) +
+    '</span>' + peToPayPartsHTML(returnAnswer) + peBasDueChipHTML(returnAnswer) +
     peReturnRisk(returnAnswer) +
     '</div>' +
     peReturnWaitingBand(returnAnswer) + peReturnClaimBand(returnAnswer) +
