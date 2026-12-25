@@ -244,11 +244,16 @@
   function card(key, label, figure, under, tone) {
     return '<div class="bp-card' + (tone ? ' warn' : '') + '" data-testid="practice-card-' + key + '"><span>' + label + '</span><b>' + figure + '</b>' + (under ? '<small>' + under + '</small>' : '') + '</div>';
   }
+  /** the server's reasons for a client that needs help or a watch: an amber mark beside the figure, the same words under it for a phone (a title cannot be pressed) */
+  function reasonsOf(health) {
+    if ((health.status !== 'help' && health.status !== 'watch') || !health.reasons || !health.reasons.length) return { mark: '', words: '' };
+    var text = practiceKit.escapeHtml(health.reasons.join(' · '));
+    return { mark: ' <span class="bp-mark" role="img" aria-label="' + text + '" title="' + text + '">&#9888;</span>', words: '<small class="bp-said">' + text + '</small>' };
+  }
   /** the profit or loss of the quarter, its margin under it; the server's reasons are one amber mark beside it; a refusal stays said */
   function profitCard(client) {
     var health = client.health, minor = health.profit_quarter_minor, say = practiceKit.escapeHtml, tell = practiceKit.translate;
-    var reasons = (health.status === 'help' || health.status === 'watch') && health.reasons && health.reasons.length ? ' <span class="bp-mark" role="img" aria-label="' + say(health.reasons.join(' · ')) + '" title="' + say(health.reasons.join(' · ')) + '">&#9888;</span>' : '';
-    var why = reasons ? '<small class="bp-why">' + say(health.reasons.join(' · ')) + '</small>' : '';
+    var said = reasonsOf(health), reasons = said.mark, why = said.words;
     if (minor == null) return withheldWord(client) ? card('profit', say(tell('Profit this quarter')), say(withheldWord(client)) + reasons, why) : '';
     var margin = health.gross_margin_pct == null ? '' : say(tell('Margin this quarter')) + ' ' + say(health.gross_margin_pct) + '%';
     return card('profit', say(tell(minor < 0 ? 'Loss this quarter' : 'Profit this quarter')), say(practiceKit.money(Math.abs(minor), client.currency)) + reasons, (margin ? '<span class="bp-margin">' + margin + '</span>' : '') + why, minor < 0); /* sum-ok: the sign is said by the title "Loss", the figure is the server's */
