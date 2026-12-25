@@ -260,7 +260,7 @@
   }
   /** the line's ⓘ, a button, where the page's two rows leave the basis in the line */
   function regHTML(band) {
-    return band.querySelector('.ba-reg') ? '<button type="button" data-cbsid="BKS032-B02" data-testid="bk-head-reg" aria-expanded="false" aria-label="' + esc(words('Tax registration')) + '">ⓘ</button>' : '';
+    return band.querySelector('.ba-reg') ? '<button type="button" data-cbsid="BKS032-B02" data-testid="bk-head-reg" aria-expanded="false" aria-label="' + esc(words('Tax registration')) + '" title="' + esc(words('Tax registration')) + '">ⓘ</button>' : '';
   }
   /** the head line's words: the page's name, its figure as a pill (none without a figure), and for a page of two rows the period and basis */
   function headHTML(band, info, code) {
