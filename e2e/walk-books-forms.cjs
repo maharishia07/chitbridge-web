@@ -35,12 +35,12 @@ const PL = {
   by_line: { income: [{ line: 'revenue', label: 'Revenue', side: 'income', amount_minor: 19500000, prior_minor: 15600000, change_bp: 2500, share_bp: 10000, accounts: [L('4000', 'Sales', 19500000, 15600000, 10000)] }],
     expense: [{ line: 'other', label: 'Other expenses', side: 'expense', amount_minor: 11571502, prior_minor: 9000000, change_bp: 2857, share_bp: 5934, accounts: [L('6010', 'Rent', 11571502, 9000000, 5934)] }] }
 };
-/* the same profit by month, as the API answers ?by=month: 30,000.00 (July) + 49,284.98 (August) = 79,284.98 */
+/* the same profit by month, as the API answers ?by=month: 30,000.00 (July) + 12,345.00 (August) + 36,939.98 (September) = 79,284.98; income 195,000.00 and expense 115,715.02 as the year says */
 const column = (from, to, income, expense) => ({ from, to, total_income_minor: income, total_expense_minor: expense, profit_minor: income - expense });
 function byMonth() {
-  const out = JSON.parse(JSON.stringify(PL)); Object.assign(out, { by: 'month', compare: null, columns: [column('2026-07-01', '2026-07-31', 9500000, 6500000), column('2026-08-01', '2026-08-31', 6000000, 4765500), column('2026-09-01', '2026-09-30', 7000000, 3306002)] });
-  out.by_line.income[0].accounts[0].columns_minor = [9500000, 6000000, 7000000]; out.by_line.income[0].columns_minor = [9500000, 6000000, 7000000];
-  out.by_line.expense[0].accounts[0].columns_minor = [6500000, 4765500, 3306002]; out.by_line.expense[0].columns_minor = [6500000, 4765500, 3306002];
+  const out = JSON.parse(JSON.stringify(PL)); Object.assign(out, { by: 'month', compare: null, columns: [column('2026-07-01', '2026-07-31', 6500000, 3500000), column('2026-08-01', '2026-08-31', 6000000, 4765500), column('2026-09-01', '2026-09-30', 7000000, 3306002)] });
+  out.by_line.income[0].accounts[0].columns_minor = [6500000, 6000000, 7000000]; out.by_line.income[0].columns_minor = [6500000, 6000000, 7000000];
+  out.by_line.expense[0].accounts[0].columns_minor = [3500000, 4765500, 3306002]; out.by_line.expense[0].columns_minor = [3500000, 4765500, 3306002];
   return out;
 }
 const item = (code, name, m, group, gname) => ({ code, name, role: 'x', amount_minor: m, prior_month_minor: m, prior_year_minor: m, group: { code: group, name: gname } });
