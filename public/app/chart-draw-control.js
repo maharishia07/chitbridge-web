@@ -8,7 +8,7 @@
  *           median moving range of 0 (the same charge every time): no limit. The limit is DRAWN ONLY: it holds nothing, picks nothing, posts nothing. "At least" keeps >=, "Under" keeps <.
  *           Hand cases: e2e/chart-draw-control.test.cjs. Baseline: the individuals chart with a median moving range (3.145 = 3 / 0.954).
  * CONTRACT  points [{key, day:'YYYY-MM-DD', minor, held, shown}] · opts { id, limits:{atLeast, under} (minor or null), side:'above'|'below', month:'YYYY-MM'|'', seen:'YYYY-MM-DD'|'',
- *           basis (all the payee's payments, for the two lines, when `points` is fewer), format(minor)→text, step (minor, default 100), codes:{side, line}, onLimits({atLeast, under}), onSide(side), onDay(day) }
+ *           basis (all the payee's payments, for the two lines, when `points` is fewer), format(minor)→text, step (minor, default 100), codes:{side, line} from the screen register, onLimits({atLeast, under}), onSide(side), onDay(day) }
  *           The caller sets its state in a callback and draws again; the drag and the keyboard focus carry over the new HTML.
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
  * ID        CMP045
@@ -22,8 +22,9 @@
   var escape = CBDraw.kit.escape;
   var MIN_PAYMENTS = 8, RANGE_FACTOR = 3.145;
   var BASE_Y = 160, TOP_Y = 10, SQUEEZE_PX = 36, HEIGHT = 186, TWIN_PX = 8;
+  var DRAG_SLOP_PX = 4;
   var instances = {};
-  var dragging = '';
+  var dragging = '', startY = 0, moved = false;
 
   function say(english) { return typeof root.tx === 'function' ? root.tx(english) : english; }
   function fill(english, values) {
@@ -120,17 +121,26 @@
     }).join('');
   }
 
-  /** a level line with its words at the right end */
-  function ruleOf(kind, minor, words, view) {
+  /** a level line across the chart */
+  function ruleOf(kind, minor, view) {
     var y = yOf(minor, view.scale).toFixed(1);
-    var textY = kind === 'usual' ? +y + 13 : +y - 4;
-    return '<line class="cbctl-' + kind + '" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/>' + (words ? '<text class="cbctl-' + kind + '-words" x="100%" y="' + textY + '" text-anchor="end">' + escape(words) + '</text>' : '');
+    return '<line class="cbctl-' + kind + '" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/>';
+  }
+
+  /** the words of a line at its right end: drawn after the dots, so that no dot covers them */
+  function ruleWords(kind, minor, words, view) {
+    var y = +yOf(minor, view.scale).toFixed(1) + (kind === 'usual' ? 13 : -4);
+    return '<text class="cbctl-' + kind + '-words" x="100%" y="' + y + '" text-anchor="end">' + escape(fill(words, { amount: view.options.format(minor) })) + '</text>';
   }
 
   function rules(view) {
-    var lines = view.lines, format = view.options.format;
-    var usual = ruleOf('usual', lines.usual, fill('usual {amount}', { amount: format(lines.usual) }), view);
-    return usual + (lines.limit === null ? '' : ruleOf('limit', lines.limit, fill('limit {amount}', { amount: format(lines.limit) }), view));
+    var lines = view.lines;
+    return (view.scale.squeezed ? ruleOf('break', view.scale.knee, view) : '') + ruleOf('usual', lines.usual, view) + (lines.limit === null ? '' : ruleOf('limit', lines.limit, view));
+  }
+
+  function words(view) {
+    var lines = view.lines;
+    return ruleWords('usual', lines.usual, 'usual {amount}', view) + (lines.limit === null ? '' : ruleWords('limit', lines.limit, 'limit {amount}', view));
   }
 
   /** the month the lists are on, as a box over its days */
@@ -169,7 +179,7 @@
     var now = view.level === null ? (view.below ? view.scale.most : 0) : view.level;
     return '<svg class="cbctl-plot" width="100%" height="' + HEIGHT + '" tabindex="0" role="slider" aria-orientation="vertical" aria-label="' + escape(label) + '"' + codeOf(options, 'line') +
       ' aria-valuemin="0" aria-valuemax="' + view.scale.most / 100 + '" aria-valuenow="' + now / 100 + '" aria-valuetext="' + escape(wordsOfLevel(view)) + '">' +
-      monthBox(view) + (view.scale.squeezed ? ruleOf('break', view.scale.knee, '', view) : '') + rules(view) + marks(view) + monthNames(view) + pullLine(view) + '</svg>';
+      monthBox(view) + rules(view) + marks(view) + monthNames(view) + pullLine(view) + words(view) + '</svg>';
   }
 
   function legend(view) {
@@ -180,7 +190,8 @@
 
   function sideButton(view) {
     var words = view.below ? say('Keep below the line ▼') : say('Keep above the line ▲');
-    return '<button type="button" class="cbctl-side" data-cbctl-side aria-pressed="' + view.below + '"' + codeOf(view.options, 'side') + '>' + escape(words) + '</button>';
+    var code = (view.options.codes || {}).side || '';
+    return '<button data-cbsid="' + escape(code) + '" type="button" class="cbctl-side" data-cbctl-side aria-pressed="' + view.below + '">' + escape(words) + '</button>';
   }
 
   /** CBDraw.control(points, opts) → HTML string ('' when there is no payment) */
@@ -260,7 +271,7 @@
     if (!view) return;
     var mark = event.target.closest('[data-cbctl-day]');
     if (event.target.closest('[data-cbctl-side]')) swap(id);
-    else if (mark && view.options.onDay) view.options.onDay(mark.getAttribute('data-cbctl-day'));
+    else if (mark && !moved && view.options.onDay) view.options.onDay(mark.getAttribute('data-cbctl-day'));
   }
 
   function onKey(event) {
@@ -272,12 +283,20 @@
     if (move(id, level)) focusOn(id, '.cbctl-plot');
   }
 
-  /** a drag starts on the plot, not on a dot (a dot press shows its day) */
+  /** a drag starts anywhere on the plot; on a dot it waits for a real movement, so that a press on a dot still shows its day */
   function onDown(event) {
     var id = idOf(event);
-    if (!id || !event.target.closest('.cbctl-plot') || event.target.closest('[data-cbctl-day]')) return;
+    if (!id || !event.target.closest('.cbctl-plot')) return;
     dragging = id;
-    pull(event);
+    startY = event.clientY;
+    moved = false;
+    if (!event.target.closest('[data-cbctl-day]')) pull(event);
+  }
+
+  function onMove(event) {
+    if (!dragging) return;
+    moved = moved || Math.abs(event.clientY - startY) > DRAG_SLOP_PX;
+    if (moved) pull(event);
   }
 
   var STYLESHEET = '.cbctl{color:var(--ink,#1D1B16);font-size:13px}.cbctl-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-bottom:6px}' +
@@ -289,7 +308,7 @@
     '.cbctl-held{fill:var(--amber,#B4690E)}.cbctl-held.cbctl-off{fill:none;stroke:var(--amber,#B4690E);stroke-width:1.5}.cbctl-mark .cbctl-seen{fill:none;stroke:var(--ink,#1D1B16);stroke-width:2.5}' +
     '.cbctl-usual{stroke:var(--accent,#1f5f5b);stroke-width:1.5}.cbctl-limit{stroke:var(--amber,#B4690E);stroke-width:1.5;stroke-dasharray:3 4}.cbctl-break{stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1;stroke-dasharray:1 6}' +
     '.cbctl-pull{stroke:var(--ink,#1D1B16);stroke-width:2;stroke-dasharray:7 4}.cbctl-grip{fill:var(--ink,#1D1B16)}.cbctl-grip-words{fill:var(--surface,var(--card,#fff));font-size:12px}' +
-    '.cbctl-plot text{font-variant-numeric:tabular-nums}.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{fill:var(--ink,#1D1B16);font-size:12px;paint-order:stroke;stroke:var(--surface,var(--card,#fff));stroke-width:3}' +
+    '.cbctl-plot text{font-variant-numeric:tabular-nums}.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{pointer-events:none;fill:var(--ink,#1D1B16);font-size:12px;paint-order:stroke;stroke:var(--surface,var(--card,#fff));stroke-width:3}' +
     '.cbctl-month{fill:none;stroke:var(--accent,#1f5f5b);stroke-width:1.5;pointer-events:none}';
 
   /** the one style tag, written on the first draw (the calendar's precedent) */
@@ -307,7 +326,7 @@
     page.addEventListener('click', onClick);
     page.addEventListener('keydown', onKey, true);
     page.addEventListener('pointerdown', onDown);
-    page.addEventListener('pointermove', function (event) { if (dragging) pull(event); });
+    page.addEventListener('pointermove', onMove);
     page.addEventListener('pointerup', stop);
     page.addEventListener('pointercancel', stop);
   }
