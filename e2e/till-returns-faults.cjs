@@ -93,6 +93,8 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(70) + '· ' + d 
   await p.click('#save');
   await p.waitForSelector('#sliptitle', { timeout: 20000 });
   await p.evaluate(() => { try { document.getElementById('slipdlg').close(); } catch (_) {} });
+  /* the send stamps _sent on the stored bill; reading it before that and putting it back would drop the stamp */
+  await p.waitForFunction(async () => { var b = (await DB.all('bills')).filter(function(x){ return x && x.lines && x.kind !== 'credit_note'; }).pop(); return !!(b && b._sent); }, null, { timeout: 20000 });
   const old = await p.evaluate(async () => {
     var all = await DB.all('bills'); var b = all.filter(function(x){ return x && x.lines && x.kind !== 'credit_note'; }).pop();
     /* ⚠️ TWO days back, late evening: the counter's "today" is a UTC date, so "23:58 yesterday" in India is still

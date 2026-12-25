@@ -60,7 +60,7 @@ box.CBOnePerson = { who: (s) => (s ? { ent: 'e1' } : null) };
 ['ovView', 'accBills', 'peStockView', 'bankView'].forEach((n) => { box[n] = (body) => { log.called.push(n); return body; }; });
 box.bkDues = (b, side) => log.called.push('dues:' + side);
 box.bkTab = (v, flag) => log.tab.push([v, flag]);
-box.addBankTodo = (list, cb) => { log.addBank = cb; };
+box.bankTodoRows = (list, cb) => { log.addBank = cb; };
 box.wordBankUnexplained = () => {};
 box.todoNoneHtml = (on) => '<none on=' + on + '>';
 box.scrErr = (e, what, retry) => 'ERR ' + what + ' ' + retry;

@@ -99,7 +99,8 @@ function peToPayPartsHTML(r, formOnly) {
 /** the Copy lines of the amount to pay: the headline, then one line per part */
 function peToPayCopyLines(r) {
   const toPay = peReturnToPay(r, true);
-  return [toPay.label + '\t' + bkMinorText(toPay.minor, r.currency)].concat(toPay.parts.map((part) => part.word + '\t' + bkMinorText(part.minor, r.currency)));
+  const rows = toPay.parts.concat(toPay.refund ? [toPay.refund] : []); /* a GST refund beside PAYG is said, never taken off the total */
+  return [toPay.label + '\t' + bkMinorText(toPay.minor, r.currency)].concat(rows.map((part) => part.word + '\t' + bkMinorText(part.minor, r.currency)));
 }
 /** booksfix2-1224: the period asked for is not one of this business's (the server refused it, 422 RETURN_PERIOD_UNKNOWN) and the return was read once more without it: said ABOVE the fold in the server's own sentence, with the period now shown, never a silent switch; '' otherwise */
 function peAskedHTML(r) {
@@ -143,7 +144,7 @@ function peBasMarkWords(r, period) {
   if (peBasClosed(r)) return txf('Due {day}, closed here', { day: due });
   return period.ended === false ? txf('Due {day}, not ended', { day: due }) : txf('Due {day}, not closed here', { day: due });
 }
-/** the day a running period's figures reach, '' for one that is not running: the server's stage, else (head on) the period's own part_to, because GET /returns does not send `stage` today (books-box-rows returnReply) */
+/** the day a running period's figures reach, '' for one that is not running: the server's stage, else (head on) the period's own part_to, for an api whose GET /returns sends no `stage` (before api #2144) */
 const peBasPartTo = (r) => (r.stage && r.stage.code === 'part' && r.stage.to) || (peBasHeadOn(r) && r.period && r.period.ended === false && r.period.part_to) || '';
 const peBasClosed = (r) => !!((r.closed_state && r.closed_state.closed) || r.period.closed);
 /** what this period is called wherever it is written down (print, copy, file): the card's mark with the head on, else the return's stage word */

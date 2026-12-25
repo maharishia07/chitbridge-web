@@ -29,6 +29,9 @@ const ui = src('app/bank-preview-ui.js');
 /* the slice ends at answerActions' own `return {` line: a bare 'return {' would stop inside useTax, whose refusals are `return { ok: false ...` */
 const use = ui.slice(ui.indexOf('function useAccount'), ui.indexOf('    return {\n', ui.indexOf('function useTax')));
 assert.ok(/function onLine\(said\)/.test(ui) && /return onLine\(said\)/.test(use), 'Use this account says its refusal on the line');
-assert.ok(/line: true, why: 'Choose what kind of /.test(use) && /return onLine\(cfg\.controller\(\)\.resolveLine\(key, \{ account: item\.event\.class, tax_kind: kind \}\)\)/.test(use), 'Use this (the tax kind alone) says its refusals on the line');
+const useTax = use.slice(use.indexOf('function useTax'));
+assert.ok(/if \(!kind\) return \{ ok: false, line: true, why: kindFirst\(taxWordOf\) \};/.test(useTax) && /return onLine\(cfg\.controller\(\)\.resolveLine\(key, \{ account: item\.event\.class, tax_kind: kind \}\)\)/.test(useTax), 'Use this (the tax kind alone) says its refusals on the line');
+/* FIN-228: the sentence is held once, for both steps that ask for the kind */
+assert.ok(/function kindFirst\(taxWordOf\) \{ return 'Choose what kind of ' \+ taxWordOf\(\) \+ ' this is first\.'; \}/.test(ui), 'the missing-kind sentence: "Choose what kind of <tax> this is first."');
 ok('a refused account / tax-kind answer is said on the line (not at the top of the sheet behind the Add popup)');
 console.log(ran + ' passed');

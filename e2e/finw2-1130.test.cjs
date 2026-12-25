@@ -43,7 +43,14 @@ const one = sb3.bkNeedsChips(sb3.bkNeedsSum('pay'), 'pay', 'AUD', '').join(' ');
 ok(/A\$34,030\.50<\/b> overdue</.test(one), 'FW-35: one side keeps its single overdue chip');
 /* FW-36 / FW-37: source-level pins (the bank page is too tied to the DOM to lift whole): one writer of the Home count; a kept statement is never asked its currency; the ask is not repeated as a red refusal */
 const bankSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8'), stmtSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-statements.js'), 'utf8');
-ok(/typeof bkshTodo !== 'function'\) bkbSave\('todo'/.test(bankSrc) && (fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-sheet.js'), 'utf8').match(/bkbSave\('todo'/g) || []).length === 1, 'FW-36: the statement screen (bkshTodo) is the one writer of the Home count when it is loaded');
+/* GUARD (FIN-218, FIN-227): the count of bank lines to answer has ONE keeper, the server. Nothing is kept in the browser, its files are added up in one place, and only the statement screen writes it. */
+const appDir = path.join(__dirname, '..', 'public', 'app'), appSrc = fs.readdirSync(appDir).filter((file) => file.endsWith('.js')).map((file) => [file, fs.readFileSync(path.join(appDir, file), 'utf8')]);
+const filesWith = (pattern) => appSrc.filter((one) => pattern.test(one[1])).map((one) => one[0]).join(' ');
+ok(filesWith(/bkb(Save|Load)\(\s*'todo'/) === '', 'FIN-218: no screen keeps or reads its own To do count in the browser');
+ok(filesWith(/\+[^;\n]*\.open_lines\b|\.open_lines\b[^;\n?<>=]*\+/) === 'bank-hub-card.js', 'FIN-218: the server\'s open_lines counts are added up only in bank-hub-card.js');
+const writers = appSrc.map((one) => [one[0], (one[1].match(/(?<!function )\bbkstKeepCount\(/g) || []).length]).filter((one) => one[1]);
+const todoAt = appSrc.filter((one) => one[0] === 'cap-bank-sheet.js')[0][1].replace(/\r\n/g, '\n'), todoBody = todoAt.slice(todoAt.indexOf('function bkshTodo()'), todoAt.indexOf('\n}\n', todoAt.indexOf('function bkshTodo()')));
+ok(writers.length === 1 && writers[0][0] === 'cap-bank-sheet.js' && writers[0][1] === 1 && /bkstKeepCount\(/.test(todoBody), 'FIN-227: bkstKeepCount is called only from bkshTodo');
 ok(/BANK_PAGE\.kept \? bkbAcctCur\(\)/.test(bankSrc) && /BANK_PAGE\.kept = true;/.test(stmtSrc) && /BANK_PAGE\.kept = false;/.test(stmtSrc), 'FW-37: a kept statement takes the bank account currency, flag cleared after');
 ok(/!out\.querySelector\('\[data-testid="bank-currency-ask"\]'\)\) peBad/.test(stmtSrc), 'FW-37: the currency question is never repeated as a red refusal');
 process.exit(fails ? 1 : 0);
