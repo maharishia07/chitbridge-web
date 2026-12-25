@@ -4,7 +4,7 @@
  * FLOW      the server's balance-sheet reply ──▶ its own figures; the change against last year is the server's, the change against a month ago goes through CBMoney ──▶ the cards and the table
  * Nothing is read, posted or kept. .bk-scroll stays where it was: a direct child of #bk_body.
  * CARD      14-accounting/books
- * ID        BKS032
+ * ID        BKS033
  * OWNER     cb-accounting
  * RISK      ui (screen form only)
  */
