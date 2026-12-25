@@ -19,7 +19,7 @@
   var HOLD_MS = 60000;
   var held = null; /* { at, promise } */
   var bandWired = false;
-  var lastAnswer = null; /* the newest answered state, for a menu that cannot wait: true · false · null */
+  var lastNumber = ''; var lastAnswer = null; /* the newest answered state, for a menu that cannot wait: true · false · null */
   /** the whole answer of the ONE read (a firm seat gets the cut one: country, tax.registered, tax.number, asked.basis); null when it failed; never throws, never caches a failure */
   function readAnswer() {
     var now = Date.now();
@@ -31,7 +31,7 @@
       })
       .then(function (answer) {
         var flag = answer && answer.tax && answer.tax.registered;
-        lastAnswer = typeof flag === 'boolean' ? flag : null;
+        lastAnswer = typeof flag === 'boolean' ? flag : null; lastNumber = (flag === true && answer.tax.number) || '';
         return answer || null;
       })
       .catch(function () {
@@ -63,7 +63,7 @@
   /** forget the answer (the owner saved the Tax row, or another login) */
   function reset() {
     held = null;
-    lastAnswer = null;
+    lastAnswer = null; lastNumber = '';
   }
   /** one word through the page's translator when it has one */
   function wordOf(text) {
@@ -125,5 +125,5 @@
       chip.textContent = bandWords(answer, onPhone());
     });
   }
-  root.CBTaxReg = { read: read, readAnswer: readAnswer, bandWords: bandWords, paintBand: paintBand, creditOf: creditOf, known: known, showsTaxWords: showsTaxWords, reset: reset };
+  root.CBTaxReg = { read: read, readAnswer: readAnswer, bandWords: bandWords, paintBand: paintBand, creditOf: creditOf, known: known, knownNumber: function () { return lastNumber; }, showsTaxWords: showsTaxWords, reset: reset };
 })(typeof window !== 'undefined' ? window : globalThis);

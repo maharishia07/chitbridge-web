@@ -140,37 +140,52 @@ function peBasCanExport(r) {
   if (!period || period.handled_outside || period.before_books) return false;
   return (!!r.stage && r.stage.code === 'part') || peReturnStage(r).lodge;
 }
-/** the two Export buttons beside Copy figures and Print */
+/** the one Export box beside Copy figures and Print (the trial balance's own pattern): CSV or JSON */
 const peBasExportButtonsHTML = (r) =>
   peBasCanExport(r)
-    ? peBtn('pr-csv', 'Export CSV', "peBasExport('csv')", undefined, '-') + peBtn('pr-json', 'Export JSON', "peBasExport('json')", undefined, '-')
+    ? peSel('pr_export', [['', 'Export'], ['csv', 'CSV file (Excel opens it)'], ['json', 'JSON file']], '', ' onchange="peBasExport(this)" style="max-width:9em" aria-label="' + esc(tx('Export')) + '"')
     : '';
-/** what both files hold, from the answer the page drew (no sum of its own): the period, each label with its amount, and the headline amount. The entries behind a label are not on this page, so none are written */
+/** whose return it is, from what the page already holds (no read): the client a firm works for, else the shop; its tax number when the registration was read */
+function peBasWhose() {
+  const acting = window.CBBooksActing && CBBooksActing.isFirm() ? CBBooksActing.current().store.name : '';
+  const own = SESSION.entity || (SESSION.role === 'entity' ? SESSION.name : '');
+  return { business: acting || own || '', abn: (window.CBTaxReg && CBTaxReg.knownNumber()) || '' };
+}
+/** what both files hold, from the answer the page drew (no sum of its own): whose and which period, each label with its amount, then the return's own amount with its parts, as Copy and Print say it. The entries behind a label are not on this page, so none are written */
 function peBasFile(answer) {
   const amount = (minor) => (minor == null ? '' : bkPlainMinor(minor, answer.currency));
-  const toPay = peReturnToPay(answer);
+  const line = (label, minor) => ({ label, amount: amount(minor) });
+  const toPay = peReturnToPay(answer, true); /* the return's own amount: never "Still to pay" of a part-paid quarter */
   return {
     return: answer.form,
-    status: 'prepared, not lodged',
+    ...peBasWhose(),
+    status: 'prepared here, not lodged from here',
     figures: answer.stage && answer.stage.code === 'part' ? peReturnStage(answer).word : '',
     period: answer.period.label || answer.period.period,
     due: answer.period.due || '',
     currency: answer.currency,
     labels: (answer.boxes || []).map((box) => ({ code: box.code, label: box.label, amount: amount(box.amount_minor), tax: amount(box.tax_minor) })),
-    total: { label: toPay.label, amount: amount(toPay.minor) }
+    total: line(toPay.label, toPay.minor),
+    parts: toPay.parts.map((part) => line(part.word, part.minor)),
+    refund: toPay.refund ? line(toPay.refund.word, toPay.refund.minor) : null
   };
 }
-/** the same file as CSV: the head lines, one line per label, the headline amount last */
+/** the same file as CSV: the head lines, one line per label, then the amount to pay, its parts and a refund said beside it */
 function peBasCsv(file) {
-  const head = ['return', 'status', 'figures', 'period', 'due', 'currency'].filter((key) => file[key]).map((key) => [key, file[key]]);
-  const lines = head.concat([['code', 'label', 'amount', 'tax']], file.labels.map((row) => [row.code, row.label, row.amount, row.tax]), [['', file.total.label, file.total.amount, '']]);
-  return lines.map((line) => line.map(bkCsvCell).join(',')).join('\r\n') + '\r\n';
+  const head = ['return', 'business', 'abn', 'status', 'figures', 'period', 'due', 'currency'].filter((key) => file[key]).map((key) => [key, file[key]]);
+  const amounts = [file.total].concat(file.parts || [], file.refund ? [file.refund] : []).map((row) => ['', row.label, row.amount, '']);
+  const lines = head.concat([['code', 'label', 'amount', 'tax']], file.labels.map((row) => [row.code, row.label, row.amount, row.tax]), amounts);
+  return lines.map((cells) => cells.map(bkCsvCell).join(',')).join('\r\n') + '\r\n';
 }
-/** save the drawn return as a CSV or a JSON file on this device */
-function peBasExport(kind) {
-  const answer = PE_RET.r;
-  if (!answer || !peBasCanExport(answer)) return;
-  const file = peBasFile(answer), name = 'bas-' + String(answer.period.period || answer.period.label).replace(/[^A-Za-z0-9-]+/g, '-') + '.' + kind;
+/** a name as part of a file name: letters and digits only */
+const peBasSafe = (text) => String(text || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+/** the Export box's pick: the drawn return as a CSV or a JSON file on this device; the box goes back to "Export" */
+function peBasExport(pick) {
+  const kind = pick.value, answer = PE_RET.r;
+  pick.value = '';
+  if (!kind || !answer || !peBasCanExport(answer)) return;
+  const file = peBasFile(answer);
+  const name = ['bas', peBasSafe(file.business), peBasSafe(answer.period.period || answer.period.label)].filter(Boolean).join('-') + '.' + kind;
   if (kind === 'csv') return bkSaveCsv(name, peBasCsv(file));
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
