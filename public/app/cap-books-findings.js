@@ -141,13 +141,12 @@ function ovFindGoBank(words) {
 function ovFindProfit(points, currency, width) {
   if (typeof bookForm !== 'function' || !bookForm('findings') || !CBDraw.inside || !points.length) return null;
   var at = function (key) { return points.filter(function (point) { return point.key === key; })[0] || {}; };
-  var lossAt = function (key) { return Number(at(key).value) < 0; }, anyLoss = points.some(function (point) { return lossAt(point.key); }); /* sum-ok: the sign of the server's figure */
+  var look = CBDraw.inside.signLooks(points.map(function (point) { return point.key; }), function (key) { return at(key).value; });
   return {
-    valueLabels: 'inside', width: width,
+    valueLabels: 'inside', width: width, colourOf: look.colourOf, lineColour: look.lineColour, side: look.side(),
     fmt: function (minor) { return bkMoney(Math.abs(Number(minor)), currency); }, /* sum-ok: one server figure shown without its sign, the word Loss beside it says it */
-    colourOf: function (key) { return lossAt(key) ? 'var(--red-i,#8E3517)' : 'var(--green-d,#1f6b46)'; },
     noteOf: function (key) {
-      var side = lossAt(key) ? tx('Loss') : anyLoss ? tx('Profit') : '';
+      var side = look.wordOf(key) ? tx(look.wordOf(key)) : '';
       return [side, at(key).hatch ? tx('so far') : ''].filter(Boolean).join(' ');
     }
   };
