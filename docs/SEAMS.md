@@ -16,7 +16,7 @@ of file each thing is; this says what already does the job.
 | 220 | `item` | `bank-band.js` |  |
 | 213 | `answer` | `availability.js` | from March; then nearest. |
 | 188 | `money` | `bill-privacy.js` | the api's line money: |
-| 183 | `list` | `cap-flag.js` |  |
+| 182 | `list` | `cap-flag.js` |  |
 | 179 | `withEntity` | `books-hooks.js` |  |
 | 171 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 170 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
@@ -93,20 +93,20 @@ of file each thing is; this says what already does the job.
 | 63 | `items` | `cap-entry-history.js` | the entry's story, oldest first; undated steps (a reversal the read names without a time) come last, in the or |
 | 63 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 63 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
-| 63 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 62 | `closeModal` | `app.html` |  |
+| 62 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 62 | `entries` | `books-store.js` |  |
 | 62 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
 | 61 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 61 | `sentence` | `one-person.js` |  |
 | 61 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
+| 60 | `card` | `accounts-page-states.js` | A CLASSIC SCRIPT, NOT A MODULE: |
 | 60 | `names` | `shortcuts.js` |  |
 | 59 | `shown` | `country-compare.js` | one side's value for the line: |
 | 59 | `status` | `books-backfill.js` | read: |
 | 59 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 59 | `hold` | `orders.js` |  |
 | 59 | `mine` | `crm.js` | `opt.removedOk`: |
-| 58 | `card` | `accounts-page-states.js` | A CLASSIC SCRIPT, NOT A MODULE: |
 | 58 | `shop` | `page-live.js` |  |
 | 58 | `gate` | `country-setup.js` | gate(h, entity): |
 | 57 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
@@ -156,11 +156,11 @@ of file each thing is; this says what already does the job.
 | 44 | `done` | `attach-ui.js` |  |
 | 44 | `step` | `cart.js` |  |
 | 43 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
+| 43 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 43 | `control` | `chart-draw-control.js` | CBDraw.control(points, opts) → HTML string ('' when there is no payment) |
 | 43 | `more` | `lab-kit.js` | idKey: |
 | 43 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 42 | `figures` | `bank-demo.js` |  |
-| 42 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 42 | `plan` | `books-missed-years.js` |  |
 | 42 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 42 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
