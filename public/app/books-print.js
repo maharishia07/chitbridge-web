@@ -12,7 +12,7 @@
 (function (root) {
   if (typeof root.bookForm !== 'function' || !root.bookForm('head') || !root.document) return;
   var doc = root.document, SHEET = 'bk_print_sheet', OTHER_SHEETS = ['brs-printing', 'ret-printing', 'cs-open'];
-  var facts = { owner: null, words: '' };
+  var facts = { owner: null, answer: null };
   var STYLE = '#bk_print_sheet{display:none}@media print{' +
     'html:has(body.bk-printing),body.bk-printing{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important;background:none!important;margin:0!important;padding:0!important}' +
     'body.bk-printing>*{display:none!important}body.bk-printing>#bk_print_sheet{display:block!important;color-scheme:light;color:CanvasText;font-size:10px}' +
@@ -67,7 +67,7 @@
     var owner = business();
     return (columns > 8 ? '<style>@page{size:A4 landscape;margin:10mm}</style>' : '<style>@page{size:A4 portrait;margin:12mm}</style>') +
       '<table><thead>' + top('name', owner) + top('title', page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
-      top('facts', facts.owner === owner ? facts.words : '') + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
+      top('facts', facts.owner === owner && facts.answer ? root.CBTaxReg.bandWords(facts.answer, true) : '') /* worded at print time: the number is spaced once the country's pack is in */ + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
   }
   /** take the sheet away */
   function clear() {
@@ -94,9 +94,9 @@
     if (!root.CBTaxReg || !body || !business()) return; /* asked while the statement is still loading, so a print in its first second carries them */
     var owner = business();
     if (facts.owner === owner) return;
-    facts = { owner: owner, words: '' };
+    facts = { owner: owner, answer: null };
     root.CBTaxReg.readAnswer().then(function (answer) {
-      if (facts.owner === owner && answer) facts.words = root.CBTaxReg.bandWords(answer, true);
+      if (facts.owner === owner && answer) facts.answer = answer;
       else if (facts.owner === owner) root.setTimeout(function () { if (facts.owner === owner) facts.owner = null; }, 5000); /* a failed read is asked again, not at every redraw */
     });
   }
@@ -105,7 +105,7 @@
   doc.head.appendChild(style);
   root.addEventListener('beforeprint', build);
   root.addEventListener('afterprint', clear);
-  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, words: '' }; }); /* one client's facts never print on another's books */
+  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, answer: null }; }); /* one client's facts never print on another's books */
   if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
   root.CBBooksPrint = { build: build, clear: clear };
 })(typeof window !== 'undefined' ? window : globalThis);
