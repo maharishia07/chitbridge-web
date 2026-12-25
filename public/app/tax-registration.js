@@ -81,11 +81,6 @@
     if (basis === 'cash' || basis === 'accrual') return wordOf(basis + ' basis');
     return offersBasis(answer && answer.country && answer.country.code) ? wordOf('basis not known') : '';
   }
-  /** the country pack's own reader of its tax number (ABN, TRN, GSTIN), or null */
-  function readerOf(code) {
-    var pack = typeof root.shopReg === 'function' ? root.shopReg(code) : null;
-    return (pack && (pack.abn || pack.trn || pack.gstin)) || null;
-  }
   /** the number as every screen shows it (helpers.js taxNumberShown: ABN in groups) */
   function grouped(code, number) {
     return typeof root.taxNumberShown === 'function' ? root.taxNumberShown(code, number) : number;

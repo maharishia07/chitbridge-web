@@ -30,7 +30,7 @@ async function open(seat, search, over, state) {
     BK: state || {}, URLSearchParams, JSON, Date, Number, Promise, isNaN, Object, Array, String,
     location: { search }, document: { getElementById: () => null },
     esc: String, tx: (s) => s, bkStmtCss: () => '', bkMountAttribute: () => '', bkRefused: (e) => 'REFUSED ' + e, bkOverNote: () => '', bkStmtFootHTML: () => '',
-    bkMoney: (v, c) => c + ':' + v, bkFig: (v, c) => (v == null ? '-' : c + ':' + v), bkPct: (v) => 'pct' + v, bkChange: (v) => 'chg' + v, bkDate: (d) => d, bkFyFrom: () => '2025-07-01', bkToday: () => '2026-11-28',
+    bkMoney: (v, c) => c + ':' + v, bkFig: (v, c) => (v == null ? '-' : c + ':' + v), bkChangePct: (v) => 'pct' + v, bkSharePct: (v) => 'pct' + v, bkChange: (v) => 'chg' + v, bkDate: (d) => d, bkFyFrom: () => '2025-07-01', bkToday: () => '2026-11-28',
     bkStRow: (cls, label, cells) => '[row ' + label + ' ' + cells.map((c) => c.v).join('/') + ']', bkDrillLink: (code, name) => name,
     bkPeriodBar: (o) => '[bar ' + o.cur + ' ' + o.range + ' ' + o.dates + ' ' + o.extra + ']'
   };

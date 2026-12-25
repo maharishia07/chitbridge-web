@@ -176,8 +176,24 @@ function bkTbCsv(reply) {
 }
 /** a carried percent (basis points) as a plain CSV number */
 function bkCsvPct(bp) { return bp == null ? '' : String(bp / 100); }
+/** month by month or quarter by quarter: the columns table on screen as CSV rows, each ledger's figure per column and the whole period last (the server's own figures) */
+function bkPlColsRows(reply) {
+  var currency = reply.currency, columns = reply.columns, by = reply.by_line || {};
+  var cell = function (minor) { return bkTbCsvMoney(minor, currency); };
+  var row = function (code, name, figures, whole) { return [code, name].concat(figures.map(cell), [cell(whole)]); };
+  var rows = [['code', 'ledger'].concat(columns.map(function (column) { return plcHeading(column, reply.by); }), ['total'])];
+  ['income', 'expense'].forEach(function (side) {
+    (by[side] || []).forEach(function (head) {
+      (head.accounts || []).forEach(function (x) { rows.push(row(x.code, x.name, x.columns_minor || [], x.amount_minor)); });
+    });
+    rows.push(row('', side === 'income' ? 'Total income' : 'Total expenses', columns.map(function (column) { return column[side + '_minor']; }), reply['total_' + side + '_minor']));
+  });
+  rows.push(row('', 'Profit (loss)', columns.map(function (column) { return column.profit_minor; }), reply.profit_minor));
+  return rows;
+}
 /** the profit and loss on screen as CSV text: the server's own lines and totals, with the compare columns when it sent them */
 function bkPlCsv(reply) {
+  if (reply.by && reply.columns) return bkPlColsRows(reply).map(function (row) { return row.map(bkCsvCell).join(','); }).join('\r\n') + '\r\n';
   var currency = reply.currency, compared = reply.compare, by = reply.by_line || {};
   var plFigure = function (minor) { return bkTbCsvMoney(minor, currency); };
   var line = function (code, name, now, prior, change, changeBp, share) {
