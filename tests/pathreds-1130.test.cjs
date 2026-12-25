@@ -32,6 +32,7 @@ const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
   const win = { localStorage: { getItem: () => null, setItem() {} }, location: { hash: '', replace() {} }, document: {}, tx: (s) => s };
   const sandbox = { window: win, console, esc: (s) => String(s) };
   vm.createContext(sandbox);
+  vm.runInContext(read('public/app/home2-doors.js'), sandbox);
   vm.runInContext(read('public/app/home2.js'), sandbox);
   const api = win.CBHome2;
   const card = (state, fact, name) => ({ querySelector(s) { if (s === '[data-state]') return { getAttribute: () => state }; if (s === '.facts .f.dn') return fact ? { textContent: fact } : null; if (s === '.facts .f:not(.trendf)') return null; if (s === 'h4') return { textContent: name }; return null; } });

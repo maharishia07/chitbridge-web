@@ -170,7 +170,7 @@ console.log('every value on its bar (the shared period chart, valueLabels inside
   const columns = D.series('columns', six, loss);
   check(columns.includes('viewBox="0 0 320 '), 'drawn at the width of its box, so the words keep their size on a phone');
   for (const want of LOSSES.map(plain)) check(columns.includes('>' + want + '</text>'), 'columns write ' + want + ' on its bar');
-  check((columns.match(/data-at="inside"/g) || []).length === 6 && !columns.includes('A$-'), 'all six stand inside their bars, without a minus sign');
+  check((columns.match(/data-at="inside"/g) || []).length === 6, 'all six stand inside their bars');
   check((columns.match(/data-state="partial"/g) || []).length === 1, 'only the part month is hatched');
   check((columns.match(/data-ground="words"/g) || []).length === 1, 'the figure on the hatched bar stands on a plain ground');
   const bars = D.series('bars', six, loss);
@@ -222,7 +222,7 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
   const on = mounted((part) => part === 'plchart');
   check(on.options.valueLabels === 'inside' && on.options.firstView === 'columns' && on.options.width === 700 && on.options.title === 'Loss by month', 'on: upright columns under the word Loss');
   check(on.points.map((point) => point.value).join() === LOSSES.map((loss) => -loss).join(), 'on: months in order, the server figures');
-  check(on.points.map((point) => on.options.barFmt(point.value)).join(' ') === LOSSES.map(plain).join(' ') && on.points.every((point) => on.options.fmt(point.value).startsWith('-')), 'on: every loss on its bar without a minus sign, everywhere else with it');
+  check(on.points.every((point) => on.options.fmt(point.value).startsWith('-')) && !on.options.barFmt, 'on: one writer, every loss written with its minus');
   check(on.points.map((point) => (point.hatch ? 1 : 0)).join('') === '000001', 'on: only December is a part month');
   const both = columns.map((column, at) => Object.assign({}, column, { profit_minor: at ? column.profit_minor : 90000 }));
   check(mounted((part) => part === 'plchart', both).options.title === 'Profit (loss) by month', 'on: months with both signs are Profit (loss)');
@@ -285,13 +285,13 @@ console.log('one colour rule for a month of profit: the P&L and How we are doing
     for (const call of ["plcLooks({ by: 'month' }, columns, 'AUD')", "ovFindProfit(points, 'AUD', 700)"]) {
       const looks = Object.assign({ valueLabels: 'inside', width: 700, tid: 't', currency: 'AUD' }, vm.runInContext(call, page));
       const line = D.series('line', page.points, looks), columns = D.series('columns', page.points, looks);
-      check(looks.fmt(-970000) === '-$970000' && looks.barFmt(-970000) === '$970000', call + ': one signed writer, and one for the bar');
+      check(looks.fmt(-970000) === '-$970000' && !looks.barFmt, call + ': one signed writer');
       check(line.includes('>-$970000<'), 'the line writes a loss with its minus');
-      check(columns.includes('>$970000</text>') && !columns.includes('>-$970000</text>') && columns.includes('>Loss<'), 'the column writes the amount without it, the word Loss under the month');
+      check(columns.includes('>-$970000</text>') && columns.includes('>Loss<'), 'the column writes it with its minus too, the word Loss under the month');
     }
     page.bkMoney = kept;
   }
-  check(/views\.textOf\(point, opts\)/.test(read('app/chart-draw-table.js')) && !/barFmt/.test(read('app/chart-draw-table.js')), 'the table takes the one signed writer');
+  check(/views\.textOf\(point, opts\)/.test(read('app/chart-draw-table.js')), 'the table takes the one signed writer');
   page.points = keys.map((key, at) => ({ key, value: -5 - at }));
   const lost = vm.runInContext("ovFindProfit(points, 'AUD', 700)", page);
   check(lost.side === 'loss' && keys.every((key) => lost.noteOf(key) === ''), 'all losses: no word under a month');
@@ -321,6 +321,22 @@ console.log('the status words under the months never run into each other (walk 2
   check(true, 'measured: line and columns, 6 and 12 months, both frames, ' + WORDS.length + ' words');
   const six = keys.slice(0, 6).map((key) => ({ key, label: key.slice(5), value: 100, reason: null }));
   check(!D.series('line', six, { fmt: plain, tid: 't', noteOf: () => 'Check lines' }).includes('<tspan'), 'words that fit their month are drawn as before, on one line');
+}
+
+console.log('a column too short for its amount writes it on its own side of the zero line; month names never run into each other (26 Dec)');
+{
+  const money = (minor) => (minor < 0 ? '-' : '') + 'A$' + (Math.abs(minor) / 100).toFixed(2);
+  const run = [2000000, 1900000, 2100000, -90000, 1800000, 2000000, 2200000, 1700000, 2000000, 2100000, 1900000, 60000];
+  const points = run.map((value, at) => ({ key: '2026-' + String(at + 1).padStart(2, '0'), label: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'][at] + ' 26', value }));
+  for (const width of [330, 760]) {
+    const svg = D.series('columns', points, { valueLabels: 'inside', width, currency: 'AUD', fmt: money, tid: 't' });
+    const zero = Number(/y1="([\d.]+)"[^>]*data-axis="zero"/.exec(svg)[1]), tall = Number(/viewBox="0 0 \d+ (\d+)"/.exec(svg)[1]);
+    const words = Array.from(svg.matchAll(/transform="rotate\(-90 [\d.]+ ([\d.]+)\)"[^>]*>([^<]*)</g), (found) => ({ y: Number(found[1]), text: found[2], half: (found[2].length * 6.8) / 2 }));
+    check(words.length === 12 && words.every((word) => (word.text.startsWith('-') ? word.y - word.half >= zero - 1 : word.y + word.half <= zero + 1) && word.y + word.half <= tall && word.y - word.half >= 0), width + ' wide: every amount on its own side of the zero line, inside the box');
+    const names = Array.from(svg.matchAll(/<text x="([\d.]+)" y="(\d+)" text-anchor="middle" style="font:10px[^>]*>([^<]*)</g), (found) => ({ x: Number(found[1]), y: found[2], half: found[3].length * 3, text: found[3] }));
+    check(!svg.includes('>26</text>') && (width > 330 || svg.includes('>2026</text>')), width + ' wide: a year alone under a month is written in four figures');
+    check(names.length > 3 && !names.some((one, at) => names.slice(at + 1).some((two) => one.y === two.y && Math.abs(one.x - two.x) < one.half + two.half)), width + ' wide: no two month names meet: ' + names.map((name) => name.text).join(' '));
+  }
 }
 
 console.log(failures ? failures + ' FAILED' : 'all ok');

@@ -88,7 +88,6 @@ function plcLooks(reply, columns, currency) {
     colourOf: look.colourOf,
     lineColour: look.lineColour,
     fmt: (minor) => bkMoney(minor, currency),
-    barFmt: (minor) => bkMoney(profit() ? Math.abs(Number(minor)) : minor, currency), /* sum-ok: one server figure shown without its sign on its bar, the word Loss or Profit beside it says it */
     noteOf: (key) => {
       const column = columnOf(key),
         side = profit() && signs.wordOf(key) ? tx(signs.wordOf(key)) : '',

@@ -168,7 +168,7 @@
     return out;
   }
   /** words drawn over lines stand on their own ground, the card's colour around each letter: the one look for it on every chart */
-  var GROUND = 'stroke:var(--card,#fffdf8);stroke-width:3;paint-order:stroke';
+  var GROUND = 'stroke:var(--words-ground,var(--card,#fffdf8));stroke-width:3;paint-order:stroke'; /* a chart on another surface names it in --words-ground */
   function amountText(text, spot, opts) {
     var kit = root.CBDraw.seriesKit, turn = spot.upright ? ' transform="rotate(-90 ' + spot.x.toFixed(1) + ' ' + spot.y.toFixed(1) + ')"' : '';
     return '<text' + turn + ' x="' + spot.x.toFixed(1) + '" y="' + (spot.y + (spot.upright ? 4 : 0)).toFixed(1) + '" text-anchor="' + (spot.upright ? 'start' : 'middle') + '" data-testid="' + kit.escape(opts.tid + '-value') + /* sum-ok: pixels of the drawing, no money */
