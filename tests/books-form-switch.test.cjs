@@ -56,3 +56,23 @@ console.log('books-form-switch: ok');
   assert.deepStrictEqual(Array.from(draw(true, { form: 'VAT201', period: open.period })), ['BAS', '']);
   console.log('PASS BAS head: off = today, on = title + chip');
 }
+
+/* ACC-558 (LW25-21): the exported file holds the page's own labels and amounts, says "prepared, not lodged", carries no id, and is offered only with the switch on */
+{
+  const vm = require('vm'), assert = require('assert'), fs = require('fs'), path = require('path');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-period-close.js'), 'utf8');
+  const sandbox = { txf: (words) => words, bkPlainMinor: (minor) => (minor / 100).toFixed(2), bkCsvCell: (v) => (String(v).includes(',') ? '"' + v + '"' : String(v)), peBtn: (id) => '<' + id + '>', peReturnStage: (r) => ({ lodge: !r.said, word: 'So far' }), on: false };
+  sandbox.bookForm = () => sandbox.on;
+  vm.createContext(sandbox);
+  vm.runInContext(source + ';var peReturnToPay = () => ({ label: "Refund due", minor: 43345 });', sandbox);
+  const answer = { form: 'BAS', currency: 'AUD', period: { period: '2026-Q1', label: 'Q1', due: '2026-10-28', chit_id: 'secret-1' }, boxes: [{ code: '1B', label: 'GST on purchases', amount_minor: 43345, accounts: [{ code: '2210', account_id: 'secret-2' }] }] };
+  sandbox.answer = answer;
+  assert.strictEqual(vm.runInContext('peBasExportButtonsHTML(answer)', sandbox), '');
+  sandbox.on = true;
+  assert.strictEqual(vm.runInContext('peBasExportButtonsHTML(answer)', sandbox), '<pr-csv><pr-json>');
+  assert.strictEqual(vm.runInContext('peBasCsv(peBasFile(answer))', sandbox), 'return,BAS\r\nstatus,"prepared, not lodged"\r\nperiod,Q1\r\ndue,2026-10-28\r\ncurrency,AUD\r\ncode,label,amount,tax\r\n1B,GST on purchases,433.45,\r\n,Refund due,433.45,\r\n');
+  assert.ok(!/secret|2210/.test(vm.runInContext('JSON.stringify(peBasFile(answer))', sandbox)));
+  answer.said = true;
+  assert.strictEqual(vm.runInContext('peBasExportButtonsHTML(answer)', sandbox), '');
+  console.log('PASS BAS export: the page figures, no id, only with the switch');
+}

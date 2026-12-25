@@ -882,7 +882,7 @@ function peReturnTotalsHTML(returnAnswer) {
   return (
     '<div class="supacts">' +
     peBtn('pr-copy', 'Copy figures', 'peReturnCopy(this)', undefined, '-') +
-    peBtn('pr-print', 'Print', 'peReturnPrint()', undefined, '-') +
+    peBtn('pr-print', 'Print', 'peReturnPrint()', undefined, '-') + peBasExportButtonsHTML(returnAnswer) +
     '</div><div id="pr_out" class="pe-slot"></div>' +
     '<div class="pe-total" data-testid="pr-total" style="justify-content:flex-start"><span>' +
     esc(peReturnToPay(returnAnswer).label) + /* C01: GST + PAYG withheld for a BAS, what is still to pay for a closed period (cap-period-close.js peReturnToPay; server figures only) */

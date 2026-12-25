@@ -134,3 +134,49 @@ function peBasDueChipHTML(r) {
   const words = closed ? txf('Due {day}, closed here', { day: bkDate(period.due) }) : txf('Due {day}, not closed here', { day: bkDate(period.due) });
   return '<span class="pe-due' + (!closed && period.overdue ? ' over' : '') + '" data-testid="pr-due-chip">' + esc(words) + '</span>';
 }
+/** may this return be saved as a file: the head on, and a period of these books (never one handled or declared outside them; a running one says "So far" in the file) */
+function peBasCanExport(r) {
+  const period = peBasHeadOn(r) && r.period;
+  if (!period || period.handled_outside || period.before_books) return false;
+  return (!!r.stage && r.stage.code === 'part') || peReturnStage(r).lodge;
+}
+/** the two Export buttons beside Copy figures and Print */
+const peBasExportButtonsHTML = (r) =>
+  peBasCanExport(r)
+    ? peBtn('pr-csv', 'Export CSV', "peBasExport('csv')", undefined, '-') + peBtn('pr-json', 'Export JSON', "peBasExport('json')", undefined, '-')
+    : '';
+/** what both files hold, from the answer the page drew (no sum of its own): the period, each label with its amount, and the headline amount. The entries behind a label are not on this page, so none are written */
+function peBasFile(r) {
+  const amount = (minor) => (minor == null ? '' : bkPlainMinor(minor, r.currency));
+  const toPay = peReturnToPay(r);
+  return {
+    return: r.form,
+    status: 'prepared, not lodged',
+    figures: r.stage && r.stage.code === 'part' ? peReturnStage(r).word : '',
+    period: r.period.label || r.period.period,
+    due: r.period.due || '',
+    currency: r.currency,
+    labels: (r.boxes || []).map((box) => ({ code: box.code, label: box.label, amount: amount(box.amount_minor), tax: amount(box.tax_minor) })),
+    total: { label: toPay.label, amount: amount(toPay.minor) }
+  };
+}
+/** the same file as CSV: the head lines, one line per label, the headline amount last */
+function peBasCsv(file) {
+  const head = ['return', 'status', 'figures', 'period', 'due', 'currency'].filter((key) => file[key]).map((key) => [key, file[key]]);
+  const lines = head.concat([['code', 'label', 'amount', 'tax']], file.labels.map((row) => [row.code, row.label, row.amount, row.tax]), [['', file.total.label, file.total.amount, '']]);
+  return lines.map((line) => line.map(bkCsvCell).join(',')).join('\r\n') + '\r\n';
+}
+/** save the drawn return as a CSV or a JSON file on this device */
+function peBasExport(kind) {
+  const answer = PE_RET.r;
+  if (!answer || !peBasCanExport(answer)) return;
+  const file = peBasFile(answer), name = 'bas-' + String(answer.period.period || answer.period.label).replace(/[^A-Za-z0-9-]+/g, '-') + '.' + kind;
+  if (kind === 'csv') return bkSaveCsv(name, peBasCsv(file));
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
