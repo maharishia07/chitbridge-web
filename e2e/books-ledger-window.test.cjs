@@ -4,6 +4,8 @@
  * books-ledger-window.test.cjs - the ledger's window (LW25-32/36, 25 Dec): its two sides, what the boxes keep, and the box's button with the switch on and off.
  * OWNS      the proof, by hand figures, that a cash or bank ledger reads Money out / Money in, every other Debit / Credit, that the side with more entries opens, and that the button is the window's only with bookForm('ledgerwin')
  * CALLED BY ci.yml (the unit checks)
+ * ALSO      could not read is said in words; every word on screen goes through the string layer (locale T(), here tx); no colour of its own, so cream and dark (theme, AA contrast) follow the page's tokens
+ * NOT HERE  the walk of the window at 1366 and 390 is on a booked box and is recorded in the PR
  * CARD      14-accounting/books
  */
 const path = require('path'), fs = require('fs'), vm = require('vm'), assert = require('assert');
@@ -32,7 +34,7 @@ ok('At least, Under, Largest first and the twins keep what they say');
 /* the ledger box's button: the window only with the switch on */
 const owned = (on) => {
   const names = [];
-  const page = { bookForm: (part) => on && part === 'ledgerwin', BK: {}, document: { createElement: () => ({}), head: { appendChild: () => {} } }, CB_BUILD: '1', CBFocusPop: { mark: () => {}, item: () => {}, own: (selector, name) => names.push(selector + ' ' + name) } };
+  const page = { bookForm: (part) => on && part === 'ledgerwin', BK: {}, document: { createElement: () => ({}), head: { appendChild: () => {} } }, CB_BUILD: '1', CBFocusPop: { mark: () => {}, item: () => {}, takeOver: (selector, name) => names.push(selector + ' ' + name) } };
   page.window = page;
   vm.runInNewContext(fs.readFileSync(app('cap-books-focus.js'), 'utf8'), page);
   return names;
@@ -40,4 +42,31 @@ const owned = (on) => {
 assert.deepStrictEqual(owned(true), ['#lt_pane Open this ledger large']);
 assert.deepStrictEqual(owned(false), []);
 ok('the box button opens the ledger window only with the switch on');
-console.log(ran + ' checks passed');
+/* no colour of its own: every colour is a theme token */
+const source = fs.readFileSync(app('books-ledger-window.js'), 'utf8');
+assert.strictEqual(/#[0-9a-fA-F]{3,6}\b|rgb\(/.test(source), false);
+ok('the window names no colour of its own, so both themes follow the page');
+/* a read that fails is said in words, and a read that works is drawn with every word through tx */
+const opened = async (read) => {
+  const node = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => null, contains: () => false, remove: () => {} };
+  let made = false;
+  global.document = { activeElement: null, getElementById: (id) => (id === 'lw_sheet' && made ? node : null), createElement: () => node, head: { appendChild: () => {} }, body: { appendChild: () => { made = true; } } };
+  global.addEventListener = () => {};
+  Object.assign(global, {
+    bkDrillReadAll: read, bkErr: () => 'Could not read the ledger', tx: (words) => '«' + words + '»', txf: (words) => '«' + words + '»', txn: (one) => one, esc: (text) => text,
+    bkMoney: (minor) => String(minor), bkDate: (day) => day, bkDrCr: (minor) => String(minor), bgpFlags: () => ({}), CBUiMoney: { input: () => '<input>' }, CBDraw: { control: () => '', calendar: () => '' }
+  });
+  await win.open('1500', '2026-07-01', '2026-12-25', null);
+  const html = node.innerHTML;
+  win.close();
+  return html;
+};
+(async () => {
+  assert.ok((await opened(() => Promise.reject(new Error('down')))).includes('Could not read the ledger'));
+  ok('a ledger that could not be read is said in words');
+  const html = await opened(() => Promise.resolve(Object.assign({ account: { name: 'Bank' }, closing_minor: 1 }, reply)));
+  ['«Money out» · 3', '«Money in» · 1', '«At least»', '«Under»', '«Balance»', '«Largest first»'].forEach((words) => assert.ok(html.includes(words), words));
+  assert.strictEqual(win.linesOf(reply, bank[0]).length, 3);
+  ok('the window opens on money out, both counts shown, words through the string layer');
+  console.log(ran + ' checks passed');
+})().catch((failure) => { console.error(failure); process.exit(1); });

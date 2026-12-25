@@ -139,7 +139,7 @@
   }
   /** a page part may put its own window behind the Focus button of the boxes it names, with its own spoken name; run(button) returns false to leave the box to the popup */
   var owners = [];
-  function own(selector, name, run) {
+  function takeOver(selector, name, run) {
     owners.push({ sel: selector, name: name, run: run });
   }
   /** one small Focus button per marked box, floating over the box's top corner: it is no child of the box and takes no row, so the data starts where it did */
@@ -228,5 +228,5 @@
     root.CBSheetKeys.exit(doc.body, { over: true, open: function () { return stack.length > 0; }, close: close, opener: function () { return lastOpener; } });
   else
     doc.addEventListener('keydown', function (event) { if (event.key === 'Escape' && stack.length && !event.defaultPrevented) { event.preventDefault(); close(); } });
-  root.CBFocusPop = { mark: mark, own: own, open: open, item: item, close: close, depth: function () { return stack.length; } };
+  root.CBFocusPop = { mark: mark, takeOver: takeOver, open: open, item: item, close: close, depth: function () { return stack.length; } };
 })(typeof window !== 'undefined' ? window : globalThis);

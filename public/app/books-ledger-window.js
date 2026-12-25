@@ -17,7 +17,7 @@
   /* what is open now: the reply, which side, and what the person narrowed it to */
   var view = null;
 
-  var say = function (text) { return root.tx(text); };
+  var wording = function (text) { return root.tx(text); };
   var fill = function (text, values) { return root.txf(text, values); };
   var escape = function (text) { return root.esc(String(text === null || text === undefined ? '' : text)); };
   var money = function () { return root.CBMoney || require('../engine/money.js'); };
@@ -76,29 +76,32 @@
     return '<button data-cbsid="' + code + '" type="button" class="seg2-btn" data-testid="' + testid + '" ' + data + ' aria-pressed="' + on + '" onclick="CBLedgerWindow.press(this.dataset)">' + escape(words) + '</button>';
   }
 
+  /** the title, the period and the two sides with their counts */
   function headHtml() {
     var switches = view.sides.map(function (side) {
-      return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, say(side.words) + ' · ' + linesOf(view.reply, side).length);
+      return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, wording(side.words) + ' · ' + linesOf(view.reply, side).length);
     }).join('');
     var account = view.reply.account || {};
     return '<div class="bgw-head"><span class="grow"><b data-testid="ledger-window-title">' + escape(view.code + ' ' + (account.name || '')) + '</b> <small>' + escape(fill('{from} to {to}', { from: root.bkDate(view.from), to: root.bkDate(view.to) })) + '</small></span>' +
-      '<span class="bgb-views" role="group" aria-label="' + escape(say('Side')) + '">' + switches + '</span>' +
-      '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(say('Close')) + '</button></div>';
+      '<span class="bgb-views" role="group" aria-label="' + escape(wording('Side')) + '">' + switches + '</span>' +
+      '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Close')) + '</button></div>';
   }
 
+  /** one amount box, At least or Under */
   function boxHtml(field, label) {
-    return '<label class="bulk-day">' + escape(say(label)) + ' ' + root.CBUiMoney.input({ id: 'lw_' + field, tid: 'ledger-window-' + field, text: view.state[field], cur: view.currency, ph: say(label), extra: 'data-cbsid="BKS014-C37" data-what="' + field + '" onchange="CBLedgerWindow.typed(this)"' }) + '</label>';
+    return '<label class="bulk-day">' + escape(wording(label)) + ' ' + root.CBUiMoney.input({ id: 'lw_' + field, tid: 'ledger-window-' + field, text: view.state[field], cur: view.currency, ph: wording(label), extra: 'data-cbsid="BKS014-C37" data-what="' + field + '" onchange="CBLedgerWindow.typed(this)"' }) + '</label>';
   }
 
+  /** what the person can narrow the side to, and how many entries and how much that leaves */
   function filtersHtml(all, shown) {
     var state = view.state;
     var count = fill(shown.length === all.length ? '{all} entries · {total}' : '{shown} of {all} entries · {total}', { shown: shown.length, all: all.length, total: amount(total(shown)) });
-    return '<div class="bgw-filters">' + press('BKS014-C36', 'ledger-window-all', 'data-what="only" data-value="all"', state.only === 'all', say('All')) +
-      press('BKS014-C36', 'ledger-window-twins', 'data-what="only" data-value="twins"', state.only === 'twins', say('Same day, same amount')) +
-      '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(say(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button>' +
+    return '<div class="bgw-filters">' + press('BKS014-C36', 'ledger-window-all', 'data-what="only" data-value="all"', state.only === 'all', wording('All')) +
+      press('BKS014-C36', 'ledger-window-twins', 'data-what="only" data-value="twins"', state.only === 'twins', wording('Same day, same amount')) +
+      '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button>' +
       '<b data-testid="ledger-window-count">' + escape(count) + '</b><span class="bulk-filters">' + boxHtml('over', 'At least') + boxHtml('under', 'Under') + '</span>' +
-      press('BKS014-C36', 'ledger-window-largest', 'data-what="sort" data-value="' + (state.sort === 'amount' ? 'date' : 'amount') + '"', state.sort === 'amount', say('Largest first')) +
-      (state.only === 'twins' ? '<small class="bd-why">' + escape(say('Same day, same amount and the same words.')) + '</small>' : '') + '</div>';
+      press('BKS014-C36', 'ledger-window-largest', 'data-what="sort" data-value="' + (state.sort === 'amount' ? 'date' : 'amount') + '"', state.sort === 'amount', wording('Largest first')) +
+      (state.only === 'twins' ? '<small class="bd-why">' + escape(wording('Same day, same amount and the same words.')) + '</small>' : '') + '</div>';
   }
 
   /** one dot an entry of this side; the usual and limit lines are read from every entry of the side (no limit under 20) */
@@ -113,13 +116,14 @@
     }) + '</div>';
   }
 
+  /** the calendar of the lines shown, one day one total */
   function calendarHtml(shown) {
     var week = typeof root.bgcWeek === 'function' ? root.bgcWeek() : {};
     return root.CBDraw.calendar(shown, Object.assign(week, {
       id: 'ledger-window', day: function (entry) { return entry.day; }, value: function (entry) { return entry.minor; },
       sum: function (values) { return money().sumMinor(values, view.currency, function (value) { return value; }); }, /* sum-ok: the server's own amounts, added once through the money unit */
       format: amount, short: function (minor) { return root.CBLocale.number(root.CBUiMoney.minorToMajor(minor, view.currency), { maximumFractionDigits: 0 }); },
-      count: function (count) { return root.txn('{count} entry', '{count} entries', count, {}); }, words: say, seen: view.state.seen, selected: view.state.seen ? [view.state.seen] : [], codes: { day: 'BKS014-C32' }, onPick: seeDay
+      count: function (count) { return root.txn('{count} entry', '{count} entries', count, {}); }, words: wording, seen: view.state.seen, selected: view.state.seen ? [view.state.seen] : [], codes: { day: 'BKS014-C32' }, onPick: seeDay
     }));
   }
 
@@ -127,21 +131,21 @@
   function rowHtml(entry, dup) {
     var line = entry.line, other = (line.other && line.other.name) || line.what || '';
     return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '"><span>' + escape(root.bkDate(line.date)) + '</span><span class="lw-what" title="' + escape(line.what || '') + '">' + escape(other) + '</span>' +
-      '<span class="lw-ref">' + escape(line.ref || line.entry_no || '') + '</span><span class="num">' + escape(amount(entry.minor)) + '</span>' + (dup[entry.key] ? '<small class="lw-flag">' + escape(say('Same day, same amount')) + '</small>' : '') + '</div>';
+      '<span class="lw-ref">' + escape(line.ref || line.entry_no || '') + '</span><span class="num">' + escape(amount(entry.minor)) + '</span>' + (dup[entry.key] ? '<small class="lw-flag">' + escape(wording('Same day, same amount')) + '</small>' : '') + '</div>';
   }
 
   /** both sides' totals and the balance, whatever side is shown or hidden by the boxes */
   function footHtml() {
-    var parts = view.sides.slice().sort(function (one) { return one.key === 'dr' ? -1 : 1; }).map(function (side) { return '<span data-testid="ledger-window-total-' + side.key + '">' + escape(say(side.words)) + ' <b>' + escape(amount(total(linesOf(view.reply, side)))) + '</b></span>'; });
-    var cut = view.reply.next ? '<span class="bd-why">' + escape(say('Only the first entries of the period are read here.')) + '</span>' : '';
-    return '<div class="bgw-foot">' + parts.join('') + cut + '<span class="lw-balance" data-testid="ledger-window-balance">' + escape(say('Balance')) + ' <b>' + escape(root.bkDrCr(view.reply.closing_minor, view.currency)) + '</b></span></div>';
+    var parts = view.sides.slice().sort(function (one) { return one.key === 'dr' ? -1 : 1; }).map(function (side) { return '<span data-testid="ledger-window-total-' + side.key + '">' + escape(wording(side.words)) + ' <b>' + escape(amount(total(linesOf(view.reply, side)))) + '</b></span>'; });
+    var cut = view.reply.next ? '<span class="bd-why">' + escape(wording('Only the first entries of the period are read here.')) + '</span>' : '';
+    return '<div class="bgw-foot">' + parts.join('') + cut + '<span class="lw-balance" data-testid="ledger-window-balance">' + escape(wording('Balance')) + ' <b>' + escape(root.bkDrCr(view.reply.closing_minor, view.currency)) + '</b></span></div>';
   }
 
   function bodyHtml() {
     var all = linesOf(view.reply, view.side), dup = twins(all), shown = shownLines(all, view.state, dup);
-    var rows = shown.map(function (entry) { return rowHtml(entry, dup); }).join('') || '<p class="cbcal-note">' + escape(say('No entries to show.')) + '</p>';
+    var rows = shown.map(function (entry) { return rowHtml(entry, dup); }).join('') || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
     return '<div class="bgw-box" data-testid="ledger-window">' + headHtml() + filtersHtml(all, shown) + chartHtml(all, shown) +
-      '<div class="bgw-mid"><div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal">' + calendarHtml(shown) + '</div><div class="bgc-side"><div class="bgc-list" data-testid="ledger-window-list" tabindex="0" aria-label="' + escape(say('Entries')) + '">' + rows + '</div></div></div></div></div>' +
+      '<div class="bgw-mid"><div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal">' + calendarHtml(shown) + '</div><div class="bgc-side"><div class="bgc-list" data-testid="ledger-window-list" tabindex="0" aria-label="' + escape(wording('Entries')) + '">' + rows + '</div></div></div></div></div>' +
       footHtml() + '</div>';
   }
 
@@ -167,11 +171,13 @@
   }
 
   var asText = function (minor) { return minor === null || minor === undefined ? '' : String(root.CBUiMoney.minorToMajor(minor, view.currency)); };
+  /** a limit line dragged on the chart becomes the same box */
   function onLimits(limits) {
     view.state.over = asText(limits.atLeast);
     view.state.under = asText(limits.under);
     paint();
   }
+  /** the chart says which side of the line it keeps */
   function onSide(side) {
     view.state.side = side;
     paint();
@@ -206,7 +212,7 @@
   }
 
   /** the page's look for a window (bank-hub.css .bgw), and the ledger's own rows */
-  var CSS = '.lw-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,12em) auto;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}' +
+  var ROW_STYLES = '.lw-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,12em) auto;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}' +
     '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
     '.bgw .lw-balance{margin-inline-start:auto}.bgw .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
 
@@ -216,13 +222,13 @@
     if (!root.document.getElementById('lw_css')) {
       var style = root.document.createElement('style');
       style.id = 'lw_css';
-      style.textContent = CSS;
+      style.textContent = ROW_STYLES;
       root.document.head.appendChild(style);
     }
     node = root.document.createElement('dialog');
     node.id = ID;
     node.className = 'bgw';
-    node.setAttribute('aria-label', say('Entries of one ledger'));
+    node.setAttribute('aria-label', wording('Entries of one ledger'));
     node.addEventListener('cancel', function (event) { event.preventDefault(); close(); });
     node.addEventListener('click', function (event) { if (event.target === node) close(); });
     root.addEventListener('popstate', close);
@@ -232,7 +238,7 @@
 
   /** a short state of the window: reading, or why it could not be read */
   function note(words) {
-    return '<div class="bgw-box"><div class="bgw-head"><span class="grow"><b>' + escape(view.code) + '</b></span><button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(say('Close')) + '</button></div><p class="bd-why" role="status">' + escape(words) + '</p></div>';
+    return '<div class="bgw-box"><div class="bgw-head"><span class="grow"><b>' + escape(view.code) + '</b></span><button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Close')) + '</button></div><p class="bd-why" role="status">' + escape(words) + '</p></div>';
   }
 
   /** the scripts the window draws with: the chart and calendar, and the same-day rule of the bank page */
@@ -245,7 +251,7 @@
     var mine = { code: code, from: from, to: to, opener: opener, state: Object.assign({}, START) };
     view = mine;
     var node = sheet();
-    node.innerHTML = note(say('Reading the entries…'));
+    node.innerHTML = note(wording('Reading the entries…'));
     if (!node.open) node.showModal();
     return Promise.all([root.bkDrillReadAll(code, from, to), parts()]).then(function (got) {
       if (view !== mine) return;

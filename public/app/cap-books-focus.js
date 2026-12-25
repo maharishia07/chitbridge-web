@@ -32,11 +32,11 @@
   };
   /** bookForm('ledgerwin'): the ledger box's button opens the ledger's own window (books-ledger-window.js) for the ledger and period on screen; a party's statement keeps the popup */
   function ledgerWindow(page) {
-    if (typeof page.bookForm !== 'function' || !page.bookForm('ledgerwin') || !page.CBFocusPop.own) return;
+    if (typeof page.bookForm !== 'function' || !page.bookForm('ledgerwin') || !page.CBFocusPop.takeOver) return;
     var node = page.document.createElement('script');
     node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
     page.document.head.appendChild(node);
-    page.CBFocusPop.own('#lt_pane', 'Open this ledger large', function (button) {
+    page.CBFocusPop.takeOver('#lt_pane', 'Open this ledger large', function (button) {
       var chosen = page.BK && page.BK.lt && page.BK.lt.sel;
       if (!chosen || chosen.party || !page.CBLedgerWindow) return false;
       var range = page.bkRange('lg');
