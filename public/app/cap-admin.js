@@ -639,7 +639,6 @@ function _misSpark(series) {
     '" r="4" fill="var(--blue)" stroke="#fff" stroke-width="2"/></svg>'
   );
 }
-
 function misPosition(m) {
   var tot = m.committed + m.forecast;
   var pct = tot ? Math.round((m.committed / tot) * 100) : 0;

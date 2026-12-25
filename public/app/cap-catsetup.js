@@ -285,7 +285,6 @@ function catsetDefListHTML(kind, singleKey) {
   }
   return orphanNote + '<div class="catset-dlist">' + list.map(row).join('') + live.map(row).join('') + retained.map(row).join('') + '</div>';
 }
-
 function catsetSec() {
   if (!CATSET.sec && typeof UI !== 'undefined' && UI.catsetWant) {
     CATSET.sec = UI.catsetWant;

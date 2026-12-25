@@ -1090,7 +1090,6 @@ function cbDefProdsLive() {
     });
   return _CBDEF_PRODS_P;
 }
-
 function cbDefPickProductHTML(x, value) {
   if (_CBDEF_PRODS === undefined)
     cbDefProdsLive().then(function () {

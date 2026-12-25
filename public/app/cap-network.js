@@ -506,7 +506,6 @@ function _netRerender() {
   var detailPane = typeof document !== 'undefined' ? document.getElementById('netDetailPane') : null;
   if (detailPane) detailPane.scrollTop = scrollTop0;
 }
-
 function netNewNetwork() {
   var entityName = SESSION.entity || SESSION.name || 'My entity';
   promptAsk('Name this network', { label: 'What is it for?', value: entityName + ' network', okLabel: 'Create' }, function (purpose) {
