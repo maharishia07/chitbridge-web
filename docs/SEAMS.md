@@ -24,8 +24,8 @@ of file each thing is; this says what already does the job.
 | 162 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 154 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 151 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
+| 147 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 147 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
-| 146 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 145 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 142 | `pack` | `books-store-packs.js` |  |
 | 139 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
@@ -51,8 +51,8 @@ of file each thing is; this says what already does the job.
 | 95 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 95 | `register` | `regulation.js` | register(pack) → the pack — |
 | 95 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
+| 94 | `body` | `books-acting.js` | a write's body: |
 | 94 | `posted` | `books-event-guard.js` | transaction (onSeen for a live entry, onRepost for a reversed bank line), and the look-alike warning was never |
-| 93 | `body` | `books-acting.js` | a write's body: |
 | 93 | `money` | `cart.js` |  |
 | 93 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 90 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
@@ -67,7 +67,7 @@ of file each thing is; this says what already does the job.
 | 83 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 83 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
 | 82 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
-| 81 | `sheet` | `books-ledger-window.js` | the one dialog of the window, made on the first press |
+| 82 | `sheet` | `books-ledger-window.js` | the one dialog of the window, made on the first press |
 | 81 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 81 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 79 | `note` | `dbwatch.js` |  |
@@ -123,15 +123,15 @@ of file each thing is; this says what already does the job.
 | 53 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 52 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 52 | `opts` | `books-grant-filters.js` |  |
+| 52 | `head` | `list-ctl.js` |  |
 | 52 | `guard` | `amend.js` | would disturb what has gone out. |
 | 51 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
-| 51 | `head` | `list-ctl.js` |  |
+| 50 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
 | 50 | `group` | `cap-daybook-view.js` | the month's heading says how many entries it holds (the server's count); day and week keep their own figures |
 | 50 | `next` | `cap-stock.js` | the next level: |
 | 50 | `kept` | `cb-lock.js` | a kept value, or null |
 | 50 | `says` | `adopt.js` |  |
 | 50 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
-| 49 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
 | 49 | `parts` | `books-ledger-window.js` | the scripts the window draws with: |
 | 49 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 48 | `modal` | `app.html` |  |
@@ -171,6 +171,7 @@ of file each thing is; this says what already does the job.
 | 41 | `payment` | `books-store.js` | const chequesTotal = async (db, e, all, partyId) => (await chequesPage(db, e, all, 1, partyId, 0)).total; |
 | 41 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 40 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
+| 40 | `currency` | `cap-pay-details.js` | the shops currency (the pack of the country); empty when it cannot be told yet |
 | 40 | `frame` | `cap-settings.js` |  |
 | 40 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 40 | `panel` | `sides.js` |  |
@@ -179,7 +180,6 @@ of file each thing is; this says what already does the job.
 | 40 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 39 | `ensureCap` | `app.html` |  |
 | 39 | `value` | `books-doc.js` |  |
-| 39 | `currency` | `cap-pay-details.js` | the shops currency (the pack of the country); empty when it cannot be told yet |
 | 39 | `table` | `state-pick.js` | the one state table, {} while the page has not loaded it |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
@@ -208,4 +208,4 @@ of file each thing is; this says what already does the job.
 | 36 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 36 | `heads` | `tax-lines.js` | The heads, summed. |
 | 35 | `show` | `accounts-page-views.js` |  |
-| 35 | `country` | `cap-catalogue.js` | the shop's country, off its own record (the pack the chip's words come from) |
+| 35 | `facts` | `books-grant-reports.js` |  |
