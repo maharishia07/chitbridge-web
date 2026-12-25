@@ -89,6 +89,7 @@ W.run('fx', async (w) => {
     return { ok: !add.dis && add.t === 'Add rate' && /CBIC customs exchange rate/.test(rule) && /No rates yet/.test(rows) && nav === 'Rates' && title === 'Rates', saw: add.t + (add.dis ? ' (greyed)' : '') + ' · "' + rule.slice(0, 60) + '" · "' + rows.slice(0, 40) + '" · title ' + title };
   });
   await w.step('F2', 'Add rate: USD 83.25 for 14 Oct -> ONE add call; the row "1 USD = 83.25 INR · Typed"', async () => {
+    w.screen('SCR028', 'the added rate row reads 1 USD = 83.25 INR, Typed');   /* screen log (MNT-43): credited only if this step passes */
     await page.click('[data-testid="fx-add"]'); await page.waitForSelector('[data-testid="fx-form"]');
     await page.fill('[data-testid="fx-date"]', '2026-10-14'); await page.fill('[data-testid="fx-cur"]', 'usd'); await page.fill('[data-testid="fx-rate"]', '83.25');
     await page.click('[data-testid="fx-save"]');
