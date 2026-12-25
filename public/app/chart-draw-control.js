@@ -8,7 +8,7 @@
  *           median moving range of 0 (the same charge every time): no limit. The limit is DRAWN ONLY: it holds nothing, picks nothing, posts nothing. "At least" keeps >=, "Under" keeps <.
  *           Hand cases: e2e/chart-draw-control.test.cjs. Baseline: the individuals chart with a median moving range (3.145 = 3 / 0.954).
  * CONTRACT  points [{key, day:'YYYY-MM-DD', minor, held, shown}] · opts { id, limits:{atLeast, under} (minor or null), side:'above'|'below', month:'YYYY-MM'|'', seen:'YYYY-MM-DD'|'',
- *           basis (all the payee's payments, for the two lines, when `points` is fewer), format(minor)→text, step (minor, default 100), codes:{side, line} from the screen register, onLimits({atLeast, under}), onSide(side), onDay(day) }
+ *           plain (the legend says entries, nothing is held), basis (all the payee's payments, for the two lines, when `points` is fewer), format(minor)→text, step (minor, default 100), codes:{side, line} from the screen register, onLimits({atLeast, under}), onSide(side), onDay(day) }
  *           The caller sets its state in a callback and draws again; the drag and the keyboard focus carry over the new HTML.
  * CARD      26-reporting-mis-and-bi/charts
  * ID        CHS007
@@ -178,7 +178,8 @@
 
   function slider(view) {
     var options = view.options;
-    var label = view.below ? translated('Show payments under this amount') : translated('Show payments of at least this amount');
+    var names = view.options.plain ? ['Show entries under this amount', 'Show entries of at least this amount'] : ['Show payments under this amount', 'Show payments of at least this amount'];
+    var label = translated(names[view.below ? 0 : 1]);
     var now = view.level === null ? (view.below ? view.scale.most : 0) : view.level;
     return '<svg class="cbctl-plot" width="100%" height="' + HEIGHT + '" tabindex="0" role="slider" aria-orientation="vertical" aria-label="' + escape(label) + '"' + codeOf(options, 'line') +
       ' aria-valuemin="0" aria-valuemax="' + view.scale.most / 100 + '" aria-valuenow="' + now / 100 + '" aria-valuetext="' + escape(wordsOfLevel(view)) + '">' + /* sum-ok: drawing geometry, no figure is made */
@@ -186,7 +187,7 @@
   }
 
   function legend(view) {
-    var keys = '<span><b aria-hidden="true">●</b> ' + escape(translated('a payment')) + '</span><span><b aria-hidden="true">◆</b> ' + escape(translated('held as suspicious')) + '</span><span><b aria-hidden="true">○</b> ' + escape(translated('not in the list')) + '</span>';
+    var keys = view.options.plain ? '<span><b aria-hidden="true">●</b> ' + escape(translated('an entry')) + '</span><span><b aria-hidden="true">○</b> ' + escape(translated('not in the list')) + '</span>' : '<span><b aria-hidden="true">●</b> ' + escape(translated('a payment')) + '</span><span><b aria-hidden="true">◆</b> ' + escape(translated('held as suspicious')) + '</span><span><b aria-hidden="true">○</b> ' + escape(translated('not in the list')) + '</span>';
     var squeeze = view.scale.squeezed ? '<span>' + escape(fill('Above {amount} the chart is squeezed, not to scale.', { amount: view.options.format(view.scale.knee) })) + '</span>' : ''; /* sum-ok: drawing geometry, no figure is made */
     return '<div class="cbctl-legend">' + keys + squeeze + '</div>';
   }

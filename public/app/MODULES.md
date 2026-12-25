@@ -181,7 +181,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (260)
+## Shared (261)
 
 | file | loading | what it is |
 |---|---|---|
@@ -274,6 +274,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-grant-who.js` | — |  |
 | `books-grant-words.js` | — |  |
 | `books-held-ok.js` | — |  |
+| `books-ledger-window.js` | — | one ledger's entries in a WINDOW over the Ledgers page: the control chart of one side, the calendar beside its lines, both sides' totals at the foot ( |
 | `books-practice-band.js` | — |  |
 | `books-practice-cells.js` | — |  |
 | `books-practice-mine.js` | — | public/app/books-practice-mine.js — 'Your books today: <client> · <country>': the first line of a firm seat's Home ID HOM001 OWNER cb |
@@ -510,4 +511,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*421 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*422 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
