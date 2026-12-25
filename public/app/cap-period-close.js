@@ -116,3 +116,21 @@ function peLinksWaitingHTML(r) {
 function peFoldedNotes(r) {
   return r.links_waiting ? (r.notes || []).slice(1) : r.notes || [];
 }
+/** is the new head on for this answer: the Australian return, and the 'bas' part of the one switch (books-form.js; a page without it = off) */
+const peBasHeadOn = (r) => !!r && typeof r.total_payable_minor === 'number' && typeof bookForm === 'function' && bookForm('bas'); /* only the return that answers its own total to pay has this head, the fact peReturnToPay reads: no other return sends it */
+/** the page title of the return: with the head on it says where it was prepared ("BAS (prepared here)") */
+const peBasTitle = (r, word) => (peBasHeadOn(r) ? txf('{name} (prepared here)', { name: word }) : word);
+/** the period the head's chip speaks of: none for a period that is running, or handled or declared outside these books, or with the head off */
+function peBasChipPeriod(r) {
+  const period = peBasHeadOn(r) && r.period;
+  if (!period || !period.due) return null;
+  return period.handled_outside || period.before_books || !peReturnStage(r).lodge ? null : period;
+}
+/** the head's one chip, from the server's period and stage: its due day, and whether it is closed in these books */
+function peBasDueChipHTML(r) {
+  const period = peBasChipPeriod(r);
+  if (!period) return '';
+  const closed = !!((r.closed_state && r.closed_state.closed) || period.closed);
+  const words = closed ? txf('Due {day}, closed here', { day: bkDate(period.due) }) : txf('Due {day}, not closed here', { day: bkDate(period.due) });
+  return '<span class="pe-due' + (!closed && period.overdue ? ' over' : '') + '" data-testid="pr-due-chip">' + esc(words) + '</span>';
+}

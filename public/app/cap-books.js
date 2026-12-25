@@ -3323,7 +3323,6 @@ async function bkLtLoad() {
     if (BK.lt.api) BK.lt.api.refresh();
   }
 }
-
 /** ACC-497: the entry a P&L / balance sheet / trial balance drill line named is opened in the ledger it landed on; said once, kept no longer (bkLgOpenEntry, cap-books-taccount.js) */
 function bkLgOpenWanted(lines) {
   var want = BK.lt.wantEntry;
@@ -4449,7 +4448,7 @@ function bkExplainPaint(body) {
 /** the P&L's first line: Profit or Loss, its share of income and, beside last year, what it was */
 function bkPlLeadHTML(reply, comparison, currency) {
   var profit = reply.profit_minor; if (typeof profit !== 'number') return ''; /* BOOKS-TAX row 74: no figure = no line, never 'Profit 0.00' */
-  return bkResultHTML('pl-profit', tx(profit >= 0 ? 'Profit' : 'Loss'), bkMoney(Math.abs(profit || 0), currency), profit < 0,
+  return bkResultHTML('pl-profit', bkProfitWord(profit), bkMoney(Math.abs(profit || 0), currency), profit < 0,
     (reply.profit_share_bp != null ? ' <span class="bk-result-sub">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
     (comparison ? ' <span class="bk-result-sub" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(comparison.profit_minor, currency)) + (comparison.profit_change_bp != null ? ' (' + bkPct(comparison.profit_change_bp, true) + ')' : '') + '</span>' : ''));
 }
@@ -4464,7 +4463,7 @@ function bkPlProfitRow(reply, cmp, c) {
   var cells = [{ v: bkFig(Math.abs(profit || 0), c), tid: 'pl-total-profit' }];
   if (cmp) cells.push({ v: bkFig(cmp.profit_minor, c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
   cells.push({ v: bkPct(reply.profit_share_bp), wide: true });
-  return bkResultRowTag(bkStRow('bk-tot', esc(tx(profit >= 0 ? 'Profit' : 'Loss')), cells));
+  return bkResultRowTag(bkStRow('bk-tot', esc(bkProfitWord(profit)), cells));
 }
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
 function bkPlNoCompareNote(reply) {
@@ -4549,11 +4548,14 @@ function bkBsShownDay(reply) { return bkShownAsAt(reply); }
 /** the ONE day a statement's heading may say (P1-3: the api's shown_as_at, the earlier of the day asked and the shop's today), else the day asked: the Trial balance heading and the Balance sheet read it here */
 function bkShownAsAt(reply) { return (reply && (reply.shown_as_at || reply.asOf)) || ''; }
 /** W20: the year's profit line carries its period: the server's own name (Net profit / Net loss) then fy_from to the heading day; no fy_from, no change */
+function bkProfitWord(minor) {
+  return tx(minor >= 0 ? 'Profit' : 'Loss');
+}
 function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
   if (x.role !== 'profit_to_date' || !reply.fy_from || !to) return x.name;
   var books = bkBooksStart(), from = books && books > reply.fy_from ? books : reply.fy_from; /* the year's profit starts where the P&L's own range starts: the year, or the day the books began when that is later */
-  return x.name + ' · ' + bkSpan(from, to);
+  return (x.amount_minor < 0 ? x.name.replace(/^Profit(?= for )/, bkProfitWord(x.amount_minor)) : x.name) + ' · ' + bkSpan(from, to);
 }
 function bkBsPick(v) {
   BK_BS.kind = v; BK_BS.step = 0;
@@ -4865,7 +4867,6 @@ async function bkRemindReach(pid) {
     return null;
   }
 }
-
 var bkRemindBtnId = null; /** FIN-171: the testid of the Remind button that opened the box; Esc and Close both come to bkRemindClose and put the focus back on it */
 function bkRemindClose() {
   closeModal();
@@ -5977,7 +5978,6 @@ async function bkPackAck(id) {
 function bkOpeningView(body) {
   return typeof obView === 'function' ? obView(body) : null;
 }
-
 /* ══ 4 · CHEQUES AND WHAT IS WAITING — the two things that were on no screen (2026-09-30, review M12) ═════════ */
 /** the first of the values that is truthy, else the last: the `a || b || fallback` chain as one call */
 function bkFirstOf() {

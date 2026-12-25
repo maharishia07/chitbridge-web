@@ -38,11 +38,16 @@
     var line = on && seen ? sinceLine(seen) : '';
     return '<div class="bv-since" data-testid="bv-since-bar" role="group" aria-label="' + esc(root.CBBooksGrantApi.changedSinceWords()) + '" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0">' + toggle + line + '</div>';
   }
+  /** LW25-12: a client never marked: the count runs from the day access began, and it never reads as "nothing has changed" */
+  function neverCheckedWords(count) {
+    return grantKit.words('You have not marked this client as checked yet.') + ' ' + count + ' ' + grantKit.words(count === 1 ? 'entry posted since your access began.' : 'entries posted since your access began.');
+  }
+  grantKit.neverCheckedWords = neverCheckedWords;
   /** in the since view: how many entries were posted since, and (when every one is listed) Mark as checked */
   function sinceLine(seen) {
     var count = Number(seen.total || 0), shown = ((grantKit.viewState.answer && grantKit.viewState.answer.entries) || []).length;
     /* FABLE-1130-8: ONE reference point, "my last check": the button, the practice tile and this line all say it; with no check made yet the line says so instead of naming a second point (access began) */
-    var words = seen.since && seen.since.never ? count + ' ' + grantKit.words(count === 1 ? 'entry posted. You have not marked this client as checked yet' : 'entries posted. You have not marked this client as checked yet') : count + ' ' + grantKit.words(count === 1 ? 'entry posted since' : 'entries posted since') + ' ' + grantKit.words('your last check on') + ' ' + sinceFrom(seen.since);
+    var words = seen.since && seen.since.never ? neverCheckedWords(count) : count + ' ' + grantKit.words(count === 1 ? 'entry posted since' : 'entries posted since') + ' ' + grantKit.words('your last check on') + ' ' + sinceFrom(seen.since);
     return '<span class="sub" data-testid="bv-since-line">' + esc(words) + '</span>' + sinceAction(count, shown);
   }
   /** where the count starts: the day of the last check; '' when none was made (the line then says so) */

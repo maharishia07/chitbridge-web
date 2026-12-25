@@ -81,6 +81,28 @@ Object.keys(now).forEach((f) => {
 });
 const lower = Object.keys(base).filter((f) => (now[f] || 0) < base[f]);
 if (lower.length) console.log('  ..  ' + lower.length + ' file(s) went DOWN — lower the baseline: node e2e/token-guard.cjs --write (' + lower.map((f) => f + ' ' + base[f] + '→' + (now[f] || 0)).join(', ') + ')');
+/* LW25-24: a fallback is the page's original only while some theme or sheet DEFINES the name; a name nothing defines shows its fixed colour in every theme
+   (var(--link,#1a5f8a): a blue that stayed on a dark row). The names below stood on 25 Dec: the list only goes down. */
+const UNDEFINED_KNOWN = ['--av-shade', '--bad-2', '--bad-source', '--blue-line', '--disp-soft', '--ink-3', '--ok-solid', '--on-dark', '--on-slate', '--shadow-c', '--shadow-edge', '--slate', '--slip-ink', '--slip-paper', '--viewer-bg', '--warnbg', '--warnink', '--warnline'];
+const everything = [path.join(ROOT, 'index.html')];
+(function walk(dir) {
+  fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => { const p = path.join(dir, e.name); if (e.isDirectory()) { if (!/vendor|node_modules/.test(e.name)) walk(p); } else if (/\.(js|css|html)$/.test(e.name)) everything.push(p); });
+})(path.join(ROOT, 'public'));
+const defined = new Set(), fallbacks = {};
+everything.forEach((f) => {
+  const src = fs.readFileSync(f, 'utf8');
+  for (const m of src.matchAll(/(--[\w-]+)['"]?\s*:/g)) defined.add(m[1]);
+  for (const m of src.matchAll(/setProperty\(\s*['"](--[\w-]+)/g)) defined.add(m[1]);
+  for (const m of src.matchAll(/var\(\s*(--[\w-]+)\s*,\s*(?:#[0-9a-fA-F]{3,8}|rgba?\()/g)) fallbacks[m[1]] = path.relative(ROOT, f).replace(/\\/g, '/');
+});
+const nowhere = Object.keys(fallbacks).filter((name) => !defined.has(name));
+const fresh = nowhere.filter((name) => !UNDEFINED_KNOWN.includes(name));
+fresh.forEach((name) => console.log('  XX  var(' + name + ', <colour>) in ' + fallbacks[name] + ': nothing defines ' + name + ', so no theme can reach it. Use a token a theme sets, or define the name under :root[data-themed].'));
+bad += fresh.length;
+const gone = UNDEFINED_KNOWN.filter((name) => !nowhere.includes(name));
+if (gone.length) console.log('  ..  defined or no longer used, take off UNDEFINED_KNOWN: ' + gone.join(' '));
+console.log((fresh.length ? '  XX  ' : '  ok  ') + 'no new colour name that nothing defines: ' + nowhere.length + ' known');
+
 console.log((bad ? '  XX  ' : '  ok  ') + 'no new raw colour: ' + total + ' in ' + Object.keys(now).length + ' files (baseline ' + baseTotal + ')');
 console.log('\ntoken-guard: ' + (bad ? bad + ' file(s) over baseline' : 'clean'));
 process.exit(bad ? 1 : 0);

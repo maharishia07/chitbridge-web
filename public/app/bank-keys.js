@@ -22,7 +22,7 @@ function bkyActionOf(event, groupOpen) {
 /** the press does what the button does */
 function bkyKeydown(event) {
   const action = bkyActionOf(event, typeof bgbOpenKey === 'function' && !!bgbOpenKey());
-  if (!action) return;
+  if (!action || document.getElementById('cb_confirm') || bgbPosting()) return; /* a question on screen has the keys to itself; nothing is pressed while lines are being added */
   event.preventDefault();
   if (action === 'close') bgbToggle(bgbOpenKey());
   else if (action === 'accept') bgbAccept(bgbOpenKey());

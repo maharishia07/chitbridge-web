@@ -244,6 +244,12 @@
     if (report.k !== 'periods') return undefined;
     return function (row) { if (row.start_date && row.end_date) grantKit.openMonth(String(row.start_date).slice(0, 10), String(row.end_date).slice(0, 10)); }; /* a Months row opens that month's Day book */
   }
+  /** nothing listed in the changed-since view: a client never marked is told so, with the count; only a marked one has "nothing changed" */
+  function sinceEmpty() {
+    var seen = grantKit.viewState.seen;
+    if (seen && seen.since && seen.since.never) return { title: grantKit.words('You have not checked this client yet'), body: grantKit.neverCheckedWords(Number(seen.total || 0)) };
+    return { title: grantKit.words('Nothing has changed since your last check'), body: grantKit.words('No entries were posted since then.') };
+  }
   /** UX-223: the Months list shows months that are OVER (the rule the year line counts by). A client whose books started this month has none yet: say so and name the month that is running, never "Nothing to show here" */
   function noMonthEnded() {
     var running = root.bkBooksMonths((grantKit.viewState.answer || {}).periods).filter(function (p) { return p.end_date; })[0]; /* DUP-7: the one months-of-the-books reader (day-book-kind.js) */
@@ -290,7 +296,7 @@
       },
       rowClass: function (row) { return row.change_over ? 'bv-over' : ''; },
       onOpen: rowOpener(report),
-      empty: (report.k === 'periods' ? noMonthEnded() : report.k === 'daybook' && grantKit.viewState.since ? { title: grantKit.words('Nothing has changed since your last check'), body: grantKit.words('No entries were posted since then.') } : { title: grantKit.words('Nothing to show here'), body: grantKit.words(grantKit.viewState.day || !grantKit.viewState.range ? 'These books have no entries for this day.' : 'These books have no entries in this period.') })
+      empty: (report.k === 'periods' ? noMonthEnded() : report.k === 'daybook' && grantKit.viewState.since ? sinceEmpty() : { title: grantKit.words('Nothing to show here'), body: grantKit.words(grantKit.viewState.day || !grantKit.viewState.range ? 'These books have no entries for this day.' : 'These books have no entries in this period.') })
     });
   }
 })(typeof window !== 'undefined' ? window : globalThis);
