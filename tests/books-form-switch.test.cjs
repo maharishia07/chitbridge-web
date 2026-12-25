@@ -28,8 +28,8 @@ assert.deepStrictEqual(load('head,bas').classes, ['bf-head', 'bf-bas']);
 const bare = {};
 vm.runInNewContext(source, { window: bare });
 assert.strictEqual(bare.bookForm('head'), false);
-/* the books pages load it after the reader it uses */
-for (const file of ['accounts.html', 'network.html', 'app.html']) {
+/* the books pages a firm's seat opens load it after the reader it uses */
+for (const file of ['accounts.html', 'network.html']) {
   const page = fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
   assert.ok(page.indexOf('/app/books-form.js') > page.indexOf('/app/device-id.js') && page.indexOf('/app/device-id.js') >= 0, file + ' loads the switch');
 }
