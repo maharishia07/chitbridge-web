@@ -103,6 +103,19 @@ console.log('books-form-switch: ok');
   const held = whole.filter((item) => sandbox.bgwHas(flags, item.key, sandbox.BGW_HOLDS)).length;
   assert.deepStrictEqual(Array.from(rows, (row) => [row.kind, row.count].join(' ')), ['dup 2', 'high 1']);
   assert.strictEqual(rows[0].count + rows[1].count, held, 'box rows and window held lines are equal');
+  /* a seat whose menu has no such page: Dues stands in for Payables, and with neither the lines stay plain, no press that leads nowhere */
+  const bill = () => F.ovFindBoxHtml({ looked: true, rows: [{ kind: 'overdue', count: 1, total: 110000 }] }, { looked: false, rows: [] }, money);
+  sandbox.bookForm = () => true;
+  sandbox.MENU_VIEWS = [['daybook'], ['dues'], ['overview']];
+  assert.ok(/data-find="dues\|overdue"/.test(bill()), 'the adviser: the press stands, the list is Dues');
+  assert.strictEqual(F.ovFindBillsPage(), 'dues');
+  sandbox.MENU_VIEWS = [['daybook'], ['overview']];
+  assert.ok(/Overdue supplier bills/.test(bill()) && !/<button/.test(bill()), 'neither list: words only');
+  const unseen = F.ovFindBoxHtml({ looked: false, rows: [] }, { looked: false, rows: [] }, money);
+  assert.ok(/Supplier bills: not looked at here</.test(unseen), 'a seat that may not look is told so, not that a read failed');
+  delete sandbox.MENU_VIEWS;
+  assert.strictEqual(F.ovFindBillsPage(), 'payables');
+
   /* LW25-16 · 17: the profit picture and the tax tile, only with the part on */
   sandbox.CBDraw = { inside: {} };
   sandbox.bkMoney = (minor) => 'A$' + (minor / 100).toFixed(2);
