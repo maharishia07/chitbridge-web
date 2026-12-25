@@ -72,7 +72,17 @@ const grid = (ctx) => vm.runInContext('bankHomeGridHtml()', ctx);
     vm.runInContext('bankHomeReopen(__btn)', ctx);
     await ctx.calls.dialog.go('needed to correct October');
     const h = grid(ctx);
-    assert.ok(!/bank-home-reopen/.test(h) && !/before the rule/.test(h) && /Monthly sign-offs: 0 of /.test(h), h.slice(0, 700));
+    assert.ok(!/bank-home-reopen/.test(h) && !/before the rule/.test(h), h.slice(0, 700));
+    /* 25 Dec: the home says sign-offs in a line only for a warning, so October is proven no longer signed where it IS said: the home's month chip and the Months tab */
+    assert.ok(ctx.calls.api.some((c) => c.name === 'booksBankLog'), 'the sign-offs are read again');
+    assert.strictEqual(vm.runInContext('(BANK_HOME.signed.a1 || []).length', ctx), 0, 'and October is no longer among them');
+    for (const name of ['bank-hub-next.js', 'bank-hub-card.js', 'bank-hub-tabs.js']) vm.runInContext(app(name), ctx, { filename: name });
+    ctx.bkstE = (s) => String(s);
+    const row = "({ month: '2026-10', state: bankHomeStateOf(BKST.data, BKST.data.accounts[0], '2026-10'), lapsed: false })";
+    const chip = vm.runInContext('bhcChipHtml(BKST.data.accounts[0], bhcRuns(BKST.data, bhnStrip([' + row + '], tx))[0])', ctx);
+    assert.ok(/t-due/.test(chip) && /Not signed off/.test(chip), chip);
+    const tab = vm.runInContext('bhtMonthRow(BKST.data.accounts[0], ' + row + ')', ctx);
+    assert.ok(/Not signed/.test(tab) && !/bank-home-reopen|BKS014-B66/.test(tab), tab);
   });
   await t('a refused re-open (409 later month signed) is shown in words by the page, nothing repainted', async () => {
     const ctx = page('owner');

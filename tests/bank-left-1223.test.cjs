@@ -22,7 +22,8 @@ assert.deepStrictEqual(tiers.bgtGroupsOf([item('x', '2026-11-02', 'P'), item('y'
 console.log('ok  Guessed in date order');
 
 const next = new Function(app('bank-hub-next.js') + '\nreturn { bhnNext };')().bhnNext;
-const base = { rows: [{ month: '2026-10', state: 'kept' }], files: 1, toAnswer: 0, mayAdd: true, monthName: () => 'October 2026' };
+/* 'open' = a kept statement not signed; 'kept' now means the sign-off record was not read, and then nothing is asked (25 Dec) */
+const base = { rows: [{ month: '2026-10', state: 'open' }], files: 1, toAnswer: 0, mayAdd: true, monthName: () => 'October 2026' };
 assert.strictEqual(next(Object.assign({ rangeOf: () => '20 Oct 2026 – 18 Nov 2026' }, base)).words, 'Sign off 20 Oct 2026 – 18 Nov 2026');
 assert.strictEqual(next(Object.assign({ rangeOf: () => '' }, base)).words, 'Sign off October 2026', 'no single statement: the month stands');
 assert.strictEqual(next(base).words, 'Sign off October 2026');

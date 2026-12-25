@@ -23,7 +23,7 @@ const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'
 function world(extra) {
   const ctx = Object.assign({
     console, window: { addEventListener() {} }, tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]),
-    BKST: { data: { months, files: [file], today: '2026-12-25' } }, bankHomeStateOf: () => 'open', bankHomeLapsed: () => false, bankHomeMayAdd: () => true, bkbLoad: () => null, bkhFileSigned: () => false,
+    bhnKind: NEXT.bhnKind, bhnMonthLook: NEXT.bhnMonthLook, BKST: { data: { months, files: [file], today: '2026-12-25' } }, bankHomeStateOf: () => 'open', bankHomeLapsed: () => false, bankHomeMayAdd: () => true, bkbLoad: () => null, bkhFileSigned: () => false,
     bhcOpenOf: (files) => files.reduce((sum, one) => sum + (Number(one.open_lines) || 0), 0), bkhClearingLedger: (one) => !!one.clearing
   }, extra || {});
   vm.createContext(ctx);
@@ -52,4 +52,12 @@ assert.strictEqual(runs(of(8, 4)), '07-02 03-03 04-04 05-05 06-06', 'eight signe
 assert.strictEqual(runs(of(0, 6)), '07-07 08-08 09-09 10-10 11-11 12-12', 'six open months stay six chips');
 assert.strictEqual(runs(of(0, 12)), '07-06', 'twelve open months are one chip, one row');
 assert.strictEqual(runs(['signed', '', 'signed']), '07-07 09-09', 'a month with nothing to say in between breaks the run');
+/* the sign-off record not read (state 'kept'): no red and no claim, on the card's chip and on the chart (before: red, "Not signed off", even over a signed month) */
+assert.strictEqual(NEXT.bhnKind({ state: 'kept' }), 'kept');
+assert.deepStrictEqual(NEXT.bhnMonthLook('kept', true), { tone: '', mark: '' });
+assert.strictEqual(NEXT.bhnStrip([{ month: '2026-07', state: 'kept' }])[0].words, 'Statement');
+assert.strictEqual(NEXT.bhnNext({ rows: [{ month: '2026-07', state: 'kept' }], files: 1, toAnswer: 0 }).words, '', 'neither "Sign off" nor "All up to date"');
+const notRead = world({ bankHomeStateOf: () => 'kept' });
+assert.strictEqual(note(notRead, '2026-07'), 'Statement');
+assert.strictEqual(notRead('bkcColourOf')(account, '2026-07'), '', 'no colour');
 console.log('bank-month-look-1225: ok');

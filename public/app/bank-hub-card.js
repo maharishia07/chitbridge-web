@@ -35,7 +35,7 @@ const bhcOwed = (shown, account) => { const data = bhcNowOf(shown), server = bhc
 /** the kept files of this account the page holds, or older ones the box says exist */
 const bhcFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */
 /** what waits is a fact of TODAY: while another year is on screen, the next step and the count are read from this year's answer */
-const bhcNowOf = (data) => (typeof BKST !== 'undefined' && BKST.now && BKST.fy !== BKST.cur ? BKST.now : data);
+const bhcNowOf = (data) => { const state = typeof bhtBankState === 'function' ? bhtBankState() : null; return state && state.now && state.fy !== state.cur ? state.now : data; };
 /** the words and tab of an account's ONE next action */
 function bhcNextOf(shown, account) {
   const data = bhcNowOf(shown);
