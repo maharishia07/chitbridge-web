@@ -57,7 +57,15 @@ const walk = async (w) => {
     }
     if (p === '/api/till/rate' && m === 'POST') {
       if (S.rate.status !== 200) return J(r, S.rate.status, { error: 'Forbidden', code: 'TILL_RATE_OWNER_ONLY', message: 'Ask the owner or a manager to set the tax rate.', may: false, why: 'Ask the owner or a manager to set the tax rate.' });
+      if (body.kind) return J(r, 200, { ok: true, item_id: body.item_id, slab_id: null, kind: body.kind, rate: 0, changed: true, words: 'Apples is now GST-free.' });
       return J(r, 200, { ok: true, item_id: body.item_id, slab_id: body.slab_id, rate: 5, changed: true, words: 'Veg Meals now carries GST 5%.' });
+    }
+    /* CTR-291: the snapshot, only while a case asks for it: the changes since the cursor, or the whole list (which can be made to fail) */
+    if (p === '/api/till/snapshot' && S.snap) {
+      const delta = !!u.searchParams.get('since');
+      S.snap.asked.push(delta ? 'changes' : 'whole');
+      if (!delta && S.snap.wholeFails) return J(r, 503, { error: 'busy' });
+      return J(r, 200, { at: W.nowIso(), entity_id: 'e1', shop: { name: 'Grocer', country: 'AU' }, row_shape: 2, delta, total: 1, removed: [], items: delta ? [] : [{ item_id: 'apples', name: 'Apples', price: 4, gst_rate: 0, tax_kind: 'gst_free' }] });
     }
     /* the counter's own sync (snapshot · verify · bills) is refused, so the shop set up inside the page stays the shop under test */
     if (p.indexOf('/api/till/') === 0) return J(r, 404, { error: 'not found' });
@@ -179,6 +187,60 @@ const walk = async (w) => {
     const said = await txt('[data-testid="till-rate-out"]'), rate = await page.evaluate(() => CART[0] && CART[0].gst_rate);
     S.rate.status = 200;
     return { ok: /Ask the owner or a manager/.test(said) && rate == null, saw: '"' + said + '" · line rate ' + rate };
+  });
+
+  /* ── CTR-291: an AU grocer's 0% product with no reason, and no slab that names one ── */
+  const tillAU = async (person, staff) => {
+    await tillAs(person, staff);
+    await page.evaluate(() => {
+      window.S.shop = { name: 'Grocer', gstin: '12345679016', reg_type: 'regular', country: 'AU' };
+      window.S.items = [{ item_id: 'apples', name: 'Apples', unit: 'kg', price: 4, gst_rate: 0, categories: [] }];
+      window.S.slabs = [];
+      CART.length = 0; addItem(S.items[0]); price(); paintCart();
+    });
+    await page.waitForSelector('[data-testid="till-warn-norate"]', { timeout: 8000 });
+  };
+  await w.step('T8', 'AU 0% with no reason -> Pick reason offers the pack\'s own reasons; GST-free chosen, confirmed, ONE POST { item_id, kind }; the warning leaves the bill', async () => {
+    await tillAU(OWNER);
+    await page.click('[data-testid="till-warn-norate-fix"]');
+    await page.waitForSelector('[data-testid="till-rate-kind-gst_free"]', { timeout: 5000 });
+    const offered = await txt('[data-testid="till-rate"]');
+    const before = wrote(/POST \/api\/till\/rate/).length;
+    await page.click('[data-testid="till-rate-kind-gst_free"]');
+    await page.waitForSelector('dialog#askdlg[open]', { timeout: 5000 });
+    await page.click('[data-testid="till-ask-ok"]');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="till-warn-norate"]'), null, { timeout: 8000 });
+    const posts = wrote(/POST \/api\/till\/rate/), last = posts[posts.length - 1] || '';
+    const kind = await page.evaluate(() => CART[0] && CART[0].tax_kind);
+    return { ok: posts.length - before === 1 && /"kind":"gst_free"/.test(last) && !/slab_id/.test(last) && /from now on/.test(offered) && kind === 'gst_free', saw: offered.slice(0, 90) + ' · ' + last.slice(last.indexOf(' {')) + ' · line kind ' + kind };
+  });
+  await w.step('T9', 'a CASHIER on that bill reads who can do it; the bill waits, the line stays', async () => {
+    await tillAU({ token: 't', entity_id: 'e1', kind: 'coassist', identity_id: 'a1', by: 'a1' }, [{ id: 'a1', name: 'Bala', hat: 'act' }]);
+    const row = await txt('[data-testid="till-warn-norate"]'), dis = await page.getAttribute('[data-testid="till-warn-norate-fix"]', 'disabled');
+    const lines = await page.evaluate(() => CART.length);
+    return { ok: dis !== null && /Ask the owner to set why this is 0%/.test(row) && lines === 1, saw: row };
+  });
+  await w.step('T10', 'a paired counter\'s old copy: the whole list is read once; a failed read keeps the old mark and asks again; after it, only the changes', async () => {
+    await tillAU(OWNER);
+    const seen = [];
+    const run = async (fails) => {
+      S.snap = { asked: [], wholeFails: fails };
+      const shape = await page.evaluate(async () => { await CloudHost.refresh(); return (await DB.get('snapshot')).row_shape || null; });
+      seen.push(S.snap.asked.join('+') + '=' + shape);
+      S.snap = null;
+    };
+    await page.evaluate(async () => { CloudHost.key = 'k'; CloudHost.person = null; await DB.set('snapshot', { at: '2026-01-01T00:00:00.000Z', entity_id: 'e1', items: [{ item_id: 'apples', name: 'Apples', price: 4, gst_rate: 0 }] }); });
+    await run(true);
+    await run(false);
+    await run(false);
+    return { ok: seen.join(' ') === 'changes+whole=null changes+whole=2 changes=2', saw: seen.join(' · ') };
+  });
+  await w.step('T11', 'a reason set at another counter is a change the re-check sees (and an answer without the key says nothing)', async () => {
+    const out = await page.evaluate(() => {
+      const line = { price: 4, unit: 'kg', item_data: { gst_rate: 0 } };
+      return { moved: recheckWhyMove(line, { tax_kind: 'gst_free' }), silent: recheckWhyMove(line, {}), same: recheckWhyMove({ item_data: { tax_kind: 'gst_free' } }, { tax_kind: 'gst_free' }) };
+    });
+    return { ok: JSON.stringify(out) === JSON.stringify({ moved: [null, 'gst_free'], silent: null, same: null }), saw: JSON.stringify(out) };
   });
 };
 
