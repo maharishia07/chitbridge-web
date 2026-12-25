@@ -66,7 +66,7 @@ function bkTbPicksHTML(asOf) {
   var comparing = BK.tbCmp || (BK.tbLast && !BK.tbLast.compare ? 'none' : 'year'), /* FW24-R11: nothing a year back and nothing picked: it opens plain, not on three empty columns */
     arrow = function (dir, code, mark, word) { return '<button data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' type="button" class="btn sm" data-testid="tb-step-' + (dir < 0 ? 'earlier' : 'later') + '" aria-label="' + esc(tx(word)) + '" title="' + esc(tx(word)) + '" data-dir="' + dir + '" onclick="bkTbStep(Number(this.dataset.dir))">' + mark + '</button>'; };
   return (
-    '<style>@media (min-width:701px) and (max-width:1279px){#tb_asof.inp{max-width:14em!important}.supacts:has(>.tb-line){flex-wrap:wrap;padding-inline-end:40px}.supacts>.tb-heading,.supacts>[data-testid=tb-balanced]{white-space:nowrap}}</style>' + /* FW24-R10: the day's words whole; on a narrow laptop the bar wraps (at 1366 it must not: W19's first-row ceiling) */
+    '<style>@media (min-width:701px){#tb_asof.inp{max-width:14em!important}}@media (min-width:1280px){#bk_body .supacts:has(>.tb-line){display:grid!important;grid-template-columns:auto 1fr auto;column-gap:8px;row-gap:0!important;align-items:center;line-height:1.1;padding-inline-end:44px}#bk_body .supacts>.tb-line{grid-area:1/1/span 2}#bk_body .supacts>.tb-heading{grid-area:1/2;justify-self:end;margin:0!important;white-space:nowrap}#bk_body .supacts>[data-testid=amounts-in]{grid-area:2/2;justify-self:end;margin:0!important;font-size:11px!important}#bk_body .supacts>[data-testid=tb-balanced]{grid-area:1/3/span 2;white-space:nowrap}}@media (min-width:701px) and (max-width:1279px){.supacts:has(>.tb-line){flex-wrap:wrap;padding-inline-end:40px}.supacts>.tb-heading,.supacts>[data-testid=tb-balanced]{white-space:nowrap}}</style>' + /* FW24-R10: the day's words whole; on a narrow laptop the bar wraps (at 1366 it must not: W19's first-row ceiling) */
     '<span class="tb-line" data-testid="tb-line" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
@@ -149,11 +149,16 @@ function bkTbFoot(reply, comparison, currency) {
   return bkTbPhoneCompareStyle(comparison) + '<div class="bk-tb-foot" style="margin-top:6px">' + note + bkTbExportHTML() + '</div>'; /* the whole foot sits UNDER the table (accounts-page.css orders it last), so the first data row stays within 20% / 30% of the screen (W19) */
 }
 /* ── Export (W6-26): the trial balance as a CSV file (Excel opens it) or the browser's print / save as PDF. The file's cells go through the page's ONE writer (bkCsvCell) and ONE saver (bkSaveCsv) — nothing is copied ── */
-/** the Export dropdown at the end of the line: a pick runs bkTbExport and the box goes back to its title */
-function bkTbExportHTML() {
-  return '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp sm" style="max-width:9em" id="tb_export" data-testid="tb-export" aria-label="' + esc(tx('Export')) + '" onchange="bkTbExport(this)">' +
-    '<option value="">' + esc(tx('Export')) + '</option><option value="csv">' + esc(tx('CSV file (Excel opens it)')) + '</option><option value="pdf">' + esc(tx('Print or save as PDF')) + '</option></select>';
+/** THE ONE pair under a statement (trial balance, profit and loss, balance sheet: same place, same words): Print, and the Export dropdown beside it; a pick runs bkTbExport and the box goes back to its title */
+function bkStmtToolsHTML(kind) {
+  return '<span class="bk-tools" data-testid="stmt-tools" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+    '<button type="button" data-cbsid="CMP041-S01" class="btn sm" data-testid="' + kind + '-print" onclick="window.print()">' + esc(tx('Print')) + '</button>' +
+    '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp sm" style="max-width:9em" id="' + kind + '_export" data-testid="' + kind + '-export" data-kind="' + kind + '" aria-label="' + esc(tx('Export')) + '" onchange="bkTbExport(this)">' +
+    '<option value="">' + esc(tx('Export')) + '</option><option value="csv">' + esc(tx('CSV file (Excel opens it)')) + '</option><option value="pdf">' + esc(tx('Print or save as PDF')) + '</option></select></span>';
 }
+function bkTbExportHTML() { return bkStmtToolsHTML('tb'); }
+/** the line of Print and Export under the profit and loss and the balance sheet, where the trial balance has its own */
+function bkStmtFootHTML(kind) { return '<div class="bk-tb-foot" style="margin-top:6px">' + bkStmtToolsHTML(kind) + '</div>'; }
 /** one cell of a money column: the server's minor units as plain decimals (never a currency symbol, so a spreadsheet reads a number) */
 function bkTbCsvMoney(minor, currency) {
   return minor == null ? '' : CBUiMoney.minorText(minor, currency, { mark: '.' }); /* csv-ok: the one minor-unit text helper (string arithmetic), a spreadsheet mark */
@@ -169,10 +174,67 @@ function bkTbCsv(reply) {
   lines.push(['', 'Total', bkTbCsvMoney(reply.total_dr_minor, cur), bkTbCsvMoney(reply.total_cr_minor, cur)]);
   return lines.map(function (line) { return line.map(bkCsvCell).join(','); }).join('\r\n') + '\r\n';
 }
-/** the Export dropdown's pick: the CSV file, or the browser's print dialog (which also saves a PDF); the box goes back to "Export" */
+/** a carried percent (basis points) as a plain CSV number */
+function bkCsvPct(bp) { return bp == null ? '' : String(bp / 100); }
+/** month by month or quarter by quarter: the columns table on screen as CSV rows, each ledger's figure per column and the whole period last (the server's own figures) */
+function bkPlColsRows(reply) {
+  var currency = reply.currency, columns = reply.columns, by = reply.by_line || {};
+  var cell = function (minor) { return bkTbCsvMoney(minor, currency); };
+  var row = function (code, name, figures, whole) { return [code, name].concat(figures.map(cell), [cell(whole)]); };
+  var rows = [['code', 'ledger'].concat(columns.map(function (column) { return plcHeading(column, reply.by); }), ['total'])];
+  ['income', 'expense'].forEach(function (side) {
+    (by[side] || []).forEach(function (head) {
+      (head.accounts || []).forEach(function (x) { rows.push(row(x.code, x.name, x.columns_minor || [], x.amount_minor)); });
+    });
+    rows.push(row('', side === 'income' ? 'Total income' : 'Total expenses', columns.map(function (column) { return column[side + '_minor']; }), reply['total_' + side + '_minor']));
+  });
+  rows.push(row('', 'Profit (loss)', columns.map(function (column) { return column.profit_minor; }), reply.profit_minor));
+  return rows;
+}
+/** the profit and loss on screen as CSV text: the server's own lines and totals, with the compare columns when it sent them */
+function bkPlCsv(reply) {
+  if (reply.by && reply.columns) return bkPlColsRows(reply).map(function (row) { return row.map(bkCsvCell).join(','); }).join('\r\n') + '\r\n';
+  var currency = reply.currency, compared = reply.compare, by = reply.by_line || {};
+  var plFigure = function (minor) { return bkTbCsvMoney(minor, currency); };
+  var line = function (code, name, now, prior, change, changeBp, share) {
+    return [code, name, plFigure(now)].concat(compared ? [plFigure(prior), plFigure(change), bkCsvPct(changeBp)] : [], [bkCsvPct(share)]);
+  };
+  var lines = [['code', 'ledger', 'this period'].concat(compared ? [compared.how === 'year' ? 'last year' : 'before', 'change', 'change %'] : [], ['% of income'])];
+  ['income', 'expense'].forEach(function (side) {
+    (by[side] || []).forEach(function (head) {
+      (head.accounts || []).forEach(function (x) { lines.push(line(x.code, x.name, x.amount_minor, x.prior_minor, x.change_minor, x.change_bp, x.share_bp)); });
+    });
+    var before = compared || {};
+    lines.push(line('', side === 'income' ? 'Total income' : 'Total expenses', reply['total_' + side + '_minor'], before['total_' + side + '_minor'], before[side + '_change_minor'], before[side + '_change_bp'], reply['total_' + side + '_share_bp']));
+  });
+  if (typeof reply.profit_minor === 'number') lines.push(line('', 'Profit (loss)', reply.profit_minor, compared && compared.profit_minor, null, compared && compared.profit_change_bp, reply.profit_share_bp));
+  return lines.map(function (row) { return row.map(bkCsvCell).join(','); }).join('\r\n') + '\r\n';
+}
+/** the balance sheet on screen as CSV text: each side's ledgers as the server sent them, then the carried totals */
+function bkBsCsv(reply) {
+  var currency = reply.currency, compare = reply.compare || {};
+  var bsFigure = function (minor) { return bkTbCsvMoney(minor, currency); };
+  var before = function (side) { return bkBsWas(compare, side); };
+  var total = function (name, side) { return ['', name, bsFigure(reply[side]), bsFigure(before(side).month), bsFigure(before(side).year), '', '']; };
+  var lines = [['code', 'ledger', 'this date', 'a month ago', 'a year ago', 'change', 'change %']];
+  [['assets', 'Total assets', 'total_assets_minor'], ['liabilities', 'Total liabilities', 'total_liabilities_minor'], ['equity', 'Total equity', 'total_equity_minor']].forEach(function (side) {
+    (reply[side[0]] || []).forEach(function (x) { lines.push([x.code, x.name, bsFigure(x.amount_minor), bsFigure(x.prior_month_minor), bsFigure(x.prior_year_minor), bsFigure(x.change_minor), bkCsvPct(x.change_bp)]); });
+    lines.push(total(side[1], side[2]));
+  });
+  lines.push(total('Total liabilities and equity', 'total_liab_equity_minor'));
+  return lines.map(function (row) { return row.map(bkCsvCell).join(','); }).join('\r\n') + '\r\n';
+}
+/** the day a statement's file is named by: the day it was read at, else the end of its period (the balance sheet's as_at is a set of days, never a name) */
+function bkStmtDay(reply) {
+  var days = [reply.asOf, reply.as_at, reply.to, (reply.period || {}).to].filter(function (day) { return typeof day === 'string'; });
+  return String(days[0] || bkToday()).slice(0, 10);
+}
+/** the Export dropdown's pick: the CSV file of the statement on screen, or the browser's print dialog (which also saves a PDF); the box goes back to "Export" */
 function bkTbExport(pick) {
-  var kind = pick.value;
+  var kind = pick.value, of = (pick.getAttribute && pick.getAttribute('data-kind')) || 'tb';
   pick.value = '';
-  if (kind === 'csv' && BK.tbLast) bkSaveCsv('trial-balance-' + String(BK.tbLast.as_at || bkToday()).slice(0, 10) + '.csv', bkTbCsv(BK.tbLast));
-  if (kind === 'pdf') window.print();
+  if (kind === 'pdf') return window.print();
+  if (kind !== 'csv') return;
+  var file = { tb: ['trial-balance-', BK.tbLast, bkTbCsv], pl: ['profit-and-loss-', BK.plLast, bkPlCsv], bs: ['balance-sheet-', BK.bsLast, bkBsCsv] }[of];
+  if (file && file[1]) bkSaveCsv(file[0] + bkStmtDay(file[1]) + '.csv', file[2](file[1]));
 }

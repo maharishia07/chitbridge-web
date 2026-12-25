@@ -3,8 +3,8 @@
  * OWNS       CBUiMoney.input (the field's HTML: symbol, amount text, the currency kept on the field) · clamp (per keystroke: digits of other scripts become ASCII, NOTHING is deleted) ·
  *            minor (the ONE money reader: typed text -> minor units, or NaN) · refusal (the sentence a refused text earns) · read (an element -> { value, currency } | { value: NaN, error }) ·
  *            shortText (a short amount for a chart's axis labels ONLY) ·
- *            percentText (RW1-07: a carried percent, basis points, as one-decimal text: the ONE rule of every percent column) · minorText (minor units -> plain decimal text, string arithmetic) · currency / decimals / symbol · the ui.field kind 'money' (plugged into app/ui-field.js).
- * DOES NOT   no money arithmetic, no money rounding (percentText below rounds a carried basis-point percent for the eye only), no operator of its own: the page hands { minor, currency } to CBMoney, which refuses a mismatch or a null currency.
+ *            changePercent / sharePercent (RW1-07: a carried percent, basis points, as one-decimal text: the ONE rule of every percent column) · minorText (minor units -> plain decimal text, string arithmetic) · currency / decimals / symbol · the ui.field kind 'money' (plugged into app/ui-field.js).
+ * DOES NOT   no money arithmetic, no money rounding (the percent writer below rounds a carried basis-point percent for the eye only), no operator of its own: the page hands { minor, currency } to CBMoney, which refuses a mismatch or a null currency.
  * MARKS      the decimal mark, grouping and lakh rule come from CBUiField.marks() and the number reader CBUiField.parse, the same ones every number field uses (one source).
  * OWNER      cb-finance with cb-accounting (the M36 money unit) · RISK money (Tier 1) · ID CMP055-I05
  * CALLED BY  cap-books.js (its bkMoneyInput / bkMoneyMinor / bkMoneyRead names are one-line wrappers) · any page that mounts ui.field({ kind: 'money' }). Loaded AFTER app/ui.js and app/ui-field.js.
@@ -311,13 +311,33 @@ var CBUiMoney = (function () {
 
   /**
    * RW1-07: a carried percent (basis points: 1 bp = 0.01%) as text with ONE decimal, rounded in whole numbers, half away from zero: 8485 bp is "84.9%" (a float toFixed read 84.8 because 84.85 is 84.8499... in binary).
-   * The ONE rule: the P&L's change and share columns, the overview and the grant view all call it. → "12.5%" · "+25.0%" when `signed` · "0.0%" when it rounds to zero (never "-0.0%").
+   * The ONE writer of every percent; "0.0%" when it rounds to zero (never "-0.0%"). Not exported: a caller says which figure it has, a CHANGE between two dates or a SHARE of a whole.
    */
-  function percentText(bp, signed) {
+  function tenthsText(bp, signed) {
     var number = Number(bp),
       tenths = Math.floor((Math.abs(number) + 5) / 10);
     if (!isFinite(number) || tenths === 0) return isFinite(number) ? '0.0%' : '';
     return (number < 0 ? '-' : signed ? '+' : '') + Math.floor(tenths / 10) + '.' + (tenths % 10) + '%';
+  }
+  /** a change between two dates: "12.5%" · "+25.0%" when `signed`; a base that says nothing or a figure past 999% is percentOutside's answer. `was` = the base, minor units */
+  function changePercent(bp, signed, was, code) {
+    var outside = percentOutside(bp, was, code);
+    return outside !== null ? outside : tenthsText(bp, signed);
+  }
+  /** a share of a whole (% of income): exact however large, no base and no limit */
+  function sharePercent(bp) {
+    return tenthsText(bp, false);
+  }
+  /**
+   * THE ONE RULE for a change percent that says nothing: a base of zero or under one major unit (1.00) has no percent (''), and beyond 999% the figure is words, "over 999%" ("down over 999%"),
+   * never "+9999999999800.0%". `was` is the base in minor units where the caller has it (undefined or null = not known, the base rule is not applied). null = an ordinary percent: draw it.
+   */
+  function percentOutside(bp, was, code) {
+    var number = Number(bp);
+    if (was !== undefined && was !== null && was !== '' && Math.abs(Number(was)) < Math.pow(10, decimals(currency(code)))) return '';
+    if (!isFinite(number) || Math.abs(number) <= 99900) return null;
+    var words = number < 0 ? 'down over 999%' : 'over 999%';
+    return typeof tx === 'function' ? tx(words) : words;
   }
   /** the Amount sort every list shares (CUR-1 D0): by currency first (a row names its own, '' when none), a figure that is not a safe whole number last (a missing amount is never 0), then the difference through CBMoney.diffWhole; nothing is summed or compared across currencies. Moves into the money engine at the next engines adopt (queued). */
   function amountOrder(a, b) {
@@ -340,7 +360,7 @@ var CBUiMoney = (function () {
     return total;
   }
   return {
-    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, percentText: percentText, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, minorToMajor: minorToMajor, symbol: symbol, minorText: minorText, groupedText: groupedText, shortText: shortText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
+    sumMinor: sumMinor, wholeOp: wholeOp, amountOrder: amountOrder, changePercent: changePercent, sharePercent: sharePercent, percentOutside: percentOutside, UNKNOWN: UNKNOWN, MAX_MINOR: MAX_MINOR, currency: currency, decimals: decimals, minorToMajor: minorToMajor, symbol: symbol, minorText: minorText, groupedText: groupedText, shortText: shortText, clamp: clamp, minor: minor, refusal: refusal, read: read, settle: settle,
     input: inputHtml, draw: draw
   };
 })();

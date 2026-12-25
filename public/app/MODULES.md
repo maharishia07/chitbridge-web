@@ -283,7 +283,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-practice-cells.js` | — |  |
 | `books-practice-mine.js` | — | public/app/books-practice-mine.js — 'Your books today: <client> · <country>': the first line of a firm seat's Home ID HOM001 OWNER cb |
 | `books-practice.js` | — |  |
-| `books-print.js` | — | THE ONE paper form of a books statement (the owner, 25 Dec 2026), behind the part 'head' of bookForm: trial balance and balance sheet |
+| `books-print.js` | — | THE ONE paper form of a books statement (the owner, 25 Dec 2026), behind the part 'head' of bookForm: trial balance, profit and loss and balance sheet |
 | `books-start.js` | — | THE DAY THE BOOKS START (W-05, the owner YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in") |
 | `books-suspense-list.js` | — | books-suspense-list.js — the aged list on the Suspense ledger (2900): what was parked from a bank line, what is cleared, what is still open and for ho |
 | `calendar-sample-data.js` | — | the SAMPLE DATA of the day grid: each case is exactly what a real caller passes to CBDraw.calendar (rows, then the parameters). Made up: no real shop, |

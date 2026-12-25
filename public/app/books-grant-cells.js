@@ -70,15 +70,15 @@
     var kind = column[2];
     if (kind === 'risk') return riskCell(row);
     if (kind === 'explain') return grantKit.explainCell(row);
-    if (kind === grantKit.PCT) return pctCell(value);
+    if (kind === grantKit.PCT) return pctCell(value, column[0] === 'change_bp' ? (row.prior_net_minor != null ? row.prior_net_minor : row.prior_minor) : false, row.currency);
     if (column[0] === 'change_minor') return changeCell(row, value);
     if (kind === grantKit.DRCR) return isBlank(value) ? '—' : esc(drCrWords(value));
     if (kind === grantKit.MONEY) return narrowLabel(row, column, moneyCell(row, column[0], value));
     return helperCell(row, column, value);
   }
-  /** basis points as a signed percent */
-  function pctCell(value) {
-    return value == null ? '—' : CBUiMoney.percentText(value, true); /* RW1-07: the one percent rule, app/ui-money.js */
+  /** basis points as a percent: a change (was = its base), or a share (was = false), which has no limit */
+  function pctCell(value, was, currency) {
+    return (value == null ? '' : was === false ? CBUiMoney.sharePercent(value) : CBUiMoney.changePercent(value, true, was, currency)) || '—'; /* RW1-07: the one percent rule, app/ui-money.js */
   }
   /** no value to paint: nothing or the empty text */
   function isBlank(value) {
