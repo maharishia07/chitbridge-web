@@ -93,7 +93,7 @@
   /** does the straight run from a to b pass through the box */
   function crosses(a, b, box) {
     var from = Math.max(Math.min(a.x, b.x), box.left), to = Math.min(Math.max(a.x, b.x), box.right);
-    if (from > to) return false;
+    if (from > to) return false; /* sum-ok: two x places on the drawing: not dates, not money */
     var yAt = function (x) { return b.x === a.x ? a.y : a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x); };
     var one = yAt(from), two = yAt(to);
     return Math.min(one, two) < box.bottom && Math.max(one, two) > box.top;
