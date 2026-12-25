@@ -114,7 +114,7 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   expect('the ledger chart hands the side word', () => assert(/sideWord: \(minor\) => bkDrCr\(/.test(read('app/cap-books-lgchart.js'))));
   /* 11px mono is about 6.8px a character */
   const clear = (first) => {
-    const svg = draw([first, 5121163, 5212332, 5368090, 5535549, 5684117, 5833817, 5121163, 5212332, 5368090, 5535549, 5684117], { valueLabels: 'ends' });
+    const svg = draw([first, 5121163, 5212332, 5368090, 5535549, 5684117, 5833817, 5121163, 5212332, 5368090, 5535549, 5684117], { valueLabels: 'ends', shownKeys: { '2026-01': true, '2026-12': true } });
     const gutter = Number(/<line x1="([\d.]+)"[^>]*data-axis=/.exec(svg)[1]);
     Array.from(svg.matchAll(/<text x="([-\d.]+)" y="[-\d.]+" text-anchor="(\w+)" data-testid="t-value"[^>]*>([^<]*)<\/text>/g)).forEach((found, i) => {
       const wide = found[3].length * 6.8, left = Number(found[1]) - (found[2] === 'end' ? wide : found[2] === 'middle' ? wide / 2 : 0);
@@ -126,4 +126,65 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   expect('a first month below zero stays clear of them too', () => clear(-5833817));
   assert.deepStrictEqual(broken, []);
   console.log('chart-axis-1225: the three repairs ok');
+}
+
+/* the small branch after it: readable letters on a narrow page, Dr or Cr on the month too, and level amounts that would meet stand upright */
+{
+  const drawn = { console, esc: (text) => String(text), CBUiMoney: { shortText: short }, CBLocale };
+  drawn.window = drawn;
+  vm.createContext(drawn);
+  ['engine/chart-draw.js', 'app/chart-draw-views.js', 'app/chart-draw-axis.js'].forEach((file) => vm.runInContext(read(file), drawn));
+  const money = (minor) => CBLocale.money(minor / 100, 'AUD').replace(/[\u200e\u200f\u061c\u2066-\u2069]/g, '');
+  const months = (values) => values.map((value, i) => ({ key: '2026-' + String(i + 1).padStart(2, '0'), label: 'M' + (i + 1), value, title: 'M' + (i + 1) }));
+  const draw = (values, more) => drawn.CBDraw.series('columns', months(values), Object.assign({ fmt: money, currency: 'AUD', tid: 't', valueLabels: 'ends' }, more));
+  const amounts = (svg) => Array.from(svg.matchAll(/<text( transform="rotate\(-90 [^"]*\)")?[^>]*data-testid="t-value"/g), (found) => !!found[1]);
+  const shown = (...at) => Object.fromEntries(at.map((i) => ['2026-' + String(i).padStart(2, '0'), true]));
+  const broken = [];
+  const expect = (name, run) => { try { run(); console.log('  ok   ' + name); } catch (error) { broken.push(name); console.log('  RED  ' + name + ': ' + error.message.split('\n')[0]); } };
+  const all = (values, shownKeys, upright, more) => {
+    const found = amounts(draw(values, Object.assign({ shownKeys }, more)));
+    assert(found.length && found.every((one) => one === upright), found.length + ' amounts, upright: ' + found.join(' '));
+  };
+  const rising = [5100000, 5120000, 5140000, 5160000, 5180000, 5200000, 5220000, 5240000, 5260000, 5280000, 5830000, 5833817];
+  expect('highest beside the last: they meet, all stand upright', () => all(rising, shown(1, 11, 12), true));
+  expect('highest in the middle: level, as before', () => all(rising, shown(1, 6, 12), false));
+  expect('highest beside the first: upright', () => all([5830000, 5833817].concat(rising.slice(2)), shown(1, 2, 12), true));
+  expect('every month shown, twelve of them: upright', () => all(rising, null, true));
+  expect('on a 360 wide page the drawing is 360 wide', () => assert(/viewBox="0 0 360 /.test(draw(rising, { fitWidth: 360, shownKeys: shown(1, 6, 12) }))));
+  expect('the minus stands as the money writer puts it, at the side and on the month', () => {
+    assert.strictEqual(say(-5000000, 'AUD'), '-A$50K');
+    assert(money(-5833817).startsWith('-A$'), money(-5833817));
+  });
+  expect('the ledger chart writes Dr or Cr on the month', () => assert(/fmt: \(minor\) => bkDrCr\(minor, shown\.currency\)/.test(read('app/cap-books-lgchart.js'))));
+  expect('a signed ledger writer keeps the side amounts without a minus', () => {
+    const word = (minor) => (minor ? (minor > 0 ? ' Dr' : ' Cr') : '');
+    const svg = draw([-2000000, 1000000], { valueLabels: undefined, fmt: (minor) => money(Math.abs(minor)) + word(minor), sideWord: word });
+    const sides = Array.from(svg.matchAll(/data-axis="amount"[^>]*>([^<]*)</g), (found) => found[1]);
+    assert(sides.some((text) => / Cr$/.test(text)) && !sides.some((text) => text.includes('-')), sides.join(' · '));
+  });
+  expect('a phone: the side amounts laid over are a copy for the eye only, and the box opens on the newest month', () => {
+    const element = (attributes) => ({
+      attributes: Object.assign({}, attributes), style: {}, children: [], scrollWidth: 600, scrollLeft: 0, textContent: '',
+      getAttribute(name) { return this.attributes[name] === undefined ? null : this.attributes[name]; },
+      setAttribute(name, value) { this.attributes[name] = String(value); },
+      removeAttribute(name) { delete this.attributes[name]; },
+      appendChild(child) { this.children.push(child); return child; },
+      insertBefore(child) { this.children.push(child); return child; },
+      addEventListener() {},
+      cloneNode() { return element(this.attributes); }
+    });
+    const texts = [element({ 'data-axis': 'amount', 'data-testid': 'cv-zero', x: '40' }), element({ 'data-axis': 'amount', x: '40' })];
+    const drawing = Object.assign(element({ viewBox: '0 0 520 220', role: 'img', 'aria-label': 'Sales', 'data-testid': 't-chart' }), { querySelectorAll: () => texts });
+    const made = [], doc = { createElement: () => { made.push(element()); return made[made.length - 1]; }, getElementById: () => ({}), head: element() };
+    const body = Object.assign(element(), { clientWidth: 360, ownerDocument: doc, querySelector: () => drawing });
+    const host = Object.assign(element(), { ownerDocument: doc, querySelector: () => body });
+    drawn.CBDraw.seriesMount(host, months(rising), { tid: 't', fmt: money, currency: 'AUD', view: 'columns' });
+    const copy = body.children.find((child) => child.attributes['aria-hidden'] === 'true');
+    assert(copy, 'a copy hidden from a screen reader');
+    assert(!copy.getAttribute('role') && !copy.getAttribute('aria-label') && !copy.getAttribute('data-testid'), JSON.stringify(copy.attributes));
+    assert(copy.children.length === 2 && copy.children.every((one) => !one.getAttribute('data-testid')), 'no test id twice on the page');
+    assert.strictEqual(made[0].scrollLeft, 600);
+  });
+  assert.deepStrictEqual(broken, []);
+  console.log('chart-axis-1225: phone, Dr/Cr and meeting amounts ok');
 }
