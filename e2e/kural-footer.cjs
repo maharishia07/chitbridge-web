@@ -30,6 +30,7 @@ const TA = /[஀-௿]/;
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
+const SL = require('./lib/screen-log.cjs').hook('kural-footer');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
 const C = require('./lib/contract.cjs'), crmApi = require('./lib/crm-api.cjs'), books = require('./lib/books-api.cjs');   /* every answer served for a route in the API contract is checked (e2e/fixtures/web-api.contract.json) */
 const J = C.json;
 const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */
@@ -107,6 +108,7 @@ const { standIn, route } = require('./lib/standin.cjs');
     ok(v && (name === 'index' ? v.inShellFoot : v.parent === 'BODY') && v.top >= 0 && v.bottom <= v.vh + 1 + (name === 'index' ? 4000 : 0) && !v.inHead, name + (name === 'index' ? ': the band sits in the shell\'s foot slot' : ': the band is a child of <body>, after the page shell') + ' — never in the head (' + (v && Math.round(v.top)) + ' → ' + (v && Math.round(v.bottom)) + ' of ' + (v && v.vh) + ')');
     ok(v && v.no === String(k.no) && v.verse && v.verse.map(clean).join('|') === k.verse.map(clean).join('|'), name + ': the couplet is kural ' + (k && k.no) + "'s own, both lines (route " + route_ + ')');
     ok(v && v.meaning === k.meaning.en, name + ': the meaning is the English translation, as the kit has it');
+    SL.read('SCR043', 'the kural band reads the couplet meaning from the kit', !!(v && v.meaning === k.meaning.en));
     const st = await p.evaluate(() => { const l = Array.from(document.querySelectorAll('[data-testid="kural-verse"] .cbk-ln')).map((x) => x.getBoundingClientRect()), vv = document.querySelector('[data-testid="kural-verse"]').getBoundingClientRect(); return { n: l.length, stacked: l.length === 2 && l[1].top >= l[0].bottom - 2 && Math.abs(l[1].left - l[0].left) < 40, h: vv.height, disp: getComputedStyle(document.querySelector('[data-testid="kural-verse"] .cbk-ln')).display }; });
     ok(st.n === 2 && st.stacked && st.disp === 'block' && st.h < 90, name + ': the couplet is two lines, one above the other (no page rule bends it: ' + Math.round(st.h) + ' px tall)');
     const rest = v ? v.text.split(k.verse[0]).join('').split(k.verse[1]).join('').split('குறள்').join('') : '';

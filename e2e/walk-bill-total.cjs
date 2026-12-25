@@ -66,6 +66,7 @@ W.run('bill-total', async (w) => {
     return { ok: !/not confirmed/i.test(okay), saw: 'okay row has no chip' };
   });
   await w.step('B3a', 'Task list: agree:false shows the chip, with the server sentence in its title', async () => {
+    w.screen('SCR038', 'the not-confirmed chip carries the server sentence');   /* screen log (MNT-43): credited only if this step passes */
     const chip = await page.evaluate((s) => { const r = [...document.querySelectorAll('.cbl-lrec, .cbl-row')].find((e) => e.innerText.includes(s)); const c = r && r.querySelector('[data-testid="bill-not-confirmed-chip"]'); return c ? { text: c.innerText, title: c.getAttribute('title') } : null; }, SUBJECT.bad);
     return { ok: !!chip && /not confirmed/i.test(chip.text) && chip.title === SAYS, saw: chip ? 'chip "' + chip.text + '" title carries the sentence' : 'no chip on the bad row' };
   });

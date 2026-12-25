@@ -105,6 +105,7 @@ W.run('move-in', async (w) => {
   await stub(ctx, sent);
 
   await w.step('M1', 'Accounts › Setup › Move in -> the three steps, the file picker, the source and the export to choose', async () => {
+    w.screen('SCR039', 'the step flow shows the three steps File, Columns, Preview');   /* screen log (MNT-43): credited only if this step passes */
     await page.goto(base + '/accounts.html#movein');
     await page.waitForSelector('[data-testid="mi-steps"]', { timeout: 20000 });
     const chips = await page.$$eval('[data-testid^="step-"]', (els) => els.filter((e) => /^step-(file|columns|preview)$/.test(e.dataset.testid)).map((e) => e.textContent.trim()));

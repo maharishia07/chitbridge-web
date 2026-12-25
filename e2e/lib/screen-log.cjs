@@ -54,4 +54,7 @@ function hook(script) {
   if (!OFF) process.on('exit', (code) => { try { log.write(code); } catch (_) { /* never breaks a walk */ } });
   return log;
 }
-module.exports = { make, hook, fold, DIR };
+/** for an assertion that is already there: ok(seen('<script>', 'SCR016', 'what was read', cond), msg) records the read and hands the verdict back */
+const hooks = {};
+function seen(script, code, what, passed) { (hooks[script] = hooks[script] || hook(script)).read(code, what, passed); return passed; }
+module.exports = { make, hook, seen, fold, DIR };

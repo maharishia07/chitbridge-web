@@ -256,7 +256,7 @@ async function route(S, r) {
     /* search · filters · count */
     await p.fill('[data-testid="listctl-search-crm-parties"]', 'ravi'); await p.waitForTimeout(150);
     ok((await rowsOf(p)).join() === 'crm-row-P-0003,crm-row-P-0004' || (await rowsOf(p)).length === 2, 'search "ravi" finds the two Ravis (P-0003 and P-0004 — the same phone)');
-    ok(/2 shown of 7/.test(await text(p, '[data-testid="crm-parties-count"]')), 'the count says "2 shown of 7"');
+    ok(require('./lib/screen-log.cjs').seen('crm', 'SCR016', 'the party search shows 2 shown of 7', /2 shown of 7/.test(await text(p, '[data-testid="crm-parties-count"]'))), 'the count says "2 shown of 7"');
     await p.fill('[data-testid="listctl-search-crm-parties"]', '33AAKFC5521R1ZQ'); await p.waitForTimeout(150);
     ok((await rowsOf(p)).join() === 'crm-row-P-0002', 'search reaches the GSTIN');
     await p.fill('[data-testid="listctl-search-crm-parties"]', ''); await p.waitForTimeout(100);
